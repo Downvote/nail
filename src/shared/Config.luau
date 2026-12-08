@@ -46,6 +46,13 @@ Config.QUALITY_DEPTH = { Perfect = 1, Good = 0.6, Off = 0.25, Miss = 0 }
 Config.BEND_PER_OFFSET = 2.0 -- bend per sway unit outside the perfect window
 Config.PERFECT_STRAIGHTEN = 0.1 -- perfect hits pull bend this much toward 0
 Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
+-- Nails get touchier the deeper they go. An off-center hit's bend is
+-- multiplied by 1 + (DEEP_BEND_MAX - 1) * depth ^ DEEP_BEND_CURVE (the depth
+-- before the strike), so the last few strikes before a nail is driven snap
+-- it far more easily than the first: about 1.75x at half depth, 2.5x at 70%
+-- and 3.4x at 90%.
+Config.DEEP_BEND_MAX = 4
+Config.DEEP_BEND_CURVE = 2
 
 -- A clean miss empties the bar.
 Config.COMBO_GAIN = { Perfect = 0.14, Good = 0.06, Off = -0.3, Miss = -1 }

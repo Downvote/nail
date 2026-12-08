@@ -384,6 +384,66 @@ return function(T)
 		end)
 	end)
 
+	describe("deeper nails are touchier", function()
+		-- Strike a straight balsa nail at `depth` with the hammer `distance`
+		-- sway units right of its head.
+		local function glancingAt(depth: number, distance: number)
+			local s = Run.new(NOW)
+			s.depth = depth
+			local t = s.swayStart + s.swayPeriod * math.acos(-distance) / (2 * math.pi)
+			return Run.strike(s, t, starter), s
+		end
+
+		it("starts at 1x and climbs steeply to the max as the nail goes in", function()
+			expect(Run.depthStrain(0)).toBe(1)
+			expect(Run.depthStrain(1)).toBeNear(Config.DEEP_BEND_MAX)
+			local previous = 1
+			local previousStep = 0
+			for i = 1, 10 do
+				local strain = Run.depthStrain(i / 10)
+				expect(strain).toBeGreaterThan(previous)
+				-- each tenth of depth adds more strain than the last
+				expect(strain - previous).toBeGreaterThan(previousStep)
+				previousStep = strain - previous
+				previous = strain
+			end
+		end)
+
+		it("the same off-center hit bends a deeper nail harder", function()
+			local _, _, contact = Run.windows(starter, Materials.get(1))
+			local distance = contact * 0.9
+			local fresh = glancingAt(0, distance)
+			local previous = fresh.bendDelta
+			for _, depth in { 0.3, 0.6, 0.9 } do
+				local outcome = glancingAt(depth, distance)
+				expect(outcome.quality).toBe("Off")
+				expect(outcome.bendDelta).toBeNear(fresh.bendDelta * Run.depthStrain(depth))
+				expect(outcome.bendDelta).toBeGreaterThan(previous)
+				previous = outcome.bendDelta
+			end
+		end)
+
+		it("a glancing hit that a fresh nail shrugs off snaps a nearly driven one", function()
+			local _, _, contact = Run.windows(starter, Materials.get(1))
+			local distance = contact * 0.9
+			local fresh, freshState = glancingAt(0, distance)
+			expect(fresh.snapped).toBe(false)
+			expect(math.abs(freshState.bend)).toBeLessThan(0.5)
+			local deep, deepState = glancingAt(0.92, distance)
+			expect(deep.snapped).toBe(true)
+			expect(deep.depthGained).toBe(0)
+			expect(deepState.active).toBe(false)
+		end)
+
+		it("perfect hits are unaffected: they still only straighten", function()
+			local s = Run.new(NOW)
+			s.depth, s.bend = 0.9, 0.3
+			local outcome = Run.strike(s, nextAlignedTime(s, s.swayStart), starter)
+			expect(outcome.quality).toBe("Perfect")
+			expect(s.bend).toBeNear(0.3 - Config.PERFECT_STRAIGHTEN)
+		end)
+	end)
+
 	describe("milestones and nail progression", function()
 		it("awards each milestone chest once and advances to the next material", function()
 			local s = Run.new(NOW)
