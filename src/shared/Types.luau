@@ -111,7 +111,8 @@ export type RunState = {
 	comboTime: number, -- drain starts COMBO_GRACE seconds after this
 	comboCount: number, -- consecutive clean hits
 	swayStart: number, -- hammer starts swinging here; no strikes before
-	swayPeriod: number,
+	swayPeriod: number, -- current period: the material's, shortened by the combo streak
+	swaySlowAt: number, -- when the combo runs dry and the sway returns to base speed (0: already base)
 	lastStrike: number,
 	milestonesHit: number, -- milestones claimed on the current nail
 	totalDepth: number, -- mm driven this run

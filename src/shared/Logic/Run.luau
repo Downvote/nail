@@ -35,6 +35,7 @@ function Run.new(now: number): RunState
 		comboCount = 0,
 		swayStart = start,
 		swayPeriod = material.swayPeriod,
+		swaySlowAt = 0,
 		lastStrike = 0,
 		milestonesHit = 0,
 		totalDepth = 0,
@@ -51,13 +52,35 @@ function Run.clone(state: RunState): RunState
 	return copy
 end
 
+-- Sway speed multiplier for a streak of clean hits: faster each hit, capped.
+function Run.swaySpeed(streak: number): number
+	return math.min(1 + math.max(streak, 0) * Config.COMBO_SWAY_STEP, Config.COMBO_SWAY_MAX)
+end
+
+-- Sway cycles completed since swayStart. The hammer swings at the streak's
+-- speed until the combo runs dry (swaySlowAt), then at the material's base
+-- speed, so it slows down the moment the bar empties.
+function Run.swayPhase(state: RunState, t: number): number
+	local elapsed = t - state.swayStart
+	if elapsed <= 0 then
+		return 0
+	end
+	local slowAt = state.swaySlowAt
+	if slowAt <= 0 or t <= slowAt then
+		return elapsed / state.swayPeriod
+	end
+	local fast = math.max(0, slowAt - state.swayStart)
+	local basePeriod = Materials.get(state.materialIndex).swayPeriod
+	return fast / state.swayPeriod + (elapsed - fast) / basePeriod
+end
+
 -- Hammer position at time t. Held at the far left until the sway starts, so
 -- the first strike of a nail can never be a free centered hit.
 function Run.swayOffset(state: RunState, t: number): number
 	if t <= state.swayStart then
 		return -1
 	end
-	return -math.cos(TWO_PI * (t - state.swayStart) / state.swayPeriod)
+	return -math.cos(TWO_PI * Run.swayPhase(state, t))
 end
 
 -- Where the nail head sits. Bending tilts the exposed part of the nail, so a
@@ -103,6 +126,25 @@ function Run.comboCountAt(state: RunState, t: number): number
 	return if Run.comboFillAt(state, t) > 0 then state.comboCount else 0
 end
 
+-- When the bar (as last recorded) drains to empty.
+function Run.comboEndsAt(state: RunState): number
+	if state.comboFill <= 0 then
+		return state.comboTime
+	end
+	return state.comboTime + Config.COMBO_GRACE + state.comboFill / Config.COMBO_DRAIN
+end
+
+-- Set the sway speed from the current streak. The hammer is at `phase`
+-- (cycles, 0..1) at time `at` and carries on from there, so a speed change
+-- never makes it jump.
+function Run.retimeSway(state: RunState, at: number, phase: number)
+	local basePeriod = Materials.get(state.materialIndex).swayPeriod
+	local speed = Run.swaySpeed(state.comboCount)
+	state.swayPeriod = basePeriod / speed
+	state.swayStart = at - phase * state.swayPeriod
+	state.swaySlowAt = if speed > 1 then Run.comboEndsAt(state) else 0
+end
+
 -- Strike strength multiplier from the bar: 1x empty, up to 1 + COMBO_BONUS x
 -- (times the hammer's combo stat) when full.
 function Run.strength(fill: number, stats: HammerStats): number
@@ -131,6 +173,8 @@ end
 function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutcome
 	local material = Materials.get(state.materialIndex)
 	local hammerX = Run.swayOffset(state, t)
+	local phase = Run.swayPhase(state, t) % 1
+	local streak = Run.comboCountAt(state, t) -- a drained bar has no streak left
 	local headX = Run.headOffset(state.depth, state.bend)
 	local offset = hammerX - headX
 	local distance = math.abs(offset)
@@ -168,15 +212,16 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 		depthGained = math.clamp(depthGained, 0, 1 - state.depth)
 	end
 
-	-- Combo bar
+	-- Combo bar (a miss empties it), and the streak that speeds up the sway
 	local gain = (Config.COMBO_GAIN :: any)[quality] :: number
 	state.comboFill = math.clamp(fill + gain, 0, 1)
 	state.comboTime = t
 	if quality == "Perfect" or quality == "Good" then
-		state.comboCount += 1
+		state.comboCount = streak + 1
 	else
 		state.comboCount = 0
 	end
+	Run.retimeSway(state, t, phase)
 	state.lastStrike = t
 	state.seq += 1
 
@@ -226,9 +271,8 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 		state.depth = 0
 		state.bend = 0
 		state.milestonesHit = 0
-		state.swayStart = t + Config.NAIL_TRANSITION
-		state.swayPeriod = Materials.get(state.materialIndex).swayPeriod
-		state.comboTime = state.swayStart -- the bar doesn't drain during the breather
+		state.comboTime = t + Config.NAIL_TRANSITION -- the bar doesn't drain during the breather
+		Run.retimeSway(state, t + Config.NAIL_TRANSITION, 0) -- new nail, same streak speed
 	end
 
 	return outcome

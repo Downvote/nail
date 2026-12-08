@@ -16,6 +16,8 @@ return function(T)
 				expect(cur.hardness).toBeGreaterThan(prev.hardness)
 				expect(cur.coinsPerMm).toBeGreaterThan(prev.coinsPerMm)
 				expect(cur.swayPeriod <= prev.swayPeriod).toBe(true)
+				expect(cur.windowMult).toBeLessThan(prev.windowMult)
+				expect(cur.bendFactor).toBeGreaterThan(prev.bendFactor)
 			end
 		end)
 

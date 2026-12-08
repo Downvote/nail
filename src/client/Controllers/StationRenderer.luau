@@ -46,6 +46,7 @@ type Visual = {
 	bend: number,
 	swayStart: number,
 	swayPeriod: number,
+	swaySlowAt: number,
 	materialIndex: number,
 	snapped: boolean,
 }
@@ -86,9 +87,10 @@ type View = {
 	flushUntil: number,
 	dropStart: number,
 	snapShown: boolean,
-	-- smooth hammer jumps when the sway restarts (run start, new nail, run end)
+	-- smooth hammer jumps when the sway is re-timed (run start, new nail, run
+	-- end, server correction): the jump fades out, the motion is never delayed
 	swayKey: string,
-	blendFrom: number,
+	blendOffset: number,
 	blendStart: number,
 	lastX: number,
 	-- the hammer's pivot height follows the nail head (negative until the first frame)
@@ -160,6 +162,7 @@ local function readVisual(view: View): Visual
 			bend = run.bend,
 			swayStart = run.swayStart,
 			swayPeriod = run.swayPeriod,
+			swaySlowAt = run.swaySlowAt,
 			materialIndex = run.materialIndex,
 			snapped = not run.active and math.abs(run.bend) >= 1,
 		}
@@ -170,6 +173,7 @@ local function readVisual(view: View): Visual
 		bend = attr(station, "Bend", 0),
 		swayStart = attr(station, "SwayStart", 0),
 		swayPeriod = attr(station, "SwayPeriod", 2.6),
+		swaySlowAt = attr(station, "SwaySlowAt", 0),
 		materialIndex = attr(station, "MaterialIndex", 1),
 		snapped = attr(station, "Snapped", false),
 	}
@@ -346,7 +350,7 @@ local function addStation(station: Instance)
 		dropStart = 0,
 		snapShown = false,
 		swayKey = "",
-		blendFrom = 0,
+		blendOffset = 0,
 		blendStart = 0,
 		lastX = 0,
 		gripY = -1,
@@ -548,15 +552,15 @@ local function updateView(view: View, now: number, serverNow: number)
 	end
 
 	-- Hammer sway, with a short blend whenever the sway restarts
-	local swayKey = `{visual.active}|{visual.swayStart}`
+	local swayKey = `{visual.active}|{visual.swayStart}|{visual.swayPeriod}`
 	local rawX = swayX(visual, serverNow)
 	if swayKey ~= view.swayKey then
 		view.swayKey = swayKey
-		view.blendFrom = view.lastX
+		view.blendOffset = view.lastX - rawX -- ~0 for a combo speed change
 		view.blendStart = now
 	end
 	local blend = (now - view.blendStart) / BLEND_TIME
-	local x = if blend < 1 then view.blendFrom + (rawX - view.blendFrom) * smooth(blend) else rawX
+	local x = if blend < 1 then rawX + view.blendOffset * (1 - smooth(blend)) else rawX
 
 	local phiReady = math.asin(HOVER / HANDLE_LENGTH)
 	if not visual.active then

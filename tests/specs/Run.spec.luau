@@ -8,26 +8,33 @@ return function(T)
 	local NOW = 1000
 	local starter = Hammers.stats({ id = "h1", template = "rusty", mutations = {} })
 
-	-- Time (>= tMin) at which the hammer is exactly over the nail head.
+	-- Time (>= tMin) at which the hammer is exactly over the nail head. Found
+	-- numerically, since the sway changes speed with the combo.
 	local function nextAlignedTime(state, tMin: number): number
 		local target = Run.headOffset(state.depth, state.bend)
-		local P = state.swayPeriod
-		local base = math.acos(-math.clamp(target, -1, 1)) / (2 * math.pi) -- phase fractions
-		local candidates = { base, 1 - base }
-		local k = math.max(0, math.floor((tMin - state.swayStart) / P) - 1)
-		while true do
-			local best = math.huge
-			for _, frac in candidates do
-				local t = state.swayStart + (k + frac) * P
-				if t >= tMin and t < best then
-					best = t
-				end
-			end
-			if best < math.huge then
-				return best
-			end
-			k += 1
+		local function f(t: number): number
+			return Run.swayOffset(state, t) - target
 		end
+		local a = math.max(tMin, state.swayStart + 1e-6)
+		local fa = f(a)
+		for _ = 1, 20000 do
+			local b = a + 0.002
+			local fb = f(b)
+			if (fa < 0) ~= (fb < 0) then
+				for _ = 1, 50 do
+					local m = (a + b) / 2
+					local fm = f(m)
+					if (fa < 0) ~= (fm < 0) then
+						b = m
+					else
+						a, fa = m, fm
+					end
+				end
+				return b
+			end
+			a, fa = b, fb
+		end
+		error("hammer never lines up with the nail")
 	end
 
 	local function firstCenterTime(state): number
@@ -171,7 +178,7 @@ return function(T)
 			expect(outcome.depthGained).toBe(0)
 			expect(s.bend).toBe(0)
 			expect(s.comboCount).toBe(0)
-			expect(s.comboFill).toBeNear(0.5 + Config.COMBO_GAIN.Miss)
+			expect(s.comboFill).toBe(0)
 		end)
 
 		it("a bigger hammer turns a Good into a Perfect", function()
@@ -208,11 +215,114 @@ return function(T)
 			expect(second.depthGained).toBeGreaterThan(first.depthGained)
 		end)
 
+		it("a drained bar doesn't carry its streak into the next hit", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			s.comboFill, s.comboCount, s.comboTime = 0.3, 7, t - 100
+			Run.strike(s, t, starter)
+			expect(s.comboCount).toBe(1)
+		end)
+
 		it("the hammer combo stat scales the bonus", function()
 			local boosted = table.clone(starter)
 			boosted.combo = 2
 			expect(Run.strength(1, boosted)).toBeNear(1 + Config.COMBO_BONUS * 2)
 			expect(Run.strength(0, boosted)).toBe(1)
+		end)
+	end)
+
+	describe("combo sway speed", function()
+		it("speeds up with each clean hit in a row, up to the cap", function()
+			expect(Run.swaySpeed(0)).toBe(1)
+			expect(Run.swaySpeed(1)).toBeNear(1 + Config.COMBO_SWAY_STEP)
+			expect(Run.swaySpeed(4)).toBeGreaterThan(Run.swaySpeed(3))
+			expect(Run.swaySpeed(10000)).toBe(Config.COMBO_SWAY_MAX)
+		end)
+
+		it("a perfect hit speeds the sway up without moving the hammer", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			local before = Run.clone(s)
+			local outcome = Run.strike(s, t, starter)
+			expect(s.swayPeriod).toBeNear(Materials.get(1).swayPeriod / Run.swaySpeed(1))
+			expect(Run.swayOffset(s, t)).toBeNear(outcome.hammerX)
+			-- still moving the same way, just faster
+			local dt = 0.01
+			local oldStep = Run.swayOffset(before, t + dt) - Run.swayOffset(before, t)
+			local newStep = Run.swayOffset(s, t + dt) - Run.swayOffset(s, t)
+			expect(oldStep * newStep).toBeGreaterThan(0)
+			expect(math.abs(newStep)).toBeGreaterThan(math.abs(oldStep))
+		end)
+
+		it("goes back to base speed when the combo breaks", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			s.comboFill, s.comboCount, s.comboTime = 0.5, 6, t
+			s.swayPeriod = Materials.get(1).swayPeriod / Run.swaySpeed(6)
+			local outcome = Run.strike(s, s.swayStart + s.swayPeriod / 2, starter) -- far right: a miss
+			expect(outcome.quality).toBe("Miss")
+			expect(s.swayPeriod).toBeNear(Materials.get(1).swayPeriod)
+			expect(s.swaySlowAt).toBe(0)
+		end)
+
+		it("slows back down, smoothly, when the bar runs dry", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			Run.strike(s, t, starter)
+			local slowAt = s.swaySlowAt
+			expect(slowAt).toBeNear(t + Config.COMBO_GRACE + s.comboFill / Config.COMBO_DRAIN)
+			-- no jump at the switch (the hammer moves < 1e-5 units in 2 microseconds)
+			expect(Run.swayOffset(s, slowAt + 1e-6)).toBeNear(Run.swayOffset(s, slowAt - 1e-6), 1e-4)
+			-- cycle rate before and after
+			local base = Materials.get(1).swayPeriod
+			local fastRate = (Run.swayPhase(s, slowAt - 0.1) - Run.swayPhase(s, slowAt - 0.2)) / 0.1
+			local slowRate = (Run.swayPhase(s, slowAt + 0.2) - Run.swayPhase(s, slowAt + 0.1)) / 0.1
+			expect(fastRate).toBeNear(Run.swaySpeed(1) / base)
+			expect(slowRate).toBeNear(1 / base)
+		end)
+
+		it("is capped however long the streak gets", function()
+			local s = Run.new(NOW)
+			local t = s.swayStart
+			for _ = 1, 40 do
+				t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + Hammers.cooldown(starter)))
+				expect(Run.strike(s, t, starter).quality).toBe("Perfect")
+			end
+			expect(s.comboCount).toBeGreaterThan(20)
+			expect(s.swayPeriod).toBeNear(Materials.get(s.materialIndex).swayPeriod / Config.COMBO_SWAY_MAX)
+		end)
+	end)
+
+	describe("material difficulty", function()
+		-- Strike with the hammer `distance` sway units right of a straight nail.
+		local function glancingBend(materialIndex: number, distance: number)
+			local s = Run.new(NOW)
+			s.materialIndex = materialIndex
+			s.swayPeriod = Materials.get(materialIndex).swayPeriod
+			local t = s.swayStart + s.swayPeriod * math.acos(-distance) / (2 * math.pi)
+			local outcome = Run.strike(s, t, starter)
+			return outcome.quality, outcome.bendDelta
+		end
+
+		it("harder materials have tighter timing windows", function()
+			local previous = math.huge
+			for i = 1, #Config.MATERIALS + 3 do
+				local perfect = Run.windows(starter, Materials.get(i))
+				expect(perfect).toBeLessThan(previous)
+				previous = perfect
+			end
+		end)
+
+		it("the same glancing blow bends a harder material's nail more", function()
+			local _, _, contact = Run.windows(starter, Materials.get(1))
+			local distance = contact * 0.9 -- touches the head, outside every good window
+			local previous = 0
+			for i = 1, #Config.MATERIALS + 3 do
+				local quality, bendDelta = glancingBend(i, distance)
+				expect(quality).toBe("Off")
+				expect(bendDelta).toBeGreaterThan(previous)
+				previous = bendDelta
+			end
 		end)
 	end)
 
@@ -243,8 +353,9 @@ return function(T)
 			expect(s.milestonesHit).toBe(0)
 			expect(s.nailsDriven).toBe(1)
 			expect(s.swayStart).toBeNear(t + Config.NAIL_TRANSITION)
-			expect(s.swayPeriod).toBe(Materials.get(2).swayPeriod)
-			expect(s.comboTime).toBe(s.swayStart)
+			-- the new nail keeps the streak's sway speed
+			expect(s.swayPeriod).toBeNear(Materials.get(2).swayPeriod / Run.swaySpeed(s.comboCount))
+			expect(s.comboTime).toBeNear(s.swayStart)
 			expect(s.totalDepth).toBeNear(Config.NAIL_LENGTH_MM)
 		end)
 

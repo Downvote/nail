@@ -13,7 +13,6 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Hammers = require(Shared.Logic.Hammers)
-local Materials = require(Shared.Logic.Materials)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -218,9 +217,8 @@ function Runs.debugSetMaterial(player: Player, materialIndex: number)
 	state.depth = 0
 	state.bend = 0
 	state.milestonesHit = 0
-	state.swayStart = Workspace:GetServerTimeNow() + 1
-	state.swayPeriod = Materials.get(state.materialIndex).swayPeriod
-	state.comboTime = state.swayStart
+	state.comboTime = Workspace:GetServerTimeNow() + 1
+	Run.retimeSway(state, state.comboTime, 0)
 	Stations.applyRun(player, state, nil)
 	sendUpdate(player, session, nil, nil)
 end
