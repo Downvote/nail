@@ -41,7 +41,12 @@ local Runs = {}
 
 local sessions: { [Player]: Session } = {}
 
-local function sendUpdate(player: Player, session: Session, outcome: StrikeOutcome?, clientSeq: number?)
+local function sendUpdate(
+	player: Player,
+	session: Session,
+	outcome: StrikeOutcome?,
+	clientSeq: number?
+)
 	Net.event("RunUpdate"):FireClient(player, {
 		state = session.state,
 		outcome = outcome,

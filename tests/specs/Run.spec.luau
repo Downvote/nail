@@ -94,7 +94,9 @@ return function(T)
 			expect(Run.headOffset(0, -0.5)).toBeLessThan(0)
 		end)
 		it("shrinks as the nail goes in", function()
-			expect(math.abs(Run.headOffset(0.8, 0.5))).toBeLessThan(math.abs(Run.headOffset(0.2, 0.5)))
+			expect(math.abs(Run.headOffset(0.8, 0.5))).toBeLessThan(
+				math.abs(Run.headOffset(0.2, 0.5))
+			)
 		end)
 	end)
 
@@ -146,7 +148,8 @@ return function(T)
 		it("bends the head toward the side that was struck", function()
 			local right = Run.new(NOW)
 			-- 0.06 of a period after centre: hammer is right of the head
-			local outcome = Run.strike(right, firstCenterTime(right) + right.swayPeriod * 0.035, starter)
+			local outcome =
+				Run.strike(right, firstCenterTime(right) + right.swayPeriod * 0.035, starter)
 			expect(outcome.offset).toBeGreaterThan(0)
 			expect(outcome.quality == "Good" or outcome.quality == "Off").toBe(true)
 			expect(right.bend).toBeGreaterThan(0)
@@ -237,7 +240,9 @@ return function(T)
 			local s = Run.new(NOW)
 			s.comboFill, s.comboTime, s.comboCount = 0.6, 2000, 5
 			expect(Run.comboFillAt(s, 2000 + Config.COMBO_GRACE)).toBe(0.6)
-			expect(Run.comboFillAt(s, 2000 + Config.COMBO_GRACE + 1)).toBeNear(0.6 - Config.COMBO_DRAIN)
+			expect(Run.comboFillAt(s, 2000 + Config.COMBO_GRACE + 1)).toBeNear(
+				0.6 - Config.COMBO_DRAIN
+			)
 			expect(Run.comboFillAt(s, 2000 + 100)).toBe(0)
 			expect(Run.comboCountAt(s, 2000 + 100)).toBe(0)
 			expect(Run.comboCountAt(s, 2000)).toBe(5)
@@ -321,7 +326,10 @@ return function(T)
 			local slowAt = s.swaySlowAt
 			expect(slowAt).toBeNear(t + Config.COMBO_GRACE + s.comboFill / Config.COMBO_DRAIN)
 			-- no jump at the switch (the hammer moves < 1e-5 units in 2 microseconds)
-			expect(Run.swayOffset(s, slowAt + 1e-6)).toBeNear(Run.swayOffset(s, slowAt - 1e-6), 1e-4)
+			expect(Run.swayOffset(s, slowAt + 1e-6)).toBeNear(
+				Run.swayOffset(s, slowAt - 1e-6),
+				1e-4
+			)
 			-- cycle rate before and after
 			local base = Materials.get(1).swayPeriod
 			local fastRate = (Run.swayPhase(s, slowAt - 0.1) - Run.swayPhase(s, slowAt - 0.2)) / 0.1
@@ -337,7 +345,9 @@ return function(T)
 			s.comboFill, s.comboCount, s.comboTime = 0.1, 40, firstCenterTime(s)
 			expect(Run.strike(s, firstCenterTime(s), starter).quality).toBe("Perfect")
 			expect(s.comboCount).toBe(41)
-			expect(s.swayPeriod).toBeNear(Materials.get(s.materialIndex).swayPeriod / Config.COMBO_SWAY_MAX)
+			expect(s.swayPeriod).toBeNear(
+				Materials.get(s.materialIndex).swayPeriod / Config.COMBO_SWAY_MAX
+			)
 		end)
 	end)
 
@@ -536,7 +546,9 @@ return function(T)
 		it("goes endless past the last material", function()
 			local last = #Config.MATERIALS
 			local endless = Materials.get(last + 2)
-			expect(endless.hardness).toBeNear(Config.MATERIALS[last].hardness * Config.ENDLESS_HARDNESS ^ 2)
+			expect(endless.hardness).toBeNear(
+				Config.MATERIALS[last].hardness * Config.ENDLESS_HARDNESS ^ 2
+			)
 			expect(endless.name).toBe(`{Config.MATERIALS[last].name} +2`)
 			expect(Materials.get(last + 2)).toBe(endless) -- cached
 		end)
@@ -575,9 +587,12 @@ return function(T)
 		end)
 
 		it("a mythic hammer makes the last material reachable", function()
-			local void = Hammers.stats({ id = "x", template = "void", mutations = { "heavy", "charged" } })
+			local void =
+				Hammers.stats({ id = "x", template = "void", mutations = { "heavy", "charged" } })
 			local n = strikesToDrive(void, #Config.MATERIALS)
-			print(`    Void Breaker (heavy, charged) on {Config.MATERIALS[#Config.MATERIALS].name}: {n} perfect strikes`)
+			print(
+				`    Void Breaker (heavy, charged) on {Config.MATERIALS[#Config.MATERIALS].name}: {n} perfect strikes`
+			)
 			expect(n).toBeLessThan(80)
 		end)
 	end)

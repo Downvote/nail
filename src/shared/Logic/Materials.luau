@@ -33,12 +33,22 @@ function Materials.get(index: number): MaterialDef
 		id = `{base.id}+{extra}`,
 		name = `{base.name} +{extra}`,
 		hardness = base.hardness * Config.ENDLESS_HARDNESS ^ extra,
-		swayPeriod = math.max(Config.ENDLESS_MIN_SWAY, base.swayPeriod * Config.ENDLESS_SWAY ^ extra),
-		windowMult = math.max(Config.ENDLESS_MIN_WINDOW, base.windowMult * Config.ENDLESS_WINDOW ^ extra),
-		bendFactor = math.min(Config.ENDLESS_MAX_BEND, base.bendFactor * Config.ENDLESS_BEND ^ extra),
+		swayPeriod = math.max(
+			Config.ENDLESS_MIN_SWAY,
+			base.swayPeriod * Config.ENDLESS_SWAY ^ extra
+		),
+		windowMult = math.max(
+			Config.ENDLESS_MIN_WINDOW,
+			base.windowMult * Config.ENDLESS_WINDOW ^ extra
+		),
+		bendFactor = math.min(
+			Config.ENDLESS_MAX_BEND,
+			base.bendFactor * Config.ENDLESS_BEND ^ extra
+		),
 		coinsPerMm = math.floor(base.coinsPerMm * Config.ENDLESS_COINS ^ extra),
 		robloxMaterial = base.robloxMaterial,
 		color = base.color,
+		impact = base.impact,
 		milestones = base.milestones,
 	}
 	table.freeze(def)

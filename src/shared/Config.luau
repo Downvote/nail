@@ -102,7 +102,8 @@ Config.MATERIALS = {
 		bendFactor = 0.7,
 		coinsPerMm = 1,
 		robloxMaterial = "Wood",
-		color = "#E3C99A",
+		color = "#E6CFA0",
+		impact = "wood",
 		milestones = {
 			{ depth = 0.5, chest = "Wooden" },
 			{ depth = 1, chest = "Wooden" },
@@ -117,7 +118,8 @@ Config.MATERIALS = {
 		bendFactor = 0.8,
 		coinsPerMm = 2,
 		robloxMaterial = "WoodPlanks",
-		color = "#C69C6D",
+		color = "#D2A86E",
+		impact = "wood",
 		milestones = {
 			{ depth = 0.33, chest = "Wooden" },
 			{ depth = 0.66, chest = "Wooden" },
@@ -133,7 +135,8 @@ Config.MATERIALS = {
 		bendFactor = 0.9,
 		coinsPerMm = 4,
 		robloxMaterial = "Wood",
-		color = "#7A5230",
+		color = "#8A5A32",
+		impact = "wood",
 		milestones = {
 			{ depth = 0.33, chest = "Wooden" },
 			{ depth = 0.66, chest = "Iron" },
@@ -149,7 +152,8 @@ Config.MATERIALS = {
 		bendFactor = 1.02,
 		coinsPerMm = 8,
 		robloxMaterial = "Brick",
-		color = "#A0503C",
+		color = "#A65A44",
+		impact = "stone",
 		milestones = {
 			{ depth = 0.33, chest = "Iron" },
 			{ depth = 0.66, chest = "Iron" },
@@ -165,7 +169,8 @@ Config.MATERIALS = {
 		bendFactor = 1.15,
 		coinsPerMm = 15,
 		robloxMaterial = "Concrete",
-		color = "#9A9A96",
+		color = "#A3A39E",
+		impact = "stone",
 		milestones = {
 			{ depth = 0.25, chest = "Iron" },
 			{ depth = 0.5, chest = "Iron" },
@@ -182,7 +187,8 @@ Config.MATERIALS = {
 		bendFactor = 1.3,
 		coinsPerMm = 28,
 		robloxMaterial = "Granite",
-		color = "#6E6A70",
+		color = "#7A747A",
+		impact = "stone",
 		milestones = {
 			{ depth = 0.25, chest = "Iron" },
 			{ depth = 0.5, chest = "Gold" },
@@ -199,7 +205,8 @@ Config.MATERIALS = {
 		bendFactor = 1.45,
 		coinsPerMm = 50,
 		robloxMaterial = "DiamondPlate",
-		color = "#8C949C",
+		color = "#9AA2AA",
+		impact = "metal",
 		milestones = {
 			{ depth = 0.25, chest = "Gold" },
 			{ depth = 0.5, chest = "Gold" },
@@ -216,7 +223,8 @@ Config.MATERIALS = {
 		bendFactor = 1.62,
 		coinsPerMm = 90,
 		robloxMaterial = "Metal",
-		color = "#B8C4D6",
+		color = "#B9C2CF",
+		impact = "metal",
 		milestones = {
 			{ depth = 0.25, chest = "Gold" },
 			{ depth = 0.5, chest = "Diamond" },
@@ -233,7 +241,8 @@ Config.MATERIALS = {
 		bendFactor = 1.8,
 		coinsPerMm = 160,
 		robloxMaterial = "Basalt",
-		color = "#2A2238",
+		color = "#241D2E",
+		impact = "crystal",
 		milestones = {
 			{ depth = 0.25, chest = "Diamond" },
 			{ depth = 0.5, chest = "Diamond" },
@@ -251,6 +260,7 @@ Config.MATERIALS = {
 		coinsPerMm = 300,
 		robloxMaterial = "CrackedLava",
 		color = "#4B2A7A",
+		impact = "crystal",
 		milestones = {
 			{ depth = 0.25, chest = "Diamond" },
 			{ depth = 0.5, chest = "Cosmic" },

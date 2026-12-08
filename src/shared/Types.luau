@@ -67,6 +67,8 @@ export type Milestone = {
 	chest: string, -- ChestDef id
 }
 
+export type ImpactKind = "wood" | "stone" | "metal" | "crystal"
+
 export type MaterialDef = {
 	id: string,
 	name: string,
@@ -77,6 +79,7 @@ export type MaterialDef = {
 	coinsPerMm: number,
 	robloxMaterial: string, -- Enum.Material name for the block
 	color: string, -- hex
+	impact: ImpactKind, -- what a stray blow knocks off it
 	milestones: { Milestone },
 }
 

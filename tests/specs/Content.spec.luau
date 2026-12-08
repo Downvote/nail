@@ -94,14 +94,20 @@ return function(T)
 		end)
 
 		it("mutations multiply stats and unknown ones are ignored", function()
-			local stats = Hammers.stats({ id = "x", template = "rusty", mutations = { "heavy", "giant", "bogus" } })
+			local stats = Hammers.stats({
+				id = "x",
+				template = "rusty",
+				mutations = { "heavy", "giant", "bogus" },
+			})
 			expect(stats.power).toBeNear(1.3)
 			expect(stats.size).toBeNear(1.3)
 			expect(stats.speed).toBe(1)
 		end)
 
 		it("unknown templates fall back to the starter", function()
-			expect(Hammers.template({ id = "x", template = "missing", mutations = {} }).id).toBe(Config.STARTER_HAMMER)
+			expect(Hammers.template({ id = "x", template = "missing", mutations = {} }).id).toBe(
+				Config.STARTER_HAMMER
+			)
 		end)
 
 		it("swing speed holds the combo longer and drains it slower", function()
@@ -124,7 +130,8 @@ return function(T)
 
 		it("mutations raise scrap value", function()
 			local plain = Hammers.scrapValue({ id = "a", template = "sledge", mutations = {} })
-			local mutated = Hammers.scrapValue({ id = "b", template = "sledge", mutations = { "heavy" } })
+			local mutated =
+				Hammers.scrapValue({ id = "b", template = "sledge", mutations = { "heavy" } })
 			expect(mutated).toBeGreaterThan(plain)
 		end)
 	end)

@@ -3,6 +3,7 @@
 -- and chest opening reveal, and the hammer rack (equip / scrap).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage.Shared
@@ -17,10 +18,14 @@ local State = require(Client.State)
 local UI = require(Client.UI)
 local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
+local HammerModel = require(Client.HammerModel)
 
 type HammerData = Types.HammerData
 type Profile = Types.Profile
 type ChestReveal = Types.ChestReveal
+
+-- A 3D hammer preview on screen, and the hammer and model it shows.
+type Shown = { key: string, viewport: ViewportFrame, preview: HammerModel.Preview }
 
 local STAT_LABELS: { { key: string, label: string } } = {
 	{ key = "power", label = "Power" },
@@ -40,11 +45,19 @@ local chestsPanel: Frame
 local hammersPanel: Frame
 local revealOverlay: Frame
 local refs: { [string]: any } = {}
-local chestRows: { [string]: { owned: TextLabel, setOpen: (boolean) -> (), setBuy: (boolean) -> () } } = {}
+local chestRows: { [string]: { owned: TextLabel, setOpen: (boolean) -> (), setBuy: (boolean) -> () } } =
+	{}
 local selectedHammer: string? = nil
 local scrapArmed: string? = nil
 local revealQueue: { ChestReveal } = {}
 local revealing = false
+
+-- 3D previews. Rack previews are kept per hammer id, so reselecting a card
+-- does not rebuild every model; the three larger ones turn slowly.
+local rackShown: { [string]: Shown } = {}
+local mainShown: Shown? = nil
+local detailShown: Shown? = nil
+local revealShown: Shown? = nil
 
 ---------------------------------------------------------------------------
 -- Small builders
@@ -52,6 +65,40 @@ local revealing = false
 local function rarityColor(rarityId: string): Color3
 	local rarity = Config.RARITY_BY_ID[rarityId]
 	return if rarity then UI.hex(rarity.color) else UI.Colors.muted
+end
+
+-- Changes when the hammer or anything its model depends on changes.
+local function shownKey(hammer: HammerData): string
+	local size = Hammers.effectiveSize(Hammers.stats(hammer))
+	return hammer.id .. "#" .. HammerModel.key(hammer.template, hammer.mutations, size)
+end
+
+-- A ViewportFrame showing `hammer`, held to `aspect` (width / height) so the
+-- framing always fits.
+local function showHammer(hammer: HammerData, aspect: number, props: { [string]: any }): Shown
+	local viewport, preview = HammerModel.preview(hammer, aspect)
+	viewport.Name = "Preview"
+	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = viewport })
+	for key, value in props do
+		(viewport :: any)[key] = value
+	end
+	return { key = shownKey(hammer), viewport = viewport, preview = preview }
+end
+
+-- Keeps `current` if it still shows `hammer`, else replaces it.
+local function reshow(
+	current: Shown?,
+	hammer: HammerData,
+	aspect: number,
+	props: { [string]: any }
+): Shown
+	if current and current.key == shownKey(hammer) then
+		return current
+	end
+	if current then
+		current.viewport:Destroy()
+	end
+	return showHammer(hammer, aspect, props)
 end
 
 local function panel(name: string, size: UDim2, maxSize: Vector2): Frame
@@ -101,7 +148,9 @@ end
 
 local function hammerSummary(hammer: HammerData): string
 	local s = Hammers.stats(hammer)
-	return `PWR {Format.mult(s.power)}  ·  SIZE {Format.mult(s.size)}  ·  SPD {Format.mult(s.speed)}  ·  COMBO {Format.mult(s.combo)}`
+	return `PWR {Format.mult(s.power)}  ·  SIZE {Format.mult(s.size)}  ·  SPD {Format.mult(
+		s.speed
+	)}  ·  COMBO {Format.mult(s.combo)}`
 end
 
 local function mutationsRich(hammer: HammerData): string
@@ -128,7 +177,10 @@ local function chestOddsRich(chestId: string): string
 	for _, rarity in Config.RARITIES do
 		local w = chest.rarityWeights[rarity.id]
 		if w then
-			table.insert(parts, `<font color="{rarity.color}">{rarity.id} {Format.percent(w / total)}</font>`)
+			table.insert(
+				parts,
+				`<font color="{rarity.color}">{rarity.id} {Format.percent(w / total)}</font>`
+			)
 		end
 	end
 	local mutate = chest.mutationChances[1] or 0
@@ -217,7 +269,7 @@ local function buildMain()
 	cardStroke.Parent = card
 	UI.label({
 		Position = UDim2.fromScale(0.05, 0.06),
-		Size = UDim2.fromScale(0.9, 0.18),
+		Size = UDim2.fromScale(0.6, 0.18),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.muted,
 		Text = "EQUIPPED",
@@ -225,7 +277,7 @@ local function buildMain()
 	})
 	local cardName = UI.label({
 		Position = UDim2.fromScale(0.05, 0.24),
-		Size = UDim2.fromScale(0.9, 0.3),
+		Size = UDim2.fromScale(0.6, 0.3),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = UI.Fonts.title,
 		Text = "",
@@ -233,7 +285,7 @@ local function buildMain()
 	})
 	local cardMutations = UI.label({
 		Position = UDim2.fromScale(0.05, 0.55),
-		Size = UDim2.fromScale(0.9, 0.18),
+		Size = UDim2.fromScale(0.6, 0.18),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		RichText = true,
 		Text = "",
@@ -241,7 +293,7 @@ local function buildMain()
 	})
 	local cardStats = UI.label({
 		Position = UDim2.fromScale(0.05, 0.76),
-		Size = UDim2.fromScale(0.9, 0.16),
+		Size = UDim2.fromScale(0.6, 0.16),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.muted,
 		Font = UI.Fonts.light,
@@ -298,6 +350,7 @@ local function buildMain()
 	refs.cardMutations = cardMutations
 	refs.cardStats = cardStats
 	refs.cardStroke = cardStroke
+	refs.card = card
 	refs.startButton = startButton
 	refs.setStartEnabled = setStartEnabled
 	refs.chestBadge = badge
@@ -346,6 +399,8 @@ local function buildCoins()
 	})
 end
 
+local MAIN_ASPECT = 1.2
+
 local function refreshMain()
 	local profile = State.profile
 	if not profile then
@@ -363,8 +418,17 @@ local function refreshMain()
 		refs.cardName.Text = template.name
 		refs.cardName.TextColor3 = color
 		refs.cardStroke.Color = color
-		refs.cardMutations.Text = `<font color="{Config.RARITY_BY_ID[template.rarity].color}">{template.rarity}</font>  ·  {mutationsRich(hammer)}`
+		refs.cardMutations.Text =
+			`<font color="{Config.RARITY_BY_ID[template.rarity].color}">{template.rarity}</font>  ·  {mutationsRich(
+				hammer
+			)}`
 		refs.cardStats.Text = hammerSummary(hammer)
+		mainShown = reshow(mainShown, hammer, MAIN_ASPECT, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.fromScale(0.98, 0.5),
+			Size = UDim2.fromScale(0.36, 0.92),
+			Parent = refs.card,
+		})
 	end
 
 	refs.startButton.Text = "START"
@@ -533,13 +597,17 @@ end
 
 -- One line in the summary's found list: the hammer, its rarity and
 -- mutations, and the chest it came out of.
+local FOUND_ASPECT = 1.75
+
 local function foundRow(reveal: ChestReveal, order: number, height: number): Frame
 	local hammer = reveal.hammer
 	local template = Hammers.template(hammer)
 	local color = rarityColor(template.rarity)
 	local chest = Config.CHEST_BY_ID[reveal.chest]
 	local rarity = Config.RARITY_BY_ID[template.rarity]
-	local rarityText = if rarity then `<font color="{rarity.color}">{rarity.id}</font>` else template.rarity
+	local rarityText = if rarity
+		then `<font color="{rarity.color}">{rarity.id}</font>`
+		else template.rarity
 	local details = `{rarityText}  ·  {mutationsRich(hammer)}`
 	local row = UI.new("Frame", {
 		Name = hammer.id,
@@ -550,20 +618,16 @@ local function foundRow(reveal: ChestReveal, order: number, height: number): Fra
 		UI.corner(0.2),
 		UI.stroke(color, 2, 0.25),
 	})
-	UI.new("Frame", {
+	showHammer(hammer, FOUND_ASPECT, {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.02, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
+		Position = UDim2.fromScale(0.01, 0.5),
+		Size = UDim2.fromScale(FOUND_ASPECT * 0.94, 0.94),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = UI.hex(template.headColor),
 		Parent = row,
-	}, {
-		UI.corner(0.25),
-		UI.stroke(color, 2, 0),
 	})
 	UI.label({
-		Position = UDim2.fromScale(0.15, 0.08),
-		Size = UDim2.fromScale(0.55, 0.5),
+		Position = UDim2.fromScale(0.26, 0.08),
+		Size = UDim2.fromScale(0.44, 0.5),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = UI.Fonts.title,
 		TextColor3 = color,
@@ -572,8 +636,8 @@ local function foundRow(reveal: ChestReveal, order: number, height: number): Fra
 		Parent = row,
 	})
 	UI.label({
-		Position = UDim2.fromScale(0.15, 0.58),
-		Size = UDim2.fromScale(0.83, 0.32),
+		Position = UDim2.fromScale(0.26, 0.58),
+		Size = UDim2.fromScale(0.72, 0.32),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.muted,
 		RichText = true,
@@ -613,7 +677,8 @@ local function showSummary(summary: Types.RunSummary)
 	values["Depth driven"].Text = Format.depth(summary.totalDepth)
 	values["Nails driven"].Text = tostring(summary.nailsDriven)
 	values["Reached"].Text = Materials.get(summary.materialIndex).name
-	values["Coins earned"].Text = `<font color="#FFC93C">+{Format.number(summary.coinsEarned)}</font>`
+	values["Coins earned"].Text =
+		`<font color="#FFC93C">+{Format.number(summary.coinsEarned)}</font>`
 	values["Chests found"].Text = if #chestParts > 0 then table.concat(chestParts, "  ") else "none"
 
 	-- Hammers from the run's chests, best first.
@@ -631,7 +696,9 @@ local function showSummary(summary: Types.RunSummary)
 	local token = summaryToken
 	local kept = summary.chestsKept or 0
 	refs.foundTitle.Text = if #found > 0 then `HAMMERS FOUND ({#found})` else "HAMMERS FOUND"
-	refs.foundNote.Text = if kept > 0 then `Rack full: {kept} chest{if kept == 1 then "" else "s"} kept` else ""
+	refs.foundNote.Text = if kept > 0
+		then `Rack full: {kept} chest{if kept == 1 then "" else "s"} kept`
+		else ""
 	refs.foundEmpty.Text = if kept > 0
 		then "Your hammer rack is full! Scrap some to open the rest."
 		else "No chests this run. Reach a milestone to find one!"
@@ -838,9 +905,10 @@ local function buildHammers()
 		BackgroundColor3 = UI.Colors.panelLight,
 		Parent = hammersPanel,
 	}, { UI.corner(0.06) })
+	refs.details = details
 	refs.detailName = UI.label({
-		Position = UDim2.fromScale(0.06, 0.03),
-		Size = UDim2.fromScale(0.88, 0.09),
+		Position = UDim2.fromScale(0.06, 0.02),
+		Size = UDim2.fromScale(0.88, 0.075),
 		Font = UI.Fonts.title,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextStrokeTransparency = 0.4,
@@ -848,15 +916,16 @@ local function buildHammers()
 		Parent = details,
 	})
 	refs.detailRarity = UI.label({
-		Position = UDim2.fromScale(0.06, 0.12),
-		Size = UDim2.fromScale(0.88, 0.05),
+		Position = UDim2.fromScale(0.06, 0.095),
+		Size = UDim2.fromScale(0.88, 0.04),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "",
 		Parent = details,
 	})
+	-- (the turning preview sits between 0.14 and 0.34)
 	refs.detailMutations = UI.label({
-		Position = UDim2.fromScale(0.06, 0.19),
-		Size = UDim2.fromScale(0.88, 0.1),
+		Position = UDim2.fromScale(0.06, 0.35),
+		Size = UDim2.fromScale(0.88, 0.08),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		RichText = true,
@@ -869,8 +938,8 @@ local function buildHammers()
 		table.insert(
 			statLines,
 			UI.label({
-				Position = UDim2.fromScale(0.06, 0.31 + (i - 1) * 0.065),
-				Size = UDim2.fromScale(0.88, 0.05),
+				Position = UDim2.fromScale(0.06, 0.44 + (i - 1) * 0.047),
+				Size = UDim2.fromScale(0.88, 0.042),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				RichText = true,
 				Font = UI.Fonts.light,
@@ -932,6 +1001,10 @@ local function buildHammers()
 	refs.setScrap = setScrap
 end
 
+-- Rack cells are 1 : 1.25; the preview takes 0.94 x 0.52 of one.
+local RACK_ASPECT = 0.94 / (0.52 * 1.25)
+local DETAIL_ASPECT = 2.6
+
 local function hammerCard(hammer: HammerData, order: number, equipped: boolean, selected: boolean)
 	local template = Hammers.template(hammer)
 	local color = rarityColor(template.rarity)
@@ -946,22 +1019,20 @@ local function hammerCard(hammer: HammerData, order: number, equipped: boolean, 
 		UI.corner(0.12),
 		UI.stroke(if selected then Color3.new(1, 1, 1) else color, if selected then 4 else 2, 0),
 	})
-	-- A tiny hammer drawing in the template's colours
-	UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.36),
-		Size = UDim2.fromScale(0.08, 0.32),
-		BackgroundColor3 = UI.hex(template.handleColor),
-		BorderSizePixel = 0,
-		Parent = card,
-	})
-	UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.24),
-		Size = UDim2.fromScale(0.5, 0.16),
-		BackgroundColor3 = UI.hex(template.headColor),
-		Parent = card,
-	}, { UI.corner(0.25), UI.stroke(Color3.new(0, 0, 0), 1, 0.4) })
+	local shown = rackShown[hammer.id]
+	if not shown or shown.key ~= shownKey(hammer) then
+		if shown then
+			shown.viewport:Destroy()
+		end
+		shown = showHammer(hammer, RACK_ASPECT, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.2),
+			Size = UDim2.fromScale(0.94, 0.52),
+		})
+		rackShown[hammer.id] = shown
+	end
+	assert(shown, "rack preview")
+	shown.viewport.Parent = card
 	UI.label({
 		Position = UDim2.fromScale(0.06, 0.04),
 		Size = UDim2.fromScale(0.88, 0.17),
@@ -977,7 +1048,9 @@ local function hammerCard(hammer: HammerData, order: number, equipped: boolean, 
 		Size = UDim2.fromScale(0.88, 0.12),
 		TextColor3 = if first then UI.hex(first.color) else UI.Colors.muted,
 		Text = if first
-			then (if #hammer.mutations > 1 then `{first.name} +{#hammer.mutations - 1}` else first.name)
+			then (if #hammer.mutations > 1
+				then `{first.name} +{#hammer.mutations - 1}`
+				else first.name)
 			else template.rarity,
 		Parent = card,
 	})
@@ -1002,6 +1075,10 @@ refreshHammers = function()
 	local profile = State.profile
 	if not profile then
 		return
+	end
+	-- Keep the cached previews out of the cards about to be destroyed.
+	for _, shown in rackShown do
+		shown.viewport.Parent = nil
 	end
 	for _, child in refs.grid:GetChildren() do
 		if child:IsA("TextButton") then
@@ -1029,6 +1106,17 @@ refreshHammers = function()
 		end
 	end
 	refs.hammersTitle.Text = `HAMMERS ({#profile.hammers}/{Config.MAX_HAMMERS})`
+	-- Drop previews of hammers that were scrapped.
+	local owned: { [string]: boolean } = {}
+	for _, hammer in profile.hammers do
+		owned[hammer.id] = true
+	end
+	for id, shown in rackShown do
+		if not owned[id] then
+			shown.viewport:Destroy()
+			rackShown[id] = nil
+		end
+	end
 
 	if not selected then
 		return
@@ -1039,23 +1127,38 @@ refreshHammers = function()
 	refs.detailName.TextColor3 = rarityColor(template.rarity)
 	refs.detailRarity.Text = template.rarity
 	refs.detailRarity.TextColor3 = rarityColor(template.rarity)
+	detailShown = reshow(detailShown, selected, DETAIL_ASPECT, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.14),
+		Size = UDim2.fromScale(0.94, 0.2),
+		Parent = refs.details,
+	})
 
 	local mutationLines = {}
 	for _, id in selected.mutations do
 		local mutation = Config.MUTATION_BY_ID[id]
 		if mutation then
-			table.insert(mutationLines, `<font color="{mutation.color}">{mutation.name}</font> {mutation.description}`)
+			table.insert(
+				mutationLines,
+				`<font color="{mutation.color}">{mutation.name}</font> {mutation.description}`
+			)
 		end
 	end
-	refs.detailMutations.Text = if #mutationLines > 0 then table.concat(mutationLines, "\n") else "No mutations"
+	refs.detailMutations.Text = if #mutationLines > 0
+		then table.concat(mutationLines, "\n")
+		else "No mutations"
 
 	for i, entry in STAT_LABELS do
 		local value = (stats :: any)[entry.key] :: number
-		local color = if value > 1.001 then "#8CF28C" elseif value < 0.999 then "#FF8A7A" else "#FFF7EA"
+		local color = if value > 1.001
+			then "#8CF28C"
+			elseif value < 0.999 then "#FF8A7A"
+			else "#FFF7EA"
 		local extra = if entry.key == "speed"
 			then ` <font color="#B9AFA3">({string.format("%.1fs", Hammers.comboGrace(stats))} combo hold)</font>`
 			else ""
-		refs.statLines[i].Text = `{entry.label}  <font color="{color}">{Format.mult(value)}</font>{extra}`
+		refs.statLines[i].Text =
+			`{entry.label}  <font color="{color}">{Format.mult(value)}</font>{extra}`
 	end
 
 	local isEquipped = selected.id == profile.equipped
@@ -1066,7 +1169,9 @@ refreshHammers = function()
 		refs.setScrap(false)
 	else
 		local value = Format.number(Hammers.scrapValue(selected))
-		refs.scrapButton.Text = if scrapArmed == selected.id then `SURE? +{value}` else `SCRAP +{value}`
+		refs.scrapButton.Text = if scrapArmed == selected.id
+			then `SURE? +{value}`
+			else `SCRAP +{value}`
 		refs.setScrap(true)
 	end
 end
@@ -1111,44 +1216,64 @@ local function buildReveal()
 	local card = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.34, 0.6),
+		Size = UDim2.fromScale(0.36, 0.76),
 		BackgroundColor3 = UI.Colors.panel,
 		Visible = false,
 		ZIndex = 51,
 		Parent = revealOverlay,
 	}, {
 		UI.corner(0.06),
-		UI.new("UISizeConstraint", { MaxSize = Vector2.new(500, 560) }),
+		UI.new("UISizeConstraint", { MaxSize = Vector2.new(520, 720) }),
 	})
 	refs.revealCard = card
 	refs.revealStroke = UI.stroke(UI.Colors.gold, 5, 0)
 	refs.revealStroke.Parent = card
 	refs.revealRarity = UI.label({
-		Position = UDim2.fromScale(0.05, 0.05),
-		Size = UDim2.fromScale(0.9, 0.08),
+		Position = UDim2.fromScale(0.05, 0.035),
+		Size = UDim2.fromScale(0.9, 0.06),
 		Font = UI.Fonts.title,
 		ZIndex = 52,
 		Parent = card,
 	})
 	refs.revealName = UI.label({
-		Position = UDim2.fromScale(0.05, 0.14),
-		Size = UDim2.fromScale(0.9, 0.14),
+		Position = UDim2.fromScale(0.05, 0.095),
+		Size = UDim2.fromScale(0.9, 0.1),
 		Font = UI.Fonts.title,
 		TextStrokeTransparency = 0.2,
 		ZIndex = 52,
 		Parent = card,
 	})
+	-- A lit stage for the turning hammer, tinted by rarity.
+	local stage = UI.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.2),
+		Size = UDim2.fromScale(0.9, 0.37),
+		BackgroundColor3 = UI.Colors.panelLight,
+		ZIndex = 52,
+		Parent = card,
+	}, {
+		UI.corner(0.08),
+		UI.new("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.55),
+				NumberSequenceKeypoint.new(0.6, 0.1),
+				NumberSequenceKeypoint.new(1, 0),
+			}),
+		}),
+	})
+	refs.revealStage = stage
 	refs.revealMutations = UI.label({
-		Position = UDim2.fromScale(0.05, 0.31),
-		Size = UDim2.fromScale(0.9, 0.18),
+		Position = UDim2.fromScale(0.05, 0.585),
+		Size = UDim2.fromScale(0.9, 0.12),
 		RichText = true,
 		TextWrapped = true,
 		ZIndex = 52,
 		Parent = card,
 	})
 	refs.revealStats = UI.label({
-		Position = UDim2.fromScale(0.05, 0.52),
-		Size = UDim2.fromScale(0.9, 0.2),
+		Position = UDim2.fromScale(0.05, 0.715),
+		Size = UDim2.fromScale(0.9, 0.12),
 		RichText = true,
 		TextWrapped = true,
 		Font = UI.Fonts.light,
@@ -1156,8 +1281,8 @@ local function buildReveal()
 		Parent = card,
 	})
 	local equip = UI.button({
-		Position = UDim2.fromScale(0.06, 0.78),
-		Size = UDim2.fromScale(0.42, 0.15),
+		Position = UDim2.fromScale(0.06, 0.855),
+		Size = UDim2.fromScale(0.42, 0.11),
 		BackgroundColor3 = UI.Colors.blue,
 		Text = "EQUIP",
 		ZIndex = 52,
@@ -1171,8 +1296,8 @@ local function buildReveal()
 	end)
 	local _ = equip
 	UI.button({
-		Position = UDim2.fromScale(0.52, 0.78),
-		Size = UDim2.fromScale(0.42, 0.15),
+		Position = UDim2.fromScale(0.52, 0.855),
+		Size = UDim2.fromScale(0.42, 0.11),
 		BackgroundColor3 = UI.Colors.green,
 		Text = "NICE!",
 		ZIndex = 52,
@@ -1181,6 +1306,8 @@ local function buildReveal()
 		Menu.nextReveal()
 	end)
 end
+
+local REVEAL_ASPECT = 1.6
 
 local function playReveal(reveal: ChestReveal)
 	revealing = true
@@ -1201,8 +1328,11 @@ local function playReveal(reveal: ChestReveal)
 	scale.Scale = 0.6
 
 	-- Anticipation: grow and shake, then burst open
-	TweenService:Create(scale, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1.15 })
-		:Play()
+	TweenService:Create(
+		scale,
+		TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ Scale = 1.15 }
+	):Play()
 	for i = 1, 8 do
 		box.Rotation = if i % 2 == 0 then -8 - i else 8 + i
 		task.wait(0.1)
@@ -1219,6 +1349,18 @@ local function playReveal(reveal: ChestReveal)
 		then "MUTATED!\n" .. mutationsRich(hammer)
 		else `<font color="#B9AFA3">No mutations</font>`
 	refs.revealStats.Text = hammerSummary(hammer)
+	local stage: Frame = refs.revealStage
+	stage.BackgroundColor3 = color:Lerp(UI.Colors.ink, 0.55)
+	if revealShown then
+		revealShown.viewport:Destroy()
+	end
+	revealShown = showHammer(hammer, REVEAL_ASPECT, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.98, 0.96),
+		ZIndex = 53,
+		Parent = stage,
+	})
 	card.Visible = true
 	UI.pop(card, 0.5)
 	Sounds.play("reward", 0.8 + 0.1 * Hammers.rarityOrder(hammer))
@@ -1235,6 +1377,10 @@ function Menu.nextReveal()
 		revealing = false
 		refs.currentReveal = nil
 		revealOverlay.Visible = false
+		if revealShown then
+			revealShown.viewport:Destroy()
+			revealShown = nil
+		end
 	end
 end
 
@@ -1285,7 +1431,13 @@ local function onNotice(message: string)
 	UI.pop(label, 1.2)
 	task.delay(2.5, function()
 		if noticeToken == mine then
-			TweenService:Create(label, UI.Tweens.smooth, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			TweenService
+				:Create(
+					label,
+					UI.Tweens.smooth,
+					{ TextTransparency = 1, TextStrokeTransparency = 1 }
+				)
+				:Play()
 		end
 	end)
 end
@@ -1311,11 +1463,27 @@ function Menu.init()
 	State.Notice:Connect(onNotice)
 end
 
+-- Swings a large preview gently back and forth while it is on screen.
+local function turn(shown: Shown?, visible: boolean, t: number, rate: number, swing: number)
+	if shown and visible then
+		HammerModel.animate(shown.preview, t, math.sin(t * rate) * swing)
+	end
+end
+
 function Menu.start()
 	onModeChanged(State.mode)
 	if State.profile then
 		onProfileChanged()
 	end
+	RunService.Heartbeat:Connect(function()
+		if not gui.Enabled then
+			return
+		end
+		local t = os.clock()
+		turn(mainShown, mainPanel.Visible, t, 0.5, 0.45)
+		turn(detailShown, hammersPanel.Visible, t, 0.6, 0.6)
+		turn(revealShown, revealOverlay.Visible, t, 0.8, 0.7)
+	end)
 end
 
 return Menu

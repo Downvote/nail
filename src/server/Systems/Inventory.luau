@@ -40,7 +40,11 @@ local function findHammer(profile: Profile, hammerId: string): (HammerData?, num
 end
 
 -- Adds a hammer to the profile (no checks beyond rack space). Returns it.
-function Inventory.grantHammer(player: Player, templateId: string, mutations: { string }): HammerData?
+function Inventory.grantHammer(
+	player: Player,
+	templateId: string,
+	mutations: { string }
+): HammerData?
 	local hammer = Chests.grantHammer(player, templateId, mutations)
 	if hammer then
 		PlayerData.pushProfile(player)

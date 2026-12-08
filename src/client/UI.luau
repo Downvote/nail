@@ -169,12 +169,13 @@ function UI.button(
 		button.Parent = props.Parent
 	end
 
-	return button, function(value: boolean)
-		color = (button:GetAttribute("BaseColor") :: Color3?) or color
-		enabled = value
-		button.Active = value
-		refresh()
-	end
+	return button,
+		function(value: boolean)
+			color = (button:GetAttribute("BaseColor") :: Color3?) or color
+			enabled = value
+			button.Active = value
+			refresh()
+		end
 end
 
 -- Recolour a button made by UI.button (keeps hover/disabled behaviour).

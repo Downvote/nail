@@ -121,7 +121,8 @@ function Run.windows(stats: HammerStats, material: MaterialDef): (number, number
 	local size = Hammers.effectiveSize(stats)
 	local perfect = Config.PERFECT_HALF * size * material.windowMult / Config.SWAY_HALF_WIDTH
 	local good = Config.GOOD_HALF * size * material.windowMult / Config.SWAY_HALF_WIDTH
-	local contact = (Config.NAIL_HEAD_RADIUS + Config.HAMMER_FACE_HALF * size) / Config.SWAY_HALF_WIDTH
+	local contact = (Config.NAIL_HEAD_RADIUS + Config.HAMMER_FACE_HALF * size)
+		/ Config.SWAY_HALF_WIDTH
 	return perfect, good, math.max(good, contact)
 end
 
@@ -250,7 +251,12 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 	if not snapped then
 		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
 		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
-		depthGained = Config.BASE_DEPTH * stats.power * strength * qualityFactor * bentPenalty / material.hardness
+		depthGained = Config.BASE_DEPTH
+			* stats.power
+			* strength
+			* qualityFactor
+			* bentPenalty
+			/ material.hardness
 		depthGained = math.clamp(depthGained, 0, 1 - state.depth)
 	end
 
@@ -338,7 +344,9 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 	-- finished one).
 	if barFilled then
 		outcome.frenzyStarted = true
-		local readyAt = if outcome.nailCompleted then t + Config.NAIL_TRANSITION else t + Config.FRENZY_INTRO
+		local readyAt = if outcome.nailCompleted
+			then t + Config.NAIL_TRANSITION
+			else t + Config.FRENZY_INTRO
 		startFrenzy(state, readyAt)
 	end
 

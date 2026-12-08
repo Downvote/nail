@@ -19,16 +19,18 @@ local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
 local State = require(script.Parent.Parent.State)
+local HammerModel = require(script.Parent.Parent.HammerModel)
 local RunController = require(script.Parent.RunController)
 local Sounds = require(script.Parent.Parent.Sounds)
 
 type StrikeOutcome = Types.StrikeOutcome
+type MaterialDef = Types.MaterialDef
 
 local HANDLE_LENGTH = 6
 local HOVER = 2.6 -- raised gap above the nail head
 local SHAFT_LENGTH = Config.NAIL_EXPOSED + 0.5
 local HEAD_THICKNESS = 0.2
-local NAIL_COLOR = Color3.fromHex("#C9CDD2")
+local NAIL_COLOR = Color3.fromHex("#AEB4BB")
 local DOWN_TIME, HOLD_TIME, UP_TIME = 0.07, 0.06, 0.24
 local SLAM_TOTAL = DOWN_TIME + HOLD_TIME + UP_TIME
 local BLEND_TIME = 0.3
@@ -45,13 +47,15 @@ local DROP_HEIGHT = 6
 local FRENZY_SPIN = 4 * math.pi -- two full turns during the spin-in
 local FRENZY_HOVER = 1.2
 local FRENZY_GLOW = Color3.fromHex("#FF7A2F")
+local FRENZY_TRAIL = ColorSequence.new(Color3.fromHex("#FF4FA0"), Color3.fromHex("#FFB13B"))
 
-local QUALITY_COLORS: { [string]: Color3 } = {
-	Perfect = Color3.fromHex("#FFD54A"),
-	Good = Color3.fromHex("#B8F28C"),
-	Off = Color3.fromHex("#FF8A3D"),
-	Miss = Color3.fromHex("#A89880"),
-}
+-- Impacts
+local SPARK_COLORS = ColorSequence.new(Color3.fromHex("#FFF1C9"), Color3.fromHex("#FF7A1F"))
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local FLASH_TIME = 0.09
+local MAX_CHIPS = 70 -- loose debris pieces alive at once, across all benches
+local CHIP_LIFE = 1.4
 
 type Visual = {
 	active: boolean,
@@ -95,17 +99,19 @@ type View = {
 	folder: Folder,
 	shaft: Part,
 	head: Part,
-	fx: Attachment,
+	fx: Attachment, -- sparks and the flash, at the point of impact
+	groundFx: Attachment, -- dust, where something meets the block
 	sparks: ParticleEmitter,
 	dust: ParticleEmitter,
-	hammer: Model?,
-	hammerHead: Part?,
-	hammerHandle: Part?,
+	flash: PointLight,
+	flashAt: number,
+	hammer: HammerModel.Built?,
 	hammerGlow: PointLight?,
+	frenzyTrail: Trail?,
 	frenzyShown: number, -- frenzyStart whose spin-in already played its sound
 	hover: number, -- eased raised gap above the nail (lower in a frenzy)
 	hammerKey: string,
-	headHeight: number,
+	faceOffset: number, -- head centre to striking face
 	slam: Slam?,
 	lastPhi: number,
 	lastSeq: number,
@@ -142,6 +148,7 @@ local StationRenderer = {}
 local localPlayer = Players.LocalPlayer
 local views: { [Model]: View } = {}
 local visualsFolder: Folder
+local liveChips = 0
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -244,100 +251,108 @@ local function buildHammer(view: View)
 	end
 	view.hammerKey = key
 	if view.hammer then
-		view.hammer:Destroy()
+		view.hammer.model:Destroy()
 	end
 
-	local template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
-	local faceDiameter = 2 * Config.HAMMER_FACE_HALF * size
-	local headHeight = 1.4 * math.sqrt(size)
+	local mutations = if mutationsCsv == "" then {} else string.split(mutationsCsv, ",")
+	local built = HammerModel.build(templateId, mutations, size)
+	local body = built.body
 
-	local model = Instance.new("Model")
-	model.Name = "Hammer"
-	local head = visualPart({
-		Name = "Head",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(headHeight, faceDiameter, faceDiameter),
-		Material = materialEnum(template.headMaterial),
-		Color = Color3.fromHex(template.headColor),
-		Parent = model,
-	})
-	local handle = visualPart({
-		Name = "Handle",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(HANDLE_LENGTH, 0.42, 0.42),
-		Material = Enum.Material.Wood,
-		Color = Color3.fromHex(template.handleColor),
-		Parent = model,
-	})
-
-	-- Mutated hammers glitter in their first mutation's colour.
-	local firstMutation = string.split(mutationsCsv, ",")[1]
-	local mutation = firstMutation and Config.MUTATION_BY_ID[firstMutation]
-	if mutation then
-		local glitter = Instance.new("ParticleEmitter")
-		glitter.Color = ColorSequence.new(Color3.fromHex(mutation.color))
-		glitter.LightEmission = 1
-		glitter.Rate = 8
-		glitter.Lifetime = NumberRange.new(0.5, 0.9)
-		glitter.Speed = NumberRange.new(0.5, 1.5)
-		glitter.SpreadAngle = Vector2.new(180, 180)
-		glitter.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.25),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		glitter.Parent = head
-	end
-
-	-- Lights up during a frenzy.
+	-- Lights up during a frenzy, and leaves a fiery trail.
 	local glow = Instance.new("PointLight")
+	glow.Name = "FrenzyGlow"
 	glow.Color = FRENZY_GLOW
 	glow.Range = 12
+	glow.Shadows = false
 	glow.Enabled = false
-	glow.Parent = head
+	glow.Parent = built.core
+	local function trail(name: string, color: ColorSequence, lifetime: number, from: number): Trail
+		local a0 = HammerModel.attach(built, name .. "A", Vector3.new(-built.faceOffset, 0, 0))
+		local a1 = HammerModel.attach(built, name .. "B", Vector3.new(body.x1, 0, 0))
+		local t = Instance.new("Trail")
+		t.Name = name
+		t.Attachment0 = a0
+		t.Attachment1 = a1
+		t.Color = color
+		t.Lifetime = lifetime
+		t.LightEmission = 1
+		t.LightInfluence = 0
+		t.MinLength = 0.05
+		t.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, from),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		t.Parent = built.core
+		return t
+	end
+	local frenzyTrail = trail("FrenzyTrail", FRENZY_TRAIL, 0.28, 0.25)
+	frenzyTrail.Enabled = false
+	if table.find(mutations, "swift") then
+		trail("SwiftTrail", ColorSequence.new(Color3.fromHex("#BDE9FF")), 0.16, 0.55)
+	end
 
-	model.Parent = view.folder
-	view.hammer = model
-	view.hammerHead = head
-	view.hammerHandle = handle
+	built.model.Parent = view.folder
+	view.hammer = built
 	view.hammerGlow = glow
-	view.headHeight = headHeight
+	view.frenzyTrail = frenzyTrail
+	view.faceOffset = built.faceOffset
 end
 
-local function makeEmitters(parent: Attachment): (ParticleEmitter, ParticleEmitter)
+-- Hot sparks (steel on steel) and a lit dust puff (whatever the block is made of).
+local function makeEmitters(
+	fx: Attachment,
+	groundFx: Attachment
+): (ParticleEmitter, ParticleEmitter, PointLight)
 	local sparks = Instance.new("ParticleEmitter")
 	sparks.Enabled = false
+	sparks.Texture = SPARKLE
+	sparks.Color = SPARK_COLORS
 	sparks.LightEmission = 1
-	sparks.Lifetime = NumberRange.new(0.2, 0.45)
-	sparks.Speed = NumberRange.new(12, 22)
-	sparks.SpreadAngle = Vector2.new(75, 75)
+	sparks.LightInfluence = 0
+	sparks.Lifetime = NumberRange.new(0.18, 0.45)
+	sparks.Speed = NumberRange.new(10, 24)
+	sparks.SpreadAngle = Vector2.new(80, 80)
 	sparks.EmissionDirection = Enum.NormalId.Top
-	sparks.Acceleration = Vector3.new(0, -45, 0)
-	sparks.Drag = 2
+	sparks.Acceleration = Vector3.new(0, -60, 0)
+	sparks.Drag = 2.5
+	sparks.Orientation = Enum.ParticleOrientation.VelocityParallel
+	sparks.Squash = NumberSequence.new(1.6) -- streaks
 	sparks.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.3),
+		NumberSequenceKeypoint.new(0, 0.16),
 		NumberSequenceKeypoint.new(1, 0),
 	})
-	sparks.Parent = parent
+	sparks.Parent = fx
 
 	local dust = Instance.new("ParticleEmitter")
 	dust.Enabled = false
-	dust.Lifetime = NumberRange.new(0.5, 0.9)
-	dust.Speed = NumberRange.new(3, 7)
-	dust.SpreadAngle = Vector2.new(180, 30)
+	dust.Texture = SMOKE
+	dust.LightInfluence = 1 -- lit by the workshop lamps
+	dust.Lifetime = NumberRange.new(0.6, 1.2)
+	dust.Speed = NumberRange.new(2.5, 6)
+	dust.SpreadAngle = Vector2.new(70, 70)
 	dust.EmissionDirection = Enum.NormalId.Top
-	dust.Acceleration = Vector3.new(0, 3, 0)
-	dust.Drag = 3
-	dust.Color = ColorSequence.new(Color3.fromHex("#BFAE95"))
+	dust.Acceleration = Vector3.new(0, 1.5, 0)
+	dust.Drag = 3.5
+	dust.Rotation = NumberRange.new(0, 360)
+	dust.RotSpeed = NumberRange.new(-40, 40)
 	dust.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(0, 0.45),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	dust.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.5),
-		NumberSequenceKeypoint.new(1, 1.4),
+		NumberSequenceKeypoint.new(0, 0.4),
+		NumberSequenceKeypoint.new(1, 1.6),
 	})
-	dust.Parent = parent
-	return sparks, dust
+	dust.Parent = groundFx
+
+	local flash = Instance.new("PointLight")
+	flash.Color = Color3.fromHex("#FFD9A0")
+	flash.Range = 9
+	flash.Brightness = 0
+	flash.Shadows = false
+	flash.Enabled = false
+	flash.Parent = fx
+	return sparks, dust, flash
 end
 
 -- Defined with the per-frame code; addStation's strike listener needs it.
@@ -367,7 +382,11 @@ local function addStation(station: Instance)
 	local head = visualPart({
 		Name = "NailHead",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(HEAD_THICKNESS, 2 * Config.NAIL_HEAD_RADIUS, 2 * Config.NAIL_HEAD_RADIUS),
+		Size = Vector3.new(
+			HEAD_THICKNESS,
+			2 * Config.NAIL_HEAD_RADIUS,
+			2 * Config.NAIL_HEAD_RADIUS
+		),
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
 		Parent = folder,
@@ -376,7 +395,11 @@ local function addStation(station: Instance)
 	local fx = Instance.new("Attachment")
 	fx.Name = "ImpactFx"
 	fx.Parent = Workspace.Terrain
-	local sparks, dust = makeEmitters(fx)
+	local groundFx = Instance.new("Attachment")
+	groundFx.Name = "GroundFx"
+	groundFx.WorldPosition = nailPoint.Position
+	groundFx.Parent = Workspace.Terrain
+	local sparks, dust, flash = makeEmitters(fx, groundFx)
 	local block = station:FindFirstChild("Block")
 	local blockPart = if block and block:IsA("BasePart") then block else nil
 
@@ -387,16 +410,18 @@ local function addStation(station: Instance)
 		shaft = shaft,
 		head = head,
 		fx = fx,
+		groundFx = groundFx,
 		sparks = sparks,
 		dust = dust,
+		flash = flash,
+		flashAt = 0,
 		hammer = nil,
-		hammerHead = nil,
-		hammerHandle = nil,
 		hammerGlow = nil,
+		frenzyTrail = nil,
 		frenzyShown = 0,
 		hover = HOVER,
 		hammerKey = "",
-		headHeight = 1.4,
+		faceOffset = 1.3,
 		slam = nil,
 		lastPhi = math.asin(HOVER / HANDLE_LENGTH),
 		lastSeq = attr(station, "StrikeSeq", 0),
@@ -463,6 +488,7 @@ local function removeStation(station: Instance)
 	if view then
 		view.folder:Destroy()
 		view.fx:Destroy()
+		view.groundFx:Destroy()
 		views[station :: Model] = nil
 	end
 end
@@ -470,20 +496,92 @@ end
 ---------------------------------------------------------------------------
 -- Effects
 ---------------------------------------------------------------------------
-local function burst(view: View, position: Vector3, quality: string, strength: number)
-	view.fx.WorldPosition = position
-	local color = QUALITY_COLORS[quality] or QUALITY_COLORS.Good
-	view.sparks.Color = ColorSequence.new(color)
-	if quality == "Perfect" then
-		view.sparks:Emit(math.floor(14 + 6 * strength))
-	elseif quality == "Good" then
-		view.sparks:Emit(8)
-	elseif quality == "Off" then
-		view.sparks:Emit(6)
-		view.dust:Emit(4)
-	else
-		view.dust:Emit(8)
+-- What the visible block is made of (the old one until it has split).
+local function shownMaterial(view: View): MaterialDef
+	local index = if view.splitAt > 0 or view.split then view.splitMaterial else view.lastMaterial
+	return Materials.get(index)
+end
+
+local function dustColor(material: MaterialDef): Color3
+	return Color3.fromHex(material.color):Lerp(Color3.fromHex("#D8CFC2"), 0.45)
+end
+
+-- Loose chips knocked off the block: real little parts of its material that
+-- bounce off the bench. Capped so a frenzy can't pile them up.
+local function spawnChips(position: Vector3, material: MaterialDef, count: number, speed: number)
+	local color = Color3.fromHex(material.color)
+	local robloxMaterial = materialEnum(material.robloxMaterial)
+	for _ = 1, count do
+		if liveChips >= MAX_CHIPS then
+			return
+		end
+		liveChips += 1
+		local size = 0.1 + math.random() * 0.16
+		local chip = Instance.new("Part")
+		chip.Name = "Chip"
+		chip.Size = Vector3.new(size * (1 + math.random()), size * 0.5, size)
+		chip.Material = robloxMaterial
+		chip.Color = color:Lerp(Color3.new(0, 0, 0), math.random() * 0.3)
+		chip.CanQuery = false
+		chip.CanTouch = false
+		chip.CastShadow = false
+		chip.TopSurface = Enum.SurfaceType.Smooth
+		chip.BottomSurface = Enum.SurfaceType.Smooth
+		chip.CFrame = CFrame.new(position)
+			* CFrame.Angles(math.random() * 6.28, math.random() * 6.28, math.random() * 6.28)
+		chip.Parent = visualsFolder
+		local direction = Vector3.new(
+			math.random() - 0.5,
+			0.7 + math.random() * 0.6,
+			(math.random() - 0.35) * 0.9
+		).Unit
+		chip.AssemblyLinearVelocity = direction * speed * (0.6 + math.random() * 0.7)
+		chip.AssemblyAngularVelocity = Vector3.new(
+			math.random() - 0.5,
+			math.random() - 0.5,
+			math.random() - 0.5
+		) * 40
+		task.delay(CHIP_LIFE, function()
+			chip:Destroy()
+			liveChips -= 1
+		end)
 	end
+end
+
+local function puff(view: View, position: Vector3, material: MaterialDef, count: number)
+	view.groundFx.WorldPosition = position
+	view.dust.Color = ColorSequence.new(dustColor(material))
+	view.dust:Emit(count)
+end
+
+-- Steel on steel when the hammer meets the nail; when it misses, the block
+-- takes the blow (chips and dust, or sparks off a metal block).
+local function burst(view: View, position: Vector3, quality: string, strength: number)
+	local material = shownMaterial(view)
+	if quality ~= "Miss" then
+		view.fx.WorldPosition = position
+		local count = if quality == "Perfect"
+			then 16 + 6 * strength
+			elseif quality == "Good" then 10
+			else 6
+		view.sparks:Emit(math.floor(count))
+		view.flashAt = os.clock()
+		view.flash.Enabled = true
+		-- the nail pushing in shakes a little dust out of the block
+		if quality ~= "Off" then
+			puff(view, view.nailPoint.Position, material, if quality == "Perfect" then 5 else 3)
+		end
+		return
+	end
+	if material.impact == "metal" then
+		view.fx.WorldPosition = position
+		view.sparks:Emit(12)
+		view.flashAt = os.clock()
+		view.flash.Enabled = true
+	else
+		spawnChips(position, material, if material.impact == "wood" then 6 else 4, 16)
+	end
+	puff(view, position, material, 8)
 end
 
 local function flingNailTop(view: View, bend: number)
@@ -493,7 +591,8 @@ local function flingNailTop(view: View, bend: number)
 	head.CanCollide = true
 	head.Parent = visualsFolder
 	head.AssemblyLinearVelocity = Vector3.new(direction * 16, 26, 8)
-	head.AssemblyAngularVelocity = Vector3.new(math.random(-20, 20), math.random(-20, 20), math.random(-20, 20))
+	head.AssemblyAngularVelocity =
+		Vector3.new(math.random(-20, 20), math.random(-20, 20), math.random(-20, 20))
 	Debris:AddItem(head, 3)
 
 	local piece = visualPart({
@@ -572,16 +671,23 @@ local function splitBlock(view: View, now: number)
 			Parent = view.folder,
 		})
 		local hinge = base * CFrame.new(side * size.X / 2, -size.Y / 2, 0)
-		table.insert(halves, { part = part, side = side, hinge = hinge, offset = hinge:ToObjectSpace(cf) })
+		table.insert(
+			halves,
+			{ part = part, side = side, hinge = hinge, offset = hinge:ToObjectSpace(cf) }
+		)
 	end
 	view.split = { start = now, halves = halves }
 	setBlockShown(view, false)
 
 	popNail(view)
-	view.fx.WorldPosition = view.nailPoint.Position
-	view.sparks.Color = ColorSequence.new(Color3.fromHex(material.color))
-	view.sparks:Emit(16)
-	view.dust:Emit(26)
+	local crack = view.nailPoint.Position - Vector3.new(0, size.Y * 0.3, 0)
+	if material.impact == "metal" then
+		view.fx.WorldPosition = crack
+		view.sparks:Emit(24)
+	else
+		spawnChips(crack, material, 14, 20)
+	end
+	puff(view, crack, material, 26)
 	if isMine(view.station) then
 		Sounds.play("snap", 0.45)
 		Sounds.play("hit", 0.55)
@@ -604,7 +710,10 @@ local function animateSplit(view: View, now: number)
 	local angle = SPLIT_ANGLE * easeIn(math.clamp(elapsed / SPLIT_OPEN_TIME, 0, 1))
 	for _, half in split.halves do
 		local drift = CFrame.new(half.side * 1.5 * fade, -1.2 * fade, 0)
-		half.part.CFrame = drift * half.hinge * CFrame.Angles(0, 0, -half.side * angle) * half.offset
+		half.part.CFrame = drift
+			* half.hinge
+			* CFrame.Angles(0, 0, -half.side * angle)
+			* half.offset
 		half.part.Transparency = fade
 	end
 end
@@ -638,8 +747,12 @@ local function landBlock(view: View)
 	setBlockShown(view, true)
 	local block = view.block
 	if block then
-		view.fx.WorldPosition = block.Position - Vector3.new(0, block.Size.Y / 2, 0)
-		view.dust:Emit(14)
+		puff(
+			view,
+			block.Position - Vector3.new(0, block.Size.Y / 2, 0),
+			Materials.get(view.lastMaterial),
+			14
+		)
 	end
 	if isMine(view.station) then
 		Sounds.play("hit", 0.75)
@@ -650,7 +763,14 @@ end
 ---------------------------------------------------------------------------
 -- Per-frame update
 ---------------------------------------------------------------------------
-local function poseNail(view: View, depth: number, bend: number, snapped: boolean, dropOffset: number, hidden: boolean)
+local function poseNail(
+	view: View,
+	depth: number,
+	bend: number,
+	snapped: boolean,
+	dropOffset: number,
+	hidden: boolean
+)
 	local P = view.nailPoint.Position + Vector3.new(0, dropOffset, 0)
 	local tilt = math.clamp(bend, -1, 1) * Config.MAX_TILT
 	local exposed = Config.NAIL_EXPOSED * (1 - math.clamp(depth, 0, 1))
@@ -678,29 +798,30 @@ end
 -- phi is the handle's angle above level. The grip slides toward the player as
 -- the hammer rises, so the head always travels straight up and down over the
 -- nail line (z = 0) instead of landing behind the nail.
-local function poseHammer(view: View, xStuds: number, phi: number, spin: number)
-	local head, handle = view.hammerHead, view.hammerHandle
-	if not head or not handle then
+local function poseHammer(view: View, xStuds: number, phi: number, spin: number, t: number)
+	local built = view.hammer
+	if not built then
 		return
 	end
 	local P = view.nailPoint.Position
 	local grip = P + Vector3.new(xStuds, view.gripY, -HANDLE_LENGTH * math.cos(phi))
 	local along = Vector3.new(0, math.sin(phi), math.cos(phi))
 	local headAxis = Vector3.new(0, math.cos(phi), -math.sin(phi))
+	-- hammer space: X from the face to the back of the head, Z down the handle
 	local headCF = CFrame.fromMatrix(grip + along * HANDLE_LENGTH, headAxis, Vector3.xAxis)
-	local handleCF = CFrame.fromMatrix(grip + along * (HANDLE_LENGTH / 2), along, Vector3.xAxis)
 	if spin ~= 0 then
 		-- twirl the whole hammer around the head (frenzy spin-in)
-		local turn = CFrame.new(headCF.Position) * CFrame.Angles(0, spin, 0) * CFrame.new(-headCF.Position)
-		headCF, handleCF = turn * headCF, turn * handleCF
+		headCF = CFrame.new(headCF.Position)
+			* CFrame.Angles(0, spin, 0)
+			* CFrame.new(-headCF.Position)
+			* headCF
 	end
-	head.CFrame = headCF
-	handle.CFrame = handleCF
+	HammerModel.pose(built, headCF, t)
 end
 
 -- Handle angle that puts the hammer face at height `surfaceY` above the block.
 local function impactPhi(view: View, surfaceY: number): number
-	local centerY = surfaceY + view.headHeight / 2
+	local centerY = surfaceY + view.faceOffset
 	return math.asin(math.clamp((centerY - view.gripY) / HANDLE_LENGTH, -1, 1))
 end
 
@@ -709,7 +830,11 @@ local function playImpact(view: View, slam: Slam, bend: number)
 	slam.impacted = true
 	local P = view.nailPoint.Position
 	local impactPoint = if slam.quality == "Miss"
-		then P + Vector3.new(slam.x * Config.SWAY_HALF_WIDTH, nailTopY(view.shownDepth, view.shownBend, false), 0)
+		then P + Vector3.new(
+			slam.x * Config.SWAY_HALF_WIDTH,
+			nailTopY(view.shownDepth, view.shownBend, false),
+			0
+		)
 		else view.head.Position
 	burst(view, impactPoint, slam.quality, 1)
 	if slam.snapped and not view.snapShown then
@@ -807,7 +932,7 @@ local function updateView(view: View, now: number, serverNow: number)
 	-- Keep the pivot level with the nail head, so a hit lands with the handle
 	-- flat and the raised hammer hovers the same distance above any depth.
 	local nailTop = nailTopY(depth, bend, snappedNow)
-	local gripTarget = nailTop + view.headHeight / 2
+	local gripTarget = nailTop + view.faceOffset
 	if view.gripY < 0 then
 		view.gripY = gripTarget
 	else
@@ -843,6 +968,18 @@ local function updateView(view: View, now: number, serverNow: number)
 	if glow then
 		glow.Enabled = frenzy ~= nil
 		glow.Brightness = 2.5 + 1.5 * math.sin(now * 18)
+	end
+	local frenzyTrail = view.frenzyTrail
+	if frenzyTrail and frenzyTrail.Enabled ~= (frenzy ~= nil) then
+		frenzyTrail.Enabled = frenzy ~= nil
+	end
+
+	-- The impact flash dies away fast.
+	local flashLeft = 1 - (now - view.flashAt) / FLASH_TIME
+	if flashLeft > 0 then
+		view.flash.Brightness = 7 * flashLeft
+	elseif view.flash.Enabled then
+		view.flash.Enabled = false
 	end
 
 	view.hover += ((if frenzy then FRENZY_HOVER else HOVER) - view.hover) * (1 - math.exp(-dt * 8))
@@ -880,7 +1017,7 @@ local function updateView(view: View, now: number, serverNow: number)
 
 	view.lastX = x
 	view.lastPhi = phi
-	poseHammer(view, x * Config.SWAY_HALF_WIDTH, phi, spin)
+	poseHammer(view, x * Config.SWAY_HALF_WIDTH, phi, spin, now)
 end
 
 ---------------------------------------------------------------------------

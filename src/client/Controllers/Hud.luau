@@ -268,7 +268,13 @@ local function fadeLabel(label: TextLabel, holdTime: number, token: () -> boolea
 	label.TextStrokeTransparency = 0
 	task.delay(holdTime, function()
 		if token() then
-			TweenService:Create(label, UI.Tweens.smooth, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			TweenService
+				:Create(
+					label,
+					UI.Tweens.smooth,
+					{ TextTransparency = 1, TextStrokeTransparency = 1 }
+				)
+				:Play()
 		end
 	end)
 end
@@ -357,7 +363,8 @@ local function onFrame(dt: number)
 		refs.fillGradient.Color = if frenzyStyled then FRENZY_COLORS else COMBO_COLORS
 	end
 	if frenzyBar then
-		shownFill = math.clamp((run.frenzyEnd - math.max(t, run.frenzyStart)) / Config.FRENZY_TIME, 0, 1)
+		shownFill =
+			math.clamp((run.frenzyEnd - math.max(t, run.frenzyStart)) / Config.FRENZY_TIME, 0, 1)
 		setText(refs.comboLeft, "FRENZY!")
 		setText(refs.comboRight, `POWER {Format.mult(Run.strength(1, stats))}`)
 	else
@@ -375,7 +382,10 @@ local function onFrame(dt: number)
 		refs.hint.Visible = true
 	else
 		setText(refs.hint, HINT_TEXT)
-		refs.hint.Visible = not State.hasStruck and run.active and not frenzyBar and t >= run.swayStart
+		refs.hint.Visible = not State.hasStruck
+			and run.active
+			and not frenzyBar
+			and t >= run.swayStart
 	end
 end
 
@@ -387,7 +397,9 @@ local function onStruck(outcome: StrikeOutcome)
 		return
 	end
 	local sub = if outcome.depthGained > 0
-		then `+{string.format("%.1f", outcome.depthGained * 100)}%  ·  {Format.mult(outcome.strength)}`
+		then `+{string.format("%.1f", outcome.depthGained * 100)}%  ·  {Format.mult(
+			outcome.strength
+		)}`
 		else "combo lost"
 	if outcome.frenzy then
 		frenzyHits += 1

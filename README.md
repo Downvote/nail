@@ -26,6 +26,34 @@ Hammer stats:
 | Stability | Resists bending on off-center hits |
 | Coins | Multiplies coins earned |
 
+## Looks
+
+Every hammer is built from parts in `src/client/HammerModel.luau`, and each of the twelve has its own design:
+
+| Hammer | Rarity | Model |
+| --- | --- | --- |
+| Rusty Hammer | Common | Corroded head with a rust patch, taped wooden handle |
+| Claw Hammer | Common | Split curved claw, steel shaft, ridged rubber grip |
+| Rubber Mallet | Uncommon | Black rubber barrel with white caps |
+| Ball-Peen Hammer | Uncommon | Round peen on the back, hickory handle |
+| Sledgehammer | Rare | Chamfered square head, long handle with an overstrike guard |
+| Framing Hammer | Rare | Red head, straight rip claw, magnet nail slot, rubber grip |
+| Thunder Maul | Epic | Dark block with blue bands, glowing lightning bolts, sparks and light |
+| Featherstrike | Epic | Ice head with a glowing core, glass feather wings, marble handle |
+| Titan's Gavel | Legendary | Mahogany barrel with gold bands and caps, turned handle |
+| Clockwork Hammer | Legendary | Brass and copper, turning gears, ticking gauge, steam valve |
+| Starforged Hammer | Mythic | Iron cage round a star core, orbiting moons, gold spike |
+| Void Breaker | Mythic | Glass shards round a glowing core, basalt handle |
+
+Mutations show on the model too. Heavy adds iron collars, Giant makes the hammer bigger, Swift adds stripes and a swing trail, Charged adds copper coils and sparks, and Steady adds a stitched leather grip. Golden turns the metal gold, Titanic adds glowing cracks and embers, Overclocked makes the face glow red hot, and Prismatic adds a rainbow band. The same models appear in the menus as 3D previews, and the larger ones turn slowly.
+
+Lighting and materials:
+
+- The place uses `Future` lighting, set in `default.project.json` with atmosphere, bloom, colour grading and a light depth of field. Studio only shows it at a high enough graphics quality.
+- The workshop is an enclosed room. A shadow-casting lamp hangs over each bench, with fill and rim lights and daylight from a window.
+- Blocks, hammers and the workshop use Roblox's built-in materials. Those carry their own normal, roughness and metalness maps, so every surface is normal mapped without any uploaded textures.
+- Strikes on the nail throw sparks and a flash of light, and shake a little dust out of the block in its own colour. A miss that hits the block throws sparks off metal and chips off everything else (bigger ones from wood). Each split block also throws chips or sparks.
+
 ## Open it in Roblox Studio
 
 Install the toolchain with [Rokit](https://github.com/rojo-rbx/rokit):
@@ -90,6 +118,7 @@ src/client   -> StarterPlayerScripts.Client
   Controllers/RunController    input, strike prediction, camera
   Controllers/Hud              combo / frenzy bar, nail info, hit popups
   Controllers/Menu             main menu, run summary, chests, hammer rack
+  HammerModel.luau             builds each hammer's model (bench and 3D menu previews)
 tests/       Lune unit tests for the pure logic
 ```
 

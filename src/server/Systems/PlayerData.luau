@@ -112,7 +112,12 @@ local function sanitize(raw: any): Profile
 		local hammers: { HammerData } = {}
 		local seen: { [string]: boolean } = {}
 		for _, h in raw.hammers do
-			if type(h) == "table" and type(h.id) == "string" and type(h.template) == "string" and not seen[h.id] then
+			if
+				type(h) == "table"
+				and type(h.id) == "string"
+				and type(h.template) == "string"
+				and not seen[h.id]
+			then
 				local mutations: { string } = {}
 				if type(h.mutations) == "table" then
 					for _, m in h.mutations do
@@ -228,7 +233,9 @@ local function claim(player: Player, lockId: string): (ClaimStatus, Profile?)
 			status = "locked"
 		else
 			status = "error"
-			warn(`[PlayerData] load attempt {attempt}/{LOAD_ATTEMPTS} for {player.UserId} failed: {err}`)
+			warn(
+				`[PlayerData] load attempt {attempt}/{LOAD_ATTEMPTS} for {player.UserId} failed: {err}`
+			)
 			if RunService:IsStudio() then
 				return "error", nil -- usually "API services disabled"; don't stall playtests
 			end
@@ -248,7 +255,12 @@ end
 -- "lost": the stored lock isn't ours any more, so nothing was written.
 type WriteResult = "ok" | "lost" | "failed"
 
-local function write(userId: number, profile: Profile, lockId: string, release: boolean): WriteResult
+local function write(
+	userId: number,
+	profile: Profile,
+	lockId: string,
+	release: boolean
+): WriteResult
 	local dataStore = store
 	if not dataStore then
 		return "failed"
@@ -345,7 +357,8 @@ local function startSession(player: Player, profile: Profile, lockId: string, pe
 		releasing = false,
 		releaseDone = false,
 		-- first autosave lands somewhere in the first interval, spreading players out
-		nextAutosave = os.clock() + Config.AUTOSAVE_INTERVAL * (0.3 + 0.7 * (player.UserId % 97) / 97),
+		nextAutosave = os.clock()
+			+ Config.AUTOSAVE_INTERVAL * (0.3 + 0.7 * (player.UserId % 97) / 97),
 		coinsValue = coinsValue,
 		bestValue = bestValue,
 	}
@@ -367,8 +380,10 @@ local function loadPlayer(player: Player)
 	elseif status == "left" then
 		return
 	elseif RunService:IsStudio() then
-		warn("[PlayerData] DataStores unavailable in Studio; progress won't save this session."
-			.. " Enable 'Studio Access to API Services' to test saving.")
+		warn(
+			"[PlayerData] DataStores unavailable in Studio; progress won't save this session."
+				.. " Enable 'Studio Access to API Services' to test saving."
+		)
 		startSession(player, defaultProfile(), lockId, false)
 	elseif status == "locked" then
 		player:Kick("Your data is still saving from another server. Please rejoin in a moment.")

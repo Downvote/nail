@@ -100,17 +100,17 @@ local function updateCamera(dt: number)
 	local alpha = 1 - math.exp(-dt * 5)
 	cameraCFrame = if cameraCFrame then cameraCFrame:Lerp(target, alpha) else target
 	local run = State.run
-	local frenzy = inRun and run ~= nil and run.active and Run.frenzyPhase(run, Workspace:GetServerTimeNow()) ~= nil
+	local frenzy = inRun
+		and run ~= nil
+		and run.active
+		and Run.frenzyPhase(run, Workspace:GetServerTimeNow()) ~= nil
 	local fov = if frenzy then FRENZY_FOV elseif inRun then RUN_FOV else MENU_FOV
 	camera.FieldOfView += (fov - camera.FieldOfView) * alpha
 
 	local shakeOffset = CFrame.identity
 	if shake > 0.001 then
-		shakeOffset = CFrame.new(
-			(math.random() - 0.5) * shake,
-			(math.random() - 0.5) * shake,
-			0
-		) * CFrame.Angles(0, 0, (math.random() - 0.5) * shake * 0.05)
+		shakeOffset = CFrame.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake, 0)
+			* CFrame.Angles(0, 0, (math.random() - 0.5) * shake * 0.05)
 		shake *= math.exp(-dt * 14)
 	else
 		shake = 0
