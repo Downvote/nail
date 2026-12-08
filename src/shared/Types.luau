@@ -1,0 +1,158 @@
+--!strict
+-- Shared type definitions. Anything that crosses the client/server boundary
+-- (remote payloads, the saved profile, run state) is described here so both
+-- sides agree on its shape.
+
+export type Quality = "Perfect" | "Good" | "Off" | "Miss"
+
+-- Multipliers a hammer applies to a strike. 1 = baseline.
+export type HammerStats = {
+	power: number, -- how far each strike drives the nail
+	size: number, -- widens the perfect / good windows (bigger hammer face)
+	speed: number, -- shortens the recovery between strikes
+	combo: number, -- multiplies the strength bonus from the combo bar
+	stability: number, -- resists bending on misaligned strikes
+	coins: number, -- multiplies coins earned
+}
+
+export type StatMods = {
+	power: number?,
+	size: number?,
+	speed: number?,
+	combo: number?,
+	stability: number?,
+	coins: number?,
+}
+
+export type RarityDef = {
+	id: string,
+	order: number,
+	color: string,
+	scrapValue: number,
+}
+
+export type HammerTemplate = {
+	id: string,
+	name: string,
+	rarity: string,
+	stats: HammerStats,
+	headColor: string,
+	handleColor: string,
+	headMaterial: string,
+}
+
+export type MutationDef = {
+	id: string,
+	name: string,
+	description: string,
+	color: string,
+	weight: number,
+	mods: StatMods,
+}
+
+export type ChestDef = {
+	id: string,
+	name: string,
+	order: number,
+	color: string,
+	price: number,
+	-- rarity id -> relative weight
+	rarityWeights: { [string]: number },
+	-- chance of 1st, 2nd, 3rd... mutation; each needs the previous one to hit
+	mutationChances: { number },
+}
+
+export type Milestone = {
+	depth: number, -- 0..1 of the nail
+	chest: string, -- ChestDef id
+}
+
+export type MaterialDef = {
+	id: string,
+	name: string,
+	hardness: number, -- divides depth per strike
+	swayPeriod: number, -- seconds for a full left-right-left sway
+	windowMult: number, -- scales the perfect / good windows (lower = harder)
+	bendFactor: number, -- scales bending from misaligned strikes
+	coinsPerMm: number,
+	robloxMaterial: string, -- Enum.Material name for the block
+	color: string, -- hex
+	milestones: { Milestone },
+}
+
+-- One owned hammer. Stats are derived from template + mutations, never stored.
+export type HammerData = {
+	id: string,
+	template: string,
+	mutations: { string },
+}
+
+export type Profile = {
+	version: number,
+	coins: number,
+	hammers: { HammerData },
+	equipped: string,
+	chests: { [string]: number },
+	nextHammerId: number,
+	bestDepth: number, -- mm, best single run
+	bestMaterial: number, -- furthest material index reached
+	totalNails: number,
+	runs: number,
+}
+
+-- Authoritative on the server; the client keeps a predicted copy.
+-- All times are workspace:GetServerTimeNow() seconds.
+export type RunState = {
+	active: boolean,
+	materialIndex: number, -- 1-based; past the last material the run goes endless
+	depth: number, -- 0..1 of the current nail
+	bend: number, -- -1..1; |bend| >= 1 snaps the nail
+	comboFill: number, -- bar fill (0..1) recorded at comboTime
+	comboTime: number, -- drain starts COMBO_GRACE seconds after this
+	comboCount: number, -- consecutive clean hits
+	swayStart: number, -- hammer starts swinging here; no strikes before
+	swayPeriod: number,
+	lastStrike: number,
+	milestonesHit: number, -- milestones claimed on the current nail
+	totalDepth: number, -- mm driven this run
+	nailsDriven: number,
+	coinsEarned: number, -- fractional; profile gets the whole part
+	chestsEarned: { string },
+	seq: number, -- accepted strike counter
+}
+
+export type StrikeOutcome = {
+	quality: Quality,
+	hammerX: number, -- hammer position at the strike (sway units)
+	offset: number, -- hammer position minus nail head position (sway units)
+	strength: number,
+	depthGained: number,
+	bendDelta: number,
+	coins: number,
+	chests: { string },
+	nailCompleted: boolean,
+	snapped: boolean,
+}
+
+-- Server -> client payloads
+export type RunUpdate = {
+	state: RunState,
+	outcome: StrikeOutcome?,
+	clientSeq: number?, -- echo of the client's strike counter for reconciliation
+}
+
+export type RunSummary = {
+	totalDepth: number,
+	nailsDriven: number,
+	materialIndex: number,
+	coinsEarned: number,
+	chestsEarned: { string },
+	newBest: boolean,
+}
+
+export type ChestReveal = {
+	chest: string,
+	hammer: HammerData,
+}
+
+return {}

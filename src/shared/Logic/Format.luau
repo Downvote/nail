@@ -1,0 +1,51 @@
+--!strict
+-- Display formatting shared by HUD and menus.
+
+local Format = {}
+
+local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi" }
+
+-- 1234 -> "1,234"; 1234567 -> "1.23M"
+function Format.number(n: number): string
+	n = math.floor(n)
+	local negative = n < 0
+	n = math.abs(n)
+	local text: string
+	if n < 100000 then
+		local s = tostring(n)
+		local formatted = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+		if formatted:sub(1, 1) == "," then
+			formatted = formatted:sub(2)
+		end
+		text = formatted
+	else
+		local tier = 1
+		local value = n
+		while value >= 1000 and tier < #SUFFIXES do
+			value /= 1000
+			tier += 1
+		end
+		text = string.format("%.2f", value):gsub("%.?0+$", "") .. SUFFIXES[tier]
+	end
+	return if negative then "-" .. text else text
+end
+
+-- 1.3 -> "1.30x"
+function Format.mult(x: number): string
+	return string.format("%.2fx", x)
+end
+
+-- 0.473 -> "47%"
+function Format.percent(fraction: number): string
+	return string.format("%d%%", math.floor(fraction * 100 + 0.5))
+end
+
+-- mm -> "345 mm" / "1.24 m"
+function Format.depth(mm: number): string
+	if mm >= 1000 then
+		return string.format("%.2f m", mm / 1000)
+	end
+	return string.format("%d mm", math.floor(mm))
+end
+
+return Format

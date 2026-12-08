@@ -1,0 +1,81 @@
+--!strict
+-- Every RemoteEvent in the game, declared in one list. The server creates
+-- them at startup; clients wait for them. Payload shapes are in Types.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+export type EventName =
+	-- client -> server
+	"StartRun" -- ()
+	| "Strike" -- (serverTime: number, clientSeq: number)
+	| "EndRun" -- ()
+	| "OpenChest" -- (chestId: string)
+	| "BuyChest" -- (chestId: string)
+	| "Equip" -- (hammerId: string)
+	| "Scrap" -- (hammerId: string)
+	| "RequestSync" -- ()
+	-- server -> client
+	| "Profile" -- (Profile)
+	| "Coins" -- (number)
+	| "RunUpdate" -- (RunUpdate)
+	| "RunEnded" -- (RunSummary)
+	| "ChestRevealed" -- (ChestReveal)
+	| "Notice" -- (message: string)
+
+local NAMES: { EventName } = {
+	"StartRun",
+	"Strike",
+	"EndRun",
+	"OpenChest",
+	"BuyChest",
+	"Equip",
+	"Scrap",
+	"RequestSync",
+	"Profile",
+	"Coins",
+	"RunUpdate",
+	"RunEnded",
+	"ChestRevealed",
+	"Notice",
+}
+
+local FOLDER_NAME = "Remotes"
+
+local Net = {}
+
+local cache: { [string]: RemoteEvent } = {}
+
+-- Server only: create the folder and every remote. Call once from init.
+function Net.createAll()
+	assert(RunService:IsServer(), "Net.createAll is server-only")
+	local folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = FOLDER_NAME
+		folder.Parent = ReplicatedStorage
+	end
+	for _, name in NAMES do
+		local remote = folder:FindFirstChild(name)
+		if not remote then
+			remote = Instance.new("RemoteEvent")
+			remote.Name = name
+			remote.Parent = folder
+		end
+		cache[name] = remote :: RemoteEvent
+	end
+end
+
+function Net.event(name: EventName): RemoteEvent
+	local cached = cache[name]
+	if cached then
+		return cached
+	end
+	assert(not RunService:IsServer(), `remote {name} used before Net.createAll()`)
+	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
+	local remote = folder:WaitForChild(name) :: RemoteEvent
+	cache[name] = remote
+	return remote
+end
+
+return Net

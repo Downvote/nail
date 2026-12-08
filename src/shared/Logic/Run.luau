@@ -1,0 +1,237 @@
+--!strict
+-- The nailing run as a pure state machine: numbers in, numbers out, no
+-- Roblox APIs. The server runs it authoritatively; the client runs the same
+-- code to predict strikes so feedback is instant.
+--
+-- Positions are in "sway units": the hammer travels between -1 (left) and
+-- +1 (right). One sway unit = Config.SWAY_HALF_WIDTH studs.
+
+local Config = require(script.Parent.Parent.Config)
+local Types = require(script.Parent.Parent.Types)
+local Hammers = require(script.Parent.Hammers)
+local Materials = require(script.Parent.Materials)
+
+type RunState = Types.RunState
+type HammerStats = Types.HammerStats
+type MaterialDef = Types.MaterialDef
+type StrikeOutcome = Types.StrikeOutcome
+type Quality = Types.Quality
+
+local TWO_PI = 2 * math.pi
+local EPSILON = 1e-9
+
+local Run = {}
+
+function Run.new(now: number): RunState
+	local material = Materials.get(1)
+	local start = now + Config.START_DELAY
+	return {
+		active = true,
+		materialIndex = 1,
+		depth = 0,
+		bend = 0,
+		comboFill = 0,
+		comboTime = start,
+		comboCount = 0,
+		swayStart = start,
+		swayPeriod = material.swayPeriod,
+		lastStrike = 0,
+		milestonesHit = 0,
+		totalDepth = 0,
+		nailsDriven = 0,
+		coinsEarned = 0,
+		chestsEarned = {},
+		seq = 0,
+	}
+end
+
+function Run.clone(state: RunState): RunState
+	local copy = table.clone(state)
+	copy.chestsEarned = table.clone(state.chestsEarned)
+	return copy
+end
+
+-- Hammer position at time t. Held at the far left until the sway starts, so
+-- the first strike of a nail can never be a free centered hit.
+function Run.swayOffset(state: RunState, t: number): number
+	if t <= state.swayStart then
+		return -1
+	end
+	return -math.cos(TWO_PI * (t - state.swayStart) / state.swayPeriod)
+end
+
+-- Where the nail head sits. Bending tilts the exposed part of the nail, so a
+-- bent nail's head drifts sideways (less so the deeper it is).
+function Run.headOffset(depth: number, bend: number): number
+	local exposed = Config.NAIL_EXPOSED * (1 - math.clamp(depth, 0, 1))
+	local tilt = math.clamp(bend, -1, 1) * Config.MAX_TILT
+	return math.sin(tilt) * exposed / Config.SWAY_HALF_WIDTH
+end
+
+-- Half-widths (sway units) of the perfect window, good window, and the zone
+-- where the hammer face touches the nail head at all.
+function Run.windows(stats: HammerStats, material: MaterialDef): (number, number, number)
+	local size = Hammers.effectiveSize(stats)
+	local perfect = Config.PERFECT_HALF * size * material.windowMult / Config.SWAY_HALF_WIDTH
+	local good = Config.GOOD_HALF * size * material.windowMult / Config.SWAY_HALF_WIDTH
+	local contact = (Config.NAIL_HEAD_RADIUS + Config.HAMMER_FACE_HALF * size) / Config.SWAY_HALF_WIDTH
+	return perfect, good, math.max(good, contact)
+end
+
+function Run.classify(distance: number, perfect: number, good: number, contact: number): Quality
+	if distance <= perfect then
+		return "Perfect"
+	elseif distance <= good then
+		return "Good"
+	elseif distance <= contact then
+		return "Off"
+	end
+	return "Miss"
+end
+
+-- Combo bar fill at time t: holds for COMBO_GRACE after the last strike,
+-- then drains.
+function Run.comboFillAt(state: RunState, t: number): number
+	local idle = t - state.comboTime - Config.COMBO_GRACE
+	if idle <= 0 then
+		return state.comboFill
+	end
+	return math.max(0, state.comboFill - idle * Config.COMBO_DRAIN)
+end
+
+function Run.comboCountAt(state: RunState, t: number): number
+	return if Run.comboFillAt(state, t) > 0 then state.comboCount else 0
+end
+
+-- Strike strength multiplier from the bar: 1x empty, up to 1 + COMBO_BONUS x
+-- (times the hammer's combo stat) when full.
+function Run.strength(fill: number, stats: HammerStats): number
+	return 1 + fill * Config.COMBO_BONUS * stats.combo
+end
+
+function Run.canStrike(state: RunState, t: number, stats: HammerStats): (boolean, string?)
+	if not state.active then
+		return false, "inactive"
+	end
+	if t < state.swayStart then
+		return false, "notStarted"
+	end
+	if t < state.lastStrike + Hammers.cooldown(stats) - 1e-6 then
+		return false, "cooldown"
+	end
+	return true, nil
+end
+
+local function sign(x: number): number
+	return if x >= 0 then 1 else -1
+end
+
+-- Resolve a strike at time t. Mutates `state` and returns what happened.
+-- Callers must check Run.canStrike first.
+function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutcome
+	local material = Materials.get(state.materialIndex)
+	local hammerX = Run.swayOffset(state, t)
+	local headX = Run.headOffset(state.depth, state.bend)
+	local offset = hammerX - headX
+	local distance = math.abs(offset)
+
+	local perfect, good, contact = Run.windows(stats, material)
+	local quality = Run.classify(distance, perfect, good, contact)
+
+	local fill = Run.comboFillAt(state, t)
+	local strength = Run.strength(fill, stats)
+
+	-- Bend: perfect hits straighten a little; glancing hits knock the head
+	-- toward the side that was struck, harder the further off and the harder
+	-- the swing. Hitting the opposite side bends it back.
+	local bendDelta = 0
+	if quality == "Perfect" then
+		bendDelta = -sign(state.bend) * math.min(math.abs(state.bend), Config.PERFECT_STRAIGHTEN)
+	elseif quality == "Good" or quality == "Off" then
+		local excess = distance - perfect
+		bendDelta = sign(offset)
+			* excess
+			* Config.BEND_PER_OFFSET
+			* material.bendFactor
+			/ math.max(stats.stability, 0.01)
+			* (0.75 + 0.25 * strength)
+	end
+	local newBend = state.bend + bendDelta
+	local snapped = math.abs(newBend) >= 1
+
+	-- Depth: a snapping strike drives nothing.
+	local depthGained = 0
+	if not snapped then
+		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
+		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
+		depthGained = Config.BASE_DEPTH * stats.power * strength * qualityFactor * bentPenalty / material.hardness
+		depthGained = math.clamp(depthGained, 0, 1 - state.depth)
+	end
+
+	-- Combo bar
+	local gain = (Config.COMBO_GAIN :: any)[quality] :: number
+	state.comboFill = math.clamp(fill + gain, 0, 1)
+	state.comboTime = t
+	if quality == "Perfect" or quality == "Good" then
+		state.comboCount += 1
+	else
+		state.comboCount = 0
+	end
+	state.lastStrike = t
+	state.seq += 1
+
+	local coins = depthGained * Config.NAIL_LENGTH_MM * material.coinsPerMm * stats.coins
+	state.coinsEarned += coins
+	state.totalDepth += depthGained * Config.NAIL_LENGTH_MM
+
+	local outcome: StrikeOutcome = {
+		quality = quality,
+		hammerX = hammerX,
+		offset = offset,
+		strength = strength,
+		depthGained = depthGained,
+		bendDelta = bendDelta,
+		coins = coins,
+		chests = {},
+		nailCompleted = false,
+		snapped = snapped,
+	}
+
+	if snapped then
+		state.bend = math.clamp(newBend, -1, 1)
+		state.active = false
+		return outcome
+	end
+
+	state.bend = newBend
+	state.depth = math.min(1, state.depth + depthGained)
+
+	-- Milestones (a single big strike can pass several)
+	local milestones = material.milestones
+	while state.milestonesHit < #milestones do
+		local nextMilestone = milestones[state.milestonesHit + 1]
+		if state.depth + EPSILON < nextMilestone.depth then
+			break
+		end
+		state.milestonesHit += 1
+		table.insert(outcome.chests, nextMilestone.chest)
+		table.insert(state.chestsEarned, nextMilestone.chest)
+	end
+
+	-- Fully driven: next nail, harder material, short breather.
+	if state.depth >= 1 - EPSILON then
+		outcome.nailCompleted = true
+		state.nailsDriven += 1
+		state.materialIndex += 1
+		state.depth = 0
+		state.bend = 0
+		state.milestonesHit = 0
+		state.swayStart = t + Config.NAIL_TRANSITION
+		state.swayPeriod = Materials.get(state.materialIndex).swayPeriod
+		state.comboTime = state.swayStart -- the bar doesn't drain during the breather
+	end
+
+	return outcome
+end
+
+return Run
