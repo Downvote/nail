@@ -29,6 +29,12 @@ local QUALITY_TEXT: { [string]: { text: string, color: Color3 } } = {
 	Miss = { text = "MISS", color = Color3.fromHex("#C9BFB2") },
 }
 
+local COMBO_COLORS = ColorSequence.new(Color3.fromHex("#FF6A00"), Color3.fromHex("#FFE14D"))
+local FRENZY_COLORS = ColorSequence.new(Color3.fromHex("#FF2E88"), Color3.fromHex("#FFB13B"))
+local FRENZY_COLOR = Color3.fromHex("#FF4FA0")
+local HINT_TEXT = "Click, tap or press Space when the hammer is over the nail head!"
+local FRENZY_HINT = "FRENZY! Click as fast as you can!"
+
 local Hud = {}
 
 local gui: ScreenGui
@@ -37,6 +43,8 @@ local milestoneMarkers: { Frame } = {}
 local markersFor = 0 -- material index the markers were built for
 local shownFill = 0
 local shownDepth = 0
+local frenzyStyled = false
+local frenzyHits = 0
 local popupToken = 0
 local bannerToken = 0
 
@@ -61,6 +69,7 @@ local function build()
 		BackgroundTransparency = 0.15,
 		Parent = gui,
 	}, { UI.corner(0.5), UI.stroke(Color3.new(0, 0, 0), 3, 0.2), sizeLimit(760, 60) })
+	local fillGradient = UI.new("UIGradient", { Color = COMBO_COLORS })
 	local fill = UI.new("Frame", {
 		Name = "Fill",
 		Size = UDim2.fromScale(0, 1),
@@ -68,9 +77,7 @@ local function build()
 		Parent = combo,
 	}, {
 		UI.corner(0.5),
-		UI.new("UIGradient", {
-			Color = ColorSequence.new(Color3.fromHex("#FF6A00"), Color3.fromHex("#FFE14D")),
-		}),
+		fillGradient,
 	})
 	local comboLeft = UI.label({
 		Name = "ComboText",
@@ -93,90 +100,6 @@ local function build()
 		ZIndex = 3,
 		Text = "POWER 1.00x",
 		Parent = combo,
-	})
-
-	-- Timing strip: where the hammer is vs. the nail head's sweet spot
-	local strip = UI.new("Frame", {
-		Name = "Timing",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.08),
-		Size = UDim2.fromScale(0.46, 0.02),
-		BackgroundColor3 = UI.Colors.ink,
-		BackgroundTransparency = 0.3,
-		Parent = gui,
-	}, { UI.corner(0.5), sizeLimit(760, 26) })
-	local goodZone = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.2, 1),
-		BackgroundColor3 = Color3.fromHex("#8CF28C"),
-		BackgroundTransparency = 0.55,
-		Parent = strip,
-	}, { UI.corner(0.5) })
-	local perfectZone = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.1, 1),
-		BackgroundColor3 = Color3.fromHex("#FFD54A"),
-		BackgroundTransparency = 0.1,
-		Parent = strip,
-	}, { UI.corner(0.5) })
-	local headTick = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0, 3, 1.5, 0),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = strip,
-	})
-	local hammerMarker = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.new(0, 12, 2.1, 0),
-		BackgroundColor3 = UI.Colors.orange,
-		ZIndex = 3,
-		Parent = strip,
-	}, { UI.cornerPx(4), UI.stroke(Color3.new(0, 0, 0), 2, 0.1) })
-
-	-- Bend gauge
-	local bend = UI.new("Frame", {
-		Name = "Bend",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.115),
-		Size = UDim2.fromScale(0.2, 0.015),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Parent = gui,
-	}, {
-		UI.corner(0.5),
-		UI.stroke(Color3.new(0, 0, 0), 2, 0.3),
-		sizeLimit(340, 18),
-		UI.new("UIGradient", {
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromHex("#FF3B30")),
-				ColorSequenceKeypoint.new(0.25, Color3.fromHex("#FFCC00")),
-				ColorSequenceKeypoint.new(0.5, Color3.fromHex("#4CD964")),
-				ColorSequenceKeypoint.new(0.75, Color3.fromHex("#FFCC00")),
-				ColorSequenceKeypoint.new(1, Color3.fromHex("#FF3B30")),
-			}),
-		}),
-	})
-	local needle = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0, 5, 2.2, 0),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Parent = bend,
-	}, { UI.cornerPx(2), UI.stroke(Color3.new(0, 0, 0), 2, 0) })
-	UI.label({
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(0, -8, 0.5, 0),
-		Size = UDim2.fromScale(0.35, 1.8),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = UI.Colors.muted,
-		TextStrokeTransparency = 0.4,
-		Text = "BEND",
-		Parent = bend,
 	})
 
 	-- Depth meter
@@ -329,7 +252,7 @@ local function build()
 		Position = UDim2.fromScale(0.5, 0.95),
 		Size = UDim2.fromScale(0.6, 0.045),
 		TextStrokeTransparency = 0.3,
-		Text = "Click, tap or press Space when the hammer is over the nail head!",
+		Text = HINT_TEXT,
 		Parent = gui,
 	})
 
@@ -337,12 +260,8 @@ local function build()
 		combo = combo,
 		fill = fill,
 		comboLeft = comboLeft,
+		fillGradient = fillGradient,
 		comboRight = comboRight,
-		goodZone = goodZone,
-		perfectZone = perfectZone,
-		headTick = headTick,
-		hammerMarker = hammerMarker,
-		needle = needle,
 		depth = depth,
 		depthFill = depthFill,
 		materialLabel = materialLabel,
@@ -487,40 +406,40 @@ local function onFrame(dt: number)
 	end
 	local t = Workspace:GetServerTimeNow()
 
-	-- Combo
-	local fill = Run.comboFillAt(run, t)
-	shownFill += (fill - shownFill) * (1 - math.exp(-dt * 18))
+	-- Combo bar. In a frenzy it turns into the frenzy timer (also while a
+	-- frenzy that carried over waits for the next nail).
+	local frenzy = if run.active then Run.frenzyPhase(run, t) else nil
+	local frenzyBar = run.active and t < run.frenzyEnd
+	if frenzyBar ~= frenzyStyled then
+		frenzyStyled = frenzyBar
+		refs.fillGradient.Color = if frenzyStyled then FRENZY_COLORS else COMBO_COLORS
+	end
+	if frenzyBar then
+		shownFill = math.clamp((run.frenzyEnd - math.max(t, run.frenzyStart)) / Config.FRENZY_TIME, 0, 1)
+		setText(refs.comboLeft, "FRENZY!")
+		setText(refs.comboRight, `POWER {Format.mult(Run.strength(1, stats))}`)
+	else
+		local fill = Run.comboFillAt(run, t)
+		shownFill += (fill - shownFill) * (1 - math.exp(-dt * 18))
+		local count = Run.comboCountAt(run, t)
+		setText(refs.comboLeft, if count > 0 then `COMBO x{count}` else "COMBO")
+		setText(refs.comboRight, `POWER {Format.mult(Run.strength(fill, stats))}`)
+	end
 	refs.fill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 	refs.fill.Visible = shownFill > 0.005
-	local count = Run.comboCountAt(run, t)
-	setText(refs.comboLeft, if count > 0 then `COMBO x{count}` else "COMBO")
-	setText(refs.comboRight, `POWER {Format.mult(Run.strength(fill, stats))}`)
-
-	-- Timing strip
-	local material = Materials.get(run.materialIndex)
-	local perfect, good = Run.windows(stats, material)
-	local head = Run.headOffset(run.depth, run.bend)
-	local hammerX = if run.active then Run.swayOffset(run, t) else 0
-	refs.goodZone.Position = UDim2.fromScale(0.5 + head / 2, 0.5)
-	refs.goodZone.Size = UDim2.fromScale(good, 1)
-	refs.perfectZone.Position = UDim2.fromScale(0.5 + head / 2, 0.5)
-	refs.perfectZone.Size = UDim2.fromScale(perfect, 1)
-	refs.headTick.Position = UDim2.fromScale(0.5 + head / 2, 0.5)
-	refs.hammerMarker.Position = UDim2.fromScale(0.5 + hammerX / 2, 0.5)
-	local ready = run.active and t >= run.swayStart
-	local inPerfect = math.abs(hammerX - head) <= perfect
-	refs.hammerMarker.BackgroundTransparency = if ready then 0 else 0.65
-	refs.hammerMarker.BackgroundColor3 = if inPerfect and ready then Color3.fromHex("#FFF27A") else UI.Colors.orange
-
-	-- Bend
-	refs.needle.Position = UDim2.fromScale(0.5 + math.clamp(run.bend, -1, 1) / 2, 0.5)
 
 	-- Depth
 	shownDepth += (run.depth - shownDepth) * (1 - math.exp(-dt * 16))
 	refs.depthFill.Size = UDim2.fromScale(1, math.clamp(shownDepth, 0, 1))
 	setText(refs.percentLabel, Format.percent(run.depth))
 
-	refs.hint.Visible = not State.hasStruck and run.active and t >= run.swayStart
+	if frenzy == "on" then
+		setText(refs.hint, FRENZY_HINT)
+		refs.hint.Visible = true
+	else
+		setText(refs.hint, HINT_TEXT)
+		refs.hint.Visible = not State.hasStruck and run.active and not frenzyBar and t >= run.swayStart
+	end
 end
 
 local function onStruck(outcome: StrikeOutcome)
@@ -533,8 +452,18 @@ local function onStruck(outcome: StrikeOutcome)
 	local sub = if outcome.depthGained > 0
 		then `+{string.format("%.1f", outcome.depthGained * 100)}%  ·  {Format.mult(outcome.strength)}`
 		else "combo lost"
-	showPopup(style.text, style.color, sub)
-	UI.pop(refs.combo, if outcome.quality == "Perfect" then 1.08 else 1.03)
+	if outcome.frenzy then
+		frenzyHits += 1
+		showPopup(`FRENZY x{frenzyHits}`, FRENZY_COLOR, sub)
+		UI.pop(refs.combo, 1.05)
+	else
+		showPopup(style.text, style.color, sub)
+		UI.pop(refs.combo, if outcome.quality == "Perfect" then 1.08 else 1.03)
+	end
+	if outcome.frenzyStarted then
+		frenzyHits = 0
+		showBanner("FRENZY! CLICK AS FAST AS YOU CAN!", FRENZY_COLOR, 1.8)
+	end
 
 	local run = State.run
 	if outcome.nailCompleted and run then

@@ -24,6 +24,7 @@ local RUN_LOOK = Vector3.new(0, 3.6, 0)
 local MENU_EYE = Vector3.new(-6.5, 5.5, 15.5)
 local MENU_LOOK = Vector3.new(-4.2, 2.8, 0)
 local RUN_FOV = 50
+local FRENZY_FOV = 42 -- push in on the nail during a frenzy
 local MENU_FOV = 55
 
 local RunController = {}
@@ -73,6 +74,8 @@ local function onStruck(outcome: Types.StrikeOutcome)
 		RunController.addShake(0.45)
 	elseif outcome.nailCompleted then
 		RunController.addShake(0.3)
+	elseif outcome.frenzy then
+		RunController.addShake(0.12) -- frenzy hits come thick and fast
 	elseif outcome.quality == "Perfect" then
 		RunController.addShake(0.06 + 0.05 * outcome.strength)
 	elseif outcome.quality == "Off" then
@@ -96,7 +99,10 @@ local function updateCamera(dt: number)
 	)
 	local alpha = 1 - math.exp(-dt * 5)
 	cameraCFrame = if cameraCFrame then cameraCFrame:Lerp(target, alpha) else target
-	camera.FieldOfView += ((if inRun then RUN_FOV else MENU_FOV) - camera.FieldOfView) * alpha
+	local run = State.run
+	local frenzy = inRun and run ~= nil and run.active and Run.frenzyPhase(run, Workspace:GetServerTimeNow()) ~= nil
+	local fov = if frenzy then FRENZY_FOV elseif inRun then RUN_FOV else MENU_FOV
+	camera.FieldOfView += (fov - camera.FieldOfView) * alpha
 
 	local shakeOffset = CFrame.identity
 	if shake > 0.001 then

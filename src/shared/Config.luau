@@ -53,9 +53,15 @@ Config.COMBO_BONUS = 2.0 -- strength = 1 + fill * COMBO_BONUS * hammer combo
 Config.COMBO_GRACE = 1.0 -- seconds after a strike before the bar drains
 Config.COMBO_DRAIN = 0.22 -- fill lost per second once draining
 -- Each clean hit in a row speeds the sway up by this much, up to the cap
--- (2x at a 20-hit streak). Back to normal speed when the combo breaks or runs dry.
-Config.COMBO_SWAY_STEP = 0.05
+-- (2x at a 10-hit streak). Back to normal speed when the combo breaks or runs dry.
+Config.COMBO_SWAY_STEP = 0.1
 Config.COMBO_SWAY_MAX = 2.0
+
+-- Frenzy: filling the combo bar sends the hammer into a frenzy. It spins,
+-- locks onto the nail, and for FRENZY_TIME every strike is a full-power
+-- Perfect: click as fast as you can. The bar is spent afterwards.
+Config.FRENZY_INTRO = 0.6 -- the spin-in; no strikes during it
+Config.FRENZY_TIME = 3.5
 
 -- No cooldown between strikes. This tiny gap (faster than anyone clicks) only
 -- stops one strike timestamp from being sent over and over.

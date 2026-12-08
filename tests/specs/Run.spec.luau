@@ -39,6 +39,33 @@ return function(T)
 		error("hammer never lines up with the nail")
 	end
 
+	-- When a perfect-play bot strikes next: as soon as the hammer lines up, or,
+	-- in a frenzy, as fast as a quick human clicks.
+	local FRENZY_CLICK = 0.1
+	local function botStrikeTime(state): number
+		local t = state.lastStrike + GAP
+		if t < state.frenzyEnd then
+			local click = math.max(t, state.frenzyStart, state.lastStrike + FRENZY_CLICK)
+			if click < state.frenzyEnd then
+				return click
+			end
+		end
+		return nextAlignedTime(state, math.max(state.swayStart, t))
+	end
+
+	-- Perfect strikes until the bar fills and sets off a frenzy.
+	local function strikeIntoFrenzy(state, stats): number
+		for _ = 1, 50 do
+			local t = botStrikeTime(state)
+			local outcome = Run.strike(state, t, stats)
+			assert(outcome.quality == "Perfect", "bot should always hit perfect")
+			if outcome.frenzyStarted then
+				return t
+			end
+		end
+		error("the bar never filled")
+	end
+
 	local function firstCenterTime(state): number
 		return state.swayStart + state.swayPeriod / 4
 	end
@@ -304,14 +331,127 @@ return function(T)
 		end)
 
 		it("is capped however long the streak gets", function()
+			expect(Run.swaySpeed(1000)).toBe(Config.COMBO_SWAY_MAX)
 			local s = Run.new(NOW)
-			local t = s.swayStart
-			for _ = 1, 40 do
-				t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + GAP))
-				expect(Run.strike(s, t, starter).quality).toBe("Perfect")
-			end
-			expect(s.comboCount).toBeGreaterThan(20)
+			-- a long streak that hasn't filled the bar (Good hits fill it slowly)
+			s.comboFill, s.comboCount, s.comboTime = 0.1, 40, firstCenterTime(s)
+			expect(Run.strike(s, firstCenterTime(s), starter).quality).toBe("Perfect")
+			expect(s.comboCount).toBe(41)
 			expect(s.swayPeriod).toBeNear(Materials.get(s.materialIndex).swayPeriod / Config.COMBO_SWAY_MAX)
+		end)
+	end)
+
+	describe("frenzy", function()
+		-- A run on a material hard enough that filling the bar doesn't also
+		-- finish the nail.
+		local function hardRun()
+			local s = Run.new(NOW)
+			s.materialIndex = 5
+			s.swayPeriod = Materials.get(5).swayPeriod
+			return s
+		end
+
+		it("starts when the bar fills, after a spin-in, and spends the bar", function()
+			local s = hardRun()
+			local t = strikeIntoFrenzy(s, starter)
+			expect(s.frenzyStart).toBeNear(t + Config.FRENZY_INTRO)
+			expect(s.frenzyEnd).toBeNear(s.frenzyStart + Config.FRENZY_TIME)
+			expect(s.comboFill).toBe(0)
+			expect(s.comboCount).toBe(0)
+			expect(Run.frenzyPhase(s, t + 0.01)).toBe("intro")
+			expect(Run.frenzyPhase(s, s.frenzyStart)).toBe("on")
+			expect(Run.frenzyPhase(s, s.frenzyEnd)).toBe(nil)
+		end)
+
+		it("refuses strikes during the spin-in", function()
+			local s = hardRun()
+			local t = strikeIntoFrenzy(s, starter)
+			local ok, reason = Run.canStrike(s, t + 0.3)
+			expect(ok).toBe(false)
+			expect(reason).toBe("frenzyIntro")
+			expect((Run.canStrike(s, s.frenzyStart))).toBe(true)
+		end)
+
+		it("puts the hammer right over the nail head", function()
+			local s = hardRun()
+			strikeIntoFrenzy(s, starter)
+			s.bend = 0.4
+			local head = Run.headOffset(s.depth, s.bend)
+			expect(Run.swayOffset(s, s.frenzyStart - 0.1)).toBeNear(head)
+			expect(Run.swayOffset(s, s.frenzyStart + 1)).toBeNear(head)
+		end)
+
+		it("makes every hit a full-power Perfect, however fast", function()
+			local s = hardRun()
+			strikeIntoFrenzy(s, starter)
+			s.bend = 0.3 -- even a bent nail
+			local t = s.frenzyStart
+			for _ = 1, 10 do
+				local outcome = Run.strike(s, t, starter)
+				expect(outcome.quality).toBe("Perfect")
+				expect(outcome.frenzy).toBe(true)
+				expect(outcome.strength).toBeNear(Run.strength(1, starter))
+				t += GAP
+			end
+			expect(s.bend).toBeNear(0) -- perfects straighten it back out
+			expect(s.comboFill).toBe(0) -- frenzy hits don't refill the bar
+			local ok, reason = Run.canStrike(s, s.lastStrike + GAP / 2)
+			expect(ok).toBe(false)
+			expect(reason).toBe("tooSoon")
+		end)
+
+		it("hands back to the sway from the centre, at base speed", function()
+			local s = hardRun()
+			strikeIntoFrenzy(s, starter)
+			expect(s.swayPeriod).toBeNear(Materials.get(s.materialIndex).swayPeriod)
+			expect(Run.swayOffset(s, s.frenzyEnd + 1e-6)).toBeNear(0, 1e-4)
+			expect(Run.frenzyPhase(s, s.frenzyEnd + 0.01)).toBe(nil)
+			local after = s.frenzyEnd + 0.05
+			expect(Run.strike(s, after, starter).frenzy).toBe(false)
+		end)
+
+		it("carries what's left over to the next nail", function()
+			local s = hardRun()
+			strikeIntoFrenzy(s, starter)
+			local huge = table.clone(starter)
+			huge.power = 1000
+			local t = s.frenzyStart + 1
+			local outcome = Run.strike(s, t, huge)
+			expect(outcome.nailCompleted).toBe(true)
+			expect(s.materialIndex).toBe(6)
+			expect(s.frenzyStart).toBeNear(t + Config.NAIL_TRANSITION)
+			expect(s.frenzyEnd - s.frenzyStart).toBeNear(Config.FRENZY_TIME - 1)
+			local ok, reason = Run.canStrike(s, t + 0.2)
+			expect(ok).toBe(false)
+			expect(reason).toBe("notStarted")
+			expect(Run.strike(s, s.frenzyStart, starter).quality).toBe("Perfect")
+		end)
+
+		it("waits for the next nail when the bar fills on its last hit", function()
+			local s = Run.new(NOW)
+			s.comboFill = 0.95
+			s.comboTime = firstCenterTime(s)
+			local huge = table.clone(starter)
+			huge.power = 1000
+			local t = firstCenterTime(s)
+			local outcome = Run.strike(s, t, huge)
+			expect(outcome.nailCompleted).toBe(true)
+			expect(outcome.frenzyStarted).toBe(true)
+			expect(s.frenzyStart).toBeNear(t + Config.NAIL_TRANSITION)
+			expect(s.frenzyEnd).toBeNear(s.frenzyStart + Config.FRENZY_TIME)
+		end)
+
+		it("a bot clicking through it drives far deeper than the sway allows", function()
+			local s = Run.new(NOW)
+			strikeIntoFrenzy(s, starter)
+			local before = s.totalDepth
+			local hits = 0
+			while Run.frenzyPhase(s, botStrikeTime(s)) == "on" do
+				Run.strike(s, botStrikeTime(s), starter)
+				hits += 1
+			end
+			expect(hits).toBeGreaterThan(30)
+			expect(s.totalDepth - before).toBeGreaterThan(Config.NAIL_LENGTH_MM) -- at least a nail's worth
 		end)
 	end)
 
@@ -357,7 +497,7 @@ return function(T)
 			local t = s.swayStart
 			local completed = false
 			for _ = 1, 10 do
-				t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + GAP))
+				t = botStrikeTime(s)
 				local outcome = Run.strike(s, t, strong)
 				for _, c in outcome.chests do
 					table.insert(chests, c)
@@ -409,8 +549,7 @@ return function(T)
 			s.swayPeriod = Materials.get(materialIndex).swayPeriod
 			local strikes = 0
 			while s.materialIndex == materialIndex and strikes < 2000 do
-				local t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + GAP))
-				local outcome = Run.strike(s, t, stats)
+				local outcome = Run.strike(s, botStrikeTime(s), stats)
 				assert(outcome.quality == "Perfect", "bot should always hit perfect")
 				strikes += 1
 			end
