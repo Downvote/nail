@@ -14,7 +14,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
-local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
 
@@ -30,6 +29,8 @@ local RunController = {}
 
 local localPlayer = Players.LocalPlayer
 local shake = 0
+local punch = 0 -- degrees of field of view knocked in by the last impact
+local baseFov: number? = nil
 local cameraCFrame: CFrame? = nil
 
 local function nailPoint(): BasePart?
@@ -68,15 +69,20 @@ function RunController.addShake(amount: number)
 	shake = math.max(shake, amount)
 end
 
-local function onStruck(outcome: Types.StrikeOutcome)
-	if outcome.snapped then
-		RunController.addShake(0.45)
-	elseif outcome.nailCompleted then
-		RunController.addShake(0.3)
-	elseif outcome.quality == "Perfect" then
-		RunController.addShake(0.06 + 0.05 * outcome.strength)
-	elseif outcome.quality == "Off" then
-		RunController.addShake(0.1)
+-- Called when your hammer lands (not when you click), so the camera kicks
+-- in time with the hit. `power` (0..1) is how full the combo bar was: the
+-- fuller, the harder the shake and the deeper the zoom punch.
+function RunController.impact(quality: string, power: number, snapped: boolean, completed: boolean)
+	local amount = if snapped
+		then 0.45
+		elseif completed then 0.32
+		elseif quality == "Perfect" then 0.1
+		elseif quality == "Good" then 0.07
+		elseif quality == "Off" then 0.1
+		else 0.08
+	RunController.addShake(amount * (1 + 1.6 * power))
+	if quality ~= "Miss" or snapped then
+		punch = math.max(punch, 1 + 4 * power + (if completed then 2 else 0))
 	end
 end
 
@@ -97,7 +103,11 @@ local function updateCamera(dt: number)
 	local alpha = 1 - math.exp(-dt * 5)
 	cameraCFrame = if cameraCFrame then cameraCFrame:Lerp(target, alpha) else target
 	local fov = if inRun then RUN_FOV else MENU_FOV
-	camera.FieldOfView += (fov - camera.FieldOfView) * alpha
+	local current = baseFov or camera.FieldOfView
+	current += (fov - current) * alpha
+	baseFov = current
+	camera.FieldOfView = current - punch
+	punch *= math.exp(-dt * 11)
 
 	local shakeOffset = CFrame.identity
 	if shake > 0.001 then
@@ -111,8 +121,6 @@ local function updateCamera(dt: number)
 end
 
 function RunController.init()
-	State.Struck:Connect(onStruck)
-
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if processed then
 			return

@@ -50,9 +50,11 @@ Mutations show on the model too. Heavy adds iron collars, Giant makes the hammer
 Lighting and materials:
 
 - The place uses `Future` lighting, set in `default.project.json` with atmosphere, bloom, colour grading and a light depth of field. Studio only shows it at a high enough graphics quality.
-- The workshop is an enclosed room. A shadow-casting lamp hangs over each bench, with fill and rim lights and daylight from a window.
+- The workshop is an enclosed room. A shadow-casting lamp hangs over each bench and is by far its brightest light, so the hammer, nail and block stand out. Fill and rim lights, a soft light over each bay and daylight from a window light the rest of the room.
 - Blocks, hammers and the workshop use Roblox's built-in materials. Those carry their own normal, roughness and metalness maps, so every surface is normal mapped without any uploaded textures.
+- The hammer lifts a touch, then drives down hard, overshoots into what it hits and springs back. A miss comes all the way down onto the block beside the nail.
 - Strikes on the nail throw sparks and a flash of light, and shake a little dust out of the block in its own colour. A miss that hits the block throws sparks off metal and chips off everything else (bigger ones from wood). Each split block also throws chips or sparks.
+- The fuller the combo bar, the harder every hit lands: a quicker, heavier swing, a deeper overshoot, more sparks and dust, a brighter flash, a shock ring across the block, and a stronger camera shake and zoom punch.
 
 ## Open it in Roblox Studio
 

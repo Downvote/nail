@@ -223,6 +223,8 @@ local function resetAttributes(station: Model)
 	station:SetAttribute("SwaySlowAt", 0)
 	station:SetAttribute("StrikeX", 0)
 	station:SetAttribute("StrikeQuality", "")
+	station:SetAttribute("StrikeStrength", 1)
+	station:SetAttribute("StrikeCompleted", false)
 	station:SetAttribute("StrikeSeq", 0)
 	station:SetAttribute("Snapped", false)
 	station:SetAttribute("HammerTemplate", Config.STARTER_HAMMER)
@@ -676,8 +678,8 @@ local function buildBackdrop(model: Model, origin: Vector3)
 	})
 	addLight("SurfaceLight", panes, {
 		Face = Enum.NormalId.Back, -- +Z: into the room
-		Brightness = 1.5,
-		Range = 26,
+		Brightness = 2.2,
+		Range = 30,
 		Angle = 80,
 		Color = Color3.fromRGB(205, 222, 255),
 		Shadows = false,
@@ -728,8 +730,9 @@ local function buildBackdrop(model: Model, origin: Vector3)
 	end
 end
 
--- Three lights per bench. The key is a pendant lamp just out of shot whose
--- spot casts the hammer's shadow; fill and rim are shadowless.
+-- Four lights per bench. The key is a pendant lamp just out of shot whose
+-- spot casts the hammer's shadow and is by far the brightest, so the hammer,
+-- nail and block stand out; fill, rim and a soft room light are shadowless.
 local function buildLights(model: Model, origin: Vector3)
 	local nail = origin + Vector3.new(0, BENCH_HEIGHT + BLOCK_SIZE.Y, 0)
 
@@ -761,9 +764,9 @@ local function buildLights(model: Model, origin: Vector3)
 	})
 	addLight("SpotLight", key, {
 		Face = Enum.NormalId.Front,
-		Brightness = 5.5,
+		Brightness = 7,
 		Range = 30,
-		Angle = 75,
+		Angle = 64,
 		Color = Color3.fromRGB(255, 214, 170),
 		Shadows = true,
 	})
@@ -776,8 +779,8 @@ local function buildLights(model: Model, origin: Vector3)
 		Parent = model,
 	})
 	addLight("PointLight", fill, {
-		Brightness = 0.8,
-		Range = 16,
+		Brightness = 1.3,
+		Range = 18,
 		Color = Color3.fromRGB(255, 236, 215),
 		Shadows = false,
 	})
@@ -795,6 +798,22 @@ local function buildLights(model: Model, origin: Vector3)
 		Range = 26,
 		Angle = 50,
 		Color = Color3.fromRGB(190, 210, 255),
+		Shadows = false,
+	})
+
+	-- Soft light over the whole bay, so the walls and shelves read without
+	-- competing with the lamp's pool on the bench.
+	local room = prop({
+		Name = "RoomLight",
+		Size = Vector3.new(0.2, 0.2, 0.2),
+		Position = origin + Vector3.new(0, 30, -14),
+		Transparency = 1,
+		Parent = model,
+	})
+	addLight("PointLight", room, {
+		Brightness = 0.55,
+		Range = 44,
+		Color = Color3.fromRGB(255, 232, 205),
 		Shadows = false,
 	})
 end
@@ -963,6 +982,8 @@ function Stations.applyRun(player: Player, state: RunState, outcome: StrikeOutco
 		station:SetAttribute("Snapped", outcome.snapped)
 		station:SetAttribute("StrikeX", outcome.hammerX)
 		station:SetAttribute("StrikeQuality", outcome.quality)
+		station:SetAttribute("StrikeStrength", outcome.strength)
+		station:SetAttribute("StrikeCompleted", outcome.nailCompleted)
 		-- last, so clients see the fields above when the counter ticks
 		station:SetAttribute("StrikeSeq", ((station:GetAttribute("StrikeSeq") :: number?) or 0) + 1)
 	else

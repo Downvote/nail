@@ -11,6 +11,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
@@ -31,8 +32,19 @@ local HOVER = 2.6 -- raised gap above the nail head
 local SHAFT_LENGTH = Config.NAIL_EXPOSED + 0.5
 local HEAD_THICKNESS = 0.2
 local NAIL_COLOR = Color3.fromHex("#AEB4BB")
-local DOWN_TIME, HOLD_TIME, UP_TIME = 0.07, 0.06, 0.24
-local SLAM_TOTAL = DOWN_TIME + HOLD_TIME + UP_TIME
+-- The swing. The hammer lifts a touch, then drives down accelerating hard,
+-- overshoots into what it hits and springs back, holds a beat and rises.
+-- "Power" (0..1, how full the combo bar was) makes all of it harder: a
+-- quicker, heavier swing, a deeper overshoot, more sparks, a bigger flash,
+-- a shock ring and a stronger camera kick.
+local DOWN_TIME = { 0.085, 0.06 } -- at power 0 and power 1
+local WINDUP = { 1.0, 1.6 } -- back-ease strength: how far it lifts first
+local OVERSHOOT = { 0.04, 0.085 } -- radians past the target (about 6x in studs)
+local SETTLE_TIME = { 0.1, 0.15 } -- overshoot, spring back, hold
+local UP_TIME = 0.24
+local SPRING_RATE = 71 -- first dip of the overshoot peaks ~22 ms after impact
+local SPRING_DAMP = 22
+local MAX_RINGS = 4 -- shock rings alive at once per bench
 local BLEND_TIME = 0.3
 -- Finishing a nail: it sits flush, the block splits in half, the halves fall
 -- open and fade, then the next block and nail drop in.
@@ -72,6 +84,12 @@ type Slam = {
 	impacted: boolean,
 	isLocal: boolean,
 	snapped: boolean,
+	completed: boolean, -- this strike finished the nail
+	power: number, -- 0..1
+	downTime: number,
+	windup: number,
+	overshoot: number,
+	settleTime: number,
 }
 
 type SplitHalf = {
@@ -98,6 +116,8 @@ type View = {
 	dust: ParticleEmitter,
 	flash: PointLight,
 	flashAt: number,
+	flashPower: number, -- peak brightness of the current flash
+	rings: number, -- shock rings alive
 	hammer: HammerModel.Built?,
 	hammerKey: string,
 	faceOffset: number, -- head centre to striking face
@@ -177,6 +197,21 @@ end
 
 local function easeIn(x: number): number
 	return x * x
+end
+
+-- Ease in with a wind-up: dips below 0 first, then accelerates hard and
+-- arrives at 1 moving fast (`c` sets the dip and the final speed).
+local function backIn(x: number, c: number): number
+	return (c + 1) * x * x * x - c * x * x
+end
+
+local function lerp(range: { number }, t: number): number
+	return range[1] + (range[2] - range[1]) * t
+end
+
+-- How hard a strike lands, 0..1, from its strength (1 + bar fill x bonus).
+local function powerOf(strength: number): number
+	return math.clamp((strength - 1) / Config.COMBO_BONUS, 0, 1)
 end
 
 local function smooth(x: number): number
@@ -326,7 +361,15 @@ local function makeEmitters(
 end
 
 -- Defined with the per-frame code; addStation's strike listener needs it.
-local startSlam: (view: View, x: number, quality: string, snapped: boolean, isLocal: boolean) -> ()
+local startSlam: (
+	view: View,
+	x: number,
+	quality: string,
+	snapped: boolean,
+	isLocal: boolean,
+	strength: number,
+	completed: boolean
+) -> ()
 
 local function addStation(station: Instance)
 	if not station:IsA("Model") or views[station] then
@@ -385,6 +428,8 @@ local function addStation(station: Instance)
 		dust = dust,
 		flash = flash,
 		flashAt = 0,
+		flashPower = 7,
+		rings = 0,
 		hammer = nil,
 		hammerKey = "",
 		faceOffset = 1.3,
@@ -431,7 +476,9 @@ local function addStation(station: Instance)
 			attr(station, "StrikeX", 0),
 			attr(station, "StrikeQuality", "Good"),
 			attr(station, "Snapped", false),
-			false
+			false,
+			attr(station, "StrikeStrength", 1),
+			attr(station, "StrikeCompleted", false)
 		)
 	end)
 	for _, name in { "HammerTemplate", "HammerMutations", "HammerSize" } do
@@ -522,32 +569,68 @@ end
 
 -- Steel on steel when the hammer meets the nail; when it misses, the block
 -- takes the blow (chips and dust, or sparks off a metal block).
-local function burst(view: View, position: Vector3, quality: string, strength: number)
+local function burst(view: View, position: Vector3, quality: string, power: number)
 	local material = shownMaterial(view)
 	if quality ~= "Miss" then
 		view.fx.WorldPosition = position
 		local count = if quality == "Perfect"
-			then 16 + 6 * strength
-			elseif quality == "Good" then 10
+			then 18 + 26 * power
+			elseif quality == "Good" then 10 + 12 * power
 			else 6
 		view.sparks:Emit(math.floor(count))
 		view.flashAt = os.clock()
+		view.flashPower = 5 + 9 * power
 		view.flash.Enabled = true
-		-- the nail pushing in shakes a little dust out of the block
+		-- the nail pushing in shakes dust out of the block
 		if quality ~= "Off" then
-			puff(view, view.nailPoint.Position, material, if quality == "Perfect" then 5 else 3)
+			local dust = if quality == "Perfect" then 5 else 3
+			puff(view, view.nailPoint.Position, material, math.floor(dust * (1 + 1.5 * power)))
 		end
 		return
 	end
 	if material.impact == "metal" then
 		view.fx.WorldPosition = position
-		view.sparks:Emit(12)
+		view.sparks:Emit(math.floor(12 + 12 * power))
 		view.flashAt = os.clock()
+		view.flashPower = 5 + 6 * power
 		view.flash.Enabled = true
 	else
-		spawnChips(position, material, if material.impact == "wood" then 6 else 4, 16)
+		local chips = if material.impact == "wood" then 6 else 4
+		spawnChips(position, material, math.floor(chips * (1 + power)), 16 + 8 * power)
 	end
-	puff(view, position, material, 8)
+	puff(view, position, material, math.floor(8 * (1 + power)))
+end
+
+-- A ring of air and dust bursting out along the block from a hard hit.
+local function shockRing(view: View, position: Vector3, power: number)
+	if view.rings >= MAX_RINGS then
+		return
+	end
+	view.rings += 1
+	local material = shownMaterial(view)
+	local ring = visualPart({
+		Name = "ShockRing",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.04, 0.6, 0.6),
+		CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.pi / 2),
+		Material = Enum.Material.Neon,
+		Color = if material.impact == "metal" or material.impact == "crystal"
+			then Color3.fromHex("#FFE3B0")
+			else dustColor(material):Lerp(Color3.new(1, 1, 1), 0.5),
+		Transparency = 0.45,
+		CastShadow = false,
+		Parent = view.folder,
+	})
+	local reach = 3 + 5 * power
+	local info = TweenInfo.new(0.16 + 0.1 * power, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(ring, info, {
+		Size = Vector3.new(0.04, reach, reach),
+		Transparency = 1,
+	}):Play()
+	task.delay(info.Time + 0.05, function()
+		ring:Destroy()
+		view.rings -= 1
+	end)
 end
 
 local function flingNailTop(view: View, bend: number)
@@ -788,28 +871,34 @@ end
 local function playImpact(view: View, slam: Slam, bend: number)
 	slam.impacted = true
 	local P = view.nailPoint.Position
+	local power = slam.power
+	-- a miss comes down on the block beside the nail
 	local impactPoint = if slam.quality == "Miss"
-		then P + Vector3.new(
-			slam.x * Config.SWAY_HALF_WIDTH,
-			nailTopY(view.shownDepth, view.shownBend, false),
-			0
-		)
+		then P + Vector3.new(slam.x * Config.SWAY_HALF_WIDTH, 0, 0)
 		else view.head.Position
-	burst(view, impactPoint, slam.quality, 1)
+	burst(view, impactPoint, slam.quality, power)
+	local clean = slam.quality == "Perfect" or slam.quality == "Good"
+	if (clean and power > 0.2) or slam.completed then
+		shockRing(view, Vector3.new(impactPoint.X, P.Y + 0.03, P.Z), power)
+	end
 	if slam.snapped and not view.snapShown then
 		view.snapShown = true
 		flingNailTop(view, bend)
 	end
 	if slam.isLocal then
+		RunController.impact(slam.quality, power, slam.snapped, slam.completed)
 		if slam.snapped then
 			Sounds.play("snap", 0.6)
 		elseif slam.quality == "Perfect" then
-			Sounds.play("hit", 1.1)
-			Sounds.play("perfect", 1.2)
+			Sounds.play("hit", 1.1 - 0.15 * power)
+			Sounds.play("perfect", 1.2 + 0.2 * power)
 		elseif slam.quality == "Miss" then
 			Sounds.play("hit", 0.7)
 		else
 			Sounds.play("hit", 0.95)
+		end
+		if power > 0.5 and not slam.snapped then
+			Sounds.play("hit", 0.55) -- a deep thump under hard hits
 		end
 	end
 end
@@ -817,13 +906,23 @@ end
 -- There's no cooldown, so a swing can start while the last one is still
 -- moving: it starts from wherever the hammer is, and a swing that hadn't
 -- landed yet lands now.
-function startSlam(view: View, x: number, quality: string, snapped: boolean, isLocal: boolean)
+function startSlam(
+	view: View,
+	x: number,
+	quality: string,
+	snapped: boolean,
+	isLocal: boolean,
+	strength: number,
+	completed: boolean
+)
 	local now = os.clock()
 	local previous = view.slam
 	if previous and not previous.impacted then
 		playImpact(view, previous, view.shownBend)
 	end
-	view.heldDepth, view.heldBend, view.holdUntil = view.shownDepth, view.shownBend, now + DOWN_TIME
+	local power = powerOf(strength)
+	local downTime = lerp(DOWN_TIME, power)
+	view.heldDepth, view.heldBend, view.holdUntil = view.shownDepth, view.shownBend, now + downTime
 	view.slam = {
 		start = now,
 		x = x,
@@ -833,6 +932,12 @@ function startSlam(view: View, x: number, quality: string, snapped: boolean, isL
 		impacted = false,
 		isLocal = isLocal,
 		snapped = snapped,
+		completed = completed,
+		power = power,
+		downTime = downTime,
+		windup = lerp(WINDUP, power),
+		overshoot = lerp(OVERSHOOT, power),
+		settleTime = lerp(SETTLE_TIME, power),
 	}
 end
 
@@ -912,7 +1017,7 @@ local function updateView(view: View, now: number, serverNow: number)
 	-- The impact flash dies away fast.
 	local flashLeft = 1 - (now - view.flashAt) / FLASH_TIME
 	if flashLeft > 0 then
-		view.flash.Brightness = 7 * flashLeft
+		view.flash.Brightness = view.flashPower * flashLeft
 	elseif view.flash.Enabled then
 		view.flash.Enabled = false
 	end
@@ -925,26 +1030,30 @@ local function updateView(view: View, now: number, serverNow: number)
 
 	if slam then
 		local elapsed = now - slam.start
+		local downTime, settleTime = slam.downTime, slam.settleTime
 		-- A hit lands on the nail as currently shown (so the hammer follows it
-		-- down when it's driven in). A miss stops level with the nail head,
-		-- beside it, rather than swinging through a bent nail into the block.
-		local phiImpact = if slam.quality == "Miss" then 0 else impactPhi(view, nailTop)
-		if elapsed < DOWN_TIME then
-			local p = easeIn(elapsed / DOWN_TIME)
-			phi = slam.fromPhi + (phiImpact - slam.fromPhi) * p
-			x = slam.fromX + (slam.x - slam.fromX) * p
-		elseif elapsed < DOWN_TIME + HOLD_TIME then
+		-- down when it's driven in). A miss comes all the way down onto the
+		-- block beside the nail.
+		local phiImpact = impactPhi(view, if slam.quality == "Miss" then 0 else nailTop)
+		if elapsed < downTime then
+			local p = elapsed / downTime
+			phi = slam.fromPhi + (phiImpact - slam.fromPhi) * backIn(p, slam.windup)
+			x = slam.fromX + (slam.x - slam.fromX) * easeIn(p)
+		elseif elapsed < downTime + settleTime then
+			-- drives on past the target, springs back, settles
+			local tau = elapsed - downTime
 			phi = phiImpact
+				- slam.overshoot * math.exp(-SPRING_DAMP * tau) * math.sin(SPRING_RATE * tau)
 			x = slam.x
-		elseif elapsed < SLAM_TOTAL then
-			local up = smooth((elapsed - DOWN_TIME - HOLD_TIME) / UP_TIME)
+		elseif elapsed < downTime + settleTime + UP_TIME then
+			local up = smooth((elapsed - downTime - settleTime) / UP_TIME)
 			phi = phiImpact + (phiReady - phiImpact) * up
 			x = slam.x + (x - slam.x) * up
 		else
 			view.slam = nil
 		end
 
-		if not slam.impacted and elapsed >= DOWN_TIME then
+		if not slam.impacted and elapsed >= downTime then
 			playImpact(view, slam, visual.bend)
 		end
 	end
@@ -960,7 +1069,15 @@ end
 local function onLocalStrike(outcome: StrikeOutcome)
 	for station, view in views do
 		if isMine(station) then
-			startSlam(view, outcome.hammerX, outcome.quality, outcome.snapped, true)
+			startSlam(
+				view,
+				outcome.hammerX,
+				outcome.quality,
+				outcome.snapped,
+				true,
+				outcome.strength,
+				outcome.nailCompleted
+			)
 			Sounds.play("whoosh", 1.2)
 		end
 	end
