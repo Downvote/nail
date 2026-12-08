@@ -15,6 +15,8 @@ export type EventName =
 	| "Equip" -- (hammerId: string)
 	| "Scrap" -- (hammerId: string)
 	| "RequestSync" -- ()
+	| "BuyUpgrade" -- (upgradeId: string)
+	| "SelectMaterial" -- (materialIndex: number)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "Coins" -- (number)
@@ -32,6 +34,8 @@ local NAMES: { EventName } = {
 	"Equip",
 	"Scrap",
 	"RequestSync",
+	"BuyUpgrade",
+	"SelectMaterial",
 	"Profile",
 	"Coins",
 	"RunUpdate",

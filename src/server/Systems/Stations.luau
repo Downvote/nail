@@ -25,6 +25,7 @@ local BENCH_HEIGHT = 3.4 -- top of the bench (with its plank)
 local BLOCK_SIZE = Vector3.new(8, 4, 5)
 local STEP_OFFSET = Vector3.new(0, 1, -9.5)
 local FLOOR_LENGTH = 2048
+local BEAM_Y = 23.5 -- the timber beam across the hall that lanterns hang from
 
 local Stations = {}
 
@@ -171,6 +172,16 @@ local function buildWorld()
 		Position = Vector3.new(midX, 6.6, -38.7),
 		Material = Enum.Material.Wood,
 		Color = Color3.fromHex("#5C3E26"),
+		Parent = world,
+	})
+
+	-- A timber beam across the hall, in front of the back wall
+	decor({
+		Name = "Beam",
+		Size = Vector3.new(FLOOR_LENGTH, 1.6, 1.4),
+		Position = Vector3.new(midX, BEAM_Y + 0.8, -14),
+		Material = Enum.Material.Wood,
+		Color = Color3.fromHex("#4A3222"),
 		Parent = world,
 	})
 
@@ -671,18 +682,47 @@ local function buildBackdrop(model: Model, origin: Vector3)
 		Size = Vector3.new(7, 13, 0.1),
 		Position = window + Vector3.new(0, 0, -38.85),
 		Material = Enum.Material.Neon,
-		Color = Color3.fromHex("#A9C4DA"),
-		Transparency = 0.5,
+		Color = Color3.fromHex("#EAD9B4"),
 		CastShadow = false,
 		Parent = model,
 	})
 	addLight("SurfaceLight", panes, {
 		Face = Enum.NormalId.Back, -- +Z: into the room
-		Brightness = 2.2,
+		Brightness = 2.4,
 		Range = 30,
 		Angle = 80,
-		Color = Color3.fromRGB(205, 222, 255),
+		Color = Color3.fromRGB(255, 238, 205),
 		Shadows = false,
+	})
+	-- An arched top over the window: a glowing half-disc above the head,
+	-- in a wooden surround, with the centre mullion running up into it.
+	decor({
+		Name = "WindowArch",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.1, 7, 7),
+		CFrame = cylinderAt(window + Vector3.new(0, 6.5, -38.92), AXIS_Z),
+		Material = Enum.Material.Neon,
+		Color = Color3.fromHex("#EAD9B4"),
+		CastShadow = false,
+		Parent = model,
+	})
+	decor({
+		Name = "WindowArchFrame",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.12, 8.2, 8.2),
+		CFrame = cylinderAt(window + Vector3.new(0, 6.5, -38.98), AXIS_Z),
+		Material = Enum.Material.Wood,
+		Color = frameWood,
+		CastShadow = false,
+		Parent = model,
+	})
+	prop({
+		Name = "WindowMullion",
+		Size = Vector3.new(0.22, 3.2, 0.3),
+		Position = window + Vector3.new(0, 8.35, -38.7),
+		Material = Enum.Material.Wood,
+		Color = frameWood,
+		Parent = model,
 	})
 	decor({
 		Name = "WindowSill",
@@ -728,6 +768,244 @@ local function buildBackdrop(model: Model, origin: Vector3)
 			Parent = model,
 		})
 	end
+end
+
+-- The cozy-forge dressing the camera sees past the bench (the depth of field
+-- blurs it): timber posts, hanging lanterns, barrels and crates by the back
+-- wall, and a glowing hearth. Kept within 17 studs either side.
+local LANTERN_GLOW = Color3.fromHex("#FFB868")
+local IRON = Color3.fromHex("#2B2522")
+local TIMBER = Color3.fromHex("#4A3222")
+
+local function lantern(model: Model, at: Vector3, beamY: number)
+	prop({
+		Name = "LanternChain",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(beamY - at.Y - 0.9, 0.12, 0.12),
+		CFrame = cylinderAt(Vector3.new(at.X, (beamY + at.Y + 0.9) / 2, at.Z), AXIS_Y),
+		Material = Enum.Material.Metal,
+		Color = IRON,
+		Parent = model,
+	})
+	prop({
+		Name = "LanternCap",
+		Size = Vector3.new(1.15, 0.3, 1.15),
+		Position = at + Vector3.new(0, 0.8, 0),
+		Material = Enum.Material.Metal,
+		Color = IRON,
+		Parent = model,
+	})
+	prop({
+		Name = "LanternBase",
+		Size = Vector3.new(1.05, 0.22, 1.05),
+		Position = at + Vector3.new(0, -0.72, 0),
+		Material = Enum.Material.Metal,
+		Color = IRON,
+		Parent = model,
+	})
+	local glass = prop({
+		Name = "LanternGlass",
+		Size = Vector3.new(0.8, 1.25, 0.8),
+		Position = at,
+		Material = Enum.Material.Neon,
+		Color = LANTERN_GLOW,
+		Transparency = 0.1,
+		Parent = model,
+	})
+	for _, corner in
+		{
+			Vector3.new(-1, 0, -1),
+			Vector3.new(1, 0, -1),
+			Vector3.new(-1, 0, 1),
+			Vector3.new(1, 0, 1),
+		}
+	do
+		prop({
+			Name = "LanternBar",
+			Size = Vector3.new(0.12, 1.35, 0.12),
+			Position = at + corner * 0.44,
+			Material = Enum.Material.Metal,
+			Color = IRON,
+			Parent = model,
+		})
+	end
+	addLight("PointLight", glass, {
+		Brightness = 1.4,
+		Range = 14,
+		Color = Color3.fromRGB(255, 176, 96),
+		Shadows = false,
+	})
+end
+
+local function barrel(model: Model, at: Vector3)
+	decor({
+		Name = "Barrel",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(4, 3, 3),
+		CFrame = cylinderAt(at + Vector3.new(0, 2, 0), AXIS_Y),
+		Material = Enum.Material.WoodPlanks,
+		Color = Color3.fromHex("#7A4E2C"),
+		Parent = model,
+	})
+	for _, y in { 0.6, 2, 3.4 } do
+		prop({
+			Name = "BarrelHoop",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.28, 3.12, 3.12),
+			CFrame = cylinderAt(at + Vector3.new(0, y, 0), AXIS_Y),
+			Material = Enum.Material.Metal,
+			Color = IRON,
+			Parent = model,
+		})
+	end
+end
+
+local function crate(model: Model, at: Vector3, size: number, turn: number)
+	local cf = CFrame.new(at + Vector3.new(0, size / 2, 0)) * CFrame.Angles(0, math.rad(turn), 0)
+	decor({
+		Name = "Crate",
+		Size = Vector3.new(size, size, size),
+		CFrame = cf,
+		Material = Enum.Material.WoodPlanks,
+		Color = Color3.fromHex("#A07548"),
+		Parent = model,
+	})
+	-- dark battens round the edges of the front face
+	for _, edge in { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } } do
+		local horizontal = edge[2] ~= 0
+		prop({
+			Name = "CrateBatten",
+			Size = if horizontal
+				then Vector3.new(size + 0.04, 0.3, 0.1)
+				else Vector3.new(0.3, size + 0.04, 0.1),
+			CFrame = cf * CFrame.new(
+				edge[1] * (size / 2 - 0.15),
+				edge[2] * (size / 2 - 0.15),
+				size / 2 + 0.03
+			),
+			Material = Enum.Material.Wood,
+			Color = Color3.fromHex("#5E3F24"),
+			Parent = model,
+		})
+	end
+	prop({
+		Name = "CrateBatten",
+		Size = Vector3.new(0.3, size * 1.36, 0.1),
+		CFrame = cf * CFrame.new(0, 0, size / 2 + 0.03) * CFrame.Angles(0, 0, math.rad(45)),
+		Material = Enum.Material.Wood,
+		Color = Color3.fromHex("#5E3F24"),
+		Parent = model,
+	})
+end
+
+local function buildCozy(model: Model, origin: Vector3)
+	-- Timber posts at the bay's edges (shared with the next bay, which builds
+	-- the same post in the same place), with knee braces up to the beam.
+	for _, side in { -1, 1 } do
+		decor({
+			Name = "Post",
+			Size = Vector3.new(1.6, 40, 1.6),
+			Position = origin + Vector3.new(side * 17, 20, -14),
+			Material = Enum.Material.Wood,
+			Color = TIMBER,
+			Parent = model,
+		})
+		decor({
+			Name = "PostBrace",
+			Size = Vector3.new(0.9, 7, 0.9),
+			CFrame = CFrame.new(origin + Vector3.new(side * 14.6, 21.4, -14))
+				* CFrame.Angles(0, 0, math.rad(side * 45)),
+			Material = Enum.Material.Wood,
+			Color = TIMBER,
+			Parent = model,
+		})
+	end
+
+	-- Two lanterns hanging from the beam (see buildWorld)
+	lantern(model, origin + Vector3.new(-9.5, 18.6, -14), BEAM_Y)
+	lantern(model, origin + Vector3.new(9.5, 17.8, -14), BEAM_Y)
+
+	-- Barrels and crates by the back wall
+	barrel(model, origin + Vector3.new(-12.2, 0, -35.5))
+	barrel(model, origin + Vector3.new(-9.2, 0, -36.2))
+	crate(model, origin + Vector3.new(11.5, 0, -35.4), 3.2, 8)
+	crate(model, origin + Vector3.new(14.4, 0, -36), 2.6, -6)
+	crate(model, origin + Vector3.new(12.2, 3.2, -35.6), 2.4, 20)
+
+	-- The hearth: a brick forge with glowing coals and a hood, throwing a
+	-- warm orange light across the back of the bay.
+	local hearth = origin + Vector3.new(-12, 0, -24)
+	decor({
+		Name = "Hearth",
+		Size = Vector3.new(5.2, 3.6, 4),
+		Position = hearth + Vector3.new(0, 1.8, 0),
+		Material = Enum.Material.Brick,
+		Color = Color3.fromHex("#6E3B2E"),
+		Parent = model,
+	})
+	local coals = prop({
+		Name = "Coals",
+		Size = Vector3.new(3.8, 0.4, 2.8),
+		Position = hearth + Vector3.new(0, 3.75, 0),
+		Material = Enum.Material.Neon,
+		Color = Color3.fromHex("#FF6A1E"),
+		Parent = model,
+	})
+	addLight("PointLight", coals, {
+		Brightness = 2.2,
+		Range = 18,
+		Color = Color3.fromRGB(255, 122, 48),
+		Shadows = false,
+	})
+	local fire = Instance.new("Fire")
+	fire.Size = 3
+	fire.Heat = 6
+	fire.Color = Color3.fromHex("#FF8A2A")
+	fire.SecondaryColor = Color3.fromHex("#FFD36A")
+	fire.Parent = coals
+	decor({
+		Name = "HearthHood",
+		Size = Vector3.new(4.6, 2.4, 3.6),
+		Position = hearth + Vector3.new(0, 8.4, 0),
+		Material = Enum.Material.Metal,
+		Color = Color3.fromHex("#3A302A"),
+		Parent = model,
+	})
+	decor({
+		Name = "HearthFlue",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(40, 1.4, 1.4),
+		CFrame = cylinderAt(hearth + Vector3.new(0, 29.6, 0), AXIS_Y),
+		Material = Enum.Material.Metal,
+		Color = Color3.fromHex("#3A302A"),
+		Parent = model,
+	})
+	-- An anvil on a stump beside it
+	decor({
+		Name = "Stump",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(2.4, 2.4, 2.4),
+		CFrame = cylinderAt(hearth + Vector3.new(4.8, 1.2, 1.5), AXIS_Y),
+		Material = Enum.Material.Wood,
+		Color = Color3.fromHex("#6B4A2E"),
+		Parent = model,
+	})
+	decor({
+		Name = "Anvil",
+		Size = Vector3.new(2.8, 0.9, 1.1),
+		Position = hearth + Vector3.new(4.8, 3.15, 1.5),
+		Material = Enum.Material.Metal,
+		Color = Color3.fromHex("#3C3C40"),
+		Parent = model,
+	})
+	prop({
+		Name = "AnvilWaist",
+		Size = Vector3.new(1.4, 0.7, 0.8),
+		Position = hearth + Vector3.new(4.8, 2.4, 1.5),
+		Material = Enum.Material.Metal,
+		Color = Color3.fromHex("#34343A"),
+		Parent = model,
+	})
 end
 
 -- Four lights per bench. The key is a pendant lamp just out of shot whose
@@ -850,6 +1128,7 @@ local function buildStation(index: number): Model
 		Parent = model,
 	})
 	buildBackdrop(model, origin)
+	buildCozy(model, origin)
 	buildLights(model, origin)
 
 	-- Floating name sign

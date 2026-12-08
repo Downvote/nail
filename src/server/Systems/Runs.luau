@@ -13,6 +13,7 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Hammers = require(Shared.Logic.Hammers)
+local Upgrades = require(Shared.Logic.Upgrades)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -115,9 +116,11 @@ local function onStartRun(player: Player)
 	end
 
 	local hammer = Hammers.equipped(profile)
-	local stats = Hammers.stats(hammer)
+	local stats = Upgrades.apply(Hammers.stats(hammer), profile.upgrades)
+	local startMaterial =
+		math.clamp(profile.startMaterial, 1, math.min(profile.bestMaterial, #Config.MATERIALS))
 	local session: Session = {
-		state = Run.new(Workspace:GetServerTimeNow(), stats),
+		state = Run.new(Workspace:GetServerTimeNow(), stats, startMaterial),
 		hammer = hammer,
 		stats = stats,
 		awarded = 0,

@@ -32,6 +32,7 @@ function Materials.get(index: number): MaterialDef
 	local def: MaterialDef = {
 		id = `{base.id}+{extra}`,
 		name = `{base.name} +{extra}`,
+		description = base.description,
 		hardness = base.hardness * Config.ENDLESS_HARDNESS ^ extra,
 		swayPeriod = math.max(
 			Config.ENDLESS_MIN_SWAY,

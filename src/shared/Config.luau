@@ -10,6 +10,7 @@ type ChestDef = Types.ChestDef
 type RarityDef = Types.RarityDef
 type HammerTemplate = Types.HammerTemplate
 type MutationDef = Types.MutationDef
+type UpgradeDef = Types.UpgradeDef
 
 local function deepFreeze<T>(t: T): T
 	if type(t) == "table" and not table.isfrozen(t :: any) then
@@ -75,7 +76,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 1
+Config.PROFILE_VERSION = 2
 Config.AUTOSAVE_INTERVAL = 60
 Config.MAX_HAMMERS = 100
 Config.STARTER_HAMMER = "rusty"
@@ -90,6 +91,7 @@ Config.MATERIALS = {
 	{
 		id = "balsa",
 		name = "Balsa",
+		description = "Light as a feather and soft as butter. Perfect for warming up.",
 		hardness = 1,
 		swayPeriod = 2.6,
 		windowMult = 1,
@@ -106,6 +108,7 @@ Config.MATERIALS = {
 	{
 		id = "pine",
 		name = "Pine",
+		description = "A friendly softwood with a few stubborn knots.",
 		hardness = 1.6,
 		swayPeriod = 2.45,
 		windowMult = 0.9,
@@ -123,6 +126,7 @@ Config.MATERIALS = {
 	{
 		id = "oak",
 		name = "Oak",
+		description = "A sturdy hardwood. Steady hands drive it clean.",
 		hardness = 2.5,
 		swayPeriod = 2.3,
 		windowMult = 0.81,
@@ -140,6 +144,7 @@ Config.MATERIALS = {
 	{
 		id = "brick",
 		name = "Brick",
+		description = "Fired clay that bites back at sloppy blows.",
 		hardness = 4,
 		swayPeriod = 2.15,
 		windowMult = 0.73,
@@ -157,6 +162,7 @@ Config.MATERIALS = {
 	{
 		id = "concrete",
 		name = "Concrete",
+		description = "Dense and dusty. Every strike has to count.",
 		hardness = 6.5,
 		swayPeriod = 2,
 		windowMult = 0.66,
@@ -175,6 +181,7 @@ Config.MATERIALS = {
 	{
 		id = "granite",
 		name = "Granite",
+		description = "Old mountain stone. Only true strikes sink in.",
 		hardness = 10,
 		swayPeriod = 1.9,
 		windowMult = 0.6,
@@ -193,6 +200,7 @@ Config.MATERIALS = {
 	{
 		id = "steel",
 		name = "Steel",
+		description = "Plate steel that rings with every hit.",
 		hardness = 16,
 		swayPeriod = 1.8,
 		windowMult = 0.55,
@@ -211,6 +219,7 @@ Config.MATERIALS = {
 	{
 		id = "titanium",
 		name = "Titanium",
+		description = "Aerospace metal that shrugs off weak swings.",
 		hardness = 25,
 		swayPeriod = 1.7,
 		windowMult = 0.51,
@@ -229,6 +238,7 @@ Config.MATERIALS = {
 	{
 		id = "obsidian",
 		name = "Obsidian",
+		description = "Volcanic glass, sharp and unforgiving.",
 		hardness = 40,
 		swayPeriod = 1.6,
 		windowMult = 0.48,
@@ -247,6 +257,7 @@ Config.MATERIALS = {
 	{
 		id = "adamantite",
 		name = "Adamantite",
+		description = "The legendary ore. Beyond it, the forge never ends.",
 		hardness = 65,
 		swayPeriod = 1.5,
 		windowMult = 0.45,
@@ -356,6 +367,7 @@ Config.HAMMERS = {
 	{
 		id = "rusty",
 		name = "Rusty Hammer",
+		description = "Your grandfather's first hammer. Rusty, but it still swings true.",
 		rarity = "Common",
 		stats = stats(1, 1, 1, 1, 1, 1),
 		headColor = "#7D5A44",
@@ -365,6 +377,7 @@ Config.HAMMERS = {
 	{
 		id = "claw",
 		name = "Claw Hammer",
+		description = "A trusty workshop classic with a claw for pulling nails.",
 		rarity = "Common",
 		stats = stats(1.15, 1, 1.05, 1, 1.1, 1),
 		headColor = "#8E959C",
@@ -375,6 +388,7 @@ Config.HAMMERS = {
 	{
 		id = "mallet",
 		name = "Rubber Mallet",
+		description = "A heavy rubber head that forgives a wobbly aim.",
 		rarity = "Uncommon",
 		stats = stats(1.2, 1.3, 0.95, 1.05, 1.25, 1),
 		headColor = "#2B2B2B",
@@ -384,6 +398,7 @@ Config.HAMMERS = {
 	{
 		id = "peen",
 		name = "Ball-Peen Hammer",
+		description = "A machinist's hammer, quick and well balanced.",
 		rarity = "Uncommon",
 		stats = stats(1.35, 1.05, 1.2, 1.1, 1.05, 1),
 		headColor = "#A7B0B8",
@@ -394,6 +409,7 @@ Config.HAMMERS = {
 	{
 		id = "sledge",
 		name = "Sledgehammer",
+		description = "Raw weight. Slow to swing, brutal when it lands.",
 		rarity = "Rare",
 		stats = stats(1.9, 1.2, 0.85, 1.1, 1.15, 1),
 		headColor = "#5E6670",
@@ -403,6 +419,7 @@ Config.HAMMERS = {
 	{
 		id = "framer",
 		name = "Framing Hammer",
+		description = "Built for long days of framing. Fast and hard hitting.",
 		rarity = "Rare",
 		stats = stats(1.6, 1.1, 1.3, 1.2, 1.1, 1.1),
 		headColor = "#C0392B",
@@ -413,6 +430,7 @@ Config.HAMMERS = {
 	{
 		id = "thunder",
 		name = "Thunder Maul",
+		description = "Crackles with stored lightning. Combos come alive.",
 		rarity = "Epic",
 		stats = stats(2.4, 1.2, 1, 1.45, 1.2, 1.1),
 		headColor = "#4A7BFF",
@@ -422,6 +440,7 @@ Config.HAMMERS = {
 	{
 		id = "feather",
 		name = "Featherstrike",
+		description = "Impossibly light, impossibly quick. Strikes like a breeze.",
 		rarity = "Epic",
 		stats = stats(2, 1.35, 1.6, 1.25, 1.35, 1.15),
 		headColor = "#DDEEFF",
@@ -432,6 +451,7 @@ Config.HAMMERS = {
 	{
 		id = "titan",
 		name = "Titan's Gavel",
+		description = "Forged for giants. Every blow carries the weight of judgement.",
 		rarity = "Legendary",
 		stats = stats(3.4, 1.45, 0.95, 1.4, 1.4, 1.2),
 		headColor = "#E0B84C",
@@ -441,6 +461,7 @@ Config.HAMMERS = {
 	{
 		id = "clockwork",
 		name = "Clockwork Hammer",
+		description = "Gears and springs time every swing to perfection.",
 		rarity = "Legendary",
 		stats = stats(2.8, 1.25, 1.8, 1.6, 1.3, 1.25),
 		headColor = "#B87333",
@@ -451,6 +472,7 @@ Config.HAMMERS = {
 	{
 		id = "starforged",
 		name = "Starforged Hammer",
+		description = "Hammered from a fallen star. It hums with cosmic power.",
 		rarity = "Mythic",
 		stats = stats(4.4, 1.5, 1.4, 1.9, 1.6, 1.4),
 		headColor = "#FFF3B0",
@@ -460,6 +482,7 @@ Config.HAMMERS = {
 	{
 		id = "void",
 		name = "Void Breaker",
+		description = "Pulled from the space between worlds. Nothing resists it.",
 		rarity = "Mythic",
 		stats = stats(5.2, 1.3, 1.5, 2.1, 1.4, 1.5),
 		headColor = "#3A1466",
@@ -467,6 +490,62 @@ Config.HAMMERS = {
 		headMaterial = "Glass",
 	},
 } :: { HammerTemplate }
+
+---------------------------------------------------------------------------
+-- Upgrades: bought with coins in the Upgrades tab, kept forever.
+---------------------------------------------------------------------------
+Config.UPGRADES = {
+	{
+		id = "precision",
+		name = "Precision",
+		description = "Wider perfect zone.",
+		icon = "🎯",
+		baseCost = 150,
+		costGrowth = 1.5,
+		maxLevel = 15,
+		step = 0.05, -- timing windows +5% a level
+	},
+	{
+		id = "strength",
+		name = "Strength",
+		description = "More progress per strike.",
+		icon = "🔨",
+		baseCost = 100,
+		costGrowth = 1.5,
+		maxLevel = 15,
+		step = 0.08, -- strike power +8% a level
+	},
+	{
+		id = "technique",
+		name = "Technique",
+		description = "Higher combo rewards.",
+		icon = "⭐",
+		baseCost = 100,
+		costGrowth = 1.5,
+		maxLevel = 15,
+		step = 0.06, -- combo bonus +6% a level
+	},
+	{
+		id = "fortune",
+		name = "Fortune",
+		description = "Better hammer chances.",
+		icon = "🍀",
+		baseCost = 75,
+		costGrowth = 1.55,
+		maxLevel = 15,
+		step = 0.1, -- rarer drops weigh up to +10% a level (the rarest most)
+	},
+	{
+		id = "efficiency",
+		name = "Efficiency",
+		description = "More material rewards.",
+		icon = "📦",
+		baseCost = 75,
+		costGrowth = 1.5,
+		maxLevel = 15,
+		step = 0.1, -- coins +10% a level
+	},
+} :: { UpgradeDef }
 
 Config.MUTATIONS = {
 	{
@@ -565,5 +644,6 @@ Config.RARITY_BY_ID = index(Config.RARITIES)
 Config.CHEST_BY_ID = index(Config.CHESTS)
 Config.HAMMER_BY_ID = index(Config.HAMMERS)
 Config.MUTATION_BY_ID = index(Config.MUTATIONS)
+Config.UPGRADE_BY_ID = index(Config.UPGRADES)
 
 return deepFreeze(Config)

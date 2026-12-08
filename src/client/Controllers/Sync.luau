@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
+local Upgrades = require(Shared.Logic.Upgrades)
 local State = require(script.Parent.Parent.State)
 
 local Sync = {}
@@ -38,7 +39,10 @@ function Sync.init()
 			State.run = update.state
 			if update.state.active and State.mode ~= "run" then
 				local hammer = State.equippedHammer()
-				State.runStats = if hammer then Hammers.stats(hammer) else nil
+				local profile = State.profile
+				State.runStats = if hammer
+					then Upgrades.apply(Hammers.stats(hammer), profile and profile.upgrades)
+					else nil
 				State.setMode("run")
 			end
 			State.RunChanged:Fire(State.run)

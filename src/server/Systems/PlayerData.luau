@@ -64,12 +64,21 @@ local function defaultProfile(): Profile
 		bestMaterial = 1,
 		totalNails = 0,
 		runs = 0,
+		upgrades = {},
+		startMaterial = 1,
 	}
 end
 PlayerData.defaultProfile = defaultProfile
 
 -- version N -> N + 1. Add a step whenever the saved shape changes.
-local MIGRATIONS: { [number]: (any) -> any } = {}
+local MIGRATIONS: { [number]: (any) -> any } = {
+	-- v2: workshop upgrades, and a chosen material to start runs on
+	[1] = function(raw)
+		raw.upgrades = {}
+		raw.startMaterial = 1
+		return raw
+	end,
+}
 
 local function migrate(raw: any): any
 	if type(raw) ~= "table" then
@@ -107,6 +116,19 @@ local function sanitize(raw: any): Profile
 	profile.bestMaterial = math.max(1, math.floor(nonNegative(raw.bestMaterial, 1)))
 	profile.totalNails = math.floor(nonNegative(raw.totalNails, 0))
 	profile.runs = math.floor(nonNegative(raw.runs, 0))
+	profile.startMaterial = math.clamp(
+		math.floor(nonNegative(raw.startMaterial, 1)),
+		1,
+		math.min(profile.bestMaterial, #Config.MATERIALS)
+	)
+	if type(raw.upgrades) == "table" then
+		for _, def in Config.UPGRADES do
+			local level = math.floor(nonNegative(raw.upgrades[def.id], 0))
+			if level > 0 then
+				profile.upgrades[def.id] = math.min(level, def.maxLevel)
+			end
+		end
+	end
 
 	if type(raw.hammers) == "table" then
 		local hammers: { HammerData } = {}

@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Loot = require(Shared.Logic.Loot)
+local Upgrades = require(Shared.Logic.Upgrades)
 
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -68,7 +69,8 @@ function Chests.open(player: Player, chestId: string): (ChestReveal?, OpenFailur
 	if #profile.hammers >= Config.MAX_HAMMERS then
 		return nil, "full"
 	end
-	local templateId, mutations = Loot.rollChest(chestId, nextNumber)
+	local templateId, mutations =
+		Loot.rollChest(chestId, nextNumber, Upgrades.luck(profile.upgrades))
 	if not templateId then
 		return nil, "roll"
 	end

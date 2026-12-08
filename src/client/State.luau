@@ -19,11 +19,16 @@ type RunSummary = Types.RunSummary
 type ChestReveal = Types.ChestReveal
 
 export type Mode = "menu" | "starting" | "run" | "summary"
+-- The bottom bar's tabs. "work" is the bench itself.
+export type Tab = "work" | "hammers" | "materials" | "upgrades" | "profile"
 
 local State = {
 	profile = nil :: Profile?,
 	coins = 0,
 	mode = "menu" :: Mode,
+	tab = "work" :: Tab,
+	-- An overlay is up over the bench (run summary, chest opening)
+	overlay = false,
 	run = nil :: RunState?, -- predicted; replaced by server state on reconcile
 	runStats = nil :: HammerStats?, -- stats of the hammer the run started with
 	clientSeq = 0, -- strikes sent this session
@@ -33,6 +38,8 @@ local State = {
 	ProfileChanged = Signal.new() :: Signal.Signal<Profile>,
 	CoinsChanged = Signal.new() :: Signal.Signal<number>,
 	ModeChanged = Signal.new() :: Signal.Signal<Mode>,
+	TabChanged = Signal.new() :: Signal.Signal<Tab>,
+	OverlayChanged = Signal.new() :: Signal.Signal<boolean>,
 	RunChanged = Signal.new() :: Signal.Signal<RunState?>,
 	-- A local strike was predicted: (outcome)
 	Struck = Signal.new() :: Signal.Signal<StrikeOutcome>,
@@ -47,6 +54,20 @@ function State.setMode(mode: Mode)
 	if State.mode ~= mode then
 		State.mode = mode
 		State.ModeChanged:Fire(mode)
+	end
+end
+
+function State.setTab(tab: Tab)
+	if State.tab ~= tab then
+		State.tab = tab
+		State.TabChanged:Fire(tab)
+	end
+end
+
+function State.setOverlay(shown: boolean)
+	if State.overlay ~= shown then
+		State.overlay = shown
+		State.OverlayChanged:Fire(shown)
 	end
 end
 

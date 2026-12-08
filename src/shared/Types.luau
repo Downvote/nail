@@ -34,6 +34,7 @@ export type RarityDef = {
 export type HammerTemplate = {
 	id: string,
 	name: string,
+	description: string,
 	rarity: string,
 	stats: HammerStats,
 	headColor: string,
@@ -62,6 +63,19 @@ export type ChestDef = {
 	mutationChances: { number },
 }
 
+-- A workshop upgrade bought with coins; each level adds `step` to its effect.
+export type UpgradeId = "precision" | "strength" | "technique" | "fortune" | "efficiency"
+export type UpgradeDef = {
+	id: UpgradeId,
+	name: string,
+	description: string,
+	icon: string, -- an emoji, drawn as text
+	baseCost: number,
+	costGrowth: number, -- each level costs this much more than the last
+	maxLevel: number,
+	step: number, -- effect per level (0.05 = +5%)
+}
+
 export type Milestone = {
 	depth: number, -- 0..1 of the nail
 	chest: string, -- ChestDef id
@@ -72,6 +86,7 @@ export type ImpactKind = "wood" | "stone" | "metal" | "crystal"
 export type MaterialDef = {
 	id: string,
 	name: string,
+	description: string,
 	hardness: number, -- divides depth per strike
 	swayPeriod: number, -- seconds for a full left-right-left sway
 	windowMult: number, -- scales the perfect / good windows (lower = harder)
@@ -101,6 +116,8 @@ export type Profile = {
 	bestMaterial: number, -- furthest material index reached
 	totalNails: number,
 	runs: number,
+	upgrades: { [string]: number }, -- upgrade id -> level
+	startMaterial: number, -- material index runs start on (1..bestMaterial)
 }
 
 -- Authoritative on the server; the client keeps a predicted copy.

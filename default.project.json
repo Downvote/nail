@@ -57,15 +57,15 @@
           "Brightness": 0.04,
           "Contrast": 0.1,
           "Saturation": 0.08,
-          "TintColor": [1, 0.965, 0.92]
+          "TintColor": [1, 0.955, 0.9]
         }
       },
       "DepthOfField": {
         "$className": "DepthOfFieldEffect",
         "$properties": {
-          "FocusDistance": 16,
-          "InFocusRadius": 14,
-          "FarIntensity": 0.3,
+          "FocusDistance": 15.5,
+          "InFocusRadius": 9,
+          "FarIntensity": 0.55,
           "NearIntensity": 0
         }
       }

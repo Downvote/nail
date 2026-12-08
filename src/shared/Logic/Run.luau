@@ -22,12 +22,14 @@ local EPSILON = 1e-9
 
 local Run = {}
 
-function Run.new(now: number, stats: HammerStats?): RunState
-	local material = Materials.get(1)
+-- A fresh run, starting on material `startMaterial` (default the first).
+function Run.new(now: number, stats: HammerStats?, startMaterial: number?): RunState
+	local first = math.max(1, math.floor(startMaterial or 1))
+	local material = Materials.get(first)
 	local start = now + Config.START_DELAY
 	return {
 		active = true,
-		materialIndex = 1,
+		materialIndex = first,
 		depth = 0,
 		bend = 0,
 		comboFill = 0,
@@ -152,6 +154,19 @@ end
 -- (times the hammer's combo stat) when full.
 function Run.strength(fill: number, stats: HammerStats): number
 	return 1 + fill * Config.COMBO_BONUS * stats.combo
+end
+
+-- Perfect strikes still needed to finish the current nail, at the combo
+-- the bar holds at t (it falls as the combo builds).
+function Run.strikesLeft(state: RunState, stats: HammerStats, t: number): number
+	local material = Materials.get(state.materialIndex)
+	local strength = Run.strength(Run.comboFillAt(state, t), stats)
+	local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
+	local each = Config.BASE_DEPTH * stats.power * strength * bentPenalty / material.hardness
+	if each <= 0 then
+		return math.huge
+	end
+	return math.max(0, math.ceil((1 - state.depth) / each - 1e-6))
 end
 
 -- There is no cooldown: strike as often as you like. Each strike must just be

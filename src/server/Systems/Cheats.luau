@@ -7,6 +7,8 @@
 --   /chest Gold 3            add chests (Wooden, Iron, Gold, Diamond, Cosmic)
 --   /hammer void heavy,giant add a hammer with mutations
 --   /material 6              jump the current run to material #6
+--   /upgrade precision 5     set an upgrade's level
+--   /unlock 8                count materials up to #8 as reached
 --   /resetdata               wipe your profile back to a new player's
 
 local Players = game:GetService("Players")
@@ -62,6 +64,29 @@ local COMMANDS: { [string]: Handler } = {
 
 	material = function(player, args)
 		Runs.debugSetMaterial(player, math.clamp(tonumber(args[1]) or 1, 1, 100))
+	end,
+
+	upgrade = function(player, args)
+		local def = Config.UPGRADE_BY_ID[args[1] or ""]
+		local profile = PlayerData.get(player)
+		if not def or not profile then
+			return
+		end
+		profile.upgrades[def.id] =
+			math.clamp(math.floor(tonumber(args[2]) or def.maxLevel), 0, def.maxLevel)
+		PlayerData.pushProfile(player)
+	end,
+
+	unlock = function(player, args)
+		local profile = PlayerData.get(player)
+		if not profile then
+			return
+		end
+		local index =
+			math.clamp(math.floor(tonumber(args[1]) or #Config.MATERIALS), 1, #Config.MATERIALS)
+		profile.bestMaterial = math.max(profile.bestMaterial, index)
+		PlayerData.refreshLeaderstats(player)
+		PlayerData.pushProfile(player)
 	end,
 
 	resetdata = function(player)

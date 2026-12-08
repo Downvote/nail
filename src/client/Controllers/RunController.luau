@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
 local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
+local Actions = require(script.Parent.Parent.Actions)
 
 -- Frames the raised hammer below the HUD's top stack and the nail at mid-screen.
 local RUN_EYE = Vector3.new(0, 5.0, 14.5)
@@ -97,14 +98,17 @@ local function updateCamera(dt: number)
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	local inRun = State.mode == "run" or State.mode == "starting"
+	-- The Work tab is the bench itself, framed as in a run; the other tabs
+	-- pull back behind their panels.
+	local atBench = inRun or (State.mode == "menu" and State.tab == "work" and not State.overlay)
 	local base = point.Position
 	local target = CFrame.lookAt(
-		base + (if inRun then RUN_EYE else MENU_EYE),
-		base + (if inRun then RUN_LOOK else MENU_LOOK)
+		base + (if atBench then RUN_EYE else MENU_EYE),
+		base + (if atBench then RUN_LOOK else MENU_LOOK)
 	)
 	local alpha = 1 - math.exp(-dt * 5)
 	cameraCFrame = if cameraCFrame then cameraCFrame:Lerp(target, alpha) else target
-	local fov = if inRun then RUN_FOV else MENU_FOV
+	local fov = if atBench then RUN_FOV else MENU_FOV
 	local current = baseFov or camera.FieldOfView
 	current += (fov - current) * alpha
 	baseFov = current
@@ -145,6 +149,13 @@ function RunController.init()
 			or key == Enum.KeyCode.ButtonA
 			or key == Enum.KeyCode.ButtonR2
 		then
+			if State.mode == "menu" and State.tab == "work" and not State.overlay then
+				-- At the bench, the strike key starts a run (clicks go to TAP TO STRIKE)
+				if key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
+					Actions.startRun()
+				end
+				return
+			end
 			RunController.strike()
 		end
 	end)

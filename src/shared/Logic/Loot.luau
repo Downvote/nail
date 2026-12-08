@@ -36,10 +36,15 @@ function Loot.pickWeighted<T>(entries: { T }, weightOf: (T) -> number, rng: Rng)
 	return last -- float edge case: roll landed exactly on total
 end
 
-function Loot.rollRarity(chest: ChestDef, rng: Rng): string
+-- `luck` (from the Fortune upgrade) makes rarer drops weigh more: by
+-- nothing for the commonest rarity, up to (1 + luck) for the rarest.
+function Loot.rollRarity(chest: ChestDef, rng: Rng, luck: number?): string
+	local boost = luck or 0
+	local top = #Config.RARITIES - 1
 	-- Iterate the ordered rarity list (not the weight map) for determinism.
 	local picked = Loot.pickWeighted(Config.RARITIES, function(rarity)
-		return chest.rarityWeights[rarity.id] or 0
+		local weight = chest.rarityWeights[rarity.id] or 0
+		return weight * (1 + boost * (rarity.order - 1) / math.max(top, 1))
 	end, rng)
 	return if picked then picked.id else Config.RARITIES[1].id
 end
@@ -81,12 +86,12 @@ function Loot.rollMutations(chest: ChestDef, rng: Rng): { string }
 end
 
 -- Returns (templateId, mutationIds) for one chest, or nil for an unknown chest.
-function Loot.rollChest(chestId: string, rng: Rng): (string?, { string })
+function Loot.rollChest(chestId: string, rng: Rng, luck: number?): (string?, { string })
 	local chest = Config.CHEST_BY_ID[chestId]
 	if not chest then
 		return nil, {}
 	end
-	local rarity = Loot.rollRarity(chest, rng)
+	local rarity = Loot.rollRarity(chest, rng, luck)
 	local template = Loot.rollTemplate(rarity, rng)
 	local mutations = Loot.rollMutations(chest, rng)
 	return template, mutations

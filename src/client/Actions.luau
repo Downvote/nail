@@ -44,4 +44,13 @@ function Actions.scrap(hammerId: string)
 	Net.event("Scrap"):FireServer(hammerId)
 end
 
+function Actions.buyUpgrade(upgradeId: string)
+	Net.event("BuyUpgrade"):FireServer(upgradeId)
+end
+
+-- Which material runs start on (any the player has reached).
+function Actions.selectMaterial(index: number)
+	Net.event("SelectMaterial"):FireServer(index)
+end
+
 return Actions
