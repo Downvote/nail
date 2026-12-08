@@ -133,7 +133,7 @@ Config.MATERIALS = {
 		bendFactor = 0.9,
 		coinsPerMm = 4,
 		robloxMaterial = "Wood",
-		color = "#8A5A32",
+		color = "#B5814F",
 		impact = "wood",
 		milestones = {
 			{ depth = 0.33, chest = "Wooden" },

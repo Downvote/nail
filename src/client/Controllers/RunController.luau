@@ -18,11 +18,14 @@ local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
 local Actions = require(script.Parent.Parent.Actions)
 
--- Frames the raised hammer below the HUD's top stack and the nail at mid-screen.
-local RUN_EYE = Vector3.new(0, 5.0, 14.5)
-local RUN_LOOK = Vector3.new(0, 3.6, 0)
-local MENU_EYE = Vector3.new(-6.5, 5.5, 15.5)
-local MENU_LOOK = Vector3.new(-4.2, 2.8, 0)
+-- Relative to the nail point (the plank's top centre). Looks down over the
+-- front of the plank at about 17 degrees: the plank fills the middle of the
+-- screen, the nail stands just above centre and the raised hammer comes in
+-- from the top right, with the hall's windows and lamps behind.
+local RUN_EYE = Vector3.new(0, 5.4, 13.9)
+local RUN_LOOK = Vector3.new(0, 1.0, 0)
+local MENU_EYE = Vector3.new(-6, 6.2, 15)
+local MENU_LOOK = Vector3.new(-3.5, 1.2, 0)
 local RUN_FOV = 50
 local MENU_FOV = 55
 local COMBO_ZOOM = 5 -- degrees of field of view narrowed by a full combo bar

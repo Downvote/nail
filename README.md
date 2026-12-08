@@ -9,7 +9,7 @@ A Roblox timing game. A hammer sways left and right over a nail. Click or tap **
 - Every clean hit in a row makes the hammer sway faster, up to twice its normal speed. It drops back to normal when the streak breaks or the bar runs dry.
 - A full combo bar stays full for as long as you keep hitting cleanly, and every strike lands at full power.
 - There's no cooldown: strike as often as you like. Every hit counts, good or bad.
-- Drive a nail all the way in and the block splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
+- Drive a nail all the way in and the plank splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
 - Each material has depth **milestones** that drop chests. Deeper milestones and harder materials give better chests (Wooden, Iron, Gold, Diamond, Cosmic).
 - When the run ends, every chest it found opens by itself and the run summary lists the hammers that came out, best first. If your hammer rack is full, the rest stay in your chest inventory until you make room.
 - You earn coins for every millimetre driven, more in harder materials. Coins buy chests (Hammers tab, 🎁 Chests) and workshop upgrades (Upgrades tab).
@@ -30,7 +30,7 @@ Hammer stats:
 
 The look follows the cozy-forge mockup: dark wooden panels with a brass edge, gold buttons and cream text over a warm, blurred workshop. A tab bar along the bottom switches between five screens. Icons are emoji, which Roblox draws in colour, and 3D previews of the hammers and material blocks.
 
-- **Work** is the bench itself. The material card (top left) shows the current material and how many strikes this nail has taken out of an estimate of the total at perfect strikes; between runs it shows where the next run starts and your best material. The combo count sits slanted at the top right. **TAP TO STRIKE** starts a run and then strikes, and the bottom left shows the equipped hammer. There is no timing indicator: you read the swing off the hammer.
+- **Work** is the bench itself, framed like the mockup's strike screen: the camera looks down over the front of a wide plank, the nail stands just above the middle of the screen and the raised hammer comes in from the top right with its handle running off toward you. The combo count sits slanted at the top right. **TAP TO STRIKE** starts a run and then strikes, the bottom left shows the equipped hammer, and during a run **End run** sits at the top left. There is no timing indicator: you read the swing off the hammer.
 - **Hammers** is the collection: every hammer you own (sorted by power, rarity or newest), then a dark "???" card for each kind you have never found. The count at the top is how many of the 12 kinds you have found. The details card on the right shows the selected hammer turning in a glow of its rarity colour, with its description and attributes, **EQUIP HAMMER** and Scrap (Rare and up, or mutated, asks twice). **🎁 Chests** swaps the grid for the chest shop, where you buy and open chests.
 - **Materials** picks which material your runs start on. Any material you have reached in a run can be picked; harder starts pay more coins per millimetre.
 - **Upgrades** are bought with coins and kept forever (below).
@@ -81,12 +81,12 @@ Mutations show on the model too. Heavy adds iron collars, Giant makes the hammer
 
 Lighting and materials:
 
-- The place uses `Future` lighting, set in `default.project.json` with atmosphere, bloom, warm colour grading and a depth of field that keeps the bench sharp and blurs the workshop behind it. Studio only shows it at a high enough graphics quality.
-- The workshop is an enclosed room. A shadow-casting lamp hangs over each bench and is by far its brightest light, so the hammer, nail and block stand out. Fill and rim lights, a soft light over each bay and daylight from an arched window light the rest of the room. Behind each bench are timber posts and a beam with two hanging lanterns, a brick hearth with glowing coals, an anvil, barrels, crates, and a tool board and shelf on the back wall.
+- The place uses `Future` lighting, set in `default.project.json` with atmosphere, bloom (so the windows and lanterns glow), warm amber colour grading and a strong depth of field focused on the nail, which keeps the plank and hammer sharp and blurs the workshop behind them. Studio only shows it at a high enough graphics quality.
+- The workshop is an enclosed room. Each bench is a wide plank of the current material lying on a thick board, and a shadow-casting lamp over it is by far its brightest light, so the hammer, nail and plank stand out. Fill and rim lights and a soft light over each bay light the rest of the room. Behind the bench, tall arched windows of cool daylight (two to a bay, with timber pilasters between them) line the back wall, a timber beam crosses the top of the shot on posts that each carry a warm lantern, and work tables and stacks of crates fill the floor. Scenery-only bays at both ends of the hall keep the view the same from the end benches. The player stands behind the camera, so the hammer seems to be in their own hand.
 - Blocks, hammers and the workshop use Roblox's built-in materials. Those carry their own normal, roughness and metalness maps, so every surface is normal mapped without any uploaded textures.
-- The hammer lifts a touch, then drives down hard, overshoots into what it hits and springs back. A miss comes all the way down onto the block beside the nail.
-- Strikes on the nail throw sparks and a flash of light, and shake a little dust out of the block in its own colour. A miss that hits the block throws sparks off metal and chips off everything else (bigger ones from wood). Each split block also throws chips or sparks.
-- The fuller the combo bar, the harder every hit lands: a quicker, heavier swing, a deeper overshoot, more sparks and dust, a brighter flash, a shock ring across the block, and a stronger camera shake and zoom punch. The camera also leans in as the combo bar fills, and eases back out as it drains.
+- The hammer lifts a touch, then drives down hard, overshoots into what it hits and springs back. A miss comes all the way down onto the plank beside the nail.
+- Strikes on the nail throw sparks and a flash of light, and shake a little dust out of the plank in its own colour. A miss that hits the plank throws sparks off metal and chips off everything else (bigger ones from wood). Each split plank also throws chips or sparks.
+- The fuller the combo bar, the harder every hit lands: a quicker, heavier swing, a deeper overshoot, more sparks and dust, a brighter flash, a shock ring across the plank, and a stronger camera shake and zoom punch. The camera also leans in as the combo bar fills, and eases back out as it drains.
 
 ## Open it in Roblox Studio
 
@@ -156,7 +156,7 @@ src/server   -> ServerScriptService.Server
 src/client   -> StarterPlayerScripts.Client
   Controllers/StationRenderer  draws every bench's nail and hammer
   Controllers/RunController    input, strike prediction, camera
-  Controllers/Hud              the Work screen: material card, combo, TAP TO STRIKE, hit popups
+  Controllers/Hud              the Work screen: combo, TAP TO STRIKE, equipped hammer, hit popups
   Controllers/Menu             tab bar, coin pill, menu blur, notices; hosts the screens below
   Screens/Collection           Hammers tab: collection grid, details card, chest shop
   Screens/MaterialPicker       Materials tab

@@ -37,35 +37,35 @@
         "$properties": {
           "Density": 0.24,
           "Offset": 0.1,
-          "Haze": 1.5,
+          "Haze": 1.8,
           "Glare": 0,
-          "Color": [0.78, 0.67, 0.55],
+          "Color": [0.84, 0.68, 0.54],
           "Decay": [0.36, 0.24, 0.16]
         }
       },
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.6,
-          "Size": 24,
-          "Threshold": 1.4
+          "Intensity": 0.85,
+          "Size": 28,
+          "Threshold": 1.1
         }
       },
       "ColorCorrection": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Brightness": 0.04,
-          "Contrast": 0.1,
-          "Saturation": 0.08,
-          "TintColor": [1, 0.955, 0.9]
+          "Brightness": 0.03,
+          "Contrast": 0.14,
+          "Saturation": 0.12,
+          "TintColor": [1, 0.93, 0.84]
         }
       },
       "DepthOfField": {
         "$className": "DepthOfFieldEffect",
         "$properties": {
-          "FocusDistance": 15.5,
-          "InFocusRadius": 9,
-          "FarIntensity": 0.55,
+          "FocusDistance": 14.4,
+          "InFocusRadius": 5,
+          "FarIntensity": 0.8,
           "NearIntensity": 0
         }
       }

@@ -1,8 +1,8 @@
 --!strict
--- The bench screen ("Work"): the material card (top left), the slanted
--- combo count (top right), TAP TO STRIKE (bottom), what's equipped (bottom
--- left), and strike popups, banners and toasts. There is no timing
--- indicator: you read the swing off the hammer itself.
+-- The bench screen ("Work"): the slanted combo count (top right), TAP TO
+-- STRIKE (bottom), what's equipped (bottom left), End run (top left, in a
+-- run), and strike popups, banners and toasts. There is no timing indicator:
+-- you read the swing off the hammer itself.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -50,9 +50,6 @@ local popupToken = 0
 local bannerToken = 0
 local shownFill = 0
 local shownCount = 0
-local nailStrikes = 0 -- strikes on the current nail
-local lastNail = -1
-local iconKey = ""
 local equippedShown: Forge.Shown? = nil
 
 local function setText(label: TextLabel, text: string)
@@ -72,38 +69,9 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- Material card: what you're nailing into and how far along you are.
-	local card = Forge.panel({
-		Position = UDim2.fromScale(0.012, 0.02),
-		Size = UDim2.fromScale(0.22, 0.1),
-		Parent = gui,
-	})
-	sizeLimit(340, 96).Parent = card
-	local iconHolder = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.03, 0.5),
-		Size = UDim2.fromScale(0.3, 0.86),
-		BackgroundTransparency = 1,
-		Parent = card,
-	})
-	local materialName = Forge.text({
-		Position = UDim2.fromScale(0.36, 0.14),
-		Size = UDim2.fromScale(0.6, 0.4),
-		Text = "Balsa",
-		Parent = card,
-	})
-	local materialSub = Forge.text({
-		Position = UDim2.fromScale(0.36, 0.56),
-		Size = UDim2.fromScale(0.6, 0.3),
-		Font = Forge.Fonts.body,
-		TextColor3 = C.muted,
-		Text = "",
-		Parent = card,
-	})
-
 	-- End the run early (only during a run).
 	local endButton = Forge.button({
-		Position = UDim2.fromScale(0.012, 0.135),
+		Position = UDim2.fromScale(0.012, 0.02),
 		Size = UDim2.fromScale(0.085, 0.045),
 		Text = "✕  End run",
 		Visible = false,
@@ -282,9 +250,6 @@ local function build()
 	})
 
 	refs = {
-		iconHolder = iconHolder,
-		materialName = materialName,
-		materialSub = materialSub,
 		endButton = endButton,
 		combo = combo,
 		comboCount = comboCount,
@@ -370,22 +335,6 @@ end
 ---------------------------------------------------------------------------
 -- Updates
 ---------------------------------------------------------------------------
-local function setMaterialIcon(index: number)
-	local material = Materials.get(index)
-	if material.id == iconKey then
-		return
-	end
-	iconKey = material.id
-	local holder: Frame = refs.iconHolder
-	holder:ClearAllChildren()
-	Forge.materialIcon(material, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		Parent = holder,
-	})
-end
-
 -- Lays out the bench screen for the menu (tab bar showing) or a run.
 local function layout()
 	local inRun = State.mode == "run" or State.mode == "starting"
@@ -411,44 +360,18 @@ local function refreshEquipped()
 	})
 end
 
--- The material card when no run is going: where the next run starts.
-local function refreshIdle()
-	local profile = State.profile
-	local index = if profile then profile.startMaterial else 1
-	setMaterialIcon(index)
-	setText(refs.materialName, Materials.get(index).name)
-	local best = if profile
-		then Materials.get(math.min(profile.bestMaterial, #Config.MATERIALS)).name
-		else "-"
-	setText(refs.materialSub, `Best: {best}`)
-end
-
 local function onFrame(dt: number)
 	if not gui.Enabled then
 		return
 	end
 	Forge.turn(equippedShown, true, os.clock(), 0.7, 0.5)
 
-	local run, stats = State.run, State.runStats
-	if State.mode ~= "run" or not run or not stats then
+	local run = State.run
+	if State.mode ~= "run" or not run then
 		refs.combo.Visible = false
-		if State.mode == "menu" then
-			refreshIdle()
-		end
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-
-	-- Material card: strikes on this nail out of an estimate of the total.
-	if run.nailsDriven ~= lastNail then
-		lastNail = run.nailsDriven
-		nailStrikes = 0
-	end
-	setMaterialIcon(run.materialIndex)
-	setText(refs.materialName, Materials.get(run.materialIndex).name)
-	local left = Run.strikesLeft(run, stats, now)
-	local total = if left == math.huge then "?" else tostring(nailStrikes + left)
-	setText(refs.materialSub, `{nailStrikes} / {total} strikes`)
 
 	-- Combo
 	local fill = Run.comboFillAt(run, now)
@@ -464,7 +387,6 @@ local function onFrame(dt: number)
 end
 
 local function onStruck(outcome: StrikeOutcome)
-	nailStrikes += 1
 	local style = QUALITY_TEXT[outcome.quality] or QUALITY_TEXT.Good
 	if outcome.snapped then
 		showPopup("SNAPPED!", C.red, "The nail broke")
@@ -500,8 +422,6 @@ local function onModeChanged(mode: State.Mode)
 	if mode == "run" then
 		shownFill = 0
 		shownCount = 0
-		nailStrikes = 0
-		lastNail = -1
 		local run = State.run
 		if run and run.nailsDriven == 0 then
 			showBanner("GET READY...", C.cream, 1.2)

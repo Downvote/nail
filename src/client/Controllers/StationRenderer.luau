@@ -3,9 +3,10 @@
 -- benches render from replicated attributes; your own bench renders from the
 -- predicted run so strikes feel instant.
 --
--- Hammer rig: the handle points away from the camera to a grip point behind
--- the nail. The hammer sways left/right; a strike rotates it about the grip
--- so the head comes straight down onto the nail.
+-- Hammer rig: the handle comes back from the head toward the camera and off
+-- to the right, to a grip point in front of the plank, as if the camera were
+-- the player holding it. The hammer sways left/right; a strike rotates it
+-- about the grip so the head comes straight down onto the nail.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -28,10 +29,20 @@ type StrikeOutcome = Types.StrikeOutcome
 type MaterialDef = Types.MaterialDef
 
 local HANDLE_LENGTH = 6
-local HOVER = 2.6 -- raised gap above the nail head
+local HOVER = 1.4 -- raised gap above the nail head
+-- The handle comes back from the head toward the camera and off to the right,
+-- turned this far from pointing straight at the camera, as if in the
+-- player's own hand.
+local HANDLE_YAW = math.rad(35)
+local TO_HEAD = Vector3.new(-math.sin(HANDLE_YAW), 0, -math.cos(HANDLE_YAW)) -- level, grip to head
+local HAMMER_SIDE = Vector3.new(TO_HEAD.Z, 0, -TO_HEAD.X)
+-- A chunky forged nail. Only the look: the strike contact radius is
+-- Config.NAIL_HEAD_RADIUS.
 local SHAFT_LENGTH = Config.NAIL_EXPOSED + 0.5
-local HEAD_THICKNESS = 0.2
-local NAIL_COLOR = Color3.fromHex("#AEB4BB")
+local SHAFT_WIDTH = 0.55
+local HEAD_RADIUS = 0.72
+local HEAD_THICKNESS = 0.35
+local NAIL_COLOR = Color3.fromHex("#8E959E")
 -- The swing. The hammer lifts a touch, then drives down accelerating hard,
 -- overshoots into what it hits and springs back, holds a beat and rises.
 -- "Power" (0..1, how full the combo bar was) makes all of it harder: a
@@ -51,7 +62,7 @@ local BLEND_TIME = 0.3
 local FLUSH_TIME = 0.35
 local SPLIT_OPEN_TIME = 0.45
 local SPLIT_FADE_TIME = 0.35
-local SPLIT_ANGLE = math.rad(100)
+local SPLIT_ANGLE = math.rad(28) -- the plank's halves kick up where it broke
 local NEXT_BLOCK_DELAY = 0.45 -- after the split
 local DROP_TIME = 0.35
 local DROP_HEIGHT = 6
@@ -387,7 +398,7 @@ local function addStation(station: Instance)
 	local shaft = visualPart({
 		Name = "NailShaft",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(SHAFT_LENGTH, 0.28, 0.28),
+		Size = Vector3.new(SHAFT_LENGTH, SHAFT_WIDTH, SHAFT_WIDTH),
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
 		Parent = folder,
@@ -395,11 +406,7 @@ local function addStation(station: Instance)
 	local head = visualPart({
 		Name = "NailHead",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(
-			HEAD_THICKNESS,
-			2 * Config.NAIL_HEAD_RADIUS,
-			2 * Config.NAIL_HEAD_RADIUS
-		),
+		Size = Vector3.new(HEAD_THICKNESS, 2 * HEAD_RADIUS, 2 * HEAD_RADIUS),
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
 		Parent = folder,
@@ -647,7 +654,7 @@ local function flingNailTop(view: View, bend: number)
 	local piece = visualPart({
 		Name = "NailPiece",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.4, 0.28, 0.28),
+		Size = Vector3.new(1.4, SHAFT_WIDTH, SHAFT_WIDTH),
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
 		CFrame = view.head.CFrame * CFrame.new(-0.8, 0, 0),
@@ -844,21 +851,21 @@ local function nailTopY(depth: number, bend: number, snapped: boolean): number
 	return (exposed + HEAD_THICKNESS) * math.cos(tilt)
 end
 
--- phi is the handle's angle above level. The grip slides toward the player as
--- the hammer rises, so the head always travels straight up and down over the
--- nail line (z = 0) instead of landing behind the nail.
+-- phi is the handle's angle above level, pivoting on a grip HANDLE_LENGTH back
+-- along the handle (see HANDLE_YAW). The grip slides along that line as the
+-- hammer rises, so the head always travels straight up and down over the nail
+-- line (z = 0) instead of landing in front of or behind the nail.
 local function poseHammer(view: View, xStuds: number, phi: number, t: number)
 	local built = view.hammer
 	if not built then
 		return
 	end
-	local P = view.nailPoint.Position
-	local grip = P + Vector3.new(xStuds, view.gripY, -HANDLE_LENGTH * math.cos(phi))
-	local along = Vector3.new(0, math.sin(phi), math.cos(phi))
-	local headAxis = Vector3.new(0, math.cos(phi), -math.sin(phi))
-	-- hammer space: X from the face to the back of the head, Z down the handle
-	local headCF = CFrame.fromMatrix(grip + along * HANDLE_LENGTH, headAxis, Vector3.xAxis)
-	HammerModel.pose(built, headCF, t)
+	local c, s = math.cos(phi), math.sin(phi)
+	local head = view.nailPoint.Position + Vector3.new(xStuds, view.gripY + HANDLE_LENGTH * s, 0)
+	-- hammer space: X from the face to the back of the head, Y across it,
+	-- Z down the handle toward the grip
+	local headAxis = Vector3.new(-TO_HEAD.X * s, c, -TO_HEAD.Z * s)
+	HammerModel.pose(built, CFrame.fromMatrix(head, headAxis, HAMMER_SIDE), t)
 end
 
 -- Handle angle that puts the hammer face at height `surfaceY` above the block.

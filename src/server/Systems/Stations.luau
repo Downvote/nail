@@ -21,11 +21,16 @@ type RunState = Types.RunState
 type StrikeOutcome = Types.StrikeOutcome
 type HammerData = Types.HammerData
 
-local BENCH_HEIGHT = 3.4 -- top of the bench (with its plank)
-local BLOCK_SIZE = Vector3.new(8, 4, 5)
-local STEP_OFFSET = Vector3.new(0, 1, -9.5)
+local BENCH_HEIGHT = 3.4 -- top of the board the plank lies on
+local BOARD_THICKNESS = 1.2
+local BOARD_Z = -0.5 -- the board sits a little back; its front edge shows under the plank
+local BLOCK_SIZE = Vector3.new(15, 1.6, 3.4) -- the plank the nail goes into
+-- The player stands behind the camera, which looks over the plank from the
+-- front, so the hammer seems to be in their own hand.
+local STEP_OFFSET = Vector3.new(0, 1, 19)
 local FLOOR_LENGTH = 2048
-local BEAM_Y = 23.5 -- the timber beam across the hall that lanterns hang from
+local BEAM_Y = 14.4 -- the timber beam across the top of the shot
+local BEAM_Z = -12
 
 local Stations = {}
 
@@ -110,7 +115,7 @@ local function buildWorld()
 		Size = Vector3.new(FLOOR_LENGTH, 1, 140),
 		Position = Vector3.new(midX, -0.5, 0),
 		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromHex("#5E4733"),
+		Color = Color3.fromHex("#7A5638"),
 		Parent = world,
 	})
 	makePart({
@@ -118,7 +123,7 @@ local function buildWorld()
 		Size = Vector3.new(FLOOR_LENGTH, 40, 2),
 		Position = Vector3.new(midX, 20, -40),
 		Material = Enum.Material.Brick,
-		Color = Color3.fromHex("#7B4A3A"),
+		Color = Color3.fromHex("#6A5650"),
 		Parent = world,
 	})
 	decor({
@@ -126,7 +131,7 @@ local function buildWorld()
 		Size = Vector3.new(FLOOR_LENGTH, 40, 2),
 		Position = Vector3.new(midX, 20, 70),
 		Material = Enum.Material.Brick,
-		Color = Color3.fromHex("#7B4A3A"),
+		Color = Color3.fromHex("#6A5650"),
 		Parent = world,
 	})
 	decor({
@@ -143,7 +148,7 @@ local function buildWorld()
 			Size = Vector3.new(2, 42, 114),
 			Position = Vector3.new(x, 21, 15),
 			Material = Enum.Material.Brick,
-			Color = Color3.fromHex("#7B4A3A"),
+			Color = Color3.fromHex("#6A5650"),
 			Parent = world,
 		})
 	end
@@ -175,11 +180,20 @@ local function buildWorld()
 		Parent = world,
 	})
 
-	-- A timber beam across the hall, in front of the back wall
+	-- Timber beams across the hall: one along the top of the shot, carried
+	-- by the bay posts, and a higher one nearer the back wall
 	decor({
 		Name = "Beam",
-		Size = Vector3.new(FLOOR_LENGTH, 1.6, 1.4),
-		Position = Vector3.new(midX, BEAM_Y + 0.8, -14),
+		Size = Vector3.new(FLOOR_LENGTH, 1.8, 1.6),
+		Position = Vector3.new(midX, BEAM_Y, BEAM_Z),
+		Material = Enum.Material.Wood,
+		Color = Color3.fromHex("#4A3222"),
+		Parent = world,
+	})
+	decor({
+		Name = "Beam",
+		Size = Vector3.new(FLOOR_LENGTH, 1.8, 1.6),
+		Position = Vector3.new(midX, BEAM_Y + 6, -27),
 		Material = Enum.Material.Wood,
 		Color = Color3.fromHex("#4A3222"),
 		Parent = world,
@@ -243,33 +257,34 @@ local function resetAttributes(station: Model)
 	station:SetAttribute("HammerSize", 1)
 end
 
--- A proper workbench: thick top, apron, legs, stretchers and a lower shelf,
--- plus a vise and a few props on the top. The front faces the camera (+Z).
--- Returns the apron, which is the station model's PrimaryPart.
+-- The plank lies on a thick board on a low trestle. The front faces the
+-- camera (+Z). Returns the trestle's apron, the station model's PrimaryPart.
 local function buildBench(model: Model, origin: Vector3): Part
 	local frameColor = Color3.fromHex("#5C3E26")
+	local underBoard = BENCH_HEIGHT - BOARD_THICKNESS
+	makePart({
+		Name = "BenchTop",
+		Size = Vector3.new(17, BOARD_THICKNESS, 6.6),
+		Position = origin + Vector3.new(0, BENCH_HEIGHT - BOARD_THICKNESS / 2, BOARD_Z),
+		Material = Enum.Material.Wood,
+		Color = Color3.fromHex("#B4855A"),
+		Parent = model,
+	})
 	local bench = makePart({
 		Name = "Bench",
-		Size = Vector3.new(11.6, 0.8, 6.6),
-		Position = origin + Vector3.new(0, 2.4, 0),
+		Size = Vector3.new(15.4, 0.8, 5.6),
+		Position = origin + Vector3.new(0, underBoard - 0.4, BOARD_Z),
 		Material = Enum.Material.Wood,
 		Color = frameColor,
 		Parent = model,
 	})
-	makePart({
-		Name = "BenchTop",
-		Size = Vector3.new(12.6, 0.6, 7.6),
-		Position = origin + Vector3.new(0, BENCH_HEIGHT - 0.3, 0),
-		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#9A6B42"),
-		Parent = model,
-	})
+	local legHeight = underBoard - 0.8
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
 			decor({
 				Name = "Leg",
-				Size = Vector3.new(0.7, 2, 0.7),
-				Position = origin + Vector3.new(sx * 5.4, 1, sz * 2.9),
+				Size = Vector3.new(0.8, legHeight, 0.8),
+				Position = origin + Vector3.new(sx * 7, legHeight / 2, BOARD_Z + sz * 2.3),
 				Material = Enum.Material.Wood,
 				Color = frameColor,
 				Parent = model,
@@ -277,178 +292,24 @@ local function buildBench(model: Model, origin: Vector3): Part
 		end
 		decor({
 			Name = "Stretcher",
-			Size = Vector3.new(10.1, 0.4, 0.4),
-			Position = origin + Vector3.new(0, 0.6, sx * 2.9),
-			Material = Enum.Material.Wood,
-			Color = frameColor,
-			Parent = model,
-		})
-		decor({
-			Name = "Stretcher",
-			Size = Vector3.new(0.4, 0.4, 5.1),
-			Position = origin + Vector3.new(sx * 5.4, 0.6, 0),
+			Size = Vector3.new(0.4, 0.4, 4.6),
+			Position = origin + Vector3.new(sx * 7, 0.45, BOARD_Z),
 			Material = Enum.Material.Wood,
 			Color = frameColor,
 			Parent = model,
 		})
 	end
 	decor({
-		Name = "LowerShelf",
-		Size = Vector3.new(10.1, 0.25, 5.4),
-		Position = origin + Vector3.new(0, 0.925, 0),
-		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromHex("#6E4C30"),
-		Parent = model,
-	})
-
-	-- A red steel toolbox on the lower shelf
-	decor({
-		Name = "Toolbox",
-		Size = Vector3.new(2.6, 0.8, 1.3),
-		Position = origin + Vector3.new(-2.6, 1.45, 1.2),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#A8282A"),
-		Parent = model,
-	})
-	prop({
-		Name = "ToolboxHandle",
-		Size = Vector3.new(1.2, 0.1, 0.16),
-		Position = origin + Vector3.new(-2.6, 1.9, 1.2),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#2B2B2B"),
-		Parent = model,
-	})
-
-	-- A cast-iron vise on the front-right corner, its front jaw overhanging
-	local castIron = Color3.fromHex("#3E5A47")
-	local steel = Color3.fromHex("#B0B6BC")
-	decor({
-		Name = "ViseBase",
-		Size = Vector3.new(1.4, 0.6, 1.4),
-		Position = origin + Vector3.new(5.3, 3.7, 3.2),
-		Material = Enum.Material.Metal,
-		Color = castIron,
-		Parent = model,
-	})
-	decor({
-		Name = "ViseRearJaw",
-		Size = Vector3.new(1.4, 0.8, 0.4),
-		Position = origin + Vector3.new(5.3, 4.4, 3.7),
-		Material = Enum.Material.Metal,
-		Color = castIron,
-		Parent = model,
-	})
-	decor({
-		Name = "ViseFrontJaw",
-		Size = Vector3.new(1.4, 1, 0.4),
-		Position = origin + Vector3.new(5.3, 4.3, 4.4),
-		Material = Enum.Material.Metal,
-		Color = castIron,
-		Parent = model,
-	})
-	for _, z in { 3.93, 4.17 } do
-		prop({
-			Name = "ViseJawPlate",
-			Size = Vector3.new(1.3, 0.6, 0.06),
-			Position = origin + Vector3.new(5.3, 4.45, z),
-			Material = Enum.Material.DiamondPlate,
-			Color = Color3.fromHex("#9AA0A6"),
-			Parent = model,
-		})
-	end
-	prop({
-		Name = "ViseScrew",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.4, 0.22, 0.22),
-		CFrame = cylinderAt(origin + Vector3.new(5.3, 4.1, 5.1), AXIS_Z),
-		Material = Enum.Material.Metal,
-		Color = steel,
-		Parent = model,
-	})
-	prop({
-		Name = "ViseHandle",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.6, 0.14, 0.14),
-		Position = origin + Vector3.new(5.3, 4.1, 5.75),
-		Material = Enum.Material.Metal,
-		Color = steel,
-		Parent = model,
-	})
-
-	-- Left of the block: a steel square and a carpenter's pencil. Props on
-	-- the top stay clear of the block (|x| > 4.3).
-	local topY = BENCH_HEIGHT + 0.02
-	local square = CFrame.new(origin + Vector3.new(-6, topY, 0.9))
-		* CFrame.Angles(0, math.rad(20), 0)
-	prop({
-		Name = "SquareBlade",
-		Size = Vector3.new(1.6, 0.04, 0.22),
-		CFrame = square * CFrame.new(0.8, 0, 0),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#AEB4BA"),
-		Parent = model,
-	})
-	prop({
-		Name = "SquareTongue",
-		Size = Vector3.new(0.22, 0.04, 1.1),
-		CFrame = square * CFrame.new(0.11, 0, 0.66),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#AEB4BA"),
-		Parent = model,
-	})
-	prop({
-		Name = "Pencil",
-		Size = Vector3.new(1.2, 0.12, 0.26),
-		CFrame = CFrame.new(origin + Vector3.new(-5.3, BENCH_HEIGHT + 0.06, -1.6))
-			* CFrame.Angles(0, math.rad(65), 0),
+		Name = "Stretcher",
+		Size = Vector3.new(13.6, 0.4, 0.4),
+		Position = origin + Vector3.new(0, 0.45, BOARD_Z),
 		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#C8402E"),
+		Color = frameColor,
 		Parent = model,
 	})
 
-	-- Right of the block: a little tray of spare nails
-	local tray = origin + Vector3.new(5.2, BENCH_HEIGHT, -1.6)
-	local trayWood = Color3.fromHex("#A0784A")
-	prop({
-		Name = "TrayBottom",
-		Size = Vector3.new(1.6, 0.08, 1.8),
-		Position = tray + Vector3.new(0, 0.04, 0),
-		Material = Enum.Material.Wood,
-		Color = trayWood,
-		Parent = model,
-	})
-	for _, side in { -1, 1 } do
-		prop({
-			Name = "TrayWall",
-			Size = Vector3.new(1.6, 0.32, 0.08),
-			Position = tray + Vector3.new(0, 0.16, side * 0.86),
-			Material = Enum.Material.Wood,
-			Color = trayWood,
-			Parent = model,
-		})
-		prop({
-			Name = "TrayWall",
-			Size = Vector3.new(0.08, 0.32, 1.64),
-			Position = tray + Vector3.new(side * 0.76, 0.16, 0),
-			Material = Enum.Material.Wood,
-			Color = trayWood,
-			Parent = model,
-		})
-	end
-	for _, spare in { { -0.25, -0.3, 15 }, { 0.15, 0.2, -35 } } do
-		prop({
-			Name = "SpareNail",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.9, 0.08, 0.08),
-			CFrame = CFrame.new(tray + Vector3.new(spare[1], 0.13, spare[2]))
-				* CFrame.Angles(0, math.rad(spare[3]), 0),
-			Material = Enum.Material.Metal,
-			Color = Color3.fromHex("#C9CDD2"),
-			Parent = model,
-		})
-	end
-
-	-- A rubber mat to stand on, and sawdust swept under the bench
+	-- A rubber mat where the player stands (behind the camera), and sawdust
+	-- swept round the trestle
 	decor({
 		Name = "Mat",
 		Size = Vector3.new(10, 0.15, 7),
@@ -458,7 +319,7 @@ local function buildBench(model: Model, origin: Vector3): Part
 		CastShadow = false,
 		Parent = model,
 	})
-	for _, dust in { { -4.6, 4.4, 2.2, 1.4, 25 }, { 3.4, 4.8, 1.6, 1, -15 } } do
+	for _, dust in { { -9.6, -1.8, 2.2, 1.4, 25 }, { 9.4, -2.6, 1.6, 1, -15 } } do
 		prop({
 			Name = "Sawdust",
 			Size = Vector3.new(dust[3], 0.06, dust[4]),
@@ -472,317 +333,146 @@ local function buildBench(model: Model, origin: Vector3): Part
 	return bench
 end
 
--- The wall behind each bench: a tool board, a shelf, and a window shared
--- with the bench to the left. Kept within 16 studs either side.
-local function buildBackdrop(model: Model, origin: Vector3)
-	-- Tool board: plywood on a dark backer that reads as its frame
-	decor({
-		Name = "ToolBoardBacker",
-		Size = Vector3.new(14.6, 9.6, 0.2),
-		Position = origin + Vector3.new(0, 12.5, -38.9),
-		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#4A3222"),
-		Parent = model,
-	})
-	decor({
-		Name = "ToolBoard",
-		Size = Vector3.new(14, 9, 0.2),
-		Position = origin + Vector3.new(0, 12.5, -38.7),
-		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#A9835A"),
-		Parent = model,
-	})
+-- The back wall of each bay: two tall arched windows of cool daylight with
+-- timber pilasters between them. Windows come every 17 studs (two to a
+-- 34-stud bay), so neighbouring bays carry the rhythm on across the hall.
+local WALL_Z = -38.6 -- just in front of the back wall's panelling
+-- x along the bay, sill height, width, and height of the straight sides
+-- below the arch: a tall window above the bench and a lower, smaller one
+local WINDOWS = {
+	{ x = -2, sill = 9, width = 8.4, height = 11 },
+	{ x = 15, sill = 2.6, width = 6, height = 6 },
+}
+local PILASTER_XS = { -10.5, 6.5 }
+local DAYLIGHT = Color3.fromHex("#BCD4EE")
+local TIMBER = Color3.fromHex("#4A3222")
+local IRON = Color3.fromHex("#2B2522")
 
-	local steel = Color3.fromHex("#B8BEC4")
-	-- Hand saw
-	prop({
-		Name = "SawBlade",
-		Size = Vector3.new(1.2, 4, 0.04),
-		Position = origin + Vector3.new(-4.8, 11.6, -38.55),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#C9CDD2"),
-		Parent = model,
-	})
-	prop({
-		Name = "SawHandle",
-		Size = Vector3.new(1.4, 1.3, 0.25),
-		Position = origin + Vector3.new(-4.8, 14.2, -38.5),
-		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#7A4A26"),
-		Parent = model,
-	})
-	-- Wrench
-	prop({
-		Name = "WrenchShaft",
-		Size = Vector3.new(0.35, 3.2, 0.12),
-		Position = origin + Vector3.new(-2, 12.4, -38.55),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#A9AFB5"),
-		Parent = model,
-	})
-	prop({
-		Name = "WrenchHead",
-		Size = Vector3.new(0.95, 0.55, 0.14),
-		Position = origin + Vector3.new(-2, 14.2, -38.55),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#A9AFB5"),
-		Parent = model,
-	})
-	-- Screwdrivers
-	for i, color in { "#D4462E", "#E3B23C" } do
-		local x = -0.2 + i * 0.8
-		prop({
-			Name = "ScrewdriverHandle",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(1.1, 0.38, 0.38),
-			CFrame = cylinderAt(origin + Vector3.new(x, 14.6, -38.45), AXIS_Y),
-			Material = Enum.Material.Plastic,
-			Color = Color3.fromHex(color),
-			Parent = model,
-		})
-		prop({
-			Name = "ScrewdriverShaft",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(1.6, 0.12, 0.12),
-			CFrame = cylinderAt(origin + Vector3.new(x, 13.25, -38.45), AXIS_Y),
-			Material = Enum.Material.Metal,
-			Color = steel,
-			Parent = model,
-		})
-	end
-	-- Pliers: two crossed arms with rubber grips
-	for _, side in { -1, 1 } do
-		local arm = CFrame.new(origin + Vector3.new(2.9, 12.8, -38.55))
-			* CFrame.Angles(0, 0, side * math.rad(6))
-		prop({
-			Name = "PliersArm",
-			Size = Vector3.new(0.22, 2.8, 0.12),
-			CFrame = arm,
-			Material = Enum.Material.Metal,
-			Color = steel,
-			Parent = model,
-		})
-		prop({
-			Name = "PliersGrip",
-			Size = Vector3.new(0.3, 1.5, 0.16),
-			CFrame = arm * CFrame.new(0, -0.6, 0.02),
-			Material = materialEnum("Rubber"),
-			Color = Color3.fromHex("#B03030"),
-			Parent = model,
-		})
-	end
-
-	-- Wall shelf on steel brackets
-	decor({
-		Name = "Shelf",
-		Size = Vector3.new(16, 0.3, 1.8),
-		Position = origin + Vector3.new(0, 19.5, -38.1),
-		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#7A5434"),
-		Parent = model,
-	})
-	for _, sx in { -1, 1 } do
-		prop({
-			Name = "Bracket",
-			Size = Vector3.new(0.15, 1.2, 0.15),
-			Position = origin + Vector3.new(sx * 6, 18.75, -38.92),
-			Material = Enum.Material.Metal,
-			Color = Color3.fromHex("#3C3C3C"),
-			Parent = model,
-		})
-		prop({
-			Name = "Bracket",
-			Size = Vector3.new(0.15, 0.15, 1.6),
-			Position = origin + Vector3.new(sx * 6, 19.27, -38.2),
-			Material = Enum.Material.Metal,
-			Color = Color3.fromHex("#3C3C3C"),
-			Parent = model,
-		})
-	end
-	local shelfTop = 19.65
-	-- Paint cans with paper labels
-	for i, label in { "#2F6FBF", "#C8402E", "#E3B23C" } do
-		local x = -7 + (i - 1) * 1.05
-		prop({
-			Name = "PaintCan",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(1.1, 0.95, 0.95),
-			CFrame = cylinderAt(origin + Vector3.new(x, shelfTop + 0.55, -38.15), AXIS_Y),
-			Material = Enum.Material.Metal,
-			Color = Color3.fromHex("#B8BDC2"),
-			Parent = model,
-		})
-		prop({
-			Name = "PaintLabel",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.55, 0.97, 0.97),
-			CFrame = cylinderAt(origin + Vector3.new(x, shelfTop + 0.5, -38.15), AXIS_Y),
-			Material = materialEnum("Cardboard"),
-			Color = Color3.fromHex(label),
-			Parent = model,
-		})
-	end
-	-- Glass jars of screws with brass lids
-	for _, x in { -3.2, -2.3 } do
-		prop({
-			Name = "Jar",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(1, 0.75, 0.75),
-			CFrame = cylinderAt(origin + Vector3.new(x, shelfTop + 0.5, -38.15), AXIS_Y),
-			Material = Enum.Material.Glass,
-			Color = Color3.fromHex("#DDE8E4"),
-			Transparency = 0.35,
-			Parent = model,
-		})
-		prop({
-			Name = "JarScrews",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.55, 0.66, 0.66),
-			CFrame = cylinderAt(origin + Vector3.new(x, shelfTop + 0.3, -38.15), AXIS_Y),
-			Material = Enum.Material.Pebble,
-			Color = Color3.fromHex("#8A8F94"),
-			Parent = model,
-		})
-		prop({
-			Name = "JarLid",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.12, 0.78, 0.78),
-			CFrame = cylinderAt(origin + Vector3.new(x, shelfTop + 1.06, -38.15), AXIS_Y),
-			Material = Enum.Material.Metal,
-			Color = Color3.fromHex("#9A8A6A"),
-			Parent = model,
-		})
-	end
-	-- A slatted crate
-	decor({
-		Name = "Crate",
-		Size = Vector3.new(2.6, 1.6, 1.5),
-		Position = origin + Vector3.new(3.2, shelfTop + 0.8, -38.1),
-		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromHex("#9C7448"),
-		Parent = model,
-	})
-	for _, y in { 0.3, 1.3 } do
-		prop({
-			Name = "CrateBand",
-			Size = Vector3.new(2.64, 0.22, 1.54),
-			Position = origin + Vector3.new(3.2, shelfTop + y, -38.1),
-			Material = Enum.Material.Wood,
-			Color = Color3.fromHex("#6E4C30"),
-			Parent = model,
-		})
-	end
-
-	-- Window on the boundary with the bench to the left: the panes glow dimly
-	-- and a surface light throws cool daylight into the room.
-	local window = origin + Vector3.new(-17, 18.5, 0)
-	local frameWood = Color3.fromHex("#4A3222")
+local function archedWindow(
+	model: Model,
+	origin: Vector3,
+	x: number,
+	sill: number,
+	w: number,
+	h: number
+)
+	local base = origin + Vector3.new(x, sill, WALL_Z)
+	local spring = base + Vector3.new(0, h, 0) -- where the arch starts
 	local panes = decor({
 		Name = "WindowPanes",
-		Size = Vector3.new(7, 13, 0.1),
-		Position = window + Vector3.new(0, 0, -38.85),
+		Size = Vector3.new(w, h, 0.1),
+		Position = base + Vector3.new(0, h / 2, 0),
 		Material = Enum.Material.Neon,
-		Color = Color3.fromHex("#EAD9B4"),
+		Color = DAYLIGHT,
 		CastShadow = false,
 		Parent = model,
 	})
 	addLight("SurfaceLight", panes, {
 		Face = Enum.NormalId.Back, -- +Z: into the room
-		Brightness = 2.4,
-		Range = 30,
+		Brightness = 2,
+		Range = 34,
 		Angle = 80,
-		Color = Color3.fromRGB(255, 238, 205),
+		Color = Color3.fromRGB(205, 224, 255),
 		Shadows = false,
 	})
-	-- An arched top over the window: a glowing half-disc above the head,
-	-- in a wooden surround, with the centre mullion running up into it.
+	-- The arch: a glowing disc whose lower half hides behind the panes, in a
+	-- wider wooden disc that reads as its surround.
 	decor({
 		Name = "WindowArch",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.1, 7, 7),
-		CFrame = cylinderAt(window + Vector3.new(0, 6.5, -38.92), AXIS_Z),
+		Size = Vector3.new(0.1, w, w),
+		CFrame = cylinderAt(spring + Vector3.new(0, 0, -0.06), AXIS_Z),
 		Material = Enum.Material.Neon,
-		Color = Color3.fromHex("#EAD9B4"),
+		Color = DAYLIGHT,
 		CastShadow = false,
 		Parent = model,
 	})
 	decor({
 		Name = "WindowArchFrame",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.12, 8.2, 8.2),
-		CFrame = cylinderAt(window + Vector3.new(0, 6.5, -38.98), AXIS_Z),
+		Size = Vector3.new(0.1, w + 1.2, w + 1.2),
+		CFrame = cylinderAt(spring + Vector3.new(0, 0, -0.12), AXIS_Z),
 		Material = Enum.Material.Wood,
-		Color = frameWood,
+		Color = TIMBER,
 		CastShadow = false,
-		Parent = model,
-	})
-	prop({
-		Name = "WindowMullion",
-		Size = Vector3.new(0.22, 3.2, 0.3),
-		Position = window + Vector3.new(0, 8.35, -38.7),
-		Material = Enum.Material.Wood,
-		Color = frameWood,
-		Parent = model,
-	})
-	decor({
-		Name = "WindowSill",
-		Size = Vector3.new(8.2, 0.45, 1),
-		Position = window + Vector3.new(0, -6.72, -38.5),
-		Material = Enum.Material.Wood,
-		Color = frameWood,
-		Parent = model,
-	})
-	decor({
-		Name = "WindowHead",
-		Size = Vector3.new(8, 0.5, 0.5),
-		Position = window + Vector3.new(0, 6.75, -38.75),
-		Material = Enum.Material.Wood,
-		Color = frameWood,
 		Parent = model,
 	})
 	for _, sx in { -1, 1 } do
 		decor({
 			Name = "WindowJamb",
-			Size = Vector3.new(0.5, 13.5, 0.5),
-			Position = window + Vector3.new(sx * 3.75, 0, -38.75),
+			Size = Vector3.new(0.5, h + 0.4, 0.5),
+			Position = base + Vector3.new(sx * (w / 2 + 0.1), h / 2, 0.15),
 			Material = Enum.Material.Wood,
-			Color = frameWood,
+			Color = TIMBER,
+			Parent = model,
+		})
+		-- spokes in the arch
+		prop({
+			Name = "WindowMullion",
+			Size = Vector3.new(w / 2, 0.22, 0.3),
+			CFrame = CFrame.new(spring + Vector3.new(0, 0, 0.15))
+				* CFrame.Angles(0, 0, math.rad(90 - sx * 45))
+				* CFrame.new(w / 4, 0, 0),
+			Material = Enum.Material.Wood,
+			Color = TIMBER,
 			Parent = model,
 		})
 	end
-	prop({
-		Name = "WindowMullion",
-		Size = Vector3.new(0.22, 13, 0.3),
-		Position = window + Vector3.new(0, 0, -38.7),
+	decor({
+		Name = "WindowSill",
+		Size = Vector3.new(w + 1.4, 0.45, 1),
+		Position = base + Vector3.new(0, -0.22, 0.4),
 		Material = Enum.Material.Wood,
-		Color = frameWood,
+		Color = TIMBER,
 		Parent = model,
 	})
-	for _, dy in { -2.3, 2.3 } do
+	prop({
+		Name = "WindowMullion",
+		Size = Vector3.new(0.22, h + w / 2, 0.3),
+		Position = base + Vector3.new(0, (h + w / 2) / 2, 0.15),
+		Material = Enum.Material.Wood,
+		Color = TIMBER,
+		Parent = model,
+	})
+	for _, y in { h / 3, 2 * h / 3, h } do
 		prop({
-			Name = "WindowMullion",
-			Size = Vector3.new(7, 0.22, 0.3),
-			Position = window + Vector3.new(0, dy, -38.7),
+			Name = "WindowTransom",
+			Size = Vector3.new(w, if y == h then 0.32 else 0.22, 0.3),
+			Position = base + Vector3.new(0, y, 0.15),
 			Material = Enum.Material.Wood,
-			Color = frameWood,
+			Color = TIMBER,
 			Parent = model,
 		})
 	end
 end
 
--- The cozy-forge dressing the camera sees past the bench (the depth of field
--- blurs it): timber posts, hanging lanterns, barrels and crates by the back
--- wall, and a glowing hearth. Kept within 17 studs either side.
-local LANTERN_GLOW = Color3.fromHex("#FFB868")
-local IRON = Color3.fromHex("#2B2522")
-local TIMBER = Color3.fromHex("#4A3222")
+local function buildBackdrop(model: Model, origin: Vector3)
+	for _, window in WINDOWS do
+		archedWindow(model, origin, window.x, window.sill, window.width, window.height)
+	end
+	for _, x in PILASTER_XS do
+		decor({
+			Name = "Pilaster",
+			Size = Vector3.new(1.6, 40, 0.9),
+			Position = origin + Vector3.new(x, 20, WALL_Z + 0.45),
+			Material = Enum.Material.Wood,
+			Color = TIMBER,
+			Parent = model,
+		})
+	end
+end
 
-local function lantern(model: Model, at: Vector3, beamY: number)
+-- The workshop floor the camera sees past the plank, softened by the depth of
+-- field: timber posts carrying the beam, lanterns, work tables and crates.
+local LANTERN_GLOW = Color3.fromHex("#FFB868")
+
+-- A lantern hanging from `topY` by a short chain.
+local function lantern(model: Model, at: Vector3, topY: number)
 	prop({
 		Name = "LanternChain",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(beamY - at.Y - 0.9, 0.12, 0.12),
-		CFrame = cylinderAt(Vector3.new(at.X, (beamY + at.Y + 0.9) / 2, at.Z), AXIS_Y),
+		Size = Vector3.new(topY - at.Y - 0.9, 0.12, 0.12),
+		CFrame = cylinderAt(Vector3.new(at.X, (topY + at.Y + 0.9) / 2, at.Z), AXIS_Y),
 		Material = Enum.Material.Metal,
 		Color = IRON,
 		Parent = model,
@@ -830,34 +520,11 @@ local function lantern(model: Model, at: Vector3, beamY: number)
 		})
 	end
 	addLight("PointLight", glass, {
-		Brightness = 1.4,
-		Range = 14,
+		Brightness = 1.6,
+		Range = 16,
 		Color = Color3.fromRGB(255, 176, 96),
 		Shadows = false,
 	})
-end
-
-local function barrel(model: Model, at: Vector3)
-	decor({
-		Name = "Barrel",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(4, 3, 3),
-		CFrame = cylinderAt(at + Vector3.new(0, 2, 0), AXIS_Y),
-		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromHex("#7A4E2C"),
-		Parent = model,
-	})
-	for _, y in { 0.6, 2, 3.4 } do
-		prop({
-			Name = "BarrelHoop",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.28, 3.12, 3.12),
-			CFrame = cylinderAt(at + Vector3.new(0, y, 0), AXIS_Y),
-			Material = Enum.Material.Metal,
-			Color = IRON,
-			Parent = model,
-		})
-	end
 end
 
 local function crate(model: Model, at: Vector3, size: number, turn: number)
@@ -867,7 +534,7 @@ local function crate(model: Model, at: Vector3, size: number, turn: number)
 		Size = Vector3.new(size, size, size),
 		CFrame = cf,
 		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromHex("#A07548"),
+		Color = Color3.fromHex("#B08050"),
 		Parent = model,
 	})
 	-- dark battens round the edges of the front face
@@ -884,128 +551,92 @@ local function crate(model: Model, at: Vector3, size: number, turn: number)
 				size / 2 + 0.03
 			),
 			Material = Enum.Material.Wood,
-			Color = Color3.fromHex("#5E3F24"),
+			Color = Color3.fromHex("#6E4A2A"),
 			Parent = model,
 		})
 	end
-	prop({
-		Name = "CrateBatten",
-		Size = Vector3.new(0.3, size * 1.36, 0.1),
-		CFrame = cf * CFrame.new(0, 0, size / 2 + 0.03) * CFrame.Angles(0, 0, math.rad(45)),
+end
+
+-- A heavy work table: a thick top on four legs.
+local function workTable(model: Model, at: Vector3, width: number, depth: number, height: number)
+	decor({
+		Name = "TableTop",
+		Size = Vector3.new(width, 0.7, depth),
+		Position = at + Vector3.new(0, height - 0.35, 0),
 		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#5E3F24"),
+		Color = Color3.fromHex("#8A5E3A"),
 		Parent = model,
 	})
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			decor({
+				Name = "TableLeg",
+				Size = Vector3.new(0.6, height - 0.7, 0.6),
+				Position = at + Vector3.new(
+					sx * (width / 2 - 0.5),
+					(height - 0.7) / 2,
+					sz * (depth / 2 - 0.4)
+				),
+				Material = Enum.Material.Wood,
+				Color = TIMBER,
+				Parent = model,
+			})
+		end
+	end
 end
 
 local function buildCozy(model: Model, origin: Vector3)
 	-- Timber posts at the bay's edges (shared with the next bay, which builds
-	-- the same post in the same place), with knee braces up to the beam.
+	-- the same post in the same place), braced up to the beam (see buildWorld)
 	for _, side in { -1, 1 } do
 		decor({
 			Name = "Post",
 			Size = Vector3.new(1.6, 40, 1.6),
-			Position = origin + Vector3.new(side * 17, 20, -14),
+			Position = origin + Vector3.new(side * 17, 20, BEAM_Z),
 			Material = Enum.Material.Wood,
 			Color = TIMBER,
 			Parent = model,
 		})
 		decor({
 			Name = "PostBrace",
-			Size = Vector3.new(0.9, 7, 0.9),
-			CFrame = CFrame.new(origin + Vector3.new(side * 14.6, 21.4, -14))
+			Size = Vector3.new(0.9, 5, 0.9),
+			CFrame = CFrame.new(origin + Vector3.new(side * 15.2, BEAM_Y - 2.2, BEAM_Z))
 				* CFrame.Angles(0, 0, math.rad(side * 45)),
 			Material = Enum.Material.Wood,
 			Color = TIMBER,
 			Parent = model,
 		})
+		-- a lantern on an iron arm off the front of each post
+		local arm = origin + Vector3.new(side * 17, 9.4, BEAM_Z + 1.5)
+		prop({
+			Name = "LanternArm",
+			Size = Vector3.new(0.2, 0.2, 2.2),
+			Position = arm,
+			Material = Enum.Material.Metal,
+			Color = IRON,
+			Parent = model,
+		})
+		lantern(model, origin + Vector3.new(side * 17, 7.4, BEAM_Z + 2.4), 9.4)
 	end
 
-	-- Two lanterns hanging from the beam (see buildWorld)
-	lantern(model, origin + Vector3.new(-9.5, 18.6, -14), BEAM_Y)
-	lantern(model, origin + Vector3.new(9.5, 17.8, -14), BEAM_Y)
+	-- Work tables with crates on them behind the bench
+	workTable(model, origin + Vector3.new(-8.5, 0, -21), 9, 3.4, 3.4)
+	crate(model, origin + Vector3.new(-11, 3.4, -21), 2, 8)
+	crate(model, origin + Vector3.new(-8.6, 3.4, -21.2), 1.6, -10)
+	workTable(model, origin + Vector3.new(9, 0, -20), 10, 3.4, 3.4)
+	crate(model, origin + Vector3.new(6.8, 3.4, -20), 2.2, -6)
+	crate(model, origin + Vector3.new(11.6, 3.4, -20.3), 1.8, 14)
 
-	-- Barrels and crates by the back wall
-	barrel(model, origin + Vector3.new(-12.2, 0, -35.5))
-	barrel(model, origin + Vector3.new(-9.2, 0, -36.2))
-	crate(model, origin + Vector3.new(11.5, 0, -35.4), 3.2, 8)
-	crate(model, origin + Vector3.new(14.4, 0, -36), 2.6, -6)
-	crate(model, origin + Vector3.new(12.2, 3.2, -35.6), 2.4, 20)
+	-- A long table down the left with crates stacked on it
+	workTable(model, origin + Vector3.new(-15, 0, -13), 9, 3.6, 3.6)
+	crate(model, origin + Vector3.new(-17, 3.6, -13.2), 2.4, 6)
+	crate(model, origin + Vector3.new(-14.2, 3.6, -12.8), 1.8, -12)
+	crate(model, origin + Vector3.new(-16.8, 6, -13.3), 1.7, 18)
 
-	-- The hearth: a brick forge with glowing coals and a hood, throwing a
-	-- warm orange light across the back of the bay.
-	local hearth = origin + Vector3.new(-12, 0, -24)
-	decor({
-		Name = "Hearth",
-		Size = Vector3.new(5.2, 3.6, 4),
-		Position = hearth + Vector3.new(0, 1.8, 0),
-		Material = Enum.Material.Brick,
-		Color = Color3.fromHex("#6E3B2E"),
-		Parent = model,
-	})
-	local coals = prop({
-		Name = "Coals",
-		Size = Vector3.new(3.8, 0.4, 2.8),
-		Position = hearth + Vector3.new(0, 3.75, 0),
-		Material = Enum.Material.Neon,
-		Color = Color3.fromHex("#FF6A1E"),
-		Parent = model,
-	})
-	addLight("PointLight", coals, {
-		Brightness = 2.2,
-		Range = 18,
-		Color = Color3.fromRGB(255, 122, 48),
-		Shadows = false,
-	})
-	local fire = Instance.new("Fire")
-	fire.Size = 3
-	fire.Heat = 6
-	fire.Color = Color3.fromHex("#FF8A2A")
-	fire.SecondaryColor = Color3.fromHex("#FFD36A")
-	fire.Parent = coals
-	decor({
-		Name = "HearthHood",
-		Size = Vector3.new(4.6, 2.4, 3.6),
-		Position = hearth + Vector3.new(0, 8.4, 0),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#3A302A"),
-		Parent = model,
-	})
-	decor({
-		Name = "HearthFlue",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(40, 1.4, 1.4),
-		CFrame = cylinderAt(hearth + Vector3.new(0, 29.6, 0), AXIS_Y),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#3A302A"),
-		Parent = model,
-	})
-	-- An anvil on a stump beside it
-	decor({
-		Name = "Stump",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(2.4, 2.4, 2.4),
-		CFrame = cylinderAt(hearth + Vector3.new(4.8, 1.2, 1.5), AXIS_Y),
-		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#6B4A2E"),
-		Parent = model,
-	})
-	decor({
-		Name = "Anvil",
-		Size = Vector3.new(2.8, 0.9, 1.1),
-		Position = hearth + Vector3.new(4.8, 3.15, 1.5),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#3C3C40"),
-		Parent = model,
-	})
-	prop({
-		Name = "AnvilWaist",
-		Size = Vector3.new(1.4, 0.7, 0.8),
-		Position = hearth + Vector3.new(4.8, 2.4, 1.5),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#34343A"),
-		Parent = model,
-	})
+	-- Crates stacked on the floor to the right of the bench
+	crate(model, origin + Vector3.new(13.6, 0, -7), 2.8, -8)
+	crate(model, origin + Vector3.new(13.4, 2.8, -7.2), 2, 10)
+	crate(model, origin + Vector3.new(16, 0, -4.4), 2.2, 16)
 end
 
 -- Four lights per bench. The key is a pendant lamp just out of shot whose
@@ -1169,13 +800,39 @@ local function buildStation(index: number): Model
 	return model
 end
 
+-- Scenery-only bays either side of the benches, so the cameras at the end
+-- benches see the hall carry on past them.
+local endBays: { [number]: Model } = {}
+
+local function buildEndBay(index: number)
+	if endBays[index] then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = `EndBay{index}`
+	local origin = Vector3.new((index - 1) * Config.STATION_SPACING, 0, 0)
+	buildBackdrop(model, origin)
+	buildCozy(model, origin)
+	model.Parent = folder
+	endBays[index] = model
+end
+
 local function freeStation(): Model
 	for _, station in stations do
 		if station:GetAttribute("Owner") == 0 then
 			return station
 		end
 	end
-	return buildStation(#stations + 1)
+	-- Every bench is taken: build another where the end bay stood.
+	local index = #stations + 1
+	local bay = endBays[index]
+	if bay then
+		bay:Destroy()
+		endBays[index] = nil
+	end
+	local station = buildStation(index)
+	buildEndBay(index + 1)
+	return station
 end
 
 ---------------------------------------------------------------------------
@@ -1307,6 +964,8 @@ function Stations.init()
 	for i = 1, Config.STATION_COUNT do
 		buildStation(i)
 	end
+	buildEndBay(0)
+	buildEndBay(Config.STATION_COUNT + 1)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 end
