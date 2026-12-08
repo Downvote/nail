@@ -43,11 +43,6 @@ local SPLIT_ANGLE = math.rad(100)
 local NEXT_BLOCK_DELAY = 0.45 -- after the split
 local DROP_TIME = 0.35
 local DROP_HEIGHT = 6
--- Frenzy: the hammer spins into place, then hovers low right over the nail.
-local FRENZY_SPIN = 4 * math.pi -- two full turns during the spin-in
-local FRENZY_HOVER = 1.2
-local FRENZY_GLOW = Color3.fromHex("#FF7A2F")
-local FRENZY_TRAIL = ColorSequence.new(Color3.fromHex("#FF4FA0"), Color3.fromHex("#FFB13B"))
 
 -- Impacts
 local SPARK_COLORS = ColorSequence.new(Color3.fromHex("#FFF1C9"), Color3.fromHex("#FF7A1F"))
@@ -64,8 +59,6 @@ type Visual = {
 	swayStart: number,
 	swayPeriod: number,
 	swaySlowAt: number,
-	frenzyStart: number,
-	frenzyEnd: number,
 	materialIndex: number,
 	snapped: boolean,
 }
@@ -106,10 +99,6 @@ type View = {
 	flash: PointLight,
 	flashAt: number,
 	hammer: HammerModel.Built?,
-	hammerGlow: PointLight?,
-	frenzyTrail: Trail?,
-	frenzyShown: number, -- frenzyStart whose spin-in already played its sound
-	hover: number, -- eased raised gap above the nail (lower in a frenzy)
 	hammerKey: string,
 	faceOffset: number, -- head centre to striking face
 	slam: Slam?,
@@ -209,8 +198,6 @@ local function readVisual(view: View): Visual
 			swayStart = run.swayStart,
 			swayPeriod = run.swayPeriod,
 			swaySlowAt = run.swaySlowAt,
-			frenzyStart = run.frenzyStart,
-			frenzyEnd = run.frenzyEnd,
 			materialIndex = run.materialIndex,
 			snapped = not run.active and math.abs(run.bend) >= 1,
 		}
@@ -222,8 +209,6 @@ local function readVisual(view: View): Visual
 		swayStart = attr(station, "SwayStart", 0),
 		swayPeriod = attr(station, "SwayPeriod", 2.6),
 		swaySlowAt = attr(station, "SwaySlowAt", 0),
-		frenzyStart = attr(station, "FrenzyStart", 0),
-		frenzyEnd = attr(station, "FrenzyEnd", 0),
 		materialIndex = attr(station, "MaterialIndex", 1),
 		snapped = attr(station, "Snapped", false),
 	}
@@ -258,43 +243,28 @@ local function buildHammer(view: View)
 	local built = HammerModel.build(templateId, mutations, size)
 	local body = built.body
 
-	-- Lights up during a frenzy, and leaves a fiery trail.
-	local glow = Instance.new("PointLight")
-	glow.Name = "FrenzyGlow"
-	glow.Color = FRENZY_GLOW
-	glow.Range = 12
-	glow.Shadows = false
-	glow.Enabled = false
-	glow.Parent = built.core
-	local function trail(name: string, color: ColorSequence, lifetime: number, from: number): Trail
-		local a0 = HammerModel.attach(built, name .. "A", Vector3.new(-built.faceOffset, 0, 0))
-		local a1 = HammerModel.attach(built, name .. "B", Vector3.new(body.x1, 0, 0))
-		local t = Instance.new("Trail")
-		t.Name = name
-		t.Attachment0 = a0
-		t.Attachment1 = a1
-		t.Color = color
-		t.Lifetime = lifetime
-		t.LightEmission = 1
-		t.LightInfluence = 0
-		t.MinLength = 0.05
-		t.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, from),
+	-- Swift hammers leave a pale streak through the air.
+	if table.find(mutations, "swift") then
+		local a0 = HammerModel.attach(built, "SwiftTrailA", Vector3.new(-built.faceOffset, 0, 0))
+		local a1 = HammerModel.attach(built, "SwiftTrailB", Vector3.new(body.x1, 0, 0))
+		local trail = Instance.new("Trail")
+		trail.Name = "SwiftTrail"
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Color = ColorSequence.new(Color3.fromHex("#BDE9FF"))
+		trail.Lifetime = 0.16
+		trail.LightEmission = 1
+		trail.LightInfluence = 0
+		trail.MinLength = 0.05
+		trail.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.55),
 			NumberSequenceKeypoint.new(1, 1),
 		})
-		t.Parent = built.core
-		return t
-	end
-	local frenzyTrail = trail("FrenzyTrail", FRENZY_TRAIL, 0.28, 0.25)
-	frenzyTrail.Enabled = false
-	if table.find(mutations, "swift") then
-		trail("SwiftTrail", ColorSequence.new(Color3.fromHex("#BDE9FF")), 0.16, 0.55)
+		trail.Parent = built.core
 	end
 
 	built.model.Parent = view.folder
 	view.hammer = built
-	view.hammerGlow = glow
-	view.frenzyTrail = frenzyTrail
 	view.faceOffset = built.faceOffset
 end
 
@@ -416,10 +386,6 @@ local function addStation(station: Instance)
 		flash = flash,
 		flashAt = 0,
 		hammer = nil,
-		hammerGlow = nil,
-		frenzyTrail = nil,
-		frenzyShown = 0,
-		hover = HOVER,
 		hammerKey = "",
 		faceOffset = 1.3,
 		slam = nil,
@@ -507,7 +473,7 @@ local function dustColor(material: MaterialDef): Color3
 end
 
 -- Loose chips knocked off the block: real little parts of its material that
--- bounce off the bench. Capped so a frenzy can't pile them up.
+-- bounce off the bench. Capped so fast clicking can't pile them up.
 local function spawnChips(position: Vector3, material: MaterialDef, count: number, speed: number)
 	local color = Color3.fromHex(material.color)
 	local robloxMaterial = materialEnum(material.robloxMaterial)
@@ -798,7 +764,7 @@ end
 -- phi is the handle's angle above level. The grip slides toward the player as
 -- the hammer rises, so the head always travels straight up and down over the
 -- nail line (z = 0) instead of landing behind the nail.
-local function poseHammer(view: View, xStuds: number, phi: number, spin: number, t: number)
+local function poseHammer(view: View, xStuds: number, phi: number, t: number)
 	local built = view.hammer
 	if not built then
 		return
@@ -809,13 +775,6 @@ local function poseHammer(view: View, xStuds: number, phi: number, spin: number,
 	local headAxis = Vector3.new(0, math.cos(phi), -math.sin(phi))
 	-- hammer space: X from the face to the back of the head, Z down the handle
 	local headCF = CFrame.fromMatrix(grip + along * HANDLE_LENGTH, headAxis, Vector3.xAxis)
-	if spin ~= 0 then
-		-- twirl the whole hammer around the head (frenzy spin-in)
-		headCF = CFrame.new(headCF.Position)
-			* CFrame.Angles(0, spin, 0)
-			* CFrame.new(-headCF.Position)
-			* headCF
-	end
 	HammerModel.pose(built, headCF, t)
 end
 
@@ -950,30 +909,6 @@ local function updateView(view: View, now: number, serverNow: number)
 	local blend = (now - view.blendStart) / BLEND_TIME
 	local x = if blend < 1 then rawX + view.blendOffset * (1 - smooth(blend)) else rawX
 
-	-- Frenzy: spin into place, then hover low over the nail, glowing.
-	local frenzy = if visual.active then Run.frenzyPhase(visual :: any, serverNow) else nil
-	local spin = 0
-	if frenzy == "intro" then
-		local k = 1 - (visual.frenzyStart - serverNow) / Config.FRENZY_INTRO
-		spin = FRENZY_SPIN * (1 - (1 - math.clamp(k, 0, 1)) ^ 3)
-		if view.frenzyShown ~= visual.frenzyStart then
-			view.frenzyShown = visual.frenzyStart
-			if isMine(view.station) then
-				Sounds.play("whoosh", 0.7)
-				Sounds.play("reward", 1.5)
-			end
-		end
-	end
-	local glow = view.hammerGlow
-	if glow then
-		glow.Enabled = frenzy ~= nil
-		glow.Brightness = 2.5 + 1.5 * math.sin(now * 18)
-	end
-	local frenzyTrail = view.frenzyTrail
-	if frenzyTrail and frenzyTrail.Enabled ~= (frenzy ~= nil) then
-		frenzyTrail.Enabled = frenzy ~= nil
-	end
-
 	-- The impact flash dies away fast.
 	local flashLeft = 1 - (now - view.flashAt) / FLASH_TIME
 	if flashLeft > 0 then
@@ -982,8 +917,7 @@ local function updateView(view: View, now: number, serverNow: number)
 		view.flash.Enabled = false
 	end
 
-	view.hover += ((if frenzy then FRENZY_HOVER else HOVER) - view.hover) * (1 - math.exp(-dt * 8))
-	local phiReady = math.asin(view.hover / HANDLE_LENGTH)
+	local phiReady = math.asin(HOVER / HANDLE_LENGTH)
 	if not visual.active then
 		phiReady += 0.03 * math.sin(now * 2 + view.nailPoint.Position.X)
 	end
@@ -1017,7 +951,7 @@ local function updateView(view: View, now: number, serverNow: number)
 
 	view.lastX = x
 	view.lastPhi = phi
-	poseHammer(view, x * Config.SWAY_HALF_WIDTH, phi, spin, now)
+	poseHammer(view, x * Config.SWAY_HALF_WIDTH, phi, now)
 end
 
 ---------------------------------------------------------------------------

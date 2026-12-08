@@ -7,7 +7,7 @@ A Roblox timing game. A hammer sways left and right over a nail. Click, tap or p
 - Bend it too far and it **snaps**. The run is over.
 - The **combo bar** at the top fills with clean hits and drains when you stop striking. A fuller bar means stronger strikes. Missing the nail completely empties it.
 - Every clean hit in a row makes the hammer sway faster, up to twice its normal speed. It drops back to normal when the streak breaks or the bar runs dry.
-- Fill the combo bar and you go into a **frenzy**. The hammer spins into place and locks onto the nail head. For 3.5 seconds every hit is a full-power Perfect, so click as fast as you can. The frenzy uses up the bar. If you finish a nail during a frenzy, the time left carries over to the next one. Afterwards the hammer picks up its sway again from the centre, at normal speed.
+- A full combo bar stays full for as long as you keep hitting cleanly, and every strike lands at full power.
 - There's no cooldown: strike as often as you like. Every hit counts, good or bad.
 - Drive a nail all the way in and the block splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
 - Each material has depth **milestones** that drop chests. Deeper milestones and harder materials give better chests (Wooden, Iron, Gold, Diamond, Cosmic).
@@ -116,7 +116,7 @@ src/server   -> ServerScriptService.Server
 src/client   -> StarterPlayerScripts.Client
   Controllers/StationRenderer  draws every bench's nail and hammer
   Controllers/RunController    input, strike prediction, camera
-  Controllers/Hud              combo / frenzy bar, nail info, hit popups
+  Controllers/Hud              combo bar, nail info, hit popups
   Controllers/Menu             main menu, run summary, chests, hammer rack
   HammerModel.luau             builds each hammer's model (bench and 3D menu previews)
 tests/       Lune unit tests for the pure logic

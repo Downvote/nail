@@ -1,5 +1,5 @@
 --!strict
--- In-run HUD: combo / frenzy bar (top), coins and the current nail (top
+-- In-run HUD: combo bar (top), coins and the current nail (top
 -- left), strike popups, banners and chest toasts.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,18 +30,13 @@ local QUALITY_TEXT: { [string]: { text: string, color: Color3 } } = {
 }
 
 local COMBO_COLORS = ColorSequence.new(Color3.fromHex("#FF6A00"), Color3.fromHex("#FFE14D"))
-local FRENZY_COLORS = ColorSequence.new(Color3.fromHex("#FF2E88"), Color3.fromHex("#FFB13B"))
-local FRENZY_COLOR = Color3.fromHex("#FF4FA0")
 local HINT_TEXT = "Click, tap or press Space when the hammer is over the nail head!"
-local FRENZY_HINT = "FRENZY! Click as fast as you can!"
 
 local Hud = {}
 
 local gui: ScreenGui
 local refs: { [string]: any } = {}
 local shownFill = 0
-local frenzyStyled = false
-local frenzyHits = 0
 local popupToken = 0
 local bannerToken = 0
 
@@ -236,7 +231,6 @@ local function build()
 		combo = combo,
 		fill = fill,
 		comboLeft = comboLeft,
-		fillGradient = fillGradient,
 		comboRight = comboRight,
 		materialLabel = materialLabel,
 		nailLabel = nailLabel,
@@ -354,39 +348,16 @@ local function onFrame(dt: number)
 	end
 	local t = Workspace:GetServerTimeNow()
 
-	-- Combo bar. In a frenzy it turns into the frenzy timer (also while a
-	-- frenzy that carried over waits for the next nail).
-	local frenzy = if run.active then Run.frenzyPhase(run, t) else nil
-	local frenzyBar = run.active and t < run.frenzyEnd
-	if frenzyBar ~= frenzyStyled then
-		frenzyStyled = frenzyBar
-		refs.fillGradient.Color = if frenzyStyled then FRENZY_COLORS else COMBO_COLORS
-	end
-	if frenzyBar then
-		shownFill =
-			math.clamp((run.frenzyEnd - math.max(t, run.frenzyStart)) / Config.FRENZY_TIME, 0, 1)
-		setText(refs.comboLeft, "FRENZY!")
-		setText(refs.comboRight, `POWER {Format.mult(Run.strength(1, stats))}`)
-	else
-		local fill = Run.comboFillAt(run, t)
-		shownFill += (fill - shownFill) * (1 - math.exp(-dt * 18))
-		local count = Run.comboCountAt(run, t)
-		setText(refs.comboLeft, if count > 0 then `COMBO x{count}` else "COMBO")
-		setText(refs.comboRight, `POWER {Format.mult(Run.strength(fill, stats))}`)
-	end
+	-- Combo bar
+	local fill = Run.comboFillAt(run, t)
+	shownFill += (fill - shownFill) * (1 - math.exp(-dt * 18))
+	local count = Run.comboCountAt(run, t)
+	setText(refs.comboLeft, if count > 0 then `COMBO x{count}` else "COMBO")
+	setText(refs.comboRight, `POWER {Format.mult(Run.strength(fill, stats))}`)
 	refs.fill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 	refs.fill.Visible = shownFill > 0.005
 
-	if frenzy == "on" then
-		setText(refs.hint, FRENZY_HINT)
-		refs.hint.Visible = true
-	else
-		setText(refs.hint, HINT_TEXT)
-		refs.hint.Visible = not State.hasStruck
-			and run.active
-			and not frenzyBar
-			and t >= run.swayStart
-	end
+	refs.hint.Visible = not State.hasStruck and run.active and t >= run.swayStart
 end
 
 local function onStruck(outcome: StrikeOutcome)
@@ -401,18 +372,8 @@ local function onStruck(outcome: StrikeOutcome)
 			outcome.strength
 		)}`
 		else "combo lost"
-	if outcome.frenzy then
-		frenzyHits += 1
-		showPopup(`FRENZY x{frenzyHits}`, FRENZY_COLOR, sub)
-		UI.pop(refs.combo, 1.05)
-	else
-		showPopup(style.text, style.color, sub)
-		UI.pop(refs.combo, if outcome.quality == "Perfect" then 1.08 else 1.03)
-	end
-	if outcome.frenzyStarted then
-		frenzyHits = 0
-		showBanner("FRENZY! CLICK AS FAST AS YOU CAN!", FRENZY_COLOR, 1.8)
-	end
+	showPopup(style.text, style.color, sub)
+	UI.pop(refs.combo, if outcome.quality == "Perfect" then 1.08 else 1.03)
 
 	local run = State.run
 	if outcome.nailCompleted and run then

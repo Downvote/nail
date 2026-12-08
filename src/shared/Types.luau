@@ -118,8 +118,6 @@ export type RunState = {
 	swayStart: number, -- hammer starts swinging here; no strikes before
 	swayPeriod: number, -- current period: the material's, shortened by the combo streak
 	swaySlowAt: number, -- when the combo runs dry and the sway returns to base speed (0: already base)
-	frenzyStart: number, -- frenzy: every hit a full-power Perfect from here...
-	frenzyEnd: number, -- ...until here (0: no frenzy yet)
 	lastStrike: number,
 	milestonesHit: number, -- milestones claimed on the current nail
 	totalDepth: number, -- mm driven this run
@@ -140,8 +138,6 @@ export type StrikeOutcome = {
 	chests: { string },
 	nailCompleted: boolean,
 	snapped: boolean,
-	frenzy: boolean, -- landed during a frenzy
-	frenzyStarted: boolean, -- this hit filled the bar and set off a frenzy
 }
 
 -- Server -> client payloads
