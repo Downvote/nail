@@ -2,7 +2,8 @@
 -- The bench screen ("Work"): the slanted combo count (top right), TAP TO
 -- STRIKE (bottom), what's equipped (bottom left), End run (top left, in a
 -- run), and strike popups, banners and toasts. There is no timing indicator:
--- you read the swing off the hammer itself.
+-- you read the swing off the hammer itself. While training, the bottom shows
+-- your power and a Stop button, and each blow's gain floats up off the nail.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +17,7 @@ local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
+local Training = require(Shared.Logic.Training)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -73,11 +75,12 @@ local function build()
 	local endButton = Forge.button({
 		Position = UDim2.fromScale(0.012, 0.02),
 		Size = UDim2.fromScale(0.085, 0.045),
-		Text = "✕  End run",
+		Text = "End run",
 		Visible = false,
 		Parent = gui,
 	}, "dark", Actions.endRun)
 	sizeLimit(130, 40).Parent = endButton
+	Forge.buttonIcon(endButton, "close")
 
 	-- Combo: slanted, cream with a dark outline, over a thin fill bar.
 	local combo = UI.new("Frame", {
@@ -179,7 +182,7 @@ local function build()
 		UI.new("UIScale"),
 	}) :: TextButton
 	sizeLimit(300, 72).Parent = strike
-	Forge.icon("🖱️", {
+	Forge.icon("tap", {
 		Position = UDim2.fromScale(0.04, 0.18),
 		Size = UDim2.fromScale(0.18, 0.64),
 		Parent = strike,
@@ -206,6 +209,63 @@ local function build()
 			Actions.startRun()
 		end
 	end)
+
+	-- Training: your power, what it does, and Stop.
+	local trainPanel = Forge.panel({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, BOTTOM_RUN),
+		Size = UDim2.fromScale(0.34, 0.095),
+		Visible = false,
+		Parent = gui,
+	})
+	sizeLimit(500, 84).Parent = trainPanel
+	UI.new("UIScale", { Parent = trainPanel })
+	Forge.icon("power", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.035, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = C.goldLight,
+		Accent = C.gold,
+		Parent = trainPanel,
+	})
+	Forge.text({
+		Position = UDim2.fromScale(0.17, 0.12),
+		Size = UDim2.fromScale(0.5, 0.3),
+		Font = Forge.Fonts.body,
+		TextColor3 = C.muted,
+		Text = "TRAINING",
+		Parent = trainPanel,
+	})
+	local trainPower = Forge.text({
+		Position = UDim2.fromScale(0.17, 0.42),
+		Size = UDim2.fromScale(0.52, 0.44),
+		RichText = true,
+		TextColor3 = C.goldLight,
+		Text = "",
+		Parent = trainPanel,
+	})
+	local stopTraining = Forge.button(
+		{
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.fromScale(0.965, 0.5),
+			Size = UDim2.fromScale(0.25, 0.66),
+			Text = "Stop",
+			Parent = trainPanel,
+		},
+		"dark",
+		function()
+			Sounds.play("click", 1)
+			Actions.stopTraining()
+		end
+	)
+	sizeLimit(130, 52).Parent = stopTraining
+	local floaters = UI.new("Frame", {
+		Name = "TrainGains",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	})
 
 	-- Strike feedback
 	local popup = Forge.text({
@@ -262,6 +322,9 @@ local function build()
 		popupSub = popupSub,
 		banner = banner,
 		toasts = toasts,
+		trainPanel = trainPanel,
+		trainPower = trainPower,
+		floaters = floaters,
 	}
 end
 
@@ -335,15 +398,61 @@ end
 ---------------------------------------------------------------------------
 -- Updates
 ---------------------------------------------------------------------------
--- Lays out the bench screen for the menu (tab bar showing) or a run.
+-- Lays out the bench screen for the menu (tab bar showing), a run or training.
 local function layout()
-	local inRun = State.mode == "run" or State.mode == "starting"
-	gui.Enabled = (State.tab == "work" or inRun) and not State.overlay and State.mode ~= "summary"
-	local bottom = if inRun then BOTTOM_RUN else BOTTOM_MENU
+	local mode = State.mode
+	local training = mode == "train"
+	gui.Enabled = (State.tab == "work" or State.atBench())
+		and not State.overlay
+		and mode ~= "summary"
+	local bottom = if State.atBench() then BOTTOM_RUN else BOTTOM_MENU
 	refs.strike.Position = UDim2.fromScale(0.5, bottom)
 	refs.equipped.Position = UDim2.fromScale(0.012, bottom)
-	refs.endButton.Visible = State.mode == "run"
-	refs.strike.Visible = State.mode ~= "starting"
+	refs.endButton.Visible = mode == "run"
+	refs.strike.Visible = mode ~= "starting" and not training
+	refs.trainPanel.Visible = training
+end
+
+local function refreshPower()
+	local power = State.power()
+	setText(
+		refs.trainPower,
+		`{Format.number(power)} <font color="#C4AE8E">power  ·  strikes {Format.mult(
+			Training.multiplier(power)
+		)}</font>`
+	)
+end
+
+-- A training blow landed: its gain floats up off the nail and fades.
+local function onTrainBlow(gain: number)
+	if State.mode ~= "train" then
+		return
+	end
+	refreshPower()
+	UI.pop(refs.trainPanel, 1.04)
+	local amount = if gain < 100
+		then (string.format("%.1f", gain):gsub("%.0$", ""))
+		else Format.number(gain)
+	local label = Forge.text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.06, 0.42),
+		Size = UDim2.fromScale(0.16, 0.055),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = C.goldLight,
+		TextStrokeTransparency = 0,
+		Text = `+{amount}`,
+		Parent = refs.floaters,
+	})
+	UI.pop(label, 1.4)
+	local rise = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(label, rise, {
+		Position = label.Position - UDim2.fromScale(0, 0.12),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	}):Play()
+	task.delay(rise.Time, function()
+		label:Destroy()
+	end)
 end
 
 local function refreshEquipped()
@@ -426,6 +535,9 @@ local function onModeChanged(mode: State.Mode)
 		if run and run.nailsDriven == 0 then
 			showBanner("GET READY...", C.cream, 1.2)
 		end
+	elseif mode == "train" then
+		refreshPower()
+		showBanner("TRAINING", C.goldLight, 1)
 	end
 	layout()
 end
@@ -441,6 +553,12 @@ function Hud.init()
 	State.TabChanged:Connect(layout)
 	State.OverlayChanged:Connect(layout)
 	State.ProfileChanged:Connect(refreshEquipped)
+	State.TrainBlow:Connect(onTrainBlow)
+	State.PowerChanged:Connect(function()
+		if State.mode == "train" then
+			refreshPower()
+		end
+	end)
 	-- the equipped hammer's Creator Store model arrived: swap the preview
 	HammerModel.LibraryChanged:Connect(refreshEquipped)
 	State.Notice:Connect(function(message)

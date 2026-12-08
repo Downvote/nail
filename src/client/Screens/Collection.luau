@@ -33,7 +33,7 @@ local BAD = Color3.fromHex("#FF8A6A")
 type Sort = "Power" | "Rarity" | "Newest"
 local SORTS: { Sort } = { "Power", "Rarity", "Newest" }
 
-type AttributeRow = { icon: TextLabel, label: TextLabel, value: TextLabel }
+type AttributeRow = { icon: Frame, label: TextLabel, value: TextLabel }
 type ChestRow = { owned: TextLabel, setOpen: (boolean) -> (), setBuy: (boolean) -> () }
 
 local Collection = {}
@@ -124,7 +124,8 @@ local function setChests(on: boolean)
 	refs.rowTitle.Text = if on then "Chest Shop" else "Owned Hammers"
 	refs.rack.Visible = not on
 	refs.sortButton.Visible = not on
-	refs.chestsButton.Text = if on then "🔨 Hammers" else "🎁 Chests"
+	refs.chestsButton.Text = if on then "Hammers" else "Chests"
+	Forge.buttonIcon(refs.chestsButton, if on then "hammer" else "chest")
 end
 
 local function buildChestShop(list: ScrollingFrame)
@@ -161,9 +162,11 @@ local function buildChestShop(list: ScrollingFrame)
 			BackgroundColor3 = color:Lerp(C.ink, 0.5),
 			Parent = row,
 		}, { UI.cornerPx(8), UI.stroke(color, 2, 0.1) })
-		Forge.icon("🎁", {
+		Forge.icon("chest", {
 			Position = UDim2.fromScale(0.12, 0.12),
 			Size = UDim2.fromScale(0.76, 0.76),
+			Color = C.cream,
+			Accent = color,
 			Parent = box,
 		})
 		Forge.text({
@@ -202,11 +205,11 @@ local function buildChestShop(list: ScrollingFrame)
 				Actions.openChest(chest.id)
 			end
 		)
-		local _, setBuy = Forge.button(
+		local buy, setBuy = Forge.button(
 			{
 				Position = UDim2.fromScale(0.845, 0.18),
 				Size = UDim2.fromScale(0.14, 0.64),
-				Text = `{Forge.COIN} {Format.number(chest.price)}`,
+				Text = Format.number(chest.price),
 				Parent = row,
 			},
 			"gold",
@@ -214,6 +217,7 @@ local function buildChestShop(list: ScrollingFrame)
 				Actions.buyChest(chest.id)
 			end
 		)
+		Forge.buttonIcon(buy, Forge.COIN, { natural = true })
 		chestRows[chest.id] = { owned = owned, setOpen = setOpen, setBuy = setBuy }
 	end
 	sizeRows()
@@ -223,7 +227,7 @@ local function buildCollection(parent: Frame)
 	local panel = Forge.panel({ Size = UDim2.fromScale(0.6, 1), Parent = parent })
 	local _, right = Forge.header(panel, {
 		title = "Hammer Collection",
-		icon = "🔨",
+		icon = "hammer",
 		onBack = function()
 			State.setTab("work")
 		end,
@@ -236,7 +240,7 @@ local function buildCollection(parent: Frame)
 		Parent = right,
 	})
 
-	-- "Owned Hammers" ... [🎁 Chests] [Sort: Power ▾]
+	-- "Owned Hammers" ... [Chests] [Sort: Power v]
 	local row = UI.new("Frame", {
 		Position = UDim2.fromScale(0.03, 0.135),
 		Size = UDim2.fromScale(0.94, 0.065),
@@ -263,7 +267,7 @@ local function buildCollection(parent: Frame)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(0.71, 0),
 			Size = UDim2.fromScale(0.22, 1),
-			Text = "🎁 Chests",
+			Text = "Chests",
 			Parent = row,
 		},
 		"gold",
@@ -271,6 +275,7 @@ local function buildCollection(parent: Frame)
 			setChests(not refs.chests.Visible)
 		end
 	)
+	Forge.buttonIcon(chestsButton, "chest")
 	refs.chestsButton = chestsButton
 	-- unopened chests
 	local badge = UI.new("Frame", {
@@ -297,7 +302,7 @@ local function buildCollection(parent: Frame)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
 			Size = UDim2.fromScale(0.27, 1),
-			Text = "Sort: Power ▾",
+			Text = "Sort: Power",
 			Parent = row,
 		},
 		"dark",
@@ -307,6 +312,7 @@ local function buildCollection(parent: Frame)
 			Collection.refresh()
 		end
 	)
+	Forge.buttonIcon(refs.sortButton, "down", { side = "after" })
 
 	local grid = scrollList(panel, true)
 	UI.new(
@@ -332,7 +338,7 @@ local function buildDetails(parent: Frame)
 		Size = UDim2.fromScale(0.38, 1),
 		Parent = parent,
 	})
-	local _, right = Forge.header(panel, { title = "Details", icon = "🔍" })
+	local _, right = Forge.header(panel, { title = "Details", icon = "search" })
 	refs.badge = Forge.badge({
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(1, 0.5),
@@ -418,9 +424,9 @@ local function buildDetails(parent: Frame)
 			Parent = list,
 		}, { UI.cornerPx(6) })
 		table.insert(attributeRows, {
-			icon = Forge.icon("", {
-				Position = UDim2.fromScale(0.02, 0.1),
-				Size = UDim2.fromScale(0.09, 0.8),
+			icon = Forge.icon("impact", {
+				Position = UDim2.fromScale(0.02, 0.15),
+				Size = UDim2.fromScale(0.09, 0.7),
 				Parent = row,
 			}),
 			label = Forge.text({
@@ -591,11 +597,11 @@ local function ownedCard(hammer: HammerData, order: number, equipped: boolean, i
 		Text = `{string.format("%.1fx", Hammers.stats(hammer).power)} Power`,
 		Parent = card,
 	})
-	Forge.button(
+	local equipButton = Forge.button(
 		{
 			Position = UDim2.fromScale(0.08, 0.8),
 			Size = UDim2.fromScale(0.84, 0.15),
-			Text = if equipped then "Equipped ✓" else "Equip",
+			Text = if equipped then "Equipped" else "Equip",
 			ZIndex = 2,
 			Parent = card,
 		},
@@ -606,6 +612,9 @@ local function ownedCard(hammer: HammerData, order: number, equipped: boolean, i
 			end
 		end
 	)
+	if equipped then
+		Forge.buttonIcon(equipButton, "check")
+	end
 end
 
 local function lockedCard(templateId: string, order: number)
@@ -656,11 +665,12 @@ local function lockedCard(templateId: string, order: number)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Font = Forge.Fonts.body,
 		TextColor3 = C.dim,
-		Text = "🔒 Locked",
+		Text = "Locked",
 		Parent = card,
 	})
 	UI.cornerPx(8).Parent = footer
 	UI.padding(0.1).Parent = footer
+	Forge.textIcon(footer, "lock")
 end
 
 ---------------------------------------------------------------------------
@@ -716,7 +726,7 @@ local function refreshDetails(hammer: HammerData?)
 		else `<font color="#8E7A60">No mutations</font>`
 	for i, attribute in Forge.attributes(Hammers.stats(hammer)) do
 		local row = attributeRows[i]
-		row.icon.Text = attribute.icon
+		Forge.setIcon(row.icon, attribute.icon)
 		row.label.Text = attribute.label
 		row.value.Text = attribute.value
 		row.value.TextColor3 = if attribute.mult > 1.001
@@ -726,7 +736,8 @@ local function refreshDetails(hammer: HammerData?)
 	end
 
 	local isEquipped = hammer.id == profile.equipped
-	refs.equip.Text = if isEquipped then "EQUIPPED ✓" else "EQUIP HAMMER"
+	refs.equip.Text = if isEquipped then "EQUIPPED" else "EQUIP HAMMER"
+	Forge.buttonIcon(refs.equip, if isEquipped then "check" else nil)
 	refs.setEquip(not isEquipped)
 	if isEquipped then
 		refs.scrap.Text = "Scrap"
@@ -812,9 +823,10 @@ local function rebuild()
 		end
 	end
 
-	refs.count.Text = `{found} / {#Config.HAMMERS} <font color="#F5B93F">★</font>`
+	refs.count.Text = `{found} / {#Config.HAMMERS}`
+	Forge.textIcon(refs.count, "star", { side = "after", natural = true })
 	refs.rack.Text = `{#profile.hammers}/{Config.MAX_HAMMERS}`
-	refs.sortButton.Text = `Sort: {sortBy} ▾`
+	refs.sortButton.Text = `Sort: {sortBy}`
 	refreshChests()
 	refreshDetails(current)
 end

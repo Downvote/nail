@@ -17,8 +17,7 @@ local Sounds = require(Client.Sounds)
 
 local C = Forge.C
 
-type Cell =
-	{ card: Frame, icon: ViewportFrame, lock: TextLabel, name: TextLabel, current: TextLabel }
+type Cell = { card: Frame, icon: ViewportFrame, lock: Frame, name: TextLabel, current: TextLabel }
 
 local MaterialPicker = {}
 
@@ -40,7 +39,7 @@ function MaterialPicker.build(parent: Frame)
 	})
 	local _, right = Forge.header(panel, {
 		title = "Select Material",
-		icon = "🌲",
+		icon = "material",
 		onBack = function()
 			State.setTab("work")
 		end,
@@ -76,11 +75,14 @@ function MaterialPicker.build(parent: Frame)
 			Size = UDim2.fromScale(0.84, 0.52),
 			Parent = card,
 		})
-		local lock = Forge.icon("🔒", {
+		local lock = Forge.icon("lock", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.31),
 			Size = UDim2.fromScale(0.36, 0.22),
 			Visible = false,
+			ZIndex = 2,
+			Color = C.cream,
+			Accent = C.muted,
 			Parent = card,
 		})
 		local name = Forge.text({
@@ -105,10 +107,16 @@ function MaterialPicker.build(parent: Frame)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(0.97, 0.03),
 			Size = UDim2.fromScale(0.3, 0.13),
-			Text = "✓",
+			Text = "",
 			Visible = false,
 			Parent = card,
 		}, C.green)
+		Forge.icon("check", {
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = current.ZIndex + 1,
+			Color = C.green,
+			Parent = current,
+		})
 		local hit = UI.new("TextButton", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
@@ -197,16 +205,19 @@ function MaterialPicker.refresh()
 	refs.best.Text = `Best: {Config.MATERIALS[top].name}`
 	refs.aboutName.Text = material.name
 	refs.aboutStats.Text =
-		`Hardness {string.format("%g", material.hardness)}  ·  {Forge.COIN} {material.coinsPerMm}/mm  ·  {#material.milestones} chests`
+		`Hardness {string.format("%g", material.hardness)}  ·  {material.coinsPerMm} coins/mm  ·  {#material.milestones} chests`
 	refs.aboutText.Text = material.description
 	if picked > top then
-		refs.select.Text = "🔒 Reach it in a run"
+		refs.select.Text = "Reach it in a run"
+		Forge.buttonIcon(refs.select, "lock")
 		refs.setSelect(false)
 	elseif picked == profile.startMaterial then
-		refs.select.Text = "Selected ✓"
+		refs.select.Text = "Selected"
+		Forge.buttonIcon(refs.select, "check")
 		refs.setSelect(false)
 	else
 		refs.select.Text = "Select"
+		Forge.buttonIcon(refs.select, nil)
 		refs.setSelect(true)
 	end
 end

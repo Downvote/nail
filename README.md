@@ -7,13 +7,13 @@ A Roblox timing game. A hammer sways left and right over a nail. Click or tap **
 - Bend it too far and it **snaps**. The run is over.
 - The deeper the nail goes, the less forgiving it gets: an off-center hit bends it harder the further in it is, up to 4x as hard on the last strikes. A sloppy hit that barely matters on a fresh nail can snap one that's nearly driven, so the end of every nail is where you need your cleanest timing.
 - The **combo** (top right: the count of hits in a row, over a thin bar) stacks up with every hit that touches the nail, even a glancing one (clean hits fill the bar faster). Only missing the nail completely breaks it and empties the bar. It also drains if you stop striking. A fuller bar means stronger strikes.
-- Every hit in a row makes the hammer sway faster, up to twice its normal speed. It drops back to normal after a miss or when the bar runs dry.
+- Every hit in a row makes the hammer sway faster, up to one and a half times its normal speed (reached at a 5-hit streak). It drops back to normal after a miss or when the bar runs dry.
 - A full combo bar stays full for as long as you keep hitting the nail, and every strike lands at full power.
 - There's no cooldown: strike as often as you like. Every hit counts, good or bad.
 - Drive a nail all the way in and the plank splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
 - Each material has depth **milestones** that drop chests. Deeper milestones and harder materials give better chests (Wooden, Iron, Gold, Diamond, Cosmic).
 - When the run ends, every chest it found opens by itself and the run summary lists the hammers that came out, best first. If your hammer rack is full, the rest stay in your chest inventory until you make room.
-- You earn coins for every millimetre driven, more in harder materials. Coins buy chests (Hammers tab, 🎁 Chests) and workshop upgrades (Upgrades tab).
+- You earn coins for every millimetre driven, more in harder materials. Coins buy chests (Hammers tab, Chests).
 - Chests roll random **hammers** (Common to Mythic). Better chests roll better hammers and are more likely to add **mutations**: Heavy (power), Giant (size), Swift (swing speed), Charged (combo), Steady (stability), Golden (coins), plus rare Titanic, Overclocked and Prismatic.
 
 Hammer stats:
@@ -29,25 +29,25 @@ Hammer stats:
 
 ## Screens
 
-The look follows the cozy-forge mockup: dark wooden panels with a brass edge, gold buttons and cream text over a warm, blurred workshop. A tab bar along the bottom switches between five screens. Icons are emoji, which Roblox draws in colour, and 3D previews of the hammers and material blocks.
+The look follows the cozy-forge mockup: dark wooden panels with a brass edge, gold buttons and cream text over a warm, blurred workshop. A tab bar along the bottom switches between five screens. Icons are vector line art drawn in code with Path2D and plain frames (`Icons.luau`, no uploaded images), next to 3D previews of the hammers and material blocks.
 
 - **Work** is the bench itself, framed like the mockup's strike screen: the camera looks down over the front of a wide plank, the nail stands just above the middle of the screen and the raised hammer comes in from the top right with its handle running off toward you. The combo count sits slanted at the top right. **TAP TO STRIKE** starts a run and then strikes, the bottom left shows the equipped hammer, and during a run **End run** sits at the top left. There is no timing indicator: you read the swing off the hammer.
 - **Hammers** is the collection: every hammer you own (sorted by power, rarity or newest), then a dark "???" card for each kind you have never found. The count at the top is how many of the 12 kinds you have found. The details card on the right shows the selected hammer turning in a glow of its rarity colour, with its description and attributes, **EQUIP HAMMER** and Scrap (Rare and up, or mutated, asks twice). **🎁 Chests** swaps the grid for the chest shop, where you buy and open chests.
 - **Materials** picks which material your runs start on. Any material you have reached in a run can be picked; harder starts pay more coins per millimetre.
-- **Upgrades** are bought with coins and kept forever (below).
+- **Train** is where you build power (below). **START TRAINING** sends you to the bench, where your equipped hammer works a practice nail on its own while your power climbs. **Stop** brings you back.
 - **Profile** shows your avatar and your records.
 
 Leaving the Work tab, the run summary and chest openings blur the workshop behind the panels.
 
-Upgrades (each level costs more than the last, up to level 15):
+### Training
 
-| Upgrade | Each level |
-| --- | --- |
-| Precision | +5% hammer size: wider Perfect and Good windows |
-| Strength | +8% power: more depth per strike |
-| Technique | +6% combo: more strength from the combo bar |
-| Fortune | +10% luck: rarer hammers from chests (shifts the odds toward the rarest rarities) |
-| Efficiency | +10% coins earned |
+While you train, your equipped hammer strikes a practice nail on your bench by itself, about once a second, and every blow adds **power** (a little number floats up off the nail).
+- **What power does.** It makes every strike in a run drive deeper. Strike power is multiplied by 1 + 0.05 × √power: 100 power is 1.5x, 400 is 2x, 1,600 is 3x and 10,000 is 6x. The power you have when a run starts counts for that whole run.
+- **Better hammers train faster.** A blow earns the hammer's power stat squared, so the starter earns 1 a blow, a power-2.4 hammer about 5.8 and the strongest about 27 (more with Heavy and other power mutations).
+- **The practice nail.** It goes in a sixth of the way per blow. Once it's flush it pops out and a fresh one goes in.
+- **Who runs it.** The server keeps the training clock and adds the power. The client only asks to start or stop.
+- **Where to see it.** The Train tab shows your power, what it multiplies your strikes by, the next step, and how much your equipped hammer earns a blow and a minute. The Profile tab shows trained power too.
+- **Old upgrades.** Workshop upgrades are gone. Profiles that had bought some get back every coin they spent.
 
 
 ## Looks
@@ -121,7 +121,7 @@ In Studio, anyone can use these chat commands. In a live server only the UserIds
 /chest Gold 3            add chests (Wooden, Iron, Gold, Diamond, Cosmic)
 /hammer void heavy,giant add a hammer with mutations
 /material 6              jump the current run to material #6
-/upgrade precision 5     set an upgrade's level (precision, strength, technique, fortune, efficiency)
+/power 400               set your trained power
 /unlock 8                count materials up to #8 as reached (for the Materials tab)
 /resetdata               reset your profile to a new player's
 ```
@@ -144,14 +144,15 @@ src/shared   -> ReplicatedStorage.Shared
   Logic/Run.luau      the run as a pure state machine (sway, strike, bend, combo, milestones)
   Logic/Loot.luau     chest rolls (injected RNG)
   Logic/Hammers.luau  hammer stats from template + mutations
-  Logic/Upgrades.luau workshop upgrade prices and effects
+  Logic/Training.luau power per training blow and what trained power does
   HammerAssets.luau   which Creator Store model draws each hammer
 src/server   -> ServerScriptService.Server
   Systems/PlayerData  session-locked DataStore profiles, autosave, BindToClose
   Systems/Runs        authoritative strikes and rewards
   Systems/Chests      grant and open chests (menu and end-of-run)
   Systems/Inventory   open / buy chests, equip / scrap hammers
-  Systems/Workshop    buy upgrades, pick the starting material
+  Systems/Workshop    pick the starting material
+  Systems/Training    the training clock: blows, power, start and stop
   Systems/Stations    the workshop and one bench per player
   Systems/HammerLibrary  loads, reads and publishes the Creator Store hammer models
   Systems/Cheats      the QA commands above
@@ -163,11 +164,12 @@ src/client   -> StarterPlayerScripts.Client
   Controllers/Menu             tab bar, coin pill, menu blur, notices; hosts the screens below
   Screens/Collection           Hammers tab: collection grid, details card, chest shop
   Screens/MaterialPicker       Materials tab
-  Screens/UpgradeShop          Upgrades tab
+  Screens/TrainingCard         Train tab
   Screens/ProfileCard          Profile tab
   Screens/Summary              end-of-run card
   Screens/Reveal               chest opening
-  Forge.luau                   the shared look: panels, buttons, badges, 3D icons
+  Forge.luau                   the shared look: panels, buttons, badges, icons, 3D previews
+  Icons.luau, IconData.luau    vector icons: Path2D strokes and frame fills from a 24x24 grid
   HammerModel.luau             builds each hammer (library model or built-in design) for benches and menus
 tests/       Lune unit tests for the pure logic
 ```

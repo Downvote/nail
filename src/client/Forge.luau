@@ -1,8 +1,7 @@
 --!strict
 -- The cozy-forge look shared by every screen: warm dark-wood panels with a
 -- brass edge, gold buttons, cream text, and the 3D icons (hammer previews
--- and material blocks). Icons that would be drawings in the art are emoji,
--- which Roblox draws in colour.
+-- and material blocks). Flat icons are vector line art drawn by Icons.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +14,7 @@ local Hammers = require(Shared.Logic.Hammers)
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
 local HammerModel = require(script.Parent.HammerModel)
+local Icons = require(script.Parent.Icons)
 
 type HammerData = Types.HammerData
 type MaterialDef = Types.MaterialDef
@@ -44,7 +44,8 @@ Forge.C = {
 }
 local C = Forge.C
 
-Forge.COIN = "💰"
+-- The currency's icon name (see Icons).
+Forge.COIN = "coin"
 
 Forge.Fonts = {
 	title = Enum.Font.FredokaOne,
@@ -70,17 +71,188 @@ function Forge.text(props: { [string]: any }): TextLabel
 	return UI.label(defaults)
 end
 
-function Forge.icon(emoji: string, props: { [string]: any }): TextLabel
-	local defaults: { [string]: any } = {
-		Text = emoji,
-		Font = Forge.Fonts.body,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextStrokeTransparency = 1,
+---------------------------------------------------------------------------
+-- Icons
+---------------------------------------------------------------------------
+-- Props that style the drawing rather than place the box.
+local ICON_STYLE = { Color = true, Accent = true, Weight = true }
+
+local function drawIcon(box: Frame, name: string)
+	local style: { [string]: any } = {
+		Name = "Glyph",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = box.ZIndex,
+		Parent = box,
 	}
-	for key, value in props do
-		defaults[key] = value
+	local color = box:GetAttribute("IconColor")
+	local accent = box:GetAttribute("IconAccent")
+	local weight = box:GetAttribute("IconWeight")
+	if typeof(color) == "Color3" then
+		style.Color = color
 	end
-	return UI.label(defaults)
+	if typeof(accent) == "Color3" then
+		style.Accent = accent
+	end
+	if typeof(weight) == "number" then
+		style.Weight = weight
+	end
+	Icons.new(name, style)
+	box:SetAttribute("Icon", name)
+end
+
+-- A vector icon (see Icons) drawn square and centred in the box `props`
+-- describes. Color, Accent and Weight style the drawing; every other prop
+-- belongs to the box.
+function Forge.icon(name: string, props: { [string]: any }): Frame
+	local boxProps: { [string]: any } = { Name = "Icon", BackgroundTransparency = 1 }
+	for key, value in props do
+		if not ICON_STYLE[key] then
+			boxProps[key] = value
+		end
+	end
+	local box = UI.new("Frame", boxProps) :: Frame
+	box:SetAttribute("IconColor", props.Color)
+	box:SetAttribute("IconAccent", props.Accent)
+	box:SetAttribute("IconWeight", props.Weight)
+	drawIcon(box, name)
+	return box
+end
+
+-- Shows icon `name` in a Forge.icon box, keeping its colours.
+function Forge.setIcon(box: Frame, name: string)
+	if box:GetAttribute("Icon") == name then
+		return
+	end
+	local old = box:FindFirstChild("Glyph")
+	if old then
+		old:Destroy()
+	end
+	drawIcon(box, name)
+end
+
+-- Restyles a Forge.icon box's drawing.
+function Forge.recolorIcon(box: Frame, color: Color3, accent: Color3?)
+	box:SetAttribute("IconColor", color)
+	box:SetAttribute("IconAccent", accent)
+	local glyph = box:FindFirstChild("Glyph")
+	if glyph and glyph:IsA("Frame") then
+		Icons.recolor(glyph, color, accent)
+	end
+end
+
+export type TextIconOptions = {
+	-- "before" (the default) or "after" the text
+	side: ("before" | "after")?,
+	-- fixed colours; without Color the icon takes the text's colour
+	Color: Color3?,
+	Accent: Color3?,
+	-- keep the icon's own colours (a gold coin) instead
+	natural: boolean?,
+}
+
+-- The gap between a text icon and its text, as a share of the icon's size.
+local TEXT_ICON_GAP = 0.3
+
+-- Lays out a label's text icon: as tall as a line of its text, just before
+-- or after the text, with the label padded on that side so the text still
+-- fits and centred text stays centred with its icon.
+local function placeTextIcon(label: TextLabel, padding: UIPadding)
+	local icon = label:FindFirstChild("TextIcon")
+	local baseLeft = label:GetAttribute("IconPadLeft")
+	local baseRight = label:GetAttribute("IconPadRight")
+	if typeof(baseLeft) ~= "UDim" or typeof(baseRight) ~= "UDim" then
+		return
+	end
+	local bounds = label.TextBounds
+	local size = 0
+	local after = false
+	if icon and icon:IsA("Frame") and label.Text ~= "" then
+		size = math.floor(bounds.Y * 0.92 + 0.5)
+		after = icon:GetAttribute("Side") == "after"
+	end
+	local room = if size > 0 then size + math.floor(size * TEXT_ICON_GAP + 0.5) else 0
+	local left = if after then baseLeft else UDim.new(baseLeft.Scale, baseLeft.Offset + room)
+	local right = if after then UDim.new(baseRight.Scale, baseRight.Offset + room) else baseRight
+	if padding.PaddingLeft ~= left then
+		padding.PaddingLeft = left
+	end
+	if padding.PaddingRight ~= right then
+		padding.PaddingRight = right
+	end
+	if not (icon and icon:IsA("Frame")) then
+		return
+	end
+	icon.Visible = size > 0
+	-- the text's edges in the padded content box
+	local align = label.TextXAlignment
+	local edge: UDim
+	if align == Enum.TextXAlignment.Left then
+		edge = if after then UDim.new(0, bounds.X) else UDim.new(0, 0)
+	elseif align == Enum.TextXAlignment.Right then
+		edge = if after then UDim.new(1, 0) else UDim.new(1, -bounds.X)
+	else
+		edge = UDim.new(0.5, if after then bounds.X / 2 else -bounds.X / 2)
+	end
+	local gap = room - size
+	icon.AnchorPoint = Vector2.new(if after then 0 else 1, 0.5)
+	icon.Position = UDim2.new(edge.Scale, edge.Offset + (if after then gap else -gap), 0.5, 0)
+	icon.Size = UDim2.fromOffset(size, size)
+end
+
+-- Puts icon `name` beside a label's text (nil takes it away), and keeps it
+-- there as the text changes.
+function Forge.textIcon(label: TextLabel, name: string?, opts: TextIconOptions?)
+	local side = opts and opts.side or "before"
+	local old = label:FindFirstChild("TextIcon")
+	if old and name and old:GetAttribute("Icon") == name and old:GetAttribute("Side") == side then
+		return
+	end
+	if old then
+		old:Destroy()
+	end
+	local padding: UIPadding = label:FindFirstChildOfClass("UIPadding")
+		or UI.new("UIPadding", { Parent = label })
+	if label:GetAttribute("IconPadLeft") == nil then
+		-- the label's own padding, before any room for an icon
+		label:SetAttribute("IconPadLeft", padding.PaddingLeft)
+		label:SetAttribute("IconPadRight", padding.PaddingRight)
+		local function place()
+			placeTextIcon(label, padding)
+		end
+		label:GetPropertyChangedSignal("TextBounds"):Connect(place)
+		label:GetPropertyChangedSignal("Text"):Connect(place)
+		label:GetPropertyChangedSignal("TextColor3"):Connect(function()
+			local icon = label:FindFirstChild("TextIcon")
+			if icon and icon:IsA("Frame") and icon:GetAttribute("FollowText") then
+				Forge.recolorIcon(icon, label.TextColor3)
+			end
+		end)
+	end
+	if name then
+		local fixed = opts and (opts.Color or opts.natural)
+		local follow = not fixed
+		local icon = Forge.icon(name, {
+			Name = "TextIcon",
+			Size = UDim2.fromOffset(0, 0),
+			ZIndex = label.ZIndex,
+			Color = if follow then label.TextColor3 else opts and opts.Color,
+			Accent = opts and opts.Accent,
+			Parent = label,
+		})
+		icon:SetAttribute("Side", side)
+		icon:SetAttribute("FollowText", follow)
+	end
+	placeTextIcon(label, padding)
+end
+
+-- Forge.textIcon for a Forge.button (its text is drawn by a child label).
+function Forge.buttonIcon(button: TextButton, name: string?, opts: TextIconOptions?)
+	local label = button:FindFirstChild("Label")
+	if label and label:IsA("TextLabel") then
+		Forge.textIcon(label, name, opts)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -178,7 +350,7 @@ function Forge.header(
 	})
 	local x = 0.025
 	if opts.onBack then
-		Forge.squareButton(bar, "‹", UDim2.fromScale(x, 0.5), opts.onBack)
+		Forge.squareButton(bar, "back", UDim2.fromScale(x, 0.5), opts.onBack)
 		x += 0.085
 	end
 	if opts.icon then
@@ -198,7 +370,7 @@ function Forge.header(
 		Parent = bar,
 	})
 	if opts.onClose then
-		Forge.squareButton(bar, "✕", UDim2.fromScale(0.975 - 0.07, 0.5), opts.onClose)
+		Forge.squareButton(bar, "close", UDim2.fromScale(0.975 - 0.07, 0.5), opts.onClose)
 	end
 	local right = UI.new("Frame", {
 		Name = "Right",
@@ -321,10 +493,10 @@ function Forge.button(
 		end
 end
 
--- A small square button ("‹", "✕", "+").
+-- A small square button showing an icon ("back", "close", "plus").
 function Forge.squareButton(
 	parent: GuiObject,
-	glyph: string,
+	icon: string,
 	position: UDim2,
 	onClick: () -> ()
 ): TextButton
@@ -332,10 +504,18 @@ function Forge.squareButton(
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = position,
 		Size = UDim2.fromScale(0.07, 0.7),
-		Text = glyph,
+		Text = "",
 		Parent = parent,
 	}, "dark", onClick)
 	UI.new("UIAspectRatioConstraint", { AspectRatio = 1, Parent = button })
+	Forge.icon(icon, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.56, 0.56),
+		ZIndex = button.ZIndex + 1,
+		Color = C.cream,
+		Parent = button,
+	})
 	return button
 end
 
@@ -406,37 +586,37 @@ export type Attribute = { icon: string, label: string, value: string, mult: numb
 function Forge.attributes(stats: Types.HammerStats): { Attribute }
 	return {
 		{
-			icon = "💥",
+			icon = "impact",
 			label = "Strike Power",
 			value = string.format("%.1fx", stats.power),
 			mult = stats.power,
 		},
 		{
-			icon = "🎯",
+			icon = "target",
 			label = "Perfect Window",
 			value = Forge.delta(stats.size),
 			mult = stats.size,
 		},
 		{
-			icon = "⭐",
+			icon = "star",
 			label = "Combo Bonus",
 			value = Forge.delta(stats.combo),
 			mult = stats.combo,
 		},
 		{
-			icon = "⚡",
+			icon = "bolt",
 			label = "Swing Speed",
 			value = Forge.delta(stats.speed),
 			mult = stats.speed,
 		},
 		{
-			icon = "🛡️",
+			icon = "shield",
 			label = "Stability",
 			value = Forge.delta(stats.stability),
 			mult = stats.stability,
 		},
 		{
-			icon = "💰",
+			icon = Forge.COIN,
 			label = "Coin Bonus",
 			value = Forge.delta(stats.coins),
 			mult = stats.coins,

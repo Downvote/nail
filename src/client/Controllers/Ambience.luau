@@ -1,8 +1,9 @@
 --!strict
 -- Dust in the workshop air. Motes drift through the light: warm ones over the
 -- bench and round the table lamps, cool ones in the daylight from the back
--- windows. Slow, faint clouds of haze hang at the back of the room. A gentle,
--- shifting draught carries all of it, so the motes wander rather than sit.
+-- windows. Slow, faint clouds of haze hang at the back of the room. Every mote
+-- sets off its own way, and each layer is split into a few eddies that curl
+-- slowly in different directions, so the air never drifts all one way.
 --
 -- Client only, and built only around your own bench (the others are off
 -- screen), so it follows you to another bench.
@@ -30,7 +31,8 @@ type Layer = {
 	lit: number, -- LightInfluence
 	drag: number,
 	spin: number, -- most degrees a second a particle turns
-	draught: number, -- how strongly the draught carries it
+	eddies: number, -- emitters the layer is split into, each curling its own way
+	swirl: number, -- how hard each eddy pushes (studs/s^2)
 }
 
 local LAYERS: { Layer } = {
@@ -46,12 +48,13 @@ local LAYERS: { Layer } = {
 		opacity = 0.85,
 		rate = 9,
 		lifetime = NumberRange.new(7, 11),
-		speed = NumberRange.new(0.1, 0.4),
+		speed = NumberRange.new(0.15, 0.5),
 		glow = 1,
 		lit = 0,
-		drag = 0.6,
+		drag = 0.1,
 		spin = 0,
-		draught = 1,
+		eddies = 3,
+		swirl = 0.07,
 	},
 	-- round the two table lamps at the back
 	{
@@ -65,12 +68,13 @@ local LAYERS: { Layer } = {
 		opacity = 0.8,
 		rate = 3,
 		lifetime = NumberRange.new(6, 9),
-		speed = NumberRange.new(0.1, 0.35),
+		speed = NumberRange.new(0.15, 0.45),
 		glow = 1,
 		lit = 0,
-		drag = 0.6,
+		drag = 0.1,
 		spin = 0,
-		draught = 0.8,
+		eddies = 3,
+		swirl = 0.06,
 	},
 	{
 		name = "LampMotesRight",
@@ -83,12 +87,13 @@ local LAYERS: { Layer } = {
 		opacity = 0.8,
 		rate = 3,
 		lifetime = NumberRange.new(6, 9),
-		speed = NumberRange.new(0.1, 0.35),
+		speed = NumberRange.new(0.15, 0.45),
 		glow = 1,
 		lit = 0,
-		drag = 0.6,
+		drag = 0.1,
 		spin = 0,
-		draught = 0.8,
+		eddies = 3,
+		swirl = 0.06,
 	},
 	-- in the daylight falling in from the back windows (out of focus, so a
 	-- little larger: they read as soft glints)
@@ -103,12 +108,13 @@ local LAYERS: { Layer } = {
 		opacity = 0.7,
 		rate = 12,
 		lifetime = NumberRange.new(9, 14),
-		speed = NumberRange.new(0.1, 0.4),
+		speed = NumberRange.new(0.15, 0.5),
 		glow = 1,
 		lit = 0,
-		drag = 0.6,
+		drag = 0.1,
 		spin = 0,
-		draught = 1.2,
+		eddies = 3,
+		swirl = 0.08,
 	},
 	-- soft, round clouds of haze, kept clear of the floor
 	{
@@ -125,15 +131,21 @@ local LAYERS: { Layer } = {
 		speed = NumberRange.new(0.2, 0.5),
 		glow = 0.4,
 		lit = 0.4,
-		drag = 0.3,
+		drag = 0.05,
 		spin = 5,
-		draught = 0.3,
+		eddies = 2,
+		swirl = 0.03,
 	},
 }
 
+-- An eddy: its push turns round and round (some clockwise, some not) and bobs
+-- up and down, each at its own pace.
 type Live = {
 	emitter: ParticleEmitter,
-	draught: number,
+	swirl: number,
+	turn: number, -- radians per second the push turns through
+	bob: number, -- radians per second of the up-and-down
+	phase: number,
 }
 
 local Ambience = {}
@@ -164,7 +176,7 @@ local function buildLayer(parent: Folder, origin: Vector3, layer: Layer): Partic
 	emitter.Color = ColorSequence.new(layer.color)
 	emitter.LightEmission = layer.glow
 	emitter.LightInfluence = layer.lit
-	emitter.Rate = layer.rate
+	emitter.Rate = layer.rate / layer.eddies
 	emitter.Lifetime = layer.lifetime
 	emitter.Speed = layer.speed
 	emitter.Drag = layer.drag
@@ -204,17 +216,27 @@ local function build(origin: Vector3)
 	newFolder.Name = "Ambience"
 	newFolder.Parent = Workspace
 	folder = newFolder
+	local rng = Random.new()
 	for _, layer in LAYERS do
-		local emitter = buildLayer(newFolder, origin, layer)
-		table.insert(live, { emitter = emitter, draught = layer.draught })
-		-- start with the air already full rather than filling up over seconds
 		local lifetime = layer.lifetime
-		local count = math.floor(layer.rate * (lifetime.Min + lifetime.Max) / 2)
-		task.defer(function()
-			if emitter.Parent then
-				emitter:Emit(count)
-			end
-		end)
+		-- start with the air already full rather than filling up over seconds
+		local count = math.floor(layer.rate / layer.eddies * (lifetime.Min + lifetime.Max) / 2)
+		for i = 1, layer.eddies do
+			local emitter = buildLayer(newFolder, origin, layer)
+			local direction = if i % 2 == 0 then -1 else 1
+			table.insert(live, {
+				emitter = emitter,
+				swirl = layer.swirl,
+				turn = direction * rng:NextNumber(0.15, 0.4),
+				bob = rng:NextNumber(0.2, 0.45),
+				phase = rng:NextNumber(0, 2 * math.pi),
+			})
+			task.defer(function()
+				if emitter.Parent then
+					emitter:Emit(count)
+				end
+			end)
+		end
 	end
 end
 
@@ -241,20 +263,20 @@ function Ambience.start()
 	localPlayer:GetAttributeChangedSignal("Station"):Connect(rebuild)
 	rebuild()
 
-	-- The draught: a slow, wandering push, shared by every particle so the
-	-- air seems to move as one.
+	-- Each eddy's push turns slowly round, so its motes curl one way while the
+	-- next eddy's curl another.
 	RunService.Heartbeat:Connect(function()
 		if #live == 0 then
 			return
 		end
 		local t = os.clock()
-		local draught = Vector3.new(
-			math.sin(t * 0.37) * 0.14,
-			math.sin(t * 0.23 + 1.3) * 0.07,
-			math.cos(t * 0.29) * 0.1
-		)
 		for _, item in live do
-			item.emitter.Acceleration = draught * item.draught
+			local angle = item.phase + t * item.turn
+			item.emitter.Acceleration = Vector3.new(
+				math.cos(angle) * item.swirl,
+				math.sin(item.phase + t * item.bob) * item.swirl * 0.5,
+				math.sin(angle) * item.swirl
+			)
 		end
 	end)
 end

@@ -63,19 +63,6 @@ export type ChestDef = {
 	mutationChances: { number },
 }
 
--- A workshop upgrade bought with coins; each level adds `step` to its effect.
-export type UpgradeId = "precision" | "strength" | "technique" | "fortune" | "efficiency"
-export type UpgradeDef = {
-	id: UpgradeId,
-	name: string,
-	description: string,
-	icon: string, -- an emoji, drawn as text
-	baseCost: number,
-	costGrowth: number, -- each level costs this much more than the last
-	maxLevel: number,
-	step: number, -- effect per level (0.05 = +5%)
-}
-
 export type Milestone = {
 	depth: number, -- 0..1 of the nail
 	chest: string, -- ChestDef id
@@ -116,7 +103,7 @@ export type Profile = {
 	bestMaterial: number, -- furthest material index reached
 	totalNails: number,
 	runs: number,
-	upgrades: { [string]: number }, -- upgrade id -> level
+	power: number, -- trained power: makes every strike in a run stronger (see Logic/Training)
 	startMaterial: number, -- material index runs start on (1..bestMaterial)
 }
 
@@ -179,6 +166,14 @@ export type RunSummary = {
 export type ChestReveal = {
 	chest: string,
 	hammer: HammerData,
+}
+
+-- Training news for the player who's training. Sent when training starts or
+-- stops, and after every blow (with the power that blow earned).
+export type TrainingUpdate = {
+	training: boolean,
+	power: number, -- the player's trained power now
+	gain: number?, -- set after a blow: power it just earned
 }
 
 return {}

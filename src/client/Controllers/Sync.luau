@@ -7,7 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
-local Upgrades = require(Shared.Logic.Upgrades)
+local Training = require(Shared.Logic.Training)
 local State = require(script.Parent.Parent.State)
 
 local Sync = {}
@@ -41,7 +41,7 @@ function Sync.init()
 				local hammer = State.equippedHammer()
 				local profile = State.profile
 				State.runStats = if hammer
-					then Upgrades.apply(Hammers.stats(hammer), profile and profile.upgrades)
+					then Training.apply(Hammers.stats(hammer), profile and profile.power)
 					else nil
 				State.setMode("run")
 			end
@@ -76,6 +76,22 @@ function Sync.init()
 
 	Net.event("Notice").OnClientEvent:Connect(function(message: string)
 		State.Notice:Fire(message)
+	end)
+
+	Net.event("Training").OnClientEvent:Connect(function(update: Types.TrainingUpdate)
+		local profile = State.profile
+		if profile then
+			profile.power = update.power
+		end
+		if update.gain then
+			State.TrainBlow:Fire(update.gain, update.power)
+		end
+		State.PowerChanged:Fire(update.power)
+		-- Only the player starts training (Actions.startTraining); news that it
+		-- stopped (refused, or the bench was taken) puts the menu back.
+		if not update.training and State.mode == "train" then
+			State.setMode("menu")
+		end
 	end)
 end
 

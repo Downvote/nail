@@ -64,10 +64,13 @@ function Reveal.build(gui: ScreenGui)
 		ZIndex = 52,
 		Parent = box,
 	})
-	Forge.icon("🎁", {
-		Position = UDim2.fromScale(0.15, 0.2),
-		Size = UDim2.fromScale(0.7, 0.7),
+	Forge.icon("chest", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.55),
+		Size = UDim2.fromScale(0.62, 0.62),
 		ZIndex = 53,
+		Color = Color3.fromHex("#5A3208"),
+		Accent = C.goldLight,
 		Parent = box,
 	})
 	refs.box = box

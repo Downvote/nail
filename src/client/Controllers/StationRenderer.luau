@@ -66,6 +66,11 @@ local SPLIT_ANGLE = math.rad(28) -- the plank's halves kick up where it broke
 local NEXT_BLOCK_DELAY = 0.45 -- after the split
 local DROP_TIME = 0.35
 local DROP_HEIGHT = 6
+-- Training: the hammer works a practice nail by itself, a blow at a time as
+-- the server ticks. Each blow drives it a step; once flush it pops out and a
+-- fresh one goes in.
+local TRAIN_STRENGTH = 1 + 0.4 * Config.COMBO_BONUS -- swings at 40% power
+local TRAIN_RESET_DELAY = 0.5 -- after the flush blow lands
 
 -- Impacts
 local SPARK_COLORS = ColorSequence.new(Color3.fromHex("#FFF1C9"), Color3.fromHex("#FF7A1F"))
@@ -101,6 +106,7 @@ type Slam = {
 	isLocal: boolean,
 	snapped: boolean,
 	completed: boolean, -- this strike finished the nail
+	training: boolean, -- a practice blow (softer sound and camera)
 	power: number, -- 0..1
 	downTime: number,
 	windup: number,
@@ -173,6 +179,10 @@ type View = {
 	-- the hammer's pivot height follows the nail head (negative until the first frame)
 	gripY: number,
 	lastNow: number,
+	-- training: the practice nail's depth, and when a flush one gets replaced
+	lastTrainSeq: number,
+	trainDepth: number,
+	trainResetAt: number,
 }
 
 local StationRenderer = {}
@@ -258,6 +268,18 @@ local function readVisual(view: View): Visual
 			swaySlowAt = run.swaySlowAt,
 			materialIndex = run.materialIndex,
 			snapped = not run.active and math.abs(run.bend) >= 1,
+		}
+	end
+	if attr(station, "Training", false) then
+		return {
+			active = false, -- the hammer hovers over the nail between blows
+			depth = view.trainDepth,
+			bend = 0,
+			swayStart = 0,
+			swayPeriod = 2.6,
+			swaySlowAt = 0,
+			materialIndex = view.lastMaterial,
+			snapped = false,
 		}
 	end
 	return {
@@ -450,7 +472,8 @@ local startSlam: (
 	snapped: boolean,
 	isLocal: boolean,
 	strength: number,
-	completed: boolean
+	completed: boolean,
+	training: boolean?
 ) -> ()
 
 local function addStation(station: Instance)
@@ -535,6 +558,9 @@ local function addStation(station: Instance)
 		lastX = 0,
 		gripY = -1,
 		lastNow = 0,
+		lastTrainSeq = attr(station, "TrainSeq", 0),
+		trainDepth = 0,
+		trainResetAt = 0,
 	}
 	views[station] = view
 	buildHammer(view)
@@ -559,6 +585,34 @@ local function addStation(station: Instance)
 			attr(station, "StrikeStrength", 1),
 			attr(station, "StrikeCompleted", false)
 		)
+	end)
+	-- Training blows arrive as a ticking TrainSeq attribute (yours too: the
+	-- server keeps the training clock).
+	station:GetAttributeChangedSignal("TrainSeq"):Connect(function()
+		local seq = attr(station, "TrainSeq", 0)
+		if seq <= view.lastTrainSeq or not attr(station, "Training", false) then
+			view.lastTrainSeq = seq
+			return
+		end
+		view.lastTrainSeq = seq
+		if view.trainResetAt > 0 then -- a flush nail still waiting to be swapped
+			view.trainResetAt = 0
+			view.trainDepth = 0
+		end
+		view.trainDepth = math.min(1, view.trainDepth + 1 / Config.TRAIN_BLOWS_PER_NAIL)
+		local mine = isMine(station)
+		startSlam(view, 0, "Perfect", false, mine, TRAIN_STRENGTH, false, true)
+		if mine then
+			Sounds.play("whoosh", 1.1)
+		end
+		if view.trainDepth >= 1 - 1e-6 then
+			view.trainResetAt = view.holdUntil + TRAIN_RESET_DELAY
+		end
+	end)
+	station:GetAttributeChangedSignal("Training"):Connect(function()
+		-- a fresh practice nail each session
+		view.trainDepth = 0
+		view.trainResetAt = 0
 	end)
 	for _, name in { "HammerTemplate", "HammerMutations", "HammerSize" } do
 		station:GetAttributeChangedSignal(name):Connect(function()
@@ -1053,7 +1107,10 @@ local function playImpact(view: View, slam: Slam, bend: number)
 		view.snapShown = true
 		flingNailTop(view, bend)
 	end
-	if slam.isLocal then
+	if slam.isLocal and slam.training then
+		RunController.addShake(0.05)
+		Sounds.play("hit", 0.95 + math.random() * 0.1)
+	elseif slam.isLocal then
 		RunController.impact(slam.quality, power, slam.snapped, slam.completed)
 		if slam.snapped then
 			Sounds.play("snap", 0.6)
@@ -1081,7 +1138,8 @@ function startSlam(
 	snapped: boolean,
 	isLocal: boolean,
 	strength: number,
-	completed: boolean
+	completed: boolean,
+	training: boolean?
 )
 	local now = os.clock()
 	local previous = view.slam
@@ -1101,6 +1159,7 @@ function startSlam(
 		isLocal = isLocal,
 		snapped = snapped,
 		completed = completed,
+		training = training == true,
 		power = power,
 		downTime = downTime,
 		windup = lerp(WINDUP, power),
@@ -1130,6 +1189,14 @@ local function updateView(view: View, now: number, serverNow: number)
 		splitBlock(view, now)
 	end
 	animateSplit(view, now)
+
+	-- A flush practice nail pops out and a fresh one goes in.
+	if view.trainResetAt > 0 and now >= view.trainResetAt then
+		view.trainResetAt = 0
+		view.trainDepth = 0
+		popNail(view)
+		visual = readVisual(view)
+	end
 
 	-- Nail
 	local depth, bend = visual.depth, visual.bend

@@ -9,7 +9,7 @@ local State = require(script.Parent.State)
 local Actions = {}
 
 function Actions.startRun()
-	if State.mode == "run" or State.mode == "starting" or not State.profile then
+	if State.mode ~= "menu" or not State.profile then
 		return
 	end
 	State.run = nil -- the last run's nail shouldn't linger while we wait
@@ -44,8 +44,22 @@ function Actions.scrap(hammerId: string)
 	Net.event("Scrap"):FireServer(hammerId)
 end
 
-function Actions.buyUpgrade(upgradeId: string)
-	Net.event("BuyUpgrade"):FireServer(upgradeId)
+-- Training: the camera goes to the bench at once and the server starts the
+-- blows. If the server says no (or later says training stopped), Sync puts
+-- the menu back.
+function Actions.startTraining()
+	if State.mode ~= "menu" or not State.profile then
+		return
+	end
+	State.setMode("train")
+	Net.event("Train"):FireServer(true)
+end
+
+function Actions.stopTraining()
+	if State.mode == "train" then
+		State.setMode("menu")
+	end
+	Net.event("Train"):FireServer(false)
 end
 
 -- Which material runs start on (any the player has reached).

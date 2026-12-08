@@ -101,9 +101,10 @@ local function updateCamera(dt: number)
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	local inRun = State.mode == "run" or State.mode == "starting"
-	-- The Work tab is the bench itself, framed as in a run; the other tabs
-	-- pull back behind their panels.
-	local atBench = inRun or (State.mode == "menu" and State.tab == "work" and not State.overlay)
+	-- The Work tab is the bench itself, framed as in a run (and so is
+	-- training); the other tabs pull back behind their panels.
+	local atBench = State.atBench()
+		or (State.mode == "menu" and State.tab == "work" and not State.overlay)
 	local base = point.Position
 	local target = CFrame.lookAt(
 		base + (if atBench then RUN_EYE else MENU_EYE),

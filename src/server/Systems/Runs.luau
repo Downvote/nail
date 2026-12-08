@@ -13,7 +13,7 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Hammers = require(Shared.Logic.Hammers)
-local Upgrades = require(Shared.Logic.Upgrades)
+local Training = require(Shared.Logic.Training)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -116,7 +116,8 @@ local function onStartRun(player: Player)
 	end
 
 	local hammer = Hammers.equipped(profile)
-	local stats = Upgrades.apply(Hammers.stats(hammer), profile.upgrades)
+	-- trained power is locked in for the whole run
+	local stats = Training.apply(Hammers.stats(hammer), profile.power)
 	local startMaterial =
 		math.clamp(profile.startMaterial, 1, math.min(profile.bestMaterial, #Config.MATERIALS))
 	local session: Session = {

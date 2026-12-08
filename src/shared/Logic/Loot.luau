@@ -36,7 +36,7 @@ function Loot.pickWeighted<T>(entries: { T }, weightOf: (T) -> number, rng: Rng)
 	return last -- float edge case: roll landed exactly on total
 end
 
--- `luck` (from the Fortune upgrade) makes rarer drops weigh more: by
+-- `luck` (optional) makes rarer drops weigh more: by
 -- nothing for the commonest rarity, up to (1 + luck) for the rarest.
 function Loot.rollRarity(chest: ChestDef, rng: Rng, luck: number?): string
 	local boost = luck or 0

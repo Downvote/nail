@@ -15,7 +15,7 @@ export type EventName =
 	| "Equip" -- (hammerId: string)
 	| "Scrap" -- (hammerId: string)
 	| "RequestSync" -- ()
-	| "BuyUpgrade" -- (upgradeId: string)
+	| "Train" -- (on: boolean) start or stop training
 	| "SelectMaterial" -- (materialIndex: number)
 	-- server -> client
 	| "Profile" -- (Profile)
@@ -24,6 +24,7 @@ export type EventName =
 	| "RunEnded" -- (RunSummary)
 	| "ChestRevealed" -- (ChestReveal)
 	| "Notice" -- (message: string)
+	| "Training" -- (TrainingUpdate)
 
 local NAMES: { EventName } = {
 	"StartRun",
@@ -34,7 +35,7 @@ local NAMES: { EventName } = {
 	"Equip",
 	"Scrap",
 	"RequestSync",
-	"BuyUpgrade",
+	"Train",
 	"SelectMaterial",
 	"Profile",
 	"Coins",
@@ -42,6 +43,7 @@ local NAMES: { EventName } = {
 	"RunEnded",
 	"ChestRevealed",
 	"Notice",
+	"Training",
 }
 
 local FOLDER_NAME = "Remotes"

@@ -1,6 +1,6 @@
 --!strict
 -- Everything outside the strike itself: the bottom tab bar (Work, Hammers,
--- Materials, Upgrades, Profile), the coin pill, the screens behind each tab,
+-- Materials, Train, Profile), the coin pill, the screens behind each tab,
 -- the run summary and chest reveals, and notices. Leaving the Work tab (or
 -- opening a summary or reveal) blurs the workshop behind the panels.
 
@@ -21,7 +21,7 @@ local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Collection = require(Screens.Collection)
 local MaterialPicker = require(Screens.MaterialPicker)
-local UpgradeShop = require(Screens.UpgradeShop)
+local TrainingCard = require(Screens.TrainingCard)
 local ProfileCard = require(Screens.ProfileCard)
 local Summary = require(Screens.Summary)
 local Reveal = require(Screens.Reveal)
@@ -29,14 +29,14 @@ local Reveal = require(Screens.Reveal)
 local C = Forge.C
 
 type Tab = State.Tab
-type TabButton = { button: TextButton, label: TextLabel }
+type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 
 local TABS: { { id: Tab, label: string, icon: string } } = {
-	{ id = "work", label = "Work", icon = "⚒️" },
-	{ id = "hammers", label = "Hammers", icon = "🔨" },
-	{ id = "materials", label = "Materials", icon = "🌲" },
-	{ id = "upgrades", label = "Upgrades", icon = "⬆️" },
-	{ id = "profile", label = "Profile", icon = "👤" },
+	{ id = "work", label = "Work", icon = "hammers" },
+	{ id = "hammers", label = "Hammers", icon = "hammer" },
+	{ id = "materials", label = "Materials", icon = "material" },
+	{ id = "train", label = "Train", icon = "train" },
+	{ id = "profile", label = "Profile", icon = "profile" },
 }
 local BLUR_SIZE = 18
 local ACTIVE_TEXT = Color3.fromHex("#3A2208")
@@ -96,9 +96,11 @@ local function buildNav()
 			),
 			scale,
 		}) :: TextButton
-		Forge.icon(tab.icon, {
-			Position = UDim2.fromScale(0.2, 0.06),
-			Size = UDim2.fromScale(0.6, 0.52),
+		local icon = Forge.icon(tab.icon, {
+			Position = UDim2.fromScale(0.15, 0.1),
+			Size = UDim2.fromScale(0.7, 0.46),
+			Color = C.cream,
+			Accent = C.goldLight,
 			Parent = button,
 		})
 		local label = Forge.text({
@@ -123,7 +125,7 @@ local function buildNav()
 				State.setTab(tab.id)
 			end
 		end)
-		tabButtons[tab.id] = { button = button, label = label }
+		tabButtons[tab.id] = { button = button, label = label, icon = icon }
 	end
 
 	-- unopened chests, on the Hammers tab
@@ -211,7 +213,7 @@ local function buildPages()
 	end
 	Collection.build(pages.hammers)
 	MaterialPicker.build(pages.materials)
-	UpgradeShop.build(pages.upgrades)
+	TrainingCard.build(pages.train)
 	ProfileCard.build(pages.profile)
 end
 
@@ -223,8 +225,8 @@ local function opened(tab: string)
 		Collection.opened()
 	elseif tab == "materials" then
 		MaterialPicker.opened()
-	elseif tab == "upgrades" then
-		UpgradeShop.opened()
+	elseif tab == "train" then
+		TrainingCard.opened()
 	elseif tab == "profile" then
 		ProfileCard.opened()
 	end
@@ -236,12 +238,17 @@ local function styleTabs()
 		tab.button.BackgroundTransparency = if active then 0 else 1
 		tab.label.TextColor3 = if active then ACTIVE_TEXT else C.cream
 		tab.label.TextStrokeTransparency = if active then 1 else 0.65
+		if active then
+			Forge.recolorIcon(tab.icon, ACTIVE_TEXT, C.cream)
+		else
+			Forge.recolorIcon(tab.icon, C.cream, C.goldLight)
+		end
 	end
 end
 
 local function updateBlur()
-	local inRun = State.mode == "run" or State.mode == "starting"
-	local want = not inRun and (State.tab ~= "work" or State.overlay or State.mode == "summary")
+	local want = not State.atBench()
+		and (State.tab ~= "work" or State.overlay or State.mode == "summary")
 	TweenService:Create(blur, UI.Tweens.smooth, { Size = if want then BLUR_SIZE else 0 }):Play()
 end
 
@@ -274,7 +281,6 @@ local function refreshCoins()
 	end
 	coinLabel.Text = Format.number(coins)
 	Collection.refreshCoins()
-	UpgradeShop.refresh()
 	ProfileCard.refresh()
 end
 
@@ -284,7 +290,7 @@ local function onProfileChanged()
 	chestBadgeText.Text = if unopened > 99 then "99+" else tostring(unopened)
 	Collection.refresh()
 	MaterialPicker.refresh()
-	UpgradeShop.refresh()
+	TrainingCard.refresh()
 	ProfileCard.refresh()
 end
 
@@ -343,6 +349,10 @@ function Menu.init()
 	State.CoinsChanged:Connect(refreshCoins)
 	State.ChestRevealed:Connect(Reveal.push)
 	State.Notice:Connect(onNotice)
+	State.PowerChanged:Connect(function()
+		TrainingCard.refresh()
+		ProfileCard.refresh()
+	end)
 	-- A hammer's Creator Store model has arrived: redraw the previews. They
 	-- arrive one by one on join, so redraw once for a burst of them.
 	HammerModel.LibraryChanged:Connect(function()
@@ -369,6 +379,7 @@ function Menu.start()
 		local t = os.clock()
 		Collection.frame(t)
 		Reveal.frame(t)
+		TrainingCard.frame(t)
 	end)
 end
 

@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Materials = require(Shared.Logic.Materials)
 local Format = require(Shared.Logic.Format)
+local Training = require(Shared.Logic.Training)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -17,14 +18,14 @@ local Forge = require(Client.Forge)
 local C = Forge.C
 
 local STATS: { { key: string, icon: string, label: string } } = {
-	{ key = "depth", icon = "📏", label = "Best Depth" },
-	{ key = "material", icon = "🌲", label = "Furthest Material" },
-	{ key = "nails", icon = "🔩", label = "Nails Driven" },
-	{ key = "runs", icon = "🏁", label = "Runs" },
-	{ key = "hammers", icon = "🔨", label = "Hammer Rack" },
-	{ key = "collection", icon = "★", label = "Collection" },
+	{ key = "depth", icon = "ruler", label = "Best Depth" },
+	{ key = "material", icon = "material", label = "Furthest Material" },
+	{ key = "nails", icon = "nail", label = "Nails Driven" },
+	{ key = "runs", icon = "flag", label = "Runs" },
+	{ key = "hammers", icon = "hammer", label = "Hammer Rack" },
+	{ key = "collection", icon = "star", label = "Collection" },
 	{ key = "coins", icon = Forge.COIN, label = "Coins" },
-	{ key = "upgrades", icon = "⬆️", label = "Upgrade Levels" },
+	{ key = "power", icon = "power", label = "Trained Power" },
 }
 
 local ProfileCard = {}
@@ -41,7 +42,7 @@ function ProfileCard.build(parent: Frame)
 	})
 	Forge.header(panel, {
 		title = "Profile",
-		icon = "👤",
+		icon = "profile",
 		onBack = function()
 			State.setTab("work")
 		end,
@@ -105,7 +106,9 @@ function ProfileCard.build(parent: Frame)
 			Position = UDim2.fromScale(0.04, 0.5),
 			Size = UDim2.fromScale(0.6, 0.6),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			TextColor3 = C.gold,
+			-- the coin keeps its own gold
+			Color = if stat.icon == Forge.COIN then nil else C.cream,
+			Accent = if stat.icon == Forge.COIN then nil else C.gold,
 			Parent = card,
 		})
 		Forge.text({
@@ -141,11 +144,6 @@ function ProfileCard.refresh()
 			found += 1
 		end
 	end
-	local levels, maxLevels = 0, 0
-	for _, def in Config.UPGRADES do
-		levels += math.clamp(profile.upgrades[def.id] or 0, 0, def.maxLevel)
-		maxLevels += def.maxLevel
-	end
 	values.depth.Text = Format.depth(profile.bestDepth)
 	values.material.Text = Materials.get(profile.bestMaterial).name
 	values.nails.Text = Format.number(profile.totalNails)
@@ -153,7 +151,8 @@ function ProfileCard.refresh()
 	values.hammers.Text = `{#profile.hammers} / {Config.MAX_HAMMERS}`
 	values.collection.Text = `{found} / {#Config.HAMMERS}`
 	values.coins.Text = Format.number(State.coins)
-	values.upgrades.Text = `{levels} / {maxLevels}`
+	values.power.Text =
+		`{Format.number(profile.power)}  ({Format.mult(Training.multiplier(profile.power))})`
 end
 
 function ProfileCard.opened()

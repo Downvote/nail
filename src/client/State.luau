@@ -18,9 +18,10 @@ type StrikeOutcome = Types.StrikeOutcome
 type RunSummary = Types.RunSummary
 type ChestReveal = Types.ChestReveal
 
-export type Mode = "menu" | "starting" | "run" | "summary"
+-- "train": the hammer is working a practice nail on its own (see Actions.startTraining)
+export type Mode = "menu" | "starting" | "run" | "summary" | "train"
 -- The bottom bar's tabs. "work" is the bench itself.
-export type Tab = "work" | "hammers" | "materials" | "upgrades" | "profile"
+export type Tab = "work" | "hammers" | "materials" | "train" | "profile"
 
 local State = {
 	profile = nil :: Profile?,
@@ -48,6 +49,10 @@ local State = {
 	RunEnded = Signal.new() :: Signal.Signal<RunSummary>,
 	ChestRevealed = Signal.new() :: Signal.Signal<ChestReveal>,
 	Notice = Signal.new() :: Signal.Signal<string>,
+	-- Trained power changed: (power)
+	PowerChanged = Signal.new() :: Signal.Signal<number>,
+	-- A training blow landed on the server: (power it earned, power now)
+	TrainBlow = Signal.new() :: Signal.Signal<number, number>,
 }
 
 function State.setMode(mode: Mode)
@@ -79,6 +84,18 @@ end
 function State.equippedStats(): HammerStats?
 	local hammer = State.equippedHammer()
 	return if hammer then Hammers.stats(hammer) else nil
+end
+
+-- The player's trained power (0 before the profile arrives).
+function State.power(): number
+	local profile = State.profile
+	return if profile then profile.power else 0
+end
+
+-- True while the camera should sit at the bench (a run, or training).
+function State.atBench(): boolean
+	local mode = State.mode
+	return mode == "run" or mode == "starting" or mode == "train"
 end
 
 function State.unopenedChests(): number

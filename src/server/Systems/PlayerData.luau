@@ -64,8 +64,8 @@ local function defaultProfile(): Profile
 		bestMaterial = 1,
 		totalNails = 0,
 		runs = 0,
-		upgrades = {},
 		startMaterial = 1,
+		power = 0,
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -76,6 +76,34 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 	[1] = function(raw)
 		raw.upgrades = {}
 		raw.startMaterial = 1
+		return raw
+	end,
+	-- v3: workshop upgrades are gone (training replaced them). Refund every
+	-- coin spent on them, at the prices they had, and start trained power at 0.
+	[2] = function(raw)
+		local prices: { [string]: { number } } = {
+			precision = { 150, 1.5 },
+			strength = { 100, 1.5 },
+			technique = { 100, 1.5 },
+			fortune = { 75, 1.55 },
+			efficiency = { 75, 1.5 },
+		}
+		local refund = 0
+		if type(raw.upgrades) == "table" then
+			for id, price in prices do
+				local level = raw.upgrades[id]
+				if type(level) == "number" and level == level then
+					for bought = 0, math.clamp(math.floor(level), 0, 15) - 1 do
+						refund += math.floor(price[1] * price[2] ^ bought + 0.5)
+					end
+				end
+			end
+		end
+		raw.upgrades = nil
+		if type(raw.coins) == "number" and raw.coins == raw.coins then
+			raw.coins += refund
+		end
+		raw.power = 0
 		return raw
 	end,
 }
@@ -121,14 +149,7 @@ local function sanitize(raw: any): Profile
 		1,
 		math.min(profile.bestMaterial, #Config.MATERIALS)
 	)
-	if type(raw.upgrades) == "table" then
-		for _, def in Config.UPGRADES do
-			local level = math.floor(nonNegative(raw.upgrades[def.id], 0))
-			if level > 0 then
-				profile.upgrades[def.id] = math.min(level, def.maxLevel)
-			end
-		end
-	end
+	profile.power = nonNegative(raw.power, 0)
 
 	if type(raw.hammers) == "table" then
 		local hammers: { HammerData } = {}

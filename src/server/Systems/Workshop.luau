@@ -1,14 +1,12 @@
 --!strict
--- The workshop's own progress: buying upgrades and choosing the material
--- runs start on. Prices, levels and what's unlocked come from Config and the
--- server-side profile; the client only says which upgrade or material.
+-- Choosing the material runs start on. What's unlocked comes from the
+-- server-side profile; the client only says which material.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
-local Upgrades = require(Shared.Logic.Upgrades)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -20,31 +18,6 @@ local Workshop = {}
 
 local function notice(player: Player, message: string)
 	Net.event("Notice"):FireClient(player, message)
-end
-
-local function onBuyUpgrade(player: Player, rawId: unknown)
-	if not RateLimit.allow(player, "BuyUpgrade", 4, 8) then
-		return
-	end
-	local id = Guard.id(rawId)
-	local def = id and Config.UPGRADE_BY_ID[id]
-	local profile = PlayerData.get(player)
-	if not id or not def or not profile then
-		return
-	end
-	local level = Upgrades.level(profile.upgrades, id)
-	local cost = Upgrades.cost(id, level)
-	if not cost then
-		notice(player, `{def.name} is maxed out!`)
-		return
-	end
-	if profile.coins < cost then
-		notice(player, "Not enough coins!")
-		return
-	end
-	PlayerData.addCoins(player, -cost)
-	profile.upgrades[id] = level + 1
-	PlayerData.pushProfile(player)
 end
 
 local function onSelectMaterial(player: Player, rawIndex: unknown)
@@ -65,7 +38,6 @@ local function onSelectMaterial(player: Player, rawIndex: unknown)
 end
 
 function Workshop.init()
-	Net.event("BuyUpgrade").OnServerEvent:Connect(onBuyUpgrade)
 	Net.event("SelectMaterial").OnServerEvent:Connect(onSelectMaterial)
 end
 

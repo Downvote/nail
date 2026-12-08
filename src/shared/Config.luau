@@ -10,7 +10,6 @@ type ChestDef = Types.ChestDef
 type RarityDef = Types.RarityDef
 type HammerTemplate = Types.HammerTemplate
 type MutationDef = Types.MutationDef
-type UpgradeDef = Types.UpgradeDef
 
 local function deepFreeze<T>(t: T): T
 	if type(t) == "table" and not table.isfrozen(t :: any) then
@@ -62,9 +61,9 @@ Config.COMBO_BONUS = 2.0 -- strength = 1 + fill * COMBO_BONUS * hammer combo
 Config.COMBO_GRACE = 1.0 -- seconds after a strike before the bar drains
 Config.COMBO_DRAIN = 0.22 -- fill lost per second once draining
 -- Each hit in a row speeds the sway up by this much, up to the cap
--- (2x at a 10-hit streak). Back to normal speed after a miss or when the bar runs dry.
+-- (1.5x at a 5-hit streak). Back to normal speed after a miss or when the bar runs dry.
 Config.COMBO_SWAY_STEP = 0.1
-Config.COMBO_SWAY_MAX = 2.0
+Config.COMBO_SWAY_MAX = 1.5
 
 -- No cooldown between strikes. This tiny gap (faster than anyone clicks) only
 -- stops one strike timestamp from being sent over and over.
@@ -84,7 +83,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 2
+Config.PROFILE_VERSION = 3
 Config.AUTOSAVE_INTERVAL = 60
 Config.MAX_HAMMERS = 100
 Config.STARTER_HAMMER = "rusty"
@@ -500,60 +499,21 @@ Config.HAMMERS = {
 } :: { HammerTemplate }
 
 ---------------------------------------------------------------------------
--- Upgrades: bought with coins in the Upgrades tab, kept forever.
+-- Training: the equipped hammer works a practice nail on the bench by
+-- itself, one blow every TRAIN_INTERVAL seconds, and each blow adds power.
+-- Power makes every strike in a run drive further, with diminishing returns:
+--   strike power x (1 + TRAIN_MULT_SCALE * sqrt(power))
+-- so 100 power is x1.5, 400 is x2, 1,600 is x3 and 10,000 is x6.
+-- A blow earns TRAIN_BASE_GAIN * the hammer's power ^ TRAIN_HAMMER_EXPONENT,
+-- so better hammers train much faster: the starter earns 1 a blow, a
+-- power-2.4 hammer about 5.8, the strongest about 27 (more with mutations).
 ---------------------------------------------------------------------------
-Config.UPGRADES = {
-	{
-		id = "precision",
-		name = "Precision",
-		description = "Wider perfect zone.",
-		icon = "🎯",
-		baseCost = 150,
-		costGrowth = 1.5,
-		maxLevel = 15,
-		step = 0.05, -- timing windows +5% a level
-	},
-	{
-		id = "strength",
-		name = "Strength",
-		description = "More progress per strike.",
-		icon = "🔨",
-		baseCost = 100,
-		costGrowth = 1.5,
-		maxLevel = 15,
-		step = 0.08, -- strike power +8% a level
-	},
-	{
-		id = "technique",
-		name = "Technique",
-		description = "Higher combo rewards.",
-		icon = "⭐",
-		baseCost = 100,
-		costGrowth = 1.5,
-		maxLevel = 15,
-		step = 0.06, -- combo bonus +6% a level
-	},
-	{
-		id = "fortune",
-		name = "Fortune",
-		description = "Better hammer chances.",
-		icon = "🍀",
-		baseCost = 75,
-		costGrowth = 1.55,
-		maxLevel = 15,
-		step = 0.1, -- rarer drops weigh up to +10% a level (the rarest most)
-	},
-	{
-		id = "efficiency",
-		name = "Efficiency",
-		description = "More material rewards.",
-		icon = "📦",
-		baseCost = 75,
-		costGrowth = 1.5,
-		maxLevel = 15,
-		step = 0.1, -- coins +10% a level
-	},
-} :: { UpgradeDef }
+Config.TRAIN_INTERVAL = 1.0
+Config.TRAIN_FIRST_DELAY = 0.6 -- from pressing Start to the first blow
+Config.TRAIN_BASE_GAIN = 1
+Config.TRAIN_HAMMER_EXPONENT = 2
+Config.TRAIN_MULT_SCALE = 0.05
+Config.TRAIN_BLOWS_PER_NAIL = 6 -- the practice nail is flush after this many, then a fresh one goes in
 
 Config.MUTATIONS = {
 	{
@@ -652,6 +612,5 @@ Config.RARITY_BY_ID = index(Config.RARITIES)
 Config.CHEST_BY_ID = index(Config.CHESTS)
 Config.HAMMER_BY_ID = index(Config.HAMMERS)
 Config.MUTATION_BY_ID = index(Config.MUTATIONS)
-Config.UPGRADE_BY_ID = index(Config.UPGRADES)
 
 return deepFreeze(Config)

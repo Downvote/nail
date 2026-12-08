@@ -177,11 +177,11 @@ function Summary.build(gui: ScreenGui)
 			Actions.startRun()
 		end
 	)
-	Forge.button(
+	local hammersButton = Forge.button(
 		{
 			Position = UDim2.fromScale(0.07, 0.905),
 			Size = UDim2.fromScale(0.42, 0.068),
-			Text = "🔨 Hammers",
+			Text = "Hammers",
 			Parent = panel,
 		},
 		"dark",
@@ -190,6 +190,7 @@ function Summary.build(gui: ScreenGui)
 			State.setMode("menu")
 		end
 	)
+	Forge.buttonIcon(hammersButton, "hammer")
 	Forge.button(
 		{
 			Position = UDim2.fromScale(0.51, 0.905),
@@ -283,7 +284,8 @@ function Summary.show(summary: Types.RunSummary)
 	values["Nails driven"].Text = tostring(summary.nailsDriven)
 	values["Reached"].Text = Materials.get(summary.materialIndex).name
 	values["Coins earned"].Text =
-		`<font color="#FFDA7A">+{Format.number(summary.coinsEarned)} {Forge.COIN}</font>`
+		`<font color="#FFDA7A">+{Format.number(summary.coinsEarned)}</font>`
+	Forge.textIcon(values["Coins earned"], Forge.COIN, { side = "after", natural = true })
 	values["Chests found"].Text = if #chestParts > 0 then table.concat(chestParts, "  ") else "none"
 
 	-- Hammers from the run's chests, best first.
