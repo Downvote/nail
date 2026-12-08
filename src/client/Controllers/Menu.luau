@@ -53,8 +53,9 @@ local chestBadgeText: TextLabel
 local blur: BlurEffect
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
-local shownCoins = -1
+local shownCoins = -1 -- -1 until the profile's coins arrive (no pop on join)
 local noticeToken = 0
+local libraryPending = false
 
 ---------------------------------------------------------------------------
 -- Building
@@ -268,7 +269,9 @@ local function refreshCoins()
 	if shownCoins >= 0 and coins > shownCoins then
 		UI.pop(coinPill, 1.12)
 	end
-	shownCoins = coins
+	if State.profile then
+		shownCoins = coins
+	end
 	coinLabel.Text = Format.number(coins)
 	Collection.refreshCoins()
 	UpgradeShop.refresh()
@@ -340,11 +343,19 @@ function Menu.init()
 	State.CoinsChanged:Connect(refreshCoins)
 	State.ChestRevealed:Connect(Reveal.push)
 	State.Notice:Connect(onNotice)
-	-- A hammer's Creator Store model has arrived: redraw the previews.
+	-- A hammer's Creator Store model has arrived: redraw the previews. They
+	-- arrive one by one on join, so redraw once for a burst of them.
 	HammerModel.LibraryChanged:Connect(function()
-		if State.profile then
-			Collection.refresh()
+		if libraryPending then
+			return
 		end
+		libraryPending = true
+		task.delay(0.4, function()
+			libraryPending = false
+			if State.profile then
+				Collection.refresh()
+			end
+		end)
 	end)
 end
 

@@ -234,6 +234,11 @@ local STYLES: { [string]: { top: Color3, bottom: Color3, edge: Color3, text: Col
 
 -- A gradient button with a press squash and a click. Returns the button,
 -- and a function to enable/disable it (disabled buttons go grey).
+-- A UIGradient tints its parent's text as well as its background, so the
+-- button's own text is hidden and a child label (which the gradient does not
+-- touch) draws whatever is set as the button's Text.
+local DISABLED_TEXT = Color3.fromHex("#D9D0C6")
+
 function Forge.button(
 	props: { [string]: any },
 	style: ButtonStyle,
@@ -247,18 +252,36 @@ function Forge.button(
 		AutoButtonColor = false,
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
-		Font = Forge.Fonts.title,
-		TextScaled = true,
-		TextColor3 = look.text,
-		TextStrokeColor3 = Color3.fromHex("#5A3208"),
-		TextStrokeTransparency = if style == "dark" then 0.8 else 0.35,
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
 		Text = "",
-	}, { UI.cornerPx(9), fill, edge, scale, UI.textLimit(30, 8) }) :: TextButton
+	}, { UI.cornerPx(9), fill, edge, scale }) :: TextButton
+	local label = Forge.text({
+		Name = "Label",
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = look.text,
+		TextStrokeColor3 = if style == "dark" then C.ink else Color3.fromHex("#5A3208"),
+		TextStrokeTransparency = if style == "dark" then 0.55 else 0.35,
+		Parent = button,
+	})
+	UI.textLimit(30, 8).Parent = label
+	UI.new("UIPadding", {
+		PaddingTop = UDim.new(0.14, 0),
+		PaddingBottom = UDim.new(0.14, 0),
+		PaddingLeft = UDim.new(0.06, 0),
+		PaddingRight = UDim.new(0.06, 0),
+		Parent = label,
+	})
+	button:GetPropertyChangedSignal("Text"):Connect(function()
+		label.Text = button.Text
+	end)
 	for key, value in props do
 		if key ~= "Parent" then
 			(button :: any)[key] = value
 		end
 	end
+	label.Text = button.Text
 
 	local enabled = true
 	button.MouseEnter:Connect(function()
@@ -293,7 +316,8 @@ function Forge.button(
 				then ColorSequence.new(look.top, look.bottom)
 				else ColorSequence.new(Color3.fromHex("#6B6157"), Color3.fromHex("#423A33"))
 			edge.Color = if value then look.edge else Color3.fromHex("#2E2924")
-			button.TextTransparency = if value then 0 else 0.3
+			label.TextColor3 = if value then look.text else DISABLED_TEXT
+			label.TextTransparency = if value then 0 else 0.25
 		end
 end
 

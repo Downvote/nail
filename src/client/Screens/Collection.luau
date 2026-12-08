@@ -44,6 +44,9 @@ local sortBy: Sort = "Power"
 local selected: string? = nil
 local scrapArmed: string? = nil
 local cardShown: { [string]: Forge.Shown } = {} -- previews kept per hammer id
+local cards: { [string]: Frame } = {} -- the grid's cards by hammer id
+local dirty = true -- the grid is out of date (it's only rebuilt while on screen)
+local showSelected: () -> () -- defined with the details card below
 local lockedShown: { [string]: Forge.Shown } = {} -- silhouettes per template id
 local detailShown: Forge.Shown? = nil
 local attributeRows: { AttributeRow } = {}
@@ -474,11 +477,11 @@ local function buildDetails(parent: Frame)
 					local precious = Hammers.rarityOrder(hammer) >= 3 or #hammer.mutations > 0
 					if precious and scrapArmed ~= id then
 						scrapArmed = id
-						Collection.refresh()
+						showSelected()
 						task.delay(2.5, function()
 							if scrapArmed == id then
 								scrapArmed = nil
-								Collection.refresh()
+								showSelected()
 							end
 						end)
 						return
@@ -507,9 +510,17 @@ end
 local function choose(id: string)
 	if selected ~= id then
 		Sounds.play("click", 1.5)
+		local before = selected and cards[selected]
+		if before then
+			Forge.select(before, false)
+		end
 		selected = id
 		scrapArmed = nil
-		Collection.refresh()
+		local card = cards[id]
+		if card then
+			Forge.select(card, true)
+		end
+		showSelected()
 	end
 end
 
@@ -537,6 +548,7 @@ local function ownedCard(hammer: HammerData, order: number, equipped: boolean, i
 	local rarity = Config.RARITY_BY_ID[template.rarity]
 	local card = Forge.card({ Name = hammer.id, LayoutOrder = order, Parent = refs.grid })
 	Forge.select(card, isSelected)
+	cards[hammer.id] = card
 	cardButton(card, function()
 		choose(hammer.id)
 	end)
@@ -726,11 +738,26 @@ local function refreshDetails(hammer: HammerData?)
 	end
 end
 
-function Collection.refresh()
+showSelected = function()
+	local profile = State.profile
+	local hammer: HammerData? = nil
+	if profile then
+		for _, h in profile.hammers do
+			if h.id == selected then
+				hammer = h
+			end
+		end
+	end
+	refreshDetails(hammer)
+end
+
+local function rebuild()
 	local profile = State.profile
 	if not profile or not refs.grid then
 		return
 	end
+	dirty = false
+	table.clear(cards)
 	-- Keep the cached previews out of the cards about to be destroyed.
 	for _, shown in cardShown do
 		shown.viewport.Parent = nil
@@ -792,6 +819,20 @@ function Collection.refresh()
 	refreshDetails(current)
 end
 
+-- Rebuilding ~100 cards is not free, so while the tab is hidden (say, in a
+-- run, when every finished nail pushes the profile) it just marks the grid
+-- out of date and rebuilds when the tab opens.
+function Collection.refresh()
+	if page and page.Visible then
+		rebuild()
+	else
+		dirty = true
+		if refs.grid then
+			refreshChests()
+		end
+	end
+end
+
 -- Coins changed: only the chest shop's buy buttons care.
 function Collection.refreshCoins()
 	if refs.grid then
@@ -801,6 +842,9 @@ end
 
 function Collection.opened()
 	setChests(false)
+	if dirty then
+		rebuild() -- the page isn't visible yet, so rebuild directly
+	end
 end
 
 function Collection.openChests()

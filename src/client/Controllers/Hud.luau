@@ -23,6 +23,7 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
+local HammerModel = require(Client.HammerModel)
 local RunController = require(script.Parent.RunController)
 
 type StrikeOutcome = Types.StrikeOutcome
@@ -520,6 +521,8 @@ function Hud.init()
 	State.TabChanged:Connect(layout)
 	State.OverlayChanged:Connect(layout)
 	State.ProfileChanged:Connect(refreshEquipped)
+	-- the equipped hammer's Creator Store model arrived: swap the preview
+	HammerModel.LibraryChanged:Connect(refreshEquipped)
 	State.Notice:Connect(function(message)
 		if gui.Enabled and State.mode == "run" then
 			toast(message, Color3.fromHex("#FF9F3C"))

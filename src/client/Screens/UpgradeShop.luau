@@ -155,13 +155,15 @@ function UpgradeShop.refresh()
 		row.cost.Text = if cost then `{Forge.COIN} {Format.number(cost)}` else ""
 		row.plus.Text = if cost then "+" else "✓"
 		row.setBuy(cost ~= nil and State.coins >= cost)
-		-- a level just bought: pop the badge
-		local before = shownLevels[def.id]
-		if before and level > before then
-			UI.pop(row.level, 1.35)
-			Sounds.play("reward", 1.1 + 0.02 * level)
+		-- a level just bought: pop the badge (not when the profile first loads)
+		if profile then
+			local before = shownLevels[def.id]
+			if before and level > before then
+				UI.pop(row.level, 1.35)
+				Sounds.play("reward", 1.1 + 0.02 * level)
+			end
+			shownLevels[def.id] = level
 		end
-		shownLevels[def.id] = level
 	end
 	refs.coins.Text = `{Forge.COIN} {Format.number(State.coins)}`
 end
