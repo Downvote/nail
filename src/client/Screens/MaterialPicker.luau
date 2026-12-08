@@ -40,7 +40,7 @@ function MaterialPicker.build(parent: Frame)
 	})
 	local _, right = Forge.header(panel, {
 		title = "Select Material",
-		icon = "🪵",
+		icon = "🌲",
 		onBack = function()
 			State.setTab("work")
 		end,

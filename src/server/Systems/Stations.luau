@@ -464,32 +464,6 @@ local function buildBackdrop(model: Model, origin: Vector3)
 	end
 end
 
--- Haze: faint glowing sheets in the middle of the bay, behind the bench, so
--- the hall fades into the windows' cool lilac-blue while the plank, the
--- lanterns at the sides and the dark beams up top stay warm. Each layer is
--- narrower and shorter than the last, so the haze thickens toward the
--- middle, and the depth of field softens their edges.
-local HAZE = Color3.fromHex("#A496C8")
-local HAZE_TRANSPARENCY = 0.92
-local HAZE_LAYERS =
-	{ { width = 32, height = 16 }, { width = 22, height = 13 }, { width = 13, height = 10 } }
-
-local function buildHaze(model: Model, origin: Vector3)
-	for _, z in { -18, -28 } do
-		for _, layer in HAZE_LAYERS do
-			prop({
-				Name = "Haze",
-				Size = Vector3.new(layer.width, layer.height, 0.05),
-				Position = origin + Vector3.new(-2, 1 + layer.height / 2, z),
-				Material = Enum.Material.Neon,
-				Color = HAZE,
-				Transparency = HAZE_TRANSPARENCY,
-				Parent = model,
-			})
-		end
-	end
-end
-
 -- The workshop floor the camera sees past the plank, softened by the depth of
 -- field: timber posts carrying the beam, lanterns, work tables and crates.
 local LANTERN_GLOW = Color3.fromHex("#F7A85A")
@@ -819,7 +793,6 @@ local function buildStation(index: number): Model
 		Parent = model,
 	})
 	buildBackdrop(model, origin)
-	buildHaze(model, origin)
 	buildCozy(model, origin)
 	buildLights(model, origin)
 
@@ -873,7 +846,6 @@ local function buildEndBay(index: number)
 	model.Name = `EndBay{index}`
 	local origin = Vector3.new((index - 1) * Config.STATION_SPACING, 0, 0)
 	buildBackdrop(model, origin)
-	buildHaze(model, origin)
 	buildCozy(model, origin)
 	model.Parent = folder
 	endBays[index] = model

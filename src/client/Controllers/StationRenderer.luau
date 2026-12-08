@@ -74,6 +74,11 @@ local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local FLASH_TIME = 0.09
 local MAX_CHIPS = 70 -- loose debris pieces alive at once, across all benches
 local CHIP_LIFE = 1.4
+-- Where the nail enters the block, every blow that drives it squeezes out a
+-- spurt: a jet of grit and dust to each side, leaning out low and a little
+-- toward the camera, and a few splinters that skip across the plank.
+local SPURT_LEAN = math.rad(58) -- from straight up
+local SPURT_TOWARD_CAMERA = math.rad(14)
 
 type Visual = {
 	active: boolean,
@@ -115,6 +120,12 @@ type Split = {
 	halves: { SplitHalf },
 }
 
+type Jet = {
+	at: Attachment,
+	grit: ParticleEmitter,
+	dust: ParticleEmitter,
+}
+
 type View = {
 	station: Model,
 	nailPoint: BasePart,
@@ -125,6 +136,7 @@ type View = {
 	groundFx: Attachment, -- dust, where something meets the block
 	sparks: ParticleEmitter,
 	dust: ParticleEmitter,
+	jets: { Jet }, -- the spurt where the nail enters the block
 	flash: PointLight,
 	flashAt: number,
 	flashPower: number, -- peak brightness of the current flash
@@ -371,6 +383,65 @@ local function makeEmitters(
 	return sparks, dust, flash
 end
 
+-- The spurt at the nail's base. Each side gets fine grit that arcs out and
+-- drops back onto the plank, and dust thrown out low that slows and hangs.
+local function makeJets(base: Vector3): { Jet }
+	local jets: { Jet } = {}
+	for _, side in { -1, 1 } do
+		local at = Instance.new("Attachment")
+		at.Name = "SpurtFx"
+		at.CFrame = CFrame.new(base + Vector3.new(0, 0.05, 0))
+			* CFrame.Angles(SPURT_TOWARD_CAMERA, 0, -side * SPURT_LEAN)
+		at.Parent = Workspace.Terrain
+
+		local grit = Instance.new("ParticleEmitter")
+		grit.Enabled = false
+		grit.Texture = SPARKLE
+		grit.LightEmission = 0
+		grit.LightInfluence = 1
+		grit.Lifetime = NumberRange.new(0.25, 0.5)
+		grit.Speed = NumberRange.new(7, 15)
+		grit.SpreadAngle = Vector2.new(24, 24)
+		grit.EmissionDirection = Enum.NormalId.Top
+		grit.Acceleration = Vector3.new(0, -32, 0)
+		grit.Drag = 1.5
+		grit.Orientation = Enum.ParticleOrientation.VelocityParallel
+		grit.Squash = NumberSequence.new(0.9)
+		grit.ZOffset = 0.3 -- keeps grit skimming the plank from sinking into it
+		grit.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.14),
+			NumberSequenceKeypoint.new(0.75, 0.1),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		grit.Parent = at
+
+		local dust = Instance.new("ParticleEmitter")
+		dust.Enabled = false
+		dust.Texture = SMOKE
+		dust.LightInfluence = 1
+		dust.Lifetime = NumberRange.new(0.5, 1)
+		dust.Speed = NumberRange.new(4, 9)
+		dust.SpreadAngle = Vector2.new(22, 22)
+		dust.EmissionDirection = Enum.NormalId.Top
+		dust.Acceleration = Vector3.new(0, 1.2, 0)
+		dust.Drag = 6 -- bursts out, then hangs
+		dust.Rotation = NumberRange.new(0, 360)
+		dust.RotSpeed = NumberRange.new(-60, 60)
+		dust.ZOffset = 0.3
+		dust.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.5),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		dust.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.25),
+			NumberSequenceKeypoint.new(1, 1.2),
+		})
+		dust.Parent = at
+		table.insert(jets, { at = at, grit = grit, dust = dust })
+	end
+	return jets
+end
+
 -- Defined with the per-frame code; addStation's strike listener needs it.
 local startSlam: (
 	view: View,
@@ -433,6 +504,7 @@ local function addStation(station: Instance)
 		groundFx = groundFx,
 		sparks = sparks,
 		dust = dust,
+		jets = makeJets(nailPoint.Position),
 		flash = flash,
 		flashAt = 0,
 		flashPower = 7,
@@ -509,6 +581,9 @@ local function removeStation(station: Instance)
 		view.folder:Destroy()
 		view.fx:Destroy()
 		view.groundFx:Destroy()
+		for _, jet in view.jets do
+			jet.at:Destroy()
+		end
 		views[station :: Model] = nil
 	end
 end
@@ -526,46 +601,79 @@ local function dustColor(material: MaterialDef): Color3
 	return Color3.fromHex(material.color):Lerp(Color3.fromHex("#D8CFC2"), 0.45)
 end
 
--- Loose chips knocked off the block: real little parts of its material that
--- bounce off the bench. Capped so fast clicking can't pile them up.
+-- One loose chip of the block's material, bouncing off the bench. Capped so
+-- fast clicking can't pile them up; false once the cap is reached.
+local function launchChip(
+	position: Vector3,
+	material: MaterialDef,
+	size: Vector3,
+	velocity: Vector3
+): boolean
+	if liveChips >= MAX_CHIPS then
+		return false
+	end
+	liveChips += 1
+	local chip = Instance.new("Part")
+	chip.Name = "Chip"
+	chip.Size = size
+	chip.Material = materialEnum(material.robloxMaterial)
+	chip.Color = Color3.fromHex(material.color):Lerp(Color3.new(0, 0, 0), math.random() * 0.3)
+	chip.CanQuery = false
+	chip.CanTouch = false
+	chip.CastShadow = false
+	chip.TopSurface = Enum.SurfaceType.Smooth
+	chip.BottomSurface = Enum.SurfaceType.Smooth
+	chip.CFrame = CFrame.new(position)
+		* CFrame.Angles(math.random() * 6.28, math.random() * 6.28, math.random() * 6.28)
+	chip.Parent = visualsFolder
+	chip.AssemblyLinearVelocity = velocity
+	chip.AssemblyAngularVelocity = Vector3.new(
+		math.random() - 0.5,
+		math.random() - 0.5,
+		math.random() - 0.5
+	) * 40
+	task.delay(CHIP_LIFE, function()
+		chip:Destroy()
+		liveChips -= 1
+	end)
+	return true
+end
+
+-- Chips knocked up off the block by a blow that missed the nail.
 local function spawnChips(position: Vector3, material: MaterialDef, count: number, speed: number)
-	local color = Color3.fromHex(material.color)
-	local robloxMaterial = materialEnum(material.robloxMaterial)
 	for _ = 1, count do
-		if liveChips >= MAX_CHIPS then
-			return
-		end
-		liveChips += 1
 		local size = 0.1 + math.random() * 0.16
-		local chip = Instance.new("Part")
-		chip.Name = "Chip"
-		chip.Size = Vector3.new(size * (1 + math.random()), size * 0.5, size)
-		chip.Material = robloxMaterial
-		chip.Color = color:Lerp(Color3.new(0, 0, 0), math.random() * 0.3)
-		chip.CanQuery = false
-		chip.CanTouch = false
-		chip.CastShadow = false
-		chip.TopSurface = Enum.SurfaceType.Smooth
-		chip.BottomSurface = Enum.SurfaceType.Smooth
-		chip.CFrame = CFrame.new(position)
-			* CFrame.Angles(math.random() * 6.28, math.random() * 6.28, math.random() * 6.28)
-		chip.Parent = visualsFolder
 		local direction = Vector3.new(
 			math.random() - 0.5,
 			0.7 + math.random() * 0.6,
 			(math.random() - 0.35) * 0.9
 		).Unit
-		chip.AssemblyLinearVelocity = direction * speed * (0.6 + math.random() * 0.7)
-		chip.AssemblyAngularVelocity = Vector3.new(
-			math.random() - 0.5,
-			math.random() - 0.5,
-			math.random() - 0.5
-		) * 40
-		task.delay(CHIP_LIFE, function()
-			chip:Destroy()
-			liveChips -= 1
-		end)
+		local velocity = direction * speed * (0.6 + math.random() * 0.7)
+		if
+			not launchChip(
+				position,
+				material,
+				Vector3.new(size * (1 + math.random()), size * 0.5, size),
+				velocity
+			)
+		then
+			return
+		end
 	end
+end
+
+-- What a driven nail squeezes out beside it: long slivers of wood, thin flat
+-- shavings of metal, little shards of crystal, grit of stone.
+local function splinterSize(impact: string): Vector3
+	local s = 0.08 + math.random() * 0.08
+	if impact == "wood" then
+		return Vector3.new(s * (3 + 2 * math.random()), s * 0.4, s * 0.6)
+	elseif impact == "metal" then
+		return Vector3.new(s * (2.5 + math.random()), s * 0.3, s * 0.9)
+	elseif impact == "crystal" then
+		return Vector3.new(s * 1.6, s * 0.7, s * 0.7)
+	end
+	return Vector3.new(s, s * 0.8, s)
 end
 
 local function puff(view: View, position: Vector3, material: MaterialDef, count: number)
@@ -606,6 +714,56 @@ local function burst(view: View, position: Vector3, quality: string, power: numb
 		spawnChips(position, material, math.floor(chips * (1 + power)), 16 + 8 * power)
 	end
 	puff(view, position, material, math.floor(8 * (1 + power)))
+end
+
+-- The nail driving in squeezes the block out around it: grit and dust jet out
+-- low on both sides and a few splinters skip across the plank. It grows with
+-- how far the blow drives the nail, how hard it lands, and is biggest for the
+-- blow that finishes the nail.
+local function spurt(view: View, quality: string, power: number, completed: boolean)
+	local drive = (Config.QUALITY_DEPTH :: any)[quality] :: number? or 0
+	if drive <= 0 then
+		return
+	end
+	local amount = drive * (1 + 1.5 * power) * (if completed then 1.6 else 1)
+	local material = shownMaterial(view)
+	local color = Color3.fromHex(material.color)
+	local shiny = material.impact == "metal" or material.impact == "crystal"
+	local bright = if shiny
+		then color:Lerp(Color3.new(1, 1, 1), 0.55)
+		else color:Lerp(Color3.fromHex("#F2DFC0"), 0.35) -- fresh sawdust is pale
+	local gritColor = ColorSequence.new(bright, color:Lerp(Color3.new(0, 0, 0), 0.25))
+	local glint = if material.impact == "crystal"
+		then 0.7
+		elseif material.impact == "metal" then 0.35
+		else 0
+	local dustColorSeq = ColorSequence.new(dustColor(material))
+	local dustCount = math.floor((1 + 3 * amount) * (if shiny then 0.4 else 1))
+	for _, jet in view.jets do
+		jet.grit.Color = gritColor
+		jet.grit.LightEmission = glint
+		jet.grit:Emit(math.floor(4 + 9 * amount))
+		if dustCount > 0 then
+			jet.dust.Color = dustColorSeq
+			jet.dust:Emit(dustCount)
+		end
+	end
+
+	local base = view.nailPoint.Position
+	for _ = 1, math.floor(0.5 + 2 * amount) do
+		local side = if math.random() < 0.5 then -1 else 1
+		local out = Vector3.new(
+			side * (0.8 + math.random() * 0.4),
+			0.35 + math.random() * 0.5,
+			(math.random() - 0.2) * 0.6
+		).Unit
+		local velocity = out * (8 + 6 * power) * (0.7 + math.random() * 0.6)
+		-- starts just clear of the shaft, so it never pops out of the nail
+		local from = base + Vector3.new(side * 0.4, 0.15, 0)
+		if not launchChip(from, material, splinterSize(material.impact), velocity) then
+			return
+		end
+	end
 end
 
 -- A ring of air and dust bursting out along the block from a hard hit.
@@ -884,6 +1042,9 @@ local function playImpact(view: View, slam: Slam, bend: number)
 		then P + Vector3.new(slam.x * Config.SWAY_HALF_WIDTH, 0, 0)
 		else view.head.Position
 	burst(view, impactPoint, slam.quality, power)
+	if slam.quality ~= "Miss" and not slam.snapped then
+		spurt(view, slam.quality, power, slam.completed)
+	end
 	local clean = slam.quality == "Perfect" or slam.quality == "Good"
 	if (clean and power > 0.2) or slam.completed then
 		shockRing(view, Vector3.new(impactPoint.X, P.Y + 0.03, P.Z), power)

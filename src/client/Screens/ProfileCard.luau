@@ -18,7 +18,7 @@ local C = Forge.C
 
 local STATS: { { key: string, icon: string, label: string } } = {
 	{ key = "depth", icon = "📏", label = "Best Depth" },
-	{ key = "material", icon = "🪵", label = "Furthest Material" },
+	{ key = "material", icon = "🌲", label = "Furthest Material" },
 	{ key = "nails", icon = "🔩", label = "Nails Driven" },
 	{ key = "runs", icon = "🏁", label = "Runs" },
 	{ key = "hammers", icon = "🔨", label = "Hammer Rack" },

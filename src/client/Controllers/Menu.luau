@@ -34,7 +34,7 @@ type TabButton = { button: TextButton, label: TextLabel }
 local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "⚒️" },
 	{ id = "hammers", label = "Hammers", icon = "🔨" },
-	{ id = "materials", label = "Materials", icon = "🪵" },
+	{ id = "materials", label = "Materials", icon = "🌲" },
 	{ id = "upgrades", label = "Upgrades", icon = "⬆️" },
 	{ id = "profile", label = "Profile", icon = "👤" },
 }

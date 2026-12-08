@@ -1,0 +1,262 @@
+--!strict
+-- Dust in the workshop air. Motes drift through the light: warm ones over the
+-- bench and round the table lamps, cool ones in the daylight from the back
+-- windows. Slow, faint clouds of haze hang at the back of the room. A gentle,
+-- shifting draught carries all of it, so the motes wander rather than sit.
+--
+-- Client only, and built only around your own bench (the others are off
+-- screen), so it follows you to another bench.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+
+type Layer = {
+	name: string,
+	offset: Vector3, -- centre of the box it fills, from the nail point
+	size: Vector3,
+	texture: string,
+	color: Color3,
+	particleSize: number,
+	sizeJitter: number, -- each particle's size varies by up to this
+	opacity: number, -- at full strength, between fading in and out
+	rate: number,
+	lifetime: NumberRange,
+	speed: NumberRange,
+	glow: number, -- LightEmission
+	lit: number, -- LightInfluence
+	drag: number,
+	spin: number, -- most degrees a second a particle turns
+	draught: number, -- how strongly the draught carries it
+}
+
+local LAYERS: { Layer } = {
+	-- in focus, catching the lamp over the bench
+	{
+		name = "BenchMotes",
+		offset = Vector3.new(0, 3.5, -1),
+		size = Vector3.new(22, 8, 9),
+		texture = SPARKLE,
+		color = Color3.fromHex("#FFE2B8"),
+		particleSize = 0.1,
+		sizeJitter = 0.04,
+		opacity = 0.85,
+		rate = 9,
+		lifetime = NumberRange.new(7, 11),
+		speed = NumberRange.new(0.1, 0.4),
+		glow = 1,
+		lit = 0,
+		drag = 0.6,
+		spin = 0,
+		draught = 1,
+	},
+	-- round the two table lamps at the back
+	{
+		name = "LampMotesLeft",
+		offset = Vector3.new(-5.6, 0.5, -21.4),
+		size = Vector3.new(7, 6, 6),
+		texture = SPARKLE,
+		color = Color3.fromHex("#FFC27A"),
+		particleSize = 0.18,
+		sizeJitter = 0.06,
+		opacity = 0.8,
+		rate = 3,
+		lifetime = NumberRange.new(6, 9),
+		speed = NumberRange.new(0.1, 0.35),
+		glow = 1,
+		lit = 0,
+		drag = 0.6,
+		spin = 0,
+		draught = 0.8,
+	},
+	{
+		name = "LampMotesRight",
+		offset = Vector3.new(5.2, 0.5, -20.4),
+		size = Vector3.new(7, 6, 6),
+		texture = SPARKLE,
+		color = Color3.fromHex("#FFC27A"),
+		particleSize = 0.18,
+		sizeJitter = 0.06,
+		opacity = 0.8,
+		rate = 3,
+		lifetime = NumberRange.new(6, 9),
+		speed = NumberRange.new(0.1, 0.35),
+		glow = 1,
+		lit = 0,
+		drag = 0.6,
+		spin = 0,
+		draught = 0.8,
+	},
+	-- in the daylight falling in from the back windows (out of focus, so a
+	-- little larger: they read as soft glints)
+	{
+		name = "WindowMotes",
+		offset = Vector3.new(-2, 5, -28),
+		size = Vector3.new(26, 16, 18),
+		texture = SPARKLE,
+		color = Color3.fromHex("#D6E0FF"),
+		particleSize = 0.2,
+		sizeJitter = 0.07,
+		opacity = 0.7,
+		rate = 12,
+		lifetime = NumberRange.new(9, 14),
+		speed = NumberRange.new(0.1, 0.4),
+		glow = 1,
+		lit = 0,
+		drag = 0.6,
+		spin = 0,
+		draught = 1.2,
+	},
+	-- soft, round clouds of haze, kept clear of the floor
+	{
+		name = "Haze",
+		offset = Vector3.new(-2, 4, -25),
+		size = Vector3.new(34, 6, 14),
+		texture = SMOKE,
+		color = Color3.fromHex("#B4A8E0"),
+		particleSize = 10,
+		sizeJitter = 2.5,
+		opacity = 0.08,
+		rate = 1.2,
+		lifetime = NumberRange.new(14, 20),
+		speed = NumberRange.new(0.2, 0.5),
+		glow = 0.4,
+		lit = 0.4,
+		drag = 0.3,
+		spin = 5,
+		draught = 0.3,
+	},
+}
+
+type Live = {
+	emitter: ParticleEmitter,
+	draught: number,
+}
+
+local Ambience = {}
+
+local localPlayer = Players.LocalPlayer
+local folder: Folder? = nil
+local live: { Live } = {}
+local buildToken = 0
+
+local function buildLayer(parent: Folder, origin: Vector3, layer: Layer): ParticleEmitter
+	local box = Instance.new("Part")
+	box.Name = layer.name
+	box.Anchored = true
+	box.CanCollide = false
+	box.CanQuery = false
+	box.CanTouch = false
+	box.CastShadow = false
+	box.Transparency = 1
+	box.Size = layer.size
+	box.CFrame = CFrame.new(origin + layer.offset)
+
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = layer.texture
+	emitter.Shape = Enum.ParticleEmitterShape.Box
+	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	emitter.EmissionDirection = Enum.NormalId.Top
+	emitter.SpreadAngle = Vector2.new(180, 180) -- any way at all
+	emitter.Color = ColorSequence.new(layer.color)
+	emitter.LightEmission = layer.glow
+	emitter.LightInfluence = layer.lit
+	emitter.Rate = layer.rate
+	emitter.Lifetime = layer.lifetime
+	emitter.Speed = layer.speed
+	emitter.Drag = layer.drag
+	emitter.Rotation = NumberRange.new(0, 360)
+	emitter.RotSpeed = NumberRange.new(-layer.spin, layer.spin)
+	local size, jitter = layer.particleSize, layer.sizeJitter
+	emitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, size, jitter),
+		NumberSequenceKeypoint.new(1, size, jitter),
+	})
+	-- fade in, hold, fade out; motes vary a little in brightness, as if some
+	-- were catching more light than others
+	local clear = 1 - layer.opacity
+	local vary = math.min(clear, layer.opacity) * 0.5
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.25, clear, vary),
+		NumberSequenceKeypoint.new(0.75, clear, vary),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.Parent = box
+	box.Parent = parent
+	return emitter
+end
+
+local function clear()
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+	table.clear(live)
+end
+
+local function build(origin: Vector3)
+	clear()
+	local newFolder = Instance.new("Folder")
+	newFolder.Name = "Ambience"
+	newFolder.Parent = Workspace
+	folder = newFolder
+	for _, layer in LAYERS do
+		local emitter = buildLayer(newFolder, origin, layer)
+		table.insert(live, { emitter = emitter, draught = layer.draught })
+		-- start with the air already full rather than filling up over seconds
+		local lifetime = layer.lifetime
+		local count = math.floor(layer.rate * (lifetime.Min + lifetime.Max) / 2)
+		task.defer(function()
+			if emitter.Parent then
+				emitter:Emit(count)
+			end
+		end)
+	end
+end
+
+local function rebuild()
+	buildToken += 1
+	local token = buildToken
+	clear()
+	local name = localPlayer:GetAttribute("Station")
+	if typeof(name) ~= "string" then
+		return
+	end
+	task.spawn(function()
+		local stations = Workspace:WaitForChild("Stations", 30)
+		local station = if stations then stations:WaitForChild(name, 30) else nil
+		local nailPoint = if station then station:WaitForChild("NailPoint", 30) else nil
+		if token ~= buildToken or not nailPoint or not nailPoint:IsA("BasePart") then
+			return
+		end
+		build(nailPoint.Position)
+	end)
+end
+
+function Ambience.start()
+	localPlayer:GetAttributeChangedSignal("Station"):Connect(rebuild)
+	rebuild()
+
+	-- The draught: a slow, wandering push, shared by every particle so the
+	-- air seems to move as one.
+	RunService.Heartbeat:Connect(function()
+		if #live == 0 then
+			return
+		end
+		local t = os.clock()
+		local draught = Vector3.new(
+			math.sin(t * 0.37) * 0.14,
+			math.sin(t * 0.23 + 1.3) * 0.07,
+			math.cos(t * 0.29) * 0.1
+		)
+		for _, item in live do
+			item.emitter.Acceleration = draught * item.draught
+		end
+	end)
+end
+
+return Ambience

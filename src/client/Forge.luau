@@ -44,7 +44,7 @@ Forge.C = {
 }
 local C = Forge.C
 
-Forge.COIN = "🪙"
+Forge.COIN = "💰"
 
 Forge.Fonts = {
 	title = Enum.Font.FredokaOne,
@@ -436,7 +436,7 @@ function Forge.attributes(stats: Types.HammerStats): { Attribute }
 			mult = stats.stability,
 		},
 		{
-			icon = "🪙",
+			icon = "💰",
 			label = "Coin Bonus",
 			value = Forge.delta(stats.coins),
 			mult = stats.coins,
