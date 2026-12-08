@@ -24,12 +24,14 @@ local MENU_EYE = Vector3.new(-6.5, 5.5, 15.5)
 local MENU_LOOK = Vector3.new(-4.2, 2.8, 0)
 local RUN_FOV = 50
 local MENU_FOV = 55
+local COMBO_ZOOM = 5 -- degrees of field of view narrowed by a full combo bar
 
 local RunController = {}
 
 local localPlayer = Players.LocalPlayer
 local shake = 0
 local punch = 0 -- degrees of field of view knocked in by the last impact
+local comboZoom = 0 -- eased zoom from the combo bar, in degrees
 local baseFov: number? = nil
 local cameraCFrame: CFrame? = nil
 
@@ -106,7 +108,16 @@ local function updateCamera(dt: number)
 	local current = baseFov or camera.FieldOfView
 	current += (fov - current) * alpha
 	baseFov = current
-	camera.FieldOfView = current - punch
+
+	-- The camera leans in as the combo bar fills and eases back out as it drains.
+	local run = State.run
+	local fill = if inRun
+			and run
+			and run.active
+		then Run.comboFillAt(run, Workspace:GetServerTimeNow())
+		else 0
+	comboZoom += (fill * COMBO_ZOOM - comboZoom) * (1 - math.exp(-dt * 3))
+	camera.FieldOfView = current - comboZoom - punch
 	punch *= math.exp(-dt * 11)
 
 	local shakeOffset = CFrame.identity

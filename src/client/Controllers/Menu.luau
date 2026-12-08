@@ -1453,6 +1453,12 @@ function Menu.init()
 
 	State.ModeChanged:Connect(onModeChanged)
 	State.ProfileChanged:Connect(onProfileChanged)
+	-- A hammer's Creator Store model has arrived: redraw the previews.
+	HammerModel.LibraryChanged:Connect(function()
+		if State.profile then
+			onProfileChanged()
+		end
+	end)
 	State.CoinsChanged:Connect(function(coins)
 		refs.coinsLabel.Text = Format.number(coins)
 		if chestsPanel.Visible then

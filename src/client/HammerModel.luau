@@ -15,6 +15,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local HammerAssets = require(Shared.HammerAssets)
+local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 
@@ -53,7 +55,8 @@ export type Preview = {
 	distance: number,
 }
 
-type Role = "metal" | "face" | "accent" | "handle"
+-- "whole" is a library part that is both head and handle (one-piece meshes).
+type Role = "metal" | "face" | "accent" | "handle" | "whole"
 
 type Look = { material: Enum.Material, color: Color3, transparency: number }
 
@@ -75,6 +78,64 @@ type Builder = {
 }
 
 local HammerModel = {}
+
+-- Fires with a template id when its Creator Store model arrives from the
+-- server (see Shared.HammerAssets), so anything already built can rebuild.
+HammerModel.LibraryChanged = Signal.new() :: Signal.Signal<string>
+
+local library: { [string]: Model } = {}
+
+local function partCount(model: Model): number
+	local n = 0
+	for _, inst in model:GetDescendants() do
+		if inst:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- A model is ready once its measurements and all of its parts have arrived.
+local function track(child: Instance)
+	if not child:IsA("Model") then
+		return
+	end
+	local model = child
+	task.spawn(function()
+		for _ = 1, 150 do
+			if not model.Parent then
+				return
+			end
+			local want = model:GetAttribute("PartCount")
+			if
+				typeof(want) == "number"
+				and typeof(model:GetAttribute("FaceOffset")) == "number"
+				and partCount(model) >= want
+			then
+				library[model.Name] = model
+				HammerModel.LibraryChanged:Fire(model.Name)
+				return
+			end
+			task.wait(0.1)
+		end
+	end)
+end
+
+task.spawn(function()
+	local folder = ReplicatedStorage:WaitForChild(HammerAssets.FOLDER, 60)
+	if not folder then
+		return
+	end
+	for _, child in folder:GetChildren() do
+		track(child)
+	end
+	folder.ChildAdded:Connect(track)
+end)
+
+-- Whether a template is drawn with its Creator Store model.
+function HammerModel.hasLibrary(templateId: string): boolean
+	return library[templateId] ~= nil
+end
 
 local HANDLE_ROT = CFrame.Angles(0, math.pi / 2, 0) -- part X -> hammer -Z (handles, rings)
 local SIDE_ROT = CFrame.Angles(0, 0, math.pi / 2) -- part X -> hammer +Y (side discs)
@@ -585,13 +646,6 @@ DESIGNS.thunder = function(b, t)
 		sleeve(b, z, z + 0.14, hr * 1.32, silver)
 	end
 	box(b, CFrame.new(0, 0, 6.95), Vector3.new(0.5, 0.5, 0.34), silver)
-	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#9CC2FF")),
-		Rate = 10,
-		Lifetime = NumberRange.new(0.08, 0.2),
-		Speed = NumberRange.new(2, 5),
-	})
-	glowLight(b, "#6F9BFF", 7, 0.9)
 	b.faceOffset = 1.62 * R
 	b.body = { x0 = -1.55 * R, x1 = 1.55 * R, hy = hy, hz = hz }
 end
@@ -625,14 +679,6 @@ DESIGNS.feather = function(b, t)
 		sleeve(b, z, z + 0.12, hr * 1.15, silver)
 	end
 	ball(b, Vector3.new(0, 0, 6.72), 0.46, look("Ice", "#DDEEFF", 0.05))
-	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#E6F4FF")),
-		Rate = 4,
-		Lifetime = NumberRange.new(1, 1.6),
-		Speed = NumberRange.new(0.2, 0.6),
-		LightEmission = 0.6,
-	})
-	glowLight(b, "#BFE3FF", 6, 0.6)
 	b.faceOffset = 1.4 * R
 	b.body = { x0 = -0.9 * R, x1 = 0.7 * R, hy = 0.68 * R, hz = 0.68 * R }
 end
@@ -659,12 +705,6 @@ DESIGNS.titan = function(b, t)
 	sleeve(b, 1.12 * R, 1.12 * R + 0.3, hr * 1.25, gold, "metal")
 	sleeve(b, 6.28, 6.4, hr * 1.3, gold, "metal")
 	ball(b, Vector3.new(0, 0, 6.6), hr * 3.2, wood)
-	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#FFE7A0")),
-		Rate = 3,
-		Lifetime = NumberRange.new(0.4, 0.7),
-		Speed = NumberRange.new(0, 0.2),
-	})
 	b.faceOffset = 1.65 * R
 	b.body = { x0 = -0.95 * R, x1 = 0.95 * R, hy = 1.12 * R, hz = 1.12 * R }
 end
@@ -786,13 +826,6 @@ DESIGNS.starforged = function(b, t)
 		sleeve(b, z, z + 0.08, hr * 1.12, gold, "accent")
 	end
 	ball(b, Vector3.new(0, 0, 6.86), 0.42, look("Neon", t.headColor))
-	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#FFF3B0"), Color3.fromHex("#B99CFF")),
-		Rate = 9,
-		Lifetime = NumberRange.new(0.6, 1.2),
-		Speed = NumberRange.new(0.6, 1.6),
-	})
-	glowLight(b, "#FFE9A8", 10, 1.6)
 	b.faceOffset = 1.55 * R
 	b.body = { x0 = -1.1 * R, x1 = 1.1 * R, hy = bar + 0.11 * R, hz = bar + 0.11 * R }
 end
@@ -834,15 +867,6 @@ DESIGNS.void = function(b, t)
 		sleeve(b, z, z + 0.05, hr * 1.12, look("Neon", "#9B4DFF"), "accent")
 	end
 	taper(b, CFrame.new(0, 0, 6.55) * CFrame.Angles(0, -math.pi / 2, 0), 0.6, 0.36, 0.36, shard)
-	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#B07CFF"), Color3.fromHex("#2A0A4A")),
-		Rate = 8,
-		Lifetime = NumberRange.new(0.7, 1.2),
-		Speed = NumberRange.new(0.2, 0.6),
-		Drag = 1.5,
-		LightEmission = 0.7,
-	})
-	glowLight(b, "#9B4DFF", 9, 1.3)
 	b.faceOffset = 1.5 * R
 	b.body = { x0 = -1.15 * R, x1 = 0.9 * R, hy = hy, hz = hz }
 end
@@ -861,6 +885,69 @@ local function generic(b: Builder, t: HammerTemplate)
 end
 
 ---------------------------------------------------------------------------
+-- Auras: a template's particles and light, for its own design and for its
+-- library model alike.
+---------------------------------------------------------------------------
+local AURAS: { [string]: (b: Builder) -> () } = {}
+
+-- Crackling blue sparks and a storm-blue glow.
+AURAS.thunder = function(b)
+	particles(b, {
+		Color = ColorSequence.new(Color3.fromHex("#9CC2FF")),
+		Rate = 10,
+		Lifetime = NumberRange.new(0.08, 0.2),
+		Speed = NumberRange.new(2, 5),
+	})
+	glowLight(b, "#6F9BFF", 7, 0.9)
+end
+
+-- Drifting frost and a cold light.
+AURAS.feather = function(b)
+	particles(b, {
+		Color = ColorSequence.new(Color3.fromHex("#E6F4FF")),
+		Rate = 4,
+		Lifetime = NumberRange.new(1, 1.6),
+		Speed = NumberRange.new(0.2, 0.6),
+		LightEmission = 0.6,
+	})
+	glowLight(b, "#BFE3FF", 6, 0.6)
+end
+
+-- A slow drift of golden motes.
+AURAS.titan = function(b)
+	particles(b, {
+		Color = ColorSequence.new(Color3.fromHex("#FFE7A0")),
+		Rate = 3,
+		Lifetime = NumberRange.new(0.4, 0.7),
+		Speed = NumberRange.new(0, 0.2),
+	})
+end
+
+-- Starlight sparkles and a warm glow.
+AURAS.starforged = function(b)
+	particles(b, {
+		Color = ColorSequence.new(Color3.fromHex("#FFF3B0"), Color3.fromHex("#B99CFF")),
+		Rate = 9,
+		Lifetime = NumberRange.new(0.6, 1.2),
+		Speed = NumberRange.new(0.6, 1.6),
+	})
+	glowLight(b, "#FFE9A8", 10, 1.6)
+end
+
+-- Violet wisps that hang in the air, and a violet glow.
+AURAS.void = function(b)
+	particles(b, {
+		Color = ColorSequence.new(Color3.fromHex("#B07CFF"), Color3.fromHex("#2A0A4A")),
+		Rate = 8,
+		Lifetime = NumberRange.new(0.7, 1.2),
+		Speed = NumberRange.new(0.2, 0.6),
+		Drag = 1.5,
+		LightEmission = 0.7,
+	})
+	glowLight(b, "#9B4DFF", 9, 1.3)
+end
+
+---------------------------------------------------------------------------
 -- Mutations
 ---------------------------------------------------------------------------
 local function recolor(b: Builder, roles: { Role }, l: Look)
@@ -870,8 +957,28 @@ local function recolor(b: Builder, roles: { Role }, l: Look)
 			part.Material = l.material
 			part.Color = l.color
 			part.Transparency = l.transparency
+			-- a library mesh's own texture would hide the new colour
+			if part:IsA("MeshPart") then
+				part.TextureID = ""
+			end
+			for _, child in part:GetChildren() do
+				if child:IsA("SurfaceAppearance") then
+					child:Destroy()
+				elseif child:IsA("SpecialMesh") then
+					child.TextureId = ""
+				end
+			end
 		end
 	end
+end
+
+local function hasRole(b: Builder, role: Role): boolean
+	for _, r in b.roles do
+		if r == role then
+			return true
+		end
+	end
+	return false
 end
 
 local MUTATIONS: { [string]: (b: Builder) -> () } = {}
@@ -939,7 +1046,7 @@ end
 
 -- Gold-plated head, glinting.
 MUTATIONS.golden = function(b)
-	recolor(b, { "metal", "face" }, look("Metal", "#FFC93C"))
+	recolor(b, { "metal", "face", "whole" }, look("Metal", "#FFC93C"))
 	particles(b, {
 		Color = ColorSequence.new(Color3.fromHex("#FFE9A0")),
 		Rate = 4,
@@ -986,6 +1093,17 @@ end
 
 -- A red-hot striking face, smoking.
 MUTATIONS.overclocked = function(b)
+	if not hasRole(b, "face") then
+		-- a one-piece library head: a glowing plate on its striking face
+		rod(
+			b,
+			-b.faceOffset - 0.03,
+			-b.faceOffset + 0.04,
+			b.R * 0.85,
+			look("Neon", "#FF5A2A"),
+			"face"
+		)
+	end
 	recolor(b, { "face" }, look("Neon", "#FF5A2A"))
 	particles(b, {
 		Texture = SMOKE,
@@ -1037,11 +1155,97 @@ MUTATIONS.prismatic = function(b)
 end
 
 ---------------------------------------------------------------------------
+-- Library models
+---------------------------------------------------------------------------
+-- How much a library model grows with hammer size. Built-in designs grow
+-- only their heads; a one-piece mesh can only grow as a whole, so it grows
+-- more gently to keep its handle near the hand.
+local function growth(s: number): number
+	return 0.6 + 0.4 * s
+end
+
+local function attrNumber(model: Model, name: string, default: number): number
+	local value = model:GetAttribute(name)
+	return if typeof(value) == "number" then value else default
+end
+
+-- A Creator Store model (already in hammer space at size 1, see
+-- HammerLibrary on the server), grown to this hammer's size. Its parts are
+-- sorted into roles by where they sit, so mutations can recolour the head.
+local function fromLibrary(b: Builder, source: Model)
+	local model = b.model
+	local g = growth(b.s)
+	local grown = pcall(function()
+		model:ScaleTo(model:GetScale() * g)
+	end)
+	if not grown then
+		g = 1
+	end
+	local faceOffset = attrNumber(source, "FaceOffset", 1) * g
+	local backOffset = attrNumber(source, "BackOffset", 1) * g
+	local hy = attrNumber(source, "HalfWidth", 0.5) * g
+	local hz = attrNumber(source, "HalfHeight", 0.5) * g
+	b.R = math.max(0.2, math.min(hy, hz))
+	b.hr = math.max(0.05, attrNumber(source, "HandleRadius", 0.15) * g)
+	b.faceOffset = faceOffset
+	b.body = { x0 = -0.7 * faceOffset, x1 = 0.7 * backOffset, hy = hy, hz = hz }
+
+	for _, inst in model:GetDescendants() do
+		if not inst:IsA("BasePart") then
+			continue
+		end
+		inst.Anchored = true
+		inst.CanCollide = false
+		inst.CanQuery = false
+		inst.CanTouch = false
+		inst.Massless = true
+		table.insert(b.parts, inst)
+		table.insert(b.offsets, inst.CFrame)
+		if inst:GetAttribute("Fx") then
+			continue
+		end
+		local half = inst.Size / 2
+		local zMin, zMax, xMax = math.huge, -math.huge, -math.huge
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local p = inst.CFrame:PointToWorldSpace(
+						Vector3.new(sx * half.X, sy * half.Y, sz * half.Z)
+					)
+					zMin = math.min(zMin, p.Z)
+					zMax = math.max(zMax, p.Z)
+					xMax = math.max(xMax, p.X)
+				end
+			end
+		end
+		local role: Role
+		if zMax <= hz * 1.25 + 0.05 then
+			role = if xMax < -0.4 * faceOffset then "face" else "metal"
+		elseif zMin >= hz * 0.8 then
+			role = "handle"
+		else
+			role = "whole"
+		end
+		b.roles[#b.parts] = role
+	end
+
+	-- An invisible block filling the head: lights, particles and trails hang
+	-- off it, so they sit on the head whatever the mesh is like.
+	b.core = box(
+		b,
+		CFrame.new((backOffset - faceOffset) / 2, 0, 0),
+		Vector3.new(faceOffset + backOffset, 2 * hy, 2 * hz) * 0.8,
+		look("SmoothPlastic", "#FFFFFF", 1)
+	)
+end
+
+---------------------------------------------------------------------------
 -- Building and posing
 ---------------------------------------------------------------------------
 function HammerModel.key(templateId: string, mutations: { string }, size: number): string
 	local csv = table.concat(mutations, ",")
-	return templateId .. "|" .. csv .. "|" .. tostring(math.floor(size * 100 + 0.5))
+	local source = if library[templateId] then "|lib" else ""
+	return templateId .. "|" .. csv .. "|" .. tostring(math.floor(size * 100 + 0.5)) .. source
 end
 
 -- Builds a hammer with its parts in hammer space (head centre at the origin).
@@ -1054,7 +1258,8 @@ function HammerModel.build(
 ): Built
 	local template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
 	local s = math.clamp(size, 0.5, Config.MAX_EFFECTIVE_SIZE)
-	local model = Instance.new("Model")
+	local source = library[template.id]
+	local model = if source then source:Clone() else Instance.new("Model")
 	model.Name = template.name
 	local b: Builder = {
 		R = Config.HAMMER_FACE_HALF * s,
@@ -1072,8 +1277,16 @@ function HammerModel.build(
 		rainbow = {},
 		effects = {},
 	}
-	local design = DESIGNS[template.id] or generic
-	design(b, template)
+	if source then
+		fromLibrary(b, source)
+	else
+		local design = DESIGNS[template.id] or generic
+		design(b, template)
+	end
+	local aura = AURAS[template.id]
+	if aura then
+		aura(b)
+	end
 	for _, id in mutations do
 		local mutate = MUTATIONS[id]
 		if mutate then
@@ -1151,6 +1364,9 @@ local function frame(built: Built, camera: Camera, aspect: number): (Vector3, nu
 	for i, part in built.parts do
 		local cf = ICON_POSE * built.offsets[i]
 		part.CFrame = cf
+		if part.Transparency >= 0.95 then
+			continue -- the invisible core, or a carrier for particles
+		end
 		local half = part.Size / 2
 		for _, sx in { -1, 1 } do
 			for _, sy in { -1, 1 } do

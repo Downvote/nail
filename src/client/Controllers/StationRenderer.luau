@@ -265,7 +265,7 @@ local function buildHammer(view: View)
 	local templateId = attr(station, "HammerTemplate", Config.STARTER_HAMMER)
 	local mutationsCsv = attr(station, "HammerMutations", "")
 	local size = math.clamp(attr(station, "HammerSize", 1), 0.5, Config.MAX_EFFECTIVE_SIZE)
-	local key = `{templateId}|{mutationsCsv}|{size}`
+	local key = `{templateId}|{mutationsCsv}|{size}|{HammerModel.hasLibrary(templateId)}`
 	if key == view.hammerKey and view.hammer then
 		return
 	end
@@ -1091,6 +1091,12 @@ function StationRenderer.init()
 	visualsFolder.Name = "ClientBenchVisuals"
 	visualsFolder.Parent = Workspace
 	State.Struck:Connect(onLocalStrike)
+	-- A hammer's Creator Store model has arrived: swap it onto the benches.
+	HammerModel.LibraryChanged:Connect(function()
+		for _, view in views do
+			buildHammer(view)
+		end
+	end)
 end
 
 function StationRenderer.start()
