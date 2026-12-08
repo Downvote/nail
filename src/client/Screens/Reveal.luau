@@ -70,7 +70,7 @@ function Reveal.build(gui: ScreenGui)
 		Size = UDim2.fromScale(0.62, 0.62),
 		ZIndex = 53,
 		Color = Color3.fromHex("#5A3208"),
-		Accent = C.goldLight,
+		Accent = Color3.fromHex("#FFF3D6"),
 		Parent = box,
 	})
 	refs.box = box

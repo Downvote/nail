@@ -247,10 +247,27 @@ function Forge.textIcon(label: TextLabel, name: string?, opts: TextIconOptions?)
 	placeTextIcon(label, padding)
 end
 
+-- Icon colours that read on the bright buttons (light lines and fills
+-- wash out on gold); dark buttons' icons take the text's cream.
+local BUTTON_ICON: { [string]: { Color: Color3, Accent: Color3 } } = {
+	gold = { Color = Color3.fromHex("#5A3208"), Accent = Color3.fromHex("#FFF3D6") },
+	green = { Color = Color3.new(1, 1, 1), Accent = Color3.fromHex("#2C6A1C") },
+}
+
 -- Forge.textIcon for a Forge.button (its text is drawn by a child label).
 function Forge.buttonIcon(button: TextButton, name: string?, opts: TextIconOptions?)
 	local label = button:FindFirstChild("Label")
-	if label and label:IsA("TextLabel") then
+	if not (label and label:IsA("TextLabel")) then
+		return
+	end
+	local look = BUTTON_ICON[button:GetAttribute("ButtonStyle") :: string]
+	if look and not (opts and opts.Color) then
+		Forge.textIcon(label, name, {
+			side = opts and opts.side,
+			Color = look.Color,
+			Accent = look.Accent,
+		})
+	else
 		Forge.textIcon(label, name, opts)
 	end
 end
@@ -428,6 +445,7 @@ function Forge.button(
 		TextStrokeTransparency = 1,
 		Text = "",
 	}, { UI.cornerPx(9), fill, edge, scale }) :: TextButton
+	button:SetAttribute("ButtonStyle", style)
 	local label = Forge.text({
 		Name = "Label",
 		Size = UDim2.fromScale(1, 1),
