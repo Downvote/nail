@@ -6,9 +6,9 @@ A Roblox timing game. A hammer sways left and right over a nail. Click or tap **
 - Hit off center and the nail bends toward the side you struck. The further off you are, the more it bends. Hitting the opposite side bends it back.
 - Bend it too far and it **snaps**. The run is over.
 - The deeper the nail goes, the less forgiving it gets: an off-center hit bends it harder the further in it is, up to 4x as hard on the last strikes. A sloppy hit that barely matters on a fresh nail can snap one that's nearly driven, so the end of every nail is where you need your cleanest timing.
-- The **combo** (top right: the count of clean hits in a row, over a thin bar) fills with clean hits and drains when you stop striking. A fuller bar means stronger strikes. Missing the nail completely empties it.
-- Every clean hit in a row makes the hammer sway faster, up to twice its normal speed. It drops back to normal when the streak breaks or the bar runs dry.
-- A full combo bar stays full for as long as you keep hitting cleanly, and every strike lands at full power.
+- The **combo** (top right: the count of hits in a row, over a thin bar) stacks up with every hit that touches the nail, even a glancing one (clean hits fill the bar faster). Only missing the nail completely breaks it and empties the bar. It also drains if you stop striking. A fuller bar means stronger strikes.
+- Every hit in a row makes the hammer sway faster, up to twice its normal speed. It drops back to normal after a miss or when the bar runs dry.
+- A full combo bar stays full for as long as you keep hitting the nail, and every strike lands at full power.
 - There's no cooldown: strike as often as you like. Every hit counts, good or bad.
 - Drive a nail all the way in and the plank splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
 - Each material has depth **milestones** that drop chests. Deeper milestones and harder materials give better chests (Wooden, Iron, Gold, Diamond, Cosmic).

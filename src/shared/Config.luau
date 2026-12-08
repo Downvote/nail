@@ -54,14 +54,15 @@ Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
 Config.DEEP_BEND_MAX = 4
 Config.DEEP_BEND_CURVE = 2
 
--- A clean miss empties the bar.
-Config.COMBO_GAIN = { Perfect = 0.14, Good = 0.06, Off = -0.3, Miss = -1 }
+-- Every hit that touches the nail adds to the combo, even a glancing one; only
+-- a clean miss breaks it (and empties the bar).
+Config.COMBO_GAIN = { Perfect = 0.14, Good = 0.06, Off = 0.03, Miss = -1 }
 Config.COMBO_BONUS = 2.0 -- strength = 1 + fill * COMBO_BONUS * hammer combo
 -- Both scale with the hammer's swing speed: faster hammers keep the combo longer.
 Config.COMBO_GRACE = 1.0 -- seconds after a strike before the bar drains
 Config.COMBO_DRAIN = 0.22 -- fill lost per second once draining
--- Each clean hit in a row speeds the sway up by this much, up to the cap
--- (2x at a 10-hit streak). Back to normal speed when the combo breaks or runs dry.
+-- Each hit in a row speeds the sway up by this much, up to the cap
+-- (2x at a 10-hit streak). Back to normal speed after a miss or when the bar runs dry.
 Config.COMBO_SWAY_STEP = 0.1
 Config.COMBO_SWAY_MAX = 2.0
 

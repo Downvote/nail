@@ -237,6 +237,30 @@ return function(T)
 			expect(second.depthGained).toBeGreaterThan(first.depthGained)
 		end)
 
+		it("a glancing hit still adds to the combo", function()
+			local s = Run.new(NOW)
+			local _, _, contact = Run.windows(starter, Materials.get(1))
+			-- touches the head, outside every good window
+			local t = s.swayStart + s.swayPeriod * math.acos(-contact * 0.9) / (2 * math.pi)
+			s.comboFill, s.comboCount, s.comboTime = 0.5, 4, t
+			local outcome = Run.strike(s, t, starter)
+			expect(outcome.quality).toBe("Off")
+			expect(outcome.snapped).toBe(false)
+			expect(s.comboCount).toBe(5)
+			expect(s.comboFill).toBeNear(0.5 + Config.COMBO_GAIN.Off)
+			expect(s.swayPeriod).toBeNear(Materials.get(1).swayPeriod / Run.swaySpeed(5))
+		end)
+
+		it("any hit that isn't a miss keeps the combo; only a miss breaks it", function()
+			for quality, gain in Config.COMBO_GAIN do
+				if quality == "Miss" then
+					expect(gain).toBeLessThan(-0.99)
+				else
+					expect(gain).toBeGreaterThan(0)
+				end
+			end
+		end)
+
 		it("a drained bar doesn't carry its streak into the next hit", function()
 			local s = Run.new(NOW)
 			local t = firstCenterTime(s)

@@ -246,16 +246,13 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 		depthGained = math.clamp(depthGained, 0, 1 - state.depth)
 	end
 
-	-- Combo bar (a miss empties it; a full bar stays full and hits hardest),
-	-- and the streak that speeds up the sway.
+	-- Combo bar and the streak that speeds up the sway. Any hit that touches
+	-- the nail keeps the combo going, glancing ones included; only a miss
+	-- breaks it and empties the bar. A full bar stays full and hits hardest.
 	local gain = (Config.COMBO_GAIN :: any)[quality] :: number
 	state.comboFill = math.clamp(fill + gain, 0, 1)
 	state.comboTime = t
-	if quality == "Perfect" or quality == "Good" then
-		state.comboCount = streak + 1
-	else
-		state.comboCount = 0
-	end
+	state.comboCount = if quality == "Miss" then 0 else streak + 1
 	Run.retimeSway(state, t, phase)
 	state.lastStrike = t
 	state.seq += 1
