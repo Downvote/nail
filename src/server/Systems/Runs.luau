@@ -19,6 +19,7 @@ local Guard = require(ServerUtil.Guard)
 local RateLimit = require(ServerUtil.RateLimit)
 
 local PlayerData = require(script.Parent.PlayerData)
+local Chests = require(script.Parent.Chests)
 local Stations = require(script.Parent.Stations)
 
 type RunState = Types.RunState
@@ -26,6 +27,7 @@ type HammerStats = Types.HammerStats
 type HammerData = Types.HammerData
 type StrikeOutcome = Types.StrikeOutcome
 type RunSummary = Types.RunSummary
+type ChestReveal = Types.ChestReveal
 
 type Session = {
 	state: RunState,
@@ -55,6 +57,19 @@ local function finish(player: Player, session: Session, snapped: boolean)
 	local state = session.state
 	state.active = false
 
+	-- Open every chest the run found. Any that don't fit on a full rack stay
+	-- in the chest inventory for later.
+	local found: { ChestReveal } = {}
+	local kept = 0
+	for _, chestId in state.chestsEarned do
+		local reveal, failure = Chests.open(player, chestId)
+		if reveal then
+			table.insert(found, reveal)
+		elseif failure ~= "none" then
+			kept += 1
+		end
+	end
+
 	local summary: RunSummary = {
 		totalDepth = state.totalDepth,
 		nailsDriven = state.nailsDriven,
@@ -63,6 +78,8 @@ local function finish(player: Player, session: Session, snapped: boolean)
 		chestsEarned = state.chestsEarned,
 		newBest = state.totalDepth > session.previousBest and state.totalDepth > 0,
 		snapped = snapped,
+		hammersFound = found,
+		chestsKept = kept,
 	}
 	Net.event("RunEnded"):FireClient(player, summary)
 	PlayerData.pushProfile(player)

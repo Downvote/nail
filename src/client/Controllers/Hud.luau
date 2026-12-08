@@ -1,6 +1,6 @@
 --!strict
--- In-run HUD: combo bar (top), timing strip, bend gauge, depth meter with
--- chest milestones (left), coins (top right), strike popups and banners.
+-- In-run HUD: combo / frenzy bar (top), coins and the current nail (top
+-- left), strike popups, banners and chest toasts.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -39,10 +39,7 @@ local Hud = {}
 
 local gui: ScreenGui
 local refs: { [string]: any } = {}
-local milestoneMarkers: { Frame } = {}
-local markersFor = 0 -- material index the markers were built for
 local shownFill = 0
-local shownDepth = 0
 local frenzyStyled = false
 local frenzyHits = 0
 local popupToken = 0
@@ -102,51 +99,30 @@ local function build()
 		Parent = combo,
 	})
 
-	-- Depth meter
-	local depth = UI.new("Frame", {
-		Name = "Depth",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.035, 0.57),
-		Size = UDim2.fromScale(0.032, 0.44),
-		BackgroundColor3 = UI.Colors.ink,
-		BackgroundTransparency = 0.2,
+	-- Which nail and material (under the coins)
+	local nailInfo = UI.new("Frame", {
+		Name = "NailInfo",
+		Position = UDim2.fromScale(0.02, 0.125),
+		Size = UDim2.fromScale(0.18, 0.075),
+		BackgroundTransparency = 1,
 		Parent = gui,
-	}, { UI.corner(0.35), UI.stroke(Color3.new(0, 0, 0), 3, 0.2) })
-	local depthFill = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.fromScale(1, 0),
-		BackgroundColor3 = UI.Colors.gold,
-		Parent = depth,
-	}, { UI.corner(0.35) })
-	local materialLabel = UI.label({
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, -0.03),
-		Size = UDim2.fromScale(6, 0.08),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Font = UI.Fonts.title,
-		TextStrokeTransparency = 0.2,
-		Text = "BALSA",
-		Parent = depth,
-	})
+	}, { sizeLimit(300, 72) })
 	local nailLabel = UI.label({
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, -0.115),
-		Size = UDim2.fromScale(5, 0.05),
+		Size = UDim2.fromScale(1, 0.38),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.muted,
 		TextStrokeTransparency = 0.4,
 		Text = "NAIL 1",
-		Parent = depth,
+		Parent = nailInfo,
 	})
-	local percentLabel = UI.label({
-		Position = UDim2.fromScale(0, 1.02),
-		Size = UDim2.fromScale(4, 0.06),
+	local materialLabel = UI.label({
+		Position = UDim2.fromScale(0, 0.38),
+		Size = UDim2.fromScale(1, 0.62),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = UI.Fonts.title,
-		TextStrokeTransparency = 0.3,
-		Text = "0%",
-		Parent = depth,
+		TextStrokeTransparency = 0.2,
+		Text = "BALSA",
+		Parent = nailInfo,
 	})
 
 	-- Coins (top-left: the player list owns the top-right corner)
@@ -262,11 +238,8 @@ local function build()
 		comboLeft = comboLeft,
 		fillGradient = fillGradient,
 		comboRight = comboRight,
-		depth = depth,
-		depthFill = depthFill,
 		materialLabel = materialLabel,
 		nailLabel = nailLabel,
-		percentLabel = percentLabel,
 		coinsLabel = coinsLabel,
 		runCoinsLabel = runCoinsLabel,
 		popup = popup,
@@ -351,30 +324,6 @@ local function toast(text: string, color: Color3)
 	end)
 end
 
-local function rebuildMilestones(materialIndex: number)
-	for _, marker in milestoneMarkers do
-		marker:Destroy()
-	end
-	table.clear(milestoneMarkers)
-	local material = Materials.get(materialIndex)
-	for i, milestone in material.milestones do
-		local chest = Config.CHEST_BY_ID[milestone.chest]
-		local marker = UI.new("Frame", {
-			Name = `Milestone{i}`,
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(1, 6, 1 - milestone.depth, 0),
-			Size = UDim2.fromScale(0.9, 0.9),
-			SizeConstraint = Enum.SizeConstraint.RelativeXX,
-			BackgroundColor3 = if chest then UI.hex(chest.color) else UI.Colors.gold,
-			BackgroundTransparency = 0.55,
-			ZIndex = 2,
-			Parent = refs.depth,
-		}, { UI.corner(0.3), UI.stroke(Color3.new(0, 0, 0), 2, 0.2) })
-		table.insert(milestoneMarkers, marker)
-	end
-	markersFor = materialIndex
-end
-
 ---------------------------------------------------------------------------
 -- Updates
 ---------------------------------------------------------------------------
@@ -384,15 +333,8 @@ local function refreshStatic()
 		return
 	end
 	local material = Materials.get(run.materialIndex)
-	if markersFor ~= run.materialIndex then
-		rebuildMilestones(run.materialIndex)
-	end
-	for i, marker in milestoneMarkers do
-		marker.BackgroundTransparency = if i <= run.milestonesHit then 0 else 0.55
-	end
 	setText(refs.materialLabel, string.upper(material.name))
 	setText(refs.nailLabel, `NAIL {run.nailsDriven + 1}`)
-	refs.depthFill.BackgroundColor3 = UI.hex(material.color):Lerp(Color3.new(1, 1, 1), 0.15)
 	setText(refs.runCoinsLabel, `+{Format.number(run.coinsEarned)} this run`)
 end
 
@@ -427,11 +369,6 @@ local function onFrame(dt: number)
 	end
 	refs.fill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 	refs.fill.Visible = shownFill > 0.005
-
-	-- Depth
-	shownDepth += (run.depth - shownDepth) * (1 - math.exp(-dt * 16))
-	refs.depthFill.Size = UDim2.fromScale(1, math.clamp(shownDepth, 0, 1))
-	setText(refs.percentLabel, Format.percent(run.depth))
 
 	if frenzy == "on" then
 		setText(refs.hint, FRENZY_HINT)
@@ -488,8 +425,7 @@ end
 local function onModeChanged(mode: State.Mode)
 	gui.Enabled = mode == "run"
 	if mode == "run" then
-		shownFill, shownDepth = 0, 0
-		markersFor = 0
+		shownFill = 0
 		refreshStatic()
 		local run = State.run
 		if run and run.nailsDriven == 0 then

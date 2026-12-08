@@ -156,6 +156,8 @@ export type RunSummary = {
 	chestsEarned: { string },
 	newBest: boolean,
 	snapped: boolean, -- false when the player ended the run themselves
+	hammersFound: { ChestReveal }, -- the run's chests, opened when it ended
+	chestsKept: number, -- chests that didn't fit on a full hammer rack
 }
 
 export type ChestReveal = {

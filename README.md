@@ -11,7 +11,8 @@ A Roblox timing game. A hammer sways left and right over a nail. Click, tap or p
 - There's no cooldown: strike as often as you like. Every hit counts, good or bad.
 - Drive a nail all the way in and the block splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
 - Each material has depth **milestones** that drop chests. Deeper milestones and harder materials give better chests (Wooden, Iron, Gold, Diamond, Cosmic).
-- You earn coins for every millimetre driven, more in harder materials. Coins buy chests.
+- When the run ends, every chest it found opens by itself and the run summary lists the hammers that came out, best first. If your hammer rack is full, the rest stay in your chest inventory until you make room.
+- You earn coins for every millimetre driven, more in harder materials. Coins buy chests, which you open from the chest menu.
 - Chests roll random **hammers** (Common to Mythic). Better chests roll better hammers and are more likely to add **mutations**: Heavy (power), Giant (size), Swift (swing speed), Charged (combo), Steady (stability), Golden (coins), plus rare Titanic, Overclocked and Prismatic.
 
 Hammer stats:
@@ -80,13 +81,14 @@ src/shared   -> ReplicatedStorage.Shared
 src/server   -> ServerScriptService.Server
   Systems/PlayerData  session-locked DataStore profiles, autosave, BindToClose
   Systems/Runs        authoritative strikes and rewards
+  Systems/Chests      grant and open chests (menu and end-of-run)
   Systems/Inventory   open / buy chests, equip / scrap hammers
   Systems/Stations    the workshop and one bench per player
   Systems/Cheats      the QA commands above
 src/client   -> StarterPlayerScripts.Client
   Controllers/StationRenderer  draws every bench's nail and hammer
   Controllers/RunController    input, strike prediction, camera
-  Controllers/Hud              combo / frenzy bar, depth meter, hit popups
+  Controllers/Hud              combo / frenzy bar, nail info, hit popups
   Controllers/Menu             main menu, run summary, chests, hammer rack
 tests/       Lune unit tests for the pure logic
 ```

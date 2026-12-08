@@ -377,11 +377,17 @@ end
 ---------------------------------------------------------------------------
 -- Summary
 ---------------------------------------------------------------------------
+local summaryToken = 0
+
+local function foundRowHeight(list: ScrollingFrame): number
+	return math.clamp(math.floor((list.AbsoluteSize.X - 12) / 7), 40, 64)
+end
+
 local function buildSummary()
-	summaryPanel = panel("Summary", UDim2.fromScale(0.36, 0.64), Vector2.new(520, 580))
+	summaryPanel = panel("Summary", UDim2.fromScale(0.4, 0.88), Vector2.new(540, 820))
 	refs.summaryHeader = UI.label({
-		Position = UDim2.fromScale(0.05, 0.04),
-		Size = UDim2.fromScale(0.9, 0.12),
+		Position = UDim2.fromScale(0.05, 0.025),
+		Size = UDim2.fromScale(0.9, 0.08),
 		Font = UI.Fonts.title,
 		TextColor3 = UI.Colors.red,
 		TextStrokeTransparency = 0.1,
@@ -389,16 +395,16 @@ local function buildSummary()
 		Parent = summaryPanel,
 	})
 	refs.summaryBest = UI.label({
-		Position = UDim2.fromScale(0.05, 0.16),
-		Size = UDim2.fromScale(0.9, 0.055),
+		Position = UDim2.fromScale(0.05, 0.105),
+		Size = UDim2.fromScale(0.9, 0.04),
 		Font = UI.Fonts.title,
 		TextColor3 = UI.Colors.gold,
 		Text = "NEW BEST!",
 		Parent = summaryPanel,
 	})
 	local rows = UI.new("Frame", {
-		Position = UDim2.fromScale(0.07, 0.25),
-		Size = UDim2.fromScale(0.86, 0.42),
+		Position = UDim2.fromScale(0.07, 0.16),
+		Size = UDim2.fromScale(0.86, 0.28),
 		BackgroundTransparency = 1,
 		Parent = summaryPanel,
 	}, {
@@ -434,9 +440,69 @@ local function buildSummary()
 	end
 	refs.summaryValues = values
 
+	-- The run's chests open by themselves; this lists what came out.
+	refs.foundTitle = UI.label({
+		Position = UDim2.fromScale(0.07, 0.46),
+		Size = UDim2.fromScale(0.5, 0.04),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = UI.Fonts.title,
+		TextColor3 = UI.Colors.gold,
+		TextStrokeTransparency = 0.3,
+		Text = "HAMMERS FOUND",
+		Parent = summaryPanel,
+	})
+	refs.foundNote = UI.label({
+		Position = UDim2.fromScale(0.5, 0.465),
+		Size = UDim2.fromScale(0.43, 0.03),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = UI.Colors.red,
+		Text = "",
+		Parent = summaryPanel,
+	})
+	local list = UI.new("ScrollingFrame", {
+		Position = UDim2.fromScale(0.05, 0.51),
+		Size = UDim2.fromScale(0.9, 0.27),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.75,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 6,
+		Parent = summaryPanel,
+	}, {
+		UI.corner(0.06),
+		UI.new("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		}),
+		UI.new("UIPadding", {
+			PaddingTop = UDim.new(0, 6),
+			PaddingBottom = UDim.new(0, 6),
+			PaddingLeft = UDim.new(0, 6),
+		}),
+	})
+	refs.foundList = list
+	-- Rows are sized in pixels from the list's width (see the chest list).
+	local foundRows: { Frame } = {}
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local height = foundRowHeight(list)
+		for _, row in foundRows do
+			row.Size = UDim2.new(1, -12, 0, height)
+		end
+	end)
+	refs.foundRows = foundRows
+	refs.foundEmpty = UI.label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.645),
+		Size = UDim2.fromScale(0.8, 0.045),
+		TextColor3 = UI.Colors.muted,
+		Text = "No chests this run. Reach a milestone to find one!",
+		Parent = summaryPanel,
+	})
+
 	UI.button({
-		Position = UDim2.fromScale(0.07, 0.71),
-		Size = UDim2.fromScale(0.86, 0.12),
+		Position = UDim2.fromScale(0.07, 0.8),
+		Size = UDim2.fromScale(0.86, 0.085),
 		BackgroundColor3 = UI.Colors.green,
 		Text = "AGAIN!",
 		Parent = summaryPanel,
@@ -445,24 +511,84 @@ local function buildSummary()
 		Actions.startRun()
 	end)
 	UI.button({
-		Position = UDim2.fromScale(0.07, 0.86),
-		Size = UDim2.fromScale(0.42, 0.1),
-		BackgroundColor3 = UI.Colors.orange,
-		Text = "CHESTS",
+		Position = UDim2.fromScale(0.07, 0.9),
+		Size = UDim2.fromScale(0.42, 0.072),
+		BackgroundColor3 = Color3.fromHex("#7A5BD6"),
+		Text = "HAMMERS",
 		Parent = summaryPanel,
 	}, function()
 		State.setMode("menu")
-		Menu.openChests()
+		Menu.openHammers()
 	end)
 	UI.button({
-		Position = UDim2.fromScale(0.51, 0.86),
-		Size = UDim2.fromScale(0.42, 0.1),
+		Position = UDim2.fromScale(0.51, 0.9),
+		Size = UDim2.fromScale(0.42, 0.072),
 		BackgroundColor3 = Color3.fromHex("#5A5466"),
 		Text = "MENU",
 		Parent = summaryPanel,
 	}, function()
 		State.setMode("menu")
 	end)
+end
+
+-- One line in the summary's found list: the hammer, its rarity and
+-- mutations, and the chest it came out of.
+local function foundRow(reveal: ChestReveal, order: number, height: number): Frame
+	local hammer = reveal.hammer
+	local template = Hammers.template(hammer)
+	local color = rarityColor(template.rarity)
+	local chest = Config.CHEST_BY_ID[reveal.chest]
+	local rarity = Config.RARITY_BY_ID[template.rarity]
+	local rarityText = if rarity then `<font color="{rarity.color}">{rarity.id}</font>` else template.rarity
+	local details = `{rarityText}  ·  {mutationsRich(hammer)}`
+	local row = UI.new("Frame", {
+		Name = hammer.id,
+		Size = UDim2.new(1, -12, 0, height),
+		BackgroundColor3 = UI.Colors.panelLight,
+		LayoutOrder = order,
+	}, {
+		UI.corner(0.2),
+		UI.stroke(color, 2, 0.25),
+	})
+	UI.new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.02, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = UI.hex(template.headColor),
+		Parent = row,
+	}, {
+		UI.corner(0.25),
+		UI.stroke(color, 2, 0),
+	})
+	UI.label({
+		Position = UDim2.fromScale(0.15, 0.08),
+		Size = UDim2.fromScale(0.55, 0.5),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = UI.Fonts.title,
+		TextColor3 = color,
+		TextStrokeTransparency = 0.4,
+		Text = template.name,
+		Parent = row,
+	})
+	UI.label({
+		Position = UDim2.fromScale(0.15, 0.58),
+		Size = UDim2.fromScale(0.83, 0.32),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = UI.Colors.muted,
+		RichText = true,
+		Text = details,
+		Parent = row,
+	})
+	UI.label({
+		Position = UDim2.fromScale(0.7, 0.1),
+		Size = UDim2.fromScale(0.28, 0.4),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = if chest then UI.hex(chest.color) else UI.Colors.muted,
+		Text = if chest then chest.name else reveal.chest,
+		Parent = row,
+	})
+	return row
 end
 
 local function showSummary(summary: Types.RunSummary)
@@ -490,7 +616,43 @@ local function showSummary(summary: Types.RunSummary)
 	values["Coins earned"].Text = `<font color="#FFC93C">+{Format.number(summary.coinsEarned)}</font>`
 	values["Chests found"].Text = if #chestParts > 0 then table.concat(chestParts, "  ") else "none"
 
+	-- Hammers from the run's chests, best first.
+	local found = table.clone(summary.hammersFound or {})
+	table.sort(found, function(a, b)
+		return Hammers.compare(a.hammer, b.hammer)
+	end)
+	local list: ScrollingFrame = refs.foundList
+	local foundRows: { Frame } = refs.foundRows
+	for _, row in foundRows do
+		row:Destroy()
+	end
+	table.clear(foundRows)
+	summaryToken += 1
+	local token = summaryToken
+	local kept = summary.chestsKept or 0
+	refs.foundTitle.Text = if #found > 0 then `HAMMERS FOUND ({#found})` else "HAMMERS FOUND"
+	refs.foundNote.Text = if kept > 0 then `Rack full: {kept} chest{if kept == 1 then "" else "s"} kept` else ""
+	refs.foundEmpty.Text = if kept > 0
+		then "Your hammer rack is full! Scrap some to open the rest."
+		else "No chests this run. Reach a milestone to find one!"
+	refs.foundEmpty.Visible = #found == 0
+
 	UI.show(summaryPanel, true)
+	for i, reveal in found do
+		-- rows land one after another, best first
+		task.delay(0.25 + (i - 1) * 0.12, function()
+			if token ~= summaryToken then
+				return
+			end
+			local row = foundRow(reveal, i, foundRowHeight(list))
+			table.insert(foundRows, row)
+			row.Parent = list
+			UI.pop(row, 1.15)
+			if i <= 8 then
+				Sounds.play("reward", 1 + i * 0.06)
+			end
+		end)
+	end
 	if summary.newBest then
 		Sounds.play("reward", 1.3)
 	end

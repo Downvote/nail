@@ -1,7 +1,8 @@
 --!strict
 -- Chests and hammers: opening, buying, equipping and scrapping. Every handler
 -- validates its arguments and checks the server-side profile; prices, drop
--- tables and scrap values come from Config, never from the client.
+-- tables and scrap values come from Config, never from the client. Opening
+-- itself lives in Chests, which Runs also uses.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,7 +10,6 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
-local Loot = require(Shared.Logic.Loot)
 local Hammers = require(Shared.Logic.Hammers)
 
 local ServerUtil = script.Parent.Parent.Util
@@ -17,6 +17,7 @@ local Guard = require(ServerUtil.Guard)
 local RateLimit = require(ServerUtil.RateLimit)
 
 local PlayerData = require(script.Parent.PlayerData)
+local Chests = require(script.Parent.Chests)
 local Stations = require(script.Parent.Stations)
 local Runs = require(script.Parent.Runs)
 
@@ -24,11 +25,6 @@ type Profile = Types.Profile
 type HammerData = Types.HammerData
 
 local Inventory = {}
-
-local rng = Random.new()
-local function nextNumber(): number
-	return rng:NextNumber()
-end
 
 local function notice(player: Player, message: string)
 	Net.event("Notice"):FireClient(player, message)
@@ -45,30 +41,15 @@ end
 
 -- Adds a hammer to the profile (no checks beyond rack space). Returns it.
 function Inventory.grantHammer(player: Player, templateId: string, mutations: { string }): HammerData?
-	local profile = PlayerData.get(player)
-	if not profile or #profile.hammers >= Config.MAX_HAMMERS then
-		return nil
+	local hammer = Chests.grantHammer(player, templateId, mutations)
+	if hammer then
+		PlayerData.pushProfile(player)
 	end
-	if not Config.HAMMER_BY_ID[templateId] then
-		return nil
-	end
-	local hammer: HammerData = {
-		id = `h{profile.nextHammerId}`,
-		template = templateId,
-		mutations = mutations,
-	}
-	profile.nextHammerId += 1
-	table.insert(profile.hammers, hammer)
-	PlayerData.pushProfile(player)
 	return hammer
 end
 
 function Inventory.grantChest(player: Player, chestId: string, count: number)
-	local profile = PlayerData.get(player)
-	if not profile or not Config.CHEST_BY_ID[chestId] then
-		return
-	end
-	profile.chests[chestId] = (profile.chests[chestId] or 0) + count
+	Chests.grant(player, chestId, count)
 	PlayerData.pushProfile(player)
 end
 
@@ -83,30 +64,15 @@ local function onOpenChest(player: Player, rawChestId: unknown)
 	if not chestId or not Config.CHEST_BY_ID[chestId] then
 		return
 	end
-	local profile = PlayerData.get(player)
-	if not profile then
-		return
-	end
-	local owned = profile.chests[chestId] or 0
-	if owned <= 0 then
-		return
-	end
-	if #profile.hammers >= Config.MAX_HAMMERS then
+	local reveal, failure = Chests.open(player, chestId)
+	if failure == "full" then
 		notice(player, "Your hammer rack is full! Scrap some hammers first.")
+	end
+	if not reveal then
 		return
 	end
-
-	local templateId, mutations = Loot.rollChest(chestId, nextNumber)
-	if not templateId then
-		return
-	end
-	profile.chests[chestId] = if owned > 1 then owned - 1 else nil
-	local hammer = Inventory.grantHammer(player, templateId, mutations)
-	if not hammer then
-		profile.chests[chestId] = owned -- give the chest back
-		return
-	end
-	Net.event("ChestRevealed"):FireClient(player, { chest = chestId, hammer = hammer })
+	PlayerData.pushProfile(player)
+	Net.event("ChestRevealed"):FireClient(player, reveal)
 end
 
 local function onBuyChest(player: Player, rawChestId: unknown)
