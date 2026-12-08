@@ -32,6 +32,8 @@ local FLOOR_LENGTH = 2048
 local BEAM_Y = 14.4 -- the timber beam across the top of the shot
 local BEAM_Z = -12
 
+local WALL_BRICK = Color3.fromHex("#66545E")
+
 local Stations = {}
 
 local folder: Folder
@@ -123,7 +125,7 @@ local function buildWorld()
 		Size = Vector3.new(FLOOR_LENGTH, 40, 2),
 		Position = Vector3.new(midX, 20, -40),
 		Material = Enum.Material.Brick,
-		Color = Color3.fromHex("#6A5650"),
+		Color = WALL_BRICK,
 		Parent = world,
 	})
 	decor({
@@ -131,7 +133,7 @@ local function buildWorld()
 		Size = Vector3.new(FLOOR_LENGTH, 40, 2),
 		Position = Vector3.new(midX, 20, 70),
 		Material = Enum.Material.Brick,
-		Color = Color3.fromHex("#6A5650"),
+		Color = WALL_BRICK,
 		Parent = world,
 	})
 	decor({
@@ -148,7 +150,7 @@ local function buildWorld()
 			Size = Vector3.new(2, 42, 114),
 			Position = Vector3.new(x, 21, 15),
 			Material = Enum.Material.Brick,
-			Color = Color3.fromHex("#6A5650"),
+			Color = WALL_BRICK,
 			Parent = world,
 		})
 	end
@@ -344,7 +346,7 @@ local WINDOWS = {
 	{ x = 15, sill = 2.6, width = 6, height = 6 },
 }
 local PILASTER_XS = { -10.5, 6.5 }
-local DAYLIGHT = Color3.fromHex("#BCD4EE")
+local DAYLIGHT = Color3.fromHex("#3A5294")
 local TIMBER = Color3.fromHex("#4A3222")
 local IRON = Color3.fromHex("#2B2522")
 
@@ -369,10 +371,10 @@ local function archedWindow(
 	})
 	addLight("SurfaceLight", panes, {
 		Face = Enum.NormalId.Back, -- +Z: into the room
-		Brightness = 2,
-		Range = 34,
-		Angle = 80,
-		Color = Color3.fromRGB(205, 224, 255),
+		Brightness = 2.6,
+		Range = 40,
+		Angle = 110,
+		Color = Color3.fromRGB(150, 176, 255),
 		Shadows = false,
 	})
 	-- The arch: a glowing disc whose lower half hides behind the panes, in a
@@ -462,9 +464,35 @@ local function buildBackdrop(model: Model, origin: Vector3)
 	end
 end
 
+-- Haze: faint glowing sheets in the middle of the bay, behind the bench, so
+-- the hall fades into the windows' cool lilac-blue while the plank, the
+-- lanterns at the sides and the dark beams up top stay warm. Each layer is
+-- narrower and shorter than the last, so the haze thickens toward the
+-- middle, and the depth of field softens their edges.
+local HAZE = Color3.fromHex("#A496C8")
+local HAZE_TRANSPARENCY = 0.92
+local HAZE_LAYERS =
+	{ { width = 32, height = 16 }, { width = 22, height = 13 }, { width = 13, height = 10 } }
+
+local function buildHaze(model: Model, origin: Vector3)
+	for _, z in { -18, -28 } do
+		for _, layer in HAZE_LAYERS do
+			prop({
+				Name = "Haze",
+				Size = Vector3.new(layer.width, layer.height, 0.05),
+				Position = origin + Vector3.new(-2, 1 + layer.height / 2, z),
+				Material = Enum.Material.Neon,
+				Color = HAZE,
+				Transparency = HAZE_TRANSPARENCY,
+				Parent = model,
+			})
+		end
+	end
+end
+
 -- The workshop floor the camera sees past the plank, softened by the depth of
 -- field: timber posts carrying the beam, lanterns, work tables and crates.
-local LANTERN_GLOW = Color3.fromHex("#FFB868")
+local LANTERN_GLOW = Color3.fromHex("#F7A85A")
 
 -- A lantern hanging from `topY` by a short chain.
 local function lantern(model: Model, at: Vector3, topY: number)
@@ -520,9 +548,9 @@ local function lantern(model: Model, at: Vector3, topY: number)
 		})
 	end
 	addLight("PointLight", glass, {
-		Brightness = 1.6,
+		Brightness = 1.1,
 		Range = 16,
-		Color = Color3.fromRGB(255, 176, 96),
+		Color = Color3.fromRGB(255, 160, 110),
 		Shadows = false,
 	})
 end
@@ -585,6 +613,35 @@ local function workTable(model: Model, at: Vector3, width: number, depth: number
 	end
 end
 
+-- A small oil lamp standing on a table.
+local function tableLamp(model: Model, at: Vector3)
+	prop({
+		Name = "LampFoot",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, 0.8, 0.8),
+		CFrame = cylinderAt(at + Vector3.new(0, 0.15, 0), AXIS_Y),
+		Material = Enum.Material.Metal,
+		Color = IRON,
+		Parent = model,
+	})
+	local flame = prop({
+		Name = "LampGlass",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(0.7, 0.7, 0.7),
+		Position = at + Vector3.new(0, 0.65, 0),
+		Material = Enum.Material.Neon,
+		Color = LANTERN_GLOW,
+		Transparency = 0.15,
+		Parent = model,
+	})
+	addLight("PointLight", flame, {
+		Brightness = 1.2,
+		Range = 9,
+		Color = Color3.fromRGB(255, 150, 70),
+		Shadows = false,
+	})
+end
+
 local function buildCozy(model: Model, origin: Vector3)
 	-- Timber posts at the bay's edges (shared with the next bay, which builds
 	-- the same post in the same place), braced up to the beam (see buildWorld)
@@ -619,8 +676,11 @@ local function buildCozy(model: Model, origin: Vector3)
 		lantern(model, origin + Vector3.new(side * 17, 7.4, BEAM_Z + 2.4), 9.4)
 	end
 
-	-- Work tables with crates on them behind the bench
+	-- Work tables with crates on them behind the bench, each with a little
+	-- lamp: warm pools of light inside the cool haze
 	workTable(model, origin + Vector3.new(-8.5, 0, -21), 9, 3.4, 3.4)
+	tableLamp(model, origin + Vector3.new(-5.6, 3.4, -21.4))
+	tableLamp(model, origin + Vector3.new(5.2, 3.4, -20.4))
 	crate(model, origin + Vector3.new(-11, 3.4, -21), 2, 8)
 	crate(model, origin + Vector3.new(-8.6, 3.4, -21.2), 1.6, -10)
 	workTable(model, origin + Vector3.new(9, 0, -20), 10, 3.4, 3.4)
@@ -673,10 +733,10 @@ local function buildLights(model: Model, origin: Vector3)
 	})
 	addLight("SpotLight", key, {
 		Face = Enum.NormalId.Front,
-		Brightness = 7,
+		Brightness = 5.0,
 		Range = 30,
 		Angle = 64,
-		Color = Color3.fromRGB(255, 214, 170),
+		Color = Color3.fromRGB(255, 205, 168),
 		Shadows = true,
 	})
 
@@ -688,7 +748,7 @@ local function buildLights(model: Model, origin: Vector3)
 		Parent = model,
 	})
 	addLight("PointLight", fill, {
-		Brightness = 1.3,
+		Brightness = 0.3,
 		Range = 18,
 		Color = Color3.fromRGB(255, 236, 215),
 		Shadows = false,
@@ -720,9 +780,9 @@ local function buildLights(model: Model, origin: Vector3)
 		Parent = model,
 	})
 	addLight("PointLight", room, {
-		Brightness = 0.55,
+		Brightness = 0.4,
 		Range = 44,
-		Color = Color3.fromRGB(255, 232, 205),
+		Color = Color3.fromRGB(235, 215, 200),
 		Shadows = false,
 	})
 end
@@ -759,6 +819,7 @@ local function buildStation(index: number): Model
 		Parent = model,
 	})
 	buildBackdrop(model, origin)
+	buildHaze(model, origin)
 	buildCozy(model, origin)
 	buildLights(model, origin)
 
@@ -812,6 +873,7 @@ local function buildEndBay(index: number)
 	model.Name = `EndBay{index}`
 	local origin = Vector3.new((index - 1) * Config.STATION_SPACING, 0, 0)
 	buildBackdrop(model, origin)
+	buildHaze(model, origin)
 	buildCozy(model, origin)
 	model.Parent = folder
 	endBays[index] = model

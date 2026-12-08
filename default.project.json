@@ -26,11 +26,11 @@
         "ShadowSoftness": 0.2,
         "Brightness": 2,
         "ClockTime": 14,
-        "Ambient": [0.37, 0.33, 0.3],
-        "OutdoorAmbient": [0.5, 0.46, 0.42],
+        "Ambient": [0.38, 0.34, 0.44],
+        "OutdoorAmbient": [0.42, 0.38, 0.48],
         "EnvironmentDiffuseScale": 0.55,
         "EnvironmentSpecularScale": 0.7,
-        "ExposureCompensation": 0.4
+        "ExposureCompensation": 0
       },
       "Atmosphere": {
         "$className": "Atmosphere",
@@ -39,25 +39,25 @@
           "Offset": 0.1,
           "Haze": 1.8,
           "Glare": 0,
-          "Color": [0.84, 0.68, 0.54],
-          "Decay": [0.36, 0.24, 0.16]
+          "Color": [0.62, 0.62, 0.78],
+          "Decay": [0.5, 0.44, 0.58]
         }
       },
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.85,
-          "Size": 28,
-          "Threshold": 1.1
+          "Intensity": 0.4,
+          "Size": 24,
+          "Threshold": 2.4
         }
       },
       "ColorCorrection": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Brightness": 0.03,
-          "Contrast": 0.14,
-          "Saturation": 0.12,
-          "TintColor": [1, 0.93, 0.84]
+          "Brightness": 0,
+          "Contrast": 0.12,
+          "Saturation": 0.02,
+          "TintColor": [1, 0.97, 0.97]
         }
       },
       "DepthOfField": {
