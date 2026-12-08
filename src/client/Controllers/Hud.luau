@@ -11,7 +11,6 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
-local Hammers = require(Shared.Logic.Hammers)
 local Materials = require(Shared.Logic.Materials)
 local Format = require(Shared.Logic.Format)
 
@@ -508,7 +507,7 @@ local function onFrame(dt: number)
 	refs.perfectZone.Size = UDim2.fromScale(perfect, 1)
 	refs.headTick.Position = UDim2.fromScale(0.5 + head / 2, 0.5)
 	refs.hammerMarker.Position = UDim2.fromScale(0.5 + hammerX / 2, 0.5)
-	local ready = run.active and t >= run.swayStart and t >= run.lastStrike + Hammers.cooldown(stats)
+	local ready = run.active and t >= run.swayStart
 	local inPerfect = math.abs(hammerX - head) <= perfect
 	refs.hammerMarker.BackgroundTransparency = if ready then 0 else 0.65
 	refs.hammerMarker.BackgroundColor3 = if inPerfect and ready then Color3.fromHex("#FFF27A") else UI.Colors.orange

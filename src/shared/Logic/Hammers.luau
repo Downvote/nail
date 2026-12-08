@@ -48,9 +48,14 @@ function Hammers.stats(data: HammerData): HammerStats
 	return (out :: any) :: HammerStats
 end
 
--- Seconds between strikes.
-function Hammers.cooldown(stats: HammerStats): number
-	return math.max(Config.MIN_COOLDOWN, Config.BASE_COOLDOWN / math.max(stats.speed, 0.01))
+-- Swing speed keeps the combo going: a faster hammer holds the bar longer
+-- before it starts draining (seconds), and drains it slower (fill per second).
+function Hammers.comboGrace(stats: HammerStats): number
+	return Config.COMBO_GRACE * math.max(stats.speed, 0.01)
+end
+
+function Hammers.comboDrain(stats: HammerStats): number
+	return Config.COMBO_DRAIN / math.max(stats.speed, 0.01)
 end
 
 function Hammers.effectiveSize(stats: HammerStats): number

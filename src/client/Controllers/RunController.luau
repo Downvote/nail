@@ -16,7 +16,6 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
-local Hammers = require(Shared.Logic.Hammers)
 local State = require(script.Parent.Parent.State)
 
 -- Frames the raised hammer below the HUD's top stack and the nail at mid-screen.
@@ -53,7 +52,7 @@ function RunController.strike()
 		return
 	end
 	local t = Workspace:GetServerTimeNow()
-	if not Run.canStrike(run, t, stats) then
+	if not Run.canStrike(run, t) then
 		return
 	end
 
@@ -61,7 +60,7 @@ function RunController.strike()
 	local outcome = Run.strike(run, t, stats)
 	Net.event("Strike"):FireServer(t, State.clientSeq)
 	State.hasStruck = true
-	State.Struck:Fire(outcome, Hammers.cooldown(stats))
+	State.Struck:Fire(outcome)
 	State.RunChanged:Fire(run)
 end
 

@@ -22,7 +22,7 @@ local EPSILON = 1e-9
 
 local Run = {}
 
-function Run.new(now: number): RunState
+function Run.new(now: number, stats: HammerStats?): RunState
 	local material = Materials.get(1)
 	local start = now + Config.START_DELAY
 	return {
@@ -33,6 +33,8 @@ function Run.new(now: number): RunState
 		comboFill = 0,
 		comboTime = start,
 		comboCount = 0,
+		comboGrace = if stats then Hammers.comboGrace(stats) else Config.COMBO_GRACE,
+		comboDrain = if stats then Hammers.comboDrain(stats) else Config.COMBO_DRAIN,
 		swayStart = start,
 		swayPeriod = material.swayPeriod,
 		swaySlowAt = 0,
@@ -112,14 +114,14 @@ function Run.classify(distance: number, perfect: number, good: number, contact: 
 	return "Miss"
 end
 
--- Combo bar fill at time t: holds for COMBO_GRACE after the last strike,
--- then drains.
+-- Combo bar fill at time t: holds for a moment after the last strike, then
+-- drains (both set by the hammer's swing speed).
 function Run.comboFillAt(state: RunState, t: number): number
-	local idle = t - state.comboTime - Config.COMBO_GRACE
+	local idle = t - state.comboTime - state.comboGrace
 	if idle <= 0 then
 		return state.comboFill
 	end
-	return math.max(0, state.comboFill - idle * Config.COMBO_DRAIN)
+	return math.max(0, state.comboFill - idle * state.comboDrain)
 end
 
 function Run.comboCountAt(state: RunState, t: number): number
@@ -131,7 +133,7 @@ function Run.comboEndsAt(state: RunState): number
 	if state.comboFill <= 0 then
 		return state.comboTime
 	end
-	return state.comboTime + Config.COMBO_GRACE + state.comboFill / Config.COMBO_DRAIN
+	return state.comboTime + state.comboGrace + state.comboFill / state.comboDrain
 end
 
 -- Set the sway speed from the current streak. The hammer is at `phase`
@@ -151,15 +153,17 @@ function Run.strength(fill: number, stats: HammerStats): number
 	return 1 + fill * Config.COMBO_BONUS * stats.combo
 end
 
-function Run.canStrike(state: RunState, t: number, stats: HammerStats): (boolean, string?)
+-- There is no cooldown: strike as often as you like. Each strike must just be
+-- a moment later than the last (see MIN_STRIKE_GAP).
+function Run.canStrike(state: RunState, t: number): (boolean, string?)
 	if not state.active then
 		return false, "inactive"
 	end
 	if t < state.swayStart then
 		return false, "notStarted"
 	end
-	if t < state.lastStrike + Hammers.cooldown(stats) - 1e-6 then
-		return false, "cooldown"
+	if t < state.lastStrike + Config.MIN_STRIKE_GAP - 1e-6 then
+		return false, "tooSoon"
 	end
 	return true, nil
 end

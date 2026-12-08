@@ -7,7 +7,8 @@ A Roblox timing game. A hammer sways left and right over a nail. Click, tap or p
 - Bend it too far and it **snaps**. The run is over.
 - The **combo bar** at the top fills with clean hits and drains when you stop striking. A fuller bar means stronger strikes. Missing the nail completely empties it.
 - Every clean hit in a row makes the hammer sway faster, up to twice its normal speed. It drops back to normal when the streak breaks or the bar runs dry.
-- Drive a nail all the way in and the next one is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
+- There's no cooldown: strike as often as you like. Every hit counts, good or bad.
+- Drive a nail all the way in and the block splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
 - Each material has depth **milestones** that drop chests. Deeper milestones and harder materials give better chests (Wooden, Iron, Gold, Diamond, Cosmic).
 - You earn coins for every millimetre driven, more in harder materials. Coins buy chests.
 - Chests roll random **hammers** (Common to Mythic). Better chests roll better hammers and are more likely to add **mutations**: Heavy (power), Giant (size), Swift (swing speed), Charged (combo), Steady (stability), Golden (coins), plus rare Titanic, Overclocked and Prismatic.
@@ -18,7 +19,7 @@ Hammer stats:
 | --- | --- |
 | Power | How far each strike drives the nail |
 | Size | Wider Perfect and Good windows (a bigger hammer face) |
-| Swing speed | Shorter recovery between strikes |
+| Swing speed | Keeps the combo going: the bar holds longer before draining, and drains slower |
 | Combo | Multiplies the strength bonus from the combo bar |
 | Stability | Resists bending on off-center hits |
 | Coins | Multiplies coins earned |

@@ -891,7 +891,7 @@ refreshHammers = function()
 		local value = (stats :: any)[entry.key] :: number
 		local color = if value > 1.001 then "#8CF28C" elseif value < 0.999 then "#FF8A7A" else "#FFF7EA"
 		local extra = if entry.key == "speed"
-			then ` <font color="#B9AFA3">({string.format("%.2fs", Hammers.cooldown(stats))} recovery)</font>`
+			then ` <font color="#B9AFA3">({string.format("%.1fs", Hammers.comboGrace(stats))} combo hold)</font>`
 			else ""
 		refs.statLines[i].Text = `{entry.label}  <font color="{color}">{Format.mult(value)}</font>{extra}`
 	end

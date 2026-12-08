@@ -93,10 +93,11 @@ local function onStartRun(player: Player)
 	end
 
 	local hammer = Hammers.equipped(profile)
+	local stats = Hammers.stats(hammer)
 	local session: Session = {
-		state = Run.new(Workspace:GetServerTimeNow()),
+		state = Run.new(Workspace:GetServerTimeNow(), stats),
 		hammer = hammer,
-		stats = Hammers.stats(hammer),
+		stats = stats,
 		awarded = 0,
 		previousBest = profile.bestDepth,
 	}
@@ -109,7 +110,8 @@ local function onStartRun(player: Player)
 end
 
 local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown)
-	if not RateLimit.allow(player, "Strike", 8, 6) then
+	-- No cooldown, so allow fast clicking (Run.canStrike still needs a tiny gap)
+	if not RateLimit.allow(player, "Strike", 20, 10) then
 		return
 	end
 	local clientTime = Guard.finiteNumber(rawTime)
@@ -136,7 +138,7 @@ local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown)
 	)
 	local t = math.clamp(clientTime, now - maxLag, now + Config.STRIKE_FUTURE_TOLERANCE)
 
-	if not Run.canStrike(state, t, session.stats) then
+	if not Run.canStrike(state, t) then
 		sendUpdate(player, session, nil, clientSeq) -- roll back the client's prediction
 		return
 	end

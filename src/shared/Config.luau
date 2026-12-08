@@ -49,6 +49,7 @@ Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
 -- A clean miss empties the bar.
 Config.COMBO_GAIN = { Perfect = 0.14, Good = 0.06, Off = -0.3, Miss = -1 }
 Config.COMBO_BONUS = 2.0 -- strength = 1 + fill * COMBO_BONUS * hammer combo
+-- Both scale with the hammer's swing speed: faster hammers keep the combo longer.
 Config.COMBO_GRACE = 1.0 -- seconds after a strike before the bar drains
 Config.COMBO_DRAIN = 0.22 -- fill lost per second once draining
 -- Each clean hit in a row speeds the sway up by this much, up to the cap
@@ -56,8 +57,9 @@ Config.COMBO_DRAIN = 0.22 -- fill lost per second once draining
 Config.COMBO_SWAY_STEP = 0.05
 Config.COMBO_SWAY_MAX = 2.0
 
-Config.BASE_COOLDOWN = 0.85 -- seconds between strikes at speed 1
-Config.MIN_COOLDOWN = 0.3
+-- No cooldown between strikes. This tiny gap (faster than anyone clicks) only
+-- stops one strike timestamp from being sent over and over.
+Config.MIN_STRIKE_GAP = 0.06
 Config.START_DELAY = 1.5 -- seconds before the hammer starts swinging
 Config.NAIL_TRANSITION = 1.6 -- pause between nails
 Config.NAIL_LENGTH_MM = 100
@@ -476,7 +478,7 @@ Config.MUTATIONS = {
 	{
 		id = "swift",
 		name = "Swift",
-		description = "+30% swing speed",
+		description = "+30% swing speed (combo lasts longer)",
 		color = "#7FD3FF",
 		weight = 10,
 		mods = { speed = 1.3 },
@@ -516,7 +518,7 @@ Config.MUTATIONS = {
 	{
 		id = "overclocked",
 		name = "Overclocked",
-		description = "+50% swing speed, +50% combo",
+		description = "+50% swing speed, +50% combo multiplier",
 		color = "#FF5BD6",
 		weight = 2,
 		mods = { speed = 1.5, combo = 1.5 },

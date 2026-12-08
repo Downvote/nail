@@ -104,10 +104,10 @@ return function(T)
 			expect(Hammers.template({ id = "x", template = "missing", mutations = {} }).id).toBe(Config.STARTER_HAMMER)
 		end)
 
-		it("cooldown has a floor", function()
-			local stats = Hammers.stats({ id = "x", template = "rusty", mutations = {} })
-			stats.speed = 100
-			expect(Hammers.cooldown(stats)).toBe(Config.MIN_COOLDOWN)
+		it("swing speed holds the combo longer and drains it slower", function()
+			local stats = Hammers.stats({ id = "x", template = "rusty", mutations = { "swift" } })
+			expect(Hammers.comboGrace(stats)).toBeNear(Config.COMBO_GRACE * 1.3)
+			expect(Hammers.comboDrain(stats)).toBeNear(Config.COMBO_DRAIN / 1.3)
 		end)
 
 		it("sorts rarer and more mutated hammers first", function()

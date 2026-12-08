@@ -7,6 +7,8 @@ return function(T)
 
 	local NOW = 1000
 	local starter = Hammers.stats({ id = "h1", template = "rusty", mutations = {} })
+	-- Bots wait at least this long between strikes (there's no cooldown).
+	local GAP = Config.MIN_STRIKE_GAP
 
 	-- Time (>= tMin) at which the hammer is exactly over the nail head. Found
 	-- numerically, since the sway changes speed with the combo.
@@ -72,23 +74,33 @@ return function(T)
 	describe("canStrike", function()
 		it("rejects strikes before the sway starts", function()
 			local s = Run.new(NOW)
-			local ok, reason = Run.canStrike(s, NOW + 0.1, starter)
+			local ok, reason = Run.canStrike(s, NOW + 0.1)
 			expect(ok).toBe(false)
 			expect(reason).toBe("notStarted")
 		end)
 
-		it("enforces the hammer cooldown", function()
+		it("has no cooldown: the next strike can follow almost at once", function()
 			local s = Run.new(NOW)
 			local t = firstCenterTime(s)
 			Run.strike(s, t, starter)
-			expect((Run.canStrike(s, t + 0.1, starter))).toBe(false)
-			expect((Run.canStrike(s, t + Hammers.cooldown(starter), starter))).toBe(true)
+			expect((Run.canStrike(s, t + Config.MIN_STRIKE_GAP))).toBe(true)
+			expect((Run.canStrike(s, t + 0.1))).toBe(true)
+		end)
+
+		it("won't take the same moment twice (replayed strikes)", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			Run.strike(s, t, starter)
+			local ok, reason = Run.canStrike(s, t)
+			expect(ok).toBe(false)
+			expect(reason).toBe("tooSoon")
+			expect((Run.canStrike(s, t - 1))).toBe(false)
 		end)
 
 		it("rejects strikes once the run is over", function()
 			local s = Run.new(NOW)
 			s.active = false
-			expect((Run.canStrike(s, firstCenterTime(s), starter))).toBe(false)
+			expect((Run.canStrike(s, firstCenterTime(s)))).toBe(false)
 		end)
 	end)
 
@@ -145,7 +157,7 @@ return function(T)
 			local t = s.swayStart
 			local snapped = false
 			for _ = 1, 20 do
-				t = math.max(t + Hammers.cooldown(starter), s.lastStrike + Hammers.cooldown(starter))
+				t = math.max(t + GAP, s.lastStrike + GAP)
 				-- find a moment where the hammer sits just inside contact range, right side
 				local head = Run.headOffset(s.depth, s.bend)
 				local _, good, contact = Run.windows(starter, Materials.get(s.materialIndex))
@@ -208,7 +220,7 @@ return function(T)
 			local s = Run.new(NOW)
 			local t1 = firstCenterTime(s)
 			local first = Run.strike(s, t1, starter)
-			local t2 = nextAlignedTime(s, t1 + Hammers.cooldown(starter))
+			local t2 = nextAlignedTime(s, t1 + GAP)
 			local second = Run.strike(s, t2, starter)
 			expect(second.quality).toBe("Perfect")
 			expect(second.strength).toBeGreaterThan(first.strength)
@@ -221,6 +233,16 @@ return function(T)
 			s.comboFill, s.comboCount, s.comboTime = 0.3, 7, t - 100
 			Run.strike(s, t, starter)
 			expect(s.comboCount).toBe(1)
+		end)
+
+		it("a faster-swinging hammer holds the bar longer", function()
+			local swift = Hammers.stats({ id = "x", template = "rusty", mutations = { "swift" } })
+			local s = Run.new(NOW, swift)
+			s.comboFill, s.comboTime = 0.6, 2000
+			expect(Run.comboFillAt(s, 2000 + Config.COMBO_GRACE + 0.2)).toBe(0.6)
+			local plain = Run.new(NOW, starter)
+			plain.comboFill, plain.comboTime = 0.6, 2000
+			expect(Run.comboFillAt(plain, 2000 + Config.COMBO_GRACE + 0.2)).toBeLessThan(0.6)
 		end)
 
 		it("the hammer combo stat scales the bonus", function()
@@ -285,7 +307,7 @@ return function(T)
 			local s = Run.new(NOW)
 			local t = s.swayStart
 			for _ = 1, 40 do
-				t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + Hammers.cooldown(starter)))
+				t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + GAP))
 				expect(Run.strike(s, t, starter).quality).toBe("Perfect")
 			end
 			expect(s.comboCount).toBeGreaterThan(20)
@@ -335,7 +357,7 @@ return function(T)
 			local t = s.swayStart
 			local completed = false
 			for _ = 1, 10 do
-				t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + Hammers.cooldown(strong)))
+				t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + GAP))
 				local outcome = Run.strike(s, t, strong)
 				for _, c in outcome.chests do
 					table.insert(chests, c)
@@ -387,7 +409,7 @@ return function(T)
 			s.swayPeriod = Materials.get(materialIndex).swayPeriod
 			local strikes = 0
 			while s.materialIndex == materialIndex and strikes < 2000 do
-				local t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + Hammers.cooldown(stats)))
+				local t = nextAlignedTime(s, math.max(s.swayStart, s.lastStrike + GAP))
 				local outcome = Run.strike(s, t, stats)
 				assert(outcome.quality == "Perfect", "bot should always hit perfect")
 				strikes += 1

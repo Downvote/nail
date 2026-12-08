@@ -34,8 +34,8 @@ local State = {
 	CoinsChanged = Signal.new() :: Signal.Signal<number>,
 	ModeChanged = Signal.new() :: Signal.Signal<Mode>,
 	RunChanged = Signal.new() :: Signal.Signal<RunState?>,
-	-- A local strike was predicted: (outcome, cooldownSeconds)
-	Struck = Signal.new() :: Signal.Signal<StrikeOutcome, number>,
+	-- A local strike was predicted: (outcome)
+	Struck = Signal.new() :: Signal.Signal<StrikeOutcome>,
 	-- The server confirmed a strike outcome (authoritative rewards)
 	ServerOutcome = Signal.new() :: Signal.Signal<StrikeOutcome>,
 	RunEnded = Signal.new() :: Signal.Signal<RunSummary>,

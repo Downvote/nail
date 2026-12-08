@@ -110,6 +110,8 @@ export type RunState = {
 	comboFill: number, -- bar fill (0..1) recorded at comboTime
 	comboTime: number, -- drain starts COMBO_GRACE seconds after this
 	comboCount: number, -- consecutive clean hits
+	comboGrace: number, -- seconds the bar holds after a strike (from the hammer)
+	comboDrain: number, -- fill drained per second after that (from the hammer)
 	swayStart: number, -- hammer starts swinging here; no strikes before
 	swayPeriod: number, -- current period: the material's, shortened by the combo streak
 	swaySlowAt: number, -- when the combo runs dry and the sway returns to base speed (0: already base)
