@@ -12,6 +12,7 @@ function Actions.startRun()
 	if State.mode == "run" or State.mode == "starting" or not State.profile then
 		return
 	end
+	State.run = nil -- the last run's nail shouldn't linger while we wait
 	State.setMode("starting")
 	Net.event("StartRun"):FireServer()
 	task.delay(4, function()

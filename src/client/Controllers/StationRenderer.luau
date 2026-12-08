@@ -91,6 +91,9 @@ type View = {
 	blendFrom: number,
 	blendStart: number,
 	lastX: number,
+	-- the hammer's pivot height follows the nail head (negative until the first frame)
+	gripY: number,
+	lastNow: number,
 }
 
 local StationRenderer = {}
@@ -346,6 +349,8 @@ local function addStation(station: Instance)
 		blendFrom = 0,
 		blendStart = 0,
 		lastX = 0,
+		gripY = -1,
+		lastNow = 0,
 	}
 	views[station] = view
 	buildHammer(view)
@@ -459,14 +464,26 @@ local function poseNail(view: View, depth: number, bend: number, snapped: boolea
 	view.head.Transparency = if snapped then 1 else 0
 end
 
+-- Height of the nail head's top above the block, as poseNail draws it.
+local function nailTopY(depth: number, bend: number, snapped: boolean): number
+	local tilt = math.clamp(bend, -1, 1) * Config.MAX_TILT
+	local exposed = Config.NAIL_EXPOSED * (1 - math.clamp(depth, 0, 1))
+	if snapped then
+		return math.min(exposed, 0.35) * math.cos(tilt)
+	end
+	return (exposed + HEAD_THICKNESS) * math.cos(tilt)
+end
+
+-- phi is the handle's angle above level. The grip slides toward the player as
+-- the hammer rises, so the head always travels straight up and down over the
+-- nail line (z = 0) instead of landing behind the nail.
 local function poseHammer(view: View, xStuds: number, phi: number)
 	local head, handle = view.hammerHead, view.hammerHandle
 	if not head or not handle then
 		return
 	end
 	local P = view.nailPoint.Position
-	local gripY = Config.NAIL_EXPOSED + HEAD_THICKNESS + view.headHeight / 2
-	local grip = P + Vector3.new(xStuds, gripY, -HANDLE_LENGTH)
+	local grip = P + Vector3.new(xStuds, view.gripY, -HANDLE_LENGTH * math.cos(phi))
 	local along = Vector3.new(0, math.sin(phi), math.cos(phi))
 	local headAxis = Vector3.new(0, math.cos(phi), -math.sin(phi))
 	head.CFrame = CFrame.fromMatrix(grip + along * HANDLE_LENGTH, headAxis, Vector3.xAxis)
@@ -475,13 +492,14 @@ end
 
 -- Handle angle that puts the hammer face at height `surfaceY` above the block.
 local function impactPhi(view: View, surfaceY: number): number
-	local gripY = Config.NAIL_EXPOSED + HEAD_THICKNESS + view.headHeight / 2
 	local centerY = surfaceY + view.headHeight / 2
-	return math.asin(math.clamp((centerY - gripY) / HANDLE_LENGTH, -1, 1))
+	return math.asin(math.clamp((centerY - view.gripY) / HANDLE_LENGTH, -1, 1))
 end
 
 local function updateView(view: View, now: number, serverNow: number)
 	local visual = readVisual(view)
+	local dt = if view.lastNow > 0 then math.min(now - view.lastNow, 0.1) else 0
+	view.lastNow = now
 
 	-- New material: show the finished nail flush, then drop a fresh one in.
 	if visual.materialIndex ~= view.lastMaterial then
@@ -519,6 +537,16 @@ local function updateView(view: View, now: number, serverNow: number)
 		view.snapShown = false
 	end
 
+	-- Keep the pivot level with the nail head, so a hit lands with the handle
+	-- flat and the raised hammer hovers the same distance above any depth.
+	local nailTop = nailTopY(depth, bend, snappedNow)
+	local gripTarget = nailTop + view.headHeight / 2
+	if view.gripY < 0 then
+		view.gripY = gripTarget
+	else
+		view.gripY += (gripTarget - view.gripY) * (1 - math.exp(-dt * 10))
+	end
+
 	-- Hammer sway, with a short blend whenever the sway restarts
 	local swayKey = `{visual.active}|{visual.swayStart}`
 	local rawX = swayX(visual, serverNow)
@@ -537,23 +565,20 @@ local function updateView(view: View, now: number, serverNow: number)
 	local phi = phiReady
 
 	if slam then
-		local dt = (now - slam.start) / slam.scale
-		local surfaceY: number
-		if slam.quality == "Miss" then
-			surfaceY = 0
-		else
-			surfaceY = Config.NAIL_EXPOSED * (1 - math.clamp(view.heldDepth, 0, 1)) + HEAD_THICKNESS
-		end
-		local phiImpact = impactPhi(view, surfaceY)
+		local elapsed = (now - slam.start) / slam.scale
+		-- A hit lands on the nail as currently shown (so the hammer follows it
+		-- down when it's driven in). A miss stops level with the nail head,
+		-- beside it, rather than swinging through a bent nail into the block.
+		local phiImpact = if slam.quality == "Miss" then 0 else impactPhi(view, nailTop)
 		local p: number
-		if dt < DOWN_TIME then
-			p = easeIn(dt / DOWN_TIME)
+		if elapsed < DOWN_TIME then
+			p = easeIn(elapsed / DOWN_TIME)
 			x = slam.x
-		elseif dt < DOWN_TIME + HOLD_TIME then
+		elseif elapsed < DOWN_TIME + HOLD_TIME then
 			p = 1
 			x = slam.x
-		elseif dt < SLAM_TOTAL then
-			local up = (dt - DOWN_TIME - HOLD_TIME) / UP_TIME
+		elseif elapsed < SLAM_TOTAL then
+			local up = (elapsed - DOWN_TIME - HOLD_TIME) / UP_TIME
 			p = 1 - smooth(up)
 			x = slam.x + (x - slam.x) * smooth(up)
 		else
@@ -562,11 +587,11 @@ local function updateView(view: View, now: number, serverNow: number)
 		end
 		phi = phiReady + (phiImpact - phiReady) * p
 
-		if not slam.impacted and dt >= DOWN_TIME then
+		if not slam.impacted and elapsed >= DOWN_TIME then
 			slam.impacted = true
 			local P = view.nailPoint.Position
 			local impactPoint = if slam.quality == "Miss"
-				then P + Vector3.new(slam.x * Config.SWAY_HALF_WIDTH, 0, 0)
+				then P + Vector3.new(slam.x * Config.SWAY_HALF_WIDTH, nailTop, 0)
 				else view.head.Position
 			burst(view, impactPoint, slam.quality, 1)
 			if slam.snapped and not view.snapShown then

@@ -11,6 +11,12 @@ local State = require(script.Parent.Parent.State)
 
 local Sync = {}
 
+-- After a run ends, the summary waits long enough for the last hit (and a
+-- snapped nail flying off) to play out on screen.
+local SUMMARY_DELAY_SNAPPED = 1.3
+local SUMMARY_DELAY_ENDED = 0.4
+local endedCount = 0
+
 function Sync.init()
 	Net.event("Profile").OnClientEvent:Connect(function(profile: Types.Profile)
 		State.profile = profile
@@ -48,8 +54,16 @@ function Sync.init()
 			run.active = false
 		end
 		State.lastSummary = summary
-		State.setMode("summary")
 		State.RunEnded:Fire(summary)
+
+		endedCount += 1
+		local mine = endedCount
+		local delaySeconds = if summary.snapped then SUMMARY_DELAY_SNAPPED else SUMMARY_DELAY_ENDED
+		task.delay(delaySeconds, function()
+			if endedCount == mine and (State.mode == "run" or State.mode == "starting") then
+				State.setMode("summary")
+			end
+		end)
 	end)
 
 	Net.event("ChestRevealed").OnClientEvent:Connect(function(reveal: Types.ChestReveal)

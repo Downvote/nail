@@ -185,11 +185,7 @@ function Inventory.init()
 
 	-- Show each player's equipped hammer on their bench once they load.
 	PlayerData.Loaded:Connect(function(player, profile)
-		for _, hammer in profile.hammers do
-			if hammer.id == profile.equipped then
-				Stations.setHammer(player, hammer)
-			end
-		end
+		Stations.setHammer(player, Hammers.equipped(profile))
 	end)
 end
 

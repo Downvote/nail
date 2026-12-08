@@ -56,8 +56,8 @@ local function build()
 	local combo = UI.new("Frame", {
 		Name = "Combo",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.03),
-		Size = UDim2.fromScale(0.46, 0.052),
+		Position = UDim2.fromScale(0.5, 0.025),
+		Size = UDim2.fromScale(0.46, 0.045),
 		BackgroundColor3 = UI.Colors.ink,
 		BackgroundTransparency = 0.15,
 		Parent = gui,
@@ -100,8 +100,8 @@ local function build()
 	local strip = UI.new("Frame", {
 		Name = "Timing",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.094),
-		Size = UDim2.fromScale(0.46, 0.022),
+		Position = UDim2.fromScale(0.5, 0.08),
+		Size = UDim2.fromScale(0.46, 0.02),
 		BackgroundColor3 = UI.Colors.ink,
 		BackgroundTransparency = 0.3,
 		Parent = gui,
@@ -144,8 +144,8 @@ local function build()
 	local bend = UI.new("Frame", {
 		Name = "Bend",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.136),
-		Size = UDim2.fromScale(0.2, 0.016),
+		Position = UDim2.fromScale(0.5, 0.115),
+		Size = UDim2.fromScale(0.2, 0.015),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		Parent = gui,
 	}, {
@@ -227,11 +227,10 @@ local function build()
 		Parent = depth,
 	})
 
-	-- Coins
+	-- Coins (top-left: the player list owns the top-right corner)
 	local coins = UI.new("Frame", {
 		Name = "Coins",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.975, 0.03),
+		Position = UDim2.fromScale(0.02, 0.025),
 		Size = UDim2.fromScale(0.15, 0.05),
 		BackgroundColor3 = UI.Colors.ink,
 		BackgroundTransparency = 0.15,
@@ -254,10 +253,9 @@ local function build()
 		Parent = coins,
 	})
 	local runCoinsLabel = UI.label({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 1.08),
+		Position = UDim2.fromScale(0.04, 1.08),
 		Size = UDim2.fromScale(1, 0.55),
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = UI.Colors.gold,
 		TextStrokeTransparency = 0.4,
 		Text = "",
@@ -267,7 +265,8 @@ local function build()
 	-- End run
 	local endButton = UI.button({
 		Name = "EndRun",
-		Position = UDim2.fromScale(0.02, 0.03),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(0.98, 0.95),
 		Size = UDim2.fromScale(0.1, 0.05),
 		BackgroundColor3 = Color3.fromHex("#B23A3A"),
 		Text = "END RUN",
@@ -279,8 +278,8 @@ local function build()
 	local popup = UI.label({
 		Name = "Popup",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.33),
-		Size = UDim2.fromScale(0.36, 0.1),
+		Position = UDim2.fromScale(0.79, 0.42),
+		Size = UDim2.fromScale(0.3, 0.1),
 		Font = UI.Fonts.title,
 		TextStrokeTransparency = 0,
 		TextTransparency = 1,
@@ -291,7 +290,7 @@ local function build()
 	local popupSub = UI.label({
 		Name = "PopupSub",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.405),
+		Position = UDim2.fromScale(0.79, 0.5),
 		Size = UDim2.fromScale(0.25, 0.042),
 		TextStrokeTransparency = 0.2,
 		TextTransparency = 1,
@@ -301,8 +300,8 @@ local function build()
 	local banner = UI.label({
 		Name = "Banner",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.235),
-		Size = UDim2.fromScale(0.6, 0.075),
+		Position = UDim2.fromScale(0.5, 0.84),
+		Size = UDim2.fromScale(0.5, 0.075),
 		Font = UI.Fonts.title,
 		TextStrokeTransparency = 0,
 		TextTransparency = 1,
@@ -311,15 +310,16 @@ local function build()
 	})
 	local toasts = UI.new("Frame", {
 		Name = "Toasts",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.975, 0.14),
-		Size = UDim2.fromScale(0.2, 0.4),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(0.975, 0.86),
+		Size = UDim2.fromScale(0.2, 0.3),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
 		UI.new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Vertical,
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0.02, 0),
 		}),
@@ -357,6 +357,16 @@ local function build()
 		toasts = toasts,
 		hint = hint,
 	}
+end
+
+-- Per-frame labels only touch Text when it changes (each write re-lays out
+-- scaled text).
+local lastText: { [TextLabel]: string } = {}
+local function setText(label: TextLabel, text: string)
+	if lastText[label] ~= text then
+		lastText[label] = text
+		label.Text = text
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -403,7 +413,7 @@ end
 
 local function toast(text: string, color: Color3)
 	local frame = UI.new("Frame", {
-		Size = UDim2.fromScale(1, 0.14),
+		Size = UDim2.fromScale(1, 0.2),
 		BackgroundColor3 = UI.Colors.ink,
 		BackgroundTransparency = 0.15,
 		Parent = refs.toasts,
@@ -462,10 +472,10 @@ local function refreshStatic()
 	for i, marker in milestoneMarkers do
 		marker.BackgroundTransparency = if i <= run.milestonesHit then 0 else 0.55
 	end
-	refs.materialLabel.Text = string.upper(material.name)
-	refs.nailLabel.Text = `NAIL {run.nailsDriven + 1}`
+	setText(refs.materialLabel, string.upper(material.name))
+	setText(refs.nailLabel, `NAIL {run.nailsDriven + 1}`)
 	refs.depthFill.BackgroundColor3 = UI.hex(material.color):Lerp(Color3.new(1, 1, 1), 0.15)
-	refs.runCoinsLabel.Text = `+{Format.number(run.coinsEarned)} this run`
+	setText(refs.runCoinsLabel, `+{Format.number(run.coinsEarned)} this run`)
 end
 
 local function onFrame(dt: number)
@@ -484,8 +494,8 @@ local function onFrame(dt: number)
 	refs.fill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 	refs.fill.Visible = shownFill > 0.005
 	local count = Run.comboCountAt(run, t)
-	refs.comboLeft.Text = if count > 0 then `COMBO x{count}` else "COMBO"
-	refs.comboRight.Text = `POWER {Format.mult(Run.strength(fill, stats))}`
+	setText(refs.comboLeft, if count > 0 then `COMBO x{count}` else "COMBO")
+	setText(refs.comboRight, `POWER {Format.mult(Run.strength(fill, stats))}`)
 
 	-- Timing strip
 	local material = Materials.get(run.materialIndex)
@@ -509,7 +519,7 @@ local function onFrame(dt: number)
 	-- Depth
 	shownDepth += (run.depth - shownDepth) * (1 - math.exp(-dt * 16))
 	refs.depthFill.Size = UDim2.fromScale(1, math.clamp(shownDepth, 0, 1))
-	refs.percentLabel.Text = Format.percent(run.depth)
+	setText(refs.percentLabel, Format.percent(run.depth))
 
 	refs.hint.Visible = not State.hasStruck and run.active and t >= run.swayStart
 end
@@ -548,8 +558,7 @@ local function onServerOutcome(outcome: StrikeOutcome)
 end
 
 local function onModeChanged(mode: State.Mode)
-	local visible = mode == "run" or mode == "starting"
-	gui.Enabled = visible
+	gui.Enabled = mode == "run"
 	if mode == "run" then
 		shownFill, shownDepth = 0, 0
 		markersFor = 0

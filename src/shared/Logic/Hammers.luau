@@ -15,6 +15,16 @@ local Hammers = {}
 
 Hammers.STAT_KEYS = STAT_KEYS
 
+-- The profile's equipped hammer (falls back to the first one owned).
+function Hammers.equipped(profile: Types.Profile): HammerData
+	for _, hammer in profile.hammers do
+		if hammer.id == profile.equipped then
+			return hammer
+		end
+	end
+	return profile.hammers[1]
+end
+
 function Hammers.template(data: HammerData): HammerTemplate
 	return Config.HAMMER_BY_ID[data.template] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
 end

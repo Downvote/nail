@@ -7,6 +7,7 @@
 -- session lock that stops two servers from writing one player's data.
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -21,14 +22,18 @@ type Profile = Types.Profile
 type HammerData = Types.HammerData
 
 local STORE_NAME = "NailProfiles_v1"
-local LOCK_STALE_SECONDS = Config.AUTOSAVE_INTERVAL * 3
-local LOAD_ATTEMPTS = 6
+-- A live session refreshes its lock on every autosave. A lock older than this
+-- belongs to a server that died without releasing it.
+local LOCK_STALE_SECONDS = Config.AUTOSAVE_INTERVAL + 30
+local LOAD_ATTEMPTS = 8 -- about 40 s of backoff while another server releases
 
 type Session = {
 	profile: Profile,
-	persistent: boolean, -- false when running without DataStore access (Studio)
+	lockId: string,
+	persistent: boolean, -- false without DataStore access (Studio) or after losing the lock
 	saving: boolean,
-	released: boolean,
+	releasing: boolean, -- set when the final save starts; no more changes accepted
+	releaseDone: boolean,
 	nextAutosave: number,
 	coinsValue: IntValue,
 	bestValue: IntValue,
@@ -40,7 +45,9 @@ local PlayerData = {}
 PlayerData.Loaded = Signal.new() :: Signal.Signal<Player, Profile>
 
 local sessions: { [Player]: Session } = {}
+local loading: { [Player]: boolean } = {}
 local store: DataStore? = nil
+local closing = false
 
 ---------------------------------------------------------------------------
 -- Profile shape
@@ -161,21 +168,32 @@ end
 ---------------------------------------------------------------------------
 -- DataStore access
 ---------------------------------------------------------------------------
+-- Stored value: { data = Profile, lock = { id, time, studio }? }
+-- Every session gets its own lock id, so even a quick rejoin on the same
+-- server can't be confused with the session that is still releasing.
+
 local function keyFor(userId: number): string
 	return `u_{userId}`
 end
 
-local function lockIsForeignAndFresh(lock: any): boolean
-	return type(lock) == "table"
-		and lock.jobId ~= game.JobId
-		and type(lock.time) == "number"
-		and os.time() - lock.time < LOCK_STALE_SECONDS
+local function lockBlocksClaim(lock: any, lockId: string): boolean
+	if type(lock) ~= "table" or lock.id == lockId then
+		return false
+	end
+	if RunService:IsStudio() and lock.studio == true then
+		return false -- a stopped playtest never released; take it over
+	end
+	return type(lock.time) == "number" and os.time() - lock.time < LOCK_STALE_SECONDS
+end
+
+local function newLock(lockId: string)
+	return { id = lockId, time = os.time(), studio = RunService:IsStudio() }
 end
 
 type ClaimStatus = "ok" | "locked" | "error" | "left" | "nostore"
 
 -- Load the profile and take the session lock in one atomic UpdateAsync.
-local function claim(player: Player): (ClaimStatus, Profile?)
+local function claim(player: Player, lockId: string): (ClaimStatus, Profile?)
 	local dataStore = store
 	if not dataStore then
 		return "nostore", nil
@@ -193,13 +211,13 @@ local function claim(player: Player): (ClaimStatus, Profile?)
 				lockedElsewhere = false
 				claimed = nil
 				local stored = if type(old) == "table" then old else nil
-				if stored and lockIsForeignAndFresh(stored.lock) then
+				if stored and lockBlocksClaim(stored.lock, lockId) then
 					lockedElsewhere = true
-					return nil -- abort: another server still owns this profile
+					return nil -- abort: another session still owns this profile
 				end
 				local profile = sanitize(migrate(stored and stored.data))
 				claimed = profile
-				return { data = profile, lock = { jobId = game.JobId, time = os.time() } }
+				return { data = profile, lock = newLock(lockId) }
 			end)
 		end)
 
@@ -227,29 +245,33 @@ local function claim(player: Player): (ClaimStatus, Profile?)
 	return status, nil
 end
 
-local function write(userId: number, profile: Profile, release: boolean): boolean
+-- "lost": the stored lock isn't ours any more, so nothing was written.
+type WriteResult = "ok" | "lost" | "failed"
+
+local function write(userId: number, profile: Profile, lockId: string, release: boolean): WriteResult
 	local dataStore = store
 	if not dataStore then
-		return false
+		return "failed"
 	end
 	local key = keyFor(userId)
 	local delaySeconds = 1
 	for attempt = 1, 4 do
+		local lost = false
 		local ok, err = pcall(function()
 			dataStore:UpdateAsync(key, function(old: any)
+				lost = false
 				local stored = if type(old) == "table" then old else nil
-				if stored and type(stored.lock) == "table" and stored.lock.jobId ~= game.JobId then
-					-- Another server owns this profile now. Never overwrite it.
+				local lock = stored and stored.lock
+				if type(lock) ~= "table" or lock.id ~= lockId then
+					-- Another session took this profile over. Never overwrite it.
+					lost = true
 					return nil
 				end
-				return {
-					data = profile,
-					lock = if release then nil else { jobId = game.JobId, time = os.time() },
-				}
+				return { data = profile, lock = if release then nil else newLock(lockId) }
 			end)
 		end)
 		if ok then
-			return true
+			return if lost then "lost" else "ok"
 		end
 		warn(`[PlayerData] save attempt {attempt} for {userId} failed: {err}`)
 		if attempt < 4 then
@@ -257,27 +279,42 @@ local function write(userId: number, profile: Profile, release: boolean): boolea
 			delaySeconds *= 2
 		end
 	end
-	return false
+	return "failed"
 end
 
--- Saves are serialized per player. A release save is final: the session
--- accepts no more changes once it starts.
+-- Saves are serialized per session. A release save is final: the session
+-- accepts no more changes once it starts, and any later release request
+-- waits for that first one to finish.
 local function saveSession(player: Player, session: Session, release: boolean)
-	if session.released then
+	if session.releasing then
+		if release then
+			while not session.releaseDone do
+				task.wait(0.1)
+			end
+		end
 		return
 	end
 	if release then
-		session.released = true
+		session.releasing = true
 	end
 	while session.saving do
 		task.wait(0.1)
 	end
-	if not session.persistent then
-		return
+	if session.persistent then
+		session.saving = true
+		local result = write(player.UserId, session.profile, session.lockId, release)
+		session.saving = false
+		if result == "lost" then
+			warn(`[PlayerData] {player.UserId}: session lock lost; this session stops saving`)
+			session.persistent = false
+			if not release and player.Parent then
+				player:Kick("Your data was opened on another server. Please rejoin.")
+			end
+		end
 	end
-	session.saving = true
-	write(player.UserId, session.profile, release)
-	session.saving = false
+	if release then
+		session.releaseDone = true
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -296,16 +333,19 @@ local function makeLeaderstats(player: Player): (IntValue, IntValue)
 	return coins, best
 end
 
-local function startSession(player: Player, profile: Profile, persistent: boolean)
+local function startSession(player: Player, profile: Profile, lockId: string, persistent: boolean)
 	local coinsValue, bestValue = makeLeaderstats(player)
 	coinsValue.Value = profile.coins
 	bestValue.Value = math.floor(profile.bestDepth)
 	local session: Session = {
 		profile = profile,
+		lockId = lockId,
 		persistent = persistent,
 		saving = false,
-		released = false,
-		nextAutosave = os.clock() + Config.AUTOSAVE_INTERVAL + player.UserId % 17,
+		releasing = false,
+		releaseDone = false,
+		-- first autosave lands somewhere in the first interval, spreading players out
+		nextAutosave = os.clock() + Config.AUTOSAVE_INTERVAL * (0.3 + 0.7 * (player.UserId % 97) / 97),
 		coinsValue = coinsValue,
 		bestValue = bestValue,
 	}
@@ -314,23 +354,22 @@ local function startSession(player: Player, profile: Profile, persistent: boolea
 	PlayerData.Loaded:Fire(player, profile)
 end
 
-local loading: { [Player]: boolean } = {}
-
 local function loadPlayer(player: Player)
-	local status, profile = claim(player)
+	local lockId = HttpService:GenerateGUID(false)
+	local status, profile = claim(player, lockId)
 
 	if status == "ok" and profile then
-		if player.Parent == nil then
-			write(player.UserId, profile, true) -- left while loading: release
+		if player.Parent == nil or closing then
+			write(player.UserId, profile, lockId, true) -- left while loading: release
 			return
 		end
-		startSession(player, profile, true)
+		startSession(player, profile, lockId, true)
 	elseif status == "left" then
 		return
 	elseif RunService:IsStudio() then
 		warn("[PlayerData] DataStores unavailable in Studio; progress won't save this session."
 			.. " Enable 'Studio Access to API Services' to test saving.")
-		startSession(player, defaultProfile(), false)
+		startSession(player, defaultProfile(), lockId, false)
 	elseif status == "locked" then
 		player:Kick("Your data is still saving from another server. Please rejoin in a moment.")
 	else
@@ -368,7 +407,7 @@ end
 -- The live profile, or nil if not loaded (or already being released).
 function PlayerData.get(player: Player): Profile?
 	local session = sessions[player]
-	if not session or session.released then
+	if not session or session.releasing then
 		return nil
 	end
 	return session.profile
@@ -376,7 +415,7 @@ end
 
 function PlayerData.pushProfile(player: Player)
 	local session = sessions[player]
-	if session and not session.released then
+	if session and not session.releasing then
 		session.bestValue.Value = math.floor(session.profile.bestDepth)
 		Net.event("Profile"):FireClient(player, session.profile)
 	end
@@ -384,7 +423,7 @@ end
 
 function PlayerData.addCoins(player: Player, amount: number)
 	local session = sessions[player]
-	if not session or session.released then
+	if not session or session.releasing then
 		return
 	end
 	local profile = session.profile
@@ -404,7 +443,7 @@ end
 -- QA only (Cheats): wipe to a fresh profile, keeping the session.
 function PlayerData.reset(player: Player)
 	local session = sessions[player]
-	if session and not session.released then
+	if session and not session.releasing then
 		session.profile = defaultProfile()
 		PlayerData.refreshLeaderstats(player)
 		Net.event("Profile"):FireClient(player, session.profile)
@@ -429,16 +468,24 @@ function PlayerData.init()
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 
 	game:BindToClose(function()
-		local pending = 0
-		for player, session in sessions do
-			pending += 1
-			task.spawn(function()
-				saveSession(player, session, true)
-				pending -= 1
-			end)
-		end
+		closing = true
 		local deadline = os.clock() + (if RunService:IsStudio() then 5 else 25)
-		while pending > 0 and os.clock() < deadline do
+		local started: { [Session]: boolean } = {}
+		-- Keep sweeping: a player still loading gets a session (or releases) later.
+		while os.clock() < deadline do
+			local allDone = next(loading) == nil
+			for player, session in sessions do
+				if not started[session] then
+					started[session] = true
+					task.spawn(saveSession, player, session, true)
+				end
+				if not session.releaseDone then
+					allDone = false
+				end
+			end
+			if allDone then
+				break
+			end
 			task.wait(0.1)
 		end
 	end)
@@ -455,7 +502,7 @@ function PlayerData.start()
 		task.wait(1)
 		local now = os.clock()
 		for player, session in sessions do
-			if not session.released and not session.saving and now >= session.nextAutosave then
+			if not session.releasing and not session.saving and now >= session.nextAutosave then
 				session.nextAutosave = now + Config.AUTOSAVE_INTERVAL
 				task.spawn(saveSession, player, session, false)
 			end

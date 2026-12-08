@@ -206,7 +206,7 @@ function UI.screen(name: string, displayOrder: number): ScreenGui
 	return UI.new("ScreenGui", {
 		Name = name,
 		ResetOnSpawn = false,
-		IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets, -- keep clear of the top bar and notches
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		DisplayOrder = displayOrder,
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),

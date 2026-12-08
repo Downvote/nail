@@ -16,6 +16,7 @@ local Materials = require(Shared.Logic.Materials)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local Types = require(Shared.Types)
+local PlayerData = require(script.Parent.PlayerData)
 
 type RunState = Types.RunState
 type StrikeOutcome = Types.StrikeOutcome
@@ -287,6 +288,11 @@ local function onPlayerAdded(player: Player)
 	byPlayer[player] = station
 	player:SetAttribute("Station", station.Name)
 	setSign(station, player.DisplayName, "")
+	-- The profile may have loaded before the bench was assigned.
+	local profile = PlayerData.get(player)
+	if profile then
+		Stations.setHammer(player, Hammers.equipped(profile))
+	end
 
 	player.CharacterAdded:Connect(function(character)
 		placeCharacter(player, character)

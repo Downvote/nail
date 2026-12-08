@@ -52,15 +52,7 @@ end
 
 function State.equippedHammer(): HammerData?
 	local profile = State.profile
-	if not profile then
-		return nil
-	end
-	for _, hammer in profile.hammers do
-		if hammer.id == profile.equipped then
-			return hammer
-		end
-	end
-	return profile.hammers[1]
+	return if profile then Hammers.equipped(profile) else nil
 end
 
 function State.equippedStats(): HammerStats?

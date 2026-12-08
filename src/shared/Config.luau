@@ -57,10 +57,13 @@ Config.START_DELAY = 1.5 -- seconds before the hammer starts swinging
 Config.NAIL_TRANSITION = 1.6 -- pause between nails
 Config.NAIL_LENGTH_MM = 100
 
--- How stale a client strike timestamp may be (seconds), on top of ping.
-Config.STRIKE_LAG_BASE = 0.15
-Config.STRIKE_LAG_MAX = 0.75
-Config.STRIKE_FUTURE_TOLERANCE = 0.1
+-- How stale a client strike timestamp may be (seconds): a base allowance for
+-- frame time and jitter, plus a share of the player's round-trip ping, capped.
+-- Wider windows forgive lag but let a cheater pick a better moment.
+Config.STRIKE_LAG_BASE = 0.1
+Config.STRIKE_LAG_PING_SHARE = 0.75
+Config.STRIKE_LAG_MAX = 0.45
+Config.STRIKE_FUTURE_TOLERANCE = 0.05
 
 ---------------------------------------------------------------------------
 -- Economy / persistence

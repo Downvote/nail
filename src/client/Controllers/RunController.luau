@@ -19,8 +19,9 @@ local Run = require(Shared.Logic.Run)
 local Hammers = require(Shared.Logic.Hammers)
 local State = require(script.Parent.Parent.State)
 
-local RUN_EYE = Vector3.new(0, 4.6, 12.5)
-local RUN_LOOK = Vector3.new(0, 2.4, 0)
+-- Frames the raised hammer below the HUD's top stack and the nail at mid-screen.
+local RUN_EYE = Vector3.new(0, 5.0, 14.5)
+local RUN_LOOK = Vector3.new(0, 3.6, 0)
 local MENU_EYE = Vector3.new(-6.5, 5.5, 15.5)
 local MENU_LOOK = Vector3.new(-4.2, 2.8, 0)
 local RUN_FOV = 50

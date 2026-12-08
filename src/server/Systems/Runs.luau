@@ -40,15 +40,6 @@ local Runs = {}
 
 local sessions: { [Player]: Session } = {}
 
-local function equippedHammer(profile: Types.Profile): HammerData
-	for _, hammer in profile.hammers do
-		if hammer.id == profile.equipped then
-			return hammer
-		end
-	end
-	return profile.hammers[1]
-end
-
 local function sendUpdate(player: Player, session: Session, outcome: StrikeOutcome?, clientSeq: number?)
 	Net.event("RunUpdate"):FireClient(player, {
 		state = session.state,
@@ -57,7 +48,7 @@ local function sendUpdate(player: Player, session: Session, outcome: StrikeOutco
 	})
 end
 
-local function finish(player: Player, session: Session)
+local function finish(player: Player, session: Session, snapped: boolean)
 	if sessions[player] ~= session then
 		return
 	end
@@ -72,6 +63,7 @@ local function finish(player: Player, session: Session)
 		coinsEarned = session.awarded,
 		chestsEarned = state.chestsEarned,
 		newBest = state.totalDepth > session.previousBest and state.totalDepth > 0,
+		snapped = snapped,
 	}
 	Net.event("RunEnded"):FireClient(player, summary)
 	PlayerData.pushProfile(player)
@@ -101,7 +93,7 @@ local function onStartRun(player: Player)
 		return
 	end
 
-	local hammer = equippedHammer(profile)
+	local hammer = Hammers.equipped(profile)
 	local session: Session = {
 		state = Run.new(Workspace:GetServerTimeNow()),
 		hammer = hammer,
@@ -139,7 +131,7 @@ local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown)
 	-- judged on what they saw and nobody can pick a time from the past.
 	local now = Workspace:GetServerTimeNow()
 	local maxLag = math.clamp(
-		Config.STRIKE_LAG_BASE + player:GetNetworkPing() * 2,
+		Config.STRIKE_LAG_BASE + player:GetNetworkPing() * Config.STRIKE_LAG_PING_SHARE,
 		Config.STRIKE_LAG_BASE,
 		Config.STRIKE_LAG_MAX
 	)
@@ -177,7 +169,7 @@ local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown)
 	sendUpdate(player, session, outcome, clientSeq)
 
 	if outcome.snapped then
-		finish(player, session)
+		finish(player, session, true)
 	end
 end
 
@@ -189,7 +181,7 @@ local function onEndRun(player: Player)
 	if session then
 		session.state.active = false
 		Stations.applyRun(player, session.state, nil)
-		finish(player, session)
+		finish(player, session, false)
 	end
 end
 

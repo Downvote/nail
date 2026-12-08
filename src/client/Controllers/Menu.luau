@@ -306,8 +306,7 @@ end
 local function buildCoins()
 	local coins = UI.new("Frame", {
 		Name = "Coins",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.975, 0.03),
+		Position = UDim2.fromScale(0.02, 0.025), -- top-left: the player list owns the top-right
 		Size = UDim2.fromScale(0.15, 0.05),
 		BackgroundColor3 = UI.Colors.ink,
 		BackgroundTransparency = 0.15,
@@ -467,8 +466,7 @@ local function buildSummary()
 end
 
 local function showSummary(summary: Types.RunSummary)
-	local run = State.run
-	local snapped = run ~= nil and math.abs(run.bend) >= 1
+	local snapped = summary.snapped
 	refs.summaryHeader.Text = if snapped then "SNAPPED!" else "RUN OVER"
 	refs.summaryHeader.TextColor3 = if snapped then UI.Colors.red else UI.Colors.text
 	refs.summaryBest.Visible = summary.newBest
@@ -524,19 +522,30 @@ local function buildChests()
 		}),
 	})
 
+	-- Rows keep a fixed shape, sized in pixels from the list's width (an
+	-- aspect constraint on a zero-height row collapses it to nothing).
+	local rows: { Frame } = {}
+	local function sizeRows()
+		local width = math.max(0, list.AbsoluteSize.X - 10)
+		for _, row in rows do
+			row.Size = UDim2.new(1, -10, 0, math.floor(width / 6.2))
+		end
+	end
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeRows)
+
 	for _, chest in Config.CHESTS do
 		local color = UI.hex(chest.color)
 		local row = UI.new("Frame", {
 			Name = chest.id,
-			Size = UDim2.new(1, -10, 0, 0),
+			Size = UDim2.new(1, -10, 0, 60),
 			BackgroundColor3 = UI.Colors.panelLight,
 			LayoutOrder = chest.order,
 			Parent = list,
 		}, {
 			UI.corner(0.2),
 			UI.stroke(color, 2, 0.3),
-			UI.new("UIAspectRatioConstraint", { AspectRatio = 6.2 }),
 		})
+		table.insert(rows, row)
 		UI.new("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromScale(0.02, 0.5),
@@ -601,6 +610,7 @@ local function buildChests()
 		end)
 		chestRows[chest.id] = { owned = owned, setOpen = setOpen, setBuy = setBuy }
 	end
+	sizeRows()
 end
 
 local function refreshChests()
@@ -641,13 +651,23 @@ local function buildHammers()
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 6,
 		Parent = hammersPanel,
-	}, {
-		UI.new("UIGridLayout", {
-			CellSize = UDim2.fromScale(0.235, 0.3),
-			CellPadding = UDim2.fromScale(0.015, 0.02),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
 	})
+	-- Cells are sized in pixels: scale sizes inside an auto-sized canvas
+	-- feed back into the canvas height.
+	local CELL_PAD = 8
+	local layout = UI.new("UIGridLayout", {
+		CellSize = UDim2.fromOffset(120, 150),
+		CellPadding = UDim2.fromOffset(CELL_PAD, CELL_PAD),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = grid,
+	})
+	local function sizeCells()
+		local width = grid.AbsoluteSize.X - 10 -- leave room for the scroll bar
+		local cell = math.max(48, math.floor((width - CELL_PAD * 3) / 4))
+		layout.CellSize = UDim2.fromOffset(cell, math.floor(cell * 1.25))
+	end
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeCells)
+	sizeCells()
 	refs.grid = grid
 
 	local details = UI.new("Frame", {
@@ -1075,7 +1095,9 @@ local function onModeChanged(mode: State.Mode)
 		summaryPanel.Visible = false
 	end
 	mainPanel.Visible = mode == "menu"
-	if mode ~= "summary" then
+	if mode == "summary" and State.lastSummary then
+		showSummary(State.lastSummary)
+	else
 		summaryPanel.Visible = false
 	end
 end
@@ -1122,13 +1144,6 @@ function Menu.init()
 		if chestsPanel.Visible then
 			refreshChests()
 		end
-	end)
-	State.RunEnded:Connect(function(summary)
-		task.delay(1.3, function()
-			if State.mode == "summary" then
-				showSummary(summary)
-			end
-		end)
 	end)
 	State.ChestRevealed:Connect(onChestRevealed)
 	State.Notice:Connect(onNotice)

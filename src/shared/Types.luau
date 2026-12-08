@@ -148,6 +148,7 @@ export type RunSummary = {
 	coinsEarned: number,
 	chestsEarned: { string },
 	newBest: boolean,
+	snapped: boolean, -- false when the player ended the run themselves
 }
 
 export type ChestReveal = {
