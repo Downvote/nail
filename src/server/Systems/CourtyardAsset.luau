@@ -120,10 +120,14 @@ local function prepare(root: Instance): (Model?, string?)
 		)} (miss {string.format("%.4f", fit.miss)})`
 	)
 	if not fit.square then
-		warn("[CourtyardAsset] an imported part isn't square to the axes; the courtyard may look wrong")
+		warn(
+			"[CourtyardAsset] an imported part isn't square to the axes; the courtyard may look wrong"
+		)
 	end
 	if fit.miss > 0.02 then
-		warn("[CourtyardAsset] the imported parts don't sit as exported; the courtyard may look wrong")
+		warn(
+			"[CourtyardAsset] the imported parts don't sit as exported; the courtyard may look wrong"
+		)
 	end
 	local model = Instance.new("Model")
 	model.Name = MODEL_NAME

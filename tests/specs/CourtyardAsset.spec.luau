@@ -59,7 +59,8 @@ return function(T)
 
 		it("hangs its lamps inside the courtyard", function()
 			expect(#CourtyardAsset.lights).toBe(#model.lights)
-			local lo, hi = { math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
+			local lo, hi =
+				{ math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
 			for _, part in CourtyardAsset.parts do
 				for k, axis in { "X", "Y", "Z" } do
 					lo[k] = math.min(lo[k], part.min[axis])

@@ -122,7 +122,13 @@ function ImportFit.fit(exported: { Exported }, imported: { [string]: Imported })
 	for _, part in exported do
 		out[part.name] = whole:Inverse() * turns[part.name]
 	end
-	return { turns = out, whole = whole, scale = scale, miss = miss / (theirs + 1e-9), square = square }
+	return {
+		turns = out,
+		whole = whole,
+		scale = scale,
+		miss = miss / (theirs + 1e-9),
+		square = square,
+	}
 end
 
 -- Where a part goes so its mesh's corners land where they were exported:

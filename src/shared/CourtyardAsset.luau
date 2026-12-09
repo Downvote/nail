@@ -15,7 +15,13 @@ export type Part = {
 	min: Vector3,
 	max: Vector3,
 }
-export type Light = { kind: string, position: Vector3, color: Color3, brightness: number, range: number }
+export type Light = {
+	kind: string,
+	position: Vector3,
+	color: Color3,
+	brightness: number,
+	range: number,
+}
 
 return {
 	assetId = 115828629141868,

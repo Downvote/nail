@@ -147,11 +147,14 @@ local function build(station: Instance, mine: number): boolean
 	-- moderation loads as nothing)
 	local failed: { string } = {}
 	local ok, err = pcall(function()
-		ContentProvider:PreloadAsync({ model }, function(content: string, status: Enum.AssetFetchStatus)
-			if status ~= Enum.AssetFetchStatus.Success then
-				table.insert(failed, `{content} ({status.Name})`)
+		ContentProvider:PreloadAsync(
+			{ model },
+			function(content: string, status: Enum.AssetFetchStatus)
+				if status ~= Enum.AssetFetchStatus.Success then
+					table.insert(failed, `{content} ({status.Name})`)
+				end
 			end
-		end)
+		)
 	end)
 	if mine ~= token then
 		return false
@@ -160,7 +163,9 @@ local function build(station: Instance, mine: number): boolean
 		fail(`loading its meshes failed: {err}`)
 		return false
 	elseif #failed > 0 then
-		fail(`these didn't load (an image still in moderation fails too): {table.concat(failed, ", ")}`)
+		fail(
+			`these didn't load (an image still in moderation fails too): {table.concat(failed, ", ")}`
+		)
 		return false
 	end
 	-- the parts sit round the world origin as if it were the bench's

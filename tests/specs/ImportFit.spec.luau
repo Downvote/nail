@@ -55,9 +55,10 @@ return function(T)
 			for i, a in ImportFit.TURNS do
 				for j, b in ImportFit.TURNS do
 					if i < j then
-						expect(near(a.LookVector, b.LookVector, 1e-6) and near(a.UpVector, b.UpVector, 1e-6)).toBe(
-							false
-						)
+						expect(
+							near(a.LookVector, b.LookVector, 1e-6)
+								and near(a.UpVector, b.UpVector, 1e-6)
+						).toBe(false)
 					end
 				end
 			end
@@ -79,7 +80,13 @@ return function(T)
 					local a = frame(A, i)
 					local raw = ImportFit.absolute(a:VectorToObjectSpace(p.max - p.min))
 					local centre = (p.min + p.max) / 2
-					for _, u in { Vector3.new(0.5, 0.5, 0.5), Vector3.new(-0.5, 0.5, -0.5), Vector3.new(0.5, -0.5, -0.5) } do
+					for _, u in
+						{
+							Vector3.new(0.5, 0.5, 0.5),
+							Vector3.new(-0.5, 0.5, -0.5),
+							Vector3.new(0.5, -0.5, -0.5),
+						}
+					do
 						local placed = cframe:PointToWorldSpace(size * u)
 						local exported = centre + a:VectorToWorldSpace(raw * u)
 						expect((placed - exported).Magnitude).toBeLessThan(1e-3)
@@ -90,8 +97,12 @@ return function(T)
 
 		it("tells boxes apart by proportion whichever way they're turned", function()
 			local a = ImportFit.shape(Vector3.new(56.3, 18.1, 44.0))
-			expect(near(a, ImportFit.shape(Vector3.new(18.1 * 2, 44.0 * 2, 56.3 * 2)), 1e-6)).toBe(true)
-			expect((a - ImportFit.shape(Vector3.new(56.3, 18.1, 30.0))).Magnitude).toBeGreaterThan(0.01)
+			expect(near(a, ImportFit.shape(Vector3.new(18.1 * 2, 44.0 * 2, 56.3 * 2)), 1e-6)).toBe(
+				true
+			)
+			expect((a - ImportFit.shape(Vector3.new(56.3, 18.1, 30.0))).Magnitude).toBeGreaterThan(
+				0.01
+			)
 		end)
 	end)
 end
