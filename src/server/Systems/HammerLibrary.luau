@@ -586,6 +586,10 @@ function HammerLibrary.init()
 end
 
 function HammerLibrary.start()
+	-- Switched off: load nothing, so every hammer keeps its built-in design.
+	if not HammerAssets.ENABLED then
+		return
+	end
 	local slot = 0
 	for _, template in Config.HAMMERS do
 		local asset = HammerAssets.BY_TEMPLATE[template.id]

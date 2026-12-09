@@ -7,6 +7,8 @@
 -- ReplicatedStorage.HammerModels. Until a model has arrived, or if it can't
 -- be loaded at all, the hammer is drawn with its built-in design instead.
 --
+-- Switched off for now (ENABLED below): the built-in designs are used.
+--
 -- Loading models you don't own needs Game Settings > Security > "Allow
 -- Loading Third Party Assets" turned on, in a published place.
 --
@@ -26,6 +28,11 @@ export type Asset = {
 }
 
 local HammerAssets = {}
+
+-- Whether the hammers are drawn with these models at all. Off, the server
+-- loads none of them and every hammer is drawn with its built-in design;
+-- turn it back on to use the models (the list below is kept for that).
+HammerAssets.ENABLED = false
 
 HammerAssets.FOLDER = "HammerModels"
 

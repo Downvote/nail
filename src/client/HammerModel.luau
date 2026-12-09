@@ -83,6 +83,20 @@ type Builder = {
 	-- (normal in the part's own space), and the striking face
 	skins: { { part: BasePart, normal: Vector3 } },
 	strike: { part: BasePart, normal: Vector3 }?,
+	-- the lighter chamfer pieces of faceted blocks, which keep their
+	-- highlight when a mutation recolours them (see recolor())
+	edges: { [BasePart]: boolean },
+	-- the design paints its own highlights and wear, so weather() leaves it
+	painted: boolean,
+	-- the radius a sleeve round the handle must clear (grips, coils), and
+	-- the first z down the handle that is clear of the head and its collar
+	hold: number?,
+	clear: number?,
+	-- where a grip sleeve down the handle has to stop (a band or a pommel)
+	gripEnd: number?,
+	-- where along the head a band can go round the body clear of the studs
+	-- and gears on its sides
+	bandAt: number?,
 }
 
 local HammerModel = {}
@@ -129,20 +143,29 @@ local function track(child: Instance)
 	end)
 end
 
-task.spawn(function()
-	local folder = ReplicatedStorage:WaitForChild(HammerAssets.FOLDER, 60)
-	if not folder then
-		return
-	end
-	for _, child in folder:GetChildren() do
-		track(child)
-	end
-	folder.ChildAdded:Connect(track)
-end)
+-- With the library switched off (HammerAssets.ENABLED) nothing is tracked,
+-- so every hammer is drawn with its built-in design.
+if HammerAssets.ENABLED then
+	task.spawn(function()
+		local folder = ReplicatedStorage:WaitForChild(HammerAssets.FOLDER, 60)
+		if not folder then
+			return
+		end
+		for _, child in folder:GetChildren() do
+			track(child)
+		end
+		folder.ChildAdded:Connect(track)
+	end)
+end
+
+-- The Creator Store model a template is drawn with, if any.
+local function librarySource(templateId: string): Model?
+	return if HammerAssets.ENABLED then library[templateId] else nil
+end
 
 -- Whether a template is drawn with its Creator Store model.
 function HammerModel.hasLibrary(templateId: string): boolean
-	return library[templateId] ~= nil
+	return librarySource(templateId) ~= nil
 end
 
 local HANDLE_ROT = CFrame.Angles(0, math.pi / 2, 0) -- part X -> hammer -Z (handles, rings)
@@ -271,7 +294,7 @@ local function box(b: Builder, cf: CFrame, size: Vector3, l: Look, role: Role?):
 end
 
 -- Worn metal: edges rubbed back to bare, polished steel, grime on the flats,
--- and a striking face polished by use (see bevelBox() and weather()).
+-- and a striking face polished by use (see weather()).
 local EDGE_WEAR = 0.4
 local FLAT_GRIME = 0.12
 local FACE_POLISH = 0.3
@@ -311,8 +334,6 @@ local function newPiece(piece: Bevel.Piece): BasePart
 	return p
 end
 
--- A box with the edges along its `axis` chamfered by `c` (an octagonal
--- prism): grime on the flats, worn bright on the edges. Returns the core.
 -- The (A, B, C) axes of a bevel along `axis`, as in Shared.Bevel.
 local BEVEL_AXES: { [string]: { Vector3 } } = {
 	X = { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis },
@@ -342,33 +363,6 @@ local function noteSkin(
 		local out = if piece.offset.Position:Dot(C) > 0 then C else -C
 		table.insert(b.skins, { part = part, normal = out })
 	end
-end
-
-local function bevelBox(
-	b: Builder,
-	cf: CFrame,
-	size: Vector3,
-	axis: Bevel.Axis,
-	c: number,
-	l: Look,
-	role: Role?
-): BasePart
-	local flat, edge = grimyLook(l), wornLook(l, EDGE_WEAR)
-	local core: BasePart? = nil
-	local pieces = Bevel.pieces(size, axis, c)
-	for _, piece in pieces do
-		local part = add(
-			b,
-			newPiece(piece),
-			cf * piece.offset,
-			if piece.kind == "edge" then edge else flat,
-			role
-		)
-		b.worn[part] = true
-		noteSkin(b, part, piece, axis, #pieces > 1)
-		core = core or part
-	end
-	return core :: BasePart
 end
 
 local function ball(b: Builder, position: Vector3, diameter: number, l: Look, role: Role?): BasePart
@@ -522,458 +516,813 @@ local function particles(b: Builder, props: { [string]: any })
 end
 
 ---------------------------------------------------------------------------
--- Designs. Every design sets b.faceOffset and b.body; most set b.core.
+-- Sheet-style parts: chunky faceted blocks whose chamfers are drawn a shade
+-- lighter than their faces, so the facets read even at icon size.
 ---------------------------------------------------------------------------
-local DESIGNS: { [string]: (b: Builder, t: HammerTemplate) -> () } = {}
+-- A face look and a lighter chamfer look.
+type Tone = { flat: Look, edge: Look }
 
--- An old iron workhorse: a heavy octagonal head, dark and pitted, its
--- edges and stepped face worn bright, on a thick plain wooden handle.
-DESIGNS.rusty = function(b, t)
-	local R, hr = b.R, b.hr
-	local iron = look("CorrodedMetal", t.headColor)
-	local hy = 0.9 * R
-	b.core = bevelBox(
-		b,
-		CFrame.new(0.15 * R, 0, 0),
-		Vector3.new(2.5 * R, 2 * hy, 2 * hy),
-		"X",
-		0.3 * R,
-		iron,
-		"metal"
-	)
-	bevelBox(
-		b,
-		CFrame.new(-1.275 * R, 0, 0),
-		Vector3.new(0.35 * R, 1.64 * hy, 1.64 * hy),
-		"X",
-		0.24 * R,
-		wornLook(iron, FACE_POLISH),
-		"face"
-	)
-	handle(b, -hy - 0.02, 6.6, hr * 1.3, look("Wood", t.handleColor))
-	b.faceOffset = 1.45 * R
-	b.body = { x0 = -1.1 * R, x1 = 1.4 * R, hy = hy, hz = hy }
+local function tone(material: string, flat: string, edge: string, transparency: number?): Tone
+	return { flat = look(material, flat, transparency), edge = look(material, edge, transparency) }
 end
 
--- The classic: round face, curved split claw, steel shaft, rubber grip.
-DESIGNS.claw = function(b, t)
-	local R, hr = b.R, b.hr
-	local steel = look("Metal", t.headColor)
-	b.core = rod(b, -1.45 * R, -0.95 * R, R, steel, "face")
-	rod(b, -1.5 * R, -1.45 * R, 0.86 * R, steel, "face")
-	rod(b, -0.95 * R, -0.5 * R, 0.62 * R, steel, "metal")
-	rod(b, -0.55 * R, -0.45 * R, 0.7 * R, steel, "metal")
-	box(b, CFrame.identity, Vector3.new(1.0 * R, 0.95 * R, 1.15 * R), steel, "metal")
+-- How much more a chamfer cuts when all of a block's faces move out by one
+-- stud (the diagonal faces of an octagon sit further out than its sides).
+local GROW = 2 - math.sqrt(2)
+
+-- A box with the edges along `axis` chamfered by `c` (see Shared.Bevel): its
+-- faces in `t.flat` and its chamfers in `t.edge`. `skin` notes its flat
+-- sides for close-up wear (see detail()). Returns the core.
+local function facet(
+	b: Builder,
+	cf: CFrame,
+	size: Vector3,
+	axis: Bevel.Axis,
+	c: number,
+	t: Tone,
+	role: Role?,
+	skin: boolean?
+): BasePart
+	local pieces = Bevel.pieces(size, axis, c)
+	local core: BasePart? = nil
+	for _, piece in pieces do
+		local edge = piece.kind == "edge"
+		local part =
+			add(b, newPiece(piece), cf * piece.offset, if edge then t.edge else t.flat, role)
+		b.worn[part] = true
+		if edge then
+			b.edges[part] = true
+		end
+		if skin then
+			noteSkin(b, part, piece, axis, #pieces > 1)
+		end
+		core = core or part
+	end
+	return core :: BasePart
+end
+
+-- An octagonal block along the head axis from x0 to x1, 2hy wide, 2hz tall.
+local function octX(
+	b: Builder,
+	x0: number,
+	x1: number,
+	hy: number,
+	hz: number,
+	c: number,
+	t: Tone,
+	role: Role?,
+	skin: boolean?
+): BasePart
+	local size = Vector3.new(math.abs(x1 - x0), 2 * hy, 2 * hz)
+	return facet(b, CFrame.new((x0 + x1) / 2, 0, 0), size, "X", c, t, role, skin)
+end
+
+-- An octagonal block down the handle from z0 to z1, 2h across.
+local function octZ(
+	b: Builder,
+	z0: number,
+	z1: number,
+	h: number,
+	c: number,
+	t: Tone,
+	role: Role?
+): BasePart
+	local size = Vector3.new(2 * h, 2 * h, math.abs(z1 - z0))
+	return facet(b, CFrame.new(0, 0, (z0 + z1) / 2), size, "Z", c, t, role)
+end
+
+-- A raised diamond on each side of the head at (x, ±y): a square plate
+-- turned corner-up, with a smaller one standing on it. The body just beside
+-- it on the striking side is left clear for a band (see MUTATIONS.prismatic).
+local function diamond(b: Builder, x: number, y: number, size: number, base: Look, top: Look)
+	local t = 0.08 * b.R
+	b.bandAt = x - (size / math.sqrt(2) + 0.12 * b.R)
 	for _, side in { -1, 1 } do
-		local root = CFrame.new(0.5 * R, side * 0.24 * R, 0)
-			* CFrame.Angles(0, 0, side * math.rad(7))
-		local first = root * CFrame.Angles(0, -math.rad(12), 0)
+		local turn = CFrame.new(x, side * y, 0) * CFrame.Angles(0, math.pi / 4, 0)
 		box(
 			b,
-			first * CFrame.new(0.45 * R, 0, 0),
-			Vector3.new(0.9 * R, 0.38 * R, 0.62 * R),
-			steel,
-			"metal"
-		)
-		local second = first * CFrame.new(0.9 * R, 0, 0) * CFrame.Angles(0, -math.rad(26), 0)
-		box(
-			b,
-			second * CFrame.new(0.3 * R, 0, 0),
-			Vector3.new(0.62 * R, 0.32 * R, 0.5 * R),
-			steel,
-			"metal"
-		)
-		local tip = second * CFrame.new(0.6 * R, 0, 0) * CFrame.Angles(0, -math.rad(22), 0)
-		taper(b, tip, 0.7 * R, 0.3 * R, 0.46 * R, steel, "metal")
-	end
-	handle(b, -0.6 * R, 2.6, hr * 0.85, look("Metal", "#9AA1A8"))
-	local rubber = look("Rubber", t.handleColor)
-	sleeve(b, 2.6, 6.5, hr * 1.25, rubber, "handle")
-	for _, z in { 3.2, 3.9, 4.6, 5.3 } do
-		sleeve(b, z, z + 0.08, hr * 1.33, rubber)
-	end
-	sleeve(b, 6.5, 6.75, hr * 1.45, rubber)
-	b.faceOffset = 1.5 * R
-	b.body = { x0 = -0.5 * R, x1 = 0.5 * R, hy = 0.475 * R, hz = 0.575 * R }
-end
-
--- A two-tone rubber mallet: black striking side, white non-marring side.
-DESIGNS.mallet = function(b, t)
-	local R, hr = b.R, b.hr
-	local black = look("Rubber", t.headColor)
-	local white = look("Rubber", "#E1E1DC")
-	b.core = rod(b, -1.3 * R, 0.75 * R, R, black, "face")
-	rod(b, 0.75 * R, 1.3 * R, R * 1.005, white, "metal")
-	rod(b, -1.38 * R, -1.3 * R, 0.9 * R, black, "face")
-	rod(b, 1.3 * R, 1.38 * R, 0.9 * R, white)
-	handle(b, -1.02 * R, 6.7, hr * 1.1, look("Wood", t.handleColor))
-	sleeve(b, 6.35, 6.8, hr * 1.28, look("Rubber", "#1A1A1A"))
-	b.faceOffset = 1.38 * R
-	b.body = { x0 = -1.3 * R, x1 = 1.3 * R, hy = R, hz = R }
-end
-
--- A machinist's ball-peen: bright face, round peen, hickory handle.
-DESIGNS.peen = function(b, t)
-	local R, hr = b.R, b.hr
-	local steel = look("Metal", t.headColor)
-	b.core = rod(b, -1.35 * R, -0.9 * R, R, steel, "face")
-	rod(b, -1.4 * R, -1.35 * R, 0.86 * R, steel, "face")
-	rod(b, -0.9 * R, -0.45 * R, 0.6 * R, steel, "metal")
-	box(b, CFrame.identity, Vector3.new(0.96 * R, 0.9 * R, 1.05 * R), steel, "metal")
-	rod(b, 0.45 * R, 0.95 * R, 0.42 * R, steel, "metal")
-	ball(b, Vector3.new(1.3 * R, 0, 0), 1.3 * R, steel, "metal")
-	local hickory = look("Wood", t.handleColor)
-	handle(b, -0.56 * R, 6.6, hr, hickory)
-	sleeve(b, 4.3, 6.3, hr * 1.15, hickory)
-	sleeve(b, 0.53 * R, 0.53 * R + 0.25, hr * 1.12, look("Plastic", "#141414"))
-	b.faceOffset = 1.4 * R
-	b.body = { x0 = -0.48 * R, x1 = 0.48 * R, hy = 0.45 * R, hz = 0.525 * R }
-end
-
--- A sledge: chamfered square head and a long hickory handle with a
--- rubber overstrike guard.
-DESIGNS.sledge = function(b, t)
-	local R, hr = b.R, b.hr
-	local steel = look("Metal", t.headColor)
-	local len = 3.5 * R
-	b.core =
-		bevelBox(b, CFrame.identity, Vector3.new(len, 2 * R, 2 * R), "X", 0.22 * R, steel, "metal")
-	local faceSteel = wornLook(steel, FACE_POLISH)
-	for _, sx in { -1, 1 } do
-		bevelBox(
-			b,
-			CFrame.new(sx * (len / 2 + 0.03 * R), 0, 0),
-			Vector3.new(0.06 * R, 1.8 * R, 1.8 * R),
-			"X",
-			0.2 * R,
-			faceSteel,
-			"face"
-		)
-	end
-	local hickory = look("Wood", t.handleColor)
-	handle(b, -1.02 * R, 8.8, hr * 1.25, hickory)
-	sleeve(b, R, R + 0.7, hr * 1.45, look("Rubber", "#151515"))
-	sleeve(b, 7.4, 8.8, hr * 1.4, hickory)
-	b.faceOffset = len / 2 + 0.06 * R
-	b.body = { x0 = -len / 2, x1 = len / 2, hy = R, hz = R }
-end
-
--- A red framing hammer: milled face, straight rip claw, overmoulded grip.
-DESIGNS.framer = function(b, t)
-	local R, hr = b.R, b.hr
-	local paint = look("Metal", t.headColor)
-	local bright = look("Metal", "#C3C8CD")
-	b.core = rod(b, -1.5 * R, -1.05 * R, R, bright, "face")
-	rod(b, -1.55 * R, -1.5 * R, 0.86 * R, bright, "face")
-	rod(b, -1.05 * R, -0.5 * R, 0.6 * R, paint, "metal")
-	box(b, CFrame.identity, Vector3.new(1.1 * R, 1.0 * R, 1.2 * R), paint, "metal")
-	local pocket = look("Metal", darken(Color3.fromHex(t.headColor), 0.45))
-	for _, side in { -1, 1 } do
-		box(b, CFrame.new(0, side * 0.505 * R, 0), Vector3.new(0.55 * R, 0.02, 0.6 * R), pocket)
-		local root = CFrame.new(0.55 * R, side * 0.25 * R, 0)
-			* CFrame.Angles(0, 0, side * math.rad(5))
-		box(
-			b,
-			root * CFrame.new(0.75 * R, 0, 0),
-			Vector3.new(1.5 * R, 0.36 * R, 0.55 * R),
-			paint,
-			"metal"
-		)
-		taper(b, root * CFrame.new(1.5 * R, 0, 0), 0.7 * R, 0.34 * R, 0.55 * R, bright, "metal")
-	end
-	-- the magnetic nail-starter slot on top
-	box(
-		b,
-		CFrame.new(0, 0, -0.605 * R),
-		Vector3.new(0.7 * R, 0.08 * R, 0.02),
-		look("Metal", "#111111")
-	)
-	handle(b, -0.62 * R, 2.2, hr * 0.95, look("Plastic", "#1C1C1C"))
-	local grip = look("Rubber", t.handleColor)
-	sleeve(b, 2.2, 6.6, hr * 1.3, grip, "handle")
-	for _, z in { 3.0, 3.7, 4.4, 5.1, 5.8 } do
-		sleeve(b, z, z + 0.07, hr * 1.36, grip)
-	end
-	local accent = look("Plastic", t.headColor)
-	sleeve(b, 2.2, 2.32, hr * 1.38, accent, "accent")
-	sleeve(b, 6.5, 6.62, hr * 1.38, accent, "accent")
-	b.faceOffset = 1.55 * R
-	b.body = { x0 = -0.55 * R, x1 = 0.55 * R, hy = 0.5 * R, hz = 0.6 * R }
-end
-
--- A storm maul: dark steel block, blue bands, glowing lightning runes and
--- storm-glass orbs.
-DESIGNS.thunder = function(b, t)
-	local R, hr = b.R, b.hr
-	local dark = look("Metal", "#2B3140")
-	local blue = look("Metal", t.headColor)
-	local rune = look("Neon", "#8FB3FF")
-	local hy, hz = 0.95 * R, 1.05 * R
-	b.core = box(b, CFrame.identity, Vector3.new(3.1 * R, 2 * hy, 2 * hz), dark, "metal")
-	for _, sx in { -1, 1 } do
-		box(
-			b,
-			CFrame.new(sx * 1.38 * R, 0, 0),
-			Vector3.new(0.24 * R, 2 * hy + 0.14 * R, 2 * hz + 0.14 * R),
-			blue,
+			turn * CFrame.new(0, side * (t / 2 - 0.02 * b.R), 0),
+			Vector3.new(size, t, size),
+			base,
 			"accent"
 		)
 		box(
 			b,
-			CFrame.new(sx * 1.585 * R, 0, 0),
-			Vector3.new(0.07 * R, 1.6 * R, 1.8 * R),
-			look("Metal", "#9AA3AD"),
-			"face"
+			turn * CFrame.new(0, side * (1.5 * t - 0.04 * b.R), 0),
+			Vector3.new(0.55 * size, t, 0.55 * size),
+			top,
+			"accent"
 		)
 	end
-	-- a lightning bolt across the top and the bottom faces
-	local bolt = {
-		Vector3.new(-1.05 * R, 0.5 * R, 0),
-		Vector3.new(-0.15 * R, -0.08 * R, 0),
-		Vector3.new(0.18 * R, 0.24 * R, 0),
-		Vector3.new(1.05 * R, -0.5 * R, 0),
-	}
-	for _, sz in { -1, 1 } do
-		local z = sz * (hz + 0.012)
-		for i = 1, #bolt - 1 do
-			local a = bolt[i] + Vector3.new(0, 0, z)
-			local c = bolt[i + 1] + Vector3.new(0, 0, z)
-			strip(b, a, c, 0.12 * R, 0.025, Vector3.zAxis * sz, rune, "accent")
-		end
-	end
-	for _, side in { -1, 1 } do
-		ball(b, Vector3.new(0, side * hy, 0), 0.5 * R, look("Glass", "#6FA0FF", 0.15), "accent")
-	end
-	local wrap = look("Leather", t.handleColor)
-	handle(b, -hz - 0.02, 6.8, hr * 1.15, wrap)
-	local silver = look("Metal", "#C0C6CE")
-	for _, z in { hz + 0.15, 3.0, 6.7 } do
-		sleeve(b, z, z + 0.14, hr * 1.32, silver)
-	end
-	box(b, CFrame.new(0, 0, 6.95), Vector3.new(0.5, 0.5, 0.34), silver)
-	b.faceOffset = 1.62 * R
-	b.body = { x0 = -1.55 * R, x1 = 1.55 * R, hy = hy, hz = hz }
 end
 
--- Ice and feathers: a crystal head with a cold light inside, swept wings,
--- a marble handle.
-DESIGNS.feather = function(b, t)
-	local R, hr = b.R, b.hr
-	local silver = look("Metal", "#E9EEF5")
-	b.core = rod(b, -1.35 * R, -0.95 * R, R, silver, "face")
-	rod(b, -1.4 * R, -1.35 * R, 0.86 * R, silver, "face")
-	rod(b, -0.98 * R, -0.88 * R, 0.76 * R, silver, "metal")
-	rod(b, -0.9 * R, 0.7 * R, 0.68 * R, look("Ice", t.headColor, 0.08), "metal")
-	rod(b, -0.7 * R, 0.5 * R, 0.4 * R, look("Neon", "#BFE3FF", 0.35))
-	rod(b, 0.7 * R, 1.0 * R, 0.5 * R, silver, "metal")
-	taper(b, CFrame.new(1.0 * R, 0, 0), 0.55 * R, 0.62 * R, 0.62 * R, silver, "metal")
-	local plume = look("Glass", "#EEF6FF", 0.2)
-	for _, side in { -1, 1 } do
-		for i, length in { 1.75 * R, 1.45 * R, 1.15 * R } do
-			local base = CFrame.new((-0.35 + 0.3 * i) * R, side * 0.6 * R, 0)
-				* CFrame.Angles(0, 0, side * math.rad(28 + 20 * i))
-			if side < 0 then
-				base *= CFrame.Angles(math.pi, 0, 0) -- mirror the straight edge
-			end
-			blade(b, base, length, 0.42 * R, 0.07 * R, plume, "accent")
-		end
+-- The end of the handle showing through the top of the head (at z = -top).
+local function knob(b: Builder, top: number, l: Look)
+	if b.preview then
+		return
 	end
-	local marble = look("Marble", t.handleColor)
-	handle(b, -0.7 * R, 6.5, hr * 0.9, marble)
-	for _, z in { 0.75 * R, 2.8, 6.45 } do
-		sleeve(b, z, z + 0.12, hr * 1.15, silver)
-	end
-	ball(b, Vector3.new(0, 0, 6.72), 0.46, look("Ice", "#DDEEFF", 0.05))
-	b.faceOffset = 1.4 * R
-	b.body = { x0 = -0.9 * R, x1 = 0.7 * R, hy = 0.68 * R, hz = 0.68 * R }
+	local cf = CFrame.new(0, 0, -top - 0.025 * b.R) * HANDLE_ROT
+	cylinder(b, cf, 0.13 * b.R, 1.2 * b.hr, l)
 end
 
--- A giant judge's gavel: mahogany barrel, gold bands and caps, turned handle.
-DESIGNS.titan = function(b, t)
-	local R, hr = b.R, b.hr
-	local gold = look("Foil", t.headColor)
-	local deep = look("Foil", "#A8812A")
-	local mahogany = look("Wood", "#4A2412")
-	b.core = rod(b, -0.95 * R, 0.95 * R, 1.12 * R, mahogany, "accent")
-	for _, sx in { -1, 1 } do
-		rod(b, sx * 0.95 * R, sx * 1.08 * R, 1.2 * R, gold, "metal")
-		rod(b, sx * 1.08 * R, sx * 1.6 * R, R, gold, "face")
-		rod(b, sx * 1.3 * R, sx * 1.36 * R, 1.03 * R, deep, "metal")
-		rod(b, sx * 1.6 * R, sx * 1.65 * R, 0.9 * R, gold, "face")
-		ball(b, Vector3.new(sx * 0.5 * R, 0, -1.1 * R), 0.22 * R, gold, "metal")
-	end
-	local wood = look("Wood", t.handleColor)
-	handle(b, -1.14 * R, 6.4, hr * 1.05, wood)
-	for _, z in { 1.6 * R, 2.6, 4.0 } do
-		sleeve(b, z, z + 0.14, hr * 1.35, wood)
-	end
-	sleeve(b, 1.12 * R, 1.12 * R + 0.3, hr * 1.25, gold, "metal")
-	sleeve(b, 6.28, 6.4, hr * 1.3, gold, "metal")
-	ball(b, Vector3.new(0, 0, 6.6), hr * 3.2, wood)
-	b.faceOffset = 1.65 * R
-	b.body = { x0 = -0.95 * R, x1 = 0.95 * R, hy = 1.12 * R, hz = 1.12 * R }
-end
-
--- Brass and copper with turning gears, a ticking gauge and a steam valve.
-DESIGNS.clockwork = function(b, t)
-	local R, hr = b.R, b.hr
-	local brass = look("Metal", "#C9A227")
-	local copper = look("Metal", t.headColor)
-	b.core = rod(b, -1.45 * R, -1.0 * R, R, brass, "face")
-	rod(b, -1.5 * R, -1.45 * R, 0.86 * R, brass, "face")
-	rod(b, -1.0 * R, -0.6 * R, 0.65 * R, copper, "metal")
-	local hy, hz = 0.5 * R, 0.625 * R
-	box(b, CFrame.identity, Vector3.new(1.3 * R, 2 * hy, 2 * hz), copper, "metal")
-	for _, sx in { -1, 1 } do
-		for _, sy in { -1, 1 } do
-			ball(b, Vector3.new(sx * 0.52 * R, sy * 0.38 * R, -hz), 0.12 * R, brass, "metal")
-		end
-	end
-	for _, side in { -1, 1 } do
-		gear(
+-- Spikes standing out of a cap (half-width `half`, chamfer `c`) at x, at
+-- the given angles round the head axis in degrees (0 is +Y, 90 is down the
+-- handle; multiples of 45 land on a flat side or a chamfer). Each is a
+-- wedge, square on its inner side, its point leaning out toward `lean`.
+local function spikes(
+	b: Builder,
+	x: number,
+	half: number,
+	c: number,
+	lean: number,
+	angles: { number },
+	length: number,
+	l: Look
+)
+	local R = b.R
+	for _, degrees in angles do
+		local a = math.rad(degrees)
+		local out = Vector3.new(0, math.cos(a), math.sin(a))
+		local onChamfer = degrees % 90 ~= 0
+		local reach = if onChamfer then (2 * half - c) / math.sqrt(2) else half
+		local root = Vector3.new(x, 0, 0) + out * (reach - 0.1 * R)
+		local across = out:Cross(Vector3.xAxis) * -lean
+		taper(
 			b,
-			CFrame.new(0, side * (hy + 0.06 * R), 0) * SIDE_ROT,
-			0.45 * R,
-			8,
-			0.1 * R,
-			brass,
-			side * 1.4
+			CFrame.fromMatrix(root, out, across),
+			length + 0.1 * R,
+			0.22 * R,
+			0.4 * R,
+			l,
+			"metal"
 		)
 	end
-	-- a pressure gauge on top, its needle ticking round
-	local gauge = CFrame.new(0.36 * R, 0, -hz - 0.03 * R) * HANDLE_ROT
-	cylinder(b, gauge * CFrame.new(-0.02 * R, 0, 0), 0.05 * R, 0.25 * R, brass, "metal")
-	cylinder(b, gauge, 0.06 * R, 0.2 * R, look("Plastic", "#F3EBD8"))
-	local needle: Spinner = { center = gauge, speed = 0.9, indices = {}, locals = {} }
-	local needleLocal = CFrame.new(0.04 * R, 0.07 * R, 0)
-	box(b, gauge * needleLocal, Vector3.new(0.012, 0.15 * R, 0.025 * R), look("Metal", "#1A1A1A"))
-	table.insert(needle.indices, #b.parts)
-	table.insert(needle.locals, needleLocal)
-	table.insert(b.spinners, needle)
-	gear(
-		b,
-		CFrame.new(-0.36 * R, 0, -hz - 0.03 * R) * HANDLE_ROT,
-		0.17 * R,
-		6,
-		0.05 * R,
-		brass,
-		-2.6
-	)
-	rod(b, 0.65 * R, 1.05 * R, 0.3 * R, copper, "metal")
-	local valve = ball(b, Vector3.new(1.15 * R, 0, 0), 0.42 * R, brass, "metal")
-	local wood = look("Wood", t.handleColor)
-	handle(b, -hz - 0.04 * R, 6.6, hr, wood)
-	for _, z in { hz + 0.2, 2.4, 4.4, 6.45 } do
-		sleeve(b, z, z + 0.12, hr * 1.2, brass, "metal")
-	end
-	if not b.preview then
-		local steam = Instance.new("ParticleEmitter")
-		steam.Name = "Steam"
-		steam.Texture = SMOKE
-		steam.Rate = 1.5
-		steam.Lifetime = NumberRange.new(0.8, 1.3)
-		steam.Speed = NumberRange.new(1, 2)
-		steam.SpreadAngle = Vector2.new(15, 15)
-		steam.EmissionDirection = Enum.NormalId.Right
-		steam.LightInfluence = 1
-		steam.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.55),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		steam.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.2 * b.s),
-			NumberSequenceKeypoint.new(1, 0.9 * b.s),
-		})
-		steam.Parent = valve
-	end
-	b.faceOffset = 1.5 * R
-	b.body = { x0 = -0.65 * R, x1 = 0.65 * R, hy = hy, hz = hz }
 end
 
--- A caged star: meteoric-iron frame, a burning core, two little moons.
-DESIGNS.starforged = function(b, t)
-	local R, hr = b.R, b.hr
-	local iron = look("Metal", "#2A2433")
-	local gold = look("Metal", "#E8C05A")
-	rod(b, -1.5 * R, -1.1 * R, R, iron, "face")
-	rod(b, -1.55 * R, -1.5 * R, 0.88 * R, iron, "face")
-	rod(b, -1.15 * R, -1.1 * R, 1.03 * R, gold, "accent")
-	rod(b, 1.1 * R, 1.35 * R, 0.85 * R, iron, "metal")
-	rod(b, 1.1 * R, 1.15 * R, 0.88 * R, gold, "accent")
-	local bar = 0.62 * R
-	for _, sy in { -1, 1 } do
-		for _, sz in { -1, 1 } do
+-- Every built-in handle ends this far down from the head centre.
+local GRIP_END = 6.7
+
+-- The sheet's handles: a chamfered stick (`round` of its half-width cut
+-- off each edge) with, as a design asks, a collar under the head (faceted,
+-- or a glowing ring), a band near the grip, a crossed wrap or thin rings
+-- between them, glowing veins, and a faceted pommel on the end.
+type Shaft = {
+	stick: Tone,
+	round: number,
+	collar: Tone?,
+	glow: Look?,
+	band: Tone?,
+	rivet: Look?,
+	wrap: Look?,
+	rings: Look?,
+	veins: Look?,
+	pommel: Tone?,
+}
+
+-- `top` is the underside of the head; the stick starts hidden inside it.
+local function shaft(b: Builder, top: number, s: Shaft)
+	local fine = not b.preview
+	local hw = 1.4 * b.hr
+	local c = s.round * hw
+	-- a block round the stick, its faces `d` out from the stick's
+	local function around(z0: number, z1: number, d: number, t: Tone, role: Role?)
+		octZ(b, z0, z1, hw + d, c + GROW * d, t, role)
+	end
+	local stop = if s.pommel then GRIP_END - 0.45 else GRIP_END
+	octZ(b, top - 0.12, stop, hw, c, s.stick, "handle")
+	local corner = hw * math.sqrt(1 + (1 - s.round) ^ 2) -- out to the stick's corners
+	local hold = corner
+	local below = top
+	if s.collar then
+		-- seated right against the head, not sunk into it, so its sides
+		-- never meet the head's own inner faces (they show through crystal)
+		around(top, top + 0.32, 0.07, s.collar)
+		below = top + 0.32
+	elseif s.glow then
+		sleeve(b, top, top + 0.28, corner + 0.05, s.glow, "accent")
+		below = top + 0.28
+	end
+	local band = 5.3
+	if s.band then
+		around(band, band + 0.34, 0.06, s.band)
+		if s.rivet and fine then
+			for _, side in { -1, 1 } do
+				ball(b, Vector3.new(0, side * (hw + 0.07), band + 0.17), 0.11, s.rivet)
+			end
+		end
+	end
+	if s.wrap and fine then
+		-- rings tilted both ways across the side axis cross in an X on
+		-- each side of the stick
+		local tilt = math.rad(28)
+		local radius = corner / math.cos(tilt) + 0.012
+		local z0, z1, n = below + 0.75, band - 0.3, 3
+		for i = 1, n do
+			local z = z0 + (z1 - z0) * (i - 0.5) / n
+			for _, sign in { -1, 1 } do
+				local normal = Vector3.new(sign * math.sin(tilt), 0, math.cos(tilt))
+				local cf = CFrame.fromMatrix(Vector3.new(0, 0, z), normal, Vector3.yAxis)
+				cylinder(b, cf, 0.04, radius, s.wrap)
+			end
+		end
+		hold = radius
+	end
+	if s.rings then
+		for _, z in { below + 1.1, below + 2.3, band - 0.4 } do
+			sleeve(b, z, z + 0.06, corner + 0.015, s.rings, "accent")
+		end
+		hold = corner + 0.015
+	end
+	if s.veins and fine then
+		-- zigzags down the two broad sides of the stick
+		local w = hw - c
+		for _, side in { -1, 1 } do
+			local y = side * (hw + 0.004)
+			local points = {
+				Vector3.new(-0.5 * w, y, below + 0.35),
+				Vector3.new(0.45 * w, y, below + 1.35),
+				Vector3.new(-0.4 * w, y, below + 2.5),
+				Vector3.new(0.4 * w, y, band - 0.15),
+			}
+			for i = 1, #points - 1 do
+				strip(b, points[i], points[i + 1], 0.05, 0.02, Vector3.yAxis * side, s.veins)
+			end
+		end
+	end
+	if s.pommel then
+		around(GRIP_END - 0.55, GRIP_END, 0.55 * hw, s.pommel, "accent")
+	end
+	b.hold = hold + 0.01
+	b.clear = below + 0.12
+	b.gripEnd = if s.band then band elseif s.pommel then GRIP_END - 0.55 else nil
+end
+
+---------------------------------------------------------------------------
+-- Palettes, one per rarity, after the hammer sheet
+---------------------------------------------------------------------------
+-- Common: light wood, end grain and dark iron.
+local WOOD = {
+	head = tone("Wood", "#D3874E", "#EBA468"),
+	grain = tone("Wood", "#E6AA70", "#F0BE86"),
+	ring = look("Wood", "#AD6435"),
+	stick = tone("Wood", "#C47943", "#DC955A"),
+	iron = tone("Metal", "#57505E", "#8A8292"),
+	rivet = look("Metal", "#A39CAA"),
+}
+
+-- Uncommon: pale grey iron with darker rims, a leather-wrapped handle.
+local IRON = {
+	cap = tone("Metal", "#9C96B0", "#D4CDE3"),
+	plate = tone("Metal", "#ADA8C0", "#DED9EA"),
+	rim = tone("Metal", "#625A72", "#8A8299"),
+	mid = tone("Metal", "#948EA8", "#CBC4DA"),
+	mark = look("Metal", "#746D88"),
+	markTop = look("Metal", "#BAB4CC"),
+	stick = tone("Leather", "#8F625A", "#A87A70"),
+	wrap = look("Leather", "#54352F"),
+	collar = tone("Leather", "#96603F", "#B27B55"),
+	pommel = tone("Metal", "#968FAA", "#CDC6DB"),
+}
+
+-- Rare: bright gold with raised studs, a light wooden handle.
+local GOLD = {
+	cap = tone("Foil", "#FFC23F", "#FFE68C"),
+	plate = tone("Foil", "#FFCC55", "#FFEEB0"),
+	mid = tone("Foil", "#F7B535", "#FFE07E"),
+	neck = look("Foil", "#C47F22"),
+	stud = look("Foil", "#F0A72C"),
+	studTop = look("Metal", "#FFF0B0"),
+	stick = tone("Wood", "#D98A4C", "#EFA466"),
+	iron = tone("Metal", "#4E3F3C", "#7E6B65"),
+	rivet = look("Metal", "#FFDA75"),
+}
+
+-- Epic: see-through blue crystal with glowing edges and a light inside,
+-- a purple cross-wrapped handle.
+local CRYSTAL = {
+	cap = { flat = look("Glass", "#3C7CFF", 0.3), edge = look("Neon", "#7DB7FF") },
+	plate = { flat = look("Glass", "#5C97FF", 0.25), edge = look("Neon", "#A9D0FF") },
+	mid = { flat = look("Glass", "#356FF5", 0.3), edge = look("Neon", "#73AEFF") },
+	glow = look("Neon", "#2E66F2"),
+	neck = look("Glass", "#2147C4", 0.15),
+	stud = look("Neon", "#4F8DFF"),
+	studTop = look("Neon", "#CFE6FF"),
+	plume = look("Glass", "#8CC4FF", 0.15),
+	stick = tone("Fabric", "#8E4A9E", "#A563B2"),
+	wrap = look("Fabric", "#52215F"),
+	band = tone("Metal", "#4A4A5E", "#7C7C92"),
+}
+
+-- Legendary: charred black rock, spikes, and lava glowing through.
+local INFERNAL = {
+	char = { flat = look("Basalt", "#2E2629"), edge = look("Slate", "#5E4D5A") },
+	plate = { flat = look("Basalt", "#3A2F34"), edge = look("Slate", "#6A5866") },
+	lava = look("Neon", "#FF6A1C"),
+	spike = look("Slate", "#5C4B57"),
+	stud = look("Basalt", "#3A2F34"),
+	gear = look("Slate", "#4A3D45"),
+	stick = { flat = look("Basalt", "#2B2326"), edge = look("Slate", "#4E404A") },
+	band = tone("Slate", "#3A3036", "#625360"),
+	pommel = tone("Neon", "#FF5A14", "#FF9A4A"),
+}
+
+-- Mythic, starforged: white celestial crystal with glowing cyan edges and
+-- a cyan light inside, set in pale gold with a star on each side.
+local STAR = {
+	cap = { flat = look("Glass", "#F4F6FF", 0.2), edge = look("Neon", "#8CF2FF") },
+	plate = { flat = look("Glass", "#E6FBFF", 0.15), edge = look("Neon", "#C8FAFF") },
+	gold = tone("Foil", "#F2CF6A", "#FFF0BE"),
+	rim = tone("Foil", "#C9983A", "#E8C26A"),
+	glow = look("Neon", "#7EEBFF"),
+	star = look("Neon", "#A6F7FF"),
+	moon = look("Neon", "#FFFFFF"),
+	stick = tone("Metal", "#2D1B4E", "#56408A"),
+}
+
+-- Mythic, void: black glass outlined in violet light, violet shards.
+local VOID = {
+	cap = { flat = look("Glass", "#170C26"), edge = look("Neon", "#9446F5") },
+	plate = { flat = look("Glass", "#21103A"), edge = look("Neon", "#C08CFF") },
+	eye = look("Neon", "#B57BFF"),
+	neck = look("Neon", "#7B2FE0"),
+	shard = look("Glass", "#4B1A85", 0.08),
+	stud = look("Glass", "#21103A"),
+	studTop = look("Neon", "#C08CFF"),
+	stick = { flat = look("Basalt", "#121018"), edge = look("Slate", "#2E2640") },
+	ring = look("Neon", "#9B4DFF"),
+}
+
+---------------------------------------------------------------------------
+-- Designs. Every design sets b.faceOffset and b.body; most set b.core.
+-- Each rarity follows the hammer sheet: the first template of a rarity is
+-- its big model, the second one of its small variants.
+---------------------------------------------------------------------------
+local DESIGNS: { [string]: (b: Builder, t: HammerTemplate) -> () } = {}
+
+-- The big head shape most rarities share: an octagonal cap at each end, a
+-- squarer centre block between them (the handle goes through it), and a
+-- plate on the striking face. Lengths in R.
+local CAP_IN, CAP_OUT = 0.78, 1.58 -- each cap, out from the centre
+local MID_HALF = 0.62 -- the centre block's half-length
+local CAP_CHAMFER = 0.42
+local PLATE_INSET = 0.2 -- how much smaller the face plate is than the cap
+
+-- The striking-face plate on the end of a cap of half-width `half` (in R)
+-- ending at x = -x0.
+local function facePlate(b: Builder, x0: number, half: number, chamfer: number, t: Tone): BasePart
+	local R = b.R
+	local inset = PLATE_INSET * R
+	return octX(
+		b,
+		-(x0 + 0.1) * R,
+		-x0 * R,
+		half * R - inset,
+		half * R - inset,
+		chamfer * R - GROW * inset,
+		t,
+		"face"
+	)
+end
+
+-- Common, the sheet's big wooden mallet: a chunky barrel of light wood with
+-- rings of end grain on both faces, an iron hoop near the back, a plain
+-- wooden handle with an iron band near the grip.
+DESIGNS.rusty = function(b)
+	local R = b.R
+	local half, c = R, 0.45 * R
+	b.core = octX(b, -1.5 * R, 1.5 * R, half, half, c, WOOD.head, "metal")
+	local inset = 0.1 * R
+	for _, sx in { -1, 1 } do
+		local role: Role = if sx < 0 then "face" else "metal"
+		octX(
+			b,
+			sx * 1.5 * R,
+			sx * 1.56 * R,
+			half - inset,
+			half - inset,
+			c - GROW * inset,
+			WOOD.grain,
+			role
+		)
+		-- growth rings, each standing a little proud of the one round it
+		local rings = if sx < 0 then { 0.62, 0.53, 0.3, 0.22 } else { 0.62, 0.53 }
+		for k, r in rings do
+			local l = if k % 2 == 1 then WOOD.ring else WOOD.grain.flat
+			rod(b, sx * (1.55 - 0.01 * k) * R, sx * (1.56 + 0.012 * k) * R, r * R, l, role)
+		end
+	end
+	local d = 0.05 * R
+	octX(b, 0.78 * R, 0.98 * R, half + d, half + d, c + GROW * d, WOOD.iron, "accent")
+	b.bandAt = -0.6 * R
+	knob(b, half, WOOD.stick.flat)
+	shaft(b, half, { stick = WOOD.stick, round = 0.3, band = WOOD.iron, rivet = WOOD.rivet })
+	b.faceOffset = 1.608 * R
+	b.body = { x0 = -1.5 * R, x1 = 1.5 * R, hy = half, hz = half }
+end
+
+-- Common, a wooden claw hammer: a shorter barrel with an iron face and
+-- hoop, and a curved iron claw, split in two, on the back.
+DESIGNS.claw = function(b)
+	local R = b.R
+	local half, c = 0.92 * R, 0.4 * R
+	b.core = octX(b, -1.1 * R, 0.5 * R, half, half, c, WOOD.head, "metal")
+	local small = 0.06 * R
+	octX(b, -1.3 * R, -1.1 * R, half - small, half - small, c - GROW * small, WOOD.iron, "face")
+	local d = 0.05 * R
+	octX(b, -0.8 * R, -0.62 * R, half + d, half + d, c + GROW * d, WOOD.iron, "accent")
+	local plate = 0.12 * R
+	octX(b, 0.5 * R, 0.64 * R, half - plate, half - plate, c - GROW * plate, WOOD.iron, "metal")
+	for _, side in { -1, 1 } do
+		-- each tine curls round from the top of the back toward the handle:
+		-- segments turning a little more each time, each reaching back into
+		-- the one before so the outside of every bend stays closed
+		local at = CFrame.new(0.56 * R, side * 0.2 * R, -0.3 * R)
+			* CFrame.Angles(0, 0, side * math.rad(5))
+		for k, seg in { { 15, 0.55, 0.5 }, { 30, 0.45, 0.44 }, { 30, 0.4, 0.38 } } do
+			at *= CFrame.Angles(0, -math.rad(seg[1]), 0)
+			local back = if k == 1 then 0 else 0.12 * R
+			local length = seg[2] * R
 			box(
 				b,
-				CFrame.new(0, sy * bar, sz * bar),
-				Vector3.new(2.2 * R, 0.22 * R, 0.22 * R),
-				iron,
+				at * CFrame.new((length - back) / 2, 0, 0),
+				Vector3.new(length + back, 0.3 * R, seg[3] * R),
+				WOOD.iron.flat,
 				"metal"
 			)
+			at *= CFrame.new(length, 0, 0)
 		end
+		at *= CFrame.Angles(0, -math.rad(25), 0)
+		taper(
+			b,
+			at * CFrame.new(-0.1 * R, 0, 0),
+			0.5 * R,
+			0.28 * R,
+			0.36 * R,
+			WOOD.iron.flat,
+			"metal"
+		)
 	end
-	box(b, CFrame.new(0, 0, bar), Vector3.new(0.4 * R, 2 * bar, 0.22 * R), iron, "metal")
-	b.core = ball(b, Vector3.zero, 1.15 * R, look("Neon", t.headColor))
-	local moons: Spinner = { center = CFrame.identity, speed = 1.8, indices = {}, locals = {} }
-	for _, angle in { 0.4, 0.4 + math.pi } do
-		local localCF = CFrame.Angles(angle, 0, 0) * CFrame.new(0, 1.08 * R, 0)
-		ball(b, localCF.Position, 0.16 * R, look("Neon", "#FFFFFF"))
-		table.insert(moons.indices, #b.parts)
-		table.insert(moons.locals, localCF)
-	end
-	table.insert(b.spinners, moons)
-	local spike = CFrame.new(1.35 * R, 0, 0)
-	taper(b, spike, 0.8 * R, 0.5 * R, 0.5 * R, gold, "accent")
-	taper(b, spike * CFrame.Angles(math.pi / 2, 0, 0), 0.8 * R, 0.5 * R, 0.5 * R, gold, "accent")
-	local purple = look("Metal", t.handleColor)
-	sleeve(b, bar, 6.7, hr, purple, "handle")
-	for z = 1.4, 6.3, 1.2 do
-		sleeve(b, z, z + 0.08, hr * 1.12, gold, "accent")
-	end
-	ball(b, Vector3.new(0, 0, 6.86), 0.42, look("Neon", t.headColor))
-	b.faceOffset = 1.55 * R
-	b.body = { x0 = -1.1 * R, x1 = 1.1 * R, hy = bar + 0.11 * R, hz = bar + 0.11 * R }
+	b.bandAt = -0.45 * R
+	knob(b, half, WOOD.stick.flat)
+	shaft(b, half, { stick = WOOD.stick, round = 0.3, band = WOOD.iron, rivet = WOOD.rivet })
+	b.faceOffset = 1.3 * R
+	b.body = { x0 = -1.1 * R, x1 = 0.5 * R, hy = half, hz = half }
 end
 
--- Obsidian shards around a violet core, a neon ring round the face.
-DESIGNS.void = function(b, t)
-	local R, hr = b.R, b.hr
-	local obsidian = look("Glass", "#120A1C")
-	local shard = look("Glass", t.headColor, 0.12)
-	rod(b, -1.5 * R, -1.15 * R, R, obsidian, "face")
-	rod(b, -1.18 * R, -1.12 * R, 1.02 * R, look("Neon", "#9B4DFF"), "accent")
-	local hy, hz = 0.475 * R, 0.525 * R
-	b.core =
-		box(b, CFrame.new(-0.125 * R, 0, 0), Vector3.new(2.05 * R, 2 * hy, 2 * hz), shard, "metal")
-	box(
-		b,
-		CFrame.new(-0.125 * R, 0, 0),
-		Vector3.new(1.7 * R, 1.5 * hy, 1.5 * hz),
-		look("Neon", "#8A2BE2", 0.25)
-	)
-	taper(b, CFrame.new(0.9 * R, 0, 0), 1.0 * R, 0.55 * R, 0.6 * R, shard, "metal")
-	local shards = {
-		{ x = 0.2, y = 0.45, angle = 70, length = 0.95 },
-		{ x = -0.55, y = 0.4, angle = 112, length = 0.65 },
-		{ x = 0.62, y = 0.38, angle = 38, length = 0.85 },
-	}
+-- Uncommon, the sheet's big iron hammer: pale faceted caps behind darker
+-- rim plates, a centre block with a diamond worked into each side, and a
+-- leather handle with a crossed wrap, leather collars and an iron pommel.
+DESIGNS.mallet = function(b)
+	local R = b.R
+	local hy, hz = 0.9 * R, 0.94 * R
+	b.core = octX(b, -0.7 * R, 0.7 * R, hy, hz, 0.2 * R, IRON.mid, "metal", true)
+	local d = 0.03 * R
+	for _, sx in { -1, 1 } do
+		local rim = CAP_CHAMFER * R + GROW * d
+		octX(b, sx * 0.7 * R, sx * 0.96 * R, R + d, R + d, rim, IRON.rim, "metal")
+		octX(b, sx * 0.96 * R, sx * CAP_OUT * R, R, R, CAP_CHAMFER * R, IRON.cap, "metal", true)
+	end
+	local face = facePlate(b, CAP_OUT, 1, CAP_CHAMFER, IRON.plate)
+	b.strike = { part = face, normal = -Vector3.xAxis }
+	diamond(b, 0, hy, 0.5 * R, IRON.mark, IRON.markTop)
+	knob(b, hz, IRON.collar.flat)
+	shaft(b, hz, {
+		stick = IRON.stick,
+		round = 0.5,
+		collar = IRON.collar,
+		band = IRON.collar,
+		wrap = IRON.wrap,
+		pommel = IRON.pommel,
+	})
+	b.faceOffset = (CAP_OUT + 0.1) * R
+	b.body = { x0 = -0.7 * R, x1 = 0.7 * R, hy = hy, hz = hz }
+end
+
+-- Uncommon, an iron ball-peen: a faceted cap and rim on the striking side,
+-- and on the back a dark collar, a short neck and a round peen.
+DESIGNS.peen = function(b)
+	local R = b.R
+	local hy, hz = 0.86 * R, 0.9 * R
+	b.core = octX(b, -0.62 * R, 0.5 * R, hy, hz, 0.2 * R, IRON.mid, "metal", true)
+	local d = 0.03 * R
+	octX(b, -0.86 * R, -0.62 * R, R + d, R + d, CAP_CHAMFER * R + GROW * d, IRON.rim, "metal")
+	octX(b, -1.42 * R, -0.86 * R, R, R, CAP_CHAMFER * R, IRON.cap, "metal", true)
+	local face = facePlate(b, 1.42, 1, CAP_CHAMFER, IRON.plate)
+	b.strike = { part = face, normal = -Vector3.xAxis }
+	octX(b, 0.5 * R, 0.68 * R, 0.72 * R, 0.72 * R, 0.3 * R, IRON.rim, "metal")
+	rod(b, 0.64 * R, 1.0 * R, 0.5 * R, IRON.cap.flat, "metal")
+	ball(b, Vector3.new(1.22 * R, 0, 0), 1.1 * R, IRON.plate.flat, "metal")
+	diamond(b, -0.06 * R, hy, 0.44 * R, IRON.mark, IRON.markTop)
+	knob(b, hz, IRON.collar.flat)
+	shaft(b, hz, {
+		stick = IRON.stick,
+		round = 0.5,
+		collar = IRON.collar,
+		band = IRON.collar,
+		wrap = IRON.wrap,
+		pommel = IRON.pommel,
+	})
+	b.faceOffset = 1.52 * R
+	b.body = { x0 = -0.62 * R, x1 = 0.5 * R, hy = hy, hz = hz }
+end
+
+-- Rare, the sheet's big golden hammer: bright faceted caps with plates on
+-- both ends, deep-gold necks, raised studs on the centre block, a light
+-- wooden handle with dark iron bands and a golden pommel.
+DESIGNS.sledge = function(b)
+	local R = b.R
+	local hy, hz = 0.9 * R, 0.92 * R
+	b.core = octX(b, -MID_HALF * R, MID_HALF * R, hy, hz, 0.2 * R, GOLD.mid, "metal")
+	for _, sx in { -1, 1 } do
+		rod(b, sx * 0.6 * R, sx * 0.8 * R, 0.78 * R, GOLD.neck, "metal")
+		octX(b, sx * CAP_IN * R, sx * CAP_OUT * R, R, R, CAP_CHAMFER * R, GOLD.cap, "metal")
+	end
+	facePlate(b, CAP_OUT, 1, CAP_CHAMFER, GOLD.plate)
+	local inset = PLATE_INSET * R
+	local back = CAP_CHAMFER * R - GROW * inset
+	octX(b, CAP_OUT * R, (CAP_OUT + 0.1) * R, R - inset, R - inset, back, GOLD.plate, "metal")
+	diamond(b, 0, hy, 0.52 * R, GOLD.stud, GOLD.studTop)
+	knob(b, hz, GOLD.cap.flat)
+	shaft(b, hz, {
+		stick = GOLD.stick,
+		round = 0.28,
+		collar = GOLD.iron,
+		band = GOLD.iron,
+		rivet = GOLD.rivet,
+		pommel = GOLD.cap,
+	})
+	b.faceOffset = (CAP_OUT + 0.1) * R
+	b.body = { x0 = -MID_HALF * R, x1 = MID_HALF * R, hy = hy, hz = hz }
+end
+
+-- Rare, a golden framing hammer: a faceted cap on the striking side, a
+-- taller centre block, a straight rip claw on the back, gold bands on the
+-- handle.
+DESIGNS.framer = function(b)
+	local R = b.R
+	local hy, hz = 0.88 * R, 0.98 * R
+	b.core = octX(b, -MID_HALF * R, MID_HALF * R, hy, hz, 0.16 * R, GOLD.mid, "metal")
+	rod(b, -0.8 * R, -0.6 * R, 0.76 * R, GOLD.neck, "metal")
+	octX(b, -1.4 * R, -CAP_IN * R, R, R, CAP_CHAMFER * R, GOLD.cap, "metal")
+	facePlate(b, 1.4, 1, CAP_CHAMFER, GOLD.plate)
 	for _, side in { -1, 1 } do
-		for _, s in shards do
-			local base = CFrame.new(s.x * R, side * s.y * R, 0)
-				* CFrame.Angles(0, 0, side * math.rad(s.angle))
-			if side < 0 then
-				base *= CFrame.Angles(math.pi, 0, 0)
+		local root = CFrame.new(0.5 * R, side * 0.25 * R, -0.12 * R)
+			* CFrame.Angles(0, -math.rad(9), side * math.rad(4))
+		local size = Vector3.new(1.1 * R, 0.34 * R, 0.6 * R)
+		facet(b, root * CFrame.new(0.55 * R, 0, 0), size, "X", 0.06 * R, GOLD.cap, "metal")
+		taper(
+			b,
+			root * CFrame.new(1.08 * R, 0, 0),
+			0.7 * R,
+			0.3 * R,
+			0.52 * R,
+			GOLD.cap.edge,
+			"metal"
+		)
+	end
+	diamond(b, 0, hy, 0.5 * R, GOLD.stud, GOLD.studTop)
+	knob(b, hz, GOLD.cap.flat)
+	shaft(b, hz, {
+		stick = GOLD.stick,
+		round = 0.28,
+		collar = GOLD.cap,
+		band = GOLD.cap,
+		pommel = GOLD.cap,
+	})
+	b.faceOffset = 1.5 * R
+	b.body = { x0 = -MID_HALF * R, x1 = MID_HALF * R, hy = hy, hz = hz }
+end
+
+-- Epic, the sheet's big crystal hammer: see-through blue facets with
+-- glowing edges and a light inside, glowing studs, a purple cross-wrapped
+-- handle with dark metal collars and a crystal pommel.
+DESIGNS.thunder = function(b)
+	local R = b.R
+	local hy, hz = 0.9 * R, 0.92 * R
+	b.core = octX(b, -MID_HALF * R, MID_HALF * R, hy, hz, 0.2 * R, CRYSTAL.mid, "metal")
+	for _, sx in { -1, 1 } do
+		rod(b, sx * 0.6 * R, sx * 0.8 * R, 0.78 * R, CRYSTAL.neck, "metal")
+		octX(b, sx * CAP_IN * R, sx * CAP_OUT * R, R, R, CAP_CHAMFER * R, CRYSTAL.cap, "metal")
+	end
+	facePlate(b, CAP_OUT, 1, CAP_CHAMFER, CRYSTAL.plate)
+	box(b, CFrame.identity, Vector3.new(2.9 * R, R, R), CRYSTAL.glow)
+	diamond(b, 0, hy, 0.5 * R, CRYSTAL.stud, CRYSTAL.studTop)
+	knob(b, hz, CRYSTAL.band.flat)
+	shaft(b, hz, {
+		stick = CRYSTAL.stick,
+		round = 0.5,
+		collar = CRYSTAL.band,
+		band = CRYSTAL.band,
+		wrap = CRYSTAL.wrap,
+		pommel = CRYSTAL.cap,
+	})
+	b.faceOffset = (CAP_OUT + 0.1) * R
+	b.body = { x0 = -MID_HALF * R, x1 = MID_HALF * R, hy = hy, hz = hz }
+end
+
+-- Epic, a light crystal hammer: rounder, slimmer facets, a small cap on
+-- the back and a fan of crystal feathers swept up from it.
+DESIGNS.feather = function(b)
+	local R = b.R
+	local hy, hz = 0.76 * R, 0.8 * R
+	b.core = octX(b, -0.56 * R, 0.5 * R, hy, hz, 0.3 * R, CRYSTAL.mid, "metal")
+	rod(b, -0.78 * R, -0.54 * R, 0.62 * R, CRYSTAL.neck, "metal")
+	octX(b, -1.34 * R, -0.76 * R, 0.9 * R, 0.9 * R, 0.5 * R, CRYSTAL.cap, "metal")
+	facePlate(b, 1.34, 0.9, 0.5, CRYSTAL.plate)
+	rod(b, 0.48 * R, 0.7 * R, 0.55 * R, CRYSTAL.neck, "metal")
+	octX(b, 0.68 * R, 1.06 * R, 0.7 * R, 0.7 * R, 0.38 * R, CRYSTAL.cap, "metal")
+	box(b, CFrame.new(-0.15 * R, 0, 0), Vector3.new(2.2 * R, 0.7 * R, 0.7 * R), CRYSTAL.glow)
+	-- (each a hair to one side of the last, so their faces never coincide)
+	for k, f in { { 18, 1.3 }, { 42, 1.05 }, { 66, 0.8 } } do
+		local a = math.rad(f[1])
+		local along = Vector3.new(math.cos(a), 0, -math.sin(a))
+		local root = Vector3.new(0.8 * R, (k - 2) * 0.008 * R, -0.3 * R)
+		local base = CFrame.fromMatrix(root, along, Vector3.yAxis:Cross(along))
+		blade(b, base, f[2] * R, 0.4 * R, 0.12 * R, CRYSTAL.plume, "accent")
+	end
+	diamond(b, -0.03 * R, hy, 0.42 * R, CRYSTAL.stud, CRYSTAL.studTop)
+	knob(b, hz, CRYSTAL.band.flat)
+	shaft(b, hz, {
+		stick = CRYSTAL.stick,
+		round = 0.5,
+		collar = CRYSTAL.band,
+		wrap = CRYSTAL.wrap,
+		pommel = CRYSTAL.cap,
+	})
+	b.faceOffset = 1.44 * R
+	b.body = { x0 = -0.56 * R, x1 = 0.5 * R, hy = hy, hz = hz }
+end
+
+-- Legendary, the sheet's big infernal hammer: charred black caps ringed
+-- with spikes, lava glowing from their ends, from the necks and through
+-- cracks, a lava diamond on each side, and a dark handle with glowing
+-- veins, a glowing collar and a molten pommel.
+DESIGNS.titan = function(b)
+	local R = b.R
+	local hy, hz = 0.9 * R, 0.92 * R
+	b.core = octX(b, -MID_HALF * R, MID_HALF * R, hy, hz, 0.2 * R, INFERNAL.char, "metal")
+	for _, sx in { -1, 1 } do
+		local role: Role = if sx < 0 then "face" else "metal"
+		rod(b, sx * 0.6 * R, sx * 0.8 * R, 0.8 * R, INFERNAL.lava, "accent")
+		octX(b, sx * CAP_IN * R, sx * CAP_OUT * R, R, R, CAP_CHAMFER * R, INFERNAL.char, "metal")
+		spikes(
+			b,
+			sx * 1.25 * R,
+			R,
+			CAP_CHAMFER * R,
+			sx,
+			{ 45, 90, 135, 225, 270, 315 },
+			0.5 * R,
+			INFERNAL.spike
+		)
+		local x = sx * (if sx < 0 then CAP_OUT + 0.08 else CAP_OUT) * R
+		rod(b, x - sx * 0.02 * R, x + sx * 0.04 * R, 0.48 * R, INFERNAL.lava, role)
+		if not b.preview then
+			-- a lava crack across each side of the cap
+			for _, side in { -1, 1 } do
+				local y = side * 1.005 * R
+				strip(
+					b,
+					Vector3.new(sx * 0.95 * R, y, -0.36 * R),
+					Vector3.new(sx * 1.38 * R, y, 0.26 * R),
+					0.06 * R,
+					0.03 * R,
+					Vector3.yAxis * side,
+					INFERNAL.lava
+				)
 			end
-			blade(b, base, s.length * R, 0.42 * R, 0.34 * R, shard, "metal")
 		end
 	end
-	handle(b, -hz - 0.03 * R, 6.6, hr, look("Basalt", t.handleColor))
-	for _, z in { 1.5, 3.5, 5.5 } do
-		sleeve(b, z, z + 0.05, hr * 1.12, look("Neon", "#9B4DFF"), "accent")
+	facePlate(b, CAP_OUT, 1, CAP_CHAMFER, INFERNAL.plate)
+	diamond(b, 0, hy, 0.52 * R, INFERNAL.stud, INFERNAL.lava)
+	knob(b, hz, INFERNAL.lava)
+	shaft(b, hz, {
+		stick = INFERNAL.stick,
+		round = 0.35,
+		glow = INFERNAL.lava,
+		band = INFERNAL.band,
+		veins = INFERNAL.lava,
+		pommel = INFERNAL.pommel,
+	})
+	b.faceOffset = (CAP_OUT + 0.12) * R
+	b.body = { x0 = -MID_HALF * R, x1 = MID_HALF * R, hy = hy, hz = hz }
+end
+
+-- Legendary, an infernal clockwork hammer: a squarer charred block with
+-- spiked caps, lava glowing from its ends and necks, and a gear turning on
+-- each side over a ring of lava.
+DESIGNS.clockwork = function(b)
+	local R = b.R
+	local hy, hz = 0.88 * R, 0.96 * R
+	b.core = octX(b, -0.88 * R, 0.88 * R, hy, hz, 0.14 * R, INFERNAL.char, "metal")
+	for _, sx in { -1, 1 } do
+		local role: Role = if sx < 0 then "face" else "metal"
+		rod(b, sx * 0.86 * R, sx * 1.02 * R, 0.76 * R, INFERNAL.lava, "accent")
+		octX(b, sx * R, sx * 1.5 * R, 0.96 * R, 0.96 * R, 0.3 * R, INFERNAL.char, "metal")
+		rod(b, sx * 1.48 * R, sx * 1.54 * R, 0.5 * R, INFERNAL.lava, role)
+		spikes(b, sx * 1.25 * R, 0.96 * R, 0.3 * R, sx, { 225, 270, 315 }, 0.42 * R, INFERNAL.spike)
 	end
-	taper(b, CFrame.new(0, 0, 6.55) * CFrame.Angles(0, -math.pi / 2, 0), 0.6, 0.36, 0.36, shard)
-	b.faceOffset = 1.5 * R
-	b.body = { x0 = -1.15 * R, x1 = 0.9 * R, hy = hy, hz = hz }
+	for _, side in { -1, 1 } do
+		cylinder(b, CFrame.new(0, side * hy, 0) * SIDE_ROT, 0.03 * R, 0.54 * R, INFERNAL.lava)
+		gear(
+			b,
+			CFrame.new(0, side * (hy + 0.08 * R), 0) * SIDE_ROT,
+			0.46 * R,
+			6,
+			0.1 * R,
+			INFERNAL.gear,
+			side * 0.9
+		)
+	end
+	b.bandAt = -0.68 * R
+	knob(b, hz, INFERNAL.lava)
+	shaft(b, hz, {
+		stick = INFERNAL.stick,
+		round = 0.35,
+		glow = INFERNAL.lava,
+		band = INFERNAL.band,
+		veins = INFERNAL.lava,
+		pommel = INFERNAL.pommel,
+	})
+	b.faceOffset = 1.54 * R
+	b.body = { x0 = -0.88 * R, x1 = 0.88 * R, hy = hy, hz = hz }
+end
+
+-- Mythic, a starforged hammer: caps of white celestial crystal with
+-- glowing cyan edges and a cyan light inside, a pale gold centre with an
+-- eight-pointed star of light on each side, and two little stars circling
+-- the back.
+DESIGNS.starforged = function(b)
+	local R = b.R
+	local hy, hz = 0.92 * R, 0.95 * R
+	b.core = octX(b, -0.72 * R, 0.72 * R, hy, hz, 0.24 * R, STAR.gold, "metal")
+	local d = 0.04 * R
+	for _, sx in { -1, 1 } do
+		local rim = CAP_CHAMFER * R + GROW * d
+		octX(b, sx * 0.72 * R, sx * R, R + d, R + d, rim, STAR.rim, "accent")
+		octX(b, sx * R, sx * 1.6 * R, R, R, CAP_CHAMFER * R, STAR.cap, "metal")
+	end
+	facePlate(b, 1.6, 1, CAP_CHAMFER, STAR.plate)
+	box(b, CFrame.identity, Vector3.new(3.0 * R, R, R), STAR.glow)
+	for _, side in { -1, 1 } do
+		for k, turn in { 0, math.pi / 4 } do
+			local cf = CFrame.new(0, side * (hy + (0.005 + 0.006 * k) * R), 0)
+				* CFrame.Angles(0, turn, 0)
+			box(b, cf, Vector3.new(0.56 * R, 0.04 * R, 0.56 * R), STAR.star, "accent")
+		end
+	end
+	local orbit: Spinner =
+		{ center = CFrame.new(1.3 * R, 0, 0), speed = 1.6, indices = {}, locals = {} }
+	for _, angle in { 0.5, 0.5 + math.pi } do
+		local localCF = CFrame.Angles(angle, 0, 0) * CFrame.new(0, 1.42 * R, 0)
+		ball(b, (orbit.center * localCF).Position, 0.18 * R, STAR.moon)
+		table.insert(orbit.indices, #b.parts)
+		table.insert(orbit.locals, localCF)
+	end
+	table.insert(b.spinners, orbit)
+	b.bandAt = -0.52 * R
+	knob(b, hz, STAR.gold.flat)
+	shaft(b, hz, {
+		stick = STAR.stick,
+		round = 0.4,
+		collar = STAR.gold,
+		band = STAR.gold,
+		pommel = STAR.plate,
+	})
+	b.faceOffset = 1.7 * R
+	b.body = { x0 = -0.72 * R, x1 = 0.72 * R, hy = hy, hz = hz }
+end
+
+-- Mythic, the void breaker: blocky black glass outlined in violet light, a
+-- violet eye on the striking face, and a crown of void shards at the back.
+DESIGNS.void = function(b)
+	local R = b.R
+	local hy, hz = 0.9 * R, 0.98 * R
+	b.core = octX(b, -0.72 * R, 0.6 * R, hy, hz, 0.14 * R, VOID.cap, "metal")
+	rod(b, -0.92 * R, -0.7 * R, 0.74 * R, VOID.neck, "accent")
+	octX(b, -1.46 * R, -0.9 * R, 0.96 * R, 0.96 * R, 0.3 * R, VOID.cap, "metal")
+	facePlate(b, 1.46, 0.96, 0.3, VOID.plate)
+	rod(b, -1.6 * R, -1.54 * R, 0.4 * R, VOID.eye, "face")
+	rod(b, 0.58 * R, 0.78 * R, 0.66 * R, VOID.neck, "accent")
+	octX(b, 0.76 * R, 1.16 * R, 0.84 * R, 0.84 * R, 0.28 * R, VOID.cap, "metal")
+	for k, s in { { -28, 0.85 }, { 0, 1.15 }, { 28, 0.85 } } do
+		local a = math.rad(s[1])
+		local along = Vector3.new(math.cos(a), 0, math.sin(a))
+		local root = Vector3.new(1.0 * R, (k - 2) * 0.01 * R, 0)
+		local base = CFrame.fromMatrix(root, along, Vector3.yAxis:Cross(along))
+		blade(b, base, s[2] * R, 0.55 * R, 0.4 * R, VOID.shard, "metal")
+	end
+	diamond(b, -0.06 * R, hy, 0.5 * R, VOID.stud, VOID.studTop)
+	knob(b, hz, VOID.ring)
+	shaft(b, hz, {
+		stick = VOID.stick,
+		round = 0.35,
+		collar = VOID.cap,
+		rings = VOID.ring,
+		pommel = VOID.cap,
+	})
+	b.faceOffset = 1.6 * R
+	b.body = { x0 = -0.72 * R, x1 = 0.6 * R, hy = hy, hz = hz }
 end
 
 -- Anything without a design of its own: a plain hammer in its colours.
@@ -995,7 +1344,21 @@ end
 ---------------------------------------------------------------------------
 local AURAS: { [string]: (b: Builder) -> () } = {}
 
--- Crackling blue sparks and a storm-blue glow.
+-- Gold: a soft warm glow and the odd glint.
+local function goldGlow(b: Builder)
+	particles(b, {
+		Color = ColorSequence.new(Color3.fromHex("#FFE7A0")),
+		Rate = 2.5,
+		Lifetime = NumberRange.new(0.3, 0.6),
+		Speed = NumberRange.new(0, 0.3),
+		Name = "Glints",
+	})
+	glowLight(b, "#FFC85A", 6, 0.5)
+end
+AURAS.sledge = goldGlow
+AURAS.framer = goldGlow
+
+-- Crackling blue sparks and a crystal-blue glow.
 AURAS.thunder = function(b)
 	particles(b, {
 		Color = ColorSequence.new(Color3.fromHex("#9CC2FF")),
@@ -1003,40 +1366,49 @@ AURAS.thunder = function(b)
 		Lifetime = NumberRange.new(0.08, 0.2),
 		Speed = NumberRange.new(2, 5),
 	})
-	glowLight(b, "#6F9BFF", 7, 0.9)
+	glowLight(b, "#5C8DFF", 8, 1.1)
 end
 
--- Drifting frost and a cold light.
+-- Drifting frost and a cold blue light.
 AURAS.feather = function(b)
 	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#E6F4FF")),
+		Color = ColorSequence.new(Color3.fromHex("#D6EBFF")),
 		Rate = 4,
 		Lifetime = NumberRange.new(1, 1.6),
 		Speed = NumberRange.new(0.2, 0.6),
 		LightEmission = 0.6,
 	})
-	glowLight(b, "#BFE3FF", 6, 0.6)
+	glowLight(b, "#7FB4FF", 7, 0.9)
 end
 
--- A slow drift of golden motes.
-AURAS.titan = function(b)
+-- Lava: embers rising and an orange glow.
+local function embers(b: Builder)
 	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#FFE7A0")),
-		Rate = 3,
-		Lifetime = NumberRange.new(0.4, 0.7),
-		Speed = NumberRange.new(0, 0.2),
+		Color = ColorSequence.new(Color3.fromHex("#FFB15B"), Color3.fromHex("#FF4A1C")),
+		Rate = 5,
+		Lifetime = NumberRange.new(0.8, 1.5),
+		Speed = NumberRange.new(0.4, 1.2),
+		Acceleration = Vector3.new(0, 2.5, 0),
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.12 * b.s),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
+		Name = "Embers",
 	})
+	glowLight(b, "#FF7A30", 8, 1)
 end
+AURAS.titan = embers
+AURAS.clockwork = embers
 
--- Starlight sparkles and a warm glow.
+-- Starlight sparkles and a cool cyan glow.
 AURAS.starforged = function(b)
 	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#FFF3B0"), Color3.fromHex("#B99CFF")),
+		Color = ColorSequence.new(Color3.fromHex("#FFF3B0"), Color3.fromHex("#8CF2FF")),
 		Rate = 9,
 		Lifetime = NumberRange.new(0.6, 1.2),
 		Speed = NumberRange.new(0.6, 1.6),
 	})
-	glowLight(b, "#FFE9A8", 10, 1.6)
+	glowLight(b, "#BFF6FF", 10, 1.5)
 end
 
 -- Violet wisps that hang in the air, and a violet glow.
@@ -1056,11 +1428,13 @@ end
 -- Mutations
 ---------------------------------------------------------------------------
 local function recolor(b: Builder, roles: { Role }, l: Look)
+	-- chamfers stay a shade lighter than the faces, so the facets still read
+	local edge = l.color:Lerp(Color3.new(1, 1, 1), 0.35)
 	for i, part in b.parts do
 		local role = b.roles[i]
 		if role and table.find(roles, role) then
 			part.Material = l.material
-			part.Color = l.color
+			part.Color = if b.edges[part] then edge else l.color
 			part.Transparency = l.transparency
 			-- a library mesh's own texture would hide the new colour
 			if part:IsA("MeshPart") then
@@ -1116,20 +1490,26 @@ MUTATIONS.swift = function(b)
 	for _, side in { -1, 1 } do
 		box(
 			b,
-			CFrame.new((body.x0 + body.x1) / 2, side * (body.hy + 0.012), -0.18 * R),
-			Vector3.new((body.x1 - body.x0) * 0.85, 0.02, 0.1 * R),
+			CFrame.new((body.x0 + body.x1) / 2, side * (body.hy + 0.012 * R), -0.18 * R),
+			Vector3.new((body.x1 - body.x0) * 0.85, 0.02 * R, 0.1 * R),
 			stripe,
 			"accent"
 		)
 	end
 end
 
+-- How far out a sleeve round the handle must sit to clear it (the old
+-- designs' plain round handles need 1.2 handle radii).
+local function holdOf(b: Builder): number
+	return b.hold or b.hr * 1.2
+end
+
 -- Copper coils round the neck of the handle; sparks crackle off the head.
 MUTATIONS.charged = function(b)
 	local copper = look("Metal", "#C87533")
-	local z0 = b.body.hz + 0.25
+	local z0 = b.clear or b.body.hz + 0.25
 	for i = 0, 3 do
-		sleeve(b, z0 + i * 0.13, z0 + i * 0.13 + 0.07, b.hr * 1.38, copper)
+		sleeve(b, z0 + i * 0.13, z0 + i * 0.13 + 0.07, holdOf(b) * 1.15, copper)
 	end
 	particles(b, {
 		Color = ColorSequence.new(Color3.fromHex("#FFE066")),
@@ -1143,9 +1523,11 @@ end
 
 -- A stitched leather grip.
 MUTATIONS.steady = function(b)
-	sleeve(b, 3.6, 6.3, b.hr * 1.26, look("Leather", "#7A4A2A"), "handle")
-	for _, z in { 3.68, 6.2 } do
-		sleeve(b, z, z + 0.03, b.hr * 1.3, look("Fabric", "#E8D8B0"))
+	local hold = holdOf(b)
+	local z1 = math.min(6.3, b.gripEnd or 6.3)
+	sleeve(b, 3.6, z1, hold * 1.05, look("Leather", "#7A4A2A"), "handle")
+	for _, z in { 3.68, z1 - 0.1 } do
+		sleeve(b, z, z + 0.03, hold * 1.085, look("Fabric", "#E8D8B0"))
 	end
 end
 
@@ -1165,23 +1547,24 @@ end
 MUTATIONS.titanic = function(b)
 	local body, R = b.body, b.R
 	local ember = look("Neon", "#FF8A5B")
-	local z = -body.hz - 0.012
+	local z = -body.hz - 0.012 * R
 	local mid = (body.x0 + body.x1) / 2
+	-- to one side of the middle of the top, where the handle shows through
 	strip(
 		b,
-		Vector3.new(mid - 0.4 * R, 0.3 * body.hy, z),
-		Vector3.new(mid, -0.1 * body.hy, z),
+		Vector3.new(mid - 0.4 * R, 0.66 * body.hy, z),
+		Vector3.new(mid, 0.4 * body.hy, z),
 		0.05 * R,
-		0.02,
+		0.02 * R,
 		-Vector3.zAxis,
 		ember
 	)
 	strip(
 		b,
-		Vector3.new(mid, -0.1 * body.hy, z),
-		Vector3.new(mid + 0.35 * R, 0.25 * body.hy, z),
+		Vector3.new(mid, 0.4 * body.hy, z),
+		Vector3.new(mid + 0.35 * R, 0.62 * body.hy, z),
 		0.04 * R,
-		0.02,
+		0.02 * R,
 		-Vector3.zAxis,
 		ember
 	)
@@ -1236,7 +1619,7 @@ MUTATIONS.prismatic = function(b)
 	local body = b.body
 	local band = box(
 		b,
-		CFrame.new((body.x0 + body.x1) / 2, 0, 0),
+		CFrame.new(b.bandAt or (body.x0 + body.x1) / 2, 0, 0),
 		Vector3.new(0.12 * b.R, 2 * body.hy + 0.06 * b.R, 2 * body.hz + 0.06 * b.R),
 		look("Neon", "#9DFFF0"),
 		"accent"
@@ -1485,7 +1868,7 @@ end
 ---------------------------------------------------------------------------
 function HammerModel.key(templateId: string, mutations: { string }, size: number): string
 	local csv = table.concat(mutations, ",")
-	local source = if library[templateId] then "|lib" else ""
+	local source = if librarySource(templateId) then "|lib" else ""
 	return templateId .. "|" .. csv .. "|" .. tostring(math.floor(size * 100 + 0.5)) .. source
 end
 
@@ -1501,7 +1884,7 @@ function HammerModel.build(
 ): Built
 	local template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
 	local s = math.clamp(size, 0.5, Config.MAX_EFFECTIVE_SIZE)
-	local source = library[template.id]
+	local source = librarySource(template.id)
 	local model = if source then source:Clone() else Instance.new("Model")
 	model.Name = template.name
 	local b: Builder = {
@@ -1522,12 +1905,23 @@ function HammerModel.build(
 		worn = {},
 		skins = {},
 		strike = nil,
+		edges = {},
+		painted = false,
+		hold = nil,
+		clear = nil,
+		gripEnd = nil,
+		bandAt = nil,
 	}
 	if source then
 		fromLibrary(b, source)
 	else
-		local design = DESIGNS[template.id] or generic
-		design(b, template)
+		local design = DESIGNS[template.id]
+		if design then
+			design(b, template)
+			b.painted = true
+		else
+			generic(b, template)
+		end
 	end
 	local aura = AURAS[template.id]
 	if aura then
@@ -1539,11 +1933,11 @@ function HammerModel.build(
 			mutate(b)
 		end
 	end
-	if not source then
+	if not source and not b.painted then
 		weather(b)
-		if detailed and not b.preview then
-			detail(b)
-		end
+	end
+	if not source and detailed and not b.preview then
+		detail(b)
 	end
 
 	local core = b.core or b.parts[1]

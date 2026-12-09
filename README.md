@@ -52,31 +52,22 @@ While you train, your equipped hammer strikes a practice nail on your bench by i
 
 ## Looks
 
-The hammers are drawn with models from the Roblox Creator Store, one per template, picked for detail. The list lives in `src/shared/HammerAssets.luau`:
+The hammers are built from parts in the style of the hammer reference sheet (`src/client/HammerModel.luau`), one design per template, chunky and bevelled, with a look for each rarity:
 
-| Hammer | Rarity | Creator Store model |
+| Rarity | Look | Hammers |
 | --- | --- | --- |
-| Rusty Hammer | Common | [Marreta de 1960](https://create.roblox.com/store/asset/103052886515964) by nokia3310tijolo3310 |
-| Claw Hammer | Common | [Hammer](https://create.roblox.com/store/asset/10427562702) by Megxetrs |
-| Rubber Mallet | Uncommon | [Maul](https://create.roblox.com/store/asset/10263835174) by BuriedInASoupCan |
-| Ball-Peen Hammer | Uncommon | [Hammer Mesh](https://create.roblox.com/store/asset/4497270666) by serrated_heart |
-| Sledgehammer | Rare | [Sledge Hammer](https://create.roblox.com/store/asset/12403946556) by 1lozer12344 |
-| Framing Hammer | Rare | [Construction hammer](https://create.roblox.com/store/asset/136799520531112) by jesperx |
-| Thunder Maul | Epic | [Thunder Hammer](https://create.roblox.com/store/asset/12869429367) by Eterno_s |
-| Featherstrike | Epic | [Ice Hammer](https://create.roblox.com/store/asset/92011445685938) by ItsBigEmis |
-| Titan's Gavel | Legendary | [Gavel of justice](https://create.roblox.com/store/asset/102590133003688) by Antiro63 |
-| Clockwork Hammer | Legendary | [ClockWork hammer](https://create.roblox.com/store/asset/71605613882307) by MARKER0R |
-| Starforged Hammer | Mythic | [Cylinder.025](https://create.roblox.com/store/asset/12116205339) by Orwinlandis7 |
-| Void Breaker | Mythic | [Cyber-Hammer V1](https://create.roblox.com/store/asset/4583094893) by Fauxia |
+| Common | Wooden: a barrel head with end-grain rings, iron hoops, a wooden handle with a dark band | Rusty Hammer (round barrel), Claw Hammer (iron cap and claw) |
+| Uncommon | Iron: a faceted grey head with dark rim plates and diamond studs, a leather-wrapped handle, a grey pommel | Rubber Mallet, Ball-Peen Hammer (ball peen at the back) |
+| Rare | Golden: a bright gold faceted head with raised diamond studs, gold bands and pommel | Sledgehammer, Framing Hammer (gold rip claw) |
+| Epic | Crystal: a glowing translucent blue head, a purple cross-wrapped handle, a blue crystal pommel | Thunder Maul (sparks), Featherstrike (glass plumes, frost) |
+| Legendary | Infernal: a charred black head with spikes and glowing lava cracks, orange veins down the handle | Titan's Gavel (embers), Clockwork Hammer (turning gears) |
+| Mythic | Not on the sheet, drawn in the same style | Starforged Hammer (pale gold and crystal with stars and two orbiting moons), Void Breaker (black-violet crystal with a glowing eye and shards) |
 
-How they get into the game (`src/server/Systems/HammerLibrary.luau`):
+Each hammer has 51 to 81 parts, and the menu previews leave out the finest detail. Only built-in materials, Neon glow and built-in particles are used, so nothing is uploaded.
 
-- When the server starts it loads each model with `AssetService:LoadAssetAsync`, falling back to `InsertService:LoadAsset` for models the place owner owns. **Loading models you don't own needs *Game Settings → Security → Allow Loading Third Party Assets* turned on, in a published place.**
-- Everything but geometry, textures and particles is removed: scripts, sounds, lights, GUIs and joints. Loaded models are sandboxed anyway, so their scripts could not run.
-- The server works out where the head, the striking face and the grip are from the model's shape. It fits the tightest box and casts rays across the model to find the wide head and the narrow handle. The taller end of the head is taken as the face. It then turns and scales the model so the face strikes the nail and the handle ends where the hand is, and publishes it to `ReplicatedStorage.HammerModels`. The output prints one line per hammer saying how each was read.
-- If a model sits the wrong way round, set `flip` (swap head and grip) or `flipFace` (swap face and back) on its entry in `HammerAssets.luau`.
-- Until a model arrives, or if it can't be loaded at all, the hammer is drawn with its own built-in design from `src/client/HammerModel.luau`. Swapping happens on the fly, so menus and benches redraw when the models land.
-- Rarer templates keep their auras on top of the model: sparks and light for the Thunder Maul, frost for the Featherstrike, golden motes for the Titan's Gavel, starlight for the Starforged Hammer and violet wisps for the Void Breaker.
+The game used to draw the hammers with models from the Roblox Creator Store. That code is still there but switched off: `HammerAssets.ENABLED = false` in `src/shared/HammerAssets.luau`. With the switch off, the server loads no models and every client draws the built-in designs. Set it to `true` to go back to the Creator Store models (`src/server/Systems/HammerLibrary.luau` loads them, works out where the head, face and grip are, and publishes them to `ReplicatedStorage.HammerModels`; loading models you don't own needs *Game Settings → Security → Allow Loading Third Party Assets* in a published place). The model list stays in `HammerAssets.luau`.
+
+Rarer templates keep their auras: sparks and light for the Thunder Maul, frost for the Featherstrike, golden motes for the Titan's Gavel, starlight for the Starforged Hammer and violet wisps for the Void Breaker.
 
 Mutations show on the model too. Heavy adds iron collars, Giant makes the hammer bigger, Swift adds stripes and a swing trail, Charged adds copper coils and sparks, and Steady adds a stitched leather grip. Golden turns the metal gold, Titanic adds glowing cracks and embers, Overclocked makes the face glow red hot, and Prismatic adds a rainbow band. The same models appear in the menus as 3D previews, and the larger ones turn slowly.
 
@@ -146,7 +137,7 @@ src/shared   -> ReplicatedStorage.Shared
   Logic/Loot.luau     chest rolls (injected RNG)
   Logic/Hammers.luau  hammer stats from template + mutations
   Logic/Training.luau power per training blow and what trained power does
-  HammerAssets.luau   which Creator Store model draws each hammer
+  HammerAssets.luau   the Creator Store hammer models (switched off)
 src/server   -> ServerScriptService.Server
   Systems/PlayerData  session-locked DataStore profiles, autosave, BindToClose
   Systems/Runs        authoritative strikes and rewards
@@ -155,7 +146,7 @@ src/server   -> ServerScriptService.Server
   Systems/Workshop    pick the starting material
   Systems/Training    the training clock: blows, power, start and stop
   Systems/Stations    the smithy street and one bench per player
-  Systems/HammerLibrary  loads, reads and publishes the Creator Store hammer models
+  Systems/HammerLibrary  loads, reads and publishes the Creator Store hammer models when switched on
   Systems/Cheats      the QA commands above
 src/client   -> StarterPlayerScripts.Client
   Controllers/StationRenderer  draws every bench's nail and hammer
@@ -171,7 +162,7 @@ src/client   -> StarterPlayerScripts.Client
   Screens/Reveal               chest opening
   Forge.luau                   the shared look: panels, buttons, badges, icons, 3D previews
   Icons.luau, IconData.luau    vector icons: Path2D strokes and frame fills from a 24x24 grid
-  HammerModel.luau             builds each hammer (library model or built-in design) for benches and menus, and wears its metal
+  HammerModel.luau             builds each hammer from parts in the reference sheet's style for benches and menus, and wears its metal
   Surface.luau                 close-up surface detail (grain, cracks, rust, scratches) painted on your bench and hammer
 tests/       Lune unit tests for the pure logic
 ```
@@ -184,7 +175,7 @@ Sound effects are free Creator Store sounds, mostly from Pro Sound Effects plus 
 
 Strikes draw smear frames: see-through copies of the head and handle trailing along the downswing (`StationRenderer`).
 
-Metal and wood look worn. The plank, the bench top and the box-shaped hammer heads are chamfered along their length (`src/shared/Bevel.luau`), with the edges a lighter, bare colour than the flats. Built-in hammer designs also get a polished striking face. Creator Store hammer models keep their own textures.
+Metal and wood look worn. The plank, the bench top and the box-shaped hammer heads are chamfered along their length (`src/shared/Bevel.luau`), with the edges a lighter, bare colour than the flats. The hammers also get a polished striking face.
 
 Your own bench gets close-up surface detail painted onto its faces (`src/client/Surface.luau`): on wood (the plank and both planks under it) soft painted bands and streaks of warm grain, a board seam, a long shallow check, the odd knot and nail hole, and darker wood where each plank meets the one below; speckle, pits and cracks on stone; scratches, bolts and polish on metal; facets and cracks on crystal. Your hammer's head gets rust patches, pits and scratches, with a scuffed ring on its polished striking face. The detail only goes on your own bench, since the others are off screen, and only on built-in hammer designs.
 
