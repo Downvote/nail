@@ -1,8 +1,8 @@
 --!strict
 -- The bench screen ("Work"), laid out like the mockup's strike screen: the
--- round pause button (top right), what's equipped (bottom left), STRIKE
--- (bottom centre, shaking and wobbling with every strike) and the last hit
--- (bottom right), all in the mockup's dark plum glass. The slanted combo
+-- round pause button (top right) and STRIKE (bottom centre, shaking and
+-- wobbling with every strike), in the mockup's dark plum glass, and the last
+-- hit's judgement bouncing in at the top centre. The slanted combo
 -- count sits left of the pause button, and the chests the run has earned so
 -- far run down the left. There is no timing indicator: you read the swing
 -- off the hammer itself. Pausing dims the screen and offers Resume and
@@ -21,7 +21,6 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
-local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local Training = require(Shared.Logic.Training)
 
@@ -31,7 +30,6 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
-local HammerModel = require(Client.HammerModel)
 local RunController = require(script.Parent.RunController)
 
 type StrikeOutcome = Types.StrikeOutcome
@@ -112,7 +110,6 @@ local popupToken = 0
 local bannerToken = 0
 local shownFill = 0
 local shownCount = 0
-local equippedShown: Forge.Shown? = nil
 local shownChests = -1 -- chests counted on the tally (-1: not counted yet)
 local chevrons: { Chevron } = {} -- bottom to top
 local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
@@ -388,71 +385,6 @@ local function build()
 	}, {
 		UI.corner(1),
 		UI.new("UIGradient", { Color = ColorSequence.new(C.goldText, Color3.fromHex("#FF8A2A")) }),
-	})
-
-	-- Equipped: as in the mockup, a round dark badge with the hammer in it
-	-- (held still, head up, handle to the lower left), and a glass pill
-	-- running out behind it with "Equipped:" over the hammer's name.
-	local equipped = UI.new("Frame", {
-		Name = "Equipped",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0.012, BOTTOM_MENU),
-		Size = UDim2.fromScale(0.22, 0.126),
-		BackgroundTransparency = 1,
-		Parent = gui,
-	})
-	aspect(equipped, 2.93)
-	sizeLimit(400, 132).Parent = equipped
-	local equippedPill = glass({
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.12, 0.5),
-		Size = UDim2.fromScale(0.88, 0.86),
-		Parent = equipped,
-	}, UI.corner(0.3))
-	Forge.text({
-		Position = UDim2.fromScale(0.373, 0.13),
-		Size = UDim2.fromScale(0.6, 0.36),
-		FontFace = Forge.Fonts.light,
-		TextColor3 = SOFT_TEXT,
-		TextStrokeTransparency = 1,
-		Text = "Equipped:",
-		Parent = equippedPill,
-	})
-	local equippedName = Forge.text({
-		Position = UDim2.fromScale(0.373, 0.5),
-		Size = UDim2.fromScale(0.6, 0.38),
-		TextStrokeTransparency = 1,
-		Text = "",
-		Parent = equippedPill,
-	})
-	local equippedBadge = UI.new("Frame", {
-		Name = "Badge",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromHex("#271B23"),
-		BackgroundTransparency = 0.08,
-		ZIndex = 2,
-		Parent = equipped,
-	}, { UI.corner(0.5), UI.stroke(GLASS_EDGE, 1.5, 0.35) })
-	local equippedIcon = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.84, 0.84),
-		BackgroundTransparency = 1,
-		ZIndex = 2,
-		Parent = equippedBadge,
-	})
-	-- the little spark by the handle, as on the mockup's hammer icon
-	Forge.icon("sparkle", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.8, 0.78),
-		Size = UDim2.fromScale(0.3, 0.3),
-		Color = Color3.fromHex("#FFC74A"),
-		Accent = Color3.fromHex("#FFE08A"),
-		ZIndex = 3,
-		Parent = equippedBadge,
 	})
 
 	-- STRIKE: starts a run from the bench, then strikes. It strikes on press,
@@ -778,9 +710,6 @@ local function build()
 		comboCount = comboCount,
 		comboUp = comboUp,
 		barFill = barFill,
-		equipped = equipped,
-		equippedIcon = equippedIcon,
-		equippedName = equippedName,
 		strike = strike,
 		popup = popup,
 		popupSub = popupSub,
@@ -874,7 +803,6 @@ local function layout()
 	local bottom = if State.atBench() then BOTTOM_RUN else BOTTOM_MENU
 	strikeHome = UDim2.fromScale(STRIKE_X, bottom - STRIKE_LIFT)
 	refs.strike.Position = strikeHome
-	refs.equipped.Position = UDim2.fromScale(0.012, bottom)
 	refs.pauseButton.Visible = mode == "run"
 	refs.chestTally.Visible = mode == "run" and shownChests > 0
 	refs.strike.Visible = mode ~= "starting" and not training
@@ -925,20 +853,6 @@ local function onTrainBlow(gain: number)
 	task.delay(rise.Time, function()
 		label:Destroy()
 	end)
-end
-
-local function refreshEquipped()
-	local hammer = State.equippedHammer()
-	if not hammer then
-		return
-	end
-	setText(refs.equippedName, Hammers.template(hammer).name)
-	equippedShown = Forge.reshow(equippedShown, hammer, 1, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		Parent = refs.equippedIcon,
-	})
 end
 
 -- Combo Up: the chevrons pop in bottom first beside the count, rise and fade.
@@ -1042,9 +956,6 @@ local function onFrame(dt: number)
 	if not gui.Enabled then
 		return
 	end
-	-- held still, as the mockup's icon is (gears and trims still move)
-	Forge.turn(equippedShown, true, os.clock(), 0.7, 0)
-
 	local run = State.run
 	if State.mode ~= "run" or not run then
 		refs.combo.Visible = false
@@ -1170,15 +1081,12 @@ function Hud.init()
 	State.ModeChanged:Connect(onModeChanged)
 	State.TabChanged:Connect(layout)
 	State.OverlayChanged:Connect(layout)
-	State.ProfileChanged:Connect(refreshEquipped)
 	State.TrainBlow:Connect(onTrainBlow)
 	State.PowerChanged:Connect(function()
 		if State.mode == "train" then
 			refreshPower()
 		end
 	end)
-	-- the equipped hammer's Creator Store model arrived: swap the preview
-	HammerModel.LibraryChanged:Connect(refreshEquipped)
 	State.Notice:Connect(function(message)
 		if gui.Enabled and State.mode == "run" then
 			toast(message, Color3.fromHex("#FF9F3C"))
@@ -1188,7 +1096,6 @@ end
 
 function Hud.start()
 	layout()
-	refreshEquipped()
 	RunService.RenderStepped:Connect(onFrame)
 end
 
