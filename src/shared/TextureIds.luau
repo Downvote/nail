@@ -1,8 +1,48 @@
 --!strict
--- Uploaded image ids for the painted textures in assets/textures, by name.
--- Written by tools/textures/upload.py after it uploads the images; a texture
--- with no id here isn't used yet, and its parts keep their plain material
--- and colour (see Shared.Textures).
-local TextureIds: { [string]: string } = {}
+-- Uploaded texture images (written by tools/textures/upload.py; edit
+-- through it). A texture missing here keeps its part's built-in look.
+local TextureIds: { [string]: string } = {
+	StoneBrick = "rbxassetid://88119701571027",
+	StoneBrickLight = "rbxassetid://138604947588282",
+	Cobble = "rbxassetid://85395364655652",
+	StoneFace = "rbxassetid://77236995406930",
+	FloorFlags = "rbxassetid://115853146974958",
+	FloorTiles = "rbxassetid://88576783366004",
+	FloorDiamond = "rbxassetid://80678948149340",
+	WoodGrain = "rbxassetid://103911898186493",
+	WoodPlanks = "rbxassetid://116623400747931",
+	FloorWood = "rbxassetid://88814426500579",
+	WoodCrate = "rbxassetid://132055552847993",
+	Bark = "rbxassetid://102846051037772",
+	RoofRed = "rbxassetid://123105835389972",
+	RoofBlue = "rbxassetid://100321590088286",
+	RoofDark = "rbxassetid://97341929822779",
+	MetalIron = "rbxassetid://121320833919699",
+	MetalDark = "rbxassetid://110031922281827",
+	MetalGold = "rbxassetid://102123148601832",
+	MetalSteel = "rbxassetid://103137588724375",
+	IronForged = "rbxassetid://132981481283506",
+	Foliage = "rbxassetid://125236520378761",
+	Grass = "rbxassetid://108527377130961",
+	ClothRed = "rbxassetid://90434272946703",
+	ClothCream = "rbxassetid://109391347836899",
+	DecalDirt = "rbxassetid://138402074149139",
+	DecalMoss = "rbxassetid://89171121669556",
+	DecalRubble = "rbxassetid://133479495200522",
+	DecalCracks = "rbxassetid://138164135371995",
+	DecalSoot = "rbxassetid://117218190199219",
+	EndGrain = "rbxassetid://116067480649013",
+	BannerAnvil = "rbxassetid://95108707488358",
+	FxGlow = "rbxassetid://117653737286468",
+	FxSparkle = "rbxassetid://94605685547787",
+	FxBurst = "rbxassetid://101254289605906",
+	FxSmokePuff = "rbxassetid://77735177336778",
+	FxSmokeWisp = "rbxassetid://77584044598891",
+	FxEmber = "rbxassetid://128542368169030",
+	UiBannerCream = "rbxassetid://91705691725066",
+	UiBannerRed = "rbxassetid://129920494971856",
+	UiPanelStone = "rbxassetid://126713482024697",
+	UiPanelWood = "rbxassetid://98422743706236",
+}
 
 return TextureIds

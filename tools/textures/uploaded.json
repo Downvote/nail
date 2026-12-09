@@ -1,0 +1,166 @@
+{
+  "BannerAnvil": {
+    "assetId": "95108707488358",
+    "sha256": "2774a0679a56662d9706485285437e6878cc71e8b623afe85c8a8f7a548a1ffb"
+  },
+  "Bark": {
+    "assetId": "102846051037772",
+    "sha256": "859844c31044ce6532815da45f80b71859d137ddd8e97759767ff12f01c7d356"
+  },
+  "ClothCream": {
+    "assetId": "109391347836899",
+    "sha256": "e8b5a4251c130296dcbb94a49776b754304ad5dbc468543fd5717a5678609350"
+  },
+  "ClothRed": {
+    "assetId": "90434272946703",
+    "sha256": "13855c3fd1dbce03cffe12d59e7d12d59fd6fd632fdcdd8411b733e96bc21eb7"
+  },
+  "Cobble": {
+    "assetId": "85395364655652",
+    "sha256": "f724ad33110299070688f0bf49026b06831009975a6254b27389bdda64ea4a10"
+  },
+  "DecalCracks": {
+    "assetId": "138164135371995",
+    "sha256": "aaaf06f16f82b5f6798d0da0e9398faf247115cdb0f1555ad9713873346fd58d"
+  },
+  "DecalDirt": {
+    "assetId": "138402074149139",
+    "sha256": "7e91e689b684f7326f90b374604891d22d1ae0838883e836e0d33f73fe7695b8"
+  },
+  "DecalMoss": {
+    "assetId": "89171121669556",
+    "sha256": "75fa20e66deca316775fb42ee91a79dcbbba24570eb68f1eca9e9bfa07375013"
+  },
+  "DecalRubble": {
+    "assetId": "133479495200522",
+    "sha256": "1ece9cf8f33ca9718931e70b346f8d9b65a3b1c8ddc2d267532caa9b58dca4a5"
+  },
+  "DecalSoot": {
+    "assetId": "117218190199219",
+    "sha256": "702718437c1dd6db5dadb60e4bfc19b95140b823a554bbf8e058ace6bfe30eb2"
+  },
+  "EndGrain": {
+    "assetId": "116067480649013",
+    "sha256": "701e0a6a7bd031d2da96fa39b4c352c9fc10dd445b9ebb13f7d5faf55e0a851e"
+  },
+  "FloorDiamond": {
+    "assetId": "80678948149340",
+    "sha256": "a7c80a50a9340dd798c48e88777b06fee802815a120abe162eea93f69dc4c5f0"
+  },
+  "FloorFlags": {
+    "assetId": "115853146974958",
+    "sha256": "4afd7972461544a56bb495e982568b3c3d5c6a7b5a9c5da8a98044ca41a283c0"
+  },
+  "FloorTiles": {
+    "assetId": "88576783366004",
+    "sha256": "60e25e10a14270405ecf94e91caaf0f8eb25a1c66ee311fb32ace4fe70d800c7"
+  },
+  "FloorWood": {
+    "assetId": "88814426500579",
+    "sha256": "f23f6f4a1767303fb62d016c7a4d12eee84a07bc45b784ed41e101a891790367"
+  },
+  "Foliage": {
+    "assetId": "125236520378761",
+    "sha256": "6c3728a416e4a18c1c9010d99f77c151954233f5be0a5431bbd241e05ad3a6d4"
+  },
+  "FxBurst": {
+    "assetId": "101254289605906",
+    "sha256": "4ba99cad34e0eb49df79098239f45c32e336639db663186a0b433deb3cd08382"
+  },
+  "FxEmber": {
+    "assetId": "128542368169030",
+    "sha256": "c5a66de405d888ce4d669f88a9b7c23c3951fd531bf162f05269093fc206dd80"
+  },
+  "FxGlow": {
+    "assetId": "117653737286468",
+    "sha256": "87bc37da8debe1be73639d555ce28803ffcd244ba25826597a69091c74d75ad5"
+  },
+  "FxSmokePuff": {
+    "assetId": "77735177336778",
+    "sha256": "91b40998def835b44da10ab33bf9337790276f07bf2a38e46116b411d9844f93"
+  },
+  "FxSmokeWisp": {
+    "assetId": "77584044598891",
+    "sha256": "ad7ecc55db60119ff19d59c1b7b112ee39e290278e8f2218d66703b7bfa2fbd4"
+  },
+  "FxSparkle": {
+    "assetId": "94605685547787",
+    "sha256": "fd2810e495873f12de8aa754f68592b7f6f684a1e9fbd84f18c609cc3124d3fd"
+  },
+  "Grass": {
+    "assetId": "108527377130961",
+    "sha256": "ef3f610160a846513708469ba288d133e85aa7df1e532a3011a5912d03753e1d"
+  },
+  "IronForged": {
+    "assetId": "132981481283506",
+    "sha256": "44b89c319d58120e169755a87a2675590dab8e43894dd020aaee4496e123c294"
+  },
+  "MetalDark": {
+    "assetId": "110031922281827",
+    "sha256": "4f16788d87e83051ebe13759469d0a7ec2ff45cda25cd430cb2f65fc4a2ebf54"
+  },
+  "MetalGold": {
+    "assetId": "102123148601832",
+    "sha256": "a3f7db3f406e5e5467b58cee10cf25f39f60d652f68a73641d3c5b3c381a72ec"
+  },
+  "MetalIron": {
+    "assetId": "121320833919699",
+    "sha256": "4c33411741fed80b296a437eba57f4855faf53ca654cb13d971fe2d4ad13787e"
+  },
+  "MetalSteel": {
+    "assetId": "103137588724375",
+    "sha256": "42d8d10f29021d1bd31a3d2bc937447a6d61cff86da62cccc5411a7bf25cbc47"
+  },
+  "RoofBlue": {
+    "assetId": "100321590088286",
+    "sha256": "a1f4934cc4cd51b0a3c08cd258a201e13ad92a02de22140593a6380ab8f31eb0"
+  },
+  "RoofDark": {
+    "assetId": "97341929822779",
+    "sha256": "f67ef0e050c479cb1c0c35f520dc1794bc752223b28d6326077f564966a7b7a0"
+  },
+  "RoofRed": {
+    "assetId": "123105835389972",
+    "sha256": "c861a9ea095e34d539d7541115c908cafa0b1b976b95400d9cd864065c74313a"
+  },
+  "StoneBrick": {
+    "assetId": "88119701571027",
+    "sha256": "b052d1617e566045365737eec126efa7732e53261d987ce08b327be1faf1ff19"
+  },
+  "StoneBrickLight": {
+    "assetId": "138604947588282",
+    "sha256": "96773b3cf98d43ddaddeb404edc655efa7b68bd6b808051c391ede0e495587a3"
+  },
+  "StoneFace": {
+    "assetId": "77236995406930",
+    "sha256": "95552b5e8d8dc84e6601107f963eb833a184089f787911f03715fa1f49f6f64e"
+  },
+  "UiBannerCream": {
+    "assetId": "91705691725066",
+    "sha256": "07f410d798002324ab7468416353929585d28a5a67632c2e783873e603910d71"
+  },
+  "UiBannerRed": {
+    "assetId": "129920494971856",
+    "sha256": "0edacc306a7b56d8e1b72dd2072a4a3ae0f5efa0dbe75045e0dd47fcc33f95e6"
+  },
+  "UiPanelStone": {
+    "assetId": "126713482024697",
+    "sha256": "8dcefc457c2ba145f36e11969960a4e4657492a43e012a972cad458d037bfae3"
+  },
+  "UiPanelWood": {
+    "assetId": "98422743706236",
+    "sha256": "e40bea2d3c38d533f9e715fa40a297553b111785c9cdc08bc07d4804c620ae25"
+  },
+  "WoodCrate": {
+    "assetId": "132055552847993",
+    "sha256": "c42165ca07c891ed6e8ffcc24bb71ce33c4a386c33806394463902135b6561b7"
+  },
+  "WoodGrain": {
+    "assetId": "103911898186493",
+    "sha256": "21a4df6368bae1c26a6ba19eed422c18536f7383dbf20331999f2982e364b646"
+  },
+  "WoodPlanks": {
+    "assetId": "116623400747931",
+    "sha256": "23ed4b2494a950e6a5b6ebc7cf903ded8bc1196ef374289841e2e81de50c1088"
+  }
+}

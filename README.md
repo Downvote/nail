@@ -89,13 +89,15 @@ Lighting and materials:
 
 `assets/textures` holds a painted texture set in the style of the texture reference sheet. It has 24 seamless 512×512 surfaces (StoneBrick, StoneBrickLight, Cobble, StoneFace, FloorFlags, FloorTiles, FloorDiamond, WoodGrain, WoodPlanks, FloorWood, WoodCrate, Bark, RoofRed, RoofBlue, RoofDark, MetalIron, MetalDark, MetalGold, MetalSteel, IronForged, Foliage, Grass, ClothRed, ClothCream) and 7 decals (DecalDirt, DecalMoss, DecalRubble, DecalCracks, DecalSoot, EndGrain, BannerAnvil). It also has 6 effect sprites (FxGlow, FxSparkle, FxBurst, FxSmokePuff, FxSmokeWisp, FxEmber) and 4 interface panels (UiBannerCream, UiBannerRed, UiPanelStone, UiPanelWood). `tools/textures/make_textures.py` paints them all from code (numpy and Pillow, a fixed seed per texture, so every run gives the same images). It also writes `textures.json`, which records each image's kind, base material, studs per tile and tiling pattern. `src/shared/TextureSpecs.luau` mirrors that file, and a test keeps the two in step.
 
-Roblox can only show images uploaded to it. Until the textures are uploaded the game ignores them, and every part keeps its built-in material and colour. The scene already records what it wants on each part (the `Texture`, `TextureShade` and `Decal<Face>` attributes). To turn the textures on, create an Open Cloud API key (Creator Dashboard → Open Cloud → API Keys) with the Assets API's read and write access, then run:
+Roblox can only show images uploaded to it. The set is uploaded and approved, and `src/shared/TextureIds.luau` lists the image ids. On start the server creates one MaterialVariant per surface in MaterialService. Textured parts turn white or grey so the painting shows as drawn, and the banner emblem, the soot over the forge and the dirt on the paving appear as decals. A texture missing from `TextureIds.luau` is simply skipped: its parts keep their built-in material and colour (each part records what it wants in the `Texture`, `TextureShade` and `Decal<Face>` attributes). The effect sprites and interface panels are uploaded too, but nothing uses them yet.
+
+After changing or adding textures, upload again with an Open Cloud API key (Creator Dashboard → Open Cloud → API Keys) that has the Assets API's read and write access:
 
 ```bash
 ROBLOX_API_KEY=your-key python3 tools/textures/upload.py --user-id YOUR_USER_ID
 ```
 
-Use `--group-id` instead if a group owns the game, and `--dry-run` to see what would go up. The script uploads each image as an Image asset, keeps the ids in `tools/textures/uploaded.json` (later runs only upload new or changed images) and rewrites `src/shared/TextureIds.luau`. On the next start the server creates one MaterialVariant per surface in MaterialService. Textured parts turn white or grey so the painting shows as drawn, and the banner emblem, the soot over the forge and the dirt on the paving appear as decals. The effect sprites and interface panels go up too, but nothing uses them yet.
+Use `--group-id` instead if a group owns the game, and `--dry-run` to see what would go up. Only new or changed images are uploaded, since `tools/textures/uploaded.json` remembers each image's hash and id. The script then rewrites `TextureIds.luau`. `--status` shows each image's moderation state; a new image shows blank until Roblox approves it.
 
 ## Open it in Roblox Studio
 

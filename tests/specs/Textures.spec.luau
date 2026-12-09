@@ -54,6 +54,20 @@ return function(T)
 		end)
 	end)
 
+	describe("uploaded ids", function()
+		it("are all for manifest images, as rbxassetid:// ids", function()
+			local TextureIds = T.requireSrc("shared/TextureIds")
+			local known = {}
+			for _, entry in manifest do
+				known[entry.name] = true
+			end
+			for name, id in TextureIds do
+				expect(known[name]).toBe(true)
+				expect(id:match("^rbxassetid://%d+$") ~= nil).toBe(true)
+			end
+		end)
+	end)
+
 	describe("the scene's requests", function()
 		it("only names known surfaces and decals", function()
 			local source = fs.readFile("src/server/Systems/Stations.luau")

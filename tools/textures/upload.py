@@ -15,6 +15,7 @@ Usage:
     python3 tools/textures/upload.py --user-id 123456 --dry-run
     python3 tools/textures/upload.py --user-id 123456 StoneBrick RoofRed
     python3 tools/textures/upload.py --write-only   # rewrite TextureIds.luau
+    ROBLOX_API_KEY=... python3 tools/textures/upload.py --status  # moderation
 
 The API key needs the Assets API with read and write access (Creator
 Dashboard > Open Cloud > API Keys). For a group, the key's owner needs
@@ -147,6 +148,8 @@ def main() -> None:
     ap.add_argument("--write-only", action="store_true",
                     help="only rewrite TextureIds.luau from uploaded.json")
     ap.add_argument("--force", action="store_true", help="upload even unchanged images")
+    ap.add_argument("--status", action="store_true",
+                    help="show the moderation state of every uploaded image")
     ap.add_argument("names", nargs="*", help="only these textures")
     args = ap.parse_args()
 
@@ -156,6 +159,21 @@ def main() -> None:
     unknown = set(args.names) - set(order)
     if unknown:
         raise SystemExit(f"not in the manifest: {', '.join(sorted(unknown))}")
+
+    if args.status:
+        key = os.environ.get("ROBLOX_API_KEY", "")
+        if not key:
+            raise SystemExit("set ROBLOX_API_KEY to an Open Cloud key with Assets read")
+        states: dict[str, list[str]] = {}
+        for name in order:
+            if name in ledger and (not args.names or name in args.names):
+                asset = request("GET", f"{API}/assets/{ledger[name]['assetId']}"
+                                "?readMask=moderationResult", key)
+                state = asset.get("moderationResult", {}).get("moderationState", "?")
+                states.setdefault(state, []).append(name)
+        for state, names in sorted(states.items()):
+            print(f"{state} ({len(names)}): {', '.join(names)}")
+        return
 
     if not args.write_only:
         if not (args.user_id or args.group_id):
