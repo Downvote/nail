@@ -20,7 +20,6 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
-local Materials = require(Shared.Logic.Materials)
 local Format = require(Shared.Logic.Format)
 local Training = require(Shared.Logic.Training)
 
@@ -1022,25 +1021,16 @@ end
 local function onStruck(outcome: StrikeOutcome)
 	wobbleStrike()
 	if outcome.snapped then
+		-- the run is over: the rewards screen follows on its own
 		showPopup("SNAPPED!", C.red, "The nail broke")
-		showBanner("RUN OVER", C.red, 1.2)
 		return
 	end
 	showJudgement(outcome)
 
-	local run = State.run
-	if outcome.nailCompleted and run then
-		local nextName = string.upper(Materials.get(run.materialIndex).name)
-		if outcome.brokeThrough then
-			local headline = if outcome.nailsDriven > 1
-				then `BROKE THROUGH {outcome.nailsDriven}!`
-				else "BROKE THROUGH!"
-			showBanner(`{headline}  Next: {nextName}`, C.goldText, 1.8)
-			Sounds.play("reward", 1.15)
-		else
-			showBanner(`NAIL DRIVEN!  Next: {nextName}`, C.goldText, 1.4)
-			Sounds.play("reward", 0.9)
-		end
+	-- a finished nail needs no caption: the plank drops away and the next
+	-- one slides in
+	if outcome.nailCompleted then
+		Sounds.play("reward", if outcome.brokeThrough then 1.15 else 0.9)
 	end
 end
 
