@@ -1300,12 +1300,13 @@ end
 -- in a heap of lumps of its own material, piled highest against the shank
 -- and lower further out, there from the first blow. Wood breaks into chunky
 -- splinters, metal into flattened shavings, crystal into upright shards and
--- stone into rubble. The lumps are a deeper, richer tone of the material
--- than its sunlit top, so the heap stands out against it; most are darker
--- still and a few fresh and pale. The lumps sit partly
--- sunk into the plank, tipped down and away from the nail like the side of a
--- mound, and overlap so the ring reads as one rough heap from the low bench
--- camera. It's close-up detail, so only on your own bench.
+-- stone into rubble. The lumps sit partly sunk into the plank, tipped
+-- down and away from the nail like the side of a mound, and overlap so the
+-- ring reads as one rough heap from the low bench camera. They are the
+-- plank's own colour and material, most a touch brighter to make up for
+-- tipping away from the light: a darker or richer tone reads as another
+-- colour once the scene's grade has pushed it (warm woods and brick go
+-- orange). It's close-up detail, so only on your own bench.
 type DebrisRing = {
 	count: number,
 	radius: number, -- studs from the nail's axis
@@ -1314,14 +1315,15 @@ type DebrisRing = {
 	lean: number, -- how far it tips down away from the nail, in radians
 }
 local DEBRIS_RINGS: { DebrisRing } = {
-	{ count = 10, radius = 0.28, spread = 0.03, size = { 0.17, 0.22 }, lean = 0.45 }, -- hard against the shank
-	{ count = 13, radius = 0.38, spread = 0.04, size = { 0.13, 0.17 }, lean = 0.35 },
-	{ count = 14, radius = 0.48, spread = 0.04, size = { 0.08, 0.12 }, lean = 0.25 }, -- a scatter round the edge
+	{ count = 10, radius = 0.28, spread = 0.03, size = { 0.17, 0.22 }, lean = 0.3 }, -- hard against the shank
+	{ count = 13, radius = 0.38, spread = 0.04, size = { 0.13, 0.17 }, lean = 0.22 },
+	{ count = 14, radius = 0.48, spread = 0.04, size = { 0.08, 0.12 }, lean = 0.15 }, -- a scatter round the edge
 }
 local DEBRIS_CLEAR = 0.2 -- studs from the nail's axis a lump stops at (it may tuck behind the shank's corners)
 local DEBRIS_SINK = { 0.1, 0.45 } -- how much of a lump's height is buried in the plank
 local DEBRIS_TWIST = 0.5 -- most a lump turns off lying straight round the ring, in radians
-local DEBRIS_ROLL = 0.35 -- and rocks to one side
+local DEBRIS_ROLL = 0.2 -- and rocks to one side
+local DEBRIS_BRIGHTER = 0.75 -- the share of lumps a touch brighter than the plank (the rest a touch darker)
 -- how far out the neck and the head reach (the corners of their octagons)
 local NECK_REACH = NECK_FLATS / 2 / math.cos(math.pi / 8)
 local HEAD_REACH = HEAD_FLATS / 2 / math.cos(math.pi / 8)
@@ -1360,13 +1362,7 @@ end
 local function buildDebris(view: View, index: number): Debris
 	local material = Materials.get(index)
 	local look = BlockLooks.look(material)
-	local shiny = material.impact == "metal" or material.impact == "crystal"
-	local hue, saturation, value = look.color:ToHSV()
-	local deep = Color3.fromHSV(hue, math.min(1, saturation * 1.35), value * 0.9)
-	local fresh = if shiny
-		then look.color:Lerp(Color3.new(1, 1, 1), 0.4)
-		else look.color:Lerp(Color3.fromHex("#F2DFC0"), 0.35)
-	local dark = look.color:Lerp(Color3.new(0, 0, 0), 0.28)
+	local base = look.color
 	local up = Vector3.yAxis
 	local top = view.nailPoint.Position
 	local rng = Random.new(decorSeed(index))
@@ -1407,12 +1403,20 @@ local function buildDebris(view: View, index: number): Debris
 			part.CanCollide = false
 			part.CanQuery = false
 			part.CanTouch = false
+			part.CastShadow = false -- shadowed lumps go darker, and so a different colour
 			part.TopSurface = Enum.SurfaceType.Smooth
 			part.BottomSurface = Enum.SurfaceType.Smooth
 			part.Size = size
 			part.Material = materialEnum(look.material)
-			part.Color =
-				deep:Lerp(if rng:NextNumber() < 0.3 then fresh else dark, rng:NextNumber() * 0.4)
+			-- brightened or darkened, not mixed with another colour, so its hue holds
+			local bright = if rng:NextNumber() < DEBRIS_BRIGHTER
+				then 1.04 + rng:NextNumber() * 0.12
+				else 1 - rng:NextNumber() * 0.06
+			part.Color = Color3.new(
+				math.min(1, base.R * bright),
+				math.min(1, base.G * bright),
+				math.min(1, base.B * bright)
+			)
 			part.Reflectance = look.reflectance
 			part.Transparency = 1
 			part.CFrame = CFrame.new(top + out * radius + up * rise) * orient
