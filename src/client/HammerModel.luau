@@ -20,6 +20,7 @@ local Signal = require(Shared.Signal)
 local Bevel = require(Shared.Bevel)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
+local Surface = require(script.Parent.Surface)
 
 type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
@@ -78,6 +79,10 @@ type Builder = {
 	rainbow: { BasePart },
 	effects: { Instance },
 	worn: { [BasePart]: boolean }, -- already weathered (see weather())
+	-- flat outer sides of the bevelled head blocks, for close-up wear
+	-- (normal in the part's own space), and the striking face
+	skins: { { part: BasePart, normal: Vector3 } },
+	strike: { part: BasePart, normal: Vector3 }?,
 }
 
 local HammerModel = {}
@@ -308,6 +313,37 @@ end
 
 -- A box with the edges along its `axis` chamfered by `c` (an octagonal
 -- prism): grime on the flats, worn bright on the edges. Returns the core.
+-- The (A, B, C) axes of a bevel along `axis`, as in Shared.Bevel.
+local BEVEL_AXES: { [string]: { Vector3 } } = {
+	X = { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis },
+	Y = { Vector3.yAxis, Vector3.zAxis, Vector3.xAxis },
+	Z = { Vector3.zAxis, Vector3.xAxis, Vector3.yAxis },
+}
+
+-- Notes the outer flat sides of a bevel piece: the core's two sides across
+-- B (its sides across C are under the slabs), and a slab's outer face.
+local function noteSkin(
+	b: Builder,
+	part: BasePart,
+	piece: Bevel.Piece,
+	axis: Bevel.Axis,
+	chamfered: boolean
+)
+	local axes = BEVEL_AXES[axis]
+	local B, C = axes[2], axes[3]
+	if piece.kind == "core" then
+		table.insert(b.skins, { part = part, normal = B })
+		table.insert(b.skins, { part = part, normal = -B })
+		if not chamfered then
+			table.insert(b.skins, { part = part, normal = C })
+			table.insert(b.skins, { part = part, normal = -C })
+		end
+	elseif piece.kind == "slab" then
+		local out = if piece.offset.Position:Dot(C) > 0 then C else -C
+		table.insert(b.skins, { part = part, normal = out })
+	end
+end
+
 local function bevelBox(
 	b: Builder,
 	cf: CFrame,
@@ -319,7 +355,8 @@ local function bevelBox(
 ): BasePart
 	local flat, edge = grimyLook(l), wornLook(l, EDGE_WEAR)
 	local core: BasePart? = nil
-	for _, piece in Bevel.pieces(size, axis, c) do
+	local pieces = Bevel.pieces(size, axis, c)
+	for _, piece in pieces do
 		local part = add(
 			b,
 			newPiece(piece),
@@ -328,6 +365,7 @@ local function bevelBox(
 			role
 		)
 		b.worn[part] = true
+		noteSkin(b, part, piece, axis, #pieces > 1)
 		core = core or part
 	end
 	return core :: BasePart
@@ -1328,6 +1366,7 @@ local function chamferPart(b: Builder, i: number)
 	part.Size = pieces[1].size
 	part.Color = flat.color
 	b.worn[part] = true
+	noteSkin(b, part, pieces[1], axis, #pieces > 1)
 	for k = 2, #pieces do
 		local piece = pieces[k]
 		local added = add(
@@ -1338,6 +1377,7 @@ local function chamferPart(b: Builder, i: number)
 			role
 		)
 		b.worn[added] = true
+		noteSkin(b, added, piece, axis, true)
 	end
 end
 
@@ -1397,6 +1437,46 @@ local function weather(b: Builder)
 		local part = b.parts[face]
 		part.Color = Bevel.worn(part.Color, FACE_POLISH)
 		part.Material = bare(part.Material)
+		local toward = b.offsets[face]:VectorToObjectSpace(-Vector3.xAxis)
+		b.strike = { part = part, normal = toward }
+	end
+end
+
+-- The NormalId of the part face nearest `normal` (in the part's own space).
+local function faceToward(normal: Vector3): Enum.NormalId
+	local ax, ay, az = math.abs(normal.X), math.abs(normal.Y), math.abs(normal.Z)
+	if ax >= ay and ax >= az then
+		return if normal.X > 0 then Enum.NormalId.Right else Enum.NormalId.Left
+	elseif ay >= az then
+		return if normal.Y > 0 then Enum.NormalId.Top else Enum.NormalId.Bottom
+	end
+	return if normal.Z > 0 then Enum.NormalId.Back else Enum.NormalId.Front
+end
+
+-- Close-up wear drawn on the head (see Surface): rust, pits and scratches on
+-- its flat sides, scuffs on the striking face. Faces too small to show any
+-- are skipped.
+local MIN_SKIN = 0.3 -- studs, each way
+
+local function detail(b: Builder)
+	for k, skin in b.skins do
+		local part = skin.part
+		local face = faceToward(skin.normal)
+		local size = part.Size
+		local across = if face == Enum.NormalId.Top or face == Enum.NormalId.Bottom
+			then math.min(size.X, size.Z)
+			elseif face == Enum.NormalId.Left or face == Enum.NormalId.Right then math.min(
+				size.Z,
+				size.Y
+			)
+			else math.min(size.X, size.Y)
+		if across >= MIN_SKIN and part.Transparency == 0 then
+			Surface.headSide(part, face, 31 * k + 5)
+		end
+	end
+	local strike = b.strike
+	if strike then
+		Surface.strikingFace(strike.part, faceToward(strike.normal), 977)
 	end
 end
 
@@ -1410,12 +1490,14 @@ function HammerModel.key(templateId: string, mutations: { string }, size: number
 end
 
 -- Builds a hammer with its parts in hammer space (head centre at the origin).
--- `preview` leaves out lights and particles, for ViewportFrames.
+-- `preview` leaves out lights and particles, for ViewportFrames; `detailed`
+-- adds close-up wear to a built-in design's head (your own bench's hammer).
 function HammerModel.build(
 	templateId: string,
 	mutations: { string },
 	size: number,
-	preview: boolean?
+	preview: boolean?,
+	detailed: boolean?
 ): Built
 	local template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
 	local s = math.clamp(size, 0.5, Config.MAX_EFFECTIVE_SIZE)
@@ -1438,6 +1520,8 @@ function HammerModel.build(
 		rainbow = {},
 		effects = {},
 		worn = {},
+		skins = {},
+		strike = nil,
 	}
 	if source then
 		fromLibrary(b, source)
@@ -1457,6 +1541,9 @@ function HammerModel.build(
 	end
 	if not source then
 		weather(b)
+		if detailed and not b.preview then
+			detail(b)
+		end
 	end
 
 	local core = b.core or b.parts[1]

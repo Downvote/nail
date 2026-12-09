@@ -35,9 +35,9 @@
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.24,
+          "Density": 0.3,
           "Offset": 0.1,
-          "Haze": 1.8,
+          "Haze": 2.2,
           "Glare": 0,
           "Color": [0.62, 0.62, 0.78],
           "Decay": [0.5, 0.44, 0.58]
@@ -63,8 +63,8 @@
       "DepthOfField": {
         "$className": "DepthOfFieldEffect",
         "$properties": {
-          "FocusDistance": 14.4,
-          "InFocusRadius": 4,
+          "FocusDistance": 18.2,
+          "InFocusRadius": 2.6,
           "FarIntensity": 1,
           "NearIntensity": 0
         }

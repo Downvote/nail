@@ -173,7 +173,8 @@ function Summary.build(gui: ScreenGui)
 		},
 		"gold",
 		function()
-			Summary.hide()
+			-- the summary closes once the mode moves on (Menu.onModeChanged),
+			-- so a refused start leaves it up rather than an empty screen
 			Actions.startRun()
 		end
 	)

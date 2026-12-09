@@ -451,9 +451,11 @@ function Forge.card(props: { [string]: any }): Frame
 	return frame
 end
 
--- The soft orange halo round a selected card: rings of fading strokes just
--- outside its gold edge.
-local GLOW_RINGS = { { 2, 3, 0.35 }, { 5, 4, 0.65 }, { 9, 5, 0.85 } } -- gap, width, transparency
+-- The soft orange halo round a selected card: a smooth falloff just outside
+-- its gold edge, drawn as one-pixel rings, each a little fainter than the one
+-- inside it, so the halo shades off pixel by pixel with no visible bands.
+local GLOW_WIDTH = 14 -- pixels
+local GLOW_INNER = 0.3 -- transparency next to the edge
 
 local function glowRings(card: GuiObject): Frame
 	local holder = UI.new("Frame", {
@@ -466,10 +468,12 @@ local function glowRings(card: GuiObject): Frame
 	}) :: Frame
 	local corner = card:FindFirstChildOfClass("UICorner")
 	local radius = if corner then corner.CornerRadius.Offset else 10
-	for i, ring in GLOW_RINGS do
-		local gap, width, transparency = ring[1], ring[2], ring[3]
+	for gap = 1, GLOW_WIDTH do
+		-- eases out: bright by the edge, a long soft tail
+		local t = (gap - 1) / (GLOW_WIDTH - 1)
+		local strength = (1 - t) ^ 2.2
 		UI.new("Frame", {
-			Name = `Ring{i}`,
+			Name = `Ring{gap}`,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.new(1, 2 * gap, 1, 2 * gap),
@@ -480,8 +484,8 @@ local function glowRings(card: GuiObject): Frame
 			UI.cornerPx(radius + gap),
 			UI.new("UIStroke", {
 				Color = C.selectGlow,
-				Thickness = width,
-				Transparency = transparency,
+				Thickness = 1,
+				Transparency = 1 - (1 - GLOW_INNER) * strength,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			}),
 		})
@@ -846,9 +850,23 @@ local SPARKLES = {
 	{ 0.05, 0.58, 0.035 },
 }
 
+-- Transparency from the middle of a glow out to its rim: a smooth,
+-- roughly Gaussian falloff (radial and elliptical gradients use it).
+local function softFalloff(peak: number): NumberSequence
+	local points = {}
+	for i = 0, 10 do
+		local r = i / 10
+		local strength = math.exp(-4.5 * r * r) * (1 - r ^ 6)
+		table.insert(points, NumberSequenceKeypoint.new(r, 1 - (1 - peak) * strength))
+	end
+	return NumberSequence.new(points)
+end
+Forge.softFalloff = softFalloff
+
 -- The radiant glow behind a hero image (the mockup's golden hammer): a
--- sunburst of soft rays, a soft round glow of stacked discs, and a few
--- sparkles. Returns the rays and discs, to recolour; `zIndex` places it all.
+-- sunburst of soft rays, a soft round glow and a pale hot core, all real
+-- gradients (elliptical for the rays, radial for the rest), and a few
+-- sparkles. Returns the rays and the glow, to recolour; `zIndex` places it all.
 function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?): { Frame }
 	local z = zIndex or parent.ZIndex
 	local shapes = {}
@@ -857,7 +875,7 @@ function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?): { Frame 
 			Name = `Ray{i}`,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(if i % 2 == 0 then 1.25 else 0.95, 0.045),
+			Size = UDim2.fromScale(if i % 2 == 0 then 1.35 else 1.05, 0.08),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			Rotation = (i - 1) * 15 + 7,
 			BackgroundColor3 = color,
@@ -865,32 +883,40 @@ function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?): { Frame 
 			ZIndex = z,
 			Parent = parent,
 		}, {
-			UI.corner(1),
 			UI.new("UIGradient", {
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 1),
-					NumberSequenceKeypoint.new(0.5, 0.55),
-					NumberSequenceKeypoint.new(1, 1),
-				}),
+				Type = Enum.GradientType.Elliptical,
+				Transparency = softFalloff(if i % 2 == 0 then 0.45 else 0.55),
 			}),
 		}) :: Frame
 		table.insert(shapes, ray)
 	end
-	for i, spec in { { 1, 0.88 }, { 0.78, 0.8 }, { 0.56, 0.72 }, { 0.34, 0.62 } } do
-		local disc = UI.new("Frame", {
-			Name = `Glow{i}`,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(spec[1], spec[1]),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = color,
-			BackgroundTransparency = spec[2],
-			BorderSizePixel = 0,
-			ZIndex = z,
-			Parent = parent,
-		}, { UI.corner(1) }) :: Frame
-		table.insert(shapes, disc)
-	end
+	local halo = UI.new("Frame", {
+		Name = "Glow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.15, 1.15),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = parent,
+	}, {
+		UI.new("UIGradient", { Type = Enum.GradientType.Radial, Transparency = softFalloff(0.3) }),
+	}) :: Frame
+	table.insert(shapes, halo)
+	UI.new("Frame", {
+		Name = "Core",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.5, 0.5),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Color3.fromHex("#FFF3C8"),
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = parent,
+	}, {
+		UI.new("UIGradient", { Type = Enum.GradientType.Radial, Transparency = softFalloff(0.45) }),
+	})
 	-- the sparkles sit in a square centred on the glow
 	local field = UI.new("Frame", {
 		Name = "Sparkles",

@@ -1,7 +1,8 @@
 --!strict
 -- The bench screen ("Work"): the slanted combo count (top right), TAP TO
 -- STRIKE (bottom), what's equipped (bottom left), End run (top left, in a
--- run), and strike popups, banners and toasts. There is no timing indicator:
+-- run) with the chests the run has earned so far under it, and strike
+-- popups, banners and toasts. There is no timing indicator:
 -- you read the swing off the hammer itself. While training, the bottom shows
 -- your power and a Stop button, and each blow's gain floats up off the nail.
 
@@ -53,6 +54,9 @@ local bannerToken = 0
 local shownFill = 0
 local shownCount = 0
 local equippedShown: Forge.Shown? = nil
+local shownChests = -1 -- chests counted on the tally (-1: not counted yet)
+type ChestChip = { frame: Frame, count: TextLabel }
+local chestChips: { [string]: ChestChip } = {}
 
 local function setText(label: TextLabel, text: string)
 	if lastText[label] ~= text then
@@ -81,6 +85,102 @@ local function build()
 	}, "dark", Actions.endRun)
 	sizeLimit(130, 40).Parent = endButton
 	Forge.buttonIcon(endButton, "close")
+
+	-- The chests this run will bring home, down the left side: the total on
+	-- top, then a chip per kind found so far.
+	local chestTally = UI.new("Frame", {
+		Name = "ChestTally",
+		Position = UDim2.fromScale(0.012, 0.09),
+		Size = UDim2.fromScale(0.12, 0.42),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+	}, {
+		UI.new("UIListLayout", {
+			Padding = UDim.new(0.018, 0),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		UI.new("UIAspectRatioConstraint", { AspectRatio = 0.5 }),
+	})
+	sizeLimit(176, 352).Parent = chestTally
+	local tallyHead = Forge.panel({
+		Name = "Total",
+		Size = UDim2.fromScale(1, 0.2),
+		LayoutOrder = 0,
+		Parent = chestTally,
+	})
+	Forge.icon("chest", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.07, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = C.cream,
+		Accent = C.goldText,
+		Parent = tallyHead,
+	})
+	Forge.text({
+		Position = UDim2.fromScale(0.36, 0.14),
+		Size = UDim2.fromScale(0.6, 0.3),
+		FontFace = Forge.Fonts.body,
+		TextColor3 = C.muted,
+		TextStrokeTransparency = 1,
+		Text = "Chests",
+		Parent = tallyHead,
+	})
+	local chestTotal = Forge.fancyText({
+		Position = UDim2.fromScale(0.36, 0.42),
+		Size = UDim2.fromScale(0.6, 0.46),
+		Text = "0",
+		Parent = tallyHead,
+	}, {
+		fill = Forge.fancyFill(C.goldText),
+		outline = Forge.FANCY_INK,
+		shadow = Forge.FANCY_SHADE,
+		outlineScale = 0.08,
+	})
+	for _, chest in Config.CHESTS do
+		local color = UI.hex(chest.color)
+		local chip = Forge.panel({
+			Name = chest.id,
+			Size = UDim2.fromScale(0.86, 0.14),
+			LayoutOrder = chest.order,
+			Visible = false,
+			Parent = chestTally,
+		})
+		local box = UI.new("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0.05, 0.5),
+			Size = UDim2.fromScale(0.74, 0.74),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = color:Lerp(C.ink, 0.55),
+			Parent = chip,
+		}, { UI.cornerPx(6), UI.stroke(color, 1.5, 0.15) })
+		Forge.icon("chest", {
+			Position = UDim2.fromScale(0.12, 0.12),
+			Size = UDim2.fromScale(0.76, 0.76),
+			Color = C.cream,
+			Accent = color,
+			Parent = box,
+		})
+		Forge.text({
+			Position = UDim2.fromScale(0.36, 0.1),
+			Size = UDim2.fromScale(0.36, 0.8),
+			FontFace = Forge.Fonts.body,
+			TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35),
+			TextStrokeTransparency = 1,
+			Text = chest.name,
+			Parent = chip,
+		})
+		local count = Forge.text({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.95, 0.1),
+			Size = UDim2.fromScale(0.25, 0.8),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Text = "x0",
+			Parent = chip,
+		})
+		chestChips[chest.id] = { frame = chip, count = count }
+	end
 
 	-- Combo: like the mockup, slanted display text at the top right, a
 	-- cream "Combo" over a gold count, each with a dark outline and a hard
@@ -373,6 +473,8 @@ local function build()
 
 	refs = {
 		endButton = endButton,
+		chestTally = chestTally,
+		chestTotal = chestTotal,
 		combo = combo,
 		comboCount = comboCount,
 		barFill = barFill,
@@ -473,6 +575,7 @@ local function layout()
 	refs.strike.Position = UDim2.fromScale(0.5, bottom)
 	refs.equipped.Position = UDim2.fromScale(0.012, bottom)
 	refs.endButton.Visible = mode == "run"
+	refs.chestTally.Visible = mode == "run"
 	refs.strike.Visible = mode ~= "starting" and not training
 	refs.trainPanel.Visible = training
 end
@@ -557,6 +660,25 @@ local function onFrame(dt: number)
 	end
 	shownCount = count
 	refs.barFill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
+
+	-- Chest tally: recount only when the run's chests change.
+	local earned = #run.chestsEarned
+	if earned ~= shownChests then
+		local counts: { [string]: number } = {}
+		for _, chestId in run.chestsEarned do
+			counts[chestId] = (counts[chestId] or 0) + 1
+		end
+		for chestId, chip in chestChips do
+			local n = counts[chestId] or 0
+			chip.frame.Visible = n > 0
+			setText(chip.count, `x{n}`)
+		end
+		setText(refs.chestTotal, tostring(earned))
+		if earned > shownChests and shownChests >= 0 then
+			UI.pop(refs.chestTally, 1.08)
+		end
+		shownChests = earned
+	end
 end
 
 local function onStruck(outcome: StrikeOutcome)
@@ -581,13 +703,10 @@ local function onStruck(outcome: StrikeOutcome)
 	end
 end
 
+-- A chest found: no pop-up, just a coin sound as the tally ticks up.
 local function onServerOutcome(outcome: StrikeOutcome)
-	for _, chestId in outcome.chests do
-		local chest = Config.CHEST_BY_ID[chestId]
-		if chest then
-			toast(`+1 {chest.name}!`, UI.hex(chest.color))
-			Sounds.play("coin", 1.1)
-		end
+	if #outcome.chests > 0 then
+		Sounds.play("coin", 1.1)
 	end
 end
 
@@ -595,6 +714,7 @@ local function onModeChanged(mode: State.Mode)
 	if mode == "run" then
 		shownFill = 0
 		shownCount = 0
+		shownChests = -1
 		local run = State.run
 		if run and run.nailsDriven == 0 then
 			showBanner("GET READY...", C.cream, 1.2)

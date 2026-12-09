@@ -19,12 +19,13 @@ local State = require(script.Parent.Parent.State)
 local Actions = require(script.Parent.Parent.Actions)
 
 -- Relative to the nail point (the plank's top centre). Looks down over the
--- front of the plank at about 17 degrees: the plank fills the middle of the
--- screen, the nail stands just above centre and the raised hammer comes in
--- from the top right, with the hall's windows and lamps behind.
-local RUN_EYE = Vector3.new(0, 5.4, 13.9)
-local RUN_LOOK = Vector3.new(0, 1.0, 0)
-local MENU_EYE = Vector3.new(-6, 6.2, 15)
+-- front of the plank at about 16 degrees, fitted to the mockup's strike
+-- screen: the plank's edges, its front face and the nail land where the
+-- mockup has them, and the raised hammer comes in from the top right, with
+-- the hall's windows and lamps behind.
+local RUN_EYE = Vector3.new(0, 6.15, 17.2)
+local RUN_LOOK = Vector3.new(0, 1.35, 0)
+local MENU_EYE = Vector3.new(-6, 6.8, 17.5)
 local MENU_LOOK = Vector3.new(-3.5, 1.2, 0)
 local RUN_FOV = 50
 local MENU_FOV = 55

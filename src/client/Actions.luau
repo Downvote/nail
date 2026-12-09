@@ -8,8 +8,11 @@ local State = require(script.Parent.State)
 
 local Actions = {}
 
+-- From the menu, or straight from a run's summary (AGAIN!). Not while
+-- training or in a run.
 function Actions.startRun()
-	if State.mode ~= "menu" or not State.profile then
+	local mode = State.mode
+	if (mode ~= "menu" and mode ~= "summary") or not State.profile then
 		return
 	end
 	State.run = nil -- the last run's nail shouldn't linger while we wait

@@ -22,10 +22,13 @@ type RunState = Types.RunState
 type StrikeOutcome = Types.StrikeOutcome
 type HammerData = Types.HammerData
 
-local BENCH_HEIGHT = 3.4 -- top of the board the plank lies on
-local BOARD_THICKNESS = 1.2
+-- Like the mockup: a chunky plank lying on a thick, wider board, which rests
+-- on two low sleepers on the floor.
+local BENCH_HEIGHT = 2.8 -- top of the board the plank lies on
+local BOARD_THICKNESS = 2.4
+local BOARD_SIZE = Vector3.new(20.6, BOARD_THICKNESS, 5.4)
 local BOARD_Z = -0.5 -- the board sits a little back; its front edge shows under the plank
-local BLOCK_SIZE = Vector3.new(15, 1.6, 3.4) -- the plank the nail goes into
+local BLOCK_SIZE = Vector3.new(19, 2.2, 3.8) -- the plank the nail goes into
 -- The player stands behind the camera, which looks over the plank from the
 -- front, so the hammer seems to be in their own hand.
 local STEP_OFFSET = Vector3.new(0, 1, 19)
@@ -460,57 +463,32 @@ local function resetAttributes(station: Model)
 	station:SetAttribute("HammerSize", 1)
 end
 
--- The plank lies on a thick board on a low trestle. The front faces the
--- camera (+Z). Returns the trestle's apron, the station model's PrimaryPart.
+-- The plank lies on a thick board, which rests on two low sleepers on the
+-- floor. The front faces the camera (+Z). Returns the board, the station
+-- model's PrimaryPart.
 local function buildBench(model: Model, origin: Vector3): Part
-	local frameColor = Color3.fromHex("#5C3E26")
 	local underBoard = BENCH_HEIGHT - BOARD_THICKNESS
-	bevelled({
+	local board = bevelled({
 		Name = "BenchTop",
-		Size = Vector3.new(17, BOARD_THICKNESS, 6.6),
+		Size = BOARD_SIZE,
 		Position = origin + Vector3.new(0, BENCH_HEIGHT - BOARD_THICKNESS / 2, BOARD_Z),
 		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#B4855A"),
+		Color = Color3.fromHex("#A87A50"),
 		Parent = model,
-	}, 0.15, 0.22)
-	local bench = makePart({
-		Name = "Bench",
-		Size = Vector3.new(15.4, 0.8, 5.6),
-		Position = origin + Vector3.new(0, underBoard - 0.4, BOARD_Z),
-		Material = Enum.Material.Wood,
-		Color = frameColor,
-		Parent = model,
-	})
-	local legHeight = underBoard - 0.8
+	}, 0.24, 0.24)
+	-- sleepers: squared timbers across under each end, dark with age
 	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			decor({
-				Name = "Leg",
-				Size = Vector3.new(0.8, legHeight, 0.8),
-				Position = origin + Vector3.new(sx * 7, legHeight / 2, BOARD_Z + sz * 2.3),
-				Material = Enum.Material.Wood,
-				Color = frameColor,
-				Parent = model,
-			})
-		end
-		-- between each end's legs
-		decor({
-			Name = "Stretcher",
-			Size = Vector3.new(0.4, 0.4, 3.8),
-			Position = origin + Vector3.new(sx * 7, 0.45, BOARD_Z),
+		bevelled({
+			Name = "Sleeper",
+			-- bevelled along its length, which runs front to back
+			Size = Vector3.new(BOARD_SIZE.Z + 0.8, underBoard, 1.6),
+			CFrame = CFrame.new(origin + Vector3.new(sx * 7.2, underBoard / 2, BOARD_Z))
+				* CFrame.Angles(0, math.pi / 2, 0),
 			Material = Enum.Material.Wood,
-			Color = frameColor,
+			Color = Color3.fromHex("#5C3E26"),
 			Parent = model,
-		})
+		}, 0.08, 0.15)
 	end
-	decor({
-		Name = "Stretcher",
-		Size = Vector3.new(13.6, 0.4, 0.4),
-		Position = origin + Vector3.new(0, 0.45, BOARD_Z),
-		Material = Enum.Material.Wood,
-		Color = frameColor,
-		Parent = model,
-	})
 
 	-- A rubber mat round the step where the player stands (behind the
 	-- camera), and sawdust and shavings swept round the trestle
@@ -527,7 +505,7 @@ local function buildBench(model: Model, origin: Vector3): Part
 	do
 		span(model, "Mat", mat, here, step + strip[1], step + strip[2], true)
 	end
-	for _, dust in { { -9.6, -1.8, 2.2, 1.4, 25 }, { 9.4, -2.6, 1.6, 1, -15 } } do
+	for _, dust in { { -12.4, -1.2, 2.2, 1.4, 25 }, { 12.9, 0.9, 1.6, 1, -15 } } do
 		local patch = here
 			* CFrame.new(dust[1], 0, dust[2])
 			* CFrame.Angles(0, math.rad(dust[5]), 0)
@@ -544,15 +522,15 @@ local function buildBench(model: Model, origin: Vector3): Part
 	-- curls of shaving: on the sawdust and loose on the floor
 	for _, curl in
 		{
-			{ -10.2, 0.06, -1.6, 30 },
-			{ -9.4, 0.06, -2.3, -50 },
-			{ -8.9, 0.06, -1.3, 80 },
-			{ -10.9, 0, -3.4, 10 },
-			{ -8.0, 0, -4.4, -30 },
-			{ 9.1, 0.06, -2.5, 60 },
-			{ 9.8, 0.06, -2.9, -20 },
-			{ 10.6, 0, -1.2, 45 },
-			{ 8.2, 0, -4.6, -70 },
+			{ -13.0, 0.06, -1.0, 30 },
+			{ -12.2, 0.06, -1.7, -50 },
+			{ -11.7, 0.06, -0.7, 80 },
+			{ -13.7, 0, -2.8, 10 },
+			{ -10.8, 0, -4.6, -30 },
+			{ 12.6, 0.06, 0.7, 60 },
+			{ 13.3, 0.06, 1.1, -20 },
+			{ 13.6, 0, 2.4, 45 },
+			{ 10.4, 0, -4.8, -70 },
 		}
 	do
 		rod(
@@ -567,7 +545,7 @@ local function buildBench(model: Model, origin: Vector3): Part
 			true
 		)
 	end
-	return bench
+	return board
 end
 
 ---------------------------------------------------------------------------
@@ -1643,7 +1621,7 @@ local function buildStation(index: number): Model
 		Size = BLOCK_SIZE,
 		Position = origin + Vector3.new(0, BENCH_HEIGHT + BLOCK_SIZE.Y / 2, 0),
 		Parent = model,
-	}, Bevel.chamfer(BLOCK_SIZE, "X", 0.16, 0.03, 0.2), Bevel.PLANK_WEAR)
+	}, Bevel.chamfer(BLOCK_SIZE, "X", 0.13, 0.03, 0.28), Bevel.PLANK_WEAR)
 	local nailPoint = makePart({
 		Name = "NailPoint",
 		Size = Vector3.new(0.2, 0.2, 0.2),

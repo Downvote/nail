@@ -5,8 +5,9 @@
 --
 -- Hammer rig: the handle comes back from the head toward the camera and off
 -- to the right, to a grip point in front of the plank, as if the camera were
--- the player holding it. The hammer sways left/right; a strike rotates it
--- about the grip so the head comes straight down onto the nail.
+-- the player holding it. The hammer sways left/right; raised, it hangs out
+-- toward the camera, and a strike rotates it about the grip so the head
+-- chops in and down onto the nail.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -23,6 +24,7 @@ local Materials = require(Shared.Logic.Materials)
 local Bevel = require(Shared.Bevel)
 local State = require(script.Parent.Parent.State)
 local HammerModel = require(script.Parent.Parent.HammerModel)
+local Surface = require(script.Parent.Parent.Surface)
 local RunController = require(script.Parent.RunController)
 local Sounds = require(script.Parent.Parent.Sounds)
 
@@ -30,7 +32,13 @@ type StrikeOutcome = Types.StrikeOutcome
 type MaterialDef = Types.MaterialDef
 
 local HANDLE_LENGTH = 6
-local HOVER = 1.4 -- raised gap above the nail head
+local HOVER = 1.8 -- raised gap above the nail head
+-- Raised, the head hangs out toward the camera as if held up in your own
+-- hand (big and up to the right, as in the mockup), and chops in and down
+-- onto the nail: it comes forward this far at the ready height, in step
+-- with how high it's lifted, and not at all once it's down.
+local READY_LEAN = 6
+local READY_SIN = HOVER / HANDLE_LENGTH
 -- The handle comes back from the head toward the camera and off to the right,
 -- turned this far from pointing straight at the camera, as if in the
 -- player's own hand.
@@ -183,6 +191,12 @@ type View = {
 	-- finishing a nail: the real block hides while client halves split open
 	-- and a copy of the next block drops in
 	block: BasePart?,
+	blockShown: boolean,
+	board: BasePart?, -- the thick board under the block
+	-- close-up detail (your own bench only; see Surface)
+	blockDecor: { SurfaceGui },
+	decorMaterial: number, -- the material it was drawn for (0: none)
+	boardDecor: { SurfaceGui },
 	splitAt: number,
 	splitMaterial: number,
 	split: Split?,
@@ -395,7 +409,8 @@ local function buildHammer(view: View)
 	local templateId = attr(station, "HammerTemplate", Config.STARTER_HAMMER)
 	local mutationsCsv = attr(station, "HammerMutations", "")
 	local size = math.clamp(attr(station, "HammerSize", 1), 0.5, Config.MAX_EFFECTIVE_SIZE)
-	local key = `{templateId}|{mutationsCsv}|{size}|{HammerModel.hasLibrary(templateId)}`
+	local mine = isMine(station)
+	local key = `{templateId}|{mutationsCsv}|{size}|{HammerModel.hasLibrary(templateId)}|{mine}`
 	if key == view.hammerKey and view.hammer then
 		return
 	end
@@ -405,7 +420,7 @@ local function buildHammer(view: View)
 	end
 
 	local mutations = if mutationsCsv == "" then {} else string.split(mutationsCsv, ",")
-	local built = HammerModel.build(templateId, mutations, size)
+	local built = HammerModel.build(templateId, mutations, size, false, mine)
 	local body = built.body
 
 	-- Swift hammers leave a pale streak through the air.
@@ -602,6 +617,8 @@ local function addStation(station: Instance)
 	local sparks, dust, flash = makeEmitters(fx, groundFx)
 	local block = station:FindFirstChild("Block")
 	local blockPart = if block and block:IsA("BasePart") then block else nil
+	local board = station:FindFirstChild("BenchTop")
+	local boardPart = if board and board:IsA("BasePart") then board else nil
 
 	local view: View = {
 		station = station,
@@ -648,6 +665,11 @@ local function addStation(station: Instance)
 		trainDepth = 0,
 		trainResetAt = 0,
 		smear = nil,
+		blockShown = true,
+		board = boardPart,
+		blockDecor = {},
+		decorMaterial = 0,
+		boardDecor = {},
 	}
 	views[station] = view
 	buildHammer(view)
@@ -719,6 +741,8 @@ end
 local function removeStation(station: Instance)
 	local view = views[station :: Model]
 	if view then
+		Surface.clear(view.blockDecor)
+		Surface.clear(view.boardDecor)
 		view.folder:Destroy()
 		view.fx:Destroy()
 		view.groundFx:Destroy()
@@ -914,34 +938,85 @@ local function spurt(view: View, quality: string, power: number, completed: bool
 	end
 end
 
--- A ring of air and dust bursting out along the block from a hard hit.
+-- The plank's whole size, chamfer and edge wear (the server's Block part is
+-- the core of a bevelled box; its trim is inside it).
+local function blockShape(block: BasePart): (Vector3, number, number)
+	local full = block:GetAttribute("FullSize")
+	local chamfer = block:GetAttribute("Chamfer")
+	local wear = block:GetAttribute("Wear")
+	return if typeof(full) == "Vector3" then full else block.Size,
+		if type(chamfer) == "number" then chamfer else 0,
+		if type(wear) == "number" then wear else Bevel.PLANK_WEAR
+end
+
+-- A ring of air and dust bursting out along the block from a hard hit: a
+-- soft-edged ring drawn as a real radial gradient on the plank's top, clear
+-- in the middle and brightest just inside its rim. It's drawn on a sheet
+-- over the plank's flat top, so it stops at the plank's edges instead of
+-- hanging in the air past them.
+local RING_PIXELS = 40 -- per stud, on the sheet
+local RING_FADE = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.4, 0.98),
+	NumberSequenceKeypoint.new(0.62, 0.86),
+	NumberSequenceKeypoint.new(0.76, 0.5),
+	NumberSequenceKeypoint.new(0.85, 0.16),
+	NumberSequenceKeypoint.new(0.9, 0.08),
+	NumberSequenceKeypoint.new(0.94, 0.3),
+	NumberSequenceKeypoint.new(0.97, 0.7),
+	NumberSequenceKeypoint.new(1, 1),
+})
+
 local function shockRing(view: View, position: Vector3, power: number)
-	if view.rings >= MAX_RINGS then
+	local block = view.block
+	if view.rings >= MAX_RINGS or not block then
 		return
 	end
 	view.rings += 1
 	local material = shownMaterial(view)
-	local ring = visualPart({
+	local size, chamfer = blockShape(block)
+	local reach = 3 + 5 * power
+	local depth = math.max(0.4, size.Z - 2 * chamfer)
+	local sheet = visualPart({
 		Name = "ShockRing",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.04, 0.6, 0.6),
-		CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.pi / 2),
-		Material = Enum.Material.Neon,
-		Color = if material.impact == "metal" or material.impact == "crystal"
-			then Color3.fromHex("#FFE3B0")
-			else dustColor(material):Lerp(Color3.new(1, 1, 1), 0.5),
-		Transparency = 0.45,
+		Size = Vector3.new(reach + 0.4, 0.05, depth),
+		CFrame = CFrame.new(position.X, position.Y, block.Position.Z),
+		Transparency = 1,
 		CastShadow = false,
 		Parent = view.folder,
 	})
-	local reach = 3 + 5 * power
-	local info = TweenInfo.new(0.16 + 0.1 * power, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local hot = material.impact == "metal" or material.impact == "crystal"
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = RING_PIXELS
+	gui.LightInfluence = 0
+	gui.Brightness = if hot then 2.4 else 1.4 -- a little over 1, so bloom catches it
+	gui.ClipsDescendants = true
+	gui.Parent = sheet
+	local start = 0.6 * RING_PIXELS
+	local ring = Instance.new("Frame")
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(0.5, 0.5 + (position.Z - block.Position.Z) / depth)
+	ring.Size = UDim2.fromOffset(start, start)
+	ring.BackgroundColor3 = if hot
+		then Color3.fromHex("#FFE3B0")
+		else dustColor(material):Lerp(Color3.new(1, 1, 1), 0.5)
+	ring.BackgroundTransparency = 0.05
+	ring.BorderSizePixel = 0
+	local gradient = Instance.new("UIGradient")
+	gradient.Type = Enum.GradientType.Radial
+	gradient.Transparency = RING_FADE
+	gradient.Parent = ring
+	ring.Parent = gui
+	local full = reach * RING_PIXELS
+	local info = TweenInfo.new(0.2 + 0.12 * power, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(ring, info, {
-		Size = Vector3.new(0.04, reach, reach),
-		Transparency = 1,
+		Size = UDim2.fromOffset(full, full),
+		BackgroundTransparency = 1,
 	}):Play()
 	task.delay(info.Time + 0.05, function()
-		ring:Destroy()
+		sheet:Destroy()
 		view.rings -= 1
 	end)
 end
@@ -992,17 +1067,6 @@ local function popNail(view: View)
 	Debris:AddItem(head, 3)
 end
 
--- The plank's whole size, chamfer and edge wear (the server's Block part is
--- the core of a bevelled box; its trim is inside it).
-local function blockShape(block: BasePart): (Vector3, number, number)
-	local full = block:GetAttribute("FullSize")
-	local chamfer = block:GetAttribute("Chamfer")
-	local wear = block:GetAttribute("Wear")
-	return if typeof(full) == "Vector3" then full else block.Size,
-		if type(chamfer) == "number" then chamfer else 0,
-		if type(wear) == "number" then wear else Bevel.PLANK_WEAR
-end
-
 local function buildBevelled(
 	name: string,
 	size: Vector3,
@@ -1049,7 +1113,52 @@ local function destroyBevelled(box: Bevelled)
 	end
 end
 
+-- The part carrying a bevelled box's front face: the slab on its +Z side
+-- (the server's boxes keep their slabs and edges inside the core).
+local function frontSlab(core: BasePart): BasePart
+	for _, trim in core:GetChildren() do
+		if
+			trim:IsA("Part")
+			and trim:GetAttribute("Edge") ~= true
+			and core.CFrame:PointToObjectSpace(trim.Position).Z > 0.01
+		then
+			return trim
+		end
+	end
+	return core
+end
+
+-- Seeds the detail by material, so a block always looks the same and the
+-- copy that drops in matches the real one it turns into.
+local function decorSeed(materialIndex: number): number
+	return 7919 * materialIndex + 17
+end
+
+-- Keeps the close-up detail on your own bench's block and board.
+local function refreshDecor(view: View)
+	local mine = isMine(view.station)
+	local block = view.block
+	local want = if mine and block then view.lastMaterial else 0
+	if want ~= view.decorMaterial then
+		Surface.clear(view.blockDecor)
+		view.decorMaterial = want
+		if block and want > 0 then
+			view.blockDecor =
+				Surface.block(block, frontSlab(block), Materials.get(want), decorSeed(want))
+			Surface.setShown(view.blockDecor, view.blockShown)
+		end
+	end
+	local board = view.board
+	if mine and board and #view.boardDecor == 0 then
+		view.boardDecor = Surface.board(board, frontSlab(board), board.Color, 101)
+	elseif not mine and #view.boardDecor > 0 then
+		Surface.clear(view.boardDecor)
+	end
+end
+
 local function setBlockShown(view: View, shown: boolean)
+	view.blockShown = shown
+	Surface.setShown(view.blockDecor, shown)
 	local block = view.block
 	if block then
 		-- local only: hides this client's view of the server's block
@@ -1167,6 +1276,11 @@ local function poseDropBlock(view: View, dropOffset: number)
 			view.folder
 		)
 		view.dropBlock = stand
+		if isMine(view.station) then
+			-- the same detail as the real block it turns into (it goes with the parts)
+			local parts = stand.parts
+			Surface.block(parts[1], parts[3] or parts[1], material, decorSeed(view.lastMaterial))
+		end
 	end
 	placeBevelled(stand :: Bevelled, block.CFrame + Vector3.new(0, dropOffset, 0))
 end
@@ -1234,7 +1348,8 @@ end
 -- line (z = 0) instead of landing in front of or behind the nail.
 local function hammerFrame(view: View, xStuds: number, phi: number): CFrame
 	local c, s = math.cos(phi), math.sin(phi)
-	local head = view.nailPoint.Position + Vector3.new(xStuds, view.gripY + HANDLE_LENGTH * s, 0)
+	local lean = READY_LEAN * math.clamp(s / READY_SIN, 0, 1.4)
+	local head = view.nailPoint.Position + Vector3.new(xStuds, view.gripY + HANDLE_LENGTH * s, lean)
 	-- hammer space: X from the face to the back of the head, Y across it,
 	-- Z down the handle toward the grip
 	local headAxis = Vector3.new(-TO_HEAD.X * s, c, -TO_HEAD.Z * s)
@@ -1430,6 +1545,7 @@ local function updateView(view: View, now: number, serverNow: number)
 		end
 		view.lastMaterial = visual.materialIndex
 	end
+	refreshDecor(view)
 	if view.splitAt > 0 and now >= view.splitAt then
 		view.splitAt = 0
 		splitBlock(view, now)
@@ -1572,6 +1688,12 @@ function StationRenderer.init()
 	State.Struck:Connect(onLocalStrike)
 	-- A hammer's Creator Store model has arrived: swap it onto the benches.
 	HammerModel.LibraryChanged:Connect(function()
+		for _, view in views do
+			buildHammer(view)
+		end
+	end)
+	-- Your bench changed: only your own hammer carries close-up detail.
+	localPlayer:GetAttributeChangedSignal("Station"):Connect(function()
 		for _, view in views do
 			buildHammer(view)
 		end
