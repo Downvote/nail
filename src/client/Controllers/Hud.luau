@@ -60,7 +60,6 @@ local GLASS = Color3.fromHex("#2D2029")
 local GLASS_ALPHA = 0.16
 local GLASS_EDGE = Color3.fromHex("#7D6674")
 local SOFT_TEXT = Color3.fromHex("#D9CDD3") -- second lines ("6 / 10 strikes")
-local GAIN_TEXT = Color3.fromHex("#F7D04E") -- "+10%" under the judgement
 
 -- Where the bottom row sits: above the tab bar in the menu, lower in a run.
 local BOTTOM_MENU = 0.865
@@ -459,10 +458,9 @@ local function build()
 		end
 	end)
 
-	-- The last hit's judgement, top centre, in the combo's display type:
-	-- the word filled with its colour, and under it how far that strike drove
-	-- the nail. Shown from the first strike of a run; it bounces in on every
-	-- strike (see updateJudgement).
+	-- The last hit's judgement, top centre, in the combo's display type: the
+	-- word filled with its colour. Shown from the first strike of a run; it
+	-- bounces in on every strike (see updateJudgement).
 	local judgement = UI.new("Frame", {
 		Name = "Judgement",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -474,32 +472,17 @@ local function build()
 		Parent = gui,
 	})
 	UI.new("UIScale", { Parent = judgement })
-	aspect(judgement, 2.5)
-	sizeLimit(420, 168).Parent = judgement
+	aspect(judgement, 3.6)
+	sizeLimit(420, 117).Parent = judgement
 	local judgementWord = Forge.fancyText({
 		Name = "Word",
-		Size = UDim2.fromScale(1, 0.7),
+		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "",
 		ZIndex = 2,
 		Parent = judgement,
 	}, {
 		fill = Forge.fancyFill(QUALITY_TEXT.Perfect.color),
-		outline = Forge.FANCY_INK,
-		shadow = Forge.FANCY_SHADE,
-		outlineScale = 0.085,
-	})
-	local judgementGain = Forge.fancyText({
-		Name = "Gain",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.66),
-		Size = UDim2.fromScale(0.6, 0.32),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "",
-		ZIndex = 2,
-		Parent = judgement,
-	}, {
-		fill = Forge.fancyFill(GAIN_TEXT),
 		outline = Forge.FANCY_INK,
 		shadow = Forge.FANCY_SHADE,
 		outlineScale = 0.085,
@@ -700,7 +683,6 @@ local function build()
 	refs = {
 		judgement = judgement,
 		judgementWord = judgementWord,
-		judgementGain = judgementGain,
 		pauseButton = pauseButton,
 		pauseShade = pauseShade,
 		chestTally = chestTally,
@@ -1000,18 +982,12 @@ local function onFrame(dt: number)
 	end
 end
 
--- The judgement: the hit's word in its colour, and how far it drove the
--- nail. It bounces in on every strike.
+-- The judgement: the hit's word in its colour. It bounces in on every
+-- strike.
 local function showJudgement(outcome: StrikeOutcome)
 	local style = QUALITY_TEXT[outcome.quality] or QUALITY_TEXT.Good
-	local gain = outcome.depthGained * 100
-	local amount = if gain <= 0
-		then ""
-		elseif gain < 9.95 then string.format("%.1f", gain)
-		else string.format("%d", math.floor(gain + 0.5))
 	setText(refs.judgementWord, style.text)
 	Forge.setFancyFill(refs.judgementWord, Forge.fancyFill(style.color))
-	setText(refs.judgementGain, if gain > 0 then `+{amount}%` else "")
 	refs.judgement.Visible = true
 	judgeStart = os.clock()
 	judgeSide = -judgeSide

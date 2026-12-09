@@ -2,9 +2,8 @@
 -- Dust in the timber yard's air, kept faint. Motes drift through the light:
 -- warm ones over the plank pile and round the stall and table lamps, golden
 -- ones in the low sun further back. Slow clouds of lavender haze hang between
--- the bench and the back of the yard, and every lamp back there blooms into a
--- soft out-of-focus disc. Every mote sets off its own way, and each layer is split
--- into a few eddies that curl slowly in different directions, so the air
+-- the bench and the back of the yard. Every mote sets off its own way, and
+-- each layer is split into a few eddies that curl slowly in different directions, so the air
 -- never drifts all one way. A few golden four-point twinkles hang round the
 -- plank pile, as in the mockup, each slowly swelling and fading on its own
 -- beat.
@@ -162,89 +161,6 @@ local LAYERS: { Layer } = {
 		swirl = 0.03,
 	},
 }
-
--- Out-of-focus lights. A long lens turns every small light behind the subject
--- into a big soft glow; the engine's depth of field only smears them, so each
--- lamp and lantern at the back of the yard gets one, drawn with a
--- radial gradient: an even middle that melts away toward the edge. Each glow
--- sits a little in front of its light (toward the bench camera), so the table
--- or wall it stands on doesn't cut it in half.
-type Bokeh = {
-	size: number, -- studs across
-	color: Color3,
-	clear: number, -- transparency in the middle
-	brightness: number,
-}
-
-local BOKEH: { [string]: Bokeh } = {
-	LampGlass = { size = 2.4, color = Color3.fromHex("#FFB765"), clear = 0.45, brightness = 2.2 },
-	LanternGlass = { size = 2.2, color = Color3.fromHex("#FFA968"), clear = 0.5, brightness = 2 },
-}
-local BOKEH_REACH = 50 -- studs either side of your bench
-local BOKEH_PULL = 2.5 -- studs each glow is drawn toward the camera
-local BENCH_EYE = Vector3.new(-0.4, 2.0, 12.8) -- the run camera, from the nail point
-
-local function discFade(clear: number): NumberSequence
-	return NumberSequence.new({
-		NumberSequenceKeypoint.new(0, clear),
-		NumberSequenceKeypoint.new(0.4, clear + (1 - clear) * 0.08),
-		NumberSequenceKeypoint.new(0.75, clear + (1 - clear) * 0.55),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-end
-
-local function bokehDisc(anchor: BasePart, at: Vector3, style: Bokeh)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Bokeh"
-	gui.Size = UDim2.fromScale(style.size, style.size)
-	gui.StudsOffsetWorldSpace = at - anchor.Position
-	gui.LightInfluence = 0
-	gui.Brightness = style.brightness
-	gui.AlwaysOnTop = false
-	gui.ClipsDescendants = false
-	local disc = Instance.new("Frame")
-	disc.Size = UDim2.fromScale(1, 1)
-	disc.BorderSizePixel = 0
-	disc.BackgroundColor3 = style.color
-	disc.Parent = gui
-	local gradient = Instance.new("UIGradient")
-	gradient.Type = Enum.GradientType.Radial
-	gradient.Transparency = discFade(style.clear)
-	gradient.Parent = disc
-	gui.Parent = anchor
-end
-
-local function buildBokeh(parent: Folder, origin: Vector3)
-	local stations = Workspace:FindFirstChild("Stations")
-	if not stations then
-		return
-	end
-	local anchor = Instance.new("Part")
-	anchor.Name = "Bokeh"
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	anchor.CastShadow = false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.CFrame = CFrame.new(origin)
-	local eye = origin + BENCH_EYE
-	for _, part in stations:GetDescendants() do
-		local style = BOKEH[part.Name]
-		if not style or not part:IsA("BasePart") then
-			continue
-		end
-		local centre = part.Position
-		local offset = centre - origin
-		-- only lights behind the bench, near enough to be on screen
-		if math.abs(offset.X) > BOKEH_REACH or offset.Z > -4 then
-			continue
-		end
-		bokehDisc(anchor, centre + (eye - centre).Unit * BOKEH_PULL, style)
-	end
-	anchor.Parent = parent
-end
 
 -- Golden twinkles: where each hangs (from the nail point; placed where the
 -- mockup has them from the run camera) and how many studs across it is.
@@ -426,7 +342,6 @@ local function build(origin: Vector3)
 	newFolder.Name = "Ambience"
 	newFolder.Parent = Workspace
 	folder = newFolder
-	buildBokeh(newFolder, origin)
 	local rng = Random.new()
 	for _, spot in TWINKLES do
 		table.insert(twinkles, buildTwinkle(newFolder, origin + spot.offset, spot.size, rng))
