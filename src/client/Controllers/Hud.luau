@@ -38,31 +38,32 @@ type StrikeOutcome = Types.StrikeOutcome
 
 local C = Forge.C
 
--- The last-hit badge: the word, and the star's fill and rim.
-local QUALITY_TEXT: { [string]: { text: string, color: Color3, rim: Color3 } } = {
-	Perfect = {
-		text = "Perfect!",
-		color = Color3.fromHex("#FFD84A"),
-		rim = Color3.fromHex("#E39A1E"),
-	},
-	Good = { text = "Good!", color = Color3.fromHex("#9BE06A"), rim = Color3.fromHex("#4E9A2A") },
-	Off = {
-		text = "Off center",
-		color = Color3.fromHex("#FFB25A"),
-		rim = Color3.fromHex("#C8661C"),
-	},
-	Miss = { text = "Miss", color = Color3.fromHex("#F07A62"), rim = Color3.fromHex("#A8382A") },
+-- Each hit's judgement: its word and the colour it is filled with.
+local QUALITY_TEXT: { [string]: { text: string, color: Color3 } } = {
+	Perfect = { text = "Perfect!", color = Color3.fromHex("#FFD84A") },
+	Good = { text = "Good!", color = Color3.fromHex("#9BE06A") },
+	Off = { text = "Off center", color = Color3.fromHex("#FFB25A") },
+	Miss = { text = "Miss", color = Color3.fromHex("#F07A62") },
 }
 
--- How big the last-hit badge starts on each strike, before it settles.
-local LAST_HIT_POP = 1.35
+-- The judgement sits at the top centre in the combo's display type, slanted
+-- like it. Every strike it bounces in: it springs up from small, past full
+-- size and back a few times, dropping in from above and rocking as it does.
+local JUDGE_HOME = UDim2.fromScale(0.5, 0.02)
+local JUDGE_TILT = -5 -- degrees, at rest
+local JUDGE_START = 0.35 -- its size as it appears
+local JUDGE_DROP = 0.05 -- it starts this far up (of the screen's height)
+local JUDGE_TURN = 8 -- degrees it rocks at first, alternate sides each strike
+local JUDGE_RATE = 3.2 -- bounces a second
+local JUDGE_SETTLE = 0.12 -- each bounce dies to about a third every this many seconds
+local JUDGE_LIFE = 0.75 -- then it sits still
 
 -- The mockup's HUD pieces: dark plum glass with a faint lighter rim.
 local GLASS = Color3.fromHex("#2D2029")
 local GLASS_ALPHA = 0.16
 local GLASS_EDGE = Color3.fromHex("#7D6674")
 local SOFT_TEXT = Color3.fromHex("#D9CDD3") -- second lines ("6 / 10 strikes")
-local GAIN_TEXT = "#F7D04E" -- "+10%"
+local GAIN_TEXT = Color3.fromHex("#F7D04E") -- "+10%" under the judgement
 
 -- Where the bottom row sits: above the tab bar in the menu, lower in a run.
 local BOTTOM_MENU = 0.865
@@ -118,6 +119,8 @@ local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
 local strikeHome = UDim2.new() -- where STRIKE sits when still
 local wobbleStart = 0 -- os.clock() STRIKE last started wobbling (0: still)
 local wobbleSide = 1
+local judgeStart = 0 -- os.clock() the judgement last bounced in (0: still)
+local judgeSide = 1
 type ChestChip = { frame: Frame, count: TextLabel }
 local chestChips: { [string]: ChestChip } = {}
 
@@ -525,37 +528,50 @@ local function build()
 		end
 	end)
 
-	-- The last hit, top centre: a star and "Perfect! +10%" (how far that
-	-- strike drove the nail). Shown from the first strike of a run, and it
-	-- pops out on every strike.
-	local lastHit = glass({
-		Name = "LastHit",
+	-- The last hit's judgement, top centre, in the combo's display type:
+	-- the word filled with its colour, and under it how far that strike drove
+	-- the nail. Shown from the first strike of a run; it bounces in on every
+	-- strike (see updateJudgement).
+	local judgement = UI.new("Frame", {
+		Name = "Judgement",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.02),
-		Size = UDim2.fromScale(0.22, 0.085),
+		Position = JUDGE_HOME,
+		Size = UDim2.fromScale(0.3, 0.14),
+		Rotation = JUDGE_TILT,
+		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
-	}, UI.corner(0.25))
-	aspect(lastHit, 4.55)
-	sizeLimit(400, 88).Parent = lastHit
-	local lastHitStar = Forge.icon("star", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.04, 0.5),
-		Size = UDim2.fromScale(0.86, 0.86),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Color = QUALITY_TEXT.Perfect.rim,
-		Accent = QUALITY_TEXT.Perfect.color,
-		Weight = 0.7,
-		Parent = lastHit,
 	})
-	local lastHitText = Forge.text({
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.25, 0.5),
-		Size = UDim2.fromScale(0.72, 0.56),
-		RichText = true,
-		TextStrokeTransparency = 1,
+	UI.new("UIScale", { Parent = judgement })
+	aspect(judgement, 2.5)
+	sizeLimit(420, 168).Parent = judgement
+	local judgementWord = Forge.fancyText({
+		Name = "Word",
+		Size = UDim2.fromScale(1, 0.7),
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "",
-		Parent = lastHit,
+		ZIndex = 2,
+		Parent = judgement,
+	}, {
+		fill = Forge.fancyFill(QUALITY_TEXT.Perfect.color),
+		outline = Forge.FANCY_INK,
+		shadow = Forge.FANCY_SHADE,
+		outlineScale = 0.085,
+	})
+	local judgementGain = Forge.fancyText({
+		Name = "Gain",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.66),
+		Size = UDim2.fromScale(0.6, 0.32),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "",
+		ZIndex = 2,
+		Parent = judgement,
+	}, {
+		fill = Forge.fancyFill(GAIN_TEXT),
+		outline = Forge.FANCY_INK,
+		shadow = Forge.FANCY_SHADE,
+		outlineScale = 0.085,
 	})
 
 	-- Pause: the mockup's round dark button at the top right.
@@ -751,9 +767,9 @@ local function build()
 	})
 
 	refs = {
-		lastHit = lastHit,
-		lastHitStar = lastHitStar,
-		lastHitText = lastHitText,
+		judgement = judgement,
+		judgementWord = judgementWord,
+		judgementGain = judgementGain,
 		pauseButton = pauseButton,
 		pauseShade = pauseShade,
 		chestTally = chestTally,
@@ -864,7 +880,7 @@ local function layout()
 	refs.strike.Visible = mode ~= "starting" and not training
 	refs.trainPanel.Visible = training
 	if mode ~= "run" then
-		refs.lastHit.Visible = false
+		refs.judgement.Visible = false
 		refs.pauseShade.Visible = false
 	end
 end
@@ -996,8 +1012,33 @@ local function updateWobble(now: number)
 		)
 end
 
+-- Each frame while the judgement bounces in: a damped spring takes it from
+-- small and high up past full size, back under and settling, while it rocks
+-- about its slant; then it sits still where it belongs.
+local function updateJudgement(now: number)
+	if judgeStart == 0 then
+		return
+	end
+	local judgement: Frame = refs.judgement
+	local scale = judgement:FindFirstChildOfClass("UIScale") :: UIScale
+	local t = now - judgeStart
+	if t >= JUDGE_LIFE then
+		judgeStart = 0
+		scale.Scale = 1
+		judgement.Position = JUDGE_HOME
+		judgement.Rotation = JUDGE_TILT
+		return
+	end
+	-- 1 at the start, then swinging either side of 0 and dying away
+	local spring = math.exp(-t / JUDGE_SETTLE) * math.cos(2 * math.pi * JUDGE_RATE * t)
+	scale.Scale = 1 - (1 - JUDGE_START) * spring
+	judgement.Position = JUDGE_HOME - UDim2.fromScale(0, JUDGE_DROP * spring)
+	judgement.Rotation = JUDGE_TILT + judgeSide * JUDGE_TURN * spring
+end
+
 local function onFrame(dt: number)
 	updateWobble(os.clock())
+	updateJudgement(os.clock())
 	if not gui.Enabled then
 		return
 	end
@@ -1049,20 +1090,22 @@ local function onFrame(dt: number)
 	end
 end
 
--- The last-hit badge: the star in the hit's colour, its word, and how far
--- it drove the nail. It pops on every strike.
-local function showLastHit(outcome: StrikeOutcome)
+-- The judgement: the hit's word in its colour, and how far it drove the
+-- nail. It bounces in on every strike.
+local function showJudgement(outcome: StrikeOutcome)
 	local style = QUALITY_TEXT[outcome.quality] or QUALITY_TEXT.Good
 	local gain = outcome.depthGained * 100
 	local amount = if gain <= 0
 		then ""
 		elseif gain < 9.95 then string.format("%.1f", gain)
 		else string.format("%d", math.floor(gain + 0.5))
-	local tail = if gain > 0 then ` <font color="{GAIN_TEXT}">+{amount}%</font>` else ""
-	setText(refs.lastHitText, style.text .. tail)
-	Forge.recolorIcon(refs.lastHitStar, style.rim, style.color)
-	refs.lastHit.Visible = true
-	UI.pop(refs.lastHit, LAST_HIT_POP)
+	setText(refs.judgementWord, style.text)
+	Forge.setFancyFill(refs.judgementWord, Forge.fancyFill(style.color))
+	setText(refs.judgementGain, if gain > 0 then `+{amount}%` else "")
+	refs.judgement.Visible = true
+	judgeStart = os.clock()
+	judgeSide = -judgeSide
+	updateJudgement(judgeStart)
 end
 
 local function onStruck(outcome: StrikeOutcome)
@@ -1072,7 +1115,7 @@ local function onStruck(outcome: StrikeOutcome)
 		showBanner("RUN OVER", C.red, 1.2)
 		return
 	end
-	showLastHit(outcome)
+	showJudgement(outcome)
 
 	local run = State.run
 	if outcome.nailCompleted and run then
@@ -1102,7 +1145,8 @@ local function onModeChanged(mode: State.Mode)
 		shownFill = 0
 		shownCount = 0
 		shownChests = -1
-		refs.lastHit.Visible = false
+		refs.judgement.Visible = false
+		judgeStart = 0
 		comboUpStart = 0
 		refs.comboUp.Visible = false
 		local run = State.run
