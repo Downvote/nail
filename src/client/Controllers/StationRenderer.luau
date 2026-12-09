@@ -33,25 +33,28 @@ type MaterialDef = Types.MaterialDef
 
 local HANDLE_LENGTH = 6
 local HOVER = 1.8 -- raised gap above the nail head
--- Raised, the head hangs out toward the camera as if held up in your own
--- hand (big and up to the right, as in the mockup), and chops in and down
--- onto the nail: it comes forward this far at the ready height, in step
--- with how high it's lifted, and not at all once it's down.
-local READY_LEAN = 6
-local READY_SIN = HOVER / HANDLE_LENGTH
 -- The handle comes back from the head toward the camera and off to the right,
 -- turned this far from pointing straight at the camera, as if in the
 -- player's own hand.
-local HANDLE_YAW = math.rad(35)
+local HANDLE_YAW = math.rad(50)
 local TO_HEAD = Vector3.new(-math.sin(HANDLE_YAW), 0, -math.cos(HANDLE_YAW)) -- level, grip to head
 local HAMMER_SIDE = Vector3.new(TO_HEAD.Z, 0, -TO_HEAD.X)
--- A chunky forged nail. Only the look: the strike contact radius is
--- Config.NAIL_HEAD_RADIUS.
-local SHAFT_LENGTH = Config.NAIL_EXPOSED + 0.5
-local SHAFT_WIDTH = 0.55
-local HEAD_RADIUS = 0.72
-local HEAD_THICKNESS = 0.35
+-- A short, chunky forged nail: a square shank turned corner-on to the camera,
+-- a flared neck and a wide flat head. Only the look: the strike contact
+-- radius is Config.NAIL_HEAD_RADIUS. The nail is drawn shorter than the logic's
+-- Config.NAIL_EXPOSED (NAIL_LOOK of it) and leans further to make up for it, so
+-- its head is still exactly where the logic says (see nailLean).
+local NAIL_LOOK = 0.55
+local SHAFT_LENGTH = Config.NAIL_EXPOSED * NAIL_LOOK + 0.5
+local SHAFT_WIDTH = 0.4
+local NECK_RADIUS = 0.3
+local NECK_THICKNESS = 0.12
+local HEAD_RADIUS = 0.47
+local HEAD_THICKNESS = 0.2
+local STUB = 0.3 -- what's left standing of a snapped nail
+local SHANK_TURN = CFrame.Angles(math.pi / 4, 0, 0)
 local NAIL_COLOR = Color3.fromHex("#8E959E")
+local NAIL_SHINE = 0.15 -- bright steel: a little of the sky in it
 -- The swing. The hammer lifts a touch, then drives down accelerating hard,
 -- overshoots into what it hits and springs back, holds a beat and rises.
 -- "Power" (0..1, how full the combo bar was) makes all of it harder: a
@@ -171,6 +174,7 @@ type View = {
 	nailPoint: BasePart,
 	folder: Folder,
 	shaft: Part,
+	neck: Part,
 	head: Part,
 	fx: Attachment, -- sparks and the flash, at the point of impact
 	groundFx: Attachment, -- dust, where something meets the block
@@ -192,11 +196,13 @@ type View = {
 	-- and a copy of the next block drops in
 	block: BasePart?,
 	blockShown: boolean,
-	board: BasePart?, -- the thick board under the block
+	board: BasePart?, -- the plank under the block
+	base: BasePart?, -- and the wide one under that
 	-- close-up detail (your own bench only; see Surface)
 	blockDecor: { SurfaceGui },
 	decorMaterial: number, -- the material it was drawn for (0: none)
 	boardDecor: { SurfaceGui },
+	baseDecor: { SurfaceGui },
 	splitAt: number,
 	splitMaterial: number,
 	split: Split?,
@@ -592,10 +598,19 @@ local function addStation(station: Instance)
 
 	local shaft = visualPart({
 		Name = "NailShaft",
-		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(SHAFT_LENGTH, SHAFT_WIDTH, SHAFT_WIDTH),
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
+		Reflectance = NAIL_SHINE,
+		Parent = folder,
+	})
+	local neck = visualPart({
+		Name = "NailNeck",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(NECK_THICKNESS, 2 * NECK_RADIUS, 2 * NECK_RADIUS),
+		Material = Enum.Material.Metal,
+		Color = NAIL_COLOR,
+		Reflectance = NAIL_SHINE,
 		Parent = folder,
 	})
 	local head = visualPart({
@@ -604,6 +619,7 @@ local function addStation(station: Instance)
 		Size = Vector3.new(HEAD_THICKNESS, 2 * HEAD_RADIUS, 2 * HEAD_RADIUS),
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
+		Reflectance = NAIL_SHINE,
 		Parent = folder,
 	})
 
@@ -619,12 +635,15 @@ local function addStation(station: Instance)
 	local blockPart = if block and block:IsA("BasePart") then block else nil
 	local board = station:FindFirstChild("BenchTop")
 	local boardPart = if board and board:IsA("BasePart") then board else nil
+	local base = station:FindFirstChild("BenchBase")
+	local basePart = if base and base:IsA("BasePart") then base else nil
 
 	local view: View = {
 		station = station,
 		nailPoint = nailPoint,
 		folder = folder,
 		shaft = shaft,
+		neck = neck,
 		head = head,
 		fx = fx,
 		groundFx = groundFx,
@@ -667,9 +686,11 @@ local function addStation(station: Instance)
 		smear = nil,
 		blockShown = true,
 		board = boardPart,
+		base = basePart,
 		blockDecor = {},
 		decorMaterial = 0,
 		boardDecor = {},
+		baseDecor = {},
 	}
 	views[station] = view
 	buildHammer(view)
@@ -743,6 +764,7 @@ local function removeStation(station: Instance)
 	if view then
 		Surface.clear(view.blockDecor)
 		Surface.clear(view.boardDecor)
+		Surface.clear(view.baseDecor)
 		view.folder:Destroy()
 		view.fx:Destroy()
 		view.groundFx:Destroy()
@@ -1024,21 +1046,28 @@ end
 local function flingNailTop(view: View, bend: number)
 	local direction = if bend >= 0 then 1 else -1
 	local head = view.head:Clone()
-	head.Anchored = false
-	head.CanCollide = true
-	head.Parent = visualsFolder
+	local neck = view.neck:Clone()
+	for _, part in { head, neck } do
+		part.Anchored = false
+		part.CanCollide = true
+		part.Parent = visualsFolder
+	end
+	local neckWeld = Instance.new("WeldConstraint")
+	neckWeld.Part0 = head
+	neckWeld.Part1 = neck
+	neckWeld.Parent = head
 	head.AssemblyLinearVelocity = Vector3.new(direction * 16, 26, 8)
 	head.AssemblyAngularVelocity =
 		Vector3.new(math.random(-20, 20), math.random(-20, 20), math.random(-20, 20))
 	Debris:AddItem(head, 3)
+	Debris:AddItem(neck, 3)
 
 	local piece = visualPart({
 		Name = "NailPiece",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.4, SHAFT_WIDTH, SHAFT_WIDTH),
+		Size = Vector3.new(0.8, SHAFT_WIDTH, SHAFT_WIDTH),
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
-		CFrame = view.head.CFrame * CFrame.new(-0.8, 0, 0),
+		CFrame = view.head.CFrame * CFrame.new(-0.6, 0, 0) * SHANK_TURN,
 		Parent = visualsFolder,
 	})
 	piece.Anchored = false
@@ -1051,19 +1080,23 @@ end
 -- The driven nail pops out of the split block, spinning.
 local function popNail(view: View)
 	local shaft = view.shaft:Clone()
+	local neck = view.neck:Clone()
 	local head = view.head:Clone()
-	for _, part in { shaft, head } do
+	for _, part in { shaft, neck, head } do
 		part.Anchored = false
 		part.CanCollide = true
 		part.Parent = visualsFolder
+		if part ~= shaft then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = shaft
+			weld.Part1 = part
+			weld.Parent = shaft
+		end
 	end
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = shaft
-	weld.Part1 = head
-	weld.Parent = shaft
 	shaft.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 6, 34, 7)
 	shaft.AssemblyAngularVelocity = Vector3.new(0, 0, (math.random() - 0.5) * 30)
 	Debris:AddItem(shaft, 3)
+	Debris:AddItem(neck, 3)
 	Debris:AddItem(head, 3)
 end
 
@@ -1134,7 +1167,7 @@ local function decorSeed(materialIndex: number): number
 	return 7919 * materialIndex + 17
 end
 
--- Keeps the close-up detail on your own bench's block and board.
+-- Keeps the close-up detail on your own bench's block and planks.
 local function refreshDecor(view: View)
 	local mine = isMine(view.station)
 	local block = view.block
@@ -1153,6 +1186,12 @@ local function refreshDecor(view: View)
 		view.boardDecor = Surface.board(board, frontSlab(board), board.Color, 101)
 	elseif not mine and #view.boardDecor > 0 then
 		Surface.clear(view.boardDecor)
+	end
+	local base = view.base
+	if mine and base and #view.baseDecor == 0 then
+		view.baseDecor = Surface.board(base, frontSlab(base), base.Color, 211)
+	elseif not mine and #view.baseDecor > 0 then
+		Surface.clear(view.baseDecor)
 	end
 end
 
@@ -1310,6 +1349,18 @@ end
 ---------------------------------------------------------------------------
 -- Per-frame update
 ---------------------------------------------------------------------------
+-- How much of the nail shows and how far it leans. It's drawn NAIL_LOOK as
+-- long as the logic's nail, so it leans further to put its head the same
+-- distance sideways (Run.headOffset): sin(drawn tilt) = sin(tilt) / NAIL_LOOK.
+local function nailLean(depth: number, bend: number, snapped: boolean): (number, number)
+	local exposed = Config.NAIL_EXPOSED * NAIL_LOOK * (1 - math.clamp(depth, 0, 1))
+	if snapped then
+		exposed = math.min(exposed, STUB) -- a jagged stub
+	end
+	local lean = math.sin(math.clamp(bend, -1, 1) * Config.MAX_TILT) / NAIL_LOOK
+	return exposed, math.asin(math.clamp(lean, -0.9, 0.9))
+end
+
 local function poseNail(
 	view: View,
 	depth: number,
@@ -1319,27 +1370,25 @@ local function poseNail(
 	hidden: boolean
 )
 	local P = view.nailPoint.Position + Vector3.new(0, dropOffset, 0)
-	local tilt = math.clamp(bend, -1, 1) * Config.MAX_TILT
-	local exposed = Config.NAIL_EXPOSED * (1 - math.clamp(depth, 0, 1))
-	if snapped then
-		exposed = math.min(exposed, 0.35) -- a jagged stub
-	end
+	local exposed, tilt = nailLean(depth, bend, snapped)
 	local up = Vector3.new(math.sin(tilt), math.cos(tilt), 0)
 	local orient = CFrame.Angles(0, 0, -tilt) * CFrame.Angles(0, 0, math.pi / 2)
-	view.shaft.CFrame = CFrame.new(P + up * (exposed - SHAFT_LENGTH / 2)) * orient
-	view.head.CFrame = CFrame.new(P + up * (exposed + HEAD_THICKNESS / 2)) * orient
-	view.head.Transparency = if snapped or hidden then 1 else 0
+	view.shaft.CFrame = CFrame.new(P + up * (exposed - SHAFT_LENGTH / 2)) * orient * SHANK_TURN
+	view.neck.CFrame = CFrame.new(P + up * (exposed + NECK_THICKNESS / 2)) * orient
+	view.head.CFrame = CFrame.new(P + up * (exposed + NECK_THICKNESS + HEAD_THICKNESS / 2)) * orient
+	local headGone = snapped or hidden
+	view.head.Transparency = if headGone then 1 else 0
+	view.neck.Transparency = if headGone then 1 else 0
 	view.shaft.Transparency = if hidden then 1 else 0
 end
 
 -- Height of the nail head's top above the block, as poseNail draws it.
 local function nailTopY(depth: number, bend: number, snapped: boolean): number
-	local tilt = math.clamp(bend, -1, 1) * Config.MAX_TILT
-	local exposed = Config.NAIL_EXPOSED * (1 - math.clamp(depth, 0, 1))
+	local exposed, tilt = nailLean(depth, bend, snapped)
 	if snapped then
-		return math.min(exposed, 0.35) * math.cos(tilt)
+		return exposed * math.cos(tilt)
 	end
-	return (exposed + HEAD_THICKNESS) * math.cos(tilt)
+	return (exposed + NECK_THICKNESS + HEAD_THICKNESS) * math.cos(tilt)
 end
 
 -- phi is the handle's angle above level, pivoting on a grip HANDLE_LENGTH back
@@ -1348,8 +1397,7 @@ end
 -- line (z = 0) instead of landing in front of or behind the nail.
 local function hammerFrame(view: View, xStuds: number, phi: number): CFrame
 	local c, s = math.cos(phi), math.sin(phi)
-	local lean = READY_LEAN * math.clamp(s / READY_SIN, 0, 1.4)
-	local head = view.nailPoint.Position + Vector3.new(xStuds, view.gripY + HANDLE_LENGTH * s, lean)
+	local head = view.nailPoint.Position + Vector3.new(xStuds, view.gripY + HANDLE_LENGTH * s, 0)
 	-- hammer space: X from the face to the back of the head, Y across it,
 	-- Z down the handle toward the grip
 	local headAxis = Vector3.new(-TO_HEAD.X * s, c, -TO_HEAD.Z * s)

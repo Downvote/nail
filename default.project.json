@@ -23,49 +23,50 @@
       "$properties": {
         "Technology": "Future",
         "GlobalShadows": true,
-        "ShadowSoftness": 0.2,
-        "Brightness": 2,
+        "ShadowSoftness": 0.3,
+        "Brightness": 3,
         "ClockTime": 14,
-        "Ambient": [0.38, 0.34, 0.44],
-        "OutdoorAmbient": [0.42, 0.38, 0.48],
-        "EnvironmentDiffuseScale": 0.55,
-        "EnvironmentSpecularScale": 0.7,
+        "GeographicLatitude": 27,
+        "Ambient": [0.3, 0.24, 0.34],
+        "OutdoorAmbient": [0.42, 0.34, 0.5],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 1,
         "ExposureCompensation": 0
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.3,
-          "Offset": 0.1,
-          "Haze": 2.2,
-          "Glare": 0,
-          "Color": [0.62, 0.62, 0.78],
-          "Decay": [0.5, 0.44, 0.58]
+          "Density": 0.4,
+          "Offset": 0.2,
+          "Haze": 1.2,
+          "Glare": 0.25,
+          "Color": [0.66, 0.54, 0.74],
+          "Decay": [0.55, 0.42, 0.64]
         }
       },
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.55,
-          "Size": 32,
-          "Threshold": 2.0
+          "Intensity": 0.6,
+          "Size": 30,
+          "Threshold": 1.7
         }
       },
       "ColorCorrection": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Brightness": 0,
+          "Brightness": 0.02,
           "Contrast": 0.12,
-          "Saturation": 0.02,
-          "TintColor": [1, 0.97, 0.97]
+          "Saturation": 0.2,
+          "TintColor": [1, 0.95, 0.87]
         }
       },
       "DepthOfField": {
         "$className": "DepthOfFieldEffect",
         "$properties": {
-          "FocusDistance": 18.2,
-          "InFocusRadius": 2.6,
-          "FarIntensity": 1,
+          "FocusDistance": 13,
+          "InFocusRadius": 3,
+          "FarIntensity": 0.6,
           "NearIntensity": 0
         }
       }

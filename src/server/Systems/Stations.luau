@@ -1,5 +1,5 @@
 --!strict
--- The workshop and its nailing stations. Every player gets their own bench:
+-- The timber yard and its nailing stations. Every player gets their own bench:
 -- a block of the current material with a nail on top. The server owns the
 -- block and publishes run state as attributes; each client draws the nail
 -- and the swinging hammer locally from those attributes (smooth sway, cheap
@@ -22,13 +22,16 @@ type RunState = Types.RunState
 type StrikeOutcome = Types.StrikeOutcome
 type HammerData = Types.HammerData
 
--- Like the mockup: a chunky plank lying on a thick, wider board, which rests
--- on two low sleepers on the floor.
-local BENCH_HEIGHT = 2.8 -- top of the board the plank lies on
-local BOARD_THICKNESS = 2.4
-local BOARD_SIZE = Vector3.new(20.6, BOARD_THICKNESS, 5.4)
-local BOARD_Z = -0.5 -- the board sits a little back; its front edge shows under the plank
-local BLOCK_SIZE = Vector3.new(19, 2.2, 3.8) -- the plank the nail goes into
+-- Like the mockup: the plank being nailed lies on a pile of two more planks
+-- on the flagstones, the bottom one the widest. The plank is short enough
+-- that the hammer and nail are big beside it, and long enough that the
+-- hammer's whole sway stays over it.
+local BASE_SIZE = Vector3.new(10.8, 0.95, 3.9) -- the bottom plank
+local BASE_X = 0.45 -- it pokes out further on the right
+local MIDDLE_SIZE = Vector3.new(9.9, 0.75, 3.3) -- the plank between
+local MIDDLE_X = 0.1
+local BENCH_HEIGHT = BASE_SIZE.Y + MIDDLE_SIZE.Y -- top of the pile the plank lies on
+local BLOCK_SIZE = Vector3.new(9.6, 0.72, 3.2) -- the plank the nail goes into
 -- The player stands behind the camera, which looks over the plank from the
 -- front, so the hammer seems to be in their own hand.
 local STEP_OFFSET = Vector3.new(0, 1, 19)
@@ -36,12 +39,10 @@ local FLOOR_LENGTH = 2048
 local BEAM_Y = 14.4 -- the timber beam across the top of the shot
 local BEAM_Z = -12
 local BEAM_DEPTH = 1.8 -- the beams' height
-local BACK_BEAM_Y = BEAM_Y + 6 -- a higher beam nearer the back wall
+local BACK_BEAM_Y = BEAM_Y + 6 -- a higher beam further back
 local BACK_BEAM_Z = -27
-local ROOF_Y = 40 -- underside of the roof
-local POST_X = 17 -- each bay's timber posts stand at x = ±POST_X
-
-local WALL_BRICK = Color3.fromHex("#66545E")
+local FRONT_POST_X = 14 -- the front beam's posts, either side of each bench
+local POST_X = 17 -- the back beam's posts, shared between neighbouring bays
 
 local Stations = {}
 
@@ -52,7 +53,7 @@ local byPlayer: { [Player]: Model } = {}
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
--- Nothing in the hall interpenetrates: parts meet face to face (a pot sits
+-- Nothing in the yard interpenetrates: parts meet face to face (a pot sits
 -- exactly on its shelf, a post stops at the beam it carries), so no two
 -- faces share a plane and flicker.
 local function makePart(props: { [string]: any }): Part
@@ -121,6 +122,9 @@ local MATERIAL_FALLBACK: { [string]: string } = {
 	Rubber = "Plastic",
 	Leather = "Fabric",
 	Cardboard = "Fabric",
+	Plaster = "SmoothPlastic",
+	RoofShingles = "Slate",
+	LeafyGrass = "Grass",
 }
 
 local function materialEnum(name: string): Enum.Material
@@ -153,10 +157,6 @@ end
 local AXIS_Y = CFrame.Angles(0, 0, math.pi / 2) -- a cylinder standing upright
 local AXIS_Z = CFrame.Angles(0, math.pi / 2, 0) -- a cylinder pointing at the camera
 
-local function cylinderAt(position: Vector3, axis: CFrame): CFrame
-	return CFrame.new(position) * axis
-end
-
 local function addLight(className: string, parent: Instance, props: { [string]: any }): Light
 	local light = Instance.new(className) :: Light
 	for key, value in props do
@@ -169,10 +169,12 @@ end
 -- The workshop's dressing is built from a few kinds of piece, each given a
 -- look (material and colour). Dressing never collides and is never queried
 -- or touched; small pieces cast no shadow.
-type Look = { material: Enum.Material, color: Color3 }
+-- reflectance: how much of the sky a surface mirrors (0: none), for wet
+-- or polished stone and bright steel
+type Look = { material: Enum.Material, color: Color3, reflectance: number? }
 
-local function look(material: Enum.Material, hex: string): Look
-	return { material = material, color = Color3.fromHex(hex) }
+local function look(material: Enum.Material, hex: string, reflectance: number?): Look
+	return { material = material, color = Color3.fromHex(hex), reflectance = reflectance }
 end
 
 local V = Vector3.new
@@ -191,6 +193,7 @@ local function piece(
 		CFrame = cf,
 		Material = lk.material,
 		Color = lk.color,
+		Reflectance = lk.reflectance or 0,
 		CanCollide = false,
 		CanQuery = false,
 		CanTouch = false,
@@ -285,6 +288,7 @@ local function wedge(
 	w.CFrame = CFrame.fromMatrix((b + c) / 2, up:Cross(back), up, back)
 	w.Material = lk.material
 	w.Color = lk.color
+	w.Reflectance = lk.reflectance or 0
 	w.CanCollide = false
 	w.CanQuery = false
 	w.CanTouch = false
@@ -293,12 +297,10 @@ local function wedge(
 end
 
 local TIMBER = Color3.fromHex("#4A3222")
-local DAYLIGHT = Color3.fromHex("#3A5294")
 local LANTERN_GLOW = Color3.fromHex("#F7A85A")
 
 local TIMBER_LOOK = look(Enum.Material.Wood, "#4A3222")
 local DARK_WOOD = look(Enum.Material.Wood, "#3A2618")
-local RAIL_WOOD = look(Enum.Material.Wood, "#5C3E26")
 local BATTEN_WOOD = look(Enum.Material.Wood, "#6E4A2A")
 local TABLE_WOOD = look(Enum.Material.Wood, "#8A5E3A")
 local CRATE_WOOD = look(Enum.Material.WoodPlanks, "#B08050")
@@ -306,21 +308,16 @@ local FRESH_WOOD = look(Enum.Material.Wood, "#C79C68")
 local SEASONED_WOOD = look(Enum.Material.Wood, "#9E7147")
 local HANDLE_WOOD = look(Enum.Material.Wood, "#8C5A32")
 local STUMP_WOOD = look(Enum.Material.Wood, "#6A4830")
-local IRON_LOOK = look(Enum.Material.Metal, "#2B2522")
-local STEEL = look(Enum.Material.Metal, "#8E9196")
-local SHEET_IRON = look(Enum.Material.CorrodedMetal, "#3E3532")
+local IRON_LOOK = look(Enum.Material.Metal, "#2B2522", 0.04)
+local STEEL = look(Enum.Material.Metal, "#8E9196", 0.08)
 local STONE = look(Enum.Material.Slate, "#5E585C")
 local WHETSTONE = look(Enum.Material.Sandstone, "#6C6660")
-local FORGE_BRICK = look(Enum.Material.Brick, "#5A3A32")
-local COAL = look(Enum.Material.Slate, "#1C1818")
-local EMBERS = look(Enum.Material.Neon, "#FF6A1E")
 local ROPE = look(Enum.Material.Fabric, "#A88A5C")
 local SACKCLOTH = look(Enum.Material.Fabric, "#B39A6C")
 local LEATHER = look(materialEnum("Leather"), "#5A3826")
 local SAWDUST = look(Enum.Material.Sand, "#D9BE8C")
 local SHAVINGS = look(Enum.Material.Wood, "#E2C08E")
 local WATER = look(Enum.Material.SmoothPlastic, "#34444E")
-local DAYLIGHT_LOOK: Look = { material = Enum.Material.Neon, color = DAYLIGHT }
 local GLOW_LOOK: Look = { material = Enum.Material.Neon, color = LANTERN_GLOW }
 -- jars and tins on the shelves
 local POTS: { Look } = {
@@ -331,60 +328,29 @@ local POTS: { Look } = {
 	look(Enum.Material.SmoothPlastic, "#C8B48A"),
 }
 
--- The hall is fully enclosed, so it's lit by each bench's lamps, the
--- windows and a warm ambient (see Lighting in default.project.json). The
--- shell is shared; each bay dresses its own stretch of it.
+-- The benches stand in an open timber yard on a summer afternoon, lit by the
+-- low sun and the sky (see Lighting in default.project.json). The ground and
+-- the long beams are shared; each bay dresses its own stretch of the yard.
 local function buildWorld()
 	local world = Instance.new("Folder")
-	world.Name = "Workshop"
+	world.Name = "Yard"
 
 	local startX = -60
 	local midX = startX + FLOOR_LENGTH / 2
+	-- Stone ground. Its top sits just under the flagstones each bay lays,
+	-- so it shows as the joints between them, and as the plain ground
+	-- beyond the paving.
 	makePart({
 		Name = "Floor",
-		Size = Vector3.new(FLOOR_LENGTH, 1, 140),
-		Position = Vector3.new(midX, -0.5, 0),
-		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromHex("#7A5638"),
+		Size = Vector3.new(FLOOR_LENGTH, 1, 220),
+		Position = Vector3.new(midX, -0.6, -60),
+		Material = Enum.Material.Slate,
+		Color = Color3.fromHex("#6E5D68"),
 		Parent = world,
 	})
-	makePart({
-		Name = "BackWall",
-		Size = Vector3.new(FLOOR_LENGTH, ROOF_Y, 2),
-		Position = Vector3.new(midX, ROOF_Y / 2, -40),
-		Material = Enum.Material.Brick,
-		Color = WALL_BRICK,
-		Parent = world,
-	})
-	decor({
-		Name = "FrontWall",
-		Size = Vector3.new(FLOOR_LENGTH, ROOF_Y, 2),
-		Position = Vector3.new(midX, ROOF_Y / 2, 70),
-		Material = Enum.Material.Brick,
-		Color = WALL_BRICK,
-		Parent = world,
-	})
-	decor({
-		Name = "Roof",
-		Size = Vector3.new(FLOOR_LENGTH, 2, 114),
-		Position = Vector3.new(midX, ROOF_Y + 1, 15),
-		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromHex("#3A2A1E"),
-		Parent = world,
-	})
-	for _, x in { startX - 1, startX + FLOOR_LENGTH + 1 } do
-		decor({
-			Name = "EndWall",
-			Size = Vector3.new(2, ROOF_Y + 2, 114),
-			Position = Vector3.new(x, (ROOF_Y + 2) / 2, 15),
-			Material = Enum.Material.Brick,
-			Color = WALL_BRICK,
-			Parent = world,
-		})
-	end
 
-	-- Timber beams across the hall: one along the top of the shot and a
-	-- higher one nearer the back wall, each resting on the bays' posts.
+	-- Timber beams along the yard: one along the top of the shot and a
+	-- higher one further back, each resting on the bays' posts.
 	decor({
 		Name = "Beam",
 		Size = Vector3.new(FLOOR_LENGTH, BEAM_DEPTH, 1.6),
@@ -463,35 +429,39 @@ local function resetAttributes(station: Model)
 	station:SetAttribute("HammerSize", 1)
 end
 
--- The plank lies on a thick board, which rests on two low sleepers on the
--- floor. The front faces the camera (+Z). Returns the board, the station
--- model's PrimaryPart.
+-- The plank lies on a pile of two wider planks laid straight on the
+-- flagstones, an offcut pushed in at the right. The front faces the camera
+-- (+Z). Returns the middle plank, the station model's PrimaryPart.
 local function buildBench(model: Model, origin: Vector3): Part
-	local underBoard = BENCH_HEIGHT - BOARD_THICKNESS
+	bevelled({
+		Name = "BenchBase",
+		Size = BASE_SIZE,
+		Position = origin + Vector3.new(BASE_X, BASE_SIZE.Y / 2, 0),
+		Material = Enum.Material.Wood,
+		Color = Color3.fromHex("#A26C42"),
+		Parent = model,
+	}, 0.12, 0.22)
 	local board = bevelled({
 		Name = "BenchTop",
-		Size = BOARD_SIZE,
-		Position = origin + Vector3.new(0, BENCH_HEIGHT - BOARD_THICKNESS / 2, BOARD_Z),
+		Size = MIDDLE_SIZE,
+		Position = origin + Vector3.new(MIDDLE_X, BASE_SIZE.Y + MIDDLE_SIZE.Y / 2, 0),
 		Material = Enum.Material.Wood,
-		Color = Color3.fromHex("#A87A50"),
+		Color = Color3.fromHex("#B27A4A"),
 		Parent = model,
-	}, 0.24, 0.24)
-	-- sleepers: squared timbers across under each end, dark with age
-	for _, sx in { -1, 1 } do
-		bevelled({
-			Name = "Sleeper",
-			-- bevelled along its length, which runs front to back
-			Size = Vector3.new(BOARD_SIZE.Z + 0.8, underBoard, 1.6),
-			CFrame = CFrame.new(origin + Vector3.new(sx * 7.2, underBoard / 2, BOARD_Z))
-				* CFrame.Angles(0, math.pi / 2, 0),
-			Material = Enum.Material.Wood,
-			Color = Color3.fromHex("#5C3E26"),
-			Parent = model,
-		}, 0.08, 0.15)
-	end
+	}, 0.1, 0.22)
+	-- an offcut pushed in beside the middle plank, on the bottom one
+	local offcutX = MIDDLE_X + MIDDLE_SIZE.X / 2
+	bevelled({
+		Name = "Offcut",
+		Size = Vector3.new(0.7, 0.55, 1.2),
+		Position = origin + Vector3.new(offcutX + 0.35, BASE_SIZE.Y + 0.275, 0.85),
+		Material = Enum.Material.Wood,
+		Color = Color3.fromHex("#B8824F"),
+		Parent = model,
+	}, 0.06, 0.2)
 
 	-- A rubber mat round the step where the player stands (behind the
-	-- camera), and sawdust and shavings swept round the trestle
+	-- camera), and sawdust and shavings swept round the pile
 	local here = CFrame.new(origin)
 	local step = STEP_OFFSET - Vector3.new(0, STEP_OFFSET.Y, 0)
 	local mat = look(materialEnum("Rubber"), "#1E1E1E")
@@ -505,7 +475,7 @@ local function buildBench(model: Model, origin: Vector3): Part
 	do
 		span(model, "Mat", mat, here, step + strip[1], step + strip[2], true)
 	end
-	for _, dust in { { -12.4, -1.2, 2.2, 1.4, 25 }, { 12.9, 0.9, 1.6, 1, -15 } } do
+	for _, dust in { { -6.9, 1.1, 1.6, 1, 25 }, { 7.4, 0.6, 1.3, 0.8, -15 } } do
 		local patch = here
 			* CFrame.new(dust[1], 0, dust[2])
 			* CFrame.Angles(0, math.rad(dust[5]), 0)
@@ -522,15 +492,12 @@ local function buildBench(model: Model, origin: Vector3): Part
 	-- curls of shaving: on the sawdust and loose on the floor
 	for _, curl in
 		{
-			{ -13.0, 0.06, -1.0, 30 },
-			{ -12.2, 0.06, -1.7, -50 },
-			{ -11.7, 0.06, -0.7, 80 },
-			{ -13.7, 0, -2.8, 10 },
-			{ -10.8, 0, -4.6, -30 },
-			{ 12.6, 0.06, 0.7, 60 },
-			{ 13.3, 0.06, 1.1, -20 },
-			{ 13.6, 0, 2.4, 45 },
-			{ 10.4, 0, -4.8, -70 },
+			{ -7.2, 0.06, 1.2, 30 },
+			{ -6.6, 0.06, 0.8, -50 },
+			{ -6.2, 0, 2.6, 80 },
+			{ 7.3, 0.06, 0.7, 60 },
+			{ 7.9, 0, 1.9, -20 },
+			{ 6.6, 0, -2.6, 45 },
 		}
 	do
 		rod(
@@ -549,10 +516,10 @@ local function buildBench(model: Model, origin: Vector3): Part
 end
 
 ---------------------------------------------------------------------------
--- The hall's timber frame
+-- The yard's timber frame
 ---------------------------------------------------------------------------
 -- A post on a stone pad, carrying the beam at height `beamY`: it stops under
--- the beam and carries on above it to the roof.
+-- the beam and carries on a little way above it.
 local function post(model: Model, origin: Vector3, x: number, z: number, beamY: number)
 	local frame = CFrame.new(origin + V(x, 0, z))
 	span(model, "PostPad", STONE, frame, V(-1.1, 0, -1.1), V(1.1, 0.4, 1.1))
@@ -563,16 +530,16 @@ local function post(model: Model, origin: Vector3, x: number, z: number, beamY: 
 		TIMBER_LOOK,
 		frame,
 		V(-0.8, beamY + BEAM_DEPTH / 2, -0.8),
-		V(0.8, ROOF_Y, 0.8)
+		V(0.8, beamY + BEAM_DEPTH / 2 + 2.5, 0.8)
 	)
 end
 
--- A diagonal brace in the corner between the post at side * POST_X and the
--- front beam, its ends cut to sit flat on both.
+-- A diagonal brace in the corner between the post at side * FRONT_POST_X and
+-- the front beam, its ends cut to sit flat on both.
 local function brace(model: Model, origin: Vector3, side: number)
 	local run, width = 3.4, 0.9
 	local w = width / 2
-	local corner = origin + V(side * (POST_X - 0.8), BEAM_Y - BEAM_DEPTH / 2, BEAM_Z)
+	local corner = origin + V(side * (FRONT_POST_X - 0.8), BEAM_Y - BEAM_DEPTH / 2, BEAM_Z)
 	local along = V(-side, 1, 0).Unit
 	local across = V(side, 1, 0).Unit
 	local foot = corner - V(0, run, 0)
@@ -593,12 +560,9 @@ local function brace(model: Model, origin: Vector3, side: number)
 end
 
 -- A lantern hanging from an iron arm off the front of the post at x.
-local function postLantern(model: Model, origin: Vector3, x: number)
-	local face = CFrame.new(origin + V(x, 0, BEAM_Z + 0.8)) -- the post's front face
-	span(model, "LanternBracket", IRON_LOOK, face, V(-0.3, 8.9, 0), V(0.3, 9.9, 0.1), true)
-	span(model, "LanternArm", IRON_LOOK, face, V(-0.1, 9.3, 0.1), V(0.1, 9.5, 2.0), true)
-	local lamp = face * CFrame.new(0, 7.4, 1.6) -- the middle of the glass
-	rod(model, "LanternChain", IRON_LOOK, lamp * CFrame.new(0, 1.525, 0) * AXIS_Y, 0.75, 0.12, true)
+-- A lantern with its glass centred at `lamp`: an iron cap (its top 1.15
+-- above the middle of the glass) and base, corner bars and a warm light.
+local function lantern(model: Model, lamp: CFrame)
 	span(model, "LanternCap", IRON_LOOK, lamp, V(-0.3, 0.95, -0.3), V(0.3, 1.15, 0.3), true)
 	span(model, "LanternCap", IRON_LOOK, lamp, V(-0.575, 0.65, -0.575), V(0.575, 0.95, 0.575), true)
 	span(model, "LanternBase", IRON_LOOK, lamp, V(-0.52, -0.85, -0.52), V(0.52, -0.65, 0.52), true)
@@ -627,379 +591,323 @@ local function postLantern(model: Model, origin: Vector3, x: number)
 	})
 end
 
--- The posts at the bay's left edge (a bay's right-hand posts are its
--- neighbour's left ones), braced up to the front beam, with a lantern.
+-- A lantern hanging from an iron arm off the front of the post at x.
+local function postLantern(model: Model, origin: Vector3, x: number)
+	local face = CFrame.new(origin + V(x, 0, BEAM_Z + 0.8)) -- the post's front face
+	span(model, "LanternBracket", IRON_LOOK, face, V(-0.3, 8.9, 0), V(0.3, 9.9, 0.1), true)
+	span(model, "LanternArm", IRON_LOOK, face, V(-0.1, 9.3, 0.1), V(0.1, 9.5, 2.0), true)
+	local lamp = face * CFrame.new(0, 7.4, 1.6) -- the middle of the glass
+	rod(model, "LanternChain", IRON_LOOK, lamp * CFrame.new(0, 1.525, 0) * AXIS_Y, 0.75, 0.12, true)
+	lantern(model, lamp)
+end
+
+-- A lantern hanging on a chain `drop` long from the underside of the front
+-- beam at x.
+local function hangingLantern(model: Model, origin: Vector3, x: number, drop: number)
+	local frame = CFrame.new(origin + V(x, BEAM_Y - BEAM_DEPTH / 2, BEAM_Z))
+	span(model, "LanternHook", IRON_LOOK, frame, V(-0.2, -0.15, -0.2), V(0.2, 0, 0.2), true)
+	local y = -0.15
+	for k = 1, math.max(1, math.floor(drop / 0.4)) do
+		local size = if k % 2 == 0 then V(0.22, 0.4, 0.08) else V(0.08, 0.4, 0.22)
+		piece(model, "LanternChain", IRON_LOOK, size, frame * CFrame.new(0, y - 0.2, 0), true)
+		y -= 0.4
+	end
+	lantern(model, frame * CFrame.new(0, y - 1.15, 0))
+end
+
+-- Each bay's own pair of posts carrying the front beam, braced up to it and
+-- each with a lantern; and the back beam's posts at its left edge (a bay's
+-- right-hand back post is its neighbour's left one).
 local function buildFrame(model: Model, origin: Vector3, rightEnd: boolean)
-	local sides = if rightEnd then { -1, 1 } else { -1 }
-	for _, side in sides do
-		post(model, origin, side * POST_X, BEAM_Z, BEAM_Y)
+	for _, side in { -1, 1 } do
+		post(model, origin, side * FRONT_POST_X, BEAM_Z, BEAM_Y)
+		-- a lantern on the right post only: on the left, the one hanging
+		-- from the beam lights the stall
+		if side > 0 then
+			postLantern(model, origin, side * FRONT_POST_X)
+		end
+		brace(model, origin, side)
+	end
+	for _, side in if rightEnd then { -1, 1 } else { -1 } do
 		post(model, origin, side * POST_X, BACK_BEAM_Z, BACK_BEAM_Y)
-		postLantern(model, origin, side * POST_X)
 	end
-	brace(model, origin, -1)
-	brace(model, origin, 1)
 end
 
 ---------------------------------------------------------------------------
--- The back wall
+-- The yard and the village beyond it
 ---------------------------------------------------------------------------
--- Each bay's stretch of the back wall: panelling with a chair rail, timber
--- pilasters, and two tall arched windows of cool daylight. Windows come
--- every 17 studs (two to a 34-stud bay), so neighbouring bays carry the
--- rhythm on across the hall.
-local WALL_FACE = -39 -- the brick's front face
-local WAINSCOT_TOP = 6.4
-local RAIL_TOP = 6.85 -- top of the chair rail along the panelling
-local PILASTER_XS = { -10.5, 6.5 }
-
-type Window = { x: number, sill: number, width: number, height: number }
--- x along the bay, sill height, width, and height of the straight sides
--- below the arch: a tall window above the bench and a smaller one whose sill
--- rests on the chair rail
-local WINDOWS: { Window } = {
-	{ x = -2, sill = 9, width = 8.4, height = 11 },
-	{ x = 15, sill = RAIL_TOP + 0.45, width = 6, height = 5.5 },
+-- Each bay paves its stretch of the yard with flagstones. Past the yard, a
+-- row of timber-framed houses (a tower now and then) and trees stand far
+-- enough back to fade into the lilac haze.
+local FLAG_TONES: { Look } = {
+	look(Enum.Material.Slate, "#6E505E", 0.05),
+	look(Enum.Material.Slate, "#644856", 0.06),
+	look(Enum.Material.Slate, "#785866", 0.04),
+	look(Enum.Material.Slate, "#5E4250", 0.07),
+	look(Enum.Material.Slate, "#7C5E64", 0.05),
 }
+local FLAG_FRONT, FLAG_BACK = 13, -47 -- the paved stretch's z, front to back
+local FLAG_ROW = 2.9 -- depth of each row of flagstones
+local FLAG_LENGTH = 3.4 -- typical length along a row
+local FLAG_JOINT = 0.12
+local FLAG_THICKNESS = 0.1 -- they lie on the ground, their tops at y = 0
 
-local function buildPanelling(model: Model, origin: Vector3)
+-- Staggered rows of flagstones across the bay, each a slightly different
+-- length and tone.
+local function flagstones(model: Model, origin: Vector3, index: number)
+	local rng = Random.new(index * 131 + 7)
+	local half = Config.STATION_SPACING / 2
 	local frame = CFrame.new(origin)
-	local edges = { -POST_X }
-	for _, x in PILASTER_XS do
-		span(
-			model,
-			"Pilaster",
-			TIMBER_LOOK,
-			frame,
-			V(x - 0.8, 0, WALL_FACE),
-			V(x + 0.8, ROOF_Y, WALL_FACE + 0.9)
-		)
-		table.insert(edges, x - 0.8)
-		table.insert(edges, x + 0.8)
-	end
-	table.insert(edges, POST_X)
-	local panel = look(Enum.Material.Wood, "#4A3222")
-	local batten = look(Enum.Material.Wood, "#55392A")
-	for i = 1, #edges, 2 do
-		local a, b = edges[i], edges[i + 1]
-		span(
-			model,
-			"Wainscot",
-			panel,
-			frame,
-			V(a, 0, WALL_FACE),
-			V(b, WAINSCOT_TOP, WALL_FACE + 0.3)
-		)
-		span(
-			model,
-			"Baseboard",
-			DARK_WOOD,
-			frame,
-			V(a, 0, WALL_FACE + 0.3),
-			V(b, 0.8, WALL_FACE + 0.55)
-		)
-		span(
-			model,
-			"ChairRail",
-			RAIL_WOOD,
-			frame,
-			V(a, WAINSCOT_TOP, WALL_FACE),
-			V(b, RAIL_TOP, WALL_FACE + 0.6)
-		)
-		local panels = math.floor((b - a) / 2.4)
-		for k = 1, panels - 1 do
-			local x = a + (b - a) * k / panels
-			span(
-				model,
-				"PanelBatten",
-				batten,
-				frame,
-				V(x - 0.15, 0.8, WALL_FACE + 0.3),
-				V(x + 0.15, WAINSCOT_TOP, WALL_FACE + 0.4),
-				true
-			)
-		end
-	end
-end
-
--- Built out from the brick in thin layers: the arch's wooden surround, the
--- arch's glass, the panes, then the glazing bars and jambs.
-local function archedWindow(model: Model, origin: Vector3, window: Window)
-	local r = window.width / 2
-	local h = window.height
-	local frame = CFrame.new(origin + V(window.x, window.sill, WALL_FACE))
-	rod(
-		model,
-		"WindowArchFrame",
-		TIMBER_LOOK,
-		frame * CFrame.new(0, h, 0.05) * AXIS_Z,
-		0.1,
-		2 * r + 1.2,
-		true
-	)
-	rod(
-		model,
-		"WindowArch",
-		DAYLIGHT_LOOK,
-		frame * CFrame.new(0, h, 0.15) * AXIS_Z,
-		0.1,
-		2 * r,
-		true
-	)
-	local panes =
-		span(model, "WindowPanes", DAYLIGHT_LOOK, frame, V(-r, 0, 0.2), V(r, h, 0.3), true)
-	addLight("SurfaceLight", panes, {
-		Face = Enum.NormalId.Back, -- +Z: into the room
-		Brightness = 2.6,
-		Range = 40,
-		Angle = 110,
-		Color = Color3.fromRGB(150, 176, 255),
-		Shadows = false,
-	})
-	span(model, "WindowSill", TIMBER_LOOK, frame, V(-r - 0.7, -0.45, 0), V(r + 0.7, 0, 1))
-	for _, sx in { -1, 1 } do
-		local x0 = if sx < 0 then -r - 0.6 else r
-		span(model, "WindowJamb", TIMBER_LOOK, frame, V(x0, 0, 0.1), V(x0 + 0.6, h, 0.45))
-		-- spokes in the arch
-		local inner, outer = 0.36, r - 0.05
-		piece(
-			model,
-			"WindowMullion",
-			TIMBER_LOOK,
-			V(outer - inner, 0.22, 0.15),
-			frame
-				* CFrame.new(0, h, 0.375)
-				* CFrame.Angles(0, 0, math.rad(90 - sx * 45))
-				* CFrame.new((inner + outer) / 2, 0, 0),
-			true
-		)
-	end
-	span(model, "WindowMullion", TIMBER_LOOK, frame, V(-0.11, 0, 0.3), V(0.11, h + r, 0.45), true)
-	for _, y in { h / 3, 2 * h / 3, h } do
-		local t = if y == h then 0.16 else 0.11
-		span(
-			model,
-			"WindowTransom",
-			TIMBER_LOOK,
-			frame,
-			V(-r, y - t, 0.3),
-			V(-0.11, y + t, 0.45),
-			true
-		)
-		span(
-			model,
-			"WindowTransom",
-			TIMBER_LOOK,
-			frame,
-			V(0.11, y - t, 0.3),
-			V(r, y + t, 0.45),
-			true
-		)
-	end
-end
-
--- A smith's hearth against the wall, glowing coals in a brick rim, under a
--- sheet-iron hood whose flue runs up the wall; bellows beside it.
-local function forge(model: Model, origin: Vector3)
-	local frame = CFrame.new(origin + V(-13.3, 0, WALL_FACE + 0.55)) -- the hearth's back
-	span(model, "ForgeHearth", FORGE_BRICK, frame, V(-1.8, 0, 0), V(1.8, 2.5, 2.8))
-	span(model, "ForgeAshPit", COAL, frame, V(-1, 0.5, 2.8), V(1, 1.6, 2.85), true)
-	span(model, "ForgeRim", FORGE_BRICK, frame, V(-1.8, 2.5, 0), V(1.8, 2.9, 0.4))
-	span(model, "ForgeRim", FORGE_BRICK, frame, V(-1.8, 2.5, 2.4), V(1.8, 2.7, 2.8))
-	span(model, "ForgeRim", FORGE_BRICK, frame, V(-1.8, 2.5, 0.4), V(-1.4, 2.9, 2.4))
-	span(model, "ForgeRim", FORGE_BRICK, frame, V(1.4, 2.5, 0.4), V(1.8, 2.9, 2.4))
-	local fire = span(model, "ForgeFire", EMBERS, frame, V(-1.4, 2.5, 0.4), V(1.4, 2.78, 2.4), true)
-	addLight("PointLight", fire, {
-		Brightness = 1.4,
-		Range = 10,
-		Color = Color3.fromRGB(255, 120, 50),
-		Shadows = false,
-	})
-	for _, lump in
-		{ { -0.9, 0.9 }, { -0.2, 1.5 }, { 0.6, 0.8 }, { 0.9, 1.9 }, { -0.8, 1.95 }, { 0.2, 2.1 } }
-	do
-		ball(model, "Coal", COAL, frame, V(lump[1], 2.95, lump[2]), 0.34)
-	end
-	span(model, "ForgeHood", SHEET_IRON, frame, V(-1.9, 5.6, 0.05), V(1.9, 6.2, 2.65))
-	span(model, "ForgeHood", SHEET_IRON, frame, V(-1.5, 6.2, 0.05), V(1.5, 7.4, 2.25))
-	span(model, "ForgeHood", SHEET_IRON, frame, V(-1, 7.4, 0.05), V(1, 8.6, 1.45))
-	span(model, "ForgeFlue", FORGE_BRICK, frame, V(-0.8, 8.6, -0.55), V(0.8, ROOF_Y, 1.05))
-
-	local bellows = CFrame.new(origin + V(-16.05, 0, WALL_FACE + 0.55))
-	span(model, "BellowsStand", DARK_WOOD, bellows, V(-0.75, 0, 0.3), V(0.75, 1.1, 2.3))
-	span(model, "Bellows", TIMBER_LOOK, bellows, V(-0.7, 1.1, 0.35), V(0.7, 1.2, 2.25), true)
-	span(model, "Bellows", LEATHER, bellows, V(-0.62, 1.2, 0.45), V(0.62, 1.6, 2.15), true)
-	span(model, "Bellows", TIMBER_LOOK, bellows, V(-0.7, 1.6, 0.35), V(0.7, 1.7, 2.25), true)
-	rod(model, "BellowsNozzle", IRON_LOOK, bellows * CFrame.new(0.785, 1.4, 1.3), 0.33, 0.2, true)
-	span(model, "BellowsHandle", HANDLE_WOOD, bellows, V(-0.08, 1.7, 0.6), V(0.08, 1.84, 2.7), true)
-end
-
--- Shelves of jars, tins and boxes on the strip of wall left of the big window.
-local function wallShelves(model: Model, origin: Vector3, index: number)
-	local frame = CFrame.new(origin + V(-8.3, 0, WALL_FACE))
-	local stock = {
-		{ { "jar", -0.8, 0.5, 0.7 }, { "box", 0, 0.7, 0.5 }, { "jar", 0.8, 0.45, 0.5 } },
-		{
-			{ "jar", -0.85, 0.4, 0.45 },
-			{ "jar", -0.35, 0.4, 0.6 },
-			{ "jar", 0.3, 0.55, 0.8 },
-			{ "box", 0.85, 0.5, 0.35 },
-		},
-		{ { "jar", -0.7, 0.7, 0.75 }, { "jar", 0.05, 0.4, 0.6 }, { "box", 0.75, 0.6, 0.4 } },
-	}
-	for i, y in { 8.0, 10.1, 12.2 } do
-		span(model, "Shelf", SEASONED_WOOD, frame, V(-1.25, y, 0), V(1.25, y + 0.15, 1), true)
-		for _, x in { -1.05, 0.9 } do
-			span(
-				model,
-				"ShelfBracket",
-				DARK_WOOD,
-				frame,
-				V(x, y - 0.5, 0),
-				V(x + 0.15, y, 0.6),
-				true
-			)
-		end
-		local top = y + 0.15
-		for k, item in stock[i] do
-			local kind, x, width, height =
-				item[1] :: string, item[2] :: number, item[3] :: number, item[4] :: number
-			local lk = POTS[(index + i + k) % #POTS + 1]
-			if kind == "jar" then
-				drum(model, "Jar", lk, frame, x, 0.5, top, top + height, width, true)
-			else
+	local row = 0
+	local z = FLAG_FRONT
+	while z > FLAG_BACK do
+		local z1 = z - FLAG_ROW
+		local x = -half - (if row % 2 == 0 then 0 else FLAG_LENGTH / 2)
+		while x < half do
+			local x1 = math.min(x + FLAG_LENGTH * rng:NextNumber(0.75, 1.3), half)
+			local x0 = math.max(x, -half)
+			if x1 - x0 > 0.5 then
+				local j = FLAG_JOINT / 2
 				span(
 					model,
-					"Box",
-					CRATE_WOOD,
+					"Flagstone",
+					FLAG_TONES[rng:NextInteger(1, #FLAG_TONES)],
 					frame,
-					V(x - width / 2, top, 0.2),
-					V(x + width / 2, top + height, 0.8),
+					V(x0 + j, -FLAG_THICKNESS, z1 + j),
+					V(x1 - j, 0, z - j),
 					true
 				)
 			end
+			x = x1
 		end
+		z = z1
+		row += 1
 	end
 end
 
--- A coil of rope and a two-man saw hanging right of the big window.
-local function wallHangings(model: Model, origin: Vector3)
-	local frame = CFrame.new(origin + V(0, 0, WALL_FACE))
-	rod(model, "RopeCoil", ROPE, frame * CFrame.new(4.8, 10.6, 0.175) * AXIS_Z, 0.35, 1.5, true)
-	rod(model, "RopeCoil", DARK_WOOD, frame * CFrame.new(4.8, 10.6, 0.36) * AXIS_Z, 0.02, 0.6, true)
-	span(model, "Saw", STEEL, frame, V(3.15, 8.4, 0), V(3.6, 12.4, 0.04), true)
-	drum(model, "SawHandle", HANDLE_WOOD, frame, 3.375, 0.09, 12.4, 12.95, 0.18, true)
-	drum(model, "SawHandle", HANDLE_WOOD, frame, 3.375, 0.09, 7.85, 8.4, 0.18, true)
-end
+-- The village is far off in the evening haze, so it's painted in hazy
+-- mauves whatever the Atmosphere does at that distance.
+local HOUSE_WALLS = { "#B49AA8", "#A88E9E", "#BCA3AE" }
+local HOUSE_ROOFS = { "#5E4660", "#523C55", "#6A4C5E" }
+local HOUSE_TIMBER = look(Enum.Material.Wood, "#4E3A4A")
+local HOUSE_WINDOW = look(Enum.Material.SmoothPlastic, "#4A3A50")
+local HOUSE_LIT = look(Enum.Material.Neon, "#E8A860")
 
--- A framed pegboard of hand tools on the wall right of the right pilaster.
-local function toolWall(model: Model, origin: Vector3, index: number)
-	local frame = CFrame.new(origin + V(0, 0, WALL_FACE))
+-- A timber-framed house facing the yard (+Z) from `base` (the middle of its
+-- footprint, on the ground): plastered walls with dark timbers and windows
+-- on the front, and a steep gabled roof with its gable to the yard.
+local function house(
+	model: Model,
+	base: CFrame,
+	width: number,
+	depth: number,
+	wallH: number,
+	roofH: number,
+	k: number
+)
+	local walls = look(materialEnum("Plaster"), HOUSE_WALLS[(k % #HOUSE_WALLS) + 1])
+	local roof = look(materialEnum("RoofShingles"), HOUSE_ROOFS[(k % #HOUSE_ROOFS) + 1])
+	local hw, hd = width / 2, depth / 2
+	span(model, "HouseWall", walls, base, V(-hw, 0, -hd), V(hw, wallH, hd))
+	-- the gable: the attic under the roof, in two halves back to back
+	for _, sx in { -1, 1 } do
+		wedge(
+			model,
+			"HouseGable",
+			walls,
+			(base * CFrame.new(0, wallH, 0)).Position,
+			(base * CFrame.new(sx * hw, wallH, 0)).Position,
+			(base * CFrame.new(0, wallH + roofH, 0)).Position,
+			depth
+		)
+	end
+	-- the roof: a slab on each slope, lying on the gable, out past the eaves
+	local slope = math.sqrt(hw * hw + roofH * roofH)
+	for _, sx in { -1, 1 } do
+		local down = (base:VectorToWorldSpace(V(sx * hw, -roofH, 0))).Unit
+		local out = (base:VectorToWorldSpace(V(sx * roofH, hw, 0))).Unit
+		local mid = (base * CFrame.new(sx * hw / 2, wallH + roofH / 2, 0)).Position
+		piece(
+			model,
+			"HouseRoof",
+			roof,
+			V(slope + 0.9, 0.45, depth + 1.4),
+			CFrame.fromMatrix(mid + down * 0.45 + out * 0.225, down, out)
+		)
+	end
+	-- timbers across the front: corner posts (stopping short of the roof
+	-- slabs over the eaves), a sill, a rail between the floors and a plate
+	-- under the gable, then windows (one lit) and a door
+	local front = base * CFrame.new(0, 0, hd)
+	local t = 0.4
+	for _, sx in { -1, 1 } do
+		span(
+			model,
+			"HouseTimber",
+			HOUSE_TIMBER,
+			front,
+			V(sx * hw - t / 2, 0, 0),
+			V(sx * hw + t / 2, wallH - 0.4, 0.15),
+			true
+		)
+	end
+	local rail = math.min(wallH * 0.48, 5.5)
+	for _, y in { 0, rail, wallH - t } do
+		span(
+			model,
+			"HouseTimber",
+			HOUSE_TIMBER,
+			front,
+			V(-hw + t / 2, y, 0),
+			V(hw - t / 2, y + t, 0.15),
+			true
+		)
+	end
+	for _, sx in { -1, 1 } do
+		local x = sx * hw * 0.42
+		local lit = (k + sx) % 3 == 0
+		span(
+			model,
+			"HouseWindow",
+			if lit then HOUSE_LIT else HOUSE_WINDOW,
+			front,
+			V(x - 0.8, rail + t + 1.2, 0),
+			V(x + 0.8, rail + t + 3.2, 0.08),
+			true
+		)
+	end
 	span(
 		model,
-		"Pegboard",
-		look(Enum.Material.Wood, "#6B4A30"),
-		frame,
-		V(7.6, 7.4, 0),
-		V(11, 12.8, 0.15),
+		"HouseDoor",
+		HOUSE_TIMBER,
+		front,
+		V(-0.9, t, 0),
+		V(0.9, math.min(rail - 0.3, 4.6), 0.12),
 		true
 	)
-	span(model, "PegboardFrame", DARK_WOOD, frame, V(7.4, 12.8, 0), V(11.2, 13, 0.2), true)
-	span(model, "PegboardFrame", DARK_WOOD, frame, V(7.4, 7.2, 0), V(11.2, 7.4, 0.2), true)
-	span(model, "PegboardFrame", DARK_WOOD, frame, V(7.4, 7.4, 0), V(7.6, 12.8, 0.2), true)
-	span(model, "PegboardFrame", DARK_WOOD, frame, V(11, 7.4, 0), V(11.2, 12.8, 0.2), true)
-	local board = 0.15 -- tools hang on the board's face
-	local function tool(
-		name: string,
-		lk: Look,
-		x0: number,
-		y0: number,
-		x1: number,
-		y1: number,
-		depth: number
-	)
-		span(model, name, lk, frame, V(x0, y0, board), V(x1, y1, board + depth), true)
-	end
-	-- a hand saw
-	tool("Saw", STEEL, 7.85, 11.6, 9.85, 12.3, 0.04)
-	tool("SawHandle", HANDLE_WOOD, 9.85, 11.5, 10.5, 12.4, 0.13)
-	-- a square
-	tool("Square", STEEL, 7.8, 7.7, 7.95, 9.4, 0.03)
-	tool("Square", STEEL, 7.95, 7.7, 9.1, 7.85, 0.03)
-	-- hammers
-	local hammerXs = if index % 2 == 0 then { 8.46, 9.25 } else { 9.25, 8.46 }
-	for k, x in hammerXs do
-		local head = if k == 1 then 0.3 else 0.26
-		tool("HammerHandle", HANDLE_WOOD, x - 0.06, 9.3, x + 0.06, 10.6, 0.1)
-		tool("HammerHead", IRON_LOOK, x - head, 10.6, x + head, 10.84, 0.16)
-	end
-	-- a spanner
-	tool("Spanner", STEEL, 9.95, 9.3, 10.05, 10.5, 0.06)
-	tool("Spanner", STEEL, 9.85, 9.1, 10.15, 9.3, 0.06)
-	tool("Spanner", STEEL, 9.85, 10.5, 10.15, 10.7, 0.06)
-	-- chisels
-	for _, x in { 10.45, 10.75 } do
-		tool("ChiselHandle", HANDLE_WOOD, x - 0.06, 10.4, x + 0.06, 10.9, 0.12)
-		tool("Chisel", STEEL, x - 0.04, 9.7, x + 0.04, 10.4, 0.05)
-	end
-	-- a mallet
-	tool("Mallet", SEASONED_WOOD, 9.4, 8.3, 10.2, 8.75, 0.35)
-	tool("MalletHandle", HANDLE_WOOD, 9.74, 7.6, 9.86, 8.3, 0.12)
 end
 
--- A rack of seasoning timber under the tool wall: three uprights with arms,
--- boards and a pole stacked on the arms.
-local function lumberRack(model: Model, origin: Vector3, index: number)
-	local frame = CFrame.new(origin + V(0, 0, WALL_FACE + 0.55)) -- in front of the baseboard
-	for _, x in { 8.15, 12.15, 16.15 } do
-		span(model, "RackUpright", TIMBER_LOOK, frame, V(x - 0.25, 0, 0), V(x + 0.25, 6.2, 0.5))
-		for _, y in { 1.4, 3.2, 5 } do
-			span(
+-- Stylized trees: smooth, untextured puffs of foliage in hazy blue-violet
+-- greens, a lighter crown on top.
+local TREE_BARK = look(Enum.Material.SmoothPlastic, "#4A3A48")
+local TREE_LEAVES: { { Look } } = {
+	{
+		look(Enum.Material.SmoothPlastic, "#566080"),
+		look(Enum.Material.SmoothPlastic, "#646E8E"),
+	},
+	{
+		look(Enum.Material.SmoothPlastic, "#4E5A78"),
+		look(Enum.Material.SmoothPlastic, "#5E6A88"),
+	},
+}
+-- each puff: x, height (fraction of the tree's), z, diameter (fraction of
+-- the spread), and whether it's the lighter crown
+local TREE_PUFFS = {
+	{ 0, 0.6, 0.1, 1.05, false },
+	{ -0.55, 0.58, 0.2, 0.72, false },
+	{ 0.58, 0.6, 0, 0.7, false },
+	{ -0.3, 0.76, -0.1, 0.8, false },
+	{ 0.32, 0.78, 0.15, 0.76, false },
+	{ -0.08, 0.9, 0, 0.72, true },
+	{ 0.36, 0.92, -0.2, 0.5, true },
+}
+
+-- A round, lumpy tree, its trunk standing on the ground at `at`.
+local function tree(model: Model, at: Vector3, height: number, spread: number, k: number)
+	local frame = CFrame.new(at)
+	drum(model, "TreeTrunk", TREE_BARK, frame, 0, 0, 0, height * 0.55, 0.9)
+	local tones = TREE_LEAVES[(k % #TREE_LEAVES) + 1]
+	for _, puff in TREE_PUFFS do
+		ball(
+			model,
+			"TreeLeaves",
+			if puff[5] then tones[2] else tones[1],
+			frame,
+			V(puff[1] * spread, puff[2] * height, puff[3] * spread),
+			puff[4] * spread * 1.3
+		)
+	end
+end
+
+-- Stylized clouds: flat-bottomed heaps of smooth puffs, a little blue
+-- underneath, hanging in the sky over the village.
+local CLOUD_TOP = look(Enum.Material.SmoothPlastic, "#FFFFFF")
+local CLOUD_UNDER = look(Enum.Material.SmoothPlastic, "#E6EAFF")
+-- x, y (fractions of the width), diameter (fraction of the width)
+local CLOUD_PUFFS = {
+	{ -0.36, 0, 0.3, false },
+	{ -0.13, -0.02, 0.36, false },
+	{ 0.12, -0.01, 0.34, false },
+	{ 0.36, 0.01, 0.28, false },
+	{ -0.2, 0.15, 0.4, true },
+	{ 0.1, 0.18, 0.44, true },
+	{ -0.03, 0.3, 0.34, true },
+	{ 0.3, 0.12, 0.3, true },
+}
+
+local function cloud(model: Model, centre: Vector3, width: number)
+	local frame = CFrame.new(centre)
+	for _, puff in CLOUD_PUFFS do
+		ball(
+			model,
+			"Cloud",
+			if puff[4] then CLOUD_TOP else CLOUD_UNDER,
+			frame,
+			V(puff[1] * width, puff[2] * width, 0),
+			puff[3] * width
+		)
+	end
+end
+
+-- Three houses to a bay, staggered back and forth (the middle one now and
+-- then a tower), with trees in front of the gaps.
+local function village(model: Model, origin: Vector3, index: number)
+	local rng = Random.new(index * 977 + 3)
+	for k, slot in { { -11.3, -63 }, { 0, -72 }, { 11.3, -60 } } do
+		-- a tall house off to the right in some bays, clear of the open sky
+		-- over the nail
+		local tower = k == 3 and index % 3 == 1
+		local width = if tower then 6.6 else rng:NextNumber(8, 9)
+		local depth = if tower then 6.6 else rng:NextNumber(8, 10)
+		local wallH = if tower then rng:NextNumber(15, 16.5) else rng:NextNumber(9, 12.5)
+		local roofH = if tower then 6.5 else width * rng:NextNumber(0.45, 0.6)
+		local at = V(
+			slot[1] + rng:NextNumber(-0.3, 0.3),
+			-FLAG_THICKNESS,
+			slot[2] + rng:NextNumber(-2.5, 2.5)
+		)
+		house(model, CFrame.new(origin + at), width, depth, wallH, roofH, index + k)
+	end
+	-- the tree just right of the nail is always there; the others come and go
+	for k, x in { 6.2, -5.7, -16.6 } do
+		if k == 1 or (index + k) % 3 ~= 0 then
+			tree(
 				model,
-				"RackArm",
-				IRON_LOOK,
-				frame,
-				V(x - 0.2, y - 0.3, 0.5),
-				V(x + 0.2, y, 2.4),
-				true
+				origin + V(x + rng:NextNumber(-0.6, 0.6), -FLAG_THICKNESS, -48.5),
+				rng:NextNumber(11, 15),
+				rng:NextNumber(4, 5),
+				index + k
 			)
 		end
 	end
-	local short = (index % 3) * 0.6
-	local boards = {
-		-- x0, x1, bottom, thickness, back or front row
-		{ 7.6, 16.7, 1.4, 0.3, 0 },
-		{ 7.7, 16.6, 1.4, 0.3, 1 },
-		{ 7.9, 16.2 - short, 1.7, 0.3, 1 },
-		{ 7.8, 16.5, 3.2, 0.3, 0 },
-		{ 8, 16, 5, 0.3, 0 },
-		{ 7.8, 14.8 + short, 5, 0.25, 1 },
-	}
-	for k, b in boards do
-		local z0 = if b[5] == 0 then 0.5 else 1.4
-		local lk = if k % 2 == 0 then FRESH_WOOD else SEASONED_WOOD
-		span(model, "Lumber", lk, frame, V(b[1], b[3], z0), V(b[2], b[3] + b[4], z0 + 0.85))
-	end
-	rod(model, "Lumber", SEASONED_WOOD, frame * CFrame.new(12.1, 3.425, 1.82), 8.8, 0.45)
 end
 
 local function buildBackdrop(model: Model, origin: Vector3, index: number)
-	buildPanelling(model, origin)
-	for _, window in WINDOWS do
-		archedWindow(model, origin, window)
-	end
-	forge(model, origin)
-	wallShelves(model, origin, index)
-	wallHangings(model, origin)
-	toolWall(model, origin, index)
-	lumberRack(model, origin, index)
+	flagstones(model, origin, index)
+	village(model, origin, index)
+	-- a big cloud over the nail, smaller ones off to the sides
+	local shift = (index % 3 - 1) * 4
+	cloud(model, origin + V(3 + shift, 26.5, -88), 17)
+	cloud(model, origin + V(40, 28, -92), 14)
+	cloud(model, origin + V(-21 - shift, 26, -86), 10)
 end
 
 ---------------------------------------------------------------------------
 -- Workshop furniture
 ---------------------------------------------------------------------------
--- The workshop floor the camera sees past the plank, softened by the depth of
--- field: work tables with warm lamps, a carpenter's bench, crates, barrels
--- and sacks, a grindstone, an anvil by the forge.
+-- The yard the camera sees past the plank, softened by the depth of field: a
+-- lean-to stall with a carpenter's bench, a work table with a warm lamp,
+-- crates, barrels and sacks, a grindstone, an anvil.
 
 -- `turn` degrees about the vertical at `at`.
 local function placed(at: Vector3, turn: number): CFrame
@@ -1306,32 +1214,6 @@ local function grindstone(model: Model, frame: CFrame)
 end
 
 -- A chain and pulley block hanging from the underside of a beam at `top`.
-local function chainHoist(model: Model, top: Vector3)
-	local frame = CFrame.new(top)
-	span(model, "HoistPlate", IRON_LOOK, frame, V(-0.25, -0.2, -0.25), V(0.25, 0, 0.25), true)
-	local y = -0.2
-	for k = 1, 6 do
-		local size = if k % 2 == 0 then V(0.28, 0.42, 0.1) else V(0.1, 0.42, 0.28)
-		piece(model, "HoistChain", IRON_LOOK, size, frame * CFrame.new(0, y - 0.21, 0), true)
-		y -= 0.42
-	end
-	span(model, "HoistBlock", TIMBER_LOOK, frame, V(-0.35, y - 0.9, -0.22), V(0.35, y, 0.22), true)
-	rod(
-		model,
-		"HoistSheave",
-		IRON_LOOK,
-		frame * CFrame.new(0, y - 0.45, 0.25) * AXIS_Z,
-		0.06,
-		0.55,
-		true
-	)
-	y -= 0.9
-	span(model, "HoistHook", IRON_LOOK, frame, V(-0.06, y - 0.4, -0.06), V(0.06, y, 0.06), true)
-	y -= 0.4
-	span(model, "HoistHook", IRON_LOOK, frame, V(-0.06, y - 0.12, -0.06), V(0.3, y, 0.06), true)
-	span(model, "HoistHook", IRON_LOOK, frame, V(0.18, y, -0.06), V(0.3, y + 0.2, 0.06), true)
-end
-
 -- A broom leaning on the front face of the post at x.
 local function broom(model: Model, origin: Vector3, x: number)
 	local lean, length, radius = math.rad(9), 5.4, 0.08
@@ -1443,168 +1325,169 @@ local function shavingsOn(model: Model, frame: CFrame, curls: { { number } })
 	end
 end
 
+-- A lean-to stall down the left of the yard, centred on `frame`: four posts
+-- under a plank roof sloping down to the front, and a rack of shelves along
+-- the back with crates, pots and a lamp on them.
+local STALL_HALF_WIDTH = 4.8
+local STALL_FRONT, STALL_BACK = 3.6, -2.6 -- the posts' z from the centre
+local function stall(model: Model, frame: CFrame, index: number)
+	local hw, front, back = STALL_HALF_WIDTH, STALL_FRONT, STALL_BACK
+	local frontTop, backTop = 9.6, 10.6 -- where the roof's underside meets the posts
+	for _, sx in { -1, 1 } do
+		span(
+			model,
+			"StallPost",
+			TIMBER_LOOK,
+			frame,
+			V(sx * hw - 0.3, 0, front - 0.3),
+			V(sx * hw + 0.3, frontTop - 0.06, front + 0.3)
+		)
+		span(
+			model,
+			"StallPost",
+			TIMBER_LOOK,
+			frame,
+			V(sx * hw - 0.3, 0, back - 0.3),
+			V(sx * hw + 0.3, backTop - 0.06, back + 0.3)
+		)
+	end
+	-- the roof: one slab of boards, out past the posts all round
+	local run = front - back
+	local fall = backTop - frontTop
+	local up = V(0, run, fall).Unit
+	local centre = (frame * CFrame.new(0, (frontTop + backTop) / 2, (front + back) / 2)).Position
+	piece(
+		model,
+		"StallRoof",
+		look(Enum.Material.WoodPlanks, "#7A5236"),
+		V(2 * hw + 1.4, 0.3, math.sqrt(run * run + fall * fall) + 1.4),
+		CFrame.fromMatrix(
+			centre + frame:VectorToWorldSpace(up) * 0.15,
+			frame:VectorToWorldSpace(V(1, 0, 0)),
+			frame:VectorToWorldSpace(up)
+		)
+	)
+	-- the rack: a back board between the back posts, and two shelves on it
+	span(
+		model,
+		"StallBack",
+		DARK_WOOD,
+		frame,
+		V(-hw + 0.3, 0, back - 0.15),
+		V(hw - 0.3, 7.6, back + 0.15)
+	)
+	local shelfFront = back + 1.75
+	for _, y in { 3.2, 6.4 } do
+		span(
+			model,
+			"StallShelf",
+			SEASONED_WOOD,
+			frame,
+			V(-hw + 0.3, y - 0.2, back + 0.15),
+			V(hw - 0.3, y, shelfFront)
+		)
+	end
+	local mid = (back + 0.15 + shelfFront) / 2
+	crate(model, (frame * CFrame.new(-3.2, 3.2, mid)).Position, 1.4, 6, 1)
+	crate(model, (frame * CFrame.new(-1.6, 3.2, mid)).Position, 1.2, -8, 1)
+	drum(model, "Jar", POTS[(index % #POTS) + 1], frame, 0.6, mid, 3.2, 3.9, 0.55, true)
+	drum(model, "Tin", POTS[2], frame, 1.5, mid, 3.2, 3.75, 0.5, true)
+	crate(model, (frame * CFrame.new(3.3, 3.2, mid)).Position, 1.3, 12, -1)
+	drum(model, "Jar", POTS[1], frame, -3.4, mid, 6.4, 7.1, 0.5, true)
+	drum(model, "Jar", POTS[3], frame, -2.6, mid, 6.4, 6.95, 0.45, true)
+	crate(model, (frame * CFrame.new(-0.6, 6.4, mid)).Position, 1.1, -4, 1)
+	tableLamp(model, (frame * CFrame.new(1.6, 6.4, mid)).Position)
+	drum(model, "RopeCoil", ROPE, frame, 3.3, mid, 6.4, 6.7, 1.1, true)
+end
+
 local function buildCozy(model: Model, origin: Vector3, index: number, rightEnd: boolean)
 	local variant = index % 3
 	buildFrame(model, origin, rightEnd)
-	broom(model, origin, -POST_X + 0.6)
-	chainHoist(model, origin + V(-6.6, BEAM_Y - BEAM_DEPTH / 2, BEAM_Z))
+	broom(model, origin, -FRONT_POST_X + 0.6)
+	hangingLantern(model, origin, -3.5, 4.2)
 
-	-- Work tables behind the bench, each with a little lamp: warm pools of
-	-- light inside the cool haze. The left one is kept low so the forge
-	-- behind it shows.
-	local left = workTable(model, origin + V(-8.5, 0, -21), 9, 3.4, 3.4, false)
-	tableLamp(model, origin + V(-5.6, 3.4, -21.4))
-	toolTote(model, left * CFrame.new(-2.5, 0, -0.3) * CFrame.Angles(0, math.rad(4), 0))
-	handPlane(model, left * CFrame.new(0.4, 0, 0.8) * CFrame.Angles(0, math.rad(-12), 0))
-	drum(model, "RopeCoil", ROPE, left, 1.0, -0.6, 0, 0.3, 1.2, true)
-	drum(model, "Tin", POTS[2], left, 3.9, 1.0, 0, 0.55, 0.5, true)
-	drum(model, "Jar", POTS[(index % #POTS) + 1], left, 2.2, 0.9, 0, 0.6, 0.45, true)
-	sack(model, placed(origin + V(-10.6, 0, -21), 10))
-	if variant ~= 2 then
-		sack(model, placed(origin + V(-7.8, 0, -21.1), -15))
-	end
-
-	local right = workTable(model, origin + V(9, 0, -20), 10, 3.4, 3.4, true)
-	tableLamp(model, origin + V(5.2, 3.4, -20.4))
-	vise(model, right * CFrame.new(-1.6, 0, 1.7))
-	boardStack(model, right * CFrame.new(0.75, 0, -1.05), 2.9, 2)
-	if variant == 1 then
-		toolTote(model, right * CFrame.new(3.4, 0, -0.5) * CFrame.Angles(0, math.rad(-8), 0))
-	else
-		crate(model, origin + V(12.6, 3.4, -20.4), 1.9, 10 - variant * 6, -1)
-	end
-	drum(model, "Tin", POTS[4], right, 0.6, 0.6, 0, 0.6, 0.5, true)
-	drum(model, "Jar", POTS[1], right, 1.4, 0.8, 0, 0.7, 0.45, true)
-	toolChest(model, right * CFrame.new(-2.5, -2.4, -0.6))
-	bucket(model, right * CFrame.new(2.5, -2.4, 0))
-
-	-- A carpenter's bench down the left: a vise, a plane and shavings on
-	-- top, crates stacked at its end, boards and a tote on its shelf
-	local bench = workTable(model, origin + V(-12, 0, -13), 8, 3, 3.6, true)
-	vise(model, bench * CFrame.new(2.7, 0, 1.5))
-	handPlane(model, bench * CFrame.new(0.4, 0, 0.6) * CFrame.Angles(0, math.rad(15), 0))
-	mallet(model, bench * CFrame.new(-0.1, 0, -0.9) * CFrame.Angles(0, math.rad(-20), 0))
+	-- The stall down the left, with the carpenter's bench under its roof:
+	-- a vise, a plane and shavings on top, boards and a tote on its shelf
+	local stallFrame = CFrame.new(origin + V(-12.6, 0, -18))
+	stall(model, stallFrame, index)
+	local bench = workTable(model, origin + V(-13.6, 0, -16.6), 6, 3, 3.6, true)
+	vise(model, bench * CFrame.new(2.1, 0, 1.5))
+	handPlane(model, bench * CFrame.new(0.2, 0, 0.6) * CFrame.Angles(0, math.rad(15), 0))
+	mallet(model, bench * CFrame.new(-0.6, 0, -0.9) * CFrame.Angles(0, math.rad(-20), 0))
 	shavingsOn(
 		model,
 		bench,
-		{ { 1.4, 0.75, 20 }, { 1.9, 0.2, -40 }, { 1.3, -0.1, 70 }, { 2.0, 0.95, 5 } }
+		{ { 1.0, 0.75, 20 }, { 1.5, 0.2, -40 }, { 0.9, -0.1, 70 }, { 1.35, 0.95, 5 } }
 	)
-	crate(model, origin + V(-14.6, 3.6, -13), 2.2, 6, 1)
-	crate(model, origin + V(-14.5, 5.8, -13.1), 1.6, -10 + variant * 8, 1)
-	boardStack(model, bench * CFrame.new(-1.2, -2.6, -0.6), 3.8, 2)
-	toolTote(model, bench * CFrame.new(2, -2.6, 0.3))
+	crate(model, origin + V(-15.6, 3.6, -16.8), 1.6, -10 + variant * 8, 1)
+	boardStack(model, bench * CFrame.new(-0.6, -2.6, -0.6), 3, 2)
+	toolTote(model, bench * CFrame.new(1.4, -2.6, 0.3))
 
-	-- The smithing corner by the forge: anvil and quench tub
-	anvil(model, placed(origin + V(-12.2, 0, -31.6), -8))
-	barrel(model, CFrame.new(origin + V(-9, 0, -35.6)), 1.5, 0.7)
+	-- A work table at the back with a lamp, a vise and boards, a tool chest
+	-- and a bucket under it
+	local right = workTable(model, origin + V(8.4, 0, -25), 9, 3.4, 3.4, true)
+	tableLamp(model, origin + V(5.2, 3.4, -25.4))
+	vise(model, right * CFrame.new(-1.2, 0, 1.7))
+	boardStack(model, right * CFrame.new(1.2, 0, -1.05), 2.9, 2)
+	drum(model, "Tin", POTS[4], right, 3.1, 0.6, 0, 0.6, 0.5, true)
+	drum(model, "Jar", POTS[1], right, 3.8, 0.8, 0, 0.7, 0.45, true)
+	toolChest(model, right * CFrame.new(-2.3, -2.4, -0.6))
+	bucket(model, right * CFrame.new(2.4, -2.4, 0))
 
-	-- Sawhorses in front of the timber rack
-	sawhorses(model, placed(origin + V(11.6, 0, -30.6), 0))
+	-- Crates, a barrel and a sack about the yard either side of the bench
+	crate(model, origin + V(7.2, 0, -10.5), 2.4, -8, -1)
+	crate(model, origin + V(7.0, 2.4, -10.7), 1.7, 10 - variant * 5, -1)
+	crate(model, origin + V(10.8, 0, -16.8), 2.6, 14, -1)
+	crate(model, origin + V(14.4, 0, -8.6), 2.2, -18, -1)
+	barrel(model, CFrame.new(origin + V(4.4, 0, -15.4)), 2.6, 0.95)
+	sack(model, placed(origin + V(9.6, 0, -7.4), 20))
+	crate(model, origin + V(-6.4, 0, -9.4), 2.4, 12, 1)
+	crate(model, origin + V(-9.2, 0, -6.7), 2, -6, 1)
+	if variant ~= 2 then
+		sack(model, placed(origin + V(-4.4, 0, -11.6), -15))
+	end
 
-	-- To the right of the bench: a grindstone, crates, a barrel, a sack and
-	-- a bucket
-	grindstone(model, placed(origin + V(10.9, 0, -10.4), 90))
-	crate(model, origin + V(13.6, 0, -7), 2.8, -8, -1)
-	crate(model, origin + V(13.4, 2.8, -7.2), 2, 10 - variant * 5, -1)
-	crate(model, origin + V(15.3, 0, -3.6), 2.2, 16, -1)
-	barrel(model, CFrame.new(origin + V(12.9, 0, -11.8)), 3, 1)
-	sack(model, placed(origin + V(10.6, 0, -6.6), 20))
-	bucket(model, CFrame.new(origin + V(11.6, 0, -2.4)))
+	-- Further back: an anvil and a quench tub, a grindstone, sawhorses
+	anvil(model, placed(origin + V(-4.6, 0, -31), -8))
+	barrel(model, CFrame.new(origin + V(-1.4, 0, -33.6)), 1.5, 0.7)
+	grindstone(model, placed(origin + V(13.6, 0, -20.6), 90))
+	sawhorses(model, placed(origin + V(12.6, 0, -33), 0))
 end
 
--- Four lights per bench. The key is a pendant lamp just out of shot whose
--- spot casts the hammer's shadow and is by far the brightest, so the hammer,
--- nail and block stand out; fill, rim and a soft room light are shadowless.
+-- The sun does most of the lighting (see Lighting in default.project.json):
+-- low behind the camera's left shoulder, it lights the planks and throws the
+-- hammer's shadow. A warm fill from the front keeps the planks' faces
+-- glowing, and a rim from behind picks out the hammer's edges.
 local function buildLights(model: Model, origin: Vector3)
 	local nail = origin + Vector3.new(0, BENCH_HEIGHT + BLOCK_SIZE.Y, 0)
-
-	local lamp = origin + Vector3.new(0, 20.5, 3)
-	prop({
-		Name = "LampShade",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.9, 2.2, 2.2),
-		CFrame = cylinderAt(lamp + Vector3.new(0, 0.75, 0), AXIS_Y),
-		Material = Enum.Material.Metal,
-		Color = Color3.fromHex("#2F3A33"),
-		Parent = model,
-	})
-	prop({
-		Name = "LampCord",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(ROOF_Y - lamp.Y - 1.2, 0.08, 0.08),
-		CFrame = cylinderAt(Vector3.new(lamp.X, (ROOF_Y + lamp.Y + 1.2) / 2, lamp.Z), AXIS_Y),
-		Material = Enum.Material.Fabric,
-		Color = Color3.fromHex("#1E1A18"),
-		Parent = model,
-	})
-	prop({
-		Name = "LampBulb",
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(0.6, 0.6, 0.6),
-		Position = lamp,
-		Material = Enum.Material.Neon,
-		Color = Color3.fromHex("#FFE2B8"),
-		Parent = model,
-	})
-	local key = prop({
-		Name = "KeyLight",
-		Size = Vector3.new(0.2, 0.2, 0.2),
-		CFrame = CFrame.lookAt(lamp - Vector3.new(0, 0.2, 0), nail),
-		Transparency = 1,
-		Parent = model,
-	})
-	addLight("SpotLight", key, {
-		Face = Enum.NormalId.Front,
-		Brightness = 5.0,
-		Range = 30,
-		Angle = 64,
-		Color = Color3.fromRGB(255, 205, 168),
-		Shadows = true,
-	})
-
 	local fill = prop({
 		Name = "FillLight",
 		Size = Vector3.new(0.2, 0.2, 0.2),
-		Position = origin + Vector3.new(0, 12, 9),
+		CFrame = CFrame.lookAt(origin + Vector3.new(-5, 9, 11), nail),
 		Transparency = 1,
 		Parent = model,
 	})
-	addLight("PointLight", fill, {
-		Brightness = 0.3,
-		Range = 18,
-		Color = Color3.fromRGB(255, 236, 215),
+	addLight("SpotLight", fill, {
+		Face = Enum.NormalId.Front,
+		Brightness = 1.4,
+		Range = 24,
+		Angle = 70,
+		Color = Color3.fromRGB(255, 214, 170),
 		Shadows = false,
 	})
-
 	local rim = prop({
 		Name = "RimLight",
 		Size = Vector3.new(0.2, 0.2, 0.2),
-		CFrame = CFrame.lookAt(origin + Vector3.new(-9, 16, -9), nail + Vector3.new(0, 1, 0)),
+		CFrame = CFrame.lookAt(origin + Vector3.new(7, 7, -9), nail + Vector3.new(0, 1.5, 0)),
 		Transparency = 1,
 		Parent = model,
 	})
 	addLight("SpotLight", rim, {
 		Face = Enum.NormalId.Front,
-		Brightness = 1.5,
-		Range = 26,
-		Angle = 50,
-		Color = Color3.fromRGB(190, 210, 255),
-		Shadows = false,
-	})
-
-	-- Soft light over the whole bay, so the walls and shelves read without
-	-- competing with the lamp's pool on the bench.
-	local room = prop({
-		Name = "RoomLight",
-		Size = Vector3.new(0.2, 0.2, 0.2),
-		Position = origin + Vector3.new(0, 30, -14),
-		Transparency = 1,
-		Parent = model,
-	})
-	addLight("PointLight", room, {
-		Brightness = 0.4,
-		Range = 44,
-		Color = Color3.fromRGB(235, 215, 200),
+		Brightness = 1.6,
+		Range = 22,
+		Angle = 55,
+		Color = Color3.fromRGB(255, 196, 150),
 		Shadows = false,
 	})
 end

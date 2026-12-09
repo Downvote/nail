@@ -1,7 +1,7 @@
 --!strict
 -- Close-up detail for the bench's centrepieces, drawn with UI on SurfaceGuis
--- laid over a part's faces: board seams, grain, knots and old nail holes on
--- wood; speckle, pits and cracks on stone; brushed lines, scratches and
+-- laid over a part's faces: soft painted bands of grain, board seams and
+-- the odd knot on wood; speckle, pits and cracks on stone; brushed lines, scratches and
 -- bolts on metal; veins and glints on crystal; rust, pits and scuffs on a
 -- hammer head; and soft contact shading where faces meet. Blobs and shading
 -- are real gradients (radial, elliptical or linear UIGradients), lines are
@@ -189,8 +189,8 @@ end
 -- Darker toward the bottom edge, where the face meets what it sits on.
 local CONTACT = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 1),
-	NumberSequenceKeypoint.new(0.55, 1),
-	NumberSequenceKeypoint.new(1, 0.5),
+	NumberSequenceKeypoint.new(0.5, 1),
+	NumberSequenceKeypoint.new(1, 0.35),
 })
 
 -- A jagged crack from (x, y), wandering along `angle` (radians), with a
@@ -241,28 +241,63 @@ end
 ---------------------------------------------------------------------------
 -- Wood
 ---------------------------------------------------------------------------
--- Streaks of grain along the board.
+-- Warm darks: wood shadows go toward a reddish umber, not grey.
+local UMBER = Color3.fromHex("#5C2E14")
+local HONEY = Color3.fromHex("#FFD9A0")
+
+local function woodDark(base: Color3, amount: number): Color3
+	return base:Lerp(UMBER, amount)
+end
+
+local function woodLight(base: Color3, amount: number): Color3
+	return base:Lerp(HONEY, amount)
+end
+
+-- Broad, soft streaks of lighter and darker wood running along the board,
+-- like loose strokes of paint.
+local function bands(c: Canvas, base: Color3, count: number)
+	local rng = c.rng
+	for _ = 1, count do
+		local length = rng:NextNumber(0.3, 0.8) * c.w
+		local x = rng:NextNumber(0.1, 0.9) * c.w
+		local y = rng:NextNumber(0.05, 0.95) * c.h
+		local tall = rng:NextNumber(0.05, 0.16) * c.h + 4
+		local color = if rng:NextNumber() < 0.55 then woodDark(base, 0.35) else woodLight(base, 0.4)
+		blob(c, x, y, length, tall, color, rng:NextNumber(0.72, 0.86))
+	end
+end
+
+-- Fine streaks of grain along the board, soft at both ends.
 local function grain(c: Canvas, base: Color3, count: number)
 	local rng = c.rng
 	for _ = 1, count do
 		local y = rng:NextNumber(0.04, 0.96) * c.h
-		local length = rng:NextNumber(0.15, 0.55) * c.w
+		local length = rng:NextNumber(0.2, 0.6) * c.w
 		local x = rng:NextNumber(0, c.w - length)
-		local dark = rng:NextNumber() < 0.65
-		local color = if dark then darker(base, 0.35) else lighter(base, 0.3)
-		local tilt = rng:NextNumber(-0.012, 0.012) * length
+		local dark = rng:NextNumber() < 0.6
+		local color = if dark then woodDark(base, 0.45) else woodLight(base, 0.45)
+		local tilt = rng:NextNumber(-0.01, 0.01) * length
 		line(
 			c,
 			x,
 			y,
 			x + length,
 			y + tilt,
-			rng:NextNumber(1, 2.4),
+			rng:NextNumber(1.2, 2.6),
 			color,
-			rng:NextNumber(0.62, 0.82),
+			rng:NextNumber(0.7, 0.86),
 			true
 		)
 	end
+end
+
+-- A long, shallow check along the grain: a soft dark line with a catch of
+-- light under it, fading in and out.
+local function check(c: Canvas, base: Color3, x: number, y: number, length: number)
+	local rng = c.rng
+	local tilt = rng:NextNumber(-0.015, 0.015) * length
+	line(c, x, y, x + length, y + tilt, 2, woodDark(base, 0.6), 0.5, true)
+	line(c, x, y + 2.2, x + length, y + 2.2 + tilt, 1.2, woodLight(base, 0.5), 0.65, true)
 end
 
 -- Lengthwise joints between boards at the given heights (0..1), each a dark
@@ -277,15 +312,29 @@ local function seams(c: Canvas, base: Color3, at: { number })
 	table.insert(edges, 1)
 	for k = 1, #edges - 1 do
 		local y0, y1 = edges[k] * c.h, edges[k + 1] * c.h
-		local tint = if rng:NextNumber() < 0.5 then darker(base, 0.25) else lighter(base, 0.2)
+		local tint = if rng:NextNumber() < 0.5 then woodDark(base, 0.25) else woodLight(base, 0.25)
 		local band = frame(c, c.w / 2, (y0 + y1) / 2, c.w, y1 - y0, 1)
 		band.BackgroundColor3 = tint
 		band.BackgroundTransparency = rng:NextNumber(0.8, 0.9)
 	end
 	for _, v in at do
 		local y = v * c.h
-		line(c, 0, y, c.w, y + rng:NextNumber(-1.5, 1.5), 3, darker(base, 0.7), 0.12)
-		line(c, 0, y + 2.5, c.w, y + 2.5, 1, lighter(base, 0.45), 0.55)
+		-- a soft shadowed groove, then the lit lip of the next board
+		local groove = frame(c, c.w / 2, y, c.w, 7, 2)
+		groove.BackgroundColor3 = woodDark(base, 0.65)
+		groove.BackgroundTransparency = 0
+		gradient(
+			groove,
+			Enum.GradientType.Linear,
+			NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.45, 0.35),
+				NumberSequenceKeypoint.new(0.6, 0.45),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			90
+		)
+		line(c, 0, y + 3.5, c.w, y + 3.5, 1.4, woodLight(base, 0.55), 0.5)
 	end
 	-- a butt joint or two, where one board ends and the next begins
 	for k = 1, #edges - 1 do
@@ -299,8 +348,8 @@ local function seams(c: Canvas, base: Color3, at: { number })
 					x + rng:NextNumber(-2, 2),
 					edges[k + 1] * c.h - 2,
 					2.5,
-					darker(base, 0.7),
-					0.2
+					woodDark(base, 0.6),
+					0.45
 				)
 			end
 		end
@@ -317,13 +366,13 @@ local function knots(c: Canvas, base: Color3, count: number)
 		local y = rng:NextNumber(0.2, 0.8) * c.h
 		local w = rng:NextNumber(14, 26)
 		local h = w * rng:NextNumber(0.45, 0.65)
-		ring(c, x, y, w * 2.6, h * 2.2, darker(base, 0.35), 0.72)
-		blob(c, x, y, w, h, darker(base, 0.6), 0.2)
+		ring(c, x, y, w * 2.6, h * 2.2, woodDark(base, 0.4), 0.76)
+		blob(c, x, y, w, h, woodDark(base, 0.55), 0.45)
 	end
 end
 
--- Old nail holes, each with a rusty stain, kept clear of the nail.
-local function nailHoles(c: Canvas, count: number)
+-- Old nail holes, each a soft rusty stain, kept clear of the nail.
+local function nailHoles(c: Canvas, base: Color3, count: number)
 	local rng = c.rng
 	for _ = 1, count do
 		local x = rng:NextNumber(0.05, 0.95) * c.w
@@ -331,8 +380,8 @@ local function nailHoles(c: Canvas, count: number)
 			x = c.w / 2 + (if x < c.w / 2 then -1 else 1) * rng:NextNumber(90, 200)
 		end
 		local y = rng:NextNumber(0.15, 0.85) * c.h
-		blob(c, x, y, 16, 16, Color3.fromHex("#5A3418"), 0.72)
-		blob(c, x, y, 6, 6, Color3.fromHex("#140C08"), 0.08)
+		blob(c, x, y, 16, 16, Color3.fromHex("#7A4422"), 0.8)
+		blob(c, x, y, 6, 6, woodDark(base, 0.75), 0.4)
 	end
 end
 
@@ -343,45 +392,43 @@ local function dents(c: Canvas, base: Color3, count: number)
 		local x = c.w / 2 + rng:NextNumber(-150, 150)
 		local y = rng:NextNumber(0.25, 0.75) * c.h
 		local d = rng:NextNumber(18, 34)
-		blob(c, x, y, d, d * rng:NextNumber(0.7, 1), darker(base, 0.45), 0.78)
+		blob(c, x, y, d, d * rng:NextNumber(0.7, 1), woodDark(base, 0.4), 0.82)
 	end
 end
 
+-- The plank's top: two boards' worth, with the seam toward the back.
 local function woodTop(c: Canvas, base: Color3, rng: Random, holes: number)
-	seams(c, base, { rng:NextNumber(0.3, 0.38), rng:NextNumber(0.62, 0.7) })
-	grain(c, base, 26)
-	knots(c, base, 3)
-	nailHoles(c, holes)
-	dents(c, base, 4)
+	bands(c, base, 10)
+	seams(c, base, { rng:NextNumber(0.3, 0.36) })
+	grain(c, base, 22)
+	knots(c, base, 1)
+	nailHoles(c, base, holes)
+	dents(c, base, 3)
 end
 
 local function woodFront(c: Canvas, base: Color3, rng: Random)
-	seams(c, base, { rng:NextNumber(0.44, 0.56) })
+	bands(c, base, 7)
 	grain(c, base, 16)
-	-- a long check splitting along the grain, and short end checks
-	crack(
+	check(
 		c,
-		rng:NextNumber(0.1, 0.3) * c.w,
-		rng:NextNumber(0.25, 0.4) * c.h,
-		0,
-		rng:NextNumber(0.25, 0.4) * c.w,
-		darker(base, 0.75),
-		0.25
+		base,
+		rng:NextNumber(0.08, 0.3) * c.w,
+		rng:NextNumber(0.3, 0.45) * c.h,
+		rng:NextNumber(0.25, 0.4) * c.w
 	)
-	for _, x in { 10, c.w - 10 } do
-		local dir = if x < c.w / 2 then 0 else math.pi
-		crack(
-			c,
-			x,
-			rng:NextNumber(0.3, 0.7) * c.h,
-			dir,
-			rng:NextNumber(30, 60),
-			darker(base, 0.75),
-			0.3
-		)
-	end
-	nailHoles(c, 2)
-	shade(c, Color3.new(0, 0, 0), CONTACT, 90)
+	-- the edges a touch darker, worn by hands
+	shade(
+		c,
+		woodDark(base, 0.5),
+		NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.7),
+			NumberSequenceKeypoint.new(0.08, 1),
+			NumberSequenceKeypoint.new(0.92, 1),
+			NumberSequenceKeypoint.new(1, 0.7),
+		}),
+		0
+	)
+	shade(c, UMBER, CONTACT, 90)
 end
 
 ---------------------------------------------------------------------------
@@ -580,35 +627,32 @@ function Surface.block(
 	return { topCanvas.gui, frontCanvas.gui }
 end
 
--- Detail on the thick board under the block: two boards' worth of seams,
--- grain, old nail holes and a long check on its front.
+-- Detail on a plank under the block: painted grain, a seam and a nail hole
+-- or two on top, a long shallow check on its front.
 function Surface.board(top: BasePart, front: BasePart, color: Color3, seed: number): { SurfaceGui }
 	local topCanvas = canvas(top, Enum.NormalId.Top, seed)
 	woodTop(topCanvas, color, topCanvas.rng, 10)
 	local frontCanvas = canvas(front, Enum.NormalId.Back, seed + 1)
 	local rng = frontCanvas.rng
-	seams(frontCanvas, color, { rng:NextNumber(0.3, 0.38), rng:NextNumber(0.64, 0.72) })
-	grain(frontCanvas, color, 22)
-	crack(
+	bands(frontCanvas, color, 8)
+	grain(frontCanvas, color, 18)
+	check(
 		frontCanvas,
-		rng:NextNumber(0.55, 0.7) * frontCanvas.w,
-		rng:NextNumber(0.45, 0.55) * frontCanvas.h,
-		math.pi,
-		rng:NextNumber(0.2, 0.3) * frontCanvas.w,
-		darker(color, 0.75),
-		0.25
+		color,
+		rng:NextNumber(0.5, 0.65) * frontCanvas.w,
+		rng:NextNumber(0.4, 0.6) * frontCanvas.h,
+		rng:NextNumber(0.2, 0.3) * frontCanvas.w
 	)
-	knots(frontCanvas, color, 2)
-	nailHoles(frontCanvas, 4)
-	-- shade under the block's overhang at the top, contact at the bottom
+	knots(frontCanvas, color, 1)
+	-- shade under the plank above at the top, contact at the bottom
 	shade(
 		frontCanvas,
-		Color3.new(0, 0, 0),
+		UMBER,
 		NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.55),
-			NumberSequenceKeypoint.new(0.22, 1),
-			NumberSequenceKeypoint.new(0.6, 1),
-			NumberSequenceKeypoint.new(1, 0.45),
+			NumberSequenceKeypoint.new(0, 0.45),
+			NumberSequenceKeypoint.new(0.25, 1),
+			NumberSequenceKeypoint.new(0.55, 1),
+			NumberSequenceKeypoint.new(1, 0.3),
 		}),
 		90
 	)

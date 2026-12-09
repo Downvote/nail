@@ -18,18 +18,18 @@ local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
 local Actions = require(script.Parent.Parent.Actions)
 
--- Relative to the nail point (the plank's top centre). Looks down over the
--- front of the plank at about 16 degrees, fitted to the mockup's strike
--- screen: the plank's edges, its front face and the nail land where the
--- mockup has them, and the raised hammer comes in from the top right, with
--- the hall's windows and lamps behind.
-local RUN_EYE = Vector3.new(0, 6.15, 17.2)
-local RUN_LOOK = Vector3.new(0, 1.35, 0)
-local MENU_EYE = Vector3.new(-6, 6.8, 17.5)
-local MENU_LOOK = Vector3.new(-3.5, 1.2, 0)
-local RUN_FOV = 50
-local MENU_FOV = 55
-local COMBO_ZOOM = 5 -- degrees of field of view narrowed by a full combo bar
+-- Relative to the nail point (the plank's top centre). Low over the front of
+-- the plank pile, about 9 degrees above its top, fitted to the mockup's
+-- strike screen: the plank's corners, the faces of the three planks and the
+-- nail land where the mockup has them, with the yard, the sky and the
+-- village behind.
+local RUN_EYE = Vector3.new(-0.4, 2.0, 12.8)
+local RUN_LOOK = Vector3.new(-0.3, 1.03, 0)
+local MENU_EYE = Vector3.new(-4.4, 2.8, 14.5)
+local MENU_LOOK = Vector3.new(-2.8, 0.9, 0)
+local RUN_FOV = 40
+local MENU_FOV = 46
+local COMBO_ZOOM = 4 -- degrees of field of view narrowed by a full combo bar
 
 local RunController = {}
 

@@ -1,9 +1,9 @@
 --!strict
--- Dust in the workshop air, kept faint. Motes drift through the light: warm
--- ones over the bench and round the table lamps, cool ones in the daylight
--- from the back windows. Slow clouds of haze hang between the bench and the
--- back of the room, and every light back there blooms into a soft
--- out-of-focus disc. Every mote sets off its own way, and each layer is split
+-- Dust in the timber yard's air, kept faint. Motes drift through the light:
+-- warm ones over the plank pile and round the stall and table lamps, golden
+-- ones in the low sun further back. Slow clouds of lavender haze hang between
+-- the bench and the back of the yard, and every lamp back there blooms into a
+-- soft out-of-focus disc. Every mote sets off its own way, and each layer is split
 -- into a few eddies that curl slowly in different directions, so the air
 -- never drifts all one way.
 --
@@ -38,10 +38,10 @@ type Layer = {
 }
 
 local LAYERS: { Layer } = {
-	-- in focus, catching the lamp over the bench
+	-- in focus, catching the sun over the plank pile
 	{
 		name = "BenchMotes",
-		offset = Vector3.new(0, 3.5, -1),
+		offset = Vector3.new(0, 2.5, -1),
 		size = Vector3.new(22, 8, 9),
 		texture = SPARKLE,
 		color = Color3.fromHex("#FFE2B8"),
@@ -58,10 +58,10 @@ local LAYERS: { Layer } = {
 		eddies = 3,
 		swirl = 0.07,
 	},
-	-- round the two table lamps at the back
+	-- round the lamp on the stall's shelf and the one on the far table
 	{
 		name = "LampMotesLeft",
-		offset = Vector3.new(-5.6, 0.5, -21.4),
+		offset = Vector3.new(-11, 4.6, -19.6),
 		size = Vector3.new(7, 6, 6),
 		texture = SPARKLE,
 		color = Color3.fromHex("#FFC27A"),
@@ -80,7 +80,7 @@ local LAYERS: { Layer } = {
 	},
 	{
 		name = "LampMotesRight",
-		offset = Vector3.new(5.2, 0.5, -20.4),
+		offset = Vector3.new(5.2, 1.6, -25.4),
 		size = Vector3.new(7, 6, 6),
 		texture = SPARKLE,
 		color = Color3.fromHex("#FFC27A"),
@@ -97,14 +97,14 @@ local LAYERS: { Layer } = {
 		eddies = 3,
 		swirl = 0.06,
 	},
-	-- in the daylight falling in from the back windows (out of focus, so a
-	-- little larger: they read as soft glints)
+	-- in the low sun further back (out of focus, so a little larger: they
+	-- read as soft glints)
 	{
-		name = "WindowMotes",
-		offset = Vector3.new(-2, 5, -28),
-		size = Vector3.new(26, 16, 18),
+		name = "SunMotes",
+		offset = Vector3.new(-2, 4, -26),
+		size = Vector3.new(30, 12, 18),
 		texture = SPARKLE,
-		color = Color3.fromHex("#D6E0FF"),
+		color = Color3.fromHex("#FFE6BE"),
 		particleSize = 0.14,
 		sizeJitter = 0.05,
 		opacity = 0.25,
@@ -118,11 +118,11 @@ local LAYERS: { Layer } = {
 		eddies = 3,
 		swirl = 0.08,
 	},
-	-- a veil of haze between the bench and the back of the room, washing the
+	-- a veil of haze between the bench and the back of the yard, washing the
 	-- background out the way a long lens does
 	{
 		name = "HazeVeil",
-		offset = Vector3.new(0, 3, -13),
+		offset = Vector3.new(0, 2.5, -15),
 		size = Vector3.new(40, 7, 8),
 		texture = SMOKE,
 		color = Color3.fromHex("#B8AEE2"),
@@ -163,7 +163,7 @@ local LAYERS: { Layer } = {
 
 -- Out-of-focus lights. A long lens turns every small light behind the subject
 -- into a big soft glow; the engine's depth of field only smears them, so each
--- lamp, lantern and hearth at the back of the room gets one, drawn with a
+-- lamp and lantern at the back of the yard gets one, drawn with a
 -- radial gradient: an even middle that melts away toward the edge. Each glow
 -- sits a little in front of its light (toward the bench camera), so the table
 -- or wall it stands on doesn't cut it in half.
@@ -177,11 +177,10 @@ type Bokeh = {
 local BOKEH: { [string]: Bokeh } = {
 	LampGlass = { size = 2.4, color = Color3.fromHex("#FFB765"), clear = 0.45, brightness = 2.2 },
 	LanternGlass = { size = 2.2, color = Color3.fromHex("#FFA968"), clear = 0.5, brightness = 2 },
-	ForgeFire = { size = 2.8, color = Color3.fromHex("#FF8A3D"), clear = 0.55, brightness = 1.8 },
 }
 local BOKEH_REACH = 50 -- studs either side of your bench
 local BOKEH_PULL = 2.5 -- studs each glow is drawn toward the camera
-local BENCH_EYE = Vector3.new(0, 6.15, 17.2) -- the run camera, from the nail point
+local BENCH_EYE = Vector3.new(-0.4, 2.0, 12.8) -- the run camera, from the nail point
 
 local function discFade(clear: number): NumberSequence
 	return NumberSequence.new({
