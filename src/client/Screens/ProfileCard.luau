@@ -134,13 +134,10 @@ function ProfileCard.refresh()
 	if not profile or not values.depth then
 		return
 	end
-	local kinds: { [string]: boolean } = {}
-	for _, hammer in profile.hammers do
-		kinds[hammer.template] = true
-	end
+	-- every kind ever found: selling a hammer doesn't take it out
 	local found = 0
 	for _, template in Config.HAMMERS do
-		if kinds[template.id] then
+		if profile.found[template.id] then
 			found += 1
 		end
 	end

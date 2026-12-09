@@ -14,7 +14,9 @@ export type EventName =
 	| "OpenChest" -- (chestId: string)
 	| "BuyChest" -- (chestId: string)
 	| "Equip" -- (hammerId: string)
-	| "Scrap" -- (hammerId: string)
+	| "Scrap" -- (hammerId: string) sell one hammer
+	| "SellRarity" -- (rarityId: string) sell every plain, unequipped hammer of a rarity
+	| "SetAutoSell" -- (on: boolean) sell duplicates as chests open
 	| "RequestSync" -- ()
 	| "Train" -- (on: boolean) start or stop training
 	| "SelectMaterial" -- (materialIndex: number)
@@ -36,6 +38,8 @@ local NAMES: { EventName } = {
 	"BuyChest",
 	"Equip",
 	"Scrap",
+	"SellRarity",
+	"SetAutoSell",
 	"RequestSync",
 	"Train",
 	"SelectMaterial",

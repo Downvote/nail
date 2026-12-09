@@ -17,6 +17,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
+local Selling = require(Shared.Logic.Selling)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -66,6 +67,8 @@ local function defaultProfile(): Profile
 		runs = 0,
 		startMaterial = 1,
 		power = 0,
+		autoSell = true,
+		found = { [Config.STARTER_HAMMER] = true },
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -104,6 +107,21 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 			raw.coins += refund
 		end
 		raw.power = 0
+		return raw
+	end,
+	-- v4: duplicates sell as chests open (on to start with), and the
+	-- collection remembers every kind found, starting with the kinds owned.
+	[3] = function(raw)
+		raw.autoSell = true
+		local found: { [string]: boolean } = {}
+		if type(raw.hammers) == "table" then
+			for _, h in raw.hammers do
+				if type(h) == "table" and type(h.template) == "string" then
+					found[h.template] = true
+				end
+			end
+		end
+		raw.found = found
 		return raw
 	end,
 }
@@ -150,6 +168,7 @@ local function sanitize(raw: any): Profile
 		math.min(profile.bestMaterial, #Config.MATERIALS)
 	)
 	profile.power = nonNegative(raw.power, 0)
+	profile.autoSell = if type(raw.autoSell) == "boolean" then raw.autoSell else true
 
 	if type(raw.hammers) == "table" then
 		local hammers: { HammerData } = {}
@@ -209,6 +228,9 @@ local function sanitize(raw: any): Profile
 			end
 		end
 	end
+
+	-- known kinds only, plus every kind on the rack
+	profile.found = Selling.cleanFound(raw.found, profile.hammers)
 
 	return profile
 end

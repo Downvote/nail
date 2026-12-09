@@ -77,9 +77,10 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 3
+Config.PROFILE_VERSION = 4
 Config.AUTOSAVE_INTERVAL = 60
 Config.MAX_HAMMERS = 100
+Config.SELL_CONFIRM_ORDER = 3 -- selling a hammer of this rarity order (Rare) and up asks twice
 Config.STARTER_HAMMER = "rusty"
 Config.STATION_COUNT = 12
 Config.STATION_SPACING = 64

@@ -60,8 +60,21 @@ function Actions.equip(hammerId: string)
 	Net.event("Equip"):FireServer(hammerId)
 end
 
+-- Sell one hammer (the remote is still called Scrap).
 function Actions.scrap(hammerId: string)
 	Net.event("Scrap"):FireServer(hammerId)
+end
+
+-- Sell every plain, unequipped hammer of a rarity.
+function Actions.sellRarity(rarityId: string)
+	Net.event("SellRarity"):FireServer(rarityId)
+end
+
+-- Turn selling duplicates as chests open on or off. The switch shows the
+-- new setting at once (Collection), but the profile only changes when the
+-- server's copy arrives.
+function Actions.setAutoSell(on: boolean)
+	Net.event("SetAutoSell"):FireServer(on)
 end
 
 -- Training: the camera goes to the bench at once and the server starts the

@@ -1,6 +1,7 @@
 --!strict
 -- The end-of-run card: how deep you drove, what you earned, and the hammers
--- that came out of the run's chests (they open by themselves), best first.
+-- that came out of the run's chests (they open by themselves), best first,
+-- then the duplicates auto-sell sold, each with what it brought.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -208,9 +209,10 @@ function Summary.build(gui: ScreenGui)
 end
 
 -- One line in the found list: the hammer, its rarity and mutations, and the
--- chest it came out of.
+-- chest it came out of; for a sold duplicate, what it sold for.
 local function foundRow(reveal: ChestReveal, order: number, height: number): Frame
 	local hammer = reveal.hammer
+	local sold = reveal.sold
 	local template = Hammers.template(hammer)
 	local color = Forge.rarityColor(template.rarity)
 	local chest = Config.CHEST_BY_ID[reveal.chest]
@@ -225,6 +227,7 @@ local function foundRow(reveal: ChestReveal, order: number, height: number): Fra
 		Name = hammer.id,
 		Size = UDim2.new(1, -12, 0, height),
 		LayoutOrder = order,
+		BackgroundTransparency = if sold then 0.45 else 0, -- it didn't stay
 	})
 	local edge = row:FindFirstChild("Edge") :: UIStroke
 	edge.Color = color
@@ -244,7 +247,7 @@ local function foundRow(reveal: ChestReveal, order: number, height: number): Fra
 	})
 	Forge.text({
 		Position = UDim2.fromScale(0.26, 0.58),
-		Size = UDim2.fromScale(0.72, 0.32),
+		Size = UDim2.fromScale(if sold then 0.3 else 0.72, 0.32),
 		FontFace = Forge.Fonts.body,
 		TextColor3 = C.muted,
 		TextStrokeTransparency = 1,
@@ -252,6 +255,18 @@ local function foundRow(reveal: ChestReveal, order: number, height: number): Fra
 		Text = details,
 		Parent = row,
 	})
+	if sold then
+		local label = Forge.text({
+			Position = UDim2.fromScale(0.56, 0.56),
+			Size = UDim2.fromScale(0.42, 0.34),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			FontFace = Forge.Fonts.body,
+			TextColor3 = C.goldText,
+			Text = `Duplicate sold +{Format.number(sold)}`,
+			Parent = row,
+		})
+		Forge.textIcon(label, Forge.COIN, { side = "after", natural = true })
+	end
 	Forge.text({
 		Position = UDim2.fromScale(0.7, 0.1),
 		Size = UDim2.fromScale(0.28, 0.4),
@@ -289,11 +304,23 @@ function Summary.show(summary: Types.RunSummary)
 	Forge.textIcon(values["Coins earned"], Forge.COIN, { side = "after", natural = true })
 	values["Chests found"].Text = if #chestParts > 0 then table.concat(chestParts, "  ") else "none"
 
-	-- Hammers from the run's chests, best first.
+	-- Hammers from the run's chests, best first, the ones sold after the rest.
 	local found = table.clone(summary.hammersFound or {})
 	table.sort(found, function(a, b)
+		local aSold, bSold = a.sold ~= nil, b.sold ~= nil
+		if aSold ~= bSold then
+			return bSold
+		end
 		return Hammers.compare(a.hammer, b.hammer)
 	end)
+	local soldCount, soldTotal = 0, 0
+	for _, reveal in found do
+		local sold = reveal.sold
+		if sold then
+			soldCount += 1
+			soldTotal += sold
+		end
+	end
 	for _, row in foundRows do
 		row:Destroy()
 	end
@@ -302,11 +329,23 @@ function Summary.show(summary: Types.RunSummary)
 	local mine = token
 	local kept = summary.chestsKept or 0
 	refs.foundTitle.Text = if #found > 0 then `Hammers Found ({#found})` else "Hammers Found"
-	refs.foundNote.Text = if kept > 0
-		then `Rack full: {kept} chest{if kept == 1 then "" else "s"} kept`
-		else ""
+	-- A full rack matters more than the duplicates sold.
+	local note: TextLabel = refs.foundNote
+	if kept > 0 then
+		note.Text = `Rack full: {kept} chest{if kept == 1 then "" else "s"} kept`
+		note.TextColor3 = C.red
+		Forge.textIcon(note, nil)
+	elseif soldCount > 0 then
+		local noun = if soldCount == 1 then "duplicate" else "duplicates"
+		note.Text = `{soldCount} {noun} sold +{Format.number(soldTotal)}`
+		note.TextColor3 = C.goldText
+		Forge.textIcon(note, Forge.COIN, { side = "after", natural = true })
+	else
+		note.Text = ""
+		Forge.textIcon(note, nil)
+	end
 	refs.empty.Text = if kept > 0
-		then "Your hammer rack is full! Scrap some to open the rest."
+		then "Your hammer rack is full! Sell some to open the rest."
 		else "No chests this run. Reach a milestone to find one!"
 	refs.empty.Visible = #found == 0
 

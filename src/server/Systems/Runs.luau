@@ -64,7 +64,8 @@ local function finish(player: Player, session: Session, snapped: boolean)
 	state.active = false
 
 	-- Open every chest the run found. Any that don't fit on a full rack stay
-	-- in the chest inventory for later.
+	-- in the chest inventory for later. Duplicates auto-sell takes are paid
+	-- for as they open and listed with what they sold for.
 	local found: { ChestReveal } = {}
 	local kept = 0
 	for _, chestId in state.chestsEarned do

@@ -1,8 +1,9 @@
 --!strict
 -- The Hammers tab. On the left, the collection: every hammer you own, then a
--- dark "???" card for each kind you have never found, and the chest shop,
--- which swaps in for the grid. On the right, the selected hammer's details:
--- a big glowing preview, its attributes, EQUIP HAMMER and Scrap.
+-- dark "???" card for each kind you have never found. The chest shop and the
+-- Sell Hammers view (the auto-sell switch, and selling a whole rarity) each
+-- swap in for the grid. On the right, the selected hammer's details: a big
+-- glowing preview, its attributes, EQUIP HAMMER and Sell.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,6 +12,7 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
+local Selling = require(Shared.Logic.Selling)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -20,6 +22,7 @@ local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
 
 type HammerData = Types.HammerData
+type RarityDef = Types.RarityDef
 
 local C = Forge.C
 
@@ -35,6 +38,15 @@ local SORTS: { Sort } = { "Power", "Rarity", "Newest" }
 
 type AttributeRow = { icon: Frame, label: TextLabel, value: TextLabel }
 type ChestRow = { owned: TextLabel, setOpen: (boolean) -> (), setBuy: (boolean) -> () }
+type SellRow = {
+	count: TextLabel,
+	coins: TextLabel,
+	button: TextButton,
+	setSell: (boolean) -> (),
+}
+
+-- What the left panel shows: the owned grid, the chest shop, or selling.
+type View = "hammers" | "chests" | "sell"
 
 local Collection = {}
 
@@ -51,6 +63,15 @@ local lockedShown: { [string]: Forge.Shown } = {} -- silhouettes per template id
 local detailShown: Forge.Shown? = nil
 local attributeRows: { AttributeRow } = {}
 local chestRows: { [string]: ChestRow } = {}
+local sellRows: { [string]: SellRow } = {} -- by rarity id
+local refreshSell: () -> () -- defined with the other refreshers below
+local view: View = "hammers"
+local bulkArmed: string? = nil -- the rarity whose SELL is waiting for "Sure?"
+local bulkToken = 0
+-- The auto-sell switch shows a click at once; this guess stands until the
+-- server's profile agrees, or for a few seconds if no answer comes.
+local autoSellGuess: boolean? = nil
+local guessToken = 0
 
 ---------------------------------------------------------------------------
 -- Sorting
@@ -118,14 +139,31 @@ local function scrollList(parent: GuiObject, visible: boolean): ScrollingFrame
 	})
 end
 
-local function setChests(on: boolean)
-	refs.grid.Visible = not on
-	refs.chests.Visible = on
-	refs.rowTitle.Text = if on then "Chest Shop" else "Owned Hammers"
-	refs.rack.Visible = not on
-	refs.sortButton.Visible = not on
-	refs.chestsButton.Text = if on then "Hammers" else "Chests"
-	Forge.buttonIcon(refs.chestsButton, if on then "hammer" else "chest")
+-- Shows one of the three views. The Sell and Chests buttons open theirs, and
+-- read "Hammers" (back to the grid) while it's open.
+local function setView(target: View)
+	view = target
+	refs.grid.Visible = target == "hammers"
+	refs.chests.Visible = target == "chests"
+	refs.sell.Visible = target == "sell"
+	refs.rowTitle.Text = if target == "chests"
+		then "Chest Shop"
+		elseif target == "sell" then "Sell Hammers"
+		else "Owned Hammers"
+	refs.rack.Visible = target ~= "chests"
+	refs.sortButton.Visible = target == "hammers"
+	refs.chestsButton.Text = if target == "chests" then "Hammers" else "Chests"
+	Forge.buttonIcon(refs.chestsButton, if target == "chests" then "hammer" else "chest")
+	refs.sellButton.Text = if target == "sell" then "Hammers" else "Sell"
+	if target == "sell" then
+		Forge.buttonIcon(refs.sellButton, "hammer")
+	else
+		Forge.buttonIcon(refs.sellButton, Forge.COIN, { natural = true })
+	end
+	if bulkArmed then
+		bulkArmed = nil
+		refreshSell()
+	end
 end
 
 local function buildChestShop(list: ScrollingFrame)
@@ -223,6 +261,201 @@ local function buildChestShop(list: ScrollingFrame)
 	sizeRows()
 end
 
+local function shownAutoSell(profile: Types.Profile): boolean
+	return if autoSellGuess ~= nil then autoSellGuess else profile.autoSell
+end
+
+local function toggleAutoSell()
+	local profile = State.profile
+	if not profile then
+		return
+	end
+	local on = not shownAutoSell(profile)
+	autoSellGuess = on
+	guessToken += 1
+	local mine = guessToken
+	refreshSell()
+	Actions.setAutoSell(on)
+	task.delay(3, function()
+		if guessToken == mine and autoSellGuess ~= nil then
+			autoSellGuess = nil -- no answer (refused?): show the profile's setting
+			refreshSell()
+		end
+	end)
+end
+
+-- Sells a rarity's plain, unequipped hammers. Rare and up ask twice.
+local function sellRarity(rarity: RarityDef)
+	local profile = State.profile
+	if not profile or #Selling.planRarity(profile, rarity.id).ids == 0 then
+		return
+	end
+	if rarity.order >= Config.SELL_CONFIRM_ORDER and bulkArmed ~= rarity.id then
+		bulkArmed = rarity.id
+		bulkToken += 1
+		local mine = bulkToken
+		refreshSell()
+		task.delay(2.5, function()
+			if bulkToken == mine and bulkArmed == rarity.id then
+				bulkArmed = nil
+				refreshSell()
+			end
+		end)
+		return
+	end
+	bulkArmed = nil
+	refreshSell()
+	Actions.sellRarity(rarity.id)
+end
+
+-- A row's square icon box, like the chest shop's.
+local function iconBox(row: Frame, color: Color3, icon: string, iconColors: { [string]: any })
+	local box = UI.new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.02, 0.5),
+		Size = UDim2.fromScale(0.76, 0.76),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = color:Lerp(C.ink, 0.5),
+		Parent = row,
+	}, { UI.cornerPx(8), UI.stroke(color, 2, 0.1) })
+	local props: { [string]: any } = {
+		Position = UDim2.fromScale(0.12, 0.12),
+		Size = UDim2.fromScale(0.76, 0.76),
+		Parent = box,
+	}
+	for key, value in iconColors do
+		props[key] = value
+	end
+	Forge.icon(icon, props)
+end
+
+-- The Sell Hammers view: the auto-sell switch, a row per rarity with what
+-- selling it would take, and a reminder of what is never bulk-sold.
+local function buildSellView(list: ScrollingFrame)
+	UI.new("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8),
+		Parent = list,
+	})
+	-- Sized in pixels from the list's width, as in the chest shop: width / ratio.
+	local sized: { { frame: GuiObject, ratio: number } } = {}
+	local function sizeRows()
+		local width = math.max(0, list.AbsoluteSize.X - 12)
+		for _, entry in sized do
+			entry.frame.Size = UDim2.new(1, -12, 0, math.floor(width / entry.ratio))
+		end
+	end
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeRows)
+
+	local auto = Forge.card({
+		Name = "AutoSell",
+		Size = UDim2.new(1, -12, 0, 90),
+		LayoutOrder = 0,
+		Parent = list,
+	})
+	table.insert(sized, { frame = auto, ratio = 6.4 })
+	iconBox(auto, C.gold, Forge.COIN, {})
+	Forge.text({
+		Position = UDim2.fromScale(0.165, 0.12),
+		Size = UDim2.fromScale(0.54, 0.38),
+		Text = "Auto-sell duplicates",
+		Parent = auto,
+	})
+	local explain = Forge.text({
+		Position = UDim2.fromScale(0.165, 0.54),
+		Size = UDim2.fromScale(0.56, 0.36),
+		FontFace = Forge.Fonts.light,
+		TextColor3 = C.muted,
+		TextStrokeTransparency = 1,
+		TextWrapped = true,
+		Text = "New copies of hammers you own are sold at once. Mutated hammers are always kept.",
+		Parent = auto,
+	})
+	UI.textLimit(18, 8).Parent = explain
+	-- the switch: a green ON or a dark OFF in the same place
+	local on = Forge.button({
+		Position = UDim2.fromScale(0.75, 0.22),
+		Size = UDim2.fromScale(0.22, 0.56),
+		Text = "ON",
+		Parent = auto,
+	}, "green", toggleAutoSell)
+	Forge.buttonIcon(on, "check")
+	local off = Forge.button({
+		Position = UDim2.fromScale(0.75, 0.22),
+		Size = UDim2.fromScale(0.22, 0.56),
+		Text = "OFF",
+		Visible = false,
+		Parent = auto,
+	}, "dark", toggleAutoSell)
+	refs.autoOn = on
+	refs.autoOff = off
+
+	for _, rarity in Config.RARITIES do
+		local color = UI.hex(rarity.color)
+		local row = Forge.card({
+			Name = rarity.id,
+			Size = UDim2.new(1, -12, 0, 70),
+			LayoutOrder = rarity.order,
+			Parent = list,
+		})
+		table.insert(sized, { frame = row, ratio = 9 })
+		iconBox(row, color, "hammer", { Color = C.cream, Accent = color })
+		Forge.text({
+			Position = UDim2.fromScale(0.13, 0.1),
+			Size = UDim2.fromScale(0.3, 0.46),
+			TextColor3 = color,
+			Text = rarity.id,
+			Parent = row,
+		})
+		local count = Forge.text({
+			Position = UDim2.fromScale(0.13, 0.58),
+			Size = UDim2.fromScale(0.3, 0.3),
+			FontFace = Forge.Fonts.body,
+			TextColor3 = C.muted,
+			TextStrokeTransparency = 1,
+			Text = "",
+			Parent = row,
+		})
+		local coins = Forge.text({
+			Position = UDim2.fromScale(0.43, 0.28),
+			Size = UDim2.fromScale(0.26, 0.44),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextColor3 = C.goldText,
+			Text = "",
+			Parent = row,
+		})
+		Forge.textIcon(coins, Forge.COIN, { side = "after", natural = true })
+		local button, setSell = Forge.button(
+			{
+				Position = UDim2.fromScale(0.72, 0.16),
+				Size = UDim2.fromScale(0.26, 0.68),
+				Text = "SELL",
+				Parent = row,
+			},
+			"gold",
+			function()
+				sellRarity(rarity)
+			end
+		)
+		sellRows[rarity.id] = { count = count, coins = coins, button = button, setSell = setSell }
+	end
+
+	local footer = Forge.text({
+		Name = "Footer",
+		Size = UDim2.new(1, -12, 0, 24),
+		LayoutOrder = #Config.RARITIES + 1,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		FontFace = Forge.Fonts.light,
+		TextColor3 = C.dim,
+		TextStrokeTransparency = 1,
+		Text = "Your equipped hammer and mutated hammers are never bulk-sold.",
+		Parent = list,
+	})
+	UI.textLimit(18, 8).Parent = footer
+	table.insert(sized, { frame = footer, ratio = 26 })
+	sizeRows()
+end
+
 local function buildCollection(parent: Frame)
 	local panel = Forge.panel({ Size = UDim2.fromScale(0.6, 1), Parent = parent })
 	local _, right = Forge.header(panel, {
@@ -240,7 +473,7 @@ local function buildCollection(parent: Frame)
 		Parent = right,
 	})
 
-	-- "Owned Hammers" ... [Chests] [Sort: Power v]
+	-- "Owned Hammers" 12/100 ... [Sell] [Chests] [Sort: Power v]
 	local row = UI.new("Frame", {
 		Position = UDim2.fromScale(0.03, 0.135),
 		Size = UDim2.fromScale(0.94, 0.065),
@@ -249,30 +482,45 @@ local function buildCollection(parent: Frame)
 	})
 	refs.rowTitle = Forge.text({
 		Position = UDim2.fromScale(0, 0.1),
-		Size = UDim2.fromScale(0.32, 0.8),
+		Size = UDim2.fromScale(0.25, 0.8),
 		Text = "Owned Hammers",
 		Parent = row,
 	})
 	refs.rack = Forge.text({
-		Position = UDim2.fromScale(0.33, 0.25),
-		Size = UDim2.fromScale(0.14, 0.55),
+		Position = UDim2.fromScale(0.26, 0.25),
+		Size = UDim2.fromScale(0.09, 0.55),
 		FontFace = Forge.Fonts.body,
 		TextColor3 = C.dim,
 		TextStrokeTransparency = 1,
 		Text = "",
 		Parent = row,
 	})
+	local sellButton = Forge.button(
+		{
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.53, 0),
+			Size = UDim2.fromScale(0.17, 1),
+			Text = "Sell",
+			Parent = row,
+		},
+		"dark",
+		function()
+			setView(if view == "sell" then "hammers" else "sell")
+		end
+	)
+	Forge.buttonIcon(sellButton, Forge.COIN, { natural = true })
+	refs.sellButton = sellButton
 	local chestsButton = Forge.button(
 		{
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(0.71, 0),
-			Size = UDim2.fromScale(0.22, 1),
+			Position = UDim2.fromScale(0.715, 0),
+			Size = UDim2.fromScale(0.17, 1),
 			Text = "Chests",
 			Parent = row,
 		},
 		"gold",
 		function()
-			setChests(not refs.chests.Visible)
+			setView(if view == "chests" then "hammers" else "chests")
 		end
 	)
 	Forge.buttonIcon(chestsButton, "chest")
@@ -330,6 +578,10 @@ local function buildCollection(parent: Frame)
 	local chests = scrollList(panel, false)
 	buildChestShop(chests)
 	refs.chests = chests
+
+	local sell = scrollList(panel, false)
+	buildSellView(sell)
+	refs.sell = sell
 end
 
 local function buildDetails(parent: Frame)
@@ -473,7 +725,7 @@ local function buildDetails(parent: Frame)
 		{
 			Position = UDim2.fromScale(0.67, y(0.89)),
 			Size = UDim2.fromScale(0.28, h(0.085)),
-			Text = "Scrap",
+			Text = "Sell",
 			Parent = body,
 		},
 		"dark",
@@ -486,7 +738,8 @@ local function buildDetails(parent: Frame)
 			for _, hammer in profile.hammers do
 				if hammer.id == id then
 					-- Rare-and-up or mutated hammers need a second click.
-					local precious = Hammers.rarityOrder(hammer) >= 3 or #hammer.mutations > 0
+					local precious = Hammers.rarityOrder(hammer) >= Config.SELL_CONFIRM_ORDER
+						or #hammer.mutations > 0
 					if precious and scrapArmed ~= id then
 						scrapArmed = id
 						showSelected()
@@ -687,6 +940,36 @@ local function refreshChests()
 	refs.chestBadgeText.Text = if unopened > 99 then "99+" else tostring(unopened)
 end
 
+-- The Sell Hammers view: the switch, and what each rarity would sell.
+refreshSell = function()
+	local profile = State.profile
+	if not profile or not refs.sell then
+		return
+	end
+	if autoSellGuess ~= nil and profile.autoSell == autoSellGuess then
+		autoSellGuess = nil -- the server agrees
+	end
+	local on = shownAutoSell(profile)
+	refs.autoOn.Visible = on
+	refs.autoOff.Visible = not on
+	for _, rarity in Config.RARITIES do
+		local row = sellRows[rarity.id]
+		local plan = Selling.planRarity(profile, rarity.id)
+		local count = #plan.ids
+		if count == 0 and bulkArmed == rarity.id then
+			bulkArmed = nil
+		end
+		local value = Format.number(plan.total)
+		row.count.Text = if count == 0
+			then "None to sell"
+			elseif count == 1 then "1 hammer"
+			else `{count} hammers`
+		row.coins.Text = if count == 0 then "" else `+{value}`
+		row.button.Text = if bulkArmed == rarity.id then `Sure? +{value}` else "SELL"
+		row.setSell(count > 0)
+	end
+end
+
 local function refreshDetails(hammer: HammerData?)
 	refs.detailBody.Visible = hammer ~= nil
 	refs.badge.Visible = hammer ~= nil
@@ -731,11 +1014,11 @@ local function refreshDetails(hammer: HammerData?)
 	Forge.buttonIcon(refs.equip, if isEquipped then "check" else nil)
 	refs.setEquip(not isEquipped)
 	if isEquipped then
-		refs.scrap.Text = "Scrap"
+		refs.scrap.Text = "Sell"
 		refs.setScrap(false)
 	else
 		local value = Format.number(Hammers.scrapValue(hammer))
-		refs.scrap.Text = if scrapArmed == hammer.id then `Sure? +{value}` else `Scrap +{value}`
+		refs.scrap.Text = if scrapArmed == hammer.id then `Sure? +{value}` else `Sell +{value}`
 		refs.setScrap(true)
 	end
 end
@@ -774,11 +1057,12 @@ local function rebuild()
 	end
 
 	local owned: { [string]: boolean } = {}
-	local kinds: { [string]: boolean } = {}
 	for _, hammer in profile.hammers do
 		owned[hammer.id] = true
-		kinds[hammer.template] = true
 	end
+	-- Kinds ever found count, even once sold; only kinds never found get a
+	-- "???" card (a found kind you no longer own gets none).
+	local kinds = profile.found
 	if not selected or not owned[selected] then
 		selected = profile.equipped
 	end
@@ -819,6 +1103,7 @@ local function rebuild()
 	refs.rack.Text = `{#profile.hammers}/{Config.MAX_HAMMERS}`
 	refs.sortButton.Text = `Sort: {sortBy}`
 	refreshChests()
+	refreshSell()
 	refreshDetails(current)
 end
 
@@ -844,14 +1129,14 @@ function Collection.refreshCoins()
 end
 
 function Collection.opened()
-	setChests(false)
+	setView("hammers")
 	if dirty then
 		rebuild() -- the page isn't visible yet, so rebuild directly
 	end
 end
 
 function Collection.openChests()
-	setChests(true)
+	setView("chests")
 end
 
 function Collection.frame(t: number)

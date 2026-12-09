@@ -15,6 +15,7 @@ A Roblox timing game. A hammer sways left and right over a nail. Click or tap **
 - When the run ends, every chest it found opens by itself and the run summary lists the hammers that came out, best first. If your hammer rack is full, the rest stay in your chest inventory until you make room.
 - You earn coins for every millimetre driven, more in harder materials. Coins buy chests (Hammers tab, Chests).
 - Chests roll random **hammers** (Common to Mythic). Better chests roll better hammers and are more likely to add **mutations**: Heavy (power), Giant (size), Swift (swing speed), Charged (combo), Steady (stability), Golden (coins), plus rare Titanic, Overclocked and Prismatic.
+- **Selling** turns hammers into coins (each rarity has a price, and each mutation adds half of it). Sell one hammer from its details card, or every hammer of a rarity at once; bulk selling never takes your equipped hammer or a mutated one. **Auto-sell duplicates** (on to start with) sells a new hammer as its chest opens if it has no mutations and you already own one of its kind; the chest opening and the run summary say what it sold for. Mutated hammers are always kept. Selling never shrinks your collection: every kind you have ever found still counts.
 
 Hammer stats:
 
@@ -32,7 +33,7 @@ Hammer stats:
 The look follows the cozy-forge mockup: translucent mauve-brown panels, amber buttons with a bright rim, cream text and rarity colours taken from the mockup, over a sunlit, softly blurred smithy courtyard. The selected card or tab gets a gold edge with a soft orange glow. Text is set in Roboto Condensed, like the mockup. The combo count, hit pop-ups and banners use a rounded display face (Fredoka One) with a gradient fill, a dark outline and a drop shadow. A tab bar along the bottom switches between five screens. Icons are vector line art drawn in code with Path2D and plain frames (`Icons.luau`, no uploaded images), next to 3D previews of the hammers and material blocks.
 
 - **Work** is the bench itself, framed like the mockup's strike screen: a low camera looks across a stack of planks lying on the flagstones into the smithy courtyard, the short nail stands in the middle of the screen and the hammer comes in from the top right, its handle running off to the right toward you. The hammer stays upright over the nail between strikes; it doesn't lean in. The combo count sits slanted at the top right. **TAP TO STRIKE** starts a run and then strikes, the bottom left shows the equipped hammer, and during a run **End run** sits at the top left. Below it, a tally down the left side counts the chests the run has found so far, one row per kind plus the total; it pops when a chest drops, and the chests open when the run ends. There is no timing indicator: you read the swing off the hammer.
-- **Hammers** is the collection: every hammer you own (sorted by power, rarity or newest), then a dark "???" card for each kind you have never found. The count at the top is how many of the 12 kinds you have found. The details card on the right shows the selected hammer turning in a glow of its rarity colour (soft rays and a halo drawn with radial gradients), with its description and attributes, **EQUIP HAMMER** and Scrap (Rare and up, or mutated, asks twice). **🎁 Chests** swaps the grid for the chest shop, where you buy and open chests.
+- **Hammers** is the collection: every hammer you own (sorted by power, rarity or newest), then a dark "???" card for each kind you have never found. The count at the top is how many of the 12 kinds you have ever found, including kinds you have since sold. The details card on the right shows the selected hammer turning in a glow of its rarity colour (soft rays and a halo drawn with radial gradients), with its description and attributes, **EQUIP HAMMER** and Sell (Rare and up, or mutated, asks twice). **🎁 Chests** swaps the grid for the chest shop, where you buy and open chests. **Sell** swaps it for Sell Hammers: the auto-sell duplicates switch, then a row per rarity with how many hammers selling it would take and what they bring, and a SELL button (Rare and up asks twice).
 - **Materials** picks which material your runs start on. Any material you have reached in a run can be picked; harder starts pay more coins per millimetre.
 - **Train** is where you build power (below). **START TRAINING** sends you to the bench, where your equipped hammer works a practice nail on its own while your power climbs. **Stop** brings you back.
 - **Profile** shows your avatar and your records.
@@ -156,6 +157,7 @@ src/shared   -> ReplicatedStorage.Shared
   Logic/Run.luau      the run as a pure state machine (sway, strike, bend, combo, milestones)
   Logic/Loot.luau     chest rolls (injected RNG)
   Logic/Hammers.luau  hammer stats from template + mutations
+  Logic/Selling.luau  what auto-sell and selling by rarity take, and the kinds found
   Logic/Training.luau power per training blow and what trained power does
   HammerAssets.luau   the Creator Store hammer models (switched off)
   Textures.luau       puts the built-in MaterialVariants and uploaded decals on parts
@@ -166,7 +168,7 @@ src/server   -> ServerScriptService.Server
   Systems/PlayerData  session-locked DataStore profiles, autosave, BindToClose
   Systems/Runs        authoritative strikes and rewards
   Systems/Chests      grant and open chests (menu and end-of-run)
-  Systems/Inventory   open / buy chests, equip / scrap hammers
+  Systems/Inventory   open / buy chests, equip / sell hammers (one, by rarity, auto-sell switch)
   Systems/Workshop    pick the starting material
   Systems/Training    the training clock: blows, power, start and stop
   Systems/Stations    the smithy courtyard and one bench per player

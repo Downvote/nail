@@ -105,6 +105,8 @@ export type Profile = {
 	runs: number,
 	power: number, -- trained power: makes every strike in a run stronger (see Logic/Training)
 	startMaterial: number, -- material index runs start on (1..bestMaterial)
+	autoSell: boolean, -- sell plain copies of kinds you own as chests open (see Logic/Selling)
+	found: { [string]: boolean }, -- every template id ever obtained; selling never shrinks it
 }
 
 -- Authoritative on the server; the client keeps a predicted copy.
@@ -167,7 +169,10 @@ export type RunSummary = {
 
 export type ChestReveal = {
 	chest: string,
+	-- The hammer as rolled. A sold one never joined the rack: its id is a
+	-- placeholder that matches nothing in the profile.
 	hammer: HammerData,
+	sold: number?, -- set when it was sold on sight as a duplicate: the coins it brought
 }
 
 -- Training news for the player who's training. Sent when training starts or

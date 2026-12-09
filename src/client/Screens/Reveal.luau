@@ -1,7 +1,8 @@
 --!strict
 -- Opening a chest: the chest shakes and bursts, then the hammer inside turns
 -- on a glowing stage with its rarity, mutations and attributes. Chests opened
--- in a row queue up and play one after another.
+-- in a row queue up and play one after another. A duplicate auto-sell took
+-- shows what it sold for instead of its mutations, and can't be equipped.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -10,6 +11,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
+local Format = require(Shared.Logic.Format)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -24,6 +26,9 @@ local C = Forge.C
 local BRASS = Color3.fromHex("#8A5412") -- the chest's bands
 
 local STAGE_ASPECT = 1.6
+-- Where Nice! sits: beside EQUIP, or alone in the middle for a sold duplicate.
+local NICE_BESIDE = UDim2.fromScale(0.52, 0.86)
+local NICE_ALONE = UDim2.fromScale(0.29, 0.86)
 
 local Reveal = {}
 
@@ -128,6 +133,17 @@ function Reveal.build(gui: ScreenGui)
 		ZIndex = 52,
 		Parent = card,
 	})
+	refs.sold = Forge.text({
+		Position = UDim2.fromScale(0.05, 0.6),
+		Size = UDim2.fromScale(0.9, 0.065),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = C.goldText,
+		Text = "",
+		Visible = false,
+		ZIndex = 52,
+		Parent = card,
+	})
+	Forge.textIcon(refs.sold, Forge.COIN, { side = "after", natural = true })
 	refs.stats = Forge.text({
 		Position = UDim2.fromScale(0.06, 0.7),
 		Size = UDim2.fromScale(0.88, 0.13),
@@ -141,7 +157,7 @@ function Reveal.build(gui: ScreenGui)
 		ZIndex = 52,
 		Parent = card,
 	})
-	Forge.button(
+	refs.equip = Forge.button(
 		{
 			Position = UDim2.fromScale(0.06, 0.86),
 			Size = UDim2.fromScale(0.42, 0.1),
@@ -151,15 +167,16 @@ function Reveal.build(gui: ScreenGui)
 		},
 		"gold",
 		function()
-			if current then
+			-- a sold duplicate's id is a placeholder: nothing to equip
+			if current and current.sold == nil then
 				Actions.equip(current.hammer.id)
 			end
 			Reveal.next()
 		end
 	)
-	Forge.button(
+	refs.nice = Forge.button(
 		{
-			Position = UDim2.fromScale(0.52, 0.86),
+			Position = NICE_BESIDE,
 			Size = UDim2.fromScale(0.42, 0.1),
 			Text = "Nice!",
 			ZIndex = 52,
@@ -230,6 +247,13 @@ local function play(reveal: ChestReveal)
 	refs.mutations.Text = if #hammer.mutations > 0
 		then `<font color="#F9D266">MUTATED!</font>\n{Forge.mutationsRich(hammer)}`
 		else `<font color="#AE9A9D">No mutations</font>`
+	-- A duplicate auto-sell took: say what it brought, and offer no EQUIP.
+	local sold = reveal.sold
+	refs.mutations.Visible = sold == nil
+	refs.sold.Visible = sold ~= nil
+	refs.sold.Text = if sold then `Duplicate sold +{Format.number(sold)}` else ""
+	refs.equip.Visible = sold == nil
+	refs.nice.Position = if sold then NICE_ALONE else NICE_BESIDE
 	refs.stats.Text = statsRich(hammer)
 	if shown then
 		shown.viewport:Destroy()
@@ -246,6 +270,9 @@ local function play(reveal: ChestReveal)
 	Sounds.play("reward", 0.8 + 0.1 * Hammers.rarityOrder(hammer))
 	if #hammer.mutations > 0 then
 		Sounds.play("perfect", 1.5)
+	end
+	if sold then
+		Sounds.play("coin", 1.1)
 	end
 end
 
