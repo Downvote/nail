@@ -96,6 +96,7 @@ fakeRequire = function(target: any)
 			require = fakeRequire,
 			-- the Roblox datatypes some shared modules build with
 			Vector3 = roblox.Vector3,
+			Vector2 = roblox.Vector2,
 			CFrame = roblox.CFrame,
 			Color3 = roblox.Color3,
 		},
