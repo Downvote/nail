@@ -69,10 +69,11 @@ local SHANK_TOP = 0.4 -- the shank's side under the head
 local SHANK_TIP = 0.3 -- and where the point begins
 local POINT_LENGTH = 0.32
 local STUB = 0.3 -- what's left standing of a snapped nail
-local NAIL_COLOR = Color3.fromHex("#979BA7")
-local NAIL_LIGHT = Color3.fromHex("#C3C7D2") -- the rim and top facet catch the light
-local NAIL_DARK = Color3.fromHex("#767A86") -- the underside doesn't
-local NAIL_SHINE = 0.15 -- bright steel: a little of the sky in it
+-- Dark steel, so the nail stands out against the light courtyard behind it.
+local NAIL_COLOR = Color3.fromHex("#4F535E")
+local NAIL_LIGHT = Color3.fromHex("#7E8390") -- the rim and top facet catch the light
+local NAIL_DARK = Color3.fromHex("#353841") -- the underside doesn't
+local NAIL_SHINE = 0.08 -- a glint of the sky, not enough to lighten it
 local NAIL_OVERLAP = 0.004 -- pieces run this far into their neighbours, so no faces coincide
 local POINT_PLATE = 0.02 -- the point's faces are plates this thick
 -- The swing. The hammer lifts a touch, then drives down accelerating hard,
