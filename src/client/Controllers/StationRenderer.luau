@@ -145,6 +145,11 @@ local CHIP_LIFE = 1.4
 -- Where the nail enters the block, every blow that drives it squeezes out a
 -- spurt: a jet of grit and dust to each side, leaning out low and a little
 -- toward the camera, and a few splinters that skip across the plank.
+-- Bench hammers are drawn this much darker than in the menus: in the sunlit
+-- yard, under the scene's grade, their pale metals and woods washed out
+-- against the light courtyard behind them.
+local HAMMER_SHADE = 0.7
+
 -- Smear frames: see-through copies of the head (and a fan of the handle)
 -- strung back along the arc the head just swept, so a fast blow reads as a
 -- streak. Each copy shows where the head was a moment earlier; copies only
@@ -715,6 +720,18 @@ local function buildHammer(view: View)
 	local mutations = if mutationsCsv == "" then {} else string.split(mutationsCsv, ",")
 	local built = HammerModel.build(templateId, mutations, size, false, mine)
 	local body = built.body
+	-- darker than in the menus, so it stands out from the pale yard behind
+	-- it (glows and colour-cycling bands keep their own colours)
+	for _, part in built.model:GetDescendants() do
+		if
+			part:IsA("BasePart")
+			and part.Material ~= Enum.Material.Neon
+			and not table.find(built.rainbow, part)
+		then
+			local c = part.Color
+			part.Color = Color3.new(c.R * HAMMER_SHADE, c.G * HAMMER_SHADE, c.B * HAMMER_SHADE)
+		end
+	end
 
 	-- Swift hammers leave a pale streak through the air.
 	if table.find(mutations, "swift") then

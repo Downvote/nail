@@ -53,7 +53,7 @@ While you train, your equipped hammer strikes a practice nail on your bench by i
 
 ## Looks
 
-The hammers are built from parts in the style of the hammer reference sheet (`src/client/HammerModel.luau`), one design per template, chunky and bevelled, with a look for each rarity:
+The hammers are built from parts in the style of the hammer reference sheet (`src/client/HammerModel.luau`), one design per template, chunky and bevelled, with a look for each rarity. On the benches every hammer is drawn 30% darker than in the menus (its glowing parts and colour-cycling bands aside), since in the sunlit yard, under the scene's grade, their pale metals and woods washed out against the light courtyard behind them:
 
 | Rarity | Look | Hammers |
 | --- | --- | --- |
