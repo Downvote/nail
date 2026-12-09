@@ -107,13 +107,6 @@ function Run.swayOffset(state: RunState, t: number): number
 	return -math.cos(TWO_PI * Run.swayPhase(state, t))
 end
 
--- How much harder an off-center hit bends the nail at this depth: 1 for a
--- fresh nail, rising steeply to DEEP_BEND_MAX as it's nearly driven.
-function Run.depthStrain(depth: number): number
-	local d = math.clamp(depth, 0, 1)
-	return 1 + (Config.DEEP_BEND_MAX - 1) * d ^ Config.DEEP_BEND_CURVE
-end
-
 -- Half-widths (sway units) of the perfect window, good window, and the zone
 -- where the hammer face touches the nail head at all.
 function Run.windows(stats: HammerStats, material: MaterialDef): (number, number, number)
@@ -228,9 +221,9 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 	local strength = Run.strength(fill, stats)
 
 	-- Bend: perfect hits straighten a little; glancing hits knock the head
-	-- toward the side that was struck, harder the further off, the harder
-	-- the swing and the deeper the nail already is. Hitting the opposite
-	-- side bends it back.
+	-- toward the side that was struck, harder the further off and the harder
+	-- the swing, however deep the nail already is. Hitting the opposite side
+	-- bends it back.
 	local bendDelta = 0
 	if quality == "Perfect" then
 		bendDelta = -sign(state.bend) * math.min(math.abs(state.bend), Config.PERFECT_STRAIGHTEN)
@@ -242,7 +235,6 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 			* material.bendFactor
 			/ math.max(stats.stability, 0.01)
 			* (0.75 + 0.25 * strength)
-			* Run.depthStrain(state.depth)
 	end
 	local newBend = state.bend + bendDelta
 	local snapped = math.abs(newBend) >= 1

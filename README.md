@@ -5,7 +5,7 @@ A Roblox timing game. A hammer sways left and right over a nail. Click or tap **
 - Hit the nail head dead center for a **Perfect**: it drives the nail down and straightens it a little.
 - Hit off center and the nail bends toward the side you struck. The further off you are, the more it bends. Hitting the opposite side bends it back.
 - Bend it too far and it **snaps**. The run is over.
-- The deeper the nail goes, the less forgiving it gets: an off-center hit bends it harder the further in it is, up to 4x as hard on the last strikes. A sloppy hit that barely matters on a fresh nail can snap one that's nearly driven, so the end of every nail is where you need your cleanest timing.
+- An off-center hit bends the nail just as much on the last strikes as on the first: how deep the nail is doesn't change how forgiving it is.
 - The **combo** (top right: the count of hits in a row, over a thin bar) stacks up with every hit that touches the nail, even a glancing one (clean hits fill the bar faster). Only missing the nail completely breaks it and empties the bar. It also drains if you stop striking. A fuller bar means stronger strikes.
 - Every hit in a row makes the hammer sway faster, up to one and a half times its normal speed (reached at a 5-hit streak). It drops back to normal after a miss or when the bar runs dry.
 - A full combo bar stays full for as long as you keep hitting the nail, and every strike lands at full power.
