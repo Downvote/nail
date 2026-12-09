@@ -179,7 +179,7 @@ local function buildChestShop(list: ScrollingFrame)
 		Forge.text({
 			Position = UDim2.fromScale(0.16, 0.56),
 			Size = UDim2.fromScale(0.52, 0.3),
-			Font = Forge.Fonts.light,
+			FontFace = Forge.Fonts.light,
 			TextColor3 = C.muted,
 			TextStrokeTransparency = 1,
 			RichText = true,
@@ -256,7 +256,7 @@ local function buildCollection(parent: Frame)
 	refs.rack = Forge.text({
 		Position = UDim2.fromScale(0.33, 0.25),
 		Size = UDim2.fromScale(0.14, 0.55),
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.dim,
 		TextStrokeTransparency = 1,
 		Text = "",
@@ -292,7 +292,7 @@ local function buildCollection(parent: Frame)
 	refs.chestBadgeText = Forge.text({
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		Text = "",
 		ZIndex = 4,
 		Parent = badge,
@@ -381,7 +381,7 @@ local function buildDetails(parent: Frame)
 		Position = UDim2.fromScale(0.08, y(0.475)),
 		Size = UDim2.fromScale(0.84, h(0.07)),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.light,
+		FontFace = Forge.Fonts.light,
 		TextColor3 = C.muted,
 		TextStrokeTransparency = 1,
 		TextWrapped = true,
@@ -393,7 +393,7 @@ local function buildDetails(parent: Frame)
 		Position = UDim2.fromScale(0.05, y(0.55)),
 		Size = UDim2.fromScale(0.9, h(0.035)),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		RichText = true,
 		Text = "",
 		Parent = body,
@@ -404,6 +404,14 @@ local function buildDetails(parent: Frame)
 		Size = UDim2.fromScale(0.5, h(0.04)),
 		TextColor3 = C.goldLight,
 		Text = "Attributes",
+		Parent = body,
+	})
+	UI.new("Frame", { -- the rule under the heading
+		Position = UDim2.fromScale(0.06, y(0.64)),
+		Size = UDim2.new(0.88, 0, 0, 1),
+		BackgroundColor3 = C.line,
+		BackgroundTransparency = 0.3,
+		BorderSizePixel = 0,
 		Parent = body,
 	})
 	local list = UI.new("Frame", {
@@ -417,12 +425,10 @@ local function buildDetails(parent: Frame)
 	for i = 1, 6 do
 		local row = UI.new("Frame", {
 			Size = UDim2.fromScale(1, 1 / 6),
-			BackgroundColor3 = C.cardDeep,
-			BackgroundTransparency = if i % 2 == 1 then 0.55 else 1,
-			BorderSizePixel = 0,
+			BackgroundTransparency = 1,
 			LayoutOrder = i,
 			Parent = list,
-		}, { UI.cornerPx(6) })
+		})
 		table.insert(attributeRows, {
 			icon = Forge.icon("impact", {
 				Position = UDim2.fromScale(0.02, 0.15),
@@ -432,7 +438,7 @@ local function buildDetails(parent: Frame)
 			label = Forge.text({
 				Position = UDim2.fromScale(0.13, 0.18),
 				Size = UDim2.fromScale(0.55, 0.64),
-				Font = Forge.Fonts.body,
+				FontFace = Forge.Fonts.body,
 				TextStrokeTransparency = 1,
 				Text = "",
 				Parent = row,
@@ -549,6 +555,28 @@ local function previewProps(card: Frame): { [string]: any }
 	}
 end
 
+-- A card's rarity line, on a dark band under the hammer.
+local function rarityBand(card: Frame, richText: string)
+	local band = UI.new("Frame", {
+		Name = "RarityBand",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.585),
+		Size = UDim2.fromScale(0.8, 0.09),
+		BackgroundColor3 = C.cardDeep,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		Parent = card,
+	}, { UI.corner(0.5) })
+	Forge.text({
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		FontFace = Forge.Fonts.body,
+		RichText = true,
+		Text = richText,
+		Parent = band,
+	})
+end
+
 local function ownedCard(hammer: HammerData, order: number, equipped: boolean, isSelected: boolean)
 	local template = Hammers.template(hammer)
 	local rarity = Config.RARITY_BY_ID[template.rarity]
@@ -563,7 +591,7 @@ local function ownedCard(hammer: HammerData, order: number, equipped: boolean, i
 		Position = UDim2.fromScale(0.06, 0.035),
 		Size = UDim2.fromScale(0.88, 0.12),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		Text = template.name,
 		Parent = card,
 	})
@@ -571,45 +599,35 @@ local function ownedCard(hammer: HammerData, order: number, equipped: boolean, i
 		Forge.reshow(cardShown[hammer.id], hammer, PREVIEW_ASPECT, previewProps(card))
 
 	local line = if rarity
-		then `<font color="{rarity.color}">{rarity.id}</font>`
-		else template.rarity
+		then `<font color="{rarity.color}">{string.upper(rarity.id)}</font>`
+		else string.upper(template.rarity)
 	local first = hammer.mutations[1] and Config.MUTATION_BY_ID[hammer.mutations[1]]
 	if first then
 		local more = if #hammer.mutations > 1 then ` +{#hammer.mutations - 1}` else ""
 		line ..= ` · <font color="{first.color}">{first.name}{more}</font>`
 	end
-	Forge.text({
-		Position = UDim2.fromScale(0.05, 0.585),
-		Size = UDim2.fromScale(0.9, 0.09),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
-		RichText = true,
-		Text = line,
-		Parent = card,
-	})
+	rarityBand(card, line)
 	Forge.text({
 		Position = UDim2.fromScale(0.05, 0.68),
 		Size = UDim2.fromScale(0.9, 0.08),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.light,
-		TextColor3 = C.muted,
+		FontFace = Forge.Fonts.light,
 		TextStrokeTransparency = 1,
 		Text = `{string.format("%.1fx", Hammers.stats(hammer).power)} Power`,
 		Parent = card,
 	})
+	-- the hammer's status; EQUIP HAMMER in the details pane equips it
 	local equipButton = Forge.button(
 		{
 			Position = UDim2.fromScale(0.08, 0.8),
 			Size = UDim2.fromScale(0.84, 0.15),
-			Text = if equipped then "Equipped" else "Equip",
+			Text = if equipped then "Equipped" else "Owned",
 			ZIndex = 2,
 			Parent = card,
 		},
-		if equipped then "green" else "dark",
+		if equipped then "green" else "muted",
 		function()
-			if not equipped then
-				Actions.equip(hammer.id)
-			end
+			choose(hammer.id)
 		end
 	)
 	if equipped then
@@ -618,7 +636,6 @@ local function ownedCard(hammer: HammerData, order: number, equipped: boolean, i
 end
 
 local function lockedCard(templateId: string, order: number)
-	local template = Config.HAMMER_BY_ID[templateId]
 	local card = Forge.card({
 		Name = `locked_{templateId}`,
 		LayoutOrder = order,
@@ -638,39 +655,18 @@ local function lockedCard(templateId: string, order: number)
 	shown.viewport.ImageColor3 = Color3.new(0, 0, 0)
 	shown.viewport.ImageTransparency = 0.3
 	lockedShown[templateId] = shown
-	Forge.text({
-		Position = UDim2.fromScale(0.05, 0.585),
-		Size = UDim2.fromScale(0.9, 0.09),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
-		TextColor3 = Forge.rarityColor(template.rarity):Lerp(C.ink, 0.35),
-		Text = template.rarity,
-		Parent = card,
-	})
+	-- as in the mockup: LOCKED where the rarity goes, ??? where the power goes
+	rarityBand(card, `<font color="#{C.dim:ToHex()}">LOCKED</font>`)
 	Forge.text({
 		Position = UDim2.fromScale(0.05, 0.68),
 		Size = UDim2.fromScale(0.9, 0.08),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.light,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.dim,
 		TextStrokeTransparency = 1,
-		Text = "Found in chests",
+		Text = "???",
 		Parent = card,
 	})
-	local footer = Forge.text({
-		Position = UDim2.fromScale(0.08, 0.8),
-		Size = UDim2.fromScale(0.84, 0.15),
-		BackgroundColor3 = C.cardDeep,
-		BackgroundTransparency = 0.2,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
-		TextColor3 = C.dim,
-		Text = "Locked",
-		Parent = card,
-	})
-	UI.cornerPx(8).Parent = footer
-	UI.padding(0.1).Parent = footer
-	Forge.textIcon(footer, "lock")
 end
 
 ---------------------------------------------------------------------------
@@ -702,12 +698,7 @@ local function refreshDetails(hammer: HammerData?)
 	local color = Forge.rarityColor(template.rarity)
 	local badge: TextLabel = refs.badge
 	badge.Text = string.upper(template.rarity)
-	badge.TextColor3 = color
-	badge.BackgroundColor3 = color:Lerp(C.ink, 0.6)
-	local edge = badge:FindFirstChildOfClass("UIStroke")
-	if edge then
-		edge.Color = color
-	end
+	Forge.styleBadge(badge, color)
 	for _, disc in refs.glow :: { Frame } do
 		disc.BackgroundColor3 = color
 	end
@@ -723,7 +714,7 @@ local function refreshDetails(hammer: HammerData?)
 	refs.description.Text = template.description
 	refs.mutations.Text = if #hammer.mutations > 0
 		then Forge.mutationsRich(hammer)
-		else `<font color="#8E7A60">No mutations</font>`
+		else `<font color="#AE9A9D">No mutations</font>`
 	for i, attribute in Forge.attributes(Hammers.stats(hammer)) do
 		local row = attributeRows[i]
 		Forge.setIcon(row.icon, attribute.icon)

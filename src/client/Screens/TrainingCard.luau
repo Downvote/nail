@@ -78,13 +78,13 @@ function TrainingCard.build(parent: Frame)
 		Size = UDim2.fromScale(0.2, 0.2),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		Color = C.goldLight,
-		Accent = C.gold,
+		Accent = C.goldText,
 		Parent = powerCard,
 	})
 	line({
 		Position = UDim2.fromScale(0.05, 0.27),
 		Size = UDim2.fromScale(0.9, 0.1),
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.muted,
 		Text = "YOUR POWER",
 		Parent = powerCard,
@@ -106,7 +106,7 @@ function TrainingCard.build(parent: Frame)
 	refs.nextStep = line({
 		Position = UDim2.fromScale(0.05, 0.79),
 		Size = UDim2.fromScale(0.9, 0.1),
-		Font = Forge.Fonts.light,
+		FontFace = Forge.Fonts.light,
 		TextColor3 = C.muted,
 		TextStrokeTransparency = 1,
 		Text = "",
@@ -122,7 +122,7 @@ function TrainingCard.build(parent: Frame)
 	line({
 		Position = UDim2.fromScale(0.05, 0.05),
 		Size = UDim2.fromScale(0.9, 0.1),
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.muted,
 		Text = "TRAINING WITH",
 		Parent = hammerCard,
@@ -150,7 +150,7 @@ function TrainingCard.build(parent: Frame)
 	refs.perMinute = line({
 		Position = UDim2.fromScale(0.05, 0.86),
 		Size = UDim2.fromScale(0.9, 0.09),
-		Font = Forge.Fonts.light,
+		FontFace = Forge.Fonts.light,
 		TextColor3 = C.muted,
 		TextStrokeTransparency = 1,
 		Text = "",
@@ -160,7 +160,7 @@ function TrainingCard.build(parent: Frame)
 	Forge.text({
 		Position = UDim2.fromScale(0.06, 0.64),
 		Size = UDim2.fromScale(0.88, 0.13),
-		Font = Forge.Fonts.light,
+		FontFace = Forge.Fonts.light,
 		TextColor3 = C.muted,
 		TextStrokeTransparency = 1,
 		TextWrapped = true,
@@ -195,7 +195,7 @@ function TrainingCard.refresh()
 	local mult = Training.multiplier(power)
 	local target, needed = nextStep(power)
 	refs.power.Text = Format.number(power)
-	refs.mult.Text = `Strike power <font color="#FFDA7A">{Format.mult(mult)}</font>`
+	refs.mult.Text = `Strike power <font color="#F9D266">{Format.mult(mult)}</font>`
 	refs.nextStep.Text = `{Format.mult(target)} at {Format.number(needed)} power`
 
 	local hammer = State.equippedHammer()
@@ -206,7 +206,7 @@ function TrainingCard.refresh()
 	local gain = Training.gainPerBlow(Hammers.stats(hammer))
 	refs.hammerName.Text = template.name
 	refs.hammerName.TextColor3 = Forge.rarityColor(template.rarity)
-	refs.gain.Text = `+{TrainingCard.amount(gain)} <font color="#F7E9D0">power a blow</font>`
+	refs.gain.Text = `+{TrainingCard.amount(gain)} <font color="#FFF4EE">power a blow</font>`
 	refs.perMinute.Text = `about {TrainingCard.amount(gain * 60 / Config.TRAIN_INTERVAL)} a minute`
 	shown = Forge.reshow(shown, hammer, 1.6, {
 		AnchorPoint = Vector2.new(0.5, 0.5),

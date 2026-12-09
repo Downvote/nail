@@ -295,11 +295,11 @@ Config.ENDLESS_MAX_BEND = 3
 -- Rarities, chests, hammers, mutations
 ---------------------------------------------------------------------------
 Config.RARITIES = {
-	{ id = "Common", order = 1, color = "#B0B4BA", scrapValue = 10 },
-	{ id = "Uncommon", order = 2, color = "#5BD15B", scrapValue = 30 },
-	{ id = "Rare", order = 3, color = "#3DA5FF", scrapValue = 100 },
-	{ id = "Epic", order = 4, color = "#B45CFF", scrapValue = 350 },
-	{ id = "Legendary", order = 5, color = "#FFB52E", scrapValue = 1200 },
+	{ id = "Common", order = 1, color = "#B6A6AA", scrapValue = 10 },
+	{ id = "Uncommon", order = 2, color = "#86CC5E", scrapValue = 30 },
+	{ id = "Rare", order = 3, color = "#EBB565", scrapValue = 100 },
+	{ id = "Epic", order = 4, color = "#D884EE", scrapValue = 350 },
+	{ id = "Legendary", order = 5, color = "#FFC93D", scrapValue = 1200 },
 	{ id = "Mythic", order = 6, color = "#FF4D6D", scrapValue = 5000 },
 } :: { RarityDef }
 

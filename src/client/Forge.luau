@@ -21,36 +21,47 @@ type MaterialDef = Types.MaterialDef
 
 local Forge = {}
 
+-- Sampled from the mockup: translucent dusky mauve-brown panels with soft
+-- mauve edges, amber buttons with a bright rim, warm pinkish-white text, and
+-- a gold edge with an orange glow on whatever is selected.
 Forge.C = {
-	panelTop = Color3.fromHex("#3B2C21"),
-	panelBottom = Color3.fromHex("#241A13"),
-	header = Color3.fromHex("#1E1510"),
-	card = Color3.fromHex("#2B2018"),
-	cardTop = Color3.fromHex("#3A2B20"),
-	cardDeep = Color3.fromHex("#1A130E"),
-	line = Color3.fromHex("#7A5A3C"),
-	lineSoft = Color3.fromHex("#4E3A29"),
-	cream = Color3.fromHex("#F7E9D0"),
-	muted = Color3.fromHex("#C4AE8E"),
-	dim = Color3.fromHex("#8E7A60"),
-	gold = Color3.fromHex("#F5B93F"),
-	goldLight = Color3.fromHex("#FFDA7A"),
-	goldDark = Color3.fromHex("#C27E1C"),
-	goldEdge = Color3.fromHex("#8A5412"),
-	green = Color3.fromHex("#6CC24A"),
-	greenDark = Color3.fromHex("#3B8A27"),
+	panelTop = Color3.fromHex("#3F2E31"),
+	panelBottom = Color3.fromHex("#2E2124"),
+	header = Color3.fromHex("#2A1D20"),
+	card = Color3.fromHex("#3E2E31"),
+	cardTop = Color3.fromHex("#4A383B"),
+	cardDeep = Color3.fromHex("#2C2023"),
+	line = Color3.fromHex("#5E4A4D"),
+	lineSoft = Color3.fromHex("#54413F"),
+	cream = Color3.fromHex("#FFF4EE"),
+	muted = Color3.fromHex("#E2CDCA"),
+	dim = Color3.fromHex("#AE9A9D"),
+	gold = Color3.fromHex("#E0963A"),
+	goldLight = Color3.fromHex("#F0AC4C"),
+	goldDark = Color3.fromHex("#C07427"),
+	goldEdge = Color3.fromHex("#F3BE64"),
+	goldText = Color3.fromHex("#F9D266"), -- gold lettering and accents
+	select = Color3.fromHex("#F7D271"),
+	selectGlow = Color3.fromHex("#EC8E2A"),
+	green = Color3.fromHex("#6AA02E"),
+	greenDark = Color3.fromHex("#4C8022"),
 	red = Color3.fromHex("#E0573E"),
-	ink = Color3.fromHex("#120D09"),
+	ink = Color3.fromHex("#1B1214"),
 }
 local C = Forge.C
 
 -- The currency's icon name (see Icons).
 Forge.COIN = "coin"
 
+-- The mockup's lettering: a bold condensed sans for titles, labels and
+-- buttons, a lighter weight for descriptions, and a round heavy face for the
+-- combo count. Set these as FontFace (Font would drop the weight).
+local CONDENSED = "rbxasset://fonts/families/RobotoCondensed.json"
 Forge.Fonts = {
-	title = Enum.Font.FredokaOne,
-	body = Enum.Font.GothamBold,
-	light = Enum.Font.GothamMedium,
+	title = Font.new(CONDENSED, Enum.FontWeight.Bold),
+	body = Font.new(CONDENSED, Enum.FontWeight.Bold),
+	light = Font.new(CONDENSED, Enum.FontWeight.Regular),
+	display = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular),
 }
 
 ---------------------------------------------------------------------------
@@ -59,7 +70,7 @@ Forge.Fonts = {
 -- Cream text with a soft dark outline, left-aligned by default.
 function Forge.text(props: { [string]: any }): TextLabel
 	local defaults: { [string]: any } = {
-		Font = Forge.Fonts.title,
+		FontFace = Forge.Fonts.title,
 		TextColor3 = C.cream,
 		TextStrokeColor3 = C.ink,
 		TextStrokeTransparency = 0.65,
@@ -69,6 +80,120 @@ function Forge.text(props: { [string]: any }): TextLabel
 		defaults[key] = value
 	end
 	return UI.label(defaults)
+end
+
+-- Display text, like the mockup's slanted combo count: a round heavy face
+-- with a gradient fill (top to bottom), a thin dark outline and a hard drop
+-- shadow beneath, all scaling with the text.
+--
+-- The text and its shadow sit in a holder frame that takes the placement
+-- props (position, size, rotation, parent...); pop or show the holder. Set
+-- Text and TextTransparency on the returned label: the shadow and outlines
+-- follow. Recolour it with Forge.setFancyFill.
+export type FancyStyle = {
+	fill: ColorSequence,
+	outline: Color3,
+	shadow: Color3,
+	outlineScale: number?, -- outline thickness, as a share of the text height
+	shadowOffset: Vector2?, -- the shadow's offset, in text heights
+}
+
+local HOLDER_PROPS = {
+	Name = true,
+	AnchorPoint = true,
+	Position = true,
+	Size = true,
+	Rotation = true,
+	Visible = true,
+	LayoutOrder = true,
+	Parent = true,
+}
+
+Forge.FANCY_INK = Color3.fromHex("#2A1A10")
+Forge.FANCY_SHADE = Color3.fromHex("#1C1009")
+
+-- A fill for display text in `color`: a pale top, the colour itself, then a
+-- deeper foot (like the mockup's gold "x4").
+function Forge.fancyFill(color: Color3): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, color:Lerp(Color3.new(1, 1, 1), 0.6)),
+		ColorSequenceKeypoint.new(0.45, color),
+		ColorSequenceKeypoint.new(1, color:Lerp(Color3.new(0, 0, 0), 0.12)),
+	})
+end
+
+function Forge.fancyText(props: { [string]: any }, style: FancyStyle): TextLabel
+	local zIndex = props.ZIndex or 1
+	local holderProps: { [string]: any } =
+		{ Name = "Fancy", BackgroundTransparency = 1, ZIndex = zIndex }
+	local textProps: { [string]: any } = {
+		FontFace = Forge.Fonts.display,
+		TextScaled = true,
+		TextStrokeTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+	}
+	for key, value in props do
+		if HOLDER_PROPS[key] then
+			holderProps[key] = value
+		else
+			textProps[key] = value
+		end
+	end
+	local holder = UI.new("Frame", holderProps) :: Frame
+
+	local shadowProps = table.clone(textProps)
+	shadowProps.Name = "Shadow"
+	shadowProps.TextColor3 = style.shadow
+	shadowProps.ZIndex = zIndex
+	shadowProps.Parent = holder
+	local shadow = Forge.text(shadowProps)
+	local labelProps = table.clone(textProps)
+	labelProps.Name = "Text"
+	labelProps.TextColor3 = Color3.new(1, 1, 1)
+	labelProps.ZIndex = zIndex + 1
+	labelProps.Parent = holder
+	local label = Forge.text(labelProps)
+	UI.new("UIGradient", { Name = "Fill", Color = style.fill, Rotation = 90, Parent = label })
+	local function stroke(parent: TextLabel, color: Color3): UIStroke
+		return UI.new("UIStroke", {
+			Color = color,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+			LineJoinMode = Enum.LineJoinMode.Round,
+			Transparency = parent.TextTransparency,
+			Parent = parent,
+		}) :: UIStroke
+	end
+	local outline = stroke(label, style.outline)
+	local shadowLine = stroke(shadow, style.shadow)
+
+	local offset = style.shadowOffset or Vector2.new(-0.02, 0.07)
+	local function restyle()
+		local h = if label.TextBounds.Y > 0 then label.TextBounds.Y else label.AbsoluteSize.Y
+		local thickness = math.max(1, h * (style.outlineScale or 0.055))
+		outline.Thickness = thickness
+		shadowLine.Thickness = thickness
+		shadow.Position = label.Position + UDim2.fromOffset(h * offset.X, h * offset.Y)
+	end
+	label:GetPropertyChangedSignal("Text"):Connect(function()
+		shadow.Text = label.Text
+	end)
+	label:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+		local t = label.TextTransparency
+		shadow.TextTransparency = t
+		outline.Transparency = t
+		shadowLine.Transparency = t
+	end)
+	label:GetPropertyChangedSignal("TextBounds"):Connect(restyle)
+	restyle()
+	return label
+end
+
+-- Gives a Forge.fancyText label a new fill.
+function Forge.setFancyFill(label: TextLabel, fill: ColorSequence)
+	local gradient = label:FindFirstChild("Fill")
+	if gradient and gradient:IsA("UIGradient") then
+		gradient.Color = fill
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -250,7 +375,7 @@ end
 -- Icon colours that read on the bright buttons (light lines and fills
 -- wash out on gold); dark buttons' icons take the text's cream.
 local BUTTON_ICON: { [string]: { Color: Color3, Accent: Color3 } } = {
-	gold = { Color = Color3.fromHex("#5A3208"), Accent = Color3.fromHex("#FFF3D6") },
+	gold = { Color = Color3.fromHex("#FFF8EC"), Accent = Color3.fromHex("#8A4E16") },
 	green = { Color = Color3.new(1, 1, 1), Accent = Color3.fromHex("#2C6A1C") },
 }
 
@@ -282,16 +407,16 @@ local function gradient(top: Color3, bottom: Color3): UIGradient
 	})
 end
 
--- A dark wooden panel with a brass edge.
+-- A dark, slightly see-through panel with a soft lighter edge.
 function Forge.panel(props: { [string]: any }): Frame
 	local frame = UI.new("Frame", {
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.03,
+		BackgroundTransparency = 0.07,
 		BorderSizePixel = 0,
 	}, {
 		UI.cornerPx(14),
 		gradient(C.panelTop, C.panelBottom),
-		UI.stroke(C.line, 2, 0.15),
+		UI.stroke(C.line, 1.5, 0.2),
 	}) :: Frame
 	for key, value in props do
 		if key ~= "Parent" then
@@ -326,11 +451,57 @@ function Forge.card(props: { [string]: any }): Frame
 	return frame
 end
 
+-- The soft orange halo round a selected card: rings of fading strokes just
+-- outside its gold edge.
+local GLOW_RINGS = { { 2, 3, 0.35 }, { 5, 4, 0.65 }, { 9, 5, 0.85 } } -- gap, width, transparency
+
+local function glowRings(card: GuiObject): Frame
+	local holder = UI.new("Frame", {
+		Name = "SelectGlow",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = card.ZIndex,
+		Parent = card,
+	}) :: Frame
+	local corner = card:FindFirstChildOfClass("UICorner")
+	local radius = if corner then corner.CornerRadius.Offset else 10
+	for i, ring in GLOW_RINGS do
+		local gap, width, transparency = ring[1], ring[2], ring[3]
+		UI.new("Frame", {
+			Name = `Ring{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 2 * gap, 1, 2 * gap),
+			BackgroundTransparency = 1,
+			ZIndex = card.ZIndex,
+			Parent = holder,
+		}, {
+			UI.cornerPx(radius + gap),
+			UI.new("UIStroke", {
+				Color = C.selectGlow,
+				Thickness = width,
+				Transparency = transparency,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			}),
+		})
+	end
+	return holder
+end
+
+-- Selected cards get a bright gold edge and a soft orange glow.
 function Forge.select(card: GuiObject, selected: boolean)
 	local edge = card:FindFirstChild("Edge")
 	if edge and edge:IsA("UIStroke") then
-		edge.Color = if selected then C.gold else C.lineSoft
-		edge.Thickness = if selected then 3 else 2
+		edge.Color = if selected then C.select else C.lineSoft
+		edge.Thickness = if selected then 2.5 else 2
+	end
+	local glow = card:FindFirstChild("SelectGlow")
+	if selected and not glow then
+		glow = glowRings(card)
+	end
+	if glow and glow:IsA("Frame") then
+		glow.Visible = selected
 	end
 end
 
@@ -351,11 +522,11 @@ function Forge.header(
 		Name = "Header",
 		Size = UDim2.fromScale(1, height),
 		BackgroundColor3 = C.header,
-		BackgroundTransparency = 0.35,
+		BackgroundTransparency = 0.3,
 		BorderSizePixel = 0,
 		Parent = parent,
 	}, { UI.cornerPx(14) }) :: Frame
-	-- a brass line under the title bar
+	-- a soft line under the title bar
 	UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
@@ -403,21 +574,33 @@ end
 ---------------------------------------------------------------------------
 -- Buttons
 ---------------------------------------------------------------------------
-export type ButtonStyle = "gold" | "dark" | "green"
+export type ButtonStyle = "gold" | "dark" | "green" | "muted"
 
 local STYLES: { [string]: { top: Color3, bottom: Color3, edge: Color3, text: Color3 } } = {
-	gold = { top = C.goldLight, bottom = C.goldDark, edge = C.goldEdge, text = Color3.new(1, 1, 1) },
+	gold = {
+		top = C.goldLight,
+		bottom = C.goldDark,
+		edge = C.goldEdge,
+		text = Color3.fromHex("#FFF8EC"),
+	},
 	dark = {
-		top = Color3.fromHex("#4A3829"),
-		bottom = Color3.fromHex("#2E2219"),
-		edge = C.lineSoft,
+		top = Color3.fromHex("#4E3A3E"),
+		bottom = Color3.fromHex("#382A2D"),
+		edge = Color3.fromHex("#6A5558"),
 		text = C.cream,
 	},
+	-- a status rather than an action (the mockup's grey "Owned")
+	muted = {
+		top = Color3.fromHex("#7C6468"),
+		bottom = Color3.fromHex("#644F53"),
+		edge = Color3.fromHex("#8C7478"),
+		text = Color3.fromHex("#F6E6E6"),
+	},
 	green = {
-		top = Color3.fromHex("#8EDB5C"),
+		top = Color3.fromHex("#78B03A"),
 		bottom = C.greenDark,
-		edge = Color3.fromHex("#2C6A1C"),
-		text = Color3.new(1, 1, 1),
+		edge = Color3.fromHex("#9CCF62"),
+		text = Color3.fromHex("#F8FFE8"),
 	},
 }
 
@@ -435,7 +618,7 @@ function Forge.button(
 ): (TextButton, (enabled: boolean) -> ())
 	local look = STYLES[style]
 	local fill = gradient(look.top, look.bottom)
-	local edge = UI.stroke(look.edge, 2, 0)
+	local edge = UI.stroke(look.edge, 1.5, 0.05)
 	local scale = UI.new("UIScale") :: UIScale
 	local button = UI.new("TextButton", {
 		AutoButtonColor = false,
@@ -451,8 +634,8 @@ function Forge.button(
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = look.text,
-		TextStrokeColor3 = if style == "dark" then C.ink else Color3.fromHex("#5A3208"),
-		TextStrokeTransparency = if style == "dark" then 0.55 else 0.35,
+		TextStrokeColor3 = if style == "dark" then C.ink else Color3.fromHex("#6A3A0E"),
+		TextStrokeTransparency = if style == "dark" then 0.55 else 0.55,
 		Parent = button,
 	})
 	UI.textLimit(30, 8).Parent = label
@@ -537,13 +720,14 @@ function Forge.squareButton(
 	return button
 end
 
--- A rounded label with an edge, for badges like "RARE" or "Lv. 2".
+-- A rounded label filled with `color`, for badges like "RARE" or "Lv. 2"
+-- (the mockup's gold RARE tag: a solid fill, a lighter rim, pale text).
 function Forge.badge(props: { [string]: any }, color: Color3): TextLabel
 	local defaults: { [string]: any } = {
-		BackgroundColor3 = color:Lerp(C.ink, 0.6),
-		BackgroundTransparency = 0.1,
-		TextColor3 = color,
-		Font = Forge.Fonts.title,
+		BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.22),
+		BackgroundTransparency = 0,
+		TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.6),
+		FontFace = Forge.Fonts.title,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextStrokeTransparency = 0.7,
 	}
@@ -552,9 +736,19 @@ function Forge.badge(props: { [string]: any }, color: Color3): TextLabel
 	end
 	local label = Forge.text(defaults)
 	UI.cornerPx(7).Parent = label
-	UI.stroke(color, 2, 0.2).Parent = label
+	UI.stroke(color:Lerp(Color3.new(1, 1, 1), 0.2), 1.5, 0.1).Parent = label
 	UI.padding(0.08).Parent = label
 	return label
+end
+
+-- Recolours a Forge.badge (a rarity tag that changes with the hammer shown).
+function Forge.styleBadge(label: TextLabel, color: Color3)
+	label.BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.22)
+	label.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.6)
+	local edge = label:FindFirstChildOfClass("UIStroke")
+	if edge then
+		edge.Color = color:Lerp(Color3.new(1, 1, 1), 0.2)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -569,15 +763,15 @@ end
 function Forge.difficulty(material: MaterialDef): (string, Color3)
 	local h = material.hardness
 	if h < 2 then
-		return "Easy", Color3.fromHex("#8EDB5C")
+		return "Easy", Color3.fromHex("#B5DE7C")
 	elseif h < 5 then
-		return "Medium", Color3.fromHex("#F5D04A")
+		return "Medium", Color3.fromHex("#A9D3F2")
 	elseif h < 14 then
-		return "Hard", Color3.fromHex("#FF9F3C")
+		return "Hard", Color3.fromHex("#EE9BCB")
 	elseif h < 35 then
-		return "Very Hard", Color3.fromHex("#FF6A4D")
+		return "Very Hard", Color3.fromHex("#F07474")
 	end
-	return "Extreme", Color3.fromHex("#C77DFF")
+	return "Extreme", Color3.fromHex("#F6BC78")
 end
 
 -- "+12%" / "-5%" for a multiplier around 1.
@@ -642,10 +836,47 @@ function Forge.attributes(stats: Types.HammerStats): { Attribute }
 	}
 end
 
--- A soft round glow behind a hero image: three stacked discs.
-function Forge.glow(parent: GuiObject, color: Color3): { Frame }
-	local discs = {}
-	for i, spec in { { 1, 0.86 }, { 0.72, 0.78 }, { 0.46, 0.7 } } do
+-- Where the sparkles round a glow sit (position in the glow's square, size).
+local SPARKLES = {
+	{ 0.12, 0.3, 0.07 },
+	{ 0.86, 0.22, 0.05 },
+	{ 0.9, 0.7, 0.08 },
+	{ 0.2, 0.82, 0.05 },
+	{ 0.55, 0.06, 0.04 },
+	{ 0.05, 0.58, 0.035 },
+}
+
+-- The radiant glow behind a hero image (the mockup's golden hammer): a
+-- sunburst of soft rays, a soft round glow of stacked discs, and a few
+-- sparkles. Returns the rays and discs, to recolour; `zIndex` places it all.
+function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?): { Frame }
+	local z = zIndex or parent.ZIndex
+	local shapes = {}
+	for i = 1, 12 do
+		local ray = UI.new("Frame", {
+			Name = `Ray{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(if i % 2 == 0 then 1.25 else 0.95, 0.045),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Rotation = (i - 1) * 15 + 7,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			ZIndex = z,
+			Parent = parent,
+		}, {
+			UI.corner(1),
+			UI.new("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.5, 0.55),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+			}),
+		}) :: Frame
+		table.insert(shapes, ray)
+	end
+	for i, spec in { { 1, 0.88 }, { 0.78, 0.8 }, { 0.56, 0.72 }, { 0.34, 0.62 } } do
 		local disc = UI.new("Frame", {
 			Name = `Glow{i}`,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -655,11 +886,35 @@ function Forge.glow(parent: GuiObject, color: Color3): { Frame }
 			BackgroundColor3 = color,
 			BackgroundTransparency = spec[2],
 			BorderSizePixel = 0,
+			ZIndex = z,
 			Parent = parent,
 		}, { UI.corner(1) }) :: Frame
-		table.insert(discs, disc)
+		table.insert(shapes, disc)
 	end
-	return discs
+	-- the sparkles sit in a square centred on the glow
+	local field = UI.new("Frame", {
+		Name = "Sparkles",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.1, 1.1),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundTransparency = 1,
+		ZIndex = z,
+		Parent = parent,
+	})
+	for i, spec in SPARKLES do
+		Forge.icon("sparkle", {
+			Name = `Sparkle{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(spec[1], spec[2]),
+			Size = UDim2.fromScale(spec[3], spec[3]),
+			ZIndex = z,
+			Color = Color3.fromHex("#FFF3C8"),
+			Accent = C.goldText,
+			Parent = field,
+		})
+	end
+	return shapes
 end
 
 ---------------------------------------------------------------------------

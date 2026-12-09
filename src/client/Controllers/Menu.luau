@@ -39,7 +39,10 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "profile", label = "Profile", icon = "profile" },
 }
 local BLUR_SIZE = 18
-local ACTIVE_TEXT = Color3.fromHex("#3A2208")
+-- The mockup's tab bar: cream on the amber active tab, mauve-grey elsewhere.
+local ACTIVE_TEXT = Color3.fromHex("#FFF8EC")
+local IDLE_TEXT = Color3.fromHex("#CDB7B8")
+local IDLE_ICON = Color3.fromHex("#B9A3A5")
 
 local Menu = {}
 
@@ -65,48 +68,72 @@ local function buildNav()
 		Name = "Tabs",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.985),
-		Size = UDim2.fromScale(0.48, 0.1),
+		Size = UDim2.fromScale(0.8, 0.085),
 		Parent = gui,
 	})
-	UI.new("UISizeConstraint", { MaxSize = Vector2.new(640, 84), Parent = nav })
+	UI.new("UISizeConstraint", { MaxSize = Vector2.new(1240, 92), Parent = nav })
 	UI.new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0.01, 0),
+		Padding = UDim.new(0.006, 0),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = nav,
 	})
 	for i, tab in TABS do
+		if i > 1 then
+			-- a thin divider between tabs
+			UI.new("Frame", {
+				Name = "Divider",
+				Size = UDim2.new(0, 2, 0.56, 0),
+				BackgroundColor3 = C.line,
+				BackgroundTransparency = 0.35,
+				BorderSizePixel = 0,
+				LayoutOrder = 2 * i - 1,
+				Parent = nav,
+			})
+		end
 		local scale = UI.new("UIScale") :: UIScale
 		local button = UI.new("TextButton", {
 			Name = tab.id,
-			Size = UDim2.fromScale(0.19, 0.84),
+			Size = UDim2.fromScale(0.188, 0.86),
 			AutoButtonColor = false,
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 1,
 			Text = "",
-			LayoutOrder = i,
+			LayoutOrder = 2 * i,
 			Parent = nav,
 		}, {
-			UI.cornerPx(10),
+			UI.cornerPx(12),
 			UI.new(
 				"UIGradient",
 				{ Color = ColorSequence.new(C.goldLight, C.goldDark), Rotation = 90 }
 			),
+			UI.new("UIStroke", {
+				Name = "Edge",
+				Color = C.select,
+				Thickness = 2,
+				Transparency = 1,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			}),
 			scale,
 		}) :: TextButton
+		-- the icon beside the label, the pair roughly centred
 		local icon = Forge.icon(tab.icon, {
-			Position = UDim2.fromScale(0.15, 0.1),
-			Size = UDim2.fromScale(0.7, 0.46),
-			Color = C.cream,
-			Accent = C.goldLight,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.fromScale(0.4, 0.5),
+			Size = UDim2.fromScale(0.6, 0.6),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Color = IDLE_ICON,
+			Accent = IDLE_TEXT,
 			Parent = button,
 		})
 		local label = Forge.text({
-			Position = UDim2.fromScale(0.04, 0.6),
-			Size = UDim2.fromScale(0.92, 0.32),
-			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0.45, 0.5),
+			Size = UDim2.fromScale(0.53, 0.42),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = IDLE_TEXT,
 			Text = tab.label,
 			Parent = button,
 		})
@@ -142,7 +169,7 @@ local function buildNav()
 	chestBadgeText = Forge.text({
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		Text = "",
 		ZIndex = 4,
 		Parent = chestBadge,
@@ -170,7 +197,7 @@ local function buildCoins()
 		Position = UDim2.fromScale(0.3, 0.14),
 		Size = UDim2.fromScale(0.64, 0.72),
 		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.goldLight,
+		TextColor3 = C.goldText,
 		Text = "0",
 		Parent = coinPill,
 	})
@@ -236,12 +263,18 @@ local function styleTabs()
 	for id, tab in tabButtons do
 		local active = id == State.tab
 		tab.button.BackgroundTransparency = if active then 0 else 1
-		tab.label.TextColor3 = if active then ACTIVE_TEXT else C.cream
-		tab.label.TextStrokeTransparency = if active then 1 else 0.65
+		Forge.select(tab.button, active)
+		local edge = tab.button:FindFirstChild("Edge")
+		if edge and edge:IsA("UIStroke") then
+			edge.Transparency = if active then 0 else 1
+		end
+		tab.label.TextColor3 = if active then ACTIVE_TEXT else IDLE_TEXT
+		tab.label.TextStrokeColor3 = if active then Color3.fromHex("#6A3A0E") else C.ink
+		tab.label.TextStrokeTransparency = if active then 0.5 else 0.75
 		if active then
-			Forge.recolorIcon(tab.icon, ACTIVE_TEXT, C.cream)
+			Forge.recolorIcon(tab.icon, ACTIVE_TEXT, C.goldText)
 		else
-			Forge.recolorIcon(tab.icon, C.cream, C.goldLight)
+			Forge.recolorIcon(tab.icon, IDLE_ICON, IDLE_TEXT)
 		end
 	end
 end

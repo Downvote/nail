@@ -21,6 +21,7 @@ local Sounds = require(Client.Sounds)
 type ChestReveal = Types.ChestReveal
 
 local C = Forge.C
+local BRASS = Color3.fromHex("#8A5412") -- the chest's bands
 
 local STAGE_ASPECT = 1.6
 
@@ -54,12 +55,12 @@ function Reveal.build(gui: ScreenGui)
 		BackgroundColor3 = C.gold,
 		ZIndex = 51,
 		Parent = overlay,
-	}, { UI.cornerPx(16), UI.stroke(C.goldEdge, 5, 0), UI.new("UIScale") }) :: Frame
+	}, { UI.cornerPx(16), UI.stroke(BRASS, 5, 0), UI.new("UIScale") }) :: Frame
 	UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.36),
 		Size = UDim2.fromScale(1, 0.09),
-		BackgroundColor3 = C.goldEdge,
+		BackgroundColor3 = BRASS,
 		BorderSizePixel = 0,
 		ZIndex = 52,
 		Parent = box,
@@ -113,7 +114,7 @@ function Reveal.build(gui: ScreenGui)
 		Parent = card,
 	})
 	refs.stage = stage
-	refs.glow = Forge.glow(stage, C.gold)
+	refs.glow = Forge.glow(stage, C.gold, 52)
 	for _, disc in refs.glow :: { Frame } do
 		disc.ZIndex = 52
 	end
@@ -131,7 +132,7 @@ function Reveal.build(gui: ScreenGui)
 		Position = UDim2.fromScale(0.06, 0.7),
 		Size = UDim2.fromScale(0.88, 0.13),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.muted,
 		TextStrokeTransparency = 1,
 		RichText = true,
@@ -177,7 +178,7 @@ local function statsRich(hammer: Types.HammerData): string
 		local color = if attribute.mult > 1.001
 			then "#9BE07A"
 			elseif attribute.mult < 0.999 then "#FF8A6A"
-			else "#F7E9D0"
+			else "#FFF4EE"
 		table.insert(lines, `{attribute.label} <font color="{color}">{attribute.value}</font>`)
 	end
 	return `{lines[1]}   ·   {lines[2]}   ·   {lines[3]}\n{lines[4]}   ·   {lines[5]}   ·   {lines[6]}`
@@ -217,12 +218,7 @@ local function play(reveal: ChestReveal)
 
 	local badge: TextLabel = refs.badge
 	badge.Text = string.upper(template.rarity)
-	badge.TextColor3 = color
-	badge.BackgroundColor3 = color:Lerp(C.ink, 0.6)
-	local badgeEdge = badge:FindFirstChildOfClass("UIStroke")
-	if badgeEdge then
-		badgeEdge.Color = color
-	end
+	Forge.styleBadge(badge, color)
 	refs.name.Text = template.name
 	refs.name.TextColor3 = color
 	if refs.edge then
@@ -232,8 +228,8 @@ local function play(reveal: ChestReveal)
 		disc.BackgroundColor3 = color
 	end
 	refs.mutations.Text = if #hammer.mutations > 0
-		then `<font color="#FFDA7A">MUTATED!</font>\n{Forge.mutationsRich(hammer)}`
-		else `<font color="#8E7A60">No mutations</font>`
+		then `<font color="#F9D266">MUTATED!</font>\n{Forge.mutationsRich(hammer)}`
+		else `<font color="#AE9A9D">No mutations</font>`
 	refs.stats.Text = statsRich(hammer)
 	if shown then
 		shown.viewport:Destroy()

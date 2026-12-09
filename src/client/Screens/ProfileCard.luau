@@ -80,7 +80,7 @@ function ProfileCard.build(parent: Frame)
 		Position = UDim2.fromScale(0.1, 0.42),
 		Size = UDim2.fromScale(0.8, 0.035),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.dim,
 		TextStrokeTransparency = 1,
 		Text = `@{player.Name}`,
@@ -108,13 +108,13 @@ function ProfileCard.build(parent: Frame)
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			-- the coin keeps its own gold
 			Color = if stat.icon == Forge.COIN then nil else C.cream,
-			Accent = if stat.icon == Forge.COIN then nil else C.gold,
+			Accent = if stat.icon == Forge.COIN then nil else C.goldText,
 			Parent = card,
 		})
 		Forge.text({
 			Position = UDim2.fromScale(0.24, 0.12),
 			Size = UDim2.fromScale(0.72, 0.32),
-			Font = Forge.Fonts.body,
+			FontFace = Forge.Fonts.body,
 			TextColor3 = C.muted,
 			TextStrokeTransparency = 1,
 			Text = stat.label,

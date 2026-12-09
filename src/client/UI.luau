@@ -23,10 +23,15 @@ UI.Colors = {
 	blue = Color3.fromHex("#3DA5FF"),
 }
 
+-- The mockup's lettering: a bold condensed sans for titles, labels and
+-- buttons, a lighter weight for descriptions, and a round heavy face for the
+-- combo count. Set these as FontFace (Font would drop the weight).
+local CONDENSED = "rbxasset://fonts/families/RobotoCondensed.json"
 UI.Fonts = {
-	title = Enum.Font.FredokaOne,
-	body = Enum.Font.GothamBold,
-	light = Enum.Font.GothamMedium,
+	title = Font.new(CONDENSED, Enum.FontWeight.Bold),
+	body = Font.new(CONDENSED, Enum.FontWeight.Bold),
+	light = Font.new(CONDENSED, Enum.FontWeight.Regular),
+	display = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular),
 }
 
 UI.Tweens = {
@@ -94,7 +99,7 @@ function UI.label(props: { [string]: any }): TextLabel
 	local label = UI.new("TextLabel", {
 		BackgroundTransparency = 1,
 		TextScaled = true,
-		Font = UI.Fonts.body,
+		FontFace = UI.Fonts.body,
 		TextColor3 = UI.Colors.text,
 		Text = "",
 	})
@@ -118,7 +123,7 @@ function UI.button(
 	local button = UI.new("TextButton", {
 		AutoButtonColor = false,
 		BackgroundColor3 = color,
-		Font = UI.Fonts.title,
+		FontFace = UI.Fonts.title,
 		TextScaled = true,
 		TextColor3 = UI.Colors.text,
 		Text = "",

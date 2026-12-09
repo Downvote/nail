@@ -1678,7 +1678,8 @@ local function buildStation(index: number): Model
 	title.Name = "Title"
 	title.BackgroundTransparency = 1
 	title.Size = UDim2.fromScale(1, 0.6)
-	title.Font = Enum.Font.FredokaOne
+	title.FontFace =
+		Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 	title.TextScaled = true
 	title.TextColor3 = Color3.new(1, 1, 1)
 	title.TextStrokeTransparency = 0.3
@@ -1689,7 +1690,8 @@ local function buildStation(index: number): Model
 	subtitle.BackgroundTransparency = 1
 	subtitle.Position = UDim2.fromScale(0, 0.6)
 	subtitle.Size = UDim2.fromScale(1, 0.4)
-	subtitle.Font = Enum.Font.GothamBold
+	subtitle.FontFace =
+		Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
 	subtitle.TextScaled = true
 	subtitle.TextColor3 = Color3.fromHex("#FFD27A")
 	subtitle.TextStrokeTransparency = 0.4

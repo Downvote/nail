@@ -46,9 +46,9 @@
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.4,
-          "Size": 24,
-          "Threshold": 2.4
+          "Intensity": 0.55,
+          "Size": 32,
+          "Threshold": 2.0
         }
       },
       "ColorCorrection": {
@@ -64,8 +64,8 @@
         "$className": "DepthOfFieldEffect",
         "$properties": {
           "FocusDistance": 14.4,
-          "InFocusRadius": 5,
-          "FarIntensity": 0.8,
+          "InFocusRadius": 4,
+          "FarIntensity": 1,
           "NearIntensity": 0
         }
       }

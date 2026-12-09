@@ -88,7 +88,7 @@ function Summary.build(gui: ScreenGui)
 		Forge.text({
 			Position = UDim2.fromScale(0.03, 0.15),
 			Size = UDim2.fromScale(0.45, 0.7),
-			Font = Forge.Fonts.body,
+			FontFace = Forge.Fonts.body,
 			TextColor3 = C.muted,
 			TextStrokeTransparency = 1,
 			Text = key,
@@ -115,7 +115,7 @@ function Summary.build(gui: ScreenGui)
 		Position = UDim2.fromScale(0.5, 0.475),
 		Size = UDim2.fromScale(0.43, 0.03),
 		TextXAlignment = Enum.TextXAlignment.Right,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.red,
 		Text = "",
 		Parent = panel,
@@ -156,7 +156,7 @@ function Summary.build(gui: ScreenGui)
 		Position = UDim2.fromScale(0.5, 0.655),
 		Size = UDim2.fromScale(0.8, 0.04),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.muted,
 		TextStrokeTransparency = 1,
 		TextWrapped = true,
@@ -244,7 +244,7 @@ local function foundRow(reveal: ChestReveal, order: number, height: number): Fra
 	Forge.text({
 		Position = UDim2.fromScale(0.26, 0.58),
 		Size = UDim2.fromScale(0.72, 0.32),
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = C.muted,
 		TextStrokeTransparency = 1,
 		RichText = true,
@@ -255,7 +255,7 @@ local function foundRow(reveal: ChestReveal, order: number, height: number): Fra
 		Position = UDim2.fromScale(0.7, 0.1),
 		Size = UDim2.fromScale(0.28, 0.4),
 		TextXAlignment = Enum.TextXAlignment.Right,
-		Font = Forge.Fonts.body,
+		FontFace = Forge.Fonts.body,
 		TextColor3 = if chest then UI.hex(chest.color) else C.muted,
 		Text = if chest then chest.name else reveal.chest,
 		Parent = row,
@@ -284,7 +284,7 @@ function Summary.show(summary: Types.RunSummary)
 	values["Nails driven"].Text = tostring(summary.nailsDriven)
 	values["Reached"].Text = Materials.get(summary.materialIndex).name
 	values["Coins earned"].Text =
-		`<font color="#FFDA7A">+{Format.number(summary.coinsEarned)}</font>`
+		`<font color="#F9D266">+{Format.number(summary.coinsEarned)}</font>`
 	Forge.textIcon(values["Coins earned"], Forge.COIN, { side = "after", natural = true })
 	values["Chests found"].Text = if #chestParts > 0 then table.concat(chestParts, "  ") else "none"
 
