@@ -28,12 +28,13 @@ local RUN_LOOK = Vector3.new(0, 1.77, 0.12)
 local MENU_EYE = Vector3.new(-4.4, 2.8, 14.5)
 local MENU_LOOK = Vector3.new(-2.8, 0.9, 0)
 -- The render is very wide (about 3.4:1), 78 degrees across. The camera
--- keeps that whole width on screens about 2.2:1 and wider (a phone on its
--- side), the render's height on screens wider still, and on narrower ones
--- (16:9) shows a little less of the sides rather than bending into a
--- fish-eye.
+-- keeps that whole width on screens 16:9 and wider (showing more of the
+-- frames and sky above and the bench below than the render does), the
+-- render's height on screens wider still, and on narrower ones (4:3, a
+-- phone held upright) shows a little less of the sides rather than bending
+-- into a fish-eye.
 local RUN_HALF_WIDTH = math.tan(math.rad(78 / 2))
-local RUN_FOV_MIN, RUN_FOV_MAX = 27, 44
+local RUN_FOV_MIN, RUN_FOV_MAX = 27, 49
 local MENU_FOV = 46
 local COMBO_ZOOM = 4 -- degrees of field of view narrowed by a full combo bar
 
