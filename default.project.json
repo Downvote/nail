@@ -71,6 +71,10 @@
         }
       }
     },
+    "MaterialService": {
+      "$className": "MaterialService",
+      "$path": "assets/materials"
+    },
     "Workspace": {
       "$properties": {
         "StreamingEnabled": false

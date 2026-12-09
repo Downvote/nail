@@ -1,0 +1,9 @@
+{
+  "className": "MaterialVariant",
+  "properties": {
+    "BaseMaterial": "Brick",
+    "ColorMap": "rbxassetid://138604947588282",
+    "StudsPerTile": 6,
+    "MaterialPattern": "Regular"
+  }
+}

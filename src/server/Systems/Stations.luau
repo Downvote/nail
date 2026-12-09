@@ -1874,13 +1874,22 @@ local function beyondWall(model: Instance, f: CFrame, index: number)
 	cloud(model, f * V(13, 17.5, -88), 8)
 end
 
-local function buildCourtyard(model: Model, origin: Vector3, index: number)
+local function dressCourtyard(model: Model, origin: Vector3, index: number)
 	local f = CFrame.new(origin)
 	courtPaving(model, f, -COURT_HALF, COURT_HALF, COURT_FRONT, COURT_BACK - 0.9, index * 17 + 3)
 	leftSmithy(model, f, index)
 	rightHall(model, f, index)
 	backGate(model, f, index)
 	beyondWall(model, f, index)
+end
+
+-- Builds the courtyard round a bench. A failure here is logged and leaves
+-- the scenery unfinished, never the bench or the floor missing.
+local function buildCourtyard(model: Model, origin: Vector3, index: number)
+	local ok, err = pcall(dressCourtyard, model, origin, index)
+	if not ok then
+		warn(`[Stations] courtyard {index} failed to build: {err}`)
+	end
 end
 
 -- The sun does most of the lighting (see Lighting in default.project.json):
@@ -2153,7 +2162,6 @@ end
 -- Lifecycle
 ---------------------------------------------------------------------------
 function Stations.init()
-	Textures.install()
 	buildWorld()
 	folder = Instance.new("Folder")
 	folder.Name = "Stations"

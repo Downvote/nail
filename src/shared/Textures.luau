@@ -1,16 +1,20 @@
 --!strict
 -- The painted texture set (assets/textures, drawn from the reference sheet:
--- planks, bricks, flagstones, shingles, plates). Each surface texture
--- becomes a MaterialVariant once its image is uploaded and its id is listed
--- in Shared.TextureIds (tools/textures/upload.py writes it); a textured part
--- is then white (or a shade of grey) so the painted colours show as drawn.
--- Until then a part keeps the built-in material and colour it was given, so
--- the scene looks right either way. Decals work the same way: no image, no
--- decal.
+-- planks, bricks, flagstones, shingles, plates).
+--
+-- Surfaces are MaterialVariants in MaterialService. Scripts may not set a
+-- variant's image (only plugins can), so the variants are built into the
+-- place by Rojo from assets/materials, which tools/textures/upload.py writes
+-- with the uploaded image ids. A textured part is white (or a shade of
+-- grey) so the painted colours show as drawn. A part whose variant isn't in
+-- the place keeps the built-in material and colour it was given, so the
+-- scene looks right either way.
+--
+-- Decals are made at runtime from Shared.TextureIds (a Decal's image can be
+-- set from scripts); no image, no decal.
 --
 -- Parts record what they ask for in attributes (Texture, TextureShade,
--- Decal<Face>) whether or not it is installed, so a later install (or a
--- preview) can find them.
+-- Decal<Face>) whether or not it is available, so a preview can find them.
 local TextureIds = require(script.Parent.TextureIds)
 local TextureSpecs = require(script.Parent.TextureSpecs)
 
@@ -32,6 +36,27 @@ local function baseMaterial(name: string): Enum.Material
 	return FALLBACK[name] or Enum.Material.SmoothPlastic
 end
 
+-- The MaterialVariants the place was built with, looked up once.
+local variants: { [string]: boolean }? = nil
+local function builtVariants(): { [string]: boolean }
+	local found = variants
+	if found == nil then
+		found = {}
+		local ok, service = pcall(function()
+			return game:GetService("MaterialService")
+		end)
+		if ok and service then
+			for _, child in service:GetChildren() do
+				if child:IsA("MaterialVariant") then
+					found[child.Name] = true
+				end
+			end
+		end
+		variants = found
+	end
+	return found
+end
+
 local Textures = {}
 
 -- Whether `name` has an uploaded image.
@@ -39,9 +64,9 @@ function Textures.uploaded(name: string): boolean
 	return TextureIds[name] ~= nil
 end
 
--- Whether `name` is a surface texture with an uploaded image.
+-- Whether `name` is a surface texture the place has a MaterialVariant for.
 function Textures.installed(name: string): boolean
-	return SURFACES[name] ~= nil and TextureIds[name] ~= nil
+	return SURFACES[name] ~= nil and builtVariants()[name] == true
 end
 
 -- The uploaded image for `name` (an rbxassetid:// string), if there is one.
@@ -49,28 +74,8 @@ function Textures.image(name: string): string?
 	return TextureIds[name]
 end
 
--- Creates a MaterialVariant for every uploaded surface (server, once;
--- MaterialService replicates them). Safe to call again.
-function Textures.install()
-	local MaterialService = game:GetService("MaterialService")
-	for name, spec in SURFACES do
-		local id = TextureIds[name]
-		if id and not MaterialService:FindFirstChild(name) then
-			local variant = Instance.new("MaterialVariant")
-			variant.Name = name
-			variant.BaseMaterial = baseMaterial(spec.base)
-			variant.ColorMap = id
-			variant.StudsPerTile = spec.studs
-			variant.MaterialPattern = if spec.organic
-				then Enum.MaterialPattern.Organic
-				else Enum.MaterialPattern.Regular
-			variant.Parent = MaterialService
-		end
-	end
-end
-
 -- Asks for surface `name` on `part`, `shade` (0..1, default 1) darkening it.
--- Applied now if the texture is installed, else just recorded on the part.
+-- Applied now if the place has the texture's variant, else just recorded.
 function Textures.skin(part: BasePart, name: string, shade: number?)
 	local s = shade or 1
 	part:SetAttribute("Texture", name)

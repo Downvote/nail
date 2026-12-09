@@ -3,8 +3,10 @@
 
 Each image in assets/textures/textures.json is uploaded as an Image asset
 with the Open Cloud Assets API, and src/shared/TextureIds.luau is rewritten
-to map every uploaded texture's name to its rbxassetid:// id. The game then
-turns surfaces into MaterialVariants and lays the decals (Shared.Textures).
+to map every uploaded texture's name to its rbxassetid:// id (the game lays
+decals from it). It also writes assets/materials/<Name>.model.json, one
+MaterialVariant per uploaded surface, which Rojo builds into MaterialService:
+only plugins may set a variant's image, so the game can't make them itself.
 
 Uploads are remembered in tools/textures/uploaded.json together with a hash
 of the image, so a second run only uploads new or changed images.
@@ -40,6 +42,7 @@ TEXTURES = ROOT / "assets" / "textures"
 MANIFEST = TEXTURES / "textures.json"
 LEDGER = Path(__file__).resolve().parent / "uploaded.json"
 IDS = ROOT / "src" / "shared" / "TextureIds.luau"
+MATERIALS = ROOT / "assets" / "materials"
 
 API = "https://apis.roblox.com/assets/v1"
 
@@ -139,6 +142,32 @@ def write_ids(ledger: dict, names: list[str]) -> None:
     IDS.write_text("\n".join(lines))
 
 
+def write_materials(ledger: dict, manifest: list[dict]) -> int:
+    """One MaterialVariant per uploaded surface, for Rojo to build into
+    MaterialService (scripts may not set a variant's image at runtime)."""
+    MATERIALS.mkdir(parents=True, exist_ok=True)
+    wanted = set()
+    for entry in manifest:
+        if entry["kind"] != "surface" or entry["name"] not in ledger:
+            continue
+        wanted.add(f"{entry['name']}.model.json")
+        model = {
+            "className": "MaterialVariant",
+            "properties": {
+                "BaseMaterial": entry["baseMaterial"],
+                "ColorMap": f"rbxassetid://{ledger[entry['name']]['assetId']}",
+                "StudsPerTile": entry["studsPerTile"],
+                "MaterialPattern": entry["pattern"],
+            },
+        }
+        (MATERIALS / f"{entry['name']}.model.json").write_text(
+            json.dumps(model, indent=2) + "\n")
+    for stale in MATERIALS.glob("*.model.json"):
+        if stale.name not in wanted:
+            stale.unlink()
+    return len(wanted)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     who = ap.add_mutually_exclusive_group()
@@ -209,6 +238,8 @@ def main() -> None:
 
     write_ids(ledger, order)
     print(f"wrote {IDS.relative_to(ROOT)} ({sum(n in ledger for n in order)} ids)")
+    count = write_materials(ledger, manifest)
+    print(f"wrote {count} MaterialVariants to {MATERIALS.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

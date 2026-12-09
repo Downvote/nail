@@ -1,0 +1,9 @@
+{
+  "className": "MaterialVariant",
+  "properties": {
+    "BaseMaterial": "Grass",
+    "ColorMap": "rbxassetid://125236520378761",
+    "StudsPerTile": 6,
+    "MaterialPattern": "Organic"
+  }
+}

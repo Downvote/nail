@@ -1,0 +1,9 @@
+{
+  "className": "MaterialVariant",
+  "properties": {
+    "BaseMaterial": "WoodPlanks",
+    "ColorMap": "rbxassetid://132055552847993",
+    "StudsPerTile": 4,
+    "MaterialPattern": "Regular"
+  }
+}

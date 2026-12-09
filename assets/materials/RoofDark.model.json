@@ -1,0 +1,9 @@
+{
+  "className": "MaterialVariant",
+  "properties": {
+    "BaseMaterial": "RoofShingles",
+    "ColorMap": "rbxassetid://97341929822779",
+    "StudsPerTile": 4,
+    "MaterialPattern": "Regular"
+  }
+}

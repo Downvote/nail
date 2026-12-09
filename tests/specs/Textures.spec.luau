@@ -68,6 +68,45 @@ return function(T)
 		end)
 	end)
 
+	describe("built-in MaterialVariants", function()
+		it("exist for every uploaded surface, as the manifest describes it", function()
+			local TextureIds = T.requireSrc("shared/TextureIds")
+			for _, entry in manifest do
+				local file = `assets/materials/{entry.name}.model.json`
+				if entry.kind == "surface" and TextureIds[entry.name] then
+					expect(fs.isFile(file)).toBe(true)
+					local model = serde.decode("json", fs.readFile(file))
+					local props = model.properties
+					expect(model.className).toBe("MaterialVariant")
+					expect(props.ColorMap).toBe(TextureIds[entry.name])
+					expect(props.BaseMaterial).toBe(entry.baseMaterial)
+					expect(props.StudsPerTile).toBe(entry.studsPerTile)
+					expect(props.MaterialPattern).toBe(entry.pattern)
+				else
+					expect(fs.isFile(file)).toBe(false)
+				end
+			end
+		end)
+
+		it("are never given their images by scripts (only plugins may)", function()
+			local function scan(dir: string)
+				for _, name in fs.readDir(dir) do
+					local path = `{dir}/{name}`
+					if fs.isDir(path) then
+						scan(path)
+					elseif name:match("%.luau$") then
+						local source = fs.readFile(path)
+						for _, map in { "ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap" } do
+							expect(source:find(`%.{map}%s*=[^=]`) == nil).toBe(true)
+							expect(source:find(`%.{map}Content%s*=[^=]`) == nil).toBe(true)
+						end
+					end
+				end
+			end
+			scan("src")
+		end)
+	end)
+
 	describe("the scene's requests", function()
 		it("only names known surfaces and decals", function()
 			local source = fs.readFile("src/server/Systems/Stations.luau")
