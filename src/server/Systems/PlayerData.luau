@@ -65,7 +65,6 @@ local function defaultProfile(): Profile
 		bestMaterial = 1,
 		totalNails = 0,
 		runs = 0,
-		startMaterial = 1,
 		power = 0,
 		autoSell = true,
 		found = { [Config.STARTER_HAMMER] = true },
@@ -75,7 +74,9 @@ PlayerData.defaultProfile = defaultProfile
 
 -- version N -> N + 1. Add a step whenever the saved shape changes.
 local MIGRATIONS: { [number]: (any) -> any } = {
-	-- v2: workshop upgrades, and a chosen material to start runs on
+	-- v2: workshop upgrades, and a chosen material to start runs on (no
+	-- longer read: runs always start on the first material, and sanitize
+	-- drops the field)
 	[1] = function(raw)
 		raw.upgrades = {}
 		raw.startMaterial = 1
@@ -162,11 +163,6 @@ local function sanitize(raw: any): Profile
 	profile.bestMaterial = math.max(1, math.floor(nonNegative(raw.bestMaterial, 1)))
 	profile.totalNails = math.floor(nonNegative(raw.totalNails, 0))
 	profile.runs = math.floor(nonNegative(raw.runs, 0))
-	profile.startMaterial = math.clamp(
-		math.floor(nonNegative(raw.startMaterial, 1)),
-		1,
-		math.min(profile.bestMaterial, #Config.MATERIALS)
-	)
 	profile.power = nonNegative(raw.power, 0)
 	profile.autoSell = if type(raw.autoSell) == "boolean" then raw.autoSell else true
 

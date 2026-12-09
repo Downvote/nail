@@ -473,10 +473,11 @@ return function(T)
 			expect(s.totalDepth).toBeNear(Config.NAIL_LENGTH_MM)
 		end)
 
-		it("one huge strike can pass several milestones", function()
+		it("one huge strike part-way through a nail can pass several milestones", function()
 			local s = Run.new(NOW)
 			s.materialIndex = 2
 			s.swayPeriod = Materials.get(2).swayPeriod
+			s.nailStrikes = 1 -- not the nail's first strike, so no break-through
 			local huge = table.clone(starter)
 			huge.power = 1000
 			local outcome = Run.strike(s, firstCenterTime(s), huge)
@@ -493,6 +494,140 @@ return function(T)
 			)
 			expect(endless.name).toBe(`{Config.MATERIALS[last].name} +2`)
 			expect(Materials.get(last + 2)).toBe(endless) -- cached
+		end)
+	end)
+
+	describe("break-through", function()
+		-- 0.7 of a nail per perfect hit on Balsa: three hits drive Balsa (hardness
+		-- 1) and Pine (1.6), but not Oak (2.5).
+		local breaker = table.clone(starter)
+		breaker.power = 10
+
+		-- First time from tMin at which the strike would land with `quality`.
+		local function timeFor(state, stats, quality: string, tMin: number): number
+			local material = Materials.get(state.materialIndex)
+			local perfect, good, contact = Run.windows(stats, material)
+			local head = Run.headOffset(state.depth, state.bend)
+			local t = tMin
+			for _ = 1, 100000 do
+				local distance = math.abs(Run.swayOffset(state, t) - head)
+				if Run.classify(distance, perfect, good, contact) == quality then
+					return t
+				end
+				t += 0.0005
+			end
+			error(`never lands a {quality} hit`)
+		end
+
+		local function chestsOf(...: number): number
+			local n = 0
+			for _, i in { ... } do
+				n += #Materials.get(i).milestones
+			end
+			return n
+		end
+
+		it("needs a hammer that drives the nail in three perfect hits", function()
+			expect(Run.breaksThrough(Materials.get(1), breaker, 1)).toBe(true)
+			expect(Run.breaksThrough(Materials.get(2), breaker, 1)).toBe(true)
+			expect(Run.breaksThrough(Materials.get(3), breaker, 1)).toBe(false)
+			expect(Run.breaksThrough(Materials.get(1), starter, 1)).toBe(false)
+		end)
+
+		it("a weaker hammer's first strike drives only part of the nail", function()
+			local s = Run.new(NOW)
+			local outcome = Run.strike(s, firstCenterTime(s), starter)
+			expect(outcome.brokeThrough).toBe(false)
+			expect(outcome.nailCompleted).toBe(false)
+			expect(outcome.nailsDriven).toBe(0)
+			expect(s.materialIndex).toBe(1)
+		end)
+
+		it("goes through every material it can, then stops at the first that holds", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			local outcome = Run.strike(s, t, breaker)
+			expect(outcome.quality).toBe("Perfect")
+			expect(outcome.brokeThrough).toBe(true)
+			expect(outcome.nailCompleted).toBe(true)
+			expect(outcome.nailsDriven).toBe(2)
+			expect(outcome.snapped).toBe(false)
+			-- Oak is next, untouched, after the usual breather
+			expect(s.materialIndex).toBe(3)
+			expect(s.depth).toBe(0)
+			expect(s.bend).toBe(0)
+			expect(s.nailStrikes).toBe(0)
+			expect(s.milestonesHit).toBe(0)
+			expect(s.nailsDriven).toBe(2)
+			expect(s.swayStart).toBeNear(t + Config.NAIL_TRANSITION)
+			expect(s.swayPeriod).toBeNear(Materials.get(3).swayPeriod / Run.swaySpeed(s.comboCount))
+		end)
+
+		it("pays for every nail it goes through in full", function()
+			local s = Run.new(NOW)
+			local outcome = Run.strike(s, firstCenterTime(s), breaker)
+			local coins = Config.NAIL_LENGTH_MM
+				* (Materials.get(1).coinsPerMm + Materials.get(2).coinsPerMm)
+				* breaker.coins
+			expect(outcome.coins).toBeNear(coins)
+			expect(s.coinsEarned).toBeNear(coins)
+			expect(s.totalDepth).toBeNear(2 * Config.NAIL_LENGTH_MM)
+			expect(#outcome.chests).toBe(chestsOf(1, 2))
+			expect(#s.chestsEarned).toBe(chestsOf(1, 2))
+		end)
+
+		it("works with any hit that touches the nail, even a glancing one", function()
+			for _, quality in { "Good", "Off" } do
+				local s = Run.new(NOW)
+				local outcome = Run.strike(s, timeFor(s, breaker, quality, s.swayStart), breaker)
+				expect(outcome.quality).toBe(quality)
+				expect(outcome.brokeThrough).toBe(true)
+				expect(outcome.bendDelta).toBe(0)
+				expect(outcome.nailsDriven).toBe(2)
+			end
+		end)
+
+		it("doesn't happen on a miss", function()
+			local s = Run.new(NOW)
+			local outcome = Run.strike(s, timeFor(s, breaker, "Miss", s.swayStart), breaker)
+			expect(outcome.brokeThrough).toBe(false)
+			expect(outcome.depthGained).toBe(0)
+			expect(s.materialIndex).toBe(1)
+		end)
+
+		it("only the nail's first strike can break through", function()
+			local s = Run.new(NOW)
+			local t = timeFor(s, breaker, "Miss", s.swayStart)
+			Run.strike(s, t, breaker) -- a miss spends the first strike
+			local outcome = Run.strike(s, nextAlignedTime(s, t + GAP), breaker)
+			expect(outcome.quality).toBe("Perfect")
+			expect(outcome.brokeThrough).toBe(false)
+			expect(outcome.depthGained).toBeNear(0.7)
+			expect(s.materialIndex).toBe(1)
+		end)
+
+		it("the combo bar's strength counts", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			local steady = table.clone(starter)
+			steady.power, steady.combo = 4, 1
+			-- 0.84 of Balsa in three hits on an empty bar: no break-through...
+			expect(Run.breaksThrough(Materials.get(1), steady, 1)).toBe(false)
+			-- ...but a full bar triples the blow: Balsa, Pine and Oak, not Brick
+			s.comboFill, s.comboTime = 1, t
+			local outcome = Run.strike(s, t, steady)
+			expect(outcome.brokeThrough).toBe(true)
+			expect(outcome.nailsDriven).toBe(3)
+			expect(s.materialIndex).toBe(4)
+		end)
+
+		it("carries on into the endless levels, but never without end", function()
+			local s = Run.new(NOW)
+			local huge = table.clone(starter)
+			huge.power = 1e12
+			local outcome = Run.strike(s, firstCenterTime(s), huge)
+			expect(outcome.nailsDriven).toBe(Config.BREAK_THROUGH_MAX)
+			expect(s.materialIndex).toBe(1 + Config.BREAK_THROUGH_MAX)
 		end)
 	end)
 

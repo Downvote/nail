@@ -19,7 +19,6 @@ export type EventName =
 	| "SetAutoSell" -- (on: boolean) sell duplicates as chests open
 	| "RequestSync" -- ()
 	| "Train" -- (on: boolean) start or stop training
-	| "SelectMaterial" -- (materialIndex: number)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "Coins" -- (number)
@@ -42,7 +41,6 @@ local NAMES: { EventName } = {
 	"SetAutoSell",
 	"RequestSync",
 	"Train",
-	"SelectMaterial",
 	"Profile",
 	"Coins",
 	"RunUpdate",

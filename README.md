@@ -10,7 +10,8 @@ A Roblox timing game. A hammer sways left and right over a nail. Click or tap **
 - Every hit in a row makes the hammer sway faster, up to one and a half times its normal speed (reached at a 5-hit streak). It drops back to normal after a miss or when the bar runs dry.
 - A full combo bar stays full for as long as you keep hitting the nail, and every strike lands at full power.
 - There's no cooldown: strike as often as you like. Every hit counts, good or bad.
-- Drive a nail all the way in and the plank splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
+- Every run starts on the first material. Drive a nail all the way in and the plank splits in half. The next nail is in a harder material: Balsa, Pine, Oak, Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite, then endless Adamantite +1, +2, ... Harder materials have smaller Perfect and Good windows and bend more from each mistake, and endless levels keep tightening both.
+- **Breaking through**: if three Perfect hits at the strength of a nail's first strike would drive it, that first strike drives it all the way in, as long as it touches the nail (a miss doesn't count). The same blow then goes on through the next material, and the one after, for as long as three Perfect hits would drive each of them too, and stops at the first material that would take more. Every nail it goes through pays its coins and all its milestone chests, and the banner says how many it broke through. The strike's strength includes the combo bar, so a strong combo carried into a new nail breaks through more.
 - Each material has depth **milestones** that drop chests. Deeper milestones and harder materials give better chests (Wooden, Iron, Gold, Diamond, Cosmic).
 - When the run ends, every chest it found opens by itself and the run summary lists the hammers that came out, best first. If your hammer rack is full, the rest stay in your chest inventory until you make room.
 - You earn coins for every millimetre driven, more in harder materials. Coins buy chests (Hammers tab, Chests).
@@ -30,11 +31,10 @@ Hammer stats:
 
 ## Screens
 
-The look follows the cozy-forge mockup: translucent mauve-brown panels, amber buttons with a bright rim, cream text and rarity colours taken from the mockup, over a sunlit, softly blurred smithy courtyard. The selected card or tab gets a gold edge with a soft orange glow. Text is set in Roboto Condensed, like the mockup. The combo count, hit pop-ups and banners use a rounded display face (Fredoka One) with a gradient fill, a dark outline and a drop shadow. A tab bar along the bottom switches between five screens. Icons are vector line art drawn in code with Path2D and plain frames (`Icons.luau`, no uploaded images), next to 3D previews of the hammers and material blocks.
+The look follows the cozy-forge mockup: translucent mauve-brown panels, amber buttons with a bright rim, cream text and rarity colours taken from the mockup, over a sunlit, softly blurred smithy courtyard. The selected card or tab gets a gold edge with a soft orange glow. Text is set in Roboto Condensed, like the mockup. The combo count, hit pop-ups and banners use a rounded display face (Fredoka One) with a gradient fill, a dark outline and a drop shadow. A tab bar along the bottom switches between four screens. Icons are vector line art drawn in code with Path2D and plain frames (`Icons.luau`, no uploaded images), next to 3D previews of the hammers and material blocks.
 
 - **Work** is the bench itself, framed like the mockup's strike screen: a low camera looks across a stack of planks lying on the flagstones into the smithy courtyard, the short nail stands in the middle of the screen and the hammer comes in from the top right, its handle running off to the right toward you. The hammer stays upright over the nail between strikes; it doesn't lean in. The combo count sits slanted at the top right. **TAP TO STRIKE** starts a run and then strikes; with every strike it swells, shakes and wobbles side to side for half a second. The bottom left shows the equipped hammer, and during a run a round pause button sits at the top right (Resume or End run). Down the left side, a tally counts the chests the run has found so far, one row per kind plus the total; it pops when a chest drops, and the chests open when the run ends. There is no timing indicator: you read the swing off the hammer.
 - **Hammers** is the collection: every hammer you own (sorted by power, rarity or newest), then a dark "???" card for each kind you have never found. The count at the top is how many of the 12 kinds you have ever found, including kinds you have since sold. The details card on the right shows the selected hammer turning in a glow of its rarity colour (soft rays and a halo drawn with radial gradients), with its description and attributes, **EQUIP HAMMER** and Sell (Rare and up, or mutated, asks twice). **🎁 Chests** swaps the grid for the chest shop, where you buy and open chests. **Sell** swaps it for Sell Hammers: the auto-sell duplicates switch, then a row per rarity with how many hammers selling it would take and what they bring, and a SELL button (Rare and up asks twice).
-- **Materials** picks which material your runs start on. Any material you have reached in a run can be picked; harder starts pay more coins per millimetre.
 - **Train** is where you build power (below). **START TRAINING** sends you to the bench, where your equipped hammer works a practice nail on its own while your power climbs. **Stop** brings you back.
 - **Profile** shows your avatar and your records.
 
@@ -135,7 +135,6 @@ In Studio, anyone can use these chat commands. In a live server only the UserIds
 /hammer void heavy,giant add a hammer with mutations
 /material 6              jump the current run to material #6
 /power 400               set your trained power
-/unlock 8                count materials up to #8 as reached (for the Materials tab)
 /resetdata               reset your profile to a new player's
 ```
 
@@ -169,7 +168,6 @@ src/server   -> ServerScriptService.Server
   Systems/Runs        authoritative strikes and rewards
   Systems/Chests      grant and open chests (menu and end-of-run)
   Systems/Inventory   open / buy chests, equip / sell hammers (one, by rarity, auto-sell switch)
-  Systems/Workshop    pick the starting material
   Systems/Training    the training clock: blows, power, start and stop
   Systems/Stations    the smithy courtyard and one bench per player
   Systems/HammerLibrary  loads, reads and publishes the Creator Store hammer models when switched on
@@ -185,7 +183,6 @@ src/client   -> StarterPlayerScripts.Client
   Controllers/CourtyardMesh    sets the 3D courtyard round your own bench, once its meshes and atlas have loaded, and the even light its baked colours want
   Controllers/Menu             tab bar, coin pill, menu blur, notices; hosts the screens below
   Screens/Collection           Hammers tab: collection grid, details card, chest shop
-  Screens/MaterialPicker       Materials tab
   Screens/TrainingCard         Train tab
   Screens/ProfileCard          Profile tab
   Screens/Summary              end-of-run card

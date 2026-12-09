@@ -22,14 +22,13 @@ local EPSILON = 1e-9
 
 local Run = {}
 
--- A fresh run, starting on material `startMaterial` (default the first).
-function Run.new(now: number, stats: HammerStats?, startMaterial: number?): RunState
-	local first = math.max(1, math.floor(startMaterial or 1))
-	local material = Materials.get(first)
+-- A fresh run, on the first material.
+function Run.new(now: number, stats: HammerStats?): RunState
+	local material = Materials.get(1)
 	local start = now + Config.START_DELAY
 	return {
 		active = true,
-		materialIndex = first,
+		materialIndex = 1,
 		depth = 0,
 		bend = 0,
 		comboFill = 0,
@@ -181,6 +180,15 @@ function Run.strikesLeft(state: RunState, stats: HammerStats, t: number): number
 	return math.max(0, math.ceil((1 - state.depth) / each - 1e-6))
 end
 
+-- Whether BREAK_THROUGH_HITS perfect hits at `strength` would drive a fresh
+-- nail into `material`. A nail's first strike goes straight through such a
+-- material, and on through each next one that is just as weak against it.
+function Run.breaksThrough(material: MaterialDef, stats: HammerStats, strength: number): boolean
+	local perfect = (Config.QUALITY_DEPTH :: any).Perfect :: number
+	local each = Config.BASE_DEPTH * stats.power * strength * perfect / material.hardness
+	return each * Config.BREAK_THROUGH_HITS >= 1 - EPSILON
+end
+
 -- There is no cooldown: strike as often as you like. Each strike must just be
 -- a moment later than the last (see MIN_STRIKE_GAP).
 function Run.canStrike(state: RunState, t: number): (boolean, string?)
@@ -220,12 +228,20 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 	local fill = Run.comboFillAt(state, t)
 	local strength = Run.strength(fill, stats)
 
+	-- A nail's first strike breaks straight through a material this blow
+	-- could drive in a few perfect hits: no bend, the whole nail at once.
+	local breakThrough = state.nailStrikes == 0
+		and quality ~= "Miss"
+		and Run.breaksThrough(material, stats, strength)
+
 	-- Bend: perfect hits straighten a little; glancing hits knock the head
 	-- toward the side that was struck, harder the further off and the harder
 	-- the swing, however deep the nail already is. Hitting the opposite side
 	-- bends it back.
 	local bendDelta = 0
-	if quality == "Perfect" then
+	if breakThrough then
+		bendDelta = 0 -- straight through: the nail has no time to bend
+	elseif quality == "Perfect" then
 		bendDelta = -sign(state.bend) * math.min(math.abs(state.bend), Config.PERFECT_STRAIGHTEN)
 	elseif quality == "Good" or quality == "Off" then
 		local excess = distance - perfect
@@ -241,7 +257,9 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 
 	-- Depth: a snapping strike drives nothing.
 	local depthGained = 0
-	if not snapped then
+	if breakThrough then
+		depthGained = 1 - state.depth
+	elseif not snapped then
 		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
 		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
 		depthGained = Config.BASE_DEPTH
@@ -279,6 +297,8 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 		coins = coins,
 		chests = {},
 		nailCompleted = false,
+		nailsDriven = 0,
+		brokeThrough = breakThrough,
 		snapped = snapped,
 	}
 
@@ -306,8 +326,30 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 	-- Fully driven: next nail, harder material, short breather.
 	if state.depth >= 1 - EPSILON then
 		outcome.nailCompleted = true
+		outcome.nailsDriven = 1
 		state.nailsDriven += 1
 		state.materialIndex += 1
+		-- A break-through carries on through every next material just as
+		-- weak against this blow, paying for each in full, until one holds.
+		if breakThrough then
+			while outcome.nailsDriven < Config.BREAK_THROUGH_MAX do
+				local nextMaterial = Materials.get(state.materialIndex)
+				if not Run.breaksThrough(nextMaterial, stats, strength) then
+					break
+				end
+				local nailCoins = Config.NAIL_LENGTH_MM * nextMaterial.coinsPerMm * stats.coins
+				outcome.coins += nailCoins
+				state.coinsEarned += nailCoins
+				state.totalDepth += Config.NAIL_LENGTH_MM
+				for _, milestone in nextMaterial.milestones do
+					table.insert(outcome.chests, milestone.chest)
+					table.insert(state.chestsEarned, milestone.chest)
+				end
+				outcome.nailsDriven += 1
+				state.nailsDriven += 1
+				state.materialIndex += 1
+			end
+		end
 		state.depth = 0
 		state.bend = 0
 		state.milestonesHit = 0

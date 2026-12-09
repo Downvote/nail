@@ -8,7 +8,6 @@
 --   /hammer void heavy,giant add a hammer with mutations
 --   /material 6              jump the current run to material #6
 --   /power 400               set your trained power
---   /unlock 8                count materials up to #8 as reached
 --   /resetdata               wipe your profile back to a new player's
 
 local Players = game:GetService("Players")
@@ -73,18 +72,6 @@ local COMMANDS: { [string]: Handler } = {
 			return
 		end
 		profile.power = math.clamp(value, 0, 1e9)
-		PlayerData.pushProfile(player)
-	end,
-
-	unlock = function(player, args)
-		local profile = PlayerData.get(player)
-		if not profile then
-			return
-		end
-		local index =
-			math.clamp(math.floor(tonumber(args[1]) or #Config.MATERIALS), 1, #Config.MATERIALS)
-		profile.bestMaterial = math.max(profile.bestMaterial, index)
-		PlayerData.refreshLeaderstats(player)
 		PlayerData.pushProfile(player)
 	end,
 

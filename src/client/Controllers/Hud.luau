@@ -1072,9 +1072,17 @@ local function onStruck(outcome: StrikeOutcome)
 
 	local run = State.run
 	if outcome.nailCompleted and run then
-		local material = Materials.get(run.materialIndex)
-		showBanner(`NAIL DRIVEN!  Next: {string.upper(material.name)}`, C.goldText, 1.4)
-		Sounds.play("reward", 0.9)
+		local nextName = string.upper(Materials.get(run.materialIndex).name)
+		if outcome.brokeThrough then
+			local headline = if outcome.nailsDriven > 1
+				then `BROKE THROUGH {outcome.nailsDriven}!`
+				else "BROKE THROUGH!"
+			showBanner(`{headline}  Next: {nextName}`, C.goldText, 1.8)
+			Sounds.play("reward", 1.15)
+		else
+			showBanner(`NAIL DRIVEN!  Next: {nextName}`, C.goldText, 1.4)
+			Sounds.play("reward", 0.9)
+		end
 	end
 end
 

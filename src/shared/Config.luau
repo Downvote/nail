@@ -45,6 +45,13 @@ Config.QUALITY_DEPTH = { Perfect = 1, Good = 0.6, Off = 0.25, Miss = 0 }
 Config.BEND_PER_OFFSET = 2.0 -- bend per sway unit outside the perfect window
 Config.PERFECT_STRAIGHTEN = 0.1 -- perfect hits pull bend this much toward 0
 Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
+-- Break-through: when this many perfect hits at a strike's strength would
+-- drive a fresh nail, the nail's first strike (any hit that touches it)
+-- drives it whole, then carries on through each next material that is just
+-- as weak against the blow, until one holds. At most BREAK_THROUGH_MAX nails
+-- per strike.
+Config.BREAK_THROUGH_HITS = 3
+Config.BREAK_THROUGH_MAX = 50
 
 -- Every hit that touches the nail adds to the combo, even a glancing one; only
 -- a clean miss breaks it (and empties the bar).

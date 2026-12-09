@@ -104,7 +104,6 @@ export type Profile = {
 	totalNails: number,
 	runs: number,
 	power: number, -- trained power: makes every strike in a run stronger (see Logic/Training)
-	startMaterial: number, -- material index runs start on (1..bestMaterial)
 	autoSell: boolean, -- sell plain copies of kinds you own as chests open (see Logic/Selling)
 	found: { [string]: boolean }, -- every template id ever obtained; selling never shrinks it
 }
@@ -145,6 +144,8 @@ export type StrikeOutcome = {
 	coins: number,
 	chests: { string },
 	nailCompleted: boolean,
+	nailsDriven: number, -- nails this strike finished (more than 1 when it broke through)
+	brokeThrough: boolean, -- a first strike that went straight through (see Run.breaksThrough)
 	snapped: boolean,
 }
 

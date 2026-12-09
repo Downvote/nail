@@ -95,9 +95,4 @@ function Actions.stopTraining()
 	Net.event("Train"):FireServer(false)
 end
 
--- Which material runs start on (any the player has reached).
-function Actions.selectMaterial(index: number)
-	Net.event("SelectMaterial"):FireServer(index)
-end
-
 return Actions

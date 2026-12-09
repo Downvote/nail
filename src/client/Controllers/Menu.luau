@@ -1,6 +1,6 @@
 --!strict
 -- Everything outside the strike itself: the bottom tab bar (Work, Hammers,
--- Materials, Train, Profile), the coin pill, the screens behind each tab,
+-- Train, Profile), the coin pill, the screens behind each tab,
 -- the run summary and chest reveals, and notices. Leaving the Work tab (or
 -- opening a summary or reveal) blurs the workshop behind the panels.
 
@@ -20,7 +20,6 @@ local Sounds = require(Client.Sounds)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Collection = require(Screens.Collection)
-local MaterialPicker = require(Screens.MaterialPicker)
 local TrainingCard = require(Screens.TrainingCard)
 local ProfileCard = require(Screens.ProfileCard)
 local Summary = require(Screens.Summary)
@@ -34,10 +33,12 @@ type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "hammers" },
 	{ id = "hammers", label = "Hammers", icon = "hammer" },
-	{ id = "materials", label = "Materials", icon = "material" },
 	{ id = "train", label = "Train", icon = "train" },
 	{ id = "profile", label = "Profile", icon = "profile" },
 }
+-- Every tab button is the same size however many tabs there are.
+local TAB_WIDTH = 0.16 -- of the screen
+local TAB_MAX_PX = 248
 local BLUR_SIZE = 18
 -- The mockup's tab bar: cream on the amber active tab, mauve-grey elsewhere.
 local ACTIVE_TEXT = Color3.fromHex("#FFF8EC")
@@ -68,10 +69,10 @@ local function buildNav()
 		Name = "Tabs",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.985),
-		Size = UDim2.fromScale(0.8, 0.085),
+		Size = UDim2.fromScale(TAB_WIDTH * #TABS, 0.085),
 		Parent = gui,
 	})
-	UI.new("UISizeConstraint", { MaxSize = Vector2.new(1240, 92), Parent = nav })
+	UI.new("UISizeConstraint", { MaxSize = Vector2.new(TAB_MAX_PX * #TABS, 92), Parent = nav })
 	UI.new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -96,7 +97,7 @@ local function buildNav()
 		local scale = UI.new("UIScale") :: UIScale
 		local button = UI.new("TextButton", {
 			Name = tab.id,
-			Size = UDim2.fromScale(0.188, 0.86),
+			Size = UDim2.fromScale(0.94 / #TABS, 0.86),
 			AutoButtonColor = false,
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 1,
@@ -239,7 +240,6 @@ local function buildPages()
 		end
 	end
 	Collection.build(pages.hammers)
-	MaterialPicker.build(pages.materials)
 	TrainingCard.build(pages.train)
 	ProfileCard.build(pages.profile)
 end
@@ -250,8 +250,6 @@ end
 local function opened(tab: string)
 	if tab == "hammers" then
 		Collection.opened()
-	elseif tab == "materials" then
-		MaterialPicker.opened()
 	elseif tab == "train" then
 		TrainingCard.opened()
 	elseif tab == "profile" then
@@ -322,7 +320,6 @@ local function onProfileChanged()
 	chestBadge.Visible = unopened > 0
 	chestBadgeText.Text = if unopened > 99 then "99+" else tostring(unopened)
 	Collection.refresh()
-	MaterialPicker.refresh()
 	TrainingCard.refresh()
 	ProfileCard.refresh()
 end

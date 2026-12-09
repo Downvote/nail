@@ -21,7 +21,7 @@ type ChestReveal = Types.ChestReveal
 -- "train": the hammer is working a practice nail on its own (see Actions.startTraining)
 export type Mode = "menu" | "starting" | "run" | "summary" | "train"
 -- The bottom bar's tabs. "work" is the bench itself.
-export type Tab = "work" | "hammers" | "materials" | "train" | "profile"
+export type Tab = "work" | "hammers" | "train" | "profile"
 
 local State = {
 	profile = nil :: Profile?,

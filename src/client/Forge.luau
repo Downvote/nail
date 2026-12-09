@@ -10,7 +10,6 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
-local BlockLooks = require(Shared.BlockLooks)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -18,7 +17,6 @@ local HammerModel = require(script.Parent.HammerModel)
 local Icons = require(script.Parent.Icons)
 
 type HammerData = Types.HammerData
-type MaterialDef = Types.MaterialDef
 
 local Forge = {}
 
@@ -764,21 +762,6 @@ function Forge.rarityColor(rarityId: string): Color3
 	return if rarity then Color3.fromHex(rarity.color) else C.cream
 end
 
--- How hard a material is to work, and the colour that says so.
-function Forge.difficulty(material: MaterialDef): (string, Color3)
-	local h = material.hardness
-	if h < 2 then
-		return "Easy", Color3.fromHex("#B5DE7C")
-	elseif h < 5 then
-		return "Medium", Color3.fromHex("#A9D3F2")
-	elseif h < 14 then
-		return "Hard", Color3.fromHex("#EE9BCB")
-	elseif h < 35 then
-		return "Very Hard", Color3.fromHex("#F07474")
-	end
-	return "Extreme", Color3.fromHex("#F6BC78")
-end
-
 -- "+12%" / "-5%" for a multiplier around 1.
 function Forge.delta(mult: number): string
 	local pct = math.floor((mult - 1) * 100 + 0.5)
@@ -991,63 +974,6 @@ function Forge.turn(shown: Shown?, visible: boolean, t: number, rate: number, sw
 	if shown and visible and shown.viewport.Parent then
 		HammerModel.animate(shown.preview, t, math.sin(t * rate) * swing)
 	end
-end
-
--- A block of `material`, `size` studs, turned `yaw` degrees and seen from
--- above the front, lit from the top left.
-local function blockIcon(
-	material: MaterialDef,
-	size: Vector3,
-	yaw: number,
-	eye: Vector3,
-	fov: number,
-	aspect: number,
-	props: { [string]: any }
-): ViewportFrame
-	local viewport = UI.new("ViewportFrame", {
-		BackgroundTransparency = 1,
-		Ambient = Color3.fromRGB(150, 135, 120),
-		LightColor = Color3.fromRGB(255, 236, 210),
-		LightDirection = Vector3.new(-0.6, -1, -0.5),
-	}) :: ViewportFrame
-	local block = Instance.new("Part")
-	block.Anchored = true
-	block.Size = size
-	block.CFrame = CFrame.Angles(0, math.rad(yaw), 0)
-	-- drawn in its look from the sheet (see Shared.BlockLooks)
-	local shown = BlockLooks.forIcon(material)
-	block.Color = Color3.fromHex(shown.color)
-	local ok, enum = pcall(function()
-		return (Enum.Material :: any)[shown.robloxMaterial]
-	end)
-	block.Material = if ok and enum then enum else Enum.Material.Wood
-	block.Parent = viewport
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = fov
-	camera.CFrame = CFrame.lookAt(eye, Vector3.new(0, -0.05, 0))
-	camera.Parent = viewport
-	viewport.CurrentCamera = camera
-	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = viewport })
-	for key, value in props do
-		if key ~= "Parent" then
-			(viewport :: any)[key] = value
-		end
-	end
-	viewport.Parent = props.Parent
-	return viewport
-end
-
--- A little block of a material, lit from the top left.
-function Forge.materialIcon(material: MaterialDef, props: { [string]: any }): ViewportFrame
-	return blockIcon(
-		material,
-		Vector3.new(2.2, 1.1, 1.6),
-		32,
-		Vector3.new(0, 2.6, 4.6),
-		30,
-		1.25,
-		props
-	)
 end
 
 -- Grid cells sized in pixels to fit `columns` across `frame` (scale sizes

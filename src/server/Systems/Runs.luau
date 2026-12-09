@@ -119,10 +119,10 @@ local function onStartRun(player: Player)
 	local hammer = Hammers.equipped(profile)
 	-- trained power is locked in for the whole run
 	local stats = Training.apply(Hammers.stats(hammer), profile.power)
-	local startMaterial =
-		math.clamp(profile.startMaterial, 1, math.min(profile.bestMaterial, #Config.MATERIALS))
+	-- Every run starts on the first material; a strong enough hammer breaks
+	-- straight through the easy ones (see Run.breaksThrough).
 	local session: Session = {
-		state = Run.new(Workspace:GetServerTimeNow(), stats, startMaterial),
+		state = Run.new(Workspace:GetServerTimeNow(), stats),
 		hammer = hammer,
 		stats = stats,
 		awarded = 0,
@@ -181,9 +181,7 @@ local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown)
 	for _, chestId in outcome.chests do
 		profile.chests[chestId] = (profile.chests[chestId] or 0) + 1
 	end
-	if outcome.nailCompleted then
-		profile.totalNails += 1
-	end
+	profile.totalNails += outcome.nailsDriven
 	profile.bestMaterial = math.max(profile.bestMaterial, state.materialIndex)
 	if state.totalDepth > profile.bestDepth then
 		profile.bestDepth = state.totalDepth
