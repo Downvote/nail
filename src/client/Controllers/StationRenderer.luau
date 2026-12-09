@@ -91,15 +91,22 @@ local SPRING_RATE = 71 -- first dip of the overshoot peaks ~22 ms after impact
 local SPRING_DAMP = 22
 local MAX_RINGS = 4 -- shock rings alive at once per bench
 local BLEND_TIME = 0.3
--- Finishing a nail: it sits flush, the block splits in half, the halves fall
--- open and fade, then the next block and nail drop in.
+-- Finishing a nail: it sits flush, then the block bursts into two halves
+-- that fly apart and tumble off the bench under real physics, and the next
+-- block and nail fall in, speeding up all the way down, and land with a
+-- thump, a couple of little bounces and dust puffing out from under them.
 local FLUSH_TIME = 0.35
-local SPLIT_OPEN_TIME = 0.45
-local SPLIT_FADE_TIME = 0.35
-local SPLIT_ANGLE = math.rad(28) -- the plank's halves kick up where it broke
-local NEXT_BLOCK_DELAY = 0.45 -- after the split
-local DROP_TIME = 0.35
+local SPLIT_LIFE = 1.7 -- how long the halves tumble before they're gone
+local SPLIT_FADE_TIME = 0.45 -- the last of which they fade over
+local SPLIT_GRAVITY = 0.55 -- the share of the world's gravity the halves feel, so they arc rather than drop
+local SPLIT_OUT = { 9, 13 } -- studs/s each half flies out along the plank
+local SPLIT_UP = { 13, 18 } -- and up
+local SPLIT_TOWARD = { -1, 3 } -- and toward the camera
+local SPLIT_SPIN = { 7, 12 } -- rad/s it tips over, broken end up
+local NEXT_BLOCK_DELAY = 0.3 -- after the split
 local DROP_HEIGHT = 6
+local DROP_GRAVITY = 90 -- studs/s²: a quick fall that speeds up all the way down
+local DROP_HOPS = { 0.16, 0.045 } -- the little bounces after it lands, in studs
 -- Training: the hammer works a practice nail by itself, a blow at a time as
 -- the server ticks. Each blow drives it a step; once flush it pops out and a
 -- fresh one goes in.
@@ -199,9 +206,7 @@ type Bevelled = { parts: { BasePart }, offsets: { CFrame } }
 
 type SplitHalf = {
 	box: Bevelled,
-	side: number, -- -1 left, +1 right
-	hinge: CFrame, -- bottom outer edge it falls open around
-	offset: CFrame, -- the half relative to its hinge
+	body: BasePart, -- the plain box it rides on, welded, tumbling under physics
 }
 
 type Split = {
@@ -273,9 +278,11 @@ type View = {
 	fx: Attachment, -- sparks and the flash, at the point of impact
 	groundFx: Attachment, -- dust, where something meets the block
 	missFx: Attachment, -- where a missed blow landed
+	landFx: Attachment, -- moved round the edges of a block landing
 	sparks: ParticleEmitter,
 	dust: ParticleEmitter,
 	missDust: ParticleEmitter,
+	landDust: ParticleEmitter,
 	jets: { Jet }, -- the spurt where the nail enters the block
 	flash: PointLight,
 	flashAt: number,
@@ -290,8 +297,9 @@ type View = {
 	slam: Slam?,
 	lastPhi: number,
 	lastSeq: number,
-	-- finishing a nail: the real block hides while client halves split open
-	-- and a copy of the next block drops in
+	-- finishing a nail: the real block hides (the server has already dressed
+	-- it as the next material) while a copy of the finished one stands in,
+	-- bursts into halves, and a copy of the next block drops in
 	block: BasePart?,
 	blockConn: RBXScriptConnection?, -- keeps detail the server adds hidden with it
 	blockShown: boolean,
@@ -304,8 +312,10 @@ type View = {
 	baseDecor: { SurfaceGui },
 	splitAt: number,
 	splitMaterial: number,
-	split: Split?,
+	splits: { Split }, -- halves still tumbling (a new pair can burst before the last is gone)
+	holdBlock: Bevelled?, -- the finished block, standing in until it splits
 	dropBlock: Bevelled?,
+	dropLanded: boolean, -- the next block has touched down (it may still bounce)
 	lastMaterial: number,
 	-- what the nail showed last frame, and what to keep showing until impact
 	shownDepth: number,
@@ -824,6 +834,40 @@ local function makeMissDust(): (Attachment, ParticleEmitter)
 	return at, puff
 end
 
+-- The dust a block throws out from under itself as it lands: low puffs that
+-- shoot out sideways along the bench, slow, hang and thin away. One
+-- emitter, moved round the block's edges as it emits.
+local function makeLandDust(): (Attachment, ParticleEmitter)
+	local at = Instance.new("Attachment")
+	at.Name = "LandFx"
+	at.Parent = Workspace.Terrain
+	local dust = Instance.new("ParticleEmitter")
+	dust.Enabled = false
+	dust.Texture = SMOKE
+	dust.LightInfluence = 1
+	dust.Lifetime = NumberRange.new(0.6, 1.2)
+	dust.Speed = NumberRange.new(5, 11)
+	dust.SpreadAngle = Vector2.new(35, 12) -- fans out sideways, stays low
+	dust.EmissionDirection = Enum.NormalId.Front
+	dust.Acceleration = Vector3.new(0, 1.8, 0)
+	dust.Drag = 6 -- bursts out, then hangs
+	dust.Rotation = NumberRange.new(0, 360)
+	dust.RotSpeed = NumberRange.new(-50, 50)
+	dust.ZOffset = 0.3
+	dust.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.3, 0.1),
+		NumberSequenceKeypoint.new(0.35, 1, 0.2),
+		NumberSequenceKeypoint.new(1, 1.7, 0.3),
+	})
+	dust.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.3),
+		NumberSequenceKeypoint.new(0.5, 0.5),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	dust.Parent = at
+	return at, dust
+end
+
 -- The spurt at the nail's base. Each side gets fine grit that arcs out and
 -- drops back onto the plank, and dust thrown out low that slows and hangs.
 local function makeJets(base: Vector3): { Jet }
@@ -930,6 +974,7 @@ local function addStation(station: Instance)
 	groundFx.Parent = Workspace.Terrain
 	local sparks, dust, flash = makeEmitters(fx, groundFx)
 	local missFx, missDust = makeMissDust()
+	local landFx, landDust = makeLandDust()
 	local block = station:FindFirstChild("Block")
 	local blockPart = if block and block:IsA("BasePart") then block else nil
 	local board = station:FindFirstChild("BenchTop")
@@ -951,9 +996,11 @@ local function addStation(station: Instance)
 		fx = fx,
 		groundFx = groundFx,
 		missFx = missFx,
+		landFx = landFx,
 		sparks = sparks,
 		dust = dust,
 		missDust = missDust,
+		landDust = landDust,
 		jets = makeJets(nailPoint.Position),
 		flash = flash,
 		flashAt = 0,
@@ -971,8 +1018,10 @@ local function addStation(station: Instance)
 		blockConn = nil,
 		splitAt = 0,
 		splitMaterial = 1,
-		split = nil,
+		splits = {},
+		holdBlock = nil,
 		dropBlock = nil,
+		dropLanded = false,
 		lastMaterial = attr(station, "MaterialIndex", 1),
 		shownDepth = 0,
 		shownBend = 0,
@@ -1089,6 +1138,7 @@ local function removeStation(station: Instance)
 		view.fx:Destroy()
 		view.groundFx:Destroy()
 		view.missFx:Destroy()
+		view.landFx:Destroy()
 		if view.blockConn then
 			view.blockConn:Disconnect()
 		end
@@ -1102,9 +1152,10 @@ end
 ---------------------------------------------------------------------------
 -- Effects
 ---------------------------------------------------------------------------
--- What the visible block is made of (the old one until it has split).
+-- What the block on the bench is made of (the finished one until it has
+-- split; after that the next one, dropping in or landed).
 local function shownMaterialIndex(view: View): number
-	return if view.splitAt > 0 or view.split then view.splitMaterial else view.lastMaterial
+	return if view.splitAt > 0 then view.splitMaterial else view.lastMaterial
 end
 
 local function shownMaterial(view: View): MaterialDef
@@ -1594,6 +1645,13 @@ local function popNail(view: View)
 	local nail = looseNail(view.nailParts)
 	nail.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 6, 34, 7)
 	nail.AssemblyAngularVelocity = Vector3.new(0, 0, (math.random() - 0.5) * 30)
+	-- it starts inside the halves bursting apart: let it clear them first
+	nail.CanCollide = false
+	task.delay(0.15, function()
+		if nail.Parent then
+			nail.CanCollide = true
+		end
+	end)
 end
 
 -- A chamfered box dressed as the server dresses its block (BlockLooks.apply):
@@ -1705,7 +1763,8 @@ local function setBlockShown(view: View, shown: boolean)
 	Surface.setShown(view.blockDecor, shown)
 	local block = view.block
 	if block then
-		-- local only: hides this client's view of the server's block
+		-- local only: hides this client's view of the server's block, and
+		-- takes it (and its trim) out of the way of the halves flying off
 		local modifier = if shown then 0 else 1
 		block.LocalTransparencyModifier = modifier
 		block.CanCollide = shown
@@ -1713,29 +1772,90 @@ local function setBlockShown(view: View, shown: boolean)
 		for _, piece in block:GetDescendants() do
 			if piece:IsA("BasePart") then
 				piece.LocalTransparencyModifier = modifier
+				if piece.Name == "Trim" then
+					piece.CanCollide = shown
+				end
 			end
 		end
 	end
 end
 
-local function clearSplit(view: View)
-	local split = view.split
-	if split then
-		for _, half in split.halves do
-			destroyBevelled(half.box)
-		end
-		view.split = nil
+-- A whole block of a material, drawn locally with the same look and detail
+-- (and close-up paint, on your own bench) as the real one.
+local function buildWholeBlock(view: View, name: string, index: number): Bevelled?
+	local block = view.block
+	if not block then
+		return nil
+	end
+	local material = Materials.get(index)
+	local size, chamfer = blockShape(block)
+	local box = buildBevelled(
+		name,
+		size,
+		chamfer,
+		material,
+		BlockLooks.details(material, size, chamfer),
+		view.folder
+	)
+	if isMine(view.station) then
+		-- the same detail as the real block (it goes with the parts)
+		local parts = box.parts
+		Surface.block(
+			parts[1],
+			parts[3] or parts[1],
+			BlockLooks.forPaint(material),
+			decorSeed(index)
+		)
+	end
+	placeBevelled(box, block.CFrame)
+	return box
+end
+
+local function clearHold(view: View)
+	if view.holdBlock then
+		destroyBevelled(view.holdBlock)
+		view.holdBlock = nil
 	end
 end
 
--- Swap the real block for two halves of the finished material, crack them
--- apart and throw the nail out.
+local function clearDrop(view: View)
+	if view.dropBlock then
+		destroyBevelled(view.dropBlock)
+		view.dropBlock = nil
+	end
+end
+
+-- The nail is finished, and the server has already dressed the real block
+-- as the next material: hide it at once and stand a copy of the finished
+-- block in its place until it splits.
+local function holdFinishedBlock(view: View, index: number)
+	clearHold(view)
+	clearDrop(view) -- a block still dropping in is finished already
+	view.dropStart = 0
+	view.holdBlock = buildWholeBlock(view, "FinishedBlock", index)
+	setBlockShown(view, false)
+end
+
+local function clearSplit(split: Split)
+	for _, half in split.halves do
+		destroyBevelled(half.box)
+		half.body:Destroy()
+	end
+end
+
+local function within(range: { number }): number
+	return range[1] + math.random() * (range[2] - range[1])
+end
+
+-- Swap the finished block for two halves of it and burst them apart: each
+-- flies out along the plank and up, tipping over broken end first, and
+-- tumbles off the bench under physics. The nail pops out.
 local function splitBlock(view: View, now: number)
 	local block = view.block
 	if not block then
 		return
 	end
-	clearSplit(view)
+	clearHold(view)
 	local material = Materials.get(view.splitMaterial)
 	local size, chamfer = blockShape(block)
 	local base = block.CFrame
@@ -1757,22 +1877,53 @@ local function splitBlock(view: View, now: number)
 			moved.offset = CFrame.new(-centre, 0, 0) * detail.offset
 			details[i] = moved
 		end
+		local halfSize = Vector3.new(size.X / 2 - 0.04, size.Y, size.Z)
 		local box = buildBevelled(
 			if side < 0 then "LeftHalf" else "RightHalf",
-			Vector3.new(size.X / 2 - 0.04, size.Y, size.Z),
+			halfSize,
 			chamfer,
 			material,
 			details,
 			view.folder
 		)
 		placeBevelled(box, cf)
-		local hinge = base * CFrame.new(side * size.X / 2, -size.Y / 2, 0)
-		table.insert(
-			halves,
-			{ box = box, side = side, hinge = hinge, offset = hinge:ToObjectSpace(cf) }
-		)
+
+		-- an unseen plain box carries the half through the air, its pieces
+		-- welded on, so it tumbles and lands as one
+		local body = visualPart({
+			Name = "HalfBody",
+			Size = halfSize,
+			CFrame = cf,
+			Transparency = 1,
+			Parent = view.folder,
+		})
+		for _, part in box.parts do
+			part.Massless = true
+			part.Anchored = false
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = body
+			weld.Part1 = part
+			weld.Parent = part
+		end
+		body.CanCollide = true
+		body.Anchored = false
+		-- lighter than the world's gravity, so it arcs up and away
+		local hold = Instance.new("Attachment")
+		hold.Parent = body
+		local lift = Instance.new("VectorForce")
+		lift.Attachment0 = hold
+		lift.RelativeTo = Enum.ActuatorRelativeTo.World
+		lift.ApplyAtCenterOfMass = true
+		lift.Force = Vector3.new(0, body:GetMass() * Workspace.Gravity * (1 - SPLIT_GRAVITY), 0)
+		lift.Parent = body
+		body.AssemblyLinearVelocity = base.XVector * side * within(SPLIT_OUT)
+			+ Vector3.yAxis * within(SPLIT_UP)
+			+ base.ZVector * within(SPLIT_TOWARD)
+		body.AssemblyAngularVelocity = base.ZVector * -side * within(SPLIT_SPIN)
+			+ Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 4
+		table.insert(halves, { box = box, body = body })
 	end
-	view.split = { start = now, halves = halves }
+	table.insert(view.splits, { start = now, halves = halves })
 	setBlockShown(view, false)
 
 	popNail(view)
@@ -1792,30 +1943,51 @@ local function splitBlock(view: View, now: number)
 	end
 end
 
--- Halves fall open around their bottom outer edges, then slide off and fade.
+-- The halves tumble on their own; this only fades them out and clears them.
 local function animateSplit(view: View, now: number)
-	local split = view.split
-	if not split then
-		return
-	end
-	local elapsed = now - split.start
-	local fade = math.clamp((elapsed - SPLIT_OPEN_TIME) / SPLIT_FADE_TIME, 0, 1)
-	if fade >= 1 then
-		clearSplit(view)
-		return
-	end
-	local angle = SPLIT_ANGLE * easeIn(math.clamp(elapsed / SPLIT_OPEN_TIME, 0, 1))
-	for _, half in split.halves do
-		local drift = CFrame.new(half.side * 1.5 * fade, -1.2 * fade, 0)
-		placeBevelled(
-			half.box,
-			drift * half.hinge * CFrame.Angles(0, 0, -half.side * angle) * half.offset,
-			fade
-		)
+	local splits = view.splits
+	for i = #splits, 1, -1 do
+		local split = splits[i]
+		local elapsed = now - split.start
+		if elapsed >= SPLIT_LIFE then
+			clearSplit(split)
+			table.remove(splits, i)
+		else
+			local fade =
+				math.clamp((elapsed - (SPLIT_LIFE - SPLIT_FADE_TIME)) / SPLIT_FADE_TIME, 0, 1)
+			if fade > 0 then
+				for _, half in split.halves do
+					for _, part in half.box.parts do
+						part.Transparency = fade
+					end
+				end
+			end
+		end
 	end
 end
 
--- The next block (a stand-in until it lands, then the real one shows again).
+-- How high the next block is `t` seconds after it starts to fall: dropped
+-- from DROP_HEIGHT, it speeds up all the way down, then bounces a little.
+-- Also whether it has touched down yet, and whether it has come to rest.
+local function dropOffsetAt(t: number): (number, boolean, boolean)
+	local fall = math.sqrt(2 * DROP_HEIGHT / DROP_GRAVITY)
+	if t < fall then
+		return DROP_HEIGHT - DROP_GRAVITY * t * t / 2, false, false
+	end
+	t -= fall
+	for _, hop in DROP_HOPS do
+		local rise = math.sqrt(2 * hop / DROP_GRAVITY) -- time up to the top of the hop
+		if t < 2 * rise then
+			local speed = DROP_GRAVITY * rise
+			return speed * t - DROP_GRAVITY * t * t / 2, true, false
+		end
+		t -= 2 * rise
+	end
+	return 0, true, true
+end
+
+-- The next block (a stand-in until it comes to rest, then the real one
+-- shows again).
 local function poseDropBlock(view: View, dropOffset: number)
 	local block = view.block
 	if not block then
@@ -1823,47 +1995,58 @@ local function poseDropBlock(view: View, dropOffset: number)
 	end
 	local stand = view.dropBlock
 	if not stand then
-		local material = Materials.get(view.lastMaterial)
-		local size, chamfer = blockShape(block)
-		stand = buildBevelled(
-			"NextBlock",
-			size,
-			chamfer,
-			material,
-			BlockLooks.details(material, size, chamfer),
-			view.folder
-		)
+		stand = buildWholeBlock(view, "NextBlock", view.lastMaterial)
 		view.dropBlock = stand
-		if isMine(view.station) then
-			-- the same detail as the real block it turns into (it goes with the parts)
-			local parts = stand.parts
-			local paint = BlockLooks.forPaint(material)
-			Surface.block(parts[1], parts[3] or parts[1], paint, decorSeed(view.lastMaterial))
-		end
 	end
-	placeBevelled(stand :: Bevelled, block.CFrame + Vector3.new(0, dropOffset, 0))
+	if stand then
+		placeBevelled(stand, block.CFrame + Vector3.new(0, dropOffset, 0))
+	end
 end
 
-local function landBlock(view: View)
-	if view.dropBlock then
-		destroyBevelled(view.dropBlock)
-		view.dropBlock = nil
-	end
-	setBlockShown(view, true)
+-- Dust shoots out from under every edge of the block as it lands.
+local function landingDust(view: View, material: MaterialDef)
 	local block = view.block
-	if block then
-		puff(
-			view,
-			block.Position - Vector3.new(0, blockShape(block).Y / 2, 0),
-			Materials.get(view.lastMaterial),
-			14
-		)
+	if not block then
+		return
 	end
+	local size = blockShape(block)
+	local bottom = block.CFrame * CFrame.new(0, -size.Y / 2 + 0.06, 0)
+	view.landDust.Color = ColorSequence.new(dustColor(material))
+	local function emitAt(x: number, z: number, out: Vector3, count: number)
+		local at = bottom * Vector3.new(x, 0, z)
+		local outward = bottom:VectorToWorldSpace(out)
+		view.landFx.WorldCFrame = CFrame.lookAt(at, at + outward)
+		view.landDust:Emit(count)
+	end
+	-- along the front and back, then the ends
+	for k = 0, 6 do
+		local x = (k / 6 - 0.5) * (size.X - 0.4)
+		emitAt(x, size.Z / 2, Vector3.zAxis, 3)
+		emitAt(x, -size.Z / 2, -Vector3.zAxis, 2)
+	end
+	for _, side in { -1, 1 } do
+		for k = 0, 1 do
+			local z = (k - 0.5) * size.Z * 0.5
+			emitAt(side * size.X / 2, z, Vector3.xAxis * side, 3)
+		end
+	end
+end
+
+-- The moment it touches down: a thump, a shake and the dust.
+local function touchDown(view: View)
+	local material = Materials.get(view.lastMaterial)
+	landingDust(view, material)
 	if isMine(view.station) then
-		Sounds.play("thump", 1.1, 0.7)
-		Sounds.play(Sounds.hitCue(Materials.get(view.lastMaterial).impact), 0.9, 0.6)
-		RunController.addShake(0.15)
+		Sounds.play("thump", 1.1, 0.8)
+		Sounds.play(Sounds.hitCue(material.impact), 0.9, 0.6)
+		RunController.addShake(0.22)
 	end
+end
+
+-- Once it has stopped bouncing the real block shows again.
+local function landBlock(view: View)
+	clearDrop(view)
+	setBlockShown(view, true)
 end
 
 ---------------------------------------------------------------------------
@@ -2367,10 +2550,12 @@ local function updateView(view: View, now: number, serverNow: number)
 	-- next block and nail drop in.
 	if visual.materialIndex ~= view.lastMaterial then
 		if visual.materialIndex > view.lastMaterial and visual.active then
-			view.splitMaterial = view.lastMaterial
+			view.splitMaterial = if view.splitAt > 0 then view.splitMaterial else view.lastMaterial
+			holdFinishedBlock(view, view.splitMaterial)
 			view.splitAt = math.max(now, view.holdUntil) + FLUSH_TIME
 			view.flushUntil = view.splitAt
 			view.dropStart = view.splitAt + NEXT_BLOCK_DELAY
+			view.dropLanded = false
 		end
 		view.lastMaterial = visual.materialIndex
 	end
@@ -2399,15 +2584,22 @@ local function updateView(view: View, now: number, serverNow: number)
 	local dropOffset = 0
 	local nailHidden = false
 	if view.dropStart > 0 and now >= view.flushUntil then
-		local k = (now - view.dropStart) / DROP_TIME
-		if k < 0 then
+		local t = now - view.dropStart
+		if t < 0 then
 			nailHidden = true -- between the split and the next block
-		elseif k < 1 then
-			dropOffset = DROP_HEIGHT * (1 - smooth(k))
-			poseDropBlock(view, dropOffset)
 		else
-			view.dropStart = 0
-			landBlock(view)
+			local offset, touched, resting = dropOffsetAt(t)
+			if touched and not view.dropLanded then
+				view.dropLanded = true
+				touchDown(view)
+			end
+			if resting then
+				view.dropStart = 0
+				landBlock(view)
+			else
+				dropOffset = offset
+				poseDropBlock(view, dropOffset)
+			end
 		end
 	end
 
@@ -2417,7 +2609,8 @@ local function updateView(view: View, now: number, serverNow: number)
 	updateDebris(
 		view,
 		(nailLean(depth, bend, snappedNow)),
-		nailHidden or dropOffset ~= 0 or not view.blockShown
+		-- the finished block's stand-in counts: the heap stays round the flush nail
+		nailHidden or dropOffset ~= 0 or not (view.blockShown or view.holdBlock ~= nil)
 	)
 	view.shownDepth, view.shownBend = depth, bend
 	if not visual.snapped then
