@@ -14,9 +14,10 @@ The script downloads them once into a cache folder, checks their hashes,
 and lays them out on the 1024x384 sheet the game shows 78 studs behind the
 bench (184x69 studs, 5.57 px a stud; the courtyard's ground, y = 0, is row
 350.6): the reference's blue sky as a plain gradient, the clouds over it,
-the hills and the tree line on the ground line. The Glitch greens are much
-darker and olive than the reference's, so leafy colours are remapped onto
-the reference's bright green ramp and everything else is lifted to match.
+the hills and the tree line on the ground line, its trees small enough to
+stand whole in the gate. The Glitch greens are much darker and olive than
+the reference's, so leafy colours are remapped onto the reference's bright
+green ramp and everything else is lifted to match.
 
 Usage:
     python3 tools/textures/stock_backdrop.py [--cache DIR] [--out FILE]
@@ -29,6 +30,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import math
 import sys
 import urllib.request
 import zipfile
@@ -56,6 +58,11 @@ FASENA = "Glitch parallex BG sampler/GUVDU3H5COS2S4O  Fasena Preserve - Pretty s
 
 W, H = 1024, 384
 GROUND = 350.6
+# the gate in the back wall frames columns 473 to 571 and rows 307 to 351
+# of the sheet; the tree line is shrunk to fit a whole tree in it, and its
+# copies join at JOIN (see build)
+TREE_SCALE = 0.078
+JOIN = 505
 F32 = np.float32
 
 
@@ -202,13 +209,22 @@ def build(cache: Path) -> Image.Image:
     # (its dark underside, from row 430 of the layer, below the ground line)
     paste(img, rgb, a, -20, round(GROUND + 2 - 430 * sc))
 
-    # the tree line, its trees standing on the ground line
+    # the tree line, its trunks (row ~545 of the layer) just above the ground
+    # line. Small enough that a whole tree, crown to roots, fits in the
+    # gate under its lintel, as the reference has it; that makes the layer
+    # narrower than the sheet, so it is laid plain and mirrored by turns,
+    # each join meeting its own mirror image. One join is in the gate: a
+    # round tree stands whole right of it, its twin half behind the left
+    # post.
     trees = Image.open(glitch.open(FASENA + "bg_1 (z -1).png"))
-    sc = (W + 30) / trees.width
+    sc = TREE_SCALE
     rgb, a = load_rgba(trees, sc)
     rgb = haze(grade(rgb, a), 0.06)
-    top = round(GROUND + 4 - 480 * sc)
-    paste(img, rgb, a, -15, top)
+    top = round(GROUND - 2.5 - 545 * sc)
+    w = a.shape[1]
+    for k in range(-math.ceil(JOIN / w), math.ceil((W - JOIN) / w)):
+        layer = (rgb, a) if k % 2 else (rgb[:, ::-1], a[:, ::-1])
+        paste(img, *layer, JOIN + k * w, top)
     # and the meadow on under the grass strip, out of sight below the field
     below = top + round(560 * sc)
     img[below:] = haze(C("5f9a45"), 0.06)
