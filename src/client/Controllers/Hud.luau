@@ -54,6 +54,9 @@ local QUALITY_TEXT: { [string]: { text: string, color: Color3, rim: Color3 } } =
 	Miss = { text = "Miss", color = Color3.fromHex("#F07A62"), rim = Color3.fromHex("#A8382A") },
 }
 
+-- How big the last-hit badge starts on each strike, before it settles.
+local LAST_HIT_POP = 1.35
+
 -- The mockup's HUD pieces: dark plum glass with a faint lighter rim.
 local GLASS = Color3.fromHex("#2D2029")
 local GLASS_ALPHA = 0.16
@@ -522,18 +525,19 @@ local function build()
 		end
 	end)
 
-	-- The last hit, bottom right: a star and "Perfect! +10%" (how far that
-	-- strike drove the nail). Shown from the first strike of a run.
+	-- The last hit, top centre: a star and "Perfect! +10%" (how far that
+	-- strike drove the nail). Shown from the first strike of a run, and it
+	-- pops out on every strike.
 	local lastHit = glass({
 		Name = "LastHit",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.fromScale(0.985, BOTTOM_RUN),
-		Size = UDim2.fromScale(0.19, 0.072),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.02),
+		Size = UDim2.fromScale(0.22, 0.085),
 		Visible = false,
 		Parent = gui,
 	}, UI.corner(0.25))
 	aspect(lastHit, 4.55)
-	sizeLimit(340, 76).Parent = lastHit
+	sizeLimit(400, 88).Parent = lastHit
 	local lastHitStar = Forge.icon("star", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0.04, 0.5),
@@ -1058,7 +1062,7 @@ local function showLastHit(outcome: StrikeOutcome)
 	setText(refs.lastHitText, style.text .. tail)
 	Forge.recolorIcon(refs.lastHitStar, style.rim, style.color)
 	refs.lastHit.Visible = true
-	UI.pop(refs.lastHit, 1.12)
+	UI.pop(refs.lastHit, LAST_HIT_POP)
 end
 
 local function onStruck(outcome: StrikeOutcome)
