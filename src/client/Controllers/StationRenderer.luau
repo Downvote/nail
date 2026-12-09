@@ -122,12 +122,12 @@ local MISS_DUST = ColorSequence.new(Color3.fromHex("#CDBABD"), Color3.fromHex("#
 type SparkleSpot = { offset: Vector3, size: number, delay: number }
 local SPARKLE_SPOTS: { SparkleSpot } = {
 	{ offset = Vector3.new(1.15, 0.6, 0.5), size = 0.8, delay = 0 },
-	{ offset = Vector3.new(-0.55, -0.3, 0.5), size = 0.45, delay = 0.04 },
-	{ offset = Vector3.new(0.6, 0.15, 0.55), size = 0.25, delay = 0.06 },
-	{ offset = Vector3.new(1.75, 0, 0.45), size = 0.35, delay = 0.08 },
-	{ offset = Vector3.new(2, 0.9, 0.45), size = 0.3, delay = 0.11 },
+	{ offset = Vector3.new(-0.55, -0.3, 0.5), size = 0.45, delay = 0.015 },
+	{ offset = Vector3.new(0.6, 0.15, 0.55), size = 0.25, delay = 0.025 },
+	{ offset = Vector3.new(1.75, 0, 0.45), size = 0.35, delay = 0.035 },
+	{ offset = Vector3.new(2, 0.9, 0.45), size = 0.3, delay = 0.045 },
 }
-local SPARKLE_LIFE = 0.5 -- each one's swell and fade
+local SPARKLE_LIFE = 0.2 -- each one's swell and fade
 local SPARKLE_GLOW = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0.45),
 	NumberSequenceKeypoint.new(0.5, 0.8),
@@ -1865,10 +1865,11 @@ local STAR_RAYS = 16
 local STAR_BEHIND = 0.6 -- studs behind the nail head
 local STAR_STUDS = { Good = 3.4, Perfect = 4.6 } -- across, at power 0
 local STAR_GROW = 0.45 -- extra size at full power (fraction)
-local STAR_POP = 0.09 -- seconds to open out from STAR_FROM of its size
+-- A quick flash: about a sixth of a second from first light to gone.
+local STAR_POP = 0.035 -- seconds to open out from STAR_FROM of its size
 local STAR_FROM = 0.45
-local STAR_HOLD = 0.07 -- then it holds a moment
-local STAR_FADE = 0.26 -- and fades
+local STAR_HOLD = 0.03 -- then it holds a moment
+local STAR_FADE = 0.1 -- and fades
 -- Each ray is three blades from the centre (length, width): a short wide one,
 -- a middle one and a long thin one. Each fades out toward its own tip, so
 -- together they make a spike that narrows to a point, like the mockup's.
