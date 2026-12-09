@@ -24,6 +24,7 @@ local Materials = require(Shared.Logic.Materials)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local Training = require(Shared.Logic.Training)
+local BlockLooks = require(Shared.BlockLooks)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -33,6 +34,7 @@ local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
 local HammerModel = require(Client.HammerModel)
 local RunController = require(script.Parent.RunController)
+local StationRenderer = require(script.Parent.StationRenderer)
 
 type StrikeOutcome = Types.StrikeOutcome
 type MaterialDef = Types.MaterialDef
@@ -82,6 +84,43 @@ local BOTTOM_RUN = 0.987
 local STRIKE_X = 0.53
 local STRIKE_LIFT = 0.019
 
+-- Combo Up: when the combo goes up, three chevrons stacked beside the count
+-- pop in from the bottom one up, rise and fade (bottom to top: orange, bright
+-- yellow, pale gold, as on the sheet). Each is cut from a square turned 45
+-- degrees: two of its sides, as arms, make the point.
+local CHEVRON_COLORS = {
+	Color3.fromHex("#FFB13E"),
+	Color3.fromHex("#FFE65C"),
+	Color3.fromHex("#F8D376"),
+}
+local CHEVRON_SQUARE = 0.62 -- the square's side, of the stack's width
+local CHEVRON_ARM = 0.3 -- an arm's thickness, of the square's side
+local CHEVRON_SHADOW = 0.08 -- the hard shadow drops this far, of the square's side
+local CHEVRON_STAGGER = 0.07 -- seconds between each chevron popping in
+local CHEVRON_POP = 0.2
+local COMBO_UP_LIFE = 0.75
+local COMBO_UP_FADE = 0.35 -- the last part of it
+local COMBO_UP_RISE = 0.18 -- of the combo's height
+
+-- The "+1" that pops by the nail each time a strike drives it: up and left
+-- of the head (the hammer's handle is off to its right), toward the camera,
+-- in studs. It pops, rises and fades.
+local PLUS_FROM = Vector3.new(-1.35, 0.75, 0.6)
+local PLUS_SIZE = UDim2.fromScale(1.2, 0.8) -- studs
+local PLUS_RISE = 0.9
+local PLUS_LIFE = 0.8
+local PLUS_FADE = 0.3 -- the last part of it
+local PLUS_COUNT = 3 -- shown at once at most (quick strikes reuse the oldest)
+
+type Chevron = { scale: UIScale }
+type Plus = {
+	gui: BillboardGui,
+	at: Attachment,
+	label: TextLabel,
+	scale: UIScale,
+	start: number, -- os.clock() it popped (0: hidden)
+}
+
 local Hud = {}
 
 local gui: ScreenGui
@@ -95,6 +134,10 @@ local equippedShown: Forge.Shown? = nil
 local shownChests = -1 -- chests counted on the tally (-1: not counted yet)
 local shownMaterial = 0 -- material index the plank card shows
 local plankIcon: ViewportFrame? = nil
+local chevrons: { Chevron } = {} -- bottom to top
+local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
+local pluses: { Plus } = {}
+local nextPlus = 1
 type ChestChip = { frame: Frame, count: TextLabel }
 local chestChips: { [string]: ChestChip } = {}
 
@@ -142,6 +185,103 @@ end
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
+-- One chevron of the Combo Up stack: a square turned 45 degrees, its top
+-- and left sides drawn as arms (they make the point), each lit along its
+-- outer edge, over the same arms dropped down as a hard dark shadow.
+local function buildChevron(parent: GuiObject, centreY: number, color: Color3): Chevron
+	local square = UI.new("Frame", {
+		Name = "Chevron",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, centreY),
+		Size = UDim2.fromScale(CHEVRON_SQUARE, CHEVRON_SQUARE),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		Rotation = 45,
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	local scale = UI.new("UIScale", { Scale = 0, Parent = square })
+	-- straight down on screen is (1, 1) / sqrt(2) in the turned square
+	local drop = CHEVRON_SHADOW / math.sqrt(2)
+	local fill = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, color:Lerp(Color3.new(1, 1, 1), 0.45)),
+		ColorSequenceKeypoint.new(0.45, color),
+		ColorSequenceKeypoint.new(1, color:Lerp(Color3.fromHex("#B8561A"), 0.3)),
+	})
+	for _, upright in { false, true } do
+		local size = if upright
+			then UDim2.fromScale(CHEVRON_ARM, 1)
+			else UDim2.fromScale(1, CHEVRON_ARM)
+		UI.new("Frame", {
+			Name = "Shadow",
+			Position = UDim2.fromScale(drop, drop),
+			Size = size,
+			BackgroundColor3 = Forge.FANCY_SHADE,
+			BorderSizePixel = 0,
+			ZIndex = 1,
+			Parent = square,
+		})
+		UI.new("Frame", {
+			Name = "Arm",
+			Size = size,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			ZIndex = 2,
+			Parent = square,
+		}, {
+			-- lit along the outside of the point
+			UI.new("UIGradient", { Color = fill, Rotation = if upright then 0 else 90 }),
+		})
+	end
+	return { scale = scale }
+end
+
+-- The "+1"s, made once and reused: each a BillboardGui over everything,
+-- on an attachment moved to where the nail was struck.
+local function buildPluses(parent: Instance)
+	for _ = 1, PLUS_COUNT do
+		local at = Instance.new("Attachment")
+		at.Name = "ProgressText"
+		at.Parent = Workspace.Terrain
+		local billboard = UI.new("BillboardGui", {
+			Name = "ProgressText",
+			Adornee = at,
+			Size = PLUS_SIZE,
+			AlwaysOnTop = true,
+			LightInfluence = 0,
+			ClipsDescendants = false,
+			ResetOnSpawn = false,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+			Enabled = false,
+			Parent = parent,
+		})
+		local box = UI.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Parent = billboard,
+		})
+		local scale = UI.new("UIScale", { Parent = box })
+		local label = Forge.fancyText({
+			Name = "Plus",
+			Size = UDim2.fromScale(1, 1),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Text = "+1",
+			Parent = box,
+		}, {
+			fill = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromHex("#FFF6CC")),
+				ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FAD65E")),
+				ColorSequenceKeypoint.new(1, Color3.fromHex("#E9A82C")),
+			}),
+			outline = Forge.FANCY_INK,
+			shadow = Forge.FANCY_SHADE,
+			outlineScale = 0.09,
+		})
+		table.insert(pluses, { gui = billboard, at = at, label = label, scale = scale, start = 0 })
+	end
+end
+
 local function build()
 	gui = UI.screen("Hud", 5)
 
@@ -330,6 +470,22 @@ local function build()
 		shadow = shade,
 		outlineScale = 0.085,
 	})
+	-- Combo Up's chevrons (see CHEVRON_COLORS), faded as one
+	local comboUp = UI.new("CanvasGroup", {
+		Name = "ComboUp",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(0.5, 0.86),
+		Size = UDim2.fromScale(0.36, 0.55),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Visible = false,
+		Parent = combo,
+	})
+	aspect(comboUp, 0.66)
+	chevrons = {}
+	for i, color in CHEVRON_COLORS do
+		table.insert(chevrons, buildChevron(comboUp, 0.9 - 0.3 * (i - 1), color))
+	end
 	local barBack = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(0.94, 0.9),
@@ -707,6 +863,9 @@ local function build()
 		}),
 	})
 
+	pluses = {}
+	buildPluses(gui.Parent :: Instance)
+
 	refs = {
 		plankCard = plankCard,
 		plankTile = plankTile,
@@ -721,6 +880,7 @@ local function build()
 		chestTotal = chestTotal,
 		combo = combo,
 		comboCount = comboCount,
+		comboUp = comboUp,
 		barFill = barFill,
 		equipped = equipped,
 		equippedIcon = equippedIcon,
@@ -885,7 +1045,84 @@ local function refreshEquipped()
 	})
 end
 
+-- Combo Up: the chevrons pop in bottom first beside the count, rise and fade.
+local function popComboUp()
+	comboUpStart = os.clock()
+	for _, chevron in chevrons do
+		chevron.scale.Scale = 0
+	end
+	local comboUp: CanvasGroup = refs.comboUp
+	comboUp.GroupTransparency = 0
+	comboUp.Visible = true
+end
+
+local function updateComboUp(now: number)
+	if comboUpStart == 0 then
+		return
+	end
+	local comboUp: CanvasGroup = refs.comboUp
+	local t = now - comboUpStart
+	if t >= COMBO_UP_LIFE then
+		comboUpStart = 0
+		comboUp.Visible = false
+		return
+	end
+	for i, chevron in chevrons do
+		local p = math.clamp((t - (i - 1) * CHEVRON_STAGGER) / CHEVRON_POP, 0, 1)
+		-- out past full size and back (a back ease)
+		local q = p - 1
+		chevron.scale.Scale = if p <= 0 then 0 else 1 + 2.70158 * q * q * q + 1.70158 * q * q
+	end
+	-- just left of the count's text, which is right-aligned
+	local count: TextLabel = refs.comboCount
+	local width = (refs.combo :: Frame).AbsoluteSize.X
+	local textLeft = 0.97 - (if width > 0 then count.TextBounds.X / width else 0.4)
+	local rise = 1 - (1 - t / COMBO_UP_LIFE) ^ 2
+	comboUp.Position = UDim2.fromScale(textLeft - 0.03, 0.86 - COMBO_UP_RISE * rise)
+	comboUp.GroupTransparency =
+		math.clamp((t - (COMBO_UP_LIFE - COMBO_UP_FADE)) / COMBO_UP_FADE, 0, 1)
+end
+
+-- A "+1" by the nail head for a strike that drove the nail.
+local function popPlus(at: Vector3)
+	if State.mode ~= "run" or not gui.Enabled or #pluses == 0 then
+		return
+	end
+	local plus = pluses[nextPlus]
+	nextPlus = nextPlus % #pluses + 1
+	plus.at.WorldPosition = at + PLUS_FROM
+	plus.gui.StudsOffsetWorldSpace = Vector3.zero
+	plus.scale.Scale = 0.5
+	plus.label.TextTransparency = 0
+	plus.start = os.clock()
+	plus.gui.Enabled = true
+end
+
+-- Each frame: a "+1" pops up past full size, settles, rises and fades.
+local function updatePluses(now: number)
+	local shown = gui.Enabled and State.mode == "run"
+	for _, plus in pluses do
+		if plus.start > 0 then
+			local t = now - plus.start
+			if t >= PLUS_LIFE or not shown then
+				plus.start = 0
+				plus.gui.Enabled = false
+			else
+				local p = t / PLUS_LIFE
+				plus.gui.StudsOffsetWorldSpace = Vector3.new(0, PLUS_RISE * (1 - (1 - p) ^ 2), 0)
+				plus.scale.Scale = if t < 0.1
+					then 0.5 + 0.75 * t / 0.1
+					else 1.25 - 0.25 * math.min(1, (t - 0.1) / 0.12)
+				if t > PLUS_LIFE - PLUS_FADE then
+					plus.label.TextTransparency = (t - (PLUS_LIFE - PLUS_FADE)) / PLUS_FADE
+				end
+			end
+		end
+	end
+end
+
 local function onFrame(dt: number)
+	updatePluses(os.clock())
 	if not gui.Enabled then
 		return
 	end
@@ -908,7 +1145,8 @@ local function onFrame(dt: number)
 		if plankIcon then
 			plankIcon:Destroy()
 		end
-		plankIcon = Forge.plankIcon(material, {
+		-- drawn as the bench dresses the block (BlockLooks)
+		plankIcon = Forge.plankIcon(BlockLooks.forIcon(material), {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.94, 0.94),
@@ -929,8 +1167,12 @@ local function onFrame(dt: number)
 	setText(refs.comboCount, `x{math.max(count, 1)}`)
 	if count > shownCount then
 		UI.pop(refs.combo, 1.18)
+		if count > 1 then -- x1 is only the start of one
+			popComboUp()
+		end
 	end
 	shownCount = count
+	updateComboUp(os.clock())
 	refs.barFill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 
 	-- Chest tally: recount only when the run's chests change.
@@ -1000,6 +1242,8 @@ local function onModeChanged(mode: State.Mode)
 		shownChests = -1
 		shownMaterial = 0
 		refs.lastHit.Visible = false
+		comboUpStart = 0
+		refs.comboUp.Visible = false
 		local run = State.run
 		if run and run.nailsDriven == 0 then
 			showBanner("GET READY...", C.cream, 1.2)
@@ -1023,6 +1267,7 @@ function Hud.init()
 	State.OverlayChanged:Connect(layout)
 	State.ProfileChanged:Connect(refreshEquipped)
 	State.TrainBlow:Connect(onTrainBlow)
+	StationRenderer.ProgressMade:Connect(popPlus)
 	State.PowerChanged:Connect(function()
 		if State.mode == "train" then
 			refreshPower()

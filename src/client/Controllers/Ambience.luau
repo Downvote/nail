@@ -303,6 +303,12 @@ local function twinkleCross(holder: Frame, length: number, width: number)
 	end
 end
 
+-- A whole twinkle's four golden points, filling `holder`.
+local function drawTwinkle(holder: Frame)
+	twinkleCross(holder, 1, 0.07)
+	twinkleCross(holder, 0.45, 0.17)
+end
+
 local function buildTwinkle(parent: Folder, at: Vector3, size: number, rng: Random): Twinkle
 	local anchor = Instance.new("Part")
 	anchor.Name = "Twinkle"
@@ -326,8 +332,7 @@ local function buildTwinkle(parent: Folder, at: Vector3, size: number, rng: Rand
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
-	twinkleCross(holder, 1, 0.07)
-	twinkleCross(holder, 0.45, 0.17)
+	drawTwinkle(holder)
 	anchor.Parent = parent
 	return {
 		gui = gui,
@@ -349,6 +354,9 @@ type Live = {
 }
 
 local Ambience = {}
+
+-- The same twinkle, for other effects (the Perfect sparkle).
+Ambience.drawTwinkle = drawTwinkle
 
 local localPlayer = Players.LocalPlayer
 local folder: Folder? = nil

@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
+local BlockLooks = require(Shared.BlockLooks)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -1013,9 +1014,11 @@ local function blockIcon(
 	block.Anchored = true
 	block.Size = size
 	block.CFrame = CFrame.Angles(0, math.rad(yaw), 0)
-	block.Color = Color3.fromHex(material.color)
+	-- drawn in its look from the sheet (see Shared.BlockLooks)
+	local shown = BlockLooks.forIcon(material)
+	block.Color = Color3.fromHex(shown.color)
 	local ok, enum = pcall(function()
-		return (Enum.Material :: any)[material.robloxMaterial]
+		return (Enum.Material :: any)[shown.robloxMaterial]
 	end)
 	block.Material = if ok and enum then enum else Enum.Material.Wood
 	block.Parent = viewport

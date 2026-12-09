@@ -16,6 +16,7 @@ local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local Types = require(Shared.Types)
 local Bevel = require(Shared.Bevel)
+local BlockLooks = require(Shared.BlockLooks)
 local PlayerData = require(script.Parent.PlayerData)
 
 type RunState = Types.RunState
@@ -101,21 +102,6 @@ local function bevelled(props: { [string]: any }, c: number, wear: number): Part
 		trim.Parent = core
 	end
 	return core
-end
-
--- Recolours a bevelled box and its trim.
-local function setBevelledLook(core: BasePart, material: Enum.Material, color: Color3)
-	local wear = core:GetAttribute("Wear")
-	core.Material = material
-	core.Color = color
-	for _, trim in core:GetChildren() do
-		if trim:IsA("BasePart") then
-			trim.Material = material
-			trim.Color = if trim:GetAttribute("Edge") and type(wear) == "number"
-				then Bevel.worn(color, wear)
-				else color
-		end
-	end
 end
 
 -- Newer materials fall back to an older look on clients that lack them.
@@ -378,12 +364,9 @@ end
 local function setBlockMaterial(station: Model, materialIndex: number)
 	local block = station:FindFirstChild("Block")
 	if block and block:IsA("BasePart") then
-		local material = Materials.get(materialIndex)
-		setBevelledLook(
-			block,
-			materialEnum(material.robloxMaterial),
-			Color3.fromHex(material.color)
-		)
+		-- the material's look from the sheet: colour, finish and inset
+		-- detail (seams, courses, cracks), see Shared.BlockLooks
+		BlockLooks.apply(block, Materials.get(materialIndex))
 	end
 end
 

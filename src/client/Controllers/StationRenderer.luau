@@ -22,14 +22,18 @@ local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
 local Bevel = require(Shared.Bevel)
+local BlockLooks = require(Shared.BlockLooks)
+local Signal = require(Shared.Signal)
 local State = require(script.Parent.Parent.State)
 local HammerModel = require(script.Parent.Parent.HammerModel)
 local Surface = require(script.Parent.Parent.Surface)
 local RunController = require(script.Parent.RunController)
+local Ambience = require(script.Parent.Ambience)
 local Sounds = require(script.Parent.Parent.Sounds)
 
 type StrikeOutcome = Types.StrikeOutcome
 type MaterialDef = Types.MaterialDef
+type Detail = BlockLooks.Detail
 
 local HANDLE_LENGTH = 6
 local HOVER = 1.5 -- raised gap above the nail head
@@ -45,22 +49,33 @@ local REST_PHI = math.asin(HOVER / HANDLE_LENGTH)
 local REST_TILT = math.rad(34)
 local TO_HEAD = Vector3.new(-math.sin(HANDLE_YAW), 0, -math.cos(HANDLE_YAW)) -- level, grip to head
 local HAMMER_SIDE = Vector3.new(TO_HEAD.Z, 0, -TO_HEAD.X)
--- A short, chunky forged nail: a square shank turned corner-on to the camera,
--- a flared neck and a wide flat head. Only the look: the strike contact
--- radius is Config.NAIL_HEAD_RADIUS. The nail is drawn shorter than the logic's
--- Config.NAIL_EXPOSED (NAIL_LOOK of it) and leans further to make up for it, so
--- its head is still exactly where the logic says (see nailLean).
+-- A short, chunky steel nail, as on the sheet: a faceted octagonal head (a
+-- flat top facet, a bright bevelled rim, upright sides and an underside
+-- tapering in to the shank) on a square shank turned corner-on to the camera
+-- that tapers down its length to a pyramid point (see nailPieces). Only the
+-- look: the strike contact radius is Config.NAIL_HEAD_RADIUS. The nail is
+-- drawn shorter than the logic's Config.NAIL_EXPOSED (NAIL_LOOK of it) and
+-- leans further to make up for it, so its head is still exactly where the
+-- logic says (see nailLean).
 local NAIL_LOOK = 0.55
 local SHAFT_LENGTH = Config.NAIL_EXPOSED * NAIL_LOOK + 0.5
-local SHAFT_WIDTH = 0.4
-local NECK_RADIUS = 0.3
-local NECK_THICKNESS = 0.12
-local HEAD_RADIUS = 0.47
-local HEAD_THICKNESS = 0.2
+local NECK_THICKNESS = 0.12 -- the head's underside
+local HEAD_THICKNESS = 0.2 -- its sides and bevelled rim
+local HEAD_CENTER = NECK_THICKNESS + HEAD_THICKNESS / 2 -- up the nail from the shank's top
+local HEAD_FLATS = 0.9 -- the head's octagon, across flats
+local HEAD_SIDES = 0.11 -- how tall its upright sides are
+local TOP_FLATS = 0.62 -- the flat top facet, across flats
+local NECK_FLATS = 0.6 -- where the underside meets the shank, across flats
+local SHANK_TOP = 0.4 -- the shank's side under the head
+local SHANK_TIP = 0.3 -- and where the point begins
+local POINT_LENGTH = 0.32
 local STUB = 0.3 -- what's left standing of a snapped nail
-local SHANK_TURN = CFrame.Angles(math.pi / 4, 0, 0)
-local NAIL_COLOR = Color3.fromHex("#8E959E")
+local NAIL_COLOR = Color3.fromHex("#979BA7")
+local NAIL_LIGHT = Color3.fromHex("#C3C7D2") -- the rim and top facet catch the light
+local NAIL_DARK = Color3.fromHex("#767A86") -- the underside doesn't
 local NAIL_SHINE = 0.15 -- bright steel: a little of the sky in it
+local NAIL_OVERLAP = 0.004 -- pieces run this far into their neighbours, so no faces coincide
+local POINT_PLATE = 0.02 -- the point's faces are plates this thick
 -- The swing. The hammer lifts a touch, then drives down accelerating hard,
 -- overshoots into what it hits and springs back, holds a beat and rises.
 -- "Power" (0..1, how full the combo bar was) makes all of it harder: a
@@ -95,6 +110,29 @@ local SPARK_COLORS = ColorSequence.new(Color3.fromHex("#FFF1C9"), Color3.fromHex
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local FLASH_TIME = 0.09
+-- A blow that misses the nail throws up a soft grey puff where it lands, the
+-- sheet's Miss Dust (whatever the block is made of).
+local MISS_DUST = ColorSequence.new(Color3.fromHex("#CDBABD"), Color3.fromHex("#9F8C93"))
+-- A Perfect hit sets golden four-point twinkles (Ambience's) popping round
+-- the nail head, the sheet's Perfect Sparkle: where each sits from the head
+-- (studs, in the camera's plane, a little toward it), how many studs across
+-- it swells, and how long after the hit it starts. They keep below the
+-- hammer's handle, and mostly right of the head: the "+1" Hud pops for the
+-- strike rises up its left (see Hud's PLUS_FROM).
+type SparkleSpot = { offset: Vector3, size: number, delay: number }
+local SPARKLE_SPOTS: { SparkleSpot } = {
+	{ offset = Vector3.new(1.15, 0.6, 0.5), size = 0.8, delay = 0 },
+	{ offset = Vector3.new(-0.55, -0.3, 0.5), size = 0.45, delay = 0.04 },
+	{ offset = Vector3.new(0.6, 0.15, 0.55), size = 0.25, delay = 0.06 },
+	{ offset = Vector3.new(1.75, 0, 0.45), size = 0.35, delay = 0.08 },
+	{ offset = Vector3.new(2, 0.9, 0.45), size = 0.3, delay = 0.11 },
+}
+local SPARKLE_LIFE = 0.5 -- each one's swell and fade
+local SPARKLE_GLOW = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.45),
+	NumberSequenceKeypoint.new(0.5, 0.8),
+	NumberSequenceKeypoint.new(1, 1),
+})
 local MAX_CHIPS = 70 -- loose debris pieces alive at once, across all benches
 local CHIP_LIFE = 1.4
 -- Where the nail enters the block, every blow that drives it squeezes out a
@@ -148,6 +186,7 @@ type Slam = {
 	snapped: boolean,
 	completed: boolean, -- this strike finished the nail
 	training: boolean, -- a practice blow (softer sound and camera)
+	progress: boolean, -- your own strike that drove the nail (Hud pops a "+1")
 	power: number, -- 0..1
 	downTime: number,
 	windup: number,
@@ -177,6 +216,32 @@ type Jet = {
 	dust: ParticleEmitter,
 }
 
+-- The Perfect sparkle's twinkles round one bench's nail (built on its first
+-- Perfect and reused).
+type Twinkle = {
+	gui: BillboardGui,
+	holder: Frame,
+	scale: UIScale, -- its swell
+	spot: SparkleSpot,
+	spin: number, -- degrees it turns over its life
+}
+
+type Sparkles = {
+	anchor: Part, -- at the nail head when they popped
+	twinkles: { Twinkle },
+	start: number, -- os.clock() of the last pop (0: none showing)
+}
+
+-- One piece of the nail, in nail space (see nailPieces).
+type NailPiece = {
+	className: "Part" | "WedgePart",
+	cylinder: boolean,
+	size: Vector3,
+	offset: CFrame,
+	color: Color3,
+	head: boolean, -- part of the head (it flies off when the nail snaps)
+}
+
 type Smear = {
 	heads: { Part },
 	handles: { Part },
@@ -191,19 +256,27 @@ type View = {
 	station: Model,
 	nailPoint: BasePart,
 	folder: Folder,
-	shaft: Part,
-	neck: Part,
-	head: Part,
+	-- the nail's pieces, posed together each frame from one nail frame
+	nailParts: { BasePart },
+	nailOffsets: { CFrame },
+	nailCFrames: { CFrame },
+	nailHead: { BasePart },
+	nailShank: { BasePart },
+	nailFrame: CFrame, -- where the nail was last drawn (the shank's top, along the nail)
+	nailShown: number, -- 2 whole, 1 head gone, 0 hidden (-1 before the first frame)
 	fx: Attachment, -- sparks and the flash, at the point of impact
 	groundFx: Attachment, -- dust, where something meets the block
+	missFx: Attachment, -- where a missed blow landed
 	sparks: ParticleEmitter,
 	dust: ParticleEmitter,
+	missDust: ParticleEmitter,
 	jets: { Jet }, -- the spurt where the nail enters the block
 	flash: PointLight,
 	flashAt: number,
 	flashPower: number, -- peak brightness of the current flash
 	rings: number, -- shock rings alive
 	star: Star?, -- the impact star (built on the first clean hit)
+	sparkles: Sparkles?, -- the Perfect sparkle (built on the first Perfect)
 	hammer: HammerModel.Built?,
 	hammerKey: string,
 	smear: Smear?,
@@ -214,6 +287,7 @@ type View = {
 	-- finishing a nail: the real block hides while client halves split open
 	-- and a copy of the next block drops in
 	block: BasePart?,
+	blockConn: RBXScriptConnection?, -- keeps detail the server adds hidden with it
 	blockShown: boolean,
 	board: BasePart?, -- the plank under the block
 	base: BasePart?, -- and the wide one under that
@@ -253,6 +327,10 @@ type View = {
 
 local StationRenderer = {}
 
+-- Fires when your own strike lands and drives the nail, with where the nail
+-- head was struck (Hud pops a "+1" by it).
+StationRenderer.ProgressMade = Signal.new() :: Signal.Signal<Vector3>
+
 local localPlayer = Players.LocalPlayer
 local views: { [Model]: View } = {}
 local visualsFolder: Folder
@@ -261,12 +339,7 @@ local liveChips = 0
 ---------------------------------------------------------------------------
 -- Helpers
 ---------------------------------------------------------------------------
-local function materialEnum(name: string): Enum.Material
-	local ok, item = pcall(function()
-		return (Enum.Material :: any)[name]
-	end)
-	return if ok and item then item else Enum.Material.SmoothPlastic
-end
+local materialEnum = BlockLooks.materialEnum
 
 local function visualPart(props: { [string]: any }): Part
 	local p = Instance.new("Part")
@@ -374,6 +447,184 @@ end
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
+-- The nail's pieces in nail space: Y up the nail from where the shank meets
+-- the head's underside, Z toward the camera. The shank is a square core
+-- with a long thin wedge on each face, thickest under the head, so it
+-- tapers; its point is a pyramid, each face two right-angled plates either
+-- side of its middle line. The head's underside and its bevelled rim are
+-- each a round core ringed by eight wedges, one on each of the octagon's
+-- sides (each as wide as its side is halfway up, so where neighbours meet
+-- they miss or overlap by a hair); its upright sides are an octagonal prism.
+-- Its top is NECK_THICKNESS + HEAD_THICKNESS up, as nailTopY says.
+local function nailPieces(): { NailPiece }
+	local pieces: { NailPiece } = {}
+	local function add(
+		className: "Part" | "WedgePart",
+		size: Vector3,
+		offset: CFrame,
+		color: Color3,
+		head: boolean,
+		cylinder: boolean?
+	)
+		table.insert(pieces, {
+			className = className,
+			cylinder = cylinder == true,
+			size = size,
+			offset = offset,
+			color = color,
+			head = head,
+		})
+	end
+	local eps = NAIL_OVERLAP
+	local up = Vector3.yAxis
+	local side = math.tan(math.pi / 8) -- an octagon's side over its width across flats
+
+	-- The shank. A WedgePart thins toward its +Y and stands on its +Z face:
+	-- here +Y runs down the nail and +Z points in.
+	local body = SHAFT_LENGTH - POINT_LENGTH
+	local thick = (SHANK_TOP - SHANK_TIP) / 2
+	add(
+		"Part",
+		Vector3.new(SHANK_TIP, body + eps, SHANK_TIP),
+		CFrame.new(0, (eps - body) / 2, 0) * CFrame.Angles(0, math.pi / 4, 0),
+		NAIL_COLOR,
+		false
+	)
+	for j = 0, 3 do
+		local a = math.pi / 4 + j * math.pi / 2
+		local out = Vector3.new(math.sin(a), 0, math.cos(a))
+		local centre = out * (SHANK_TIP / 2 + thick / 2 - eps) + up * (eps - (body + eps) / 2)
+		add(
+			"WedgePart",
+			Vector3.new((SHANK_TOP + SHANK_TIP) / 2, body + eps, thick),
+			CFrame.fromMatrix(centre, up:Cross(out), -up, -out),
+			NAIL_COLOR,
+			false
+		)
+	end
+	-- The point. A WedgePart's right angle is at its (-Y, +Z) edge: put it on
+	-- the middle of the face's base, +Y up the slant to the tip, -Z out to a
+	-- corner of the base, and its outer face on the pyramid's face.
+	local half = SHANK_TIP / 2
+	local apex = -up * SHAFT_LENGTH
+	for j = 0, 3 do
+		local a = math.pi / 4 + j * math.pi / 2
+		local out = Vector3.new(math.sin(a), 0, math.cos(a))
+		local along = up:Cross(out)
+		local mid = out * half - up * body
+		local slant = apex - mid
+		local ey = slant.Unit
+		local normal = ey:Cross(along).Unit
+		if normal:Dot(out) < 0 then
+			normal = -normal
+		end
+		for _, toward in { -1, 1 } do
+			local ez = -along * toward
+			local ex = ey:Cross(ez)
+			local outward = if ex:Dot(normal) > 0 then 1 else -1
+			local hx, hy, hz = POINT_PLATE / 2, slant.Magnitude / 2, half / 2
+			local centre = mid - ex * (outward * hx) + ey * hy - ez * hz
+			add(
+				"WedgePart",
+				Vector3.new(POINT_PLATE, 2 * hy, 2 * hz),
+				CFrame.fromMatrix(centre, ex, ey, ez),
+				NAIL_COLOR,
+				false
+			)
+		end
+	end
+
+	-- The head's underside, sloping in from its sides to the shank.
+	local drop = (HEAD_FLATS - NECK_FLATS) / 2
+	add(
+		"Part",
+		Vector3.new(NECK_THICKNESS + eps, NECK_FLATS, NECK_FLATS),
+		CFrame.new(0, (NECK_THICKNESS + eps) / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		NAIL_DARK,
+		true,
+		true
+	)
+	for k = 0, 7 do
+		local a = k * math.pi / 4
+		local out = Vector3.new(math.sin(a), 0, math.cos(a))
+		local centre = out * (NECK_FLATS / 2 + drop / 2 - eps) + up * ((NECK_THICKNESS + eps) / 2)
+		add(
+			"WedgePart",
+			Vector3.new((HEAD_FLATS + NECK_FLATS) / 2 * side, NECK_THICKNESS + eps, drop),
+			CFrame.fromMatrix(centre, up:Cross(out), -up, -out),
+			NAIL_DARK,
+			true
+		)
+	end
+	-- Its upright sides: a box chamfered along Y into a regular octagon, a
+	-- flat facing the camera.
+	local sidesAt = CFrame.new(0, NECK_THICKNESS + HEAD_SIDES / 2, 0)
+	for _, piece in
+		Bevel.pieces(
+			Vector3.new(HEAD_FLATS, HEAD_SIDES, HEAD_FLATS),
+			"Y",
+			HEAD_FLATS / (2 + math.sqrt(2))
+		)
+	do
+		add(piece.className, piece.size, sidesAt * piece.offset, NAIL_COLOR, true)
+	end
+	-- The bevelled rim, sloping up and in to the flat top facet (the round
+	-- core's top). These wedges thin upward: +Y up the nail, +Z in.
+	local rise = HEAD_THICKNESS - HEAD_SIDES
+	local from = NECK_THICKNESS + HEAD_SIDES - eps
+	add(
+		"Part",
+		Vector3.new(rise + eps, TOP_FLATS, TOP_FLATS),
+		CFrame.new(0, from + (rise + eps) / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		NAIL_LIGHT,
+		true,
+		true
+	)
+	local rim = (HEAD_FLATS - TOP_FLATS) / 2
+	for k = 0, 7 do
+		local a = k * math.pi / 4
+		local out = Vector3.new(math.sin(a), 0, math.cos(a))
+		local centre = out * (TOP_FLATS / 2 + rim / 2 - eps) + up * (from + (rise + eps) / 2)
+		add(
+			"WedgePart",
+			Vector3.new((HEAD_FLATS + TOP_FLATS) / 2 * side, rise + eps, rim),
+			CFrame.fromMatrix(centre, -up:Cross(out), up, -out),
+			NAIL_LIGHT,
+			true
+		)
+	end
+	return pieces
+end
+
+local NAIL = nailPieces()
+
+local function nailPart(piece: NailPiece, parent: Instance): BasePart
+	local part: BasePart = if piece.className == "WedgePart"
+		then Instance.new("WedgePart")
+		else Instance.new("Part")
+	if piece.cylinder then
+		(part :: Part).Shape = Enum.PartType.Cylinder
+	end
+	part.Name = if piece.head then "NailHead" else "NailShank"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Size = piece.size
+	part.Material = Enum.Material.Metal
+	part.Color = piece.color
+	part.Reflectance = NAIL_SHINE
+	part.Parent = parent
+	return part
+end
+
+-- The middle of the nail head, as the nail was last drawn.
+local function nailHeadPosition(view: View): Vector3
+	return view.nailFrame * Vector3.new(0, HEAD_CENTER, 0)
+end
+
 -- The smear copies for `built`: a block the size of its head and a thin
 -- one down its handle, per copy, all hidden until a swing.
 local function buildSmear(view: View, built: HammerModel.Built)
@@ -534,6 +785,41 @@ local function makeEmitters(
 	return sparks, dust, flash
 end
 
+-- The Miss Dust: a soft grey puff cloud that billows out where a missed blow
+-- lands, swells a little and thins away.
+local function makeMissDust(): (Attachment, ParticleEmitter)
+	local at = Instance.new("Attachment")
+	at.Name = "MissFx"
+	at.Parent = Workspace.Terrain
+	local puff = Instance.new("ParticleEmitter")
+	puff.Enabled = false
+	puff.Texture = SMOKE
+	puff.Color = MISS_DUST
+	puff.LightEmission = 0.1
+	puff.LightInfluence = 0.45 -- a little lit by the lamps, but stays pale
+	puff.Lifetime = NumberRange.new(0.55, 0.9)
+	puff.Speed = NumberRange.new(1.5, 4)
+	puff.SpreadAngle = Vector2.new(80, 80)
+	puff.EmissionDirection = Enum.NormalId.Top
+	puff.Acceleration = Vector3.new(0, 1.2, 0)
+	puff.Drag = 5 -- bursts out, then hangs
+	puff.Rotation = NumberRange.new(0, 360)
+	puff.RotSpeed = NumberRange.new(-35, 35)
+	puff.ZOffset = 0.6 -- clear of the block it billows off
+	puff.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.55, 0.2),
+		NumberSequenceKeypoint.new(0.4, 1.3, 0.35),
+		NumberSequenceKeypoint.new(1, 1.8, 0.4),
+	})
+	puff.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.25),
+		NumberSequenceKeypoint.new(0.5, 0.45),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	puff.Parent = at
+	return at, puff
+end
+
 -- The spurt at the nail's base. Each side gets fine grit that arcs out and
 -- drops back onto the plank, and dust thrown out low that slows and hangs.
 local function makeJets(base: Vector3): { Jet }
@@ -602,7 +888,8 @@ local startSlam: (
 	isLocal: boolean,
 	strength: number,
 	completed: boolean,
-	training: boolean?
+	training: boolean?,
+	progress: boolean?
 ) -> ()
 
 local function addStation(station: Instance)
@@ -618,32 +905,18 @@ local function addStation(station: Instance)
 	folder.Name = station.Name
 	folder.Parent = visualsFolder
 
-	local shaft = visualPart({
-		Name = "NailShaft",
-		Size = Vector3.new(SHAFT_LENGTH, SHAFT_WIDTH, SHAFT_WIDTH),
-		Material = Enum.Material.Metal,
-		Color = NAIL_COLOR,
-		Reflectance = NAIL_SHINE,
-		Parent = folder,
-	})
-	local neck = visualPart({
-		Name = "NailNeck",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(NECK_THICKNESS, 2 * NECK_RADIUS, 2 * NECK_RADIUS),
-		Material = Enum.Material.Metal,
-		Color = NAIL_COLOR,
-		Reflectance = NAIL_SHINE,
-		Parent = folder,
-	})
-	local head = visualPart({
-		Name = "NailHead",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(HEAD_THICKNESS, 2 * HEAD_RADIUS, 2 * HEAD_RADIUS),
-		Material = Enum.Material.Metal,
-		Color = NAIL_COLOR,
-		Reflectance = NAIL_SHINE,
-		Parent = folder,
-	})
+	local nailParts: { BasePart } = {}
+	local nailOffsets: { CFrame } = {}
+	local nailCFrames: { CFrame } = {}
+	local nailHead: { BasePart } = {}
+	local nailShank: { BasePart } = {}
+	for _, piece in NAIL do
+		local part = nailPart(piece, folder)
+		table.insert(nailParts, part)
+		table.insert(nailOffsets, piece.offset)
+		table.insert(nailCFrames, piece.offset)
+		table.insert(if piece.head then nailHead else nailShank, part)
+	end
 
 	local fx = Instance.new("Attachment")
 	fx.Name = "ImpactFx"
@@ -653,6 +926,7 @@ local function addStation(station: Instance)
 	groundFx.WorldPosition = nailPoint.Position
 	groundFx.Parent = Workspace.Terrain
 	local sparks, dust, flash = makeEmitters(fx, groundFx)
+	local missFx, missDust = makeMissDust()
 	local block = station:FindFirstChild("Block")
 	local blockPart = if block and block:IsA("BasePart") then block else nil
 	local board = station:FindFirstChild("BenchTop")
@@ -664,19 +938,26 @@ local function addStation(station: Instance)
 		station = station,
 		nailPoint = nailPoint,
 		folder = folder,
-		shaft = shaft,
-		neck = neck,
-		head = head,
+		nailParts = nailParts,
+		nailOffsets = nailOffsets,
+		nailCFrames = nailCFrames,
+		nailHead = nailHead,
+		nailShank = nailShank,
+		nailFrame = CFrame.new(nailPoint.Position),
+		nailShown = -1,
 		fx = fx,
 		groundFx = groundFx,
+		missFx = missFx,
 		sparks = sparks,
 		dust = dust,
+		missDust = missDust,
 		jets = makeJets(nailPoint.Position),
 		flash = flash,
 		flashAt = 0,
 		flashPower = 7,
 		rings = 0,
 		star = nil,
+		sparkles = nil,
 		hammer = nil,
 		hammerKey = "",
 		faceOffset = 1.3,
@@ -684,6 +965,7 @@ local function addStation(station: Instance)
 		lastPhi = REST_PHI,
 		lastSeq = attr(station, "StrikeSeq", 0),
 		block = blockPart,
+		blockConn = nil,
 		splitAt = 0,
 		splitMaterial = 1,
 		split = nil,
@@ -717,6 +999,17 @@ local function addStation(station: Instance)
 	}
 	views[station] = view
 	buildHammer(view)
+
+	-- The server re-dresses the block as soon as its material changes, which
+	-- can be while this client still has it hidden (a block splitting): keep
+	-- new detail hidden with it until it shows again.
+	if blockPart then
+		view.blockConn = blockPart.DescendantAdded:Connect(function(added: Instance)
+			if not view.blockShown and added:IsA("BasePart") then
+				added.LocalTransparencyModifier = 1
+			end
+		end)
+	end
 
 	-- Other players' strikes arrive as a ticking StrikeSeq attribute.
 	station:GetAttributeChangedSignal("StrikeSeq"):Connect(function()
@@ -791,6 +1084,10 @@ local function removeStation(station: Instance)
 		view.folder:Destroy()
 		view.fx:Destroy()
 		view.groundFx:Destroy()
+		view.missFx:Destroy()
+		if view.blockConn then
+			view.blockConn:Disconnect()
+		end
 		for _, jet in view.jets do
 			jet.at:Destroy()
 		end
@@ -815,7 +1112,7 @@ local function strikeSound(material: MaterialDef, pitch: number, volume: number)
 end
 
 local function dustColor(material: MaterialDef): Color3
-	return Color3.fromHex(material.color):Lerp(Color3.fromHex("#D8CFC2"), 0.45)
+	return BlockLooks.look(material).color:Lerp(Color3.fromHex("#D8CFC2"), 0.45)
 end
 
 -- One loose chip of the block's material, bouncing off the bench. Capped so
@@ -830,11 +1127,13 @@ local function launchChip(
 		return false
 	end
 	liveChips += 1
+	local look = BlockLooks.look(material)
 	local chip = Instance.new("Part")
 	chip.Name = "Chip"
 	chip.Size = size
-	chip.Material = materialEnum(material.robloxMaterial)
-	chip.Color = Color3.fromHex(material.color):Lerp(Color3.new(0, 0, 0), math.random() * 0.3)
+	chip.Material = materialEnum(look.material)
+	chip.Color = look.color:Lerp(Color3.new(0, 0, 0), math.random() * 0.3)
+	chip.Reflectance = look.reflectance
 	chip.CanQuery = false
 	chip.CanTouch = false
 	chip.CastShadow = false
@@ -900,7 +1199,8 @@ local function puff(view: View, position: Vector3, material: MaterialDef, count:
 end
 
 -- Steel on steel when the hammer meets the nail; when it misses, the block
--- takes the blow (chips and dust, or sparks off a metal block).
+-- takes the blow (chips, or sparks off a metal block) and throws up the grey
+-- Miss Dust.
 local function burst(view: View, position: Vector3, quality: string, power: number)
 	local material = shownMaterial(view)
 	if quality ~= "Miss" then
@@ -930,7 +1230,8 @@ local function burst(view: View, position: Vector3, quality: string, power: numb
 		local chips = if material.impact == "wood" then 6 else 4
 		spawnChips(position, material, math.floor(chips * (1 + power)), 16 + 8 * power)
 	end
-	puff(view, position, material, math.floor(8 * (1 + power)))
+	view.missFx.WorldPosition = position + Vector3.new(0, 0.15, 0)
+	view.missDust:Emit(math.floor(7 + 5 * power))
 end
 
 -- The nail driving in squeezes the block out around it: grit and dust jet out
@@ -944,7 +1245,7 @@ local function spurt(view: View, quality: string, power: number, completed: bool
 	end
 	local amount = drive * (1 + 1.5 * power) * (if completed then 1.6 else 1)
 	local material = shownMaterial(view)
-	local color = Color3.fromHex(material.color)
+	local color = BlockLooks.look(material).color
 	local shiny = material.impact == "metal" or material.impact == "crystal"
 	local bright = if shiny
 		then color:Lerp(Color3.new(1, 1, 1), 0.55)
@@ -983,15 +1284,13 @@ local function spurt(view: View, quality: string, power: number, completed: bool
 	end
 end
 
--- The plank's whole size, chamfer and edge wear (the server's Block part is
--- the core of a bevelled box; its trim is inside it).
-local function blockShape(block: BasePart): (Vector3, number, number)
+-- The plank's whole size and chamfer (the server's Block part is the core
+-- of a bevelled box; its trim is inside it).
+local function blockShape(block: BasePart): (Vector3, number)
 	local full = block:GetAttribute("FullSize")
 	local chamfer = block:GetAttribute("Chamfer")
-	local wear = block:GetAttribute("Wear")
 	return if typeof(full) == "Vector3" then full else block.Size,
-		if type(chamfer) == "number" then chamfer else 0,
-		if type(wear) == "number" then wear else Bevel.PLANK_WEAR
+		if type(chamfer) == "number" then chamfer else 0
 end
 
 -- A ring of air and dust bursting out along the block from a hard hit: a
@@ -1066,31 +1365,45 @@ local function shockRing(view: View, position: Vector3, power: number)
 	end)
 end
 
+-- Loose copies of some of the nail's pieces, welded to the first so they
+-- tumble as one; only that one collides. They go in a few seconds.
+local function looseNail(parts: { BasePart }): BasePart
+	local root = parts[1]:Clone()
+	root.Anchored = false
+	root.CanCollide = true
+	root.Parent = visualsFolder
+	Debris:AddItem(root, 3)
+	for i = 2, #parts do
+		local copy = parts[i]:Clone()
+		copy.Anchored = false
+		copy.Massless = true
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = root
+		weld.Part1 = copy
+		weld.Parent = copy
+		copy.Parent = visualsFolder
+		Debris:AddItem(copy, 3)
+	end
+	return root
+end
+
 local function flingNailTop(view: View, bend: number)
 	local direction = if bend >= 0 then 1 else -1
-	local head = view.head:Clone()
-	local neck = view.neck:Clone()
-	for _, part in { head, neck } do
-		part.Anchored = false
-		part.CanCollide = true
-		part.Parent = visualsFolder
-	end
-	local neckWeld = Instance.new("WeldConstraint")
-	neckWeld.Part0 = head
-	neckWeld.Part1 = neck
-	neckWeld.Parent = head
+	local head = looseNail(view.nailHead)
 	head.AssemblyLinearVelocity = Vector3.new(direction * 16, 26, 8)
 	head.AssemblyAngularVelocity =
 		Vector3.new(math.random(-20, 20), math.random(-20, 20), math.random(-20, 20))
-	Debris:AddItem(head, 3)
-	Debris:AddItem(neck, 3)
 
+	-- and a length of the shank, corner-on like the nail's
 	local piece = visualPart({
 		Name = "NailPiece",
-		Size = Vector3.new(0.8, SHAFT_WIDTH, SHAFT_WIDTH),
+		Size = Vector3.new(SHANK_TOP * 0.9, 0.8, SHANK_TOP * 0.9),
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
-		CFrame = view.head.CFrame * CFrame.new(-0.6, 0, 0) * SHANK_TURN,
+		Reflectance = NAIL_SHINE,
+		CFrame = view.nailFrame
+			* CFrame.new(0, HEAD_CENTER - 0.6, 0)
+			* CFrame.Angles(0, math.pi / 4, 0),
 		Parent = visualsFolder,
 	})
 	piece.Anchored = false
@@ -1102,41 +1415,31 @@ end
 
 -- The driven nail pops out of the split block, spinning.
 local function popNail(view: View)
-	local shaft = view.shaft:Clone()
-	local neck = view.neck:Clone()
-	local head = view.head:Clone()
-	for _, part in { shaft, neck, head } do
-		part.Anchored = false
-		part.CanCollide = true
-		part.Parent = visualsFolder
-		if part ~= shaft then
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = shaft
-			weld.Part1 = part
-			weld.Parent = shaft
-		end
-	end
-	shaft.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 6, 34, 7)
-	shaft.AssemblyAngularVelocity = Vector3.new(0, 0, (math.random() - 0.5) * 30)
-	Debris:AddItem(shaft, 3)
-	Debris:AddItem(neck, 3)
-	Debris:AddItem(head, 3)
+	local nail = looseNail(view.nailParts)
+	nail.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 6, 34, 7)
+	nail.AssemblyAngularVelocity = Vector3.new(0, 0, (math.random() - 0.5) * 30)
 end
 
+-- A chamfered box dressed as the server dresses its block (BlockLooks.apply):
+-- the material's look on its faces and worn edges, and `details` (each
+-- relative to the box's centre) as pieces of their own.
 local function buildBevelled(
 	name: string,
 	size: Vector3,
 	chamfer: number,
-	wear: number,
-	material: Enum.Material,
-	color: Color3,
+	material: MaterialDef,
+	details: { Detail },
 	parent: Instance
 ): Bevelled
+	local look = BlockLooks.look(material)
+	local faceMaterial = materialEnum(look.material)
+	local edgeMaterial = materialEnum(look.edgeMaterial)
 	local box: Bevelled = { parts = {}, offsets = {} }
 	for _, piece in Bevel.pieces(size, "X", chamfer) do
 		local part: BasePart = if piece.className == "WedgePart"
 			then Instance.new("WedgePart")
 			else Instance.new("Part")
+		local edge = piece.kind == "edge"
 		part.Name = name
 		part.Anchored = true
 		part.CanCollide = false
@@ -1145,11 +1448,18 @@ local function buildBevelled(
 		part.TopSurface = Enum.SurfaceType.Smooth
 		part.BottomSurface = Enum.SurfaceType.Smooth
 		part.Size = piece.size
-		part.Material = material
-		part.Color = if piece.kind == "edge" then Bevel.worn(color, wear) else color
+		part.Material = if edge then edgeMaterial else faceMaterial
+		part.Color = if edge then look.edge else look.color
+		part.Reflectance = look.reflectance
 		part.Parent = parent
 		table.insert(box.parts, part)
 		table.insert(box.offsets, piece.offset)
+	end
+	for _, detail in details do
+		local part = BlockLooks.newPart(detail)
+		part.Parent = parent
+		table.insert(box.parts, part)
+		table.insert(box.offsets, detail.offset)
 	end
 	return box
 end
@@ -1199,8 +1509,8 @@ local function refreshDecor(view: View)
 		Surface.clear(view.blockDecor)
 		view.decorMaterial = want
 		if block and want > 0 then
-			view.blockDecor =
-				Surface.block(block, frontSlab(block), Materials.get(want), decorSeed(want))
+			local paint = BlockLooks.forPaint(Materials.get(want))
+			view.blockDecor = Surface.block(block, frontSlab(block), paint, decorSeed(want))
 			Surface.setShown(view.blockDecor, view.blockShown)
 		end
 	end
@@ -1227,9 +1537,10 @@ local function setBlockShown(view: View, shown: boolean)
 		local modifier = if shown then 0 else 1
 		block.LocalTransparencyModifier = modifier
 		block.CanCollide = shown
-		for _, trim in block:GetChildren() do
-			if trim:IsA("BasePart") then
-				trim.LocalTransparencyModifier = modifier
+		-- its trim, and its look's detail (BlockLooks.FOLDER)
+		for _, piece in block:GetDescendants() do
+			if piece:IsA("BasePart") then
+				piece.LocalTransparencyModifier = modifier
 			end
 		end
 	end
@@ -1254,18 +1565,32 @@ local function splitBlock(view: View, now: number)
 	end
 	clearSplit(view)
 	local material = Materials.get(view.splitMaterial)
-	local size, chamfer, wear = blockShape(block)
+	local size, chamfer = blockShape(block)
 	local base = block.CFrame
+	local all = BlockLooks.details(material, size, chamfer)
 	local halves: { SplitHalf } = {}
 	for _, side in { -1, 1 } do
-		local cf = base * CFrame.new(side * size.X / 4, 0, 0)
+		local centre = side * size.X / 4
+		local cf = base * CFrame.new(centre, 0, 0)
+		-- each half keeps its side's detail, trimmed short of its ends (the
+		-- half runs 0.02 to size.X / 2 - 0.02 out from the middle)
+		local inner, outer = 0.04, size.X / 2 - 0.04
+		local details = BlockLooks.cut(
+			all,
+			if side < 0 then -outer else inner,
+			if side < 0 then -inner else outer
+		)
+		for i, detail in details do
+			local moved = table.clone(detail)
+			moved.offset = CFrame.new(-centre, 0, 0) * detail.offset
+			details[i] = moved
+		end
 		local box = buildBevelled(
 			if side < 0 then "LeftHalf" else "RightHalf",
 			Vector3.new(size.X / 2 - 0.04, size.Y, size.Z),
 			chamfer,
-			wear,
-			materialEnum(material.robloxMaterial),
-			Color3.fromHex(material.color),
+			material,
+			details,
 			view.folder
 		)
 		placeBevelled(box, cf)
@@ -1327,21 +1652,21 @@ local function poseDropBlock(view: View, dropOffset: number)
 	local stand = view.dropBlock
 	if not stand then
 		local material = Materials.get(view.lastMaterial)
-		local size, chamfer, wear = blockShape(block)
+		local size, chamfer = blockShape(block)
 		stand = buildBevelled(
 			"NextBlock",
 			size,
 			chamfer,
-			wear,
-			materialEnum(material.robloxMaterial),
-			Color3.fromHex(material.color),
+			material,
+			BlockLooks.details(material, size, chamfer),
 			view.folder
 		)
 		view.dropBlock = stand
 		if isMine(view.station) then
 			-- the same detail as the real block it turns into (it goes with the parts)
 			local parts = stand.parts
-			Surface.block(parts[1], parts[3] or parts[1], material, decorSeed(view.lastMaterial))
+			local paint = BlockLooks.forPaint(material)
+			Surface.block(parts[1], parts[3] or parts[1], paint, decorSeed(view.lastMaterial))
 		end
 	end
 	placeBevelled(stand :: Bevelled, block.CFrame + Vector3.new(0, dropOffset, 0))
@@ -1395,14 +1720,26 @@ local function poseNail(
 	local P = view.nailPoint.Position + Vector3.new(0, dropOffset, 0)
 	local exposed, tilt = nailLean(depth, bend, snapped)
 	local up = Vector3.new(math.sin(tilt), math.cos(tilt), 0)
-	local orient = CFrame.Angles(0, 0, -tilt) * CFrame.Angles(0, 0, math.pi / 2)
-	view.shaft.CFrame = CFrame.new(P + up * (exposed - SHAFT_LENGTH / 2)) * orient * SHANK_TURN
-	view.neck.CFrame = CFrame.new(P + up * (exposed + NECK_THICKNESS / 2)) * orient
-	view.head.CFrame = CFrame.new(P + up * (exposed + NECK_THICKNESS + HEAD_THICKNESS / 2)) * orient
-	local headGone = snapped or hidden
-	view.head.Transparency = if headGone then 1 else 0
-	view.neck.Transparency = if headGone then 1 else 0
-	view.shaft.Transparency = if hidden then 1 else 0
+	-- nail space (see nailPieces): Y up the nail from the shank's top
+	local frame = CFrame.new(P + up * exposed) * CFrame.Angles(0, 0, -tilt)
+	if frame ~= view.nailFrame or view.nailShown < 0 then
+		view.nailFrame = frame
+		local cframes, offsets = view.nailCFrames, view.nailOffsets
+		for i = 1, #cframes do
+			cframes[i] = frame * offsets[i]
+		end
+		Workspace:BulkMoveTo(view.nailParts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	local shown = if hidden then 0 elseif snapped then 1 else 2
+	if shown ~= view.nailShown then
+		view.nailShown = shown
+		for _, part in view.nailHead do
+			part.Transparency = if shown == 2 then 0 else 1
+		end
+		for _, part in view.nailShank do
+			part.Transparency = if shown == 0 then 1 else 0
+		end
+	end
 end
 
 -- Height of the nail head's top above the block, as poseNail draws it.
@@ -1640,7 +1977,7 @@ local function popStar(view: View, quality: string, power: number, completed: bo
 	end
 	star.across = across * (1 + STAR_GROW * power) * (if completed then 1.25 else 1)
 	star.start = os.clock()
-	star.anchor.CFrame = CFrame.new(view.head.Position + Vector3.new(0, 0, -STAR_BEHIND))
+	star.anchor.CFrame = CFrame.new(nailHeadPosition(view) + Vector3.new(0, 0, -STAR_BEHIND))
 	star.holder.Rotation = math.random() * 360 / STAR_RAYS
 	star.gui.Enabled = true
 end
@@ -1665,6 +2002,99 @@ local function updateStar(view: View, now: number)
 	end
 end
 
+-- The Perfect sparkle's twinkles, hidden until a Perfect pops them.
+local function buildSparkles(view: View): Sparkles
+	local anchor = visualPart({
+		Name = "PerfectSparkle",
+		Size = Vector3.new(0.2, 0.2, 0.2),
+		Transparency = 1,
+		CastShadow = false,
+		Parent = view.folder,
+	})
+	local twinkles: { Twinkle } = {}
+	for _, spot in SPARKLE_SPOTS do
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "Twinkle"
+		gui.Adornee = anchor
+		gui.StudsOffsetWorldSpace = spot.offset
+		gui.Size = UDim2.fromScale(spot.size, spot.size) -- studs
+		gui.LightInfluence = 0
+		gui.Brightness = 1.6 -- a little over 1, so bloom catches it
+		gui.Enabled = false
+		local holder = Instance.new("Frame")
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.Position = UDim2.fromScale(0.5, 0.5)
+		holder.Size = UDim2.fromScale(1, 1)
+		holder.BackgroundTransparency = 1
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0
+		scale.Parent = holder
+		local glow = Instance.new("Frame")
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		glow.Position = UDim2.fromScale(0.5, 0.5)
+		glow.Size = UDim2.fromScale(0.6, 0.6)
+		glow.BackgroundColor3 = Color3.fromHex("#FFE8A0")
+		glow.BorderSizePixel = 0
+		local glowGradient = Instance.new("UIGradient")
+		glowGradient.Type = Enum.GradientType.Radial
+		glowGradient.Transparency = SPARKLE_GLOW
+		glowGradient.Parent = glow
+		glow.Parent = holder
+		Ambience.drawTwinkle(holder)
+		holder.Parent = gui
+		gui.Parent = anchor
+		table.insert(twinkles, { gui = gui, holder = holder, scale = scale, spot = spot, spin = 0 })
+	end
+	return { anchor = anchor, twinkles = twinkles, start = 0 }
+end
+
+-- A Perfect pops the twinkles round the nail head, one after another: bigger
+-- the harder the hit, and bigger again for the blow that finishes the nail.
+local function popSparkles(view: View, power: number, completed: boolean)
+	local sparkles = view.sparkles
+	if not sparkles then
+		sparkles = buildSparkles(view)
+		view.sparkles = sparkles
+	end
+	local scale = 1 + 0.4 * power + (if completed then 0.2 else 0)
+	sparkles.start = os.clock()
+	sparkles.anchor.CFrame = CFrame.new(nailHeadPosition(view))
+	for _, twinkle in sparkles.twinkles do
+		local across = twinkle.spot.size * scale
+		twinkle.gui.Size = UDim2.fromScale(across, across)
+		twinkle.spin = (if math.random() < 0.5 then -1 else 1) * (40 + 50 * math.random())
+		twinkle.scale.Scale = 0
+		twinkle.gui.Enabled = true
+	end
+end
+
+-- Each frame while they show: each swells quickly to full size, then shrinks
+-- away turning, and hides.
+local function updateSparkles(view: View, now: number)
+	local sparkles = view.sparkles
+	if not sparkles or sparkles.start == 0 then
+		return
+	end
+	local showing = false
+	for _, twinkle in sparkles.twinkles do
+		local t = (now - sparkles.start - twinkle.spot.delay) / SPARKLE_LIFE
+		if t < 0 then
+			showing = true
+		elseif t < 1 then
+			showing = true
+			twinkle.scale.Scale = if t < 0.25
+				then 1 - (1 - t / 0.25) ^ 2
+				else 1 - smooth((t - 0.25) / 0.75)
+			twinkle.holder.Rotation = twinkle.spin * t
+		elseif twinkle.gui.Enabled then
+			twinkle.gui.Enabled = false
+		end
+	end
+	if not showing then
+		sparkles.start = 0
+	end
+end
+
 local function playImpact(view: View, slam: Slam, bend: number)
 	slam.impacted = true
 	local P = view.nailPoint.Position
@@ -1672,7 +2102,7 @@ local function playImpact(view: View, slam: Slam, bend: number)
 	-- a miss comes down on the block beside the nail
 	local impactPoint = if slam.quality == "Miss"
 		then P + Vector3.new(slam.x * Config.SWAY_HALF_WIDTH, 0, 0)
-		else view.head.Position
+		else nailHeadPosition(view)
 	burst(view, impactPoint, slam.quality, power)
 	if slam.quality ~= "Miss" and not slam.snapped then
 		spurt(view, slam.quality, power, slam.completed)
@@ -1680,6 +2110,12 @@ local function playImpact(view: View, slam: Slam, bend: number)
 	local clean = slam.quality == "Perfect" or slam.quality == "Good"
 	if clean and not slam.snapped then
 		popStar(view, slam.quality, power, slam.completed)
+		if slam.quality == "Perfect" and not slam.training then
+			popSparkles(view, power, slam.completed)
+		end
+	end
+	if slam.isLocal and slam.progress and not slam.training and not slam.snapped then
+		StationRenderer.ProgressMade:Fire(nailHeadPosition(view))
 	end
 	if (clean and power > 0.2) or slam.completed then
 		shockRing(view, Vector3.new(impactPoint.X, P.Y + 0.03, P.Z), power)
@@ -1723,7 +2159,8 @@ function startSlam(
 	isLocal: boolean,
 	strength: number,
 	completed: boolean,
-	training: boolean?
+	training: boolean?,
+	progress: boolean?
 )
 	local now = os.clock()
 	local previous = view.slam
@@ -1744,6 +2181,7 @@ function startSlam(
 		snapped = snapped,
 		completed = completed,
 		training = training == true,
+		progress = progress == true,
 		power = power,
 		downTime = downTime,
 		windup = lerp(WINDUP, power),
@@ -1835,6 +2273,7 @@ local function updateView(view: View, now: number, serverNow: number)
 	local x = if blend < 1 then rawX + view.blendOffset * (1 - smooth(blend)) else rawX
 
 	updateStar(view, now)
+	updateSparkles(view, now)
 
 	-- The impact flash dies away fast.
 	local flashLeft = 1 - (now - view.flashAt) / FLASH_TIME
@@ -1896,7 +2335,9 @@ local function onLocalStrike(outcome: StrikeOutcome)
 				outcome.snapped,
 				true,
 				outcome.strength,
-				outcome.nailCompleted
+				outcome.nailCompleted,
+				false,
+				outcome.depthGained > 0
 			)
 			Sounds.play("whoosh", 1.2)
 		end
