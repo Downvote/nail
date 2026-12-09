@@ -24,15 +24,14 @@ type RunState = Types.RunState
 type StrikeOutcome = Types.StrikeOutcome
 type HammerData = Types.HammerData
 
--- As the render has it: the plank being nailed lies on a stack of three
--- more on the flagstones, each a little wider than the one on it. The plank
+-- As the render has it: the plank being nailed lies on a thick slab on a
+-- thicker one on the flagstones, each a little wider than the one on it. The plank
 -- is short enough that the hammer and nail are big beside it, and long
 -- enough that the hammer's whole sway stays over it. Width, height, depth
 -- and x offset of each, from the ground up.
 local STACK: { { number } } = {
-	{ 9.2, 0.8, 3.9, 0.15 },
-	{ 8.8, 0.72, 3.6, 0.05 },
-	{ 8.45, 0.48, 3.35, 0 },
+	{ 9.0, 1.2, 3.9, 0.1 },
+	{ 8.6, 0.8, 3.6, 0 },
 }
 local BENCH_HEIGHT = 2.0 -- top of the stack the plank lies on
 local BLOCK_SIZE = Vector3.new(8.2, 0.42, 3.2) -- the plank the nail goes into
@@ -276,19 +275,6 @@ local function drum(
 	)
 end
 
-local function ball(
-	model: Instance,
-	name: string,
-	lk: Look,
-	frame: CFrame,
-	at: Vector3,
-	diameter: number
-): Part
-	local p = piece(model, name, lk, V(diameter, diameter, diameter), frame * CFrame.new(at), true)
-	p.Shape = Enum.PartType.Ball
-	return p
-end
-
 -- A right-angled triangular prism `thickness` deep, with its right angle at
 -- `a` and its legs running to `b` and `c` (world positions).
 local function wedge(
@@ -523,39 +509,6 @@ local function lantern(model: Instance, lamp: CFrame, size: number?)
 end
 
 ---------------------------------------------------------------------------
--- Clouds
----------------------------------------------------------------------------
--- Stylized clouds: flat-bottomed heaps of smooth puffs, a little blue
--- underneath, hanging in the sky over the fields.
-local CLOUD_TOP = look(Enum.Material.SmoothPlastic, "#FFFFFF")
-local CLOUD_UNDER = look(Enum.Material.SmoothPlastic, "#E6EAFF")
--- x, y (fractions of the width), diameter (fraction of the width)
-local CLOUD_PUFFS = {
-	{ -0.36, 0, 0.3, false },
-	{ -0.13, -0.02, 0.36, false },
-	{ 0.12, -0.01, 0.34, false },
-	{ 0.36, 0.01, 0.28, false },
-	{ -0.2, 0.15, 0.4, true },
-	{ 0.1, 0.18, 0.44, true },
-	{ -0.03, 0.3, 0.34, true },
-	{ 0.3, 0.12, 0.3, true },
-}
-
-local function cloud(model: Model, centre: Vector3, width: number)
-	local frame = CFrame.new(centre)
-	for _, puff in CLOUD_PUFFS do
-		ball(
-			model,
-			"Cloud",
-			if puff[4] then CLOUD_TOP else CLOUD_UNDER,
-			frame,
-			V(puff[1] * width, puff[2] * width, 0),
-			puff[3] * width
-		)
-	end
-end
-
----------------------------------------------------------------------------
 -- The smithy courtyard (the clay render's kit)
 ---------------------------------------------------------------------------
 local STONE_TONES: { Look } = {
@@ -676,67 +629,6 @@ local function knee(
 	wedge(model, "KneeBrace", lk, at(w, -w), at(w, w), at(-w, -w), width)
 	local top = diagonal - w
 	wedge(model, "KneeBrace", lk, at(top, -w), at(top, w), at(top + width, -w), width)
-end
-
--- A fire glowing in an arched mouth on a stone face. `frame` is the middle
--- of the mouth's foot on the face, +Z out of it: a dark hearth with a bed of
--- embers and flames, under a ring of stone voussoirs on stone jambs.
-local function fireMouth(model: Instance, frame: CFrame, width: number, height: number)
-	local r = width / 2
-	local spring = height - r -- where the arch starts
-	-- the dark mouth, a little proud of the face: square below the spring,
-	-- round above it
-	span(model, "Hearth", HEARTH, frame, V(-r, 0, 0.03), V(r, spring, 0.06))
-	rod(model, "Hearth", HEARTH, frame * CFrame.new(0, spring, 0.015) * AXIS_Z, 0.03, width)
-	-- jambs and the ring of voussoirs, each block cut no wider than the
-	-- ring's inside allows so neighbours never meet
-	local ring = math.max(0.45, r * 0.45)
-	for _, sx in { -1, 1 } do
-		local a, b = sx * r, sx * (r + ring)
-		span(
-			model,
-			"Stone",
-			STONE_TONES[3],
-			frame,
-			V(math.min(a, b), 0, 0),
-			V(math.max(a, b), spring, 0.22)
-		)
-	end
-	local count = 7
-	local blockWidth = 2 * r * math.tan(math.pi / count / 2) - JOINT
-	for i = 1, count do
-		local angle = math.pi * (i - 0.5) / count
-		local mid = r + ring / 2
-		piece(
-			model,
-			"Stone",
-			STONE_TONES[(i % #STONE_TONES) + 1],
-			V(ring, blockWidth, 0.22),
-			frame
-				* CFrame.new(mid * math.cos(angle), spring + mid * math.sin(angle), 0.11)
-				* CFrame.Angles(0, 0, angle),
-			true
-		)
-	end
-	-- the fire: a glowing bed of embers and three tongues of flame
-	local bed =
-		span(model, "Embers", EMBERS, frame, V(-r * 0.75, 0, 0.06), V(r * 0.75, 0.28, 0.5), true)
-	addLight("PointLight", bed, {
-		Brightness = 2.6,
-		Range = 12,
-		Color = Color3.fromRGB(255, 140, 70),
-		Shadows = false,
-	})
-	for k, f in { { -0.42, 0.55, 0.62 }, { 0.02, 0.85, 0.82 }, { 0.44, 0.5, 0.58 } } do
-		local x, h, w = f[1] * r, f[2] * height * 0.6, f[3] * r * 0.5
-		local z = if k == 2 then 0.18 else 0.38
-		local base = frame:PointToWorldSpace(V(x, 0.28, z))
-		local top = frame:PointToWorldSpace(V(x, 0.28 + h, z))
-		local side = frame:VectorToWorldSpace(V(w, 0, 0))
-		local lk = if k == 2 then FLAME else EMBERS
-		wedge(model, "Flame", lk, base, base - side, top, 0.18)
-		wedge(model, "Flame", lk, base, base + side, top, 0.18)
-	end
 end
 
 -- A red banner with a white anvil and hammer, hanging on a rod in front of
@@ -865,7 +757,8 @@ end
 
 local C_TIMBER = painted(Enum.Material.Wood, "#B06C3E", "WoodGrain")
 local C_BEAM = painted(Enum.Material.Wood, "#9C5E36", "WoodGrain", 0.9)
-local C_BOARDS = painted(Enum.Material.WoodPlanks, "#8A5434", "WoodPlanks", 0.8)
+local C_PLANK = painted(Enum.Material.Wood, "#9A5C36", "WoodGrain", 0.86)
+local C_PLANK_DARK = painted(Enum.Material.Wood, "#8C5232", "WoodGrain", 0.8)
 local C_CRATE = painted(Enum.Material.WoodPlanks, "#C27444", "WoodGrain")
 local C_BATTEN = painted(Enum.Material.Wood, "#9A5632", "WoodGrain", 0.82)
 local C_STUMP = painted(Enum.Material.Wood, "#C47447", "WoodGrain", 0.95)
@@ -874,19 +767,7 @@ local C_IRON = painted(Enum.Material.Metal, "#4E4654", "IronForged", 1, 0.04)
 local C_IRON_DARK = painted(Enum.Material.Metal, "#3A3440", "IronForged", 0.8, 0.03)
 local C_HOOP = painted(Enum.Material.Metal, "#3F3A46", "MetalDark", 0.9, 0.03)
 local C_STAVE = painted(Enum.Material.Wood, "#A85E36", "WoodGrain", 0.9)
-local C_WALL = painted(Enum.Material.Slate, "#8A7088", "StoneBrick")
 local C_GRASS = painted(Enum.Material.Grass, "#7E9A62", "Grass", 0.85)
-local C_TRUNK = painted(Enum.Material.Wood, "#7A4E34", "Bark")
-local C_LEAVES: { Look } = {
-	painted(Enum.Material.Grass, "#5E9A3E", "Foliage"),
-	painted(Enum.Material.Grass, "#6CAA46", "Foliage", 0.95),
-	painted(Enum.Material.Grass, "#4E8A38", "Foliage", 0.85),
-}
-local C_HILLS: { Look } = {
-	look(Enum.Material.SmoothPlastic, "#9A9CC6"),
-	look(Enum.Material.SmoothPlastic, "#8C8EBC"),
-	look(Enum.Material.SmoothPlastic, "#A7A6CE"),
-}
 local C_FLAGS: { Look } = {
 	painted(Enum.Material.Slate, "#A88494", "StoneFace", 1, 0.03),
 	painted(Enum.Material.Slate, "#9C7A8A", "StoneFace", 0.94, 0.03),
@@ -1054,8 +935,9 @@ local function octagon(
 end
 
 -- A crate as the render draws them: a box framed by battens on its front
--- and its `side` (±1) face, each framed panel crossed by an X. `frame` is
--- the middle of its foot, front +Z.
+-- and its `side` (±1) face, each framed panel crossed by an X; a front much
+-- wider than it is tall is split into two panels. `frame` is the middle of
+-- its foot, front +Z.
 local function boxCrate(
 	model: Instance,
 	frame: CFrame,
@@ -1101,7 +983,12 @@ local function boxCrate(
 			)
 		end
 	end
-	panel(frame * CFrame.new(0, 0, hd), w, h)
+	if w > h * 1.6 then
+		panel(frame * CFrame.new(-w / 4, 0, hd), w / 2, h)
+		panel(frame * CFrame.new(w / 4, 0, hd), w / 2, h)
+	else
+		panel(frame * CFrame.new(0, 0, hd), w, h)
+	end
 	panel(frame * CFrame.new(side * hw, 0, 0) * CFrame.Angles(0, side * math.pi / 2, 0), d, h)
 	-- the lid's rim
 	span(model, "CrateLid", C_BATTEN, frame, V(-hw, h, -hd), V(hw, h + 0.08, hd), true)
@@ -1148,11 +1035,54 @@ local function polyBarrel(model: Instance, frame: CFrame, height: number, diamet
 	)
 end
 
--- The anvil on its chunky eight-sided block of wood, horn to +X. `frame`
--- is the middle of the block's foot.
-local function anvilBlock(model: Instance, frame: CFrame, blockHeight: number)
-	octagon(model, "AnvilBlock", C_STUMP, frame, V(0, 0, 0), 4, 3, 0, blockHeight)
-	local top = frame * CFrame.new(0, blockHeight, 0)
+-- The anvil on its block, horn to +X: the block a squat box of thick
+-- upright staves round a core, as the sheet draws it, `w` by `d` and `h`
+-- tall. `frame` is the middle of the block's foot.
+local function anvilBlock(
+	model: Instance,
+	frame: CFrame,
+	w: number,
+	d: number,
+	h: number,
+	seed: number
+)
+	local rng = Random.new(seed)
+	local hw, hd = w / 2, d / 2
+	local t = 0.16 -- the staves' thickness
+	local gap = 0.05
+	span(model, "AnvilBlock", C_STUMP, frame, V(-hw + t, 0, -hd + t), V(hw - t, h, hd - t))
+	-- staves along a face from a0 to a1, `place` turning (a0, a1, top) into
+	-- the stave's corners
+	local function staves(
+		a0: number,
+		a1: number,
+		place: (number, number, number) -> (Vector3, Vector3)
+	)
+		local n = math.max(2, math.round((a1 - a0) / 0.75))
+		local step = (a1 - a0) / n
+		for i = 0, n - 1 do
+			local lo, hi = place(
+				a0 + i * step + (if i > 0 then gap / 2 else 0),
+				a0 + (i + 1) * step - (if i < n - 1 then gap / 2 else 0),
+				h - rng:NextNumber(0, 0.07)
+			)
+			local lk = if i % 2 == 0 then C_STUMP else C_STAVE
+			chamferSpan(model, "AnvilStave", lk, frame, lo, hi, "Y", 0.04, true)
+		end
+	end
+	staves(-hw, hw, function(a, b, top)
+		return V(a, 0, hd - t), V(b, top, hd)
+	end)
+	staves(-hw, hw, function(a, b, top)
+		return V(a, 0, -hd), V(b, top, -hd + t)
+	end)
+	for _, sx in { -1, 1 } do
+		staves(-hd + t, hd - t, function(a, b, top)
+			local x0 = if sx < 0 then -hw else hw - t
+			return V(x0, 0, a), V(x0 + t, top, b)
+		end)
+	end
+	local top = frame * CFrame.new(0, h, 0)
 	for _, foot in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
 		chamferSpan(
 			model,
@@ -1248,7 +1178,7 @@ local function standRack(model: Instance, frame: CFrame, w: number, h: number)
 	end
 	-- hammers hanging head-up in front of the top rail
 	local top = rails[3]
-	for k, x in { -0.8, 0, 0.75 } do
+	for k, x in { -0.29 * w, -0.1 * w, 0.1 * w, 0.29 * w } do
 		local len = 1.25 + (k % 2) * 0.2
 		span(
 			model,
@@ -1282,7 +1212,7 @@ local function standRack(model: Instance, frame: CFrame, w: number, h: number)
 		)
 	end
 	-- chisels and files stood on the bottom rail, leaning on the middle one
-	for k, x in { -0.75, -0.2, 0.35, 0.85 } do
+	for k, x in { -0.195 * w, 0, 0.195 * w } do
 		local tall = 0.9 + (k % 3) * 0.12
 		span(
 			model,
@@ -1307,17 +1237,27 @@ local function bracketLantern(
 	drop: number,
 	size: number
 )
+	-- the lamp hangs clear of the wall plate: its wide cap is 0.575 * size
+	-- either side of the hook
+	reach = math.max(reach, 0.22 + 0.575 * size)
 	span(model, "BracketPlate", C_IRON_DARK, mount, V(0, -0.45, -0.18), V(0.1, 0.35, 0.18), true)
 	span(model, "BracketArm", C_IRON_DARK, mount, V(0.1, 0.05, -0.07), V(reach, 0.19, 0.07), true)
-	wedge(
-		model,
-		"BracketGusset",
-		C_IRON_DARK,
-		(mount * V(0.1, 0.05, 0)),
-		(mount * V(0.1 + reach * 0.5, 0.05, 0)),
-		(mount * V(0.1, -0.45, 0)),
-		0.06
-	)
+	-- a gusset under the arm, as big as it can be without meeting the
+	-- lamp's narrow top cap or its wide one
+	local narrow = reach - 0.19 - 0.3 * size + drop
+	local wide = reach - 0.19 - 0.575 * size + drop + 0.2 * size
+	local g = math.min(reach * 0.5, 0.5, narrow - 0.04, wide - 0.04)
+	if g > 0.08 then
+		wedge(
+			model,
+			"BracketGusset",
+			C_IRON_DARK,
+			(mount * V(0.1, 0.05, 0)),
+			(mount * V(0.1 + g, 0.05, 0)),
+			(mount * V(0.1, 0.05 - g, 0)),
+			0.06
+		)
+	end
 	span(
 		model,
 		"BracketHook",
@@ -1330,45 +1270,167 @@ local function bracketLantern(
 	lantern(model, mount * CFrame.new(reach - 0.09, 0.05 - drop - 1.15 * size, 0), size)
 end
 
--- The forge: a stone oven with an arched mouth over a hearth ledge, its
--- fire and coals glowing inside, then a stepped breast and a flue up into
--- the roof. `frame` is the middle of its front foot, +Z out of the mouth.
-local function forge(model: Instance, frame: CFrame, top: number, seed: number)
-	local back = frame * CFrame.new(0, 0, -3.4)
-	masonry(model, back, V(-2.7, 0, 0), V(2.7, 6.1, 3.4), 0.76, { -1, 1 }, seed)
-	masonry(model, back, V(-2.4, 6.1, 0.3), V(2.4, 7.6, 3.0), 0.75, { -1, 1 }, seed + 1)
-	masonry(model, back, V(-1.5, 7.85, 0.8), V(1.5, top, 2.4), 0.9, { -1, 1 }, seed + 2)
-	-- the hearth ledge the fire sits back from, at waist height
+-- A fire in a round-arched mouth on a stone face, as the sheet draws the
+-- forge's: a dark hearth recess under a ring of big voussoirs on stone
+-- jambs, a bed of embers with flames licking up, and a heap of coal lumps
+-- at the front. `frame` is the middle of the mouth's foot on the face (the
+-- hearth ledge's top), +Z out of it; `ring` is the voussoirs' depth.
+local COAL = look(Enum.Material.Slate, "#4A4048")
+local function archMouth(
+	model: Instance,
+	frame: CFrame,
+	width: number,
+	height: number,
+	ring: number
+)
+	local r = width / 2
+	local spring = height - r -- where the arch starts
+	-- the dark recess, a little proud of the face: square below the spring,
+	-- round above it
+	span(model, "Hearth", HEARTH, frame, V(-r, 0, 0.03), V(r, spring, 0.06))
+	rod(model, "Hearth", HEARTH, frame * CFrame.new(0, spring, 0.015) * AXIS_Z, 0.03, width)
+	-- jambs of two blocks each, then the ring of voussoirs, each block cut
+	-- no wider than the ring's inside allows so neighbours never meet
+	local depth = 0.35
+	for _, sx in { -1, 1 } do
+		local a, b = sx * r, sx * (r + ring)
+		local lo, hi = math.min(a, b), math.max(a, b)
+		span(
+			model,
+			"Stone",
+			STONE_TONES[3],
+			frame,
+			V(lo, 0, 0),
+			V(hi, spring * 0.5 - JOINT / 2, depth)
+		)
+		span(
+			model,
+			"Stone",
+			STONE_TONES[1],
+			frame,
+			V(lo, spring * 0.5 + JOINT / 2, 0),
+			V(hi, spring, depth)
+		)
+	end
+	local count = 9
+	local blockWidth = 2 * r * math.tan(math.pi / count / 2) - JOINT
+	for i = 1, count do
+		local angle = math.pi * (i - 0.5) / count
+		local mid = r + ring / 2
+		piece(
+			model,
+			"Stone",
+			STONE_TONES[(i % #STONE_TONES) + 1],
+			V(ring, blockWidth, depth),
+			frame
+				* CFrame.new(mid * math.cos(angle), spring + mid * math.sin(angle), depth / 2)
+				* CFrame.Angles(0, 0, angle)
+		)
+	end
+	-- the fire: a glowing bed of embers at the back, three tongues of flame
+	-- over it, and lumps of coal heaped in front
+	local bed =
+		span(model, "Embers", EMBERS, frame, V(-r * 0.8, 0, 0.06), V(r * 0.8, 0.3, 0.19), true)
+	addLight("PointLight", bed, {
+		Brightness = 2.6,
+		Range = 12,
+		Color = Color3.fromRGB(255, 140, 70),
+		Shadows = false,
+	})
+	for k, fl in { { -0.45, 0.5, 0.6 }, { 0.02, 0.8, 0.8 }, { 0.46, 0.45, 0.55 } } do
+		local x, h, w = fl[1] * r, fl[2] * height, fl[3] * r * 0.5
+		local z = if k == 2 then 0.09 else 0.16
+		local base = frame:PointToWorldSpace(V(x, 0.3, z))
+		local top = frame:PointToWorldSpace(V(x, 0.3 + h, z))
+		local side = frame:VectorToWorldSpace(V(w, 0, 0))
+		local lk = if k == 2 then FLAME else EMBERS
+		wedge(model, "Flame", lk, base, base - side, top, 0.06)
+		wedge(model, "Flame", lk, base, base + side, top, 0.06)
+	end
+	for k, lump in { { -0.95, 0.5, 12 }, { -0.3, 0.6, -9 }, { 0.38, 0.55, 20 }, { 1.0, 0.45, -14 } } do
+		local s = lump[2] * r * 0.62
+		local tall = s * (0.8 + 0.1 * (k % 2))
+		chamfered(
+			model,
+			"Coal",
+			COAL,
+			frame
+				* CFrame.new(lump[1] * r * 0.72, tall / 2, 0.56)
+				* CFrame.Angles(0, math.rad(lump[3]), 0),
+			V(s, tall, s),
+			"Y",
+			s * 0.3,
+			true
+		)
+	end
+end
+
+-- The forge as the sheet draws it: a squat stone oven with a big round
+-- arch round its mouth, a hearth ledge across its front with the fire and
+-- coals on it, and a square stack of blocks rising from its back up
+-- through the loft. `frame` is the middle of its front face at the foot,
+-- +Z out of the mouth.
+-- The oven runs from FORGE_LEFT to FORGE_RIGHT of the mouth's middle; the
+-- stack, FORGE_STACK either side of FORGE_STACK_X, rises flush with its front
+-- so the loft's girder can butt into it.
+local FORGE_LEFT, FORGE_RIGHT, FORGE_DEPTH, FORGE_HEIGHT = -4.6, 3.2, 4.0, 6.2
+local FORGE_STACK, FORGE_STACK_X = 2.1, -2.4
+local FORGE_STACK_BACK = -3.6
+local FORGE_LEDGE = 2.25 -- the hearth ledge's top
+local function forge(model: Instance, frame: CFrame, seed: number)
+	local x0, x1 = FORGE_LEFT, FORGE_RIGHT
+	masonry(model, frame, V(x0, 0, -FORGE_DEPTH), V(x1, FORGE_HEIGHT, 0), 0.78, { -1, 1 }, seed)
+	-- a soot-dark cap over the oven, the stack standing on it
+	chamferSpan(
+		model,
+		"ForgeHood",
+		STONE_TONES[4],
+		frame,
+		V(x0 + 0.15, FORGE_HEIGHT, -FORGE_DEPTH + 0.15),
+		V(x1 - 0.15, FORGE_HEIGHT + 0.45, -0.15),
+		"X",
+		0.15
+	)
+	masonry(
+		model,
+		frame,
+		V(FORGE_STACK_X - FORGE_STACK, FORGE_HEIGHT + 0.45, FORGE_STACK_BACK),
+		V(FORGE_STACK_X + FORGE_STACK, 15.2, 0),
+		0.9,
+		{ -1, 1 },
+		seed + 1
+	)
+	chamferSpan(
+		model,
+		"ForgeCap",
+		STONE_TONES[2],
+		frame,
+		V(FORGE_STACK_X - FORGE_STACK - 0.2, 15.2, FORGE_STACK_BACK - 0.2),
+		V(FORGE_STACK_X + FORGE_STACK + 0.2, 15.6, 0.2),
+		"Y",
+		0.12
+	)
+	-- the hearth ledge the fire sits on, at waist height, standing off the
+	-- face by the hearth disc's thickness (the disc dips below its top)
 	chamferSpan(
 		model,
 		"ForgeLedge",
 		STONE_TONES[3],
 		frame,
-		V(-2.8, 2.05, 0.03),
-		V(2.8, 2.45, 0.73),
+		V(x0 - 0.1, FORGE_LEDGE - 0.4, 0.03),
+		V(x1 + 0.1, FORGE_LEDGE, 0.9),
 		"X",
 		0.1
 	)
-	fireMouth(model, frame * CFrame.new(0, 2.45, 0), 3.0, 2.5)
+	archMouth(model, frame * CFrame.new(0, FORGE_LEDGE, 0), 3.2, 3.0, 1.1)
 	-- soot licked up the face from the mouth
 	decalSheet(
 		model,
-		frame * CFrame.new(0, 5.6, 0.1),
-		V(3.6, 3.4, 0.02),
+		frame * CFrame.new(0, 5.4, 0.4),
+		V(4.6, 2.6, 0.02),
 		Enum.NormalId.Back,
 		"DecalSoot",
-		0.15
-	)
-	-- a soot-dark cap slab over the breast
-	chamferSpan(
-		model,
-		"ForgeHood",
-		STONE_TONES[4],
-		back,
-		V(-2.55, 7.6, 0.15),
-		V(2.55, 7.85, 3.15),
-		"X",
-		0.08
+		0.2
 	)
 end
 
@@ -1399,31 +1461,6 @@ local function jarShelf(model: Instance, frame: CFrame, width: number, seed: num
 		)
 		drum(model, "JarLid", C_BATTEN, frame, x + d / 2, 0.38, tall, tall + 0.08, d * 0.55, true)
 		x += d + rng:NextNumber(0.12, 0.3)
-	end
-end
-
--- A round, lumpy stylized tree: a trunk and a few big leaf balls.
-local function roundTree(model: Instance, at: Vector3, height: number, spread: number, seed: number)
-	local rng = Random.new(seed)
-	local frame = CFrame.new(at)
-	drum(model, "Trunk", C_TRUNK, frame, 0, 0, 0, height * 0.55, spread * 0.12)
-	local puffs = {
-		{ 0, 0.62, 0, 0.62 },
-		{ -0.32, 0.5, 0.1, 0.48 },
-		{ 0.33, 0.52, -0.05, 0.5 },
-		{ -0.12, 0.8, -0.1, 0.5 },
-		{ 0.18, 0.76, 0.15, 0.44 },
-	}
-	for k, p in puffs do
-		local s = spread * p[4] * rng:NextNumber(0.92, 1.08)
-		ball(
-			model,
-			"Leaves",
-			C_LEAVES[(k + seed) % #C_LEAVES + 1],
-			frame,
-			V(p[1] * spread, p[2] * height, p[3] * spread + k * 0.01),
-			s
-		)
 	end
 end
 
@@ -1479,117 +1516,207 @@ local function courtPaving(
 	end
 end
 
--- A lean-to roof over one side of the courtyard: rafters from a purlin
--- over the courtyard edge (x = edge, height `low`) up to the outer wall
--- (x = outer, height `high`), boards on them and clay tiles on top, from
--- z = z0 back to z1. `side` is -1 for the left side, 1 for the right.
-local function leanRoof(
-	model: Instance,
-	frame: CFrame,
-	edge: number,
-	outer: number,
-	low: number,
-	high: number,
-	z0: number,
-	z1: number
-)
-	local a = V(edge, low, 0)
-	local b = V(outer, high, 0)
-	local run = b - a
-	local length = run.Magnitude
-	local tilt = math.atan2(run.Y, math.abs(run.X))
-	local dir = if run.X < 0 then -1 else 1
-	local function slab(
-		name: string,
-		lk: Look,
-		lift: number,
-		thick: number,
-		za: number,
-		zb: number,
-		small: boolean?
-	)
-		local mid = (a + b) / 2
-			+ V(-dir * math.sin(tilt) * lift, math.cos(tilt) * lift, (za + zb) / 2)
-		piece(
-			model,
-			name,
-			lk,
-			V(length + 1.2, thick, zb - za),
-			frame * CFrame.new(mid) * CFrame.Angles(0, 0, dir * tilt),
-			small
-		)
+-- The painted backdrop past the courtyard: sky, clouds, round trees and a
+-- far village on one big upright sheet facing the camera, shown unlit so it
+-- reads as distance rather than as a lit wall. Its image is Backdrop in
+-- Shared.TextureIds; the sheet is there (bare) until that is uploaded.
+local BACKDROP_Z = -78
+local BACKDROP_FOOT = -6 -- its bottom edge, below the ground so no gap shows
+local BACKDROP_SIZE = Vector2.new(184, 69)
+local function backdrop(model: Instance, foot: CFrame)
+	local sheet = Instance.new("Part")
+	sheet.Name = "Backdrop"
+	sheet.Anchored = true
+	sheet.CanCollide = false
+	sheet.CanQuery = false
+	sheet.CanTouch = false
+	sheet.CastShadow = false
+	sheet.Transparency = 1
+	sheet.Size = Vector3.new(BACKDROP_SIZE.X, BACKDROP_SIZE.Y, 0.2)
+	sheet.CFrame = foot * CFrame.new(0, BACKDROP_SIZE.Y / 2, 0)
+	sheet.Parent = model
+	local image = Textures.image("Backdrop")
+	if not image then
+		return
 	end
-	local z = z0
-	while z - 0.5 > z1 do
-		slab("Rafter", C_BEAM, 0.4, 0.6, z - 0.5, z)
-		z -= 2.6
-	end
-	slab("RoofBoards", C_BOARDS, 0.82, 0.24, z1 - 0.6, z0 + 0.6)
-	slab(
-		"RoofTiles",
-		painted(materialEnum("RoofShingles"), "#B5523E", "RoofRed"),
-		1.1,
-		0.32,
-		z1 - 0.8,
-		z0 + 0.8
-	)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Painting"
+	gui.Face = Enum.NormalId.Back -- +Z, toward the camera
+	gui.LightInfluence = 0
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 8
+	gui.Parent = sheet
+	local label = Instance.new("ImageLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Image = image
+	label.Parent = gui
 end
 
--- The open smithy on the left of the courtyard (the render's left half).
+-- Storey heights of the timber frames either side, read off the render's
+-- beams with the camera fitted to it: the ground posts carry girders, the
+-- girders joists and (on the left) a boarded loft, and upper posts on the
+-- girders carry a plate.
+local GIRDER_LO, GIRDER_HI = 7.4, 8.1
+local JOIST_HI = 8.7
+local FLOOR_HI = 8.95
+local PLATE_LO, PLATE_HI = 11.6, 12.3
+
+-- A girder along X from x0 to x1 at depth z of `frame`, its top at `top`.
+local function girderX(model: Instance, f: CFrame, x0: number, x1: number, z: number, top: number)
+	beamBetween(model, C_BEAM, f * V(x0, top, z), f * V(x1, top, z), 0.9, 0.7)
+end
+
+-- The same along Z, from z0 to z1 at x.
+local function girderZ(model: Instance, f: CFrame, x: number, z0: number, z1: number, top: number)
+	beamBetween(model, C_BEAM, f * V(x, top, z0), f * V(x, top, z1), 0.9, 0.7)
+end
+
+-- A loft's floor: boards across the joists from x0 to x1 and z0 (front)
+-- back to z1, lying on JOIST_HI, broken round `holes` ({x0, x1, z0, z1},
+-- x0 < x1, z0 < z1) where a stack or a post comes up through it.
+local function loftBoards(
+	model: Instance,
+	f: CFrame,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	holes: { { number } },
+	seed: number
+)
+	local rng = Random.new(seed)
+	local z = z0
+	while z > z1 + 0.05 do
+		local back = math.max(z - rng:NextNumber(0.9, 1.2), z1)
+		local runs = { { x0, x1 } }
+		for _, hole in holes do
+			if hole[3] < z and hole[4] > back then
+				local kept = {}
+				for _, run in runs do
+					if hole[1] < run[2] and hole[2] > run[1] then
+						table.insert(kept, { run[1], hole[1] })
+						table.insert(kept, { hole[2], run[2] })
+					else
+						table.insert(kept, run)
+					end
+				end
+				runs = kept
+			end
+		end
+		for _, run in runs do
+			if run[2] - run[1] > 0.3 then
+				span(
+					model,
+					"LoftBoard",
+					if rng:NextNumber() < 0.5 then C_PLANK else C_PLANK_DARK,
+					f,
+					V(run[1], JOIST_HI, back + 0.03),
+					V(run[2], FLOOR_HI, z - 0.03),
+					true
+				)
+			end
+		end
+		z = back
+	end
+end
+
+-- A stack of chunky stone blocks `courses` high, each course `course` tall
+-- and one or two blocks across `w` by `d`, a little in from the one under
+-- it, standing on the ground at (x, z) of `frame`.
+local function blockStack(
+	model: Instance,
+	f: CFrame,
+	x: number,
+	z: number,
+	w: number,
+	d: number,
+	courses: number,
+	course: number,
+	seed: number
+)
+	local rng = Random.new(seed)
+	for k = 0, courses - 1 do
+		local inset = k * 0.06
+		local x0, x1 = x - w / 2 + inset, x + w / 2 - inset
+		local z0, z1 = z - d / 2 + inset, z + d / 2 - inset
+		local y0, y1 = k * course, (k + 1) * course
+		local tone = function(): Look
+			return STONE_TONES[rng:NextInteger(1, #STONE_TONES)]
+		end
+		if x1 - x0 > 1.6 and rng:NextNumber() < 0.75 then
+			local cut = x0 + (x1 - x0) * rng:NextNumber(0.38, 0.62)
+			chamferSpan(model, "Block", tone(), f, V(x0, y0, z0), V(cut - 0.03, y1, z1), "Y", 0.1)
+			chamferSpan(model, "Block", tone(), f, V(cut + 0.03, y0, z0), V(x1, y1, z1), "Y", 0.1)
+		else
+			chamferSpan(model, "Block", tone(), f, V(x0, y0, z0), V(x1, y1, z1), "Y", 0.1)
+		end
+	end
+end
+
+-- The open smithy on the left of the courtyard (the render's left half): a
+-- two-storey timber frame on stone plinths with a boarded loft over the
+-- ground floor, the forge against the outer side with its stack up
+-- through the loft, the anvil and a crate before it, and a tool rack and a
+-- shelf of bottles against the back wall under a window.
 local function leftSmithy(model: Instance, f: CFrame, index: number)
 	local seed = index * 29
-	local edge = -6.9 -- the courtyard-side posts' line
-	local inner = -15.8 -- the inner posts' line
-	local outer = -26.5 -- the outer wall
-	local backZ = -24.4 -- the back wall's front face
-	local plate, tie = 6.6, 7.4 -- the eaves plate's top, the tie beams' top
+	local edge = -6.9 -- the courtyard side
+	local outer = -27.5 -- the outer wall's face
+	local front, mid = -12.45, -19.8 -- the two frames' lines
+	local backZ = -23.6 -- the back wall's face
+	local p1, p2, b1 = -12.3, -7.8, -12.6 -- the front post, the corner post, the back post
 
-	-- courtyard posts on tall stone piers, inner posts on low footings
-	stonePier(model, f, edge, -17.5, 0.95, 2.4, seed + 1)
-	stonePier(model, f, edge, -22.6, 0.85, 1.95, seed + 2)
-	timberPost(model, f, edge, -17.5, 2.4, plate - 0.8, 1.2)
-	timberPost(model, f, edge, -22.6, 1.95, plate - 0.8, 1.2)
-	for _, z in { -6, -17.9 } do
-		stonePier(model, f, inner, z, 0.8, 0.9, seed + 3)
-		timberPost(model, f, inner, z, 0.9, plate, 1.2)
-	end
+	-- ground posts on stone plinths, the girders on them
+	stonePier(model, f, p1, front, 0.95, 2.8, seed + 1)
+	timberPost(model, f, p1, front, 2.8, GIRDER_LO, 1.5)
+	stonePier(model, f, p2, mid, 1.05, 2.4, seed + 2)
+	timberPost(model, f, p2, mid, 2.4, GIRDER_LO, 1.4)
+	stonePier(model, f, b1, mid, 0.55, 0.5, seed + 3)
+	timberPost(model, f, b1, mid, 0.5, GIRDER_LO, 0.8)
+	-- the front girder butts into the forge's stack from either side
+	local fx, fz = -17.4, -12.0 -- the forge's mouth, middle of its foot
+	local s0 = fx + FORGE_STACK_X - FORGE_STACK
+	local s1 = fx + FORGE_STACK_X + FORGE_STACK
+	girderX(model, f, outer, s0, front, GIRDER_HI)
+	girderX(model, f, s1, -9.3, front, GIRDER_HI)
+	girderX(model, f, outer, edge, mid, GIRDER_HI)
+	knee(model, C_BEAM, f * V(p1 - 0.75, GIRDER_LO, front), V(-1, 0, 0), 0.9, 0.45)
+	knee(model, C_BEAM, f * V(p2 - 0.7, GIRDER_LO, mid), V(-1, 0, 0), 1.4, 0.45)
 
-	-- the eaves plate along the courtyard edge, tie beams across on it
-	beamBetween(model, C_BEAM, f * V(edge, plate, -25.6), f * V(edge, plate, -4.6), 1.0, 0.8)
-	for _, z in { -6, -17.9, backZ - 0.6 } do
-		beamBetween(model, C_BEAM, f * V(outer, tie, z), f * V(edge + 0.9, tie, z), 1.0, 0.8)
-	end
-	-- the purlin the rafters rest on, along the courtyard edge
-	beamBetween(
-		model,
-		C_BEAM,
-		f * V(edge - 0.2, tie + 0.6, -25.6),
-		f * V(edge - 0.2, tie + 0.6, -4.6),
-		0.8,
-		0.6
-	)
-	-- knee braces from the courtyard posts up to the plate
-	for _, brace in { { -17.5, 1 }, { -17.5, -1 }, { -22.6, 1 } } do
-		knee(
+	-- joists across the girders onto the back wall, the loft's boards on them
+	for _, x in { -25.9, -22.4, -15.9, -13.8, -10.0 } do
+		beamBetween(
 			model,
 			C_BEAM,
-			f * V(edge, plate - 0.8, brace[1] + brace[2] * 0.6),
-			V(0, 0, brace[2]),
-			1.6,
-			0.5
+			f * V(x, JOIST_HI, backZ - 1),
+			f * V(x, JOIST_HI, -11.2),
+			0.7,
+			0.6
 		)
 	end
-	knee(model, C_BEAM, f * V(inner - 0.6, plate, -17.9), V(-1, 0, 0), 1.8, 0.5)
-	leanRoof(model, f, edge - 0.2, outer, tie + 0.6, tie + 6.4, -4.2, -25.8)
+	loftBoards(model, f, outer, -8.9, -11.2, backZ - 1, {
+		{ s0 - 0.05, s1 + 0.05, fz + FORGE_STACK_BACK - 0.05, fz + 0.05 },
+		{ p1 - 0.8, p1 + 0.8, front - 0.8, front + 0.8 },
+	}, seed + 11)
 
-	-- the back wall with a small window, the outer wall
-	local w0, w1, sill, head = -13.9, -11.9, 4.0, plate - 0.25
+	-- the upper storey: posts on the girders, a plate on them, open to the sky
+	timberPost(model, f, p1, front, GIRDER_HI, PLATE_LO, 1.5)
+	timberPost(model, f, p2, mid, GIRDER_HI, PLATE_LO, 1.4)
+	girderX(model, f, outer, s0, front, PLATE_HI)
+	girderX(model, f, s1, edge, front, PLATE_HI)
+	girderX(model, f, outer, edge, mid, PLATE_HI)
+	for _, brace in { { p1 - 0.75, front, -1 }, { p1 + 0.75, front, 1 }, { p2 - 0.7, mid, -1 } } do
+		knee(model, C_BEAM, f * V(brace[1], PLATE_LO, brace[2]), V(brace[3], 0, 0), 1.4, 0.45)
+	end
+
+	-- the back wall with a window over the bottle shelf, the outer wall
+	local w0, w1, sill, head = -13.5, -11.1, 4.0, 6.5
 	local wall = f * CFrame.new(0, 0, backZ - 1)
-	masonry(model, wall, V(outer, 0, 0), V(w0, plate, 1), 0.8, {}, seed + 4)
-	masonry(model, wall, V(w1, 0, 0), V(edge - 0.6, plate, 1), 0.8, {}, seed + 5)
-	masonry(model, wall, V(w0, 0, 0), V(w1, sill - 0.2, 1), 0.8, {}, seed + 6)
-	span(model, "WindowSill", C_BEAM, wall, V(w0, sill - 0.2, 0.2), V(w1, sill, 1.06))
-	span(model, "WindowHead", C_BEAM, wall, V(w0, head, 0.2), V(w1, head + 0.25, 1.06))
+	masonry(model, wall, V(outer, 0, 0), V(w0, GIRDER_HI, 1), 0.8, {}, seed + 4)
+	masonry(model, wall, V(w1, 0, 0), V(edge, GIRDER_HI, 1), 0.8, { 1 }, seed + 5)
+	masonry(model, wall, V(w0, 0, 0), V(w1, sill, 1), 0.8, {}, seed + 6)
+	masonry(model, wall, V(w0, head, 0), V(w1, GIRDER_HI, 1), 0.6, {}, seed + 7)
 	span(
 		model,
 		"WindowBar",
@@ -1599,188 +1726,140 @@ local function leftSmithy(model: Instance, f: CFrame, index: number)
 		V((w0 + w1) / 2 + 0.08, head, 0.6),
 		true
 	)
-	span(model, "OuterWall", C_WALL, f, V(outer - 1, 0, -26), V(outer, tie + 5.9, -3))
-	-- boards filling the gable over the back wall's tie beam
-	wedge(
-		model,
-		"Gable",
-		C_BOARDS,
-		f * V(outer, tie, backZ - 0.4),
-		f * V(edge - 0.7, tie, backZ - 0.4),
-		f * V(outer, tie + 5.9, backZ - 0.4),
-		0.3
-	)
+	span(model, "OuterWall", STONE_TONES[2], f, V(outer - 1, 0, backZ - 1), V(outer, PLATE_LO, -6))
 
-	-- the forge against the outer side, a stone counter beside it
-	forge(model, f * CFrame.new(-17.6, 0, -13), 10.5, seed + 8)
-	masonry(
+	-- the forge against the outer side, a crate before it, the anvil
+	forge(model, f * CFrame.new(fx, 0, fz), seed + 8)
+	boxCrate(model, f * CFrame.new(-16.8, 0, -9.95), 3.6, 2.2, 2.2, 1)
+	anvilBlock(
 		model,
-		f * CFrame.new(0, 0, -16.4),
-		V(-14.7, 0, 0),
-		V(-11.8, 2.1, 2.4),
-		0.7,
-		{ 1 },
+		f * CFrame.new(-11.8, 0, -9.55) * CFrame.Angles(0, math.rad(-4), 0),
+		3.8,
+		2.2,
+		1.5,
 		seed + 9
 	)
-	chamferSpan(
+
+	-- the tool rack and the shelf of bottles under the window
+	standRack(model, f * CFrame.new(-11.3, 0, -18.5), 4.4, 3.2)
+	jarShelf(model, f * CFrame.new((w0 + w1) / 2, sill, backZ), 4.2, seed + 10)
+
+	-- the banner hung before the girder on two straps, lanterns
+	local flag = f * CFrame.new(-8.95, 7.9, -18.9)
+	banner(model, flag, 1.7, 3.1)
+	for _, x in { -0.75, 0.75 } do
+		span(
+			model,
+			"BannerStrap",
+			IRON_LOOK,
+			flag,
+			V(x - 0.05, -0.05, -0.45),
+			V(x + 0.05, 0.05, -0.04),
+			true
+		)
+	end
+	bracketLantern(model, f * CFrame.new(p1 + 0.75, 7.0, front), 0.8, 0.1, 0.95)
+	-- one hung on a chain from the loft further in
+	local hang = f * CFrame.new(-18.9, 5.1, -21.0)
+	local capTop = 5.1 + 1.15 * 0.9
+	rod(
 		model,
-		"CounterTop",
-		STONE_TONES[2],
-		f,
-		V(-14.8, 2.1, -16.5),
-		V(-11.6, 2.4, -13.85),
-		"X",
-		0.1
+		"LanternChain",
+		C_IRON_DARK,
+		f * CFrame.new(-18.9, (capTop + JOIST_HI) / 2, -21.0) * AXIS_Y,
+		JOIST_HI - capTop,
+		0.08,
+		true
 	)
-
-	-- the anvil on its block, the crate before the forge, the tool rack
-	anvilBlock(model, f * CFrame.new(-11.45, 0, -9.8) * CFrame.Angles(0, math.rad(-4), 0), 1.5)
-	boxCrate(model, f * CFrame.new(-15.8, 0, -10.6), 3.0, 2.15, 2.6, 1)
-	standRack(model, f * CFrame.new(-9.3, 0, -14.4), 3.4, 3.8)
-	jarShelf(model, f * CFrame.new(-12.0, 3.6, backZ), 4.4, seed + 10)
-
-	-- the banner on the tie beam over the rack, lanterns
-	banner(model, f * CFrame.new(-8.6, 6.75, -17.35), 1.7, 3.1)
-	bracketLantern(model, f * CFrame.new(inner + 0.6, 6.2, -17.9), 1.7, 0.15, 1.1)
-	bracketLantern(model, f * CFrame.new(edge + 0.6, 5.4, -22.6), 1.0, 0.1, 0.75)
-	-- one hung on a chain from the roof further in
-	local hang = f * CFrame.new(-20.4, 5.4, -21.5)
-	rod(model, "LanternChain", C_IRON_DARK, hang * CFrame.new(0, 4.1, 0) * AXIS_Y, 6.1, 0.08, true)
 	lantern(model, hang, 0.9)
 end
 
--- The open hall on the right of the courtyard (the render's right half).
+-- The open hall on the right of the courtyard (the render's right half),
+-- the same frame without the loft: posts on plinths, girders, upper posts
+-- and a plate, open to the sky over a low back wall, with crates, a barrel
+-- and stacks of blocks under it.
 local function rightHall(model: Instance, f: CFrame, index: number)
 	local seed = index * 31
-	local edge = 6.6
-	local inner = 17.7
-	local outer = 27.5
-	local backZ = -25.2
-	local plate, tie = 6.6, 7.4
+	local edge = 7.4 -- the courtyard-side posts' line
+	local outer = 28.5
+	local front, mid = -12.5, -21.0
+	local q1z = -24.0 -- the courtyard-side post at the back
+	local q2, q3 = 16.0, 16.7 -- the inner posts on the front and middle lines
+	local backZ = -25.6
 	local turn = CFrame.Angles(0, math.pi, 0)
 
-	stonePier(model, f, edge, -19.8, 0.95, 2.3, seed + 1)
-	timberPost(model, f, edge, -19.8, 2.3, plate - 0.8, 1.2)
-	stonePier(model, f, edge, backZ + 0.8, 0.8, 1.2, seed + 2)
-	timberPost(model, f, edge, backZ + 0.8, 1.2, plate - 0.8, 1.2)
-	for _, z in { -6, -13.1 } do
-		stonePier(model, f, inner, z, 0.85, 1.0, seed + 3)
-		timberPost(model, f, inner, z, 1.0, plate, 1.3)
-	end
-	beamBetween(model, C_BEAM, f * V(edge, plate, -26.4), f * V(edge, plate, -4.6), 1.0, 0.8)
-	for _, z in { -6, -13.1, backZ - 0.6 } do
-		beamBetween(model, C_BEAM, f * V(edge - 0.9, tie, z), f * V(outer, tie, z), 1.0, 0.8)
-	end
-	beamBetween(
-		model,
-		C_BEAM,
-		f * V(edge + 0.2, tie + 0.6, -26.4),
-		f * V(edge + 0.2, tie + 0.6, -4.6),
-		0.8,
-		0.6
-	)
-	for _, brace in { { -19.8, 1 }, { -19.8, -1 } } do
-		knee(
-			model,
-			C_BEAM,
-			f * V(edge, plate - 0.8, brace[1] + brace[2] * 0.6),
-			V(0, 0, brace[2]),
-			1.6,
-			0.5
-		)
-	end
-	knee(model, C_BEAM, f * V(inner + 0.65, plate, -13.1), V(1, 0, 0), 1.8, 0.5)
-	leanRoof(model, f, edge + 0.2, outer, tie + 0.6, tie + 6.0, -4.2, -26.6)
+	stonePier(model, f, edge, front, 0.9, 2.0, seed + 1)
+	timberPost(model, f, edge, front, 2.0, GIRDER_LO, 1.4)
+	stonePier(model, f, edge, q1z, 0.9, 2.4, seed + 2)
+	timberPost(model, f, edge, q1z, 2.4, GIRDER_LO, 1.4)
+	stonePier(model, f, q2, front, 1.15, 1.75, seed + 3)
+	timberPost(model, f, q2, front, 1.75, GIRDER_LO, 1.3)
+	stonePier(model, f, q3, mid, 0.85, 1.6, seed + 4)
+	timberPost(model, f, q3, mid, 1.6, GIRDER_LO, 1.2)
+	girderZ(model, f, edge, -25.0, -10.8, GIRDER_HI)
+	girderX(model, f, edge + 0.45, outer, front, GIRDER_HI)
+	girderX(model, f, edge + 0.45, outer, mid, GIRDER_HI)
+	knee(model, C_BEAM, f * V(edge, GIRDER_LO, q1z + 0.7), V(0, 0, 1), 1.4, 0.45)
+	knee(model, C_BEAM, f * V(edge, GIRDER_LO, front - 0.7), V(0, 0, -1), 1.4, 0.45)
+	knee(model, C_BEAM, f * V(q2 + 0.65, GIRDER_LO, front), V(1, 0, 0), 1.4, 0.45)
+	knee(model, C_BEAM, f * V(q3 - 0.6, GIRDER_LO, mid), V(-1, 0, 0), 1.4, 0.45)
+	knee(model, C_BEAM, f * V(q3 + 0.6, GIRDER_LO, mid), V(1, 0, 0), 1.4, 0.45)
 
+	-- the upper storey
+	timberPost(model, f, edge, front, GIRDER_HI, PLATE_LO, 1.4)
+	timberPost(model, f, edge, q1z, GIRDER_HI, PLATE_LO, 1.4)
+	timberPost(model, f, q2, front, GIRDER_HI, PLATE_LO, 1.3)
+	timberPost(model, f, q3, mid, GIRDER_HI, PLATE_LO, 1.2)
+	girderZ(model, f, edge, -25.0, -10.8, PLATE_HI)
+	girderX(model, f, edge + 0.45, outer, front, PLATE_HI)
+	girderX(model, f, edge + 0.45, outer, mid, PLATE_HI)
+	knee(model, C_BEAM, f * V(q2 + 0.65, PLATE_LO, front), V(1, 0, 0), 2.4, 0.5)
+	knee(model, C_BEAM, f * V(q2 - 0.65, PLATE_LO, front), V(-1, 0, 0), 1.4, 0.45)
+	knee(model, C_BEAM, f * V(q3 - 0.6, PLATE_LO, mid), V(-1, 0, 0), 1.4, 0.45)
+	knee(model, C_BEAM, f * V(edge, PLATE_LO, q1z + 0.7), V(0, 0, 1), 1.4, 0.45)
+
+	-- the low back wall
 	local wall = f * CFrame.new(0, 0, backZ - 1)
-	masonry(model, wall, V(edge + 0.6, 0, 0), V(outer, plate, 1), 0.8, {}, seed + 4)
-	wedge(
-		model,
-		"Gable",
-		C_BOARDS,
-		f * V(outer, tie, backZ - 0.4),
-		f * V(edge + 0.7, tie, backZ - 0.4),
-		f * V(outer, tie + 5.5, backZ - 0.4),
-		0.3
-	)
-	span(model, "OuterWall", C_WALL, f, V(outer, 0, -26.6), V(outer + 1, tie + 5.5, -3))
+	masonry(model, wall, V(edge - 0.9, 0, 0), V(outer + 1.5, 4.9, 1), 0.82, { -1 }, seed + 5)
 
-	-- crates, a barrel and stone blocks along the hall's courtyard side
-	local big = f * CFrame.new(9.6, 0, -13.2)
-	boxCrate(model, big, 3.4, 2.25, 2.6, -1)
-	boxCrate(
-		model,
-		big * CFrame.new(0.4, 2.33, -0.3) * CFrame.Angles(0, math.rad(6), 0),
-		1.9,
-		0.95,
-		1.6,
-		-1
-	)
-	polyBarrel(model, f * CFrame.new(11.9, 0, -10.6), 2.3, 2.25)
-	chamferSpan(
-		model,
-		"Block",
-		STONE_TONES[1],
-		f,
-		V(13.4, 0, -11.2),
-		V(15.0, 0.75, -9.6),
-		"Y",
-		0.14
-	)
-	chamferSpan(
-		model,
-		"Block",
-		STONE_TONES[3],
-		f,
-		V(13.7, 0.75, -11.0),
-		V(14.7, 1.3, -10.0),
-		"Y",
-		0.1,
-		true
-	)
-	boxCrate(model, f * CFrame.new(12.6, 0, -16.8), 2.6, 2.0, 2.2, -1)
-	for k = 0, 2 do
-		chamferSpan(
-			model,
-			"Block",
-			STONE_TONES[k % 4 + 1],
-			f,
-			V(7.6, k * 0.8, -21.6),
-			V(9.6, k * 0.8 + 0.76, -20.2),
-			"Y",
-			0.12
-		)
-	end
+	-- a wide crate, a barrel and the stacks of blocks behind them
+	boxCrate(model, f * CFrame.new(10.65, 0, -15.9), 3.9, 2.1, 2.4, -1)
+	polyBarrel(model, f * CFrame.new(12.55, 0, -10.8), 2.45, 2.7)
+	blockStack(model, f, 9.4, -20.0, 2.6, 1.8, 3, 0.95, seed + 6)
+	blockStack(model, f, 13.0, -21.8, 2.4, 1.6, 3, 0.9, seed + 7)
+	blockStack(model, f, 19.6, -14.6, 2.4, 1.6, 2, 0.85, seed + 8)
+	blockStack(model, f, 21.5, -21.5, 3.0, 1.8, 3, 0.9, seed + 9)
 
-	-- lanterns: one on the inner post toward the courtyard, one by the gate
-	bracketLantern(model, f * CFrame.new(inner - 0.65, 6.2, -13.1) * turn, 1.6, 0.15, 1.1)
-	bracketLantern(model, f * CFrame.new(edge - 0.6, 5.4, -19.8) * turn, 1.0, 0.1, 0.75)
+	-- lanterns on the posts' courtyard sides
+	bracketLantern(model, f * CFrame.new(q2 - 0.65, 7.0, front) * turn, 0.65, 0.1, 1.0)
+	bracketLantern(model, f * CFrame.new(edge - 0.7, 7.0, q1z) * turn, 0.9, 0.1, 0.9)
 end
 
--- The low back wall with its timber gate, and what stands before it.
+-- The low back wall across the courtyard with its timber gate, and the
+-- crates and stacks of blocks before it.
 local function backGate(model: Instance, f: CFrame, index: number)
 	local rng = Random.new(index * 37 + 1)
-	-- the curb of chunky stones across the bay
+	-- the wall of chunky stones across the bay
 	local x = -COURT_HALF
 	while x < COURT_HALF do
 		local x1 = math.min(x + rng:NextNumber(2.2, 3.4), COURT_HALF)
 		chamferSpan(
 			model,
-			"Curb",
+			"BackWall",
 			STONE_TONES[rng:NextInteger(1, #STONE_TONES)],
 			f,
 			V(x + 0.05, 0, COURT_BACK - 0.9),
-			V(x1 - 0.05, 0.5, COURT_BACK),
+			V(x1 - 0.05, rng:NextNumber(1.1, 1.3), COURT_BACK),
 			"X",
-			0.1,
+			0.12,
 			true
 		)
 		x = x1
 	end
-	-- the gate: two posts on plinths, a lintel braced to them, a beam on top
+	-- the gate: two posts braced to a lintel, between two taller posts
+	-- carrying the beam over it
 	local gz = -33.0
-	local posts = { -4.0, 5.8 }
-	for _, px in posts do
+	for _, px in { -4.0, 5.8 } do
 		chamferSpan(
 			model,
 			"Plinth",
@@ -1791,48 +1870,64 @@ local function backGate(model: Instance, f: CFrame, index: number)
 			"Y",
 			0.12
 		)
-		timberPost(model, f, px, gz, 0.5, 5.85, 1.1)
+		timberPost(model, f, px, gz, 0.5, 6.3, 1.1)
 		for _, side in { -1, 1 } do
-			knee(model, C_BEAM, f * V(px + side * 0.55, 5.85, gz), V(side, 0, 0), 1.4, 0.45)
+			knee(model, C_BEAM, f * V(px + side * 0.55, 6.3, gz), V(side, 0, 0), 1.0, 0.45)
 		end
 	end
-	beamBetween(model, C_BEAM, f * V(-5.4, 6.5, gz), f * V(7.2, 6.5, gz), 1.0, 0.65)
-	beamBetween(model, C_TIMBER, f * V(-6.6, 7.9, gz), f * V(8.4, 7.9, gz), 1.2, 1.4)
-	-- crates in the courtyard before the gate, a table and a stack of blocks
-	boxCrate(model, f * CFrame.new(-3.15, 0, -19.3), 2.3, 1.5, 1.7, 1)
-	boxCrate(
-		model,
-		f * CFrame.new(-3.5, 1.58, -19.5) * CFrame.Angles(0, math.rad(-8), 0),
-		1.1,
-		0.7,
-		1.0,
-		1
-	)
-	boxCrate(model, f * CFrame.new(4.4, 0, -18.2), 2.3, 1.55, 1.7, -1)
-	span(model, "Table", C_RACK, f, V(2.5, 1.2, -31.8), V(5.0, 1.45, -30.6))
-	for _, leg in { 2.6, 4.7 } do
-		span(model, "TableLeg", C_RACK, f, V(leg, 0, -31.6), V(leg + 0.25, 1.2, -30.8))
-	end
-	for k = 0, 2 do
+	beamBetween(model, C_BEAM, f * V(-5.4, 7.2, gz), f * V(7.2, 7.2, gz), 1.0, 0.9)
+	local outerL, outerR = -7.9, 9.5
+	for _, px in { outerL, outerR } do
+		stonePier(model, f, px, gz, 0.85, 1.6, index * 37 + (if px < 0 then 7 else 8))
+		timberPost(model, f, px, gz, 1.6, 12.0, 1.3)
 		chamferSpan(
 			model,
-			"Block",
-			STONE_TONES[(k + 1) % 4 + 1],
+			"PostCap",
+			C_BEAM,
 			f,
-			V(-2.5 + k * 0.05, k * 0.6, -31.8),
-			V(-1.4 - k * 0.05, k * 0.6 + 0.56, -30.8),
+			V(px - 0.8, 12.0, gz - 0.8),
+			V(px + 0.8, 12.4, gz + 0.8),
 			"Y",
-			0.08,
-			true
+			0.1
 		)
+		-- a short beam out from its outer side on a brace, toward the halls
+		local out = if px < 0 then -1 else 1
+		local face = px + out * 0.65
+		beamBetween(
+			model,
+			C_BEAM,
+			f * V(face, 11.0, gz),
+			f * V(face + out * 3.5, 11.0, gz),
+			0.8,
+			0.7
+		)
+		knee(model, C_BEAM, f * V(face, 10.3, gz), V(out, 0, 0), 1.2, 0.45)
 	end
+	beamBetween(
+		model,
+		C_TIMBER,
+		f * V(outerL + 0.65, 8.3, gz),
+		f * V(outerR - 0.65, 8.3, gz),
+		1.2,
+		1.1
+	)
+	bracketLantern(model, f * CFrame.new(outerL + 0.65, 6.3, gz), 1.0, 0.1, 0.85)
+
+	-- crates before the gate, stacks of blocks behind them
+	boxCrate(model, f * CFrame.new(-3.3, 0, -19.95), 2.4, 1.7, 2.1, 1)
+	boxCrate(model, f * CFrame.new(5.0, 0, -19.2), 2.4, 1.65, 2.2, -1)
+	blockStack(model, f, -5.6, -22.8, 3.2, 1.6, 3, 0.83, index * 37 + 2)
+	blockStack(model, f, -1.05, -22.6, 0.8, 0.8, 3, 0.8, index * 37 + 3)
+	blockStack(model, f, 5.0, -22.8, 2.8, 1.6, 3, 0.83, index * 37 + 4)
+	blockStack(model, f, 1.8, -30.4, 1.6, 1.2, 2, 0.7, index * 37 + 5)
+	blockStack(model, f, -1.9, -31.0, 1.2, 1.0, 2, 0.7, index * 37 + 6)
 end
 
--- Beyond the gate: a low stone parapet hiding the ground past it, big round
--- trees, far fields and hills under white clouds.
+-- Beyond the gate: the ground out to a low far parapet, then the painted
+-- backdrop of trees, a village and clouds under the sky (see Backdrop).
 local function beyondWall(model: Instance, f: CFrame, index: number)
 	local rng = Random.new(index * 41 + 5)
-	span(model, "Field", C_GRASS, f, V(-COURT_HALF, -0.1, -170), V(COURT_HALF, 0, COURT_BACK - 0.9))
+	span(model, "Field", C_GRASS, f, V(-COURT_HALF, -0.1, -80), V(COURT_HALF, 0, COURT_BACK - 0.9))
 	local x = -COURT_HALF
 	while x < COURT_HALF do
 		local x1 = math.min(x + rng:NextNumber(2.6, 4), COURT_HALF)
@@ -1849,29 +1944,7 @@ local function beyondWall(model: Instance, f: CFrame, index: number)
 		)
 		x = x1
 	end
-	local trees = {
-		{ -6.0, -58, 14, 11 },
-		{ 9.0, -60, 13, 10.5 },
-		{ -19, -52, 13, 10 },
-		{ 22, -54, 14, 10.5 },
-		{ -13, -84, 16, 12 },
-		{ 17, -90, 17, 13 },
-	}
-	for k, t in trees do
-		roundTree(model, f * V(t[1], 0, t[2]), t[3], t[4], index * 7 + k)
-	end
-	for k, h in { { -40, 70, 7 }, { 4, 90, 5 }, { 46, 76, 8 } } do
-		rod(
-			model,
-			"Hill",
-			C_HILLS[k],
-			f * CFrame.new(h[1], h[3] - h[2] / 2, -140 - k * 3 - index % 2) * AXIS_Z,
-			24 - k * 2,
-			h[2]
-		)
-	end
-	cloud(model, f * V(-3, 19, -84), 11)
-	cloud(model, f * V(13, 17.5, -88), 8)
+	backdrop(model, f * CFrame.new(0, BACKDROP_FOOT, BACKDROP_Z))
 end
 
 local function dressCourtyard(model: Model, origin: Vector3, index: number)
