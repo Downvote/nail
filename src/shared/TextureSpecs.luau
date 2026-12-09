@@ -1,0 +1,59 @@
+--!strict
+-- What each painted texture in assets/textures is, as its manifest
+-- (assets/textures/textures.json) records it. Plain data, so the tests can
+-- check it against the manifest; Shared.Textures turns it into
+-- MaterialVariants and Decals once the images are uploaded.
+
+-- A tiling surface: the built-in material it builds on (an Enum.Material
+-- name), how many studs one tile of the image covers, and whether its tiles
+-- scatter (Organic) or repeat in a grid (Regular).
+export type Surface = { base: string, studs: number, organic: boolean }
+
+local TextureSpecs = {}
+
+TextureSpecs.SURFACES = {
+	StoneBrick = { base = "Brick", studs = 4, organic = false },
+	StoneBrickLight = { base = "Brick", studs = 6, organic = false },
+	Cobble = { base = "Cobblestone", studs = 6, organic = true },
+	StoneFace = { base = "Slate", studs = 4, organic = true },
+	FloorFlags = { base = "Slate", studs = 8, organic = true },
+	FloorTiles = { base = "Slate", studs = 8, organic = false },
+	FloorDiamond = { base = "Slate", studs = 6, organic = false },
+	WoodGrain = { base = "Wood", studs = 4, organic = false },
+	WoodPlanks = { base = "WoodPlanks", studs = 4, organic = false },
+	FloorWood = { base = "WoodPlanks", studs = 5, organic = false },
+	WoodCrate = { base = "WoodPlanks", studs = 4, organic = false },
+	Bark = { base = "Wood", studs = 4, organic = true },
+	RoofRed = { base = "RoofShingles", studs = 4, organic = false },
+	RoofBlue = { base = "RoofShingles", studs = 4, organic = false },
+	RoofDark = { base = "RoofShingles", studs = 4, organic = false },
+	MetalIron = { base = "Metal", studs = 4, organic = false },
+	MetalDark = { base = "Metal", studs = 4, organic = false },
+	MetalGold = { base = "Metal", studs = 4, organic = false },
+	MetalSteel = { base = "Metal", studs = 4, organic = false },
+	IronForged = { base = "Metal", studs = 4, organic = true },
+	Foliage = { base = "Grass", studs = 6, organic = true },
+	Grass = { base = "Grass", studs = 4, organic = true },
+	ClothRed = { base = "Fabric", studs = 4, organic = true },
+	ClothCream = { base = "Fabric", studs = 4, organic = true },
+} :: { [string]: Surface }
+
+-- Images laid on one face of a part with a Decal.
+TextureSpecs.DECALS = {
+	"DecalDirt",
+	"DecalMoss",
+	"DecalRubble",
+	"DecalCracks",
+	"DecalSoot",
+	"EndGrain",
+	"BannerAnvil",
+} :: { string }
+
+-- Particle and billboard sprites.
+TextureSpecs.SPRITES =
+	{ "FxGlow", "FxSparkle", "FxBurst", "FxSmokePuff", "FxSmokeWisp", "FxEmber" } :: { string }
+
+-- Nine-slice art for the interface.
+TextureSpecs.UI = { "UiBannerCream", "UiBannerRed", "UiPanelStone", "UiPanelWood" } :: { string }
+
+return TextureSpecs

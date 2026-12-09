@@ -18,16 +18,22 @@ local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
 local Actions = require(script.Parent.Parent.Actions)
 
--- Relative to the nail point (the plank's top centre). Low over the front of
--- the plank pile, about 9 degrees above its top, fitted to the mockup's
--- strike screen: the plank's corners, the faces of the three planks and the
--- nail land where the mockup has them, with the yard, the sky and the
--- village behind.
-local RUN_EYE = Vector3.new(-0.4, 2.0, 12.8)
-local RUN_LOOK = Vector3.new(-0.3, 1.03, 0)
+-- Relative to the nail point (the plank's top centre), fitted to the
+-- courtyard render the scene is copied from: 2.4 over the plank and 12.1 in
+-- front of the nail, looking 3 degrees down, so the plank's corners, the
+-- nail, the gate and the buildings either side land where the render has
+-- them (see Stations).
+local RUN_EYE = Vector3.new(0, 2.41, 12.1)
+local RUN_LOOK = Vector3.new(0, 1.77, 0.12)
 local MENU_EYE = Vector3.new(-4.4, 2.8, 14.5)
 local MENU_LOOK = Vector3.new(-2.8, 0.9, 0)
-local RUN_FOV = 40
+-- The render is very wide (about 3.4:1), 78 degrees across. The camera
+-- keeps that whole width on screens about 2.2:1 and wider (a phone on its
+-- side), the render's height on screens wider still, and on narrower ones
+-- (16:9) shows a little less of the sides rather than bending into a
+-- fish-eye.
+local RUN_HALF_WIDTH = math.tan(math.rad(78 / 2))
+local RUN_FOV_MIN, RUN_FOV_MAX = 27, 44
 local MENU_FOV = 46
 local COMBO_ZOOM = 4 -- degrees of field of view narrowed by a full combo bar
 
@@ -39,6 +45,11 @@ local punch = 0 -- degrees of field of view knocked in by the last impact
 local comboZoom = 0 -- eased zoom from the combo bar, in degrees
 local baseFov: number? = nil
 local cameraCFrame: CFrame? = nil
+
+-- The vertical field of view that fits the render's width to `aspect`.
+local function runFov(aspect: number): number
+	return math.clamp(2 * math.deg(math.atan(RUN_HALF_WIDTH / aspect)), RUN_FOV_MIN, RUN_FOV_MAX)
+end
 
 local function nailPoint(): BasePart?
 	local stationName = localPlayer:GetAttribute("Station")
@@ -113,7 +124,8 @@ local function updateCamera(dt: number)
 	)
 	local alpha = 1 - math.exp(-dt * 5)
 	cameraCFrame = if cameraCFrame then cameraCFrame:Lerp(target, alpha) else target
-	local fov = if atBench then RUN_FOV else MENU_FOV
+	local viewport = camera.ViewportSize
+	local fov = if atBench then runFov(viewport.X / math.max(viewport.Y, 1)) else MENU_FOV
 	local current = baseFov or camera.FieldOfView
 	current += (fov - current) * alpha
 	baseFov = current

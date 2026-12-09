@@ -36,17 +36,17 @@ type MaterialDef = Types.MaterialDef
 type Detail = BlockLooks.Detail
 
 local HANDLE_LENGTH = 6
-local HOVER = 1.5 -- raised gap above the nail head
+local HOVER = 0.9 -- raised gap above the nail head
 -- The handle comes back from the head off to the right and a little toward
 -- the camera, turned this far from pointing straight at the camera, as if in
 -- the player's own hand.
-local HANDLE_YAW = math.rad(80)
--- Raised, the hammer is cocked back like the mockup's: the head tipped this
+local HANDLE_YAW = math.rad(72)
+-- Raised, the hammer is cocked back like the render's: the head tipped this
 -- far over toward the nail, face down and to the left, the handle falling
 -- away steeply to the lower right. The tip grows with the handle's lift and
 -- is gone when the face lands flat (see headTilt).
 local REST_PHI = math.asin(HOVER / HANDLE_LENGTH)
-local REST_TILT = math.rad(34)
+local REST_TILT = math.rad(22)
 local TO_HEAD = Vector3.new(-math.sin(HANDLE_YAW), 0, -math.cos(HANDLE_YAW)) -- level, grip to head
 local HAMMER_SIDE = Vector3.new(TO_HEAD.Z, 0, -TO_HEAD.X)
 -- A short, chunky steel nail, as on the sheet: a faceted octagonal head (a

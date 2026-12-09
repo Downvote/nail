@@ -1,0 +1,412 @@
+[
+  {
+    "name": "StoneBrick",
+    "file": "StoneBrick.png",
+    "kind": "surface",
+    "baseMaterial": "Brick",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "Purple-grey running-bond bricks (2x1 studs) with dark mortar, chunky rounded bevels lit from the top-left, chips and sparse cracks.",
+    "source": "Stone #1, Walls #1"
+  },
+  {
+    "name": "StoneBrickLight",
+    "file": "StoneBrickLight.png",
+    "kind": "surface",
+    "baseMaterial": "Brick",
+    "studsPerTile": 6,
+    "pattern": "Regular",
+    "description": "Lighter, pinker large ashlar blocks (about 3x2 studs) with darker mortar, soft bevels and a few cracks.",
+    "source": "Stone #3, Walls #2"
+  },
+  {
+    "name": "Cobble",
+    "file": "Cobble.png",
+    "kind": "surface",
+    "baseMaterial": "Cobblestone",
+    "studsPerTile": 6,
+    "pattern": "Organic",
+    "description": "Rounded purple-grey cobbles of mixed size set in sandy mortar with grit.",
+    "source": "Stone #2"
+  },
+  {
+    "name": "StoneFace",
+    "file": "StoneFace.png",
+    "kind": "surface",
+    "baseMaterial": "Slate",
+    "studsPerTile": 4,
+    "pattern": "Organic",
+    "description": "The face of a single purple-grey stone, no joints: soft mottling, faint cracks and a few shallow chips. For individually modelled bricks and flagstones.",
+    "source": "Stone #1 (brick face)"
+  },
+  {
+    "name": "FloorFlags",
+    "file": "FloorFlags.png",
+    "kind": "surface",
+    "baseMaterial": "Slate",
+    "studsPerTile": 8,
+    "pattern": "Organic",
+    "description": "Mossy, slightly irregular pink-grey flagstones (about 3-4 studs) with dark joints, olive moss tufts in the joints and a few cracks.",
+    "source": "Floors #1"
+  },
+  {
+    "name": "FloorTiles",
+    "file": "FloorTiles.png",
+    "kind": "surface",
+    "baseMaterial": "Slate",
+    "studsPerTile": 8,
+    "pattern": "Regular",
+    "description": "Regular large pink-grey stone tiles (about 4x2.7 studs) in offset rows with dark joints, chunky bevels and sparse cracks.",
+    "source": "Floors #2"
+  },
+  {
+    "name": "FloorDiamond",
+    "file": "FloorDiamond.png",
+    "kind": "surface",
+    "baseMaterial": "Slate",
+    "studsPerTile": 6,
+    "pattern": "Regular",
+    "description": "Diagonal (45 degree) square stone tiles with dark joints and bevels.",
+    "source": "Floors #4"
+  },
+  {
+    "name": "WoodGrain",
+    "file": "WoodGrain.png",
+    "kind": "surface",
+    "baseMaterial": "Wood",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "One continuous warm orange-brown board surface: long painted grain streaks along U (image x), soft tonal bands, a couple of small knots. No gaps. For beams, posts and planks with their long axis on U.",
+    "source": "Wood #4"
+  },
+  {
+    "name": "WoodPlanks",
+    "file": "WoodPlanks.png",
+    "kind": "surface",
+    "baseMaterial": "WoodPlanks",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "Four horizontal orange-brown boards per tile (boards run along U, about 1 stud wide), dark gaps, painted grain, small knots, V-notches, lighter worn top edges.",
+    "source": "Wood #1"
+  },
+  {
+    "name": "FloorWood",
+    "file": "FloorWood.png",
+    "kind": "surface",
+    "baseMaterial": "WoodPlanks",
+    "studsPerTile": 5,
+    "pattern": "Regular",
+    "description": "Red-brown floor boards along U with staggered butt joints, dark gaps, grain streaks and worn edges.",
+    "source": "Floors #3"
+  },
+  {
+    "name": "WoodCrate",
+    "file": "WoodCrate.png",
+    "kind": "surface",
+    "baseMaterial": "WoodPlanks",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "One crate face per tile: a light board frame with nailed corners, an X brace and darker recessed vertical planks behind it.",
+    "source": "Wood #3, Props crate"
+  },
+  {
+    "name": "Bark",
+    "file": "Bark.png",
+    "kind": "surface",
+    "baseMaterial": "Wood",
+    "studsPerTile": 4,
+    "pattern": "Organic",
+    "description": "Stylised tree bark: long vertical plates with deep dark furrows, painted highlights on the plate edges and a few cross cracks.",
+    "source": "new"
+  },
+  {
+    "name": "RoofRed",
+    "file": "RoofRed.png",
+    "kind": "surface",
+    "baseMaterial": "RoofShingles",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "Red (#C8463A) rounded shingles, about 1 stud each, in overlapping staggered rows that run along U; dark shadow under each row, light rims, a few cracks.",
+    "source": "Roof #1"
+  },
+  {
+    "name": "RoofBlue",
+    "file": "RoofBlue.png",
+    "kind": "surface",
+    "baseMaterial": "RoofShingles",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "Slate-blue rounded shingles in overlapping staggered rows along U.",
+    "source": "Roof #2"
+  },
+  {
+    "name": "RoofDark",
+    "file": "RoofDark.png",
+    "kind": "surface",
+    "baseMaterial": "RoofShingles",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "Dark purple-grey slate shingles in overlapping staggered rows along U.",
+    "source": "Roof #3"
+  },
+  {
+    "name": "MetalIron",
+    "file": "MetalIron.png",
+    "kind": "surface",
+    "baseMaterial": "Metal",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "One riveted purple-grey iron plate per tile: corner rivets, light bevel rim, soft diagonal reflection bands and faint brushing.",
+    "source": "Metal #1"
+  },
+  {
+    "name": "MetalDark",
+    "file": "MetalDark.png",
+    "kind": "surface",
+    "baseMaterial": "Metal",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "One riveted dark iron plate per tile with a cool bluish sheen.",
+    "source": "Metal #2"
+  },
+  {
+    "name": "MetalGold",
+    "file": "MetalGold.png",
+    "kind": "surface",
+    "baseMaterial": "Metal",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "One riveted polished gold/brass plate per tile with bright diagonal reflections.",
+    "source": "Metal #3"
+  },
+  {
+    "name": "MetalSteel",
+    "file": "MetalSteel.png",
+    "kind": "surface",
+    "baseMaterial": "Metal",
+    "studsPerTile": 4,
+    "pattern": "Regular",
+    "description": "One riveted pale icy-blue steel plate per tile with strong diagonal reflections.",
+    "source": "Metal #4"
+  },
+  {
+    "name": "IronForged",
+    "file": "IronForged.png",
+    "kind": "surface",
+    "baseMaterial": "Metal",
+    "studsPerTile": 4,
+    "pattern": "Organic",
+    "description": "Plain dark forged iron, no rivets: soft hammer dimples, mottled scale and a gentle sheen. For anvils, hammer heads and tools.",
+    "source": "new"
+  },
+  {
+    "name": "Foliage",
+    "file": "Foliage.png",
+    "kind": "surface",
+    "baseMaterial": "Grass",
+    "studsPerTile": 6,
+    "pattern": "Organic",
+    "description": "Painted leaf clumps for stylised round trees: overlapping scalloped lobes in mid greens, lighter top-left on each lobe, dark shadow under each clump.",
+    "source": "new (trees in scene reference)"
+  },
+  {
+    "name": "Grass",
+    "file": "Grass.png",
+    "kind": "surface",
+    "baseMaterial": "Grass",
+    "studsPerTile": 4,
+    "pattern": "Organic",
+    "description": "Stylised short grass: chunky painted blades in mid and light greens over a darker base, with soft yellow-green patches.",
+    "source": "new"
+  },
+  {
+    "name": "ClothRed",
+    "file": "ClothRed.png",
+    "kind": "surface",
+    "baseMaterial": "Fabric",
+    "studsPerTile": 4,
+    "pattern": "Organic",
+    "description": "Red banner fabric with soft vertical folds, painted mottling and a subtle weave.",
+    "source": "new (Props banner, UI red banner)"
+  },
+  {
+    "name": "ClothCream",
+    "file": "ClothCream.png",
+    "kind": "surface",
+    "baseMaterial": "Fabric",
+    "studsPerTile": 4,
+    "pattern": "Organic",
+    "description": "Cream banner fabric with soft vertical folds, painted mottling and a subtle weave.",
+    "source": "new (UI cream banner)"
+  },
+  {
+    "name": "DecalDirt",
+    "file": "DecalDirt.png",
+    "kind": "decal",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Brown dirt splotch with soft ragged painted edges, darker clods and a few flecks around it. Transparent background.",
+    "source": "Decals: dirt"
+  },
+  {
+    "name": "DecalMoss",
+    "file": "DecalMoss.png",
+    "kind": "decal",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A patch of moss: a soft mat with a scalloped leafy fringe, lighter tufts lit from the top-left, an earthier olive centre and a few loose bits. Transparent background.",
+    "source": "Decals: moss"
+  },
+  {
+    "name": "DecalRubble",
+    "file": "DecalRubble.png",
+    "kind": "decal",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Scattered purple-grey stone rubble: chunky bevelled rocks of mixed size and small pebbles with soft contact shadows. Transparent background.",
+    "source": "Decals: rubble"
+  },
+  {
+    "name": "DecalCracks",
+    "file": "DecalCracks.png",
+    "kind": "decal",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Cracks splitting a stone surface into a few chunks: dark painted cracks of varying width with a faint lit lip, fading out toward the edge. Transparent background.",
+    "source": "Decals: cracked stone"
+  },
+  {
+    "name": "DecalSoot",
+    "file": "DecalSoot.png",
+    "kind": "decal",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Soft black-brown scorch mark: a dark base with flame-shaped tongues licking upward, feathered edges; for around the forge mouth. Transparent background.",
+    "source": "new"
+  },
+  {
+    "name": "EndGrain",
+    "file": "EndGrain.png",
+    "kind": "decal",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Top of a cut log or stump filling the circle: bark ring, light end grain with wobbly growth rings, dark pith and radial cracks. Transparent outside.",
+    "source": "new"
+  },
+  {
+    "name": "BannerAnvil",
+    "file": "BannerAnvil.png",
+    "kind": "decal",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Red pennant with a pale anvil emblem and a lighter trim, pointed bottom, no rod. The pennant is drawn at its true proportions (about 300x500 px, centred) on a transparent 512x512 square, so put it on a square face.",
+    "source": "Props & Furniture #4"
+  },
+  {
+    "name": "FxGlow",
+    "file": "FxGlow.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Soft warm orb: white-yellow core fading through amber to transparent.",
+    "source": "Special/FX: glow"
+  },
+  {
+    "name": "FxSparkle",
+    "file": "FxSparkle.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Four-point star glint: thin tapering rays (vertical slightly longer), hot white core and a soft amber halo.",
+    "source": "Special/FX: 4-point sparkle"
+  },
+  {
+    "name": "FxBurst",
+    "file": "FxBurst.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Eight-point starburst (alternating long and short straight spikes) with a white-hot centre, amber rays, soft glow and a few flying sparks.",
+    "source": "Special/FX: starburst"
+  },
+  {
+    "name": "FxSmokePuff",
+    "file": "FxSmokePuff.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Cartoon smoke puff: a cluster of soft round lumps in warm light grey, each lit from the top-left, with feathered edges.",
+    "source": "Special/FX: smoke puff"
+  },
+  {
+    "name": "FxSmokeWisp",
+    "file": "FxSmokeWisp.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Thin rising smoke wisp: a wavy column of soft puffs that widens and fades toward the top. Centred, the base of the column near the bottom edge.",
+    "source": "Special/FX: smoke wisp"
+  },
+  {
+    "name": "FxEmber",
+    "file": "FxEmber.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A tiny bright ember: small white-hot speck with an orange glow falling off quickly to transparent.",
+    "source": "new"
+  },
+  {
+    "name": "UiBannerCream",
+    "file": "UiBannerCream.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Cream hanging banner on a wooden rod with a swallowtail notch, 256x512. SliceCenter 40,72,216,416 (px: left,top,right,bottom). The rod and the swallowtail notch sit outside the centre, so stretch it freely.",
+    "source": "UI/Other: cream banner"
+  },
+  {
+    "name": "UiBannerRed",
+    "file": "UiBannerRed.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Red hanging banner on a wooden rod with a swallowtail notch, 256x512. SliceCenter 40,72,216,416 (px: left,top,right,bottom). The rod and the swallowtail notch sit outside the centre, so stretch it freely.",
+    "source": "UI/Other: red banner"
+  },
+  {
+    "name": "UiPanelStone",
+    "file": "UiPanelStone.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Stone UI panel, 512x512: bevelled stone frame with corner blocks and long lintel stones, recessed purple-grey centre. SliceCenter 72,72,440,440 (px: left,top,right,bottom).",
+    "source": "UI/Other: stone panel"
+  },
+  {
+    "name": "UiPanelWood",
+    "file": "UiPanelWood.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Wooden UI panel, 512x512: board frame with nailed corners around four darker vertical planks. SliceCenter 72,72,440,440 (px: left,top,right,bottom).",
+    "source": "UI/Other: wood panel"
+  }
+]

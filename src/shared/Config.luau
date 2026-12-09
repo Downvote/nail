@@ -89,7 +89,7 @@ Config.AUTOSAVE_INTERVAL = 60
 Config.MAX_HAMMERS = 100
 Config.STARTER_HAMMER = "rusty"
 Config.STATION_COUNT = 12
-Config.STATION_SPACING = 34
+Config.STATION_SPACING = 64
 
 ---------------------------------------------------------------------------
 -- Materials, softest first. Past the last one the run goes endless:
