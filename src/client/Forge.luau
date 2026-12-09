@@ -1050,20 +1050,6 @@ function Forge.materialIcon(material: MaterialDef, props: { [string]: any }): Vi
 	)
 end
 
--- The mockup's plank card icon: a short thick plank of `material`, its near
--- end at the lower left and its far end up to the right, seen from above.
-function Forge.plankIcon(material: MaterialDef, props: { [string]: any }): ViewportFrame
-	return blockIcon(
-		material,
-		Vector3.new(3.4, 0.85, 1.5),
-		34,
-		Vector3.new(0, 3.6, 4.4),
-		34,
-		1.15,
-		props
-	)
-end
-
 -- Grid cells sized in pixels to fit `columns` across `frame` (scale sizes
 -- inside an auto-sized canvas would feed back into the canvas).
 function Forge.fitGrid(

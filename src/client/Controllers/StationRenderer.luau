@@ -23,7 +23,6 @@ local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
-local Signal = require(Shared.Signal)
 local State = require(script.Parent.Parent.State)
 local HammerModel = require(script.Parent.Parent.HammerModel)
 local Surface = require(script.Parent.Parent.Surface)
@@ -117,8 +116,7 @@ local MISS_DUST = ColorSequence.new(Color3.fromHex("#CDBABD"), Color3.fromHex("#
 -- the nail head, the sheet's Perfect Sparkle: where each sits from the head
 -- (studs, in the camera's plane, a little toward it), how many studs across
 -- it swells, and how long after the hit it starts. They keep below the
--- hammer's handle, and mostly right of the head: the "+1" Hud pops for the
--- strike rises up its left (see Hud's PLUS_FROM).
+-- hammer's handle, and mostly right of the head.
 type SparkleSpot = { offset: Vector3, size: number, delay: number }
 local SPARKLE_SPOTS: { SparkleSpot } = {
 	{ offset = Vector3.new(1.15, 0.6, 0.5), size = 0.8, delay = 0 },
@@ -186,7 +184,6 @@ type Slam = {
 	snapped: boolean,
 	completed: boolean, -- this strike finished the nail
 	training: boolean, -- a practice blow (softer sound and camera)
-	progress: boolean, -- your own strike that drove the nail (Hud pops a "+1")
 	power: number, -- 0..1
 	downTime: number,
 	windup: number,
@@ -326,10 +323,6 @@ type View = {
 }
 
 local StationRenderer = {}
-
--- Fires when your own strike lands and drives the nail, with where the nail
--- head was struck (Hud pops a "+1" by it).
-StationRenderer.ProgressMade = Signal.new() :: Signal.Signal<Vector3>
 
 local localPlayer = Players.LocalPlayer
 local views: { [Model]: View } = {}
@@ -888,8 +881,7 @@ local startSlam: (
 	isLocal: boolean,
 	strength: number,
 	completed: boolean,
-	training: boolean?,
-	progress: boolean?
+	training: boolean?
 ) -> ()
 
 local function addStation(station: Instance)
@@ -2114,9 +2106,6 @@ local function playImpact(view: View, slam: Slam, bend: number)
 			popSparkles(view, power, slam.completed)
 		end
 	end
-	if slam.isLocal and slam.progress and not slam.training and not slam.snapped then
-		StationRenderer.ProgressMade:Fire(nailHeadPosition(view))
-	end
 	if (clean and power > 0.2) or slam.completed then
 		shockRing(view, Vector3.new(impactPoint.X, P.Y + 0.03, P.Z), power)
 	end
@@ -2159,8 +2148,7 @@ function startSlam(
 	isLocal: boolean,
 	strength: number,
 	completed: boolean,
-	training: boolean?,
-	progress: boolean?
+	training: boolean?
 )
 	local now = os.clock()
 	local previous = view.slam
@@ -2181,7 +2169,6 @@ function startSlam(
 		snapped = snapped,
 		completed = completed,
 		training = training == true,
-		progress = progress == true,
 		power = power,
 		downTime = downTime,
 		windup = lerp(WINDUP, power),
@@ -2336,8 +2323,7 @@ local function onLocalStrike(outcome: StrikeOutcome)
 				true,
 				outcome.strength,
 				outcome.nailCompleted,
-				false,
-				outcome.depthGained > 0
+				false
 			)
 			Sounds.play("whoosh", 1.2)
 		end

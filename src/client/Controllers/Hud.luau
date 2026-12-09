@@ -1,12 +1,12 @@
 --!strict
 -- The bench screen ("Work"), laid out like the mockup's strike screen: the
--- plank card (top left: what you are nailing and how many strikes it is
--- taking), the round pause button (top right), what's equipped (bottom
--- left), STRIKE (bottom centre) and the last hit (bottom right), all in the
--- mockup's dark plum glass. The slanted combo count sits left of the pause
--- button, and the chests the run has earned so far run down the left under
--- the plank card. There is no timing indicator: you read the swing off the
--- hammer itself. Pausing dims the screen and offers Resume and End run.
+-- round pause button (top right), what's equipped (bottom left), STRIKE
+-- (bottom centre, shaking and wobbling with every strike) and the last hit
+-- (bottom right), all in the mockup's dark plum glass. The slanted combo
+-- count sits left of the pause button, and the chests the run has earned so
+-- far run down the left. There is no timing indicator: you read the swing
+-- off the hammer itself. Pausing dims the screen and offers Resume and
+-- End run.
 -- While training, the bottom shows your power and a Stop button, and each
 -- blow's gain floats up off the nail.
 
@@ -24,7 +24,6 @@ local Materials = require(Shared.Logic.Materials)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local Training = require(Shared.Logic.Training)
-local BlockLooks = require(Shared.BlockLooks)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -34,10 +33,8 @@ local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
 local HammerModel = require(Client.HammerModel)
 local RunController = require(script.Parent.RunController)
-local StationRenderer = require(script.Parent.StationRenderer)
 
 type StrikeOutcome = Types.StrikeOutcome
-type MaterialDef = Types.MaterialDef
 
 local C = Forge.C
 
@@ -64,25 +61,23 @@ local GLASS_EDGE = Color3.fromHex("#7D6674")
 local SOFT_TEXT = Color3.fromHex("#D9CDD3") -- second lines ("6 / 10 strikes")
 local GAIN_TEXT = "#F7D04E" -- "+10%"
 
--- What a block of each kind of material is called on the plank card.
-local PIECE: { [string]: string } = {
-	Wood = "Plank",
-	WoodPlanks = "Plank",
-	Brick = "Block",
-	Concrete = "Slab",
-	Granite = "Slab",
-	DiamondPlate = "Plate",
-	Metal = "Plate",
-	Basalt = "Slab",
-	CrackedLava = "Block",
-}
-
 -- Where the bottom row sits: above the tab bar in the menu, lower in a run.
 local BOTTOM_MENU = 0.865
 local BOTTOM_RUN = 0.987
 -- The STRIKE button sits a touch higher than the corners, mid screen.
 local STRIKE_X = 0.53
 local STRIKE_LIFT = 0.019
+-- Every strike shakes STRIKE and sets it wobbling: it jolts about for a
+-- moment while it rocks side to side, each swing smaller, and settles. The
+-- first swing goes the other way from the last strike's.
+local WOBBLE_LIFE = 0.55
+local WOBBLE_TURN = 9 -- degrees, at the first swing
+local WOBBLE_RATE = 7 -- rocks (there and back) a second
+local WOBBLE_SETTLE = 0.14 -- the rocking dies to about a third every this many seconds
+local SHAKE_PIXELS = 5 -- the jolt's reach at its start
+local SHAKE_LIFE = 0.25
+local SHAKE_SPEED = 45 -- how fast the jolt jumps about
+local WOBBLE_POP = 1.1 -- STRIKE swells this much and springs back
 
 -- Combo Up: when the combo goes up, three chevrons stacked beside the count
 -- pop in from the bottom one up, rise and fade (bottom to top: orange, bright
@@ -102,24 +97,7 @@ local COMBO_UP_LIFE = 0.75
 local COMBO_UP_FADE = 0.35 -- the last part of it
 local COMBO_UP_RISE = 0.18 -- of the combo's height
 
--- The "+1" that pops by the nail each time a strike drives it: up and left
--- of the head (the hammer's handle is off to its right), toward the camera,
--- in studs. It pops, rises and fades.
-local PLUS_FROM = Vector3.new(-1.35, 0.75, 0.6)
-local PLUS_SIZE = UDim2.fromScale(1.2, 0.8) -- studs
-local PLUS_RISE = 0.9
-local PLUS_LIFE = 0.8
-local PLUS_FADE = 0.3 -- the last part of it
-local PLUS_COUNT = 3 -- shown at once at most (quick strikes reuse the oldest)
-
 type Chevron = { scale: UIScale }
-type Plus = {
-	gui: BillboardGui,
-	at: Attachment,
-	label: TextLabel,
-	scale: UIScale,
-	start: number, -- os.clock() it popped (0: hidden)
-}
 
 local Hud = {}
 
@@ -132,12 +110,11 @@ local shownFill = 0
 local shownCount = 0
 local equippedShown: Forge.Shown? = nil
 local shownChests = -1 -- chests counted on the tally (-1: not counted yet)
-local shownMaterial = 0 -- material index the plank card shows
-local plankIcon: ViewportFrame? = nil
 local chevrons: { Chevron } = {} -- bottom to top
 local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
-local pluses: { Plus } = {}
-local nextPlus = 1
+local strikeHome = UDim2.new() -- where STRIKE sits when still
+local wobbleStart = 0 -- os.clock() STRIKE last started wobbling (0: still)
+local wobbleSide = 1
 type ChestChip = { frame: Frame, count: TextLabel }
 local chestChips: { [string]: ChestChip } = {}
 
@@ -170,16 +147,6 @@ local function glass(props: { [string]: any }, corner: UICorner, className: stri
 	end
 	frame.Parent = props.Parent
 	return frame
-end
-
--- "Oak Plank", "Granite Slab", "Adamantite Block +2".
-local function pieceName(material: MaterialDef): string
-	local noun = PIECE[material.robloxMaterial] or "Block"
-	local base, more = string.match(material.name, "^(.-)( %+%d+)$")
-	if base and more then
-		return `{base} {noun}{more}`
-	end
-	return `{material.name} {noun}`
 end
 
 ---------------------------------------------------------------------------
@@ -235,100 +202,14 @@ local function buildChevron(parent: GuiObject, centreY: number, color: Color3): 
 	return { scale = scale }
 end
 
--- The "+1"s, made once and reused: each a BillboardGui over everything,
--- on an attachment moved to where the nail was struck.
-local function buildPluses(parent: Instance)
-	for _ = 1, PLUS_COUNT do
-		local at = Instance.new("Attachment")
-		at.Name = "ProgressText"
-		at.Parent = Workspace.Terrain
-		local billboard = UI.new("BillboardGui", {
-			Name = "ProgressText",
-			Adornee = at,
-			Size = PLUS_SIZE,
-			AlwaysOnTop = true,
-			LightInfluence = 0,
-			ClipsDescendants = false,
-			ResetOnSpawn = false,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-			Enabled = false,
-			Parent = parent,
-		})
-		local box = UI.new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Parent = billboard,
-		})
-		local scale = UI.new("UIScale", { Parent = box })
-		local label = Forge.fancyText({
-			Name = "Plus",
-			Size = UDim2.fromScale(1, 1),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = "+1",
-			Parent = box,
-		}, {
-			fill = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromHex("#FFF6CC")),
-				ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FAD65E")),
-				ColorSequenceKeypoint.new(1, Color3.fromHex("#E9A82C")),
-			}),
-			outline = Forge.FANCY_INK,
-			shadow = Forge.FANCY_SHADE,
-			outlineScale = 0.09,
-		})
-		table.insert(pluses, { gui = billboard, at = at, label = label, scale = scale, start = 0 })
-	end
-end
-
 local function build()
 	gui = UI.screen("Hud", 5)
-
-	-- The plank card: a darker tile with the block being nailed, its name,
-	-- and the strikes taken on this nail over the strikes it will take at
-	-- the combo you hold now.
-	local plankCard = glass({
-		Name = "PlankCard",
-		Position = UDim2.fromScale(0.022, 0.115),
-		Size = UDim2.fromScale(0.29, 0.15),
-		Visible = false,
-		Parent = gui,
-	}, UI.corner(0.15))
-	aspect(plankCard, 3.55)
-	sizeLimit(540, 156).Parent = plankCard
-	local plankTile = UI.new("Frame", {
-		Name = "Tile",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 1, 0.5, 0),
-		Size = UDim2.fromScale(1.13, 0.96),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = GLASS,
-		BackgroundTransparency = 0.25,
-		Parent = plankCard,
-	}, { UI.corner(0.15) })
-	local plankName = Forge.text({
-		Position = UDim2.fromScale(0.385, 0.1),
-		Size = UDim2.fromScale(0.58, 0.36),
-		TextStrokeTransparency = 1,
-		Text = "",
-		Parent = plankCard,
-	})
-	local plankStrikes = Forge.text({
-		Position = UDim2.fromScale(0.385, 0.56),
-		Size = UDim2.fromScale(0.58, 0.3),
-		FontFace = Forge.Fonts.light,
-		TextColor3 = SOFT_TEXT,
-		TextStrokeTransparency = 1,
-		Text = "",
-		Parent = plankCard,
-	})
 
 	-- The chests this run will bring home, down the left side: the total on
 	-- top, then a chip per kind found so far.
 	local chestTally = UI.new("Frame", {
 		Name = "ChestTally",
-		Position = UDim2.fromScale(0.022, 0.3),
+		Position = UDim2.fromScale(0.022, 0.115),
 		Size = UDim2.fromScale(0.12, 0.42),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -597,10 +478,12 @@ local function build()
 	local function followStrike()
 		strikeShadow.Size = UDim2.fromOffset(strike.AbsoluteSize.X + 6, strike.AbsoluteSize.Y + 4)
 		strikeShadow.Position = strike.Position + UDim2.fromOffset(0, 4)
+		strikeShadow.Rotation = strike.Rotation
 		strikeShadow.Visible = strike.Visible
 	end
 	strike:GetPropertyChangedSignal("AbsoluteSize"):Connect(followStrike)
 	strike:GetPropertyChangedSignal("Position"):Connect(followStrike)
+	strike:GetPropertyChangedSignal("Rotation"):Connect(followStrike)
 	strike:GetPropertyChangedSignal("Visible"):Connect(followStrike)
 	followStrike()
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
@@ -863,14 +746,7 @@ local function build()
 		}),
 	})
 
-	pluses = {}
-	buildPluses(gui.Parent :: Instance)
-
 	refs = {
-		plankCard = plankCard,
-		plankTile = plankTile,
-		plankName = plankName,
-		plankStrikes = plankStrikes,
 		lastHit = lastHit,
 		lastHitStar = lastHitStar,
 		lastHitText = lastHitText,
@@ -976,9 +852,9 @@ local function layout()
 		and not State.overlay
 		and mode ~= "summary"
 	local bottom = if State.atBench() then BOTTOM_RUN else BOTTOM_MENU
-	refs.strike.Position = UDim2.fromScale(STRIKE_X, bottom - STRIKE_LIFT)
+	strikeHome = UDim2.fromScale(STRIKE_X, bottom - STRIKE_LIFT)
+	refs.strike.Position = strikeHome
 	refs.equipped.Position = UDim2.fromScale(0.012, bottom)
-	refs.plankCard.Visible = mode == "run"
 	refs.pauseButton.Visible = mode == "run"
 	refs.chestTally.Visible = mode == "run" and shownChests > 0
 	refs.strike.Visible = mode ~= "starting" and not training
@@ -1083,46 +959,41 @@ local function updateComboUp(now: number)
 		math.clamp((t - (COMBO_UP_LIFE - COMBO_UP_FADE)) / COMBO_UP_FADE, 0, 1)
 end
 
--- A "+1" by the nail head for a strike that drove the nail.
-local function popPlus(at: Vector3)
-	if State.mode ~= "run" or not gui.Enabled or #pluses == 0 then
-		return
-	end
-	local plus = pluses[nextPlus]
-	nextPlus = nextPlus % #pluses + 1
-	plus.at.WorldPosition = at + PLUS_FROM
-	plus.gui.StudsOffsetWorldSpace = Vector3.zero
-	plus.scale.Scale = 0.5
-	plus.label.TextTransparency = 0
-	plus.start = os.clock()
-	plus.gui.Enabled = true
+-- A strike: STRIKE swells, shakes and starts to wobble.
+local function wobbleStrike()
+	wobbleStart = os.clock()
+	wobbleSide = -wobbleSide
+	UI.pop(refs.strike, WOBBLE_POP)
 end
 
--- Each frame: a "+1" pops up past full size, settles, rises and fades.
-local function updatePluses(now: number)
-	local shown = gui.Enabled and State.mode == "run"
-	for _, plus in pluses do
-		if plus.start > 0 then
-			local t = now - plus.start
-			if t >= PLUS_LIFE or not shown then
-				plus.start = 0
-				plus.gui.Enabled = false
-			else
-				local p = t / PLUS_LIFE
-				plus.gui.StudsOffsetWorldSpace = Vector3.new(0, PLUS_RISE * (1 - (1 - p) ^ 2), 0)
-				plus.scale.Scale = if t < 0.1
-					then 0.5 + 0.75 * t / 0.1
-					else 1.25 - 0.25 * math.min(1, (t - 0.1) / 0.12)
-				if t > PLUS_LIFE - PLUS_FADE then
-					plus.label.TextTransparency = (t - (PLUS_LIFE - PLUS_FADE)) / PLUS_FADE
-				end
-			end
-		end
+-- Each frame while it wobbles: it rocks to and fro, each swing smaller,
+-- while the jolt dies away, then it sits still where it belongs.
+local function updateWobble(now: number)
+	if wobbleStart == 0 then
+		return
 	end
+	local strike: TextButton = refs.strike
+	local t = now - wobbleStart
+	if t >= WOBBLE_LIFE then
+		wobbleStart = 0
+		strike.Rotation = 0
+		strike.Position = strikeHome
+		return
+	end
+	strike.Rotation = wobbleSide
+		* WOBBLE_TURN
+		* math.exp(-t / WOBBLE_SETTLE)
+		* math.sin(2 * math.pi * WOBBLE_RATE * t)
+	local reach = SHAKE_PIXELS * math.max(0, 1 - t / SHAKE_LIFE)
+	strike.Position = strikeHome
+		+ UDim2.fromOffset(
+			math.round(2 * reach * math.noise(t * SHAKE_SPEED, 0.5, wobbleStart)),
+			math.round(2 * reach * math.noise(0.5, t * SHAKE_SPEED, wobbleStart))
+		)
 end
 
 local function onFrame(dt: number)
-	updatePluses(os.clock())
+	updateWobble(os.clock())
 	if not gui.Enabled then
 		return
 	end
@@ -1136,28 +1007,6 @@ local function onFrame(dt: number)
 	end
 	local now = Workspace:GetServerTimeNow()
 	refs.pauseShade.Visible = run.active and run.pausedAt > 0
-
-	-- Plank card: the block, its name, and strikes so far over strikes in all
-	-- (those still to come counted as perfect hits at the combo you hold).
-	if run.materialIndex ~= shownMaterial then
-		shownMaterial = run.materialIndex
-		local material = Materials.get(run.materialIndex)
-		if plankIcon then
-			plankIcon:Destroy()
-		end
-		-- drawn as the bench dresses the block (BlockLooks)
-		plankIcon = Forge.plankIcon(BlockLooks.forIcon(material), {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.94, 0.94),
-			Parent = refs.plankTile,
-		})
-		setText(refs.plankName, pieceName(material))
-	end
-	local stats = State.runStats
-	local left = if stats then Run.strikesLeft(run, stats, now) else 0
-	local total = run.nailStrikes + (if left < math.huge then left else 0)
-	setText(refs.plankStrikes, `{run.nailStrikes} / {total} strikes`)
 
 	-- Combo
 	local fill = Run.comboFillAt(run, now)
@@ -1213,6 +1062,7 @@ local function showLastHit(outcome: StrikeOutcome)
 end
 
 local function onStruck(outcome: StrikeOutcome)
+	wobbleStrike()
 	if outcome.snapped then
 		showPopup("SNAPPED!", C.red, "The nail broke")
 		showBanner("RUN OVER", C.red, 1.2)
@@ -1240,7 +1090,6 @@ local function onModeChanged(mode: State.Mode)
 		shownFill = 0
 		shownCount = 0
 		shownChests = -1
-		shownMaterial = 0
 		refs.lastHit.Visible = false
 		comboUpStart = 0
 		refs.comboUp.Visible = false
@@ -1267,7 +1116,6 @@ function Hud.init()
 	State.OverlayChanged:Connect(layout)
 	State.ProfileChanged:Connect(refreshEquipped)
 	State.TrainBlow:Connect(onTrainBlow)
-	StationRenderer.ProgressMade:Connect(popPlus)
 	State.PowerChanged:Connect(function()
 		if State.mode == "train" then
 			refreshPower()
