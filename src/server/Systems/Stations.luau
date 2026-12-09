@@ -745,16 +745,19 @@ end
 local function banner(model: Instance, frame: CFrame, width: number, height: number)
 	local hw = width / 2
 	rod(model, "BannerRod", IRON_LOOK, frame * CFrame.new(0, 0, 0.06), width + 0.5, 0.12, true)
+	if Textures.uploaded("BannerAnvil") then
+		-- the painted pennant, about 300 by 500 of its 512-pixel square
+		decalSheet(
+			model,
+			frame * CFrame.new(0, -height / 2 - 0.03, -0.02),
+			V(width * 512 / 300, height * 512 / 500, 0.02),
+			Enum.NormalId.Back,
+			"BannerAnvil"
+		)
+		return
+	end
 	local tail = width * 0.45
-	local cloth = span(
-		model,
-		"Banner",
-		BANNER_CLOTH,
-		frame,
-		V(-hw, -height + tail, -0.04),
-		V(hw, -0.06, 0),
-		true
-	)
+	span(model, "Banner", BANNER_CLOTH, frame, V(-hw, -height + tail, -0.04), V(hw, -0.06, 0), true)
 	local a = frame:PointToWorldSpace(V(0, -height + tail, -0.02))
 	local tip = frame:PointToWorldSpace(V(0, -height, -0.02))
 	for _, sx in { -1, 1 } do
@@ -768,11 +771,7 @@ local function banner(model: Instance, frame: CFrame, width: number, height: num
 			0.04
 		)
 	end
-	-- the anvil and hammer: the painted one once uploaded, else sewn on
-	if Textures.uploaded("BannerAnvil") then
-		Textures.decal(cloth, Enum.NormalId.Back, "BannerAnvil")
-		return
-	end
+	-- the anvil and hammer, sewn on
 	local mark = frame * CFrame.new(0, -height * 0.5, 0.015)
 	local u = width / 2.2
 	span(
