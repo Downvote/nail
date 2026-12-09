@@ -41,7 +41,11 @@ local BEAM_Z = -12
 local BEAM_DEPTH = 1.8 -- the beams' height
 local BACK_BEAM_Y = BEAM_Y + 6 -- a higher beam further back
 local BACK_BEAM_Z = -27
-local FRONT_POST_X = 14 -- the front beam's posts, either side of each bench
+-- The front beam's posts either side of each bench: the right one closer in,
+-- where the mockup has it (a third of the way in from the right edge of the
+-- shot's last fifth), the left one at the frame's edge.
+local LEFT_POST_X = -14
+local RIGHT_POST_X = 11.8
 local POST_X = 17 -- the back beam's posts, shared between neighbouring bays
 
 local Stations = {}
@@ -345,7 +349,7 @@ local function buildWorld()
 		Size = Vector3.new(FLOOR_LENGTH, 1, 220),
 		Position = Vector3.new(midX, -0.6, -60),
 		Material = Enum.Material.Slate,
-		Color = Color3.fromHex("#6E5D68"),
+		Color = Color3.fromHex("#574850"),
 		Parent = world,
 	})
 
@@ -534,12 +538,13 @@ local function post(model: Model, origin: Vector3, x: number, z: number, beamY: 
 	)
 end
 
--- A diagonal brace in the corner between the post at side * FRONT_POST_X and
--- the front beam, its ends cut to sit flat on both.
-local function brace(model: Model, origin: Vector3, side: number)
+-- A diagonal brace in the corner between the post at x and the front beam,
+-- on the post's inner side (side = -1 for the left post), its ends cut to
+-- sit flat on both.
+local function brace(model: Model, origin: Vector3, x: number, side: number)
 	local run, width = 3.4, 0.9
 	local w = width / 2
-	local corner = origin + V(side * (FRONT_POST_X - 0.8), BEAM_Y - BEAM_DEPTH / 2, BEAM_Z)
+	local corner = origin + V(x - side * 0.8, BEAM_Y - BEAM_DEPTH / 2, BEAM_Z)
 	local along = V(-side, 1, 0).Unit
 	local across = V(side, 1, 0).Unit
 	local foot = corner - V(0, run, 0)
@@ -591,13 +596,15 @@ local function lantern(model: Model, lamp: CFrame)
 	})
 end
 
--- A lantern hanging from an iron arm off the front of the post at x.
+-- A lantern hanging from an iron arm off the outer face of the right post at
+-- x, out toward the edge of the shot (as on the mockup's right).
 local function postLantern(model: Model, origin: Vector3, x: number)
-	local face = CFrame.new(origin + V(x, 0, BEAM_Z + 0.8)) -- the post's front face
-	span(model, "LanternBracket", IRON_LOOK, face, V(-0.3, 8.9, 0), V(0.3, 9.9, 0.1), true)
-	span(model, "LanternArm", IRON_LOOK, face, V(-0.1, 9.3, 0.1), V(0.1, 9.5, 2.0), true)
-	local lamp = face * CFrame.new(0, 7.4, 1.6) -- the middle of the glass
-	rod(model, "LanternChain", IRON_LOOK, lamp * CFrame.new(0, 1.525, 0) * AXIS_Y, 0.75, 0.12, true)
+	local face = CFrame.new(origin + V(x + 0.8, 0, BEAM_Z + 0.4)) -- the post's outer face
+	span(model, "LanternBracket", IRON_LOOK, face, V(0, 8.1, -0.3), V(0.1, 9.1, 0.3), true)
+	span(model, "LanternArm", IRON_LOOK, face, V(0.1, 8.5, -0.1), V(1.3, 8.7, 0.1), true)
+	local lamp = face * CFrame.new(1, 6.1, 0) -- the middle of the glass
+	-- the chain from the lantern's cap (1.15 above the glass's middle) to the arm
+	rod(model, "LanternChain", IRON_LOOK, lamp * CFrame.new(0, 1.775, 0) * AXIS_Y, 1.25, 0.12, true)
 	lantern(model, lamp)
 end
 
@@ -620,13 +627,17 @@ end
 -- right-hand back post is its neighbour's left one).
 local function buildFrame(model: Model, origin: Vector3, rightEnd: boolean)
 	for _, side in { -1, 1 } do
-		post(model, origin, side * FRONT_POST_X, BEAM_Z, BEAM_Y)
+		local x = if side < 0 then LEFT_POST_X else RIGHT_POST_X
+		post(model, origin, x, BEAM_Z, BEAM_Y)
 		-- a lantern on the right post only: on the left, the one hanging
 		-- from the beam lights the stall
+		-- (the right post's brace is the knee brace under its tie beam, see
+		-- streetSides)
 		if side > 0 then
-			postLantern(model, origin, side * FRONT_POST_X)
+			postLantern(model, origin, x)
+		else
+			brace(model, origin, x, side)
 		end
-		brace(model, origin, side)
 	end
 	for _, side in if rightEnd then { -1, 1 } else { -1 } do
 		post(model, origin, side * POST_X, BACK_BEAM_Z, BACK_BEAM_Y)
@@ -640,11 +651,11 @@ end
 -- row of timber-framed houses (a tower now and then) and trees stand far
 -- enough back to fade into the lilac haze.
 local FLAG_TONES: { Look } = {
-	look(Enum.Material.Slate, "#6E505E", 0.05),
-	look(Enum.Material.Slate, "#644856", 0.06),
-	look(Enum.Material.Slate, "#785866", 0.04),
-	look(Enum.Material.Slate, "#5E4250", 0.07),
-	look(Enum.Material.Slate, "#7C5E64", 0.05),
+	look(Enum.Material.Slate, "#4C353D", 0.05),
+	look(Enum.Material.Slate, "#453038", 0.06),
+	look(Enum.Material.Slate, "#533A41", 0.04),
+	look(Enum.Material.Slate, "#402C34", 0.07),
+	look(Enum.Material.Slate, "#573E41", 0.05),
 }
 local FLAG_FRONT, FLAG_BACK = 13, -47 -- the paved stretch's z, front to back
 local FLAG_ROW = 2.9 -- depth of each row of flagstones
@@ -685,11 +696,11 @@ local function flagstones(model: Model, origin: Vector3, index: number)
 	end
 end
 
--- The village is far off in the evening haze, so it's painted in hazy
--- mauves whatever the Atmosphere does at that distance.
-local HOUSE_WALLS = { "#B49AA8", "#A88E9E", "#BCA3AE" }
-local HOUSE_ROOFS = { "#5E4660", "#523C55", "#6A4C5E" }
-local HOUSE_TIMBER = look(Enum.Material.Wood, "#4E3A4A")
+-- The village down the street: warm, dusky mauve plaster under dark
+-- timbers and roofs, as the mockup paints it.
+local HOUSE_WALLS = { "#8E6C7C", "#806274", "#977484" }
+local HOUSE_ROOFS = { "#4A3448", "#3F2C42", "#56394C" }
+local HOUSE_TIMBER = look(Enum.Material.Wood, "#3A2834")
 local HOUSE_WINDOW = look(Enum.Material.SmoothPlastic, "#4A3A50")
 local HOUSE_LIT = look(Enum.Material.Neon, "#E8A860")
 
@@ -859,14 +870,142 @@ local function cloud(model: Model, centre: Vector3, width: number)
 	end
 end
 
+-- The street's sides close to the camera, as in the mockup: timber all
+-- round the top of the shot with only the middle open to the sky.
+--   * left: a post at the stall's corner carries an eave beam back down the
+--     street, and the timbered front of a loft rises over the stall's roof;
+--   * right: the front post's tie beam reaches in toward the middle on a
+--     knee brace, with another loft behind it.
+local EAVE_X, EAVE_Y, EAVE_Z = -5.5, 11, -14 -- the left eave post (its top)
+local LOFT_WALL = look(materialEnum("Plaster"), "#74565E")
+local LOFT_BOARDS = look(Enum.Material.WoodPlanks, "#5A3E2E")
+local TIE_Y = 10.9 -- the right tie beam's top
+
+-- A loft's front, facing the camera: the middle of its foot at `frame`
+-- (front face on the frame's +Z), plastered between dark rails and studs
+-- (the studs set between the rails, so nothing crosses) over a band of
+-- boards, with a window or a corner-to-corner brace in each bay.
+local function loftFront(
+	model: Model,
+	frame: CFrame,
+	width: number,
+	bottom: number,
+	top: number,
+	k: number
+)
+	local hw, t = width / 2, 0.45
+	span(model, "LoftWall", LOFT_WALL, frame, V(-hw, bottom, -0.6), V(hw, top, 0))
+	span(model, "LoftBoards", LOFT_BOARDS, frame, V(-hw, bottom, 0), V(hw, bottom + 2.2, 0.2), true)
+	local rails = { bottom + 2.2, bottom + 6.6, top - t }
+	for _, y in rails do
+		span(model, "LoftTimber", TIMBER_LOOK, frame, V(-hw, y, 0), V(hw, y + t, 0.3), true)
+	end
+	local bays = math.max(2, math.floor(width / 3.4))
+	for i = 0, bays do
+		local x = math.clamp(-hw + width * i / bays, -hw + t / 2, hw - t / 2)
+		for r = 1, #rails - 1 do
+			span(
+				model,
+				"LoftTimber",
+				TIMBER_LOOK,
+				frame,
+				V(x - t / 2, rails[r] + t, 0),
+				V(x + t / 2, rails[r + 1], 0.3),
+				true
+			)
+		end
+	end
+	for i = 0, bays - 1 do
+		local x0 = math.max(-hw + width * i / bays + t / 2, -hw + t)
+		local x1 = math.min(-hw + width * (i + 1) / bays - t / 2, hw - t)
+		local y0, y1 = rails[1] + t, rails[2]
+		if (i + k) % 2 == 1 then
+			local lit = (i + k) % 3 == 0
+			local mid = (x0 + x1) / 2
+			span(
+				model,
+				"LoftWindow",
+				if lit then HOUSE_LIT else HOUSE_WINDOW,
+				frame,
+				V(mid - 0.75, y0 + 1, 0),
+				V(mid + 0.75, y1 - 1, 0.1),
+				true
+			)
+		else
+			-- a brace across the bay, corner to corner, its ends held in from
+			-- the corners far enough that its edges clear the stud and rail
+			local a = frame * Vector3.new(x0, y0, 0.15)
+			local b = frame * Vector3.new(x1, y1, 0.15)
+			local along = (b - a).Unit
+			local slope = (y1 - y0) / (x1 - x0)
+			local inset = t / 2 * math.max(slope, 1 / slope) + 0.05
+			piece(
+				model,
+				"LoftTimber",
+				TIMBER_LOOK,
+				V((b - a).Magnitude - 2 * inset, t, 0.25),
+				CFrame.fromMatrix(
+					(a + b) / 2,
+					along,
+					frame:VectorToWorldSpace(V(0, 0, 1)):Cross(along)
+				),
+				true
+			)
+		end
+	end
+end
+
+local function streetSides(model: Model, origin: Vector3, index: number)
+	local base = CFrame.new(origin)
+	-- left: the eave post and its beam, and the loft over the stall
+	local foot = CFrame.new(origin + V(EAVE_X, 0, EAVE_Z))
+	span(model, "PostPad", STONE, foot, V(-0.7, 0, -0.7), V(0.7, 0.35, 0.7))
+	span(model, "Post", TIMBER_LOOK, foot, V(-0.45, 0.35, -0.45), V(0.45, EAVE_Y - 0.8, 0.45))
+	span(
+		model,
+		"EaveBeam",
+		TIMBER_LOOK,
+		base,
+		V(EAVE_X - 0.5, EAVE_Y - 0.8, EAVE_Z - 7.5),
+		V(EAVE_X + 0.5, EAVE_Y, EAVE_Z + 16)
+	)
+	loftFront(model, CFrame.new(origin + V(-12, 0, -21.8)), 14.4, 10.6, 21, index)
+	-- right: the tie beam and its knee brace, and the loft behind them on
+	-- two posts
+	span(
+		model,
+		"TieBeam",
+		TIMBER_LOOK,
+		base,
+		V(6, TIE_Y - 0.9, BEAM_Z - 0.5),
+		V(RIGHT_POST_X - 0.8, TIE_Y, BEAM_Z + 0.5)
+	)
+	local low = origin + V(RIGHT_POST_X - 0.8, TIE_Y - 3.5, BEAM_Z)
+	local high = origin + V(RIGHT_POST_X - 3.4, TIE_Y - 0.9, BEAM_Z)
+	local along = (high - low).Unit
+	piece(
+		model,
+		"KneeBrace",
+		TIMBER_LOOK,
+		V((high - low).Magnitude, 0.6, 0.6),
+		CFrame.fromMatrix((low + high) / 2, along, V(0, 0, 1):Cross(along))
+	)
+	-- (kept short of x = 17: past that is the next bay's stall)
+	local loft = CFrame.new(origin + V(14.2, 0, -13))
+	loftFront(model, loft, 5.6, 6, 21, index + 1)
+	for _, x in { -2.4, 2.4 } do
+		span(model, "Post", TIMBER_LOOK, loft, V(x - 0.4, 0, -1), V(x + 0.4, 6, -0.2))
+	end
+end
+
 -- Three houses to a bay, staggered back and forth (the middle one now and
 -- then a tower), with trees in front of the gaps.
 local function village(model: Model, origin: Vector3, index: number)
 	local rng = Random.new(index * 977 + 3)
-	for k, slot in { { -11.3, -63 }, { 0, -72 }, { 11.3, -60 } } do
-		-- a tall house off to the right in some bays, clear of the open sky
-		-- over the nail
-		local tower = k == 3 and index % 3 == 1
+	-- as in the mockup: a gabled house left of the nail, a tall house in
+	-- the middle of the sky gap, and another house to the right
+	for k, slot in { { -6, -55 }, { 2, -65 }, { 11.3, -58 } } do
+		local tower = k == 2
 		local width = if tower then 6.6 else rng:NextNumber(8, 9)
 		local depth = if tower then 6.6 else rng:NextNumber(8, 10)
 		local wallH = if tower then rng:NextNumber(15, 16.5) else rng:NextNumber(9, 12.5)
@@ -878,8 +1017,8 @@ local function village(model: Model, origin: Vector3, index: number)
 		)
 		house(model, CFrame.new(origin + at), width, depth, wallH, roofH, index + k)
 	end
-	-- the tree just right of the nail is always there; the others come and go
-	for k, x in { 6.2, -5.7, -16.6 } do
+	-- the tree just right of the nail is always there; the other comes and goes
+	for k, x in { 6.2, -16.6 } do
 		if k == 1 or (index + k) % 3 ~= 0 then
 			tree(
 				model,
@@ -895,11 +1034,8 @@ end
 local function buildBackdrop(model: Model, origin: Vector3, index: number)
 	flagstones(model, origin, index)
 	village(model, origin, index)
-	-- a big cloud over the nail, smaller ones off to the sides
-	local shift = (index % 3 - 1) * 4
-	cloud(model, origin + V(3 + shift, 26.5, -88), 17)
-	cloud(model, origin + V(40, 28, -92), 14)
-	cloud(model, origin + V(-21 - shift, 26, -86), 10)
+	-- one white cloud in the gap of sky over the nail
+	cloud(model, origin + V(1, 25, -80), 15)
 end
 
 ---------------------------------------------------------------------------
@@ -1367,14 +1503,15 @@ local function stall(model: Model, frame: CFrame, index: number)
 			frame:VectorToWorldSpace(up)
 		)
 	)
-	-- the rack: a back board between the back posts, and two shelves on it
+	-- the rack: a back board between the back posts, up to the roof so the
+	-- stall reads dark inside, and two shelves on it
 	span(
 		model,
 		"StallBack",
 		DARK_WOOD,
 		frame,
 		V(-hw + 0.3, 0, back - 0.15),
-		V(hw - 0.3, 7.6, back + 0.15)
+		V(hw - 0.3, backTop - 0.1, back + 0.15)
 	)
 	local shelfFront = back + 1.75
 	for _, y in { 3.2, 6.4 } do
@@ -1403,7 +1540,8 @@ end
 local function buildCozy(model: Model, origin: Vector3, index: number, rightEnd: boolean)
 	local variant = index % 3
 	buildFrame(model, origin, rightEnd)
-	broom(model, origin, -FRONT_POST_X + 0.6)
+	streetSides(model, origin, index)
+	broom(model, origin, LEFT_POST_X + 0.6)
 	hangingLantern(model, origin, -3.5, 4.2)
 
 	-- The stall down the left, with the carpenter's bench under its roof:
@@ -1682,6 +1820,7 @@ function Stations.applyRun(player: Player, state: RunState, outcome: StrikeOutco
 	station:SetAttribute("SwayStart", state.swayStart)
 	station:SetAttribute("SwayPeriod", state.swayPeriod)
 	station:SetAttribute("SwaySlowAt", state.swaySlowAt)
+	station:SetAttribute("PausedAt", state.pausedAt)
 	if outcome then
 		station:SetAttribute("Snapped", outcome.snapped)
 		station:SetAttribute("StrikeX", outcome.hammerX)

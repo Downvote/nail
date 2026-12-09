@@ -10,6 +10,7 @@ export type EventName =
 	"StartRun" -- ()
 	| "Strike" -- (serverTime: number, clientSeq: number)
 	| "EndRun" -- ()
+	| "PauseRun" -- (paused: boolean) pause or carry on
 	| "OpenChest" -- (chestId: string)
 	| "BuyChest" -- (chestId: string)
 	| "Equip" -- (hammerId: string)
@@ -30,6 +31,7 @@ local NAMES: { EventName } = {
 	"StartRun",
 	"Strike",
 	"EndRun",
+	"PauseRun",
 	"OpenChest",
 	"BuyChest",
 	"Equip",

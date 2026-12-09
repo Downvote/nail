@@ -1,14 +1,19 @@
 --!strict
--- The bench screen ("Work"): the slanted combo count (top right), TAP TO
--- STRIKE (bottom), what's equipped (bottom left), End run (top left, in a
--- run) with the chests the run has earned so far under it, and strike
--- popups, banners and toasts. There is no timing indicator:
--- you read the swing off the hammer itself. While training, the bottom shows
--- your power and a Stop button, and each blow's gain floats up off the nail.
+-- The bench screen ("Work"), laid out like the mockup's strike screen: the
+-- plank card (top left: what you are nailing and how many strikes it is
+-- taking), the round pause button (top right), what's equipped (bottom
+-- left), STRIKE (bottom centre) and the last hit (bottom right), all in the
+-- mockup's dark plum glass. The slanted combo count sits left of the pause
+-- button, and the chests the run has earned so far run down the left under
+-- the plank card. There is no timing indicator: you read the swing off the
+-- hammer itself. Pausing dims the screen and offers Resume and End run.
+-- While training, the bottom shows your power and a Stop button, and each
+-- blow's gain floats up off the nail.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
@@ -30,19 +35,52 @@ local HammerModel = require(Client.HammerModel)
 local RunController = require(script.Parent.RunController)
 
 type StrikeOutcome = Types.StrikeOutcome
+type MaterialDef = Types.MaterialDef
 
 local C = Forge.C
 
-local QUALITY_TEXT: { [string]: { text: string, color: Color3 } } = {
-	Perfect = { text = "PERFECT!", color = Color3.fromHex("#FFD84A") },
-	Good = { text = "GOOD", color = Color3.fromHex("#8EDB5C") },
-	Off = { text = "OFF CENTER", color = Color3.fromHex("#FF9F3C") },
-	Miss = { text = "MISS", color = Color3.fromHex("#E0573E") },
+-- The last-hit badge: the word, and the star's fill and rim.
+local QUALITY_TEXT: { [string]: { text: string, color: Color3, rim: Color3 } } = {
+	Perfect = {
+		text = "Perfect!",
+		color = Color3.fromHex("#FFD84A"),
+		rim = Color3.fromHex("#E39A1E"),
+	},
+	Good = { text = "Good!", color = Color3.fromHex("#9BE06A"), rim = Color3.fromHex("#4E9A2A") },
+	Off = {
+		text = "Off center",
+		color = Color3.fromHex("#FFB25A"),
+		rim = Color3.fromHex("#C8661C"),
+	},
+	Miss = { text = "Miss", color = Color3.fromHex("#F07A62"), rim = Color3.fromHex("#A8382A") },
+}
+
+-- The mockup's HUD pieces: dark plum glass with a faint lighter rim.
+local GLASS = Color3.fromHex("#2D2029")
+local GLASS_ALPHA = 0.16
+local GLASS_EDGE = Color3.fromHex("#7D6674")
+local SOFT_TEXT = Color3.fromHex("#D9CDD3") -- second lines ("6 / 10 strikes")
+local GAIN_TEXT = "#F7D04E" -- "+10%"
+
+-- What a block of each kind of material is called on the plank card.
+local PIECE: { [string]: string } = {
+	Wood = "Plank",
+	WoodPlanks = "Plank",
+	Brick = "Block",
+	Concrete = "Slab",
+	Granite = "Slab",
+	DiamondPlate = "Plate",
+	Metal = "Plate",
+	Basalt = "Slab",
+	CrackedLava = "Block",
 }
 
 -- Where the bottom row sits: above the tab bar in the menu, lower in a run.
 local BOTTOM_MENU = 0.865
-local BOTTOM_RUN = 0.975
+local BOTTOM_RUN = 0.987
+-- The STRIKE button sits a touch higher than the corners, mid screen.
+local STRIKE_X = 0.53
+local STRIKE_LIFT = 0.019
 
 local Hud = {}
 
@@ -55,6 +93,8 @@ local shownFill = 0
 local shownCount = 0
 local equippedShown: Forge.Shown? = nil
 local shownChests = -1 -- chests counted on the tally (-1: not counted yet)
+local shownMaterial = 0 -- material index the plank card shows
+local plankIcon: ViewportFrame? = nil
 type ChestChip = { frame: Frame, count: TextLabel }
 local chestChips: { [string]: ChestChip } = {}
 
@@ -69,28 +109,86 @@ local function sizeLimit(x: number, y: number): UISizeConstraint
 	return UI.new("UISizeConstraint", { MaxSize = Vector2.new(x, y) })
 end
 
+local function aspect(object: GuiObject, ratio: number)
+	UI.new("UIAspectRatioConstraint", { AspectRatio = ratio, Parent = object })
+end
+
+-- A piece of the mockup's HUD glass. `className` is Frame unless given.
+local function glass(props: { [string]: any }, corner: UICorner, className: string?): GuiObject
+	local frame = UI.new(className or "Frame", {
+		BackgroundColor3 = GLASS,
+		BackgroundTransparency = GLASS_ALPHA,
+		BorderSizePixel = 0,
+	}, { corner, UI.stroke(GLASS_EDGE, 1.5, 0.55) })
+	for key, value in props do
+		if key ~= "Parent" then
+			(frame :: any)[key] = value
+		end
+	end
+	frame.Parent = props.Parent
+	return frame
+end
+
+-- "Oak Plank", "Granite Slab", "Adamantite Block +2".
+local function pieceName(material: MaterialDef): string
+	local noun = PIECE[material.robloxMaterial] or "Block"
+	local base, more = string.match(material.name, "^(.-)( %+%d+)$")
+	if base and more then
+		return `{base} {noun}{more}`
+	end
+	return `{material.name} {noun}`
+end
+
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- End the run early (only during a run).
-	local endButton = Forge.button({
-		Position = UDim2.fromScale(0.012, 0.02),
-		Size = UDim2.fromScale(0.085, 0.045),
-		Text = "End run",
+	-- The plank card: a darker tile with the block being nailed, its name,
+	-- and the strikes taken on this nail over the strikes it will take at
+	-- the combo you hold now.
+	local plankCard = glass({
+		Name = "PlankCard",
+		Position = UDim2.fromScale(0.022, 0.115),
+		Size = UDim2.fromScale(0.29, 0.15),
 		Visible = false,
 		Parent = gui,
-	}, "dark", Actions.endRun)
-	sizeLimit(130, 40).Parent = endButton
-	Forge.buttonIcon(endButton, "close")
+	}, UI.corner(0.15))
+	aspect(plankCard, 3.55)
+	sizeLimit(540, 156).Parent = plankCard
+	local plankTile = UI.new("Frame", {
+		Name = "Tile",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 1, 0.5, 0),
+		Size = UDim2.fromScale(1.13, 0.96),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = GLASS,
+		BackgroundTransparency = 0.25,
+		Parent = plankCard,
+	}, { UI.corner(0.15) })
+	local plankName = Forge.text({
+		Position = UDim2.fromScale(0.385, 0.1),
+		Size = UDim2.fromScale(0.58, 0.36),
+		TextStrokeTransparency = 1,
+		Text = "",
+		Parent = plankCard,
+	})
+	local plankStrikes = Forge.text({
+		Position = UDim2.fromScale(0.385, 0.56),
+		Size = UDim2.fromScale(0.58, 0.3),
+		FontFace = Forge.Fonts.light,
+		TextColor3 = SOFT_TEXT,
+		TextStrokeTransparency = 1,
+		Text = "",
+		Parent = plankCard,
+	})
 
 	-- The chests this run will bring home, down the left side: the total on
 	-- top, then a chip per kind found so far.
 	local chestTally = UI.new("Frame", {
 		Name = "ChestTally",
-		Position = UDim2.fromScale(0.012, 0.09),
+		Position = UDim2.fromScale(0.022, 0.3),
 		Size = UDim2.fromScale(0.12, 0.42),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -103,12 +201,12 @@ local function build()
 		UI.new("UIAspectRatioConstraint", { AspectRatio = 0.5 }),
 	})
 	sizeLimit(176, 352).Parent = chestTally
-	local tallyHead = Forge.panel({
+	local tallyHead = glass({
 		Name = "Total",
 		Size = UDim2.fromScale(1, 0.2),
 		LayoutOrder = 0,
 		Parent = chestTally,
-	})
+	}, UI.corner(0.22))
 	Forge.icon("chest", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0.07, 0.5),
@@ -121,8 +219,8 @@ local function build()
 	Forge.text({
 		Position = UDim2.fromScale(0.36, 0.14),
 		Size = UDim2.fromScale(0.6, 0.3),
-		FontFace = Forge.Fonts.body,
-		TextColor3 = C.muted,
+		FontFace = Forge.Fonts.light,
+		TextColor3 = SOFT_TEXT,
 		TextStrokeTransparency = 1,
 		Text = "Chests",
 		Parent = tallyHead,
@@ -140,13 +238,13 @@ local function build()
 	})
 	for _, chest in Config.CHESTS do
 		local color = UI.hex(chest.color)
-		local chip = Forge.panel({
+		local chip = glass({
 			Name = chest.id,
 			Size = UDim2.fromScale(0.86, 0.14),
 			LayoutOrder = chest.order,
 			Visible = false,
 			Parent = chestTally,
-		})
+		}, UI.corner(0.25))
 		local box = UI.new("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromScale(0.05, 0.5),
@@ -182,12 +280,12 @@ local function build()
 		chestChips[chest.id] = { frame = chip, count = count }
 	end
 
-	-- Combo: like the mockup, slanted display text at the top right, a
-	-- cream "Combo" over a gold count, each with a dark outline and a hard
-	-- shadow; a thin bar under it shows the combo draining.
+	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
+	-- gold count, each with a dark outline and a hard shadow; a thin bar
+	-- under it shows the combo draining. Top right, left of the pause button.
 	local combo = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.955, 0.035),
+		Position = UDim2.fromScale(0.895, 0.03),
 		Size = UDim2.fromScale(0.2, 0.21),
 		BackgroundTransparency = 1,
 		Rotation = -11,
@@ -211,6 +309,7 @@ local function build()
 		fill = ColorSequence.new(Color3.fromHex("#FFFFFF"), Color3.fromHex("#E6DED4")),
 		outline = ink,
 		shadow = shade,
+		outlineScale = 0.085,
 	})
 	local comboCount = Forge.fancyText({
 		Name = "ComboCount",
@@ -229,6 +328,7 @@ local function build()
 		}),
 		outline = ink,
 		shadow = shade,
+		outlineScale = 0.085,
 	})
 	local barBack = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
@@ -247,104 +347,124 @@ local function build()
 		UI.new("UIGradient", { Color = ColorSequence.new(C.goldText, Color3.fromHex("#FF8A2A")) }),
 	})
 
-	-- Equipped: a slim pill with the hammer's name, its turning preview in a
-	-- round badge standing out above and below the pill (as in the mockup).
-	local equipped = Forge.panel({
+	-- Equipped: as in the mockup, a round dark badge with the hammer in it
+	-- (held still, head up, handle to the lower left), and a glass pill
+	-- running out behind it with "Equipped:" over the hammer's name.
+	local equipped = UI.new("Frame", {
+		Name = "Equipped",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0.012, BOTTOM_MENU),
-		Size = UDim2.fromScale(0.29, 0.065),
+		Size = UDim2.fromScale(0.22, 0.126),
+		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	UI.new("UIAspectRatioConstraint", { AspectRatio = 7.1, Parent = equipped })
-	sizeLimit(440, 62).Parent = equipped
-	Forge.text({
+	aspect(equipped, 2.93)
+	sizeLimit(400, 132).Parent = equipped
+	local equippedPill = glass({
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.05, 0.5),
-		Size = UDim2.fromScale(0.29, 0.5),
-		FontFace = Forge.Fonts.body,
-		Text = "Equipped:",
+		Position = UDim2.fromScale(0.12, 0.5),
+		Size = UDim2.fromScale(0.88, 0.86),
 		Parent = equipped,
+	}, UI.corner(0.3))
+	Forge.text({
+		Position = UDim2.fromScale(0.373, 0.13),
+		Size = UDim2.fromScale(0.6, 0.36),
+		FontFace = Forge.Fonts.light,
+		TextColor3 = SOFT_TEXT,
+		TextStrokeTransparency = 1,
+		Text = "Equipped:",
+		Parent = equippedPill,
+	})
+	local equippedName = Forge.text({
+		Position = UDim2.fromScale(0.373, 0.5),
+		Size = UDim2.fromScale(0.6, 0.38),
+		TextStrokeTransparency = 1,
+		Text = "",
+		Parent = equippedPill,
 	})
 	local equippedBadge = UI.new("Frame", {
 		Name = "Badge",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.43, 0.5),
-		Size = UDim2.fromScale(1.45, 1.45),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = C.panelBottom,
-		BackgroundTransparency = 0.05,
-		Parent = equipped,
-	}, { UI.corner(0.3), UI.stroke(C.line, 1.5, 0.2) })
-	local equippedIcon = UI.new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
 		Size = UDim2.fromScale(1, 1),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Color3.fromHex("#271B23"),
+		BackgroundTransparency = 0.08,
+		ZIndex = 2,
+		Parent = equipped,
+	}, { UI.corner(0.5), UI.stroke(GLASS_EDGE, 1.5, 0.35) })
+	local equippedIcon = UI.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.84, 0.84),
 		BackgroundTransparency = 1,
+		ZIndex = 2,
 		Parent = equippedBadge,
 	})
-	local equippedName = Forge.text({
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.555, 0.5),
-		Size = UDim2.fromScale(0.42, 0.5),
-		FontFace = Forge.Fonts.body,
-		Text = "",
-		Parent = equipped,
+	-- the little spark by the handle, as on the mockup's hammer icon
+	Forge.icon("sparkle", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.8, 0.78),
+		Size = UDim2.fromScale(0.3, 0.3),
+		Color = Color3.fromHex("#FFC74A"),
+		Accent = Color3.fromHex("#FFE08A"),
+		ZIndex = 3,
+		Parent = equippedBadge,
 	})
 
-	-- TAP TO STRIKE: starts a run from the bench, then strikes. It strikes on
-	-- press, not release, so the timing is yours.
-	-- (the mockup's: a wide dark button with a lighter rim and a soft
-	-- shadow beneath, a mouse outline beside the words)
-	local strike = UI.new("TextButton", {
+	-- STRIKE: starts a run from the bench, then strikes. It strikes on press,
+	-- not release, so the timing is yours. The mockup's dark glass pill with
+	-- a soft shadow, a mouse beside the word (a tapping hand on touch
+	-- screens).
+	local strike = glass({
+		Name = "Strike",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, BOTTOM_MENU),
-		Size = UDim2.fromScale(0.3, 0.114),
+		Position = UDim2.fromScale(STRIKE_X, BOTTOM_MENU - STRIKE_LIFT),
+		Size = UDim2.fromScale(0.24, 0.126),
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.04,
+		BackgroundTransparency = 0.08,
 		Text = "",
 		ZIndex = 2,
 		Parent = gui,
-	}, {
-		UI.cornerPx(14),
-		UI.new(
-			"UIGradient",
-			{ Color = ColorSequence.new(C.panelTop, C.panelBottom), Rotation = 90 }
-		),
-		UI.stroke(C.line, 2, 0.1),
-		UI.new("UIScale"),
-	}) :: TextButton
-	UI.new("UIAspectRatioConstraint", { AspectRatio = 4.25, Parent = strike })
-	sizeLimit(540, 128).Parent = strike
+	}, UI.corner(0.23), "TextButton") :: TextButton
+	UI.new("UIScale", { Parent = strike })
+	aspect(strike, 3.35)
+	sizeLimit(450, 132).Parent = strike
 	local strikeShadow = UI.new("Frame", {
 		Name = "StrikeShadow",
 		AnchorPoint = strike.AnchorPoint,
 		BackgroundColor3 = C.ink,
-		BackgroundTransparency = 0.55,
+		BackgroundTransparency = 0.7,
 		ZIndex = 1,
 		Parent = gui,
-	}, { UI.cornerPx(16) }) :: Frame
+	}, { UI.corner(0.3) }) :: Frame
 	local function followStrike()
-		strikeShadow.Size = UDim2.fromOffset(strike.AbsoluteSize.X + 4, strike.AbsoluteSize.Y + 2)
-		strikeShadow.Position = strike.Position + UDim2.fromOffset(0, 5)
+		strikeShadow.Size = UDim2.fromOffset(strike.AbsoluteSize.X + 6, strike.AbsoluteSize.Y + 4)
+		strikeShadow.Position = strike.Position + UDim2.fromOffset(0, 4)
 		strikeShadow.Visible = strike.Visible
 	end
 	strike:GetPropertyChangedSignal("AbsoluteSize"):Connect(followStrike)
 	strike:GetPropertyChangedSignal("Position"):Connect(followStrike)
 	strike:GetPropertyChangedSignal("Visible"):Connect(followStrike)
 	followStrike()
-	Forge.icon("tap", {
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	Forge.icon(if touchOnly then "tap" else "mouse", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.1, 0.5),
-		Size = UDim2.fromScale(0.56, 0.56),
+		Position = UDim2.fromScale(0.135, 0.5),
+		Size = UDim2.fromScale(0.74, 0.74),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		Color = C.cream,
+		Weight = 0.8,
+		ZIndex = 3,
 		Parent = strike,
 	})
 	Forge.text({
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.3, 0.5),
-		Size = UDim2.fromScale(0.62, 0.48),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "TAP TO STRIKE",
+		Position = UDim2.fromScale(0.415, 0.5),
+		Size = UDim2.fromScale(0.5, 0.51),
+		TextStrokeTransparency = 1,
+		Text = "STRIKE",
+		ZIndex = 3,
 		Parent = strike,
 	})
 	strike.InputBegan:Connect(function(input: InputObject)
@@ -362,6 +482,122 @@ local function build()
 			Actions.startRun()
 		end
 	end)
+
+	-- The last hit, bottom right: a star and "Perfect! +10%" (how far that
+	-- strike drove the nail). Shown from the first strike of a run.
+	local lastHit = glass({
+		Name = "LastHit",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(0.985, BOTTOM_RUN),
+		Size = UDim2.fromScale(0.19, 0.072),
+		Visible = false,
+		Parent = gui,
+	}, UI.corner(0.25))
+	aspect(lastHit, 4.55)
+	sizeLimit(340, 76).Parent = lastHit
+	local lastHitStar = Forge.icon("star", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.04, 0.5),
+		Size = UDim2.fromScale(0.86, 0.86),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = QUALITY_TEXT.Perfect.rim,
+		Accent = QUALITY_TEXT.Perfect.color,
+		Weight = 0.7,
+		Parent = lastHit,
+	})
+	local lastHitText = Forge.text({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.25, 0.5),
+		Size = UDim2.fromScale(0.72, 0.56),
+		RichText = true,
+		TextStrokeTransparency = 1,
+		Text = "",
+		Parent = lastHit,
+	})
+
+	-- Pause: the mockup's round dark button at the top right.
+	local pauseButton = glass({
+		Name = "Pause",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(0.982, 0),
+		Size = UDim2.fromScale(0.122, 0.122),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		AutoButtonColor = false,
+		BackgroundTransparency = 0.1,
+		Text = "",
+		Visible = false,
+		Parent = gui,
+	}, UI.corner(0.5), "TextButton") :: TextButton
+	sizeLimit(132, 132).Parent = pauseButton
+	Forge.icon("pause", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.86, 0.86),
+		Color = Color3.fromHex("#FBEFF2"),
+		Parent = pauseButton,
+	})
+	pauseButton.Activated:Connect(function()
+		Sounds.play("click", 1.2)
+		UI.pop(pauseButton, 0.9)
+		Actions.setPaused(true)
+	end)
+
+	-- Paused: the screen dims (and swallows clicks, so none strike) under a
+	-- glass panel with Resume and End run.
+	local pauseShade = UI.new("TextButton", {
+		Name = "PauseShade",
+		Size = UDim2.fromScale(1, 1),
+		AutoButtonColor = false,
+		BackgroundColor3 = C.ink,
+		BackgroundTransparency = 0.45,
+		Text = "",
+		Visible = false,
+		ZIndex = 20,
+		Parent = gui,
+	})
+	local pausePanel = glass({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.46),
+		Size = UDim2.fromScale(0.3, 0.42),
+		BackgroundTransparency = 0.06,
+		Parent = pauseShade,
+	}, UI.cornerPx(16))
+	aspect(pausePanel, 1.15)
+	sizeLimit(380, 330).Parent = pausePanel
+	Forge.fancyText({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.08),
+		Size = UDim2.fromScale(0.8, 0.22),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "Paused",
+		Parent = pausePanel,
+	}, {
+		fill = Forge.fancyFill(C.cream),
+		outline = Forge.FANCY_INK,
+		shadow = Forge.FANCY_SHADE,
+	})
+	local resume = Forge.button(
+		{
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.4),
+			Size = UDim2.fromScale(0.74, 0.22),
+			Text = "Resume",
+			Parent = pausePanel,
+		},
+		"gold",
+		function()
+			Actions.setPaused(false)
+		end
+	)
+	Forge.buttonIcon(resume, "play")
+	local quit = Forge.button({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.68),
+		Size = UDim2.fromScale(0.74, 0.18),
+		Text = "End run",
+		Parent = pausePanel,
+	}, "dark", Actions.endRun)
+	Forge.buttonIcon(quit, "close")
 
 	-- Training: your power, what it does, and Stop.
 	local trainPanel = Forge.panel({
@@ -472,7 +708,15 @@ local function build()
 	})
 
 	refs = {
-		endButton = endButton,
+		plankCard = plankCard,
+		plankTile = plankTile,
+		plankName = plankName,
+		plankStrikes = plankStrikes,
+		lastHit = lastHit,
+		lastHitStar = lastHitStar,
+		lastHitText = lastHitText,
+		pauseButton = pauseButton,
+		pauseShade = pauseShade,
 		chestTally = chestTally,
 		chestTotal = chestTotal,
 		combo = combo,
@@ -572,12 +816,17 @@ local function layout()
 		and not State.overlay
 		and mode ~= "summary"
 	local bottom = if State.atBench() then BOTTOM_RUN else BOTTOM_MENU
-	refs.strike.Position = UDim2.fromScale(0.5, bottom)
+	refs.strike.Position = UDim2.fromScale(STRIKE_X, bottom - STRIKE_LIFT)
 	refs.equipped.Position = UDim2.fromScale(0.012, bottom)
-	refs.endButton.Visible = mode == "run"
-	refs.chestTally.Visible = mode == "run"
+	refs.plankCard.Visible = mode == "run"
+	refs.pauseButton.Visible = mode == "run"
+	refs.chestTally.Visible = mode == "run" and shownChests > 0
 	refs.strike.Visible = mode ~= "starting" and not training
 	refs.trainPanel.Visible = training
+	if mode ~= "run" then
+		refs.lastHit.Visible = false
+		refs.pauseShade.Visible = false
+	end
 end
 
 local function refreshPower()
@@ -640,7 +889,8 @@ local function onFrame(dt: number)
 	if not gui.Enabled then
 		return
 	end
-	Forge.turn(equippedShown, true, os.clock(), 0.7, 0.5)
+	-- held still, as the mockup's icon is (gears and trims still move)
+	Forge.turn(equippedShown, true, os.clock(), 0.7, 0)
 
 	local run = State.run
 	if State.mode ~= "run" or not run then
@@ -648,6 +898,28 @@ local function onFrame(dt: number)
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
+	refs.pauseShade.Visible = run.active and run.pausedAt > 0
+
+	-- Plank card: the block, its name, and strikes so far over strikes in all
+	-- (those still to come counted as perfect hits at the combo you hold).
+	if run.materialIndex ~= shownMaterial then
+		shownMaterial = run.materialIndex
+		local material = Materials.get(run.materialIndex)
+		if plankIcon then
+			plankIcon:Destroy()
+		end
+		plankIcon = Forge.plankIcon(material, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.94, 0.94),
+			Parent = refs.plankTile,
+		})
+		setText(refs.plankName, pieceName(material))
+	end
+	local stats = State.runStats
+	local left = if stats then Run.strikesLeft(run, stats, now) else 0
+	local total = run.nailStrikes + (if left < math.huge then left else 0)
+	setText(refs.plankStrikes, `{run.nailStrikes} / {total} strikes`)
 
 	-- Combo
 	local fill = Run.comboFillAt(run, now)
@@ -674,6 +946,7 @@ local function onFrame(dt: number)
 			setText(chip.count, `x{n}`)
 		end
 		setText(refs.chestTotal, tostring(earned))
+		refs.chestTally.Visible = State.mode == "run" and earned > 0
 		if earned > shownChests and shownChests >= 0 then
 			UI.pop(refs.chestTally, 1.08)
 		end
@@ -681,19 +954,29 @@ local function onFrame(dt: number)
 	end
 end
 
-local function onStruck(outcome: StrikeOutcome)
+-- The last-hit badge: the star in the hit's colour, its word, and how far
+-- it drove the nail. It pops on every strike.
+local function showLastHit(outcome: StrikeOutcome)
 	local style = QUALITY_TEXT[outcome.quality] or QUALITY_TEXT.Good
+	local gain = outcome.depthGained * 100
+	local amount = if gain <= 0
+		then ""
+		elseif gain < 9.95 then string.format("%.1f", gain)
+		else string.format("%d", math.floor(gain + 0.5))
+	local tail = if gain > 0 then ` <font color="{GAIN_TEXT}">+{amount}%</font>` else ""
+	setText(refs.lastHitText, style.text .. tail)
+	Forge.recolorIcon(refs.lastHitStar, style.rim, style.color)
+	refs.lastHit.Visible = true
+	UI.pop(refs.lastHit, 1.12)
+end
+
+local function onStruck(outcome: StrikeOutcome)
 	if outcome.snapped then
 		showPopup("SNAPPED!", C.red, "The nail broke")
 		showBanner("RUN OVER", C.red, 1.2)
 		return
 	end
-	local sub = if outcome.depthGained > 0
-		then `+{string.format("%.1f", outcome.depthGained * 100)}%  ·  {Format.mult(
-			outcome.strength
-		)}`
-		else "combo lost"
-	showPopup(style.text, style.color, sub)
+	showLastHit(outcome)
 
 	local run = State.run
 	if outcome.nailCompleted and run then
@@ -715,6 +998,8 @@ local function onModeChanged(mode: State.Mode)
 		shownFill = 0
 		shownCount = 0
 		shownChests = -1
+		shownMaterial = 0
+		refs.lastHit.Visible = false
 		local run = State.run
 		if run and run.nailsDriven == 0 then
 			showBanner("GET READY...", C.cream, 1.2)

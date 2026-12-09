@@ -2,8 +2,10 @@
 -- Requests the client can make. These only ask; the server decides.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Run = require(ReplicatedStorage.Shared.Logic.Run)
 local State = require(script.Parent.State)
 
 local Actions = {}
@@ -28,6 +30,21 @@ end
 function Actions.endRun()
 	if State.mode == "run" then
 		Net.event("EndRun"):FireServer()
+	end
+end
+
+-- Pause, or carry on. Predicted at once (the hammer stops, or starts again
+-- from the left); the server's answer replaces the prediction.
+function Actions.setPaused(paused: boolean)
+	local run = State.run
+	if State.mode ~= "run" or not run or not run.active then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	local changed = if paused then Run.pause(run, now) else Run.resume(run, now)
+	if changed then
+		Net.event("PauseRun"):FireServer(paused)
+		State.RunChanged:Fire(run)
 	end
 end
 

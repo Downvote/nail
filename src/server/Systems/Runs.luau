@@ -212,6 +212,29 @@ local function onEndRun(player: Player)
 	end
 end
 
+-- Pause or carry on. The run's clock stands still while paused (see
+-- Run.pause); carrying on starts the hammer again from the far left.
+local function onPauseRun(player: Player, rawPaused: unknown)
+	if not RateLimit.allow(player, "PauseRun", 2, 4) then
+		return
+	end
+	if typeof(rawPaused) ~= "boolean" then
+		return
+	end
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	local changed = if rawPaused
+		then Run.pause(session.state, now)
+		else Run.resume(session.state, now)
+	if changed then
+		Stations.applyRun(player, session.state, nil)
+	end
+	sendUpdate(player, session, nil, nil)
+end
+
 local function onRequestSync(player: Player)
 	if not RateLimit.allow(player, "RequestSync", 0.5, 3) then
 		return
@@ -255,6 +278,7 @@ function Runs.init()
 	Net.event("StartRun").OnServerEvent:Connect(onStartRun)
 	Net.event("Strike").OnServerEvent:Connect(onStrike)
 	Net.event("EndRun").OnServerEvent:Connect(onEndRun)
+	Net.event("PauseRun").OnServerEvent:Connect(onPauseRun)
 	Net.event("RequestSync").OnServerEvent:Connect(onRequestSync)
 	Players.PlayerRemoving:Connect(function(player)
 		sessions[player] = nil

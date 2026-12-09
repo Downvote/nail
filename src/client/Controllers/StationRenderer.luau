@@ -32,11 +32,17 @@ type StrikeOutcome = Types.StrikeOutcome
 type MaterialDef = Types.MaterialDef
 
 local HANDLE_LENGTH = 6
-local HOVER = 1.8 -- raised gap above the nail head
--- The handle comes back from the head toward the camera and off to the right,
--- turned this far from pointing straight at the camera, as if in the
--- player's own hand.
-local HANDLE_YAW = math.rad(50)
+local HOVER = 1.5 -- raised gap above the nail head
+-- The handle comes back from the head off to the right and a little toward
+-- the camera, turned this far from pointing straight at the camera, as if in
+-- the player's own hand.
+local HANDLE_YAW = math.rad(80)
+-- Raised, the hammer is cocked back like the mockup's: the head tipped this
+-- far over toward the nail, face down and to the left, the handle falling
+-- away steeply to the lower right. The tip grows with the handle's lift and
+-- is gone when the face lands flat (see headTilt).
+local REST_PHI = math.asin(HOVER / HANDLE_LENGTH)
+local REST_TILT = math.rad(34)
 local TO_HEAD = Vector3.new(-math.sin(HANDLE_YAW), 0, -math.cos(HANDLE_YAW)) -- level, grip to head
 local HAMMER_SIDE = Vector3.new(TO_HEAD.Z, 0, -TO_HEAD.X)
 -- A short, chunky forged nail: a square shank turned corner-on to the camera,
@@ -115,8 +121,20 @@ type Visual = {
 	swayStart: number,
 	swayPeriod: number,
 	swaySlowAt: number,
+	pausedAt: number,
 	materialIndex: number,
 	snapped: boolean,
+}
+
+-- The mockup's impact star: tapered golden rays round a soft glow, behind
+-- the nail head. See popStar.
+type Star = {
+	anchor: Part,
+	gui: BillboardGui,
+	holder: Frame, -- turns the whole star
+	pieces: { Frame }, -- the glow and the blades, faded together
+	start: number, -- os.clock() of the last pop
+	across: number, -- studs, at full size
 }
 
 type Slam = {
@@ -185,6 +203,7 @@ type View = {
 	flashAt: number,
 	flashPower: number, -- peak brightness of the current flash
 	rings: number, -- shock rings alive
+	star: Star?, -- the impact star (built on the first clean hit)
 	hammer: HammerModel.Built?,
 	hammerKey: string,
 	smear: Smear?,
@@ -313,6 +332,7 @@ local function readVisual(view: View): Visual
 			swayStart = run.swayStart,
 			swayPeriod = run.swayPeriod,
 			swaySlowAt = run.swaySlowAt,
+			pausedAt = run.pausedAt,
 			materialIndex = run.materialIndex,
 			snapped = not run.active and math.abs(run.bend) >= 1,
 		}
@@ -325,6 +345,7 @@ local function readVisual(view: View): Visual
 			swayStart = 0,
 			swayPeriod = 2.6,
 			swaySlowAt = 0,
+			pausedAt = 0,
 			materialIndex = view.lastMaterial,
 			snapped = false,
 		}
@@ -336,6 +357,7 @@ local function readVisual(view: View): Visual
 		swayStart = attr(station, "SwayStart", 0),
 		swayPeriod = attr(station, "SwayPeriod", 2.6),
 		swaySlowAt = attr(station, "SwaySlowAt", 0),
+		pausedAt = attr(station, "PausedAt", 0),
 		materialIndex = attr(station, "MaterialIndex", 1),
 		snapped = attr(station, "Snapped", false),
 	}
@@ -654,11 +676,12 @@ local function addStation(station: Instance)
 		flashAt = 0,
 		flashPower = 7,
 		rings = 0,
+		star = nil,
 		hammer = nil,
 		hammerKey = "",
 		faceOffset = 1.3,
 		slam = nil,
-		lastPhi = math.asin(HOVER / HANDLE_LENGTH),
+		lastPhi = REST_PHI,
 		lastSeq = attr(station, "StrikeSeq", 0),
 		block = blockPart,
 		splitAt = 0,
@@ -1391,15 +1414,24 @@ local function nailTopY(depth: number, bend: number, snapped: boolean): number
 	return (exposed + NECK_THICKNESS + HEAD_THICKNESS) * math.cos(tilt)
 end
 
+-- The head's tip for a handle lift of phi: REST_TILT at rest, scaling down to
+-- none as the face comes down flat, and just phi below level (a miss onto
+-- the block), so the extra tip never swings the face past flat.
+local function headTilt(phi: number): number
+	return if phi > 0 then phi * REST_TILT / REST_PHI else phi
+end
+
 -- phi is the handle's angle above level, pivoting on a grip HANDLE_LENGTH back
 -- along the handle (see HANDLE_YAW). The grip slides along that line as the
 -- hammer rises, so the head always travels straight up and down over the nail
 -- line (z = 0) instead of landing in front of or behind the nail.
 local function hammerFrame(view: View, xStuds: number, phi: number): CFrame
-	local c, s = math.cos(phi), math.sin(phi)
-	local head = view.nailPoint.Position + Vector3.new(xStuds, view.gripY + HANDLE_LENGTH * s, 0)
+	local lift = view.gripY + HANDLE_LENGTH * math.sin(phi)
+	local head = view.nailPoint.Position + Vector3.new(xStuds, lift, 0)
 	-- hammer space: X from the face to the back of the head, Y across it,
 	-- Z down the handle toward the grip
+	local tilt = headTilt(phi)
+	local c, s = math.cos(tilt), math.sin(tilt)
 	local headAxis = Vector3.new(-TO_HEAD.X * s, c, -TO_HEAD.Z * s)
 	return CFrame.fromMatrix(head, headAxis, HAMMER_SIDE)
 end
@@ -1493,6 +1525,146 @@ local function impactPhi(view: View, surfaceY: number): number
 end
 
 -- The moment a swing lands: sparks or dust, a snapped nail flying, sounds.
+-- The impact star: rays from the nail head, long and short in turn, each a
+-- rounded blade that fades from white-gold at the middle to orange at its
+-- tip (a wide short blade under a thin long one, so it tapers), round a soft
+-- radial glow. It sits just behind the nail, so the nail stands in front of
+-- it and the plank's top cuts it off below, as in the mockup.
+local STAR_RAYS = 16
+local STAR_BEHIND = 0.6 -- studs behind the nail head
+local STAR_STUDS = { Good = 3.4, Perfect = 4.6 } -- across, at power 0
+local STAR_GROW = 0.45 -- extra size at full power (fraction)
+local STAR_POP = 0.09 -- seconds to open out from STAR_FROM of its size
+local STAR_FROM = 0.45
+local STAR_HOLD = 0.07 -- then it holds a moment
+local STAR_FADE = 0.26 -- and fades
+-- Each ray is three blades from the centre (length, width): a short wide one,
+-- a middle one and a long thin one. Each fades out toward its own tip, so
+-- together they make a spike that narrows to a point, like the mockup's.
+local STAR_TAPER = { { 0.4, 0.13 }, { 0.7, 0.075 }, { 1, 0.034 } }
+local RAY_FADE = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.5, 0.2),
+	NumberSequenceKeypoint.new(1, 1),
+})
+local RAY_COLOR = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#FFFDF2")),
+	ColorSequenceKeypoint.new(0.35, Color3.fromHex("#FFE47C")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#FF9A2A")),
+})
+local GLOW_FADE = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.05),
+	NumberSequenceKeypoint.new(0.45, 0.45),
+	NumberSequenceKeypoint.new(1, 1),
+})
+
+local function starBlade(holder: Frame, angle: number, length: number, width: number): Frame
+	local a = math.rad(angle)
+	local blade = Instance.new("Frame")
+	blade.AnchorPoint = Vector2.new(0.5, 0.5)
+	blade.Position = UDim2.fromScale(0.5 + math.cos(a) * length / 2, 0.5 + math.sin(a) * length / 2)
+	blade.Size = UDim2.fromScale(length, width)
+	blade.Rotation = angle
+	blade.BackgroundColor3 = Color3.new(1, 1, 1)
+	blade.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = blade
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = RAY_COLOR
+	gradient.Transparency = RAY_FADE
+	gradient.Parent = blade
+	blade.Parent = holder
+	return blade
+end
+
+local function buildStar(view: View): Star
+	local anchor = visualPart({
+		Name = "ImpactStar",
+		Size = Vector3.new(0.2, 0.2, 0.2),
+		Transparency = 1,
+		CastShadow = false,
+		Parent = view.folder,
+	})
+	local gui = Instance.new("BillboardGui")
+	gui.Adornee = anchor
+	gui.Size = UDim2.fromScale(4, 4) -- studs
+	gui.LightInfluence = 0
+	gui.Brightness = 1.6 -- a little over 1, so bloom catches it
+	gui.AlwaysOnTop = false
+	gui.Enabled = false
+	gui.Parent = anchor
+	-- (no CanvasGroup: they are known to glitch inside BillboardGuis, so the
+	-- pieces are faded one by one, see updateStar)
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.BackgroundTransparency = 1
+	holder.Parent = gui
+	local glow = Instance.new("Frame")
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(0.62, 0.62)
+	glow.BackgroundColor3 = Color3.fromHex("#FFE8A0")
+	glow.BorderSizePixel = 0
+	local glowGradient = Instance.new("UIGradient")
+	glowGradient.Type = Enum.GradientType.Radial
+	glowGradient.Transparency = GLOW_FADE
+	glowGradient.Parent = glow
+	glow.Parent = holder
+	local pieces = { glow }
+	local rng = Random.new(view.nailPoint.Position.X * 13)
+	for i = 0, STAR_RAYS - 1 do
+		local long = i % 2 == 0
+		local angle = 360 * i / STAR_RAYS + rng:NextNumber(-5, 5)
+		local length = (if long then 0.5 else 0.3) * rng:NextNumber(0.85, 1)
+		for _, blade in STAR_TAPER do
+			local width = blade[2] * (if long then 1 else 0.82)
+			table.insert(pieces, starBlade(holder, angle, length * blade[1], width))
+		end
+	end
+	return { anchor = anchor, gui = gui, holder = holder, pieces = pieces, start = 0, across = 0 }
+end
+
+-- Pops the star out behind the nail head and fades it: bigger for a Perfect
+-- than a Good, and bigger again the harder the hit (and for the last blow
+-- on a nail). It turns a little each time, so no two look the same.
+local function popStar(view: View, quality: string, power: number, completed: boolean)
+	local across = (STAR_STUDS :: any)[quality] :: number?
+	if not across then
+		return
+	end
+	local star = view.star
+	if not star then
+		star = buildStar(view)
+		view.star = star
+	end
+	star.across = across * (1 + STAR_GROW * power) * (if completed then 1.25 else 1)
+	star.start = os.clock()
+	star.anchor.CFrame = CFrame.new(view.head.Position + Vector3.new(0, 0, -STAR_BEHIND))
+	star.holder.Rotation = math.random() * 360 / STAR_RAYS
+	star.gui.Enabled = true
+end
+
+-- Each frame while a star shows: open it out, hold, fade it, then hide it.
+local function updateStar(view: View, now: number)
+	local star = view.star
+	if not star or not star.gui.Enabled then
+		return
+	end
+	local t = now - star.start
+	if t >= STAR_POP + STAR_HOLD + STAR_FADE then
+		star.gui.Enabled = false
+		return
+	end
+	local open = math.clamp(t / STAR_POP, 0, 1)
+	local size = star.across * (STAR_FROM + (1 - STAR_FROM) * (1 - (1 - open) ^ 2))
+	star.gui.Size = UDim2.fromScale(size, size)
+	local fade = math.clamp((t - STAR_POP - STAR_HOLD) / STAR_FADE, 0, 1) ^ 2
+	for _, piece in star.pieces do
+		piece.BackgroundTransparency = fade
+	end
+end
+
 local function playImpact(view: View, slam: Slam, bend: number)
 	slam.impacted = true
 	local P = view.nailPoint.Position
@@ -1506,6 +1678,9 @@ local function playImpact(view: View, slam: Slam, bend: number)
 		spurt(view, slam.quality, power, slam.completed)
 	end
 	local clean = slam.quality == "Perfect" or slam.quality == "Good"
+	if clean and not slam.snapped then
+		popStar(view, slam.quality, power, slam.completed)
+	end
 	if (clean and power > 0.2) or slam.completed then
 		shockRing(view, Vector3.new(impactPoint.X, P.Y + 0.03, P.Z), power)
 	end
@@ -1659,6 +1834,8 @@ local function updateView(view: View, now: number, serverNow: number)
 	local blend = (now - view.blendStart) / BLEND_TIME
 	local x = if blend < 1 then rawX + view.blendOffset * (1 - smooth(blend)) else rawX
 
+	updateStar(view, now)
+
 	-- The impact flash dies away fast.
 	local flashLeft = 1 - (now - view.flashAt) / FLASH_TIME
 	if flashLeft > 0 then
@@ -1667,9 +1844,9 @@ local function updateView(view: View, now: number, serverNow: number)
 		view.flash.Enabled = false
 	end
 
-	local phiReady = math.asin(HOVER / HANDLE_LENGTH)
+	local phiReady = REST_PHI
 	if not visual.active then
-		phiReady += 0.03 * math.sin(now * 2 + view.nailPoint.Position.X)
+		phiReady += 0.012 * math.sin(now * 2 + view.nailPoint.Position.X)
 	end
 	local phi = phiReady
 

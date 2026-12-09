@@ -69,6 +69,7 @@ Config.COMBO_SWAY_MAX = 1.5
 -- stops one strike timestamp from being sent over and over.
 Config.MIN_STRIKE_GAP = 0.06
 Config.START_DELAY = 1.5 -- seconds before the hammer starts swinging
+Config.RESUME_DELAY = 1 -- seconds after un-pausing before it swings again
 Config.NAIL_TRANSITION = 1.6 -- pause between nails
 Config.NAIL_LENGTH_MM = 100
 

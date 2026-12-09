@@ -992,8 +992,17 @@ function Forge.turn(shown: Shown?, visible: boolean, t: number, rate: number, sw
 	end
 end
 
--- A little block of a material, lit from the top left.
-function Forge.materialIcon(material: MaterialDef, props: { [string]: any }): ViewportFrame
+-- A block of `material`, `size` studs, turned `yaw` degrees and seen from
+-- above the front, lit from the top left.
+local function blockIcon(
+	material: MaterialDef,
+	size: Vector3,
+	yaw: number,
+	eye: Vector3,
+	fov: number,
+	aspect: number,
+	props: { [string]: any }
+): ViewportFrame
 	local viewport = UI.new("ViewportFrame", {
 		BackgroundTransparency = 1,
 		Ambient = Color3.fromRGB(150, 135, 120),
@@ -1002,8 +1011,8 @@ function Forge.materialIcon(material: MaterialDef, props: { [string]: any }): Vi
 	}) :: ViewportFrame
 	local block = Instance.new("Part")
 	block.Anchored = true
-	block.Size = Vector3.new(2.2, 1.1, 1.6)
-	block.CFrame = CFrame.Angles(0, math.rad(32), 0)
+	block.Size = size
+	block.CFrame = CFrame.Angles(0, math.rad(yaw), 0)
 	block.Color = Color3.fromHex(material.color)
 	local ok, enum = pcall(function()
 		return (Enum.Material :: any)[material.robloxMaterial]
@@ -1011,11 +1020,11 @@ function Forge.materialIcon(material: MaterialDef, props: { [string]: any }): Vi
 	block.Material = if ok and enum then enum else Enum.Material.Wood
 	block.Parent = viewport
 	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	camera.CFrame = CFrame.lookAt(Vector3.new(0, 2.6, 4.6), Vector3.new(0, -0.05, 0))
+	camera.FieldOfView = fov
+	camera.CFrame = CFrame.lookAt(eye, Vector3.new(0, -0.05, 0))
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
-	UI.new("UIAspectRatioConstraint", { AspectRatio = 1.25, Parent = viewport })
+	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = viewport })
 	for key, value in props do
 		if key ~= "Parent" then
 			(viewport :: any)[key] = value
@@ -1023,6 +1032,33 @@ function Forge.materialIcon(material: MaterialDef, props: { [string]: any }): Vi
 	end
 	viewport.Parent = props.Parent
 	return viewport
+end
+
+-- A little block of a material, lit from the top left.
+function Forge.materialIcon(material: MaterialDef, props: { [string]: any }): ViewportFrame
+	return blockIcon(
+		material,
+		Vector3.new(2.2, 1.1, 1.6),
+		32,
+		Vector3.new(0, 2.6, 4.6),
+		30,
+		1.25,
+		props
+	)
+end
+
+-- The mockup's plank card icon: a short thick plank of `material`, its near
+-- end at the lower left and its far end up to the right, seen from above.
+function Forge.plankIcon(material: MaterialDef, props: { [string]: any }): ViewportFrame
+	return blockIcon(
+		material,
+		Vector3.new(3.4, 0.85, 1.5),
+		34,
+		Vector3.new(0, 3.6, 4.4),
+		34,
+		1.15,
+		props
+	)
 end
 
 -- Grid cells sized in pixels to fit `columns` across `frame` (scale sizes

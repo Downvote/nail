@@ -524,6 +524,80 @@ return function(T)
 		end)
 	end)
 
+	describe("pause", function()
+		it("stops the hammer and the combo bar where they were", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			Run.strike(s, t, starter)
+			local at = t + Config.COMBO_GRACE + 0.3
+			local x, fill = Run.swayOffset(s, at), Run.comboFillAt(s, at)
+			expect(Run.pause(s, at)).toBe(true)
+			expect(Run.swayOffset(s, at + 30)).toBeNear(x)
+			expect(Run.comboFillAt(s, at + 30)).toBeNear(fill)
+			expect(Run.comboCountAt(s, at + 30)).toBe(1)
+		end)
+
+		it("takes no strikes while paused, and can't pause twice", function()
+			local s = Run.new(NOW)
+			local at = firstCenterTime(s)
+			Run.pause(s, at)
+			local ok, reason = Run.canStrike(s, at + 1)
+			expect(ok).toBe(false)
+			expect(reason).toBe("paused")
+			expect(Run.pause(s, at + 1)).toBe(false)
+		end)
+
+		it("resumes from the far left after a moment, bar as it was", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			Run.strike(s, t, starter)
+			local at = t + Config.COMBO_GRACE + 0.3
+			local fill = Run.comboFillAt(s, at)
+			Run.pause(s, at)
+			local back = at + 60
+			expect(Run.resume(s, back)).toBe(true)
+			expect(Run.resume(s, back)).toBe(false)
+			expect(Run.swayOffset(s, back)).toBe(-1)
+			expect((Run.canStrike(s, back + 0.5))).toBe(false)
+			expect(Run.comboFillAt(s, back + Config.RESUME_DELAY)).toBeNear(fill)
+			expect(Run.comboFillAt(s, back + Config.RESUME_DELAY + 0.5)).toBeLessThan(fill)
+			expect((Run.canStrike(s, back + Config.RESUME_DELAY + 0.1))).toBe(true)
+		end)
+
+		it("keeps what was left of the hold after a strike", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			Run.strike(s, t, starter)
+			local fill = s.comboFill
+			Run.pause(s, t + 0.1)
+			local back = t + 50
+			Run.resume(s, back)
+			local holdEnds = back + Config.RESUME_DELAY + s.comboGrace - 0.1
+			expect(Run.comboFillAt(s, holdEnds - 0.01)).toBe(fill)
+			expect(Run.comboFillAt(s, holdEnds + 0.5)).toBeLessThan(fill)
+		end)
+
+		it("won't pause a finished run", function()
+			local s = Run.new(NOW)
+			s.active = false
+			expect(Run.pause(s, NOW + 5)).toBe(false)
+		end)
+	end)
+
+	describe("strikes on this nail", function()
+		it("counts every strike and starts again on the next nail", function()
+			local s = Run.new(NOW)
+			local t = firstCenterTime(s)
+			Run.strike(s, t, starter)
+			Run.strike(s, t + 0.2, starter)
+			expect(s.nailStrikes).toBe(2)
+			s.depth = 0.9999
+			Run.strike(s, nextAlignedTime(s, t + 0.3), starter)
+			expect(s.nailsDriven).toBe(1)
+			expect(s.nailStrikes).toBe(0)
+		end)
+	end)
+
 	describe("tuning sanity (perfect-play bot)", function()
 		local function strikesToDrive(stats, materialIndex: number): number
 			local s = Run.new(NOW)

@@ -41,6 +41,8 @@ function Run.new(now: number, stats: HammerStats?, startMaterial: number?): RunS
 		swayPeriod = material.swayPeriod,
 		swaySlowAt = 0,
 		lastStrike = 0,
+		pausedAt = 0,
+		nailStrikes = 0,
 		milestonesHit = 0,
 		totalDepth = 0,
 		nailsDriven = 0,
@@ -61,10 +63,19 @@ function Run.swaySpeed(streak: number): number
 	return math.min(1 + math.max(streak, 0) * Config.COMBO_SWAY_STEP, Config.COMBO_SWAY_MAX)
 end
 
+-- A paused run's clock stands still at the moment it was paused: the sway
+-- and the combo bar read as they were then. (`pausedAt` may be missing on
+-- states built by hand, which never pause.)
+local function clock(state: RunState, t: number): number
+	local paused = state.pausedAt
+	return if paused and paused > 0 then math.min(t, paused) else t
+end
+
 -- Sway cycles completed since swayStart. The hammer swings at the streak's
 -- speed until the combo runs dry (swaySlowAt), then at the material's base
 -- speed, so it slows down the moment the bar empties.
 function Run.swayPhase(state: RunState, t: number): number
+	t = clock(state, t)
 	local elapsed = t - state.swayStart
 	if elapsed <= 0 then
 		return 0
@@ -89,6 +100,7 @@ end
 -- Hammer position at time t. Held at the far left until the sway starts, so
 -- the first strike of a nail can never be a free centered hit.
 function Run.swayOffset(state: RunState, t: number): number
+	t = clock(state, t)
 	if t <= state.swayStart then
 		return -1
 	end
@@ -127,7 +139,7 @@ end
 -- Combo bar fill at time t: holds for a moment after the last strike, then
 -- drains (both set by the hammer's swing speed).
 function Run.comboFillAt(state: RunState, t: number): number
-	local idle = t - state.comboTime - state.comboGrace
+	local idle = clock(state, t) - state.comboTime - state.comboGrace
 	if idle <= 0 then
 		return state.comboFill
 	end
@@ -181,6 +193,9 @@ end
 function Run.canStrike(state: RunState, t: number): (boolean, string?)
 	if not state.active then
 		return false, "inactive"
+	end
+	if state.pausedAt > 0 then
+		return false, "paused"
 	end
 	if t < state.swayStart then
 		return false, "notStarted"
@@ -255,6 +270,7 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 	state.comboCount = if quality == "Miss" then 0 else streak + 1
 	Run.retimeSway(state, t, phase)
 	state.lastStrike = t
+	state.nailStrikes += 1
 	state.seq += 1
 
 	local coins = depthGained * Config.NAIL_LENGTH_MM * material.coinsPerMm * stats.coins
@@ -303,12 +319,45 @@ function Run.strike(state: RunState, t: number, stats: HammerStats): StrikeOutco
 		state.depth = 0
 		state.bend = 0
 		state.milestonesHit = 0
+		state.nailStrikes = 0
 		local nextNail = t + Config.NAIL_TRANSITION
 		state.comboTime = nextNail -- the bar doesn't drain during the breather
 		Run.retimeSway(state, nextNail, 0) -- new nail, same streak speed
 	end
 
 	return outcome
+end
+
+-- Pause the run at time t: the hammer stops where it is and the combo bar
+-- stops draining. False if it is over or already paused.
+function Run.pause(state: RunState, t: number): boolean
+	if not state.active or state.pausedAt > 0 then
+		return false
+	end
+	state.pausedAt = t
+	return true
+end
+
+-- Carry on after a pause. The bar keeps the fill (and whatever hold time)
+-- it had when paused, and the hammer starts again from the far left after
+-- RESUME_DELAY, as it does for every new nail, so a pause can never be
+-- used to line up a free centred hit. False if the run wasn't paused.
+function Run.resume(state: RunState, t: number): boolean
+	local pausedAt = state.pausedAt
+	if pausedAt <= 0 then
+		return false
+	end
+	local fill = Run.comboFillAt(state, pausedAt)
+	local holdLeft = math.max(0, state.comboTime + state.comboGrace - pausedAt)
+	state.pausedAt = 0
+	local restart = math.max(t, pausedAt) + Config.RESUME_DELAY
+	state.comboFill = fill
+	state.comboTime = restart - state.comboGrace + holdLeft
+	if fill <= 0 then
+		state.comboCount = 0
+	end
+	Run.retimeSway(state, restart, 0)
+	return true
 end
 
 return Run

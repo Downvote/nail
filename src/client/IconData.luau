@@ -582,6 +582,8 @@ IconData.NAMES = {
 	"play",
 	"stop",
 	"sparkle",
+	"mouse",
+	"pause",
 }
 
 DEFS.coin = {
@@ -1045,6 +1047,31 @@ DEFS.sparkle = {
 					F(circ(18.5, 5.5, 0.8), "line")
 				)
 			)
+		)
+	end,
+}
+
+-- A mouse, as on the mockup's STRIKE button: a rounded body split into two
+-- buttons, with the palm below them filled in (a straight strip under the
+-- split, then a rounded one for the bottom; the outline covers their edges).
+DEFS.mouse = {
+	accent = "#C9B6BC",
+	build = function()
+		return join(
+			F(rect(6.25, 10.4, 11.5, 6)),
+			F(rect(6.25, 10.4, 11.5, 11.1, 5.75)),
+			S(rrect(6.25, 2.5, 11.5, 19, 5.75)),
+			S("M 12 2.5 V 10.4 M 6.25 10.4 H 17.75")
+		)
+	end,
+}
+
+-- Two upright bars, as on the mockup's round pause button.
+DEFS.pause = {
+	build = function()
+		return join(
+			F(rect(7.4, 6.2, 3.3, 11.6, 0.7), "line"),
+			F(rect(13.3, 6.2, 3.3, 11.6, 0.7), "line")
 		)
 	end,
 }

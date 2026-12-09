@@ -123,6 +123,8 @@ export type RunState = {
 	swayPeriod: number, -- current period: the material's, shortened by the combo streak
 	swaySlowAt: number, -- when the combo runs dry and the sway returns to base speed (0: already base)
 	lastStrike: number,
+	pausedAt: number, -- when the run was paused (0: running); its clock stands still from then
+	nailStrikes: number, -- strikes taken on the current nail
 	milestonesHit: number, -- milestones claimed on the current nail
 	totalDepth: number, -- mm driven this run
 	nailsDriven: number,

@@ -5,7 +5,9 @@
 -- the bench and the back of the yard, and every lamp back there blooms into a
 -- soft out-of-focus disc. Every mote sets off its own way, and each layer is split
 -- into a few eddies that curl slowly in different directions, so the air
--- never drifts all one way.
+-- never drifts all one way. A few golden four-point twinkles hang round the
+-- plank pile, as in the mockup, each slowly swelling and fading on its own
+-- beat.
 --
 -- Client only, and built only around your own bench (the others are off
 -- screen), so it follows you to another bench.
@@ -244,6 +246,98 @@ local function buildBokeh(parent: Folder, origin: Vector3)
 	anchor.Parent = parent
 end
 
+-- Golden twinkles: where each hangs (from the nail point; placed where the
+-- mockup has them from the run camera) and how many studs across it is.
+type TwinkleSpot = { offset: Vector3, size: number }
+local TWINKLES: { TwinkleSpot } = {
+	{ offset = Vector3.new(-3.3, 0.55, -0.65), size = 0.55 }, -- left of the nail
+	{ offset = Vector3.new(3.4, 0.4, -0.1), size = 0.5 }, -- right of it
+	{ offset = Vector3.new(-2.75, 2.15, -6.3), size = 0.6 }, -- further back
+	{ offset = Vector3.new(-1.9, 3.2, -9.4), size = 0.6 },
+	{ offset = Vector3.new(-5.2, -0.1, 3.9), size = 0.38 }, -- low, front left
+	{ offset = Vector3.new(-4.3, -0.45, 5.45), size = 0.4 },
+}
+-- along each arm: clear at the tip, solid in the middle
+local ARM_FADE = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.4, 0.35),
+	NumberSequenceKeypoint.new(0.5, 0),
+	NumberSequenceKeypoint.new(0.6, 0.35),
+	NumberSequenceKeypoint.new(1, 1),
+})
+local ARM_COLOR = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#FFC24A")),
+	ColorSequenceKeypoint.new(0.5, Color3.fromHex("#FFF8DC")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#FFC24A")),
+})
+
+type Twinkle = {
+	gui: BillboardGui,
+	holder: Frame,
+	size: number,
+	speed: number, -- radians per second of its swell
+	phase: number,
+}
+
+-- One arm pair of a twinkle (a long thin cross over a short wide one, so
+-- the points taper).
+local function twinkleCross(holder: Frame, length: number, width: number)
+	for _, upright in { false, true } do
+		local arm = Instance.new("Frame")
+		arm.AnchorPoint = Vector2.new(0.5, 0.5)
+		arm.Position = UDim2.fromScale(0.5, 0.5)
+		arm.Size = if upright
+			then UDim2.fromScale(width, length)
+			else UDim2.fromScale(length, width)
+		arm.BackgroundColor3 = Color3.new(1, 1, 1)
+		arm.BorderSizePixel = 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = arm
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ARM_COLOR
+		gradient.Transparency = ARM_FADE
+		gradient.Rotation = if upright then 90 else 0
+		gradient.Parent = arm
+		arm.Parent = holder
+	end
+end
+
+local function buildTwinkle(parent: Folder, at: Vector3, size: number, rng: Random): Twinkle
+	local anchor = Instance.new("Part")
+	anchor.Name = "Twinkle"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CastShadow = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(0.1, 0.1, 0.1)
+	anchor.CFrame = CFrame.new(at)
+	local gui = Instance.new("BillboardGui")
+	gui.Adornee = anchor
+	gui.Size = UDim2.fromScale(size, size) -- studs
+	gui.LightInfluence = 0
+	gui.Brightness = 1.5
+	gui.Parent = anchor
+	local holder = Instance.new("Frame")
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.5)
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.BackgroundTransparency = 1
+	holder.Parent = gui
+	twinkleCross(holder, 1, 0.07)
+	twinkleCross(holder, 0.45, 0.17)
+	anchor.Parent = parent
+	return {
+		gui = gui,
+		holder = holder,
+		size = size,
+		speed = rng:NextNumber(1.6, 2.6),
+		phase = rng:NextNumber(0, 2 * math.pi),
+	}
+end
+
 -- An eddy: its push turns round and round (some clockwise, some not) and bobs
 -- up and down, each at its own pace.
 type Live = {
@@ -259,6 +353,7 @@ local Ambience = {}
 local localPlayer = Players.LocalPlayer
 local folder: Folder? = nil
 local live: { Live } = {}
+local twinkles: { Twinkle } = {}
 local buildToken = 0
 
 local function buildLayer(parent: Folder, origin: Vector3, layer: Layer): ParticleEmitter
@@ -314,6 +409,7 @@ local function clear()
 		folder = nil
 	end
 	table.clear(live)
+	table.clear(twinkles)
 end
 
 local function build(origin: Vector3)
@@ -324,6 +420,9 @@ local function build(origin: Vector3)
 	folder = newFolder
 	buildBokeh(newFolder, origin)
 	local rng = Random.new()
+	for _, spot in TWINKLES do
+		table.insert(twinkles, buildTwinkle(newFolder, origin + spot.offset, spot.size, rng))
+	end
 	for _, layer in LAYERS do
 		local lifetime = layer.lifetime
 		-- start with the air already full rather than filling up over seconds
@@ -377,10 +476,18 @@ function Ambience.start()
 	-- Each eddy's push turns slowly round, so its motes curl one way while the
 	-- next eddy's curl another.
 	RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		-- each twinkle swells to full size and shrinks almost away, turning a
+		-- little as it goes
+		for _, twinkle in twinkles do
+			local beat = 0.5 + 0.5 * math.sin(t * twinkle.speed + twinkle.phase)
+			local size = twinkle.size * (0.2 + 0.8 * beat * beat)
+			twinkle.gui.Size = UDim2.fromScale(size, size)
+			twinkle.holder.Rotation = 12 * math.sin(t * 0.7 + twinkle.phase)
+		end
 		if #live == 0 then
 			return
 		end
-		local t = os.clock()
 		for _, item in live do
 			local angle = item.phase + t * item.turn
 			item.emitter.Acceleration = Vector3.new(
