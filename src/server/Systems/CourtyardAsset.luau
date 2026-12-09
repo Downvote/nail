@@ -1,10 +1,12 @@
 --!strict
 -- Loads the traced courtyard: the reference courtyard cut along every one of
 -- its white outlines (tools/meshes) and uploaded as a Model of
--- vertex-coloured MeshParts (Shared.CourtyardAsset). Each part is sized
--- and placed from the bounds it was uploaded with, round the bench's origin,
--- and the result goes to ReplicatedStorage.CourtyardModel for every client
--- to clone round its own bench (Client.Controllers.CourtyardMesh).
+-- vertex-coloured MeshParts (Shared.CourtyardAsset). Whatever turn and
+-- scale Roblox's importer gave the parts is worked out and undone
+-- (Server.Util.ImportFit), so each part is sized and placed to put its
+-- mesh's corners back where they were exported, round the bench's origin.
+-- The result goes to ReplicatedStorage.CourtyardModel for every client to
+-- clone round its own bench (Client.Controllers.CourtyardMesh).
 --
 -- Roblox loads the model only if the experience's owner may use it: publish
 -- under the account that uploaded it (Studio signed in as that account
@@ -17,6 +19,7 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
+local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
 local MODEL_NAME = "CourtyardModel"
 local ERROR_ATTRIBUTE = "CourtyardModelError"
@@ -41,8 +44,8 @@ local function load(id: number): (Instance?, string?)
 end
 
 -- The uploaded parts by their spec. Roblox names each MeshPart after its
--- mesh in the FBX; should it not, the parts are told apart by their shape,
--- which import scales but keeps.
+-- mesh in the FBX; should it not, the parts are told apart by their
+-- proportions, which import may scale and turn but keeps.
 local function match(meshParts: { MeshPart }): ({ [string]: MeshPart }?, string?)
 	if #meshParts ~= #CourtyardAsset.parts then
 		return nil, `expected {#CourtyardAsset.parts} MeshParts, found {#meshParts}`
@@ -65,11 +68,11 @@ local function match(meshParts: { MeshPart }): ({ [string]: MeshPart }?, string?
 	table.clear(found)
 	local taken: { [MeshPart]: boolean } = {}
 	for _, spec in CourtyardAsset.parts do
-		local want = (spec.max - spec.min).Unit
+		local want = ImportFit.shape(spec.max - spec.min)
 		local best: MeshPart? = nil
 		local bestMiss = math.huge
 		for _, part in meshParts do
-			local miss = (part.Size.Unit - want).Magnitude
+			local miss = (ImportFit.shape(ImportFit.extents(part.CFrame, part.Size)) - want).Magnitude
 			if not taken[part] and miss < bestMiss then
 				best, bestMiss = part, miss
 			end
@@ -95,6 +98,31 @@ local function prepare(root: Instance): (Model?, string?)
 	if not found then
 		return nil, err
 	end
+	-- the importer may have turned, scaled and moved the parts: work out how,
+	-- so each can be put back where it was exported (Server.Util.ImportFit)
+	local imported: { [string]: ImportFit.Imported } = {}
+	for _, spec in CourtyardAsset.parts do
+		local part = found[spec.name]
+		imported[spec.name] = { cframe = part.CFrame, size = part.Size }
+		print(
+			`[CourtyardAsset] imported {spec.name}: size {part.Size}, at {part.CFrame.Position}, turned {ImportFit.describe(
+				part.CFrame
+			)}`
+		)
+	end
+	local fit = ImportFit.fit(CourtyardAsset.parts, imported)
+	print(
+		`[CourtyardAsset] the import turned the model {ImportFit.describe(fit.whole)} and scaled it {string.format(
+			"%.4f",
+			fit.scale
+		)} (miss {string.format("%.4f", fit.miss)})`
+	)
+	if not fit.square then
+		warn("[CourtyardAsset] an imported part isn't square to the axes; the courtyard may look wrong")
+	end
+	if fit.miss > 0.02 then
+		warn("[CourtyardAsset] the imported parts don't sit as exported; the courtyard may look wrong")
+	end
 	local model = Instance.new("Model")
 	model.Name = MODEL_NAME
 	for _, spec in CourtyardAsset.parts do
@@ -104,6 +132,7 @@ local function prepare(root: Instance): (Model?, string?)
 		for _, child in part:GetChildren() do
 			child:Destroy()
 		end
+		local cframe, size = ImportFit.place(spec, fit.turns[spec.name])
 		part.Name = spec.name
 		part.Anchored = true
 		part.CanCollide = false
@@ -113,8 +142,8 @@ local function prepare(root: Instance): (Model?, string?)
 		part.Material = Enum.Material.SmoothPlastic
 		part.Color = Color3.new(1, 1, 1)
 		part.Transparency = 0
-		part.Size = spec.max - spec.min
-		part.CFrame = CFrame.new((spec.min + spec.max) / 2)
+		part.Size = size
+		part.CFrame = cframe
 		part.Parent = model
 	end
 	model.WorldPivot = CFrame.identity
