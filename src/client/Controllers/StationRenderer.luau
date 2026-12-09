@@ -253,10 +253,10 @@ type Smear = {
 
 type DebrisChip = {
 	part: BasePart,
-	at: number, -- the depth the nail must reach before it shows
-	underHead: boolean, -- the head covers it once it comes down flush
+	under: number, -- it hides once less of the nail than this stands out (the head is over it)
+	shown: boolean,
 }
-type Debris = { material: number, chips: { DebrisChip }, key: number }
+type Debris = { material: number, chips: { DebrisChip } }
 
 type View = {
 	station: Model,
@@ -1297,31 +1297,45 @@ local function decorSeed(materialIndex: number): number
 end
 
 -- Debris round the nail: where it goes in, the plank is crushed up round it
--- in a ring of crumbs of its own material, filling in as the nail is driven
--- (all there by DEBRIS_FULL deep). Wood leaves slivers lying round the hole,
--- metal flat shavings, crystal shards and stone grit, some fresh and pale,
--- some dark. Each lies on the plank's top, clear of the shank and of its
--- neighbours. It's close-up detail, so only on your own bench.
-local DEBRIS_RINGS = {
-	{ count = 10, radius = 0.4, spread = 0.04, size = { 0.07, 0.12 } },
-	{ count = 9, radius = 0.56, spread = 0.07, size = { 0.05, 0.09 } },
+-- in a heap of lumps of its own material, piled highest against the shank
+-- and lower further out, there from the first blow. Wood breaks into chunky
+-- splinters, metal into flattened shavings, crystal into upright shards and
+-- stone into rubble. The lumps are a deeper, richer tone of the material
+-- than its sunlit top, so the heap stands out against it; most are darker
+-- still and a few fresh and pale. The lumps sit partly
+-- sunk into the plank, tipped down and away from the nail like the side of a
+-- mound, and overlap so the ring reads as one rough heap from the low bench
+-- camera. It's close-up detail, so only on your own bench.
+type DebrisRing = {
+	count: number,
+	radius: number, -- studs from the nail's axis
+	spread: number, -- how far either way a lump strays from it
+	size: { number }, -- a lump's size range
+	lean: number, -- how far it tips down away from the nail, in radians
 }
-local DEBRIS_CLEAR = 0.3 -- studs from the nail's axis kept clear (the shank's corners)
-local DEBRIS_FULL = 0.3 -- depth by which every chip shows
-local DEBRIS_TILT = math.rad(14) -- most a chip leans
-local DEBRIS_HEAD_REACH = 0.5 -- chips closer in than this go under the head...
-local DEBRIS_HEAD_GAP = 0.1 -- ...once less of the nail than this shows
+local DEBRIS_RINGS: { DebrisRing } = {
+	{ count = 10, radius = 0.28, spread = 0.03, size = { 0.17, 0.22 }, lean = 0.45 }, -- hard against the shank
+	{ count = 13, radius = 0.38, spread = 0.04, size = { 0.13, 0.17 }, lean = 0.35 },
+	{ count = 14, radius = 0.48, spread = 0.04, size = { 0.08, 0.12 }, lean = 0.25 }, -- a scatter round the edge
+}
+local DEBRIS_CLEAR = 0.2 -- studs from the nail's axis a lump stops at (it may tuck behind the shank's corners)
+local DEBRIS_SINK = { 0.1, 0.45 } -- how much of a lump's height is buried in the plank
+local DEBRIS_TWIST = 0.5 -- most a lump turns off lying straight round the ring, in radians
+local DEBRIS_ROLL = 0.35 -- and rocks to one side
+-- how far out the neck and the head reach (the corners of their octagons)
+local NECK_REACH = NECK_FLATS / 2 / math.cos(math.pi / 8)
+local HEAD_REACH = HEAD_FLATS / 2 / math.cos(math.pi / 8)
 
--- A chip's size: x runs round the ring, y up, z out from the nail.
+-- A lump's size: x runs round the ring, y up, z out from the nail.
 local function debrisSize(impact: string, s: number, rng: Random): Vector3
 	if impact == "wood" then
-		return Vector3.new(s * (1.5 + 0.5 * rng:NextNumber()), s * 0.35, s * 0.55)
+		return Vector3.new(s * (1.2 + 0.4 * rng:NextNumber()), s * 0.7, s * 0.75)
 	elseif impact == "metal" then
-		return Vector3.new(s * 1.3, s * 0.22, s * 0.85)
+		return Vector3.new(s * 1.2, s * 0.45, s * 1.0)
 	elseif impact == "crystal" then
-		return Vector3.new(s * 0.8, s * 0.75, s * 0.65)
+		return Vector3.new(s * 0.7, s * 1.2, s * 0.6)
 	end
-	return Vector3.new(s, s * 0.7, s * 0.9)
+	return Vector3.new(s, s * 0.8, s * 0.9)
 end
 
 local function clearDebris(view: View)
@@ -1334,102 +1348,94 @@ local function clearDebris(view: View)
 	end
 end
 
--- Lay the ring for material `index`, the same every time for that material.
+-- How far a box of this size, turned like this, reaches along a direction.
+local function boxReach(turn: CFrame, size: Vector3, along: Vector3): number
+	return (
+		math.abs(turn.XVector:Dot(along)) * size.X
+		+ math.abs(turn.YVector:Dot(along)) * size.Y
+		+ math.abs(turn.ZVector:Dot(along)) * size.Z
+	) / 2
+end
+
 local function buildDebris(view: View, index: number): Debris
 	local material = Materials.get(index)
 	local look = BlockLooks.look(material)
 	local shiny = material.impact == "metal" or material.impact == "crystal"
+	local hue, saturation, value = look.color:ToHSV()
+	local deep = Color3.fromHSV(hue, math.min(1, saturation * 1.35), value * 0.9)
 	local fresh = if shiny
-		then look.color:Lerp(Color3.new(1, 1, 1), 0.45)
-		else look.color:Lerp(Color3.fromHex("#F2DFC0"), 0.4)
-	local dark = look.color:Lerp(Color3.new(0, 0, 0), 0.3)
+		then look.color:Lerp(Color3.new(1, 1, 1), 0.4)
+		else look.color:Lerp(Color3.fromHex("#F2DFC0"), 0.35)
+	local dark = look.color:Lerp(Color3.new(0, 0, 0), 0.28)
+	local up = Vector3.yAxis
+	local top = view.nailPoint.Position
 	local rng = Random.new(decorSeed(index))
 
-	-- where each chip goes, and how big it would like to be
-	type Spot = { centre: Vector3, angle: number, twist: number, size: Vector3, at: number }
-	local spots: { Spot } = {}
-	for ringIndex, ring in DEBRIS_RINGS do
+	local chips: { DebrisChip } = {}
+	for _, ring in DEBRIS_RINGS do
 		local step = 2 * math.pi / ring.count
 		local turn = rng:NextNumber() * step
 		for k = 0, ring.count - 1 do
-			local angle = turn + (k + (rng:NextNumber() - 0.5) * 0.3) * step
-			local radius = ring.radius + (rng:NextNumber() - 0.5) * 2 * ring.spread
+			local angle = turn + (k + (rng:NextNumber() - 0.5) * 0.4) * step
+			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 			local s = ring.size[1] + rng:NextNumber() * (ring.size[2] - ring.size[1])
-			table.insert(spots, {
-				centre = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius),
-				angle = angle,
-				twist = (rng:NextNumber() - 0.5) * 0.6, -- off lying straight round the ring
-				size = debrisSize(material.impact, s, rng),
-				-- the inner ring fills first, in a scatter
-				at = DEBRIS_FULL * ((ringIndex - 1) * 0.4 + rng:NextNumber() * 0.6),
-			})
-		end
-	end
+			local size = debrisSize(material.impact, s, rng)
+			-- lying round the ring (x along it, z out from the nail), turned
+			-- a little off it, tipped down away from the nail and rocked
+			local tip = ring.lean
+				* (0.6 + 0.8 * rng:NextNumber())
+				* (if material.impact == "metal" then 1.3 else 1)
+			local twist = (rng:NextNumber() * 2 - 1) * DEBRIS_TWIST
+			local roll = (rng:NextNumber() * 2 - 1) * DEBRIS_ROLL
+			local orient = CFrame.fromMatrix(Vector3.zero, up:Cross(out), up, out)
+				* CFrame.Angles(0, twist, 0)
+				* CFrame.Angles(tip, 0, 0)
+				* CFrame.Angles(0, 0, roll)
+			local high = boxReach(orient, size, up)
+			local inward = boxReach(orient, size, out)
+			local radius = math.max(
+				ring.radius + (rng:NextNumber() * 2 - 1) * ring.spread,
+				DEBRIS_CLEAR + inward
+			)
+			local sink = DEBRIS_SINK[1] + rng:NextNumber() * (DEBRIS_SINK[2] - DEBRIS_SINK[1])
+			local rise = high * (1 - 2 * sink) -- its centre, over the plank's top
+			local peak = rise + high
 
-	local top = view.nailPoint.Position
-	local chips: { DebrisChip } = {}
-	for i, spot in spots do
-		-- no bigger than keeps it clear of the shank (its reach toward the
-		-- nail) and of every neighbour (its footprint stays inside a circle
-		-- that touches no other's)
-		local room = math.huge
-		for j, other in spots do
-			if j ~= i then
-				room = math.min(room, (other.centre - spot.centre).Magnitude / 2)
-			end
-		end
-		local size = spot.size
-		local reach = math.sqrt(size.X * size.X + size.Z * size.Z) / 2
-		local inward = (
-			size.X * math.abs(math.sin(spot.twist)) + size.Z * math.abs(math.cos(spot.twist))
-		) / 2
-		local fit = math.min(
-			1,
-			room * 0.95 / reach,
-			math.max(0, spot.centre.Magnitude - DEBRIS_CLEAR) / inward
-		)
-		size *= fit
-		reach *= fit
-		if size.X > 0.012 then
-			-- lying round the ring, leaning a little; lifted so no corner dips
-			-- into the plank
-			local lean = (rng:NextNumber() * 2 - 1) * DEBRIS_TILT
-			local lift = (size.Y * math.cos(lean) + size.Z * math.abs(math.sin(lean))) / 2 + 0.002
-			local yaw = math.pi / 2 - spot.angle + spot.twist
 			local part = Instance.new("Part")
 			part.Name = "Debris"
 			part.Anchored = true
 			part.CanCollide = false
 			part.CanQuery = false
 			part.CanTouch = false
-			part.CastShadow = false
 			part.TopSurface = Enum.SurfaceType.Smooth
 			part.BottomSurface = Enum.SurfaceType.Smooth
 			part.Size = size
 			part.Material = materialEnum(look.material)
-			part.Color = look.color:Lerp(
-				if rng:NextNumber() < 0.5 then fresh else dark,
-				rng:NextNumber() * 0.6
-			)
+			part.Color =
+				deep:Lerp(if rng:NextNumber() < 0.3 then fresh else dark, rng:NextNumber() * 0.4)
 			part.Reflectance = look.reflectance
 			part.Transparency = 1
-			part.CFrame = CFrame.new(top + spot.centre + Vector3.new(0, lift, 0))
-				* CFrame.Angles(0, yaw, 0)
-				* CFrame.Angles(lean, 0, 0)
+			part.CFrame = CFrame.new(top + out * radius + up * rise) * orient
 			part.Parent = view.folder
-			table.insert(chips, {
-				part = part,
-				at = spot.at,
-				underHead = spot.centre.Magnitude - reach < DEBRIS_HEAD_REACH,
-			})
+
+			-- the nail coming down flush would push its neck, then its head,
+			-- into the lumps nearest it: those go under it
+			local near = radius - inward
+			local under = -1
+			if near < NECK_REACH then
+				under = peak
+			elseif near < HEAD_REACH then
+				under = peak - NECK_THICKNESS
+			end
+			table.insert(chips, { part = part, under = under, shown = false })
 		end
 	end
-	return { material = index, chips = chips, key = -1 }
+	return { material = index, chips = chips }
 end
 
--- Each frame: the ring for the material being driven, with as many chips
--- showing as the nail is deep (none while it's hidden or not yet in).
-local function updateDebris(view: View, depth: number, exposed: number, hidden: boolean)
+-- Shows the heap whenever the nail is in the plank, apart from the lumps
+-- the head has come down over (exposed is how much of the nail stands out).
+local function updateDebris(view: View, exposed: number, hidden: boolean)
 	if not isMine(view.station) then
 		clearDebris(view)
 		return
@@ -1441,18 +1447,12 @@ local function updateDebris(view: View, depth: number, exposed: number, hidden: 
 		debris = buildDebris(view, index)
 		view.debris = debris
 	end
-	local headDown = exposed < DEBRIS_HEAD_GAP
-	local reached = if hidden then -1 else depth
-	-- only touch the parts when what shows changes
-	local key = math.floor(math.clamp(reached, -1, DEBRIS_FULL) * 1000) * 2
-		+ (if headDown then 1 else 0)
-	if key == debris.key then
-		return
-	end
-	debris.key = key
 	for _, chip in debris.chips do
-		local shows = reached > 0 and reached >= chip.at and not (headDown and chip.underHead)
-		chip.part.Transparency = if shows then 0 else 1
+		local shows = not hidden and exposed >= chip.under
+		if shows ~= chip.shown then
+			chip.shown = shows
+			chip.part.Transparency = if shows then 0 else 1
+		end
 	end
 end
 
@@ -2412,7 +2412,6 @@ local function updateView(view: View, now: number, serverNow: number)
 	poseNail(view, depth, bend, snappedNow, dropOffset, nailHidden)
 	updateDebris(
 		view,
-		depth,
 		(nailLean(depth, bend, snappedNow)),
 		nailHidden or dropOffset ~= 0 or not view.blockShown
 	)
