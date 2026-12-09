@@ -56,4 +56,7 @@ TextureSpecs.SPRITES =
 -- Nine-slice art for the interface.
 TextureSpecs.UI = { "UiBannerCream", "UiBannerRed", "UiPanelStone", "UiPanelWood" } :: { string }
 
+-- Wide paintings shown whole on a SurfaceGui (the view over the courtyard wall).
+TextureSpecs.BACKDROPS = { "Backdrop" } :: { string }
+
 return TextureSpecs

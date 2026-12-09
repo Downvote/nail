@@ -408,5 +408,15 @@
     "pattern": "Organic",
     "description": "Wooden UI panel, 512x512: board frame with nailed corners around four darker vertical planks. SliceCenter 72,72,440,440 (px: left,top,right,bottom).",
     "source": "UI/Other: wood panel"
+  },
+  {
+    "name": "Backdrop",
+    "file": "Backdrop.png",
+    "kind": "backdrop",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "View over the courtyard wall, 1024x384, not tiled: the reference's blue sky, soft cumulus clouds, a line of round cartoon trees and far hills on a meadow. Built by tools/textures/stock_backdrop.py from CC0 stock art. Shown on a 184x69-stud sheet 78 studs behind the bench; the ground line (y = 0) is row 350.6.",
+    "source": "CC0 stock (see CREDITS.md): Glitch 'Fasena Preserve' layers, 'Cloud set'"
   }
 ]

@@ -13,7 +13,9 @@ Usage:
         --sheet texture_reference.png --scene scene_reference.png
 
 Only numpy and Pillow are used. Every texture has its own fixed seed, so the
-output is identical on every run.
+output is identical on every run. The exception is Backdrop, the view over the
+courtyard wall: tools/textures/stock_backdrop.py builds it from free (CC0)
+stock art, and this script only lists it in the manifest.
 
 Surfaces are 512x512 RGB and tile seamlessly: all noise is periodic (filtered
 in the Fourier domain), distance fields are computed with wrap-around, and
@@ -2334,6 +2336,26 @@ def smoke_lumps(rng, blobs, size, light, mid, dark, edge=5.0):
 
 
 # ============================================================================
+# BACKDROP (built from free stock art by stock_backdrop.py, not painted here)
+# ============================================================================
+
+def external(name, kind, source, description):
+    """A texture another tool writes: listed in the manifest, never built."""
+    TEXTURES.append(dict(name=name, kind=kind, baseMaterial=None, studsPerTile=None,
+                         pattern="Organic", source=source, description=description,
+                         fn=None, size=None))
+
+
+external("Backdrop", "backdrop",
+         "CC0 stock (see CREDITS.md): Glitch 'Fasena Preserve' layers, 'Cloud set'",
+         "View over the courtyard wall, 1024x384, not tiled: the reference's blue sky, "
+         "soft cumulus clouds, a line of round cartoon trees and far hills on a meadow. "
+         "Built by tools/textures/stock_backdrop.py from CC0 stock art. Shown on a "
+         "184x69-stud sheet 78 studs behind the bench; the ground line (y = 0) is "
+         "row 350.6.")
+
+
+# ============================================================================
 # REVIEW CONTACT SHEET
 # ============================================================================
 
@@ -2474,9 +2496,13 @@ def contact_sheet(out_path, tex_dir, sheet_path=None, scene_path=None):
 # ============================================================================
 
 def build(entry, out_dir):
+    path = out_dir / f"{entry['name']}.png"
+    if entry["fn"] is None:  # written by another tool (see external)
+        if not path.exists():
+            raise SystemExit(f"{path} is missing: build it with its own tool")
+        return path
     rng = rng_for(entry["name"])
     res = entry["fn"](rng)
-    path = out_dir / f"{entry['name']}.png"
     if isinstance(res, tuple):
         rgb, a = res
         save_png(path, rgb, a)

@@ -13,6 +13,7 @@ return function(T)
 		decal = TextureSpecs.DECALS,
 		sprite = TextureSpecs.SPRITES,
 		ui = TextureSpecs.UI,
+		backdrop = TextureSpecs.BACKDROPS,
 	}
 
 	describe("against the manifest", function()
