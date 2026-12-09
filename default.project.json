@@ -36,9 +36,9 @@
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.24,
+          "Density": 0.2,
           "Offset": 0.2,
-          "Haze": 0.35,
+          "Haze": 0.25,
           "Glare": 0.3,
           "Color": [0.78, 0.68, 0.84],
           "Decay": [0.45, 0.5, 0.82]
@@ -55,10 +55,10 @@
       "ColorCorrection": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Brightness": 0.02,
-          "Contrast": 0.12,
-          "Saturation": 0.2,
-          "TintColor": [1, 0.95, 0.87]
+          "Brightness": 0,
+          "Contrast": 0.35,
+          "Saturation": 0.4,
+          "TintColor": [1, 0.98, 0.94]
         }
       },
       "DepthOfField": {
