@@ -522,7 +522,7 @@ local function onServerOutcome(outcome: StrikeOutcome)
 		local chest = Config.CHEST_BY_ID[chestId]
 		if chest then
 			toast(`+1 {chest.name}!`, UI.hex(chest.color))
-			Sounds.play("reward", 1.1)
+			Sounds.play("coin", 1.1)
 		end
 	end
 end

@@ -15,6 +15,7 @@ local Materials = require(Shared.Logic.Materials)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local Types = require(Shared.Types)
+local Bevel = require(Shared.Bevel)
 local PlayerData = require(script.Parent.PlayerData)
 
 type RunState = Types.RunState
@@ -60,6 +61,56 @@ local function makePart(props: { [string]: any }): Part
 		(p :: any)[key] = value
 	end
 	return p
+end
+
+-- A box with its edges along X chamfered by `c` (see Shared.Bevel). The
+-- part made from `props` keeps its name and becomes the core; the slabs and
+-- the edges go inside it as "Trim" parts with the same material, the edges
+-- lighter, worn by `wear`. The whole box's size is kept in "FullSize", and
+-- the chamfer in "Chamfer".
+local function bevelled(props: { [string]: any }, c: number, wear: number): Part
+	local size: Vector3 = props.Size
+	local pieces = Bevel.pieces(size, "X", c)
+	local core = makePart(props)
+	core.Size = pieces[1].size
+	core:SetAttribute("FullSize", size)
+	core:SetAttribute("Chamfer", c)
+	core:SetAttribute("Wear", wear)
+	for k = 2, #pieces do
+		local piece = pieces[k]
+		local trim: BasePart = if piece.className == "WedgePart"
+			then Instance.new("WedgePart")
+			else Instance.new("Part")
+		trim.Name = "Trim"
+		trim.Anchored = true
+		trim.CanCollide = core.CanCollide
+		trim.CanQuery = false
+		trim.CanTouch = false
+		trim.TopSurface = Enum.SurfaceType.Smooth
+		trim.BottomSurface = Enum.SurfaceType.Smooth
+		trim.Size = piece.size
+		trim.CFrame = core.CFrame * piece.offset
+		trim.Material = core.Material
+		trim.Color = if piece.kind == "edge" then Bevel.worn(core.Color, wear) else core.Color
+		trim:SetAttribute("Edge", piece.kind == "edge")
+		trim.Parent = core
+	end
+	return core
+end
+
+-- Recolours a bevelled box and its trim.
+local function setBevelledLook(core: BasePart, material: Enum.Material, color: Color3)
+	local wear = core:GetAttribute("Wear")
+	core.Material = material
+	core.Color = color
+	for _, trim in core:GetChildren() do
+		if trim:IsA("BasePart") then
+			trim.Material = material
+			trim.Color = if trim:GetAttribute("Edge") and type(wear) == "number"
+				then Bevel.worn(color, wear)
+				else color
+		end
+	end
 end
 
 -- Newer materials fall back to an older look on clients that lack them.
@@ -366,8 +417,11 @@ local function setBlockMaterial(station: Model, materialIndex: number)
 	local block = station:FindFirstChild("Block")
 	if block and block:IsA("BasePart") then
 		local material = Materials.get(materialIndex)
-		block.Material = materialEnum(material.robloxMaterial)
-		block.Color = Color3.fromHex(material.color)
+		setBevelledLook(
+			block,
+			materialEnum(material.robloxMaterial),
+			Color3.fromHex(material.color)
+		)
 	end
 end
 
@@ -411,14 +465,14 @@ end
 local function buildBench(model: Model, origin: Vector3): Part
 	local frameColor = Color3.fromHex("#5C3E26")
 	local underBoard = BENCH_HEIGHT - BOARD_THICKNESS
-	makePart({
+	bevelled({
 		Name = "BenchTop",
 		Size = Vector3.new(17, BOARD_THICKNESS, 6.6),
 		Position = origin + Vector3.new(0, BENCH_HEIGHT - BOARD_THICKNESS / 2, BOARD_Z),
 		Material = Enum.Material.Wood,
 		Color = Color3.fromHex("#B4855A"),
 		Parent = model,
-	})
+	}, 0.15, 0.22)
 	local bench = makePart({
 		Name = "Bench",
 		Size = Vector3.new(15.4, 0.8, 5.6),
@@ -1584,12 +1638,12 @@ local function buildStation(index: number): Model
 	model.Name = `Station{index}`
 
 	local bench = buildBench(model, origin)
-	makePart({
+	bevelled({
 		Name = "Block",
 		Size = BLOCK_SIZE,
 		Position = origin + Vector3.new(0, BENCH_HEIGHT + BLOCK_SIZE.Y / 2, 0),
 		Parent = model,
-	})
+	}, Bevel.chamfer(BLOCK_SIZE, "X", 0.16, 0.03, 0.2), Bevel.PLANK_WEAR)
 	local nailPoint = makePart({
 		Name = "NailPoint",
 		Size = Vector3.new(0.2, 0.2, 0.2),

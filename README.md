@@ -170,7 +170,7 @@ src/client   -> StarterPlayerScripts.Client
   Screens/Reveal               chest opening
   Forge.luau                   the shared look: panels, buttons, badges, icons, 3D previews
   Icons.luau, IconData.luau    vector icons: Path2D strokes and frame fills from a 24x24 grid
-  HammerModel.luau             builds each hammer (library model or built-in design) for benches and menus
+  HammerModel.luau             builds each hammer (library model or built-in design) for benches and menus, and wears its metal
 tests/       Lune unit tests for the pure logic
 ```
 
@@ -178,7 +178,11 @@ The server is authoritative. The client sends one thing per strike: "I struck at
 
 The benches publish run state as attributes. Every client draws the nails and hammers locally from those attributes, so other players' swings look smooth and late joiners see everything.
 
-Sound effects use sounds bundled with the Roblox client (`src/client/Sounds.luau`). Swap in your own asset ids there.
+Sound effects are free Creator Store sounds, mostly from Pro Sound Effects plus Roblox's own UI click (`src/client/Sounds.luau`). Each cue has a few takes played at random with a little pitch variation, and every take lists its asset id and name, so you can swap any of them.
+
+Strikes draw smear frames: see-through copies of the head and handle trailing along the downswing (`StationRenderer`).
+
+Metal and wood look worn. The plank, the bench top and the box-shaped hammer heads are chamfered along their length (`src/shared/Bevel.luau`), with the edges a lighter, bare colour than the flats. Built-in hammer designs also get a polished striking face. Creator Store hammer models keep their own textures.
 
 ## Checks
 

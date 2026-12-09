@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local HammerAssets = require(Shared.HammerAssets)
 local Signal = require(Shared.Signal)
+local Bevel = require(Shared.Bevel)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 
@@ -44,6 +45,7 @@ export type Built = {
 	body: Body,
 	core: BasePart, -- carries lights, emitters and trail attachments
 	coreOffset: CFrame,
+	handleColor: Color3,
 	spinners: { Spinner },
 	rainbow: { BasePart },
 }
@@ -75,6 +77,7 @@ type Builder = {
 	spinners: { Spinner },
 	rainbow: { BasePart },
 	effects: { Instance },
+	worn: { [BasePart]: boolean }, -- already weathered (see weather())
 }
 
 local HammerModel = {}
@@ -262,6 +265,74 @@ local function box(b: Builder, cf: CFrame, size: Vector3, l: Look, role: Role?):
 	return add(b, p, cf, l, role)
 end
 
+-- Worn metal: edges rubbed back to bare, polished steel, grime on the flats,
+-- and a striking face polished by use (see bevelBox() and weather()).
+local EDGE_WEAR = 0.4
+local FLAT_GRIME = 0.12
+local FACE_POLISH = 0.3
+local WEARING: { [Enum.Material]: boolean } = {
+	[Enum.Material.Metal] = true,
+	[Enum.Material.CorrodedMetal] = true,
+	[Enum.Material.DiamondPlate] = true,
+	[Enum.Material.Foil] = true,
+}
+
+-- Rust and grime wear off the edges first, down to bright metal.
+local function bare(material: Enum.Material): Enum.Material
+	return if material == Enum.Material.CorrodedMetal then Enum.Material.Metal else material
+end
+
+local function wornLook(l: Look, amount: number): Look
+	return {
+		material = bare(l.material),
+		color = Bevel.worn(l.color, amount),
+		transparency = l.transparency,
+	}
+end
+
+local function grimyLook(l: Look): Look
+	return {
+		material = l.material,
+		color = Bevel.grimy(l.color, FLAT_GRIME),
+		transparency = l.transparency,
+	}
+end
+
+local function newPiece(piece: Bevel.Piece): BasePart
+	local p: BasePart = if piece.className == "WedgePart"
+		then Instance.new("WedgePart")
+		else Instance.new("Part")
+	p.Size = piece.size
+	return p
+end
+
+-- A box with the edges along its `axis` chamfered by `c` (an octagonal
+-- prism): grime on the flats, worn bright on the edges. Returns the core.
+local function bevelBox(
+	b: Builder,
+	cf: CFrame,
+	size: Vector3,
+	axis: Bevel.Axis,
+	c: number,
+	l: Look,
+	role: Role?
+): BasePart
+	local flat, edge = grimyLook(l), wornLook(l, EDGE_WEAR)
+	local core: BasePart? = nil
+	for _, piece in Bevel.pieces(size, axis, c) do
+		local part = add(
+			b,
+			newPiece(piece),
+			cf * piece.offset,
+			if piece.kind == "edge" then edge else flat,
+			role
+		)
+		b.worn[part] = true
+		core = core or part
+	end
+	return core :: BasePart
+end
+
 local function ball(b: Builder, position: Vector3, diameter: number, l: Look, role: Role?): BasePart
 	local p = Instance.new("Part")
 	p.Shape = Enum.PartType.Ball
@@ -417,28 +488,33 @@ end
 ---------------------------------------------------------------------------
 local DESIGNS: { [string]: (b: Builder, t: HammerTemplate) -> () } = {}
 
--- An old workhorse: flat poll, pitted head, cracked tape on the grip.
+-- An old iron workhorse: a heavy octagonal head, dark and pitted, its
+-- edges and stepped face worn bright, on a thick plain wooden handle.
 DESIGNS.rusty = function(b, t)
 	local R, hr = b.R, b.hr
-	local steel = look("CorrodedMetal", t.headColor)
-	b.core = rod(b, -1.45 * R, -0.85 * R, R, steel, "face")
-	rod(b, -1.5 * R, -1.45 * R, 0.88 * R, steel, "face")
-	rod(b, -0.9 * R, -0.45 * R, 0.72 * R, steel, "metal")
-	box(b, CFrame.new(0.05 * R, 0, 0), Vector3.new(1.1 * R, 1.1 * R, 1.1 * R), steel, "metal")
-	rod(b, 0.6 * R, 1.15 * R, 0.62 * R, steel, "metal")
-	rod(b, 1.15 * R, 1.2 * R, 0.55 * R, steel, "metal")
-	-- a patch of flaking rust
-	box(
+	local iron = look("CorrodedMetal", t.headColor)
+	local hy = 0.9 * R
+	b.core = bevelBox(
 		b,
-		CFrame.new(0.25 * R, 0.25 * R, -0.56 * R),
-		Vector3.new(0.45 * R, 0.35 * R, 0.03),
-		look("CorrodedMetal", "#8A4B26")
+		CFrame.new(0.15 * R, 0, 0),
+		Vector3.new(2.5 * R, 2 * hy, 2 * hy),
+		"X",
+		0.3 * R,
+		iron,
+		"metal"
 	)
-	handle(b, -0.57 * R, 6.6, hr, look("Wood", t.handleColor))
-	sleeve(b, 3.9, 5.3, hr + 0.03, look("Fabric", "#1E1E1E"))
-	sleeve(b, 4.9, 5.05, hr + 0.045, look("Fabric", "#2A2A2A"))
-	b.faceOffset = 1.5 * R
-	b.body = { x0 = -0.5 * R, x1 = 0.6 * R, hy = 0.55 * R, hz = 0.55 * R }
+	bevelBox(
+		b,
+		CFrame.new(-1.275 * R, 0, 0),
+		Vector3.new(0.35 * R, 1.64 * hy, 1.64 * hy),
+		"X",
+		0.24 * R,
+		wornLook(iron, FACE_POLISH),
+		"face"
+	)
+	handle(b, -hy - 0.02, 6.6, hr * 1.3, look("Wood", t.handleColor))
+	b.faceOffset = 1.45 * R
+	b.body = { x0 = -1.1 * R, x1 = 1.4 * R, hy = hy, hz = hy }
 end
 
 -- The classic: round face, curved split claw, steel shaft, rubber grip.
@@ -521,26 +597,17 @@ end
 DESIGNS.sledge = function(b, t)
 	local R, hr = b.R, b.hr
 	local steel = look("Metal", t.headColor)
-	local len, c = 3.5 * R, 0.22 * R
-	b.core = box(b, CFrame.identity, Vector3.new(len, 2 * R, 2 * R - 2 * c), steel, "metal")
-	box(b, CFrame.identity, Vector3.new(len, 2 * R - 2 * c, 2 * R), steel, "metal")
-	for _, sy in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			box(
-				b,
-				CFrame.new(0, sy * (R - c), sz * (R - c)) * CFrame.Angles(math.pi / 4, 0, 0),
-				Vector3.new(len, c * math.sqrt(2), c * math.sqrt(2)),
-				steel,
-				"metal"
-			)
-		end
-	end
-	local faceSteel = look("Metal", Color3.fromHex(t.headColor):Lerp(Color3.new(1, 1, 1), 0.3))
+	local len = 3.5 * R
+	b.core =
+		bevelBox(b, CFrame.identity, Vector3.new(len, 2 * R, 2 * R), "X", 0.22 * R, steel, "metal")
+	local faceSteel = wornLook(steel, FACE_POLISH)
 	for _, sx in { -1, 1 } do
-		box(
+		bevelBox(
 			b,
 			CFrame.new(sx * (len / 2 + 0.03 * R), 0, 0),
 			Vector3.new(0.06 * R, 1.8 * R, 1.8 * R),
+			"X",
+			0.2 * R,
 			faceSteel,
 			"face"
 		)
@@ -1240,6 +1307,100 @@ local function fromLibrary(b: Builder, source: Model)
 end
 
 ---------------------------------------------------------------------------
+-- Weathering
+---------------------------------------------------------------------------
+-- How far a part reaches along `direction` from its centre.
+local function reach(cf: CFrame, size: Vector3, direction: Vector3): number
+	return math.abs(cf.XVector:Dot(direction)) * size.X / 2
+		+ math.abs(cf.YVector:Dot(direction)) * size.Y / 2
+		+ math.abs(cf.ZVector:Dot(direction)) * size.Z / 2
+end
+
+-- Chamfers part i (a plain block) along the head axis, in place: the part
+-- becomes the core, and the slabs and worn edges are added after it.
+local function chamferPart(b: Builder, i: number)
+	local part, cf, role = b.parts[i], b.offsets[i], b.roles[i]
+	local axis = Bevel.axisNear(cf, Vector3.xAxis)
+	local c = Bevel.chamfer(part.Size, axis, 0.16, 0.03, 0.25 * b.R)
+	local l: Look = { material = part.Material, color = part.Color, transparency = 0 }
+	local flat, edge = grimyLook(l), wornLook(l, EDGE_WEAR)
+	local pieces = Bevel.pieces(part.Size, axis, c)
+	part.Size = pieces[1].size
+	part.Color = flat.color
+	b.worn[part] = true
+	for k = 2, #pieces do
+		local piece = pieces[k]
+		local added = add(
+			b,
+			newPiece(piece),
+			cf * piece.offset,
+			if piece.kind == "edge" then edge else flat,
+			role
+		)
+		b.worn[added] = true
+	end
+end
+
+-- Wear on the metal of a built-in design (Creator Store models keep their
+-- own textures): the solid blocks of the head get chamfered edges worn
+-- bright, the rest of the metal some grime, and the striking face a polish.
+-- Runs after the mutations, so a golden head wears to bright gold.
+local function weather(b: Builder)
+	local skip: { [BasePart]: boolean } = {}
+	for _, spinner in b.spinners do
+		for _, index in spinner.indices do
+			skip[b.parts[index]] = true
+		end
+	end
+	for _, part in b.rainbow do
+		skip[part] = true
+	end
+	local count = #b.parts
+	local function wears(i: number): boolean
+		local part, role = b.parts[i], b.roles[i]
+		return (role == "metal" or role == "face")
+			and not b.worn[part]
+			and not skip[part]
+			and part.Transparency == 0
+			and WEARING[part.Material] == true
+	end
+
+	-- the striking face: the face part reaching furthest toward -X
+	local face: number? = nil
+	local faceX = math.huge
+	for i = 1, count do
+		if b.roles[i] == "face" and wears(i) then
+			local part = b.parts[i]
+			local x = b.offsets[i].Position.X - reach(b.offsets[i], part.Size, Vector3.xAxis)
+			if x < faceX - 1e-3 then
+				face, faceX = i, x
+			end
+		end
+	end
+
+	for i = 1, count do
+		if i == face or not wears(i) then
+			continue
+		end
+		local part = b.parts[i]
+		local size = part.Size
+		local solid = part:IsA("Part")
+			and (part :: Part).Shape == Enum.PartType.Block
+			and math.min(size.X, size.Y, size.Z) >= 0.5 * b.R
+		if solid then
+			chamferPart(b, i)
+		else
+			part.Color = Bevel.grimy(part.Color, FLAT_GRIME)
+		end
+	end
+	if face then
+		local part = b.parts[face]
+		part.Color = Bevel.worn(part.Color, FACE_POLISH)
+		part.Material = bare(part.Material)
+	end
+end
+
+---------------------------------------------------------------------------
 -- Building and posing
 ---------------------------------------------------------------------------
 function HammerModel.key(templateId: string, mutations: { string }, size: number): string
@@ -1276,6 +1437,7 @@ function HammerModel.build(
 		spinners = {},
 		rainbow = {},
 		effects = {},
+		worn = {},
 	}
 	if source then
 		fromLibrary(b, source)
@@ -1293,6 +1455,9 @@ function HammerModel.build(
 			mutate(b)
 		end
 	end
+	if not source then
+		weather(b)
+	end
 
 	local core = b.core or b.parts[1]
 	local coreIndex = table.find(b.parts, core) or 1
@@ -1300,6 +1465,14 @@ function HammerModel.build(
 		inst.Parent = core
 	end
 	local cframes = table.create(#b.parts, CFrame.identity)
+	local handleColor = Color3.fromHex("#8A6A4A")
+	for i, part in b.parts do
+		local role = b.roles[i]
+		if role == "handle" or role == "whole" then
+			handleColor = part.Color
+			break
+		end
+	end
 	return {
 		model = model,
 		parts = b.parts,
@@ -1310,6 +1483,7 @@ function HammerModel.build(
 		body = b.body,
 		core = core,
 		coreOffset = b.offsets[coreIndex],
+		handleColor = handleColor,
 		spinners = b.spinners,
 		rainbow = b.rainbow,
 	}

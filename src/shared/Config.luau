@@ -377,8 +377,8 @@ Config.HAMMERS = {
 		description = "Your grandfather's first hammer. Rusty, but it still swings true.",
 		rarity = "Common",
 		stats = stats(1, 1, 1, 1, 1, 1),
-		headColor = "#7D5A44",
-		handleColor = "#6B4A2E",
+		headColor = "#5C5456",
+		handleColor = "#9E5F3A",
 		headMaterial = "CorrodedMetal",
 	},
 	{

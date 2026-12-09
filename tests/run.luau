@@ -8,6 +8,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
+local roblox = require("@lune/roblox")
 
 local ROOT = "src"
 if not fs.isDir(ROOT) then
@@ -93,6 +94,10 @@ fakeRequire = function(target: any)
 		environment = {
 			script = makeInstance(path),
 			require = fakeRequire,
+			-- the Roblox datatypes some shared modules build with
+			Vector3 = roblox.Vector3,
+			CFrame = roblox.CFrame,
+			Color3 = roblox.Color3,
 		},
 	})
 	local result = chunk()

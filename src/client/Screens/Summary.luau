@@ -322,7 +322,7 @@ function Summary.show(summary: Types.RunSummary)
 			row.Parent = list
 			UI.pop(row, 1.15)
 			if i <= 8 then
-				Sounds.play("reward", 1 + i * 0.06)
+				Sounds.play("coin", 1 + i * 0.06)
 			end
 		end)
 	end

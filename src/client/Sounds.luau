@@ -1,50 +1,193 @@
 --!strict
--- Sound effects. These use sounds bundled with the Roblox client so the game
--- works without uploading anything; swap in your own rbxassetid:// ids here.
+-- Sound effects, all from the Creator Store: free, public sound effects by
+-- Pro Sound Effects (a verified studio whose library is licensed for use in
+-- any Roblox experience) and Roblox's own UI sounds. Nothing is uploaded.
+--
+-- Each cue has a few takes. A play picks one at random (never the same take
+-- twice in a row) and varies its pitch a little, so repeated hits don't
+-- sound canned. A cue with a `length` plays only the start of its takes and
+-- fades out, so a long take gives just its first hit.
+--
+-- The names next to the ids are the Creator Store titles, for whoever wants
+-- to audition or swap them.
 
+local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
-local IDS: { [string]: { id: string, volume: number } } = {
-	hit = { id = "rbxasset://sounds/action_jump_land.mp3", volume = 0.9 },
-	perfect = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.6 },
-	whoosh = { id = "rbxasset://sounds/swoosh.wav", volume = 0.35 },
-	snap = { id = "rbxasset://sounds/clickfast.wav", volume = 1 },
-	click = { id = "rbxasset://sounds/clickfast.wav", volume = 0.4 },
-	reward = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.7 },
+type Take = { id: number, name: string }
+type Cue = { volume: number, length: number?, takes: { Take } }
+
+local FADE_TIME = 0.08
+
+local CUES: { [string]: Cue } = {
+	-- the hammer's face on the nail head
+	tink = {
+		volume = 0.32,
+		length = 0.4,
+		takes = {
+			{ id = 9113133466, name = "Anvil Hits Ringing Metal Clinks Blacksmith 4" },
+			{ id = 9113133597, name = "Anvil Hits Ringing Metal Clinks Blacksmith 6" },
+			{ id = 9113133643, name = "Anvil Hits Ringing Metal Clinks Blacksmith 8" },
+		},
+	},
+	-- the blow going into the block, by what the block is made of
+	hitWood = {
+		volume = 0.75,
+		takes = {
+			{ id = 9126265255, name = "Wood Hit Cast Iron Weight Knocks Against Wood 1" },
+			{ id = 9126266458, name = "Wood Hit Cast Iron Weight Knocks Against Wood 3" },
+			{ id = 9126266721, name = "Wood Hit Cast Iron Weight Knocks Against Wood 11" },
+			{ id = 9126266882, name = "Wood Hit Cast Iron Weight Knocks Against Wood 12" },
+		},
+	},
+	hitStone = {
+		volume = 0.75,
+		takes = {
+			{ id = 9118622414, name = "Rock Impacts 7 (hit rock with wood)" },
+			{ id = 9118629789, name = "Rock Impacts 23 (hit granite with wood)" },
+		},
+	},
+	hitMetal = {
+		volume = 0.55,
+		length = 0.6,
+		takes = {
+			{ id = 9116751108, name = "Metal Plate Impact Manhole Hit 2" },
+			{ id = 9116750726, name = "Metal Plate Impact Manhole Hit 1" },
+		},
+	},
+	hitCrystal = {
+		volume = 0.6,
+		length = 0.7,
+		takes = {
+			{ id = 9114865174, name = "Ice Hammer Hitting Large Chunks 4" },
+			{ id = 9114865183, name = "Ice Hammer Hitting Large Chunks 6" },
+		},
+	},
+	-- a deep thud under hard blows, and blocks landing
+	thump = {
+		volume = 0.7,
+		length = 0.7,
+		takes = {
+			{ id = 9126267420, name = "Wood Hit Giant Wood Beam Dull Thuds Knocks 11" },
+			{ id = 9120885468, name = "Wood Hit Giant Wood Beam Dull Thuds Knocks 7" },
+		},
+	},
+	-- a perfect strike rings out
+	perfect = {
+		volume = 0.4,
+		takes = {
+			{ id = 9126073064, name = "Synth Sparkle Tone High Pitch Bell Tone Ding 3" },
+			{ id = 9126073026, name = "Synth Sparkle Tone High Pitch Bell Tone Ding 1" },
+		},
+	},
+	whoosh = {
+		volume = 0.4,
+		takes = {
+			{ id = 9120972321, name = "Wood Whoosh Slicing Air Quick Swings 4" },
+			{ id = 9120972444, name = "Wood Whoosh Slicing Air Quick Swings 1" },
+		},
+	},
+	-- a nail bending over, a block cracking in two
+	snap = {
+		volume = 0.6,
+		length = 0.8,
+		takes = {
+			{ id = 9116847765, name = "Metal Snaps Resonant Venetian Blind Cracks 1" },
+		},
+	},
+	click = {
+		volume = 0.5,
+		takes = {
+			{ id = 15675032796, name = "Roblox_UI_Small_Click" },
+		},
+	},
+	-- one coin's worth of reward: chests found, rows counting in
+	coin = {
+		volume = 0.5,
+		length = 0.5,
+		takes = {
+			{ id = 9113848418, name = "Coin Bounce 2" },
+		},
+	},
+	-- a bigger moment: a nail driven, a new best, a chest opened
+	reward = {
+		volume = 0.45,
+		takes = {
+			{ id = 9126073001, name = "Synth Sparkle Tone High Pitch Bell Tone Ding 4" },
+		},
+	},
 }
 
 local Sounds = {}
 
-local cache: { [string]: Sound } = {}
+local templates: { [number]: Sound } = {}
+local lastTake: { [string]: number } = {}
 
-local function get(name: string): Sound?
-	local existing = cache[name]
+local function template(take: Take): Sound
+	local existing = templates[take.id]
 	if existing then
 		return existing
 	end
-	local def = IDS[name]
-	if not def then
-		return nil
-	end
 	local sound = Instance.new("Sound")
-	sound.Name = `Sfx_{name}`
-	sound.SoundId = def.id
-	sound.Volume = def.volume
+	sound.Name = take.name
+	sound.SoundId = `rbxassetid://{take.id}`
 	sound.Parent = SoundService
-	cache[name] = sound
+	templates[take.id] = sound
 	return sound
 end
 
--- Plays a one-shot copy so overlapping plays don't cut each other off.
-function Sounds.play(name: string, pitch: number?)
-	local template = get(name)
-	if not template then
+-- Fetch every take up front, so the first hit isn't late or silent.
+task.spawn(function()
+	local all: { Instance } = {}
+	for _, cue in CUES do
+		for _, take in cue.takes do
+			table.insert(all, template(take))
+		end
+	end
+	pcall(function()
+		ContentProvider:PreloadAsync(all)
+	end)
+end)
+
+local function pick(name: string, cue: Cue): Take
+	local count = #cue.takes
+	local index = math.random(count)
+	if count > 1 and index == lastTake[name] then
+		index = index % count + 1
+	end
+	lastTake[name] = index
+	return cue.takes[index]
+end
+
+-- Plays a one-shot copy of cue `name`, so overlapping plays don't cut each
+-- other off. `pitch` and `volume` scale the cue's own.
+function Sounds.play(name: string, pitch: number?, volume: number?)
+	local cue = CUES[name]
+	if not cue then
 		return
 	end
-	local sound = template:Clone()
-	sound.PlaybackSpeed = (pitch or 1) * (0.95 + math.random() * 0.1)
+	local sound = template(pick(name, cue)):Clone()
+	local speed = (pitch or 1) * (0.95 + math.random() * 0.1)
+	sound.PlaybackSpeed = speed
+	sound.Volume = cue.volume * (volume or 1)
 	sound.Parent = SoundService
 	sound:Play()
+	local length = cue.length
+	if length then
+		-- cut the take short: fade out, then stop
+		local fadeAt = math.max(length - FADE_TIME, 0) / speed
+		task.delay(fadeAt, function()
+			if sound.Parent then
+				TweenService:Create(sound, TweenInfo.new(FADE_TIME / speed), { Volume = 0 }):Play()
+			end
+		end)
+		task.delay(length / speed + 0.05, function()
+			if sound.Parent then
+				sound:Destroy()
+			end
+		end)
+	end
 	sound.Ended:Once(function()
 		sound:Destroy()
 	end)
@@ -53,6 +196,19 @@ function Sounds.play(name: string, pitch: number?)
 			sound:Destroy()
 		end
 	end)
+end
+
+-- The cue for a blow going into a block of this impact kind
+-- (Types.ImpactKind: "wood", "stone", "metal" or "crystal").
+function Sounds.hitCue(impact: string): string
+	if impact == "stone" then
+		return "hitStone"
+	elseif impact == "metal" then
+		return "hitMetal"
+	elseif impact == "crystal" then
+		return "hitCrystal"
+	end
+	return "hitWood"
 end
 
 return Sounds

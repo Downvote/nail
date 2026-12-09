@@ -20,6 +20,7 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
+local Bevel = require(Shared.Bevel)
 local State = require(script.Parent.Parent.State)
 local HammerModel = require(script.Parent.Parent.HammerModel)
 local RunController = require(script.Parent.RunController)
@@ -82,6 +83,17 @@ local CHIP_LIFE = 1.4
 -- Where the nail enters the block, every blow that drives it squeezes out a
 -- spurt: a jet of grit and dust to each side, leaning out low and a little
 -- toward the camera, and a few splinters that skip across the plank.
+-- Smear frames: see-through copies of the head (and a fan of the handle)
+-- strung back along the arc the head just swept, so a fast blow reads as a
+-- streak. Each copy shows where the head was a moment earlier; copies only
+-- show once they are clear of the head, so slow moves leave none.
+local SMEAR_COPIES = 6
+local SMEAR_SPAN = 0.05 -- seconds of the swing the streak covers
+local SMEAR_FRONT = 0.3 -- transparency of the newest copy
+local SMEAR_BACK = 0.85 -- and of the oldest
+local SMEAR_CLEAR = 0.1 -- studs apart before a copy starts to show
+local SMEAR_FULL = 0.5 -- studs apart for a copy to show fully
+
 local SPURT_LEAN = math.rad(58) -- from straight up
 local SPURT_TOWARD_CAMERA = math.rad(14)
 
@@ -114,8 +126,12 @@ type Slam = {
 	settleTime: number,
 }
 
+-- A chamfered box drawn locally, matching the server's bevelled plank (see
+-- Shared.Bevel): its pieces, each relative to the box's centre.
+type Bevelled = { parts: { BasePart }, offsets: { CFrame } }
+
 type SplitHalf = {
-	part: Part,
+	box: Bevelled,
 	side: number, -- -1 left, +1 right
 	hinge: CFrame, -- bottom outer edge it falls open around
 	offset: CFrame, -- the half relative to its hinge
@@ -130,6 +146,16 @@ type Jet = {
 	at: Attachment,
 	grit: ParticleEmitter,
 	dust: ParticleEmitter,
+}
+
+type Smear = {
+	heads: { Part },
+	handles: { Part },
+	parts: { BasePart }, -- heads then handles, for BulkMoveTo
+	cframes: { CFrame },
+	headCenter: CFrame, -- the head copy in hammer space
+	handleCenter: CFrame,
+	shown: boolean,
 }
 
 type View = {
@@ -149,6 +175,7 @@ type View = {
 	rings: number, -- shock rings alive
 	hammer: HammerModel.Built?,
 	hammerKey: string,
+	smear: Smear?,
 	faceOffset: number, -- head centre to striking face
 	slam: Slam?,
 	lastPhi: number,
@@ -159,7 +186,7 @@ type View = {
 	splitAt: number,
 	splitMaterial: number,
 	split: Split?,
-	dropBlock: Part?,
+	dropBlock: Bevelled?,
 	lastMaterial: number,
 	-- what the nail showed last frame, and what to keep showing until impact
 	shownDepth: number,
@@ -305,6 +332,64 @@ end
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
+-- The smear copies for `built`: a block the size of its head and a thin
+-- one down its handle, per copy, all hidden until a swing.
+local function buildSmear(view: View, built: HammerModel.Built)
+	local old = view.smear
+	if old then
+		for _, part in old.parts do
+			part:Destroy()
+		end
+	end
+	local body = built.body
+	local back = math.max(body.x1, -built.faceOffset + 0.4)
+	local length = back + built.faceOffset
+	local across = 2 * math.max(body.hy, body.hz, built.radius * 0.85)
+	local color = built.core.Color:Lerp(Color3.new(1, 1, 1), 0.2)
+	local smear: Smear = {
+		heads = {},
+		handles = {},
+		parts = {},
+		cframes = {},
+		headCenter = CFrame.new((back - built.faceOffset) / 2, 0, 0),
+		handleCenter = CFrame.new(0, 0, HANDLE_LENGTH * 0.45),
+		shown = false,
+	}
+	for _ = 1, SMEAR_COPIES do
+		local head = visualPart({
+			Name = "SmearHead",
+			Size = Vector3.new(length, across, across),
+			Material = Enum.Material.SmoothPlastic,
+			Color = color,
+			Transparency = 1,
+			CastShadow = false,
+			Parent = view.folder,
+		})
+		table.insert(smear.heads, head)
+	end
+	for _ = 1, SMEAR_COPIES do
+		local handle = visualPart({
+			Name = "SmearHandle",
+			Size = Vector3.new(0.3, 0.3, HANDLE_LENGTH * 0.9),
+			Material = Enum.Material.SmoothPlastic,
+			Color = built.handleColor,
+			Transparency = 1,
+			CastShadow = false,
+			Parent = view.folder,
+		})
+		table.insert(smear.handles, handle)
+	end
+	for _, part in smear.heads do
+		table.insert(smear.parts, part)
+		table.insert(smear.cframes, CFrame.identity)
+	end
+	for _, part in smear.handles do
+		table.insert(smear.parts, part)
+		table.insert(smear.cframes, CFrame.identity)
+	end
+	view.smear = smear
+end
+
 local function buildHammer(view: View)
 	local station = view.station
 	local templateId = attr(station, "HammerTemplate", Config.STARTER_HAMMER)
@@ -346,6 +431,7 @@ local function buildHammer(view: View)
 	built.model.Parent = view.folder
 	view.hammer = built
 	view.faceOffset = built.faceOffset
+	buildSmear(view, built)
 end
 
 -- Hot sparks (steel on steel) and a lit dust puff (whatever the block is made of).
@@ -561,6 +647,7 @@ local function addStation(station: Instance)
 		lastTrainSeq = attr(station, "TrainSeq", 0),
 		trainDepth = 0,
 		trainResetAt = 0,
+		smear = nil,
 	}
 	views[station] = view
 	buildHammer(view)
@@ -649,6 +736,13 @@ end
 local function shownMaterial(view: View): MaterialDef
 	local index = if view.splitAt > 0 or view.split then view.splitMaterial else view.lastMaterial
 	return Materials.get(index)
+end
+
+-- A blow landing: the hammer face's tink on the nail head over the knock of
+-- the block it's going into.
+local function strikeSound(material: MaterialDef, pitch: number, volume: number)
+	Sounds.play("tink", pitch * 1.1, volume)
+	Sounds.play(Sounds.hitCue(material.impact), pitch, volume)
 end
 
 local function dustColor(material: MaterialDef): Color3
@@ -898,12 +992,75 @@ local function popNail(view: View)
 	Debris:AddItem(head, 3)
 end
 
+-- The plank's whole size, chamfer and edge wear (the server's Block part is
+-- the core of a bevelled box; its trim is inside it).
+local function blockShape(block: BasePart): (Vector3, number, number)
+	local full = block:GetAttribute("FullSize")
+	local chamfer = block:GetAttribute("Chamfer")
+	local wear = block:GetAttribute("Wear")
+	return if typeof(full) == "Vector3" then full else block.Size,
+		if type(chamfer) == "number" then chamfer else 0,
+		if type(wear) == "number" then wear else Bevel.PLANK_WEAR
+end
+
+local function buildBevelled(
+	name: string,
+	size: Vector3,
+	chamfer: number,
+	wear: number,
+	material: Enum.Material,
+	color: Color3,
+	parent: Instance
+): Bevelled
+	local box: Bevelled = { parts = {}, offsets = {} }
+	for _, piece in Bevel.pieces(size, "X", chamfer) do
+		local part: BasePart = if piece.className == "WedgePart"
+			then Instance.new("WedgePart")
+			else Instance.new("Part")
+		part.Name = name
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Size = piece.size
+		part.Material = material
+		part.Color = if piece.kind == "edge" then Bevel.worn(color, wear) else color
+		part.Parent = parent
+		table.insert(box.parts, part)
+		table.insert(box.offsets, piece.offset)
+	end
+	return box
+end
+
+local function placeBevelled(box: Bevelled, cf: CFrame, transparency: number?)
+	for i, part in box.parts do
+		part.CFrame = cf * box.offsets[i]
+		if transparency then
+			part.Transparency = transparency
+		end
+	end
+end
+
+local function destroyBevelled(box: Bevelled)
+	for _, part in box.parts do
+		part:Destroy()
+	end
+end
+
 local function setBlockShown(view: View, shown: boolean)
 	local block = view.block
 	if block then
 		-- local only: hides this client's view of the server's block
-		block.LocalTransparencyModifier = if shown then 0 else 1
+		local modifier = if shown then 0 else 1
+		block.LocalTransparencyModifier = modifier
 		block.CanCollide = shown
+		for _, trim in block:GetChildren() do
+			if trim:IsA("BasePart") then
+				trim.LocalTransparencyModifier = modifier
+			end
+		end
 	end
 end
 
@@ -911,7 +1068,7 @@ local function clearSplit(view: View)
 	local split = view.split
 	if split then
 		for _, half in split.halves do
-			half.part:Destroy()
+			destroyBevelled(half.box)
 		end
 		view.split = nil
 	end
@@ -926,22 +1083,25 @@ local function splitBlock(view: View, now: number)
 	end
 	clearSplit(view)
 	local material = Materials.get(view.splitMaterial)
-	local size, base = block.Size, block.CFrame
+	local size, chamfer, wear = blockShape(block)
+	local base = block.CFrame
 	local halves: { SplitHalf } = {}
 	for _, side in { -1, 1 } do
 		local cf = base * CFrame.new(side * size.X / 4, 0, 0)
-		local part = visualPart({
-			Name = if side < 0 then "LeftHalf" else "RightHalf",
-			Size = Vector3.new(size.X / 2 - 0.04, size.Y, size.Z),
-			CFrame = cf,
-			Material = materialEnum(material.robloxMaterial),
-			Color = Color3.fromHex(material.color),
-			Parent = view.folder,
-		})
+		local box = buildBevelled(
+			if side < 0 then "LeftHalf" else "RightHalf",
+			Vector3.new(size.X / 2 - 0.04, size.Y, size.Z),
+			chamfer,
+			wear,
+			materialEnum(material.robloxMaterial),
+			Color3.fromHex(material.color),
+			view.folder
+		)
+		placeBevelled(box, cf)
 		local hinge = base * CFrame.new(side * size.X / 2, -size.Y / 2, 0)
 		table.insert(
 			halves,
-			{ part = part, side = side, hinge = hinge, offset = hinge:ToObjectSpace(cf) }
+			{ box = box, side = side, hinge = hinge, offset = hinge:ToObjectSpace(cf) }
 		)
 	end
 	view.split = { start = now, halves = halves }
@@ -957,8 +1117,9 @@ local function splitBlock(view: View, now: number)
 	end
 	puff(view, crack, material, 26)
 	if isMine(view.station) then
-		Sounds.play("snap", 0.45)
-		Sounds.play("hit", 0.55)
+		Sounds.play("snap", 0.75)
+		Sounds.play(Sounds.hitCue(material.impact), 0.8)
+		Sounds.play("thump", 0.85)
 		RunController.addShake(0.4)
 	end
 end
@@ -978,11 +1139,11 @@ local function animateSplit(view: View, now: number)
 	local angle = SPLIT_ANGLE * easeIn(math.clamp(elapsed / SPLIT_OPEN_TIME, 0, 1))
 	for _, half in split.halves do
 		local drift = CFrame.new(half.side * 1.5 * fade, -1.2 * fade, 0)
-		half.part.CFrame = drift
-			* half.hinge
-			* CFrame.Angles(0, 0, -half.side * angle)
-			* half.offset
-		half.part.Transparency = fade
+		placeBevelled(
+			half.box,
+			drift * half.hinge * CFrame.Angles(0, 0, -half.side * angle) * half.offset,
+			fade
+		)
 	end
 end
 
@@ -995,21 +1156,24 @@ local function poseDropBlock(view: View, dropOffset: number)
 	local stand = view.dropBlock
 	if not stand then
 		local material = Materials.get(view.lastMaterial)
-		stand = visualPart({
-			Name = "NextBlock",
-			Size = block.Size,
-			Material = materialEnum(material.robloxMaterial),
-			Color = Color3.fromHex(material.color),
-			Parent = view.folder,
-		})
+		local size, chamfer, wear = blockShape(block)
+		stand = buildBevelled(
+			"NextBlock",
+			size,
+			chamfer,
+			wear,
+			materialEnum(material.robloxMaterial),
+			Color3.fromHex(material.color),
+			view.folder
+		)
 		view.dropBlock = stand
 	end
-	(stand :: Part).CFrame = block.CFrame + Vector3.new(0, dropOffset, 0)
+	placeBevelled(stand :: Bevelled, block.CFrame + Vector3.new(0, dropOffset, 0))
 end
 
 local function landBlock(view: View)
 	if view.dropBlock then
-		view.dropBlock:Destroy()
+		destroyBevelled(view.dropBlock)
 		view.dropBlock = nil
 	end
 	setBlockShown(view, true)
@@ -1017,13 +1181,14 @@ local function landBlock(view: View)
 	if block then
 		puff(
 			view,
-			block.Position - Vector3.new(0, block.Size.Y / 2, 0),
+			block.Position - Vector3.new(0, blockShape(block).Y / 2, 0),
 			Materials.get(view.lastMaterial),
 			14
 		)
 	end
 	if isMine(view.station) then
-		Sounds.play("hit", 0.75)
+		Sounds.play("thump", 1.1, 0.7)
+		Sounds.play(Sounds.hitCue(Materials.get(view.lastMaterial).impact), 0.9, 0.6)
 		RunController.addShake(0.15)
 	end
 end
@@ -1067,17 +1232,95 @@ end
 -- along the handle (see HANDLE_YAW). The grip slides along that line as the
 -- hammer rises, so the head always travels straight up and down over the nail
 -- line (z = 0) instead of landing in front of or behind the nail.
-local function poseHammer(view: View, xStuds: number, phi: number, t: number)
-	local built = view.hammer
-	if not built then
-		return
-	end
+local function hammerFrame(view: View, xStuds: number, phi: number): CFrame
 	local c, s = math.cos(phi), math.sin(phi)
 	local head = view.nailPoint.Position + Vector3.new(xStuds, view.gripY + HANDLE_LENGTH * s, 0)
 	-- hammer space: X from the face to the back of the head, Y across it,
 	-- Z down the handle toward the grip
 	local headAxis = Vector3.new(-TO_HEAD.X * s, c, -TO_HEAD.Z * s)
-	HammerModel.pose(built, CFrame.fromMatrix(head, headAxis, HAMMER_SIDE), t)
+	return CFrame.fromMatrix(head, headAxis, HAMMER_SIDE)
+end
+
+local function poseHammer(view: View, xStuds: number, phi: number, t: number)
+	local built = view.hammer
+	if built then
+		HammerModel.pose(built, hammerFrame(view, xStuds, phi), t)
+	end
+end
+
+-- Where a slam has the hammer `elapsed` seconds in: (x in sway units, phi).
+-- `xRest` is where the sway would have it, for the lift back up.
+local function slamPose(
+	slam: Slam,
+	elapsed: number,
+	phiImpact: number,
+	phiReady: number,
+	xRest: number
+): (number, number)
+	local downTime, settleTime = slam.downTime, slam.settleTime
+	if elapsed <= 0 then
+		return slam.fromX, slam.fromPhi
+	elseif elapsed < downTime then
+		local p = elapsed / downTime
+		return slam.fromX + (slam.x - slam.fromX) * easeIn(p),
+			slam.fromPhi + (phiImpact - slam.fromPhi) * backIn(p, slam.windup)
+	elseif elapsed < downTime + settleTime then
+		-- drives on past the target, springs back, settles
+		local tau = elapsed - downTime
+		return slam.x,
+			phiImpact - slam.overshoot * math.exp(-SPRING_DAMP * tau) * math.sin(SPRING_RATE * tau)
+	end
+	local up = smooth(math.clamp((elapsed - downTime - settleTime) / UP_TIME, 0, 1))
+	return slam.x + (xRest - slam.x) * up, phiImpact + (phiReady - phiImpact) * up
+end
+
+local function hideSmear(smear: Smear)
+	if smear.shown then
+		smear.shown = false
+		for _, part in smear.parts do
+			part.Transparency = 1
+		end
+	end
+end
+
+-- Lays the smear copies back along the swing from where the head is now.
+local function updateSmear(
+	view: View,
+	slam: Slam,
+	elapsed: number,
+	phiImpact: number,
+	phiReady: number,
+	xRest: number,
+	now: CFrame
+)
+	local smear = view.smear
+	if not smear then
+		return
+	end
+	local headNow = (now * smear.headCenter).Position
+	local any = false
+	for k = 1, SMEAR_COPIES do
+		local at = elapsed - SMEAR_SPAN * k / SMEAR_COPIES
+		local x, phi = slamPose(slam, at, phiImpact, phiReady, xRest)
+		local frame = hammerFrame(view, x * Config.SWAY_HALF_WIDTH, phi)
+		local headCf = frame * smear.headCenter
+		smear.cframes[k] = headCf
+		smear.cframes[SMEAR_COPIES + k] = frame * smear.handleCenter
+		-- older copies are fainter; copies still on top of the head don't show
+		local gap = (headCf.Position - headNow).Magnitude
+		local clear = math.clamp((gap - SMEAR_CLEAR) / (SMEAR_FULL - SMEAR_CLEAR), 0, 1)
+		local base = SMEAR_FRONT + (SMEAR_BACK - SMEAR_FRONT) * (k - 1) / (SMEAR_COPIES - 1)
+		local alpha = if at < 0 then 1 else 1 - (1 - base) * clear
+		smear.heads[k].Transparency = alpha
+		smear.handles[k].Transparency = 1 - (1 - alpha) * 0.45
+		any = any or alpha < 1
+	end
+	if any then
+		smear.shown = true
+		Workspace:BulkMoveTo(smear.parts, smear.cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	else
+		hideSmear(smear)
+	end
 end
 
 -- Handle angle that puts the hammer face at height `surfaceY` above the block.
@@ -1107,23 +1350,26 @@ local function playImpact(view: View, slam: Slam, bend: number)
 		view.snapShown = true
 		flingNailTop(view, bend)
 	end
+	local material = shownMaterial(view)
 	if slam.isLocal and slam.training then
 		RunController.addShake(0.05)
-		Sounds.play("hit", 0.95 + math.random() * 0.1)
+		strikeSound(material, 1, 0.75)
 	elseif slam.isLocal then
 		RunController.impact(slam.quality, power, slam.snapped, slam.completed)
 		if slam.snapped then
-			Sounds.play("snap", 0.6)
+			Sounds.play("tink", 0.9)
+			Sounds.play("snap", 1)
 		elseif slam.quality == "Perfect" then
-			Sounds.play("hit", 1.1 - 0.15 * power)
-			Sounds.play("perfect", 1.2 + 0.2 * power)
+			strikeSound(material, 1.05 - 0.1 * power, 1)
+			Sounds.play("perfect", 1 + 0.15 * power)
 		elseif slam.quality == "Miss" then
-			Sounds.play("hit", 0.7)
+			-- straight into the block beside the nail
+			Sounds.play(Sounds.hitCue(material.impact), 0.8)
 		else
-			Sounds.play("hit", 0.95)
+			strikeSound(material, 0.95, 0.9)
 		end
 		if power > 0.5 and not slam.snapped then
-			Sounds.play("hit", 0.55) -- a deep thump under hard hits
+			Sounds.play("thump", 1, power) -- a deep thud under hard hits
 		end
 	end
 end
@@ -1263,27 +1509,22 @@ local function updateView(view: View, now: number, serverNow: number)
 	end
 	local phi = phiReady
 
+	local smearing = false
 	if slam then
 		local elapsed = now - slam.start
-		local downTime, settleTime = slam.downTime, slam.settleTime
+		local downTime = slam.downTime
 		-- A hit lands on the nail as currently shown (so the hammer follows it
 		-- down when it's driven in). A miss comes all the way down onto the
 		-- block beside the nail.
 		local phiImpact = impactPhi(view, if slam.quality == "Miss" then 0 else nailTop)
-		if elapsed < downTime then
-			local p = elapsed / downTime
-			phi = slam.fromPhi + (phiImpact - slam.fromPhi) * backIn(p, slam.windup)
-			x = slam.fromX + (slam.x - slam.fromX) * easeIn(p)
-		elseif elapsed < downTime + settleTime then
-			-- drives on past the target, springs back, settles
-			local tau = elapsed - downTime
-			phi = phiImpact
-				- slam.overshoot * math.exp(-SPRING_DAMP * tau) * math.sin(SPRING_RATE * tau)
-			x = slam.x
-		elseif elapsed < downTime + settleTime + UP_TIME then
-			local up = smooth((elapsed - downTime - settleTime) / UP_TIME)
-			phi = phiImpact + (phiReady - phiImpact) * up
-			x = slam.x + (x - slam.x) * up
+		local xRest = x
+		if elapsed < downTime + slam.settleTime + UP_TIME then
+			x, phi = slamPose(slam, elapsed, phiImpact, phiReady, xRest)
+			if elapsed < downTime + SMEAR_SPAN then
+				smearing = true
+				local frame = hammerFrame(view, x * Config.SWAY_HALF_WIDTH, phi)
+				updateSmear(view, slam, elapsed, phiImpact, phiReady, xRest, frame)
+			end
 		else
 			view.slam = nil
 		end
@@ -1291,6 +1532,9 @@ local function updateView(view: View, now: number, serverNow: number)
 		if not slam.impacted and elapsed >= downTime then
 			playImpact(view, slam, visual.bend)
 		end
+	end
+	if not smearing and view.smear then
+		hideSmear(view.smear)
 	end
 
 	view.lastX = x
