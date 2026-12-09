@@ -10,8 +10,21 @@
 -- loaded, and then hides that bay's server-built stand-in scenery (its
 -- "Courtyard" model) and puts out its lamps on this client. If the model
 -- never comes or anything in it doesn't load, the stand-in stays.
+--
+-- The courtyard's light (sky, sun, lamps, forge) is baked into its corner
+-- colours, fitted to the painted reference (tools/courtyard/bake.py), and
+-- divided by an exposure so it fits in a colour. While it shows, the
+-- scene's own light goes even so it adds nothing of its own: no sun, no
+-- sky light, the same ambient everywhere, and that exposure put back.
+-- The bench, the plank, the hammer and you stand in that same even light,
+-- about as bright as the painting has them, and a warm key light over the
+-- bench (in place of the bench's fill and rim lights) gives them their
+-- shape. The brighter exposure also brightens whatever glows by itself;
+-- the painted backdrop is dimmed to match. All of it is put back when the
+-- courtyard goes.
 
 local ContentProvider = game:GetService("ContentProvider")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,6 +38,9 @@ local localPlayer = Players.LocalPlayer
 local shown: Model? = nil
 local hidden: { [Instance]: boolean } = {}
 local token = 0
+-- what the even light changed, to put back
+local savedLighting: { [string]: any } = {}
+local dimmed: { [SurfaceGui]: number } = {}
 
 local MODEL_NAME = "CourtyardModel"
 local ERROR_ATTRIBUTE = "CourtyardModelError"
@@ -32,7 +48,54 @@ local ERROR_ATTRIBUTE = "CourtyardModelError"
 -- keep waiting: the server always ends with the model or an error).
 local MODEL_WAIT = 60
 
+-- how much brighter the scene is drawn: the exposure the baked colours
+-- were divided by (in stops)
+local STOPS = math.log(CourtyardAsset.light.exposure, 2)
+-- The key light over the bench: up in front and to the left, as the
+-- painting lights the plank, and warm as its sun. It reaches little past
+-- the bench, so the baked floor round it stays as baked.
+local KEY_FROM = Vector3.new(-4, 7.5, 8) -- from the nail point
+local KEY_COLOR = Color3.fromHex("#FFE2B8")
+local KEY_BRIGHTNESS = 1
+local KEY_RANGE = 16
+local KEY_ANGLE = 50
+-- the bench's own lights (Server.Systems.Stations), put out while the key
+-- light is on
+local BENCH_LIGHTS = { "FillLight", "RimLight" }
+
+-- Lighting's properties by name
+local lighting = Lighting :: any
+
+local function evenLight()
+	local even: { [string]: any } = {
+		Brightness = 0,
+		Ambient = Color3.new(1, 1, 1),
+		OutdoorAmbient = Color3.new(1, 1, 1),
+		EnvironmentDiffuseScale = 0,
+		-- reflections keep the brightness they had
+		EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale
+			/ CourtyardAsset.light.exposure,
+		ExposureCompensation = Lighting.ExposureCompensation + STOPS,
+	}
+	for key, value in even do
+		savedLighting[key] = lighting[key]
+		lighting[key] = value
+	end
+end
+
+local function restoreLighting()
+	for key, value in savedLighting do
+		lighting[key] = value
+	end
+	table.clear(savedLighting)
+	for gui, brightness in dimmed do
+		gui.Brightness = brightness
+	end
+	table.clear(dimmed)
+end
+
 local function clear()
+	restoreLighting()
 	for inst in hidden do
 		if inst:IsA("BasePart") or inst:IsA("Decal") then
 			inst.LocalTransparencyModifier = 0
@@ -47,8 +110,8 @@ local function clear()
 	end
 end
 
--- Hides the stand-in scenery on this client only (the mesh has its own
--- lamps); its collisions stay.
+-- Hides the stand-in scenery on this client only (the mesh has its lamps
+-- baked into it); its collisions stay.
 local function hideStandIn(station: Instance)
 	local standIn = station:FindFirstChild("Courtyard")
 	if not standIn then
@@ -62,6 +125,48 @@ local function hideStandIn(station: Instance)
 			inst.Enabled = false
 			hidden[inst] = true
 		end
+	end
+end
+
+-- The bench's lights give way to the key light, hung in the courtyard
+-- model (so it goes with it), and the painted backdrop is dimmed by the
+-- exposure it is brightened by.
+local function lightBench(station: Instance, model: Model, nail: BasePart)
+	for _, name in BENCH_LIGHTS do
+		local holder = station:FindFirstChild(name)
+		if holder then
+			for _, light in holder:GetDescendants() do
+				if light:IsA("Light") and light.Enabled then
+					light.Enabled = false
+					hidden[light] = true
+				end
+			end
+		end
+	end
+	local key = Instance.new("Part")
+	key.Name = "BenchKey"
+	key.Size = Vector3.new(0.2, 0.2, 0.2)
+	key.Transparency = 1
+	key.Anchored = true
+	key.CanCollide = false
+	key.CanQuery = false
+	key.CanTouch = false
+	key.CastShadow = false
+	key.CFrame = CFrame.lookAt(nail.Position + KEY_FROM, nail.Position)
+	local spot = Instance.new("SpotLight")
+	spot.Face = Enum.NormalId.Front
+	spot.Color = KEY_COLOR
+	spot.Brightness = KEY_BRIGHTNESS
+	spot.Range = KEY_RANGE
+	spot.Angle = KEY_ANGLE
+	spot.Shadows = true
+	spot.Parent = key
+	key.Parent = model
+	local sheet = station:FindFirstChild("Backdrop")
+	local painting = if sheet then sheet:FindFirstChild("Painting") else nil
+	if painting and painting:IsA("SurfaceGui") then
+		dimmed[painting] = painting.Brightness
+		painting.Brightness /= CourtyardAsset.light.exposure
 	end
 end
 
@@ -176,6 +281,8 @@ local function build(station: Instance, mine: number): boolean
 	copy.Parent = Workspace
 	shown = copy
 	hideStandIn(station)
+	lightBench(station, copy, nail)
+	evenLight()
 	print(`[CourtyardMesh] showing the courtyard round {station.Name}`)
 	return true
 end

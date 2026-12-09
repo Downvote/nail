@@ -1,111 +1,13 @@
 {
  "Nail Courtyard": {
-  "assetId": "115828629141868",
+  "assetId": "97049038153623",
   "creator": {
    "userId": "1318912878"
   },
   "file": "courtyard.fbx",
-  "lights": [
-   {
-    "brightness": 3.0,
-    "color": "#ff8c40",
-    "kind": "forge",
-    "position": [
-     -17.6,
-     3.75,
-     -12.0
-    ],
-    "range": 18.0
-   },
-   {
-    "brightness": 1.6,
-    "color": "#ffb86b",
-    "kind": "lantern",
-    "position": [
-     -12.260000000000002,
-     6.050000000000001,
-     -14.6
-    ],
-    "range": 14.0
-   },
-   {
-    "brightness": 1.6,
-    "color": "#ffb86b",
-    "kind": "lantern",
-    "position": [
-     -14.2,
-     5.15,
-     -12.9
-    ],
-    "range": 14.0
-   },
-   {
-    "brightness": 1.6,
-    "color": "#ffb86b",
-    "kind": "lantern",
-    "position": [
-     15.24,
-     6.1,
-     -12.5
-    ],
-    "range": 14.0
-   },
-   {
-    "brightness": 1.6,
-    "color": "#ffb86b",
-    "kind": "lantern",
-    "position": [
-     5.84,
-     6.0,
-     -24.0
-    ],
-    "range": 14.0
-   },
-   {
-    "brightness": 1.6,
-    "color": "#ffb86b",
-    "kind": "lantern",
-    "position": [
-     -6.29,
-     5.3,
-     -33.0
-    ],
-    "range": 14.0
-   },
-   {
-    "brightness": 1.6,
-    "color": "#ffb86b",
-    "kind": "lantern",
-    "position": [
-     7.89,
-     5.3,
-     -33.0
-    ],
-    "range": 14.0
-   },
-   {
-    "brightness": 1.6,
-    "color": "#ffb86b",
-    "kind": "lantern",
-    "position": [
-     -3.0,
-     5.5,
-     17.0
-    ],
-    "range": 14.0
-   },
-   {
-    "brightness": 1.6,
-    "color": "#ffb86b",
-    "kind": "lantern",
-    "position": [
-     3.0,
-     5.5,
-     17.0
-    ],
-    "range": 14.0
-   }
-  ],
+  "light": {
+   "exposure": 2.0
+  },
   "meshes": [
    {
     "kind": "Solid",
@@ -417,7 +319,7 @@
    2.42,
    0.0
   ],
-  "sha256": "542158fe63adc66ea6829334b4bf51989781234ad186ba01dd82a62921ae4752"
+  "sha256": "87d95cb8dd571ae5ed1aa3b8c822706a9e06320949ebf05dbc51c1db3a4ea970"
  },
  "Nail Courtyard Atlas": {
   "assetId": "137310328726630",

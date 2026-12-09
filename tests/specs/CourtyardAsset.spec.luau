@@ -1,4 +1,4 @@
--- The game sizes, places, dresses and lights the uploaded courtyard from
+-- The game sizes, places and dresses the uploaded courtyard from
 -- Shared.CourtyardAsset, which tools/courtyard/upload.py writes from its
 -- ledger of what was uploaded: it must say what was uploaded, and describe
 -- parts the game can place.
@@ -57,24 +57,12 @@ return function(T)
 			end
 		end)
 
-		it("hangs its lamps inside the courtyard", function()
-			expect(#CourtyardAsset.lights).toBe(#model.lights)
-			local lo, hi =
-				{ math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
-			for _, part in CourtyardAsset.parts do
-				for k, axis in { "X", "Y", "Z" } do
-					lo[k] = math.min(lo[k], part.min[axis])
-					hi[k] = math.max(hi[k], part.max[axis])
-				end
-			end
-			for _, light in CourtyardAsset.lights do
-				for k, axis in { "X", "Y", "Z" } do
-					local v = light.position[axis]
-					expect(v > lo[k] and v < hi[k]).toBe(true)
-				end
-				expect(light.brightness).toBeGreaterThan(0)
-				expect(light.range).toBeGreaterThan(0)
-			end
+		it("carries the exposure its light was baked with", function()
+			expect(CourtyardAsset.light.exposure).toBe(model.light.exposure)
+			-- the game puts it back with ExposureCompensation, which goes up to
+			-- 5 stops
+			expect(CourtyardAsset.light.exposure >= 1).toBe(true)
+			expect(CourtyardAsset.light.exposure <= 32).toBe(true)
 		end)
 	end)
 end

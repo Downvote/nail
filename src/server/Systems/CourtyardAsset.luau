@@ -4,11 +4,14 @@
 -- texture atlas (Shared.CourtyardAsset). Whatever turn and scale Roblox's
 -- importer gave the parts is worked out and undone (Server.Util.ImportFit),
 -- so each part is sized and placed to put its mesh's corners back where
--- they were exported, round the bench's origin. Solid parts wear the atlas
--- and cast shadows; glowing ones (fire, lantern glass) are Neon in their
--- colour; the scene's lamps become PointLights. The result goes to
--- ReplicatedStorage.CourtyardModel for every client to clone round its own
--- bench (Client.Controllers.CourtyardMesh).
+-- they were exported, round the bench's origin. Solid parts wear the atlas,
+-- which their corner colours light: the sky, the sun and the lamps are
+-- baked into them (tools/courtyard/bake.py), so the courtyard has no lights
+-- of its own and casts no shadows. Glowing parts (fire, lantern glass) are
+-- Neon in their colour. The result goes to ReplicatedStorage.CourtyardModel
+-- for every client to clone round its own bench
+-- (Client.Controllers.CourtyardMesh), which also sets the even light the
+-- baked colours are meant for.
 --
 -- Roblox loads the model only if the experience's owner may use it: publish
 -- under the account that uploaded it (Studio signed in as that account
@@ -131,7 +134,6 @@ local function prepare(root: Instance): (Model?, string?)
 	end
 	local model = Instance.new("Model")
 	model.Name = MODEL_NAME
-	local anchor: MeshPart? = nil
 	for _, spec in CourtyardAsset.parts do
 		local part = found[spec.name]
 		-- whatever the importer hung on the part (a SurfaceAppearance) would
@@ -146,38 +148,22 @@ local function prepare(root: Instance): (Model?, string?)
 		part.CanQuery = false
 		part.CanTouch = false
 		part.Transparency = 0
+		-- its shadows are baked in
+		part.CastShadow = false
 		if spec.kind == "Glow" then
 			-- its corners are greys that shade it within its colour
 			part.Material = Enum.Material.Neon
 			part.Color = spec.glow or Color3.new(1, 1, 1)
 			part.TextureID = ""
-			part.CastShadow = false
 		else
-			-- the atlas carries the colour; the corners' greys darken it
+			-- the atlas carries the colour; the corners' baked light tints it
 			part.Material = Enum.Material.SmoothPlastic
 			part.Color = Color3.new(1, 1, 1)
 			part.TextureID = CourtyardAsset.textureId
-			part.CastShadow = true
-			anchor = anchor or part
 		end
 		part.Size = size
 		part.CFrame = cframe
 		part.Parent = model
-	end
-	-- the lamps, hung on the first solid part where they stand
-	if anchor then
-		for i, light in CourtyardAsset.lights do
-			local attachment = Instance.new("Attachment")
-			attachment.Name = `Light{i}`
-			attachment.CFrame = anchor.CFrame:ToObjectSpace(CFrame.new(light.position))
-			local point = Instance.new("PointLight")
-			point.Color = light.color
-			point.Brightness = light.brightness
-			point.Range = light.range
-			point.Shadows = light.kind == "forge"
-			point.Parent = attachment
-			attachment.Parent = anchor
-		end
 	end
 	model.WorldPivot = CFrame.identity
 	return model, nil

@@ -9,25 +9,28 @@ name, numbered when it takes more than one mesh.
 
 Positions are in studs from the bench's origin, which sits build.NAIL
 below the nail point. Every corner has its UV on the texture atlas
-(skin.py), which the game puts on every solid mesh, and a grey vertex
-colour that darkens the texture where the corner is shaded. A glowing
-part's corners only keep their brightness (build.finish): the game makes
-it Neon and gives it its colour.
+(skin.py), which the game puts on every solid mesh, and a vertex colour
+that the texture is multiplied by. With --baked, that is the light bake.py
+baked from the painted reference (its baked.npy, with the exposure in
+lighting.json, which the game puts back); without, a plain grey that
+darkens the texture where the corner is shaded, for a quick look. A
+glowing part's corners only keep their brightness (build.finish): the game
+makes it Neon and gives it its colour.
 
 It also writes <out>.json, which upload.py turns into
 src/shared/CourtyardAsset.luau: the nail point, for each mesh its name,
 triangle count, bounds, kind (Solid or Glow) and glow colour, and the
-scene's lights.
+light baked into it (upload.py only uploads a baked courtyard).
 
-    python3 tools/courtyard/export.py /tmp/courtyard.fbx
+    python3 tools/courtyard/export.py /tmp/courtyard.fbx --baked WORKDIR/baked.npy
 
 Needs numpy.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -56,18 +59,41 @@ def hex_colour(c) -> str:
     return "#" + "".join(f"{round(float(x) * 255):02x}" for x in np.clip(c, 0, 1))
 
 
-def export(out: Path) -> None:
+HERE = Path(__file__).resolve().parent
+
+
+def baked_light(scene, path: Path) -> tuple[np.ndarray, dict]:
+    """bake.py's corner colours (T, 3, 3), in the order bake.Geometry lays
+    the scene's triangles out (its parts in order, empty ones skipped), and
+    the light they were baked with; refused if the scene has changed since."""
+    import bake
+
+    corners = np.load(path)
+    lighting = json.loads((HERE / "lighting.json").read_text())
+    geo = bake.Geometry(scene)
+    if lighting.get("geometry") != geo.digest() or corners.shape != geo.p.shape:
+        raise SystemExit(f"{path} was baked for another courtyard: run bake.py again")
+    return corners, {"exposure": lighting["exposure"]}
+
+
+def export(out: Path, baked: Path | None) -> None:
     scene = build.courtyard()
+    corners, light = baked_light(scene, baked) if baked else (None, None)
     meshes: list[tuple[str, np.ndarray]] = []
     summary = []
+    at = 0
     for part in scene.parts.values():
         if not len(part):
             continue
         p, c = part.arrays()
-        p, c = build.finish(p, c, part.kind)
+        if corners is not None:
+            c = corners[at:at + len(p)]
+            at += len(p)
+        else:
+            p, c = build.finish(p, c, part.kind)
         for name, tris in chunks(part, p, c):
-            corners = tris["p"].reshape(-1, 3).astype(np.float64)
-            lo, hi = corners.min(axis=0), corners.max(axis=0)
+            points = tris["p"].reshape(-1, 3).astype(np.float64)
+            lo, hi = points.min(axis=0), points.max(axis=0)
             entry = {"name": name, "triangles": len(tris), "kind": part.kind,
                      "min": [float(x) for x in lo], "max": [float(x) for x in hi]}
             if part.kind == "Glow":
@@ -75,21 +101,20 @@ def export(out: Path) -> None:
             meshes.append((name, tris))
             summary.append(entry)
             print(f"{name}: {len(tris)} triangles, {np.round(hi - lo, 2)} studs")
-    lights = [{"kind": light["kind"], "position": [float(x) for x in light["pos"]],
-               "color": hex_colour(light["color"]), "brightness": float(light["brightness"]),
-               "range": float(light["range"])} for light in scene.lights]
     out.write_bytes(fbx.write_fbx(fbx.scene(meshes)))
-    info = {"nail": [float(x) for x in build.NAIL], "meshes": summary, "lights": lights}
+    info = {"nail": [float(x) for x in build.NAIL], "meshes": summary, "light": light}
     out.with_suffix(".json").write_text(json.dumps(info, indent=1) + "\n")
     total = sum(len(t) for _, t in meshes)
-    print(f"wrote {out}: {len(meshes)} meshes, {total} triangles, {len(lights)} lights, "
-          f"{out.stat().st_size / 1e6:.2f} MB")
+    print(f"wrote {out}: {len(meshes)} meshes, {total} triangles, "
+          f"{'baked light' if light else 'plain shading'}, {out.stat().st_size / 1e6:.2f} MB")
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: export.py <out.fbx>")
-    export(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--baked", type=Path, help="bake.py's baked.npy")
+    args = parser.parse_args()
+    export(args.out, args.baked)
 
 
 if __name__ == "__main__":

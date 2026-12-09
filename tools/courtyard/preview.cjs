@@ -8,7 +8,9 @@
 //   "h": px, "crop": [top, height] (optional) } ] }
 // scene.bin: per corner, float32 position (3), normal (3), colour (3),
 // glow (1) and atlas UV (2), as look.py writes it; job.atlas: the texture
-// atlas the UVs point into (skin.py writes it).
+// atlas the UVs point into (skin.py writes it). A view with "baked":
+// { "exposure", "haze": [r,g,b], "density" } draws the corner colours as
+// the whole of the light (bake.py's result), times the exposure, in haze.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -123,12 +125,19 @@ window.draw = async (view, lights, stride) => {
     in vec3 wp; in vec3 wn; in vec3 wc; in float wg; in vec4 lp; in vec2 wu;
     uniform sampler2D sm; uniform sampler2D atlas; uniform vec3 sun; uniform vec3 eye;
     uniform vec4 lpos[${NL}]; uniform vec4 lcol[${NL}]; uniform int nl;
+    uniform int baked; uniform float exposure; uniform vec3 hazeCol; uniform float density;
     out vec4 o;
     vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
     void main() {
       // the game's glow parts are Neon in one colour: no texture
       if (wg > 0.5) { vec3 base = lin(wc); o = vec4(pow(base * 1.15, vec3(1.0 / 2.2)), 1.0); return; }
       vec3 base = lin(wc) * lin(texture(atlas, wu).rgb);
+      if (baked == 1) {
+        vec3 c = base * exposure;
+        c = mix(c, lin(hazeCol), 1.0 - exp(-density * length(wp - eye)));
+        o = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+        return;
+      }
       vec3 n = normalize(wn);
       vec3 s = lp.xyz / lp.w * 0.5 + 0.5;
       float lit = 0.0;
@@ -165,6 +174,11 @@ window.draw = async (view, lights, stride) => {
   gl.uniform4fv(gl.getUniformLocation(mp, "lpos"), lp);
   gl.uniform4fv(gl.getUniformLocation(mp, "lcol"), lc);
   gl.uniform1i(gl.getUniformLocation(mp, "nl"), Math.min(lights.length, NL));
+  const bk = view.baked;
+  gl.uniform1i(gl.getUniformLocation(mp, "baked"), bk ? 1 : 0);
+  gl.uniform1f(gl.getUniformLocation(mp, "exposure"), bk ? bk.exposure : 1);
+  gl.uniform3fv(gl.getUniformLocation(mp, "hazeCol"), bk ? bk.haze : [0, 0, 0]);
+  gl.uniform1f(gl.getUniformLocation(mp, "density"), bk ? bk.density : 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, depth);
   gl.uniform1i(gl.getUniformLocation(mp, "sm"), 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex);
