@@ -28,7 +28,8 @@ local token = 0
 
 local MODEL_NAME = "CourtyardModel"
 local ERROR_ATTRIBUTE = "CourtyardModelError"
--- How long to wait for the server to load the model.
+-- After this long waiting for the server to load the model, say so (and
+-- keep waiting: the server always ends with the model or an error).
 local MODEL_WAIT = 60
 
 local function clear()
@@ -108,10 +109,11 @@ local function notice(reason: string)
 	end)
 end
 
--- The server's copy of the model, or why there is none.
-local function source(): (Model?, string?)
-	local deadline = os.clock() + MODEL_WAIT
-	while true do
+-- The server's copy of the model, or why there is none. Gives up early
+-- (with neither) once this player's bench changes.
+local function source(mine: number): (Model?, string?)
+	local slow = os.clock() + MODEL_WAIT
+	while mine == token do
 		local model = ReplicatedStorage:FindFirstChild(MODEL_NAME)
 		if model and model:IsA("Model") then
 			return model, nil
@@ -120,11 +122,13 @@ local function source(): (Model?, string?)
 		if typeof(err) == "string" then
 			return nil, `the server couldn't load it: {err}`
 		end
-		if os.clock() > deadline then
-			return nil, `the server hadn't loaded it after {MODEL_WAIT} s`
+		if os.clock() > slow then
+			warn(`[CourtyardMesh] still waiting for the server to load the traced courtyard`)
+			slow = math.huge
 		end
 		task.wait(0.5)
 	end
+	return nil, nil
 end
 
 local function fail(reason: string)
@@ -137,7 +141,7 @@ local function build(station: Instance, mine: number): boolean
 	if not nail or not nail:IsA("BasePart") or mine ~= token then
 		return false
 	end
-	local model, why = source()
+	local model, why = source(mine)
 	if mine ~= token then
 		return false
 	elseif not model then

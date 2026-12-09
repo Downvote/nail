@@ -123,12 +123,16 @@ end
 
 function CourtyardAssetSystem.start()
 	local why = "never tried"
-	local delay = 2
+	local backoff = 2
 	for attempt = 1, ATTEMPTS do
 		local root, err = load(CourtyardAsset.assetId)
 		if root then
-			local model, bad = prepare(root)
+			local ok, model, bad = pcall(prepare, root)
 			root:Destroy()
+			if not ok then
+				bad = `preparing it failed: {model}`
+				model = nil
+			end
 			if model then
 				model.Parent = ReplicatedStorage
 				print(`[CourtyardAsset] loaded the traced courtyard ({#CourtyardAsset.parts} meshes)`)
@@ -140,8 +144,8 @@ function CourtyardAssetSystem.start()
 		end
 		why = err or "nothing came back"
 		if attempt < ATTEMPTS then
-			task.wait(delay)
-			delay *= 2
+			task.wait(backoff)
+			backoff *= 2
 		end
 	end
 	warn(`[CourtyardAsset] couldn't load asset {CourtyardAsset.assetId}: {why}`)
