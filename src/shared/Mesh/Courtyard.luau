@@ -1,111 +1,223 @@
 --!strict
--- Turns the traced courtyard (Shared.CourtyardCells: every surface of the
--- reference cut into cells along its outline lines, each cell's corners in
--- studs from the bench's origin) into triangles, one group per material.
--- Pure: the client builds EditableMeshes from the result, and the tests and
--- preview tools run it as it is.
+-- The courtyard as traced from the reference: every surface cut into cells
+-- along the reference's outline lines and coloured corner by corner from
+-- its painting, and every outline line as a thin strip lying on the
+-- surface under it. Shared.CourtyardMesh holds it packed (tools/meshes);
+-- decode() unpacks it and build() turns it into triangles. Pure: the client builds
+-- EditableMeshes from the result, and the tests and preview tools run it
+-- as it is.
+--
+-- Packed layout (little-endian), base64:
+--   u16 piece count, then per piece (one plane of one material):
+--     u8 material (index into MATERIALS, from 0), f32 normal x y z,
+--     u16 vertex count, u32 triangle count,
+--     per vertex: f32 x y z, u8 r g b; per triangle: u16 a b c (from 0)
+--   u32 line count, then per line:
+--     u16 point count, per point: f32 left x y z, f32 right x y z, u8 r g b
+-- Positions are in studs from the bench's origin; triangles wind
+-- anticlockwise seen from the camera.
 
 local MeshData = require(script.Parent.MeshData)
-local Tiles = require(script.Parent.Tiles)
 
 local Courtyard = {}
 
-export type Material = {
-	texture: string, -- name in Shared.TextureIds
-	color: Color3,
-	rim: number, -- how far each cell's rim is lightened toward white
-	tile: number, -- studs the texture spans
-	vary: number, -- how much cells' shades differ
+Courtyard.MATERIALS = { "Floor", "Stone", "Wood", "Crate", "Plank", "Metal", "Cloth" }
+
+export type Piece = {
+	material: string,
+	normal: Vector3,
+	positions: { Vector3 },
+	colors: { Color3 },
+	triangles: { number }, -- three vertex indices (from 1) per triangle
 }
 
-export type Facet = {
-	mat: string,
-	n: { number },
-	cells: { { number } }, -- bevel, height, then x, y, z per corner
+export type Line = {
+	lefts: { Vector3 },
+	rights: { Vector3 },
+	colors: { Color3 },
 }
 
-Courtyard.MATERIALS = {
-	Floor = {
-		texture = "FloorFlags",
-		color = Color3.fromRGB(176, 160, 172),
-		rim = 0.35,
-		tile = 8,
-		vary = 0.08,
-	},
-	Stone = {
-		texture = "StoneBrick",
-		color = Color3.fromRGB(170, 156, 172),
-		rim = 0.4,
-		tile = 6,
-		vary = 0.1,
-	},
-	Wood = {
-		texture = "WoodGrain",
-		color = Color3.fromRGB(196, 128, 78),
-		rim = 0.35,
-		tile = 5,
-		vary = 0.08,
-	},
-	Crate = {
-		texture = "WoodCrate",
-		color = Color3.fromRGB(205, 140, 86),
-		rim = 0.35,
-		tile = 4,
-		vary = 0.06,
-	},
-	Plank = {
-		texture = "WoodPlanks",
-		color = Color3.fromRGB(222, 160, 98),
-		rim = 0.3,
-		tile = 6,
-		vary = 0.04,
-	},
-	Metal = {
-		texture = "MetalIron",
-		color = Color3.fromRGB(110, 104, 120),
-		rim = 0.45,
-		tile = 3,
-		vary = 0.05,
-	},
-	Cloth = {
-		texture = "ClothRed",
-		color = Color3.fromRGB(200, 48, 52),
-		rim = 0.25,
-		tile = 4,
-		vary = 0.02,
-	},
-} :: { [string]: Material }
+export type Scene = {
+	pieces: { Piece },
+	lines: { Line },
+}
 
--- A steady pseudo-random number in [0, 1) for cell `j` of facet `i`, so
--- every client shades the same cell the same way.
-local function hash(i: number, j: number): number
-	local h = (i * 73856093 + j * 19349663) % 1000003
-	return (h * 0.618034) % 1
+local ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local SEXTET: { [number]: number } = {}
+for i = 1, #ALPHABET do
+	SEXTET[string.byte(ALPHABET, i)] = i - 1
 end
 
-function Courtyard.build(facets: { Facet }): MeshData.MeshData
-	local data = MeshData.new()
-	for i, facet in facets do
-		local mat = Courtyard.MATERIALS[facet.mat]
-		if not mat then
-			continue
+function Courtyard.base64(text: string): buffer
+	local n = #text
+	local pad = 0
+	if string.sub(text, n, n) == "=" then
+		pad += 1
+	end
+	if string.sub(text, n - 1, n - 1) == "=" then
+		pad += 1
+	end
+	local size = n // 4 * 3 - pad
+	local out = buffer.create(size)
+	local o = 0
+	for i = 1, n, 4 do
+		local a, b, c, d = string.byte(text, i, i + 3)
+		local v = SEXTET[a] * 262144
+			+ SEXTET[b] * 4096
+			+ (SEXTET[c or 61] or 0) * 64
+			+ (SEXTET[d or 61] or 0)
+		buffer.writeu8(out, o, v // 65536)
+		if o + 1 < size then
+			buffer.writeu8(out, o + 1, (v // 256) % 256)
 		end
-		local g = MeshData.group(data, facet.mat)
-		local n = Vector3.new(facet.n[1], facet.n[2], facet.n[3])
-		for j, cell in facet.cells do
-			local points = {}
-			for k = 3, #cell - 2, 3 do
-				table.insert(points, Vector3.new(cell[k], cell[k + 1], cell[k + 2]))
-			end
-			local shade = 1 + (hash(i, j) - 0.5) * 2 * mat.vary
-			local base = mat.color
-			local color = Color3.new(
-				math.clamp(base.R * shade, 0, 1),
-				math.clamp(base.G * shade, 0, 1),
-				math.clamp(base.B * shade, 0, 1)
+		if o + 2 < size then
+			buffer.writeu8(out, o + 2, v % 256)
+		end
+		o += 3
+	end
+	return out
+end
+
+function Courtyard.decode(text: string): Scene
+	local b = Courtyard.base64(text)
+	local o = 0
+	local function f32(): number
+		local v = buffer.readf32(b, o)
+		o += 4
+		return v
+	end
+	local function vec(): Vector3
+		local x = f32()
+		local y = f32()
+		return Vector3.new(x, y, f32())
+	end
+	local function rgb(): Color3
+		local c =
+			Color3.fromRGB(buffer.readu8(b, o), buffer.readu8(b, o + 1), buffer.readu8(b, o + 2))
+		o += 3
+		return c
+	end
+
+	local pieces: { Piece } = {}
+	local pieceCount = buffer.readu16(b, o)
+	o += 2
+	for _ = 1, pieceCount do
+		local material = Courtyard.MATERIALS[buffer.readu8(b, o) + 1]
+		o += 1
+		local normal = vec()
+		local vertexCount = buffer.readu16(b, o)
+		local triangleCount = buffer.readu32(b, o + 2)
+		o += 6
+		local positions = table.create(vertexCount)
+		local colors = table.create(vertexCount)
+		for i = 1, vertexCount do
+			positions[i] = vec()
+			colors[i] = rgb()
+		end
+		local triangles = table.create(triangleCount * 3)
+		for i = 1, triangleCount * 3 do
+			triangles[i] = buffer.readu16(b, o) + 1
+			o += 2
+		end
+		table.insert(pieces, {
+			material = material,
+			normal = normal,
+			positions = positions,
+			colors = colors,
+			triangles = triangles,
+		})
+	end
+
+	local lines: { Line } = {}
+	local lineCount = buffer.readu32(b, o)
+	o += 4
+	for _ = 1, lineCount do
+		local count = buffer.readu16(b, o)
+		o += 2
+		local lefts, rights, colors = table.create(count), table.create(count), table.create(count)
+		for i = 1, count do
+			lefts[i] = vec()
+			rights[i] = vec()
+			colors[i] = rgb()
+		end
+		table.insert(lines, { lefts = lefts, rights = rights, colors = colors })
+	end
+	assert(o == buffer.len(b), "courtyard mesh data has trailing bytes")
+	return { pieces = pieces, lines = lines }
+end
+
+-- Texture coordinates: surfaces tile a texture every TILE studs across
+-- their own plane; outline strips run along u and across v.
+local TILE = 6
+
+local function planar(p: Vector3, u: Vector3, v: Vector3): Vector2
+	return Vector2.new(p:Dot(u) / TILE, p:Dot(v) / TILE)
+end
+
+local function axes(n: Vector3): (Vector3, Vector3)
+	local ref = if math.abs(n.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis
+	local u = ref:Cross(n).Unit
+	return u, n:Cross(u)
+end
+
+-- Where the data's origin sits: the nail point (top centre of the plank)
+-- is this far above it.
+Courtyard.NAIL = Vector3.new(0, 2.42, 0)
+
+-- All surfaces go in one "Surfaces" group (their colours are in the
+-- vertices, so they share one look) and the outlines in "Lines": a client
+-- may only hold a few EditableMeshes.
+function Courtyard.build(scene: Scene): MeshData.MeshData
+	local data = MeshData.new()
+	for _, piece in scene.pieces do
+		local g = MeshData.group(data, "Surfaces")
+		local u, v = axes(piece.normal)
+		local p, c, t = piece.positions, piece.colors, piece.triangles
+		for i = 1, #t, 3 do
+			local a, b, d = p[t[i]], p[t[i + 1]], p[t[i + 2]]
+			MeshData.tri(
+				g,
+				a,
+				b,
+				d,
+				planar(a, u, v),
+				planar(b, u, v),
+				planar(d, u, v),
+				c[t[i]],
+				c[t[i + 1]],
+				c[t[i + 2]]
 			)
-			local rim = color:Lerp(Color3.new(1, 1, 1), mat.rim)
-			Tiles.tile(g, points, n, cell[1], cell[2], color, rim, mat.tile)
+		end
+	end
+	local g = MeshData.group(data, "Lines")
+	for _, line in scene.lines do
+		local L, R, c = line.lefts, line.rights, line.colors
+		for k = 1, #L - 1 do
+			local u1, u2 = (k - 1) / 4, k / 4
+			MeshData.tri(
+				g,
+				L[k],
+				R[k],
+				R[k + 1],
+				Vector2.new(u1, 0),
+				Vector2.new(u1, 1),
+				Vector2.new(u2, 1),
+				c[k],
+				c[k],
+				c[k + 1]
+			)
+			MeshData.tri(
+				g,
+				L[k],
+				R[k + 1],
+				L[k + 1],
+				Vector2.new(u1, 0),
+				Vector2.new(u2, 1),
+				Vector2.new(u2, 0),
+				c[k],
+				c[k + 1],
+				c[k + 1]
+			)
 		end
 	end
 	return data

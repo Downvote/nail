@@ -34,7 +34,12 @@ local STACK: { { number } } = {
 	{ 8.6, 0.8, 3.6, 0 },
 }
 local BENCH_HEIGHT = 2.0 -- top of the stack the plank lies on
-local BLOCK_SIZE = Vector3.new(8.2, 0.42, 3.2) -- the plank the nail goes into
+-- The plank the nail goes into, sized and set back so its edges fall on the
+-- reference render's plank outlines from the bench camera (see
+-- Client.Controllers.RunController). The nail stays at z = 0, a little in
+-- front of the plank's middle, as in the render; the stack goes with it.
+local BLOCK_SIZE = Vector3.new(7.92, 0.42, 3.28)
+local BLOCK_Z = -0.4
 -- The player stands behind the camera, which looks over the plank from the
 -- front, so the hammer seems to be in their own hand.
 local STEP_OFFSET = Vector3.new(0, 1, 19)
@@ -402,7 +407,7 @@ local function buildBench(model: Model, origin: Vector3): Part
 		board = bevelled({
 			Name = if k == #STACK then "BenchTop" else "BenchBase",
 			Size = size,
-			Position = origin + Vector3.new(layer[4], y + size.Y / 2, 0),
+			Position = origin + Vector3.new(layer[4], y + size.Y / 2, BLOCK_Z),
 			Material = Enum.Material.Wood,
 			Color = Color3.fromHex(if k % 2 == 0 then "#B87444" else "#A8683E"),
 			Parent = model,
@@ -1956,16 +1961,24 @@ local function beyondWall(model: Instance, f: CFrame, index: number)
 		)
 		x = x1
 	end
-	backdrop(model, f * CFrame.new(0, BACKDROP_FOOT, BACKDROP_Z))
 end
 
+-- The scenery goes in its own model, "Courtyard". It is the stand-in for the
+-- traced mesh the bench's player builds (Client.Controllers.CourtyardMesh),
+-- which hides this model on that client only, so collisions stay and other
+-- players still see it. The backdrop stays a direct child of the station:
+-- Client.Controllers.Backdrop looks for it there.
 local function dressCourtyard(model: Model, origin: Vector3, index: number)
 	local f = CFrame.new(origin)
-	courtPaving(model, f, -COURT_HALF, COURT_HALF, COURT_FRONT, COURT_BACK - 0.9, index * 17 + 3)
-	leftSmithy(model, f, index)
-	rightHall(model, f, index)
-	backGate(model, f, index)
-	beyondWall(model, f, index)
+	local court = Instance.new("Model")
+	court.Name = "Courtyard"
+	court.Parent = model
+	courtPaving(court, f, -COURT_HALF, COURT_HALF, COURT_FRONT, COURT_BACK - 0.9, index * 17 + 3)
+	leftSmithy(court, f, index)
+	rightHall(court, f, index)
+	backGate(court, f, index)
+	beyondWall(court, f, index)
+	backdrop(model, f * CFrame.new(0, BACKDROP_FOOT, BACKDROP_Z))
 end
 
 -- Builds the courtyard round a bench. A failure here is logged and leaves
@@ -2025,7 +2038,7 @@ local function buildStation(index: number): Model
 	bevelled({
 		Name = "Block",
 		Size = BLOCK_SIZE,
-		Position = origin + Vector3.new(0, BENCH_HEIGHT + BLOCK_SIZE.Y / 2, 0),
+		Position = origin + Vector3.new(0, BENCH_HEIGHT + BLOCK_SIZE.Y / 2, BLOCK_Z),
 		Parent = model,
 	}, Bevel.chamfer(BLOCK_SIZE, "X", 0.13, 0.03, 0.28), Bevel.PLANK_WEAR)
 	local nailPoint = makePart({

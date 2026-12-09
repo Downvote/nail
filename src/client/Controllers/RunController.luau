@@ -17,23 +17,23 @@ local Net = require(Shared.Net)
 local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
 local Actions = require(script.Parent.Parent.Actions)
+local CourtyardMesh = require(script.Parent.CourtyardMesh)
 
 -- Relative to the nail point (the plank's top centre), fitted to the
--- courtyard render the scene is copied from: 2.4 over the plank and 12.1 in
--- front of the nail, looking 3 degrees down, so the plank's corners, the
--- nail, the gate and the buildings either side land where the render has
--- them (see Stations).
-local RUN_EYE = Vector3.new(0, 2.41, 12.1)
-local RUN_LOOK = Vector3.new(0, 1.77, 0.12)
+-- reference courtyard render the scene is traced from: level, 2.27 over the
+-- plank and 12.1 in front of the nail. From exactly here every traced line
+-- of Shared.CourtyardMesh lands on the render's own pixel (the render's
+-- focal length is 1009 of its 1624 pixels across, with the nail 812 in).
+local RUN_EYE = Vector3.new(0, 2.27, 12.1)
+local RUN_LOOK = Vector3.new(0, 2.27, 0)
 local MENU_EYE = Vector3.new(-4.4, 2.8, 14.5)
 local MENU_LOOK = Vector3.new(-2.8, 0.9, 0)
 -- The render is very wide (about 3.4:1), 78 degrees across. The camera
 -- keeps that whole width on screens 16:9 and wider (showing more of the
--- frames and sky above and the bench below than the render does), the
--- render's height on screens wider still, and on narrower ones (4:3, a
--- phone held upright) shows a little less of the sides rather than bending
--- into a fish-eye.
-local RUN_HALF_WIDTH = math.tan(math.rad(78 / 2))
+-- traced mesh's invented rooftops above and floor below than the render
+-- does), and on narrower ones (4:3, a phone held upright) shows a little
+-- less of the sides rather than bending into a fish-eye.
+local RUN_HALF_WIDTH = 812 / 1009
 local RUN_FOV_MIN, RUN_FOV_MAX = 27, 49
 local MENU_FOV = 46
 local COMBO_ZOOM = 4 -- degrees of field of view narrowed by a full combo bar
@@ -115,9 +115,12 @@ local function updateCamera(dt: number)
 
 	local inRun = State.mode == "run" or State.mode == "starting"
 	-- The Work tab is the bench itself, framed as in a run (and so is
-	-- training); the other tabs pull back behind their panels.
+	-- training); the other tabs pull back behind their panels. The traced
+	-- courtyard mesh only lines up from the bench camera, so while it is up
+	-- the camera stays there and the panels simply cover it.
 	local atBench = State.atBench()
 		or (State.mode == "menu" and State.tab == "work" and not State.overlay)
+		or CourtyardMesh.isShown()
 	local base = point.Position
 	local target = CFrame.lookAt(
 		base + (if atBench then RUN_EYE else MENU_EYE),
@@ -142,10 +145,18 @@ local function updateCamera(dt: number)
 	camera.FieldOfView = current - comboZoom - punch
 	punch *= math.exp(-dt * 11)
 
+	-- The shake turns the camera about its own eye rather than moving it:
+	-- the traced courtyard is flat cut-outs that line up only from that eye,
+	-- and a moved eye would open cracks between them. Turning by shake / 12.1
+	-- moves the nail on screen as far as sliding by `shake` would.
 	local shakeOffset = CFrame.identity
 	if shake > 0.001 then
-		shakeOffset = CFrame.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake, 0)
-			* CFrame.Angles(0, 0, (math.random() - 0.5) * shake * 0.05)
+		local turn = shake / RUN_EYE.Z
+		shakeOffset = CFrame.Angles(
+			(math.random() - 0.5) * turn,
+			(math.random() - 0.5) * turn,
+			(math.random() - 0.5) * shake * 0.05
+		)
 		shake *= math.exp(-dt * 14)
 	else
 		shake = 0

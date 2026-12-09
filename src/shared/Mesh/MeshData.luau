@@ -2,7 +2,7 @@
 -- Triangle soup gathered per group (one group per texture), ready to be
 -- turned into EditableMeshes in chunks small enough for Roblox's limits.
 -- Each triangle keeps its own corners (no shared vertices), one flat
--- normal, a UV per corner and one colour.
+-- normal, and a UV and a colour per corner.
 
 local MeshData = {}
 
@@ -11,7 +11,7 @@ export type Group = {
 	positions: { Vector3 }, -- three per triangle
 	uvs: { Vector2 }, -- three per triangle
 	normals: { Vector3 }, -- one per triangle
-	colors: { Color3 }, -- one per triangle
+	colors: { Color3 }, -- three per triangle
 }
 
 export type MeshData = {
@@ -37,8 +37,9 @@ function MeshData.group(data: MeshData, key: string): Group
 	return g
 end
 
--- Adds triangle a, b, c (anticlockwise seen from its front). Returns false
--- for a degenerate triangle, which is skipped.
+-- Adds triangle a, b, c (anticlockwise seen from its front), coloured ca,
+-- cb, cc at its corners (cb and cc default to ca). Returns false for a
+-- degenerate triangle, which is skipped.
 function MeshData.tri(
 	g: Group,
 	a: Vector3,
@@ -47,7 +48,9 @@ function MeshData.tri(
 	ua: Vector2,
 	ub: Vector2,
 	uc: Vector2,
-	color: Color3
+	ca: Color3,
+	cb: Color3?,
+	cc: Color3?
 ): boolean
 	local n = (b - a):Cross(c - a)
 	if n.Magnitude < 1e-9 then
@@ -57,7 +60,8 @@ function MeshData.tri(
 	p[#p + 1], p[#p + 2], p[#p + 3] = a, b, c
 	u[#u + 1], u[#u + 2], u[#u + 3] = ua, ub, uc
 	table.insert(g.normals, n.Unit)
-	table.insert(g.colors, color)
+	local k = g.colors
+	k[#k + 1], k[#k + 2], k[#k + 3] = ca, cb or ca, cc or ca
 	return true
 end
 
