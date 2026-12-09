@@ -1,48 +1,30 @@
 #!/usr/bin/env python3
-"""Write the courtyard's triangles as a binary FBX for Roblox's importer.
-
-Input is the triangle dump from meshdump.luau, so the file holds exactly
-what tools/meshes/lib/Courtyard.luau builds from lib/CourtyardMesh.luau. Each
-group (Surfaces, Lines) is cut into meshes of at most MAX_TRIANGLES, the
-same runs lib/MeshData.luau's chunks makes, and each mesh becomes one
-FBX model: Roblox imports every model as a MeshPart.
+"""A binary FBX writer for Roblox's importer: meshes of flat-shaded,
+vertex-coloured triangles, each its own FBX model (Roblox imports every
+model as a MeshPart, named after it).
 
 Every corner keeps its colour (an FBX vertex colour, which Roblox imports
 as the mesh's vertex colour and multiplies by MeshPart.Color), its flat
-normal and a planar UV. Positions are in studs from the bench's origin,
-Y up and the camera looking down -Z, which is Roblox's own frame, so no
-axis is converted; triangles keep their anticlockwise winding.
+normal and its place on the texture atlas (UV, v up as FBX has it). Positions are in studs, Y up, -Z forward, which is
+Roblox's own frame, so no axis is converted; triangles keep their
+anticlockwise winding.
 
-It also writes <out>.json: for each mesh, its name, triangle count and the
-bounds of its corners, which upload_model.py writes into
-src/shared/CourtyardAsset.luau for the game to place the parts by.
-
-Usage (from the repository root):
-    lune run tools/meshes/meshdump.luau tools/meshes/lib/CourtyardMesh /tmp/tris.bin
-    python3 tools/meshes/export_fbx.py /tmp/tris.bin /tmp/courtyard.fbx
-
-Only numpy and the standard library are used.
+export.py builds the courtyard and writes it with this. Only numpy and the
+standard library are used.
 """
 
 from __future__ import annotations
 
-import json
 import struct
-import sys
 import zlib
-from pathlib import Path
 
 import numpy as np
 
-# meshdump.luau's record: 9 float32 positions, 3 float32 normal,
-# 9 float32 colours (one per corner), uint8 group (1 = Surfaces, 2 = Lines)
-RECORD = np.dtype([("p", "<f4", (3, 3)), ("n", "<f4", 3), ("c", "<f4", (3, 3)), ("g", "u1")])
-GROUPS = {1: "Surfaces", 2: "Lines"}
-# lib/MeshData.luau's MAX_TRIANGLES: Roblox imports at most 20,000 per mesh
+# A triangle: its three corners, its flat normal, each corner's colour and
+# each corner's UV.
+RECORD = np.dtype([("p", "<f4", (3, 3)), ("n", "<f4", 3), ("c", "<f4", (3, 3)), ("uv", "<f4", (3, 2))])
+# Roblox imports at most 20,000 triangles per mesh
 MAX_TRIANGLES = 19000
-# UVs tile every TILE studs across each triangle's plane (no texture uses
-# them; Roblox's importer just likes meshes to have some)
-TILE = 6.0
 
 VERSION = 7400
 
@@ -137,26 +119,6 @@ def prop(parent: Node, name: str, ptype: str, label: str, flags: str, *values: b
 
 # --- the scene ---------------------------------------------------------------
 
-def chunks(tris: np.ndarray) -> list[tuple[str, np.ndarray]]:
-    """Each group's triangles in runs of at most MAX_TRIANGLES, named as the
-    game names them: group name and the run's first triangle (from 1)."""
-    out = []
-    for gi in sorted(np.unique(tris["g"])):
-        group = tris[tris["g"] == gi]
-        for first in range(0, len(group), MAX_TRIANGLES):
-            out.append((f"{GROUPS[int(gi)]}{first + 1}", group[first:first + MAX_TRIANGLES]))
-    return out
-
-
-def planar_uvs(p: np.ndarray, n: np.ndarray) -> np.ndarray:
-    """(T, 3, 2) UVs: each corner projected onto its triangle's plane."""
-    ref = np.where(np.abs(n[:, 1:2]) < 0.9, [[0.0, 1.0, 0.0]], [[1.0, 0.0, 0.0]])
-    u = np.cross(ref, n)
-    u /= np.linalg.norm(u, axis=1, keepdims=True)
-    v = np.cross(n, u)
-    return np.stack([np.einsum("tkj,tj->tk", p, u), np.einsum("tkj,tj->tk", p, v)], axis=2) / TILE
-
-
 def geometry(gid: int, name: str, tris: np.ndarray) -> Node:
     t = len(tris)
     corners = tris["p"].astype(np.float64).reshape(-1, 3)
@@ -170,7 +132,7 @@ def geometry(gid: int, name: str, tris: np.ndarray) -> Node:
     rgba = np.concatenate([tris["c"].reshape(-1, 3), np.ones((t * 3, 1), np.float32)], axis=1)
     colors, color_index = np.unique(rgba.astype(np.float64), axis=0, return_inverse=True)
 
-    uv = planar_uvs(tris["p"].astype(np.float64), tris["n"].astype(np.float64)).reshape(-1, 2)
+    uv = tris["uv"].astype(np.float64).reshape(-1, 2)
     uvs, uv_index = np.unique(np.round(uv, 6), axis=0, return_inverse=True)
 
     g = Node("Geometry", _l(gid), _s(f"{name}\x00\x01Geometry"), _s("Mesh"))
@@ -246,7 +208,7 @@ def material(matid: int, name: str) -> Node:
 
 
 def scene(meshes: list[tuple[str, np.ndarray]]) -> list[Node]:
-    creator = "nail tools/meshes/export_fbx.py"
+    creator = "nail tools/courtyard/fbx.py"
     header = Node("FBXHeaderExtension")
     header.add("FBXHeaderVersion", _i(1003))
     header.add("FBXVersion", _i(VERSION))
@@ -306,25 +268,3 @@ def scene(meshes: list[tuple[str, np.ndarray]]) -> list[Node]:
     return [header, Node("FileId", _r(FILE_ID)), Node("CreationTime", _s(CREATION_TIME)),
             Node("Creator", _s(creator)), settings, documents, Node("References"),
             definitions, objects, connections, takes]
-
-
-def main() -> None:
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: export_fbx.py <tris.bin> <out.fbx>")
-    tris = np.fromfile(sys.argv[1], dtype=RECORD)
-    meshes = chunks(tris)
-    out = Path(sys.argv[2])
-    out.write_bytes(write_fbx(scene(meshes)))
-    summary = []
-    for name, part in meshes:
-        corners = part["p"].reshape(-1, 3).astype(np.float64)
-        lo, hi = corners.min(axis=0), corners.max(axis=0)
-        summary.append({"name": name, "triangles": len(part),
-                        "min": [float(x) for x in lo], "max": [float(x) for x in hi]})
-        print(f"{name}: {len(part)} triangles, {np.round(hi - lo, 3)} studs")
-    out.with_suffix(".json").write_text(json.dumps({"meshes": summary}, indent=1) + "\n")
-    print(f"wrote {out} ({out.stat().st_size / 1e6:.2f} MB)")
-
-
-if __name__ == "__main__":
-    main()

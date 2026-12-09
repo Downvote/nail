@@ -1,15 +1,15 @@
 --!strict
--- The traced courtyard round your own bench, as real polygon meshes.
+-- The courtyard round your own bench, as real 3D meshes.
 --
--- It is the reference courtyard cut along every one of its white outlines
--- (tools/meshes): each cell a flat polygon coloured corner by corner from
--- the painting, each outline a thin strip lying on the surface under it.
--- It was uploaded as ordinary MeshParts (Shared.CourtyardAsset), which the
--- server loads into ReplicatedStorage.CourtyardModel
--- (Server.Systems.CourtyardAsset). This clones that model round your own
--- bench once its meshes have loaded, and then hides that bay's
--- server-built stand-in scenery (its "Courtyard" model) on this client. If
--- the model never comes or its meshes don't load, the stand-in stays.
+-- The smithy, the hall, the yard and the gate are built whole in 3D
+-- (tools/courtyard) and textured from one atlas cut from the stylized
+-- texture sheet. They were uploaded as ordinary MeshParts
+-- (Shared.CourtyardAsset), which the server loads into
+-- ReplicatedStorage.CourtyardModel (Server.Systems.CourtyardAsset). This
+-- clones that model round your own bench once its meshes and texture have
+-- loaded, and then hides that bay's server-built stand-in scenery (its
+-- "Courtyard" model) and puts out its lamps on this client. If the model
+-- never comes or anything in it doesn't load, the stand-in stays.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -36,7 +36,7 @@ local function clear()
 	for inst in hidden do
 		if inst:IsA("BasePart") or inst:IsA("Decal") then
 			inst.LocalTransparencyModifier = 0
-		elseif inst:IsA("SurfaceGui") then
+		elseif inst:IsA("SurfaceGui") or inst:IsA("Light") then
 			inst.Enabled = true
 		end
 	end
@@ -47,23 +47,18 @@ local function clear()
 	end
 end
 
--- Stand-in parts that stay in sight: the grass beyond the back wall, which
--- the mesh's open sky looks down onto in front of the painted backdrop.
-local KEEP = { Field = true }
-
--- Hides the stand-in scenery on this client only; its collisions stay.
+-- Hides the stand-in scenery on this client only (the mesh has its own
+-- lamps); its collisions stay.
 local function hideStandIn(station: Instance)
 	local standIn = station:FindFirstChild("Courtyard")
 	if not standIn then
 		return
 	end
 	for _, inst in standIn:GetDescendants() do
-		if KEEP[inst.Name] then
-			continue
-		elseif inst:IsA("BasePart") or inst:IsA("Decal") then
+		if inst:IsA("BasePart") or inst:IsA("Decal") then
 			inst.LocalTransparencyModifier = 1
 			hidden[inst] = true
-		elseif inst:IsA("SurfaceGui") and inst.Enabled then
+		elseif (inst:IsA("SurfaceGui") or inst:IsA("Light")) and inst.Enabled then
 			inst.Enabled = false
 			hidden[inst] = true
 		end
@@ -92,7 +87,7 @@ local function notice(reason: string)
 	label.TextWrapped = true
 	label.TextSize = 16
 	label.Font = Enum.Font.GothamMedium
-	label.Text = "Studio only: the traced courtyard didn't load, so the part-built courtyard is showing. "
+	label.Text = "Studio only: the courtyard meshes didn't load, so the part-built courtyard is showing. "
 		.. `Roblox only loads asset {CourtyardAsset.assetId} for its owner's experiences: `
 		.. "publish the place under the account that uploaded it, or play while signed in as it.\n"
 		.. reason
@@ -123,7 +118,7 @@ local function source(mine: number): (Model?, string?)
 			return nil, `the server couldn't load it: {err}`
 		end
 		if os.clock() > slow then
-			warn(`[CourtyardMesh] still waiting for the server to load the traced courtyard`)
+			warn(`[CourtyardMesh] still waiting for the server to load the courtyard`)
 			slow = math.huge
 		end
 		task.wait(0.5)
@@ -148,8 +143,8 @@ local function build(station: Instance, mine: number): boolean
 		fail(why or "no model")
 		return false
 	end
-	-- every mesh loads before any is shown (a mesh still in moderation
-	-- loads as nothing)
+	-- every mesh and the texture load before any is shown (an asset still in
+	-- moderation loads as nothing)
 	local failed: { string } = {}
 	local ok, err = pcall(function()
 		ContentProvider:PreloadAsync({ model }, function(content: string, status: Enum.AssetFetchStatus)
@@ -165,7 +160,7 @@ local function build(station: Instance, mine: number): boolean
 		fail(`loading its meshes failed: {err}`)
 		return false
 	elseif #failed > 0 then
-		fail(`these meshes didn't load: {table.concat(failed, ", ")}`)
+		fail(`these didn't load (an image still in moderation fails too): {table.concat(failed, ", ")}`)
 		return false
 	end
 	-- the parts sit round the world origin as if it were the bench's
@@ -176,7 +171,7 @@ local function build(station: Instance, mine: number): boolean
 	copy.Parent = Workspace
 	shown = copy
 	hideStandIn(station)
-	print(`[CourtyardMesh] showing the traced courtyard round {station.Name}`)
+	print(`[CourtyardMesh] showing the courtyard round {station.Name}`)
 	return true
 end
 
@@ -195,13 +190,6 @@ local function refresh()
 			build(station, mine)
 		end
 	end)
-end
-
--- True while the mesh stands round this player's bench. It only lines up
--- seen from the bench camera (Client.Controllers.RunController), which
--- therefore stays put while it is shown.
-function CourtyardMesh.isShown(): boolean
-	return shown ~= nil
 end
 
 function CourtyardMesh.start()

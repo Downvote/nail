@@ -16,15 +16,20 @@ return function(T)
 	local CourtyardAsset = T.requireSrc("shared/CourtyardAsset")
 	local parts = CourtyardAsset.parts
 
+	-- the frame part i's mesh is kept in: A's frames in turn
+	local function frame(A, i)
+		return A[(i - 1) % #A + 1]
+	end
+
 	-- what an importer that turned the model by Q, scaled it by s and moved
-	-- it by t, keeping part i's mesh in frame A[i], would hand back
+	-- it by t, keeping part i's mesh in frame(A, i), would hand back
 	local function import(Q, A, s, t)
 		local out = {}
 		for i, p in parts do
-			local raw = ImportFit.absolute(A[i]:VectorToObjectSpace(p.max - p.min))
+			local raw = ImportFit.absolute(frame(A, i):VectorToObjectSpace(p.max - p.min))
 			local centre = (p.min + p.max) / 2
 			out[p.name] = {
-				cframe = CFrame.new(Q:VectorToWorldSpace(centre * s) + t) * Q * A[i],
+				cframe = CFrame.new(Q:VectorToWorldSpace(centre * s) + t) * Q * frame(A, i),
 				size = raw * s,
 			}
 		end
@@ -37,10 +42,10 @@ return function(T)
 	local X90 = CFrame.Angles(-math.pi / 2, 0, 0)
 	local Z90 = CFrame.Angles(0, 0, math.pi / 2)
 	local cases = {
-		{ "nothing turned", I, { I, I, I }, 1, Vector3.zero },
-		{ "the model turned round and scaled", Y180, { I, I, I }, 0.0357, Vector3.new(5, 1, 2) },
-		{ "meshes kept Z-up, parts turned upright", I, { X90, X90, X90 }, 1, Vector3.zero },
-		{ "a quarter turn with Z-up meshes", Y90, { X90, X90, X90 }, 0.28, Vector3.new(-4, 0, 9) },
+		{ "nothing turned", I, { I }, 1, Vector3.zero },
+		{ "the model turned round and scaled", Y180, { I }, 0.0357, Vector3.new(5, 1, 2) },
+		{ "meshes kept Z-up, parts turned upright", I, { X90 }, 1, Vector3.zero },
+		{ "a quarter turn with Z-up meshes", Y90, { X90 }, 0.28, Vector3.new(-4, 0, 9) },
 		{ "a different frame per mesh", Y180, { X90, Y90, Z90 }, 2.54, Vector3.new(10, -3, 7) },
 	}
 
@@ -69,13 +74,14 @@ return function(T)
 				expect(near(fit.whole.UpVector, Q.UpVector, 1e-4)).toBe(true)
 				for i, p in parts do
 					local cframe, size = ImportFit.place(p, fit.turns[p.name])
-					-- the mesh fills the part's box in its own frame, A[i]: each
+					-- the mesh fills the part's box in its own frame: each
 					-- corner of that box must land on a corner of the export
-					local raw = ImportFit.absolute(A[i]:VectorToObjectSpace(p.max - p.min))
+					local a = frame(A, i)
+					local raw = ImportFit.absolute(a:VectorToObjectSpace(p.max - p.min))
 					local centre = (p.min + p.max) / 2
 					for _, u in { Vector3.new(0.5, 0.5, 0.5), Vector3.new(-0.5, 0.5, -0.5), Vector3.new(0.5, -0.5, -0.5) } do
 						local placed = cframe:PointToWorldSpace(size * u)
-						local exported = centre + A[i]:VectorToWorldSpace(raw * u)
+						local exported = centre + a:VectorToWorldSpace(raw * u)
 						expect((placed - exported).Magnitude).toBeLessThan(1e-3)
 					end
 				end
@@ -85,10 +91,7 @@ return function(T)
 		it("tells boxes apart by proportion whichever way they're turned", function()
 			local a = ImportFit.shape(Vector3.new(56.3, 18.1, 44.0))
 			expect(near(a, ImportFit.shape(Vector3.new(18.1 * 2, 44.0 * 2, 56.3 * 2)), 1e-6)).toBe(true)
-			-- the courtyard's two look-alike parts still differ
-			local s1 = ImportFit.shape(parts[1].max - parts[1].min)
-			local l1 = ImportFit.shape(parts[3].max - parts[3].min)
-			expect((s1 - l1).Magnitude).toBeGreaterThan(0.01)
+			expect((a - ImportFit.shape(Vector3.new(56.3, 18.1, 30.0))).Magnitude).toBeGreaterThan(0.01)
 		end)
 	end)
 end
