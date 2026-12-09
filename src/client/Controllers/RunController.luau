@@ -22,7 +22,7 @@ local CourtyardMesh = require(script.Parent.CourtyardMesh)
 -- Relative to the nail point (the plank's top centre), fitted to the
 -- reference courtyard render the scene is traced from: level, 2.27 over the
 -- plank and 12.1 in front of the nail. From exactly here every traced line
--- of Shared.CourtyardMesh lands on the render's own pixel (the render's
+-- of the courtyard mesh lands on the render's own pixel (the render's
 -- focal length is 1009 of its 1624 pixels across, with the nail 812 in).
 local RUN_EYE = Vector3.new(0, 2.27, 12.1)
 local RUN_LOOK = Vector3.new(0, 2.27, 0)

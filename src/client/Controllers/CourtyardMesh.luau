@@ -1,78 +1,35 @@
 --!strict
--- The traced courtyard round your own bench, built as real polygon meshes.
+-- The traced courtyard round your own bench, as real polygon meshes.
 --
--- Shared.CourtyardMesh is the reference courtyard cut along every one of
--- its white outlines: each cell a flat polygon coloured corner by corner
--- from the painting, each outline a thin strip lying on the surface under
--- it (see Shared.Mesh.Courtyard). EditableMeshes can only be made on the
--- client, so this builds them here, for your bench only, and then hides
--- that bay's server-built stand-in scenery (its "Courtyard" model) on this
--- client. If anything fails (say the place has the mesh APIs switched off)
--- the stand-in simply stays.
---
--- Needs "Allow Mesh / Image APIs" on (Game Settings > Security in Studio;
--- for a published game, "Enable Mesh / Image APIs" on the Creator
--- Dashboard).
+-- It is the reference courtyard cut along every one of its white outlines
+-- (tools/meshes): each cell a flat polygon coloured corner by corner from
+-- the painting, each outline a thin strip lying on the surface under it.
+-- It was uploaded as ordinary MeshParts (Shared.CourtyardAsset), which the
+-- server loads into ReplicatedStorage.CourtyardModel
+-- (Server.Systems.CourtyardAsset). This clones that model round your own
+-- bench once its meshes have loaded, and then hides that bay's
+-- server-built stand-in scenery (its "Courtyard" model) on this client. If
+-- the model never comes or its meshes don't load, the stand-in stays.
 
-local AssetService = game:GetService("AssetService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local Shared = ReplicatedStorage.Shared
-local Courtyard = require(Shared.Mesh.Courtyard)
-local MeshData = require(Shared.Mesh.MeshData)
+local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
 
 local CourtyardMesh = {}
 
 local localPlayer = Players.LocalPlayer
-local data: MeshData.MeshData? = nil
-local folder: Folder? = nil
-local editables: { EditableMesh } = {}
+local shown: Model? = nil
 local hidden: { [Instance]: boolean } = {}
 local token = 0
 
--- Yield now and then while building so the game keeps drawing frames.
-local TRIANGLES_PER_YIELD = 2500
-
-local function meshData(): MeshData.MeshData
-	if not data then
-		local packed = require(Shared.CourtyardMesh) :: string
-		data = Courtyard.build(Courtyard.decode(packed))
-	end
-	return data :: MeshData.MeshData
-end
-
-local function chunkMesh(
-	g: MeshData.Group,
-	first: number,
-	last: number
-): (EditableMesh, Vector3, Vector3)
-	local lo, hi = MeshData.bounds(g, first, last)
-	local centre = (lo + hi) / 2
-	local em = AssetService:CreateEditableMesh()
-	assert(em, "CreateEditableMesh gave nothing back (out of mesh memory on this device?)")
-	local p, uv, c = g.positions, g.uvs, g.colors
-	for t = first, last do
-		local b = (t - 1) * 3
-		local v1 = em:AddVertex(p[b + 1] - centre)
-		local v2 = em:AddVertex(p[b + 2] - centre)
-		local v3 = em:AddVertex(p[b + 3] - centre)
-		local face = em:AddTriangle(v1, v2, v3)
-		local n = em:AddNormal(g.normals[t])
-		em:SetFaceNormals(face, { n, n, n })
-		em:SetFaceUVs(face, { em:AddUV(uv[b + 1]), em:AddUV(uv[b + 2]), em:AddUV(uv[b + 3]) })
-		em:SetFaceColors(
-			face,
-			{ em:AddColor(c[b + 1], 1), em:AddColor(c[b + 2], 1), em:AddColor(c[b + 3], 1) }
-		)
-		if (t - first) % TRIANGLES_PER_YIELD == TRIANGLES_PER_YIELD - 1 then
-			task.wait()
-		end
-	end
-	return em, centre, hi - lo
-end
+local MODEL_NAME = "CourtyardModel"
+local ERROR_ATTRIBUTE = "CourtyardModelError"
+-- How long to wait for the server to load the model.
+local MODEL_WAIT = 60
 
 local function clear()
 	for inst in hidden do
@@ -83,14 +40,10 @@ local function clear()
 		end
 	end
 	table.clear(hidden)
-	if folder then
-		folder:Destroy()
-		folder = nil
+	if shown then
+		shown:Destroy()
+		shown = nil
 	end
-	for _, em in editables do
-		em:Destroy()
-	end
-	table.clear(editables)
 end
 
 -- Stand-in parts that stay in sight: the grass beyond the back wall, which
@@ -117,7 +70,8 @@ local function hideStandIn(station: Instance)
 end
 
 -- In Studio, a failure also shows on screen for a while: the output
--- window is easy to miss, and the usual cause is one setting.
+-- window is easy to miss, and the usual cause is which account the place
+-- belongs to.
 local function notice(reason: string)
 	if not RunService:IsStudio() then
 		return
@@ -137,8 +91,9 @@ local function notice(reason: string)
 	label.TextWrapped = true
 	label.TextSize = 16
 	label.Font = Enum.Font.GothamMedium
-	label.Text = "Studio only: the traced courtyard mesh failed, so the part-built courtyard is showing. "
-		.. "Usual fix: File > Game Settings > Security > Allow Mesh / Image APIs, then Play again.\n"
+	label.Text = "Studio only: the traced courtyard didn't load, so the part-built courtyard is showing. "
+		.. `Roblox only loads asset {CourtyardAsset.assetId} for its owner's experiences: `
+		.. "publish the place under the account that uploaded it, or play while signed in as it.\n"
 		.. reason
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 8)
@@ -153,67 +108,71 @@ local function notice(reason: string)
 	end)
 end
 
+-- The server's copy of the model, or why there is none.
+local function source(): (Model?, string?)
+	local deadline = os.clock() + MODEL_WAIT
+	while true do
+		local model = ReplicatedStorage:FindFirstChild(MODEL_NAME)
+		if model and model:IsA("Model") then
+			return model, nil
+		end
+		local err = ReplicatedStorage:GetAttribute(ERROR_ATTRIBUTE)
+		if typeof(err) == "string" then
+			return nil, `the server couldn't load it: {err}`
+		end
+		if os.clock() > deadline then
+			return nil, `the server hadn't loaded it after {MODEL_WAIT} s`
+		end
+		task.wait(0.5)
+	end
+end
+
+local function fail(reason: string)
+	warn(`[CourtyardMesh] kept the stand-in scenery: {reason}`)
+	notice(reason)
+end
+
 local function build(station: Instance, mine: number): boolean
 	local nail = station:WaitForChild("NailPoint", 30)
 	if not nail or not nail:IsA("BasePart") or mine ~= token then
 		return false
 	end
-	local origin = nail.Position - Courtyard.NAIL
-	local out = Instance.new("Folder")
-	out.Name = "CourtyardMesh"
-	local made: { EditableMesh } = {}
-	local started = os.clock()
-	local triangles = 0
-	print(`[CourtyardMesh] building the traced courtyard round {station.Name}`)
-	local ok, err = pcall(function()
-		local all = meshData()
-		for _, key in all.order do
-			local g = all.groups[key]
-			for _, run in MeshData.chunks(g) do
-				local em, centre, size = chunkMesh(g, run[1], run[2])
-				table.insert(made, em)
-				if mine ~= token then
-					return
-				end
-				local part = AssetService:CreateMeshPartAsync(Content.fromObject(em), {
-					CollisionFidelity = Enum.CollisionFidelity.Box,
-					RenderFidelity = Enum.RenderFidelity.Precise,
-				})
-				part.Name = `{key}{run[1]}`
-				part.Anchored = true
-				part.CanCollide = false
-				part.CanQuery = false
-				part.CanTouch = false
-				part.CastShadow = false
-				part.Material = Enum.Material.SmoothPlastic
-				part.Color = Color3.new(1, 1, 1)
-				part.Size = size
-				part.CFrame = CFrame.new(origin + centre)
-				part.Parent = out
-				triangles += run[2] - run[1] + 1
-			end
-		end
-	end)
-	if not ok or mine ~= token then
-		if not ok then
-			warn(`[CourtyardMesh] kept the stand-in scenery: {err}`)
-			notice(tostring(err))
-		end
-		out:Destroy()
-		for _, em in made do
-			em:Destroy()
-		end
+	local model, why = source()
+	if mine ~= token then
+		return false
+	elseif not model then
+		fail(why or "no model")
 		return false
 	end
-	editables = made
-	folder = out
-	out.Parent = Workspace
+	-- every mesh loads before any is shown (a mesh still in moderation
+	-- loads as nothing)
+	local failed: { string } = {}
+	local ok, err = pcall(function()
+		ContentProvider:PreloadAsync({ model }, function(content: string, status: Enum.AssetFetchStatus)
+			if status ~= Enum.AssetFetchStatus.Success then
+				table.insert(failed, `{content} ({status.Name})`)
+			end
+		end)
+	end)
+	if mine ~= token then
+		return false
+	end
+	if not ok then
+		fail(`loading its meshes failed: {err}`)
+		return false
+	elseif #failed > 0 then
+		fail(`these meshes didn't load: {table.concat(failed, ", ")}`)
+		return false
+	end
+	-- the parts sit round the world origin as if it were the bench's
+	local copy = model:Clone()
+	copy.Name = "CourtyardMesh"
+	copy.WorldPivot = CFrame.identity
+	copy:PivotTo(CFrame.new(nail.Position - CourtyardAsset.NAIL))
+	copy.Parent = Workspace
+	shown = copy
 	hideStandIn(station)
-	print(
-		`[CourtyardMesh] built {triangles} triangles in {#made} meshes, {math.round(
-			(os.clock() - started) * 10
-		) / 10} s`
-	)
+	print(`[CourtyardMesh] showing the traced courtyard round {station.Name}`)
 	return true
 end
 
@@ -238,7 +197,7 @@ end
 -- seen from the bench camera (Client.Controllers.RunController), which
 -- therefore stays put while it is shown.
 function CourtyardMesh.isShown(): boolean
-	return folder ~= nil
+	return shown ~= nil
 end
 
 function CourtyardMesh.start()

@@ -16,10 +16,10 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check formatting
-        run: stylua --check src tests
+        run: stylua --check src tests tools/meshes/lib
 
       - name: Lint
-        run: selene src
+        run: selene src tools/meshes/lib
 
       - name: Unit tests (pure game logic)
         run: lune run tests/run

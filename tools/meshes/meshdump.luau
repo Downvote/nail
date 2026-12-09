@@ -1,11 +1,12 @@
--- Builds the courtyard's triangles with the game's own code and writes them
--- as a flat binary: per triangle 9 float32 positions, 3 float32 normal,
--- 3 float32 colour, and a uint8 group index.
+-- Builds the courtyard's triangles with tools/meshes/lib/Courtyard.luau and
+-- writes them as a flat binary: per triangle 9 float32 positions, 3 float32
+-- normal, 9 float32 colours (one per corner), and a uint8 group index
+-- (1 = Surfaces, 2 = Lines).
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
-local ROOT = "src"
+local LIB = "tools/meshes/lib"
 local loaded = {}
 local function load(path)
 	if loaded[path] then return loaded[path] end
@@ -20,8 +21,8 @@ local function load(path)
 	loaded[path] = chunk()
 	return loaded[path]
 end
-local Courtyard = load(ROOT .. "/shared/Mesh/Courtyard")
-local dataPath = process.args[1] or (ROOT .. "/shared/CourtyardMesh")
+local Courtyard = load(LIB .. "/Courtyard")
+local dataPath = process.args[1] or (LIB .. "/CourtyardMesh")
 local t0 = os.clock()
 local scene = Courtyard.decode(load(dataPath))
 local t1 = os.clock()

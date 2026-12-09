@@ -1,6 +1,6 @@
 --!strict
--- Triangle soup gathered per group (one group per texture), ready to be
--- turned into EditableMeshes in chunks small enough for Roblox's limits.
+-- Triangle soup gathered per group, ready to be cut into meshes small
+-- enough for Roblox's limits.
 -- Each triangle keeps its own corners (no shared vertices), one flat
 -- normal, and a UV and a colour per corner.
 
@@ -19,8 +19,8 @@ export type MeshData = {
 	order: { string },
 }
 
--- Roblox allows 20,000 triangles and 60,000 vertices in one EditableMesh;
--- every triangle here has three vertices of its own.
+-- Roblox imports at most 20,000 triangles in one mesh (and an EditableMesh
+-- holds at most 60,000 vertices; every triangle here has three of its own).
 MeshData.MAX_TRIANGLES = 19000
 
 function MeshData.new(): MeshData

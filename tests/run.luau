@@ -51,6 +51,8 @@ local function scan(dir: string)
 	end
 end
 scan(ROOT)
+local TOOLS = "tools/meshes/lib"
+scan(TOOLS)
 
 local function resolveFile(path: string): string?
 	local entry = tree[path]
@@ -109,6 +111,11 @@ end
 -- Resolve "shared/Logic/Run" -> module under src/
 local function requireSrc(relative: string): any
 	return fakeRequire(makeInstance(`{ROOT}/{relative}`))
+end
+
+-- Resolve "Courtyard" -> module under tools/meshes/lib/
+local function requireTool(name: string): any
+	return fakeRequire(makeInstance(`{TOOLS}/{name}`))
 end
 
 ---------------------------------------------------------------------------
@@ -195,6 +202,7 @@ local T = {
 	it = it,
 	expect = expect,
 	requireSrc = requireSrc,
+	requireTool = requireTool,
 	seededRng = seededRng,
 }
 

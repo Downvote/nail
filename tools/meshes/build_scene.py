@@ -1,7 +1,7 @@
-"""Traced reference + scene facets -> Shared.CourtyardMesh.
+"""Traced reference + scene facets -> tools/meshes/lib/CourtyardMesh.luau.
 
 usage: build_scene.py [out.luau] [preview folder]
-(out defaults to src/shared/CourtyardMesh.luau; with a preview folder it also
+(out defaults to tools/meshes/lib/CourtyardMesh.luau; with a preview folder it also
 writes the cell map there, scene_cells.png, and its facet ids, scene_fid.npy)
 """
 import os, sys, time, numpy as np, cv2
@@ -124,5 +124,5 @@ fade = np.clip(dist / 24.0, 0, 1)
 pieces = pack.split_big(pack.build_pieces(built, paint, lambda f: fac_col[f['name']], fade))
 print('pieces', len(pieces), 'verts', sum(len(p.verts) for p in pieces), 'tris', sum(len(p.tris) for p in pieces), round(time.time() - t, 1), 's')
 data = pack.payload(pieces, rib + inv_rib)
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'shared', 'CourtyardMesh.luau')
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib', 'CourtyardMesh.luau')
 print('payload bytes', len(data), 'module chars', pack.write_module(data, out))

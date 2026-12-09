@@ -41,8 +41,8 @@ end
 
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
-	local MeshData = T.requireSrc("shared/Mesh/MeshData")
-	local Courtyard = T.requireSrc("shared/Mesh/Courtyard")
+	local MeshData = T.requireTool("MeshData")
+	local Courtyard = T.requireTool("Courtyard")
 
 	describe("MeshData", function()
 		it("keeps a colour per corner, defaulting to the first", function()
@@ -197,8 +197,8 @@ return function(T)
 		end)
 	end)
 
-	describe("Shared.CourtyardMesh", function()
-		local scene = Courtyard.decode(T.requireSrc("shared/CourtyardMesh"))
+	describe("tools/meshes/lib/CourtyardMesh", function()
+		local scene = Courtyard.decode(T.requireTool("CourtyardMesh"))
 		local data = Courtyard.build(scene)
 
 		it("unpacks the traced courtyard", function()
@@ -212,7 +212,7 @@ return function(T)
 			end
 		end)
 
-		it("fits in the few EditableMeshes a client may hold", function()
+		it("fits in a few meshes under Roblox's limits", function()
 			local meshes = 0
 			for _, key in data.order do
 				local g = data.groups[key]
@@ -240,6 +240,39 @@ return function(T)
 				end
 				expect(away).toBe(0)
 			end
+		end)
+	end)
+
+	-- The game sizes and places the uploaded parts from Shared.CourtyardAsset,
+	-- so it must describe the meshes this data builds: re-export and
+	-- re-upload (tools/meshes/README.md) whenever the data changes.
+	describe("Shared.CourtyardAsset", function()
+		local CourtyardAsset = T.requireSrc("shared/CourtyardAsset")
+		local data = Courtyard.build(Courtyard.decode(T.requireTool("CourtyardMesh")))
+
+		it("has a real asset and the data's nail height", function()
+			expect(CourtyardAsset.assetId).toBeGreaterThan(0)
+			expect(CourtyardAsset.assetId % 1).toBe(0)
+			expect((CourtyardAsset.NAIL - Courtyard.NAIL).Magnitude).toBeNear(0, 1e-6)
+		end)
+
+		it("lists the meshes the data builds, with their bounds", function()
+			local k = 0
+			for _, key in data.order do
+				local g = data.groups[key]
+				for _, run in MeshData.chunks(g) do
+					k += 1
+					local part = CourtyardAsset.parts[k]
+					expect(part ~= nil).toBe(true)
+					expect(part.name).toBe(`{key}{run[1]}`)
+					expect(part.triangles).toBe(run[2] - run[1] + 1)
+					local lo, hi = MeshData.bounds(g, run[1], run[2])
+					expect((part.min - lo).Magnitude).toBeNear(0, 1e-4)
+					expect((part.max - hi).Magnitude).toBeNear(0, 1e-4)
+					expect(part.triangles).toBeLessThan(20001)
+				end
+			end
+			expect(#CourtyardAsset.parts).toBe(k)
 		end)
 	end)
 end

@@ -1964,9 +1964,9 @@ local function beyondWall(model: Instance, f: CFrame, index: number)
 end
 
 -- The scenery goes in its own model, "Courtyard". It is the stand-in for the
--- traced mesh the bench's player builds (Client.Controllers.CourtyardMesh),
--- which hides this model on that client only, so collisions stay and other
--- players still see it. The backdrop stays a direct child of the station:
+-- traced mesh courtyard the bench's player puts up round the bench
+-- (Client.Controllers.CourtyardMesh), which hides this model on that client
+-- only, so collisions stay and other players still see it. The backdrop stays a direct child of the station:
 -- Client.Controllers.Backdrop looks for it there.
 local function dressCourtyard(model: Model, origin: Vector3, index: number)
 	local f = CFrame.new(origin)

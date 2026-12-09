@@ -2,10 +2,11 @@
 -- The courtyard as traced from the reference: every surface cut into cells
 -- along the reference's outline lines and coloured corner by corner from
 -- its painting, and every outline line as a thin strip lying on the
--- surface under it. Shared.CourtyardMesh holds it packed (tools/meshes);
--- decode() unpacks it and build() turns it into triangles. Pure: the client builds
--- EditableMeshes from the result, and the tests and preview tools run it
--- as it is.
+-- surface under it. CourtyardMesh, next to this, holds it packed;
+-- decode() unpacks it and build() turns it into triangles. Pure: the tools
+-- export the result for upload (meshdump.luau, export_fbx.py) and draw it,
+-- and the tests check it. The game itself only loads the uploaded meshes
+-- (Shared.CourtyardAsset).
 --
 -- Packed layout (little-endian), base64:
 --   u16 piece count, then per piece (one plane of one material):
@@ -165,8 +166,8 @@ end
 Courtyard.NAIL = Vector3.new(0, 2.42, 0)
 
 -- All surfaces go in one "Surfaces" group (their colours are in the
--- vertices, so they share one look) and the outlines in "Lines": a client
--- may only hold a few EditableMeshes.
+-- vertices, so they share one look) and the outlines in "Lines", so the
+-- whole courtyard is only a few meshes.
 function Courtyard.build(scene: Scene): MeshData.MeshData
 	local data = MeshData.new()
 	for _, piece in scene.pieces do
