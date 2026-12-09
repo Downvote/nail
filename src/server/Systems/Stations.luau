@@ -1520,6 +1520,11 @@ end
 -- far village on one big upright sheet facing the camera, shown unlit so it
 -- reads as distance rather than as a lit wall. Its image is Backdrop in
 -- Shared.TextureIds; the sheet is there (bare) until that is uploaded.
+-- The sheet is wide enough to fill a bench camera's view, far wider than a
+-- bay, so it lies in the same plane as its neighbours' and overlaps them:
+-- shown together they would fight over every pixel and flicker. So every
+-- painting is built switched off, and each client turns on only the one
+-- behind its own bench (Client.Controllers.Backdrop).
 local BACKDROP_Z = -78
 local BACKDROP_FOOT = -6 -- its bottom edge, below the ground so no gap shows
 local BACKDROP_SIZE = Vector2.new(184, 69)
@@ -1542,6 +1547,7 @@ local function backdrop(model: Instance, foot: CFrame)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Painting"
 	gui.Face = Enum.NormalId.Back -- +Z, toward the camera
+	gui.Enabled = false -- see above
 	gui.LightInfluence = 0
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 8
@@ -1842,7 +1848,10 @@ local function backGate(model: Instance, f: CFrame, index: number)
 	-- the wall of chunky stones across the bay
 	local x = -COURT_HALF
 	while x < COURT_HALF do
-		local x1 = math.min(x + rng:NextNumber(2.2, 3.4), COURT_HALF)
+		local x1 = x + rng:NextNumber(2.2, 3.4)
+		if x1 > COURT_HALF - 1 then
+			x1 = COURT_HALF -- the last stone takes up the rest, never a sliver
+		end
 		chamferSpan(
 			model,
 			"BackWall",
@@ -1930,7 +1939,10 @@ local function beyondWall(model: Instance, f: CFrame, index: number)
 	span(model, "Field", C_GRASS, f, V(-COURT_HALF, -0.1, -80), V(COURT_HALF, 0, COURT_BACK - 0.9))
 	local x = -COURT_HALF
 	while x < COURT_HALF do
-		local x1 = math.min(x + rng:NextNumber(2.6, 4), COURT_HALF)
+		local x1 = x + rng:NextNumber(2.6, 4)
+		if x1 > COURT_HALF - 1 then
+			x1 = COURT_HALF -- the last stone takes up the rest, never a sliver
+		end
 		chamferSpan(
 			model,
 			"Parapet",
