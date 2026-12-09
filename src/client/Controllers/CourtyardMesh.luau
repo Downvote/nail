@@ -17,6 +17,7 @@
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
@@ -51,6 +52,7 @@ local function chunkMesh(
 	local lo, hi = MeshData.bounds(g, first, last)
 	local centre = (lo + hi) / 2
 	local em = AssetService:CreateEditableMesh()
+	assert(em, "CreateEditableMesh gave nothing back (out of mesh memory on this device?)")
 	local p, uv, c = g.positions, g.uvs, g.colors
 	for t = first, last do
 		local b = (t - 1) * 3
@@ -114,17 +116,57 @@ local function hideStandIn(station: Instance)
 	end
 end
 
+-- In Studio, a failure also shows on screen for a while: the output
+-- window is easy to miss, and the usual cause is one setting.
+local function notice(reason: string)
+	if not RunService:IsStudio() then
+		return
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "CourtyardMeshNotice"
+	gui.DisplayOrder = 100
+	gui.ResetOnSpawn = false
+	local label = Instance.new("TextLabel")
+	label.AnchorPoint = Vector2.new(0.5, 0)
+	label.Position = UDim2.new(0.5, 0, 0, 8)
+	label.Size = UDim2.new(0.6, 0, 0, 0)
+	label.AutomaticSize = Enum.AutomaticSize.Y
+	label.BackgroundColor3 = Color3.fromRGB(60, 20, 20)
+	label.BackgroundTransparency = 0.15
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextWrapped = true
+	label.TextSize = 16
+	label.Font = Enum.Font.GothamMedium
+	label.Text = "Studio only: the traced courtyard mesh failed, so the part-built courtyard is showing. "
+		.. "Usual fix: File > Game Settings > Security > Allow Mesh / Image APIs, then Play again.\n"
+		.. reason
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 8)
+	pad.PaddingBottom = UDim.new(0, 8)
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.Parent = label
+	label.Parent = gui
+	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+	task.delay(30, function()
+		gui:Destroy()
+	end)
+end
+
 local function build(station: Instance, mine: number): boolean
 	local nail = station:WaitForChild("NailPoint", 30)
 	if not nail or not nail:IsA("BasePart") or mine ~= token then
 		return false
 	end
 	local origin = nail.Position - Courtyard.NAIL
-	local all = meshData()
 	local out = Instance.new("Folder")
 	out.Name = "CourtyardMesh"
 	local made: { EditableMesh } = {}
+	local started = os.clock()
+	local triangles = 0
+	print(`[CourtyardMesh] building the traced courtyard round {station.Name}`)
 	local ok, err = pcall(function()
+		local all = meshData()
 		for _, key in all.order do
 			local g = all.groups[key]
 			for _, run in MeshData.chunks(g) do
@@ -148,12 +190,14 @@ local function build(station: Instance, mine: number): boolean
 				part.Size = size
 				part.CFrame = CFrame.new(origin + centre)
 				part.Parent = out
+				triangles += run[2] - run[1] + 1
 			end
 		end
 	end)
 	if not ok or mine ~= token then
 		if not ok then
 			warn(`[CourtyardMesh] kept the stand-in scenery: {err}`)
+			notice(tostring(err))
 		end
 		out:Destroy()
 		for _, em in made do
@@ -165,6 +209,11 @@ local function build(station: Instance, mine: number): boolean
 	folder = out
 	out.Parent = Workspace
 	hideStandIn(station)
+	print(
+		`[CourtyardMesh] built {triangles} triangles in {#made} meshes, {math.round(
+			(os.clock() - started) * 10
+		) / 10} s`
+	)
 	return true
 end
 
