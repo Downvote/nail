@@ -173,6 +173,7 @@ local MESH_FOLDER = "HammerMeshes"
 local LOOK_FOLDER = "HammerLooks"
 
 type MeshSource = {
+	id: string,
 	head: MeshPart,
 	handle: MeshPart,
 	look: SurfaceAppearance?,
@@ -198,7 +199,14 @@ local function meshSource(templateId: string): MeshSource?
 	if not look and not colorMap then
 		return nil
 	end
-	return { head = head, handle = handle, look = look, colorMap = colorMap, info = info }
+	return {
+		id = templateId,
+		head = head,
+		handle = handle,
+		look = look,
+		colorMap = colorMap,
+		info = info,
+	}
 end
 
 -- The meshes arrive as one folder; once all of it is here, redraw.
@@ -1522,6 +1530,8 @@ local PAINTED: Look =
 	{ material = Enum.Material.SmoothPlastic, color = Color3.new(1, 1, 1), transparency = 0 }
 
 local function wear(part: MeshPart, m: MeshSource)
+	-- dimmed on the bench by how bright its paint is (Client.Controllers.BenchTone)
+	part:SetAttribute("ToneHammer", m.id)
 	if m.look then
 		m.look:Clone().Parent = part
 	elseif m.colorMap then

@@ -126,6 +126,27 @@ Config.MATERIAL_HARDNESS = 0.06
 Config.MATERIAL_COINS = 0.35
 
 ---------------------------------------------------------------------------
+-- The bench under the courtyard's even light (Client.Controllers.
+-- CourtyardMesh: white ambient and a stop brighter) is drawn about `gain`
+-- times brighter than its paint, which washes out the slab and hammer.
+-- While that light is on, each painted slab and hammer is dimmed
+-- (SurfaceAppearance.Color, Client.Controllers.BenchTone) so that the
+-- bright end of its colour map (Shared.LookTone) lands at `target`:
+--   dim = clamp(target / (gain * brightEnd), least, most)   (linear light)
+-- `most` dims every look a little; `least` keeps the brightest readable.
+-- `gain` is an estimate made outside Studio: raise it if the bench still
+-- looks washed out, lower it if it looks too dark.
+---------------------------------------------------------------------------
+Config.BENCH_TONE = {
+	gain = 2.6,
+	target = 0.55,
+	most = 0.75,
+	least = 0.25,
+	-- a look with no measurement (not painted yet) counts as this bright
+	unknown = 0.45,
+}
+
+---------------------------------------------------------------------------
 -- Luck. Every nail's material is rolled: material X (1 in X) or anything
 -- rarer comes up with chance luck / X. A run's luck starts at 1 and each
 -- material broken adds LUCK_PER_BREAK times the hammer's luck stat, so a

@@ -63,6 +63,21 @@ and the calls made where they left something open (marked *call*).
     also listens to `Player.Chatted`, and the QA tab needs no chat at all.
     Each command answers with a notice (a boss whose model didn't load says
     why).
+- **Bench brightness**: the courtyard's even light (white ambient, a stop
+  brighter) drew the slab and hammer two to three times brighter than their
+  paint, so bright materials washed out to white. While that light is on,
+  `Client.Controllers.BenchTone` dims each painted slab and hammer
+  (`SurfaceAppearance.Color`) by how bright its colour map is at its bright
+  end (`tools/tone.py` measures it into `src/shared/LookTone.luau`): bright
+  looks most, every look a little (`Config.BENCH_TONE`).
+  - *Call:* the gain (2.6) is an estimate made outside Studio. If the bench
+    still looks washed out raise `Config.BENCH_TONE.gain`; if it looks too
+    dark lower it. Menus (their own light) and bosses are left as they were.
+- **Paint ahead**: a SurfaceAppearance's maps only download when something
+  first wears it, so a fresh slab showed its plain colour for a moment.
+  `Client.Controllers.TexturePreload` fetches the looks of the materials at
+  least 1% likely to be next (at the luck the next nail is rolled with),
+  the hammers they drop and the equipped hammer.
 - **Boss arenas**: while you fight a boss the courtyard round your bench
   turns its way (`src/shared/BossArena.luau`, built by
   `Client.Controllers.BossArena`): the dragon's fire rises along the walls

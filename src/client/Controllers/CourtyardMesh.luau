@@ -30,6 +30,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
 
 local CourtyardMesh = {}
@@ -81,6 +82,8 @@ local function evenLight()
 		savedLighting[key] = lighting[key]
 		lighting[key] = value
 	end
+	-- the slabs and hammers on the bench dim to match (Client.Controllers.BenchTone)
+	Lighting:SetAttribute("BenchGain", Config.BENCH_TONE.gain)
 end
 
 local function restoreLighting()
@@ -88,6 +91,7 @@ local function restoreLighting()
 		lighting[key] = value
 	end
 	table.clear(savedLighting)
+	Lighting:SetAttribute("BenchGain", nil)
 	for gui, brightness in dimmed do
 		gui.Brightness = brightness
 	end
