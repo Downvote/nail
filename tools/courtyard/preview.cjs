@@ -169,7 +169,7 @@ window.draw = async (view, lights, stride) => {
       o = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
     }`);
   gl.useProgram(mp);
-  const vpm = mul(persp(view.fovy, view.w / view.h, 0.3, view.far || 400), lookAt(view.eye, view.look, [0, 1, 0]));
+  const vpm = mul(persp(view.fovy, view.w / view.h, view.near || 0.3, view.far || 400), lookAt(view.eye, view.look, [0, 1, 0]));
   // view.fog: { start, density } (studs from the eye, per stud)
   const fg = view.fog || { start: 25, density: 0.006 };
   gl.uniform1f(gl.getUniformLocation(mp, "fogStart"), fg.start);

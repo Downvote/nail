@@ -57,7 +57,7 @@ VIEWS = {
     "edge": dict(eye=[290.0, 9.0, 28.0], look=[600.0, 120.0, 28.0], fovy=62.0, w=1600, h=900),
     "north": dict(eye=[200.0, 50.0, -80.0], look=[120.0, 6.0, -170.0], fovy=55.0, w=1600, h=900),
     # straight down on the square: the plan
-    "plan": dict(eye=[0.0, 2600.0, 1.0], look=[0.0, 0.0, 0.0], fovy=9.5, w=1800, h=1200, far=3000,
+    "plan": dict(eye=[0.0, 2600.0, 1.0], look=[0.0, 0.0, 0.0], fovy=9.5, w=1800, h=1200, near=2000.0, far=3000,
                  fog={"start": 2900, "density": 0.0}),
 }
 
