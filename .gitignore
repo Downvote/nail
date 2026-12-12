@@ -34,3 +34,7 @@ tools/slabs/out/
 # Hammer meshes, review sheets and manifest (tools/hammers/hammers.py rebuilds
 # them; tools/hammers/uploaded.json keeps the asset ids)
 tools/hammers/out/
+
+# Boss meshes and manifest (tools/bosses/bosses.py rebuilds them;
+# tools/bosses/uploaded.json keeps the asset ids)
+tools/bosses/out/
