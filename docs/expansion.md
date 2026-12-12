@@ -495,6 +495,70 @@ and the calls made where they left something open (marked *call*).
   - *Call:* not done: a baked ambient-occlusion pass for the plaza like
     the workshop's (its meshes are many times larger); Roblox's own
     shadows light it.
+- **The plaza, doubled, gardened and turned to its middle** (later
+  requests: "the waterfall animations are backward. also, make the plaza
+  much more detailed, with more props, decor and walls to make it more
+  lively. some parts also dont make sense, like the paths which dont
+  connect to anything. there are also still things missing from the
+  reference, like the grassy areas. also, some tiles still have obvious
+  loops, like the grass tiles with the flowers, and a dirt texture for the
+  center of the plaza, could you make the ring around the hammer statue
+  animated water too?"; "also, remove the giant hammer  next to the
+  nailing block in the plaza"; "make the whole plaza even bigger too,
+  about double the current size. compensate with more decor and details";
+  "make it such that all the workspaces in the plaza face the center
+  instead of all towards one side").
+  - *Call (falls):* the falls' two streak layers slide the other way
+    (`Slide` -9 and -5 in `Server.Systems.Plaza`), so the water falls
+    down. The runs were already right and are unchanged.
+  - *Call (the ring):* the ring round the statue is a channel of running
+    water, 4.6 studs wide, between two stone kerbs, flowing round
+    anticlockwise seen from above in the same textured run water as the
+    streams (each segment a box turned to the ring, its texture sliding
+    along it; `PlazaLayout` now asks which side of the turned box the
+    water runs along). Two slab bridges with parapets and lanterns cross
+    it, north and south, where the road does. The light tiles lie across
+    both kerbs. Outside it: a cobbled field with benches facing the
+    statue, lamps and urns, then the ring road and its curb.
+  - *Call (size):* the square is about twice as wide and twice as deep
+    as before (612 by 360 studs of paving) and everything round it grew
+    to fit: the gate, the valley, the lake, the meadow and the mountain
+    ring. Still twelve stalls, now spread over it in two columns a side.
+  - *Call (stalls):* every stall is turned to face the centre: the
+    eastern ones are the western ones turned half round. The door is the
+    gap in the middle of the front fence, the arrival spot just outside
+    it, a hanging lamp beside it. The giant hammer by the nailing block
+    is gone (the golden statue stays).
+  - *Call (paths):* every path leads somewhere: the road from the gate to
+    the south entrance, a lane between each side's two stall columns, two
+    walks east and west between the stall rows, a path from each door to
+    the nearest way, and a round path by the walls that joins them all.
+  - *Call (lawns and decor):* the spaces between the paths are lawns,
+    about 66, each given a style: parterres (box hedges, a fountain,
+    benches), groves (a well or a gazebo under trees), pergolas with
+    lavender, orchards, flower beds, fenced dirt yards behind the stalls
+    with a gate, verges, wild corners and narrow strips. Low stone walls
+    run round the parterres and the round path, with gaps where the paths
+    pass; stone arches with lanterns span the walks; bunting crosses the
+    walks and lanes; lamps line the road. Fifteen new props
+    (`kit_props.py`: a fountain, a well, a gazebo, a pergola, market
+    stalls, a cart, a wheelbarrow, hay bales, urns, barrel planters,
+    flower pots, a notice board, a double lamp, a trough and wood
+    piles). About 8,600 props in all, against 3,700 before.
+  - *Call (textures):* the grass tile is plain grass: short blades of the
+    swatch's own greens strewn evenly, no flowers baked in, so no flower
+    can be seen repeating. The flowers are daisies built as shapes and
+    strewn over the lawns, the valley and the meadow (part `Flowers`),
+    where no grid shows. Soil and dirt are plain earth in their swatch's
+    colour with a soft mottle and fine specks, nothing big enough to be
+    seen repeating; the yards use it.
+  - *Call:* the props stay separate parts rather than being baked into
+    the environment meshes: Roblox draws repeated meshes together, and a
+    baked copy of 8,600 props would be far over the mesh size limit.
+  - *Call:* nothing overlaps: `build.py` checks every collider, glow,
+    light tile and water box (2,248 colliders, 235 glows, 248 light
+    tiles, 92 water boxes; it found none), and the spec's piece limit
+    went from 2,500 to 3,500 for the bigger map.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -906,4 +970,7 @@ with their sheet in `tools/catalogue.py`.
   tried in Studio. The atlas image was still in Roblox's moderation review
   when uploaded; until it passes, the plaza shows untextured. The same
   holds for the environment atlas and the three water textures uploaded
-  with the bigger plaza.
+  with the bigger plaza, and for the environment atlas re-uploaded with
+  the doubled plaza (still in review when uploaded). How the doubled
+  plaza's 8,600 props and 36 environment meshes perform on a phone has
+  not been measured.

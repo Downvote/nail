@@ -26,28 +26,39 @@ WATER = np.array([0.47, 0.78, 0.94])
 
 VIEWS = {
     # like the reference: from above the south road, looking north over the square
-    "aerial": dict(eye=[0.0, 150.0, 250.0], look=[0.0, 0.0, -30.0], fovy=55.0, w=1800, h=1013),
+    "aerial": dict(eye=[0.0, 250.0, 400.0], look=[0.0, 0.0, -40.0], fovy=55.0, w=1800, h=1013, far=3000,
+                   fog={"start": 420, "density": 0.0012}),
     # the whole map from high above the meadow: the mountains all round
-    "overview": dict(eye=[0.0, 760.0, 820.0], look=[0.0, 0.0, -60.0], fovy=50.0, w=1800, h=1013, far=2400,
-                     fog={"start": 2000, "density": 0.0}),
-    "entrance": dict(eye=[0.0, 7.5, 92.0], look=[0.0, 4.0, 30.0], fovy=60.0, w=1600, h=900),
-    "stall": dict(eye=[-34.0, 7.0, 16.0], look=[-62.0, 3.0, -4.0], fovy=58.0, w=1600, h=900),
-    "outer": dict(eye=[-97.0, 7.0, 22.0], look=[-118.0, 3.0, -4.0], fovy=58.0, w=1600, h=900),
-    # down a walk between the rows: beds, benches, lamps, bunting, curbs
-    "walk": dict(eye=[30.0, 5.5, 29.0], look=[150.0, 2.0, 27.0], fovy=58.0, w=1600, h=900),
+    "overview": dict(eye=[0.0, 1300.0, 1400.0], look=[0.0, 0.0, -100.0], fovy=50.0, w=1800, h=1013, far=4200,
+                     fog={"start": 3800, "density": 0.0}),
+    "entrance": dict(eye=[0.0, 7.5, 176.0], look=[0.0, 4.0, 110.0], fovy=60.0, w=1600, h=900),
+    # the ring of water round the statue, from the south bridge's ramp
+    "ring": dict(eye=[0.0, 22.0, 78.0], look=[0.0, 0.0, 18.0], fovy=60.0, w=1600, h=900),
+    # an inner stall's open front, toward the middle
+    "stall": dict(eye=[82.0, 7.0, 12.0], look=[118.0, 4.0, 0.0], fovy=58.0, w=1600, h=900),
+    "outer": dict(eye=[184.0, 7.0, 14.0], look=[222.0, 4.0, 0.0], fovy=58.0, w=1600, h=900),
+    # down a walk between the rows: archways, gardens, benches, lamps, bunting
+    "walk": dict(eye=[14.0, 5.5, 50.0], look=[270.0, 2.0, 56.0], fovy=58.0, w=1600, h=900),
     # down a lane between the columns
-    "lane": dict(eye=[95.0, 6.0, 88.0], look=[95.0, 2.0, -40.0], fovy=58.0, w=1600, h=900),
+    "lane": dict(eye=[175.0, 6.0, 150.0], look=[175.0, 2.0, -60.0], fovy=58.0, w=1600, h=900),
+    # gardens close up
+    "parterre": dict(eye=[30.0, 16.0, -48.0], look=[55.0, 0.0, -84.0], fovy=60.0, w=1600, h=900),
+    "market": dict(eye=[55.0, 16.0, 40.0], look=[55.0, 0.0, 84.0], fovy=60.0, w=1600, h=900),
+    "yard": dict(eye=[150.0, 22.0, -56.0], look=[150.0, 0.0, -112.0], fovy=60.0, w=1600, h=900),
     # the falls down the north cliffs into their pool
-    "falls": dict(eye=[30.0, 24.0, -58.0], look=[54.0, 22.0, -130.0], fovy=62.0, w=1600, h=900),
+    "falls": dict(eye=[110.0, 26.0, -120.0], look=[153.0, 22.0, -200.0], fovy=62.0, w=1600, h=900),
     "statue": dict(eye=[14.0, 8.0, 30.0], look=[0.0, 7.0, 0.0], fovy=55.0, w=1600, h=900),
-    "gate": dict(eye=[0.0, 9.0, -30.0], look=[0.0, 8.0, -100.0], fovy=58.0, w=1600, h=900),
-    "valley": dict(eye=[0.0, 9.0, -150.0], look=[0.0, 14.0, -300.0], fovy=60.0, w=1600, h=900),
-    "lakeup": dict(eye=[0.0, 70.0, -270.0], look=[0.0, 10.0, -345.0], fovy=62.0, w=1600, h=900),
-    "lake": dict(eye=[24.0, 8.0, -250.0], look=[0.0, 24.0, -336.0], fovy=62.0, w=1600, h=900),
-    "meadow": dict(eye=[-20.0, 0.0, 132.0], look=[70.0, -6.0, 220.0], fovy=60.0, w=1600, h=900),
+    "gate": dict(eye=[0.0, 10.0, -120.0], look=[0.0, 12.0, -190.0], fovy=58.0, w=1600, h=900),
+    "valley": dict(eye=[0.0, 9.0, -200.0], look=[0.0, 14.0, -420.0], fovy=60.0, w=1600, h=900),
+    "lakeup": dict(eye=[0.0, 110.0, -400.0], look=[0.0, 10.0, -520.0], fovy=62.0, w=1600, h=900),
+    "lake": dict(eye=[40.0, 8.0, -440.0], look=[0.0, 24.0, -594.0], fovy=62.0, w=1600, h=900),
+    "meadow": dict(eye=[-30.0, 0.0, 200.0], look=[140.0, -8.0, 330.0], fovy=60.0, w=1600, h=900),
     # from the square's east edge, out over the cliffs: is there an outside?
-    "edge": dict(eye=[140.0, 9.0, 28.0], look=[400.0, 90.0, 28.0], fovy=62.0, w=1600, h=900),
-    "north": dict(eye=[100.0, 40.0, -40.0], look=[60.0, 6.0, -110.0], fovy=55.0, w=1600, h=900),
+    "edge": dict(eye=[290.0, 9.0, 28.0], look=[600.0, 120.0, 28.0], fovy=62.0, w=1600, h=900),
+    "north": dict(eye=[200.0, 50.0, -80.0], look=[120.0, 6.0, -170.0], fovy=55.0, w=1600, h=900),
+    # straight down on the square: the plan
+    "plan": dict(eye=[0.0, 2600.0, 1.0], look=[0.0, 0.0, 0.0], fovy=9.5, w=1800, h=1200, far=3000,
+                 fog={"start": 2900, "density": 0.0}),
 }
 
 

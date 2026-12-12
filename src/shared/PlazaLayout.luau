@@ -115,6 +115,23 @@ local SHAPES: { [string]: Shape } =
 local COVERS: { [string]: Cover } = { env = "env", prop = "prop" }
 -- each kind of water's part name
 local WATER: { [string]: string } = { fall = "Waterfall", run = "Stream", pool = "Pool" }
+
+-- A stream lying flat as a part turned so its Front face looks up and its
+-- Y runs downstream: a texture on that face is upright toward the way the
+-- water flows, as on any side face, so the game slides it downstream (a
+-- texture on a Top face has no "up" to go by). `size` and `cf` are the
+-- stream's box as built (level, `way` along X or Z).
+local function streamFrame(size: Vector3, cf: CFrame, way: Vector3): (Vector3, CFrame)
+	local down = Vector3.new(0, -1, 0)
+	local right = way:Cross(down)
+	local frame = CFrame.fromMatrix(cf.Position, right, way, down)
+	-- The box may be turned (the ring's run water is), so ask which of its own
+	-- sides the water runs along rather than which world axis.
+	local alongX = math.abs(cf.RightVector:Dot(way)) > 0.5
+	local across = if alongX then size.Z else size.X
+	local along = if alongX then size.X else size.Z
+	return Vector3.new(across, along, size.Y), frame
+end
 local CARRIER = Vector3.new(1, 0.2, 1) -- an emitter's invisible part
 
 -- A part's name from its look: "wallStone" -> "WallStone".
@@ -184,13 +201,17 @@ function PlazaLayout.build(): Layout
 	for _, w in PlazaData.water do
 		local kind = WATER[w.kind]
 		assert(kind, `PlazaData: water of no kind {w.kind}`)
+		local size, cf = w.size, w.cf
+		if w.kind == "run" then
+			size, cf = streamFrame(w.size, w.cf, w.way)
+		end
 		add({
 			name = kind,
 			group = "Water",
 			shape = "box",
 			look = "water",
-			size = w.size,
-			cf = w.cf,
+			size = size,
+			cf = cf,
 			solid = false,
 			small = true,
 			hidden = false,

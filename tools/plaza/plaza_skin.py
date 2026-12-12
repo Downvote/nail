@@ -32,11 +32,14 @@ multiply the texture.
 from __future__ import annotations
 
 import contextlib
+import sys
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 SHEETS = {1: HERE / "reference" / "sheet1.webp", 2: HERE / "reference" / "sheet2.webp"}
 ATLAS = HERE / "atlas.png"
 
@@ -136,7 +139,7 @@ ENV_ALIAS = {"meadow": "grass", "moss": "mossbrick"}  # worn as the other's cell
 # than a sheet swatch, so it repeats less often
 ENV_TILE: dict[str, tuple[float, float]] = {
     "cobble": (10.5, 10.5), "slab": (14.0, 14.0), "wall": (10.5, 10.5), "mossbrick": (12.0, 12.0),
-    "grass": (18.0, 18.0), "meadow": (18.0, 18.0),
+    "grass": (18.0, 18.0), "meadow": (18.0, 18.0), "soil": (7.0, 7.0), "dirt": (7.0, 7.0),
 }
 
 # atlas -> material -> its cells (x, y, size) in pixels, one per variant
@@ -630,22 +633,78 @@ def drawn_tiles(src: dict[str, np.ndarray]) -> dict[str, list[np.ndarray]]:
                 vs.append(synth.draw_stones(synth._labels_rows(lay, nn), lay, dict(look, salt=v), nn))
             vs = [vs[0]] + [synth.variant(vs[0], x, band=0.1, sides_only=True) for x in vs[1:]]
         out[name] = vs
-    # grass: quilted, flowers strewn afresh in each variant's middle
-    sprites, plain = synth.flower_sprites(src["grass"])
+    # grass: short blades strewn at random over the swatch's own greens,
+    # every one alike in size, so nothing stands out to be seen again a
+    # tile on (the flowers are strewn as shapes in the game, where no grid
+    # shows: build.py)
     ng = 176
-    base_t = synth.quilt(plain, ng, k=4, seed=1, turns=False)
-    spots0 = synth.flower_spots(ng, np.random.default_rng(5), 14, len(sprites))
-    vs = []
-    for v in range(count["grass"]):
-        t = base_t if v == 0 else synth.variant(base_t, synth.quilt(plain, ng, k=4, seed=1 + v, turns=False), band=0.15)
-        spots = spots0 if v == 0 else synth.flower_spots(ng, np.random.default_rng(5 + v), 14, len(sprites),
-                                                         keep=spots0, rim=ng * 0.08)
-        vs.append(synth.scatter_flowers(t, sprites, spots))
-    out["grass"] = vs
+    out["grass"] = [blades(src["grass"], ng, 71 + v) for v in range(count["grass"])]
+    # soil and dirt: plain earth in the swatch's own colour, mottled, with
+    # small specks; no tufts or stones big enough to be seen repeating
+    for name, seed in (("soil", 61), ("dirt", 67)):
+        out[name] = [earth(src[name], 2 * (CELL - 2 * PAD[CELL]), seed)]
     for name, vs in out.items():
         want = src[name].reshape(-1, 3).mean(0)
         out[name] = [np.clip(x * (want / x.reshape(-1, 3).mean(0)), 0, 1) for x in vs]
     return out
+
+
+def soften(img: np.ndarray, keep: float) -> np.ndarray:
+    """img with its fine detail kept only `keep` as strong (wrapping round,
+    so a tile stays seamless)."""
+    import cv2
+
+    n = img.shape[0]
+    wrap = np.tile(img, (3, 3, 1))
+    blur = cv2.GaussianBlur(wrap, (0, 0), 2.2)[n:2 * n, n:2 * n]
+    return np.clip(blur + (img - blur) * keep, 0, 1)
+
+
+def earth(swatch: np.ndarray, n: int, seed: int) -> np.ndarray:
+    """A seamless n x n tile of plain earth in the swatch's colour (its
+    green tufts left out): a soft mottle and fine specks, low in contrast."""
+    import synth
+
+    green = (swatch[..., 1] > swatch[..., 0] * 1.02) & (swatch[..., 1] > swatch[..., 2] * 1.1)
+    base = np.median(swatch[~green].reshape(-1, 3), 0)
+    rng = np.random.default_rng(seed)
+    m = synth.mottle(n, seed, broad=1.2, fine=0.7)
+    img = base[None, None, :] * (1.0 + 0.05 * m[..., None])
+    specks = rng.random((n, n))
+    img[specks > 0.985] *= 0.82
+    img[specks < 0.012] *= 1.12
+    return soften(np.clip(img, 0, 1), 0.8)
+
+
+def blades(swatch: np.ndarray, n: int, seed: int) -> np.ndarray:
+    """A seamless n x n tile of grass: the swatch's median green under a
+    fine grain, with short blades in its darker and lighter greens strewn
+    at random (wrapping round the edges)."""
+    import cv2
+
+    rng = np.random.default_rng(seed)
+    px = swatch.reshape(-1, 3)
+    green = px[(px[:, 1] > px[:, 0] * 1.02) & (px[:, 1] > px[:, 2] * 1.2)]
+    base = np.median(green, 0)
+    glum = green @ LUMA
+    dark = np.median(green[glum < np.quantile(glum, 0.1)], 0)
+    light = np.median(green[glum > np.quantile(glum, 0.9)], 0)
+    img = np.tile(base[None, None, :], (3 * n, 3 * n, 1)).astype(np.float32)
+    for _ in range(int(n * n / 9)):
+        x, y = rng.uniform(n, 2 * n, 2)
+        ang = rng.uniform(0, np.pi)
+        ln = rng.uniform(2.5, 4.5)
+        t = rng.random()
+        col = dark + (light - dark) * t
+        col = col * rng.uniform(0.94, 1.06)
+        dx, dy = np.cos(ang) * ln, np.sin(ang) * ln
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                p0 = (int(round((x + ox) * 4)), int(round((y + oy) * 4)))
+                p1 = (int(round((x + ox + dx) * 4)), int(round((y + oy + dy) * 4)))
+                cv2.line(img, p0, p1, tuple(float(c) for c in col), 1, cv2.LINE_AA, shift=2)
+    img = img[n:2 * n, n:2 * n]
+    return soften(np.clip(img, 0, 1), 0.75)
 
 
 def build_env_atlas(src: dict[str, np.ndarray]) -> np.ndarray:

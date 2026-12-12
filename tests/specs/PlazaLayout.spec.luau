@@ -120,7 +120,7 @@ return function(T)
 				)
 			end
 			expect(#layout.pieces).toBeGreaterThan(300)
-			expect(#layout.pieces).toBeLessThan(2500)
+			expect(#layout.pieces).toBeLessThan(3500)
 		end)
 
 		it("never overlap: they meet face to face", function()
@@ -285,7 +285,7 @@ return function(T)
 		it("stand on the square, inside its walls", function()
 			for _, spot in spots do
 				local p = spot.Position
-				assert(math.abs(p.X) < 150 and p.Z > -96 and p.Z < 96, `{p} is off the square`)
+				assert(math.abs(p.X) < 306 and p.Z > -180 and p.Z < 180, `{p} is off the square`)
 				expect(p.Y).toBeLessThan(0.25)
 				expect(p.Y).toBeGreaterThan(-0.01)
 			end

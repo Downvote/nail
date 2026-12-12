@@ -1138,6 +1138,333 @@ def nails(pr: Prop, rng) -> None:
         lathe(p, m, [(0.06, -0.7), (0.07, 0.55), (0.18, 0.55), (0.18, 0.66), (0.0, 0.68)], 6, L("metal", 0.95))
 
 
+# ------------------------------------------------------------------ the gardens: well, fountain, gazebo, carts, stands
+
+
+WATER_TOP = rgb("#7cc6ea")  # still water in a well, a fountain, a trough (plain, never glowing)
+HAY = rgb("#e6bf5c")
+CLAY = rgb("#c56f4a")
+PAPER = rgb("#f2e4c4")
+
+
+def inner_wall(p: Part, m: np.ndarray, r: float, y0: float, y1: float, seg: int, col, phase: float = 0.0) -> None:
+    """The inside of a round wall of radius r from y0 to y1, facing the axis
+    (a well's, a basin's)."""
+    a = phase + np.arange(seg) * 2 * np.pi / seg
+    for s in range(seg):
+        t = (s + 1) % seg
+        q = [(r * np.cos(a[s]), y0, r * np.sin(a[s])), (r * np.cos(a[t]), y0, r * np.sin(a[t])),
+             (r * np.cos(a[t]), y1, r * np.sin(a[t])), (r * np.cos(a[s]), y1, r * np.sin(a[s]))]
+        mid = (a[s] + a[t]) / 2
+        kit.polygon(p, m, q, col, outward=(2 * r * np.cos(mid), (y0 + y1) / 2, 2 * r * np.sin(mid)))
+
+
+def wheel(p: Part, m: np.ndarray, r: float, w: float, rng: np.random.Generator) -> None:
+    """A cart wheel about m's X: a rim, a hub and spokes."""
+    wood, iron = L("timber", 0.62), L("iron", 0.8)
+    turn = m @ Rz(90)
+    lathe(p, turn, [(r, -w / 2), (r, w / 2)], 14, iron, cap_bottom=False, cap_top=False)
+    inner_wall(p, turn, r - 0.2, -w / 2, w / 2, 14, wood)
+    for y, sgn in ((-w / 2, -1.0), (w / 2, 1.0)):
+        # the rim's flat sides, a hair off level so each faces its own way
+        lathe(p, turn @ T(0, y, 0), [(r, 0.0), (r - 0.2, sgn * 0.001)], 14, wood, cap_bottom=False, cap_top=False)
+    lathe(p, turn, [(0.28, -w / 2 - 0.12), (0.28, w / 2 + 0.12)], 8, iron)
+    for k in range(6):
+        a = np.radians(k * 60 + 15)
+        rod(p, apply(m, [0, 0.25 * np.sin(a), 0.25 * np.cos(a)]),
+            apply(m, [0, (r - 0.18) * np.sin(a), (r - 0.18) * np.cos(a)]), 0.08, wood, seg=5)
+
+
+def heap(p: Part, m: np.ndarray, w: float, d: float, cols, rng: np.random.Generator, n: int = 9, s: float = 0.32) -> None:
+    """Goods heaped in a crate or basket: little rounded lumps in `cols`."""
+    for k in range(n):
+        x, z = rng.uniform(-w / 2 + s, w / 2 - s), rng.uniform(-d / 2 + s, d / 2 - s)
+        y = s * 0.45 + rng.uniform(0.0, 0.12)
+        block(p, m @ T(x, y, z) @ Ry(rng.uniform(0, 90)), (s, s * 0.9, s), shade(cols[k % len(cols)],
+              rng.uniform(0.88, 1.0)), c=s * 0.3)
+
+
+@builds
+def well(pr: Prop, rng) -> None:
+    """A round stone well (sheet 2): a wall with a capped rim round dark
+    water, two posts holding a little tiled roof, a winch and its bucket."""
+    p = pr.part
+    seg = 14
+    stone = L("wall")
+    lathe(p, np.eye(4), [(2.3, 0.0), (2.3, 2.2)], seg, stone, cap_bottom=False, cap_top=False)
+    lathe(p, np.eye(4), [(2.3, 2.15), (2.55, 2.22), (2.55, 2.5), (1.75, 2.62)], seg,
+          [L("block", 0.85), L("block", 0.95), L("block")], cap_bottom=False, cap_top=False)
+    inner_wall(p, np.eye(4), 1.75, 1.4, 2.62, seg, shade(stone, 0.7))
+    cap(p, T(0, 1.4, 0), 1.75, seg, WATER_TOP)
+    dark = L("timber", 0.68)
+    for sx in (-1, 1):
+        box(p, (sx * 2.85 - 0.25, 0, -0.25), (sx * 2.85 + 0.25, 6.3, 0.25), dark, c=0.05, skip=("y-",))
+    rod(p, (-2.6, 4.5, 0), (2.6, 4.5, 0), 0.2, L("timber", 0.85), seg=8)
+    rod(p, (2.6, 4.5, 0), (3.3, 4.5, 0), 0.06, L("iron", 0.8), seg=6)
+    rod(p, (3.3, 4.5, 0), (3.3, 3.9, 0), 0.06, L("iron", 0.8), seg=6)
+    rod(p, (0, 4.3, 0), (0, 3.25, 0), 0.04, ROPE, seg=5)
+    lathe(p, T(0, 2.7, 0), [(0.32, 0.0), (0.42, 0.55)], 8, L("timber", 0.9), cap_top=False)
+    lathe(p, T(0, 2.7, 0), [(0.44, 0.42), (0.44, 0.5)], 8, L("iron", 0.8), cap_bottom=False, cap_top=False)
+    for sz in (-1, 1):
+        beam(p, (0, 7.55, 0), (0, 6.15, sz * 2.75), 7.0, 0.26, L("roof"), c=0.06)
+    beam(p, (-3.6, 7.62, 0), (3.6, 7.62, 0), 0.6, 0.35, L("roof", 0.75), c=0.1)
+    for sx in (-1, 1):
+        kit.prism(p, T(sx * 2.85, 6.25, 0) @ Ry(90), [(-2.3, 0.0), (2.3, 0.0), (0.0, 1.15)], 0.2, L("boards", 0.8),
+                  c=0.03)
+
+
+@builds
+def fountain(pr: Prop, rng) -> None:
+    """A round stone fountain: a broad basin with a capped rim, a pedestal
+    holding a bowl, a finial on top, still water in both."""
+    p = pr.part
+    seg = 20
+    stone, cap_col = L("block"), L("block", 0.9)
+    lathe(p, np.eye(4), [(4.3, 0.0), (4.3, 1.1)], seg, L("wall"), cap_bottom=False, cap_top=False)
+    lathe(p, np.eye(4), [(4.3, 1.05), (4.6, 1.12), (4.6, 1.42), (3.7, 1.55)], seg, [shade(cap_col, 0.9), cap_col,
+          stone], cap_bottom=False, cap_top=False)
+    inner_wall(p, np.eye(4), 3.7, 0.85, 1.55, seg, shade(stone, 0.75))
+    cap(p, T(0, 0.85, 0), 3.7, seg, WATER_TOP)
+    lathe(p, np.eye(4), [(1.05, 0.85), (0.72, 1.35), (0.55, 2.55), (1.75, 2.95), (1.85, 3.3), (1.35, 3.4)], 12,
+          [stone, stone, shade(stone, 0.88), cap_col, stone], cap_bottom=False, cap_top=False)
+    inner_wall(p, np.eye(4), 1.35, 3.1, 3.4, 12, shade(stone, 0.75))
+    cap(p, T(0, 3.1, 0), 1.35, 12, WATER_TOP)
+    lathe(p, np.eye(4), [(0.32, 3.1), (0.24, 3.75), (0.42, 3.95), (0.3, 4.25), (0.0, 4.5)], 8, cap_col,
+          cap_bottom=False)
+
+
+@builds
+def gazebo(pr: Prop, rng) -> None:
+    """An octagonal gazebo: a stone base with a plank floor, eight posts
+    railed round but for the front, a tiled roof with a finial, a lantern
+    hung in the middle."""
+    p = pr.part
+    R, seg, ph = 5.0, 8, np.pi / 8
+    lathe(p, np.eye(4), [(R + 0.4, 0.0), (R + 0.4, 0.6)], seg, L("block"), cap_bottom=False, cap_top=False, phase=ph)
+    cap(p, T(0, 0.6, 0), R + 0.4, seg, L("deck"), phase=ph)
+    dark = L("timber", 0.72)
+    angs = ph + np.arange(seg) * 2 * np.pi / seg
+    posts = [((R - 0.2) * np.cos(a), (R - 0.2) * np.sin(a)) for a in angs]
+    for x, z in posts:
+        box(p, (x - 0.25, 0.6, z - 0.25), (x + 0.25, 6.2, z + 0.25), dark, c=0.05)
+    for k in range(seg):
+        a0, a1 = posts[k], posts[(k + 1) % seg]
+        if abs(np.degrees((angs[k] + np.pi / seg) % (2 * np.pi)) - 90) < 1:
+            continue  # the way in, at the front
+        for y in (1.7, 2.7):
+            beam(p, (a0[0], y, a0[1]), (a1[0], y, a1[1]), 0.18, 0.22, L("timber", 0.85), c=0.03)
+    lathe(p, np.eye(4), [(R + 1.2, 6.2), (R + 1.2, 6.55), (0.45, 9.4), (0.0, 9.5)], seg,
+          [L("timber", 0.62), L("roof"), L("roof", 0.8)], cap_top=False, phase=ph)
+    lathe(p, T(0, 9.3, 0), [(0.3, 0.0), (0.3, 0.3), (0.12, 0.8), (0.0, 1.1)], 6, L("iron", 0.8), cap_bottom=False)
+    rod(p, (0, 6.2, 0), (0, 5.4, 0), 0.05, L("iron", 0.7), seg=6)
+    lantern(pr, T(0, 4.55, 0), 0.85)
+
+
+@builds
+def pergola(pr: Prop, rng) -> None:
+    """A timber pergola: four posts, beams and rafters overhead, vines with
+    pink flowers over the top and down one post."""
+    p = pr.part
+    W, D, H = 6.4, 4.0, 5.6
+    dark = L("timber", 0.75)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            box(p, (sx * W / 2 - 0.25, 0, sz * D / 2 - 0.25), (sx * W / 2 + 0.25, H, sz * D / 2 + 0.25), dark, c=0.06,
+                skip=("y-",))
+        box(p, (-W / 2 - 0.7, H, sx * D / 2 - 0.22), (W / 2 + 0.7, H + 0.5, sx * D / 2 + 0.22), dark, c=0.06)
+    for k in range(6):
+        x = -W / 2 + k * W / 5
+        box(p, (x - 0.15, H + 0.5, -D / 2 - 0.7), (x + 0.15, H + 0.85, D / 2 + 0.7), L("timber", 0.88), c=0.04)
+    voxels(p, [((-1.4, H + 1.05, 0.1), (2.3, 0.5, 2.0)), ((1.9, H + 0.95, -0.4), (1.6, 0.45, 1.8))], 0.7, L("leaves"),
+           rng)
+    voxels(p, [((W / 2 + 0.2, H * 0.62, D / 2 + 0.2), (0.45, H * 0.36, 0.45))], 0.55, L("leaves", 0.9), rng)
+    voxels(p, [((-0.4, H + 1.3, 0.6), (1.4, 0.3, 0.9)), ((2.2, H + 1.2, -0.8), (0.8, 0.25, 0.7))], 0.5,
+           L("pinkflowers"), rng)
+
+
+@builds
+def marketStall(pr: Prop, rng) -> None:
+    """A market stand: a plank counter on a boarded front, four posts under
+    a red and cream striped awning sloping to the front, baskets of goods."""
+    p = pr.part
+    W, D = 6.0, 3.2
+    dark, wood = L("timber", 0.7), L("planks")
+    box(p, (-W / 2, 2.4, -D / 2 + 0.4), (W / 2, 2.7, D / 2), wood, c=0.05)
+    box(p, (-W / 2 + 0.2, 0.0, D / 2 - 0.4), (W / 2 - 0.2, 2.4, D / 2 - 0.12), L("boards", 0.9), c=0.04,
+        skip=("y-",))
+    for sx in (-1, 1):
+        for z, h in ((-D / 2, 6.3), (D / 2 - 0.1, 5.3)):
+            box(p, (sx * W / 2 - 0.2, 0, z - 0.2), (sx * W / 2 + 0.2, h, z + 0.2), dark, c=0.05, skip=("y-",))
+    n = 6
+    sw = (W + 0.8) / n
+    for k in range(n):
+        x = -W / 2 - 0.4 + sw * (k + 0.5)
+        beam(p, (x, 6.4, -D / 2 - 0.4), (x, 5.15, D / 2 + 0.9), sw, 0.12, L("red") if k % 2 == 0 else L("cream"), c=0.0)
+        kit.prism(p, T(x, 5.1, D / 2 + 0.88), [(-sw / 2, 0.0), (sw / 2, 0.0), (0.0, -0.55)], 0.1,
+                  L("red") if k % 2 else L("cream"), c=0.0)
+    goods = [[rgb("#e0453c"), rgb("#f0a030")], [rgb("#7cc24a"), rgb("#e8d050")], [rgb("#a8503c"), rgb("#e0453c")]]
+    for k, x in enumerate((-1.9, 0.0, 1.9)):
+        m = T(x, 2.7, 0.15)
+        lathe(p, m, [(0.62, 0.0), (0.78, 0.42)], 8, L("timber", 0.9), cap_top=False)
+        heap(p, m @ T(0, 0.22, 0), 1.0, 1.0, goods[k], rng, n=7, s=0.3)
+    crate_box(p, T(-1.6, 0, -1.0), 1.4, 1.2, 1.2, rng)
+    crate_box(p, T(1.5, 0, -1.0), 1.2, 1.0, 1.1, rng)
+
+
+@builds
+def cart(pr: Prop, rng) -> None:
+    """A two-wheeled hand cart: a plank bed with low sides, its shafts
+    resting on the ground in front, a crate and sacks on board."""
+    p = pr.part
+    wood, dark = L("planks"), L("timber", 0.7)
+    box(p, (-1.6, 1.55, -2.4), (1.6, 1.8, 2.0), wood, c=0.05)
+    for sx in (-1, 1):
+        box(p, (sx * 1.6 - 0.12, 1.8, -2.4), (sx * 1.6 + 0.12, 2.55, 2.0), dark, c=0.04)
+    box(p, (-1.48, 1.8, -2.52), (1.48, 2.55, -2.28), dark, c=0.04)
+    box(p, (-1.48, 1.8, 1.88), (1.48, 2.3, 2.12), dark, c=0.04)
+    for sx in (-1, 1):
+        wheel(p, T(sx * 2.0, 1.2, -0.4), 1.2, 0.3, rng)
+        beam(p, (sx * 0.95, 1.6, 1.9), (sx * 0.95, 0.16, 5.3), 0.24, 0.24, dark, c=0.04)
+    rod(p, (-1.75, 1.2, -0.4), (1.75, 1.2, -0.4), 0.12, L("iron", 0.7), seg=6)
+    crate_box(p, T(-0.55, 1.8, -1.1), 1.4, 1.3, 1.4, rng)
+    for x, z in ((0.7, -1.3), (0.8, 0.6), (-0.6, 0.9)):
+        lathe(p, T(x, 1.8, z) @ Ry(rng.uniform(0, 90)), [(0.45, 0.0), (0.55, 0.3), (0.5, 0.75), (0.25, 0.95),
+              (0.15, 1.05)], 7, L("sack"), cap_top=False)
+
+
+@builds
+def wheelbarrow(pr: Prop, rng) -> None:
+    """A wooden wheelbarrow: a tray of soil, one wheel in front, two handles
+    and legs behind."""
+    p = pr.part
+    wood, dark = L("planks"), L("timber", 0.7)
+    box(p, (-0.85, 0.95, -1.1), (0.85, 1.1, 1.0), wood, c=0.04)
+    for sx in (-1, 1):
+        beam(p, (sx * 0.95, 1.4, -1.15), (sx * 0.95, 1.4, 1.05), 0.16, 0.9, wood, c=0.03, up=(-sx * 0.3, 1.0, 0.0))
+    beam(p, (-0.95, 1.4, 1.15), (0.95, 1.4, 1.15), 0.16, 0.9, wood, c=0.03, up=(0.0, 1.0, -0.3))
+    beam(p, (-0.9, 1.4, -1.2), (0.9, 1.4, -1.2), 0.16, 0.8, wood, c=0.03)
+    for k in range(5):
+        block(p, T(rng.uniform(-0.5, 0.5), 1.45, rng.uniform(-0.7, 0.6)) @ Ry(rng.uniform(0, 90)),
+              (0.8, 0.45, 0.7), shade(L("dirt"), rng.uniform(0.85, 1.0)), c=0.15)
+    wheel(p, T(0, 0.55, 1.75), 0.55, 0.22, rng)
+    for sx in (-1, 1):
+        beam(p, (sx * 0.55, 1.0, 1.75), (sx * 0.85, 1.35, -2.9), 0.16, 0.16, dark, c=0.03)
+        box(p, (sx * 0.7 - 0.08, 0, -0.95), (sx * 0.7 + 0.08, 1.0, -0.79), dark, c=0.02, skip=("y-",))
+
+
+@builds
+def hayBale(pr: Prop, rng) -> None:
+    """Two hay bales, one on the other turned across, tied with twine."""
+    p = pr.part
+    for m, (w, h, d) in ((np.eye(4), (2.6, 1.3, 1.6)), (T(0.2, 1.3, 0.0) @ Ry(78), (2.4, 1.2, 1.5))):
+        block(p, m @ T(0, h / 2, 0), (w, h, d), shade(HAY, rng.uniform(0.92, 1.0)), c=0.14)
+        for x in (-w * 0.25, w * 0.25):
+            block(p, m @ T(x, h / 2, 0), (0.1, h + 0.04, d + 0.04), ROPE, c=0.0)
+
+
+@builds
+def urn(pr: Prop, rng) -> None:
+    """A stone urn on a foot, planted with a round bush in flower."""
+    p = pr.part
+    stone = L("block")
+    lathe(p, np.eye(4), [(0.85, 0.0), (0.85, 0.3), (0.45, 0.42), (0.45, 0.9), (0.95, 1.4), (1.15, 2.0), (1.2, 2.2)], 10,
+          [stone, shade(stone, 0.95), stone, shade(stone, 0.9), stone, L("block", 0.9)], cap_bottom=False, cap_top=False)
+    cap(p, T(0, 2.12, 0), 1.18, 10, L("soil"))
+    voxels(p, canopy((0, 2.85, 0), 1.05, rng, k=4), 0.55, L("leaves"), rng)
+    voxels(p, [((0.3, 3.35, 0.2), (0.5, 0.25, 0.45))], 0.4, L("flowers"), rng)
+
+
+@builds
+def barrelPlanter(pr: Prop, rng) -> None:
+    """Half a barrel full of soil and flowers."""
+    p = pr.part
+    barrel_body(p, np.eye(4), 1.5, 2.4, rng, lid=False)
+    cap(p, T(0, 1.38, 0), 0.95, 12, L("soil"))
+    for k, (x, z) in enumerate(((-0.4, -0.3), (0.45, -0.1), (0.0, 0.45))):
+        voxels(p, canopy((x, 1.75, z), 0.5, rng, k=3), 0.4, L("flowers" if k % 2 else "pinkflowers"), rng)
+
+
+@builds
+def flowerPot(pr: Prop, rng) -> None:
+    """A clay pot of yellow flowers."""
+    p = pr.part
+    lathe(p, np.eye(4), [(0.42, 0.0), (0.55, 0.75), (0.68, 0.8), (0.68, 0.95)], 9,
+          [CLAY, shade(CLAY, 0.9), CLAY], cap_top=False)
+    cap(p, T(0, 0.88, 0), 0.6, 9, L("soil"))
+    voxels(p, canopy((0, 1.3, 0), 0.5, rng, k=3), 0.36, L("leaves"), rng)
+    for k in range(4):
+        a = k * 1.6 + rng.uniform(0, 0.5)
+        block(p, T(0.35 * np.cos(a), 1.65, 0.35 * np.sin(a)), (0.2, 0.12, 0.2), YELLOW, c=0.04)
+
+
+@builds
+def noticeBoard(pr: Prop, rng) -> None:
+    """A notice board: a board on two posts under a little tiled roof,
+    papers pinned to it."""
+    p = pr.part
+    dark = L("timber", 0.65)
+    for sx in (-1, 1):
+        box(p, (sx * 1.95 - 0.2, 0, -0.2), (sx * 1.95 + 0.2, 5.3, 0.2), dark, c=0.05, skip=("y-",))
+    box(p, (-1.75, 1.9, -0.12), (1.75, 4.4, 0.12), L("boards", 0.95), c=0.04)
+    for x, y, w, h in ((-1.05, 3.6, 0.9, 1.1), (0.1, 3.75, 0.8, 0.8), (1.05, 3.4, 0.8, 1.0), (-0.6, 2.5, 1.0, 0.7),
+                       (0.75, 2.45, 0.9, 0.75)):
+        box(p, (x - w / 2, y - h / 2, 0.12), (x + w / 2, y + h / 2, 0.16), shade(PAPER, rng.uniform(0.9, 1.0)), c=0.0)
+        block(p, T(x, y + h / 2 - 0.12, 0.18), (0.1, 0.1, 0.05), L("red"), c=0.0)
+    for sz in (-1, 1):
+        beam(p, (0, 5.85, 0), (0, 5.2, sz * 0.95), 4.7, 0.18, L("roof"), c=0.04)
+
+
+@builds
+def lampDouble(pr: Prop, rng) -> None:
+    """A tall lamp post with a crossarm, a lantern hung from each end."""
+    p = pr.part
+    stone_foot(p, 1.8, 1.3)
+    post = L("timber", 0.55)
+    box(p, (-0.32, 1.3, -0.32), (0.32, 8.6, 0.32), post, c=0.06)
+    box(p, (-0.44, 1.3, -0.44), (0.44, 1.7, 0.44), L("iron", 0.8), c=0.05)
+    iron = L("iron", 0.7)
+    box(p, (-2.2, 7.9, -0.18), (2.2, 8.25, 0.18), iron, c=0.04)
+    for sx in (-1, 1):
+        beam(p, (sx * 0.3, 6.9, 0), (sx * 1.6, 7.9, 0), 0.14, 0.14, iron, c=0.02)
+        rod(p, (sx * 1.95, 7.9, 0), (sx * 1.95, 7.4, 0), 0.05, iron, seg=6)
+        lantern(pr, T(sx * 1.95, 6.5, 0), 1.0, kind="lamp")
+    lathe(p, T(0, 8.6, 0), [(0.4, 0.0), (0.4, 0.14), (0.14, 0.5), (0.0, 0.62)], 6, iron)
+
+
+@builds
+def trough(pr: Prop, rng) -> None:
+    """A stone water trough."""
+    p = pr.part
+    stone = L("block")
+    box(p, (-1.8, 0, -0.7), (1.8, 0.5, 0.7), shade(stone, 0.92), c=0.08, skip=("y-",))
+    for sz in (-1, 1):
+        box(p, (-1.8, 0.5, sz * 0.7 - 0.24 * (sz > 0)), (1.8, 1.25, sz * 0.7 + 0.24 * (sz < 0)), stone, c=0.06)
+    for sx in (-1, 1):
+        box(p, (sx * 1.8 - 0.24 * (sx > 0), 0.5, -0.46), (sx * 1.8 + 0.24 * (sx < 0), 1.25, 0.46), stone, c=0.06)
+    kit.polygon(p, np.eye(4), [(-1.56, 1.02, -0.46), (1.56, 1.02, -0.46), (1.56, 1.02, 0.46), (-1.56, 1.02, 0.46)],
+                WATER_TOP, outward=(0, 0, 0))
+
+
+@builds
+def woodPile(pr: Prop, rng) -> None:
+    """Logs stacked between stakes, their cut ends showing."""
+    p = pr.part
+    r, ln = 0.42, 4.0
+    for row, n in enumerate((5, 4, 3)):
+        for k in range(n):
+            z = (k - (n - 1) / 2) * 2 * r * 1.02
+            y = r + row * r * 1.75
+            m = T(rng.uniform(-0.15, 0.15), y, z) @ Rz(90)
+            lathe(p, m, [(r, -ln / 2), (r, ln / 2)], 8, shade(L("bark"), rng.uniform(0.85, 1.0)), cap_bottom=False,
+                  cap_top=False, phase=rng.uniform(0, 1))
+            cap(p, m @ T(0, ln / 2, 0), r, 8, L("endgrain"))
+            cap(p, m @ T(0, -ln / 2, 0) @ Rx(180), r, 8, L("endgrain"))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            box(p, (sx * 1.2 - 0.14, 0, sz * 2.55 - 0.14), (sx * 1.2 + 0.14, 2.9, sz * 2.55 + 0.14), L("timber", 0.7),
+                c=0.03, skip=("y-",))
+
+
 # ------------------------------------------------------------------ building and writing
 
 

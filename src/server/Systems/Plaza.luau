@@ -181,15 +181,19 @@ local function waterTexture(
 	texture.Parent = part
 end
 
+-- A texture's offset growing slides it toward its top (seen in Studio: the
+-- falls ran upward), so a fall's streaks slide at a negative pace. A
+-- stream's part is turned so its Front face looks up and its top runs
+-- downstream (Shared.PlazaLayout), so its lines slide at a positive one.
 local function water(part: BasePart, kind: string, flow: Vector3?)
 	local images = PlazaAsset.water
 	if kind == "fall" then
 		local face = faceOf(flow or Vector3.zAxis)
-		waterTexture(part, images.fall, face, Vector2.new(6, 12), 0.05, 9, 0)
+		waterTexture(part, images.fall, face, Vector2.new(6, 12), 0.05, -9, 0)
 		-- a second, slower layer, offset, so the streaks never march in step
-		waterTexture(part, images.fall, face, Vector2.new(9, 18), 0.45, 5, 0)
+		waterTexture(part, images.fall, face, Vector2.new(9, 18), 0.45, -5, 0)
 	elseif kind == "run" then
-		waterTexture(part, images.run, Enum.NormalId.Top, Vector2.new(6, 6), 0.15, 4, 0)
+		waterTexture(part, images.run, Enum.NormalId.Front, Vector2.new(6, 6), 0.15, 4, 0)
 	elseif kind == "foam" then
 		waterTexture(part, images.foam, Enum.NormalId.Top, Vector2.new(5, 5), 0.05, 0.6, 0.3)
 		waterTexture(part, images.foam, Enum.NormalId.Top, Vector2.new(8, 8), 0.4, -0.4, -0.2)

@@ -3,25 +3,34 @@
 in the plaza atlas cut from their two asset sheets (plaza_skin.py), with
 the props modelled after those sheets (kit_props.py).
 
-The square is a raised stone platform, paved in cobbles, between stepped
-stone cliffs (grass on their tops, trees on the tiers, banners, two
-waterfalls into pools behind the northern stalls). In its middle a cobbled
-ring, edged by a band of pale slabs with glowing light tiles laid across it,
-holds a round dais of slabs: a golden hammer leaning out of a three-tier
-octagonal plinth, curved wooden planters of flowers and bushes round it,
-two banners on poles behind it and a step down on the south. Six workshop
-stalls stand round it, three a side, each a floor of pink slabs behind a
-stone back wall under an L of lean-to tiled roofs on a timber frame (a
-dark name board on the back roof), with a forge, an anvil on its stump,
-bellows, a tool rack, a workbench, a shelf, crates, a barrel, a chest,
-coal, ore and logs, wall banners, lanterns hanging from the beams, a
-stepped plank pile with a nail in the middle and a big hammer standing at
-its side, fenced along the front and the inner side, where a gap lets its
-owner in and out, a gallows lamp outside. A road runs north between lawns
-(trees, benches, lamps, hedges, flowers) to a gatehouse in a crenellated
-wall between two towers, banners on it, and on through a valley; south, a
-road leaves between lanterns on stone pillars and runs down between walls
-to a meadow below the platform, whose edge is fenced.
+The square is a raised stone platform, about 612 by 360 studs, paved in
+cobbles between stepped stone cliffs (grass on their tops, trees on the
+tiers, banners, waterfalls into pools behind the northern stalls). In its
+middle a round dais of slabs holds a golden hammer leaning out of a
+three-tier octagonal plinth, planters round it; round the dais runs a
+channel of running water, crossed by four bridges, between pale kerbs
+with glowing light tiles laid across them, then a cobbled field with
+benches and lamps, a ring road and a curb.
+
+Twelve workshop stalls stand in two columns a side, three in each, every
+one turned to face the centre: a floor of pink slabs behind a stone back
+wall under lean-to tiled roofs on a timber frame (a dark name board), with
+a forge, an anvil on its stump, bellows, a tool rack, a workbench, a
+shelf, crates, barrels, a chest, coal, ore and logs, wall banners, hanging
+lanterns, a stepped plank pile with a nail in the middle, and a fence
+along the front with the door in its middle, a hanging lamp outside.
+
+Every path joins another: a road from the gate in the north to the
+entrance in the south, a lane between the stall columns, walks between
+the stall rows, a path to each door, and a round path near the walls.
+Between them lie lawns, each with a style: parterres with a fountain,
+groves (a well or a gazebo), pergolas, orchards, flower beds, fenced dirt
+yards behind the stalls, verges, wild corners and strips; low stone walls
+with gaps where the paths pass, arches over the walks, bunting, lamps and
+daisies. The north road runs through a gatehouse in a crenellated wall
+between two towers and on through a valley to a lake under falls; south, a
+ramp runs down between walls to a meadow below the platform, with a pond,
+whose edge is fenced.
 
 Plaza space: the ring's middle at ground level, Y up, +Z south (toward
 the meadow), -Z north (toward the gate), +X east. Station i's workshop is
@@ -83,61 +92,73 @@ BOARDS, SOIL, DIRT = L("boards"), L("soil"), L("dirt")
 
 # ------------------------------------------------------------------ the plan
 
-PLAT = (-156.0, 156.0, -96.0, 96.0)  # the paved square: x0, x1, z0, z1; its top at Y 0
-LOW = -10.0  # the meadow below its south edge
-ROAD = 8.0  # the roads' half width
-RING_R, RING_IN, RING_TOP = 34.0, 30.0, 0.27  # the ring's slab band
-RING_SEG = 72  # the band's segments; a light tile lies across every other one
-RING_TILE = (0.3, 1.7, 0.05)  # a light tile's margin from the band's edges, its width, its thickness
-DISC_TOP = 0.15  # the ring's cobbled field
+PLAT = (-306.0, 306.0, -180.0, 180.0)  # the paved square: x0, x1, z0, z1; its top at Y 0
+LOW = -12.0  # the meadow below its south edge
+ROAD = 8.0  # the roads' half width: north and south across the square, east and west to the middle stalls
+PATH = 5.0  # the walks', lanes', round path's and door ways' half width
+# the ring round the statue: a cobbled field, a channel of running water
+# between stone kerbs (bridged north and south), a slab road round it, a
+# curb of light tiles round that, open where the four roads leave
+DISC_R, DISC_TOP = 30.0, 0.15
+KERB, KERB_TOP = 1.2, 0.55
+CHANNEL = (DISC_R + KERB, 35.8)  # the water's inner and outer radius
+WATER_TOP, CHANNEL_BED = 0.3, -0.5
+RING_R = CHANNEL[1] + KERB  # where the ring road starts
+RING_SEG = 60  # the field's, kerbs' and channel's segments
+ROAD_R, CURB_W = 50.0, 1.5  # the ring road's outer edge, the curb's width beyond it
+CUT_R = 51.0  # the ground round the ring starts here, under the curb
+LAWN_R = CUT_R + 2.0  # the lawns round the ring start here
+BRIDGE = (8.6, 28.5, 38.5, 4.0)  # the bridges: half width, from and to (|z|), the ramps' length
+DECK_TOP = KERB_TOP + 0.3
+PARAPET = (0.8, 1.95)  # the bridges' parapets: thickness, top
+KERB_TILE = (0.5, 0.05, 1.4)  # a kerb's light tile: across, thick, along
+KERB_LIGHT = {"range": 9.0, "brightness": 0.7, "color": "#FFD9A0"}
 DAIS_R, DAIS_TOP = 15.0, 0.95
 PLANTER = (10.2, 12.4, 1.15)  # the planters' inner and outer radius, height
-STALL_W, STALL_D, FLOOR = 44.0, 30.0, 0.3
+# each stall's open front faces the middle of the square (its back wall
+# away from it): STALL_X across, STALL_Z along the front
+STALL_X, STALL_Z, FLOOR = 30.0, 44.0, 0.3
 # two columns of stalls a side, three rows: (centre x, centre z, the side
-# its outer wall is on), stall i for Station i, the inner column first
-INNER_X, OUTER_X = 64.0, 126.0
-ROWS_Z = (-62.0, -2.0, 58.0)
+# it stands on), stall i for Station i, the inner column first
+INNER_X, OUTER_X = 118.0, 222.0
+ROWS_Z = (-112.0, 0.0, 112.0)
 STALLS = ([(o * INNER_X, z, o) for z in ROWS_Z for o in (-1, 1)]
           + [(o * OUTER_X, z, o) for z in ROWS_Z for o in (-1, 1)])
-LANE_X = (INNER_X + STALL_W / 2 + OUTER_X - STALL_W / 2) / 2  # the lanes between the columns
+LANE_X = (INNER_X + STALL_X / 2 + OUTER_X - STALL_X / 2) / 2  # the lanes between the columns
 WALKS_Z = ((ROWS_Z[0] + ROWS_Z[1]) / 2, (ROWS_Z[1] + ROWS_Z[2]) / 2)  # the walks between the rows
-PATH = 4.0  # the walks' and lanes' half width
-WALK_FROM = (21.0, 25.0)  # |x| where each walk starts, just off the ring
-PATH_END = 150.0  # |x| where the walks end, before the beds at the cliffs' feet
+ROUND_X, ROUND_Z = 280.0, 160.0  # the round path's middle: its sides' |x|, its ends' |z|
 CURB_TILE = (1.4, 0.45, 0.05)  # a curb's light tile: along, across, thick
 CURB_LIGHT = {"range": 8.0, "brightness": 0.6, "color": "#FFD9A0"}
-LAWN = (12.0, 34.0, -80.0, -44.0)  # |x| from, to; z from, to
-LAWN_TOP = 0.5
-SOUTH_LAWN = (12.0, 34.0, 40.0, 76.0)
-GATE_Z = (-108.0, -100.0)  # the gatehouse, front at -100
-WALL_Z = (-105.0, -102.0)
-TOWER = (25.0, 36.0, -108.0, -99.0)  # |x| from, to; z
-VALLEY_X = 36.0  # the valley north of the gate: its half width
-WORLD_X = 204.0  # the platform under the square and its cliffs reaches this far
-NORTH_END = -144.0  # and this far north, but for the valley
-VALLEY_END = -252.0  # where the valley opens onto the lake
-LAKE = (72.0, -336.0)  # the lake's ground: its half width, its north end
-WATER = (60.0, -264.0)  # the water: its half width, its south shore (it reaches the north end)
-LAKE_FALLS = (30.0,)  # |x| of the two falls into the lake (a grid column's middle)
-MEADOW_X, MEADOW_END = 156.0, 336.0
-POND = (70.0, 110.0, 192.0, 224.0)  # the meadow's pond: x0, x1, z0, z1
+LAWN_TOP = 0.12  # the lawns' grass, flush but for a stone edging
+GATE_Z = (-192.0, -184.0)  # the gatehouse, front at -184
+WALL_Z = (-189.0, -186.0)
+TOWER = (42.0, 54.0, -193.0, -181.0)  # |x| from, to; z
+VALLEY_X = 54.0  # the valley north of the gate: its half width
+WORLD_X = 360.0  # the platform under the square and its cliffs reaches this far
+NORTH_END = -234.0  # and this far north, but for the valley
+VALLEY_END = -432.0  # where the valley opens onto the lake
+LAKE = (126.0, -594.0)  # the lake's ground: its half width, its north end
+WATER = (108.0, -450.0)  # the water: its half width, its south shore (it reaches the north end)
+LAKE_FALLS = (63.0,)  # |x| of the two falls into the lake (a grid column's middle)
+MEADOW_X, MEADOW_END = 306.0, 486.0
+POND = (140.0, 220.0, 300.0, 364.0)  # the meadow's pond: x0, x1, z0, z1
 # the stepped cliffs (east side; the west mirrors it): the side tiers'
 # (outer x, inner x, north end, top), from the square outward, and the
 # north tiers' (north z, south z, outer x, top); they and their colliders
 # meet face to face
-SIDE_TIERS = [(172.0, 156.0, -112.0, 16.0), (188.0, 172.0, -128.0, 30.0), (204.0, 188.0, -144.0, 44.0)]
-NORTH_TIERS = [(-112.0, -96.0, 156.0, 16.0), (-128.0, -112.0, 172.0, 30.0), (-144.0, -128.0, 188.0, 44.0)]
-FALLS_X = (51.0, 57.0)  # |x| of the two waterfalls down the mountain and the north tiers (a grid column's middle)
+SIDE_TIERS = [(324.0, 306.0, -198.0, 20.0), (342.0, 324.0, -216.0, 38.0), (360.0, 342.0, -234.0, 56.0)]
+NORTH_TIERS = [(-198.0, -180.0, 306.0, 20.0), (-216.0, -198.0, 324.0, 38.0), (-234.0, -216.0, 342.0, 56.0)]
+FALLS_X = (150.0, 156.0)  # |x| of the two waterfalls down the mountain and the north tiers (a grid column's middle)
 # The mountains round it all, on a grid: each cell a column of stone with
 # grass on top, at least STEP0 above any ground it touches, rising STEP
 # every RUN further from the nearest ground, higher still in peaks; the
 # regions they stand round, each (x0, x1, z0, z1, its level, where their
 # faces toward it start)
-GRID = 12.0
-MOUNT_X, MOUNT_Z = 468.0, 600.0
-STEP0, STEP, RUN = 16.0, 16.0, 26.0
+GRID = 18.0
+MOUNT_X, MOUNT_Z = 756.0, 900.0
+STEP0, STEP, RUN = 20.0, 22.0, 36.0
 REGIONS = [
-    (-WORLD_X, WORLD_X, NORTH_END, PLAT[3], 44.0, 40.0),  # the square and its cliffs
+    (-WORLD_X, WORLD_X, NORTH_END, PLAT[3], 56.0, 52.0),  # the square and its cliffs
     (-VALLEY_X, VALLEY_X, VALLEY_END, NORTH_END, 0.0, -4.0),  # the valley
     (-LAKE[0], LAKE[0], LAKE[1], VALLEY_END, 0.0, -4.0),  # round the lake
     (-MEADOW_X, MEADOW_X, PLAT[3], MEADOW_END, LOW, LOW - 2.0),  # the meadow
@@ -149,6 +170,7 @@ FORGE_LIGHT = {"range": 16.0, "brightness": 1.6, "color": "#FF8A3A"}
 STATUE_LIGHT = {"range": 28.0, "brightness": 1.4, "color": "#FFD27A"}
 VIOLET_LIGHT = {"range": 14.0, "brightness": 1.0, "color": "#B98CFF"}
 STATUE_SCALE = 1.45  # the golden hammer, as tall as the dais is wide
+BED_COL = np.array([0.17, 0.42, 0.5])  # the channel's bed, seen through the water
 
 
 def jit(rng: np.random.Generator, col, k: float = 0.08) -> np.ndarray:
@@ -175,6 +197,8 @@ class Plan:
         self.entrance: np.ndarray | None = None
         self.cliffs: list[tuple] = []
         self.curb_tiles = 0
+        self.cobble: list[tuple] = []  # the cobbles' rectangles
+        self.lawns: list[tuple] = []  # the lawns' (x0, x1, z0, z1, r_cut)
 
 
 P = Plan()
@@ -479,17 +503,37 @@ def basin(part: Part, x0: float, x1: float, z0: float, z1: float, top: float, de
 
 
 def path_rects() -> list[tuple[float, float, float, float]]:
-    """The slab walks between the rows of stalls and the lanes between
-    their columns, as rectangles that don't overlap (the walks stop at
-    the lanes)."""
+    """The slab ways but the north-south road, as rectangles that don't
+    overlap: the east-west roads to the middle stalls, the walks between
+    the rows of stalls, the lanes between their columns, the round path
+    along the cliffs and the square's ends, and the ways to the stalls'
+    doors (the inner stalls' from the road, the outer stalls' from the
+    lanes). Every one meets another or a door."""
     out = []
+    door_in, door_out = INNER_X - STALL_X / 2, OUTER_X - STALL_X / 2
+    north, south = -(ROUND_Z - PATH), ROUND_Z - PATH
     for s in (-1, 1):
-        xa, xb = sorted((s * (LANE_X - PATH), s * (LANE_X + PATH)))
-        out.append((xa, xb, PLAT[2], PLAT[3] - 0.6))
-        for zw, x0 in zip(WALKS_Z, WALK_FROM):
-            for a, b in ((x0, LANE_X - PATH), (LANE_X + PATH, PATH_END)):
-                xa, xb = sorted((s * a, s * b))
-                out.append((xa, xb, zw - PATH, zw + PATH))
+        def R(a: float, b: float, z0: float, z1: float) -> None:
+            xa, xb = sorted((s * a, s * b))
+            out.append((xa, xb, z0, z1))
+
+        R(ROAD, door_in, -ROAD, ROAD)
+        for zw in WALKS_Z:
+            R(ROAD, LANE_X - PATH, zw - PATH, zw + PATH)
+            R(LANE_X + PATH, ROUND_X - PATH, zw - PATH, zw + PATH)
+        zs = [north] + [v for zw in WALKS_Z for v in (zw - PATH, zw + PATH)] + [south]
+        for a, b in zip(zs[::2], zs[1::2]):
+            R(LANE_X - PATH, LANE_X + PATH, a, b)
+        R(ROUND_X - PATH, ROUND_X + PATH, -(ROUND_Z + PATH), ROUND_Z + PATH)
+        for sz in (-1, 1):
+            za, zb = sorted((sz * (ROUND_Z - PATH), sz * (ROUND_Z + PATH)))
+            R(ROAD, LANE_X - PATH, za, zb)
+            R(LANE_X - PATH, LANE_X + PATH, za, zb)
+            R(LANE_X + PATH, ROUND_X - PATH, za, zb)
+        for cz in (ROWS_Z[0], ROWS_Z[2]):
+            R(ROAD, door_in, cz - PATH, cz + PATH)
+        for cz in ROWS_Z:
+            R(LANE_X + PATH, door_out, cz - PATH, cz + PATH)
     return out
 
 
@@ -508,8 +552,99 @@ def minus_all(rects, holes) -> list[tuple[float, float, float, float]]:
     return out
 
 
+def _cut_quadrant(a0: float, a1: float, b0: float, b1: float, r_lo: float,
+                  r_hi: float | None) -> list[list[tuple[float, float]]]:
+    """The rectangle u in a0..a1, v in b0..b1 (u, v >= 0) between the circles
+    r_lo and r_hi (None: no outer bound), as convex polygons in strips
+    about 2 studs wide, the circles' arcs as chords."""
+    if np.hypot(a1, b1) <= r_lo or (r_hi is not None and np.hypot(a0, b0) >= r_hi):
+        return []
+    if r_hi is None and np.hypot(a0, b0) >= r_lo:
+        return [[(a0, b0), (a1, b0), (a1, b1), (a0, b1)]]
+    if (a0 + a1) / 2 > (b0 + b1) / 2:  # the arcs run mostly across v: strips along v
+        return [[(u, v) for v, u in poly] for poly in _cut_quadrant(b0, b1, a0, a1, r_lo, r_hi)]
+
+    def bounds(u: float) -> tuple[float, float]:
+        lo = max(b0, float(np.sqrt(max(r_lo ** 2 - u ** 2, 0.0))))
+        hi = b1 if r_hi is None else min(b1, float(np.sqrt(max(r_hi ** 2 - u ** 2, 0.0))))
+        return lo, max(lo, hi) if hi >= lo else (lo, lo)
+
+    us = np.linspace(a0, a1, max(1, int(np.ceil((a1 - a0) / 2.0))) + 1)
+    out, plain = [], None
+    for ua, ub in zip(us, us[1:]):
+        (la, ha), (lb, hb) = bounds(ua), bounds(ub)
+        if r_hi is None and la == b0 and lb == b0:
+            plain = (plain[0] if plain else ua, ub)
+            continue
+        if plain:
+            out.append([(plain[0], b0), (plain[1], b0), (plain[1], b1), (plain[0], b1)])
+            plain = None
+        if ha - la < 1e-6 and hb - lb < 1e-6:
+            continue
+        pts = [(ua, la), (ub, lb), (ub, hb), (ua, ha)]
+        pts = [p for i, p in enumerate(pts) if np.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 1e-6]
+        if len(pts) >= 3:
+            out.append(pts)
+    if plain:
+        out.append([(plain[0], b0), (plain[1], b0), (plain[1], b1), (plain[0], b1)])
+    return out
+
+
+def cut_ring(x0: float, x1: float, z0: float, z1: float, r_lo: float,
+             r_hi: float | None = None) -> list[list[tuple[float, float]]]:
+    """The rectangle x0..x1, z0..z1 between the circles r_lo and r_hi round
+    the ring's middle (None: everything outside r_lo), as convex polygons
+    of (x, z) corners."""
+    out = []
+    xs = [x0] + ([0.0] if x0 < 0 < x1 else []) + [x1]
+    zs = [z0] + ([0.0] if z0 < 0 < z1 else []) + [z1]
+    for xa, xb in zip(xs, xs[1:]):
+        for za, zb in zip(zs, zs[1:]):
+            sx = 1.0 if xa + xb >= 0 else -1.0
+            sz = 1.0 if za + zb >= 0 else -1.0
+            a0, a1 = sorted((abs(xa), abs(xb)))
+            b0, b1 = sorted((abs(za), abs(zb)))
+            for poly in _cut_quadrant(a0, a1, b0, b1, r_lo, r_hi):
+                out.append([(sx * u, sz * v) for u, v in poly])
+    return out
+
+
+def outside(a, b, r: float) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """The pieces of the segment a-b (x, z) outside the circle r round the
+    ring's middle."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = b - a
+    A, B, C = d @ d, 2 * a @ d, a @ a - r * r
+    disc = B * B - 4 * A * C
+    if disc <= 0:
+        return [(tuple(a), tuple(b))]
+    t0, t1 = (-B - np.sqrt(disc)) / (2 * A), (-B + np.sqrt(disc)) / (2 * A)
+    out = []
+    if t0 > 1e-6:
+        out.append((tuple(a), tuple(a + d * min(t0, 1.0))))
+    if t1 < 1 - 1e-6:
+        out.append((tuple(a + d * max(t1, 0.0)), tuple(b)))
+    return [(p, q) for p, q in out if np.hypot(q[0] - p[0], q[1] - p[1]) > 0.05]
+
+
+def poly_flat(part: Part, rect, y: float, col, r_lo: float | None = None, r_hi: float | None = None) -> None:
+    """A level rectangle (x0, x1, z0, z1) at height y, facing up, cut by
+    the ring's circles if given."""
+    x0, x1, z0, z1 = rect
+    if r_lo is None:
+        rect_ = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+        flat(part, rect_, y, col)
+        return
+    for poly in cut_ring(x0, x1, z0, z1, r_lo, r_hi):
+        flat(part, poly, y, col)
+
+
+def stall_rects() -> list[tuple[float, float, float, float]]:
+    return [(cx - STALL_X / 2, cx + STALL_X / 2, cz - STALL_Z / 2, cz + STALL_Z / 2) for cx, cz, _ in STALLS]
+
+
 def curb(part: Part, a, b) -> None:
-    """A low slab curb along a path's edge from a to b (x, z), with light
+    """A low slab curb along a road's edge from a to b (x, z), with light
     tiles lying along it every 4 studs, a light in every eighth."""
     a, b = np.array([a[0], 0.0, a[1]], float), np.array([b[0], 0.0, b[1]], float)
     length = float(np.linalg.norm(b - a))
@@ -528,6 +663,14 @@ def curb(part: Part, a, b) -> None:
         light_tile(T(p[0], 0.22 + thick / 2, p[2]) @ Ry(yaw), (along, thick, across), light)
 
 
+def openings(z0: float, z1: float, gaps) -> list[tuple[float, float]]:
+    """z0..z1 (z0 < z1) less the spans `gaps`."""
+    out = [(z0, z1)]
+    for g0, g1 in gaps:
+        out = [q for a, b in out for q in ((a, min(b, g0)), (max(a, g1), b)) if q[1] - q[0] > 0.5]
+    return out
+
+
 def ground() -> None:
     sc = P.scene
     body = sc.part("Ground")
@@ -539,38 +682,48 @@ def ground() -> None:
         block(body, T(0, (LOW - 2) / 2, z1 - 3.95), (2 * MEADOW_X, -(LOW - 2), 8), MOSS, c=0.0,
               skip=("y+", "y-", "x-", "x+", "z-"))
     collide((-WORLD_X, LOW - 2, NORTH_END), (WORLD_X, 0, z1), "paving")
-    # the cobbles, the slab roads, walks and lanes between, the ring over
-    # the middle
+    # the cobbles, but where the roads, paths, yards and markets are (the
+    # lawns and stalls stand on them); cut round the ring (its curb hides
+    # the seam)
+    plan = lawn_plan()
+    level = [r[:4] for r in plan if r[4] in ("yard", "market")]
+    holes = path_rects() + [(-ROAD, ROAD, z0, z1)] + level
+    base = []
     for s in (-1, 1):
         a, b = sorted((s * ROAD, s * (x1 + E)))
-        for r in minus_all([(a, b, z0, z1)], path_rects()):
-            rect(body, *r, 0.0, COBBLE)
+        base.append((a, b, z0, z1))
         a, b = sorted((s * (VALLEY_X - E), s * (x1 + E)))
-        rect(body, a, b, z0 - E, z0, 0.0, COBBLE)
-    rect(body, -ROAD, ROAD, z0, -RING_IN, 0.0, SLAB)
-    rect(body, -ROAD, ROAD, RING_IN, z1, 0.0, SLAB)
+        base.append((a, b, z0 - E, z0))
+    for r in minus_all(base, holes):
+        poly_flat(body, r, 0.0, COBBLE, CUT_R)
+    # where the cobbles show (for the grass between them)
+    P.cobble = minus_all(base, holes + [r[:4] for r in plan] + stall_rects())
+    for r in plan:
+        if r[4] == "yard":
+            with tiles(1.3):
+                poly_flat(body, r[:4], 0.0, DIRT)
+        if r[4] == "market":
+            poly_flat(body, r[:4], 0.0, COBBLE)
     with tiles(0.9):
         for r in path_rects():
-            rect(body, *r, 0.0, SLAB)
-    # curbs along the roads, walks and lanes, light tiles along them
+            poly_flat(body, r, 0.0, SLAB, CUT_R)
+        poly_flat(body, (-ROAD, ROAD, z0, z1), 0.0, SLAB, CUT_R)
+    # curbs with light tiles along the four roads from the ring, open where
+    # the walks, the round path and the ways to the doors join them
+    joins = ([(zw - PATH, zw + PATH) for zw in WALKS_Z] + [(cz - PATH, cz + PATH) for cz in (ROWS_Z[0], ROWS_Z[2])]
+             + [(-(ROUND_Z + PATH), -(ROUND_Z - PATH)), (ROUND_Z - PATH, ROUND_Z + PATH)])
+    start = float(np.sqrt((CUT_R + 0.5) ** 2 - ROAD ** 2))
     for s in (-1, 1):
-        for za, zb in ((z0, -RING_R - 0.2), (RING_R + 0.2, z1)):
-            curb(body, (s * ROAD, za), (s * ROAD, zb))
-        lx = LANE_X
-        (za_, zb_), (zc_, zd_) = [(zw - PATH, zw + PATH) for zw in WALKS_Z]
-        for x in (s * (lx - PATH), s * (lx + PATH)):
-            for a, b in ((z0, za_ + 0.5), (zb_ - 0.5, zc_ + 0.5), (zd_ - 0.5, z1 - 0.6)):
-                curb(body, (x, a), (x, b))
-        for zw, x0 in zip(WALKS_Z, WALK_FROM):
-            for z in (zw - PATH, zw + PATH):
-                for a, b in ((x0, lx - PATH - 0.5), (lx + PATH + 0.5, PATH_END)):
-                    curb(body, (s * a, z), (s * b, z))
+        for a, b in openings(start, z1 - 0.6, joins) + openings(z0 + 0.5, -start, joins):
+            curb(body, (s * ROAD, a), (s * ROAD, b))
+        for sz in (-1, 1):
+            curb(body, (s * start, sz * ROAD), (s * (INNER_X - STALL_X / 2 - 3.0), sz * ROAD))
     # the gate's apron, the road on through the valley to the lake, grass
     # either side
     rect(body, -ROAD, ROAD, VALLEY_END, z0, 0.0, SLAB)
     for s in (-1, 1):
         a, b = sorted((s * ROAD, s * (VALLEY_X - E)))
-        rect(body, a, b, GATE_Z[0], z0, 0.0, COBBLE)
+        rect(body, a, b, GATE_Z[0], z0 - E, 0.0, COBBLE)
         a, b = sorted((s * ROAD, s * (VALLEY_X + E)))
         rect(body, a, b, VALLEY_END, GATE_Z[0], 0.0, GRASS)
     collide((-VALLEY_X, LOW - 2, VALLEY_END), (VALLEY_X, 0, NORTH_END), "grass")
@@ -605,38 +758,105 @@ def ground() -> None:
         collide(lo, hi, "hidden")
 
 
+def water_at(m: np.ndarray, size, kind: str, way) -> None:
+    """A box of water of `size` centred on frame m (turned about Y only): a
+    "run" flowing `way` (x, z; level, unit) across its top."""
+    P.water.append({"size": np.asarray(size, float), "m": m, "kind": kind, "way": [float(way[0]), float(way[1])],
+                    "foam": False})
+
+
 def ring() -> None:
     part = P.scene.part("Ring")
     rng = np.random.default_rng(3)
-    # the cobbled field, the pale slab band round its edge, light tiles
-    # lying across the band, one in the middle of every other segment (the
-    # band's edges run straight there, square to the tile), every third
-    # with a light
-    disc(part, RING_IN, DISC_TOP, RING_SEG, COBBLE)
-    annulus(part, RING_IN, RING_R, RING_TOP, RING_SEG, SLAB)
-    wall_ring(part, RING_IN, DISC_TOP, RING_TOP, RING_SEG, L("slab", 0.85), inward=True)
-    wall_ring(part, RING_R, 0.0, RING_TOP, RING_SEG, L("slab", 0.8))
-    collide_at(T(0, RING_TOP / 2, 0) @ Rz(90), (RING_TOP, 2 * RING_R, 2 * RING_R), "ring", shape="cylinder")
-    margin, width, thick = RING_TILE
-    half = np.pi / RING_SEG
-    near, far = RING_IN * np.cos(half) + margin, RING_R * np.cos(half) - margin
-    assert width < 2 * RING_IN * np.sin(half) - 2 * margin
-    for k in range(RING_SEG // 2):
-        a = (2 * k + 0.5) * 360 / RING_SEG
-        r = (near + far) / 2
-        m = T(r * np.cos(np.radians(a)), RING_TOP + thick / 2, r * np.sin(np.radians(a))) @ Ry(-a)
-        light = {"range": 9.0, "brightness": 0.7, "color": "#FFD9A0"} if k % 3 == 0 else None
-        light_tile(m, (far - near, thick, width), light)
-    # the dais: slabs in a stone curb, a step down on the south
+    seg = RING_SEG
+    half = np.pi / seg
+    c0, c1 = CHANNEL
+    hw, b0, b1, ramp = BRIDGE
+    # the cobbled field round the dais
+    disc(part, DISC_R, DISC_TOP, seg, COBBLE)
+    collide_at(T(0, DISC_TOP / 2, 0) @ Rz(90), (DISC_TOP, 2 * DISC_R, 2 * DISC_R), "paving", shape="cylinder")
+    # the kerbs either side of the channel, its bed, the water running round
+    # it anticlockwise seen from above (each segment a box from the inner
+    # kerb to the outer, as long as the inner chord, so none overlap)
+    with tiles(0.8):
+        annulus(part, DISC_R, c0, KERB_TOP, seg, STONE)
+        annulus(part, c1, RING_R, KERB_TOP, seg, STONE)
+        wall_ring(part, DISC_R, DISC_TOP, KERB_TOP, seg, L("block", 0.9), inward=True)
+        wall_ring(part, c0, CHANNEL_BED, KERB_TOP, seg, L("block", 0.85))
+        wall_ring(part, c1, CHANNEL_BED, KERB_TOP, seg, L("block", 0.85), inward=True)
+        wall_ring(part, RING_R, 0.0, KERB_TOP, seg, L("block", 0.9))
+    annulus(part, c0, c1, CHANNEL_BED, seg, BED_COL)
+    for k in range(seg):
+        a = (k + 0.5) * 2 * half
+        for r0, r1 in ((DISC_R, c0), (c1, RING_R)):
+            rm = (r0 + r1) / 2
+            collide_at(T(rm * np.cos(a), KERB_TOP / 2, rm * np.sin(a)) @ Ry(-np.degrees(a)),
+                       (r1 - r0, KERB_TOP, 2 * r0 * np.tan(half)), "wallStone")
+        rm = (c0 + c1) / 2
+        water_at(T(rm * np.cos(a), WATER_TOP / 2, rm * np.sin(a)) @ Ry(-np.degrees(a)),
+                 (c1 - c0, WATER_TOP, 2 * c0 * np.tan(half)), "run", (-np.sin(a), np.cos(a)))
+    # light tiles on the kerbs, on every other segment, but under the bridges
+    across, thick, along = KERB_TILE
+    n = 0
+    for r0, r1 in ((DISC_R, c0), (c1, RING_R)):
+        for k in range(0, seg, 2):
+            a = (k + 0.5) * 2 * half
+            r = (r0 + r1) / 2 * np.cos(half)
+            x, z = r * np.cos(a), r * np.sin(a)
+            if abs(x) < hw + PARAPET[0] + 1.5:
+                continue
+            light_tile(T(x, KERB_TOP + thick / 2, z) @ Ry(-np.degrees(a)), (across, thick, along),
+                       KERB_LIGHT if n % 3 == 0 else None)
+            n += 1
+    # the bridges north and south: a slab deck resting on the kerbs,
+    # parapets either side (down to the ground where it is ground, to the
+    # water where it is water), ramps up from the ring road and the field,
+    # lanterns on the parapets' ends
+    pt, ptop = PARAPET
+    for sz in (-1, 1):
+        za, zb = sorted((sz * b0, sz * b1))
+        with tiles(0.9):
+            box(part, (-hw, KERB_TOP, za), (hw, DECK_TOP, zb), STONE, c=0.04, top=SLAB)
+        collide((-hw, KERB_TOP, za), (hw, DECK_TOP, zb), "road")
+        for s in (-1, 1):
+            xa, xb = sorted((s * hw, s * (hw + pt)))
+            xm = (xa + xb) / 2
+            wet0, wet1 = np.sqrt(c0 ** 2 - xm ** 2), np.sqrt(c1 ** 2 - xm ** 2)
+            for (pa, pb), y0 in (((b0, wet0), DISC_TOP), ((wet0, wet1), WATER_TOP + 0.02), ((wet1, b1), 0.0)):
+                qa, qb = sorted((sz * pa, sz * pb))
+                with tiles(0.8):
+                    box(part, (xa, y0, qa), (xb, ptop, qb), jit(rng, WALL, 0.05), c=0.06)
+            box(part, (xa - 0.15, ptop, za - 0.15), (xb + 0.15, ptop + 0.18, zb + 0.15), L("block", 0.9), c=0.05)
+            collide((xa, KERB_TOP, za), (xb, ptop, zb), "wallStone")
+            for zz in (za + 0.6, zb - 0.6):
+                prop("lantern_small", xm, ptop + 0.18, zz, yaw=45, scale=0.9)
+        # the ramps: from the ring road (outer) and down to the field (inner)
+        for r_end, y0, outer in ((b1, 0.0, True), (b0, DISC_TOP, False)):
+            zf = sz * r_end  # where it meets the deck
+            zt = sz * (r_end + ramp if outer else r_end - ramp)  # its foot
+            plan = [(-hw, zf), (hw, zf), (hw, zt), (-hw, zt)]
+            with tiles(0.9):
+                sloped(part, plan, lambda x, z, zf=zf, zt=zt, y0=y0: y0 + (DECK_TOP - y0) * (z - zt) / (zf - zt),
+                       0.4, SLAB, L("block", 0.85), under=L("block", 0.6))
+            # a wedge is high at its +Z end: turned round where the deck is
+            # toward -Z
+            turn = Ry(180) if zf < zt else np.eye(4)
+            collide_at(T(0, (y0 + DECK_TOP) / 2, (zf + zt) / 2) @ turn, (2 * hw, DECK_TOP - y0, ramp), "road",
+                       shape="wedge")
+    # the dais: slabs in a stone curb, steps down north and south to the
+    # bridges
     with tiles(0.8):
         disc(part, DAIS_R, DAIS_TOP, 64, SLAB)
-    wall_ring(part, DAIS_R, RING_TOP - 0.05, DAIS_TOP, 64, STONE)
+    wall_ring(part, DAIS_R, DISC_TOP - 0.05, DAIS_TOP, 64, STONE)
     annulus(part, DAIS_R - 0.7, DAIS_R, DAIS_TOP + 0.002, 64, L("block", 0.9))
-    collide_at(T(0, (RING_TOP + DAIS_TOP) / 2, 0) @ Rz(90), (DAIS_TOP - RING_TOP, 2 * DAIS_R, 2 * DAIS_R), "plinth",
+    collide_at(T(0, (DISC_TOP + DAIS_TOP) / 2, 0) @ Rz(90), (DAIS_TOP - DISC_TOP, 2 * DAIS_R, 2 * DAIS_R), "plinth",
                shape="cylinder")
-    step = (RING_TOP + DAIS_TOP) / 2
-    box(part, (-4.5, RING_TOP - 0.05, 14.2), (4.5, step, 17.2), L("block", 0.95), c=0.08, skip=("y-",))
-    collide((-4.5, RING_TOP, DAIS_R), (4.5, step, 17.2), "plinth")
+    step = (DISC_TOP + DAIS_TOP) / 2
+    for sz in (-1, 1):
+        za, zb = sorted((sz * 14.2, sz * 17.2))
+        box(part, (-4.5, DISC_TOP - 0.05, za), (4.5, step, zb), L("block", 0.95), c=0.08, skip=("y-",))
+        za, zb = sorted((sz * DAIS_R, sz * 17.2))
+        collide((-4.5, DISC_TOP, za), (4.5, step, zb), "plinth")
     # the plinth: three octagonal tiers, the golden hammer leaning out of it
     tiers = [(7.0, DAIS_TOP, DAIS_TOP + 1.3), (5.6, DAIS_TOP + 1.3, DAIS_TOP + 2.6), (4.2, DAIS_TOP + 2.6, DAIS_TOP + 3.9)]
     for k, (r, y0, y1) in enumerate(tiers):
@@ -650,8 +870,8 @@ def ring() -> None:
     head = apply(m, [0, 10.9 * STATUE_SCALE, 0])
     glow(head, 1.0, "hidden", STATUE_LIGHT)
     P.sparkles.append([float(v) for v in head])
-    # curved planters round the plinth (gaps: the step south, the banners
-    # north, east and west), bushes and flowers in them
+    # curved planters round the plinth (gaps: the steps north and south,
+    # the lanterns east and west), bushes and flowers in them
     r0, r1, ph = PLANTER
     plants = ["flowerBush", "bush", "pinkBush", "flowerBush"]
     for i, (a0, a1) in enumerate(((18.0, 72.0), (108.0, 162.0), (198.0, 248.0), (292.0, 342.0))):
@@ -664,7 +884,6 @@ def ring() -> None:
                 chord = 2 * r * np.sin(np.radians(da) / 2) + 0.06
                 yaw_box(part, r * np.cos(a), r * np.sin(a), yaw, (chord, ph, thick), DAIS_TOP,
                         jit(rng, PLANKS, 0.06), c=0.06)
-            # the rim's caps and the soil between
             for r in (r1 - 0.25, r0 + 0.25):
                 chord = 2 * r * np.sin(np.radians(da) / 2) + 0.06
                 yaw_box(part, r * np.cos(a), r * np.sin(a), yaw, (chord, 0.14, 0.66), DAIS_TOP + ph,
@@ -674,8 +893,6 @@ def ring() -> None:
             flat(part, [(ri * np.cos(a_lo), ri * np.sin(a_lo)), (ro * np.cos(a_lo), ro * np.sin(a_lo)),
                         (ro * np.cos(a_hi), ro * np.sin(a_hi)), (ri * np.cos(a_hi), ri * np.sin(a_hi))],
                  DAIS_TOP + ph - 0.2, SOIL)
-            # its collider: as long as the inner chord, so neighbours meet
-            # but don't overlap
             chord = 2 * r0 * np.sin(np.radians(da) / 2)
             rm = (r0 + r1) / 2
             collide_at(T(rm * np.cos(a), DAIS_TOP + ph / 2, rm * np.sin(a)) @ Ry(yaw), (chord, ph, r1 - r0), "timber")
@@ -690,64 +907,122 @@ def ring() -> None:
         r = (r0 + r1) / 2
         x, z = r * np.cos(np.radians(a)), r * np.sin(np.radians(a))
         prop("lantern_small", x, DAIS_TOP, z, yaw=45)
+    # on the field round the dais: benches facing the statue, lamps, urns
+    for a in (0.0, 35.0, 145.0, 180.0, 215.0, 325.0):
+        r = 21.5
+        x, z = r * np.cos(np.radians(a)), r * np.sin(np.radians(a))
+        prop("bench", x, DISC_TOP, z, yaw=float(np.degrees(np.arctan2(-x, -z))), hit="box", look="timber")
+    for a in (60.0, 120.0, 240.0, 300.0):
+        r = 24.5
+        prop("lampPost", r * np.cos(np.radians(a)), DISC_TOP, r * np.sin(np.radians(a)), hit="pole", look="iron")
+    for a in (15.0, 165.0, 195.0, 345.0):
+        r = 26.5
+        prop("urn", r * np.cos(np.radians(a)), DISC_TOP, r * np.sin(np.radians(a)), yaw=a, hit="box",
+             look="wallStone")
+    # the ring road round it all, the curb of light tiles at its edge, open
+    # where the four roads leave (there the road reaches the ground round)
+    gap = 10.0
+    with tiles(0.9):
+        annulus(part, RING_R, ROAD_R, 0.0, 120, SLAB)
+        for a in (0.0, 90.0, 180.0, 270.0):
+            annulus(part, ROAD_R, CUT_R, 0.0, 6, SLAB, a - gap, a + gap)
+    curb_col = L("block", 0.95)
+    along, across, thick = CURB_TILE
+    rc = ROAD_R + CURB_W / 2
+    for a0 in (0.0, 90.0, 180.0, 270.0):
+        lo, hi = a0 + gap, a0 + 90.0 - gap
+        annulus(part, ROAD_R, ROAD_R + CURB_W, 0.22, 28, curb_col, lo, hi)
+        wall_ring(part, ROAD_R, 0.0, 0.22, 28, L("block", 0.85), inward=True, a0=lo, a1=hi)
+        wall_ring(part, ROAD_R + CURB_W, 0.0, 0.22, 28, L("block", 0.85), a0=lo, a1=hi)
+        for a, back in ((lo, 1.0), (hi, -1.0)):
+            t = np.radians(a)
+            dr = np.array([np.cos(t), 0.0, np.sin(t)])
+            p0, p1 = dr * ROAD_R, dr * (ROAD_R + CURB_W)
+            q = [p0, p1, p1 + [0, 0.22, 0], p0 + [0, 0.22, 0]]
+            inside = (p0 + p1) / 2 + [0, 0.11, 0] + back * np.array([-np.sin(t), 0.0, np.cos(t)])
+            polygon(part, np.eye(4), q, L("block", 0.85), outward=inside)
+        n = int(np.radians(hi - lo) * rc // 4)
+        for k in range(n):
+            a = np.radians(lo + (hi - lo) * (k + 0.5) / n)
+            light = CURB_LIGHT if (P.curb_tiles % 8) == 0 else None
+            P.curb_tiles += 1
+            light_tile(T(rc * np.cos(a), 0.22 + thick / 2, rc * np.sin(a)) @ Ry(-np.degrees(a)),
+                       (across, thick, along), light)
 
 
-# ------------------------------------------------------------------ stalls
+# ------------------------------------------------------------------ the stalls
 
 
 def stall(index: int, cx: float, cz: float, o: int) -> None:
-    """Stall `index`: u runs toward its outer side (o: -1 west, 1 east), v
-    toward its front (south)."""
+    """Stall `index`, its open front and its door toward the middle of the
+    square: v runs from the back wall toward the front, u along the front
+    (o: the side of the square it stands on, -1 west, 1 east; the east
+    stalls are the west ones turned half round)."""
     part = P.scene.part(f"Stall{index}")
     rng = np.random.default_rng(100 + index)
-    W, D = STALL_W / 2, STALL_D / 2
+    W, D = STALL_Z / 2, STALL_X / 2
+    turn = -90.0 * o  # the yaw taking the stall's u (local X) and v (local Z) to the world
 
-    def X(u: float) -> float:
-        return cx + o * u
+    def XZ(u: float, v: float) -> tuple[float, float]:
+        return cx - o * v, cz + o * u
 
-    def Z(v: float) -> float:
-        return cz + v
-
-    def ubox(u0, u1, y0, y1, v0, v1, col, c=0.08, **kw):
-        xa, xb = sorted((X(u0), X(u1)))
-        box(part, (xa, y0, Z(v0)), (xb, y1, Z(v1)), col, c, **kw)
-
-    def ucollide(u0, u1, y0, y1, v0, v1, look, cover="env"):
-        xa, xb = sorted((X(u0), X(u1)))
-        collide((xa, y0, Z(v0)), (xb, y1, Z(v1)), look, cover)
+    def UV(x: float, z: float) -> tuple[float, float]:
+        return o * (z - cz), o * (cx - x)
 
     def P3(u, y, v):
-        return np.array([X(u), y, Z(v)])
+        x, z = XZ(u, v)
+        return np.array([x, y, z])
+
+    def dirn(du: float, dv: float) -> tuple[float, float, float]:
+        return (-o * dv, 0.0, o * du)
+
+    def lohi(u0, u1, y0, y1, v0, v1):
+        (xa, za), (xb, zb) = XZ(u0, v0), XZ(u1, v1)
+        return (min(xa, xb), y0, min(za, zb)), (max(xa, xb), y1, max(za, zb))
+
+    def ubox(u0, u1, y0, y1, v0, v1, col, c=0.08, **kw):
+        lo, hi = lohi(u0, u1, y0, y1, v0, v1)
+        box(part, lo, hi, col, c, **kw)
+
+    def ucollide(u0, u1, y0, y1, v0, v1, look, cover="env"):
+        lo, hi = lohi(u0, u1, y0, y1, v0, v1)
+        collide(lo, hi, look, cover)
+
+    def upost(u, v, y0, y1):
+        x, z = XZ(u, v)
+        post(part, x, z, y0, y1, 0.8, rng)
 
     def put(pid, u, y, v, yaw=0.0, **kw):
-        return prop(pid, X(u), y, Z(v), yaw=yaw, **kw)
+        x, z = XZ(u, v)
+        return prop(pid, x, y, z, yaw=yaw + turn, **kw)
 
     HI, LO_ = 11.6, 8.2  # the beams' undersides along the high and low edges
     back_v, front_v = -D + 0.6, -6.6
-    in_u = W - 8.6  # the outer roof's low edge
+    in_u = W - 8.6  # the side roof's low edge
     face_v = -D + 1.2  # the back wall's face
+    door0, door1 = -4.0, 4.0  # the way in, in the middle of the front
     # the floor: pink slabs on a low stone kerb
     with tiles(0.7):
         ubox(-W, W, 0.0, FLOOR, -D, D, STONE, c=0.05, skip=("y-",), top=SLAB)
     ucollide(-W, W, 0, FLOOR, -D, D, "stallFloor")
-    # the stone back wall up to the beam, low walls on the outer side and
-    # the inner side's back end, timber caps on the low ones
+    # the stone back wall up to the beam, a low wall along one side and the
+    # other side's back end, timber caps on the low ones
     ubox(-W, W, FLOOR, HI, -D, face_v, jit(rng, WALL, 0.05), c=0.12)
     ucollide(-W, W, FLOOR, HI, -D, face_v, "wallStone")
     for u0, u1, v0, v1 in ((W - 1.2, W, face_v, D), (-W, -W + 1.2, face_v, -7.0)):
         ubox(u0, u1, FLOOR, 3.4, v0, v1, jit(rng, WALL, 0.05), c=0.1)
         ucollide(u0, u1, FLOOR, 3.4, v0, v1, "wallStone")
         ubox(u0 - 0.1, u1 + 0.1, 3.4, 3.75, v0, v1 + 0.1, L("timber", 0.7), c=0.06)
-    # the frame: posts before the back wall, on the outer wall and along
-    # the roofs' low edges, beams, knee braces
+    # the frame: posts before the back wall, on the side wall and along the
+    # roofs' low edges, beams, knee braces
     for u in (-W + 1.6, -7.2, 7.2):
-        post(part, X(u), Z(face_v + 0.4), FLOOR, HI, 0.8, rng)
+        upost(u, face_v + 0.4, FLOOR, HI)
         ucollide(u - 0.4, u + 0.4, FLOOR, HI, face_v, face_v + 0.8, "timber")
     for v in (-0.5, D - 0.6):
-        post(part, X(W - 0.6), Z(v), 3.75, HI, 0.8, rng)
+        upost(W - 0.6, v, 3.75, HI)
     posts_lo = [(-W + 0.6, front_v), (-7.2, front_v), (7.2, front_v), (in_u, front_v), (in_u, 4.0), (in_u, D - 0.6)]
     for u, v in posts_lo:
-        post(part, X(u), Z(v), FLOOR, LO_, 0.8, rng)
+        upost(u, v, FLOOR, LO_)
         if u != -W + 0.6 and v != D - 0.6:
             ucollide(u - 0.4, u + 0.4, FLOOR, LO_, v - 0.4, v + 0.4, "timber")
     timber(part, P3(-W - 0.4, HI + 0.35, back_v), P3(W + 0.4, HI + 0.35, back_v), 0.8, 0.7, rng)
@@ -758,63 +1033,65 @@ def stall(index: int, cx: float, cz: float, o: int) -> None:
         if v == front_v:
             for du in (-1, 1):
                 if -W + 1 < u + du * 2 < in_u:
-                    knee(part, P3(u + du * 0.4, LO_, v), (0.0, -1.0, 0.0), (o * du, 0.0, 0.0), 1.8, 0.4, rng)
+                    knee(part, P3(u + du * 0.4, LO_, v), (0.0, -1.0, 0.0), dirn(du, 0), 1.8, 0.4, rng)
         else:
             for dv in (-1, 1):
                 if front_v + 1 < v + dv * 2 < D - 1:
-                    knee(part, P3(u, LO_, v + dv * 0.4), (0.0, -1.0, 0.0), (0.0, 0.0, float(dv)), 1.8, 0.4, rng)
+                    knee(part, P3(u, LO_, v + dv * 0.4), (0.0, -1.0, 0.0), dirn(0, dv), 1.8, 0.4, rng)
     # the lean-to roofs: tiled planes over the beams, meeting in a hip
     slope = (HI - LO_) / (front_v - back_v)  # height lost per stud toward the front
 
-    def y_back(x, z):
-        v = z - cz
+    def yb(v: float) -> float:
         return LO_ + 0.7 + 0.08 - (v - front_v) * slope
 
-    def y_side(x, z):
-        u = (x - cx) * o
+    def ys(u: float) -> float:
         return LO_ + 0.7 + 0.08 + (u - in_u) * slope
+
+    def y_back(x, z):
+        return yb(UV(x, z)[1])
+
+    def y_side(x, z):
+        return ys(UV(x, z)[0])
 
     over = 1.1
     hip_v = lambda u: front_v - (u - in_u)  # noqa: E731  where the two roofs meet
     back_plan = [(-W - over, -D - over), (-W - over, front_v + over), (in_u - over, front_v + over),
                  (W + over, hip_v(W + over))]
-    back_plan = [(X(u), Z(v)) for u, v in back_plan]
     side_plan = [(in_u - over, front_v + over), (in_u - over, D + over), (W + over, D + over), (W + over, hip_v(W + over))]
-    side_plan = [(X(u), Z(v)) for u, v in side_plan]
     rim = L("timber", 0.62)
-    sloped(part, back_plan, y_back, 0.5, ROOF, rim)
-    sloped(part, side_plan, y_side, 0.5, ROOF, rim)
+    sloped(part, [XZ(u, v) for u, v in back_plan], y_back, 0.5, ROOF, rim)
+    sloped(part, [XZ(u, v) for u, v in side_plan], y_side, 0.5, ROOF, rim)
     # ridge caps along the high edges, the hip's
-    yr = y_back(0, Z(-D - over)) + 0.12
+    yr = yb(-D - over) + 0.12
     beam(part, P3(-W - over, yr, -D - over + 0.45), P3(W + over, yr, -D - over + 0.45), 0.9, 0.5, L("roof", 0.72),
          c=0.12)
-    yr = y_side(X(W + over), 0) + 0.12
+    yr = ys(W + over) + 0.12
     beam(part, P3(W + over - 0.45, yr, -D - over), P3(W + over - 0.45, yr, D + over), 0.9, 0.5, L("roof", 0.72),
          c=0.12)
-    a = P3(in_u - over, y_back(0, Z(front_v + over)) + 0.1, front_v + over)
-    b = P3(W + over, y_back(0, Z(hip_v(W + over))) + 0.1, hip_v(W + over))
+    a = P3(in_u - over, yb(front_v + over) + 0.1, front_v + over)
+    b = P3(W + over, yb(hip_v(W + over)) + 0.1, hip_v(W + over))
     beam(part, a, b, 0.7, 0.4, L("roof", 0.72), c=0.1)
-    # the back roof's open inner end: boards in the triangle under it
+    # the back roof's open end: boards in the triangle under it
     tri = [(back_v, HI + 0.7), (front_v, LO_ + 0.7), (back_v, LO_ + 0.7)]
-    m = T(X(-W + 0.6), 0, 0) @ Ry(90)
-    kit.slab(part, m, [(-(Z(v)), y) for v, y in tri], 0.3, L("boards", 0.7), c=0.04)
-    # the name board on the back roof, its face toward +Z
+    end_z = XZ(-W + 0.6, 0.0)[1]
+    kit.slab(part, T(0, 0, end_z - 0.15), [(XZ(0.0, v)[0], y) for v, y in tri], 0.3, L("boards", 0.7), c=0.04)
+    # the name board on the back roof, its face toward the front
     sign_v = -D + 0.2
-    sign_y = y_back(0, Z(sign_v - 0.45)) + 0.05
-    sm = put("signBoard", 0, sign_y, sign_v)
+    sm = put("signBoard", 0, yb(sign_v - 0.45) + 0.05, sign_v)
     face = PROPS["signBoard"]["face"]
-    # turned so its Front (-Z, where the game hangs the owner's name) faces +Z
+    # turned so its Front (-Z, where the game hangs the owner's name) faces
+    # the front
     sign = {"size": face["size"], "m": sm @ T(face["centre"][0], face["centre"][1], 0.31) @ Ry(180)}
-    # the forge in the back outer corner, the anvil on its stump before it,
-    # bellows against the outer wall, coal
+    # the forge in the back corner by the side wall, the anvil on its stump
+    # before it, bellows against the side wall, coal
     forge_u, forge_v = W - 1.2 - 3.6, face_v + 2.4
     put("forge", forge_u, FLOOR, forge_v, look="brick",
         boxes=[((-3.4, 0, -2.4), (3.4, 8.65, 0.0)), ((-3.4, 0, 0.0), (-0.95, 8.65, 2.4)),
                ((0.95, 0, 0.0), (3.4, 8.65, 2.4)), ((-0.95, 2.4, 0.0), (0.95, 8.65, 2.4))])
-    put("anvil", forge_u - 0.4, FLOOR, -5.5, yaw=0, hit="box", look="iron")
+    put("anvil", forge_u - 0.4, FLOOR, -5.5, hit="box", look="iron")
     put("bellows", W - 1.2 - 0.95, FLOOR, face_v + 4.8 + 2.5, yaw=90, hit="box", look="timber")
     put("coalBucket", forge_u - 4.2, FLOOR, -5.0, hit="box", look="iron")
-    put("coalCrate", forge_u - 5.2, FLOOR, face_v + 5.4, yaw=8 * o, hit="box")
+    put("coalCrate", forge_u - 5.2, FLOOR, face_v + 5.4, yaw=8, hit="box")
     # along the back wall: crates, a barrel, a chest under a banner, the
     # tool rack, the workbench, a shelf
     put("crate", -W + 3.4, FLOOR, face_v + 2.4, yaw=6, hit="box")
@@ -832,33 +1109,32 @@ def stall(index: int, cx: float, cz: float, o: int) -> None:
         put("hangLantern", u, hang, front_v)
     for v in (0.5, 9.5):
         put("hangLantern", in_u, hang, v)
-    # the plank with its nail in the middle, the big hammer standing by it
-    put("plankPile", -3.0, FLOOR, 4.0, hit="box", look="plank")
-    put("bigHammer", 5.4, FLOOR, 4.0, yaw=0 if o > 0 else 180, turn=Rz(-72), rest=True)
-    # logs, sacks, ore and a barrel along the outer wall
+    # the plank with its nail in the middle
+    put("plankPile", -3.0, FLOOR, 2.0, hit="box", look="plank")
+    # logs, sacks, ore and a barrel along the side wall
     put("logRack", W - 1.2 - 1.3, FLOOR, 3.0, yaw=90, hit="box", look="timber")
     put("sack", W - 2.3, FLOOR, 7.6, yaw=20)
     put("oreGold", W - 2.4, FLOOR, 9.8, yaw=90)
     put("barrel", W - 2.6, FLOOR, 12.4, hit="box", look="timber")
     put("oreGems", -W + 4.0, FLOOR, D - 2.0, yaw=10)
-    # fences: the front, and the inner side with a gap to come in by,
-    # stone posts at their ends
+    put("sack", -W + 3.0, FLOOR, 4.0, yaw=-30)
+    # fences: the front, open in the middle to come in by, and the other
+    # side, stone posts at their ends
     stone = (True, True)
-    fence(part, P3(-W + 0.3, 0.0, D - 0.3), P3(W - 1.6, 0.0, D - 0.3), 2.3, rng, ends=stone)
-    ucollide(-W, W - 1.2, FLOOR, 2.7, D - 0.5, D - 0.1, "timber")
-    door0, door1 = 0.5, 7.5
-    fence(part, P3(-W + 0.3, 0.0, front_v + 0.9), P3(-W + 0.3, 0.0, door0), 2.3, rng, ends=stone)
-    fence(part, P3(-W + 0.3, 0.0, door1), P3(-W + 0.3, 0.0, D - 0.3), 2.3, rng, ends=(True, False))
-    ucollide(-W, -W + 0.6, FLOOR, 2.7, front_v + 0.4, door0, "timber")
-    ucollide(-W, -W + 0.6, FLOOR, 2.7, door1, D - 0.5, "timber")
-    # a gallows lamp outside, its lantern over the way in
-    put("hangingLamp", -W - 1.6, 0.0, -2.0, yaw=-90, look="iron",
+    fence(part, P3(-W + 0.3, 0.0, D - 0.3), P3(door0, 0.0, D - 0.3), 2.3, rng, ends=stone)
+    fence(part, P3(door1, 0.0, D - 0.3), P3(W - 1.6, 0.0, D - 0.3), 2.3, rng, ends=stone)
+    ucollide(-W, door0 - 0.65, FLOOR, 2.7, D - 0.5, D - 0.1, "timber")
+    ucollide(door1 + 0.65, W - 1.2, FLOOR, 2.7, D - 0.5, D - 0.1, "timber")
+    fence(part, P3(-W + 0.3, 0.0, front_v + 0.9), P3(-W + 0.3, 0.0, D - 0.3), 2.3, rng, ends=(True, False))
+    ucollide(-W, -W + 0.6, FLOOR, 2.7, front_v + 0.4, D - 0.5, "timber")
+    # a gallows lamp outside, its lantern by the way in
+    put("hangingLamp", door1 + 2.2, 0.0, D + 1.6, yaw=180, look="iron",
         boxes=[((-1.82, 0, -0.65), (-0.52, 8.6, 0.65))])
-    xa, xb = sorted((X(-W), X(-W + 0.6)))
-    door = {"size": [xb - xa, 2.6, door1 - door0], "m": T((xa + xb) / 2, FLOOR + 1.3, Z((door0 + door1) / 2))}
-    inward = np.array([-o, 0.0, 0.0])
-    at = np.array([X(-W - 2.0), 0.0, Z((door0 + door1) / 2)])
-    P.stalls.append({"frame": look_at(np.array([cx, 0.0, cz]), np.array([cx, 0.0, cz]) + inward),
+    x, z = XZ((door0 + door1) / 2, D - 0.3)
+    door = {"size": [door1 - door0, 2.6, 0.6], "m": T(x, FLOOR + 1.3, z) @ Ry(turn)}
+    centre = np.array([cx, 0.0, cz])
+    at = P3((door0 + door1) / 2, 0.0, D + 3.0)
+    P.stalls.append({"frame": look_at(centre, centre + [-o, 0.0, 0.0]),
                      "arrive": look_at(at, np.array([0.0, 0.0, 0.0])), "sign": sign, "door": door})
 
 
@@ -875,7 +1151,7 @@ def look_at(at: np.ndarray, target: np.ndarray) -> np.ndarray:
     return m
 
 
-# ------------------------------------------------------------------ north: lawns, gate
+# ------------------------------------------------------------------ north: the gate
 
 
 def lawn_box(part: Part, xa: float, xb: float, z0: float, z1: float, top: float) -> None:
@@ -883,114 +1159,93 @@ def lawn_box(part: Part, xa: float, xb: float, z0: float, z1: float, top: float)
     collide((xa, 0, z0), (xb, top, z1), "grass")
 
 
-def lawns() -> None:
-    part = P.scene.part("Lawns")
-    rng = np.random.default_rng(5)
-    a, b, z0, z1 = LAWN
-    mid = (z0 + z1) / 2
-    for s in (-1, 1):
-        xa, xb = sorted((s * a, s * b))
-        lawn_box(part, xa, xb, z0, z1, LAWN_TOP)
-        prop("treeGreen", s * (a + b) / 2, LAWN_TOP, mid, yaw=30 * s, hit="trunk")
-        for z in (mid + 9.0, mid - 9.0):
-            prop("bench", s * (a + 2.6), LAWN_TOP, z, yaw=-s * 90, hit="box", look="timber")
-        for z in (z1 - 2.5, z0 + 2.5):
-            prop("lampPost", s * (a + 1.6), LAWN_TOP, z, hit="pole", look="iron")
-        for z in (z1 - 4.0, z1 - 11.4, z0 + 11.4, z0 + 4.0):
-            prop("hedge", s * (b - 1.7), LAWN_TOP, z, yaw=90, hit="box", look="grass")
-        prop("flowerBush", s * (a + 5.0), LAWN_TOP, z1 - 5.5, yaw=s * 15, scale=0.8)
-        prop("pinkBush", s * (a + 6.5), LAWN_TOP, z0 + 7.0, yaw=s * 40, scale=0.8)
-        spots = [(s * float(rng.uniform(a + 3.5, b - 4.5)), float(rng.uniform(z0 + 2, z1 - 2))) for _ in range(20)]
-        spots = [(x, z) for x, z in spots
-                 if abs(z - mid) > 4.5 and abs(z - mid - 9) > 3.6 and abs(z - mid + 9) > 3.6]
-        scatter(["grassTuft", "flowers", "grassTuft"], spots, LAWN_TOP, rng)
-
-
 def gate() -> None:
     part = P.scene.part("Gate")
     rng = np.random.default_rng(7)
     gz0, gz1 = GATE_Z
     zc = (gz0 + gz1) / 2
+    ap, pw, spring, gh = 7.0, 5.6, 7.0, 26.0  # the arch's half span, the piers' width, its springing, the top
+    px = ap + pw  # the piers' outer faces
     with tiles(1.3):
         # the gatehouse: piers either side of a round arch, a tiled roof
         for s in (-1, 1):
-            xa, xb = sorted((s * 5.0, s * 9.0))
-            box(part, (xa, 0, gz0), (xb, 20.0, gz1), WALL, c=0.12)
-            collide((xa, 0, gz0), (xb, 20.0, gz1), "wallStone")
-        box(part, (-5.0, 10.0, gz0), (5.0, 20.0, gz1), WALL, c=0.0, skip=("x-", "x+"))
-        collide((-5.0, 9.0, gz0), (5.0, 20.0, gz1), "wallStone")
+            xa, xb = sorted((s * ap, s * px))
+            box(part, (xa, 0, gz0), (xb, gh, gz1), WALL, c=0.12)
+            collide((xa, 0, gz0), (xb, gh, gz1), "wallStone")
+        box(part, (-ap, spring + ap, gz0), (ap, gh, gz1), WALL, c=0.0, skip=("x-", "x+"))
+        collide((-ap, spring + 0.8 * ap, gz0), (ap, gh, gz1), "wallStone")
         for s in (-1, 1):
-            xa, xb = sorted((s * 3.2, s * 5.0))
-            collide((xa, 5.0, gz0), (xb, 9.0, gz1), "wallStone")
-    # the spandrels between the arch and the lintel
-    n = 8
+            xa, xb = sorted((s * 0.64 * ap, s * ap))
+            collide((xa, spring, gz0), (xb, spring + 0.8 * ap, gz1), "wallStone")
+    # the spandrels between the arch and the wall over it
+    n = 10
     for k in range(n):
         for s in (-1, 1):
             a0, a1 = np.pi / 2 * k / n, np.pi / 2 * (k + 1) / n
-            p0 = (s * 5.0 * np.cos(a0), 5.0 + 5.0 * np.sin(a0))
-            p1 = (s * 5.0 * np.cos(a1), 5.0 + 5.0 * np.sin(a1))
-            kit.prism(part, T(0, 0, zc), [p0, p1, (p1[0], 10.0), (p0[0], 10.0)], gz1 - gz0, WALL, c=0.0)
-    voussoir_arch(part, T(0, 0, zc), 10.0, 1.1, gz1 - gz0 + 0.5, 5.0, rng, n=11)
+            p0 = (s * ap * np.cos(a0), spring + ap * np.sin(a0))
+            p1 = (s * ap * np.cos(a1), spring + ap * np.sin(a1))
+            kit.prism(part, T(0, 0, zc), [p0, p1, (p1[0], spring + ap), (p0[0], spring + ap)], gz1 - gz0, WALL, c=0.0)
+    voussoir_arch(part, T(0, 0, zc), 2 * ap, 1.4, gz1 - gz0 + 0.5, spring, rng, n=13)
     # a stone cornice under the roof, the roof over it
-    box(part, (-9.6, 20.0, gz0 - 0.6), (9.6, 20.8, gz1 + 0.6), L("block", 0.9), c=0.12)
-    gable_roof(part, -9.6, 9.6, zc, (gz1 - gz0) / 2 + 0.6, 20.8, 4.0)
+    box(part, (-px - 0.6, gh, gz0 - 0.6), (px + 0.6, gh + 0.8, gz1 + 0.6), L("block", 0.9), c=0.12)
+    gable_roof(part, -px - 0.6, px + 0.6, zc, (gz1 - gz0) / 2 + 0.6, gh + 0.8, 4.0)
     # gable ends: stone triangles under the roof
     for s in (-1, 1):
-        kit.prism(part, T(s * 9.3, 20.8, zc) @ Ry(90), [(-4.6, 0.0), (4.6, 0.0), (0.0, 4.0)], 0.6,
+        kit.prism(part, T(s * (px + 0.3), gh + 0.8, zc) @ Ry(90), [(-4.6, 0.0), (4.6, 0.0), (0.0, 4.0)], 0.6,
                   L("wall", 0.9), c=0.04)
     # the wall either side, crenellated, and the towers at its ends
     w0, w1 = WALL_Z
     tx0, tx1, tz0, tz1 = TOWER
+    wh, th = 13.0, 22.0
     with tiles(1.3):
         for s in (-1, 1):
-            xa, xb = sorted((s * 9.0, s * tx0))
-            box(part, (xa, 0, w0), (xb, 11.0, w1), WALL, c=0.1)
-            collide((xa, 0, w0), (xb, 11.0, w1), "wallStone")
-            for k in range(6):
-                mx = s * (10.4 + k * 2.75)
-                box(part, (mx - 0.75, 11.0, w0 + 0.1), (mx + 0.75, 12.5, w1 - 0.1), jit(rng, STONE, 0.08),
+            xa, xb = sorted((s * px, s * tx0))
+            box(part, (xa, 0, w0), (xb, wh, w1), WALL, c=0.1)
+            collide((xa, 0, w0), (xb, wh, w1), "wallStone")
+            for k in range(12):
+                mx = s * (px + 1.0 + k * 2.45)
+                box(part, (mx - 0.75, wh, w0 + 0.1), (mx + 0.75, wh + 1.6, w1 - 0.1), jit(rng, STONE, 0.08),
                     c=0.1, skip=("y-",))
             xa, xb = sorted((s * tx0, s * tx1))
-            box(part, (xa, 0, tz0), (xb, 16.0, tz1), WALL, c=0.12)
-            collide((xa, 0, tz0), (xb, 16.0, tz1), "wallStone")
-            box(part, (xa - 0.5, 16.0, tz0 - 0.5), (xb + 0.5, 17.0, tz1 + 0.5), L("block", 0.9), c=0.1)
-            lathe(part, T((xa + xb) / 2, 17.0, (tz0 + tz1) / 2) @ Ry(45),
-                  [(7.1, 0.0), (0.0, 5.0)], 4, ROOF, cap_bottom=True)
-            # a slit window up each tower's front
-            box(part, ((xa + xb) / 2 - 0.5, 9.0, tz1 - 0.02), ((xa + xb) / 2 + 0.5, 12.0, tz1 + 0.12),
-                L("iron", 0.4), c=0.02)
-    # banners: a big one over the arch, one on the wall either side, two
+            box(part, (xa, 0, tz0), (xb, th, tz1), WALL, c=0.12)
+            collide((xa, 0, tz0), (xb, th, tz1), "wallStone")
+            box(part, (xa - 0.5, th, tz0 - 0.5), (xb + 0.5, th + 1.0, tz1 + 0.5), L("block", 0.9), c=0.1)
+            lathe(part, T((xa + xb) / 2, th + 1.0, (tz0 + tz1) / 2) @ Ry(45),
+                  [(0.707 * (tx1 - tx0) + 1.3, 0.0), (0.0, 6.5)], 4, ROOF, cap_bottom=True)
+            # slit windows up each tower's front
+            for y0 in (6.0, 13.0):
+                box(part, ((xa + xb) / 2 - 0.5, y0, tz1 - 0.02), ((xa + xb) / 2 + 0.5, y0 + 3.0, tz1 + 0.12),
+                    L("iron", 0.4), c=0.02)
+    # banners: a big one over the arch, two on the wall either side, two
     # on poles before the piers; lamps either side of the way through
-    prop("wallBanner", 0, 11.4, gz1 + 0.18, scale=1.35)
+    prop("wallBanner", 0, spring + ap + 2.6, gz1 + 0.18, scale=1.7)
     for s in (-1, 1):
-        prop("wallBanner", s * 17.0, 3.0, w1 + 0.18, scale=1.0)
-        prop("bannerPole", s * 13.0, 0, gz1 + 1.2, hit="pole", look="iron")
+        for x in (px + 8.0, px + 20.0):
+            prop("wallBanner", s * x, 3.6, w1 + 0.18, scale=1.25)
+        prop("bannerPole", s * (px + 2.4), 0, gz1 + 1.2, hit="pole", look="iron")
         prop("lampPost", s * 10.6, 0, PLAT[2] + 2.5, hit="pole", look="iron")
     # trees down the valley beyond, lamps along its road
-    for z, s, kind in ((-125, -1, "treeGreen"), (-140, 1, "treePine"), (-160, -1, "treePine"), (-178, 1, "treeGreen"),
-                       (-196, -1, "treeBlossom"), (-212, 1, "treePine"), (-228, -1, "treeGreen"),
-                       (-240, 1, "treeBlossom")):
-        prop(kind, s * 24.0, 0, z, yaw=z * 7, hit="trunk")
-    for z in (-150.0, -200.0, -248.0):
+    kinds = ["treeGreen", "treePine", "treePine", "treeGreen", "treeBlossom", "treePine"]
+    for k, z in enumerate(np.arange(GATE_Z[0] - 14.0, VALLEY_END + 8.0, -17.0)):
+        s = 1 if k % 2 else -1
+        prop(kinds[k % len(kinds)], s * (VALLEY_X - 16.0 + (k % 3) * 3.0), 0, float(z), yaw=float(z) * 7, hit="trunk")
+    for z in np.arange(GATE_Z[0] - 30.0, VALLEY_END + 10.0, -60.0):
         for s in (-1, 1):
-            prop("lampPost", s * 10.6, 0, z, hit="pole", look="iron")
-    scatter(["bush", "rock", "grassTuft", "flowers"],
-            [(s * x, z) for s in (-1, 1) for x, z in ((14, -118), (30, -150), (16, -186), (31, -205), (15, -232))],
-            0.0, rng, scale=(0.7, 1.0))
+            prop("lampPost", s * 10.6, 0, float(z), hit="pole", look="iron")
 
 
 # ------------------------------------------------------------------ cliffs, waterfalls
 
 
 def cut(a: float, b: float, rng: np.random.Generator, keep: tuple[float, float] | None = None) -> list[tuple]:
-    """[a, b] in pieces 10 to 18 long, (from, to, fixed): `keep` (if given,
+    """[a, b] in pieces 14 to 24 long, (from, to, fixed): `keep` (if given,
     inside it) is a piece of its own, left as planned (a waterfall's)."""
     if keep is not None:
         return cut(a, keep[0], rng) + [(keep[0], keep[1], True)] + cut(keep[1], b, rng)
     out, x = [], a
     while b - x > 0.01:
-        step = rng.uniform(10.0, 18.0)
-        if b - x - step < 8.0:
+        step = rng.uniform(14.0, 24.0)
+        if b - x - step < 12.0:
             step = b - x
         out.append((x, x + step, False))
         x += step
@@ -1046,7 +1301,7 @@ def cliffs() -> None:
                 kind = kinds[i][k % len(kinds[i])]
                 prop(kind, x, top_at(x, z), z, yaw=float(rng.uniform(0, 360)),
                      scale=1.0 if "tree" in kind else 1.2)
-                z += float(rng.uniform(18.0, 28.0))
+                z += float(rng.uniform(22.0, 32.0))
                 k += 1
             x = VALLEY_X + 8.0 + rng.uniform(0, 6)
             while x < nxo - 6.0:
@@ -1056,11 +1311,11 @@ def cliffs() -> None:
                     prop(kind, s * x, top_at(s * x, zz), zz, yaw=float(rng.uniform(0, 360)),
                          scale=1.0 if "tree" in kind else 1.2)
                     k += 1
-                x += float(rng.uniform(18.0, 28.0))
+                x += float(rng.uniform(22.0, 32.0))
     # small things along the first tiers' tops
     edge = PLAT[1]
     for s in (-1, 1):
-        for z in (-80.0, -44.0, -8.0, 30.0, 66.0):
+        for z in np.arange(PLAT[2] + 20.0, PLAT[3] - 10.0, 40.0):
             x = s * (edge + 3.5)
             pts = [(x, z), (x + s * 1.6, z + 2.4), (x, z + 5.0)]
             tops = {top_at(px, pz) for px, pz in pts}
@@ -1130,8 +1385,8 @@ def heights() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         h = np.where(di < GRID, np.maximum(h, level + STEP0), h)
     # peaks further out
     pts = np.column_stack([X.ravel(), np.zeros(X.size), Z.ravel()])
-    n = (plaza_skin._vnoise(pts, 140.0, 7) * 0.7 + plaza_skin._vnoise(pts, 60.0, 8) * 0.3).reshape(X.shape)
-    reach = np.clip((d - 50.0) / 180.0, 0.0, 1.0)
+    n = (plaza_skin._vnoise(pts, 190.0, 7) * 0.7 + plaza_skin._vnoise(pts, 80.0, 8) * 0.3).reshape(X.shape)
+    reach = np.clip((d - 70.0) / 240.0, 0.0, 1.0)
     h = h + STEP * np.floor(np.clip(n + 0.35, 0.0, None) * 5.0 * reach)
     h = np.round(h / 2.0) * 2.0
     h[occupied] = np.nan
@@ -1230,7 +1485,7 @@ def mountains() -> None:
                         inside = ((xa + xb) / 2, (lo + hi) / 2, zs[k])
                     polygon(part, np.eye(4), q, jit(rng, tones[int(rng.integers(len(tones)))], 0.1), outward=inside)
                     jc, ic = (run[0][0], k) if di else (k, run[0][0])
-                    if hi - lo >= 1.5 and dist[jc, ic] < 150.0:
+                    if hi - lo >= 1.5 and dist[jc, ic] < 200.0:
                         if di:
                             lips.append(("x", xs[k] + sgn * G / 2, za, zb, sgn, hi))
                         else:
@@ -1246,8 +1501,8 @@ def mountains() -> None:
                     or (zs[j] < NORTH_END and abs(abs(xs[i]) - mid) < 1.5 * G))
 
     spots = [(j, i) for j in range(nz) for i in range(nx)
-             if not np.isnan(h[j, i]) and 6.0 < dist[j, i] < 110.0 and dry(j, i)]
-    picks = rng.choice(len(spots), size=min(140, len(spots)), replace=False)
+             if not np.isnan(h[j, i]) and 8.0 < dist[j, i] < 150.0 and dry(j, i)]
+    picks = rng.choice(len(spots), size=min(200, len(spots)), replace=False)
     kinds = ["treePine", "treePine", "treeGreen", "treePine", "treeBlossom"]
     for k, p in enumerate(picks):
         j, i = spots[p]
@@ -1264,10 +1519,10 @@ def mountains() -> None:
     for axis, at, a0, a1, o, top in lips:
         lip(part, axis, at, a0, a1, o, top, rng, drips=False, c=0.0)
     # bushes, rocks and flowers on the terraces nearest the paths
-    near = [(j, i) for j, i in spots if dist[j, i] < 70.0]
+    near = [(j, i) for j, i in spots if dist[j, i] < 90.0]
     dressers: dict[float, Dresser] = {}
     kinds = ["bush", "rockMossy", "flowerBush", "rock", "pinkBush", "lavender", "grassTuft", "flowersYellow"]
-    for k, p in enumerate(rng.choice(len(near), size=min(320, len(near)), replace=False)):
+    for k, p in enumerate(rng.choice(len(near), size=min(480, len(near)), replace=False)):
         j, i = near[p]
         y = float(h[j, i])
         d = dressers.setdefault(y, Dresser(y))
@@ -1330,7 +1585,7 @@ def lake() -> None:
     for s in (-1, 1):
         prop("bench", s * 12.0, 0, wz + 3.5, yaw=180, hit="box", look="timber")
         prop("lampPost", s * 6.0, 0, wz + 2.5, hit="pole", look="iron")
-        for x, kind in ((22.0, "bush"), (40.0, "rock"), (54.0, "flowerBush")):
+        for x, kind in ((30.0, "bush"), (60.0, "rock"), (90.0, "flowerBush")):
             prop(kind, s * x, 0, wz + 4.0 + (x % 7), yaw=x * 7)
         prop("treePine", s * (wx + 6.0), 0, lz + 20.0, yaw=s * 40, hit="trunk")
         prop("treeGreen", s * (wx + 5.0), 0, wz - 8.0, yaw=s * 70, hit="trunk")
@@ -1343,7 +1598,8 @@ def south() -> None:
     part = P.scene.part("South")
     rng = np.random.default_rng(13)
     z1 = PLAT[3]
-    ramp_end = z1 + 30.0
+    steps = 4
+    ramp_end = z1 + 10.0 * steps
     # the ramp down to the meadow
     drop = -LOW
     sloped(part, [(-ROAD - 0.5, z1), (ROAD + 0.5, z1), (ROAD + 0.5, ramp_end), (-ROAD - 0.5, ramp_end)],
@@ -1351,30 +1607,30 @@ def south() -> None:
     collide_at(T(0, LOW / 2, (z1 + ramp_end) / 2) @ Ry(180), (2 * ROAD + 1.0, drop, ramp_end - z1), "road", shape="wedge")
     # walls either side of the road, stepping down with it; lanterns on
     # stone pillars at the top and the bottom
-    wall_from = SOUTH_LAWN[3] + 2.0
+    wall_from = PLAT[3] - 12.0
     with tiles(1.3):
         for s in (-1, 1):
             xa, xb = sorted((s * (ROAD + 0.5), s * (ROAD + 3.0)))
             box(part, (xa, 0, wall_from), (xb, 2.0, z1), MOSS, c=0.1)
             collide((xa, 0, wall_from), (xb, 2.0, z1), "wallStone")
-            for k in range(3):
+            for k in range(steps):
                 za, zb = z1 + 10 * k, z1 + 10 * (k + 1)
-                top = 2.0 - drop * k / 3
+                top = 2.0 - drop * k / steps
                 box(part, (xa, LOW, za), (xb, top, zb), MOSS, c=0.1, skip=("y-",))
                 collide((xa, LOW, za), (xb, top, zb), "wallStone")
     for s in (-1, 1):
-        for zc, base in ((z1 - 2.5, 2.0), (ramp_end - 2.5, 2.0 - drop * 2 / 3)):
+        for zc, base in ((z1 - 2.5, 2.0), (ramp_end - 2.5, 2.0 - drop * (steps - 1) / steps)):
             prop("pillarLantern", s * (ROAD + 1.75), base, zc, look="wallStone",
                  boxes=[((-1.25, 0.0, -1.25), (1.25, 4.9, 1.25))])
         prop("bannerPole", s * (ROAD + 1.75), 2.0, (wall_from + z1) / 2 - 2.0, yaw=0, hit="pole", look="iron")
-        prop("lampPost", s * 11.5, 0.0, RING_R + 2.5, hit="pole", look="iron")
         # the platform's edge fenced, stone posts at the ends
         xa, xb = ROAD + 3.0, PLAT[1] - 0.4
         fence(part, (s * (xa + 0.45), 0.0, z1 - 0.4), (s * (xb - 0.45), 0.0, z1 - 0.4), 2.3, rng, ends=(True, True))
         a, b = sorted((s * xa, s * xb))
         collide((a, 0, z1 - 0.6), (b, 2.7, z1 - 0.2), "timber")
-        # bushes at the wall's foot
-        for z, kind in ((z1 + 14.0, "bush"), (z1 + 24.0, "flowerBush"), (z1 + 36.0, "bush"), (z1 + 48.0, "pinkBush")):
+        # bushes at the walls' foot
+        for z, kind in ((z1 + 14.0, "bush"), (z1 + 26.0, "flowerBush"), (z1 + 38.0, "bush"), (z1 + 52.0, "pinkBush"),
+                        (z1 + 64.0, "flowerBush")):
             prop(kind, s * 14.5, LOW, z, yaw=z * 5)
     # the meadow: trees, rocks and flowers about it, the pond on the east
     # with benches and lamps by it
@@ -1388,39 +1644,27 @@ def south() -> None:
     trees = []
     kinds = ["treeBlossom", "treeGreen", "treeBlossom", "treePine", "treeGreen"]
     tries = 0
-    while len(trees) < 34 and tries < 4000:
+    while len(trees) < 80 and tries < 8000:
         tries += 1
         x, z = float(rng.uniform(-MEADOW_X, MEADOW_X)), float(rng.uniform(z1, MEADOW_END))
-        if clear(x, z, 5.0) and all(np.hypot(x - a, z - b) > 22.0 for a, b in trees):
+        if clear(x, z, 5.0) and all(np.hypot(x - a, z - b) > 24.0 for a, b in trees):
             trees.append((x, z))
             prop(kinds[len(trees) % len(kinds)], x, LOW, z, yaw=x + z, hit="trunk")
     spots = []
-    while len(spots) < 120:
+    while len(spots) < 300:
         x, z = float(rng.uniform(-MEADOW_X, MEADOW_X)), float(rng.uniform(z1, MEADOW_END))
         if clear(x, z, 1.0) and all(np.hypot(x - a, z - b) > 5.0 for a, b in trees):
             spots.append((x, z))
     scatter(["grassTuft", "flowers", "rock", "grassTuft", "flowers", "bush"], spots, LOW, rng)
-    for x, z, yaw in (((px0 + px1) / 2 - 8.0, pz1 + 3.5, 180.0), ((px0 + px1) / 2 + 8.0, pz1 + 3.5, 180.0),
-                      (px0 - 3.5, (pz0 + pz1) / 2, 90.0)):
+    for x, z, yaw in (((px0 + px1) / 2 - 10.0, pz1 + 3.5, 180.0), ((px0 + px1) / 2 + 10.0, pz1 + 3.5, 180.0),
+                      (px0 - 3.5, (pz0 + pz1) / 2, 90.0), (px0 - 3.5, (pz0 + pz1) / 2 - 14.0, 90.0)):
         prop("bench", x, LOW, z, yaw=yaw, hit="box", look="timber")
     for x, z in ((px0 - 3.0, pz1 + 3.0), (px1 + 3.0, pz1 + 3.0), (px0 - 3.0, pz0 - 3.0)):
         prop("lampPost", x, LOW, z, hit="pole", look="iron")
     for x, z, kind in ((px1 + 3.0, pz0 + 4.0, "rock"), (px1 + 2.5, (pz0 + pz1) / 2, "bush"),
                        ((px0 + px1) / 2, pz0 - 3.0, "flowerBush")):
         prop(kind, x, LOW, z, yaw=x * 3)
-    # lawns between the ring and the southern stalls: a tree, bushes, flowers
-    a, b, za, zb = SOUTH_LAWN
-    for s in (-1, 1):
-        xa, xb = sorted((s * a, s * b))
-        lawn_box(part, xa, xb, za, zb, 0.4)
-        prop("treeBlossom", s * (a + b) / 2, 0.4, (za + zb) / 2, yaw=20 * s, hit="trunk")
-        prop("bush", s * (a + 3.5), 0.4, za + 4.0, yaw=10, hit="box", look="grass")
-        prop("flowerBush", s * (b - 3.5), 0.4, za + 8.0, yaw=70, scale=0.9)
-        prop("pinkBush", s * (a + 3.0), 0.4, zb - 4.5, yaw=30, scale=0.85)
-        prop("bench", s * (b - 2.6), 0.4, zb - 10.0, yaw=s * 90, hit="box", look="timber")
-        scatter(["grassTuft", "flowers"], [(s * (b - 2.5), za + 2.5), (s * (a + 6.5), zb - 2.0), (s * (a + 1.0), za + 12.0),
-                                           (s * (b - 1.5), zb - 2.5)], 0.4, rng)
-    prop("signpost", -13.5, 0.0, z1 - 8.0, yaw=25, hit="pole", look="timber")
+    prop("signpost", -(ROAD + 3.6), 0.0, ROUND_Z + PATH + 1.0, yaw=25, hit="pole", look="timber")
     # on the road at the top of the ramp, between its walls
     P.entrance = look_at(np.array([0.0, 0.0, z1 - 8.0]), np.array([0.0, 0.0, 0.0]))
 
@@ -1445,8 +1689,9 @@ class Dresser:
     of every collider standing there, every prop's footprint and the
     rectangles `keep` (ways to keep clear)."""
 
-    def __init__(self, y: float, keep=(), reach: float = 4.0):
+    def __init__(self, y: float, keep=(), reach: float = 4.0, ok=None):
         self.y = y
+        self.ok = ok  # if given, (x, z, r) -> whether a thing may stand there
         lo, hi = collider_bounds()
         m = (hi[:, 1] > y + 0.05) & (lo[:, 1] < y + reach)
         rects = np.column_stack([lo[m, 0], hi[m, 0], lo[m, 2], hi[m, 2]])
@@ -1454,6 +1699,8 @@ class Dresser:
         self.reach = reach
 
     def free(self, x: float, z: float, r: float) -> bool:
+        if self.ok is not None and not self.ok(x, z, r):
+            return False
         q = self.rects
         if len(q) and np.any((q[:, 0] - r < x) & (x < q[:, 1] + r) & (q[:, 2] - r < z) & (z < q[:, 3] + r)):
             return False
@@ -1468,7 +1715,7 @@ class Dresser:
             **kw) -> bool:
         size = size_of(pid) * scale
         rr = 0.45 * float(max(size[0], size[2])) if r is None else r
-        if kw.get("hit") or kw.get("boxes"):
+        if (kw.get("hit") or kw.get("boxes")) and r is None:
             rr = max(rr, 0.5 * float(np.hypot(size[0], size[2])))
         if not self.free(x, z, rr):
             return False
@@ -1479,7 +1726,8 @@ class Dresser:
 
     def strew(self, area, kinds, n: int, rng: np.random.Generator, scale=(0.8, 1.2), tries: int = 8,
               margin: float = 0.0) -> int:
-        """Up to n of `kinds` (by turns) at random in area (x0, x1, z0, z1)."""
+        """Up to n of `kinds` (by turns) at random in area (x0, x1, z0, z1),
+        each colliding as HITS has it."""
         x0, x1, z0, z1 = area
         done = 0
         for k in range(n * tries):
@@ -1488,7 +1736,8 @@ class Dresser:
             x = float(rng.uniform(x0 + margin, x1 - margin))
             z = float(rng.uniform(z0 + margin, z1 - margin))
             kind = kinds[done % len(kinds)]
-            if self.put(kind, x, z, yaw=float(rng.uniform(0, 360)), scale=float(rng.uniform(*scale))):
+            if self.put(kind, x, z, yaw=float(rng.uniform(0, 360)), scale=float(rng.uniform(*scale)),
+                        **HITS.get(kind, {})):
                 done += 1
         return done
 
@@ -1544,118 +1793,611 @@ def bed(part: Part, x0: float, x1: float, z0: float, z1: float, rng: np.random.G
                 int(length * depth / 7), rng)
 
 
-def surroundings() -> None:
-    """Round the ring: lamps, benches, planters. Along the walks between
-    the rows of stalls and the lanes between their columns: lawn beds of
-    hedges, trees and flowers before and behind the stalls, benches and
-    curved lamps between them, bunting across the ways; beds along the
-    cliffs' feet and the platform's south fence."""
-    for a in (45, 135, 225, 315):
-        r = RING_R + 3.2
-        x, z = r * np.cos(np.radians(a)), r * np.sin(np.radians(a))
-        prop("lampPost", x, 0, z, hit="pole", look="iron")
-    for a in (200, 340):
-        r = RING_R + 4.6
-        x, z = r * np.cos(np.radians(a)), r * np.sin(np.radians(a))
-        yaw = np.degrees(np.arctan2(-np.cos(np.radians(a)), -np.sin(np.radians(a))))
-        prop("bench", x, 0, z, yaw=yaw, hit="box", look="timber")
-    part = P.scene.part("Lanes")
-    rng = np.random.default_rng(17)
-    kinds = ["hedge", "tree", "flowers", "hedge", "flowers", "tree"]
-    k = 0
-    inner = (INNER_X - STALL_W / 2, INNER_X + STALL_W / 2)
-    outer = (OUTER_X - STALL_W / 2, OUTER_X + STALL_W / 2)
-    rows = [(z - STALL_D / 2, z + STALL_D / 2) for z in ROWS_Z]
+# ------------------------------------------------------------------ gardens between the ways
+
+
+EDGE = (0.4, 0.24)  # a lawn's stone edging: width, height
+
+# what a prop strewn about a garden collides as (props not named here
+# don't: flowers, tufts, small rocks)
+HITS = {
+    "bench": {"hit": "box", "look": "timber"},
+    "lampPost": {"hit": "pole", "look": "iron"},
+    "lampDouble": {"hit": "pole", "look": "iron"},
+    "lampCurved": {"hit": "pole", "look": "iron"},
+    "barrel": {"hit": "box", "look": "timber"},
+    "barrelSmall": {"hit": "box", "look": "timber"},
+    "crate": {"hit": "box", "look": "crate"},
+    "cart": {"hit": "box", "look": "timber"},
+    "hayBale": {"hit": "box", "look": "plank"},
+    "woodPile": {"hit": "box", "look": "timber"},
+    "trough": {"hit": "box", "look": "timber"},
+    "wheelbarrow": {"hit": "box", "look": "timber"},
+    "logRack": {"hit": "box", "look": "timber"},
+    "well": {"hit": "box", "look": "wallStone"},
+    "urn": {"hit": "box", "look": "wallStone"},
+    "barrelPlanter": {"hit": "box", "look": "timber"},
+    "stonePlanter": {"hit": "box", "look": "wallStone"},
+    "planter": {"hit": "box", "look": "timber"},
+    "noticeBoard": {"hit": "box", "look": "timber"},
+    "marketStall": {"hit": "box", "look": "timber"},
+    "hedge": {"hit": "box", "look": "grass"},
+    "rockMossy": {"hit": "box", "look": "rock"},
+    "treeBlossom": {"hit": "trunk"},
+    "treeGreen": {"hit": "trunk"},
+    "treePine": {"hit": "trunk"},
+}
+TREES = ["treeBlossom", "treeGreen", "treeBlossom", "treeGreen", "treePine"]
+SMALL = ["flowersPink", "lavender", "flowersYellow", "grassTuft", "flowers", "tuft", "flowersPink", "pebbles"]
+
+
+def yaw_to(x: float, z: float, tx: float, tz: float) -> float:
+    """The yaw that turns a prop's front (+Z) from (x, z) toward (tx, tz)."""
+    return float(np.degrees(np.arctan2(tx - x, tz - z)))
+
+
+def lawn_plan() -> list[tuple[float, float, float, float, str]]:
+    """The gardens filling the square between its ways, its stalls and the
+    ring (x0, x1, z0, z1, style), both sides: each kept 2 studs off the ways
+    and the stalls, a strip of cobbles between. On the east side, from the
+    road out: the inner block (to the inner stalls' fronts), the gardens
+    round the inner stalls (to the lane), the verges before the outer
+    stalls, the gardens round the outer stalls (to the round path), the
+    wild strip under the cliffs; strips along the north cliffs' feet and
+    the south fence. The west side mirrors it."""
+    zn, zs = -(ROUND_Z - PATH) + 2.0, ROUND_Z - PATH - 2.0
+    (w0a, w0b), (w1a, w1b) = [(zw - PATH - 2.0, zw + PATH + 2.0) for zw in WALKS_Z]
+    rows = [(cz - STALL_Z / 2 - 2.0, cz + STALL_Z / 2 + 2.0) for cz in ROWS_Z]
+    backs = [(cz - STALL_Z / 2 + 2.0, cz + STALL_Z / 2 - 2.0) for cz in ROWS_Z]
+    doors = [(cz - PATH - 2.0, cz + PATH + 2.0) for cz in ROWS_Z]
+    xi0, xi1 = ROAD + 2.0, INNER_X - STALL_X / 2 - 4.0
+    xb0, xbk, xb1 = INNER_X - STALL_X / 2 + 2.0, INNER_X + STALL_X / 2 + 2.0, LANE_X - PATH - 2.0
+    xc0, xc1 = LANE_X + PATH + 2.0, OUTER_X - STALL_X / 2 - 4.0
+    xd0, xdk, xd1 = OUTER_X - STALL_X / 2 + 2.0, OUTER_X + STALL_X / 2 + 2.0, ROUND_X - PATH - 2.0
+    east = [
+        (xi0, xi1, zn, doors[0][0], "well"), (xi0, xi1, doors[0][1], w0a, "parterre"),
+        (xi0, xi1, w0b, -ROAD - 2.0, "ring"), (xi0, xi1, ROAD + 2.0, w1a, "ring"),
+        (xi0, xi1, w1b, doors[2][0], "market"), (xi0, xi1, doors[2][1], zs, "gazebo"),
+        (xb0, xb1, zn, rows[0][0], "orchard"), (xbk, xb1, *backs[0], "yard"), (xb0, xb1, rows[0][1], w0a, "pergola"),
+        (xb0, xb1, w0b, rows[1][0], "beds"), (xbk, xb1, *backs[1], "grove"), (xb0, xb1, rows[1][1], w1a, "orchard"),
+        (xb0, xb1, w1b, rows[2][0], "pergola"), (xbk, xb1, *backs[2], "yard"), (xb0, xb1, rows[2][1], zs, "beds"),
+        (xc0, xc1, zn, doors[0][0], "verge"), (xc0, xc1, doors[0][1], w0a, "verge"),
+        (xc0, xc1, w0b, doors[1][0], "verge"), (xc0, xc1, doors[1][1], w1a, "verge"),
+        (xc0, xc1, w1b, doors[2][0], "verge"), (xc0, xc1, doors[2][1], zs, "verge"),
+        (xd0, xd1, zn, rows[0][0], "beds"), (xdk, xd1, *backs[0], "grove"), (xd0, xd1, rows[0][1], w0a, "orchard"),
+        (xd0, xd1, w0b, rows[1][0], "pergola"), (xdk, xd1, *backs[1], "yard"), (xd0, xd1, rows[1][1], w1a, "orchard"),
+        (xd0, xd1, w1b, rows[2][0], "beds"), (xdk, xd1, *backs[2], "grove"), (xd0, xd1, rows[2][1], zs, "pergola"),
+        (ROUND_X + PATH + 2.0, PLAT[1], PLAT[2], PLAT[3] - 2.0, "wild"),
+        (16.0, FALLS_X[0] - 12.0, PLAT[2], -(ROUND_Z + PATH) - 2.0, "north"),
+        (FALLS_X[1] + 12.0, ROUND_X + PATH, PLAT[2], -(ROUND_Z + PATH) - 2.0, "north"),
+        (ROAD + 5.0, ROUND_X + PATH, ROUND_Z + PATH + 2.0, PLAT[3] - 2.0, "south"),
+    ]
+    out = []
+    for x0, x1, z0, z1, style in east:
+        out.append((x0, x1, z0, z1, style))
+        out.append((-x1, -x0, z0, z1, style))
+    return out
+
+
+def lawn(part: Part, rect, r_cut: float | None = None) -> None:
+    """Grass flush with the cobbles but for a low stone edging round it
+    (cut round the ring at r_cut, the edging following the circle there);
+    walked over on the paving's collider."""
+    x0, x1, z0, z1 = rect
+    polys = cut_ring(x0, x1, z0, z1, r_cut) if r_cut else [[(x0, z0), (x1, z0), (x1, z1), (x0, z1)]]
+    with tiles(1.4):
+        for poly in polys:
+            flat(part, poly, LAWN_TOP, GRASS)
+    P.lawns.append((x0, x1, z0, z1, r_cut))
+    w, h = EDGE
+    col = L("block", 0.9)
+    segs = [((x0, z0 + w / 2), (x1, z0 + w / 2)), ((x0, z1 - w / 2), (x1, z1 - w / 2)),
+            ((x0 + w / 2, z0 + w), (x0 + w / 2, z1 - w)), ((x1 - w / 2, z0 + w), (x1 - w / 2, z1 - w))]
+    for a, b in segs:
+        for p, q in (outside(a, b, r_cut + w) if r_cut else [(a, b)]):
+            beam(part, (p[0], h / 2, p[1]), (q[0], h / 2, q[1]), w, h, col, c=0.04, up=(0.0, 1.0, 0.0),
+                 skip=("y-",))
+    if r_cut:
+        r = r_cut + w / 2
+        angs = [a for a in np.arange(0.0, 360.0, 0.5)
+                if x0 + w < r * np.cos(np.radians(a)) < x1 - w and z0 + w < r * np.sin(np.radians(a)) < z1 - w]
+        if angs:
+            a0, a1 = angs[0], angs[-1]
+            seg = max(2, int((a1 - a0) / 1.5))
+            annulus(part, r_cut, r_cut + w, h, seg, col, a0, a1)
+            wall_ring(part, r_cut, 0.0, h, seg, L("block", 0.8), inward=True, a0=a0, a1=a1)
+            wall_ring(part, r_cut + w, LAWN_TOP, h, seg, L("block", 0.8), a0=a0, a1=a1)
+
+
+def low_wall(part: Part, a, b, rng: np.random.Generator, h: float = 1.5) -> None:
+    """A low stone wall from a to b (x, z; along X or Z): square capped
+    pillars at its ends and every 8 studs or so, the wall between them
+    under a coping; their colliders meet face to face."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    along = 0 if abs(b[0] - a[0]) >= abs(b[1] - a[1]) else 1
+    u0, u1 = sorted((a[along], b[along]))
+    v = a[1 - along]
+    pw, t = 1.4, 0.8
+    if u1 - u0 < 2 * pw + 1.0:
+        return
+    n = max(1, int(round((u1 - u0) / 8.0)))
+    marks = np.linspace(u0 + pw / 2, u1 - pw / 2, n + 1)
+
+    def bx(p0, p1, y0, y1, half, col, c, look=None, skip=("y-",)):
+        lo, hi = ((p0, y0, v - half), (p1, y1, v + half)) if along == 0 else ((v - half, y0, p0), (v + half, y1, p1))
+        box(part, lo, hi, col, c=c, skip=skip)
+        if look:
+            collide(lo, hi, look)
+
+    for k, m in enumerate(marks):
+        bx(m - pw / 2, m + pw / 2, 0.0, h + 0.45, pw / 2, jit(rng, STONE, 0.07), 0.1, "wallStone", ("y-", "y+"))
+        bx(m - pw / 2 - 0.12, m + pw / 2 + 0.12, h + 0.45, h + 0.7, pw / 2 + 0.12, L("block", 0.88), 0.06)
+        if k + 1 < len(marks):
+            p0, p1 = m + pw / 2, marks[k + 1] - pw / 2
+            bx(p0, p1, 0.0, h, t / 2, jit(rng, WALL, 0.06), 0.08, "wallStone", ("y-", "y+"))
+            bx(p0, p1, h, h + 0.2, t / 2 + 0.1, L("block", 0.9), 0.05)
+
+
+def walls_with_gaps(part: Part, axis: str, at: float, a0: float, a1: float, gaps, rng: np.random.Generator,
+                    h: float = 1.5) -> None:
+    """Low walls on the line axis = at, from a0 to a1 along the other axis,
+    open over the spans `gaps`."""
+    for p, q in openings(a0, a1, gaps):
+        low_wall(part, (p, at) if axis == "z" else (at, p), (q, at) if axis == "z" else (at, q), rng, h)
+
+
+def pen(part: Part, rect, rng: np.random.Generator, open_x: float, gate: float = 6.0) -> None:
+    """A fence round a yard but on its side x = open_x (against a stall's
+    back wall), a gate in the middle of the side across from it; the
+    fences' colliders meet face to face."""
+    x0, x1, z0, z1 = rect
+    far = x1 if abs(open_x - x0) < abs(open_x - x1) else x0
+    xs = sorted((open_x, far - np.sign(far - open_x) * 0.8))
+    for z in (z0 + 0.8, z1 - 0.8):
+        fence(part, (xs[0], 0.0, z), (xs[1], 0.0, z), 2.0, rng, ends=(True, True))
+        collide((xs[0] - 0.63, 0.0, z - 0.63), (xs[1] + 0.63, 2.9, z + 0.63), "timber")
+    xf = far - np.sign(far - open_x) * 0.8
+    zm = (z0 + z1) / 2
+    for a, b in ((z0 + 0.8, zm - gate / 2), (zm + gate / 2, z1 - 0.8)):
+        fence(part, (xf, 0.0, a), (xf, 0.0, b), 2.0, rng, ends=(a != z0 + 0.8, b != z1 - 0.8))
+        collide((xf - 0.63, 0.0, a + (0.63 if a == z0 + 0.8 else -0.63)),
+                (xf + 0.63, 2.9, b + (-0.63 if b == z1 - 0.8 else 0.63)), "timber")
+
+
+def gdresser(rect, y: float = LAWN_TOP, r_cut: float | None = None) -> Dresser:
+    x0, x1, z0, z1 = rect
+    ok = None if r_cut is None else (lambda x, z, r: np.hypot(x, z) > r_cut + 1.0 + r)
+    return Dresser(y, ok=ok)
+
+
+def strew_small(d: Dresser, rect, rng: np.random.Generator, per: float = 30.0, kinds=None, margin: float = 1.0) -> None:
+    x0, x1, z0, z1 = rect
+    d.strew(rect, kinds or SMALL, int((x1 - x0) * (z1 - z0) / per), rng, scale=(0.8, 1.3), margin=margin)
+
+
+def trees_in(d: Dresser, rect, rng: np.random.Generator, every: float, kinds=TREES, margin: float = 6.0,
+             skip=None, scale=(0.85, 1.05)) -> int:
+    """Trees on a jittered grid `every` studs apart within rect."""
+    x0, x1, z0, z1 = rect
+    n = 0
+    nx = max(1, int((x1 - x0 - 2 * margin) // every) + 1)
+    nz = max(1, int((z1 - z0 - 2 * margin) // every) + 1)
+    for i in range(nx):
+        for j in range(nz):
+            x = (x0 + x1) / 2 + (i - (nx - 1) / 2) * every + rng.uniform(-2.0, 2.0)
+            z = (z0 + z1) / 2 + (j - (nz - 1) / 2) * every + rng.uniform(-2.0, 2.0)
+            if skip is not None and skip(x, z):
+                continue
+            kind = kinds[(i + j + n) % len(kinds)]
+            if d.put(kind, x, z, yaw=float(rng.uniform(0, 360)), scale=float(rng.uniform(*scale)), r=2.0,
+                     **HITS[kind]):
+                n += 1
+    return n
+
+
+def g_ring(part, rect, rng, s):
+    """Round the ring: benches on an arc facing the statue, lamps between
+    them, trees further out, flowers and bushes."""
+    lawn(part, rect, LAWN_R)
+    x0, x1, z0, z1 = rect
+    d = gdresser(rect, r_cut=LAWN_R)
+
+    def inside(x, z, m):
+        return x0 + m < x < x1 - m and z0 + m < z < z1 - m
+
+    for k, a in enumerate(np.arange(6.0, 360.0, 12.0)):
+        x, z = (LAWN_R + 4.0) * np.cos(np.radians(a)), (LAWN_R + 4.0) * np.sin(np.radians(a))
+        if inside(x, z, 3.6):
+            d.put("bench", x, z, yaw=yaw_to(x, z, 0, 0), **HITS["bench"])
+        x, z = (LAWN_R + 2.4) * np.cos(np.radians(a + 6)), (LAWN_R + 2.4) * np.sin(np.radians(a + 6))
+        if k % 2 == 0 and inside(x, z, 2.0):
+            d.put("lampPost", x, z, **HITS["lampPost"])
+    trees_in(d, rect, rng, 17.0, skip=lambda x, z: np.hypot(x, z) < LAWN_R + 17.0)
+    d.strew(rect, ["flowerBush", "pinkBush", "bush"], 8, rng, scale=(0.7, 0.9), margin=3.0)
+    strew_small(d, rect, rng, 42.0)
+
+
+def g_parterre(part, rect, rng, s):
+    """A formal garden: a fountain in the middle, benches round it, urns,
+    raised beds either side, hedges along the long sides open in the
+    middle, a low wall toward the walk."""
+    lawn(part, rect)
+    x0, x1, z0, z1 = rect
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    m = prop("fountain", cx, LAWN_TOP, cz, yaw=0.0)
+    collide_at(m @ T(0, 0.775, 0) @ Rz(90), (1.55, 9.2, 9.2), "wallStone", cover="prop", shape="cylinder")
+    collide_at(m @ T(0, 3.025, 0) @ Rz(90), (2.95, 3.7, 3.7), "wallStone", cover="prop", shape="cylinder")
+    for dx, dz in ((0, 9.0), (0, -9.0), (9.5, 0), (-9.5, 0)):
+        x, z = cx + dx, cz + dz
+        prop("bench", x, LAWN_TOP, z, yaw=yaw_to(x, z, cx, cz), **HITS["bench"])
+    for dx, dz in ((7.5, 7.5), (-7.5, 7.5), (7.5, -7.5), (-7.5, -7.5)):
+        prop("urn", cx + dx, LAWN_TOP, cz + dz, yaw=45.0, **HITS["urn"])
+    for k, (a, b) in enumerate(((cx - 34.0, cx - 17.0), (cx + 17.0, cx + 34.0))):
+        bed(part, a, b, cz - 4.0, cz + 4.0, rng, "flowers" if k == 0 else "hedge", back="z-")
+    for a, b in ((x0 + 3.0, cx - 38.0), (cx + 38.0, x1 - 3.0)):
+        if b - a > 6.0:
+            bed(part, a, b, cz - 4.0, cz + 4.0, rng, "tree", back="z-")
+    d = gdresser(rect)
+    for z in (z0 + 2.6, z1 - 2.6):
+        for x in list(np.arange(cx - 7.5, x0 + 4.0, -7.6)) + list(np.arange(cx + 7.5, x1 - 4.0, 7.6)):
+            d.put("hedge", float(x), z, yaw=0.0, r=0.2, **HITS["hedge"])
+    for dx in (-13.0, 13.0):
+        d.put("lampPost", cx + dx, cz - 9.0, **HITS["lampPost"])
+    strew_small(d, rect, rng, 60.0)
+
+
+def g_grove(part, rect, rng, s, centre: str | None = None):
+    """Trees round a clearing: a well or a gazebo (or a stone planter) in
+    it, benches facing it, flowers and bushes about."""
+    lawn(part, rect)
+    x0, x1, z0, z1 = rect
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    clear = 11.0
+    if centre == "well":
+        prop("well", cx, LAWN_TOP, cz, yaw=0.0, **HITS["well"])
+    elif centre == "gazebo":
+        m = prop("gazebo", cx, LAWN_TOP, cz, yaw=180.0 if cz > 0 else 0.0)
+        collide_at(m @ T(0, 0.3, 0) @ Rz(90), (0.6, 10.8, 10.8), "wallStone", cover="prop", shape="cylinder")
+        for a in np.pi / 8 + np.arange(8) * np.pi / 4:
+            collide_at(m @ T(4.8 * np.cos(a), 3.4, 4.8 * np.sin(a)), (0.5, 5.6, 0.5), "timber", cover="prop")
+        clear = 13.0
+    else:
+        prop("stonePlanter", cx, LAWN_TOP, cz, yaw=0.0, **HITS["stonePlanter"])
+        prop("flowerBush", cx, LAWN_TOP + 2.6, cz, yaw=30.0, scale=0.55)
+        clear = 9.0
+    d = gdresser(rect)
+    for k, a in enumerate((45.0, 135.0, 225.0, 315.0)):
+        r = clear - 3.0
+        x, z = cx + r * np.cos(np.radians(a)), cz + r * np.sin(np.radians(a))
+        d.put("bench", x, z, yaw=yaw_to(x, z, cx, cz), **HITS["bench"])
+    for a in (0.0, 180.0):
+        x, z = cx + (clear - 2.0) * np.cos(np.radians(a)), cz
+        d.put("lantern_small" if centre else "lampPost", x, z, **({} if centre else HITS["lampPost"]))
+    trees_in(d, rect, rng, 15.0, skip=lambda x, z: np.hypot(x - cx, z - cz) < clear + 6.0)
+    d.strew(rect, ["bush", "flowerBush", "pinkBush", "rockMossy"], int((x1 - x0) * (z1 - z0) / 260), rng,
+            scale=(0.65, 0.9), margin=3.0)
+    strew_small(d, rect, rng, 46.0)
+
+
+def g_yard(part, rect, rng, s):
+    """A work yard behind a stall: dirt, fenced but against the stall, a
+    gate across from it; a wood pile, hay, a cart, a wheelbarrow, a trough,
+    barrels, crates, sacks, a lamp."""
+    x0, x1, z0, z1 = rect
+    open_x = x0 if s > 0 else x1  # the stall's side
+    pen(part, rect, rng, open_x)
+    d = Dresser(0.0, keep=[(x0, x1, z0, z0 + 1.6), (x0, x1, z1 - 1.6, z1)])
+    far = x1 if s > 0 else x0
+    zm = (z0 + z1) / 2
+    d.put("lampPost", far - s * 2.4, zm + 4.6, **HITS["lampPost"])
+    kinds = ["woodPile", "hayBale", "cart", "barrel", "crate", "wheelbarrow", "trough", "hayBale", "logRack",
+             "barrelSmall", "crate", "hayBale", "barrel"]
+    inner = (min(open_x + s * 1.5, far - s * 4.0), max(open_x + s * 1.5, far - s * 4.0), z0 + 2.4, z1 - 2.4)
+    for k in range(len(kinds) * 6):
+        kind = kinds[k % len(kinds)]
+        x = float(rng.uniform(inner[0], inner[1]))
+        z = float(rng.uniform(inner[2], inner[3]))
+        d.put(kind, x, z, yaw=float(rng.choice([0.0, 90.0, 180.0, 270.0]) + rng.uniform(-12, 12)), **HITS[kind])
+    d.strew(inner, ["sack", "crateSmall", "bucket", "tuft", "pebbles", "grassTuft"], 16, rng, scale=(0.9, 1.1))
+
+
+def g_pergola(part, rect, rng, s):
+    """Pergolas with benches under them, a double lamp between, flower pots
+    by their posts, lavender along the edges."""
+    lawn(part, rect)
+    x0, x1, z0, z1 = rect
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    posts = [((sx * 3.2 - 0.25, 0, sz * 2.0 - 0.25), (sx * 3.2 + 0.25, 5.6, sz * 2.0 + 0.25))
+             for sx in (-1, 1) for sz in (-1, 1)]
+    for dx in (-16.0, 16.0):
+        x = cx + dx
+        prop("pergola", x, LAWN_TOP, cz, yaw=0.0, boxes=posts, look="timber")
+        prop("bench", x, LAWN_TOP, cz - 0.4, yaw=0.0, scale=0.88, **HITS["bench"])
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                prop("flowerPot", x + sx * 4.4, LAWN_TOP, cz + sz * 2.0, yaw=float(rng.uniform(0, 360)))
+    d = gdresser(rect)
+    d.put("lampDouble", cx, cz, yaw=90.0, **HITS["lampDouble"])
+    for dx in (-6.0, 6.0):
+        d.put("barrelPlanter", cx + dx, cz + (4.0 if dx > 0 else -4.0), **HITS["barrelPlanter"])
+    for z in (z0 + 1.6, z1 - 1.6):
+        for x in np.arange(x0 + 1.6, x1 - 1.2, 2.8):
+            d.put("lavender", float(x + rng.uniform(-0.3, 0.3)), z + float(rng.uniform(-0.3, 0.3)),
+                  yaw=float(rng.uniform(0, 360)), scale=float(rng.uniform(0.9, 1.2)), r=0.3)
+    d.strew(rect, ["flowerBush", "pinkBush"], 4, rng, scale=(0.6, 0.8), margin=4.0)
+    strew_small(d, rect, rng, 56.0)
+
+
+def g_orchard(part, rect, rng, s):
+    """Fruit trees in rows, hay bales and a cart under them, flowers."""
+    lawn(part, rect)
+    x0, x1, z0, z1 = rect
+    d = gdresser(rect)
+    trees_in(d, rect, rng, 14.0, kinds=["treeGreen", "treeBlossom", "treeGreen"], margin=6.5, scale=(0.75, 0.95))
+    for kind in ("cart", "hayBale", "hayBale", "wheelbarrow", "barrel"):
+        for _ in range(20):
+            x, z = float(rng.uniform(x0 + 4, x1 - 4)), float(rng.uniform(z0 + 3.5, z1 - 3.5))
+            if d.put(kind, x, z, yaw=float(rng.uniform(0, 360)), **HITS[kind]):
+                break
+    strew_small(d, rect, rng, 40.0)
+
+
+def g_beds(part, rect, rng, s):
+    """Raised beds of flowers, hedges and a small tree in a row, benches
+    and barrel planters between them, a notice board."""
+    lawn(part, rect)
+    x0, x1, z0, z1 = rect
+    cz = (z0 + z1) / 2
+    depth = min(8.0, z1 - z0 - 8.0)
+    n = max(1, int((x1 - x0 - 4.0) // 19.0))
+    width = (x1 - x0 - 4.0) / n
+    kinds = ["flowers", "hedge", "tree", "flowers"]
+    for k in range(n):
+        a = x0 + 2.0 + width * k + 3.0
+        b = a + width - 6.0
+        bed(part, a, b, cz - depth / 2, cz + depth / 2, rng, kinds[(k + int(cz)) % len(kinds)],
+            back="z-" if k % 2 else "z+")
+    d = gdresser(rect)
+    for k in range(n + 1):
+        x = x0 + 2.0 + width * k
+        if x0 + 3.0 < x < x1 - 3.0:
+            d.put("barrelPlanter", x, cz, **HITS["barrelPlanter"])
+    side = z1 - 2.3 if cz > 0 else z0 + 2.3
+    for k in range(n):
+        x = x0 + 2.0 + width * (k + 0.5)
+        if k == n // 2:
+            d.put("noticeBoard", x, side, yaw=0.0 if cz < 0 else 180.0, **HITS["noticeBoard"])
+        else:
+            d.put("bench", x, side, yaw=yaw_to(x, side, x, cz), **HITS["bench"])
+    strew_small(d, rect, rng, 48.0)
+
+
+def g_verge(part, rect, rng, s):
+    """Beside a lane: hedges along the stalls' side, a tree, benches facing
+    the lane, a curved lamp over it, flowers."""
+    lawn(part, rect)
+    x0, x1, z0, z1 = rect
+    lane = x0 if s > 0 else x1
+    back = x1 if s > 0 else x0
+    cz = (z0 + z1) / 2
+    d = gdresser(rect)
+    for z in np.arange(z0 + 4.5, z1 - 3.0, 7.6):
+        d.put("hedge", back - s * 2.2, float(z), yaw=90.0, r=0.2, **HITS["hedge"])
+    d.put(TREES[int(abs(cz)) % 3], (x0 + x1) / 2 + s * 1.5, cz, yaw=float(rng.uniform(0, 360)), scale=0.85, r=2.0,
+          **HITS["treeGreen"])
+    for dz in (-10.0, 10.0):
+        x, z = lane + s * 2.0, cz + dz
+        if z0 + 4.0 < z < z1 - 4.0:
+            d.put("bench", x, z, yaw=-s * 90.0, **HITS["bench"])
+    d.put("lampCurved", lane + s * 0.9, cz + (16.0 if z1 - z0 > 36 else 0.0) * np.sign(cz or 1.0), yaw=90.0 + s * 90.0,
+          **HITS["lampCurved"])
+    d.strew(rect, ["flowerBush", "pinkBush", "barrelPlanter"], 3, rng, scale=(0.7, 0.9), margin=3.0)
+    strew_small(d, rect, rng, 40.0)
+
+
+def g_market(part, rect, rng, s):
+    """Market stalls on the cobbles in two rows, facing the ways either
+    side, a well between them, carts, crates, barrels and sacks."""
+    x0, x1, z0, z1 = rect
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    prop("buntingWide", cx - 15.0, 0.0, cz, yaw=0.0, boxes=WIDE_POSTS, look="timber")
+    d = Dresser(0.0)
+    n = int((x1 - x0 - 6.0) // 15.0)
+    for k in range(n):
+        x = cx + (k - (n - 1) / 2) * 15.0
+        d.put("marketStall", x, z1 - 3.4, yaw=0.0, **HITS["marketStall"])
+    for k in range(n - 1):
+        x = cx + (k - (n - 2) / 2) * 15.0
+        d.put("marketStall", x, z0 + 3.4, yaw=180.0, **HITS["marketStall"])
+    d.put("well", cx, cz, **HITS["well"])
+    for dx in (-24.0, 24.0):
+        d.put("lampPost", cx + dx, cz, **HITS["lampPost"])
+    goods = ["crate", "barrel", "cart", "sack", "crateSmall", "barrelSmall", "hayBale", "sack"]
+    for k in range(60):
+        kind = goods[k % len(goods)]
+        x, z = float(rng.uniform(x0 + 3, x1 - 3)), float(rng.uniform(z0 + 7.5, z1 - 7.5))
+        if abs(x - cx) < 6.0 and abs(z - cz) < 6.0:
+            continue
+        d.put(kind, x, z, yaw=float(rng.uniform(0, 360)), **HITS.get(kind, {}))
+
+
+def g_wild(part, rect, rng, s):
+    """Under the cliffs: long grass, mossy rocks, bushes, pines and
+    green trees, lavender and flowers."""
+    lawn(part, rect)
+    x0, x1, z0, z1 = rect
+    d = gdresser(rect)
+    trees_in(d, rect, rng, 26.0, kinds=["treePine", "treeGreen", "treePine", "treeBlossom"], margin=7.0,
+             scale=(0.8, 1.05))
+    d.strew(rect, ["rockMossy", "bush", "rock", "flowerBush", "pinkBush", "rockMossy"],
+            int((x1 - x0) * (z1 - z0) / 90), rng, scale=(0.6, 1.0), margin=2.5)
+    strew_small(d, rect, rng, 24.0, kinds=SMALL + ["grassTuft", "grassTuft", "lavender"])
+
+
+def g_strip(part, rect, rng, s):
+    """Along the north cliffs' feet or the south fence: raised beds at the
+    back, benches and lamps before the gaps between them."""
+    lawn(part, rect)
+    x0, x1, z0, z1 = rect
+    north = z0 < 0
+    bz0, bz1 = (z0 + 0.8, z0 + 6.0) if north else (z1 - 6.0, z1 - 0.8)
+    front = z1 - 2.2 if north else z0 + 2.2
+    n = max(1, int((x1 - x0) // 22.0))
+    width = (x1 - x0) / n
+    kinds = ["hedge", "flowers", "tree", "flowers"]
+    d = None
+    spots = []
+    for k in range(n):
+        a, b = x0 + width * k + 3.0, x0 + width * (k + 1) - 3.0
+        bed(part, a, b, bz0, bz1, rng, kinds[k % len(kinds)], back="z-" if north else "z+")
+        spots.append(x0 + width * k)
+    spots.append(x1)
+    d = gdresser(rect)
+    for k, x in enumerate(spots[1:-1]):
+        if k % 2 == 0:
+            d.put("lampPost", x, (bz0 + bz1) / 2, **HITS["lampPost"])
+        else:
+            d.put("urn", x, (bz0 + bz1) / 2, yaw=45.0, **HITS["urn"])
+    for k in range(n):
+        x = x0 + width * (k + 0.5)
+        d.put("bench", x, front, yaw=0.0 if north else 180.0, **HITS["bench"])
+    strew_small(d, rect, rng, 44.0)
+
+
+GARDENS = {"ring": g_ring, "parterre": g_parterre, "well": lambda *a: g_grove(*a, centre="well"),
+           "gazebo": lambda *a: g_grove(*a, centre="gazebo"), "grove": g_grove, "yard": g_yard,
+           "pergola": g_pergola, "orchard": g_orchard, "beds": g_beds, "verge": g_verge, "market": g_market,
+           "wild": g_wild, "north": g_strip, "south": g_strip}
+
+
+def arch_over(part: Part, x: float, zc: float, rng: np.random.Generator) -> None:
+    """A stone archway over a walk 2·PATH wide at x, its piers either side
+    (their colliders), a lantern hung under its crown."""
+    pw, h = 1.4, 6.0
+    for sz in (-1, 1):
+        za, zb = sorted((zc + sz * PATH, zc + sz * (PATH + pw)))
+        with tiles(0.8):
+            box(part, (x - pw / 2, 0.0, za), (x + pw / 2, h, zb), jit(rng, STONE, 0.06), c=0.1, skip=("y-",))
+        box(part, (x - pw / 2 - 0.15, h, za - 0.15), (x + pw / 2 + 0.15, h + 0.3, zb + 0.15), L("block", 0.88), c=0.06)
+        collide((x - pw / 2, 0.0, za), (x + pw / 2, h, zb), "wallStone")
+    voussoir_arch(part, T(x, 0.3, zc) @ Ry(90), 2 * PATH, 1.1, pw, h, rng, n=11)
+    prop("hangLantern", x, h + 0.3 + PATH - 0.15 - size_of("hangLantern")[1], zc)
+
+
+def gardens() -> None:
+    """Low walls along the round path's inner edge and before the
+    parterres; archways where the walks leave the road and meet the round
+    path; lamps along the road and round the ring; bunting across the
+    walks, the lanes and the road; then every garden in the plan."""
+    part = P.scene.part("Gardens")
+    rng = np.random.default_rng(53)
+    xi0, xi1 = ROAD + 2.0, INNER_X - STALL_X / 2 - 4.0
+    xm = (xi0 + xi1) / 2
     for s in (-1, 1):
-        # beds before (north of) and behind (south of) each walk, two a stall
-        for zw, (north_row, south_row) in zip(WALKS_Z, zip(rows, rows[1:])):
-            for za, zb, back in ((north_row[1] + 2.0, zw - PATH - 2.0, "z-"), (zw + PATH + 2.0, south_row[0] - 2.0, "z+")):
-                for c0, c1 in (inner, outer):
-                    for a, b in ((c0 + 2.0, (c0 + c1) / 2 - 6.0), ((c0 + c1) / 2 + 6.0, c1 - 2.0)):
-                        xa, xb = sorted((s * a, s * b))
-                        bed(part, xa, xb, za, zb, rng, kinds[k % len(kinds)], back=back)
-                        k += 1
-            # between the beds: a bench by the walk and a curved lamp over
-            # it (the inner column's gap), bunting across it (the outer's)
-            mid_in, mid_out = s * INNER_X, s * OUTER_X
-            prop("bench", mid_in, 0.0, zw - PATH - 2.2, yaw=0.0, hit="box", look="timber")
-            prop("lampCurved", mid_in + s * 4.5, 0.0, zw + PATH + 1.6, yaw=90.0, hit="pole", look="iron")
-            prop("bench", mid_in - s * 1.0, 0.0, zw + PATH + 2.2, yaw=180.0, hit="box", look="timber")
-            prop("bunting", mid_out, 0.0, zw, yaw=90.0, scale=1.2,
-                 boxes=[((-5.55, 0, -0.55), (-4.45, 8.4, 0.55)), ((4.45, 0, -0.55), (5.55, 8.4, 0.55))], look="timber")
-        # beds along the inner columns' outer walls, beside the lanes
-        x0, x1 = sorted((s * (inner[1] + 0.6), s * (LANE_X - PATH - 1.0)))
-        for z0, z1 in rows:
-            bed(part, x0, x1, z0 + 2.0, z1 - 2.0, rng, "hedge" if k % 2 else "flowers", back="x-" if s > 0 else "x+")
-            k += 1
-        # bunting across each lane, either side of each walk
-        for zc in [zw + v * (PATH + 5.5) for zw in WALKS_Z for v in (-1, 1)]:
-            prop("bunting", s * LANE_X, 0.0, zc, yaw=0.0, scale=1.2,
-                 boxes=[((-5.55, 0, -0.55), (-4.45, 8.4, 0.55)), ((4.45, 0, -0.55), (5.55, 8.4, 0.55))], look="timber")
-        # beds along the cliffs' feet, lamps and benches where the walks end
-        xa, xb = sorted((s * (PATH_END + 1.0), s * (PLAT[1] - 0.1)))
-        zs = [PLAT[2] + 8.0] + [z for zw in WALKS_Z for z in (zw - PATH - 3.0, zw + PATH + 3.0)] + [PLAT[3] - 8.0]
-        for z0, z1 in zip(zs[::2], zs[1::2]):
-            bed(part, xa, xb, z0, z1, rng, "flowers", back="x+" if s > 0 else "x-")
+        # low walls along the round path's inner edge, open where the walks
+        # (their archways) and the stalls' yards meet it
+        x = s * (ROUND_X - PATH - 1.0)
+        gaps = [(zw - PATH - 1.4, zw + PATH + 1.4) for zw in WALKS_Z] + [(cz - 3.0, cz + 3.0) for cz in ROWS_Z]
+        walls_with_gaps(part, "x", x, -(ROUND_Z - PATH), ROUND_Z - PATH, gaps, rng)
+        # the north parterre's side along the walk, open in the middle
+        xa, xb = sorted((s * (xi0 + 1.0), s * (xi1 - 1.0)))
+        walls_with_gaps(part, "z", WALKS_Z[0] - PATH - 1.0, xa, xb, [(s * xm - 4.0, s * xm + 4.0)], rng, h=1.2)
+        # archways over the walks at both ends
         for zw in WALKS_Z:
-            prop("lampPost", s * (PLAT[1] - 3.0), 0, zw - PATH - 1.4, hit="pole", look="iron")
-            prop("bench", s * (PLAT[1] - 3.2), 0, zw + PATH + 1.5, yaw=180.0, hit="box", look="timber")
-        # beds along the north cliffs' foot, round the falls' pools and lanes
-        holes = [(FALLS_X[0] - 6.0, FALLS_X[1] + 6.0), (LANE_X - PATH - 0.5, LANE_X + PATH + 0.5)]
-        cuts = [VALLEY_X + 3.0] + [v for h in holes for v in h] + [PATH_END]
-        for a, b in zip(cuts[::2], cuts[1::2]):
-            xa, xb = sorted((s * a, s * b))
-            bed(part, xa, xb, PLAT[2] + 0.1, PLAT[2] + 4.6, rng, "flowers", back="z-")
-        # beds along the south fence
-        cuts = [ROAD + 6.0, LANE_X - PATH - 0.5, LANE_X + PATH + 0.5, PATH_END]
-        for a, b in zip(cuts[::2], cuts[1::2]):
-            xa, xb = sorted((s * a, s * b))
-            for c, d in ((a, (a + b) / 2 - 3.0), ((a + b) / 2 + 3.0, b)):
-                xa, xb = sorted((s * c, s * d))
-                bed(part, xa, xb, PLAT[3] - 7.0, PLAT[3] - 0.8, rng, kinds[k % len(kinds)], back="z+")
-                k += 1
+            arch_over(part, s * (ROAD + 1.3), zw, rng)
+            arch_over(part, s * (ROUND_X - PATH - 1.0), zw, rng)
+        # lamps along the road
+        for z in (-148.0, -130.0, -95.0, -72.0, 72.0, 95.0, 130.0, 148.0):
+            prop("lampPost", s * (ROAD + 1.3), 0.0, z, **HITS["lampPost"])
+        # bunting across the walks (through the parterre wall's opening)
+        # and the lanes
+        posts = [((-5.55, 0, -0.55), (-4.45, 8.4, 0.55)), ((4.45, 0, -0.55), (5.55, 8.4, 0.55))]
+        for zw in WALKS_Z:
+            for x in (xm, (OUTER_X + STALL_X / 2 + ROUND_X - PATH) / 2):
+                prop("bunting", s * x, 0.0, zw, yaw=90.0, scale=1.15, look="timber", boxes=posts)
+        for z in (-130.0, -85.0, -30.0, 30.0, 85.0, 130.0):
+            prop("bunting", s * LANE_X, 0.0, z, yaw=0.0, scale=1.15, look="timber", boxes=posts)
+    for z in (-136.0, 136.0):
+        prop("buntingWide", 0.0, 0.0, z, yaw=0.0, boxes=WIDE_POSTS, look="timber")
+    # lamps round the ring, between its curb and the lawns
+    for a in np.arange(22.5, 360.0, 45.0):
+        r = (ROAD_R + CURB_W + LAWN_R) / 2
+        prop("lampPost", r * np.cos(np.radians(a)), 0.0, r * np.sin(np.radians(a)), **HITS["lampPost"])
+    for k, (x0, x1, z0, z1, style) in enumerate(lawn_plan()):
+        s = 1 if x0 + x1 > 0 else -1
+        GARDENS[style](P.scene.part(f"Garden{k // 12}"), (x0, x1, z0, z1), np.random.default_rng(600 + k), s)
+
+
+# ------------------------------------------------------------------ flowers in the grass
+
+
+PETALS = [np.array(c) for c in ((0.97, 0.96, 0.92), (0.98, 0.74, 0.84), (0.80, 0.72, 0.97), (1.0, 0.87, 0.38),
+                                (0.97, 0.96, 0.92), (0.99, 0.62, 0.55))]
+HEART = np.array([1.0, 0.8, 0.25])
+
+
+def daisy(part: Part, x: float, y: float, z: float, r: float, col, turn: float) -> None:
+    """A little flat flower lying on the grass: six petals round a raised
+    heart."""
+    pts = [(x + r * np.cos(turn + a), y + 0.05, z + r * np.sin(turn + a)) for a in np.arange(6) * np.pi / 3]
+    polygon(part, np.eye(4), pts, col, outward=(x, y - 1.0, z))
+    h = r * 0.35
+    tip = (x, y + 0.1, z)
+    base = [(x + h * np.cos(turn + a), y + 0.055, z + h * np.sin(turn + a)) for a in np.arange(3) * 2 * np.pi / 3]
+    for i in range(3):
+        polygon(part, np.eye(4), [base[i], base[(i + 1) % 3], tip], HEART, outward=(x, y, z))
+
+
+def flowers() -> None:
+    """Clusters of little flowers over the lawns, the valley's grass and the
+    meadow, where nothing stands."""
+    part = P.scene.part("Flowers")
+    rng = np.random.default_rng(59)
+    areas = [(x0, x1, z0, z1, LAWN_TOP, r) for x0, x1, z0, z1, r in P.lawns]
+    for s in (-1, 1):
+        a, b = sorted((s * (ROAD + 6.0), s * (VALLEY_X - 2.0)))
+        areas.append((a, b, VALLEY_END + 4.0, GATE_Z[0] - 4.0, 0.0, None))
+        a, b = sorted((s * (ROAD + 6.0), s * (MEADOW_X - 4.0)))
+        areas.append((a, b, PLAT[3] + 10.0, MEADOW_END - 4.0, LOW, None))
+    for x0, x1, z0, z1, y, r_cut in areas:
+        d = Dresser(y, ok=None if r_cut is None else (lambda x, z, r, rc=r_cut: np.hypot(x, z) > rc + 1.0 + r),
+                    reach=1.0)
+        n = int((x1 - x0) * (z1 - z0) / (150.0 if y == LAWN_TOP else 420.0))
+        for _ in range(n):
+            cx, cz = rng.uniform(x0 + 1.5, x1 - 1.5), rng.uniform(z0 + 1.5, z1 - 1.5)
+            if not d.free(cx, cz, 1.6):
+                continue
+            col = PETALS[int(rng.integers(len(PETALS)))]
+            for _ in range(int(rng.integers(5, 11))):
+                a, rr = rng.uniform(0, 2 * np.pi), 1.5 * np.sqrt(rng.uniform())
+                daisy(part, cx + rr * np.cos(a), y, cz + rr * np.sin(a), float(rng.uniform(0.2, 0.32)),
+                      col * rng.uniform(0.92, 1.0), float(rng.uniform(0, np.pi)))
 
 
 def door_ways() -> list[tuple[float, float, float, float]]:
-    """In front of each stall's door: kept clear."""
+    """Before each stall's door: kept clear."""
     out = []
     for cx, cz, o in STALLS:
-        xa, xb = sorted((cx - o * (STALL_W / 2 + 4.5), cx - o * STALL_W / 2))
-        out.append((xa, xb, cz - 1.0, cz + 9.0))
+        xa, xb = sorted((cx - o * (STALL_X / 2 + 4.5), cx - o * STALL_X / 2))
+        out.append((xa, xb, cz - PATH, cz + PATH))
     return out
 
 
 def dress_square() -> None:
-    """The square's last details: planters round the ring, crates and
-    barrels against the stalls' back walls, tufts of grass between the
-    cobbles."""
+    """The square's last details: planters before the stalls' fences either
+    side of their doors, tufts of grass and pebbles between the cobbles."""
     rng = np.random.default_rng(23)
-    keep = path_rects() + door_ways() + [(-ROAD - 0.5, ROAD + 0.5, PLAT[2], PLAT[3])]
-    d = Dresser(0.0, keep)
-    for k, a in enumerate(range(10, 360, 20)):
-        r = RING_R + 4.2
-        x, z = r * np.cos(np.radians(a)), r * np.sin(np.radians(a))
-        yaw = 90.0 - a
-        d.put("stonePlanter" if k % 2 else "planter", x, z, yaw=yaw, hit="box", look="wallStone" if k % 2 else "timber")
-    # behind the stalls of the north row, against their back walls
+    d = Dresser(0.0, path_rects() + door_ways() + [(-ROAD - 0.5, ROAD + 0.5, PLAT[2], PLAT[3])])
     for cx, cz, o in STALLS:
-        if cz != ROWS_Z[0]:
-            continue
-        zb = cz - STALL_D / 2 - 1.6
-        for u, kind, look in ((-14.0, "barrel", "timber"), (-11.0, "crate", "crate"), (-8.6, "barrelSmall", "timber"),
-                              (9.0, "sack", "crate"), (12.0, "crate", "crate"), (15.0, "logRack", "timber")):
-            d.put(kind, cx + o * u, zb, yaw=float(rng.uniform(-10, 10)), hit="box", look=look)
-    # flower boxes and bushes in front of the stalls' fences, by their corners
-    for cx, cz, o in STALLS:
-        zf = cz + STALL_D / 2 + 1.4
-        for u in (STALL_W / 2 - 2.0,):
-            d.put("planter", cx + o * u - o * 3.0, zf, yaw=0.0, hit="box", look="timber")
-    # grass between the stones, all over
-    tufts = Dresser(0.0, [(-RING_R - 0.5, RING_R + 0.5, -RING_R - 0.5, RING_R + 0.5)], reach=1.0)
-    for s in (-1, 1):
-        a, b = sorted((s * (ROAD + 0.6), s * (PLAT[1] - 0.6)))
-        tufts.strew((a, b, PLAT[2] + 0.6, PLAT[3] - 1.0), ["tuft", "tuft", "grassTuft", "tuft", "pebbles"], 260, rng,
-                    scale=(0.8, 1.3), tries=4)
+        x = cx - o * (STALL_X / 2 + 1.7)
+        for u in (-15.0, 13.0):
+            d.put("planter", x, cz + o * u, yaw=90.0, r=1.3, hit="box", look="timber")
+    tufts = Dresser(0.0, reach=1.0, ok=lambda x, z, r: np.hypot(x, z) > CUT_R + 0.5 + r)
+    for r in P.cobble:
+        x0, x1, z0, z1 = r
+        n = int((x1 - x0) * (z1 - z0) / 95.0)
+        tufts.strew((x0, x1, z0, z1), ["tuft", "tuft", "grassTuft", "tuft", "pebbles"], n, rng, scale=(0.8, 1.3),
+                    tries=3)
 
 
 def lip(part: Part, axis: str, at: float, a0: float, a1: float, o: int, top: float, rng: np.random.Generator,
@@ -1727,10 +2469,10 @@ def dress_cliffs() -> None:
     kinds = ["bush", "flowersPink", "rockMossy", "lavender", "flowerBush", "grassTuft", "pinkBush", "flowersYellow",
              "rock", "tuft"]
     for xa, xb, za, zb, top in P.cliffs:
-        if top > 36.0:
+        if top > 45.0:
             continue
         d = Dresser(top, keep)
-        n = int((xb - xa) * (zb - za) / 45.0)
+        n = int((xb - xa) * (zb - za) / 70.0)
         d.strew((xa, xb, za, zb), kinds[int(rng.integers(len(kinds))):] + kinds, n, rng, scale=(0.7, 1.1), margin=1.2)
 
 
@@ -1751,18 +2493,19 @@ def dress_valley() -> None:
     across it, flowers, rocks and bushes on the grass, a signpost."""
     part = P.scene.part("Valley")
     rng = np.random.default_rng(31)
+    z_top = GATE_Z[0] - 6.0
     for s in (-1, 1):
-        for z0, z1 in ((-114.0, -138.0), (-144.0, -168.0), (-174.0, -196.0), (-204.0, -226.0), (-232.0, -246.0)):
-            rail(part, (s * 12.8, 0.0, z0), (s * 12.8, 0.0, z1), 2.0, rng)
-    for z in (-128.0, -176.0, -224.0):
-        prop("buntingWide", 0.0, 0.0, z, yaw=0.0, boxes=WIDE_POSTS, look="timber")
-    prop("signpost", 15.5, 0.0, -141.0, yaw=-70, hit="pole", look="timber")
-    d = Dresser(0.0, [(-14.0, 14.0, -260.0, -100.0)])
+        for z0 in np.arange(z_top, VALLEY_END + 30.0, -30.0):
+            rail(part, (s * 12.8, 0.0, float(z0)), (s * 12.8, 0.0, float(z0) - 22.0), 2.0, rng)
+    for z in np.arange(z_top - 40.0, VALLEY_END + 20.0, -70.0):
+        prop("buntingWide", 0.0, 0.0, float(z), yaw=0.0, boxes=WIDE_POSTS, look="timber")
+    prop("signpost", 15.5, 0.0, z_top - 25.0, yaw=-70, hit="pole", look="timber")
+    d = Dresser(0.0, [(-14.0, 14.0, VALLEY_END - 8.0, PLAT[2] + 4.0)])
     kinds = ["flowersPink", "grassTuft", "lavender", "rock", "flowersYellow", "bush", "tuft", "flowers", "rockMossy",
              "pinkBush", "pebbles"]
     for s in (-1, 1):
         a, b = sorted((s * 14.0, s * (VALLEY_X - 1.0)))
-        d.strew((a, b, VALLEY_END + 2.0, PLAT[2] - 13.0), kinds, 90, rng, scale=(0.7, 1.2))
+        d.strew((a, b, VALLEY_END + 2.0, GATE_Z[0] - 6.0), kinds, 160, rng, scale=(0.7, 1.2))
 
 
 def dress_lake() -> None:
@@ -1773,17 +2516,20 @@ def dress_lake() -> None:
     rng = np.random.default_rng(37)
     wx, wz = WATER
     for s in (-1, 1):
-        rail(part, (s * 18.0, 0.0, wz + 10.0), (s * 36.0, 0.0, wz + 10.0), 2.0, rng)
+        rail(part, (s * 18.0, 0.0, wz + 10.0), (s * (VALLEY_X - 4.0), 0.0, wz + 10.0), 2.0, rng)
     d = Dresser(0.0, [(-wx - 0.5, wx + 0.5, LAKE[1], wz + 0.2), (-9.0, 9.0, wz, VALLEY_END)])
     for x in np.arange(-wx + 3.0, wx - 2.0, 7.0):
         d.put("rockMossy", float(x + rng.uniform(-1.5, 1.5)), wz + 1.9, yaw=float(rng.uniform(0, 360)),
               scale=float(rng.uniform(0.45, 0.65)), r=0.9)
-    d.strew((-wx, wx, wz + 0.5, wz + 9.0), ["grassTuft", "lavender", "flowersPink", "tuft", "flowersYellow"], 50, rng,
+    d.strew((-wx, wx, wz + 0.5, wz + 9.0), ["grassTuft", "lavender", "flowersPink", "tuft", "flowersYellow"], 90, rng,
             scale=(0.8, 1.3))
     for s in (-1, 1):
         a, b = sorted((s * (wx + 0.8), s * (LAKE[0] - 1.0)))
         d.strew((a, b, LAKE[1] + 2.0, wz + 8.0), ["bush", "rockMossy", "flowerBush", "grassTuft", "flowersPink", "rock",
-                                                  "lavender", "pinkBush"], 22, rng, scale=(0.7, 1.1))
+                                                  "lavender", "pinkBush"], 44, rng, scale=(0.7, 1.1))
+        a, b = sorted((s * (VALLEY_X + 2.0), s * (LAKE[0] - 1.0)))
+        d.strew((a, b, wz + 1.0, VALLEY_END - 1.0), ["bush", "flowersPink", "rock", "grassTuft", "treePine",
+                                                     "lavender", "treeGreen"], 30, rng, scale=(0.8, 1.1))
 
 
 def dress_meadow() -> None:
@@ -1800,29 +2546,24 @@ def dress_meadow() -> None:
     d = Dresser(LOW, [(-ROAD - 1.0, ROAD + 1.0, PLAT[3], MEADOW_END), (px0 - 0.5, px1 + 0.5, pz0 - 0.5, pz1 + 0.5)])
     for x in np.arange(ROAD + 4.0, px0 - 6.0, 5.2):
         d.put("steppingStones", float(x), zc + float(rng.uniform(-0.6, 0.6)), yaw=float(rng.uniform(-12, 12)), r=1.4)
-    d.put("lampCurved", 36.0, zc + 4.2, yaw=90.0, hit="pole", look="iron")
-    d.put("hangingSign", -(ROAD + 4.5), PLAT[3] + 34.0, yaw=90.0, hit="pole", look="timber")
-    prop("buntingWide", 0.0, LOW, PLAT[3] + 44.0, yaw=0.0, boxes=WIDE_POSTS, look="timber")
+    for x in (40.0, 90.0):
+        d.put("lampCurved", x, zc + 4.2, yaw=90.0, hit="pole", look="iron")
+    d.put("hangingSign", -(ROAD + 4.5), PLAT[3] + 46.0, yaw=90.0, hit="pole", look="timber")
+    prop("buntingWide", 0.0, LOW, PLAT[3] + 56.0, yaw=0.0, boxes=WIDE_POSTS, look="timber")
     kinds = ["flowersPink", "lavender", "flowersYellow", "grassTuft", "flowers", "tuft", "pinkBush", "pebbles"]
     for s in (-1, 1):
         a, b = sorted((s * (ROAD + 2.0), s * (MEADOW_X - 4.0)))
-        d.strew((a, b, PLAT[3] + 12.0, MEADOW_END - 6.0), kinds, 160, rng, scale=(0.8, 1.3), tries=6)
+        d.strew((a, b, PLAT[3] + 12.0, MEADOW_END - 6.0), kinds, 240, rng, scale=(0.8, 1.3), tries=6)
 
 
 def dress_gate() -> None:
-    """Before the gate: beds of flowers along the wall's foot, crates and
-    barrels by the towers, planters either side of the way through."""
+    """Before the gate: beds of flowers along the wall's foot."""
     part = P.scene.part("Gate")
     rng = np.random.default_rng(43)
     w1 = WALL_Z[1]
-    tz1 = TOWER[3]
     for s in (-1, 1):
-        xa, xb = sorted((s * 14.6, s * (TOWER[0] - 0.4)))
+        xa, xb = sorted((s * 17.5, s * (TOWER[0] - 0.4)))
         bed(part, xa, xb, w1 + 0.1, PLAT[2] - 0.2, rng, "flowers", back="z-")
-        d = Dresser(0.0)
-        for u, kind, look in ((27.0, "crate", "crate"), (30.0, "barrelSmall", "timber"), (34.0, "sack", "crate")):
-            d.put(kind, s * u, tz1 + 1.5, yaw=float(rng.uniform(-15, 15)), hit="box", look=look)
-        d.put("stonePlanter", s * 11.6, PLAT[2] + 0.6, yaw=0.0, hit="box", look="wallStone")
 
 
 FOAM = np.array([0.93, 0.97, 1.0])
@@ -1866,11 +2607,10 @@ def build() -> Plan:
         ring()
         for i, (cx, cz, o) in enumerate(STALLS):
             stall(i + 1, cx, cz, o)
-        lawns()
         gate()
         cliffs()
         south()
-        surroundings()
+        gardens()
         mountains()
         lake()
         dress_square()
@@ -1879,6 +2619,7 @@ def build() -> Plan:
         dress_valley()
         dress_lake()
         dress_meadow()
+        flowers()
         foam()
     check(P)
     return P
