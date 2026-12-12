@@ -10,7 +10,11 @@
 -- "Where" attribute ("bench" or "plaza") says where they are; a run or
 -- training can only start from the bench (Server.Systems.Runs, Training).
 -- Each stall's name board shows its bench's owner, and its door prompt
--- takes that owner back in (the client asks with "Travel").
+-- takes that owner back in (the client asks with "Travel"). The water
+-- wears textures (Shared.PlazaAsset.water) tagged "PlazaWater" with how
+-- fast each slides ("Slide" down, "Drift" across, studs a second), which
+-- the client slides (Client.Controllers.Plaza); spray and mist rise where
+-- each fall lands.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
+local PlazaAsset = require(Shared.PlazaAsset)
 local PlazaLayout = require(Shared.PlazaLayout)
 local RateLimit = require(script.Parent.Parent.Util.RateLimit)
 local Stations = require(script.Parent.Stations)
@@ -29,6 +34,7 @@ local Plaza = {}
 local ORIGIN = CFrame.new(PlazaLayout.ORIGIN)
 local SIGN_PIXELS = 40 -- per stud, on the name boards
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local CREAM = Color3.fromHex("#F6EAD6")
 local INK = Color3.fromHex("#2A1B14")
 
@@ -134,26 +140,118 @@ local function embers(part: BasePart)
 	sparks.Parent = part
 end
 
--- Spray where a waterfall meets its pool.
-local function foam(part: BasePart)
+-- The water's look: white on clear textures over the plain blue parts, which
+-- the client slides along (Client.Controllers.Plaza, by the "Slide" and
+-- "Drift" attributes, studs a second along V and U, on every Texture tagged
+-- WATER_TAG): long streaks down each fall's face, flow lines along each
+-- run's top, foam on the pools where falls land and faint flow lines on the
+-- still ones.
+local WATER_TAG = "PlazaWater"
+local FACES: { [string]: Enum.NormalId } = {
+	["0,0,1"] = Enum.NormalId.Back,
+	["0,0,-1"] = Enum.NormalId.Front,
+	["1,0,0"] = Enum.NormalId.Right,
+	["-1,0,0"] = Enum.NormalId.Left,
+}
+
+local function faceOf(flow: Vector3): Enum.NormalId
+	local key = `{math.round(flow.X)},{math.round(flow.Y)},{math.round(flow.Z)}`
+	return FACES[key] or Enum.NormalId.Back
+end
+
+local function waterTexture(
+	part: BasePart,
+	image: string,
+	face: Enum.NormalId,
+	tile: Vector2,
+	transparency: number,
+	slide: number,
+	drift: number
+)
+	local texture = Instance.new("Texture")
+	texture.Name = "Flow"
+	texture.Texture = image
+	texture.Face = face
+	texture.StudsPerTileU = tile.X
+	texture.StudsPerTileV = tile.Y
+	texture.Transparency = transparency
+	texture:SetAttribute("Slide", slide)
+	texture:SetAttribute("Drift", drift)
+	texture:AddTag(WATER_TAG)
+	texture.Parent = part
+end
+
+local function water(part: BasePart, kind: string, flow: Vector3?)
+	local images = PlazaAsset.water
+	if kind == "fall" then
+		local face = faceOf(flow or Vector3.zAxis)
+		waterTexture(part, images.fall, face, Vector2.new(6, 12), 0.05, 9, 0)
+		-- a second, slower layer, offset, so the streaks never march in step
+		waterTexture(part, images.fall, face, Vector2.new(9, 18), 0.45, 5, 0)
+	elseif kind == "run" then
+		waterTexture(part, images.run, Enum.NormalId.Top, Vector2.new(6, 6), 0.15, 4, 0)
+	elseif kind == "foam" then
+		waterTexture(part, images.foam, Enum.NormalId.Top, Vector2.new(5, 5), 0.05, 0.6, 0.3)
+		waterTexture(part, images.foam, Enum.NormalId.Top, Vector2.new(8, 8), 0.4, -0.4, -0.2)
+	else
+		waterTexture(part, images.run, Enum.NormalId.Top, Vector2.new(10, 10), 0.7, 0.5, 0.2)
+	end
+end
+
+-- Where a fall lands: white spray thrown up and falling back across its
+-- width, and a slow mist rising (round soft puffs, facing the camera as
+-- particles do).
+local function splash(part: BasePart)
+	local width = part.Size.X
 	local spray = Instance.new("ParticleEmitter")
 	spray.Name = "Spray"
-	spray.Color = ColorSequence.new(Color3.fromHex("#F4FBFF"))
+	spray.Texture = SMOKE
+	spray.Color = ColorSequence.new(Color3.fromHex("#FFFFFF"), Color3.fromHex("#E4F5FF"))
+	spray.LightEmission = 0.25
 	spray.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1.2),
-		NumberSequenceKeypoint.new(1, 3.5),
+		NumberSequenceKeypoint.new(1, 3.2),
 	})
 	spray.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.45),
+		NumberSequenceKeypoint.new(0, 0.3),
+		NumberSequenceKeypoint.new(0.6, 0.55),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	spray.Lifetime = NumberRange.new(1.2, 2.2)
-	spray.Rate = 14
-	spray.Speed = NumberRange.new(2, 4)
-	spray.SpreadAngle = Vector2.new(40, 40)
-	spray.Acceleration = Vector3.new(0, -1.5, 0)
+	spray.Lifetime = NumberRange.new(0.7, 1.4)
+	spray.Rate = 4 + 2.5 * width
+	spray.Speed = NumberRange.new(3, 6)
+	spray.SpreadAngle = Vector2.new(30, 30)
+	spray.Acceleration = Vector3.new(0, -7, 0)
+	spray.Drag = 0.8
 	spray.EmissionDirection = Enum.NormalId.Top
+	spray.Shape = Enum.ParticleEmitterShape.Box
+	spray.Rotation = NumberRange.new(0, 360)
+	spray.RotSpeed = NumberRange.new(-40, 40)
 	spray.Parent = part
+	local mist = Instance.new("ParticleEmitter")
+	mist.Name = "Mist"
+	mist.Texture = SMOKE
+	mist.Color = ColorSequence.new(Color3.fromHex("#F4FAFF"))
+	mist.LightInfluence = 0.6
+	mist.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 3),
+		NumberSequenceKeypoint.new(1, 8),
+	})
+	mist.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.25, 0.75),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	mist.Lifetime = NumberRange.new(2.5, 4)
+	mist.Rate = 1 + 0.4 * width
+	mist.Speed = NumberRange.new(0.8, 1.6)
+	mist.SpreadAngle = Vector2.new(50, 50)
+	mist.Acceleration = Vector3.new(0, 0.3, 0)
+	mist.EmissionDirection = Enum.NormalId.Top
+	mist.Shape = Enum.ParticleEmitterShape.Box
+	mist.Rotation = NumberRange.new(0, 360)
+	mist.RotSpeed = NumberRange.new(-10, 10)
+	mist.Parent = part
 end
 
 -- Golden twinkles round the statue's head (they face the camera, as
@@ -244,8 +342,10 @@ local function build()
 				doorPrompt(part, tonumber(index) :: number)
 			elseif tag == "embers" then
 				embers(part)
-			elseif tag == "foam" then
-				foam(part)
+			elseif tag == "splash" then
+				splash(part)
+			elseif piece.group == "Water" then
+				water(part, tag, piece.flow)
 			elseif tag == "sparkles" then
 				sparkles(part)
 			end

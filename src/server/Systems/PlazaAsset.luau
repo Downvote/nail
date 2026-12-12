@@ -2,9 +2,10 @@
 -- Dresses the plaza (Server.Systems.Plaza) in its meshes (Shared.PlazaAsset):
 -- the ground, walls, stalls, gate and cliffs (tools/plaza/build.py) and the
 -- props (tools/plaza/kit_props.py), cloned to every spot Shared.PlazaData
--- stands one; all of them wear the plaza atlas cut from the asset sheets. Whatever turn Roblox's importer gave the
--- parts is worked out and undone (Server.Util.ImportFit), so each mesh lands
--- where it was exported. Once a model is in, the plain parts it covers (their
+-- stands one; the props wear the props' atlas cut from the asset sheets, the
+-- environment its own atlas (stone and grass drawn so they don't show a
+-- repeat). Whatever turn Roblox's importer gave the parts is worked out and
+-- undone (Server.Util.ImportFit), so each mesh lands where it was exported. Once a model is in, the plain parts it covers (their
 -- "Cover" attribute) go invisible; players still walk on them, never on the
 -- meshes. The plaza is lit by the sky, so the meshes cast shadows.
 --
@@ -123,8 +124,8 @@ local function fitOf(
 	return fit
 end
 
--- Shown in the atlas, never collided with, and casting shadows.
-local function dress(part: MeshPart)
+-- Shown in an atlas, never collided with, and casting shadows.
+local function dress(part: MeshPart, texture: string)
 	-- whatever the importer hung on the part would cover its own look
 	for _, child in part:GetChildren() do
 		child:Destroy()
@@ -137,7 +138,7 @@ local function dress(part: MeshPart)
 	part.Transparency = 0
 	part.Material = Enum.Material.SmoothPlastic
 	part.Color = Color3.new(1, 1, 1)
-	part.TextureID = PlazaAsset.textureId
+	part.TextureID = texture
 end
 
 -- The ground, walls, stalls, gate and cliffs.
@@ -151,7 +152,7 @@ local function placeEnv(root: Instance, into: Instance): string?
 	model.Name = "Meshes"
 	for _, spec in PlazaAsset.env do
 		local part = found[spec.name]
-		dress(part)
+		dress(part, PlazaAsset.envTextureId)
 		local cframe, size = ImportFit.place(spec, fit.turns[spec.name])
 		part.Name = spec.name
 		part.Size = size
@@ -179,7 +180,7 @@ local function placeProps(root: Instance, into: Instance): string?
 	local fit = fitOf("props", specs, found)
 	for _, spec in specs do
 		local part = found[spec.name]
-		dress(part)
+		dress(part, PlazaAsset.textureId)
 		part.Name = spec.name
 	end
 	local model = Instance.new("Model")

@@ -120,7 +120,7 @@ return function(T)
 				)
 			end
 			expect(#layout.pieces).toBeGreaterThan(300)
-			expect(#layout.pieces).toBeLessThan(1500)
+			expect(#layout.pieces).toBeLessThan(2500)
 		end)
 
 		it("never overlap: they meet face to face", function()
@@ -209,6 +209,31 @@ return function(T)
 			expect(covered.prop).toBeGreaterThan(50)
 		end)
 
+		it("dress the water by its kind, and spray where each fall lands", function()
+			local kinds = { fall = 0, run = 0, pool = 0, foam = 0, splash = 0 }
+			for _, piece in layout.pieces do
+				local tag = piece.tag
+				if piece.group == "Water" then
+					assert(tag and kinds[tag], `{piece.name} is water tagged {tag}`)
+					kinds[tag] += 1
+					if tag == "fall" or tag == "run" then
+						local flow = piece.flow
+						assert(
+							flow and math.abs(flow.Magnitude - 1) < 1e-3 and flow.Y == 0,
+							`{piece.name} flows {flow}`
+						)
+					end
+					if tag == "splash" then
+						assert(piece.hidden and not piece.solid, "a splash shows")
+					end
+				end
+			end
+			expect(kinds.fall).toBeGreaterThan(3)
+			expect(kinds.run).toBeGreaterThan(3)
+			expect(kinds.foam).toBeGreaterThan(1)
+			expect(kinds.splash).toBe(kinds.fall)
+		end)
+
 		it("carry the forges' sparks and the statue's twinkles", function()
 			local embers, sparkles = 0, 0
 			for _, piece in layout.pieces do
@@ -245,7 +270,8 @@ return function(T)
 		it("map bench names to stalls", function()
 			expect(PlazaLayout.stallOf("Station1")).toBe(1)
 			expect(PlazaLayout.stallOf("Station6")).toBe(6)
-			expect(PlazaLayout.stallOf("Station7")).toBe(nil)
+			expect(PlazaLayout.stallOf("Station12")).toBe(12)
+			expect(PlazaLayout.stallOf("Station13")).toBe(nil)
 			expect(PlazaLayout.stallOf("Stations1")).toBe(nil)
 		end)
 	end)
@@ -259,7 +285,7 @@ return function(T)
 		it("stand on the square, inside its walls", function()
 			for _, spot in spots do
 				local p = spot.Position
-				assert(math.abs(p.X) < 84 and p.Z > -100 and p.Z < 84, `{p} is off the square`)
+				assert(math.abs(p.X) < 150 and p.Z > -96 and p.Z < 96, `{p} is off the square`)
 				expect(p.Y).toBeLessThan(0.25)
 				expect(p.Y).toBeGreaterThan(-0.01)
 			end

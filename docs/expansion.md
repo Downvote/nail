@@ -425,7 +425,9 @@ and the calls made where they left something open (marked *call*).
   tiles/floor/details have textures that you can see it loop, which causes
   the grid to become obvious. make variation to make it alot more
   natural"; "the lights should be light tiles across the ring instead of
-  dots"). In progress; what is done so far:
+  dots"; then "detail everything in the map much much more, referencing
+  the reference" and "this includes the waterfall, the fences, everything
+  that you missed").
   - *Call:* the environment gets an atlas of its own
     (`tools/plaza/atlas_env.png`); the props keep `atlas.png`, unchanged.
     Its stone (cobbles, slabs, wall stone, mossy brick) is drawn stone by
@@ -446,9 +448,53 @@ and the calls made where they left something open (marked *call*).
   - *Call:* the ring's two rows of glowing studs are gone; a glowing tile
     (1.7 studs wide, 3.4 long, 0.05 thick) lies across the slab band in
     every other one of its 72 segments, 36 in all, every third with a
-    soft light. The studs along the road curbs stay. The light tiles are
+    soft light. (The studs along the road curbs went later; see below.) The light tiles are
     the one exception to "only round things glow" (the tiles are flat
     and lie on the band; the spec checks that they do).
+  - *Call:* the map runs about 670 studs north to south: a paved square
+    312 studs wide with twelve stalls in four columns of three round the
+    ring, a gate north into a valley between tiered cliffs that opens onto
+    a lake under waterfalls, a ramp south down to a blossom meadow with a
+    pond, and mountains all round, stepped in terraces, high and close
+    enough that you can't see past them or climb out. The camera outside
+    can't pull back more than 40 studs, so it never rises over them.
+  - *Call:* the road studs are gone too. Every walk and lane is edged with
+    light stone curbs, and every few studs a flat light tile lies in the
+    curb, as the reference's lit path edges do. They count with the ring's
+    tiles as the flat exception to "only round things glow".
+  - *Call (detail pass):* lawn beds line both sides of every walk, the
+    lanes, the foot of the cliffs and the south fence: clipped hedges,
+    trees, flower clumps and tufts, each bed with a stone kerb. Benches and
+    curved lamps stand at the walk ends; bunting hangs across the walks and
+    lanes (a wide version, 20 studs, crosses the valley); planters,
+    crates, barrels and sacks sit round the stalls. The fence is new:
+    pointed posts, bolted rails, end posts and a stone kerb, along the
+    valley, the lake shore and the pond. Grass hangs over every cliff and
+    terrace edge in a lip with drips; bushes, rocks and flowers grow on the
+    tiers and terraces. Every prop with a collider is placed so nothing
+    overlaps (`build.py` checks; it found none).
+  - *Call (water):* each fall gets a soft white rod of foam over its lip
+    and foam puffs where it lands. In the game the water wears textures
+    drawn for it (`tools/plaza/water.py`): white streaks with breaks down
+    the falls (two layers sliding at different speeds), flow lines along
+    the runs, and foam on the pools under the falls, all slid by the
+    client every frame (`Client.Controllers.Plaza`, textures tagged
+    `PlazaWater`). Where each fall lands, white spray is thrown up and
+    falls back and a slow mist rises (round soft particles). Which way a
+    texture slides on a top face is set by how Roblox orients textures
+    there; that has not been checked in Studio, so a run could flow the
+    wrong way (flip the sign of its `Slide` in `Server.Systems.Plaza`).
+  - *Call (the air outside):* the plaza has the bench's look: the same
+    Lighting, bloom and grade (default.project.json), with the haze made
+    thicker while you're outside (Atmosphere density 0.36, haze 1.6), so
+    the mountains fade before their tops, and the bench's far blur pushed
+    out past where you walk (in focus to about 68 studs). Motes catch the
+    light and lilac haze drifts round you. The light levels that
+    `CourtyardMesh` sets (brightness, ambient) are left to it. Everything
+    is put back when you go in.
+  - *Call:* not done: a baked ambient-occlusion pass for the plaza like
+    the workshop's (its meshes are many times larger); Roblox's own
+    shadows light it.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -858,4 +904,6 @@ with their sheet in `tools/catalogue.py`.
   lighting). Loading the uploaded models, the atlas, walking, the fade,
   the follow camera, the carried hammer and the name boards have not been
   tried in Studio. The atlas image was still in Roblox's moderation review
-  when uploaded; until it passes, the plaza shows untextured.
+  when uploaded; until it passes, the plaza shows untextured. The same
+  holds for the environment atlas and the three water textures uploaded
+  with the bigger plaza.

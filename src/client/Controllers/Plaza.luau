@@ -1,10 +1,16 @@
 --!strict
 -- Out in the plaza (Server.Systems.Plaza): turns the server's "Where"
--- attribute into State.outside; while outside, the bench's depth of field
--- is off and the touch thumbstick is back; only your own stall's door
--- prompt shows, and it takes you back in; and everyone walking the plaza
--- carries their equipped hammer slung across their back.
+-- attribute into State.outside; while outside, the air is the bench's: the
+-- same lilac haze, thick enough that the mountains fade before their tops,
+-- the same soft blur on what's far (pushed out past where you walk), the
+-- same bloom and grade, and motes and haze drifting round you; the camera
+-- can't pull back far enough to see over the mountains; the touch
+-- thumbstick is back; the water's streaks, flow lines and foam slide; only
+-- your own stall's door prompt shows, and it takes you back in; and
+-- everyone walking the plaza carries their equipped hammer slung across
+-- their back.
 
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -28,6 +34,29 @@ local SLING = CFrame.fromMatrix(Vector3.zero, Vector3.new(0.866, -0.5, 0), Vecto
 local CHECK_EVERY = 0.25 -- seconds between looking for hammers to add, swap or drop
 local FIRST_PERSON = 1.6 -- studs from the camera to the head: hide your own hammer
 
+-- Outside: the bench's air (default.project.json's Lighting, which the bench
+-- uses as set), denser, so the mountains fade into it; and its far blur.
+local AIR: { [string]: any } = {
+	Density = 0.36,
+	Offset = 0.12,
+	Haze = 1.6,
+	Glare = 0.35,
+	Color = Color3.new(0.8, 0.72, 0.86),
+	Decay = Color3.new(0.55, 0.5, 0.8),
+}
+local BLUR: { [string]: any } = {
+	FocusDistance = 28,
+	InFocusRadius = 40,
+	FarIntensity = 0.35,
+	NearIntensity = 0,
+}
+local MAX_ZOOM = 40 -- studs: never far enough back to see over the mountains
+local WATER_TAG = "PlazaWater" -- textures the server put on the water (Server.Systems.Plaza)
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+local AIR_BOX = Vector3.new(70, 18, 70) -- where the motes and haze fill round you
+local AIR_EVERY = 0.5 -- seconds between moving their box to you
+
 type Carried = {
 	built: HammerModel.Built,
 	template: string,
@@ -39,6 +68,12 @@ local localPlayer = Players.LocalPlayer
 local carried: { [Player]: Carried } = {}
 local folder: Folder
 local sinceCheck = 0
+-- what the outside air changed, to put back
+local saved: { [Instance]: { [string]: any } } = {}
+local savedZoom: number? = nil
+local airPart: BasePart? = nil
+local sinceAir = 0
+local flowing: { Texture } = {}
 
 local function whereOf(player: Player): string
 	return if player:GetAttribute("Where") == "plaza" then "plaza" else "bench"
@@ -47,15 +82,164 @@ end
 ---------------------------------------------------------------------------
 -- Inside or out
 ---------------------------------------------------------------------------
+-- Sets an instance's properties, remembering what they were (once).
+local function set(inst: Instance?, values: { [string]: any })
+	if not inst then
+		return
+	end
+	local before = saved[inst] or {}
+	saved[inst] = before
+	local props = inst :: any
+	for key, value in values do
+		if before[key] == nil then
+			before[key] = props[key]
+		end
+		props[key] = value
+	end
+end
+
+local function restore()
+	for inst, values in saved do
+		local props = inst :: any
+		for key, value in values do
+			props[key] = value
+		end
+	end
+	table.clear(saved)
+end
+
+-- Motes catching the light and slow lilac haze, filling a box round you
+-- (left where they are when the box moves on: they're in the world).
+local function buildAir()
+	local part = Instance.new("Part")
+	part.Name = "PlazaAir"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = AIR_BOX
+	part.Parent = folder
+	local motes = Instance.new("ParticleEmitter")
+	motes.Name = "Motes"
+	motes.Texture = SPARKLE
+	motes.Color = ColorSequence.new(Color3.fromHex("#FFE2B8"), Color3.fromHex("#FFF4DA"))
+	motes.LightEmission = 0.5
+	motes.LightInfluence = 0
+	motes.Size = NumberSequence.new(0.1)
+	motes.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.65),
+		NumberSequenceKeypoint.new(0.7, 0.65),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	motes.Lifetime = NumberRange.new(7, 11)
+	motes.Rate = 14
+	motes.Speed = NumberRange.new(0.15, 0.5)
+	motes.SpreadAngle = Vector2.new(180, 180)
+	motes.Acceleration = Vector3.new(0.05, 0.02, -0.04)
+	motes.Drag = 0.1
+	motes.Shape = Enum.ParticleEmitterShape.Box
+	motes.Parent = part
+	local haze = Instance.new("ParticleEmitter")
+	haze.Name = "Haze"
+	haze.Texture = SMOKE
+	haze.Color = ColorSequence.new(Color3.fromHex("#D9C6E8"))
+	haze.LightInfluence = 0.4
+	haze.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 12),
+		NumberSequenceKeypoint.new(1, 20),
+	})
+	haze.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.4, 0.88),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	haze.Lifetime = NumberRange.new(12, 18)
+	haze.Rate = 1.2
+	haze.Speed = NumberRange.new(0.3, 0.7)
+	haze.SpreadAngle = Vector2.new(180, 20)
+	haze.Rotation = NumberRange.new(0, 360)
+	haze.RotSpeed = NumberRange.new(-4, 4)
+	haze.Shape = Enum.ParticleEmitterShape.Box
+	haze.Parent = part
+	airPart = part
+end
+
+local function setAir(on: boolean)
+	local part = airPart
+	if not part then
+		return
+	end
+	for _, emitter in part:GetChildren() do
+		if emitter:IsA("ParticleEmitter") then
+			emitter.Enabled = on
+			if not on then
+				emitter:Clear()
+			end
+		end
+	end
+end
+
 local function onOutsideChanged(outside: boolean)
 	local dof = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
-	if dof then
-		dof.Enabled = not outside
+	if outside then
+		set(Lighting:FindFirstChildOfClass("Atmosphere"), AIR)
+		set(dof, BLUR)
+		savedZoom = savedZoom or localPlayer.CameraMaxZoomDistance
+		localPlayer.CameraMaxZoomDistance = math.min(localPlayer.CameraMaxZoomDistance, MAX_ZOOM)
+	else
+		restore()
+		if savedZoom then
+			localPlayer.CameraMaxZoomDistance = savedZoom
+			savedZoom = nil
+		end
 	end
+	if dof then
+		dof.Enabled = true
+	end
+	setAir(outside)
+	sinceAir = AIR_EVERY
 	-- the bench needs no thumbstick or jump button; the plaza does
 	pcall(function()
 		GuiService.TouchControlsEnabled = outside
 	end)
+end
+
+---------------------------------------------------------------------------
+-- Water
+---------------------------------------------------------------------------
+local function watchWater()
+	local function add(inst: Instance)
+		if inst:IsA("Texture") then
+			table.insert(flowing, inst)
+		end
+	end
+	for _, inst in CollectionService:GetTagged(WATER_TAG) do
+		add(inst)
+	end
+	CollectionService:GetInstanceAddedSignal(WATER_TAG):Connect(add)
+	CollectionService:GetInstanceRemovedSignal(WATER_TAG):Connect(function(inst: Instance)
+		local i = table.find(flowing, inst :: any)
+		if i then
+			table.remove(flowing, i)
+		end
+	end)
+end
+
+-- Each texture slides on at its own pace, wrapping round its tile.
+local function slideWater()
+	local t = os.clock()
+	for _, texture in flowing do
+		local slide = texture:GetAttribute("Slide")
+		local drift = texture:GetAttribute("Drift")
+		if typeof(slide) == "number" and slide ~= 0 then
+			texture.OffsetStudsV = (t * slide) % texture.StudsPerTileV
+		end
+		if typeof(drift) == "number" and drift ~= 0 then
+			texture.OffsetStudsU = (t * drift) % texture.StudsPerTileU
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -183,6 +367,15 @@ local function poseAll()
 end
 
 local function onHeartbeat(dt: number)
+	if State.outside then
+		slideWater()
+		sinceAir += dt
+		local camera = Workspace.CurrentCamera
+		if sinceAir >= AIR_EVERY and airPart and camera then
+			sinceAir = 0
+			airPart.CFrame = CFrame.new(camera.CFrame.Position)
+		end
+	end
 	sinceCheck += dt
 	if sinceCheck < CHECK_EVERY then
 		return
@@ -200,6 +393,7 @@ function Plaza.init()
 	folder = Instance.new("Folder")
 	folder.Name = "CarriedHammers"
 	folder.Parent = Workspace
+	buildAir()
 	State.OutsideChanged:Connect(onOutsideChanged)
 	localPlayer:GetAttributeChangedSignal("Where"):Connect(function()
 		-- a respawn always starts at the bench
@@ -212,6 +406,7 @@ function Plaza.start()
 	State.setOutside(whereOf(localPlayer) == "plaza")
 	onOutsideChanged(State.outside)
 	task.spawn(watchPrompts)
+	watchWater()
 	RunService.Heartbeat:Connect(onHeartbeat)
 	-- after the characters have moved, before the frame is drawn
 	RunService:BindToRenderStep("CarryHammers", Enum.RenderPriority.Character.Value + 1, poseAll)

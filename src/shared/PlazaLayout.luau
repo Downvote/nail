@@ -1,13 +1,16 @@
 --!strict
 -- The plaza players walk round outside their workshops, laid out after the
 -- user's reference (tools/plaza/build.py, which writes Shared.PlazaData): a
--- cobbled square raised on a stone platform, a golden hammer statue on a
--- stepped plinth in a ring edged with glowing light tiles at its middle, curved
--- planters round it, six workshop stalls (three a side) with red tiled roofs,
--- name boards, forges, anvils, tool racks, workbenches, shelves, crates and
--- big hammers, lamps, lanterns, benches, lawns, hedges and banners, a
--- gatehouse to the north, a ramp down to a blossom meadow to the south, and
--- tiered cliffs with waterfalls and trees all round.
+-- wide cobbled square raised on a stone platform, a golden hammer statue on
+-- a stepped plinth in a ring edged with glowing light tiles at its middle,
+-- curved planters round it, twelve workshop stalls (two columns of three a
+-- side) with red tiled roofs, name boards, forges, anvils, tool racks,
+-- workbenches, shelves, crates and big hammers; slab walks and lanes between
+-- them edged with lit stone curbs, lawn beds of hedges, trees and flowers,
+-- benches, lamps and bunting; a gatehouse to the north and a valley beyond
+-- it down to a lake under waterfalls; a ramp down to a blossom meadow with a
+-- pond to the south; tiered cliffs with waterfalls, and mountains all round
+-- that hide the outside and keep everyone in.
 --
 -- Its look is meshes: the ground, walls, stalls, gate and cliffs as one model
 -- and the props as another, all wearing the plaza atlas cut from the user's
@@ -20,7 +23,9 @@
 --     props), and invisible walls round the edge;
 --   the round lamps, studs and embers that glow, the flat light tiles laid
 --     across the ring's band, and their lights;
---   the water: waterfalls and their pools, which spray;
+--   the water: falls down faces, runs across tops and pools, which the game
+--     dresses in sliding white streaks, flow lines and foam, and spray
+--     where each fall lands;
 --   each stall's name board and door prompt, and the forges' sparks and the
 --     statue's twinkles.
 -- No two shown pieces overlap: they meet face to face
@@ -34,7 +39,7 @@ local PlazaLayout = {}
 -- Far behind the benches, whose cameras look toward -Z.
 PlazaLayout.ORIGIN = Vector3.new(0, 0, 900)
 -- Benches 1 to STALLS each have a stall here (Station i <-> stall i).
-PlazaLayout.STALLS = 6
+PlazaLayout.STALLS = 12
 
 export type Shape = "box" | "ball" | "cylinder" | "wedge"
 export type Cover = "env" | "prop"
@@ -58,9 +63,13 @@ export type Piece = {
 	cover: Cover?, -- shown only until these meshes load
 	light: Light?,
 	-- "sign:<stall>" (the owner's name board), "door:<stall>" (the prompt),
-	-- "embers" (a forge's sparks), "foam" (a waterfall's spray), "sparkles"
-	-- (twinkles round the statue's head)
+	-- "embers" (a forge's sparks), "sparkles" (twinkles round the statue's
+	-- head), "splash" (spray and mist where a fall lands, across the piece's
+	-- X); water: "fall" (down a face), "run" (across a top), "pool", "foam"
+	-- (a pool where a fall lands)
 	tag: string?,
+	-- water: the way a fall's face looks, or a run flows (level, unit)
+	flow: Vector3?,
 }
 export type Stall = {
 	frame: CFrame, -- floor centre; -Z faces the square
@@ -96,7 +105,6 @@ PlazaLayout.LOOKS = {
 	-- the only glowing looks: on balls, and lightTile on the ring's flat tiles
 	lamp = { material = "Neon", color = "#FFD9A0" },
 	lightTile = { material = "Neon", color = "#FFE2A6" },
-	stud = { material = "Neon", color = "#FFD27A" },
 	ember = { material = "Neon", color = "#FF8A2A" },
 	violet = { material = "Neon", color = "#C9A0FF" },
 	hidden = { material = "SmoothPlastic", color = "#FFFFFF", transparency = 1 },
@@ -105,6 +113,8 @@ PlazaLayout.LOOKS = {
 local SHAPES: { [string]: Shape } =
 	{ box = "box", ball = "ball", cylinder = "cylinder", wedge = "wedge" }
 local COVERS: { [string]: Cover } = { env = "env", prop = "prop" }
+-- each kind of water's part name
+local WATER: { [string]: string } = { fall = "Waterfall", run = "Stream", pool = "Pool" }
 local CARRIER = Vector3.new(1, 0.2, 1) -- an emitter's invisible part
 
 -- A part's name from its look: "wallStone" -> "WallStone".
@@ -172,8 +182,10 @@ function PlazaLayout.build(): Layout
 		})
 	end
 	for _, w in PlazaData.water do
+		local kind = WATER[w.kind]
+		assert(kind, `PlazaData: water of no kind {w.kind}`)
 		add({
-			name = if w.foam then "Pool" else "Waterfall",
+			name = kind,
 			group = "Water",
 			shape = "box",
 			look = "water",
@@ -182,7 +194,22 @@ function PlazaLayout.build(): Layout
 			solid = false,
 			small = true,
 			hidden = false,
-			tag = if w.foam then "foam" else nil,
+			tag = if w.kind == "pool" and w.foam then "foam" else w.kind,
+			flow = if w.kind == "pool" then nil else w.way,
+		})
+	end
+	for _, s in PlazaData.splashes do
+		add({
+			name = "Splash",
+			group = "Water",
+			shape = "box",
+			look = "hidden",
+			size = Vector3.new(s.width, 0.4, 1.6),
+			cf = CFrame.new(s.at),
+			solid = false,
+			small = true,
+			hidden = true,
+			tag = "splash",
 		})
 	end
 	local stalls: { Stall } = {}
