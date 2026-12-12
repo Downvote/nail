@@ -26,6 +26,7 @@ import argparse
 import importlib.util
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -164,14 +165,22 @@ def upload(creator: dict, dry: bool) -> None:
     key = None if dry else os.environ.get("ROBLOX_API_KEY")
     if not dry and not key:
         raise SystemExit("set ROBLOX_API_KEY")
-    sent = 0
+    jobs = []
     for atlas in plan:
         for m in atlas["upload"]:
-            sent += create(ledger, key, f"{atlas['name']}_{m}", "Image", MAPS / atlas["maps"][m], "image/png",
-                           f"Nail: hammer atlas {atlas['name']}, {m.lower()} map", creator, dry)
+            jobs.append((f"{atlas['name']}_{m}", "Image", MAPS / atlas["maps"][m], "image/png",
+                         f"Nail: hammer atlas {atlas['name']}, {m.lower()} map"))
     for k, m in enumerate(manifest["models"]):
-        sent += create(ledger, key, m["name"], "Model", OUT / m["file"], "model/fbx",
-                       f"Nail: hammers, head and handle (part {k + 1} of {len(manifest['models'])})", creator, dry)
+        jobs.append((m["name"], "Model", OUT / m["file"], "model/fbx",
+                     f"Nail: hammers, head and handle (part {k + 1} of {len(manifest['models'])})"))
+
+    def one(job: tuple) -> bool:
+        name, kind, path, ctype, description = job
+        return create(ledger, key, name, kind, path, ctype, description, creator, dry)
+
+    # a few at once, as the slabs do (create() holds the ledger's lock)
+    with ThreadPoolExecutor(1 if dry else _slabs.JOBS) as pool:
+        sent = sum(pool.map(one, jobs))
     if dry:
         print(f"{sent} to upload")
         return
