@@ -226,3 +226,133 @@ def arc_stones(m: Mesh, centre, R: float, width: float, depth: float, a0: float,
                         pts.append([np.cos(bb) * rr, np.sin(bb) * rr, zz])
         pts = np.array(pts) + rng.normal(0, 0.02 * width, (len(pts), 3)) + c
         facets(m, pts, tag_)
+
+
+def _offset(poly: np.ndarray, d: float) -> np.ndarray:
+    """A convex polygon (counter-clockwise) moved in by d."""
+    n = len(poly)
+    lines = []
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        e = b - a
+        nrm = np.array([-e[1], e[0]]) / np.linalg.norm(e)  # inward for CCW
+        lines.append((a + nrm * d, e))
+    out = []
+    for i in range(n):
+        (p1, e1), (p2, e2) = lines[i - 1], lines[i]
+        den = e1[0] * e2[1] - e1[1] * e2[0]
+        if abs(den) < 1e-12:
+            out.append(p2)
+            continue
+        t = ((p2[0] - p1[0]) * e2[1] - (p2[1] - p1[1]) * e2[0]) / den
+        out.append(p1 + e1 * t)
+    return np.array(out)
+
+
+def _chamfer(poly: np.ndarray, d: float) -> np.ndarray:
+    """Each corner of a polygon cut back by d along both its edges."""
+    out = []
+    n = len(poly)
+    for i in range(n):
+        v, a, b = poly[i], poly[i - 1], poly[(i + 1) % n]
+        la, lb = np.linalg.norm(a - v), np.linalg.norm(b - v)
+        out.append(v + (a - v) / la * min(d, la * 0.3))
+        out.append(v + (b - v) / lb * min(d, lb * 0.3))
+    return np.array(out)
+
+
+def prism(m: Mesh, profile, lo: float, hi: float, tag_: int, *, axis: str = "z", bevel: float = 0.12,
+          rng=None, jitter: float = 0.0) -> None:
+    """A stone cut to a convex outline: `profile` (2D points, any winding)
+    drawn as seen down `axis` (z: x, y; x: z, y; y: x, z), extruded from
+    `lo` to `hi` along it, every edge bevelled by `bevel`. Traced outlines
+    go straight in: what the sheet shows from the front is a z prism."""
+    P = np.asarray(profile, float)
+    c = P.mean(0)
+    order = np.argsort(np.arctan2(P[:, 1] - c[1], P[:, 0] - c[0]))
+    P = P[order]
+    b = min(bevel, (hi - lo) * 0.3)
+    ring = _chamfer(P, b)
+    inner = _offset(ring, b)
+    pts = []
+    for poly, w in ((inner, lo), (ring, lo + b), (ring, hi - b), (inner, hi)):
+        for u, v in poly:
+            pts.append({"z": (u, v, w), "x": (w, v, u), "y": (u, w, v)}[axis])
+    pts = np.array(pts)
+    if rng is not None and jitter > 0:
+        pts += rng.normal(0.0, jitter, pts.shape)
+    facets(m, pts, tag_, merge_deg=3.0)
+
+
+def box(m: Mesh, x, y, z, tag_: int, *, bevel: float = 0.12, rng=None, jitter: float = 0.0) -> None:
+    """A bevelled box from (lo, hi) ranges on each axis."""
+    prism(m, [(x[0], y[0]), (x[1], y[0]), (x[1], y[1]), (x[0], y[1])], z[0], z[1], tag_, bevel=bevel, rng=rng,
+          jitter=jitter)
+
+
+def clip(points: np.ndarray, cuts) -> np.ndarray:
+    """The corners of the convex hull of `points` cut by planes: each cut
+    (point, normal) keeps what lies behind its normal."""
+    P = np.asarray(points, float)
+    for at, nrm in cuts:
+        nrm = _unit(nrm)
+        d = (P - np.asarray(at, float)) @ nrm
+        if (d <= 1e-9).all():
+            continue
+        hull = ConvexHull(P)
+        keep = list(P[d <= 1e-9])
+        seen = set()
+        for t in hull.simplices:
+            for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+                key = (min(a, b), max(a, b))
+                if key in seen:
+                    continue
+                seen.add(key)
+                if (d[a] > 1e-9) != (d[b] > 1e-9):
+                    s = d[a] / (d[a] - d[b])
+                    keep.append(P[a] + (P[b] - P[a]) * s)
+        P = np.array(keep)
+    return P
+
+
+def pillow(m: Mesh, x, y, z, tag_: int, *, bevel: float = 0.12, bulge: float = 0.05, taper=(1.0, 1.0),
+           shear=(0.0, 0.0), rot=None, at=None, cuts=(), rng=None, jitter: float = 0.0) -> None:
+    """A stone block, the way the sheets' wireframes draw them: a box from
+    (lo, hi) ranges with every edge bevelled by `bevel` and every face
+    raised `bulge` in the middle into four flat quarters meeting in a cross
+    (the "+" of edges on each face, running on over the bevels). The top
+    is narrowed by `taper` (x, z) and slid by `shear` (x, z per unit up);
+    the block is turned by `rot` (4x4) about its middle, which `at` moves
+    elsewhere if given; `cuts` then slice it with planes (point, normal:
+    what the normal points at goes)."""
+    lo = np.array([x[0], y[0], z[0]], float)
+    hi = np.array([x[1], y[1], z[1]], float)
+    half = (hi - lo) / 2
+    centre = (hi + lo) / 2 if at is None else np.asarray(at, float)
+    b = min(bevel, 0.45 * half.min())
+    h = min(bulge, 0.12 * half.min())
+    pts = []
+    for k in range(3):
+        i, j = [a for a in range(3) if a != k]
+        A, B = half[i] - b, half[j] - b
+        for s in (-1, 1):
+            for gu in (-1, 0, 1):
+                for gv in (-1, 0, 1):
+                    p = np.zeros(3)
+                    p[i], p[j] = gu * A, gv * B
+                    p[k] = s * (half[k] + h * (1 - (abs(gu) + abs(gv)) / 2))
+                    pts.append(p)
+    P = np.array(pts)
+    t = (P[:, 1] + half[1]) / (2 * half[1])
+    P[:, 0] *= 1 + (taper[0] - 1) * t
+    P[:, 2] *= 1 + (taper[1] - 1) * t
+    P[:, 0] += shear[0] * (P[:, 1] + half[1])
+    P[:, 2] += shear[1] * (P[:, 1] + half[1])
+    if rot is not None:
+        P = P @ np.asarray(rot, float)[:3, :3].T
+    P = P + centre
+    if rng is not None and jitter > 0:
+        P += rng.normal(0.0, jitter, P.shape)
+    if cuts:
+        P = clip(P, cuts)
+    facets(m, P, tag_, merge_deg=1.5)
