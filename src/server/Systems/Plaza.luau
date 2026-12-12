@@ -1,0 +1,322 @@
+--!strict
+-- The plaza outside the workshops (Shared.PlazaLayout): built once at
+-- startup, far behind the benches. A player at their bench may go out
+-- ("Travel" "plaza"): their character is let loose in front of their own
+-- stall (or at the top of the steps, past the stalls) and walks freely.
+-- "Travel" "bench" puts them back on their bench step. The player's
+-- "Where" attribute ("bench" or "plaza") says where they are; a run or
+-- training can only start from the bench (Server.Systems.Runs, Training).
+-- Each stall's name board shows its bench's owner, and its door prompt
+-- takes that owner back in (the client asks with "Travel").
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage.Shared
+local Net = require(Shared.Net)
+local PlazaLayout = require(Shared.PlazaLayout)
+local RateLimit = require(script.Parent.Parent.Util.RateLimit)
+local Stations = require(script.Parent.Stations)
+local Runs = require(script.Parent.Runs)
+local Training = require(script.Parent.Training)
+
+local Plaza = {}
+
+local ORIGIN = CFrame.new(PlazaLayout.ORIGIN)
+local SIGN_PIXELS = 40 -- per stud, on the name boards
+local CREAM = Color3.fromHex("#F6EAD6")
+local INK = Color3.fromHex("#2A1B14")
+
+local layout = PlazaLayout.build()
+local signs: { [number]: TextLabel } = {}
+
+---------------------------------------------------------------------------
+-- Building
+---------------------------------------------------------------------------
+local function material(name: string): Enum.Material
+	local ok, value = pcall(function()
+		return (Enum.Material :: any)[name]
+	end)
+	return if ok and typeof(value) == "EnumItem"
+		then value :: Enum.Material
+		else Enum.Material.SmoothPlastic
+end
+
+-- The owner's name board: a little figure and the name, cream on the
+-- dark wood.
+local function nameBoard(part: BasePart, index: number)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "NameBoard"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = SIGN_PIXELS
+	gui.LightInfluence = 0.4
+	gui.MaxDistance = 220
+	local w, h = part.Size.X * SIGN_PIXELS, part.Size.Y * SIGN_PIXELS
+	local head = Instance.new("Frame")
+	head.Name = "Head"
+	head.BackgroundColor3 = CREAM
+	head.BorderSizePixel = 0
+	head.Size = UDim2.fromOffset(h * 0.3, h * 0.3)
+	head.Position = UDim2.fromOffset(h * 0.38, h * 0.14)
+	local headCorner = Instance.new("UICorner")
+	headCorner.CornerRadius = UDim.new(0.5, 0)
+	headCorner.Parent = head
+	head.Parent = gui
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.BackgroundColor3 = CREAM
+	body.BorderSizePixel = 0
+	body.Size = UDim2.fromOffset(h * 0.54, h * 0.3)
+	body.Position = UDim2.fromOffset(h * 0.26, h * 0.5)
+	local bodyCorner = Instance.new("UICorner")
+	bodyCorner.CornerRadius = UDim.new(0.5, 0)
+	bodyCorner.Parent = body
+	body.Parent = gui
+	local label = Instance.new("TextLabel")
+	label.Name = "Owner"
+	label.BackgroundTransparency = 1
+	label.Position = UDim2.fromOffset(h * 0.95, h * 0.1)
+	label.Size = UDim2.fromOffset(w - h * 1.1, h * 0.8)
+	label.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	label.TextScaled = true
+	label.TextColor3 = CREAM
+	label.TextStrokeColor3 = INK
+	label.TextStrokeTransparency = 0.4
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Text = "Free workshop"
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = math.floor(h * 0.55)
+	limit.Parent = label
+	label.Parent = gui
+	gui.Parent = part
+	signs[index] = label
+end
+
+-- The door prompt: only the stall's owner sees it (the client hides the
+-- others); it asks to go back in.
+local function doorPrompt(part: BasePart, index: number)
+	part.Name = "Door"
+	part:SetAttribute("Station", `Station{index}`)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Enter"
+	prompt.ActionText = "Go in"
+	prompt.ObjectText = "Your workshop"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = part
+end
+
+-- Slow sparks off a forge's embers (they face the camera, as particles do).
+local function embers(part: BasePart)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "Sparks"
+	sparks.Color = ColorSequence.new(Color3.fromHex("#FFC46A"), Color3.fromHex("#FF6A1E"))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.18),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparks.Transparency = NumberSequence.new(0.1, 1)
+	sparks.Lifetime = NumberRange.new(0.8, 1.6)
+	sparks.Rate = 6
+	sparks.Speed = NumberRange.new(1.5, 3)
+	sparks.SpreadAngle = Vector2.new(25, 25)
+	sparks.Acceleration = Vector3.new(0, 1, 0)
+	sparks.EmissionDirection = Enum.NormalId.Top
+	sparks.Parent = part
+end
+
+-- Spray where a waterfall meets its pool.
+local function foam(part: BasePart)
+	local spray = Instance.new("ParticleEmitter")
+	spray.Name = "Spray"
+	spray.Color = ColorSequence.new(Color3.fromHex("#F4FBFF"))
+	spray.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.2),
+		NumberSequenceKeypoint.new(1, 3.5),
+	})
+	spray.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.45),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	spray.Lifetime = NumberRange.new(1.2, 2.2)
+	spray.Rate = 14
+	spray.Speed = NumberRange.new(2, 4)
+	spray.SpreadAngle = Vector2.new(40, 40)
+	spray.Acceleration = Vector3.new(0, -1.5, 0)
+	spray.EmissionDirection = Enum.NormalId.Top
+	spray.Parent = part
+end
+
+local function make(piece: PlazaLayout.Piece): BasePart
+	local part: BasePart
+	if piece.shape == "wedge" then
+		part = Instance.new("WedgePart")
+	else
+		local p = Instance.new("Part")
+		if piece.shape == "ball" then
+			p.Shape = Enum.PartType.Ball
+		elseif piece.shape == "cylinder" then
+			p.Shape = Enum.PartType.Cylinder
+		end
+		part = p
+	end
+	local look = PlazaLayout.LOOKS[piece.look]
+	local mat = material(look.material)
+	part.Name = piece.name
+	part.Anchored = true
+	part.Size = piece.size
+	part.CFrame = ORIGIN * piece.cf
+	part.Material = mat
+	part.Color = Color3.fromHex(look.color)
+	part.Transparency = if piece.hidden then 1 else look.transparency or 0
+	part.Reflectance = look.reflectance or 0
+	part.CanCollide = piece.solid
+	part.CanQuery = piece.solid or piece.hidden
+	part.CanTouch = false
+	part.CastShadow = not piece.small and not piece.hidden and mat ~= Enum.Material.Neon
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	local light = piece.light
+	if light then
+		local point = Instance.new("PointLight")
+		point.Range = light.range
+		point.Brightness = light.brightness
+		point.Color = Color3.fromHex(light.color)
+		point.Shadows = false
+		point.Parent = part
+	end
+	return part
+end
+
+local function build()
+	local plaza = Instance.new("Model")
+	plaza.Name = "Plaza"
+	local groups: { [string]: Model } = {}
+	for _, piece in layout.pieces do
+		local group = groups[piece.group]
+		if not group then
+			group = Instance.new("Model")
+			group.Name = piece.group
+			group.Parent = plaza
+			groups[piece.group] = group
+		end
+		local part = make(piece)
+		local tag = piece.tag
+		if tag then
+			local kind, index = string.match(tag, "^(%a+):(%d+)$")
+			if kind == "sign" then
+				nameBoard(part, tonumber(index) :: number)
+			elseif kind == "door" then
+				doorPrompt(part, tonumber(index) :: number)
+			elseif tag == "embers" then
+				embers(part)
+			elseif tag == "foam" then
+				foam(part)
+			end
+		end
+		part.Parent = group
+	end
+	plaza.Parent = Workspace
+end
+
+---------------------------------------------------------------------------
+-- Name boards
+---------------------------------------------------------------------------
+local function showOwner(index: number, station: Instance)
+	local label = signs[index]
+	if not label then
+		return
+	end
+	local owner = station:GetAttribute("Owner")
+	local player = if typeof(owner) == "number" and owner ~= 0
+		then Players:GetPlayerByUserId(owner)
+		else nil
+	label.Text = if player then player.DisplayName else "Free workshop"
+end
+
+local function watchOwners()
+	local stations = Workspace:WaitForChild("Stations", 30)
+	if not stations then
+		return
+	end
+	for index = 1, PlazaLayout.STALLS do
+		local station = stations:WaitForChild(`Station{index}`, 30)
+		if station then
+			station:GetAttributeChangedSignal("Owner"):Connect(function()
+				showOwner(index, station)
+			end)
+			showOwner(index, station)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Travel
+---------------------------------------------------------------------------
+-- Where a player comes out: in front of their stall, or at the top of the
+-- steps if their bench has none.
+local function arrival(player: Player): CFrame
+	local station = Stations.get(player)
+	local index = if station then PlazaLayout.stallOf(station.Name) else nil
+	local stall = if index then layout.stalls[index] else nil
+	return ORIGIN * (if stall then stall.arrive else layout.entrance)
+end
+
+local function goOut(player: Player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if
+		not character
+		or not root
+		or not root:IsA("BasePart")
+		or not humanoid
+		or humanoid.Health <= 0
+	then
+		return
+	end
+	local height = if humanoid.RigType == Enum.HumanoidRigType.R6
+		then 3
+		else humanoid.HipHeight + root.Size.Y / 2
+	character:PivotTo(arrival(player) + Vector3.new(0, height + 0.1, 0))
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.Anchored = false
+	player:SetAttribute("Where", "plaza")
+end
+
+local function onTravel(player: Player, to: unknown)
+	if not RateLimit.allow(player, "Travel", 1, 3) then
+		return
+	end
+	if to == "plaza" then
+		if player:GetAttribute("Where") == "plaza" then
+			return
+		end
+		if Runs.isActive(player) or Training.isTraining(player) then
+			Net.event("Notice"):FireClient(player, "Finish at your bench first!")
+			return
+		end
+		goOut(player)
+	elseif to == "bench" and player:GetAttribute("Where") == "plaza" then
+		Stations.placeAtBench(player)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Lifecycle
+---------------------------------------------------------------------------
+function Plaza.init()
+	build()
+	Net.event("Travel").OnServerEvent:Connect(onTravel)
+end
+
+function Plaza.start()
+	watchOwners()
+end
+
+return Plaza

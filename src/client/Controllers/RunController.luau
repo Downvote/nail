@@ -36,6 +36,11 @@ local RUN_HALF_WIDTH = 812 / 1009
 local RUN_FOV_MIN, RUN_FOV_MAX = 27, 49
 local MENU_FOV = 46
 local COMBO_ZOOM = 4 -- degrees of field of view narrowed by a full combo bar
+-- Out in the plaza the usual follow camera takes over, starting this far
+-- behind and above the character, looking the way they face.
+local OUTSIDE_FOV = 70
+local OUTSIDE_BACK = 13
+local OUTSIDE_UP = 5
 
 local RunController = {}
 
@@ -104,8 +109,39 @@ function RunController.impact(quality: string, power: number, snapped: boolean, 
 	end
 end
 
+-- In the plaza: Roblox's own follow camera, behind the character.
+local function followCharacter(camera: Camera)
+	local character = localPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if camera.CameraType ~= Enum.CameraType.Custom and root and root:IsA("BasePart") then
+		-- start behind them, looking where they face
+		local at = root.Position
+		local back = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+		camera.CFrame = CFrame.lookAt(
+			at - back * OUTSIDE_BACK + Vector3.new(0, OUTSIDE_UP, 0),
+			at + Vector3.new(0, 1.5, 0)
+		)
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = OUTSIDE_FOV
+	end
+	if humanoid and camera.CameraSubject ~= humanoid then
+		camera.CameraSubject = humanoid
+	end
+	-- back at the bench the camera jumps straight to its place
+	cameraCFrame = nil
+	baseFov = nil
+	shake = 0
+	punch = 0
+	comboZoom = 0
+end
+
 local function updateCamera(dt: number)
 	local camera = Workspace.CurrentCamera
+	if camera and State.outside then
+		followCharacter(camera)
+		return
+	end
 	local point = nailPoint()
 	if not camera or not point then
 		return
@@ -126,7 +162,7 @@ local function updateCamera(dt: number)
 	cameraCFrame = if cameraCFrame then cameraCFrame:Lerp(target, alpha) else target
 	local viewport = camera.ViewportSize
 	local fov = if atBench then runFov(viewport.X / math.max(viewport.Y, 1)) else MENU_FOV
-	local current = baseFov or camera.FieldOfView
+	local current = baseFov or fov
 	current += (fov - current) * alpha
 	baseFov = current
 
@@ -161,8 +197,8 @@ end
 
 function RunController.init()
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed then
-			return
+		if processed or State.outside or State.travelling then
+			return -- in the plaza, space jumps and clicks are the camera's
 		end
 		local inputType = input.UserInputType
 		local key = input.KeyCode

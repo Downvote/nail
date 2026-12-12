@@ -80,6 +80,10 @@ local function start(player: Player)
 		send(player, false, nil)
 		return
 	end
+	if player:GetAttribute("Where") == "plaza" then
+		send(player, false, nil) -- training happens at the bench (Server.Systems.Plaza)
+		return
+	end
 	-- a clean bench with the equipped hammer on it
 	Stations.resetRun(player)
 	local hammer = Hammers.equipped(profile)

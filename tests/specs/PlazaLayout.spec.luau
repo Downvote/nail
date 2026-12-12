@@ -1,0 +1,195 @@
+-- The plaza: nothing overlaps (pieces meet face to face), only balls glow,
+-- every light sits in a glowing ball, there is a stall for each of the
+-- first benches with its name board and door, and each place a player
+-- arrives at is clear and walled in.
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
+local CFrame = roblox.CFrame
+
+return function(T)
+	local describe, it, expect = T.describe, T.it, T.expect
+	local PlazaLayout = T.requireSrc("shared/PlazaLayout")
+	local layout = PlazaLayout.build()
+	local TOLERANCE = 0.01
+
+	-- a piece's box: its own size (a ball's cube, a cylinder's or wedge's box)
+	local function axes(cf)
+		return { cf.RightVector, cf.UpVector, cf.LookVector }
+	end
+
+	local function bounds(cf, size): (Vector3, Vector3)
+		local lo = Vector3.new(math.huge, math.huge, math.huge)
+		local hi = -lo
+		local h = size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local p = cf * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)
+					lo = lo:Min(p)
+					hi = hi:Max(p)
+				end
+			end
+		end
+		return lo, hi
+	end
+
+	-- true if the two boxes share volume deeper than the tolerance
+	local function overlap(acf, asize, bcf, bsize): boolean
+		local A, B = axes(acf), axes(bcf)
+		local ha, hb = asize / 2, bsize / 2
+		local d = bcf.Position - acf.Position
+		local function apart(axis): boolean
+			local len = axis.Magnitude
+			if len < 1e-6 then
+				return false
+			end
+			local n = axis / len
+			local ra = math.abs(A[1]:Dot(n)) * ha.X
+				+ math.abs(A[2]:Dot(n)) * ha.Y
+				+ math.abs(A[3]:Dot(n)) * ha.Z
+			local rb = math.abs(B[1]:Dot(n)) * hb.X
+				+ math.abs(B[2]:Dot(n)) * hb.Y
+				+ math.abs(B[3]:Dot(n)) * hb.Z
+			return math.abs(d:Dot(n)) >= ra + rb - TOLERANCE
+		end
+		for i = 1, 3 do
+			if apart(A[i]) or apart(B[i]) then
+				return false
+			end
+		end
+		for i = 1, 3 do
+			for j = 1, 3 do
+				if apart(A[i]:Cross(B[j])) then
+					return false
+				end
+			end
+		end
+		return true
+	end
+
+	local shown = {}
+	for _, piece in layout.pieces do
+		if not piece.hidden then
+			local lo, hi = bounds(piece.cf, piece.size)
+			table.insert(shown, { piece = piece, lo = lo, hi = hi })
+		end
+	end
+
+	describe("pieces", function()
+		it("are well formed", function()
+			for _, piece in layout.pieces do
+				local look = PlazaLayout.LOOKS[piece.look]
+				assert(look, `{piece.name} has no look {piece.look}`)
+				assert(
+					piece.size.X > 0 and piece.size.Y > 0 and piece.size.Z > 0,
+					`{piece.name} has a size {piece.size}`
+				)
+				assert(
+					string.match(look.color, "^#%x%x%x%x%x%x$"),
+					`{piece.look} has a colour {look.color}`
+				)
+			end
+			expect(#layout.pieces).toBeGreaterThan(500)
+			expect(#layout.pieces).toBeLessThan(2500)
+		end)
+
+		it("never overlap: they meet face to face", function()
+			local clashes = {}
+			for i = 1, #shown do
+				local a = shown[i]
+				for j = i + 1, #shown do
+					local b = shown[j]
+					if
+						a.lo.X < b.hi.X - TOLERANCE
+						and b.lo.X < a.hi.X - TOLERANCE
+						and a.lo.Y < b.hi.Y - TOLERANCE
+						and b.lo.Y < a.hi.Y - TOLERANCE
+						and a.lo.Z < b.hi.Z - TOLERANCE
+						and b.lo.Z < a.hi.Z - TOLERANCE
+						and overlap(a.piece.cf, a.piece.size, b.piece.cf, b.piece.size)
+					then
+						if #clashes < 8 then
+							table.insert(
+								clashes,
+								`{a.piece.group}.{a.piece.name} x {b.piece.group}.{b.piece.name} at {a.piece.cf.Position}`
+							)
+						end
+					end
+				end
+			end
+			assert(#clashes == 0, table.concat(clashes, "; "))
+		end)
+
+		it("glow only when round, and every light is in a glowing ball", function()
+			for _, piece in layout.pieces do
+				local look = PlazaLayout.LOOKS[piece.look]
+				if look.material == "Neon" then
+					assert(piece.shape == "ball", `{piece.name} glows but is a {piece.shape}`)
+				end
+				if piece.light then
+					assert(look.material == "Neon", `{piece.name} carries a light but doesn't glow`)
+				end
+			end
+		end)
+	end)
+
+	describe("stalls", function()
+		it("one per bench up to STALLS, each with a name board and a door", function()
+			expect(#layout.stalls).toBe(PlazaLayout.STALLS)
+			for i = 1, PlazaLayout.STALLS do
+				local sign, door = false, false
+				for _, piece in layout.pieces do
+					sign = sign or piece.tag == `sign:{i}`
+					door = door or (piece.tag == `door:{i}` and piece.hidden and not piece.solid)
+				end
+				assert(sign and door, `stall {i}: sign {sign}, door {door}`)
+			end
+		end)
+
+		it("map bench names to stalls", function()
+			expect(PlazaLayout.stallOf("Station1")).toBe(1)
+			expect(PlazaLayout.stallOf("Station6")).toBe(6)
+			expect(PlazaLayout.stallOf("Station7")).toBe(nil)
+			expect(PlazaLayout.stallOf("Stations1")).toBe(nil)
+		end)
+	end)
+
+	describe("arrival spots", function()
+		local spots = { layout.entrance }
+		for _, stall in layout.stalls do
+			table.insert(spots, stall.arrive)
+		end
+
+		it("stand on the square, inside the cliffs", function()
+			for _, spot in spots do
+				local p = spot.Position
+				assert(math.abs(p.X) < 84 and p.Z > -100 and p.Z < 84, `{p} is off the square`)
+				expect(p.Y).toBeLessThan(0.25)
+				expect(p.Y).toBeGreaterThan(-0.01)
+			end
+		end)
+
+		it("leave room for a player", function()
+			for _, spot in spots do
+				local body = CFrame.new(spot.Position + Vector3.new(0, 3.1, 0))
+				local size = Vector3.new(4, 6, 4)
+				for _, piece in layout.pieces do
+					if piece.solid and not piece.hidden then
+						assert(
+							not overlap(body, size, piece.cf, piece.size),
+							`{piece.group}.{piece.name} is in the way at {spot.Position}`
+						)
+					end
+				end
+			end
+		end)
+
+		it("face into the square", function()
+			for _, spot in spots do
+				local toward = -spot.Position
+				local look = spot.LookVector
+				expect(look.X * toward.X + look.Z * toward.Z).toBeGreaterThan(0)
+			end
+		end)
+	end)
+end

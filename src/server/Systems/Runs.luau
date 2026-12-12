@@ -206,6 +206,9 @@ local function onStartRun(player: Player)
 	if not RateLimit.allow(player, "StartRun", 1, 3) then
 		return
 	end
+	if player:GetAttribute("Where") == "plaza" then
+		return -- runs happen at the bench (Server.Systems.Plaza)
+	end
 	local existing = sessions[player]
 	if existing then
 		sendUpdate(player, existing, nil, nil) -- already running: resync

@@ -19,6 +19,7 @@ export type EventName =
 	| "Boost" -- (templateId: string | false) boost one recipe's materials, or none
 	| "RequestSync" -- ()
 	| "Train" -- (on: boolean) start or stop training
+	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
 	| "Cheat" -- (command: string, arg: string) Studio QA panel (Server.Systems.Cheats)
 	-- server -> client
 	| "Profile" -- (Profile)
@@ -41,6 +42,7 @@ local NAMES: { EventName } = {
 	"Boost",
 	"RequestSync",
 	"Train",
+	"Travel",
 	"Cheat",
 	"Profile",
 	"Coins",

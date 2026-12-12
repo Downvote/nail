@@ -36,12 +36,17 @@ local State = {
 	clientSeq = 0, -- strikes sent this session
 	lastSummary = nil :: RunSummary?,
 	hasStruck = false, -- any strike yet this session (for the tutorial hint)
+	-- Walking round the plaza (Server.Systems.Plaza) rather than at the bench;
+	-- the mode stays "menu" there, so the tabs still work.
+	outside = false,
+	travelling = false, -- fading between the bench and the plaza
 
 	ProfileChanged = Signal.new() :: Signal.Signal<Profile>,
 	CoinsChanged = Signal.new() :: Signal.Signal<number>,
 	ModeChanged = Signal.new() :: Signal.Signal<Mode>,
 	TabChanged = Signal.new() :: Signal.Signal<Tab>,
 	OverlayChanged = Signal.new() :: Signal.Signal<boolean>,
+	OutsideChanged = Signal.new() :: Signal.Signal<boolean>,
 	RunChanged = Signal.new() :: Signal.Signal<RunState?>,
 	-- A local strike was predicted: (outcome)
 	Struck = Signal.new() :: Signal.Signal<StrikeOutcome>,
@@ -73,6 +78,13 @@ function State.setOverlay(shown: boolean)
 	if State.overlay ~= shown then
 		State.overlay = shown
 		State.OverlayChanged:Fire(shown)
+	end
+end
+
+function State.setOutside(outside: boolean)
+	if State.outside ~= outside then
+		State.outside = outside
+		State.OutsideChanged:Fire(outside)
 	end
 end
 

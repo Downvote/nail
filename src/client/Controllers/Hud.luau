@@ -11,6 +11,8 @@
 -- End run.
 -- While training, the bottom shows your power and a Stop button, and each
 -- blow's gain floats up off the nail.
+-- Between runs, Plaza (bottom right) walks you out into the plaza; out
+-- there, Workshop takes STRIKE's place and brings you back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -471,6 +473,75 @@ local function build()
 		end
 	end)
 
+	-- Going out to the plaza (bottom right, at the bench between runs) and
+	-- back in (where STRIKE sits, while outside): the same dark glass, an
+	-- icon and a word.
+	local function travelButton(
+		name: string,
+		icon: string,
+		word: string,
+		props: { [string]: any }
+	): TextButton
+		local button = glass({
+			Name = name,
+			AutoButtonColor = false,
+			BackgroundTransparency = 0.08,
+			Text = "",
+			Visible = false,
+			ZIndex = 2,
+			Parent = gui,
+		}, UI.corner(0.23), "TextButton") :: TextButton
+		for key, value in props do
+			(button :: any)[key] = value
+		end
+		UI.new("UIScale", { Parent = button })
+		Forge.icon(icon, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0.09, 0.5),
+			Size = UDim2.fromScale(0.62, 0.62),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Color = C.cream,
+			Weight = 0.8,
+			ZIndex = 3,
+			Parent = button,
+		})
+		Forge.text({
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0.36, 0.5),
+			Size = UDim2.fromScale(0.58, 0.46),
+			TextStrokeTransparency = 1,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = word,
+			ZIndex = 3,
+			Parent = button,
+		})
+		return button
+	end
+	local plazaButton = travelButton("Plaza", "flag", "Plaza", {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(0.982, BOTTOM_MENU - STRIKE_LIFT),
+		Size = UDim2.fromScale(0.16, 0.09),
+	})
+	aspect(plazaButton, 2.9)
+	sizeLimit(270, 93).Parent = plazaButton
+	plazaButton.Activated:Connect(function()
+		Sounds.play("click", 1.1)
+		UI.pop(plazaButton, 0.93)
+		Actions.goOutside()
+	end)
+	local homeButton = travelButton("Workshop", "home", "Workshop", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(STRIKE_X, BOTTOM_MENU - STRIKE_LIFT),
+		Size = UDim2.fromScale(0.24, 0.11),
+	})
+	aspect(homeButton, 3.35)
+	sizeLimit(400, 119).Parent = homeButton
+	homeButton.Activated:Connect(function()
+		Sounds.play("click", 1.1)
+		UI.pop(homeButton, 0.93)
+		Actions.goHome()
+	end)
+
 	-- The last hit's judgement, top centre, in the combo's display type: the
 	-- word filled with its colour. Shown from the first strike of a run; it
 	-- bounces in on every strike (see updateJudgement).
@@ -708,6 +779,8 @@ local function build()
 		comboUp = comboUp,
 		barFill = barFill,
 		strike = strike,
+		plazaButton = plazaButton,
+		homeButton = homeButton,
 		popup = popup,
 		popupSub = popupSub,
 		banner = banner,
@@ -804,7 +877,10 @@ local function layout()
 	refs.chestTally.Visible = mode == "run" and shownFound > 0
 	refs.luck.Visible = mode == "run"
 	refs.boostLine.Visible = mode == "run" and refs.boostLine.Text ~= ""
-	refs.strike.Visible = mode ~= "starting" and not training
+	local outside = State.outside
+	refs.strike.Visible = mode ~= "starting" and not training and not outside
+	refs.plazaButton.Visible = mode == "menu" and not outside
+	refs.homeButton.Visible = mode == "menu" and outside
 	refs.trainPanel.Visible = training
 	if mode ~= "run" then
 		refs.judgement.Visible = false
@@ -1086,6 +1162,7 @@ function Hud.init()
 	State.ModeChanged:Connect(onModeChanged)
 	State.TabChanged:Connect(layout)
 	State.OverlayChanged:Connect(layout)
+	State.OutsideChanged:Connect(layout)
 	State.TrainBlow:Connect(onTrainBlow)
 	State.PowerChanged:Connect(function()
 		if State.mode == "train" then

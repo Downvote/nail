@@ -2162,7 +2162,8 @@ local function placeCharacter(player: Player, character: Model)
 	local stand = step.Position + Vector3.new(0, step.Size.Y / 2 + rootHeight, 0)
 	local facing = Vector3.new(nailPoint.Position.X, stand.Y, nailPoint.Position.Z)
 	character:PivotTo(CFrame.lookAt(stand, facing))
-	root.Anchored = true -- the bench is the whole game; stay put
+	root.Anchored = true -- at the bench, stay put (the plaza lets them walk: Server.Systems.Plaza)
+	player:SetAttribute("Where", "bench")
 end
 
 local function onPlayerAdded(player: Player)
@@ -2267,6 +2268,14 @@ function Stations.resetRun(player: Player)
 	station:SetAttribute("Snapped", false)
 	setBlockMaterial(station, Config.MATERIALS[1].id)
 	setSign(station, player.DisplayName, "")
+end
+
+-- Back on the bench step from the plaza (a fresh character always starts there).
+function Stations.placeAtBench(player: Player)
+	local character = player.Character
+	if character then
+		task.spawn(placeCharacter, player, character)
+	end
 end
 
 function Stations.setHammer(player: Player, hammer: HammerData)

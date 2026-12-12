@@ -21,7 +21,8 @@
 -- bench (in place of the bench's fill and rim lights) gives them their
 -- shape. The brighter exposure also brightens whatever glows by itself;
 -- the painted backdrop is dimmed to match. All of it is put back when the
--- courtyard goes.
+-- courtyard goes, and the scene's own light comes back while you're out
+-- in the plaza (State.outside).
 
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
@@ -32,6 +33,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
+local State = require(script.Parent.Parent.State)
 
 local CourtyardMesh = {}
 
@@ -68,6 +70,9 @@ local BENCH_LIGHTS = { "FillLight", "RimLight" }
 local lighting = Lighting :: any
 
 local function evenLight()
+	if next(savedLighting) then
+		return -- already on
+	end
 	local even: { [string]: any } = {
 		Brightness = 0,
 		Ambient = Color3.new(1, 1, 1),
@@ -86,12 +91,17 @@ local function evenLight()
 	Lighting:SetAttribute("BenchGain", Config.BENCH_TONE.gain)
 end
 
-local function restoreLighting()
+-- Lighting as the project sets it (for the plaza, and when the courtyard goes).
+local function plainLight()
 	for key, value in savedLighting do
 		lighting[key] = value
 	end
 	table.clear(savedLighting)
 	Lighting:SetAttribute("BenchGain", nil)
+end
+
+local function restoreLighting()
+	plainLight()
 	for gui, brightness in dimmed do
 		gui.Brightness = brightness
 	end
@@ -286,7 +296,9 @@ local function build(station: Instance, mine: number): boolean
 	shown = copy
 	hideStandIn(station)
 	lightBench(station, copy, nail)
-	evenLight()
+	if not State.outside then
+		evenLight()
+	end
 	print(`[CourtyardMesh] showing the courtyard round {station.Name}`)
 	return true
 end
@@ -310,6 +322,14 @@ end
 
 function CourtyardMesh.start()
 	localPlayer:GetAttributeChangedSignal("Station"):Connect(refresh)
+	-- the plaza is lit by the plain sky; the bench gets its even light back
+	State.OutsideChanged:Connect(function(outside: boolean)
+		if outside then
+			plainLight()
+		elseif shown then
+			evenLight()
+		end
+	end)
 	refresh()
 end
 

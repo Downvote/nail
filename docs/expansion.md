@@ -286,6 +286,38 @@ and the calls made where they left something open (marked *call*).
     - *Call:* a run keeps the boost it started with (`RunState.boost`), so
       the client's rolled-ahead queue agrees with the server's; a change
       applies from the next run.
+- **The plaza** (later request: "make a place players can walk around in
+  outside of their courtyard. When leaving their workspace, fade to black
+  and fade back in to allow the player to walk around freely. They can
+  access the menu while walking around too, and carry their equipped
+  hammer", with a picture of a stone market square). A walled square with a
+  gold hammer statue on a stepped plinth in a ring, six workshop stalls
+  (red tile roofs, an owner's name board, forge, anvil, planks and a nail),
+  lamps, benches and planters, a gated north wall, steps down to the south,
+  and cliffs, waterfalls and green and blossom trees round it. The layout is
+  pure data (`Shared/PlazaLayout.luau`, a spec checks no two solid pieces
+  overlap and that every glow is round); `Server.Systems.Plaza` builds it
+  and moves players (`Travel` remote). The menu's **Plaza** button (bottom
+  right) fades to black, puts the character on its feet in the square and
+  fades back in; **Workshop** (where STRIKE sits) or the door of your own
+  stall takes you back the same way.
+  - *Call:* the square is built once, far behind the benches (plaza origin
+    0, 0, 900), and is shared by everyone in the server, so players meet
+    there. Stall *i* belongs to bench *i* for the first six benches: your
+    name is on its board, you come out in front of it, and only you see its
+    door prompt. Players on benches 7 to 12 come out at the top of the
+    steps and go home with the Workshop button.
+  - *Call:* the player's `Where` attribute ("bench" or "plaza") is the one
+    source of truth. A run or training only starts from the bench (the
+    server refuses otherwise). Outside, STRIKE gives way to Workshop;
+    pressing Train on the Training page walks you home first and then
+    starts it. Dying or respawning always puts you back on your bench.
+  - *Call:* the equipped hammer is carried slung across the back at half
+    size (every client draws everyone's from their bench's hammer), and is
+    hidden from your own view in first person.
+  - *Call:* outside, the camera is Roblox's own follow camera (touch
+    controls on, the bench's depth of field and its even "courtyard" light
+    off); the bench camera and light come back on the way home.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -689,3 +721,7 @@ with their sheet in `tools/catalogue.py`.
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
   clips are drawn offline from the same meshes and animation curves; they
   are a guide, not captures.
+- The plaza has only been checked by its layout spec and offline renders
+  (`PlazaLayout` pieces drawn by `tools/courtyard/preview.cjs`); walking,
+  the fade, the follow camera, the carried hammer and the name boards have
+  not been tried in Studio.
