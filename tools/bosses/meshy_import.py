@@ -331,7 +331,7 @@ def refine(p, uv, vn, maps, cfg: meshy_rigs.Rig, seed: int):
                                    g.sat if sp.sat is None else sp.sat, g.val if sp.val is None else sp.val)
         else:
             m = test(g.hue, g.hue_tol, g.sat, g.val)
-        m = ndimage.binary_opening(m, iterations=1)
+        m = ndimage.binary_opening(m, iterations=g.thick)
         lab, n = ndimage.label(m)
         if n:
             sizes = ndimage.sum(m, lab, range(1, n + 1))

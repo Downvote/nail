@@ -48,6 +48,7 @@ class Glow:
     strength: float = 2.0
     min_texels: int = 12  # smaller specks are not glow
     spots: list[Spot] = field(default_factory=list)  # when given, only these places glow
+    thick: int = 1  # glow narrower than about 2 * thick texels is dropped: no glowing lines
 
 
 @dataclass
@@ -159,7 +160,7 @@ RIGS: dict[str, Rig] = {
     ),
     "serpent": Rig(
         height=10.0,
-        glow=Glow(tint="#C77BFF", hue=0.8, hue_tol=0.1, sat=0.2, val=0.96, strength=0.8, min_texels=30),
+        glow=Glow(tint="#C77BFF", hue=0.8, hue_tol=0.1, sat=0.2, val=0.96, strength=0.8, min_texels=30, thick=3),
         # only the brightest crystal facets: the gems, not the whole body
         rough=0.2, edge=0.18, auto_z=False,
         bones=[
