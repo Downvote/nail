@@ -155,6 +155,88 @@ def _fill(img: np.ndarray, have: np.ndarray) -> np.ndarray:
     return img[iy, ix]
 
 
+ROUND_GLOW = 0.35  # a patch is thin if its widest circle's radius is under this share of its half length
+ROUND_FILL = 0.3  # ...and it covers less than this share of its length squared (a wash covers more)
+ROUND_MIN = 8  # pixels: patches shorter than this are dots, kept
+ROUND_CORE = 4  # pixels: a thin patch keeps only what a disc this wide (or half its widest) fits in
+
+
+def _ellipse(r: float, ax: float, ay: float) -> np.ndarray:
+    """A disc r across in true distance, on pixels ax by ay wide."""
+    rx, ry = max(1, int(np.ceil(r / ax))), max(1, int(np.ceil(r / ay)))
+    y, x = np.mgrid[-ry : ry + 1, -rx : rx + 1]
+    return (x * ax) ** 2 + (y * ay) ** 2 <= r * r
+
+
+def _measure(mine: np.ndarray, ax: float, ay: float) -> tuple[float, float, float]:
+    """A patch's widest inscribed radius, length and area, in true distance
+    (pixels of its finer axis)."""
+    ys, xs = np.nonzero(mine)
+    pts = np.column_stack([xs * ax, ys * ay]).astype(float)
+    pts -= pts.mean(0)
+    if len(pts) < 3:
+        return 1.0, 1.0, 1.0
+    axis = np.linalg.svd(pts, full_matrices=False)[2][0]
+    length = float(np.ptp(pts @ axis)) + max(ax, ay)
+    widest = float(ndimage.distance_transform_edt(np.pad(mine, 1), sampling=(ay, ax)).max())
+    return widest, length, len(xs) * ax * ay
+
+
+def _thin(widest: float, length: float, area: float, washes: bool) -> bool:
+    if length < ROUND_MIN or widest / (length / 2) >= ROUND_GLOW:
+        return False
+    return not (washes and area / length**2 >= ROUND_FILL)
+
+
+def round_glow(
+    emit: np.ndarray, colour: np.ndarray | None = None, su: np.ndarray | None = None, sv: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray | None]:
+    """Glow only in round spots. Each patch of the emissive mask is measured
+    in true surface distance (su, sv: the size of a pixel across and down,
+    where a chart is stretched): a round spot, a pool or a broad wash keeps
+    its glow; a long or thin one (a crack, vein, streak, trail, ray, rune or
+    ring) keeps only the round cores a disc fits inside (a planet but not
+    its ring, a comet's head but not its tail; nothing of a crack). What
+    stops glowing is darkened a little, so it reads as a vein rather than a
+    lit crack."""
+    on = emit > 0.2
+    lab, n = ndimage.label(on)
+    if n == 0:
+        return emit, colour
+    gone = np.zeros(on.shape, bool)
+    for k, sl in enumerate(ndimage.find_objects(lab), start=1):
+        mine = lab[sl] == k
+        ax = ay = 1.0
+        if su is not None and sv is not None:
+            u = float(np.median(su[sl][mine]))
+            v = float(np.median(sv[sl][mine]))
+            m = max(min(u, v), 1e-9)
+            ax, ay = u / m, v / m
+        widest, length, area = _measure(mine, ax, ay)
+        if not _thin(widest, length, area, washes=True):
+            continue
+        disc = _ellipse(max(ROUND_CORE, widest * 0.5), ax, ay)
+        py, px = disc.shape[0] // 2 + 1, disc.shape[1] // 2 + 1
+        box = np.pad(mine, ((py, py), (px, px)))
+        core = ndimage.binary_opening(box, structure=disc)[py:-py, px:-px]
+        # what is left must be round itself: a thick ring or outline goes too
+        bits, nb = ndimage.label(core)
+        for j, bsl in enumerate(ndimage.find_objects(bits), start=1):
+            piece = bits[bsl] == j
+            if _thin(*_measure(piece, ax, ay), washes=False):
+                core[bsl] &= ~piece
+        gone[sl] |= mine & ~core
+    if not gone.any():
+        return emit, colour
+    # the soft rim round what goes, goes with it
+    soft = ndimage.gaussian_filter(ndimage.binary_dilation(gone, iterations=2).astype(float), 1.0)
+    keep = 1 - np.clip(soft * 1.5, 0, 1) * (1 - on * ~gone)
+    out = emit * keep
+    if colour is not None:
+        colour = colour * (1 - 0.35 * (emit * (1 - keep)))[..., None]
+    return out, colour
+
+
 def finish(s: Surface, o: Out, cavity: float = 1.0) -> dict[str, np.ndarray]:
     """The maps as float images: Color (S,S,3), Normal (S,S,3) encoded
     0..1, Roughness, Metalness, Emissive (S,S)."""
@@ -182,7 +264,8 @@ def finish(s: Surface, o: Out, cavity: float = 1.0) -> dict[str, np.ndarray]:
         "Metalness": np.clip(metal, 0, 1),
     }
     if o.emit is not None:
-        maps["Emissive"] = np.clip(_fill(s.image(o.emit), s.near), 0, 1)
+        emit = np.clip(_fill(s.image(o.emit), s.near), 0, 1)
+        maps["Emissive"], maps["Color"] = round_glow(emit, maps["Color"], tl, bl)
     return maps
 
 

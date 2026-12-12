@@ -32,6 +32,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -320,7 +321,76 @@ def etch(sub: Surface, pattern: str, seed: int, k: float) -> np.ndarray:
     return line * smoothstep(0.02, 0.06, sub.edge / k)  # stopping short of the edges
 
 
-def paint(sp: Spec, s: Surface) -> tuple[dict, float]:
+THIN = 0.3  # a piece whose widest circle (seen flat on) is under this share of its half length
+
+
+def pieces(p: np.ndarray) -> np.ndarray:
+    """Which separate piece each triangle belongs to (triangles sharing a
+    corner are one piece)."""
+    T = len(p)
+    _, vid = np.unique(np.round(p.reshape(-1, 3), 5), axis=0, return_inverse=True)
+    vid = vid.reshape(T, 3)
+    parent = np.arange(int(vid.max()) + 1)
+
+    def find(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b, c in vid:
+        ra = find(a)
+        parent[find(b)] = ra
+        parent[find(c)] = ra
+    roots = np.array([find(a) for a in vid[:, 0]])
+    return np.unique(roots, return_inverse=True)[1]
+
+
+def fatness(tris: np.ndarray, n: int = 64) -> float:
+    """How round a piece is, seen flat on (along its least extent): the
+    widest circle inside its outline against half its length. A ball, a
+    gem, a disc or a block is near 1; a ring, a rod, a ray, a flame tongue,
+    a trail or a swirl is small."""
+    v = tris.reshape(-1, 3)
+    c = v.mean(0)
+    axes = np.linalg.svd(v - c, full_matrices=False)[2]
+    q = np.stack([(tris - c) @ axes[0], (tris - c) @ axes[1]], -1)
+    lo, hi = q.reshape(-1, 2).min(0), q.reshape(-1, 2).max(0)
+    ext = float((hi - lo).max())
+    if ext <= 0:
+        return 1.0
+    cell = ext / n
+    W, H = int(np.ceil((hi - lo)[0] / cell)) + 3, int(np.ceil((hi - lo)[1] / cell)) + 3
+    yy, xx = np.mgrid[0:H, 0:W]
+    px, py = (xx - 0.5) * cell + lo[0], (yy - 0.5) * cell + lo[1]
+    grid = np.zeros((H, W), bool)
+    for (x0, y0), (x1, y1), (x2, y2) in q:
+        d = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if abs(d) < 1e-12:
+            continue
+        l0 = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / d
+        l1 = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / d
+        grid |= (l0 >= -0.02) & (l1 >= -0.02) & (1 - l0 - l1 >= -0.02)
+    return float(ndimage.distance_transform_edt(grid).max()) / (n / 2)
+
+
+def thin_pieces(p: np.ndarray, tags: np.ndarray) -> np.ndarray:
+    """Per triangle: is it on a thin piece (THIN), which may not glow: glow
+    comes only from round things (gems, orbs, cores, eyes), never a ring,
+    a ray, a rod, a trail or a swirl. The head's own body (its biggest
+    piece of head material) is left to finish(), which keeps only round
+    spots of whatever glows on it."""
+    lab = pieces(p)
+    area = 0.5 * np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
+    head_area = np.bincount(lab, weights=area * (region_of(tags) == HEAD), minlength=lab.max() + 1)
+    body = int(np.argmax(head_area)) if head_area.max() > 0 else -1
+    thin = np.zeros(lab.max() + 1, bool)
+    for k in range(len(thin)):
+        thin[k] = k != body and fatness(p[lab == k]) < THIN
+    return thin[lab]
+
+
+def paint(sp: Spec, s: Surface, thin: np.ndarray | None = None) -> tuple[dict, float]:
     """The hammer's maps, and its glow's strength (its tint is folded into
     the emissive mask's colour by the colour map)."""
     K = len(s)
@@ -374,6 +444,11 @@ def paint(sp: Spec, s: Surface) -> tuple[dict, float]:
         if glow is not None and own > 0:
             emit[sel] = np.clip(glow, 0, 1)  # the mask; its strength is kept apart
             strength = max(strength, own)
+    if thin is not None and strength > 0:
+        # glow only from round pieces: a thin one keeps its paint, a little darker
+        off = thin[s.chart]
+        col[off] *= (1 - 0.35 * emit[off])[:, None]
+        emit[off] = 0.0
     out = Out(col, h, rgh, met, emit if strength > 0 else None)
     maps = finish(s, out)
     return maps, strength
@@ -386,7 +461,7 @@ def _paint_one(i: int):
     sp, (p, uv, tags, vn) = _JOB["specs"][i], _JOB["meshes"][i]
     t0 = time.time()
     s = bake(p, uv, SIZE, tags, vn)
-    maps, strength = paint(sp, s)
+    maps, strength = paint(sp, s, thin_pieces(np.asarray(p), np.asarray(tags)))
     print(f"  {sp.id}: {time.time() - t0:.1f}s", flush=True)
     return i, {k: v.astype(np.float32) for k, v in maps.items()}, strength
 
