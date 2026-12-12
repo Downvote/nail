@@ -101,6 +101,11 @@ STALLS = ([(o * INNER_X, z, o) for z in ROWS_Z for o in (-1, 1)]
           + [(o * OUTER_X, z, o) for z in ROWS_Z for o in (-1, 1)])
 LANE_X = (INNER_X + STALL_W / 2 + OUTER_X - STALL_W / 2) / 2  # the lanes between the columns
 WALKS_Z = ((ROWS_Z[0] + ROWS_Z[1]) / 2, (ROWS_Z[1] + ROWS_Z[2]) / 2)  # the walks between the rows
+PATH = 4.0  # the walks' and lanes' half width
+WALK_FROM = (21.0, 25.0)  # |x| where each walk starts, just off the ring
+PATH_END = 150.0  # |x| where the walks end, before the beds at the cliffs' feet
+CURB_TILE = (1.4, 0.45, 0.05)  # a curb's light tile: along, across, thick
+CURB_LIGHT = {"range": 8.0, "brightness": 0.6, "color": "#FFD9A0"}
 LAWN = (12.0, 34.0, -80.0, -44.0)  # |x| from, to; z from, to
 LAWN_TOP = 0.5
 SOUTH_LAWN = (12.0, 34.0, 40.0, 76.0)
@@ -113,7 +118,7 @@ NORTH_END = -144.0  # and this far north, but for the valley
 VALLEY_END = -252.0  # where the valley opens onto the lake
 LAKE = (72.0, -336.0)  # the lake's ground: its half width, its north end
 WATER = (60.0, -264.0)  # the water: its half width, its south shore (it reaches the north end)
-LAKE_FALLS = (30.0, 6.0)  # |x| of the two falls into the lake (a grid column's middle), their half width
+LAKE_FALLS = (30.0,)  # |x| of the two falls into the lake (a grid column's middle)
 MEADOW_X, MEADOW_END = 156.0, 336.0
 POND = (70.0, 110.0, 192.0, 224.0)  # the meadow's pond: x0, x1, z0, z1
 # the stepped cliffs (east side; the west mirrors it): the side tiers'
@@ -122,7 +127,7 @@ POND = (70.0, 110.0, 192.0, 224.0)  # the meadow's pond: x0, x1, z0, z1
 # meet face to face
 SIDE_TIERS = [(172.0, 156.0, -112.0, 16.0), (188.0, 172.0, -128.0, 30.0), (204.0, 188.0, -144.0, 44.0)]
 NORTH_TIERS = [(-112.0, -96.0, 156.0, 16.0), (-128.0, -112.0, 172.0, 30.0), (-144.0, -128.0, 188.0, 44.0)]
-FALLS_X = (55.0, 61.0)  # |x| of the two waterfalls down the north tiers
+FALLS_X = (51.0, 57.0)  # |x| of the two waterfalls down the mountain and the north tiers (a grid column's middle)
 # The mountains round it all, on a grid: each cell a column of stone with
 # grass on top, at least STEP0 above any ground it touches, rising STEP
 # every RUN further from the nearest ground, higher still in peaks; the
@@ -164,9 +169,12 @@ class Plan:
         self.props: list[dict] = []
         self.stalls: list[dict] = []
         self.sparkles: list[list[float]] = []
+        self.splashes: list[dict] = []
+        self.foot: list[tuple[float, float, float, float]] = []  # props' (x, z, radius, y)
         self.embers: list[list[float]] = []
         self.entrance: np.ndarray | None = None
         self.cliffs: list[tuple] = []
+        self.curb_tiles = 0
 
 
 P = Plan()
@@ -193,9 +201,18 @@ def light_tile(m: np.ndarray, size, light: dict | None = None) -> None:
     P.tiles.append({"m": m, "size": np.asarray(size, float), "look": "lightTile", "light": light})
 
 
-def water(lo, hi, foam: bool = False) -> None:
+def water(lo, hi, kind: str = "pool", way=(0.0, 0.0), foam: bool = False) -> None:
+    """A box of water from lo to hi: a "fall" down a face (`way`: the way
+    its front looks, in x and z), a "run" across a top (`way`: the way it
+    flows) or a "pool" (`foam`: where a fall lands, it sprays)."""
     lo, hi = np.asarray(lo, float), np.asarray(hi, float)
-    P.water.append({"size": hi - lo, "m": T(*((lo + hi) / 2)), "foam": foam})
+    P.water.append({"size": hi - lo, "m": T(*((lo + hi) / 2)), "kind": kind, "way": [float(way[0]), float(way[1])],
+                    "foam": foam})
+
+
+def splash(at, width: float) -> None:
+    """Where a fall `width` wide lands: spray and mist."""
+    P.splashes.append({"at": [float(v) for v in at], "width": float(width)})
 
 
 def prop(pid: str, x: float, y: float, z: float, yaw: float = 0.0, scale: float = 1.0,
@@ -218,6 +235,7 @@ def prop(pid: str, x: float, y: float, z: float, yaw: float = 0.0, scale: float 
         m = T(0, y - low, 0) @ m
     P.props.append({"id": pid, "m": m, "scale": scale})
     lo, hi = np.array(info["foot"]["min"]) * scale, np.array(info["foot"]["max"]) * scale
+    P.foot.append((float(m[0, 3]), float(m[2, 3]), 0.5 * float(max(hi[0] - lo[0], hi[2] - lo[2])), float(m[1, 3])))
     if boxes is not None:
         for a, b in boxes:
             a, b = np.array(a, float) * scale, np.array(b, float) * scale
@@ -348,26 +366,40 @@ def knee(part: Part, corner, down, along, length: float, w: float, rng: np.rando
 
 
 def fence(part: Part, p0, p1, h: float, rng: np.random.Generator, every: float = 2.6,
-          ends: tuple[bool, bool] = (False, False)) -> None:
-    """A wooden railing from p0 to p1 (its foot): square posts with caps
-    and two rails; `ends`: whether its (first, last) post is a square
-    stone one with a cap, as the sheets' fences have."""
+          ends: tuple[bool, bool] = (False, False), kerb: bool = False) -> None:
+    """A wooden railing from p0 to p1 (its foot) after the sheets: square
+    posts with pointed caps, two broad rails with iron bolts where they
+    cross a post; `ends`: whether its (first, last) post is a square stone
+    one with a cap; `kerb`: standing on a low stone kerb."""
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
     length = float(np.linalg.norm(p1 - p0))
-    n = max(1, int(round(length / every)))
     d = (p1 - p0) / length
+    side = np.array([-d[2], 0.0, d[0]])
+    if kerb:
+        kh = 0.45
+        beam(part, p0 - d * 0.5 + [0, kh / 2, 0], p1 + d * 0.5 + [0, kh / 2, 0], 1.0, kh, jit(rng, STONE, 0.06),
+             c=0.08, up=(0.0, 1.0, 0.0))
+        p0, p1 = p0 + [0, kh, 0], p1 + [0, kh, 0]
+    n = max(1, int(round(length / every)))
+    iron = L("iron", 0.75)
+    yaw = -np.degrees(np.arctan2(d[2], d[0]))
     for k in range(n + 1):
         p = p0 + d * (length * k / n)
         if (k == 0 and ends[0]) or (k == n and ends[1]):
-            block(part, T(p[0], p[1] + (h + 0.5) / 2, p[2]), (0.9, h + 0.5, 0.9), jit(rng, STONE), c=0.1,
-                  skip=("y-",))
-            block(part, T(p[0], p[1] + h + 0.65, p[2]), (1.1, 0.3, 1.1), L("block", 0.85), c=0.06)
+            block(part, T(p[0], p[1] + 0.2, p[2]) @ Ry(yaw), (1.25, 0.4, 1.25), L("block", 0.9), c=0.1, skip=("y-",))
+            block(part, T(p[0], p[1] + 0.4 + (h + 0.2) / 2, p[2]) @ Ry(yaw), (1.0, h + 0.2, 1.0), jit(rng, STONE),
+                  c=0.1)
+            block(part, T(p[0], p[1] + h + 0.75, p[2]) @ Ry(yaw), (1.25, 0.3, 1.25), L("block", 0.85), c=0.08)
             continue
-        block(part, T(p[0], p[1] + h / 2 + 0.1, p[2]), (0.36, h + 0.2, 0.36), jit(rng, TIMBER), c=0.06,
+        block(part, T(p[0], p[1] + (h + 0.1) / 2, p[2]) @ Ry(yaw), (0.5, h + 0.1, 0.5), jit(rng, TIMBER), c=0.08,
               skip=("y-",))
-        block(part, T(p[0], p[1] + h + 0.26, p[2]), (0.46, 0.12, 0.46), L("timber", 0.7), c=0.03)
-    for y in (h * 0.38, h * 0.84):
-        timber(part, p0 + [0, y, 0], p1 + [0, y, 0], 0.18, 0.24, rng)
+        lathe(part, T(p[0], p[1] + h + 0.1, p[2]) @ Ry(yaw + 45),
+              [(0.36, 0.0), (0.36, 0.08), (0.0, 0.34)], 4, L("timber", 0.62))
+        for y in (h * 0.34, h * 0.8):
+            for sg in (-1, 1):
+                block(part, T(*(p + [0, y, 0] + side * sg * 0.13)) @ Ry(yaw), (0.13, 0.13, 0.06), iron, c=0.0)
+    for y in (h * 0.34, h * 0.8):
+        timber(part, p0 + [0, y, 0], p1 + [0, y, 0], 0.22, 0.38, rng)
 
 
 def gable_roof(part: Part, x0: float, x1: float, zc: float, half: float, y_eave: float, rise: float,
@@ -446,6 +478,56 @@ def basin(part: Part, x0: float, x1: float, z0: float, z1: float, top: float, de
         collide(lo, hi, "hidden")
 
 
+def path_rects() -> list[tuple[float, float, float, float]]:
+    """The slab walks between the rows of stalls and the lanes between
+    their columns, as rectangles that don't overlap (the walks stop at
+    the lanes)."""
+    out = []
+    for s in (-1, 1):
+        xa, xb = sorted((s * (LANE_X - PATH), s * (LANE_X + PATH)))
+        out.append((xa, xb, PLAT[2], PLAT[3] - 0.6))
+        for zw, x0 in zip(WALKS_Z, WALK_FROM):
+            for a, b in ((x0, LANE_X - PATH), (LANE_X + PATH, PATH_END)):
+                xa, xb = sorted((s * a, s * b))
+                out.append((xa, xb, zw - PATH, zw + PATH))
+    return out
+
+
+def minus_all(rects, holes) -> list[tuple[float, float, float, float]]:
+    """The rectangles `rects` less every rectangle in `holes`."""
+    out = list(rects)
+    for hx0, hx1, hz0, hz1 in holes:
+        nxt = []
+        for x0, x1, z0, z1 in out:
+            cx0, cx1, cz0, cz1 = max(x0, hx0), min(x1, hx1), max(z0, hz0), min(z1, hz1)
+            if cx1 - cx0 <= 1e-6 or cz1 - cz0 <= 1e-6:
+                nxt.append((x0, x1, z0, z1))
+            else:
+                nxt += rect_minus(x0, x1, z0, z1, (cx0, cx1, cz0, cz1))
+        out = nxt
+    return out
+
+
+def curb(part: Part, a, b) -> None:
+    """A low slab curb along a path's edge from a to b (x, z), with light
+    tiles lying along it every 4 studs, a light in every eighth."""
+    a, b = np.array([a[0], 0.0, a[1]], float), np.array([b[0], 0.0, b[1]], float)
+    length = float(np.linalg.norm(b - a))
+    if length < 1.0:
+        return
+    d = (b - a) / length
+    beam(part, a + [0, 0.11, 0], b + [0, 0.11, 0], 1.0, 0.22, L("block", 0.95), c=0.05, up=(0.0, 1.0, 0.0),
+         skip=("y-",))
+    n = int(length // 4)
+    yaw = -np.degrees(np.arctan2(d[2], d[0]))
+    along, across, thick = CURB_TILE
+    for k in range(n):
+        p = a + d * length * (k + 0.5) / n
+        light = CURB_LIGHT if (P.curb_tiles % 8) == 0 else None
+        P.curb_tiles += 1
+        light_tile(T(p[0], 0.22 + thick / 2, p[2]) @ Ry(yaw), (along, thick, across), light)
+
+
 def ground() -> None:
     sc = P.scene
     body = sc.part("Ground")
@@ -457,21 +539,32 @@ def ground() -> None:
         block(body, T(0, (LOW - 2) / 2, z1 - 3.95), (2 * MEADOW_X, -(LOW - 2), 8), MOSS, c=0.0,
               skip=("y+", "y-", "x-", "x+", "z-"))
     collide((-WORLD_X, LOW - 2, NORTH_END), (WORLD_X, 0, z1), "paving")
-    # the cobbles, the slab roads between, the ring over the middle
+    # the cobbles, the slab roads, walks and lanes between, the ring over
+    # the middle
     for s in (-1, 1):
         a, b = sorted((s * ROAD, s * (x1 + E)))
-        rect(body, a, b, z0, z1, 0.0, COBBLE)
+        for r in minus_all([(a, b, z0, z1)], path_rects()):
+            rect(body, *r, 0.0, COBBLE)
         a, b = sorted((s * (VALLEY_X - E), s * (x1 + E)))
         rect(body, a, b, z0 - E, z0, 0.0, COBBLE)
     rect(body, -ROAD, ROAD, z0, -RING_IN, 0.0, SLAB)
     rect(body, -ROAD, ROAD, RING_IN, z1, 0.0, SLAB)
-    # curbs along the roads, studs on them
+    with tiles(0.9):
+        for r in path_rects():
+            rect(body, *r, 0.0, SLAB)
+    # curbs along the roads, walks and lanes, light tiles along them
     for s in (-1, 1):
         for za, zb in ((z0, -RING_R - 0.2), (RING_R + 0.2, z1)):
-            box(body, (s * ROAD - 0.5, 0, za), (s * ROAD + 0.5, 0.22, zb), L("slab", 0.8), c=0.05, skip=("y-",))
-            n = int((zb - za) // 4)
-            for k in range(n):
-                glow((s * ROAD, 0.22 + 0.22, za + (zb - za) * (k + 0.5) / n), 0.44, "stud")
+            curb(body, (s * ROAD, za), (s * ROAD, zb))
+        lx = LANE_X
+        (za_, zb_), (zc_, zd_) = [(zw - PATH, zw + PATH) for zw in WALKS_Z]
+        for x in (s * (lx - PATH), s * (lx + PATH)):
+            for a, b in ((z0, za_ + 0.5), (zb_ - 0.5, zc_ + 0.5), (zd_ - 0.5, z1 - 0.6)):
+                curb(body, (x, a), (x, b))
+        for zw, x0 in zip(WALKS_Z, WALK_FROM):
+            for z in (zw - PATH, zw + PATH):
+                for a, b in ((x0, lx - PATH - 0.5), (lx + PATH + 0.5, PATH_END)):
+                    curb(body, (s * a, z), (s * b, z))
     # the gate's apron, the road on through the valley to the lake, grass
     # either side
     rect(body, -ROAD, ROAD, VALLEY_END, z0, 0.0, SLAB)
@@ -980,22 +1073,34 @@ def cliffs() -> None:
     vx = -(edge + 2.2)
     vz = next((za + zb) / 2 for xa, xb, za, zb, _ in P.cliffs if xa <= vx <= xb and za <= 6.0 <= zb)
     prop("lantern_small", vx, top_at(vx, vz), vz, yaw=45, scale=1.3, shine="violet", light=VIOLET_LIGHT)
-    # the waterfalls: down the second tier onto the first, across it, over
-    # its edge into a pool behind the northern stalls
-    n1z0, n1z1 = NORTH_TIERS[0][0], NORTH_TIERS[0][1]
-    t1, t2 = NORTH_TIERS[0][3], NORTH_TIERS[1][3]
+    # the waterfalls: from the mountain (mountains()) down each north tier,
+    # across its top and over its lip, into a pool behind the northern
+    # stalls, in a stone rim with rocks in the spray
     for s in (-1, 1):
         xa, xb = sorted((s * FALLS_X[0], s * FALLS_X[1]))
-        water((xa, t1 + 0.3, n1z0), (xb, t2, n1z0 + 0.4))
-        water((xa, t1, n1z0), (xb, t1 + 0.3, n1z1))
-        water((xa, 0.3, n1z1), (xb, t1, n1z1 + 0.4))
-        pa, pb = sorted((s * (FALLS_X[0] - 3), s * (FALLS_X[1] + 3)))
-        water((pa, 0.0, n1z1 + 0.4), (pb, 0.3, n1z1 + 8.0), foam=True)
+        below = 0.3
+        for zo, zi, _, top in NORTH_TIERS:
+            water((xa, below, zi), (xb, top, zi + 0.4), "fall", (0.0, 1.0))
+            splash(((xa + xb) / 2, below, zi + 1.0), xb - xa)
+            water((xa, top, zo), (xb, top + 0.3, zi + 0.4), "run", (0.0, 1.0))
+            below = top + 0.3
+        n1z1 = NORTH_TIERS[0][1]
+        pa, pb = sorted((s * (FALLS_X[0] - 4.0), s * (FALLS_X[1] + 4.0)))
+        z_end = n1z1 + 9.0
+        water((pa, 0.0, n1z1 + 0.4), (xa, 0.3, z_end))
+        water((xa, 0.0, n1z1 + 0.4), (xb, 0.3, z_end), foam=True)
+        water((xb, 0.0, n1z1 + 0.4), (pb, 0.3, z_end))
         # the pool's stone rim (walked through: it is low)
-        for lo, hi in (((pa - 0.6, 0, n1z1 + 0.4), (pa, 0.7, n1z1 + 8.6)),
-                       ((pb, 0, n1z1 + 0.4), (pb + 0.6, 0.7, n1z1 + 8.6)),
-                       ((pa, 0, n1z1 + 8.0), (pb, 0.7, n1z1 + 8.6))):
-            box(part, lo, hi, STONE, c=0.08, skip=("y-",))
+        with tiles(0.8):
+            for lo, hi in (((pa - 0.8, 0, n1z1 + 0.4), (pa, 0.8, z_end + 0.8)),
+                           ((pb, 0, n1z1 + 0.4), (pb + 0.8, 0.8, z_end + 0.8)),
+                           ((pa, 0, z_end), (pb, 0.8, z_end + 0.8))):
+                box(part, lo, hi, STONE, c=0.1, skip=("y-",))
+        for x, z, k in ((pa + 1.2, n1z1 + 2.0, 0.55), (pb - 1.4, n1z1 + 2.6, 0.6), (pa - 2.4, z_end + 2.2, 0.7),
+                        (pb + 2.6, z_end + 1.8, 0.75)):
+            prop("rockMossy", x, 0.0, z, yaw=x * 11, scale=k)
+        for x, z in ((pa - 1.6, n1z1 + 6.0), (pb + 1.8, n1z1 + 5.0), (pa + 2.0, z_end + 2.2), (pb - 2.0, z_end + 2.4)):
+            prop("grassTuft", x, 0.0, z, yaw=x * 7, scale=1.3)
 
 
 # ------------------------------------------------------------------ the mountains round it all
@@ -1030,14 +1135,17 @@ def heights() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     h = h + STEP * np.floor(np.clip(n + 0.35, 0.0, None) * 5.0 * reach)
     h = np.round(h / 2.0) * 2.0
     h[occupied] = np.nan
-    # the lake's falls: their cells as high as the falls' middle column, so
-    # the water runs down a clean stair
-    fx, fw = LAKE_FALLS
-    for s in (-1, 1):
-        cols = np.nonzero(np.abs(xs - s * fx) < fw)[0]
-        middle = cols[np.argmin(np.abs(xs[cols] - s * fx))]
-        rows = np.nonzero(zs < LAKE[1])[0]
-        h[np.ix_(rows, cols)] = h[rows, middle][:, None]
+    # the falls' columns, into the lake and onto the square's north tiers:
+    # one height across each row, so the water runs down a clean stair
+    for fx, face in ((LAKE_FALLS[0], LAKE[1]), ((FALLS_X[0] + FALLS_X[1]) / 2, NORTH_END)):
+        for s in (-1, 1):
+            col = int(np.argmin(np.abs(xs - s * fx)))
+            # from the face northward, as far as the next region
+            rows = np.nonzero(zs < face)[0][::-1]
+            wet = np.isnan(h[rows, col])
+            if wet.any():
+                rows = rows[:int(np.argmax(wet))]
+            h[rows, col] = np.maximum.accumulate(h[rows, col])
     return xs, zs, h, d
 
 
@@ -1086,6 +1194,7 @@ def mountains() -> None:
                 return float(h[jn, i_n])
             return floor_of(x, z)
 
+        lips = []
         for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             spans = {}
             for j in range(nz):
@@ -1120,12 +1229,21 @@ def mountains() -> None:
                         q = [(xa, lo, z), (xb, lo, z), (xb, hi, z), (xa, hi, z)]
                         inside = ((xa + xb) / 2, (lo + hi) / 2, zs[k])
                     polygon(part, np.eye(4), q, jit(rng, tones[int(rng.integers(len(tones)))], 0.1), outward=inside)
+                    jc, ic = (run[0][0], k) if di else (k, run[0][0])
+                    if hi - lo >= 1.5 and dist[jc, ic] < 150.0:
+                        if di:
+                            lips.append(("x", xs[k] + sgn * G / 2, za, zb, sgn, hi))
+                        else:
+                            lips.append(("z", zs[k] + sgn * G / 2, xa, xb, sgn, hi))
                     run = [c] if c is not None else []
     # trees on the lower terraces, where they're seen
     falls = [falls_span(s) for s in (-1, 1)]
 
+    mid = (FALLS_X[0] + FALLS_X[1]) / 2
+
     def dry(j: int, i: int) -> bool:
-        return not (zs[j] < LAKE[1] and any(a - G < xs[i] < b + G for a, b in falls))
+        return not ((zs[j] < LAKE[1] and any(a - G < xs[i] < b + G for a, b in falls))
+                    or (zs[j] < NORTH_END and abs(abs(xs[i]) - mid) < 1.5 * G))
 
     spots = [(j, i) for j in range(nz) for i in range(nx)
              if not np.isnan(h[j, i]) and 6.0 < dist[j, i] < 110.0 and dry(j, i)]
@@ -1137,37 +1255,60 @@ def mountains() -> None:
         z = zs[j] + rng.uniform(-2.5, 2.5)
         prop(kinds[k % len(kinds)], x, float(h[j, i]), z, yaw=float(rng.uniform(0, 360)),
              scale=float(rng.uniform(1.0, 1.6)))
-    # the falls into the lake: up to three steps of their stair, the water
-    # running across each step's top to the next fall
-    rows = np.nonzero(zs < LAKE[1])[0][::-1]  # from the lake northward
-    for s in (-1, 1):
-        middle = int(np.argmin(np.abs(xs - s * LAKE_FALLS[0])))
-        xa, xb = falls_span(s)
-        below, face = -0.6, LAKE[1]  # the lake's surface; the first face
-        steps = 0
-        for n, j in enumerate(rows):
-            top = float(h[j, middle])
-            back = zs[j] - G / 2
-            if top < below:
+    # the falls: into the lake, and onto the square's top north tier
+    for sg in (-1, 1):
+        cascade(xs, zs, h, *falls_span(sg), sg * LAKE_FALLS[0], LAKE[1], -0.6)
+        cascade(xs, zs, h, sg * FALLS_X[0], sg * FALLS_X[1], sg * (FALLS_X[0] + FALLS_X[1]) / 2, NORTH_END,
+                NORTH_TIERS[-1][3] + 0.3)
+    # grass over the terraces' edges, round the falls
+    for axis, at, a0, a1, o, top in lips:
+        lip(part, axis, at, a0, a1, o, top, rng, drips=False, c=0.0)
+    # bushes, rocks and flowers on the terraces nearest the paths
+    near = [(j, i) for j, i in spots if dist[j, i] < 70.0]
+    dressers: dict[float, Dresser] = {}
+    kinds = ["bush", "rockMossy", "flowerBush", "rock", "pinkBush", "lavender", "grassTuft", "flowersYellow"]
+    for k, p in enumerate(rng.choice(len(near), size=min(320, len(near)), replace=False)):
+        j, i = near[p]
+        y = float(h[j, i])
+        d = dressers.setdefault(y, Dresser(y))
+        kind = kinds[k % len(kinds)]
+        small = kind in ("lavender", "grassTuft", "flowersYellow")
+        d.put(kind, xs[i] + rng.uniform(-4.0, 4.0), zs[j] + rng.uniform(-4.0, 4.0), yaw=float(rng.uniform(0, 360)),
+              scale=float(rng.uniform(1.2, 1.6) if small else rng.uniform(0.7, 1.1)))
+
+
+def cascade(xs, zs, h, xa: float, xb: float, x_mid: float, face: float, below: float, steps: int = 3) -> None:
+    """Water down the mountain column at x_mid from the face at z `face`
+    northward, `steps` falls up: down each step's face (in front of it),
+    across each step's top and over its lip; each fall's foot sprays."""
+    xa, xb = sorted((xa, xb))
+    G = GRID
+    middle = int(np.argmin(np.abs(xs - x_mid)))
+    rows = np.nonzero(zs < face)[0][::-1]  # from the face northward
+    done = 0
+    for n, j in enumerate(rows):
+        top = float(h[j, middle])
+        back = zs[j] - G / 2
+        if top < below:
+            break
+        rise = top > below
+        if rise:
+            if done == steps:
                 break
-            rise = top > below
-            if rise:
-                if steps == 3:
-                    break
-                # down the face, in front of it
-                water((xa, below, face), (xb, top, face + 0.4))
-                steps += 1
-            ahead = float(h[rows[n + 1], middle]) if n + 1 < len(rows) else top
-            more = ahead > top and steps < 3
-            # across the top, over the fall's lip, short of the next fall
-            water((xa, top, back + (0.4 if more else 0.0)), (xb, top + 0.3, face + (0.4 if rise else 0.0)))
-            below, face = top, back
+            water((xa, below, face), (xb, top, face + 0.4), "fall", (0.0, 1.0))
+            splash(((xa + xb) / 2, below, face + 1.0), xb - xa)
+            done += 1
+        ahead = float(h[rows[n + 1], middle]) if n + 1 < len(rows) else top
+        more = ahead > top and done < steps
+        water((xa, top, back + (0.4 if more else 0.0)), (xb, top + 0.3, face + (0.4 if rise else 0.0)), "run",
+              (0.0, 1.0))
+        below, face = top + 0.3, back
 
 
 def falls_span(s: int) -> tuple[float, float]:
     """The x extent of a fall into the lake (s: -1 west, 1 east)."""
     xs = -MOUNT_X + GRID * (np.arange(int(round(2 * MOUNT_X / GRID))) + 0.5)
-    cols = xs[np.abs(xs - s * LAKE_FALLS[0]) < LAKE_FALLS[1]]
+    cols = xs[np.abs(xs - s * LAKE_FALLS[0]) < GRID / 2]
     return float(cols.min() - GRID / 2 + 0.6), float(cols.max() + GRID / 2 - 0.6)
 
 
@@ -1183,6 +1324,9 @@ def lake() -> None:
     for a, b in spans:
         water((a, -3.0, lz), (b, -0.6, strip), foam=(a, b) in foam)
     water((-wx, -3.0, strip), (wx, -0.6, wz))
+    for a, b in foam:
+        for x in np.linspace(a + 1.5, b - 1.5, 3):
+            prop("rockMossy", float(x), -1.9, lz + 4.5 + (x % 2.0), yaw=x * 37, scale=0.55)
     for s in (-1, 1):
         prop("bench", s * 12.0, 0, wz + 3.5, yaw=180, hit="box", look="timber")
         prop("lampPost", s * 6.0, 0, wz + 2.5, hit="pole", look="iron")
@@ -1281,10 +1425,131 @@ def south() -> None:
     P.entrance = look_at(np.array([0.0, 0.0, z1 - 8.0]), np.array([0.0, 0.0, 0.0]))
 
 
+BOUNDS = {"n": 0, "lo": np.zeros((0, 3)), "hi": np.zeros((0, 3))}
+
+
+def collider_bounds() -> tuple[np.ndarray, np.ndarray]:
+    """Every collider's axis-aligned bounds (lo, hi), kept up to date."""
+    corners = np.array([[a, b, c] for a in (-0.5, 0.5) for b in (-0.5, 0.5) for c in (-0.5, 0.5)])
+    new = P.colliders[BOUNDS["n"]:]
+    if new:
+        pts = [apply(col["m"], corners * col["size"]) for col in new]
+        BOUNDS["lo"] = np.vstack([BOUNDS["lo"], [q.min(0) for q in pts]])
+        BOUNDS["hi"] = np.vstack([BOUNDS["hi"], [q.max(0) for q in pts]])
+        BOUNDS["n"] = len(P.colliders)
+    return BOUNDS["lo"], BOUNDS["hi"]
+
+
+class Dresser:
+    """Places things standing at height y where nothing else stands: clear
+    of every collider standing there, every prop's footprint and the
+    rectangles `keep` (ways to keep clear)."""
+
+    def __init__(self, y: float, keep=(), reach: float = 4.0):
+        self.y = y
+        lo, hi = collider_bounds()
+        m = (hi[:, 1] > y + 0.05) & (lo[:, 1] < y + reach)
+        rects = np.column_stack([lo[m, 0], hi[m, 0], lo[m, 2], hi[m, 2]])
+        self.rects = np.vstack([rects, np.array(keep, float).reshape(-1, 4)])
+        self.reach = reach
+
+    def free(self, x: float, z: float, r: float) -> bool:
+        q = self.rects
+        if len(q) and np.any((q[:, 0] - r < x) & (x < q[:, 1] + r) & (q[:, 2] - r < z) & (z < q[:, 3] + r)):
+            return False
+        if P.foot:
+            f = np.asarray(P.foot)
+            near = np.abs(f[:, 3] - self.y) < self.reach
+            if np.any(near & ((f[:, 0] - x) ** 2 + (f[:, 1] - z) ** 2 < (r + 0.85 * f[:, 2]) ** 2)):
+                return False
+        return True
+
+    def put(self, pid: str, x: float, z: float, yaw: float = 0.0, scale: float = 1.0, r: float | None = None,
+            **kw) -> bool:
+        size = size_of(pid) * scale
+        rr = 0.45 * float(max(size[0], size[2])) if r is None else r
+        if kw.get("hit") or kw.get("boxes"):
+            rr = max(rr, 0.5 * float(np.hypot(size[0], size[2])))
+        if not self.free(x, z, rr):
+            return False
+        prop(pid, x, self.y, z, yaw=yaw, scale=scale, **kw)
+        if kw.get("hit") or kw.get("boxes"):
+            self.rects = np.vstack([self.rects, [x - rr, x + rr, z - rr, z + rr]])
+        return True
+
+    def strew(self, area, kinds, n: int, rng: np.random.Generator, scale=(0.8, 1.2), tries: int = 8,
+              margin: float = 0.0) -> int:
+        """Up to n of `kinds` (by turns) at random in area (x0, x1, z0, z1)."""
+        x0, x1, z0, z1 = area
+        done = 0
+        for k in range(n * tries):
+            if done == n:
+                break
+            x = float(rng.uniform(x0 + margin, x1 - margin))
+            z = float(rng.uniform(z0 + margin, z1 - margin))
+            kind = kinds[done % len(kinds)]
+            if self.put(kind, x, z, yaw=float(rng.uniform(0, 360)), scale=float(rng.uniform(*scale))):
+                done += 1
+        return done
+
+
+BED_TOP = 0.5
+FLOWERS = ["flowersPink", "flowers", "flowersYellow", "lavender", "flowersPink", "grassTuft", "flowersYellow"]
+BUSHES = ["bush", "flowerBush", "pinkBush"]
+
+
+def bed(part: Part, x0: float, x1: float, z0: float, z1: float, rng: np.random.Generator, kind: str,
+        back: str = "z-") -> None:
+    """A raised lawn bed in a stone edge, planted after the reference:
+    "hedge" (clipped hedges along its `back` side, flowers before them),
+    "tree" (a small tree in the middle, bushes and flowers round it) or
+    "flowers" (flowering bushes, lavender and flowers)."""
+    lawn_box(part, x0, x1, z0, z1, BED_TOP)
+    d = Dresser(BED_TOP)
+    along_x = (x1 - x0) >= (z1 - z0)
+    length = (x1 - x0) if along_x else (z1 - z0)
+    depth = (z1 - z0) if along_x else (x1 - x0)
+
+    def at(u: float, v: float) -> tuple[float, float]:
+        """u along the bed from its start, v across from its back side."""
+        if along_x:
+            return x0 + u, (z0 + v if back == "z-" else z1 - v)
+        return (x0 + v if back == "x-" else x1 - v), z0 + u
+
+    yaw_along = 0.0 if along_x else 90.0
+    if kind == "hedge":
+        n = max(1, int(length // 7.4))
+        for k in range(n):
+            x, z = at(length * (k + 0.5) / n, 1.7)
+            d.put("hedge", x, z, yaw=yaw_along, r=0.1)
+        m = int(length // 1.7)
+        for k in range(m):
+            x, z = at(length * (k + 0.5) / m + rng.uniform(-0.3, 0.3), depth - 1.1 + rng.uniform(-0.3, 0.3))
+            d.put(FLOWERS[k % len(FLOWERS)], x, z, yaw=float(rng.uniform(0, 360)), scale=float(rng.uniform(0.9, 1.2)),
+                  r=0.5)
+    elif kind == "tree":
+        x, z = at(length / 2, depth / 2)
+        prop(rng.choice(["treeBlossom", "treeGreen", "treeBlossom"]), x, BED_TOP, z, yaw=float(rng.uniform(0, 360)),
+             scale=0.68, hit="trunk")
+        for u in (1.8, length - 1.8):
+            x, z = at(u, depth / 2)
+            d.put(BUSHES[int(rng.integers(3))], x, z, yaw=float(rng.uniform(0, 360)), scale=0.7, r=0.5)
+        d.strew((x0 + 0.6, x1 - 0.6, z0 + 0.6, z1 - 0.6), FLOWERS, int(length * depth / 9), rng)
+    else:
+        n = max(1, int(length // 4.2))
+        for k in range(n):
+            x, z = at(length * (k + 0.5) / n, depth / 2 + rng.uniform(-0.6, 0.6))
+            d.put(BUSHES[k % 3], x, z, yaw=float(rng.uniform(0, 360)), scale=float(rng.uniform(0.65, 0.8)), r=0.4)
+        d.strew((x0 + 0.5, x1 - 0.5, z0 + 0.5, z1 - 0.5), ["lavender", "flowersYellow", "flowersPink", "grassTuft"],
+                int(length * depth / 7), rng)
+
+
 def surroundings() -> None:
-    """Lamps and benches round the ring; along the lanes between the
-    columns of stalls and the walks between their rows, lamps, benches,
-    barrels and crates, and a tree on a lawn where a lane crosses a walk."""
+    """Round the ring: lamps, benches, planters. Along the walks between
+    the rows of stalls and the lanes between their columns: lawn beds of
+    hedges, trees and flowers before and behind the stalls, benches and
+    curved lamps between them, bunting across the ways; beds along the
+    cliffs' feet and the platform's south fence."""
     for a in (45, 135, 225, 315):
         r = RING_R + 3.2
         x, z = r * np.cos(np.radians(a)), r * np.sin(np.radians(a))
@@ -1296,30 +1561,305 @@ def surroundings() -> None:
         prop("bench", x, 0, z, yaw=yaw, hit="box", look="timber")
     part = P.scene.part("Lanes")
     rng = np.random.default_rng(17)
+    kinds = ["hedge", "tree", "flowers", "hedge", "flowers", "tree"]
+    k = 0
+    inner = (INNER_X - STALL_W / 2, INNER_X + STALL_W / 2)
+    outer = (OUTER_X - STALL_W / 2, OUTER_X + STALL_W / 2)
+    rows = [(z - STALL_D / 2, z + STALL_D / 2) for z in ROWS_Z]
     for s in (-1, 1):
-        x = s * LANE_X
-        for z in WALKS_Z:
-            # a little lawn with a tree where the lane crosses the walk
-            lawn_box(part, x - 5.0, x + 5.0, z - 5.0, z + 5.0, 0.4)
-            prop("treeGreen" if z < 0 else "treeBlossom", x, 0.4, z, yaw=float(rng.uniform(0, 360)), hit="trunk")
-            scatter(["flowers", "grassTuft", "flowers"], [(x - 3.6, z - 3.4), (x + 3.4, z + 3.2), (x + 3.5, z - 3.6)],
-                    0.4, rng)
-            for dz in (-7.5, 7.5):
-                prop("lampPost", x + s * 6.5, 0, z + dz, hit="pole", look="iron")
-        for z in (ROWS_Z[0] - 8.0, ROWS_Z[1] + 2.0, ROWS_Z[2] - 6.0):
-            prop("bench", x - s * 6.4, 0, z, yaw=s * 90, hit="box", look="timber")
-        for z, kind, look in ((ROWS_Z[0] + 9.0, "barrel", "timber"), (ROWS_Z[1] - 8.0, "crate", "crate"),
-                              (ROWS_Z[2] + 9.0, "barrel", "timber")):
-            prop(kind, x + s * 6.6, 0, z, yaw=float(rng.uniform(0, 90)), hit="box", look=look)
-        # lamps and benches along the walks, toward the cliffs
-        for z in WALKS_Z:
-            prop("lampPost", s * (PLAT[1] - 3.0), 0, z, hit="pole", look="iron")
-            prop("bench", s * (PLAT[1] - 3.2), 0, z + 6.0, yaw=-s * 90, hit="box", look="timber")
+        # beds before (north of) and behind (south of) each walk, two a stall
+        for zw, (north_row, south_row) in zip(WALKS_Z, zip(rows, rows[1:])):
+            for za, zb, back in ((north_row[1] + 2.0, zw - PATH - 2.0, "z-"), (zw + PATH + 2.0, south_row[0] - 2.0, "z+")):
+                for c0, c1 in (inner, outer):
+                    for a, b in ((c0 + 2.0, (c0 + c1) / 2 - 6.0), ((c0 + c1) / 2 + 6.0, c1 - 2.0)):
+                        xa, xb = sorted((s * a, s * b))
+                        bed(part, xa, xb, za, zb, rng, kinds[k % len(kinds)], back=back)
+                        k += 1
+            # between the beds: a bench by the walk and a curved lamp over
+            # it (the inner column's gap), bunting across it (the outer's)
+            mid_in, mid_out = s * INNER_X, s * OUTER_X
+            prop("bench", mid_in, 0.0, zw - PATH - 2.2, yaw=0.0, hit="box", look="timber")
+            prop("lampCurved", mid_in + s * 4.5, 0.0, zw + PATH + 1.6, yaw=90.0, hit="pole", look="iron")
+            prop("bench", mid_in - s * 1.0, 0.0, zw + PATH + 2.2, yaw=180.0, hit="box", look="timber")
+            prop("bunting", mid_out, 0.0, zw, yaw=90.0, scale=1.2,
+                 boxes=[((-5.55, 0, -0.55), (-4.45, 8.4, 0.55)), ((4.45, 0, -0.55), (5.55, 8.4, 0.55))], look="timber")
+        # beds along the inner columns' outer walls, beside the lanes
+        x0, x1 = sorted((s * (inner[1] + 0.6), s * (LANE_X - PATH - 1.0)))
+        for z0, z1 in rows:
+            bed(part, x0, x1, z0 + 2.0, z1 - 2.0, rng, "hedge" if k % 2 else "flowers", back="x-" if s > 0 else "x+")
+            k += 1
+        # bunting across each lane, either side of each walk
+        for zc in [zw + v * (PATH + 5.5) for zw in WALKS_Z for v in (-1, 1)]:
+            prop("bunting", s * LANE_X, 0.0, zc, yaw=0.0, scale=1.2,
+                 boxes=[((-5.55, 0, -0.55), (-4.45, 8.4, 0.55)), ((4.45, 0, -0.55), (5.55, 8.4, 0.55))], look="timber")
+        # beds along the cliffs' feet, lamps and benches where the walks end
+        xa, xb = sorted((s * (PATH_END + 1.0), s * (PLAT[1] - 0.1)))
+        zs = [PLAT[2] + 8.0] + [z for zw in WALKS_Z for z in (zw - PATH - 3.0, zw + PATH + 3.0)] + [PLAT[3] - 8.0]
+        for z0, z1 in zip(zs[::2], zs[1::2]):
+            bed(part, xa, xb, z0, z1, rng, "flowers", back="x+" if s > 0 else "x-")
+        for zw in WALKS_Z:
+            prop("lampPost", s * (PLAT[1] - 3.0), 0, zw - PATH - 1.4, hit="pole", look="iron")
+            prop("bench", s * (PLAT[1] - 3.2), 0, zw + PATH + 1.5, yaw=180.0, hit="box", look="timber")
+        # beds along the north cliffs' foot, round the falls' pools and lanes
+        holes = [(FALLS_X[0] - 6.0, FALLS_X[1] + 6.0), (LANE_X - PATH - 0.5, LANE_X + PATH + 0.5)]
+        cuts = [VALLEY_X + 3.0] + [v for h in holes for v in h] + [PATH_END]
+        for a, b in zip(cuts[::2], cuts[1::2]):
+            xa, xb = sorted((s * a, s * b))
+            bed(part, xa, xb, PLAT[2] + 0.1, PLAT[2] + 4.6, rng, "flowers", back="z-")
+        # beds along the south fence
+        cuts = [ROAD + 6.0, LANE_X - PATH - 0.5, LANE_X + PATH + 0.5, PATH_END]
+        for a, b in zip(cuts[::2], cuts[1::2]):
+            xa, xb = sorted((s * a, s * b))
+            for c, d in ((a, (a + b) / 2 - 3.0), ((a + b) / 2 + 3.0, b)):
+                xa, xb = sorted((s * c, s * d))
+                bed(part, xa, xb, PLAT[3] - 7.0, PLAT[3] - 0.8, rng, kinds[k % len(kinds)], back="z+")
+                k += 1
+
+
+def door_ways() -> list[tuple[float, float, float, float]]:
+    """In front of each stall's door: kept clear."""
+    out = []
+    for cx, cz, o in STALLS:
+        xa, xb = sorted((cx - o * (STALL_W / 2 + 4.5), cx - o * STALL_W / 2))
+        out.append((xa, xb, cz - 1.0, cz + 9.0))
+    return out
+
+
+def dress_square() -> None:
+    """The square's last details: planters round the ring, crates and
+    barrels against the stalls' back walls, tufts of grass between the
+    cobbles."""
+    rng = np.random.default_rng(23)
+    keep = path_rects() + door_ways() + [(-ROAD - 0.5, ROAD + 0.5, PLAT[2], PLAT[3])]
+    d = Dresser(0.0, keep)
+    for k, a in enumerate(range(10, 360, 20)):
+        r = RING_R + 4.2
+        x, z = r * np.cos(np.radians(a)), r * np.sin(np.radians(a))
+        yaw = 90.0 - a
+        d.put("stonePlanter" if k % 2 else "planter", x, z, yaw=yaw, hit="box", look="wallStone" if k % 2 else "timber")
+    # behind the stalls of the north row, against their back walls
+    for cx, cz, o in STALLS:
+        if cz != ROWS_Z[0]:
+            continue
+        zb = cz - STALL_D / 2 - 1.6
+        for u, kind, look in ((-14.0, "barrel", "timber"), (-11.0, "crate", "crate"), (-8.6, "barrelSmall", "timber"),
+                              (9.0, "sack", "crate"), (12.0, "crate", "crate"), (15.0, "logRack", "timber")):
+            d.put(kind, cx + o * u, zb, yaw=float(rng.uniform(-10, 10)), hit="box", look=look)
+    # flower boxes and bushes in front of the stalls' fences, by their corners
+    for cx, cz, o in STALLS:
+        zf = cz + STALL_D / 2 + 1.4
+        for u in (STALL_W / 2 - 2.0,):
+            d.put("planter", cx + o * u - o * 3.0, zf, yaw=0.0, hit="box", look="timber")
+    # grass between the stones, all over
+    tufts = Dresser(0.0, [(-RING_R - 0.5, RING_R + 0.5, -RING_R - 0.5, RING_R + 0.5)], reach=1.0)
+    for s in (-1, 1):
+        a, b = sorted((s * (ROAD + 0.6), s * (PLAT[1] - 0.6)))
+        tufts.strew((a, b, PLAT[2] + 0.6, PLAT[3] - 1.0), ["tuft", "tuft", "grassTuft", "tuft", "pebbles"], 260, rng,
+                    scale=(0.8, 1.3), tries=4)
+
+
+def lip(part: Part, axis: str, at: float, a0: float, a1: float, o: int, top: float, rng: np.random.Generator,
+        drips: bool = True, c: float = 0.06) -> None:
+    """Grass over the top edge of a face on the line axis = at (along the
+    other axis from a0 to a1), the face looking o (+1 or -1) along `axis`;
+    with `drips`, tufts of it hanging down the face. Not where water runs
+    over the edge."""
+    holes = []
+    for w in P.water:
+        wc, hs = w["m"][:3, 3], w["size"] / 2
+        u, v = (0, 2) if axis == "x" else (2, 0)
+        if abs(wc[u] - at) < hs[u] + 0.6 and wc[1] - hs[1] < top + 0.5 and wc[1] + hs[1] > top - 1.0:
+            holes.append((wc[v] - hs[v] - 0.4, wc[v] + hs[v] + 0.4))
+    pieces = [(a0, a1)]
+    for h0, h1 in holes:
+        pieces = [q for a, b in pieces for q in ((a, min(b, h0)), (max(a, h1), b)) if q[1] - q[0] > 0.4]
+
+    def bx(u0: float, u1: float, v0: float, v1: float, y0: float, y1: float, col, c: float, **kw) -> None:
+        u0, u1 = sorted((u0, u1))
+        lo, hi = ((u0, y0, v0), (u1, y1, v1)) if axis == "x" else ((v0, y0, u0), (v1, y1, u1))
+        box(part, lo, hi, col, c=c, **kw)
+
+    for a, b in pieces:
+        bx(at - o * 0.35, at + o * 0.4, a, b, top - 0.45, top + 0.1, jit(rng, GRASS, 0.08), c)
+        if not drips:
+            continue
+        v = a + rng.uniform(0.3, 1.5)
+        while True:
+            w, ln = rng.uniform(0.5, 1.2), rng.uniform(0.4, 1.5)
+            if v + w > b - 0.2:
+                break
+            bx(at + o * 0.04, at + o * 0.3, v, v + w, top - 0.45 - ln, top - 0.45, jit(rng, GRASS, 0.14), 0.0,
+               skip=("y+",))
+            v += w + rng.uniform(0.6, 2.6)
+
+
+def ground_at(x: float, z: float) -> float | None:
+    """The height of the ground at (x, z) beside the cliffs: a cliff's top,
+    the square's or the valley's (0), the meadow's (LOW); None for the
+    mountains."""
+    for xa, xb, za, zb, top in P.cliffs:
+        if xa < x < xb and za < z < zb:
+            return top
+    if PLAT[0] < x < PLAT[1] and PLAT[2] < z < PLAT[3]:
+        return 0.0
+    if abs(x) < VALLEY_X and z < PLAT[2]:
+        return 0.0
+    if z > PLAT[3]:
+        return LOW
+    return None
+
+
+def dress_cliffs() -> None:
+    """Grass over every cliff edge that shows, hanging down its face; on
+    the two lower tiers' tops bushes, mossy rocks and flowers."""
+    part = P.scene.part("Cliffs")
+    rng = np.random.default_rng(29)
+    for xa, xb, za, zb, top in P.cliffs:
+        for axis, at, a0, a1, o in (("x", xa, za, zb, -1), ("x", xb, za, zb, 1), ("z", za, xa, xb, -1),
+                                    ("z", zb, xa, xb, 1)):
+            mid = (a0 + a1) / 2
+            x, z = (at + o * 0.5, mid) if axis == "x" else (mid, at + o * 0.5)
+            g = ground_at(x, z)
+            if g is not None and g < top - 0.5:
+                lip(part, axis, at, a0, a1, o, top, rng)
+    water_x = [(s * FALLS_X[0], s * FALLS_X[1]) for s in (-1, 1)]
+    keep = [(min(a, b) - 1.0, max(a, b) + 1.0, NORTH_END, PLAT[2] + 1.0) for a, b in water_x]
+    kinds = ["bush", "flowersPink", "rockMossy", "lavender", "flowerBush", "grassTuft", "pinkBush", "flowersYellow",
+             "rock", "tuft"]
+    for xa, xb, za, zb, top in P.cliffs:
+        if top > 36.0:
+            continue
+        d = Dresser(top, keep)
+        n = int((xb - xa) * (zb - za) / 45.0)
+        d.strew((xa, xb, za, zb), kinds[int(rng.integers(len(kinds))):] + kinds, n, rng, scale=(0.7, 1.1), margin=1.2)
+
+
+def rail(part: Part, p0, p1, h: float, rng: np.random.Generator, ends=(True, True), kerb: bool = True) -> None:
+    """A fence (along X or Z) and its collider."""
+    fence(part, p0, p1, h, rng, ends=ends, kerb=kerb)
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    lo, hi = np.minimum(p0, p1) - [0.63, 0, 0.63], np.maximum(p0, p1) + [0.63, 0, 0.63]
+    hi[1] = p0[1] + h + 0.9 + (0.45 if kerb else 0.0)
+    collide(lo, hi, "timber")
+
+
+WIDE_POSTS = [((-10.55, 0, -0.55), (-9.45, 8.6, 0.55)), ((9.45, 0, -0.55), (10.55, 8.6, 0.55))]
+
+
+def dress_valley() -> None:
+    """Down the valley: fences on stone kerbs either side of the road, bunting
+    across it, flowers, rocks and bushes on the grass, a signpost."""
+    part = P.scene.part("Valley")
+    rng = np.random.default_rng(31)
+    for s in (-1, 1):
+        for z0, z1 in ((-114.0, -138.0), (-144.0, -168.0), (-174.0, -196.0), (-204.0, -226.0), (-232.0, -246.0)):
+            rail(part, (s * 12.8, 0.0, z0), (s * 12.8, 0.0, z1), 2.0, rng)
+    for z in (-128.0, -176.0, -224.0):
+        prop("buntingWide", 0.0, 0.0, z, yaw=0.0, boxes=WIDE_POSTS, look="timber")
+    prop("signpost", 15.5, 0.0, -141.0, yaw=-70, hit="pole", look="timber")
+    d = Dresser(0.0, [(-14.0, 14.0, -260.0, -100.0)])
+    kinds = ["flowersPink", "grassTuft", "lavender", "rock", "flowersYellow", "bush", "tuft", "flowers", "rockMossy",
+             "pinkBush", "pebbles"]
+    for s in (-1, 1):
+        a, b = sorted((s * 14.0, s * (VALLEY_X - 1.0)))
+        d.strew((a, b, VALLEY_END + 2.0, PLAT[2] - 13.0), kinds, 90, rng, scale=(0.7, 1.2))
+
+
+def dress_lake() -> None:
+    """The lake's shore: mossy rocks along the water, tufts and flowers
+    between them, fences on kerbs either side of the way down, bushes and
+    rocks on the strips beside the water."""
+    part = P.scene.part("Valley")
+    rng = np.random.default_rng(37)
+    wx, wz = WATER
+    for s in (-1, 1):
+        rail(part, (s * 18.0, 0.0, wz + 10.0), (s * 36.0, 0.0, wz + 10.0), 2.0, rng)
+    d = Dresser(0.0, [(-wx - 0.5, wx + 0.5, LAKE[1], wz + 0.2), (-9.0, 9.0, wz, VALLEY_END)])
+    for x in np.arange(-wx + 3.0, wx - 2.0, 7.0):
+        d.put("rockMossy", float(x + rng.uniform(-1.5, 1.5)), wz + 1.9, yaw=float(rng.uniform(0, 360)),
+              scale=float(rng.uniform(0.45, 0.65)), r=0.9)
+    d.strew((-wx, wx, wz + 0.5, wz + 9.0), ["grassTuft", "lavender", "flowersPink", "tuft", "flowersYellow"], 50, rng,
+            scale=(0.8, 1.3))
+    for s in (-1, 1):
+        a, b = sorted((s * (wx + 0.8), s * (LAKE[0] - 1.0)))
+        d.strew((a, b, LAKE[1] + 2.0, wz + 8.0), ["bush", "rockMossy", "flowerBush", "grassTuft", "flowersPink", "rock",
+                                                  "lavender", "pinkBush"], 22, rng, scale=(0.7, 1.1))
+
+
+def dress_meadow() -> None:
+    """The meadow: stepping stones from the road to the pond, a fence round
+    two sides of the pond, a curved lamp over the stones, a sign at the
+    ramp's foot, bunting across the road, flowers all over."""
+    part = P.scene.part("South")
+    rng = np.random.default_rng(41)
+    px0, px1, pz0, pz1 = POND
+    zc = (pz0 + pz1) / 2
+    rail(part, (px1 + 2.5, LOW, pz0 - 1.0), (px1 + 2.5, LOW, pz1 - 1.0), 2.0, rng, kerb=False)
+    for xa, xb in ((px0 + 2.0, (px0 + px1) / 2 - 3.0), ((px0 + px1) / 2 + 3.0, px1 + 0.6)):
+        rail(part, (xa, LOW, pz0 - 2.5), (xb, LOW, pz0 - 2.5), 2.0, rng, kerb=False)
+    d = Dresser(LOW, [(-ROAD - 1.0, ROAD + 1.0, PLAT[3], MEADOW_END), (px0 - 0.5, px1 + 0.5, pz0 - 0.5, pz1 + 0.5)])
+    for x in np.arange(ROAD + 4.0, px0 - 6.0, 5.2):
+        d.put("steppingStones", float(x), zc + float(rng.uniform(-0.6, 0.6)), yaw=float(rng.uniform(-12, 12)), r=1.4)
+    d.put("lampCurved", 36.0, zc + 4.2, yaw=90.0, hit="pole", look="iron")
+    d.put("hangingSign", -(ROAD + 4.5), PLAT[3] + 34.0, yaw=90.0, hit="pole", look="timber")
+    prop("buntingWide", 0.0, LOW, PLAT[3] + 44.0, yaw=0.0, boxes=WIDE_POSTS, look="timber")
+    kinds = ["flowersPink", "lavender", "flowersYellow", "grassTuft", "flowers", "tuft", "pinkBush", "pebbles"]
+    for s in (-1, 1):
+        a, b = sorted((s * (ROAD + 2.0), s * (MEADOW_X - 4.0)))
+        d.strew((a, b, PLAT[3] + 12.0, MEADOW_END - 6.0), kinds, 160, rng, scale=(0.8, 1.3), tries=6)
+
+
+def dress_gate() -> None:
+    """Before the gate: beds of flowers along the wall's foot, crates and
+    barrels by the towers, planters either side of the way through."""
+    part = P.scene.part("Gate")
+    rng = np.random.default_rng(43)
+    w1 = WALL_Z[1]
+    tz1 = TOWER[3]
+    for s in (-1, 1):
+        xa, xb = sorted((s * 14.6, s * (TOWER[0] - 0.4)))
+        bed(part, xa, xb, w1 + 0.1, PLAT[2] - 0.2, rng, "flowers", back="z-")
+        d = Dresser(0.0)
+        for u, kind, look in ((27.0, "crate", "crate"), (30.0, "barrelSmall", "timber"), (34.0, "sack", "crate")):
+            d.put(kind, s * u, tz1 + 1.5, yaw=float(rng.uniform(-15, 15)), hit="box", look=look)
+        d.put("stonePlanter", s * 11.6, PLAT[2] + 0.6, yaw=0.0, hit="box", look="wallStone")
+
+
+FOAM = np.array([0.93, 0.97, 1.0])
+SPRAY = np.array([0.80, 0.92, 0.99])
+
+
+def foam() -> None:
+    """White water: a curl of it over each fall's lip, puffs of it heaped
+    where each fall lands."""
+    part = P.scene.part("Foam")
+    rng = np.random.default_rng(47)
+    ball = [(0.0, -1.0), (0.7, -0.72), (1.0, 0.0), (0.7, 0.72), (0.0, 1.0)]
+    for w in P.water:
+        if w["kind"] != "fall":
+            continue
+        c, hs = w["m"][:3, 3], w["size"] / 2
+        top, front = c[1] + hs[1], c[2] + hs[2]
+        a, b = np.array([c[0] - hs[0] + 0.1, top + 0.1, front]), np.array([c[0] + hs[0] - 0.1, top + 0.1, front])
+        n, r = float(np.linalg.norm(b - a)), 0.32
+        lathe(part, kit.frame_between(a, b) @ Rz(-90),
+              [(r * 0.5, -n / 2), (r, -n / 2 + 0.2), (r, n / 2 - 0.2), (r * 0.5, n / 2)], 7, SPRAY)
+    for sp in P.splashes:
+        x0, y, z = sp["at"]
+        half = sp["width"] / 2
+        for k in range(int(sp["width"] * 1.6) + 3):
+            x = x0 + rng.uniform(-half - 0.4, half + 0.4)
+            zz = z + rng.uniform(-0.6, 1.4)
+            r = float(rng.uniform(0.45, 1.1))
+            col = FOAM if k % 3 else SPRAY
+            lathe(part, T(x, y + r * 0.15, zz), [(a * r, b * r * 0.8) for a, b in ball], 6, col,
+                  phase=float(rng.uniform(0, 1)))
 
 
 def build() -> Plan:
     global P
     P = Plan()
+    BOUNDS.update(n=0, lo=np.zeros((0, 3)), hi=np.zeros((0, 3)))
     kit.SKIN = plaza_skin.dress
     with plaza_skin.mode("world"):
         ground()
@@ -1333,6 +1873,13 @@ def build() -> Plan:
         surroundings()
         mountains()
         lake()
+        dress_square()
+        dress_cliffs()
+        dress_gate()
+        dress_valley()
+        dress_lake()
+        dress_meadow()
+        foam()
     check(P)
     return P
 
@@ -1475,7 +2022,7 @@ def write_data(plan: Plan) -> None:
         "-- stands (its foot's frame and scale), its stalls (Station i's is stall",
         "-- i: its floor's frame, -Z toward the square; where its owner comes out;",
         "-- the name board's and the door's parts), the sparkles over the statue,",
-        "-- the forges' embers and the entrance.",
+        "-- the forges' embers, where the falls land (splashes) and the entrance.",
         "",
         "local V = Vector3.new",
         "local C = CFrame.new",
@@ -1483,7 +2030,8 @@ def write_data(plan: Plan) -> None:
         "export type Collider = { shape: string, look: string, size: Vector3, cf: CFrame, cover: string }",
         "export type Glow = { at: Vector3, d: number, look: string, light: { range: number, brightness: number, color: string }? }",
         "export type Tile = { size: Vector3, cf: CFrame, look: string, light: { range: number, brightness: number, color: string }? }",
-        "export type Water = { size: Vector3, cf: CFrame, foam: boolean }",
+        "export type Water = { size: Vector3, cf: CFrame, kind: string, way: Vector3, foam: boolean }",
+        "export type Splash = { at: Vector3, width: number }",
         "export type Prop = { id: string, cf: CFrame, scale: number }",
         "export type Board = { size: Vector3, cf: CFrame }",
         "export type Stall = { frame: CFrame, arrive: CFrame, sign: Board, door: Board }",
@@ -1508,7 +2056,8 @@ def write_data(plan: Plan) -> None:
         L.append(f"\t\t{{ size = {v3(t['size'])}, cf = {cf(t['m'])}, look = \"{t['look']}\", light = {lt} }},")
     L += ["\t} :: { Tile },", "\twater = {"]
     for w in plan.water:
-        L.append(f"\t\t{{ size = {v3(w['size'])}, cf = {cf(w['m'])}, foam = {'true' if w['foam'] else 'false'} }},")
+        L.append(f"\t\t{{ size = {v3(w['size'])}, cf = {cf(w['m'])}, kind = \"{w['kind']}\", "
+                 f"way = {v3([w['way'][0], 0.0, w['way'][1]])}, foam = {'true' if w['foam'] else 'false'} }},")
     L += ["\t} :: { Water },", "\tprops = {"]
     for p in plan.props:
         L.append(f"\t\t{{ id = \"{p['id']}\", cf = {cf(p['m'])}, scale = {num(p['scale'])} }},")
@@ -1525,6 +2074,10 @@ def write_data(plan: Plan) -> None:
     L += ["\t} :: { Stall },"]
     L.append("\tsparkles = { " + ", ".join(v3(s) for s in plan.sparkles) + " },")
     L.append("\tembers = { " + ", ".join(v3(s) for s in plan.embers) + " },")
+    L += ["\tsplashes = {"]
+    for sp in plan.splashes:
+        L.append(f"\t\t{{ at = {v3(sp['at'])}, width = {num(sp['width'])} }},")
+    L += ["\t} :: { Splash },"]
     L.append(f"\tentrance = {cf(plan.entrance)},")
     L += ["}", ""]
     DATA.write_text("\n".join(L))

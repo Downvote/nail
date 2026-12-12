@@ -56,6 +56,8 @@ LEAF_TINT = rgb("#78c23a")
 PETAL = rgb("#fff6ea")
 PETAL_PINK = rgb("#f49cc4")
 HEART = rgb("#ffc93a")
+YELLOW = rgb("#ffd24a")
+LAVENDER = rgb("#a47ae0")
 ROPE = rgb("#c8955a")
 LEATHER = rgb("#7a4a36")
 ROCK = rgb("#a690ad")
@@ -915,6 +917,225 @@ def pillar(pr: Prop, rng) -> None:
     box(p, (-1.05, 0, -1.05), (1.05, 0.6, 1.05), shade(stone, 0.9), c=0.1, skip=("y-",))
     box(p, (-0.85, 0.6, -0.85), (0.85, 3.2, 0.85), stone, c=0.1)
     box(p, (-1.05, 3.2, -1.05), (1.05, 3.7, 1.05), shade(stone, 0.92), c=0.1)
+
+
+# ------------------------------------------------------------------ the rest of the sheets: bunting, flowers,
+# rocks, stepping stones, planters, lamps, signs
+
+
+@builds
+def bunting(pr: Prop, rng) -> None:
+    """Pennants on a sagging rope between two posts on stone feet (sheet 1),
+    red and cream by turns, 10 studs between the posts."""
+    pennants(pr, 10.0, 7, 1.0)
+
+
+@builds
+def buntingWide(pr: Prop, rng) -> None:
+    """The same across a road: 20 studs between the posts."""
+    pennants(pr, 20.0, 13, 1.6)
+
+
+def pennants(pr: Prop, span: float, n: int, sag: float) -> None:
+    p = pr.part
+    top = 8.0
+    wood = L("timber", 0.72)
+    for sx in (-1, 1):
+        x = sx * span / 2
+        box(p, (x - 0.55, 0, -0.55), (x + 0.55, 0.5, 0.55), L("block"), c=0.08, skip=("y-",))
+        box(p, (x - 0.43, 0.5, -0.43), (x + 0.43, 0.75, 0.43), L("block", 0.92), c=0.06)
+        box(p, (x - 0.2, 0.75, -0.2), (x + 0.2, top + 0.3, 0.2), wood, c=0.05)
+        lathe(p, T(x, top + 0.3, 0), [(0.26, 0), (0.26, 0.1), (0.1, 0.32), (0.0, 0.36)], 6, L("iron", 0.8))
+
+    def rope_y(x: float) -> float:
+        return top - 0.2 - sag * (1.0 - (2.0 * x / span) ** 2)
+
+    xs = np.linspace(-span / 2 + 0.2, span / 2 - 0.2, 9 if span < 15 else 15)
+    for a, b in zip(xs, xs[1:]):
+        rod(p, (a, rope_y(a), 0), (b, rope_y(b), 0), 0.035, ROPE, seg=4, caps=False)
+    for k in range(n):
+        x = -span / 2 + span * (k + 0.75) / (n + 0.5)
+        y = rope_y(x)
+        col = L("red", 0.95) if k % 2 == 0 else L("cream")
+        w, h = 0.95, 1.25
+        slab(p, T(x, y - 0.02, 0.0) @ Rz(np.degrees(np.arctan(4 * sag * x * 2 / span ** 2))),
+             [(-w / 2, 0.0), (w / 2, 0.0), (0.0, -h)], 0.05, col, c=0.0)
+
+
+def posy(p: Part, rng: np.random.Generator, petals, n: int = 5, r: float = 0.6) -> None:
+    """Little flowers on stalks, their petals in the colours `petals` by
+    turns, round a hearts of yellow."""
+    for k in range(n):
+        x, z = rng.uniform(-r, r), rng.uniform(-r * 0.8, r * 0.8)
+        h = rng.uniform(0.6, 1.0)
+        rod(p, (x, 0, z), (x, h, z), 0.04, shade(LEAF_TINT, 0.8), seg=4)
+        lathe(p, T(x, h, z), [(0.0, -0.02), (0.28, 0.02), (0.1, 0.06)], 5, petals[k % len(petals)],
+              phase=rng.uniform(0, 1))
+        block(p, T(x, h + 0.07, z), (0.12, 0.08, 0.12), HEART, c=0.02)
+    for k in range(3):
+        a = k * 120 + rng.uniform(-20, 20)
+        slab(p, Ry(a) @ T(0, 0, 0.1) @ Rx(30), [(-0.12, 0), (0.12, 0), (0.0, 0.55)], 0.04, shade(LEAF_TINT, 0.85),
+             c=0.0)
+
+
+@builds
+def flowersYellow(pr: Prop, rng) -> None:
+    """Yellow flowers (sheet 2)."""
+    posy(pr.part, rng, [YELLOW, shade(YELLOW, 0.9)])
+
+
+@builds
+def flowersPink(pr: Prop, rng) -> None:
+    """Pink and white flowers (sheet 2)."""
+    posy(pr.part, rng, [PETAL_PINK, PETAL, PETAL_PINK], n=6)
+
+
+@builds
+def lavender(pr: Prop, rng) -> None:
+    """Lavender (sheet 2): stalks with spikes of little purple blocks."""
+    p = pr.part
+    for k in range(6):
+        x, z = rng.uniform(-0.45, 0.45), rng.uniform(-0.35, 0.35)
+        h = rng.uniform(1.0, 1.5)
+        lean = Rz(rng.uniform(-8, 8)) @ Rx(rng.uniform(-8, 8))
+        m = T(x, 0, z) @ lean
+        block(p, m @ T(0, h * 0.35, 0), (0.06, h * 0.7, 0.06), shade(LEAF_TINT, 0.75), c=0.0)
+        for j in range(4):
+            s = 0.2 - j * 0.03
+            block(p, m @ T(0, h * 0.62 + j * 0.15, 0) @ Ry(45 * j), (s, 0.16, s),
+                  shade(LAVENDER, rng.uniform(0.85, 1.0)), c=0.0)
+
+
+@builds
+def tuft(pr: Prop, rng) -> None:
+    """A few short blades, for the cracks between the stones."""
+    p = pr.part
+    for k in range(4):
+        a = k * 90 + rng.uniform(-25, 25)
+        h = rng.uniform(0.35, 0.6)
+        f = Ry(a) @ T(0, 0, rng.uniform(0.02, 0.1)) @ Rx(rng.uniform(15, 35))
+        slab(p, f, [(-0.07, 0), (0.07, 0), (0.0, h)], 0.03, shade(LEAF_TINT, rng.uniform(0.8, 1.0)), c=0.0)
+
+
+@builds
+def pebbles(pr: Prop, rng) -> None:
+    """A couple of small stones (sheet 1)."""
+    p = pr.part
+    for x, z, s in ((-0.45, 0.0, 0.7), (0.4, 0.25, 0.5), (0.15, -0.35, 0.38)):
+        block(p, T(x, s * 0.3, z) @ Ry(rng.uniform(0, 90)), (s, s * 0.6, s * 0.85), shade(ROCK, rng.uniform(0.85, 1.0)),
+              c=0.22 * s)
+
+
+@builds
+def rockMossy(pr: Prop, rng) -> None:
+    """A big boulder with moss on its top and a smaller one by it (sheet 2)."""
+    p = pr.part
+    block(p, T(0, 1.4, 0) @ Ry(15), (3.6, 2.8, 3.0), ROCK, c=0.7)
+    block(p, T(-0.3, 2.75, 0.1) @ Ry(25), (2.6, 0.35, 2.2), L("grass", 0.9), c=0.15)
+    block(p, T(0.5, 2.55, -0.9) @ Ry(-10), (1.4, 0.3, 0.9), L("grass", 0.85), c=0.12)
+    block(p, T(2.3, 0.6, 1.0) @ Ry(50), (1.6, 1.2, 1.4), shade(ROCK, 0.9), c=0.35)
+    block(p, T(2.25, 1.22, 0.95) @ Ry(50), (1.1, 0.18, 0.9), L("grass", 0.85), c=0.08)
+
+
+@builds
+def steppingStones(pr: Prop, rng) -> None:
+    """Three flat round stones (sheet 2)."""
+    p = pr.part
+    for x, z, r in ((-1.3, -0.4, 0.95), (0.6, 0.6, 0.8), (1.6, -0.9, 0.62)):
+        lathe(p, T(x, 0, z) @ Ry(rng.uniform(0, 60)), [(r, 0.0), (r * 1.04, 0.12), (r * 0.95, 0.24), (r * 0.7, 0.3)], 8,
+              shade(ROCK, rng.uniform(0.88, 1.0)), cap_top=True, cap_bottom=False)
+
+
+@builds
+def stonePlanter(pr: Prop, rng) -> None:
+    """A stone box planted with a clipped hedge (sheet 2)."""
+    p = pr.part
+    w, h, d = 4.6, 1.2, 2.6
+    stone = L("block")
+    box(p, (-w / 2, 0, -d / 2), (w / 2, h, d / 2), stone, c=0.1, skip=("y-",), top=L("soil"))
+    box(p, (-w / 2 - 0.12, h - 0.25, -d / 2 - 0.12), (w / 2 + 0.12, h, d / 2 + 0.12), shade(stone, 0.92), c=0.06,
+        top=L("soil"))
+    voxels(p, [((0, h + 0.75, 0), (w / 2 - 0.2, 0.85, d / 2 - 0.2))], 0.8, L("leaves", 0.95), rng)
+
+
+@builds
+def lampCurved(pr: Prop, rng) -> None:
+    """A lamp post with a curled arm and a lantern hung from it (sheet 2)."""
+    p = pr.part
+    stone_foot(p, 1.2, 0.8)
+    iron = L("iron", 0.65)
+    box(p, (-0.2, 0.8, -0.2), (0.2, 8.4, 0.2), iron, c=0.05)
+    lathe(p, T(0, 8.4, 0), [(0.28, 0), (0.28, 0.12), (0.1, 0.35), (0.0, 0.4)], 6, iron)
+    pts = [(0.0, 7.6), (0.5, 8.2), (1.2, 8.45), (1.9, 8.3), (2.3, 7.9)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        rod(p, (x0, y0, 0), (x1, y1, 0), 0.09, iron, seg=6)
+    for (x0, y0), (x1, y1) in zip([(0.0, 6.9), (0.4, 7.1), (0.7, 7.5)], [(0.4, 7.1), (0.7, 7.5), (0.75, 7.95)]):
+        rod(p, (x0, y0, 0), (x1, y1, 0), 0.06, iron, seg=6)
+    rod(p, (2.3, 7.9, 0), (2.3, 7.35, 0), 0.045, iron, seg=6)
+    lantern(pr, T(2.3, 6.45, 0), 0.95, kind="lamp")
+
+
+@builds
+def hangingSign(pr: Prop, rng) -> None:
+    """A post with an arm and a board hung from it on two chains (sheet 2)."""
+    p = pr.part
+    stone_foot(p, 1.1, 0.7)
+    wood = L("timber", 0.7)
+    box(p, (-0.22, 0.7, -0.22), (0.22, 6.2, 0.22), wood, c=0.05)
+    box(p, (-0.22, 5.7, -0.22), (3.4, 6.1, 0.22), wood, c=0.05)
+    beam(p, (0.1, 4.8, 0), (1.1, 5.75, 0), 0.3, 0.3, wood, c=0.04)
+    for x in (1.0, 3.0):
+        rod(p, (x, 5.7, 0), (x, 4.95, 0), 0.04, L("iron", 0.7), seg=4)
+    box(p, (0.6, 3.2, -0.12), (3.4, 4.95, 0.12), L("planks"), c=0.06)
+    box(p, (0.6, 3.2, -0.16), (3.4, 3.42, 0.16), L("timber", 0.6), c=0.04)
+    box(p, (0.6, 4.73, -0.16), (3.4, 4.95, 0.16), L("timber", 0.6), c=0.04)
+
+
+@builds
+def bannerCream(pr: Prop, rng) -> None:
+    """The plain cream banner on its pole (sheet 2)."""
+    p = pr.part
+    stone_foot(p, 1.0, 0.6)
+    wood = L("timber", 0.7)
+    box(p, (-0.2, 0.6, -0.2), (0.2, 9.0, 0.2), wood, c=0.05)
+    rod(p, (-1.5, 8.5, 0.3), (1.5, 8.5, 0.3), 0.12, wood, seg=8)
+    for sx in (-1, 1):
+        lathe(p, T(sx * 1.6, 8.5, 0.3) @ Rz(-90 * sx), [(0.17, 0), (0.19, 0.08), (0.1, 0.25), (0.0, 0.28)], 6,
+              L("iron", 0.8))
+    w, h = 2.4, 4.6
+    notch = 0.3 * h
+    for half in ([(-w / 2, 0), (0, 0), (0, -h + notch), (-w / 2, -h)], [(0, 0), (w / 2, 0), (w / 2, -h), (0, -h + notch)]):
+        kit.prism(p, T(0, 8.38, 0.3), half, 0.08, L("cream"), c=0.0)
+
+
+@builds
+def barrelSmall(pr: Prop, rng) -> None:
+    """The small barrel (sheet 1)."""
+    barrel_body(pr.part, np.eye(4), 2.3, 2.0, rng)
+
+
+@builds
+def oreCrystal(pr: Prop, rng) -> None:
+    """A heap of pale crystal (sheet 2)."""
+    p = pr.part
+    for k in range(6):
+        a = k * 60 + rng.uniform(-15, 15)
+        d = 0.0 if k == 0 else rng.uniform(0.25, 0.45)
+        h = 1.3 if k == 0 else rng.uniform(0.6, 0.95)
+        m = T(d * np.cos(np.radians(a)), 0, d * np.sin(np.radians(a))) @ Rz(rng.uniform(-18, 18)) @ Rx(
+            rng.uniform(-18, 18))
+        lathe(p, m, [(0.2, 0), (0.24, h * 0.7), (0.0, h)], 6, shade(GEMS["crystal"], rng.uniform(0.85, 1.0)))
+
+
+@builds
+def nails(pr: Prop, rng) -> None:
+    """Big nails lying on an iron plate (sheet 1)."""
+    p = pr.part
+    iron = L("iron", 0.85)
+    box(p, (-0.9, 0, -0.7), (0.9, 0.18, 0.7), iron, c=0.04, skip=("y-",))
+    for k, (x, z, a) in enumerate(((-0.3, -0.2, 20), (0.25, 0.25, -35), (0.1, -0.35, 80))):
+        m = T(x, 0.3, z) @ Ry(a) @ Rz(90)
+        lathe(p, m, [(0.06, -0.7), (0.07, 0.55), (0.18, 0.55), (0.18, 0.66), (0.0, 0.68)], 6, L("metal", 0.95))
 
 
 # ------------------------------------------------------------------ building and writing

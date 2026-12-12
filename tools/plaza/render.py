@@ -31,15 +31,22 @@ VIEWS = {
     "overview": dict(eye=[0.0, 760.0, 820.0], look=[0.0, 0.0, -60.0], fovy=50.0, w=1800, h=1013, far=2400,
                      fog={"start": 2000, "density": 0.0}),
     "entrance": dict(eye=[0.0, 7.5, 92.0], look=[0.0, 4.0, 30.0], fovy=60.0, w=1600, h=900),
-    "stall": dict(eye=[-24.0, 9.0, 28.0], look=[-64.0, 3.0, -4.0], fovy=55.0, w=1600, h=900),
-    "outer": dict(eye=[-95.0, 9.0, 36.0], look=[-130.0, 3.0, 0.0], fovy=55.0, w=1600, h=900),
+    "stall": dict(eye=[-34.0, 7.0, 16.0], look=[-62.0, 3.0, -4.0], fovy=58.0, w=1600, h=900),
+    "outer": dict(eye=[-97.0, 7.0, 22.0], look=[-118.0, 3.0, -4.0], fovy=58.0, w=1600, h=900),
+    # down a walk between the rows: beds, benches, lamps, bunting, curbs
+    "walk": dict(eye=[30.0, 5.5, 29.0], look=[150.0, 2.0, 27.0], fovy=58.0, w=1600, h=900),
+    # down a lane between the columns
+    "lane": dict(eye=[95.0, 6.0, 88.0], look=[95.0, 2.0, -40.0], fovy=58.0, w=1600, h=900),
+    # the falls down the north cliffs into their pool
+    "falls": dict(eye=[30.0, 24.0, -58.0], look=[54.0, 22.0, -130.0], fovy=62.0, w=1600, h=900),
     "statue": dict(eye=[14.0, 8.0, 30.0], look=[0.0, 7.0, 0.0], fovy=55.0, w=1600, h=900),
     "gate": dict(eye=[0.0, 9.0, -30.0], look=[0.0, 8.0, -100.0], fovy=58.0, w=1600, h=900),
     "valley": dict(eye=[0.0, 9.0, -150.0], look=[0.0, 14.0, -300.0], fovy=60.0, w=1600, h=900),
+    "lakeup": dict(eye=[0.0, 70.0, -270.0], look=[0.0, 10.0, -345.0], fovy=62.0, w=1600, h=900),
     "lake": dict(eye=[24.0, 8.0, -250.0], look=[0.0, 24.0, -336.0], fovy=62.0, w=1600, h=900),
     "meadow": dict(eye=[-20.0, 0.0, 132.0], look=[70.0, -6.0, 220.0], fovy=60.0, w=1600, h=900),
     # from the square's east edge, out over the cliffs: is there an outside?
-    "edge": dict(eye=[100.0, 10.0, 28.0], look=[400.0, 90.0, 28.0], fovy=62.0, w=1600, h=900),
+    "edge": dict(eye=[140.0, 9.0, 28.0], look=[400.0, 90.0, 28.0], fovy=62.0, w=1600, h=900),
     "north": dict(eye=[100.0, 40.0, -40.0], look=[60.0, 6.0, -110.0], fovy=55.0, w=1600, h=900),
 }
 
