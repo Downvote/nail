@@ -10,7 +10,8 @@ striking face across the head, +Z down the handle to the grip ending at
 GRIP_END, +Y sideways), splits it into its head and its handle (the game
 grows the head with the hammer's rarity and keeps the handle), and:
 
-  simplifies  it to about TRIANGLES triangles (quadric decimation);
+  simplifies  it to about TRIANGLES triangles (quadric decimation), more
+              where fewer would stray from Meshy's surface (MAX_P95, MAX_ERROR);
   unwraps     it into one texture set of its own, SIZE square (xatlas);
   re-bakes    Meshy's maps onto it (tools/bosses/meshy_bake.py): Color,
               Normal, Roughness, Metalness; and an Emissive mask where the
@@ -31,7 +32,8 @@ are that hammer.
 
 It writes, for upload.py (which merges them over hammers.py's):
   assets/maps/hammers/MeshyHammer_<id>_<Map>.png
-  tools/hammers/out/meshy1.fbx     MeshyHammer_<id>_Head and _Handle, side by side
+  tools/hammers/out/meshy<k>.fbx   MeshyHammer_<id>_Head and _Handle, side by side,
+                                   PER_MODEL hammers to a file
   tools/hammers/out/meshy.json     the same shape as hammers.json
 
     python3 tools/hammers/meshy_import.py                # every hammer with a model.glb
@@ -65,10 +67,13 @@ MAPS = ROOT / "assets" / "maps" / "hammers"
 SLABS = ROOT / "assets" / "maps" / "slabs" / "slabs.json"
 SIZE = 512
 TRIANGLES = 1500
+MAX_P95 = 0.03  # studs the simplified surface may stray from Meshy's, 95% of it
+MAX_ERROR = 0.15  # and at most
 GRIP_END = 6.6
 HEAD_LENGTH = 2.5
 SPACING = 12.0
 PREFIX = "MeshyHammer"
+PER_MODEL = 26  # hammers in each FBX (and each uploaded model)
 
 
 def _unit(v):
@@ -293,10 +298,16 @@ def build(hid: str) -> dict:
     src = meshy_bake.source(hp, huv, hvn, path)
     import fast_simplification as fs
 
+    # TRIANGLES, or more where that would lose a part: a long thin shaft
+    # of a few long triangles collapses first
     keep = min(1.0, TRIANGLES / len(src.f))
-    lv, lf = fs.simplify(src.v.astype(np.float32), src.f.astype(np.int32), target_reduction=1 - keep)
-    lv, lf = lv.astype(np.float64), lf.astype(np.int64)
-    err = meshy_bake.error(src.v, src.f, lv, lf)
+    while True:
+        lv, lf = fs.simplify(src.v.astype(np.float32), src.f.astype(np.int32), target_reduction=1 - keep)
+        lv, lf = lv.astype(np.float64), lf.astype(np.int64)
+        err = meshy_bake.error(src.v, src.f, lv, lf)
+        if keep >= 1.0 or (err["p95"] <= MAX_P95 and err["max"] <= MAX_ERROR):
+            break
+        keep = min(1.0, keep + 0.1)
     p = lv[lf]
     vn = meshy_bake.corner_normals(lv, lf)
     head = split(p, bottom)
@@ -315,15 +326,20 @@ def build(hid: str) -> dict:
           f"scaled {scale:.2f}, handle {'stretched' if GRIP_END > end else 'squeezed'} "
           f"x{(GRIP_END - bottom) / max(end - bottom, 1e-6):.2f}; glow {strength:g}")
     return {"id": hid, "p": p, "uv": uv, "vn": vn, "head": head, "maps": maps, "strength": strength,
-            "tint": tint, "error": err, **measure(p, head)}
+            "tint": tint, "error": err, "v": lv, "f": lf, "bottom": bottom, **measure(p, head)}
 
 
 def write(built: list[dict]) -> None:
     MAPS.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(exist_ok=True)
     manifest = {"atlases": [], "hammers": [], "parts": [], "models": []}
-    records = []
+    records: list[list] = []
+    for stale in OUT.glob("meshy*.fbx"):
+        stale.unlink()
     for j, b in enumerate(built):
+        model, slot = divmod(j, PER_MODEL)
+        if slot == 0:
+            records.append([])
         stem = f"{PREFIX}_{b['id']}"
         for stale in MAPS.glob(f"{stem}_*.png"):
             stale.unlink()
@@ -336,8 +352,8 @@ def write(built: list[dict]) -> None:
             files[m] = f"{stem}_{m}.png"
         manifest["atlases"].append({"name": stem, "maps": files, "strength": round(float(b["strength"]), 3),
                                     "tint": [round(float(c), 3) for c in b["tint"]]})
-        origin = np.array([(j % 8) * SPACING, 0.0, (j // 8) * SPACING])
-        entry = {"id": b["id"], "atlas": j, "model": 0, "origin": origin.tolist(), "body": b["body"],
+        origin = np.array([(slot % 8) * SPACING, 0.0, (slot // 8) * SPACING])
+        entry = {"id": b["id"], "atlas": j, "model": model, "origin": origin.tolist(), "body": b["body"],
                  "radius": b["radius"], "face": b["face"], "design": "meshy"}
         p, uv, vn = b["p"], b["uv"], b["vn"]
         for part, sel in (("Head", b["head"]), ("Handle", ~b["head"])):
@@ -349,18 +365,20 @@ def write(built: list[dict]) -> None:
             rec["uv"] = uv[sel]
             rec["vn"] = vn[sel]
             name = f"{stem}_{part}"
-            records.append((name, rec))
+            records[model].append((name, rec))
             q = rec["p"].reshape(-1, 3)
-            manifest["parts"].append({"name": name, "model": 0, "triangles": len(rec), "min": q.min(0).tolist(),
+            manifest["parts"].append({"name": name, "model": model, "triangles": len(rec), "min": q.min(0).tolist(),
                                       "max": q.max(0).tolist()})
             entry[part.lower()] = name
         manifest["hammers"].append(entry)
-    path = OUT / "meshy1.fbx"
-    path.write_bytes(fbx.write_fbx(fbx.scene(records)))
-    tris = sum(len(r) for _, r in records)
-    manifest["models"].append({"name": "Nail Meshy Hammers 1", "file": path.name, "triangles": tris})
+    for k, recs in enumerate(records):
+        path = OUT / f"meshy{k + 1}.fbx"
+        path.write_bytes(fbx.write_fbx(fbx.scene(recs)))
+        tris = sum(len(r) for _, r in recs)
+        manifest["models"].append({"name": f"Nail Meshy Hammers {k + 1}", "file": path.name, "triangles": tris})
+        print(f"wrote {path} ({tris} triangles, {len(recs) // 2} hammers)")
     (OUT / "meshy.json").write_text(json.dumps(manifest, indent=1) + "\n")
-    print(f"wrote {path} ({tris} triangles, {len(built)} hammers) and {OUT / 'meshy.json'}")
+    print(f"wrote {OUT / 'meshy.json'} ({len(built)} hammers)")
 
 
 def sheet(built: list[dict], path: Path) -> None:
