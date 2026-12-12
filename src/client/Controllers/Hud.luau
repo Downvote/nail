@@ -951,7 +951,7 @@ local function onStruck(outcome: StrikeOutcome)
 	-- a finished nail needs no caption: the plank drops away and the next
 	-- one slides in
 	if outcome.nailCompleted then
-		Sounds.play("reward", if outcome.brokeThrough then 1.15 else 0.9)
+		Sounds.play("reward", 0.9)
 	end
 end
 

@@ -234,8 +234,7 @@ export type StrikeOutcome = {
 	revived: boolean, -- a revive saved the nail
 	found: { string }, -- materials this strike broke (several when it broke through)
 	nailCompleted: boolean,
-	nailsDriven: number, -- nails this strike finished (more than 1 when it broke through)
-	brokeThrough: boolean, -- a first strike that went straight through (see Run.breaksThrough)
+	nailsDriven: number, -- nails this strike finished (0 or 1)
 	bossWon: boolean,
 	phaseChanged: boolean,
 	patternDone: boolean,

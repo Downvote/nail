@@ -45,13 +45,6 @@ Config.QUALITY_DEPTH = { Perfect = 1, Good = 0.6, Off = 0.25, Miss = 0 }
 Config.BEND_PER_OFFSET = 2.0 -- bend per sway unit outside the perfect window
 Config.PERFECT_STRAIGHTEN = 0.1 -- perfect hits pull bend this much toward 0
 Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
--- Break-through: when this many perfect hits at a strike's strength would
--- drive a fresh nail, the nail's first strike (any hit that touches it)
--- drives it whole, then carries on through each next material that is just
--- as weak against the blow, until one holds. At most BREAK_THROUGH_MAX nails
--- per strike.
-Config.BREAK_THROUGH_HITS = 3
-Config.BREAK_THROUGH_MAX = 50
 
 -- Every hit that touches the nail adds to the combo, even a glancing one; only
 -- a clean miss breaks it (and empties the bar).
@@ -173,16 +166,18 @@ Config.LUCK_PAST_KNEE = 0.35
 
 ---------------------------------------------------------------------------
 -- A hammer against nails commoner than itself. A hammer from a 1-in-rank
--- material drives a nail of a commoner material (1 in chance < rank)
--- easily: a decade or more commoner, a perfect hit with no combo drives at
--- least 1 / EASE_STRIKES of it, EASE_PER_DECADE times more for each
--- decade beyond (so two decades commoner it breaks through); less than a
--- decade commoner, it eases in smoothly. Such nails don't make the next
--- ones harder (Run.hardLevel). Nails as rare as the hammer or rarer are
--- exactly as hard as before.
+-- material drives a nail of a commoner material (1 in chance < rank) more
+-- easily, but never in a blow or two: a decade or more commoner, a perfect
+-- hit with no combo drives at least 1 / EASE_STRIKES of it, EASE_PER_DECADE
+-- times more for each decade beyond, yet never more than 1 /
+-- EASE_MIN_STRIKES of it (a full combo triples a hit, so even the commonest
+-- nail takes three). Less than a decade commoner, it eases in smoothly.
+-- Such nails don't make the next ones harder (Run.hardLevel). Nails as
+-- rare as the hammer or rarer are exactly as hard as before.
 ---------------------------------------------------------------------------
-Config.EASE_STRIKES = 4
-Config.EASE_PER_DECADE = 2
+Config.EASE_STRIKES = 15
+Config.EASE_PER_DECADE = 1.4
+Config.EASE_MIN_STRIKES = 8
 
 -- The next material is announced as the old one splits. Rarer ones hold the
 -- breather between nails a little longer for their reveal (seconds added,

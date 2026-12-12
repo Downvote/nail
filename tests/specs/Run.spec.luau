@@ -264,32 +264,24 @@ return function(T)
 		end)
 	end)
 
-	describe("break-through", function()
+	describe("one nail per strike", function()
 		local strong = statsFor("titanobsidian", 1e6)
 
-		it("a strong hammer's first strike drives a soft nail whole, and the next ones", function()
+		it("even a blow that drives a whole nail finishes only that one", function()
 			local s = fresh(strong)
 			local outcome = Run.strike(s, firstCenterTime(s), strong)
-			expect(outcome.brokeThrough).toBe(true)
-			expect(outcome.nailsDriven).toBeGreaterThan(1)
-			expect(#outcome.found).toBe(outcome.nailsDriven)
-			expect(#s.found).toBe(outcome.nailsDriven)
-			expect(s.level).toBe(1 + outcome.nailsDriven)
+			expect(outcome.nailCompleted).toBe(true)
+			expect(outcome.nailsDriven).toBe(1)
+			expect(#outcome.found).toBe(1)
+			expect(s.level).toBe(2)
+			expect(s.depth).toBe(0)
 		end)
 
-		it("never breaks through a boss's nail", function()
-			local nail = Materials.nail(1, "dragonscale")
-			expect(Run.breaksThrough(nail, strong, 10)).toBe(false)
-		end)
-
-		it("a weak hammer's first strike drives only part of the nail; never on a miss", function()
+		it("a hammer's first strike drives only part of a nail", function()
 			local s = fresh()
 			local outcome = Run.strike(s, firstCenterTime(s), starter)
-			expect(outcome.brokeThrough).toBe(false)
+			expect(outcome.nailsDriven).toBe(0)
 			expect(s.depth).toBeLessThan(1)
-			local t = fresh(strong)
-			local miss = Run.strike(t, t.swayStart + t.swayPeriod * 0.5, strong)
-			expect(miss.brokeThrough).toBe(false)
 		end)
 	end)
 
@@ -299,7 +291,6 @@ return function(T)
 			local stats = statsFor("livingwood")
 			s.revives = 1
 			s.bend = 0.99
-			s.nailStrikes = 1 -- (a first strike from this hammer would break through)
 			local t = nextAlignedTime(s, s.swayStart, function()
 				return Run.headOffset(s.depth, s.bend) + 0.35
 			end)
@@ -438,7 +429,7 @@ return function(T)
 			end
 		end)
 
-		it("drives a nail a decade commoner in a few perfect hits, at any depth", function()
+		it("drives a nail a decade commoner in EASE_STRIKES perfect hits", function()
 			for _, normal in { 1e-5, 1e-3, 0.05 } do
 				local depth = Run.ease(normal, 1000, 100)
 				expect(depth >= 1 / Config.EASE_STRIKES - 1e-9).toBe(true)
@@ -446,6 +437,20 @@ return function(T)
 				expect(Run.ease(normal, 1000, 10) > depth).toBe(true)
 				expect(Run.ease(normal, 1000, 1) > Run.ease(normal, 1000, 10)).toBe(true)
 			end
+		end)
+
+		it("never drives a nail in fewer than EASE_MIN_STRIKES perfect hits", function()
+			local most = 1 / Config.EASE_MIN_STRIKES
+			for _, normal in { 1e-5, 1e-3, 0.05 } do
+				for _, rank in { 1e3, 1e6, 1e9 } do
+					for _, chance in { 1, 10, 100 } do
+						expect(Run.ease(normal, rank, chance) <= most + 1e-12).toBe(true)
+					end
+				end
+			end
+			expect(math.abs(Run.ease(1e-3, 1e9, 1) - most) < 1e-12).toBe(true)
+			-- a strong enough hammer still drives a nail by its own power
+			expect(Run.ease(0.5, 1e9, 1)).toBe(0.5)
 		end)
 
 		it("eases in smoothly below its own rarity, never harder than before", function()
@@ -470,7 +475,7 @@ return function(T)
 				-- a decade or more commoner
 				s.material = common.id
 				local left = Run.strikesLeft(s, stats, s.swayStart)
-				expect(left >= 1 and left <= Config.EASE_STRIKES).toBe(true)
+				expect(left >= Config.EASE_MIN_STRIKES and left <= Config.EASE_STRIKES).toBe(true)
 			end
 			local rare = materialOf(hammer.chance, hammer.chance * 100)
 			s.material = rare.id
@@ -482,11 +487,13 @@ return function(T)
 			expect(Run.strikesLeft(s, stats, s.swayStart)).toBeGreaterThan(Config.EASE_STRIKES * 10)
 		end)
 
-		it("breaks straight through nails two decades commoner", function()
+		it("still takes several hits on the commonest nail, whatever the hammer", function()
 			local s = fresh(stats)
 			s.level = 12
 			s.material = materialOf(1, 11).id
-			expect(Run.breaksThrough(Run.nail(s), stats, 1)).toBe(true)
+			local legend = table.clone(stats)
+			legend.rank = 1e9
+			expect(Run.strikesLeft(s, legend, s.swayStart)).toBe(Config.EASE_MIN_STRIKES)
 		end)
 
 		it("doesn't let easy nails make the next ones harder", function()

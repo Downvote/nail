@@ -94,13 +94,17 @@ end
 -- How deep a perfect hit with no combo drives a nail of a 1-in-`chance`
 -- material with a hammer of rarity 1-in-`rank`, given `normal`, how deep
 -- it drives without the ease: a nail commoner than the hammer comes easy
--- (Config.EASE_STRIKES), one as rare or rarer as it always did.
+-- (Config.EASE_STRIKES, never under Config.EASE_MIN_STRIKES hits), one as
+-- rare or rarer as it always did.
 function Run.ease(normal: number, rank: number, chance: number): number
 	local decades = math.log10(math.max(rank, 1) / math.max(chance, 1))
 	if decades <= 0 then
 		return normal
 	end
-	local easy = Config.EASE_PER_DECADE ^ math.max(0, decades - 1) / Config.EASE_STRIKES
+	local easy = math.min(
+		Config.EASE_PER_DECADE ^ math.max(0, decades - 1) / Config.EASE_STRIKES,
+		1 / Config.EASE_MIN_STRIKES
+	)
 	if easy <= normal then
 		return normal
 	end
@@ -269,17 +273,6 @@ function Run.strikesLeft(state: RunState, stats: RunStats, t: number): number
 	return math.max(0, math.ceil((1 - state.depth) / each - 1e-6))
 end
 
--- Whether BREAK_THROUGH_HITS perfect hits at `strength` would drive a fresh
--- nail. A nail's first strike goes straight through such a nail, and on
--- through each next one that is just as weak against it. Never a boss's.
-function Run.breaksThrough(nail: NailDef, stats: RunStats, strength: number): boolean
-	if nail.material.boss then
-		return false
-	end
-	local perfect = (Config.QUALITY_DEPTH :: any).Perfect :: number
-	return hitDepth(nail, stats, strength) * perfect * Config.BREAK_THROUGH_HITS >= 1 - EPSILON
-end
-
 ---------------------------------------------------------------------------
 -- A run
 ---------------------------------------------------------------------------
@@ -301,7 +294,6 @@ local function blankOutcome(quality: Quality, hammerX: number): StrikeOutcome
 		found = {},
 		nailCompleted = false,
 		nailsDriven = 0,
-		brokeThrough = false,
 		bossWon = false,
 		phaseChanged = false,
 		patternDone = false,
@@ -535,19 +527,11 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 	local twice = quality ~= "Miss" and doubleTapReady(state, stats, t)
 	local hits = if twice then 2 else 1
 
-	-- A nail's first strike breaks straight through a nail this blow could
-	-- drive in a few perfect hits: no bend, the whole nail at once.
-	local breakThrough = state.nailStrikes == 0
-		and quality ~= "Miss"
-		and Run.breaksThrough(nail, stats, strength * hits)
-
 	-- Bend: perfect hits straighten a little; glancing hits knock the head
 	-- toward the side that was struck, harder the further off and the harder
 	-- the swing. Hitting the opposite side bends it back.
 	local bendDelta = 0
-	if breakThrough then
-		bendDelta = 0
-	elseif quality == "Perfect" then
+	if quality == "Perfect" then
 		bendDelta = -sign(state.bend)
 			* math.min(math.abs(state.bend), Config.PERFECT_STRAIGHTEN * hits)
 	elseif quality == "Good" or quality == "Off" then
@@ -565,7 +549,6 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 	outcome.offset = offset
 	outcome.strength = strength
 	outcome.bendDelta = bendDelta
-	outcome.brokeThrough = breakThrough
 	outcome.doubleTap = twice
 	if twice then
 		state.doubleTapAt = t + stats.doubleTap
@@ -579,9 +562,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 
 	-- Depth: a snapping strike drives nothing.
 	local depthGained = 0
-	if breakThrough then
-		depthGained = 1 - state.depth
-	elseif not snapping then
+	if not snapping then
 		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
 		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
 		depthGained = hitDepth(nail, stats, strength) * qualityFactor * bentPenalty * hits
@@ -616,21 +597,6 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 	-- Fully driven: next nail, a fresh material, a short breather.
 	if state.depth >= 1 - EPSILON then
 		breakNail(state, stats, t, outcome)
-		-- A break-through carries on through every next nail just as weak
-		-- against this blow, paying for each in full, until one holds.
-		if breakThrough then
-			while outcome.nailsDriven < Config.BREAK_THROUGH_MAX do
-				local nextOne = Run.nail(state)
-				if not Run.breaksThrough(nextOne, stats, strength * hits) then
-					break
-				end
-				local nailCoins = coinRate * nextOne.coinsPerMm
-				outcome.coins += nailCoins
-				state.coinsEarned += nailCoins
-				state.totalDepth += Config.NAIL_LENGTH_MM
-				breakNail(state, stats, t, outcome)
-			end
-		end
 		nextNail(state, t, 0)
 	end
 

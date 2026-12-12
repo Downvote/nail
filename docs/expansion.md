@@ -69,11 +69,22 @@ and the calls made where they left something open (marked *call*).
     why).
 - **A hammer against its own rarity** (`Run.ease`, `Config.EASE_STRIKES`):
   an unupgraded hammer from a 1-in-X material drives any nail commoner
-  than X easily. A decade commoner, a perfect hit with no combo drives a
-  quarter of it at any depth; each decade further, twice that, so two
-  decades commoner the first hit breaks straight through. Within the decade
-  below X it eases in smoothly. Nails as rare as X or rarer are exactly as
-  hard as before.
+  than X more easily. A decade commoner, a perfect hit with no combo
+  drives a fifteenth of it at any depth; each decade further, 1.4 times
+  that, but never more than an eighth (`Config.EASE_MIN_STRIKES`), so even
+  the commonest nail takes eight perfect hits with no combo and three at a
+  full combo. Within the decade below X it eases in smoothly. Nails as rare
+  as X or rarer are exactly as hard as before.
+  - *Later request:* "remove the ability to break through materials if
+    they can be nailed in 3 perfect hits. also, lessen the buff to breaking
+    materials below the hammer rarity, they should still take time to be
+    nailed in". The break-through is gone: a strike finishes at most the
+    nail it hit, so `Config.BREAK_THROUGH_*`, `Run.breaksThrough` and
+    `StrikeOutcome.brokeThrough` were removed. The ease was cut from four
+    perfect hits a decade commoner (twice as deep each decade beyond, with
+    no floor) to fifteen, 1.4 times as deep each decade beyond, floored at
+    eight. *Call:* eight is what the starter needs on its first nail, so
+    no nail ever goes down faster than the opening one.
   - *Call:* easy nails don't count toward how hard the next nails are
     (`Run.hardLevel`). Otherwise breezing through commons would push the
     run's level up and make the rare nails much harder than before.
