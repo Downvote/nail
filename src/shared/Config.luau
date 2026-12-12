@@ -127,15 +127,14 @@ Config.WINDOW_MIN = 0.1
 Config.DEPTH_PER_GAP = 0.4
 Config.BEND_PER_GAP = 1.6
 -- ...and the hammer sways faster over it: SWAY_PER_DOUBLING quicker for
--- each doubling of the hammer's rarity (a 1-in-2000 nail under a 1-in-1000
--- hammer x3, 1 in 1400 about x2, 1 in 1100 about x1.3), never more than
--- SWAY_MAX times the base speed (reached at double). A nail as common as
--- the hammer, or commoner, sways at the base speed, and so does any nail
--- commoner than 1 in SWAY_FROM: the gap is counted from 1 in SWAY_FROM up
--- when the hammer is commoner than that (under the 1-in-1 starter, 1 in 9
--- x1, 1 in 14 about x2, 1 in 20 x3). A combo speeds the sway up on top of
--- this (COMBO_SWAY_MAX).
-Config.SWAY_PER_DOUBLING = 2
+-- each doubling of the hammer's rarity (under a 1-in-1000 hammer: 1 in 2000
+-- x2, 1 in 2800 about x2.5, 1 in 4000 x3), never more than SWAY_MAX times
+-- the base speed (reached at four times). A nail as common as the hammer,
+-- or commoner, sways at the base speed, and so does any nail commoner than
+-- 1 in SWAY_FROM: the gap is counted from 1 in SWAY_FROM up when the hammer
+-- is commoner than that (under the 1-in-1 starter, 1 in 9 x1, 1 in 20 x2,
+-- 1 in 40 x3). A combo speeds the sway up on top of this (COMBO_SWAY_MAX).
+Config.SWAY_PER_DOUBLING = 1
 Config.SWAY_MAX = 3
 Config.SWAY_FROM = 10
 

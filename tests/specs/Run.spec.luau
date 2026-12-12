@@ -291,8 +291,10 @@ return function(T)
 			expect(root2).toBeNear(base / (1 + 0.5 * Config.SWAY_PER_DOUBLING))
 			expect(double).toBeNear(base / (1 + Config.SWAY_PER_DOUBLING))
 			expect(double < root2 and root2 < base).toBe(true)
-			-- twice the hammer's rarity: x3, the cap
-			expect(Run.gapSway(math.log10(2))).toBeNear(3)
+			-- four times the hammer's rarity: x3, the cap; twice: x2
+			expect(Run.gapSway(math.log10(2))).toBeNear(2)
+			expect(Run.gapSway(math.log10(4))).toBeNear(3)
+			expect(Run.gapSway(math.log10(8))).toBe(Config.SWAY_MAX)
 			expect(Config.SWAY_MAX).toBe(3)
 			expect(period(rare, chance / 10)).toBeNear(base / Config.SWAY_MAX)
 			expect(period(pick(1e5, 1e6), 1)).toBeNear(base / Config.SWAY_MAX)
@@ -318,7 +320,7 @@ return function(T)
 					if material.chance < Config.SWAY_FROM then
 						commons += 1
 						expect(got).toBeNear(base)
-					elseif material.chance < 2 * Config.SWAY_FROM then
+					elseif material.chance < 4 * Config.SWAY_FROM then
 						past += 1
 						-- counted from 1 in SWAY_FROM, not from the 1-in-1 hammer
 						local doublings = math.log(material.chance / Config.SWAY_FROM, 2)

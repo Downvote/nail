@@ -161,6 +161,11 @@ and the calls made where they left something open (marked *call*).
     gap is counted from 1 in 10, not from the hammer, so the speed rises
     smoothly past it instead of jumping: under the 1-in-1 starter, 1 in 9
     x1, 1 in 14 about x2, 1 in 20 and rarer x3.
+  - *Later request:* "scale the speed sway increase such that it is x3 at
+    4 times the rarity instead of just 2 times". The sway now gains 1 for
+    each doubling (`Config.SWAY_PER_DOUBLING`), still capped at x3: under a
+    1-in-1,000 hammer, 1 in 2,000 x2, 1 in 4,000 and rarer x3; under the
+    starter (counted from 1 in 10), 1 in 20 x2, 1 in 40 x3.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it
