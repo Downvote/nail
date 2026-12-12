@@ -190,29 +190,311 @@ def assign(cat: dict, bases: dict[str, dict], targets: list[str]) -> dict[str, s
     return out
 
 
+def makes(plan: dict[str, str]) -> dict[str, str]:
+    """Each derived hammer's make of head (VARIANTS): those from the same
+    base take them in turn, in an order drawn from the base's id."""
+    out = {}
+    by_base: dict[str, list[str]] = {}
+    for t in sorted(plan):
+        by_base.setdefault(plan[t], []).append(t)
+    for b, ts in by_base.items():
+        order = list(np.random.default_rng(zlib.crc32(b.encode())).permutation(VARIANTS))
+        for i, t in enumerate(ts):
+            out[t] = str(order[i % len(order)])
+    return out
+
+
 # ---------------------------------------------------------------- shape
 
+# Meshy's hammers set right before anything is made from them (later
+# requests: "some hammers still have heads that are too big, like brick and
+# moonrock and oak, and birch's head looks too thin and small"; "lightning's
+# handle is also too thick, and you should also cut off the spires off
+# hammers that have them above their heads"; "make sure every hammer has a
+# distinct head and suitable handle").
+HEAD_FIX = {  # the head's length, depth and height, scaled from where it meets the handle
+    "brick": (0.95, 0.95, 0.6),
+    "moonrock": (0.82, 0.6, 0.68),
+    "oak": (0.86, 0.85, 0.72),
+    "birch": (1.06, 2.2, 1.4),
+}
+HANDLE_FIX = {"lightning": 0.5}  # the handle's thickness, scaled (and then kept in GRIP)
+# a neck too thick under the head (a piece from inside the head down the
+# handle, much wider than the grip at its top): narrowed to this at its top,
+# tapering back to its own width at its foot
+NECK_FIX = {"lightning": 0.4}
+HEAD_SIZE = 1.75  # no head bigger than this (the cube root of its length x depth x height, studs)
+GRIP = (0.18, 0.25)  # a grip's half thickness (studs, at size 1) is kept in this range
+SPIRE_WIDTH = 0.55  # above the head, a section narrower than this share of the head is a spire...
+SPIRE_RISE = 0.3  # ...cut off if it rises more than this (studs) above the head
+BLEND = 0.08  # the head's changes fade out over this far either side of where it meets the handle
 
-def shape(b: dict, hid: str, base_id: str):
-    """The base's mesh, reshaped for hid: (v, p, vn, head)."""
-    rng = np.random.default_rng(zlib.crc32(hid.encode()))
-    v, f, head = b["v"].copy(), b["f"], b["head"]
-    hv = np.zeros(len(v), bool)
-    hv[f[head].ravel()] = True
-    zb = float(b["bottom"])
-    hx = np.abs(v[hv, 0]).max()
-    sx = np.clip(mi.painted_head(hid) / mi.painted_head(base_id) * rng.uniform(0.93, 1.07), 0.78, 1.3)
-    sy = rng.uniform(0.85, 1.2)
-    sz = rng.uniform(0.85, 1.2)
-    bulge = rng.choice([-1.0, 1.0]) * rng.uniform(0.04, 0.13)
-    st = min(rng.uniform(0.85, 1.12), sy, 1.0 + 0.5 * (sz - 1.0) + 0.1)
-    x, y, z = v[:, 0], v[:, 1], v[:, 2]
-    c = 1.0 + bulge * (1.0 - np.clip((x / hx) ** 2, 0, 1))
-    head_v = np.stack([x * sx, y * sy * c, zb + (z - zb) * sz * c], 1)
-    handle_v = np.stack([x * st, y * st, z], 1)
-    v = np.where(hv[:, None], head_v, handle_v)
+# Every hammer made from the same Meshy hammer gets a head of a different
+# make (`assign` hands them out in turn), on top of its own size: no two heads
+# alike.
+VARIANTS = ("long", "stout", "flared", "tapered", "barrel", "waisted", "peen", "round", "square", "lopsided")
+
+
+def head_weight(z: np.ndarray, zb: float) -> np.ndarray:
+    """1 above where the head meets the handle (z < zb: +Z runs down the
+    handle), 0 below, blended over BLEND either side."""
+    return np.clip((zb + BLEND - z) / (2 * BLEND), 0.0, 1.0)
+
+
+def grip(v: np.ndarray, zb: float) -> tuple[float, float, float]:
+    """The grip's half thickness and its axis (x, y): the median over slices
+    of the handle below the head."""
+    z = v[:, 2]
+    widths, cx, cy = [], [], []
+    for z0 in np.linspace(zb + 0.6, mi.GRIP_END - 0.6, 25):
+        m = np.abs(z - z0) < 0.12
+        if m.sum() >= 3:
+            q = v[m]
+            widths.append(0.5 * max(np.ptp(q[:, 0]), np.ptp(q[:, 1])))
+            cx.append(0.5 * (q[:, 0].min() + q[:, 0].max()))
+            cy.append(0.5 * (q[:, 1].min() + q[:, 1].max()))
+    if not widths:
+        return 0.2, 0.0, 0.0
+    return float(np.median(widths)), float(np.median(cx)), float(np.median(cy))
+
+
+def set_grip(v: np.ndarray, zb: float, scale: float = 1.0) -> tuple[np.ndarray, float]:
+    """The handle thickened or thinned by `scale`, then into GRIP; the head
+    is left as it is. Returns the mesh and the grip's final half thickness."""
+    g, cx, cy = grip(v, zb)
+    want = float(np.clip(g * scale, *GRIP))
+    k = want / max(g, 1e-6)
+    w = 1.0 - head_weight(v[:, 2], zb)
+    out = v.copy()
+    out[:, 0] = v[:, 0] + w * (cx + (v[:, 0] - cx) * k - v[:, 0])
+    out[:, 1] = v[:, 1] + w * (cy + (v[:, 1] - cy) * k - v[:, 1])
+    return out, want
+
+
+def _section_width(p: np.ndarray, z0: float) -> float:
+    """How wide (along X) the mesh is where the plane z = z0 cuts it."""
+    xs = []
+    for i, j in ((0, 1), (1, 2), (2, 0)):
+        za, zc = p[:, i, 2], p[:, j, 2]
+        m = (za - z0) * (zc - z0) <= 0
+        m &= np.abs(zc - za) > 1e-9
+        if m.any():
+            t = (z0 - za[m]) / (zc[m] - za[m])
+            xs.append(p[m, i, 0] + t * (p[m, j, 0] - p[m, i, 0]))
+    if not xs:
+        return 0.0
+    x = np.concatenate(xs)
+    return float(x.max() - x.min())
+
+
+def slim_neck(v: np.ndarray, f: np.ndarray, zb: float, k: float) -> tuple[np.ndarray, int]:
+    """Every neck (see NECK_FIX) narrowed toward the handle's axis, and what
+    sits on it with it. Returns (v, necks narrowed)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    g, cx, cy = grip(v, zb)
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    n = len(v)
+    _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False)
+    out = v.copy()
+    count = 0
+    for piece in np.unique(lab[np.unique(f)]):
+        m = lab == piece
+        z = v[m, 2]
+        z0, z1 = float(z.min()), float(z.max())
+        if not (z0 < zb + 0.2 and z1 > zb + 1.0):
+            continue
+        top = m & (v[:, 2] < z0 + 0.15)
+        r = np.hypot(v[top, 0] - cx, v[top, 1] - cy)
+        if r.max() < 1.8 * g:
+            continue
+        count += 1
+        # the neck, and anything in the handle beside it (studs on it)
+        near = (v[:, 2] > zb) & (v[:, 2] < z1) & (np.hypot(v[:, 0] - cx, v[:, 1] - cy) < 1.3 * r.max())
+        sel = m | (near & (head_weight(v[:, 2], zb) < 0.5))
+        t = np.clip((v[sel, 2] - z0) / (z1 - z0), 0, 1)
+        sc = k + (1 - k) * t
+        out[sel, 0] = cx + (v[sel, 0] - cx) * sc
+        out[sel, 1] = cy + (v[sel, 1] - cy) * sc
+    return out, count
+
+
+def cut_spire(v: np.ndarray, f: np.ndarray, zb: float) -> tuple[np.ndarray, np.ndarray, float]:
+    """Anything rising above the head as a spire (narrower than SPIRE_WIDTH
+    of the head, more than SPIRE_RISE high) cut off at the head's top: each
+    piece of it above the cut collapses to the middle of its foot, so the
+    faces that climbed to it close the top like a low lid, and the faces
+    wholly above go. Returns the mesh, the triangles kept and how high the
+    spire rose (0 if none)."""
+    p = v[f]
+    top = float(p[:, :, 2].min())
+    levels = np.arange(zb - 0.02, top - 0.02, -0.02)
+    if len(levels) < 3:
+        return v, np.ones(len(f), bool), 0.0
+    widths = np.array([_section_width(p, z0) for z0 in levels])
+    widest = int(np.argmax(widths))
+    narrow = np.flatnonzero(widths[widest:] < SPIRE_WIDTH * widths[widest])
+    if not len(narrow):
+        return v, np.ones(len(f), bool), 0.0
+    cut = float(levels[widest + narrow[0]])
+    rise = cut - top
+    if rise <= SPIRE_RISE:
+        return v, np.ones(len(f), bool), 0.0
+    import scipy.sparse as sp
+    from scipy.sparse.csgraph import connected_components
+
+    above = v[:, 2] < cut
+    ia = np.flatnonzero(above)
+    idx = np.full(len(v), -1)
+    idx[ia] = np.arange(len(ia))
+    rows, cols = [], []
+    for i, j in ((0, 1), (1, 2), (2, 0)):
+        m = above[f[:, i]] & above[f[:, j]]
+        rows.append(idx[f[m, i]])
+        cols.append(idx[f[m, j]])
+    r, c = np.concatenate(rows), np.concatenate(cols)
+    graph = sp.csr_matrix((np.ones(len(r)), (r, c)), shape=(len(ia), len(ia)))
+    _, lab = connected_components(graph, directed=False)
+    out = v.copy()
+    for k in np.unique(lab):
+        piece = ia[lab == k]
+        out[piece] = (v[piece, 0].mean(), v[piece, 1].mean(), cut)
+    q = out[f]
+    area = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1)
+    keep = ~above[f].all(1) & (area > 1e-9)  # what collapsed to a point or a line goes too
+    return out, keep, rise
+
+
+def _rebuild(b: dict, v: np.ndarray, f: np.ndarray, keep: np.ndarray | None = None) -> dict:
+    """b with its mesh moved to v (and only the triangles kept): normals,
+    the head (whatever lies above where it meets the handle) and the head's
+    measurements made again. The maps are the same: the UVs do not change."""
+    uv = b["uv"]
+    if keep is not None:
+        f, uv = f[keep], uv[keep]
+    p = v[f]
+    head = p[:, :, 2].mean(1) < float(b["bottom"])
     vn = mi.meshy_bake.corner_normals(v, f)
-    return v, v[f], vn, head, dict(sx=sx, sy=sy, sz=sz, bulge=bulge, st=st)
+    return {**b, "v": v, "f": f, "p": p, "uv": uv, "vn": vn, "head": head, **mi.measure(p, head)}
+
+
+def head_size(v: np.ndarray, f: np.ndarray, zb: float) -> float:
+    """The cube root of the head's length x depth x height."""
+    q = v[f]
+    q = q[q[:, :, 2].mean(1) < zb].reshape(-1, 3)
+    return float(np.prod(np.ptp(q, axis=0)) ** (1 / 3))
+
+
+def shrink_head(v: np.ndarray, zb: float, k: float) -> np.ndarray:
+    """The head made smaller by k: less along its length, so its faces stay
+    where the hammer strikes."""
+    w = head_weight(v[:, 2], zb)[:, None]
+    moved = np.stack([v[:, 0] * k**0.5, v[:, 1] * k, zb + (v[:, 2] - zb) * k], 1)
+    return v + w * (moved - v)
+
+
+def fix(b: dict, hid: str) -> dict:
+    """A Meshy hammer set right: its head resized (HEAD_FIX), its grip into
+    GRIP, any spire above its head cut off."""
+    v, f = b["v"].copy(), b["f"]
+    zb = float(b["bottom"])
+    if hid in HEAD_FIX:
+        sx, sy, sz = HEAD_FIX[hid]
+        w = head_weight(v[:, 2], zb)[:, None]
+        moved = np.stack([v[:, 0] * sx, v[:, 1] * sy, zb + (v[:, 2] - zb) * sz], 1)
+        v = v + w * (moved - v)
+    g0 = grip(v, zb)[0]
+    v, g = set_grip(v, zb, HANDLE_FIX.get(hid, 1.0))
+    necks = 0
+    if hid in NECK_FIX:
+        v, necks = slim_neck(v, f, zb, NECK_FIX[hid])
+    v, keep, rise = cut_spire(v, f, zb)
+    # a head too big for its handle made smaller
+    size = head_size(v, f[keep], zb)
+    k = min(1.0, HEAD_SIZE / size) ** 1.2 if hid not in HEAD_FIX else 1.0
+    if k < 1.0:
+        v = shrink_head(v, zb, k)
+    notes = []
+    if hid in HEAD_FIX:
+        notes.append("head x{:.2f} long, x{:.2f} deep, x{:.2f} tall".format(*HEAD_FIX[hid]))
+    if abs(g - g0) > 1e-3:
+        notes.append(f"grip {g0:.2f} -> {g:.2f}")
+    if necks:
+        notes.append(f"the neck under the head x{NECK_FIX[hid]:.2f} at its top")
+    if rise:
+        notes.append(f"a spire {rise:.2f} high cut off")
+    if k < 1.0:
+        notes.append(f"head {size:.2f} -> {size * k ** (5 / 6):.2f}")
+    if notes:
+        print(f"{hid}: " + "; ".join(notes))
+    return _rebuild(b, v, f, keep)
+
+
+def variant(name: str, v: np.ndarray, w: np.ndarray, zb: float) -> np.ndarray:
+    """The head (weight w) of one make: see VARIANTS."""
+    hv = w > 0.5
+    x, y, z = v[:, 0], v[:, 1], v[:, 2]
+    hx = float(np.abs(x[hv]).max())
+    top = float(z[hv].min())
+    zc = 0.5 * (top + zb)
+    ry = max(float(np.abs(y[hv]).max()), 1e-6)
+    rz = max(0.5 * (zb - top), 1e-6)
+    u = np.clip(x / hx, -1.0, 1.0)
+    ky = kz = np.ones(len(v))
+    sx = 1.0
+    if name == "long":
+        sx, ky, kz = 1.4, ky * 0.8, kz * 0.8
+    elif name == "stout":
+        sx, ky, kz = 0.74, ky * 1.18, kz * 1.18
+    elif name == "flared":  # faces wider than the middle
+        ky = kz = 0.76 + 0.52 * u**4
+    elif name == "tapered":  # faces narrower than the middle
+        ky = kz = 1.16 - 0.52 * u**2
+    elif name == "barrel":
+        ky = kz = 0.92 + 0.34 * (1 - u**2)
+    elif name == "waisted":
+        ky = kz = 0.64 + 0.46 * u**2
+    elif name == "peen":  # the back end (+X) narrows to a wedge
+        t = np.clip((u - 0.05) / 0.95, 0, 1)
+        ky, kz = 1.0 - 0.25 * t, 1.0 - 0.78 * t**1.2
+    elif name == "lopsided":  # the striking face (-X) bigger than the back
+        ky = kz = 1.0 - 0.34 * u
+    dy, dz = y / ry, (z - zc) / rz
+    if name in ("round", "square"):
+        r2 = np.hypot(dy, dz)
+        rinf = np.maximum(np.abs(dy), np.abs(dz))
+        ok = r2 > 1e-6
+        k = np.ones(len(v))
+        if name == "round":  # a block's corners pulled in toward a cylinder
+            k[ok] = 0.12 + 0.88 * rinf[ok] / r2[ok]
+        else:  # a cylinder's sides pushed out toward a block
+            k[ok] = 0.25 + 0.75 * np.minimum(r2[ok] / np.maximum(rinf[ok], 1e-6), 1.42)
+        ky = kz = k
+    moved = np.stack([x * sx, y * ky, zc + (z - zc) * kz], 1)
+    return v + w[:, None] * (moved - v)
+
+
+def shape(b: dict, hid: str, base_id: str, make: str):
+    """The base's mesh, reshaped for hid: (v, p, vn, head, how)."""
+    rng = np.random.default_rng(zlib.crc32(hid.encode()))
+    v, f = b["v"].copy(), b["f"]
+    zb = float(b["bottom"])
+    w = head_weight(v[:, 2], zb)
+    v = variant(make, v, w, zb)
+    sx = np.clip(mi.painted_head(hid) / mi.painted_head(base_id) * rng.uniform(0.93, 1.07), 0.85, 1.2)
+    sy = rng.uniform(0.88, 1.15)
+    sz = rng.uniform(0.88, 1.15)
+    x, y, z = v[:, 0], v[:, 1], v[:, 2]
+    moved = np.stack([x * sx, y * sy, zb + (z - zb) * sz], 1)
+    v = v + w[:, None] * (moved - v)
+    size = head_size(v, f, zb)
+    if size > HEAD_SIZE * 1.06:
+        v = shrink_head(v, zb, (HEAD_SIZE * 1.06 / size) ** 1.2)
+    st = rng.uniform(0.85, 1.12)
+    v, g = set_grip(v, zb, st)
+    out = _rebuild(b, v, f)
+    return v, out["p"], out["vn"], out["head"], dict(make=make, sx=sx, sy=sy, sz=sz, grip=g)
 
 
 # ---------------------------------------------------------------- texture
@@ -295,10 +577,10 @@ def face_gems(s, P, N, head_t):
     return glow, rim
 
 
-def derive(hid: str, base_id: str, b: dict) -> dict:
+def derive(hid: str, base_id: str, b: dict, make: str) -> dict:
     from uvbake import bake
 
-    v, p, vn, head, how = shape(b, hid, base_id)
+    v, p, vn, head, how = shape(b, hid, base_id, make)
     uv = b["uv"]
     s = bake(p, uv, mi.SIZE, None, vn)
     P, N = s.p, _unit(s.n)
@@ -362,10 +644,10 @@ def derive(hid: str, base_id: str, b: dict) -> dict:
         maps["Emissive"] = s.image(emit, 0.0).astype(np.float32)
     else:
         strength = 0.0
-    print(f"{hid}: from {base_id}; head x{how['sx']:.2f} long, x{how['sy']:.2f} deep, x{how['sz']:.2f} tall, "
-          f"belly {how['bulge']:+.2f}, handle x{how['st']:.2f}; {share[head_t].mean():.0%} of the head repainted; "
+    print(f"{hid}: from {base_id}, a {how['make']} head x{how['sx']:.2f} long, x{how['sy']:.2f} deep, "
+          f"x{how['sz']:.2f} tall, grip {how['grip']:.2f}; {share[head_t].mean():.0%} of the head repainted; "
           f"glow {strength:g}")
-    return {"id": hid, "base": base_id, "p": p, "uv": uv, "vn": vn, "head": head, "maps": maps,
+    return {"id": hid, "base": base_id, "make": make, "p": p, "uv": uv, "vn": vn, "head": head, "maps": maps,
             "strength": strength, "tint": tint, "error": b["error"], **mi.measure(p, head)}
 
 
@@ -388,7 +670,7 @@ def contact(built: list[dict], path: Path, per_row: int = 8) -> None:
         d = ImageDraw.Draw(cell)
         d.text((5, 4), b["id"], fill=(255, 255, 255))
         if b.get("base"):
-            d.text((5, 16), f"from {b['base']}", fill=(190, 190, 190))
+            d.text((5, 16), f"from {b['base']}, {b.get('make', '')}", fill=(190, 190, 190))
         out.paste(cell, ((i % per_row) * W, (i // per_row) * H))
     out.save(path)
     print(path)
@@ -403,16 +685,17 @@ def main() -> None:
     missing = [i for i in ids if i not in cat]
     if missing:
         raise SystemExit(f"Meshy hammers for no material: {missing}")
-    bases = {i: base(i) for i in ids}
+    bases = {i: fix(base(i), i) for i in ids}
     targets = sorted(t for t in cat if t not in bases)
     plan = assign(cat, bases, targets)
+    make = makes(plan)
     if args.sheet is not None:
         want = args.sheet or targets
-        built = [derive(t, plan[t], bases[plan[t]]) for t in want if t in plan]
+        built = [derive(t, plan[t], bases[plan[t]], make[t]) for t in want if t in plan]
         built += [bases[t] for t in want if t in bases]
         contact(built, mi.OUT / "derive_sheet.png")
         return
-    built = [bases[i] for i in ids] + [derive(t, plan[t], bases[plan[t]]) for t in targets]
+    built = [bases[i] for i in ids] + [derive(t, plan[t], bases[plan[t]], make[t]) for t in targets]
     for k in range(0, len(built), 48):
         contact(built[k:k + 48], mi.OUT / f"derive_sheet{k // 48 + 1}.png")
     mi.write(built)

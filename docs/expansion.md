@@ -592,6 +592,27 @@ with their sheet in `tools/catalogue.py`.
     - Every hammer is now Meshy's or made from one, so `upload.py` leaves
       the painted hammers out; the hammers are spread over several models
       (`meshy<k>.fbx`, 26 to a file).
+    - *Later requests:* "some hammers still have heads that are too big,
+      like brick and moonrock and oak, and birch's head looks too thin and
+      small. modify them"; "lightning's handle is also too thick, and you
+      should also cut off the spires off hammers that have them above
+      their heads"; "Make sure every hammer has a distinct head and
+      suitable handle". In `meshy_derive.py`:
+      - `HEAD_FIX` rescales a base's head from where it meets the handle
+        (brick, moonrock and oak smaller and flatter; birch deeper and
+        taller), and no head, base or derived, is bigger than `HEAD_SIZE`
+        (1.75 studs, the cube root of length x depth x height); a bigger
+        one is shrunk toward that.
+      - Every grip's half thickness is kept in `GRIP` (0.18 to 0.25 studs);
+        `HANDLE_FIX` thins lightning's handle and `NECK_FIX` narrows the
+        thick wedge under its head to 0.4 at its top, tapering back to the
+        grip.
+      - `cut_spire`: a section above the head narrower than `SPIRE_WIDTH`
+        of the head that rises more than `SPIRE_RISE` above it is cut off.
+      - *Call:* hammers made from the same base each get a different head
+        make (`VARIANTS`: long, stout, flared, tapered, barrel, waisted,
+        peen, round, square, lopsided), handed out in turn, strong enough
+        to tell apart on the contact sheets, on top of their own size.
   - **Rule from the user:** nothing glows in streaks or cracks. On a boss,
     light comes only from eyes, cores, gems and inset recesses.
     - *Enforced in the painters, not by hand:* a review of the 201 new
