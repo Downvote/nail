@@ -394,6 +394,32 @@ def shrink_head(v: np.ndarray, zb: float, k: float) -> np.ndarray:
     return v + w * (moved - v)
 
 
+# a head whose middle (along the handle) is further than this from the
+# origin is moved back to it (see recentre)
+CENTRE_TOL = 0.1
+
+
+def recentre(v: np.ndarray, f: np.ndarray, zb: float) -> tuple[np.ndarray, float, float]:
+    """The head's middle along the handle put back at the origin, as the game
+    expects (it poses a hammer by its head's centre): cutting a spire off the
+    top, or resizing the head toward where it meets the handle, leaves it
+    lower. The head (and anything above it) moves whole; the handle is
+    stretched or squeezed to meet it, so the grip still ends at GRIP_END.
+    Returns the mesh, where the head now meets the handle, and how far the
+    head moved (0 if it was close enough)."""
+    q = v[f]
+    hz = q[q[:, :, 2].mean(1) < zb][:, :, 2]
+    mid = 0.5 * (float(hz.min()) + float(hz.max()))
+    if abs(mid) <= CENTRE_TOL:
+        return v, zb, 0.0
+    end = mi.GRIP_END
+    nb = zb - mid
+    z = v[:, 2]
+    out = v.copy()
+    out[:, 2] = np.where(z < zb, z - mid, nb + (z - zb) * (end - nb) / (end - zb))
+    return out, nb, mid
+
+
 def fix(b: dict, hid: str) -> dict:
     """A Meshy hammer set right: its head resized (HEAD_FIX), its grip into
     GRIP, any spire above its head cut off."""
@@ -415,6 +441,7 @@ def fix(b: dict, hid: str) -> dict:
     k = min(1.0, HEAD_SIZE / size) ** 1.2 if hid not in HEAD_FIX else 1.0
     if k < 1.0:
         v = shrink_head(v, zb, k)
+    v, zb2, moved = recentre(v, f[keep], zb)
     notes = []
     if hid in HEAD_FIX:
         notes.append("head x{:.2f} long, x{:.2f} deep, x{:.2f} tall".format(*HEAD_FIX[hid]))
@@ -426,9 +453,11 @@ def fix(b: dict, hid: str) -> dict:
         notes.append(f"a spire {rise:.2f} high cut off")
     if k < 1.0:
         notes.append(f"head {size:.2f} -> {size * k ** (5 / 6):.2f}")
+    if moved:
+        notes.append(f"head moved {-moved:+.2f} back round the origin")
     if notes:
         print(f"{hid}: " + "; ".join(notes))
-    return _rebuild(b, v, f, keep)
+    return _rebuild({**b, "bottom": zb2}, v, f, keep)
 
 
 def variant(name: str, v: np.ndarray, w: np.ndarray, zb: float) -> np.ndarray:
@@ -493,7 +522,8 @@ def shape(b: dict, hid: str, base_id: str, make: str):
         v = shrink_head(v, zb, (HEAD_SIZE * 1.06 / size) ** 1.2)
     st = rng.uniform(0.85, 1.12)
     v, g = set_grip(v, zb, st)
-    out = _rebuild(b, v, f)
+    v, zb, _ = recentre(v, f, zb)
+    out = _rebuild({**b, "bottom": zb}, v, f)
     return v, out["p"], out["vn"], out["head"], dict(make=make, sx=sx, sy=sy, sz=sz, grip=g)
 
 

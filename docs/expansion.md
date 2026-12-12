@@ -633,6 +633,12 @@ with their sheet in `tools/catalogue.py`.
         make (`VARIANTS`: long, stout, flared, tapered, barrel, waisted,
         peen, round, square, lopsided), handed out in turn, strong enough
         to tell apart on the contact sheets, on top of their own size.
+      - Cutting spires and resizing heads toward the handle left many heads
+        off the origin (ten sat wholly below it), and the game poses a
+        hammer by its head centre. `recentre` moves every head whose middle
+        is more than `CENTRE_TOL` (0.1 studs) off back round the origin and
+        stretches the handle so the grip still ends at `GRIP_END`; all 201
+        were re-derived and re-uploaded.
   - **Rule from the user:** nothing glows in streaks or cracks. On a boss,
     light comes only from eyes, cores, gems and inset recesses.
     - *Enforced in the painters, not by hand:* a review of the 201 new
