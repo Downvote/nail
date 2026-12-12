@@ -3,7 +3,7 @@
 
 Meshy (text-to-3d, smart topology, meshy-t2) made a textured hammer from a
 prompt (tools/hammers/meshy_prompts.json; the downloads, tools/hammers/
-meshy/<id>/model.glb, are not kept in git). This puts each in hammer space
+meshy/<id>/model.glb, are not kept in git), or a set of them. This puts each in hammer space
 as tools/hammers/hammers.py makes its own (studs at size 1: the origin in
 the middle of the head where the handle goes through it, +X from the
 striking face across the head, +Z down the handle to the grip ending at
@@ -23,6 +23,11 @@ so its longest way across runs along X, and scaled to the length of the
 hammer's painted head (HEAD_LENGTH when there is none); below the head the
 hammer is stretched or squeezed along the handle so the grip ends at
 GRIP_END, as every hammer's does.
+
+A set (tools/hammers/meshy_split.py) is one Meshy model of several
+hammers side by side, from one prompt; the splitter leaves
+meshy/<id>/part.json for each: the set's model and which of its triangles
+are that hammer.
 
 It writes, for upload.py (which merges them over hammers.py's):
   assets/maps/hammers/MeshyHammer_<id>_<Map>.png
@@ -266,11 +271,24 @@ def emissive(maps: dict, tint) -> np.ndarray:
 # ---------------------------------------------------------------- building
 
 
+def source_of(hid: str):
+    """Meshy's triangles for a hammer and its model's path: its own model, or
+    its share of a set's (part.json, from meshy_split.py)."""
+    part = MESHY / hid / "part.json"
+    if part.exists():
+        info = json.loads(part.read_text())
+        path = MESHY / info["source"]
+        p, uv, vn = load_glb(path)
+        keep = np.asarray(info["faces"], int)
+        return p[keep], uv[keep], vn[keep], path
+    path = MESHY / hid / "model.glb"
+    return (*load_glb(path), path)
+
+
 def build(hid: str) -> dict:
     from uvbake import bake
 
-    path = MESHY / hid / "model.glb"
-    hp, huv, hvn = load_glb(path)
+    hp, huv, hvn, path = source_of(hid)
     hp, hvn, bottom, scale, end = to_hammer_space(hp, hvn, hid)
     src = meshy_bake.source(hp, huv, hvn, path)
     import fast_simplification as fs
@@ -369,7 +387,10 @@ def main() -> None:
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--sheet", action="store_true", help="review renders only")
     args = ap.parse_args()
-    ids = sorted(d.name for d in MESHY.iterdir() if (d / "model.glb").exists()) if MESHY.exists() else []
+    def hammer(d: Path) -> bool:  # sets live apart, in meshy/sets/
+        return d.is_dir() and ((d / "part.json").exists() or (d / "model.glb").exists())
+
+    ids = sorted(d.name for d in MESHY.iterdir() if hammer(d)) if MESHY.exists() else []
     if args.only:
         ids = [i for i in ids if i in args.only]
     if not ids:
