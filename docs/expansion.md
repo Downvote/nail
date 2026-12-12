@@ -435,6 +435,36 @@ with their sheet in `tools/catalogue.py`.
       gains the three Meshy hammers, so nothing else changes in the game.
     - *Not checked in Studio;* the images were still in Roblox's review
       when uploaded.
+  - *Later requests:* "is it possible to ask meshy to generate a set of
+    hammers in one generation?", then "try doing that, and give the
+    references i gave for hammers", then "never mind, could you ask meshy
+    to generate a set of hammers of different materials with no visual
+    guide instead?", then "try to ask it for a set of 20 hammers which is
+    unique and distinct, and list all the materials". Three sets, 15
+    credits each (balance 920 after them); none is in the game.
+    `tools/hammers/meshy_split.py` splits a set into hammers (each piece of
+    mesh to the nearest hammer, by k-means over the rows) for
+    `meshy_import.py`; sets live in `tools/hammers/meshy/sets/` (not in git).
+    - *Set 1, from the reference sheet:* the Stone, Granite, Sandstone and
+      Marble cells, labels removed, laid 2 by 2 (image-to-3d). Meshy
+      modelled the slabs and hammers well (the sheet's three-block head,
+      bolt and collar) but painted all four the same purple stone.
+      Dropped when the user moved on.
+    - *Set 2, text, four hammers:* birch, copper, ice and emerald, side by
+      side. Each material shows mostly on the handle or as an accent
+      (three heads are grey iron), and the hidden sides are painted
+      inconsistently (the back of the birch handle is banded like the
+      emerald's).
+    - *Set 3, text, twenty:* asked for 4 rows of 5 of birch, bamboo, cherry
+      wood, ebony wood, brick, marble, sandstone, obsidian, moss-covered
+      stone, iron, copper, mithril, ice, emerald, sapphire, amethyst,
+      topaz, coral, dragon scale and bone. Meshy made 3 rows of 9 (some
+      only a handle or a bone, with loose knobs between), mostly wooden
+      mallets; about twelve of the twenty materials can be told apart
+      (brick, moss stone, birch, bone, ice, iron and gem accents among
+      them); each hammer gets about 600 triangles and a small share of one
+      2048 texture. *Call:* not imported; one prompt per hammer (the pilot)
+      gives far better hammers for the same 15 credits each.
   - **Rule from the user:** nothing glows in streaks or cracks. On a boss,
     light comes only from eyes, cores, gems and inset recesses.
     - *Enforced in the painters, not by hand:* a review of the 201 new
