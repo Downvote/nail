@@ -208,6 +208,7 @@ export type RunState = {
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
+	rank: number?, -- the run's hammer's own rarity (1 in rank): nails past it sway faster
 }
 
 export type StrikeOutcome = {

@@ -260,14 +260,7 @@ return function(T)
 			expect(Run.swaySpeed(100)).toBeNear(Config.COMBO_SWAY_MAX)
 		end)
 
-		it("sways faster over a rarer material, up to the cap, and the combo on top", function()
-			local function period(id: string, streak: number?)
-				local s = fresh()
-				s.material = id
-				s.comboCount = streak or 0
-				Run.retimeSway(s, NOW, 0)
-				return s.swayPeriod
-			end
+		it("sways faster over a nail past the hammer's rarity, the further the faster", function()
 			local function pick(lo: number, hi: number): string
 				for _, material in Materials.list() do
 					if material.chance >= lo and material.chance < hi and not material.boss then
@@ -276,42 +269,77 @@ return function(T)
 				end
 				error(`no material between 1 in {lo} and 1 in {hi}`)
 			end
-			local common, rare, far = pick(1, 3), pick(100, 1000), pick(1e5, 1e6)
+			local function period(id: string, rank: number, streak: number?)
+				local stats = table.clone(starter)
+				stats.rank = rank
+				local s = fresh(stats)
+				s.material = id
+				s.comboCount = streak or 0
+				Run.retimeSway(s, NOW, 0)
+				return s.swayPeriod
+			end
 			local base = Config.NAIL.swayPeriod
-			local commonChance = Materials.get(common).chance
-			expect(period(common)).toBeNear(base / Materials.swaySpeed(commonChance))
-			expect(period(rare) < period(common)).toBe(true)
-			expect(period(rare)).toBeNear(
-				base / (1 + Config.SWAY_PER_DECADE * math.log10(Materials.get(rare).chance))
-			)
+			local rare = pick(100, 1000)
+			local chance = Materials.get(rare).chance
+			-- a hammer as rare as the nail, or rarer: the base speed
+			expect(period(rare, chance)).toBeNear(base)
+			expect(period(rare, 1e9)).toBeNear(base)
+			expect(period(pick(1, 3), 1e3)).toBeNear(base)
+			-- past it: faster, by how far past
+			local one = period(rare, chance / 10)
+			local two = period(rare, chance / 100)
+			expect(one).toBeNear(base / (1 + Config.SWAY_PER_GAP))
+			expect(two).toBeNear(base / (1 + 2 * Config.SWAY_PER_GAP))
+			expect(two < one and one < base).toBe(true)
 			-- capped
-			expect(period(far)).toBeNear(base / Config.SWAY_MAX)
-			expect(Materials.swaySpeed(1e9)).toBe(Config.SWAY_MAX)
-			-- the combo's speed-up multiplies the material's
-			expect(period(rare, 5)).toBeNear(period(rare) / Run.swaySpeed(5))
+			expect(period(pick(1e5, 1e6), 1)).toBeNear(base / Config.SWAY_MAX)
+			expect(Run.gapSway(100)).toBe(Config.SWAY_MAX)
+			-- the combo's speed-up multiplies on top
+			expect(period(rare, chance / 10, 5)).toBeNear(one / Run.swaySpeed(5))
 		end)
+
+		it(
+			"slows back to the nail's own base speed past the hammer when the combo runs dry",
+			function()
+				local stats = table.clone(starter)
+				stats.rank = 1
+				local s = fresh(stats)
+				s.material = "gold"
+				Run.retimeSway(s, NOW, 0)
+				expect(Run.swayBase(s)).toBeNear(s.swayPeriod)
+				expect(Run.swayBase(s) < Config.NAIL.swayPeriod).toBe(true)
+			end
+		)
 
 		it("keeps a boss's own timing", function()
 			for _, material in Materials.list() do
 				if material.boss then
-					expect(Materials.nail(material.id).swayPeriod).toBe(Config.NAIL.swayPeriod)
+					local s = fresh()
+					s.material = material.id
+					expect(Run.swayBase(s)).toBe(Config.NAIL.swayPeriod)
 				end
 			end
 		end)
 
-		it("every hammer sways at the same speed", function()
-			local slow, fast = fresh(), fresh(statsFor("titanobsidian"))
-			fast.boss = nil
-			fast.material = slow.material
-			Run.retimeSway(slow, NOW, 0)
-			Run.retimeSway(fast, NOW, 0)
-			expect(fast.swayPeriod).toBe(slow.swayPeriod)
-			for _, hammer in Config.HAMMERS do
-				for _, effect in hammer.effects do
-					expect((effect.kind :: string) ~= "steady").toBe(true)
+		it(
+			"no hammer sways faster by a stat of its own: only its rarity against the nail's",
+			function()
+				local strong = statsFor("titanobsidian")
+				local plain = table.clone(starter)
+				plain.rank = strong.rank
+				local slow, fast = fresh(plain), fresh(strong)
+				fast.boss = nil
+				fast.material = slow.material
+				Run.retimeSway(slow, NOW, 0)
+				Run.retimeSway(fast, NOW, 0)
+				expect(fast.swayPeriod).toBe(slow.swayPeriod)
+				for _, hammer in Config.HAMMERS do
+					for _, effect in hammer.effects do
+						expect((effect.kind :: string) ~= "steady").toBe(true)
+					end
 				end
 			end
-		end)
+		)
 	end)
 
 	describe("levels and materials", function()

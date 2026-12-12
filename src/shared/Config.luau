@@ -92,8 +92,9 @@ Config.STATION_SPACING = 64
 
 ---------------------------------------------------------------------------
 -- The nail: how hard it is depends only on its material, never on how far
--- into the run it is. Every nail bends the same; a rarer material is
--- harder, swings faster, has tighter windows and pays more:
+-- into the run it is. Every nail sways and bends the same; a rarer
+-- material is harder, has tighter timing windows and pays more (and a nail
+-- rarer than the hammer is much harder again, below):
 --   hardness = strike(chance) / strike(1)
 --   coins    = NAIL.coinsPerMm * chance ^ MATERIAL_COINS (per mm)
 -- where strike(c) = 1 + TRAIN_MULT_SCALE * sqrt(HAMMER_POWER * c ^
@@ -111,14 +112,6 @@ Config.MATERIAL_COINS = 0.35
 -- effects widen them as before.
 Config.WINDOW_PER_DECADE = 0.88
 
--- The hammer sways faster over a rarer material: SWAY_PER_DECADE quicker
--- for each decade of its rarity (1 in 10: x1.1, 1 in 100: x1.2, 1 in
--- 1,000: x1.3), never more than SWAY_MAX times the base speed (reached at
--- 1 in 100,000). A boss's fight keeps its own timing. A combo speeds the
--- sway up on top of this, as before (COMBO_SWAY_MAX).
-Config.SWAY_PER_DECADE = 0.1
-Config.SWAY_MAX = 1.5
-
 -- A nail rarer than the hammer is much harder, the more so the further
 -- past the hammer's own rarity it is. For each decade past it:
 --   the timing windows narrow by WINDOW_PER_GAP (one decade x0.5, two
@@ -126,12 +119,20 @@ Config.SWAY_MAX = 1.5
 --   each hit drives DEPTH_PER_GAP as deep (one decade takes 2.5 times the
 --     hits, two 6.25 times, three about 16 times);
 --   a glancing hit bends the nail BEND_PER_GAP times as far (one decade
---     x1.6, two x2.6, three x4.1).
+--     x1.6, two x2.6, three x4.1);
+--   the hammer sways faster (SWAY_PER_GAP, below).
 -- Gaps between are in proportion (half a decade, the square root).
 Config.WINDOW_PER_GAP = 0.5
 Config.WINDOW_MIN = 0.1
 Config.DEPTH_PER_GAP = 0.4
 Config.BEND_PER_GAP = 1.6
+-- ...and the hammer sways faster over it: SWAY_PER_GAP quicker for each
+-- decade past the hammer's rarity (one decade x1.15, two x1.3, three
+-- x1.45), never more than SWAY_MAX times the base speed (from 3.3 decades
+-- past). A nail as common as the hammer, or commoner, sways at the base
+-- speed. A combo speeds the sway up on top of this (COMBO_SWAY_MAX).
+Config.SWAY_PER_GAP = 0.15
+Config.SWAY_MAX = 1.5
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.

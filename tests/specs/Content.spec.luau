@@ -37,7 +37,7 @@ return function(T)
 
 	describe("nails", function()
 		it(
-			"a rarer material is harder, faster, tighter and pays more; every nail bends the same",
+			"a rarer material is harder, tighter and pays more; every nail sways and bends the same",
 			function()
 				local list = table.clone(Materials.list())
 				table.sort(list, function(a, b)
@@ -48,13 +48,10 @@ return function(T)
 					local cur = Materials.nail(list[i].id)
 					expect(cur.hardness >= prev.hardness).toBe(true)
 					expect(cur.coinsPerMm >= prev.coinsPerMm).toBe(true)
+					expect(cur.swayPeriod).toBe(prev.swayPeriod)
 					if not cur.material.boss and not prev.material.boss then
 						expect(cur.windowMult <= prev.windowMult).toBe(true)
-						expect(cur.swayPeriod <= prev.swayPeriod).toBe(true)
 					end
-					expect(cur.swayPeriod >= Config.NAIL.swayPeriod / Config.SWAY_MAX - 1e-9).toBe(
-						true
-					)
 					expect(cur.bendFactor).toBe(prev.bendFactor)
 					prev = cur
 				end

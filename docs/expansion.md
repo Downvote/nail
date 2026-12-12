@@ -129,15 +129,22 @@ and the calls made where they left something open (marked *call*).
     levers at once, since the windows alone were not enough: more hits
     means more chances at the three glancing hits that snap a nail.
   - *Later request:* "make it such that the hammer moves faster if the
-    rarity of the material is higher as well, up to a cap". The sway is
-    now 0.1 faster for each decade of the material's rarity
-    (`Config.SWAY_PER_DECADE`, `Materials.swaySpeed`): 1 in 10 x1.1, 1 in
-    100 x1.2, 1 in 1,000 x1.3, capped at x1.5 from 1 in 100,000
-    (`Config.SWAY_MAX`). The combo's speed-up (up to x1.5) multiplies on
-    top, so the fastest swing is 2.25 times the base. *Call:* it depends
-    on the material alone, not on the hammer, like the material's own
-    window narrowing. *Call:* a boss fight keeps its own timing (bosses
-    are off for now).
+    rarity of the material is higher as well, up to a cap", then "they
+    should depend on your hammer, if the hammer is equal or higher rarity
+    than the material, this penalty doesnt apply, otherwise it gets
+    faster, scaling with how far the material rarity is from the hammer".
+    A nail as common as the hammer, or commoner, sways at the base speed.
+    Past the hammer's rarity the sway is 0.15 faster for each decade past
+    it (`Config.SWAY_PER_GAP`, `Run.gapSway`, `Run.swayBase`): one decade
+    x1.15, two x1.3, three x1.45, capped at x1.5 from about 3.3 decades
+    (`Config.SWAY_MAX`). For the starter (1 in 1): steel (1 in 10) x1.15,
+    gold (1 in 60) about x1.27, a 1-in-1,000 material x1.45. The combo's speed-up (up to
+    x1.5) multiplies on top, so the fastest swing is 2.25 times the base.
+    The run keeps its hammer's rarity (`RunState.rank`, and a `Rank`
+    attribute on the bench for other players' views) so the sway can
+    slow back to the right speed when the combo runs dry. *Call:* a boss
+    fight keeps its own timing (bosses are off for now). *Call:* half a
+    decade counts half, as for the other gap penalties.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it

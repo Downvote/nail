@@ -138,6 +138,29 @@ function Run.swaySpeed(streak: number): number
 	return math.min(1 + math.max(streak, 0) * Config.COMBO_SWAY_STEP, Config.COMBO_SWAY_MAX)
 end
 
+-- How many decades a 1-in-`chance` material is rarer than a hammer of 1 in
+-- `rank` (0 if it is not).
+local function decadesPast(chance: number, rank: number): number
+	return math.max(0, math.log10(math.max(chance, 1) / math.max(rank, 1)))
+end
+
+-- How much faster than the base the hammer sways over a nail this many
+-- decades past its own rarity (Config.SWAY_PER_GAP, at most SWAY_MAX).
+function Run.gapSway(gap: number): number
+	return math.min(1 + Config.SWAY_PER_GAP * math.max(gap, 0), Config.SWAY_MAX)
+end
+
+-- The current nail's sway period before the combo: the base, quicker the
+-- further the nail is past the run's hammer's rarity (RunState.rank). A
+-- boss's fight keeps its own timing.
+function Run.swayBase(state: RunState): number
+	local nail = Run.nail(state)
+	if nail.material.boss then
+		return nail.swayPeriod
+	end
+	return nail.swayPeriod / Run.gapSway(decadesPast(nail.material.chance, state.rank or 1))
+end
+
 -- Sway cycles completed since swayStart. The hammer swings at the streak's
 -- speed until the combo runs dry (swaySlowAt), then at the nail's base
 -- speed, so it slows down the moment the bar empties.
@@ -152,7 +175,7 @@ function Run.swayPhase(state: RunState, t: number): number
 		return elapsed / state.swayPeriod
 	end
 	local fast = math.max(0, slowAt - state.swayStart)
-	local basePeriod = Run.nail(state).swayPeriod
+	local basePeriod = Run.swayBase(state)
 	return fast / state.swayPeriod + (elapsed - fast) / basePeriod
 end
 
@@ -192,7 +215,7 @@ function Run.gap(stats: RunStats, nail: NailDef): number
 	if nail.material.boss then
 		return 0
 	end
-	return math.max(0, math.log10(math.max(nail.material.chance, 1) / math.max(stats.rank or 1, 1)))
+	return decadesPast(nail.material.chance, stats.rank or 1)
 end
 
 -- How much a nail's material narrows the timing windows for this hammer:
@@ -261,7 +284,7 @@ end
 -- (cycles, 0..1) at time `at` and carries on from there, so a speed change
 -- never makes it jump.
 function Run.retimeSway(state: RunState, at: number, phase: number)
-	local basePeriod = Run.nail(state).swayPeriod
+	local basePeriod = Run.swayBase(state)
 	local speed = Run.swaySpeed(state.comboCount)
 	state.swayPeriod = basePeriod / speed
 	state.swayStart = at - phase * state.swayPeriod
@@ -375,6 +398,7 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		boss = nil,
 		seq = 0,
 		upcoming = {},
+		rank = stats.rank or 1,
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)
