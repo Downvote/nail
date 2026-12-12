@@ -201,7 +201,7 @@ def shape(b: dict, hid: str, base_id: str):
     hv[f[head].ravel()] = True
     zb = float(b["bottom"])
     hx = np.abs(v[hv, 0]).max()
-    sx = np.clip(mi.painted_head(ALIAS.get(hid, hid)) / mi.painted_head(base_id) * rng.uniform(0.93, 1.07), 0.78, 1.3)
+    sx = np.clip(mi.painted_head(hid) / mi.painted_head(base_id) * rng.uniform(0.93, 1.07), 0.78, 1.3)
     sy = rng.uniform(0.85, 1.2)
     sz = rng.uniform(0.85, 1.2)
     bulge = rng.choice([-1.0, 1.0]) * rng.uniform(0.04, 0.13)
