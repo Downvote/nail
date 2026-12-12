@@ -79,6 +79,22 @@
   "file": "Hammers11_Color.png",
   "sha256": "8fed8d033fa4df9375c5d5fe51f16d0c62b9d9b9226b648dc536cc51025fe959"
  },
+ "Hammers11_Emissive": {
+  "assetId": "121850732558200",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers11_Emissive.png",
+  "sha256": "15b59c4a846699a9ce9b873131bf26702e5d5f5184ffdd54f0c1777fa4743b4b"
+ },
+ "Hammers11_Metalness": {
+  "assetId": "137477915680122",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers11_Metalness.png",
+  "sha256": "56f4f6bd803f2c0a69e8f0f9a0cdcc1b7d186449a0bf05345ec05b0ecbf56899"
+ },
  "Hammers11_Normal": {
   "assetId": "80175029372051",
   "creator": {
@@ -86,6 +102,30 @@
   },
   "file": "Hammers11_Normal.png",
   "sha256": "5f64d8b6558742a41f1c33a28df2311bf7b252cd30a20ebdf1f693a1b42ab0c6"
+ },
+ "Hammers11_Roughness": {
+  "assetId": "90017645386579",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers11_Roughness.png",
+  "sha256": "96b6254f8c7ea80215b8f26b748fc8e056a3c8f634b3fbaf9f444e0dd4adb312"
+ },
+ "Hammers12_Color": {
+  "assetId": "92506235518084",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers12_Color.png",
+  "sha256": "1a10cfc1f0e0be7b5799f29e33fc83feb40e597f047b1433b65fbb1b218c5025"
+ },
+ "Hammers12_Normal": {
+  "assetId": "110690466491750",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers12_Normal.png",
+  "sha256": "a309102b256145513c501d9ddd7f2073dd2e2aadb2e6a52d42bc301ae0e1cb56"
  },
  "Hammers1_Color": {
   "assetId": "101432377807004",
