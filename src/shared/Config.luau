@@ -57,11 +57,12 @@ Config.BREAK_THROUGH_MAX = 50
 -- a clean miss breaks it (and empties the bar).
 Config.COMBO_GAIN = { Perfect = 0.14, Good = 0.06, Off = 0.03, Miss = -1 }
 Config.COMBO_BONUS = 2.0 -- strength = 1 + fill * COMBO_BONUS
--- Both scale with the hammer's combo speed: it keeps the combo longer.
+-- The same for every hammer.
 Config.COMBO_GRACE = 1.0 -- seconds after a strike before the bar drains
 Config.COMBO_DRAIN = 0.22 -- fill lost per second once draining
 -- Each hit in a row speeds the sway up by this much, up to the cap
 -- (1.5x at a 5-hit streak). Back to normal speed after a miss or when the bar runs dry.
+-- Every hammer sways at the same speed: no stat or effect changes it.
 Config.COMBO_SWAY_STEP = 0.1
 Config.COMBO_SWAY_MAX = 1.5
 
@@ -1463,7 +1464,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Whispers when the wind blows.",
 		{
 			accent = "#6AC8FF",
-			effects = { fx("steady", 0.38) },
+			effects = { fx("wideWindow", 0.11) },
 		}
 	),
 	m(
@@ -1477,7 +1478,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Bark that grew crystals instead of leaves.",
 		{
 			accent = "#C8A8FF",
-			effects = { fx("steady", 0.385) },
+			effects = { fx("wideWindow", 0.112) },
 		}
 	),
 	m(
@@ -1561,7 +1562,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Cold crystal lit like the moon.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("steady", 0.4) },
+			effects = { fx("wideWindow", 0.116) },
 		}
 	),
 	m(
@@ -2010,7 +2011,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ice from the heart of a glacier.",
 		{
 			accent = "#DFF8FF",
-			effects = { fx("steady", 0.6) },
+			effects = { fx("wideWindow", 0.174) },
 		}
 	),
 	m(
@@ -2324,7 +2325,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			accent = "#A84AFF",
 			effects = {
 				fx("revive", 1, { keep = 0.432 }),
-				fx("steady", 0.474),
+				fx("wideWindow", 0.137),
 			},
 			effectName = "Hollow Bark",
 		}
@@ -2797,7 +2798,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB84A",
 			boss = "golem",
-			effects = { fx("ironWill", 0.6), fx("steady", 0.5) },
+			effects = { fx("ironWill", 0.6), fx("wideWindow", 0.145) },
 			effectName = "Unshakable",
 		}
 	),
@@ -2882,14 +2883,12 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 -- effects from the material's list.
 --   power      = HAMMER_POWER * chance ^ HAMMER_POWER_EXP
 --   luck       = chance ^ HAMMER_LUCK_EXP            (1 = no bonus)
---   comboSpeed = HAMMER_COMBO_SPEED * log10(chance)  (fraction)
 --   comboGain  = HAMMER_COMBO_GAIN * log10(chance)   (fraction)
 ---------------------------------------------------------------------------
 Config.STARTER_HAMMER = "rusty"
 Config.HAMMER_POWER = 10
 Config.HAMMER_POWER_EXP = 0.72
 Config.HAMMER_LUCK_EXP = 0.26
-Config.HAMMER_COMBO_SPEED = 0.05
 Config.HAMMER_COMBO_GAIN = 0.3
 
 -- Two significant figures, so stats read cleanly.
@@ -2932,7 +2931,7 @@ Config.HAMMERS = {
 		material = nil,
 		chance = 1,
 		rarity = "Common",
-		stats = { power = 0, luck = 1, comboSpeed = 0, comboGain = 0 },
+		stats = { power = 0, luck = 1, comboGain = 0 },
 		effects = {},
 		headColor = "#5C5456",
 		handleColor = "#9E5F3A",
@@ -2967,7 +2966,6 @@ for _, spec in MATERIAL_SPECS do
 		stats = {
 			power = round2(Config.HAMMER_POWER * spec.chance ^ Config.HAMMER_POWER_EXP),
 			luck = math.floor(spec.chance ^ Config.HAMMER_LUCK_EXP * 100 + 0.5) / 100,
-			comboSpeed = math.floor(Config.HAMMER_COMBO_SPEED * decades * 100 + 0.5) / 100,
 			comboGain = math.floor(Config.HAMMER_COMBO_GAIN * decades * 100 + 0.5) / 100,
 		},
 		effects = spec.effects or {},
@@ -3042,7 +3040,14 @@ Config.BOSSES = {
 
 -- Boss fights (see Logic/Boss).
 Config.BOSS_INTRO = 4.5 -- seconds from the boss material's reveal to the first swing
-Config.BOSS_DISTANCE = 11 -- studs behind the nail that a boss stands, facing the camera
+-- A boss stands right behind the bench, facing the camera, as close as its
+-- fight lets it (Shared.BossReach, measured by tools/bosses/reach.py):
+-- nothing of it within BossReach.LOW of the ground comes nearer the nail
+-- than BOSS_CLEAR.low (the bench's back edge, and a little room), and
+-- nothing at all nearer than BOSS_CLEAR.high (just behind the nails, so it
+-- never covers them). Shared.Logic.BossSpot works it out.
+Config.BOSS_CLEAR = { low = 2.2, high = 1.2 }
+Config.BOSS_DISTANCE = 11 -- studs behind the nail, for a boss with no measurement
 Config.BOSS_NAIL_X = 0.625 -- sway units from the middle to the side nails
 Config.BOSS_START_DEPTH = 0.15 -- the three nails stand tapped in this far
 Config.BOSS_DEPTH = 0.09 -- depth a Perfect drives at an empty combo bar

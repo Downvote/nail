@@ -270,7 +270,7 @@ local function onPauseRun(player: Player, rawPaused: unknown)
 	local now = Workspace:GetServerTimeNow()
 	local changed = if rawPaused
 		then Run.pause(session.state, now)
-		else Run.resume(session.state, now, session.stats)
+		else Run.resume(session.state, now)
 	if changed then
 		Stations.applyRun(player, session.state, nil)
 	end
@@ -330,9 +330,9 @@ function Runs.debugForceMaterial(player: Player, materialId: string): boolean
 	local state = session.state
 	local now = Workspace:GetServerTimeNow()
 	if state.pausedAt > 0 then
-		Run.resume(state, now, session.stats)
+		Run.resume(state, now)
 	end
-	Run.forceMaterial(state, now, materialId, session.stats)
+	Run.forceMaterial(state, now, materialId)
 	Stations.applyRun(player, state, nil)
 	sendUpdate(player, session, nil, nil)
 	return true

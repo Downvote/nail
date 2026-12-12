@@ -840,13 +840,13 @@ end
 ---------------------------------------------------------------------------
 -- Hammers: the picked hammer
 ---------------------------------------------------------------------------
-local STAT_ICONS = { "statPower", "statLuck", "statSpeed", "statGain" }
-local STAT_NAMES = { "Power", "Luck", "Combo\nSpeed", "Combo\nGain" }
+-- three columns across the reference's four (Combo Speed is gone)
+local STAT_ICONS = { "statPower", "statLuck", "statGain" }
+local STAT_NAMES = { "Power", "Luck", "Combo\nGain" }
 local STAT_COLUMNS: { { icon: { number }, center: number } } = {
-	{ icon = { 1118, 485, 1155, 524 }, center = 1192 },
-	{ icon = { 1261, 486, 1296, 521 }, center = 1325 },
-	{ icon = { 1393, 485, 1428, 522 }, center = 1461 },
-	{ icon = { 1522, 483, 1561, 522 }, center = 1594 },
+	{ icon = { 1126, 485, 1163, 524 }, center = 1215 },
+	{ icon = { 1297, 486, 1332, 521 }, center = 1386 },
+	{ icon = { 1467, 483, 1506, 522 }, center = 1558 },
 }
 
 -- A small gold tag over a section ("Stats", "Special Effect").
@@ -1033,7 +1033,7 @@ local function buildRight(root: Frame)
 		}, 2)
 		table.insert(statColumns, { icon = icon, name = name, value = value })
 	end
-	for _, x in { 1246, 1379, 1509 } do
+	for _, x in { 1281, 1451 } do
 		box(panel, RIGHT, x - 1, 470, x + 1, 535, {
 			BackgroundColor3 = Color3.fromHex("#7A5A48"),
 			BackgroundTransparency = 0,

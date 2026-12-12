@@ -4,7 +4,6 @@
 --
 --   revive       value revives per run: a nail that would snap (or be torn
 --                out by a boss) straightens instead; keep = combo kept
---   steady       value (0..1) of the combo's sway speed-up taken away
 --   doubleTap    every `every` seconds, the next hit lands twice
 --   frenzy       every `every` combo hits, a frenzy for `duration` seconds:
 --                strikes value times stronger, luck times `luck`, and
@@ -22,7 +21,6 @@ local Effects = {}
 
 Effects.NAMES = table.freeze({
 	revive = "Second Wind",
-	steady = "Steady Rhythm",
 	doubleTap = "Double Tap",
 	frenzy = "Frenzy",
 	luckyPerfect = "Lucky Strikes",
@@ -34,7 +32,6 @@ Effects.NAMES = table.freeze({
 export type Flat = {
 	revives: number,
 	reviveKeep: number,
-	steady: number,
 	doubleTap: number,
 	frenzyEvery: number,
 	frenzyTime: number,
@@ -51,7 +48,6 @@ function Effects.flatten(effects: { EffectDef }): Flat
 	local flat: Flat = {
 		revives = 0,
 		reviveKeep = 0,
-		steady = 0,
 		doubleTap = 0,
 		frenzyEvery = 0,
 		frenzyTime = 0,
@@ -67,8 +63,6 @@ function Effects.flatten(effects: { EffectDef }): Flat
 		if kind == "revive" then
 			flat.revives += value
 			flat.reviveKeep = math.max(flat.reviveKeep, effect.keep or 0)
-		elseif kind == "steady" then
-			flat.steady = math.clamp(flat.steady + value, 0, 1)
 		elseif kind == "doubleTap" then
 			local every = effect.every or 10
 			flat.doubleTap = if flat.doubleTap > 0 then math.min(flat.doubleTap, every) else every
@@ -105,8 +99,6 @@ function Effects.describe(effect: EffectDef): string
 			elseif keep > 0 then `, keeping {percent(keep)} of your combo`
 			else ""
 		return `Revive {times} per run{kept}.`
-	elseif kind == "steady" then
-		return `The combo speeds the swing up {percent(value)} less.`
 	elseif kind == "doubleTap" then
 		return `Every {effect.every or 10}s, your next hit lands twice.`
 	elseif kind == "frenzy" then

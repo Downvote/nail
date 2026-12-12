@@ -169,10 +169,11 @@ return function(T)
 			expect(Run.comboFillAt(s, t + 60)).toBe(0)
 		end)
 
-		it("combo speed holds the bar longer and combo gain fills it faster", function()
+		it("every hammer holds the bar as long; combo gain fills it faster", function()
 			local fast = statsFor("titanobsidian")
 			local s = Run.new(NOW, fast, SEED)
-			expect(s.comboGrace).toBeGreaterThan(Config.COMBO_GRACE)
+			expect(s.comboGrace).toBe(Config.COMBO_GRACE)
+			expect(s.comboDrain).toBe(Config.COMBO_DRAIN)
 			local a, b = fresh(), fresh(fast)
 			b.boss = nil
 			b.material = "balsa"
@@ -181,15 +182,24 @@ return function(T)
 			expect(b.comboFill).toBeGreaterThan(a.comboFill)
 		end)
 
-		it(
-			"speeds the sway up with each clean hit, up to the cap; steady takes some away",
-			function()
-				expect(Run.swaySpeed(0)).toBe(1)
-				expect(Run.swaySpeed(100)).toBeNear(Config.COMBO_SWAY_MAX)
-				local steady = statsFor("lunar")
-				expect(Run.swaySpeed(100, steady)).toBeLessThan(Config.COMBO_SWAY_MAX)
+		it("speeds the sway up with each clean hit, up to the cap", function()
+			expect(Run.swaySpeed(0)).toBe(1)
+			expect(Run.swaySpeed(100)).toBeNear(Config.COMBO_SWAY_MAX)
+		end)
+
+		it("every hammer sways at the same speed", function()
+			local slow, fast = fresh(), fresh(statsFor("titanobsidian"))
+			fast.boss = nil
+			fast.material = slow.material
+			Run.retimeSway(slow, NOW, 0)
+			Run.retimeSway(fast, NOW, 0)
+			expect(fast.swayPeriod).toBe(slow.swayPeriod)
+			for _, hammer in Config.HAMMERS do
+				for _, effect in hammer.effects do
+					expect((effect.kind :: string) ~= "steady").toBe(true)
+				end
 			end
-		)
+		end)
 	end)
 
 	describe("levels and materials", function()
@@ -351,7 +361,7 @@ return function(T)
 			expect(Run.pause(s, t + 0.2)).toBe(false)
 			expect((Run.canStrike(s, t + 0.5))).toBe(false)
 			expect(Run.comboFillAt(s, t + 30)).toBe(fill)
-			expect(Run.resume(s, t + 5, starter)).toBe(true)
+			expect(Run.resume(s, t + 5)).toBe(true)
 			expect(s.swayStart).toBeNear(t + 5 + Config.RESUME_DELAY)
 			expect(Run.swayOffset(s, t + 5.5)).toBe(-1)
 		end)
@@ -361,7 +371,7 @@ return function(T)
 		local function strikesToDrive(stats, level: number): number
 			local s = fresh(stats)
 			s.level = level
-			Run.retimeSway(s, s.swayStart, 0, stats)
+			Run.retimeSway(s, s.swayStart, 0)
 			local strikes = 0
 			while s.level == level and strikes < 2000 do
 				local outcome = Run.strike(s, botStrikeTime(s), stats)

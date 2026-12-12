@@ -62,7 +62,7 @@ def effects(item, t: float) -> list[str]:
     lerp = lambda a, b: a + (b - a) * t  # noqa: E731
     if tier == "E":
         return [{
-            "wood": fx("steady", lerp(0.3, 0.45)),
+            "wood": fx("wideWindow", lerp(0.087, 0.13)),
             "stone": fx("ironWill", lerp(0.25, 0.4)),
             "metal": fx("coins", lerp(0.4, 0.6)),
             "gem": fx("luckyPerfect", lerp(0.08, 0.12)),
@@ -82,8 +82,8 @@ def effects(item, t: float) -> list[str]:
         }[f]]
     if tier == "M":
         return {
-            "wood": [fx("revive", 1, keep=lerp(0.4, 0.6)), fx("steady", lerp(0.45, 0.6))],
-            "stone": [fx("ironWill", lerp(0.5, 0.65)), fx("steady", lerp(0.35, 0.5))],
+            "wood": [fx("revive", 1, keep=lerp(0.4, 0.6)), fx("wideWindow", lerp(0.13, 0.174))],
+            "stone": [fx("ironWill", lerp(0.5, 0.65)), fx("wideWindow", lerp(0.1, 0.145))],
             "metal": [fx("coins", lerp(1.4, 1.8)), fx("doubleTap", 1, every=round(lerp(7, 5)))],
             "gem": [fx("luckyPerfect", lerp(0.25, 0.35)), fx("wideWindow", lerp(0.2, 0.28))],
             "elemental": [fx("frenzy", lerp(1.8, 2.1), every=25, duration=10, luck=3),

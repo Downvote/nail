@@ -109,12 +109,10 @@ end
 -- Sway and windows
 ---------------------------------------------------------------------------
 
--- Sway speed multiplier for a streak of clean hits: faster each hit, capped
--- (a steady hammer takes some of the speed-up away).
-function Run.swaySpeed(streak: number, stats: RunStats?): number
-	local steady = if stats then stats.steady else 0
-	local cap = 1 + (Config.COMBO_SWAY_MAX - 1) * (1 - steady)
-	return math.min(1 + math.max(streak, 0) * Config.COMBO_SWAY_STEP * (1 - steady), cap)
+-- Sway speed multiplier for a streak of clean hits: faster each hit, capped.
+-- The same for every hammer.
+function Run.swaySpeed(streak: number): number
+	return math.min(1 + math.max(streak, 0) * Config.COMBO_SWAY_STEP, Config.COMBO_SWAY_MAX)
 end
 
 -- Sway cycles completed since swayStart. The hammer swings at the streak's
@@ -195,7 +193,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Combo bar fill at time t: holds for a moment after the last strike, then
--- drains (both set by the hammer's combo speed).
+-- drains (the same for every hammer).
 function Run.comboFillAt(state: RunState, t: number): number
 	local idle = clock(state, t) - state.comboTime - state.comboGrace
 	if idle <= 0 then
@@ -219,9 +217,9 @@ end
 -- Set the sway speed from the current streak. The hammer is at `phase`
 -- (cycles, 0..1) at time `at` and carries on from there, so a speed change
 -- never makes it jump.
-function Run.retimeSway(state: RunState, at: number, phase: number, stats: RunStats?)
+function Run.retimeSway(state: RunState, at: number, phase: number)
 	local basePeriod = Run.nail(state).swayPeriod
-	local speed = Run.swaySpeed(state.comboCount, stats)
+	local speed = Run.swaySpeed(state.comboCount)
 	state.swayPeriod = basePeriod / speed
 	state.swayStart = at - phase * state.swayPeriod
 	state.swaySlowAt = if speed > 1 then Run.comboEndsAt(state) else 0
@@ -323,8 +321,8 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		comboFill = 0,
 		comboTime = 0,
 		comboCount = 0,
-		comboGrace = Config.COMBO_GRACE * (1 + stats.comboSpeed),
-		comboDrain = Config.COMBO_DRAIN / (1 + stats.comboSpeed),
+		comboGrace = Config.COMBO_GRACE,
+		comboDrain = Config.COMBO_DRAIN,
 		swayStart = 0,
 		swayPeriod = 1,
 		swaySlowAt = 0,
@@ -347,7 +345,7 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 	local start = now + Config.START_DELAY + (if material.boss then Config.BOSS_INTRO else 0)
 	setUpNail(state, start)
 	state.comboTime = start
-	Run.retimeSway(state, start, 0, stats)
+	Run.retimeSway(state, start, 0)
 	return state
 end
 
@@ -369,7 +367,7 @@ end
 
 -- QA (the /boss and /material commands): make the current nail one of
 -- `materialId`, swinging after its entrance.
-function Run.forceMaterial(state: RunState, t: number, materialId: string, stats: RunStats)
+function Run.forceMaterial(state: RunState, t: number, materialId: string)
 	if not Materials.exists(materialId) then
 		return
 	end
@@ -377,7 +375,7 @@ function Run.forceMaterial(state: RunState, t: number, materialId: string, stats
 	local start = t + Run.breather(Materials.get(materialId))
 	setUpNail(state, start)
 	state.comboTime = start
-	Run.retimeSway(state, start, 0, stats)
+	Run.retimeSway(state, start, 0)
 end
 
 -- There is no cooldown: strike as often as you like. Each strike must just be
@@ -425,11 +423,11 @@ end
 
 -- After the last nail a strike finished: the next one starts after its
 -- breather (plus `extra`), at the same streak speed.
-local function nextNail(state: RunState, stats: RunStats, t: number, extra: number)
+local function nextNail(state: RunState, t: number, extra: number)
 	local start = t + extra + Run.breather(Materials.get(state.material))
 	setUpNail(state, start)
 	state.comboTime = start -- the bar doesn't drain during the breather
-	Run.retimeSway(state, start, 0, stats)
+	Run.retimeSway(state, start, 0)
 end
 
 -- Combo bookkeeping shared by every strike. Any hit that touches a nail
@@ -452,7 +450,7 @@ local function updateCombo(
 	state.comboFill = math.clamp(fill + gain, 0, 1)
 	state.comboTime = t
 	state.comboCount = if quality == "Miss" then 0 else streak + (if twice then 2 else 1)
-	Run.retimeSway(state, t, phase, stats)
+	Run.retimeSway(state, t, phase)
 	state.lastStrike = t
 	state.nailStrikes += 1
 	state.seq += 1
@@ -580,7 +578,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 		state.lastStrike = t
 		state.nailStrikes += 1
 		state.seq += 1
-		Run.retimeSway(state, t, phase, stats)
+		Run.retimeSway(state, t, phase)
 	end
 
 	local coinRate = Config.NAIL_LENGTH_MM * (1 + stats.coinBonus)
@@ -617,7 +615,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 				breakNail(state, stats, t, outcome)
 			end
 		end
-		nextNail(state, stats, t, 0)
+		nextNail(state, t, 0)
 	end
 
 	return outcome
@@ -735,7 +733,7 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOu
 		state.lastStrike = t
 		state.nailStrikes += 1
 		state.seq += 1
-		Run.retimeSway(state, t, phase, stats)
+		Run.retimeSway(state, t, phase)
 	end
 
 	if snapping then
@@ -762,7 +760,7 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOu
 	if target.depth >= 1 - EPSILON then
 		outcome.bossWon = true
 		breakNail(state, stats, t, outcome)
-		nextNail(state, stats, t, Run.BOSS_OUTRO)
+		nextNail(state, t, Run.BOSS_OUTRO)
 		return outcome
 	end
 
@@ -772,7 +770,7 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOu
 		Boss.advance(boss, bossSeed(state), start)
 		outcome.phaseChanged = true
 		state.comboTime = math.max(state.comboTime, start - state.comboGrace)
-		Run.retimeSway(state, start, 0, stats)
+		Run.retimeSway(state, start, 0)
 	end
 
 	return outcome
@@ -847,7 +845,7 @@ end
 -- RESUME_DELAY, as it does for every new nail, so a pause can never be
 -- used to line up a free centred hit. A boss's timers move on with it.
 -- False if the run wasn't paused.
-function Run.resume(state: RunState, t: number, stats: RunStats?): boolean
+function Run.resume(state: RunState, t: number): boolean
 	local pausedAt = state.pausedAt
 	if pausedAt <= 0 then
 		return false
@@ -872,7 +870,7 @@ function Run.resume(state: RunState, t: number, stats: RunStats?): boolean
 	if boss then
 		Boss.shift(boss, shift)
 	end
-	Run.retimeSway(state, restart, 0, stats)
+	Run.retimeSway(state, restart, 0)
 	return true
 end
 

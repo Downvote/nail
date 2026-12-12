@@ -1122,18 +1122,13 @@ function Forge.levelText(hammer: Types.HammerData): string
 end
 
 -- A hammer's stats the way the details panel lists them (the reference's
--- Power, Luck, Combo Speed and Combo Gain), its power at `level` (1 if not
+-- Power, Luck and Combo Gain), its power at `level` (1 if not
 -- given; Logic/Levels).
 function Forge.attributes(stats: Types.HammerStats, level: number?): { Attribute }
 	local power = Levels.power(stats.power, level or 1)
 	return {
 		{ icon = "impact", label = "Power", value = `+{Format.number(power)}` },
 		{ icon = "clover", label = "Luck", value = Format.luck(stats.luck) },
-		{
-			icon = "bolt",
-			label = "Combo Speed",
-			value = `+{math.floor(stats.comboSpeed * 100 + 0.5)}%`,
-		},
 		{
 			icon = "sparkle",
 			label = "Combo Gain",

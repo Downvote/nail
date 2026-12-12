@@ -1,6 +1,7 @@
 --!strict
 -- The boss itself. While a station's "Boss" attribute names a boss, it
--- stands Config.BOSS_DISTANCE studs behind the nail, facing the camera:
+-- stands right behind the bench, facing the camera, as close as its moves
+-- let it (Shared.Logic.BossSpot):
 --   arriving  it drops from above and lands with a thud and dust (the
 --             dragon glides down), then shows off its signature move
 --   fighting  it breathes and looks about, does its signature move every
@@ -19,9 +20,9 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
-local Config = require(Shared.Config)
 local BossMesh = require(Shared.BossMesh)
 local BossAnim = require(Shared.BossAnim)
+local BossSpot = require(Shared.Logic.BossSpot)
 
 local Client = script.Parent.Parent
 local Sounds = require(Client.Sounds)
@@ -117,14 +118,14 @@ local function isMine(station: Model): boolean
 	return localPlayer:GetAttribute("Station") == station.Name
 end
 
--- Where a boss stands for this station: behind the nail, on the ground,
--- facing +Z (the camera).
-local function spot(station: Model, exclude: { Instance }): CFrame?
+-- Where a boss stands for this station: right behind the bench, on the
+-- ground, facing +Z (the camera).
+local function spot(station: Model, id: string, exclude: { Instance }): CFrame?
 	local point = station:FindFirstChild("NailPoint")
 	if not point or not point:IsA("BasePart") then
 		return nil
 	end
-	local at = point.Position + Vector3.new(0, 0, -Config.BOSS_DISTANCE)
+	local at = point.Position + Vector3.new(0, 0, -BossSpot.distance(id))
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = exclude
@@ -195,7 +196,7 @@ local function build(station: Model, id: string): Rig?
 	local looks = ReplicatedStorage:FindFirstChild("BossLooks")
 	local model = Instance.new("Model")
 	model.Name = `Boss_{id}`
-	local origin = spot(station, { model, folder })
+	local origin = spot(station, id, { model, folder })
 	if not origin then
 		model:Destroy()
 		return nil
@@ -565,7 +566,7 @@ local function watch(station: Model)
 				if isMine(station) then
 					-- the courtyard round your bench turns the boss's way
 					local o = made.origin.Position
-					BossArena.begin(id, station, Vector3.new(o.X, o.Y, o.Z + Config.BOSS_DISTANCE))
+					BossArena.begin(id, station, Vector3.new(o.X, o.Y, o.Z + BossSpot.distance(id)))
 				end
 			end
 		end)

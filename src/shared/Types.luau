@@ -9,13 +9,11 @@ export type Quality = "Perfect" | "Good" | "Off" | "Miss"
 export type HammerStats = {
 	power: number, -- at level 1; each level adds more (see Logic/Levels)
 	luck: number, -- 1 = no bonus; each material broken adds this much luck times LUCK_PER_BREAK
-	comboSpeed: number, -- fraction: the combo bar holds this much longer and drains this much slower
 	comboGain: number, -- fraction: each hit fills the bar this much more
 }
 
 export type EffectKind =
 	"revive"
-	| "steady"
 	| "doubleTap"
 	| "frenzy"
 	| "luckyPerfect"
@@ -43,11 +41,9 @@ export type RunStats = {
 	window: number, -- timing window multiplier from power
 	luck: number,
 	rank: number, -- the hammer's own rarity (1 in rank); commoner nails come easy
-	comboSpeed: number,
 	comboGain: number,
 	revives: number,
 	reviveKeep: number, -- combo bar kept on a revive (0..1)
-	steady: number, -- 0..1 of the combo's sway speed-up taken away
 	doubleTap: number, -- seconds between double taps
 	frenzyEvery: number, -- combo hits that set off a frenzy
 	frenzyTime: number,

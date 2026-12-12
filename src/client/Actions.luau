@@ -41,7 +41,7 @@ function Actions.setPaused(paused: boolean)
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	local changed = if paused then Run.pause(run, now) else Run.resume(run, now, State.runStats)
+	local changed = if paused then Run.pause(run, now) else Run.resume(run, now)
 	if changed then
 		Net.event("PauseRun"):FireServer(paused)
 		State.RunChanged:Fire(run)

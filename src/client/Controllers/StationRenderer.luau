@@ -182,9 +182,11 @@ type Visual = {
 }
 
 -- A boss fight's other two nails (the bench's own nail is the middle one),
--- and the glow that marks the nail to hit: steady on a target, a flash per
--- nail while a pattern shows.
+-- and what marks the nail to hit: the whole nail lit up (a Highlight over
+-- every piece of it, with a light at its head), pulsing on a target and a
+-- flash per nail while a pattern shows.
 type SideNail = {
+	model: Model, -- the nail's pieces, together so one Highlight covers them
 	parts: { BasePart },
 	offsets: { CFrame },
 	cframes: { CFrame },
@@ -197,6 +199,7 @@ type BossRig = {
 	sides: { [number]: SideNail }, -- nails 1 and 3
 	glows: { Part },
 	lights: { PointLight },
+	highlights: { Highlight }, -- one over each whole nail
 	lit: { number }, -- each glow's brightness last frame (0..1)
 	tops: { number }, -- each head's top above the block, as last drawn
 }
@@ -298,6 +301,7 @@ type View = {
 	nailPoint: BasePart,
 	folder: Folder,
 	-- the nail's pieces, posed together each frame from one nail frame
+	nailModel: Model, -- holds nailParts, so a boss fight can light the whole nail
 	nailParts: { BasePart },
 	nailOffsets: { CFrame },
 	nailCFrames: { CFrame },
@@ -1007,13 +1011,16 @@ local function addStation(station: Instance)
 	folder.Name = station.Name
 	folder.Parent = visualsFolder
 
+	local nailModel = Instance.new("Model")
+	nailModel.Name = "Nail"
+	nailModel.Parent = folder
 	local nailParts: { BasePart } = {}
 	local nailOffsets: { CFrame } = {}
 	local nailCFrames: { CFrame } = {}
 	local nailHead: { BasePart } = {}
 	local nailShank: { BasePart } = {}
 	for _, piece in NAIL do
-		local part = nailPart(piece, folder)
+		local part = nailPart(piece, nailModel)
 		table.insert(nailParts, part)
 		table.insert(nailOffsets, piece.offset)
 		table.insert(nailCFrames, piece.offset)
@@ -1041,6 +1048,7 @@ local function addStation(station: Instance)
 		station = station,
 		nailPoint = nailPoint,
 		folder = folder,
+		nailModel = nailModel,
 		nailParts = nailParts,
 		nailOffsets = nailOffsets,
 		nailCFrames = nailCFrames,
@@ -2187,12 +2195,21 @@ end
 ---------------------------------------------------------------------------
 local GLOW_SIZE = 0.95 -- studs across the disc under a marked head
 local GLOW_GOLD = Color3.fromHex("#FFD45A")
+-- The marked nail, whole: its fill at full strength (transparency) and how
+-- far a target's light pulses down from full, how fast.
+local MARK_FILL = 0.25
+local MARK_PULSE = 0.3
+local MARK_PULSE_HZ = 2.2
 
 local function buildBossRig(view: View, boss: Types.BossState): BossRig
 	local def = Boss.def(boss)
 	local sides: { [number]: SideNail } = {}
 	for _, i in { 1, 3 } do
+		local model = Instance.new("Model")
+		model.Name = `BossNail{i}`
+		model.Parent = view.folder
 		local side: SideNail = {
+			model = model,
 			parts = {},
 			offsets = {},
 			cframes = {},
@@ -2202,7 +2219,7 @@ local function buildBossRig(view: View, boss: Types.BossState): BossRig
 			shown = -1,
 		}
 		for _, piece in NAIL do
-			local part = nailPart(piece, view.folder)
+			local part = nailPart(piece, model)
 			table.insert(side.parts, part)
 			table.insert(side.offsets, piece.offset)
 			table.insert(side.cframes, piece.offset)
@@ -2212,8 +2229,22 @@ local function buildBossRig(view: View, boss: Types.BossState): BossRig
 	end
 	local glows: { Part } = {}
 	local lights: { PointLight } = {}
+	local highlights: { Highlight } = {}
 	local tint = Color3.fromHex(def.glow)
 	for i = 1, Boss.NAILS do
+		-- the whole nail, lit: a bright fill in the boss's colour and a pale
+		-- gold rim round it (hidden behind the hammer like the nail itself)
+		local mark = Instance.new("Highlight")
+		mark.Name = `BossMark{i}`
+		mark.Adornee = if i == 2 then view.nailModel else (sides[i] :: SideNail).model
+		mark.DepthMode = Enum.HighlightDepthMode.Occluded
+		mark.FillColor = tint:Lerp(GLOW_GOLD, 0.45)
+		mark.OutlineColor = GLOW_GOLD:Lerp(Color3.new(1, 1, 1), 0.45)
+		mark.FillTransparency = 1
+		mark.OutlineTransparency = 1
+		mark.Enabled = false
+		mark.Parent = view.folder
+		table.insert(highlights, mark)
 		local glow = visualPart({
 			Name = `BossGlow{i}`,
 			Shape = Enum.PartType.Cylinder,
@@ -2226,14 +2257,21 @@ local function buildBossRig(view: View, boss: Types.BossState): BossRig
 		})
 		local light = Instance.new("PointLight")
 		light.Color = tint:Lerp(GLOW_GOLD, 0.3)
-		light.Range = 5
+		light.Range = 6
 		light.Brightness = 0
 		light.Shadows = false
 		light.Parent = glow
 		table.insert(glows, glow)
 		table.insert(lights, light)
 	end
-	return { sides = sides, glows = glows, lights = lights, lit = { 0, 0, 0 }, tops = { 0, 0, 0 } }
+	return {
+		sides = sides,
+		glows = glows,
+		lights = lights,
+		highlights = highlights,
+		lit = { 0, 0, 0 },
+		tops = { 0, 0, 0 },
+	}
 end
 
 local function clearBossRig(view: View)
@@ -2242,12 +2280,13 @@ local function clearBossRig(view: View)
 		return
 	end
 	for _, side in rig.sides do
-		for _, part in side.parts do
-			part:Destroy()
-		end
+		side.model:Destroy()
 	end
 	for _, glow in rig.glows do
 		glow:Destroy()
+	end
+	for _, mark in rig.highlights do
+		mark:Destroy()
 	end
 	view.boss = nil
 	view.bossStruck = 2
@@ -2319,7 +2358,7 @@ local function updateBoss(
 			if kind == "pattern" then
 				want = if flash == i then 1 else 0
 			elseif swinging or serverNow >= visual.swayStart - 1 then
-				want = if boss.target == i then (if kind == "rising" then 1 else 0.75) else 0
+				want = if boss.target == i then 1 else 0
 			end
 		end
 		local lit = rig.lit[i]
@@ -2331,7 +2370,16 @@ local function updateBoss(
 		local glow = rig.glows[i]
 		glow.CFrame = CFrame.new(top + Vector3.new(0, 0.01, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 		glow.Transparency = 1 - 0.75 * lit
-		rig.lights[i].Brightness = 3 * lit
+		-- a held target breathes so it stays eye-catching; a flash is a flash
+		local pulse = if kind == "pattern"
+			then 1
+			else 1 - MARK_PULSE * (0.5 + 0.5 * math.sin(c * MARK_PULSE_HZ * 2 * math.pi))
+		local shine = lit * pulse
+		rig.lights[i].Brightness = 4 * shine
+		local mark = rig.highlights[i]
+		mark.Enabled = lit > 0.02
+		mark.FillTransparency = 1 - (1 - MARK_FILL) * shine
+		mark.OutlineTransparency = 1 - shine
 	end
 	local middle = boss.nails[2]
 	return math.clamp(Boss.depthAt(boss, 2, c), 0, 1), middle.bend

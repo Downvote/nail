@@ -65,10 +65,7 @@ end
 -- Rough single number for sorting and "is this better?" hints.
 function Hammers.rating(data: HammerData): number
 	local s = Hammers.stats(data)
-	return math.log10(1 + Hammers.power(data))
-		+ 2 * math.log10(s.luck)
-		+ s.comboSpeed
-		+ s.comboGain * 0.5
+	return math.log10(1 + Hammers.power(data)) + 2 * math.log10(s.luck) + s.comboGain * 0.5
 end
 
 -- Best first: rarest material, then rating.

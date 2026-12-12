@@ -7,9 +7,9 @@
 -- round your own bench only.
 --
 -- Places are in studs from the ground under the nail: x to the right as the
--- camera sees it, y up, z towards the camera. The boss stands at z =
--- -Config.BOSS_DISTANCE, the camera at about (0, 4.7, 12.1), and the
--- courtyard's walls run along x = -6.5 and 6.4. Nothing is placed between
+-- camera sees it, y up, z towards the camera. The boss stands 6 to 11
+-- studs behind the nail (Shared.Logic.BossSpot), the camera at about
+-- (0, 4.7, 12.1), and the courtyard's walls run along x = -6.5 and 6.4. Nothing is placed between
 -- the camera and the bench (SIGHTLINE), so the nails always read.
 --
 -- An arena's strength runs from BASE as the fight starts to 1 as a nail

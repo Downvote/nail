@@ -8,23 +8,31 @@ local serde = require("@lune/serde")
 
 -- the shared modules, each given its siblings as already-loaded values
 local siblings: { [string]: any } = { Types = {} }
-local function load(name: string): any
+local function load(name: string, inLogic: boolean?): any
 	local env = {
 		Vector3 = roblox.Vector3,
 		Vector2 = roblox.Vector2,
 		CFrame = roblox.CFrame,
 		Color3 = roblox.Color3,
-		script = { Parent = siblings },
+		-- a Logic module reaches its siblings through its parent's parent
+		script = { Parent = if inLogic then { Parent = siblings } else siblings },
 		require = function(x: any): any
 			return x
 		end,
 	}
-	local value = luau.load(fs.readFile(`src/shared/{name}.luau`), { debugName = name, environment = env })()
+	local path = if inLogic then `src/shared/Logic/{name}.luau` else `src/shared/{name}.luau`
+	local value = luau.load(fs.readFile(path), { debugName = name, environment = env })()
 	siblings[name] = value
 	return value
 end
-load("Config")
+local Config = load("Config")
 local BossArena = load("BossArena")
+load("BossReach")
+local BossSpot = load("BossSpot", true)
+local distances = {}
+for _, boss in Config.BOSSES do
+	distances[boss.id] = BossSpot.distance(boss.id)
+end
 
 local function plain(x: any): any
 	if typeof(x) == "Vector3" then
@@ -52,4 +60,5 @@ print(serde.encode("json", {
 	flare_boost = BossArena.FLARE_BOOST,
 	base = BossArena.BASE,
 	curves = curves,
+	distances = distances,
 }))

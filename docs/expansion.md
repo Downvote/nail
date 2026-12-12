@@ -22,11 +22,15 @@ and the calls made where they left something open (marked *call*).
 - **Every material broken gives its hammer**: Oak gives the Oak Hammer,
   Dragonscale the Dragonscale Hammer. *Call:* chests and mutations are gone;
   a hammer's worth comes from its material. Duplicates still auto-sell.
-- **Hammer stats** (from the mockup): Power, Luck, Combo Speed (the combo
-  bar holds and drains slower), Combo Gain (each hit fills the bar more).
-  All rise with the material's rarity.
+- **Hammer stats** (from the mockup): Power, Luck, Combo Gain (each hit
+  fills the bar more). All rise with the material's rarity. *Call (later
+  request):* Combo Speed is gone, and so is the Steady Rhythm effect: every
+  hammer swings left and right at the same speed, holds its combo bar as
+  long and drains it as fast. The streak still speeds the swing up (to 1.5x
+  at five clean hits) the same way for every hammer. The six hammers that
+  had Steady Rhythm got wider timing windows (True Aim) instead.
 - **Special effects** on Epic hammers and up, stronger and combined higher
-  up: extra revive per run, a lower cap on the combo's sway speed-up, a
+  up: extra revive per run, a
   periodic double tap, a frenzy at high combo (stronger strikes and more
   luck for a while), luckier perfects, wider windows, more coins.
 - **Bosses** guard the rarest materials (1 in 1,000,000 and rarer). The
@@ -104,6 +108,26 @@ and the calls made where they left something open (marked *call*).
   sparks (no streaks); every particle faces the camera; nothing crosses the
   line from the camera to the nail. Textures are painted by
   `tools/arena/paint.py` and uploaded by `tools/arena/upload.py`.
+- **Bosses right behind the bench** (later request: "much closer, right in
+  front of them"): each boss stands as close as its own fight allows
+  (`Shared.Logic.BossSpot`). `tools/bosses/reach.py` poses every boss
+  through its landing, idle, signature and flinches and measures how far
+  forward it reaches (`src/shared/BossReach.luau`); the boss stands so that
+  anything low enough to hit the bench stays 2.2 studs behind the plank and
+  anything above it 1.2 studs behind the nails (`Config.BOSS_CLEAR`). The
+  guardian now stands 6.2 studs behind the nail, the treant 6.8, the golem
+  7.2, the titan 7.9 and the serpent 8.4 (all were at 11). *Call:* the
+  dragon stays at 11: its chest and front claws already sit 8.8 studs ahead
+  of its centre at rest, so it is as close as it can be without its head
+  passing through the plank.
+- **The nail to hit, lit whole** (later request: "make the indicators much
+  more apparent, highlighting the entire nail"): the marked nail gets a
+  Roblox `Highlight` over every piece of it, a bright fill in the boss's
+  colour with a pale gold rim, plus a brighter light at its head and the
+  old disc under it. A held target is fully lit and breathes (2.2 pulses a
+  second) so it stays eye-catching; during a pattern each nail flashes in
+  turn, fully lit. The highlight hides behind the hammer like the nail
+  itself.
 
 ## Two hundred materials
 

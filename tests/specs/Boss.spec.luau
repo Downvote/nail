@@ -11,7 +11,7 @@ return function(T)
 
 	local function fight(materialId: string, seed: number?)
 		local s = Run.new(NOW, stats, seed or 7)
-		Run.forceMaterial(s, NOW, materialId, stats)
+		Run.forceMaterial(s, NOW, materialId)
 		return s
 	end
 
@@ -181,7 +181,7 @@ return function(T)
 			local heartwood = Config.HAMMER_BY_ID.heartwood
 			local lucky = Training.statsWithPower(heartwood, heartwood.stats.power + 400)
 			local s = Run.new(NOW, lucky, 7)
-			Run.forceMaterial(s, NOW, "golemstone", lucky)
+			Run.forceMaterial(s, NOW, "golemstone")
 			local outcome = Run.expire(s, Run.tearOutAt(s) + 0.05, lucky)
 			expect(outcome.revived).toBe(true)
 			expect(s.active).toBe(true)

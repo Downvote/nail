@@ -33,7 +33,7 @@ ROOT = HERE.parents[1]
 MAPS = ROOT / "assets" / "maps" / "arena"
 EYE = np.array([0.0, 4.69, 12.1])
 FOVY = 48.710235
-BOSS_Z = -11.0
+BOSS_Z = -11.0  # when the dump names no distance for a boss
 
 
 def _module(name: str, path: Path):
@@ -184,7 +184,7 @@ def box_tris(lo, hi):
     return np.array(tris)
 
 
-def scene(W: int, H: int, backdrop: Path, rig_path: Path | None, bid: str):
+def scene(W: int, H: int, backdrop: Path, rig_path: Path | None, bid: str, boss_z: float = BOSS_Z):
     """The courtyard, the bench as plain blocks and the boss at rest: a
     picture and its depth (inf where only the backdrop is)."""
     img = np.asarray(Image.open(backdrop).convert("RGB").resize((W, H), Image.LANCZOS), np.float32) / 255
@@ -218,7 +218,7 @@ def scene(W: int, H: int, backdrop: Path, rig_path: Path | None, bid: str):
         vn = np.concatenate([rig["vn"][c["tri"]] for c in chunks])
         uv = np.concatenate([c["uv"] for c in chunks])
         flip = np.array([-1.0, 1.0, -1.0])  # turned to face the camera
-        p = p * flip + np.array([0, 0, BOSS_Z])
+        p = p * flip + np.array([0, 0, boss_z])
         vn = vn * flip
         cfg = clips.meshy_rigs.RIGS[bid]
         tint = clips.hexc(cfg.glow.tint) if cfg.glow else (1, 1, 1)
@@ -334,7 +334,7 @@ def main():
     tiles = []
     for bid in a.bosses.split(","):
         rig = a.rigs / f"rig_{bid}.pkl" if a.rigs else None
-        img, zbuf = scene(W, H, a.backdrop, rig, bid)
+        img, zbuf = scene(W, H, a.backdrop, rig, bid, -data.get("distances", {}).get(bid, -BOSS_Z))
         # late in the fight: the arena at full strength, settled
         fight = Fight(data, bid)
         for _ in range(int(8 / dt)):
