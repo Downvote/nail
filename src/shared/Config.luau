@@ -120,23 +120,20 @@ Config.WINDOW_PER_DECADE = 0.88
 --     hits, two 6.25 times, three about 16 times);
 --   a glancing hit bends the nail BEND_PER_GAP times as far (one decade
 --     x1.6, two x2.6, three x4.1);
---   the hammer sways faster (SWAY_PER_DOUBLING, below).
+--   the hammer sways faster, by rarity tier (SWAY_BY_TIERS, below).
 -- Gaps between are in proportion (half a decade, the square root).
 Config.WINDOW_PER_GAP = 0.5
 Config.WINDOW_MIN = 0.1
 Config.DEPTH_PER_GAP = 0.4
 Config.BEND_PER_GAP = 1.6
--- ...and the hammer sways faster over it: SWAY_PER_DOUBLING quicker for
--- each doubling of the hammer's rarity (under a 1-in-1000 hammer: 1 in 2000
--- x2, 1 in 2800 about x2.5, 1 in 4000 x3), never more than SWAY_MAX times
--- the base speed (reached at four times). A nail as common as the hammer,
--- or commoner, sways at the base speed, and so does any nail commoner than
--- 1 in SWAY_FROM: the gap is counted from 1 in SWAY_FROM up when the hammer
--- is commoner than that (under the 1-in-1 starter, 1 in 9 x1, 1 in 20 x2,
--- 1 in 40 x3). A combo speeds the sway up on top of this (COMBO_SWAY_MAX).
-Config.SWAY_PER_DOUBLING = 1
-Config.SWAY_MAX = 3
-Config.SWAY_FROM = 10
+-- ...and the hammer sways faster over a nail of a rarer tier than its own
+-- (Config.RARITIES; the hammer's tier is its material's): SWAY_BY_TIERS[n]
+-- times the base speed for a nail n tiers above it, the last for any
+-- further (a Common hammer: an Uncommon nail x2, Rare x2.5, Epic and above
+-- x3; an Uncommon hammer: Rare x2, Epic x2.5, Legendary and above x3). A
+-- nail of the hammer's own tier or below sways at the base speed. A combo
+-- speeds the sway up on top of this (COMBO_SWAY_MAX).
+Config.SWAY_BY_TIERS = { 2, 2.5, 3 }
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.

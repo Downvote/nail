@@ -95,13 +95,19 @@ function Materials.odds(material: MaterialDef, luck: number): number
 	return math.max(0, atLeast - beyond)
 end
 
-function Materials.rarity(material: MaterialDef): Types.RarityDef
+-- The rarity tier of a 1-in-`chance` thing (a material, or a hammer of 1 in
+-- its rank).
+function Materials.rarityOf(chance: number): Types.RarityDef
 	for _, rarity in Config.RARITIES do
-		if material.chance < rarity.below then
+		if chance < rarity.below then
 			return rarity
 		end
 	end
 	return Config.RARITIES[#Config.RARITIES]
+end
+
+function Materials.rarity(material: MaterialDef): Types.RarityDef
+	return Materials.rarityOf(material.chance)
 end
 
 -- The strike of a fresh hammer from a 1-in-`chance` material: its power

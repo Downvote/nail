@@ -166,6 +166,16 @@ and the calls made where they left something open (marked *call*).
     each doubling (`Config.SWAY_PER_DOUBLING`), still capped at x3: under a
     1-in-1,000 hammer, 1 in 2,000 x2, 1 in 4,000 and rarer x3; under the
     starter (counted from 1 in 10), 1 in 20 x2, 1 in 40 x3.
+  - *Later request:* "for sway speed, make it such that they do it per
+    rarity instead. for example, a common hammer encountering an uncommon
+    will speed up to x2, rare x2.5, and epic x3, and vice versa for the
+    rest". The sway now goes by rarity tier (`Config.RARITIES`): a nail one
+    tier above the hammer's sways x2, two tiers x2.5, three or more x3
+    (`Config.SWAY_BY_TIERS`, `Run.tierSway`); the hammer's tier is its
+    material's (`Materials.rarityOf(rank)`). This replaces the doubling
+    rule and the 1-in-10 floor above: a Common nail is never above any
+    hammer's tier, so it never speeds up. *Call:* tiers beyond three stay
+    at x3, the old cap.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it

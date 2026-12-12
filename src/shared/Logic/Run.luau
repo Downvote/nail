@@ -145,25 +145,25 @@ local function decadesPast(chance: number, rank: number): number
 end
 
 -- How much faster than the base the hammer sways over a nail this many
--- decades past its own rarity: Config.SWAY_PER_DOUBLING for each doubling
--- (log2 of how many times rarer), at most SWAY_MAX.
-local LOG10_2 = math.log10(2)
-function Run.gapSway(gap: number): number
-	local doublings = math.max(gap, 0) / LOG10_2
-	return math.min(1 + Config.SWAY_PER_DOUBLING * doublings, Config.SWAY_MAX)
+-- rarity tiers above its own (Config.SWAY_BY_TIERS; none at 0 or below).
+function Run.tierSway(tiers: number): number
+	if tiers <= 0 then
+		return 1
+	end
+	local steps = Config.SWAY_BY_TIERS
+	return steps[math.min(tiers, #steps)]
 end
 
 -- The current nail's sway period before the combo: the base, quicker the
--- further the nail is past the run's hammer's rarity (RunState.rank), or
--- past 1 in Config.SWAY_FROM if the hammer is commoner than that. A boss's
--- fight keeps its own timing.
+-- more rarity tiers the nail is above the run's hammer's (RunState.rank). A
+-- boss's fight keeps its own timing.
 function Run.swayBase(state: RunState): number
 	local nail = Run.nail(state)
 	if nail.material.boss then
 		return nail.swayPeriod
 	end
-	local from = math.max(state.rank or 1, Config.SWAY_FROM)
-	return nail.swayPeriod / Run.gapSway(decadesPast(nail.material.chance, from))
+	local tiers = Materials.rarity(nail.material).order - Materials.rarityOf(state.rank or 1).order
+	return nail.swayPeriod / Run.tierSway(tiers)
 end
 
 -- Sway cycles completed since swayStart. The hammer swings at the streak's

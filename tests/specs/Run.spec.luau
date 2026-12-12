@@ -260,76 +260,67 @@ return function(T)
 			expect(Run.swaySpeed(100)).toBeNear(Config.COMBO_SWAY_MAX)
 		end)
 
-		it("sways faster over a nail past the hammer's rarity, the further the faster", function()
-			local function pick(lo: number, hi: number): string
+		it(
+			"sways faster over a nail of a rarer tier than the hammer's, by how many tiers",
+			function()
+				local function pick(tier: string): string
+					for _, material in Materials.list() do
+						if Materials.rarity(material).id == tier and not material.boss then
+							return material.id
+						end
+					end
+					error(`no {tier} material`)
+				end
+				local function period(id: string, rank: number, streak: number?)
+					local stats = table.clone(starter)
+					stats.rank = rank
+					local s = fresh(stats)
+					s.material = id
+					s.comboCount = streak or 0
+					Run.retimeSway(s, NOW, 0)
+					return s.swayPeriod
+				end
+				local base = Config.NAIL.swayPeriod
+				expect(Config.SWAY_BY_TIERS[1]).toBe(2)
+				expect(Config.SWAY_BY_TIERS[2]).toBe(2.5)
+				expect(Config.SWAY_BY_TIERS[3]).toBe(3)
+				-- a Common hammer (1 in 1)
+				expect(period(pick("Common"), 1)).toBeNear(base)
+				expect(period(pick("Uncommon"), 1)).toBeNear(base / 2)
+				expect(period(pick("Rare"), 1)).toBeNear(base / 2.5)
+				expect(period(pick("Epic"), 1)).toBeNear(base / 3)
+				expect(period(pick("Legendary"), 1)).toBeNear(base / 3)
+				-- an Uncommon hammer (1 in 50): the same, a tier up
+				expect(period(pick("Common"), 50)).toBeNear(base)
+				expect(period(pick("Uncommon"), 50)).toBeNear(base)
+				expect(period(pick("Rare"), 50)).toBeNear(base / 2)
+				expect(period(pick("Epic"), 50)).toBeNear(base / 2.5)
+				expect(period(pick("Legendary"), 50)).toBeNear(base / 3)
+				expect(period(pick("Mythic"), 50)).toBeNear(base / 3)
+				-- a rarer chance within the hammer's own tier: the base speed
+				local rare: string? = nil
 				for _, material in Materials.list() do
-					if material.chance >= lo and material.chance < hi and not material.boss then
-						return material.id
+					if
+						Materials.rarity(material).id == "Rare"
+						and material.chance > 200
+						and not material.boss
+					then
+						rare = material.id
+						break
 					end
 				end
-				error(`no material between 1 in {lo} and 1 in {hi}`)
+				assert(rare, "no Rare material past 1 in 200")
+				expect(Materials.rarityOf(100).id).toBe("Rare")
+				expect(period(rare, 100)).toBeNear(base)
+				-- a hammer rarer than the nail: the base speed
+				expect(period(pick("Epic"), 1e7)).toBeNear(base)
+				-- the combo's speed-up multiplies on top
+				expect(period(pick("Rare"), 1, 5)).toBeNear(base / 2.5 / Run.swaySpeed(5))
+				expect(Run.tierSway(0)).toBe(1)
+				expect(Run.tierSway(-2)).toBe(1)
+				expect(Run.tierSway(7)).toBe(3)
 			end
-			local function period(id: string, rank: number, streak: number?)
-				local stats = table.clone(starter)
-				stats.rank = rank
-				local s = fresh(stats)
-				s.material = id
-				s.comboCount = streak or 0
-				Run.retimeSway(s, NOW, 0)
-				return s.swayPeriod
-			end
-			local base = Config.NAIL.swayPeriod
-			local rare = pick(100, 1000)
-			local chance = Materials.get(rare).chance
-			-- a hammer as rare as the nail, or rarer: the base speed
-			expect(period(rare, chance)).toBeNear(base)
-			expect(period(rare, 1e9)).toBeNear(base)
-			expect(period(pick(1, 3), 1e3)).toBeNear(base)
-			-- past it: faster, by how far past
-			local root2 = period(rare, chance / math.sqrt(2))
-			local double = period(rare, chance / 2)
-			expect(root2).toBeNear(base / (1 + 0.5 * Config.SWAY_PER_DOUBLING))
-			expect(double).toBeNear(base / (1 + Config.SWAY_PER_DOUBLING))
-			expect(double < root2 and root2 < base).toBe(true)
-			-- four times the hammer's rarity: x3, the cap; twice: x2
-			expect(Run.gapSway(math.log10(2))).toBeNear(2)
-			expect(Run.gapSway(math.log10(4))).toBeNear(3)
-			expect(Run.gapSway(math.log10(8))).toBe(Config.SWAY_MAX)
-			expect(Config.SWAY_MAX).toBe(3)
-			expect(period(rare, chance / 10)).toBeNear(base / Config.SWAY_MAX)
-			expect(period(pick(1e5, 1e6), 1)).toBeNear(base / Config.SWAY_MAX)
-			expect(Run.gapSway(100)).toBe(Config.SWAY_MAX)
-			-- the combo's speed-up multiplies on top
-			expect(period(rare, chance / math.sqrt(2), 5)).toBeNear(root2 / Run.swaySpeed(5))
-		end)
-
-		it("never speeds the sway up over a nail commoner than 1 in SWAY_FROM", function()
-			local function period(id: string, rank: number): number
-				local stats = table.clone(starter)
-				stats.rank = rank
-				local s = fresh(stats)
-				s.material = id
-				Run.retimeSway(s, NOW, 0)
-				return s.swayPeriod
-			end
-			local base = Config.NAIL.swayPeriod
-			local commons, past = 0, 0
-			for _, material in Materials.list() do
-				if not material.boss then
-					local got = period(material.id, 1)
-					if material.chance < Config.SWAY_FROM then
-						commons += 1
-						expect(got).toBeNear(base)
-					elseif material.chance < 4 * Config.SWAY_FROM then
-						past += 1
-						-- counted from 1 in SWAY_FROM, not from the 1-in-1 hammer
-						local doublings = math.log(material.chance / Config.SWAY_FROM, 2)
-						expect(got).toBeNear(base / (1 + Config.SWAY_PER_DOUBLING * doublings))
-					end
-				end
-			end
-			expect(commons > 0 and past > 0).toBe(true)
-		end)
+		)
 
 		it(
 			"slows back to the nail's own base speed past the hammer when the combo runs dry",
