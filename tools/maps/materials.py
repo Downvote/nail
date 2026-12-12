@@ -383,16 +383,21 @@ def magma(s, N):
     width *= 0.7 + 0.6 * smoothstep(-0.5, 0.5, N.fbm(q * 6, 2))
     crack = 1 - smoothstep(0.0, width, gap)
     hot = 0.35 + 0.65 * smoothstep(-0.4, 0.5, N.fbm(p * 0.7, 3))
-    halo = np.exp(-gap / 0.05) * hot
     rope = N.fbm(q * [6, 6, 6], 4)
     crust = ramp(0.5 + 0.5 * rope, [(0, "#141010"), (0.55, "#261C1A"), (1, "#3D302C")])
-    col = mix(crust, hexc("#5A1C10"), halo * 0.55)
-    glowc = ramp(crack * hot, [(0, "#6A1406"), (0.45, "#D8461A"), (0.8, "#FF9A2A"), (1, "#FFE07A")])
-    col = mix(col, glowc, crack)
+    # the cracks have cooled to dull red rock, unlit (no glowing cracks);
+    # the heat shows only in round vents sunk in some plates, molten in the
+    # middle and crusting over toward the rim
+    col = mix(crust, hexc("#4A1A12"), crack * 0.8)
+    v1, _, vid, _ = N.cells(p, 0.85, 0.9)
+    vent_r = 0.16 + 0.14 * hash01(vid, N.seed + 5)
+    vents = (hash01(vid, N.seed + 4) < 0.55) * (1 - smoothstep(vent_r * 0.55, vent_r, v1))
+    glowc = ramp(vents * hot, [(0, "#6A1406"), (0.45, "#D8461A"), (0.8, "#FF9A2A"), (1, "#FFE07A")])
+    col = mix(col, glowc, vents)
     vesicle, _ = N.specks(p, 0.04, 0.3, 0.35)
-    col = col * (1 - 0.45 * vesicle * (1 - crack))[:, None]
-    h = 0.014 * smoothstep(0.0, 0.18, gap) + 0.003 * rope - 0.003 * vesicle
-    rgh = 0.88 - 0.35 * crack
+    col = col * (1 - 0.45 * vesicle * (1 - vents))[:, None]
+    h = 0.014 * smoothstep(0.0, 0.18, gap) + 0.003 * rope - 0.003 * vesicle - 0.008 * vents
+    rgh = 0.88 - 0.35 * vents
     col, h, rgh = stone_weather(s, N, col, h, rgh, inner="#3A2A26", dirt=0.05)
-    emit = np.clip(crack * hot + halo * 0.3, 0, 1)
+    emit = np.clip(vents * hot, 0, 1)
     return Out(col, h, rgh, _ones(s, 0), emit, (1.0, 0.42, 0.1), 1.8)

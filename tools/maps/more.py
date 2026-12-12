@@ -391,12 +391,17 @@ def titanobsidian(s, N):
     on = smoothstep(-0.1, 0.4, N.fbm(p * 0.8, 3))
     width = 0.006 + 0.012 * smoothstep(-0.3, 0.6, N.fbm(p * 1.5, 2))
     seam = (1 - smoothstep(0.0, width, gap)) * on
-    halo = np.exp(-gap / 0.05) * on
-    col = mix(col, hexc("#3A0A3A"), halo * 0.5)
-    col = mix(col, ramp(seam, [(0, "#8A1A6A"), (0.6, "#E040FF"), (1, "#FFB0F0")]), seam)
-    h = h - 0.004 * seam
+    # the seams are dark violet glass, unlit (no glowing cracks); the light
+    # is in round beads caught in the glass where seams meet
+    col = mix(col, hexc("#3A0A4A"), seam * 0.8)
+    bead_d, _, bead_id, _ = N.cells(p, 0.55, 0.9)
+    bead_r = 0.07 + 0.07 * hash01(bead_id, N.seed + 7)
+    bead = (hash01(bead_id, N.seed + 6) < 0.55) * (1 - smoothstep(bead_r * 0.6, bead_r, bead_d))
+    bead = bead * (0.4 + 0.6 * on)
+    col = mix(col, ramp(bead, [(0, "#8A1A6A"), (0.6, "#E040FF"), (1, "#FFB0F0")]), bead)
+    h = h - 0.004 * seam - 0.003 * bead
     col, h, rgh = gem_weather(s, N, col, h, rgh, frost="#5A4A68")
-    return Out(col, h, rgh, _ones(s, 0), np.clip(seam + halo * 0.3, 0, 1), (0.85, 0.3, 1.0), 1.7)
+    return Out(col, h, rgh, _ones(s, 0), np.clip(bead, 0, 1), (0.85, 0.3, 1.0), 1.7)
 
 
 @recipe("coral")

@@ -377,6 +377,18 @@ with their sheet in `tools/catalogue.py`.
       body. *Call:* the glowing slab maps are repainted and re-uploaded
       the same way, so a material looks the same on its slab and on its
       hammer.
+    - *Second pass:* a review of the repaint still found glowing cracks
+      on titanobsidian and magma, lines between constellation stars and
+      rays on starstone. The check now judges glow a hair apart as one
+      patch (a crack broken into dashes is still a crack), keeps only
+      cores at least half a patch's own width across unless the patch is
+      a broad pool (16 px across or more, filling its span), then does
+      it again for the faint glow. And where a recipe's glow *was* the
+      streak it is changed at the source (tools/maps): starstone's star
+      is a round bead of light with no rays; constellation's stars are
+      round points with unlit veins between them; magma's cracks have
+      cooled dark and its heat shows in round vents; titanobsidian's
+      seams are unlit and its light is in round beads.
   - Animations (spawn: drop in, land, roar; idle; signature move; flinch on
     each strike; death: explode into bits) are played by the client in code
     on the boss's parts (`BossAnim.luau`, pure and tested; `BossController`

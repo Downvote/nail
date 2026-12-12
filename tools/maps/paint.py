@@ -159,6 +159,12 @@ ROUND_GLOW = 0.35  # a patch is thin if its widest circle's radius is under this
 ROUND_FILL = 0.3  # ...and it covers less than this share of its length squared (a wash covers more)
 ROUND_MIN = 8  # pixels: patches shorter than this are dots, kept
 ROUND_CORE = 4  # pixels: a thin patch keeps only what a disc this wide (or half its widest) fits in
+ROUND_ON = 0.2  # glow at least this bright is judged first, patch by patch
+ROUND_FAINT = 0.03  # then fainter glow down to this: only its faint part of a thin patch goes
+ROUND_JOIN = 2  # pixels: glow this close is one patch (a crack broken into dashes is still a crack)
+ROUND_DOT = 0.5  # a bit shorter than ROUND_MIN keeps its glow only if this round (widest over half its length)
+ROUND_SPECK = 0.3  # ...and fills this share of its length squared (a dot, not a dash)
+ROUND_WASH = 16  # pixels: a wash is at least this wide somewhere (a pool, not a web of cracks)
 
 
 def _ellipse(r: float, ax: float, ay: float) -> np.ndarray:
@@ -188,6 +194,93 @@ def _thin(widest: float, length: float, area: float, washes: bool) -> bool:
     return not (washes and area / length**2 >= ROUND_FILL)
 
 
+def _wash(widest: float, length: float, area: float) -> bool:
+    """A broad pool of glow, kept whole: wide somewhere and filling its span."""
+    return widest >= ROUND_WASH and area / length**2 >= ROUND_FILL
+
+
+def _specks(mine: np.ndarray, ax: float, ay: float) -> np.ndarray:
+    """The bits of a patch that are small round specks (a starfield's)."""
+    out = np.zeros(mine.shape, bool)
+    bits, _ = ndimage.label(mine)
+    for j, bsl in enumerate(ndimage.find_objects(bits), start=1):
+        piece = bits[bsl] == j
+        w, length, area = _measure(piece, ax, ay)
+        if length < ROUND_MIN and w / (length / 2) >= ROUND_DOT and area / length**2 >= ROUND_SPECK:
+            out[bsl] |= piece
+    return out
+
+
+def _round_pass(
+    emit: np.ndarray,
+    colour: np.ndarray | None,
+    su: np.ndarray | None,
+    sv: np.ndarray | None,
+    floor: float,
+    only: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray | None]:
+    """One pass of round_glow over the glow brighter than `floor`; where
+    `only` is given, just those pixels can go."""
+    on = emit > floor
+    if not on.any():
+        return emit, colour
+    # glow a hair apart is judged together: a crack broken into dashes
+    lab, n = ndimage.label(ndimage.binary_dilation(on, iterations=ROUND_JOIN))
+    gone = np.zeros(on.shape, bool)
+    for k, sl in enumerate(ndimage.find_objects(lab), start=1):
+        mine = (lab[sl] == k) & on[sl]
+        ax = ay = 1.0
+        if su is not None and sv is not None:
+            u = float(np.median(su[sl][mine]))
+            v = float(np.median(sv[sl][mine]))
+            m = max(min(u, v), 1e-9)
+            ax, ay = u / m, v / m
+        widest, length, area = _measure(mine, ax, ay)
+        if length < ROUND_MIN:
+            continue  # a dot
+        # The round cores a disc fits inside. A broad pool of glow (a wash)
+        # loses only what is narrower than ROUND_CORE across (its tendrils);
+        # anything else keeps only cores half its own widest across: a star
+        # loses its rays, a constellation its lines, a crack everything.
+        if _wash(widest, length, area):
+            r = min(ROUND_CORE, widest)
+        else:
+            r = min(max(ROUND_CORE, widest * 0.5), widest)
+        # at least a pixel each way, or on stretched pixels the disc is a
+        # line and lines along it slip through
+        r = max(r, ax, ay)
+        disc = _ellipse(r, ax, ay)
+        py, px = disc.shape[0] // 2 + 1, disc.shape[1] // 2 + 1
+        box = np.pad(mine, ((py, py), (px, px)))
+        core = ndimage.binary_opening(box, structure=disc)[py:-py, px:-px]
+        # what is left must be round itself, or a broad pool: a thick ring or
+        # outline goes too
+        bits, nb = ndimage.label(core)
+        for j, bsl in enumerate(ndimage.find_objects(bits), start=1):
+            piece = bits[bsl] == j
+            w, length2, a = _measure(piece, ax, ay)
+            if _thin(w, length2, a, washes=False) and not _wash(w, length2, a):
+                core[bsl] &= ~piece
+        # a cluster of round specks (a starfield) keeps them; a web of
+        # dashes (a crack) keeps none of its bits
+        specks = _specks(mine, ax, ay)
+        if specks.sum() * 2 >= mine.sum():
+            core |= specks
+        cut = mine & ~core
+        if only is not None:
+            cut &= only[sl]
+        gone[sl] |= cut
+    if not gone.any():
+        return emit, colour
+    # the soft rim round what goes, goes with it
+    soft = ndimage.gaussian_filter(ndimage.binary_dilation(gone, iterations=2).astype(float), 1.0)
+    keep = 1 - np.clip(soft * 1.5, 0, 1) * (1 - on * ~gone)
+    out = emit * keep
+    if colour is not None:
+        colour = colour * (1 - 0.35 * (emit * (1 - keep)))[..., None]
+    return out, colour
+
+
 def round_glow(
     emit: np.ndarray, colour: np.ndarray | None = None, su: np.ndarray | None = None, sv: np.ndarray | None = None
 ) -> tuple[np.ndarray, np.ndarray | None]:
@@ -198,43 +291,11 @@ def round_glow(
     ring) keeps only the round cores a disc fits inside (a planet but not
     its ring, a comet's head but not its tail; nothing of a crack). What
     stops glowing is darkened a little, so it reads as a vein rather than a
-    lit crack."""
-    on = emit > 0.2
-    lab, n = ndimage.label(on)
-    if n == 0:
-        return emit, colour
-    gone = np.zeros(on.shape, bool)
-    for k, sl in enumerate(ndimage.find_objects(lab), start=1):
-        mine = lab[sl] == k
-        ax = ay = 1.0
-        if su is not None and sv is not None:
-            u = float(np.median(su[sl][mine]))
-            v = float(np.median(sv[sl][mine]))
-            m = max(min(u, v), 1e-9)
-            ax, ay = u / m, v / m
-        widest, length, area = _measure(mine, ax, ay)
-        if not _thin(widest, length, area, washes=True):
-            continue
-        disc = _ellipse(max(ROUND_CORE, widest * 0.5), ax, ay)
-        py, px = disc.shape[0] // 2 + 1, disc.shape[1] // 2 + 1
-        box = np.pad(mine, ((py, py), (px, px)))
-        core = ndimage.binary_opening(box, structure=disc)[py:-py, px:-px]
-        # what is left must be round itself: a thick ring or outline goes too
-        bits, nb = ndimage.label(core)
-        for j, bsl in enumerate(ndimage.find_objects(bits), start=1):
-            piece = bits[bsl] == j
-            if _thin(*_measure(piece, ax, ay), washes=False):
-                core[bsl] &= ~piece
-        gone[sl] |= mine & ~core
-    if not gone.any():
-        return emit, colour
-    # the soft rim round what goes, goes with it
-    soft = ndimage.gaussian_filter(ndimage.binary_dilation(gone, iterations=2).astype(float), 1.0)
-    keep = 1 - np.clip(soft * 1.5, 0, 1) * (1 - on * ~gone)
-    out = emit * keep
-    if colour is not None:
-        colour = colour * (1 - 0.35 * (emit * (1 - keep)))[..., None]
-    return out, colour
+    lit crack. Bright glow is judged first; then faint glow (a dim crack
+    network, the faint lines between stars) is judged the same way, only
+    its faint part going, so the bright spots it joins keep theirs."""
+    emit, colour = _round_pass(emit, colour, su, sv, ROUND_ON)
+    return _round_pass(emit, colour, su, sv, ROUND_FAINT, only=emit <= ROUND_ON)
 
 
 def finish(s: Surface, o: Out, cavity: float = 1.0) -> dict[str, np.ndarray]:

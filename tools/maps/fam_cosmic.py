@@ -195,21 +195,23 @@ def starstone(s, N):
     dust, _ = N.specks(p, 0.012, 0.05 + 0.35 * clus, 0.35)
     gold = np.clip(pyr + 0.6 * dust * smoothstep(-0.2, 0.5, N.fbm(p * 1.5, 3)), 0, 1)
     col = mix(col, ramp(hash01(pid, N.seed + 2), [(0, "#B8902A"), (1, "#F0D070")]), gold * 0.9)
+    # the star is a round bead of light set in the face: a bright core and
+    # a soft round glow round it, no rays (glow comes only from round
+    # things: no streaks)
     q = _q(s)
-    fl = _flat(s)
-    rays = [(k * np.pi / 2, (1.55, 1.05)[k % 2], 0.085) for k in range(4)]
-    rays += [(k * np.pi / 2 + np.pi / 4, 0.5, 0.05) for k in range(4)]
-    star = _rays(q, (0.0, 0.0), rays) * fl
+    # only on the face itself: on a bevel the figure smears into a streak
+    fl = _flat(s, 0.8, 0.95)
     r = np.hypot(q[:, 0], q[:, 1])
-    halo = np.exp(-r / 0.55) * fl
-    core = np.exp(-(r / 0.12) ** 2) * fl
+    halo = np.exp(-((r / 0.42) ** 2)) * fl
+    core = (1 - smoothstep(0.13, 0.2, r)) * fl
+    star = np.clip(core + 0.35 * halo, 0, 1)
     col = mix(col, hexc("#6A70C8"), halo * 0.35)
-    col = mix(col, hexc("#FFF0B0"), np.clip(star + core, 0, 1))
-    h = 0.0008 * N.fbm(p * 30, 3) + 0.0006 * pyr - 0.0006 * calc
-    rgh = 0.5 - 0.2 * gold + 0.1 * calc - 0.25 * star
-    met = 0.85 * gold * (1 - star)
+    col = mix(col, hexc("#FFF0B0"), core)
+    h = 0.0008 * N.fbm(p * 30, 3) + 0.0006 * pyr - 0.0006 * calc - 0.004 * core
+    rgh = 0.5 - 0.2 * gold + 0.1 * calc - 0.25 * core
+    met = 0.85 * gold * (1 - core)
     col, h, rgh = stone_weather(s, N, col, h, rgh, inner="#5A5EA8", dirt=0.12)
-    emit = np.clip(star + core + 0.25 * halo + 0.3 * dust * gold, 0, 1)
+    emit = np.clip(star + 0.3 * dust * gold, 0, 1)
     return Out(col, h, rgh, met, emit, (1.0, 0.9, 0.55), 1.3)
 
 
@@ -503,20 +505,19 @@ def constellation(s, N):
     sb = np.array([b for _, b in stars])
     d, i = cKDTree(sc).query(q, workers=-1)
     b = sb[i]
-    loc = q - sc[i]
     r0 = 0.03 + 0.04 * b
-    core = np.exp(-(d / r0) ** 2)
-    arms = (np.exp(-np.abs(loc[:, 0]) / (0.2 * r0)) * np.exp(-np.abs(loc[:, 1]) / (r0 * 3.5 * b))
-            + np.exp(-np.abs(loc[:, 1]) / (0.2 * r0)) * np.exp(-np.abs(loc[:, 0]) / (r0 * 3.5 * b)))
-    star = np.clip(core + 0.8 * arms * b, 0, 1) * fl
-    faint, _ = _twinkles(s, N, 0.16, 0.3, arm=2.0, r=0.05, seed=60)
+    # each star a round point of light (no arms: no streaks), the veinlets
+    # between them unlit
+    core = 1 - smoothstep(r0 * 0.9, r0 * 1.6, d)
+    star = core * fl
+    faint, _ = _twinkles(s, N, 0.16, 0.3, arm=0.25, r=0.06, seed=60)
     faint = faint * 0.6
-    col = mix(col, hexc("#A8B8E8"), vein * 0.7)
+    col = mix(col, hexc("#7A8AC0"), vein * 0.45)
     col = mix(col, hexc("#F4F8FF"), np.clip(star + faint, 0, 1))
     h = 0.0012 * N.fbm(p * 20, 3) - 0.0008 * vein + 0.0008 * star
     rgh = 0.55 - 0.1 * calc - 0.3 * star
     col, h, rgh = stone_weather(s, N, col, h, rgh, inner="#3A4A80", dirt=0.12)
-    emit = np.clip(star * (0.6 + 0.4 * b) + 0.3 * vein + 0.6 * faint, 0, 1)
+    emit = np.clip(star * (0.6 + 0.4 * b) + 0.6 * faint, 0, 1)
     return Out(col, h, rgh, _ones(s, 0), emit, (0.85, 0.92, 1.0), 1.2)
 
 
