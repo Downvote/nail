@@ -1539,15 +1539,42 @@ local function wear(part: MeshPart, m: MeshSource)
 	end
 end
 
+-- While its paint loads a mesh shows bare: in the hammer's own colours
+-- then, not white (the paint covers them once in).
+local function unpainted(hex: string?): Look
+	if not hex then
+		return PAINTED
+	end
+	return {
+		material = PAINTED.material,
+		color = Color3.fromHex(hex),
+		transparency = PAINTED.transparency,
+	}
+end
+
 local function fromMesh(b: Builder, m: MeshSource)
 	local s, info = b.s, m.info
+	local template = Config.HAMMER_BY_ID[m.id]
+	local painted = m.look ~= nil
 	local head = m.head:Clone()
 	head.Size = m.head.Size * s
 	wear(head, m)
-	add(b, head, CFrame.new(m.head.Position * s) * m.head.CFrame.Rotation, PAINTED, "face")
+	add(
+		b,
+		head,
+		CFrame.new(m.head.Position * s) * m.head.CFrame.Rotation,
+		unpainted(if painted and template then template.headColor else nil),
+		"face"
+	)
 	local grip = m.handle:Clone()
 	wear(grip, m)
-	add(b, grip, m.handle.CFrame, PAINTED, "handle")
+	add(
+		b,
+		grip,
+		m.handle.CFrame,
+		unpainted(if painted and template then template.handleColor else nil),
+		"handle"
+	)
 	b.R = info.radius * s
 	b.faceOffset = -info.face * s
 	b.body = {

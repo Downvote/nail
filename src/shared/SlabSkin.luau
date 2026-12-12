@@ -11,6 +11,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(script.Parent.Config)
 local SlabAsset = require(script.Parent.SlabAsset)
 
 export type Kind = "Block" | "BlockLeft" | "BlockRight"
@@ -91,9 +92,12 @@ function SlabSkin.make(kind: Kind, materialId: string, size: Vector3): (MeshPart
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
-	part.Color = Color3.new(1, 1, 1)
 	part.Material = Enum.Material.SmoothPlastic
 	local look = SlabSkin.look(materialId)
+	-- while its look loads the part shows bare: its material's colour then,
+	-- not white (the look's colour map covers it once in)
+	local material = Config.MATERIAL_BY_ID[baseId(materialId)]
+	part.Color = if look and material then Color3.fromHex(material.color) else Color3.new(1, 1, 1)
 	if look then
 		look:Clone().Parent = part
 		part.TextureID = ""

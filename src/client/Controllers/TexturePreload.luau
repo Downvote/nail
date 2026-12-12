@@ -1,37 +1,63 @@
 --!strict
 -- Loads the paint a run needs before it is shown. The run keeps the next
--- Config.MATERIAL_QUEUE materials rolled ahead (RunState.upcoming): as each
--- joins the queue its slab's maps, and the maps of the hammer it drops, are
--- fetched by content id (Shared.LookMaps), the slab on the bench first and
--- then the queue in order. Fetching by id loads the images whatever
--- ContentProvider makes of a SurfaceAppearance itself. The equipped
--- hammer's maps, and the slabs a fresh run is likely to open on, are
--- fetched as soon as the player joins.
+-- Config.MATERIAL_QUEUE materials rolled ahead (RunState.upcoming).
+--
+-- Fetching a look's images (ContentProvider) is not enough: a
+-- SurfaceAppearance comes in only once something wearing it is drawn, and
+-- until then its part shows bare. So every look about to be needed is worn
+-- by a warm part: a speck of the slab mesh just in front of the camera, in
+-- the corner of the view, too small and too faint to see but drawn every
+-- frame. Warm looks: the slab on the bench and the queue behind it, the
+-- hammers those materials drop, the equipped hammer, and the slabs a fresh
+-- run is likeliest to open on. A look no longer wanted stays worn a while
+-- (WARM_KEEP) before its speck goes.
+--
+-- The images are also fetched by content id (Shared.LookMaps), the slab on
+-- the bench first and then the queue in order.
 --
 -- StationRenderer asks `ready` before the next slab drops in, and holds it
 -- back (as long as it can still land before the hammer swings) until its
--- maps have loaded.
+-- images are in and its warm part has been drawn for WARM_SETTLE seconds.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local HammerMesh = require(Shared.HammerMesh)
 local LookMaps = require(Shared.LookMaps)
+local SlabSkin = require(Shared.SlabSkin)
 local Hammers = require(Shared.Logic.Hammers)
 local Materials = require(Shared.Logic.Materials)
 local State = require(script.Parent.Parent.State)
 
 local TexturePreload = {}
 
--- a fresh run's first slab is at least this likely to be one of these
+-- a fresh run's first slab is at least this likely to be one of these...
 local OPENING = 0.01
+-- ...and only this many of them are kept worn
+local OPENING_WARM = 8
+
+local HAMMER_LOOKS = "HammerLooks"
+local WARM_FOLDER = "PaintWarm"
+local WARM_SIZE = 0.002 -- studs: a pixel or two at WARM_AHEAD
+local WARM_AHEAD = 1 -- studs in front of the camera
+local WARM_CORNER = 0.85 -- how far toward the bottom-left corner of the view
+local WARM_TRANSPARENCY = 0.98
+local WARM_SETTLE = 0.35 -- seconds a look is drawn before a slab in it drops
+local WARM_KEEP = 30 -- seconds a look no longer wanted stays worn
+local REFRESH = 2 -- seconds between checks for looks still to wear
+
+---------------------------------------------------------------------------
+-- Fetching images by id
+---------------------------------------------------------------------------
 
 local asked: { [string]: true } = {}
 
 -- Fetches every id not asked for yet, in one go.
-local function want(ids: { string }?)
+local function fetch(ids: { string }?)
 	if not ids then
 		return
 	end
@@ -55,47 +81,17 @@ local function want(ids: { string }?)
 	end)
 end
 
-local function slabMaps(materialId: string): { string }?
+local function baseId(materialId: string): string
 	-- endless levels share their base's look
-	return LookMaps.slabs[string.match(materialId, "^([^+]+)") or materialId]
+	return string.match(materialId, "^([^+]+)") or materialId
 end
 
-local function hammerMaps(templateId: string): { string }?
-	local info = HammerMesh.hammers[templateId]
-	return if info then LookMaps.hammers[info.atlas] else nil
+local function slabMaps(materialId: string): { string }?
+	return LookMaps.slabs[baseId(materialId)]
 end
 
-local function bossMaps(materialId: string)
-	for _, boss in Config.BOSSES do
-		if boss.material == materialId then
-			local prefix = `Boss_{boss.id}_`
-			for name, ids in LookMaps.bosses do
-				if string.sub(name, 1, #prefix) == prefix then
-					want(ids)
-				end
-			end
-		end
-	end
-end
-
--- A material's slab, then the hammer it drops (and its boss, if it has one).
-local function material(materialId: string)
-	want(slabMaps(materialId))
-	local template = Hammers.forMaterial(materialId)
-	if template then
-		want(hammerMaps(template.id))
-	end
-	bossMaps(materialId)
-end
-
--- Whether a material's slab maps have all come in (or failed for good):
--- true for a material with no painted slab.
-function TexturePreload.ready(materialId: string): boolean
-	local ids = slabMaps(materialId)
-	if not ids then
-		return true
-	end
-	want(ids)
+-- Whether all of a list of images has come in (or failed for good).
+local function fetched(ids: { string }): boolean
 	local ok, done = pcall(function()
 		for _, id in ids do
 			local status = ContentProvider:GetAssetFetchStatus(id)
@@ -109,35 +105,160 @@ function TexturePreload.ready(materialId: string): boolean
 	return not ok or done == true
 end
 
-local lastQueue = ""
+---------------------------------------------------------------------------
+-- Warm parts
+---------------------------------------------------------------------------
 
--- The slab on the bench and the queue behind it, in order.
-local function queued()
-	local state = State.run
-	if not state then
+type Warm = {
+	part: MeshPart,
+	since: number, -- when it was first drawn (0: not yet)
+	wanted: number, -- when it was last wanted
+}
+
+local warm: { [string]: Warm } = {}
+local folder: Folder? = nil
+local wantedNow: { [string]: true } = {}
+
+local function warmFolder(): Folder?
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return nil
+	end
+	local f = folder
+	if not f or not f.Parent then
+		local made = Instance.new("Folder")
+		made.Name = WARM_FOLDER
+		folder = made
+		f = made
+	end
+	assert(f, "warm folder")
+	if f.Parent ~= camera then
+		f.Parent = camera
+	end
+	return f
+end
+
+-- Wears `look` on a warm part under `key`, or marks it wanted again.
+local function wear(key: string, look: SurfaceAppearance?)
+	wantedNow[key] = true
+	local now = os.clock()
+	local entry = warm[key]
+	if entry then
+		entry.wanted = now
 		return
 	end
-	local upcoming = state.upcoming or {}
-	local key = state.material .. "|" .. table.concat(upcoming, ",")
-	if key == lastQueue then
+	local template = SlabSkin.template("Block")
+	local parent = warmFolder()
+	if not look or not template or not parent then
+		return -- tried again on the next refresh
+	end
+	local part = template:Clone()
+	part.Name = key
+	part.Size = Vector3.one * WARM_SIZE
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = WARM_TRANSPARENCY
+	part.TextureID = ""
+	for _, child in part:GetChildren() do
+		if child:IsA("SurfaceAppearance") then
+			child:Destroy()
+		end
+	end
+	look:Clone().Parent = part
+	part.Parent = parent
+	warm[key] = { part = part, since = 0, wanted = now }
+end
+
+local function slabKey(materialId: string): string
+	return "slab:" .. baseId(materialId)
+end
+
+local function wearSlab(materialId: string)
+	wear(slabKey(materialId), SlabSkin.look(materialId))
+end
+
+local function wearHammer(templateId: string)
+	local info = HammerMesh.hammers[templateId]
+	if not info then
 		return
 	end
-	lastQueue = key
-	material(state.material)
-	for _, id in upcoming do
-		material(id)
+	local looks = ReplicatedStorage:FindFirstChild(HAMMER_LOOKS)
+	local look = looks and looks:FindFirstChild(info.atlas)
+	wear("hammer:" .. info.atlas, if look and look:IsA("SurfaceAppearance") then look else nil)
+end
+
+-- Keeps every warm part just in front of the camera, low in the left
+-- corner, and notes when each was first drawn.
+local function place()
+	local camera = Workspace.CurrentCamera
+	if not camera or not next(warm) then
+		return
+	end
+	local half = math.tan(math.rad(camera.FieldOfView) / 2) * WARM_AHEAD
+	local viewport = camera.ViewportSize
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 1
+	local at = camera.CFrame
+		* CFrame.new(-WARM_CORNER * half * aspect, -WARM_CORNER * half, -WARM_AHEAD)
+	local now = os.clock()
+	for _, entry in warm do
+		entry.part.CFrame = at
+		if entry.since == 0 then
+			entry.since = now
+		end
 	end
 end
 
-local function equipped()
-	local profile = State.profile
-	if profile then
-		want(hammerMaps(Hammers.equipped(profile).template))
+-- Lets go of looks no longer wanted for WARM_KEEP seconds.
+local function expire()
+	local now = os.clock()
+	for key, entry in warm do
+		if not wantedNow[key] and now - entry.wanted > WARM_KEEP then
+			entry.part:Destroy()
+			warm[key] = nil
+		end
 	end
+end
+
+---------------------------------------------------------------------------
+-- What to load
+---------------------------------------------------------------------------
+
+local function hammerMaps(templateId: string): { string }?
+	local info = HammerMesh.hammers[templateId]
+	return if info then LookMaps.hammers[info.atlas] else nil
+end
+
+local function bossMaps(materialId: string)
+	for _, boss in Config.BOSSES do
+		if boss.material == materialId then
+			local prefix = `Boss_{boss.id}_`
+			for name, ids in LookMaps.bosses do
+				if string.sub(name, 1, #prefix) == prefix then
+					fetch(ids)
+				end
+			end
+		end
+	end
+end
+
+-- A material's slab, then the hammer it drops (and its boss, if it has one).
+local function material(materialId: string)
+	fetch(slabMaps(materialId))
+	wearSlab(materialId)
+	local template = Hammers.forMaterial(materialId)
+	if template then
+		fetch(hammerMaps(template.id))
+		wearHammer(template.id)
+	end
+	bossMaps(materialId)
 end
 
 -- The slabs a fresh run most likely opens on, likeliest first.
-local function opening()
+local openingList: { string } = {}
+do
 	local list: { { id: string, p: number } } = {}
 	for _, m in Materials.list() do
 		local p = Materials.odds(m, 1)
@@ -149,16 +270,67 @@ local function opening()
 		return a.p > b.p
 	end)
 	for _, entry in list do
-		want(slabMaps(entry.id))
+		table.insert(openingList, entry.id)
 	end
 end
 
+-- Everything wanted now: the run's slab and queue first, then the equipped
+-- hammer, then the likeliest opening slabs.
+local function refresh()
+	table.clear(wantedNow)
+	local state = State.run
+	if state then
+		material(state.material)
+		for _, id in state.upcoming or {} do
+			material(id)
+		end
+	end
+	local profile = State.profile
+	if profile then
+		local template = Hammers.equipped(profile).template
+		fetch(hammerMaps(template))
+		wearHammer(template)
+	end
+	for n, id in openingList do
+		fetch(slabMaps(id))
+		if n <= OPENING_WARM then
+			wearSlab(id)
+		end
+	end
+end
+
+-- Whether a material's slab can be shown without showing bare: its images
+-- are in (or failed for good) and its look has been worn and drawn for a
+-- moment. True for a material with no painted slab.
+function TexturePreload.ready(materialId: string): boolean
+	local ids = slabMaps(materialId)
+	if not ids then
+		return true
+	end
+	fetch(ids)
+	if not fetched(ids) then
+		return false
+	end
+	if not SlabSkin.look(materialId) or not SlabSkin.template("Block") then
+		return true -- nothing to wear: the images are all there is
+	end
+	wearSlab(materialId)
+	local entry = warm[slabKey(materialId)]
+	return entry ~= nil and entry.since > 0 and os.clock() - entry.since >= WARM_SETTLE
+end
+
 function TexturePreload.start()
-	State.RunChanged:Connect(queued)
-	State.ProfileChanged:Connect(equipped)
-	equipped()
-	opening()
-	queued()
+	State.RunChanged:Connect(refresh)
+	State.ProfileChanged:Connect(refresh)
+	RunService:BindToRenderStep(WARM_FOLDER, Enum.RenderPriority.Camera.Value + 1, place)
+	refresh()
+	task.spawn(function()
+		while true do
+			task.wait(REFRESH)
+			refresh()
+			expire()
+		end
+	end)
 end
 
 return TexturePreload

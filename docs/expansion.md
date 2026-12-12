@@ -181,6 +181,22 @@ and the calls made where they left something open (marked *call*).
     climb is exactly as before. Lucky perfects and a frenzy, which add
     luck at a moment, now count toward the material rolled at that moment,
     which comes up five nails later.
+  - *Later report:* "the preloading dosent seem to have worked". The
+    likeliest reason: downloading a look's images is not the same as the
+    look being ready to draw. The engine seems to set up a SurfaceAppearance
+    only once a part wearing it is drawn, so the part shows bare until then,
+    whatever is in the download cache (not checked in Studio). So every
+    look about to be needed is now worn by a warm part: a speck of the slab
+    mesh (0.002 studs, 98% clear) one stud in front of the camera, low in
+    the left corner, drawn every frame. Warm looks: the slab on the bench,
+    the five queued behind it, the hammers they drop, the equipped hammer,
+    and the eight likeliest opening slabs. A look no longer wanted keeps its
+    speck 30 seconds. The next slab now waits until its images are in
+    *and* its speck has been drawn for 0.35 s, still only as long as it can
+    land before the hammer swings. *Call:* in case a look still isn't in
+    when its slab or hammer appears, the bare mesh now shows the material's
+    own colour (`SlabSkin.make`) or the hammer's head and handle colours
+    (`HammerModel`), not white; the paint covers it once in.
 - **Three off-centre hits snap a nail** (later request: "make it such
   that scoring 3 off centers in a single material causes it to snap"):
   each nail counts its off-centre hits (`RunState.nailOffs`), and the third
