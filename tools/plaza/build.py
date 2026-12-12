@@ -6,7 +6,7 @@ the props modelled after those sheets (kit_props.py).
 The square is a raised stone platform, paved in cobbles, between stepped
 stone cliffs (grass on their tops, trees on the tiers, banners, two
 waterfalls into pools behind the northern stalls). In its middle a cobbled
-ring, edged by a band of pale slabs set with two rows of glowing studs,
+ring, edged by a band of pale slabs with glowing light tiles laid across it,
 holds a round dais of slabs: a golden hammer leaning out of a three-tier
 octagonal plinth, curved wooden planters of flowers and bushes round it,
 two banners on poles behind it and a step down on the south. Six workshop
@@ -32,7 +32,8 @@ wear the plaza atlas on a grid anchored to the world (cobbles, slabs,
 stone, moss brick, roof tiles, grass, meadow, soil, timber, boards), so
 neighbouring faces continue each other; the cliffs and walls in bigger
 cells. The props are kit_props.py's, placed by their foot, each with its
-glows (Neon balls with lights).
+glows (Neon balls with lights). The ring's light tiles are flat Neon
+parts the game builds, lying on the band.
 
 It writes:
   tools/plaza/out/plaza.fbx    the environment, in meshes of at most
@@ -86,6 +87,8 @@ PLAT = (-92.0, 92.0, -80.0, 66.0)  # the paved square: x0, x1, z0, z1; its top a
 LOW = -10.0  # the meadow below its south edge
 ROAD = 8.0  # the roads' half width
 RING_R, RING_IN, RING_TOP = 34.0, 30.0, 0.27  # the ring's slab band
+RING_SEG = 72  # the band's segments; a light tile lies across every other one
+RING_TILE = (0.3, 1.7, 0.05)  # a light tile's margin from the band's edges, its width, its thickness
 DISC_TOP = 0.15  # the ring's cobbled field
 DAIS_R, DAIS_TOP = 15.0, 0.95
 PLANTER = (10.2, 12.4, 1.15)  # the planters' inner and outer radius, height
@@ -132,6 +135,7 @@ class Plan:
         self.scene = Scene()
         self.colliders: list[dict] = []
         self.glows: list[dict] = []
+        self.tiles: list[dict] = []
         self.water: list[dict] = []
         self.props: list[dict] = []
         self.stalls: list[dict] = []
@@ -158,6 +162,11 @@ def collide_at(m: np.ndarray, size, look: str, cover: str = "env", shape: str = 
 
 def glow(at, d: float, look: str, light: dict | None = None) -> None:
     P.glows.append({"at": [float(v) for v in at], "d": float(d), "look": look, "light": light})
+
+
+def light_tile(m: np.ndarray, size, light: dict | None = None) -> None:
+    """A flat glowing tile of `size` centred on frame m (lying in its X and Z)."""
+    P.tiles.append({"m": m, "size": np.asarray(size, float), "look": "lightTile", "light": light})
 
 
 def water(lo, hi, foam: bool = False) -> None:
@@ -427,17 +436,25 @@ def ground() -> None:
 def ring() -> None:
     part = P.scene.part("Ring")
     rng = np.random.default_rng(3)
-    # the cobbled field, the pale slab band round its edge, studs set in
-    # both its edges
-    disc(part, RING_IN, DISC_TOP, 72, COBBLE)
-    annulus(part, RING_IN, RING_R, RING_TOP, 72, SLAB)
-    wall_ring(part, RING_IN, DISC_TOP, RING_TOP, 72, L("slab", 0.85), inward=True)
-    wall_ring(part, RING_R, 0.0, RING_TOP, 72, L("slab", 0.8))
+    # the cobbled field, the pale slab band round its edge, light tiles
+    # lying across the band, one in the middle of every other segment (the
+    # band's edges run straight there, square to the tile), every third
+    # with a light
+    disc(part, RING_IN, DISC_TOP, RING_SEG, COBBLE)
+    annulus(part, RING_IN, RING_R, RING_TOP, RING_SEG, SLAB)
+    wall_ring(part, RING_IN, DISC_TOP, RING_TOP, RING_SEG, L("slab", 0.85), inward=True)
+    wall_ring(part, RING_R, 0.0, RING_TOP, RING_SEG, L("slab", 0.8))
     collide_at(T(0, RING_TOP / 2, 0) @ Rz(90), (RING_TOP, 2 * RING_R, 2 * RING_R), "ring", shape="cylinder")
-    for r, n, phase in ((RING_IN + 0.5, 64, 0.0), (RING_R - 0.5, 72, 2.5)):
-        for k in range(n):
-            a = np.radians(phase + 360 * k / n)
-            glow((r * np.cos(a), RING_TOP + 0.21, r * np.sin(a)), 0.42, "stud")
+    margin, width, thick = RING_TILE
+    half = np.pi / RING_SEG
+    near, far = RING_IN * np.cos(half) + margin, RING_R * np.cos(half) - margin
+    assert width < 2 * RING_IN * np.sin(half) - 2 * margin
+    for k in range(RING_SEG // 2):
+        a = (2 * k + 0.5) * 360 / RING_SEG
+        r = (near + far) / 2
+        m = T(r * np.cos(np.radians(a)), RING_TOP + thick / 2, r * np.sin(np.radians(a))) @ Ry(-a)
+        light = {"range": 9.0, "brightness": 0.7, "color": "#FFD9A0"} if k % 3 == 0 else None
+        light_tile(m, (far - near, thick, width), light)
     # the dais: slabs in a stone curb, a step down on the south
     with tiles(0.8):
         disc(part, DAIS_R, DAIS_TOP, 64, SLAB)
@@ -1030,6 +1047,8 @@ def shown_boxes(plan: Plan) -> list[tuple[str, str, np.ndarray, np.ndarray]]:
     for g in plan.glows:
         if g["look"] != "hidden":
             out.append((f"glow {g['look']}", "ball", T(*g["at"]), np.array([g["d"]] * 3)))
+    for t in plan.tiles:
+        out.append((f"tile {t['look']}", "box", t["m"], t["size"]))
     for w in plan.water:
         out.append(("water", "box", w["m"], np.asarray(w["size"], float)))
     return out
@@ -1103,7 +1122,8 @@ def write_data(plan: Plan) -> None:
         "-- its colliders (shown in their look only until the meshes that cover",
         "-- them load: `cover` says which, \"env\" the environment, \"prop\" the",
         "-- props; a cylinder's length is X; a wedge rises along Y, sloping toward",
-        "-- -Z), its glowing balls and their lights, its water, where each prop",
+        "-- -Z), its glowing balls and their lights, the ring's flat light tiles",
+        "-- (each lying in its frame's X and Z) and their lights, its water, where each prop",
         "-- stands (its foot's frame and scale), its stalls (Station i's is stall",
         "-- i: its floor's frame, -Z toward the square; where its owner comes out;",
         "-- the name board's and the door's parts), the sparkles over the statue,",
@@ -1114,6 +1134,7 @@ def write_data(plan: Plan) -> None:
         "",
         "export type Collider = { shape: string, look: string, size: Vector3, cf: CFrame, cover: string }",
         "export type Glow = { at: Vector3, d: number, look: string, light: { range: number, brightness: number, color: string }? }",
+        "export type Tile = { size: Vector3, cf: CFrame, look: string, light: { range: number, brightness: number, color: string }? }",
         "export type Water = { size: Vector3, cf: CFrame, foam: boolean }",
         "export type Prop = { id: string, cf: CFrame, scale: number }",
         "export type Board = { size: Vector3, cf: CFrame }",
@@ -1131,7 +1152,13 @@ def write_data(plan: Plan) -> None:
         lt = ("nil" if light is None else
               f"{{ range = {num(light['range'])}, brightness = {num(light['brightness'])}, color = \"{light['color']}\" }}")
         L.append(f"\t\t{{ at = {v3(g['at'])}, d = {num(g['d'])}, look = \"{g['look']}\", light = {lt} }},")
-    L += ["\t} :: { Glow },", "\twater = {"]
+    L += ["\t} :: { Glow },", "\ttiles = {"]
+    for t in plan.tiles:
+        light = t["light"]
+        lt = ("nil" if light is None else
+              f"{{ range = {num(light['range'])}, brightness = {num(light['brightness'])}, color = \"{light['color']}\" }}")
+        L.append(f"\t\t{{ size = {v3(t['size'])}, cf = {cf(t['m'])}, look = \"{t['look']}\", light = {lt} }},")
+    L += ["\t} :: { Tile },", "\twater = {"]
     for w in plan.water:
         L.append(f"\t\t{{ size = {v3(w['size'])}, cf = {cf(w['m'])}, foam = {'true' if w['foam'] else 'false'} }},")
     L += ["\t} :: { Water },", "\tprops = {"]
@@ -1154,6 +1181,7 @@ def write_data(plan: Plan) -> None:
     L += ["}", ""]
     DATA.write_text("\n".join(L))
     print(f"wrote {DATA.relative_to(ROOT)}: {len(plan.colliders)} colliders, {len(plan.glows)} glows, "
+          f"{len(plan.tiles)} light tiles, "
           f"{len(plan.water)} water, {len(plan.props)} props, {len(plan.stalls)} stalls")
 
 

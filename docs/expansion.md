@@ -418,6 +418,37 @@ and the calls made where they left something open (marked *call*).
     the atlas image and the two models, and `Server.Systems.PlazaAsset`
     sets each mesh's `TextureID` to the atlas. Uploaded: atlas
     79720827187155, environment 78485792587907, props 96412885485997.
+- **The plaza, bigger, walled in and lit like the workshops** (later
+  requests: "make the map much bigger, and the mountains bigger to the
+  point where you cant see out or go out, and make it have fog and have
+  the same shaders/effects as the player workspaces"; "also, alot of the
+  tiles/floor/details have textures that you can see it loop, which causes
+  the grid to become obvious. make variation to make it alot more
+  natural"; "the lights should be light tiles across the ring instead of
+  dots"). In progress; what is done so far:
+  - *Call:* the environment gets an atlas of its own
+    (`tools/plaza/atlas_env.png`); the props keep `atlas.png`, unchanged.
+    Its stone (cobbles, slabs, wall stone, mossy brick) is drawn stone by
+    stone in each sheet swatch's colours (`tools/plaza/synth.py`), each
+    tile showing more stones than a swatch did (cobbles every 10.5 studs,
+    slabs 14, wall stone 10.5, mossy brick 12), and in two to four
+    versions that share their edges: a version keeps the stones its edges
+    cut (plain, so they don't stand out where tiles repeat) and lays its
+    middle afresh, every stone its own shade, the moss elsewhere. Grass
+    (meadow too) is quilted from the swatch with its flowers lifted off
+    and strewn afresh in three versions, every 18 studs. Every version is
+    brought to its swatch's mean colour, so the look keys still hold.
+  - *Call:* each grid cell of a floor or wall picks its version from its
+    place (the same for every face in one plane, so coplanar faces still
+    continue each other), and broad soft patches, about 23 studs across,
+    shade the ground and walls up to 7% lighter or darker and a little
+    warmer or cooler, so the cells don't line up into a visible grid.
+  - *Call:* the ring's two rows of glowing studs are gone; a glowing tile
+    (1.7 studs wide, 3.4 long, 0.05 thick) lies across the slab band in
+    every other one of its 72 segments, 36 in all, every third with a
+    soft light. The studs along the road curbs stay. The light tiles are
+    the one exception to "only round things glow" (the tiles are flat
+    and lie on the band; the spec checks that they do).
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,

@@ -26,7 +26,7 @@ whole across all its pieces (`decal`). Thin faces (chamfers) show a cell's
 top rim. The corners' greys (the face's colour against its look's key)
 multiply the texture.
 
-    python3 tools/plaza/plaza_skin.py      # writes tools/plaza/atlas.png (needs OpenCV)
+    python3 tools/plaza/plaza_skin.py      # writes tools/plaza/atlas.png and atlas_env.png (needs OpenCV)
 """
 
 from __future__ import annotations
@@ -118,30 +118,56 @@ def _check_keys() -> None:
 
 _check_keys()
 
-# ---------------------------------------------------------------- the atlas's layout
+# ---------------------------------------------------------------- the atlases' layouts
 
-ORIGIN: dict[str, tuple[int, int, int]] = {}  # material -> (x, y, size) in pixels
+ENV_ATLAS = HERE / "atlas_env.png"
+# The environment's own atlas: only the materials it shows (others are an
+# error), the ones it shows most in several variants that share their
+# edges, drawn after the sheets' swatches (drawn_tiles), so any variant
+# meets any other without a seam and a floor needn't repeat one picture.
+ENV_CELLS: list[tuple[str, int, bool]] = [
+    ("cobble", 4, True), ("grass", 3, True), ("slab", 2, True), ("wall", 2, True), ("mossbrick", 2, True),
+    ("roof", 1, True),
+    ("block", 1, False), ("timber", 1, False), ("boards", 1, False), ("planks", 1, False), ("soil", 1, False),
+    ("dirt", 1, False), ("iron", 1, False), ("white", 1, False),
+]
+ENV_ALIAS = {"meadow": "grass", "moss": "mossbrick"}  # worn as the other's cells in the environment
+# the drawn tiles' size in the environment (studs): each shows more stones
+# than a sheet swatch, so it repeats less often
+ENV_TILE: dict[str, tuple[float, float]] = {
+    "cobble": (10.5, 10.5), "slab": (14.0, 14.0), "wall": (10.5, 10.5), "mossbrick": (12.0, 12.0),
+    "grass": (18.0, 18.0), "meadow": (18.0, 18.0),
+}
+
+# atlas -> material -> its cells (x, y, size) in pixels, one per variant
+ORIGINS: dict[str, dict[str, list[tuple[int, int, int]]]] = {}
 
 
-def _layout() -> None:
-    big = [n for n, b in CELLS if b]
-    small = [n for n, b in CELLS if not b]
+def _layout(cells: list[tuple[str, int, bool]]) -> dict[str, list[tuple[int, int, int]]]:
+    out: dict[str, list[tuple[int, int, int]]] = {}
     slots = [(x * BIG, y * BIG) for y in range(SIZE // BIG) for x in range(SIZE // BIG)]
-    for n in big:
-        x, y = slots.pop(0)
-        ORIGIN[n] = (x, y, BIG)
+    for n, v, b in cells:
+        if b:
+            for _ in range(v):
+                x, y = slots.pop(0)
+                out.setdefault(n, []).append((x, y, BIG))
     subs = [(x + dx * CELL, y + dy * CELL) for x, y in slots for dy in (0, 1) for dx in (0, 1)]
-    assert len(small) <= len(subs), "too many cells for the atlas"
-    for n in small:
-        x, y = subs.pop(0)
-        ORIGIN[n] = (x, y, CELL)
+    for n, v, b in cells:
+        if not b:
+            for _ in range(v):
+                assert subs, "too many cells for the atlas"
+                x, y = subs.pop(0)
+                out.setdefault(n, []).append((x, y, CELL))
+    return out
 
 
-_layout()
+ORIGINS["props"] = _layout([(n, 1, b) for n, b in CELLS])
+ORIGINS["env"] = _layout(ENV_CELLS)
+ORIGIN = {n: c[0] for n, c in ORIGINS["props"].items()}  # the props atlas's cells
 
 
-def white_uv() -> list[float]:
-    x, y, s = ORIGIN["white"]
+def white_uv(atlas: str = "props") -> list[float]:
+    x, y, s = ORIGINS[atlas]["white"][0]
     return [(x + s / 2) / SIZE, 1 - (y + s / 2) / SIZE]
 
 
@@ -245,16 +271,22 @@ def dress(w: np.ndarray, cols: np.ndarray, seed: int) -> list[tuple[np.ndarray, 
     """How a flat convex polygon with world corners `w` (k, 3) and corner
     colours `cols` wears the atlas: its pieces, each (corners, UVs with v
     up, corner colours)."""
+    world = MODE[0] == "world"
+    atlas = "env" if world else "props"
     mat, lifted = look_of(cols[0])
     if mat is None:
-        uv = np.tile(white_uv(), (len(w), 1))
+        uv = np.tile(white_uv(atlas), (len(w), 1))
         return [(w, uv, cols)]
     # each corner's grey: how much darker than the key it was built (a
     # chamfer's lightening undone first)
     base = (cols - EDGE) / (1 - EDGE) if lifted else cols
     kc = KEYS[NAMES.index(mat)]
     grey = np.clip((np.clip(base, 0, 1) @ LUMA) / float(kc @ LUMA), 0.12, 1.0)
-    cx, cy, cs = ORIGIN[mat]
+    cell = ENV_ALIAS.get(mat, mat) if world else mat
+    if cell not in ORIGINS[atlas]:
+        raise ValueError(f"{mat} is not in the {atlas} atlas")
+    cells = ORIGINS[atlas][cell]
+    cx, cy, cs = cells[0]
     pad = PAD[cs]
     inner = cs - 2 * pad
     n = np.zeros(3)
@@ -284,8 +316,7 @@ def dress(w: np.ndarray, cols: np.ndarray, seed: int) -> list[tuple[np.ndarray, 
     rows = np.column_stack([a, b, w, grey])
     ea, eb = np.ptp(a), np.ptp(b)
     chamfer = min(ea, eb) < 0.16
-    world = MODE[0] == "world"
-    t1, t2 = TILE.get(mat, (np.inf, np.inf))
+    t1, t2 = (ENV_TILE.get(mat) if world else None) or TILE.get(mat, (np.inf, np.inf))
     k = SCALE[0]
     t1, t2 = t1 * k, t2 * k
     if chamfer:
@@ -303,6 +334,9 @@ def dress(w: np.ndarray, cols: np.ndarray, seed: int) -> list[tuple[np.ndarray, 
                 continue
             an = np.clip((piece[:, 0] - ca) / la, 0, 1)
             bn = np.clip((piece[:, 1] - cb) / lb, 0, 1)
+            if len(cells) > 1:
+                # this grid cell's variant, the same for every face in its plane
+                cx, cy, cs = cells[_pick(cell, ca / la, cb / lb, n, w[0], len(cells))]
             if chamfer:
                 # the rim along the chamfer's length, whichever way that runs
                 along, across = (an, bn) if ea >= eb else (bn, an)
@@ -311,16 +345,65 @@ def dress(w: np.ndarray, cols: np.ndarray, seed: int) -> list[tuple[np.ndarray, 
             else:
                 px = cx + pad + an * inner
                 py = cy + pad + (1 - bn) * inner
-            g = piece[:, 5]
-            out.append((piece[:, 2:5], np.column_stack([px / SIZE, 1 - py / SIZE]),
-                        np.repeat(g[:, None], 3, axis=1)))
+            g = np.repeat(piece[:, 5][:, None], 3, axis=1)
+            if world:
+                g = g * _tint(piece[:, 2:5])
+            out.append((piece[:, 2:5], np.column_stack([px / SIZE, 1 - py / SIZE]), g))
     return out
+
+
+def _pick(cell: str, ia: float, ib: float, n: np.ndarray, p: np.ndarray, count: int) -> int:
+    """Which of a material's `count` variants the grid cell (ia, ib) of the
+    plane through p facing n wears (stable from run to run)."""
+    import zlib
+
+    plane = (np.round(n * 4).astype(int).tolist(), int(round(float(p @ n) * 4)))
+    key = f"{cell}:{int(round(ia))}:{int(round(ib))}:{plane}".encode()
+    return zlib.crc32(key) % count
+
+
+def _lattice(q: np.ndarray, seed: int) -> np.ndarray:
+    """A hash in [-1, 1] of integer lattice points q (k, 3)."""
+    h = (q[:, 0] * 73856093) ^ (q[:, 1] * 19349663) ^ (q[:, 2] * 83492791) ^ (seed * 2654435761)
+    h = (h ^ (h >> 13)) * 1274126177
+    h = h ^ (h >> 16)
+    return (h & 0xFFFF) / 32767.5 - 1
+
+
+def _vnoise(p: np.ndarray, period: float, seed: int) -> np.ndarray:
+    """Smooth value noise at points p (k, 3), features `period` studs apart."""
+    x = p / period
+    i = np.floor(x).astype(np.int64)
+    f = x - i
+    f = f * f * (3 - 2 * f)
+    out = np.zeros(len(p))
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                wgt = ((f[:, 0] if dx else 1 - f[:, 0]) * (f[:, 1] if dy else 1 - f[:, 1])
+                       * (f[:, 2] if dz else 1 - f[:, 2]))
+                out += wgt * _lattice(i + np.array([dx, dy, dz]), seed)
+    return out
+
+
+TINT = (0.07, 0.025)  # how much the world's broad patches change a face's brightness, and its hue
+
+
+def _tint(p: np.ndarray) -> np.ndarray:
+    """Broad soft patches over the world, a little lighter or darker, warmer
+    or cooler, so the repeating cells don't line up into a visible grid:
+    (k, 3) multipliers for corners p."""
+    lum = 1 + TINT[0] * (0.7 * _vnoise(p, 23.0, 1) + 0.3 * _vnoise(p, 9.0, 2))
+    warm = TINT[1] * _vnoise(p, 31.0, 3)
+    return lum[:, None] * np.column_stack([1 + warm, np.ones(len(p)), 1 - warm])
 
 
 # ---------------------------------------------------------------- building the atlas (OpenCV)
 
 
-def build_atlas() -> np.ndarray:
+def sources() -> dict[str, np.ndarray]:
+    """Every material's texture as cut from the sheets (or painted here),
+    at the sheets' own size."""
     import cv2
 
     sheets = {}
@@ -458,35 +541,139 @@ def build_atlas() -> np.ndarray:
         img = src[name]
         lum = (img @ LUMA)[..., None]
         src[name] = np.clip((lum + (img - lum) * 0.7) * 0.88 + 0.12, 0, 1)
+    return src
 
+
+def fit_cell(img: np.ndarray, inner: int, crisp: bool = True) -> np.ndarray:
+    """img resized to inner x inner (a little crisper after enlarging)."""
+    import cv2
+
+    if img.shape[0] > inner * 1.15:
+        img = cv2.resize(img, (inner, inner), interpolation=cv2.INTER_AREA)
+    else:
+        img = cv2.resize(img, (inner, inner), interpolation=cv2.INTER_CUBIC)
+        if crisp:
+            img = img * 1.3 - cv2.GaussianBlur(img, (0, 0), 1.1) * 0.3
+    return np.clip(img, 0, 1)
+
+
+def _put(atlas: np.ndarray, at: tuple[int, int, int], img: np.ndarray, crisp: bool = True) -> None:
+    x0, y0, cs = at
+    pad = PAD[cs]
+    img = fit_cell(img, cs - 2 * pad, crisp)
+    atlas[y0:y0 + cs, x0:x0 + cs] = np.pad(img, ((pad, pad), (pad, pad), (0, 0)), mode="wrap")
+
+
+def build_atlas(src: dict[str, np.ndarray]) -> np.ndarray:
+    """The props atlas: every material once, as the sheets paint it."""
     atlas = np.ones((SIZE, SIZE, 3))
     for name, _ in CELLS:
-        x0, y0, cs = ORIGIN[name]
-        pad = PAD[cs]
-        inner = cs - 2 * pad
-        img = src[name]
-        if img.shape[0] > inner * 1.15:
-            img = cv2.resize(img, (inner, inner), interpolation=cv2.INTER_AREA)
+        _put(atlas, ORIGIN[name], src[name], crisp=name != "white")
+    return atlas
+
+
+# the drawn stone: (rows of blocks, or 0 for cobbles; block lengths as a
+# share of the tile; corner rounding, mortar width (px at twice the cell's
+# size); where moss starts in the mortar, lower: more; how much the rows'
+# heights differ)
+STONES = {
+    "cobble": (0, None, 9, 3.4, 1.2, 0.0),
+    "slab": (4, (0.2, 0.42), 6, 3.0, 1.9, 0.15),
+    "wall": (6, (0.12, 0.34), 9, 3.2, 1.6, 0.4),
+    "mossbrick": (6, (0.13, 0.3), 5, 2.8, 0.4, 0.15),
+}
+COBBLES = 49  # stones in a cobble tile
+
+
+def drawn_tiles(src: dict[str, np.ndarray]) -> dict[str, list[np.ndarray]]:
+    """The environment's tiles in variants (synth.py): the stone drawn
+    stone by stone in each swatch's colours (each variant keeps the stones
+    the tile's edges cut, plain, and lays its middle afresh, every stone its
+    own shade, the moss elsewhere), the grass quilted from the swatch with
+    its flowers lifted off and strewn afresh. Each variant is brought to
+    its swatch's mean colour, so a face in its look's key shows it as the
+    sheet paints it."""
+    import synth
+
+    count = {n: v for n, v, _ in ENV_CELLS}
+    out: dict[str, list[np.ndarray]] = {}
+    nn = 2 * (BIG - 2 * PAD[BIG])  # drawn at twice the cell's size
+    for name, (nrow, lens, rnd, mortar, moss_cut, uneven) in STONES.items():
+        sw = src[name]
+        lum = sw @ LUMA
+        stone = np.median(sw[lum > np.quantile(lum, 0.45)].reshape(-1, 3), 0)
+        dark = np.median(sw[lum < np.quantile(lum, 0.10)].reshape(-1, 3), 0)
+        green = sw[(sw[..., 1] > sw[..., 0] * 1.05) & (sw[..., 1] > sw[..., 2] * 1.2)]
+        moss = np.median(green, 0) if len(green) > 30 else np.array([0.55, 0.6, 0.3])
+        look = dict(stone=stone, mortar_col=dark * 0.95, grain=synth.mottle(256, 2), grain_k=0.05,
+                    vary={"slab": 0.022, "wall": 0.045}.get(name, 0.035), hue=0.012, mortar=mortar, round=rnd, bevel=4.5,
+                    rim_light=0.3, rim_dark=0.2, cast=3, moss=moss, moss_scale=12.0, moss_cut=moss_cut, seed=2)
+        vs = []
+        if nrow == 0:
+            base = synth.cobble_layout(nn, np.random.default_rng(3), count=COBBLES)
+            for v in range(count[name]):
+                lay = base if v == 0 else synth.cobble_layout(nn, np.random.default_rng(100 + v), count=COBBLES,
+                                                              keep=base, rim=nn * 0.2)
+                lab = synth._labels_voronoi(np.array([s["at"] for s in lay]), np.array([s["w"] for s in lay]), nn)
+                vs.append(synth.draw_stones(lab, lay, dict(look, salt=v), nn))
+            vs = [vs[0]] + [synth.variant(vs[0], x, band=0.1) for x in vs[1:]]
         else:
-            img = cv2.resize(img, (inner, inner), interpolation=cv2.INTER_CUBIC)
-            if name != "white":  # a little crisper after the enlargement
-                img = img * 1.3 - cv2.GaussianBlur(img, (0, 0), 1.1) * 0.3
-        img = np.clip(img, 0, 1)
-        atlas[y0:y0 + cs, x0:x0 + cs] = np.pad(img, ((pad, pad), (pad, pad), (0, 0)), mode="wrap")
+            hs = np.random.default_rng(11).uniform(1 - uneven, 1 + uneven, nrow)
+            hs = np.round(hs / hs.sum() * nn).astype(int)
+            hs[-1] = nn - hs[:-1].sum()
+            rows = [float(h) for h in hs]
+            span = (lens[0] * nn, lens[1] * nn)
+            base = synth.rows_layout(nn, np.random.default_rng(7), rows, span)
+            for v in range(count[name]):
+                lay = base if v == 0 else synth.rows_layout(nn, np.random.default_rng(50 + v), rows, span,
+                                                            keep=base, rim=nn * 0.06)
+                vs.append(synth.draw_stones(synth._labels_rows(lay, nn), lay, dict(look, salt=v), nn))
+            vs = [vs[0]] + [synth.variant(vs[0], x, band=0.1, sides_only=True) for x in vs[1:]]
+        out[name] = vs
+    # grass: quilted, flowers strewn afresh in each variant's middle
+    sprites, plain = synth.flower_sprites(src["grass"])
+    ng = 176
+    base_t = synth.quilt(plain, ng, k=4, seed=1, turns=False)
+    spots0 = synth.flower_spots(ng, np.random.default_rng(5), 14, len(sprites))
+    vs = []
+    for v in range(count["grass"]):
+        t = base_t if v == 0 else synth.variant(base_t, synth.quilt(plain, ng, k=4, seed=1 + v, turns=False), band=0.15)
+        spots = spots0 if v == 0 else synth.flower_spots(ng, np.random.default_rng(5 + v), 14, len(sprites),
+                                                         keep=spots0, rim=ng * 0.08)
+        vs.append(synth.scatter_flowers(t, sprites, spots))
+    out["grass"] = vs
+    for name, vs in out.items():
+        want = src[name].reshape(-1, 3).mean(0)
+        out[name] = [np.clip(x * (want / x.reshape(-1, 3).mean(0)), 0, 1) for x in vs]
+    return out
+
+
+def build_env_atlas(src: dict[str, np.ndarray]) -> np.ndarray:
+    """The environment's atlas: the drawn tiles in their variants, the rest
+    as the sheets paint them."""
+    atlas = np.ones((SIZE, SIZE, 3))
+    drawn = drawn_tiles(src)
+    for name, cells in ORIGINS["env"].items():
+        imgs = drawn.get(name, [src[name]] * len(cells))
+        for at, img in zip(cells, imgs):
+            _put(atlas, at, img, crisp=name != "white" and name not in drawn)
     return atlas
 
 
 def main() -> None:
     import cv2
 
-    atlas = build_atlas()
-    cv2.imwrite(str(ATLAS), (atlas[:, :, ::-1] * 255 + 0.5).astype(np.uint8))
-    print(f"wrote {ATLAS.relative_to(HERE.parents[1])} ({SIZE}x{SIZE}, {len(CELLS)} cells)")
-    for name, _ in CELLS:
-        x0, y0, cs = ORIGIN[name]
-        pad = PAD[cs]
-        mean = atlas[y0 + pad:y0 + cs - pad, x0 + pad:x0 + cs - pad].reshape(-1, 3).mean(0)
-        print(f"  {name:12s} mean #{''.join(f'{int(v * 255 + 0.5):02x}' for v in mean)}")
+    src = sources()
+    for path, atlas, name in ((ATLAS, build_atlas(src), "props"), (ENV_ATLAS, build_env_atlas(src), "env")):
+        cv2.imwrite(str(path), (atlas[:, :, ::-1] * 255 + 0.5).astype(np.uint8))
+        print(f"wrote {path.relative_to(HERE.parents[1])} ({SIZE}x{SIZE})")
+        for mat, cells in ORIGINS[name].items():
+            means = []
+            for x0, y0, cs in cells:
+                pad = PAD[cs]
+                mean = atlas[y0 + pad:y0 + cs - pad, x0 + pad:x0 + cs - pad].reshape(-1, 3).mean(0)
+                means.append("#" + "".join(f"{int(v * 255 + 0.5):02x}" for v in mean))
+            print(f"  {mat:12s} {' '.join(means)}")
 
 
 if __name__ == "__main__":

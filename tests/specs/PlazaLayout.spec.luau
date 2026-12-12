@@ -1,5 +1,6 @@
--- The plaza: nothing overlaps (pieces meet face to face), only balls glow,
--- every light sits in a glowing ball, what shows only until the meshes load
+-- The plaza: nothing overlaps (pieces meet face to face), only balls and the
+-- ring's flat light tiles glow, every light sits in a glowing piece, what
+-- shows only until the meshes load
 -- says which, there is a stall for each of the first benches with its name
 -- board and door, and each place a player arrives at is clear.
 local roblox = require("@lune/roblox")
@@ -156,17 +157,40 @@ return function(T)
 			assert(#clashes == 0, table.concat(clashes, "; "))
 		end)
 
-		it("glow only when round, and every light is in a glowing ball", function()
-			for _, piece in layout.pieces do
-				local look = PlazaLayout.LOOKS[piece.look]
-				if look.material == "Neon" then
-					assert(piece.shape == "ball", `{piece.name} glows but is a {piece.shape}`)
+		it(
+			"glow only when round or a flat light tile, and every light is in a glowing piece",
+			function()
+				local tiles = 0
+				for _, piece in layout.pieces do
+					local look = PlazaLayout.LOOKS[piece.look]
+					if piece.look == "lightTile" then
+						-- lying flat, thin, wider than it is thick
+						tiles += 1
+						assert(
+							piece.shape == "box",
+							`{piece.name} is a light tile but a {piece.shape}`
+						)
+						assert(
+							piece.size.Y <= 0.1,
+							`{piece.name} is a light tile {piece.size.Y} thick`
+						)
+						assert(
+							math.abs(piece.cf.UpVector.Y - 1) < 1e-3,
+							`{piece.name} doesn't lie flat`
+						)
+					elseif look.material == "Neon" then
+						assert(piece.shape == "ball", `{piece.name} glows but is a {piece.shape}`)
+					end
+					if piece.light and not piece.hidden then
+						assert(
+							look.material == "Neon",
+							`{piece.name} carries a light but doesn't glow`
+						)
+					end
 				end
-				if piece.light and not piece.hidden then
-					assert(look.material == "Neon", `{piece.name} carries a light but doesn't glow`)
-				end
+				assert(tiles >= 24, `only {tiles} light tiles round the ring`)
 			end
-		end)
+		)
 
 		it("say which meshes cover them, and stay solid under them", function()
 			local covered = { env = 0, prop = 0 }

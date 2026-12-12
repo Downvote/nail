@@ -2,7 +2,7 @@
 -- The plaza players walk round outside their workshops, laid out after the
 -- user's reference (tools/plaza/build.py, which writes Shared.PlazaData): a
 -- cobbled square raised on a stone platform, a golden hammer statue on a
--- stepped plinth in a ring edged with glowing studs at its middle, curved
+-- stepped plinth in a ring edged with glowing light tiles at its middle, curved
 -- planters round it, six workshop stalls (three a side) with red tiled roofs,
 -- name boards, forges, anvils, tool racks, workbenches, shelves, crates and
 -- big hammers, lamps, lanterns, benches, lawns, hedges and banners, a
@@ -18,12 +18,14 @@
 --   what players walk on and bump into, shown in a plain look only until the
 --     meshes that cover it load (`cover`: "env" the environment, "prop" the
 --     props), and invisible walls round the edge;
---   the round lamps, studs and embers that glow, and their lights;
+--   the round lamps, studs and embers that glow, the flat light tiles laid
+--     across the ring's band, and their lights;
 --   the water: waterfalls and their pools, which spray;
 --   each stall's name board and door prompt, and the forges' sparks and the
 --     statue's twinkles.
 -- No two shown pieces overlap: they meet face to face
--- (tests/specs/PlazaLayout.spec checks), and only round things glow.
+-- (tests/specs/PlazaLayout.spec checks), and only round things and the
+-- ring's flat light tiles glow.
 
 local PlazaData = require(script.Parent.PlazaData)
 
@@ -91,8 +93,9 @@ PlazaLayout.LOOKS = {
 		transparency = 0.25,
 		reflectance = 0.1,
 	},
-	-- the only glowing looks, and only ever on balls
+	-- the only glowing looks: on balls, and lightTile on the ring's flat tiles
 	lamp = { material = "Neon", color = "#FFD9A0" },
+	lightTile = { material = "Neon", color = "#FFE2A6" },
 	stud = { material = "Neon", color = "#FFD27A" },
 	ember = { material = "Neon", color = "#FF8A2A" },
 	violet = { material = "Neon", color = "#C9A0FF" },
@@ -152,6 +155,20 @@ function PlazaLayout.build(): Layout
 			small = true,
 			hidden = hidden,
 			light = g.light,
+		})
+	end
+	for _, t in PlazaData.tiles do
+		add({
+			name = "LightTile",
+			group = "Lights",
+			shape = "box",
+			look = t.look,
+			size = t.size,
+			cf = t.cf,
+			solid = false,
+			small = true,
+			hidden = false,
+			light = t.light,
 		})
 	end
 	for _, w in PlazaData.water do

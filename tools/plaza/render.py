@@ -20,7 +20,8 @@ from kit import apply
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
-GLOW_COLOURS = {"lamp": "#FFD9A0", "stud": "#FFD27A", "ember": "#FF8A2A", "violet": "#C9A0FF"}
+GLOW_COLOURS = {"lamp": "#FFD9A0", "stud": "#FFD27A", "ember": "#FF8A2A", "violet": "#C9A0FF",
+                "lightTile": "#FFE2A6"}
 WATER = np.array([0.47, 0.78, 0.94])
 
 VIEWS = {
@@ -79,14 +80,40 @@ def rows_of(p, n, c, g, uv) -> np.ndarray:
     return np.concatenate([p, n, c, g, uv], axis=2).astype(np.float32)
 
 
+def both_atlases(out: Path) -> Path:
+    """The environment's atlas and the props' side by side, as one picture
+    for the previewer (the environment's UVs on its left half, the props'
+    on its right: on_left / on_right)."""
+    import cv2
+
+    env = cv2.imread(str(plaza_skin.ENV_ATLAS), cv2.IMREAD_COLOR)
+    props = cv2.imread(str(plaza_skin.ATLAS), cv2.IMREAD_COLOR)
+    path = out / "atlases.png"
+    cv2.imwrite(str(path), np.concatenate([env, props], axis=1))
+    return path
+
+
+def on_left(uv) -> np.ndarray:
+    uv = np.array(uv, float)
+    uv[..., 0] *= 0.5
+    return uv
+
+
+def on_right(uv) -> np.ndarray:
+    uv = np.array(uv, float)
+    uv[..., 0] = 0.5 + uv[..., 0] * 0.5
+    return uv
+
+
 def render(plan, meshes, out: Path) -> None:
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    white = plaza_skin.white_uv()
+    atlas = both_atlases(out)
+    white = on_right(plaza_skin.white_uv())
     rows = []
     for _, tris in meshes:
         n = np.repeat(tris["n"][:, None, :], 3, axis=1)
-        rows.append(rows_of(tris["p"], n, tris["c"], 0.0, tris["uv"]))
+        rows.append(rows_of(tris["p"], n, tris["c"], 0.0, on_left(tris["uv"])))
     cache: dict[str, dict] = {}
     for pr in plan.props:
         pid = pr["id"]
@@ -97,7 +124,7 @@ def render(plan, meshes, out: Path) -> None:
         k = pr["scale"]
         pw = tris["p"].reshape(-1, 3) * k @ m[:3, :3].T + m[:3, 3]
         nw = np.repeat(tris["n"][:, None, :], 3, axis=1).reshape(-1, 3) @ m[:3, :3].T
-        rows.append(rows_of(pw.reshape(-1, 3, 3), nw.reshape(-1, 3, 3), tris["c"], 0.0, tris["uv"]))
+        rows.append(rows_of(pw.reshape(-1, 3, 3), nw.reshape(-1, 3, 3), tris["c"], 0.0, on_right(tris["uv"])))
     lights = []
     for g in plan.glows:
         if g["look"] != "hidden":
@@ -106,6 +133,12 @@ def render(plan, meshes, out: Path) -> None:
         if g["light"]:
             lights.append({"pos": g["at"], "range": g["light"]["range"], "color": list(hex3(g["light"]["color"])),
                            "brightness": g["light"]["brightness"]})
+    for t in plan.tiles:
+        p, n = box_tris(t["m"], t["size"])
+        rows.append(rows_of(p, n, hex3(GLOW_COLOURS[t["look"]]), 1.0, white))
+        if t["light"]:
+            lights.append({"pos": list(t["m"][:3, 3] + [0, 0.5, 0]), "range": t["light"]["range"],
+                           "color": list(hex3(t["light"]["color"])), "brightness": t["light"]["brightness"]})
     for w in plan.water:
         p, n = box_tris(w["m"], w["size"])
         rows.append(rows_of(p, n, WATER, 0.0, white))
@@ -118,7 +151,7 @@ def render(plan, meshes, out: Path) -> None:
         views.append({**v, "file": f"{name}.png", "far": 900, "lights": near,
                       "fog": {"start": 120, "density": 0.0025},
                       "shadow": {"centre": list(look), "half": max(60.0, span * 0.9)}})
-    job = {"data": "scene.bin", "atlas": str(plaza_skin.ATLAS), "lights": [], "views": views}
+    job = {"data": "scene.bin", "atlas": str(atlas), "lights": [], "views": views}
     (out / "job.json").write_text(json.dumps(job))
     subprocess.run(["node", str(ROOT / "tools" / "courtyard" / "preview.cjs"), str(out / "job.json")], check=True)
     print(f"rendered {', '.join(VIEWS)} to {out}")
