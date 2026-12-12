@@ -1,10 +1,10 @@
 --!strict
--- Chests and hammers: opening, buying, equipping and selling (one hammer, a
--- whole rarity, and the auto-sell switch). Every handler validates its
--- arguments and checks the server-side profile; prices, drop tables and sell
--- values come from Config, never from the client. Opening itself lives in
--- Chests, which Runs also uses. Players see "Sell"; the one-hammer remote is
--- still called Scrap.
+-- Hammers: equipping, starring and selling (one hammer, a whole rarity,
+-- and the auto-sell switch). Every handler validates its arguments and
+-- checks the server-side profile; sell values come from Config, never from
+-- the client. Handing out the hammers materials give lives in Drops, which
+-- Runs also uses. Players see "Sell"; the one-hammer remote is still
+-- called Scrap.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,7 +21,7 @@ local Guard = require(ServerUtil.Guard)
 local RateLimit = require(ServerUtil.RateLimit)
 
 local PlayerData = require(script.Parent.PlayerData)
-local Chests = require(script.Parent.Chests)
+local Drops = require(script.Parent.Drops)
 local Stations = require(script.Parent.Stations)
 local Runs = require(script.Parent.Runs)
 
@@ -45,64 +45,13 @@ end
 
 -- Adds a hammer to the profile (no checks beyond rack space, and never
 -- auto-sold). Returns it.
-function Inventory.grantHammer(
-	player: Player,
-	templateId: string,
-	mutations: { string }
-): HammerData?
-	local hammer = Chests.grantHammer(player, templateId, mutations)
+-- QA and rewards: a hammer straight onto the rack.
+function Inventory.grantHammer(player: Player, templateId: string): HammerData?
+	local hammer = Drops.grant(player, templateId)
 	if hammer then
 		PlayerData.pushProfile(player)
 	end
 	return hammer
-end
-
-function Inventory.grantChest(player: Player, chestId: string, count: number)
-	Chests.grant(player, chestId, count)
-	PlayerData.pushProfile(player)
-end
-
----------------------------------------------------------------------------
--- Remote handlers
----------------------------------------------------------------------------
-local function onOpenChest(player: Player, rawChestId: unknown)
-	if not RateLimit.allow(player, "OpenChest", 3, 4) then
-		return
-	end
-	local chestId = Guard.id(rawChestId)
-	if not chestId or not Config.CHEST_BY_ID[chestId] then
-		return
-	end
-	local reveal, failure = Chests.open(player, chestId)
-	if failure == "full" then
-		notice(player, "Your hammer rack is full! Sell some hammers first.")
-	end
-	if not reveal then
-		return
-	end
-	PlayerData.pushProfile(player)
-	Net.event("ChestRevealed"):FireClient(player, reveal)
-end
-
-local function onBuyChest(player: Player, rawChestId: unknown)
-	if not RateLimit.allow(player, "BuyChest", 3, 4) then
-		return
-	end
-	local chestId = Guard.id(rawChestId)
-	local chest = chestId and Config.CHEST_BY_ID[chestId]
-	if not chestId or not chest then
-		return
-	end
-	local profile = PlayerData.get(player)
-	if not profile then
-		return
-	end
-	if profile.coins < chest.price then
-		notice(player, "Not enough coins!")
-		return
-	end
-	PlayerData.addCoins(player, -chest.price)
-	Inventory.grantChest(player, chestId, 1)
 end
 
 local function onEquip(player: Player, rawHammerId: unknown)
@@ -144,6 +93,10 @@ local function onScrap(player: Player, rawHammerId: unknown)
 		notice(player, "You can't sell your equipped hammer.")
 		return
 	end
+	if profile.favorites[hammer.id] then
+		notice(player, "Unstar this hammer before selling it.")
+		return
+	end
 	table.remove(profile.hammers, index)
 	PlayerData.addCoins(player, Hammers.scrapValue(hammer))
 	PlayerData.pushProfile(player)
@@ -173,6 +126,24 @@ local function onSellRarity(player: Player, rawRarityId: unknown)
 	notice(player, `Sold {sold} {rarity.id} {noun} for {Format.number(plan.total)} coins`)
 end
 
+-- Star or unstar a hammer: starred hammers never sell in bulk.
+local function onFavorite(player: Player, rawHammerId: unknown, rawOn: unknown)
+	if not RateLimit.allow(player, "Favorite", 6, 8) then
+		return
+	end
+	local hammerId = Guard.id(rawHammerId)
+	local profile = PlayerData.get(player)
+	if not hammerId or not profile or typeof(rawOn) ~= "boolean" then
+		return
+	end
+	local hammer = findHammer(profile, hammerId)
+	if not hammer then
+		return
+	end
+	profile.favorites[hammer.id] = if rawOn then true else nil
+	PlayerData.pushProfile(player)
+end
+
 local function onSetAutoSell(player: Player, rawOn: unknown)
 	if not RateLimit.allow(player, "SetAutoSell", 2, 4) then
 		return
@@ -192,11 +163,10 @@ end
 -- Lifecycle
 ---------------------------------------------------------------------------
 function Inventory.init()
-	Net.event("OpenChest").OnServerEvent:Connect(onOpenChest)
-	Net.event("BuyChest").OnServerEvent:Connect(onBuyChest)
 	Net.event("Equip").OnServerEvent:Connect(onEquip)
 	Net.event("Scrap").OnServerEvent:Connect(onScrap)
 	Net.event("SellRarity").OnServerEvent:Connect(onSellRarity)
+	Net.event("Favorite").OnServerEvent:Connect(onFavorite)
 	Net.event("SetAutoSell").OnServerEvent:Connect(onSetAutoSell)
 
 	-- Show each player's equipped hammer on their bench once they load.

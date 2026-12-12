@@ -4,9 +4,11 @@
 -- Each command goes through the same system APIs real gameplay uses.
 --
 --   /coins 5000              add coins
---   /chest Gold 3            add chests (Wooden, Iron, Gold, Diamond, Cosmic)
---   /hammer void heavy,giant add a hammer with mutations
---   /material 6              jump the current run to material #6
+--   /boss dragon             fight a boss now (treant, golem, guardian,
+--                            serpent, dragon, titan), starting a run if needed
+--   /material ruby           make the current nail ruby (a material id)
+--   /hammer dragonscale      add a hammer (a material id, or rusty)
+--   /hammers                 add one hammer of every kind
 --   /power 400               set your trained power
 --   /resetdata               wipe your profile back to a new player's
 
@@ -16,6 +18,7 @@ local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
 
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
@@ -25,6 +28,10 @@ local Runs = require(script.Parent.Runs)
 local DEV_USER_IDS: { [number]: true } = {}
 
 local Cheats = {}
+
+local function notice(player: Player, message: string)
+	Net.event("Notice"):FireClient(player, message)
+end
 
 local function authorized(player: Player): boolean
 	return RunService:IsStudio() or DEV_USER_IDS[player.UserId] == true
@@ -42,27 +49,38 @@ local COMMANDS: { [string]: Handler } = {
 		PlayerData.addCoins(player, math.clamp(math.floor(amount), -1e12, 1e12))
 	end,
 
-	chest = function(player, args)
-		local chestId = args[1] or "Wooden"
-		local count = math.clamp(math.floor(tonumber(args[2]) or 1), 1, 100)
-		Inventory.grantChest(player, chestId, count)
+	boss = function(player, args)
+		local id = string.lower(args[1] or "dragon")
+		local boss = Config.BOSS_BY_ID[id]
+		if not boss then
+			local names = {}
+			for _, b in Config.BOSSES do
+				table.insert(names, b.id)
+			end
+			notice(player, `Bosses: {table.concat(names, ", ")}`)
+			return
+		end
+		Runs.debugForceMaterial(player, boss.material)
 	end,
 
 	hammer = function(player, args)
-		local templateId = args[1] or Config.STARTER_HAMMER
-		local mutations: { string } = {}
-		if args[2] then
-			for _, id in string.split(args[2], ",") do
-				if Config.MUTATION_BY_ID[id] and not table.find(mutations, id) then
-					table.insert(mutations, id)
-				end
-			end
+		local templateId = string.lower(args[1] or Config.STARTER_HAMMER)
+		if not Inventory.grantHammer(player, templateId) then
+			notice(player, `No hammer called "{templateId}"`)
 		end
-		Inventory.grantHammer(player, templateId, mutations)
+	end,
+
+	hammers = function(player)
+		for _, template in Config.HAMMERS do
+			Inventory.grantHammer(player, template.id)
+		end
 	end,
 
 	material = function(player, args)
-		Runs.debugSetMaterial(player, math.clamp(tonumber(args[1]) or 1, 1, 100))
+		local id = string.lower(args[1] or Config.MATERIALS[1].id)
+		if not Runs.debugForceMaterial(player, id) then
+			notice(player, `No material called "{id}"`)
+		end
 	end,
 
 	power = function(player, args)

@@ -83,6 +83,14 @@ return function(T)
 			expect(Hammers.scrapValue(list[1])).toBeGreaterThan(Hammers.scrapValue(list[2]))
 		end)
 
+		it("draws rarer hammers a little bigger, never past 1.35", function()
+			expect(Hammers.size({ id = "a", template = "rusty" })).toBe(1)
+			expect(Hammers.size({ id = "b", template = "titanobsidian" })).toBeNear(1.35)
+			expect(Hammers.size({ id = "c", template = "void" })).toBeGreaterThan(
+				Hammers.size({ id = "d", template = "oak" })
+			)
+		end)
+
 		it("every effect reads as a sentence", function()
 			for _, hammer in Config.HAMMERS do
 				for _, effect in hammer.effects do

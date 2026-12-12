@@ -352,12 +352,12 @@ local function buildWorld()
 	world.Parent = Workspace
 end
 
-local function setBlockMaterial(station: Model, materialIndex: number)
+local function setBlockMaterial(station: Model, materialId: string)
 	local block = station:FindFirstChild("Block")
 	if block and block:IsA("BasePart") then
 		-- the material's look from the sheet: colour, finish and inset
 		-- detail (seams, courses, cracks), see Shared.BlockLooks
-		BlockLooks.apply(block, Materials.get(materialIndex))
+		BlockLooks.apply(block, Materials.get(materialId))
 	end
 end
 
@@ -379,21 +379,22 @@ end
 local function resetAttributes(station: Model)
 	station:SetAttribute("Owner", 0)
 	station:SetAttribute("Active", false)
-	station:SetAttribute("MaterialIndex", 1)
+	station:SetAttribute("Level", 1)
+	station:SetAttribute("Material", Config.MATERIALS[1].id)
+	station:SetAttribute("Boss", "")
 	station:SetAttribute("Depth", 0)
 	station:SetAttribute("Bend", 0)
 	station:SetAttribute("SwayStart", 0)
-	station:SetAttribute("SwayPeriod", Materials.get(1).swayPeriod)
+	station:SetAttribute("SwayPeriod", Materials.level(1).swayPeriod)
 	station:SetAttribute("SwaySlowAt", 0)
 	station:SetAttribute("StrikeX", 0)
 	station:SetAttribute("StrikeQuality", "")
 	station:SetAttribute("StrikeStrength", 1)
 	station:SetAttribute("StrikeCompleted", false)
+	station:SetAttribute("StrikeNail", 1)
 	station:SetAttribute("StrikeSeq", 0)
 	station:SetAttribute("Snapped", false)
 	station:SetAttribute("HammerTemplate", Config.STARTER_HAMMER)
-	station:SetAttribute("HammerMutations", "")
-	station:SetAttribute("HammerSize", 1)
 end
 
 -- The plank lies on a stack of thick, ever wider planks laid straight on
@@ -2097,7 +2098,7 @@ local function buildStation(index: number): Model
 
 	model.PrimaryPart = bench
 	resetAttributes(model)
-	setBlockMaterial(model, 1)
+	setBlockMaterial(model, Config.MATERIALS[1].id)
 	model.Parent = folder
 	table.insert(stations, model)
 	return model
@@ -2190,7 +2191,7 @@ local function onPlayerRemoving(player: Player)
 	byPlayer[player] = nil
 	if station then
 		resetAttributes(station)
-		setBlockMaterial(station, 1)
+		setBlockMaterial(station, Config.MATERIALS[1].id)
 		setSign(station, "Free bench", "")
 	end
 end
@@ -2207,13 +2208,26 @@ function Stations.applyRun(player: Player, state: RunState, outcome: StrikeOutco
 	if not station then
 		return
 	end
-	if station:GetAttribute("MaterialIndex") ~= state.materialIndex then
-		setBlockMaterial(station, state.materialIndex)
+	if station:GetAttribute("Material") ~= state.material then
+		setBlockMaterial(station, state.material)
 	end
+	local boss = state.boss
 	station:SetAttribute("Active", state.active)
-	station:SetAttribute("MaterialIndex", state.materialIndex)
-	station:SetAttribute("Depth", state.depth)
-	station:SetAttribute("Bend", state.bend)
+	station:SetAttribute("Level", state.level)
+	station:SetAttribute("Material", state.material)
+	station:SetAttribute("Boss", if boss then boss.id else "")
+	-- in a boss fight, the deepest nail stands for the fight's progress
+	local depth, bend = state.depth, state.bend
+	if boss then
+		depth, bend = 0, 0
+		for _, nail in boss.nails do
+			if nail.depth >= depth then
+				depth, bend = nail.depth, nail.bend
+			end
+		end
+	end
+	station:SetAttribute("Depth", depth)
+	station:SetAttribute("Bend", bend)
 	station:SetAttribute("SwayStart", state.swayStart)
 	station:SetAttribute("SwayPeriod", state.swayPeriod)
 	station:SetAttribute("SwaySlowAt", state.swaySlowAt)
@@ -2224,13 +2238,14 @@ function Stations.applyRun(player: Player, state: RunState, outcome: StrikeOutco
 		station:SetAttribute("StrikeQuality", outcome.quality)
 		station:SetAttribute("StrikeStrength", outcome.strength)
 		station:SetAttribute("StrikeCompleted", outcome.nailCompleted)
+		station:SetAttribute("StrikeNail", outcome.nail)
 		-- last, so clients see the fields above when the counter ticks
 		station:SetAttribute("StrikeSeq", ((station:GetAttribute("StrikeSeq") :: number?) or 0) + 1)
 	else
 		station:SetAttribute("Snapped", false)
 	end
-	local material = Materials.get(state.materialIndex)
-	setSign(station, player.DisplayName, `{material.name} · {Format.percent(state.depth)}`)
+	local material = Materials.get(state.material)
+	setSign(station, player.DisplayName, `{material.name} · {Format.percent(depth)}`)
 end
 
 function Stations.resetRun(player: Player)
@@ -2239,11 +2254,13 @@ function Stations.resetRun(player: Player)
 		return
 	end
 	station:SetAttribute("Active", false)
-	station:SetAttribute("MaterialIndex", 1)
+	station:SetAttribute("Level", 1)
+	station:SetAttribute("Material", Config.MATERIALS[1].id)
+	station:SetAttribute("Boss", "")
 	station:SetAttribute("Depth", 0)
 	station:SetAttribute("Bend", 0)
 	station:SetAttribute("Snapped", false)
-	setBlockMaterial(station, 1)
+	setBlockMaterial(station, Config.MATERIALS[1].id)
 	setSign(station, player.DisplayName, "")
 end
 
@@ -2253,8 +2270,6 @@ function Stations.setHammer(player: Player, hammer: HammerData)
 		return
 	end
 	station:SetAttribute("HammerTemplate", hammer.template)
-	station:SetAttribute("HammerMutations", table.concat(hammer.mutations, ","))
-	station:SetAttribute("HammerSize", Hammers.effectiveSize(Hammers.stats(hammer)))
 end
 
 ---------------------------------------------------------------------------

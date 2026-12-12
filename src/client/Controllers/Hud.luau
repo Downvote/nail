@@ -3,8 +3,8 @@
 -- round pause button (top right) and STRIKE (bottom centre, shaking and
 -- wobbling with every strike), in the mockup's dark plum glass, and the last
 -- hit's judgement bouncing in at the top centre. The slanted combo
--- count sits left of the pause button, and the chests the run has earned so
--- far run down the left. There is no timing indicator: you read the swing
+-- count sits left of the pause button, and the hammers the run's materials
+-- have given so far sit top left. There is no timing indicator: you read the swing
 -- off the hammer itself. Pausing dims the screen and offers Resume and
 -- End run.
 -- While training, the bottom shows your power and a Stop button, and each
@@ -106,7 +106,7 @@ local popupToken = 0
 local bannerToken = 0
 local shownFill = 0
 local shownCount = 0
-local shownChests = -1 -- chests counted on the tally (-1: not counted yet)
+local shownFound = -1 -- hammers counted on the tally (-1: not counted yet)
 local chevrons: { Chevron } = {} -- bottom to top
 local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
 local strikeHome = UDim2.new() -- where STRIKE sits when still
@@ -202,12 +202,12 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The chests this run will bring home, top left: a chest and the total,
-	-- straight on the scene with no panel behind them. The chest has a dark
-	-- copy dropped behind it, like the display type's hard shadow, so it
-	-- reads on the bright sky.
+	-- The hammers this run will bring home (one per material broken), top
+	-- left: a hammer and the total, straight on the scene with no panel
+	-- behind them. The hammer has a dark copy dropped behind it, like the
+	-- display type's hard shadow, so it reads on the bright sky.
 	local chestTally = UI.new("Frame", {
-		Name = "ChestTally",
+		Name = "HammerTally",
 		Position = UDim2.fromScale(0.022, 0.115),
 		Size = UDim2.fromScale(0.12, 0.05),
 		BackgroundTransparency = 1,
@@ -218,8 +218,8 @@ local function build()
 	})
 	sizeLimit(176, 74).Parent = chestTally
 	for _, shadow in { true, false } do
-		Forge.icon("chest", {
-			Name = if shadow then "ChestShadow" else "Chest",
+		Forge.icon("hammer", {
+			Name = if shadow then "HammerShadow" else "Hammer",
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromScale(0, 0.5)
 				+ (if shadow then UDim2.fromOffset(2, 3) else UDim2.new()),
@@ -729,7 +729,7 @@ local function layout()
 	strikeHome = UDim2.fromScale(STRIKE_X, bottom - STRIKE_LIFT)
 	refs.strike.Position = strikeHome
 	refs.pauseButton.Visible = mode == "run"
-	refs.chestTally.Visible = mode == "run" and shownChests > 0
+	refs.chestTally.Visible = mode == "run" and shownFound > 0
 	refs.strike.Visible = mode ~= "starting" and not training
 	refs.trainPanel.Visible = training
 	if mode ~= "run" then
@@ -744,7 +744,7 @@ local function refreshPower()
 		refs.trainPower,
 		`{Format.number(power)} <font color="#E2CDCA">power  ·  strikes {Format.mult(
 			Training.multiplier(power)
-		)}</font>`
+		)}  ·  timing {Format.mult(Training.window(power))}</font>`
 	)
 end
 
@@ -905,15 +905,15 @@ local function onFrame(dt: number)
 	updateComboUp(os.clock())
 	refs.barFill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 
-	-- Chest tally: only when the run's chests change.
-	local earned = #run.chestsEarned
-	if earned ~= shownChests then
+	-- Hammer tally: only when the run's finds change.
+	local earned = #run.found
+	if earned ~= shownFound then
 		setText(refs.chestTotal, tostring(earned))
 		refs.chestTally.Visible = State.mode == "run" and earned > 0
-		if earned > shownChests and shownChests >= 0 then
+		if earned > shownFound and shownFound >= 0 then
 			UI.pop(refs.chestTally, 1.08)
 		end
-		shownChests = earned
+		shownFound = earned
 	end
 end
 
@@ -945,9 +945,10 @@ local function onStruck(outcome: StrikeOutcome)
 	end
 end
 
--- A chest found: no pop-up, just a coin sound as the tally ticks up.
+-- Hammers found: no pop-up, just a coin sound as the tally ticks up (the
+-- next material's reveal is MaterialReveal's).
 local function onServerOutcome(outcome: StrikeOutcome)
-	if #outcome.chests > 0 then
+	if #outcome.found > 0 then
 		Sounds.play("coin", 1.1)
 	end
 end
@@ -956,15 +957,11 @@ local function onModeChanged(mode: State.Mode)
 	if mode == "run" then
 		shownFill = 0
 		shownCount = 0
-		shownChests = -1
+		shownFound = -1
 		refs.judgement.Visible = false
 		judgeStart = 0
 		comboUpStart = 0
 		refs.comboUp.Visible = false
-		local run = State.run
-		if run and run.nailsDriven == 0 then
-			showBanner("GET READY...", C.cream, 1.2)
-		end
 	elseif mode == "train" then
 		refreshPower()
 		showBanner("TRAINING", C.goldText, 1)

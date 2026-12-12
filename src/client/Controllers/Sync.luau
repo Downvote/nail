@@ -6,8 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
-local Hammers = require(Shared.Logic.Hammers)
-local Training = require(Shared.Logic.Training)
 local State = require(script.Parent.Parent.State)
 
 local Sync = {}
@@ -38,11 +36,7 @@ function Sync.init()
 		if seq == nil or seq >= State.clientSeq then
 			State.run = update.state
 			if update.state.active and State.mode ~= "run" then
-				local hammer = State.equippedHammer()
-				local profile = State.profile
-				State.runStats = if hammer
-					then Training.apply(Hammers.stats(hammer), profile and profile.power)
-					else nil
+				State.runStats = State.currentRunStats()
 				State.setMode("run")
 			end
 			State.RunChanged:Fire(State.run)
@@ -68,10 +62,6 @@ function Sync.init()
 				State.setMode("summary")
 			end
 		end)
-	end)
-
-	Net.event("ChestRevealed").OnClientEvent:Connect(function(reveal: Types.ChestReveal)
-		State.ChestRevealed:Fire(reveal)
 	end)
 
 	Net.event("Notice").OnClientEvent:Connect(function(message: string)

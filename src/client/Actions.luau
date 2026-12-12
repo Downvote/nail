@@ -41,19 +41,21 @@ function Actions.setPaused(paused: boolean)
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	local changed = if paused then Run.pause(run, now) else Run.resume(run, now)
+	local changed = if paused then Run.pause(run, now) else Run.resume(run, now, State.runStats)
 	if changed then
 		Net.event("PauseRun"):FireServer(paused)
 		State.RunChanged:Fire(run)
 	end
 end
 
-function Actions.openChest(chestId: string)
-	Net.event("OpenChest"):FireServer(chestId)
-end
-
-function Actions.buyChest(chestId: string)
-	Net.event("BuyChest"):FireServer(chestId)
+-- Star or unstar a hammer (starred ones never sell in bulk).
+function Actions.favorite(hammerId: string, on: boolean)
+	local profile = State.profile
+	if profile then
+		profile.favorites[hammerId] = if on then true else nil
+		State.ProfileChanged:Fire(profile)
+	end
+	Net.event("Favorite"):FireServer(hammerId, on)
 end
 
 function Actions.equip(hammerId: string)
@@ -70,7 +72,7 @@ function Actions.sellRarity(rarityId: string)
 	Net.event("SellRarity"):FireServer(rarityId)
 end
 
--- Turn selling duplicates as chests open on or off. The switch shows the
+-- Turn selling duplicates as materials give them on or off. The switch shows the
 -- new setting at once (Collection), but the profile only changes when the
 -- server's copy arrives.
 function Actions.setAutoSell(on: boolean)

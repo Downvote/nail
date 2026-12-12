@@ -37,6 +37,12 @@ function Hammers.rarityOrder(data: HammerData): number
 	return Hammers.rarity(data).order
 end
 
+-- How big it is drawn: a little bigger each rarity up (1 for Common, 1.35
+-- for Transcendent).
+function Hammers.size(data: HammerData): number
+	return 1 + 0.05 * (Hammers.rarityOrder(data) - 1)
+end
+
 -- What selling it brings: its rarity's base, more the rarer within it.
 function Hammers.scrapValue(data: HammerData): number
 	local template = Hammers.template(data)

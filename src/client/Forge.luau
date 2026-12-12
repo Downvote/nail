@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
+local Format = require(Shared.Logic.Format)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -450,6 +451,50 @@ function Forge.card(props: { [string]: any }): Frame
 	return frame
 end
 
+-- The Training mockup's charcoal panels (and the tab bar): near-black, a
+-- dark outer outline and a pale grey rim just inside it.
+Forge.INK = Color3.fromHex("#141012")
+Forge.CHARCOAL = Color3.fromHex("#252123")
+
+function Forge.darkPanel(props: { [string]: any }, radius: number?): Frame
+	local r = radius or 18
+	local frame = UI.new("Frame", {
+		BackgroundColor3 = Forge.CHARCOAL,
+		BackgroundTransparency = 0.03,
+		BorderSizePixel = 0,
+	}, {
+		UI.cornerPx(r),
+		UI.new("UIStroke", {
+			Color = Forge.INK,
+			Thickness = 3,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}),
+	}) :: Frame
+	UI.new("Frame", {
+		Name = "Rim",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -5, 1, -5),
+		BackgroundTransparency = 1,
+		Parent = frame,
+	}, {
+		UI.cornerPx(r - 2),
+		UI.new("UIStroke", {
+			Color = Color3.fromHex("#5B5557"),
+			Thickness = 2,
+			Transparency = 0.15,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}),
+	})
+	for key, value in props do
+		if key ~= "Parent" then
+			(frame :: any)[key] = value
+		end
+	end
+	frame.Parent = props.Parent
+	return frame
+end
+
 -- The soft orange halo round a selected card: a smooth falloff just outside
 -- its gold edge, drawn as one-pixel rings, each a little fainter than the one
 -- inside it, so the halo shades off pixel by pixel with no visible bands.
@@ -577,7 +622,7 @@ end
 ---------------------------------------------------------------------------
 -- Buttons
 ---------------------------------------------------------------------------
-export type ButtonStyle = "gold" | "dark" | "green" | "muted"
+export type ButtonStyle = "gold" | "dark" | "green" | "muted" | "yellow"
 
 local STYLES: { [string]: { top: Color3, bottom: Color3, edge: Color3, text: Color3 } } = {
 	gold = {
@@ -598,6 +643,14 @@ local STYLES: { [string]: { top: Color3, bottom: Color3, edge: Color3, text: Col
 		bottom = Color3.fromHex("#644F53"),
 		edge = Color3.fromHex("#8C7478"),
 		text = Color3.fromHex("#F6E6E6"),
+	},
+	-- the Training mockup's big Start button and active tab: bright yellow
+	-- with a thick dark outline and white lettering
+	yellow = {
+		top = Color3.fromHex("#FFE35A"),
+		bottom = Color3.fromHex("#F7B51E"),
+		edge = Color3.fromHex("#2A1E14"),
+		text = Color3.fromHex("#FFFDF4"),
 	},
 	green = {
 		top = Color3.fromHex("#78B03A"),
@@ -621,7 +674,7 @@ function Forge.button(
 ): (TextButton, (enabled: boolean) -> ())
 	local look = STYLES[style]
 	local fill = gradient(look.top, look.bottom)
-	local edge = UI.stroke(look.edge, 1.5, 0.05)
+	local edge = UI.stroke(look.edge, if style == "yellow" then 3 else 1.5, 0.05)
 	local scale = UI.new("UIScale") :: UIScale
 	local button = UI.new("TextButton", {
 		AutoButtonColor = false,
@@ -637,8 +690,11 @@ function Forge.button(
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = look.text,
-		TextStrokeColor3 = if style == "dark" then C.ink else Color3.fromHex("#6A3A0E"),
-		TextStrokeTransparency = if style == "dark" then 0.55 else 0.55,
+		TextStrokeColor3 = if style == "dark"
+			then C.ink
+			elseif style == "yellow" then Color3.fromHex("#2A1E14")
+			else Color3.fromHex("#6A3A0E"),
+		TextStrokeTransparency = if style == "yellow" then 0 else 0.55,
 		Parent = button,
 	})
 	UI.textLimit(30, 8).Parent = label
@@ -768,58 +824,23 @@ function Forge.delta(mult: number): string
 	return if pct >= 0 then `+{pct}%` else `{pct}%`
 end
 
--- Mutation names in their colours, for RichText labels.
-function Forge.mutationsRich(hammer: HammerData): string
-	local parts = {}
-	for _, id in hammer.mutations do
-		local mutation = Config.MUTATION_BY_ID[id]
-		if mutation then
-			table.insert(parts, `<font color="{mutation.color}">{mutation.name}</font>`)
-		end
-	end
-	return table.concat(parts, "  ")
-end
+export type Attribute = { icon: string, label: string, value: string }
 
-export type Attribute = { icon: string, label: string, value: string, mult: number }
-
--- A hammer's stats the way the details card lists them.
+-- A hammer's stats the way the details panel lists them (the mockup's
+-- Power, Luck, Combo Speed and Combo Gain).
 function Forge.attributes(stats: Types.HammerStats): { Attribute }
 	return {
-		{
-			icon = "impact",
-			label = "Strike Power",
-			value = string.format("%.1fx", stats.power),
-			mult = stats.power,
-		},
-		{
-			icon = "target",
-			label = "Perfect Window",
-			value = Forge.delta(stats.size),
-			mult = stats.size,
-		},
-		{
-			icon = "star",
-			label = "Combo Bonus",
-			value = Forge.delta(stats.combo),
-			mult = stats.combo,
-		},
+		{ icon = "impact", label = "Power", value = `+{Format.number(stats.power)}` },
+		{ icon = "clover", label = "Luck", value = Format.luck(stats.luck) },
 		{
 			icon = "bolt",
-			label = "Swing Speed",
-			value = Forge.delta(stats.speed),
-			mult = stats.speed,
+			label = "Combo Speed",
+			value = `+{math.floor(stats.comboSpeed * 100 + 0.5)}%`,
 		},
 		{
-			icon = "shield",
-			label = "Stability",
-			value = Forge.delta(stats.stability),
-			mult = stats.stability,
-		},
-		{
-			icon = Forge.COIN,
-			label = "Coin Bonus",
-			value = Forge.delta(stats.coins),
-			mult = stats.coins,
+			icon = "sparkle",
+			label = "Combo Gain",
+			value = `+{math.floor(stats.comboGain * 100 + 0.5)}%`,
 		},
 	}
 end
@@ -933,8 +954,7 @@ end
 export type Shown = { key: string, viewport: ViewportFrame, preview: HammerModel.Preview }
 
 local function shownKey(hammer: HammerData): string
-	local size = Hammers.effectiveSize(Hammers.stats(hammer))
-	return hammer.id .. "#" .. HammerModel.key(hammer.template, hammer.mutations, size)
+	return hammer.id .. "#" .. HammerModel.key(hammer.template, Hammers.size(hammer))
 end
 
 -- A ViewportFrame showing `hammer`, held to `aspect` (width / height).

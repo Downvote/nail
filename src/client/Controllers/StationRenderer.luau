@@ -21,6 +21,8 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
+local Hammers = require(Shared.Logic.Hammers)
+local Boss = require(Shared.Logic.Boss)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
 local State = require(script.Parent.Parent.State)
@@ -172,8 +174,30 @@ type Visual = {
 	swayPeriod: number,
 	swaySlowAt: number,
 	pausedAt: number,
-	materialIndex: number,
+	level: number, -- the nail being driven (finishing one moves this on)
+	material: string,
 	snapped: boolean,
+	boss: Types.BossState?, -- your own run's fight, when there is one
+}
+
+-- A boss fight's other two nails (the bench's own nail is the middle one),
+-- and the glow that marks the nail to hit: steady on a target, a flash per
+-- nail while a pattern shows.
+type SideNail = {
+	parts: { BasePart },
+	offsets: { CFrame },
+	cframes: { CFrame },
+	head: { BasePart },
+	shank: { BasePart },
+	frame: CFrame,
+	shown: number,
+}
+type BossRig = {
+	sides: { [number]: SideNail }, -- nails 1 and 3
+	glows: { Part },
+	lights: { PointLight },
+	lit: { number }, -- each glow's brightness last frame (0..1)
+	tops: { number }, -- each head's top above the block, as last drawn
 }
 
 -- The mockup's impact star: tapered golden rays round a soft glow, behind
@@ -266,7 +290,7 @@ type DebrisChip = {
 	under: number, -- it hides once less of the nail than this stands out (the head is over it)
 	shown: boolean,
 }
-type Debris = { material: number, chips: { DebrisChip } }
+type Debris = { material: string, chips: { DebrisChip } }
 
 type View = {
 	station: Model,
@@ -280,6 +304,8 @@ type View = {
 	nailShank: { BasePart },
 	nailFrame: CFrame, -- where the nail was last drawn (the shank's top, along the nail)
 	nailShown: number, -- 2 whole, 1 head gone, 0 hidden (-1 before the first frame)
+	boss: BossRig?, -- built while your own run fights a boss
+	bossStruck: number, -- the boss nail the last blow came down on
 	fx: Attachment, -- sparks and the flash, at the point of impact
 	groundFx: Attachment, -- dust, where something meets the block
 	missFx: Attachment, -- where a missed blow landed
@@ -312,16 +338,17 @@ type View = {
 	base: BasePart?, -- and the wide one under that
 	-- close-up detail (your own bench only; see Surface)
 	blockDecor: { SurfaceGui },
-	decorMaterial: number, -- the material it was drawn for (0: none)
+	decorMaterial: string, -- the material it was drawn for ("": none)
 	boardDecor: { SurfaceGui },
 	baseDecor: { SurfaceGui },
 	splitAt: number,
-	splitMaterial: number,
+	splitMaterial: string,
 	splits: { Split }, -- halves still tumbling (a new pair can burst before the last is gone)
 	holdBlock: Bevelled?, -- the finished block, standing in until it splits
 	dropBlock: Bevelled?,
 	dropLanded: boolean, -- the next block has touched down (it may still bounce)
-	lastMaterial: number,
+	lastMaterial: string,
+	lastLevel: number,
 	-- what the nail showed last frame, and what to keep showing until impact
 	shownDepth: number,
 	shownBend: number,
@@ -425,8 +452,10 @@ local function readVisual(view: View): Visual
 			swayPeriod = run.swayPeriod,
 			swaySlowAt = run.swaySlowAt,
 			pausedAt = run.pausedAt,
-			materialIndex = run.materialIndex,
+			level = run.level,
+			material = run.material,
 			snapped = not run.active and math.abs(run.bend) >= 1,
+			boss = run.boss,
 		}
 	end
 	if attr(station, "Training", false) then
@@ -438,7 +467,8 @@ local function readVisual(view: View): Visual
 			swayPeriod = 2.6,
 			swaySlowAt = 0,
 			pausedAt = 0,
-			materialIndex = view.lastMaterial,
+			level = view.lastLevel,
+			material = view.lastMaterial,
 			snapped = false,
 		}
 	end
@@ -450,7 +480,8 @@ local function readVisual(view: View): Visual
 		swayPeriod = attr(station, "SwayPeriod", 2.6),
 		swaySlowAt = attr(station, "SwaySlowAt", 0),
 		pausedAt = attr(station, "PausedAt", 0),
-		materialIndex = attr(station, "MaterialIndex", 1),
+		level = attr(station, "Level", 1),
+		material = attr(station, "Material", Config.MATERIALS[1].id),
 		snapped = attr(station, "Snapped", false),
 	}
 end
@@ -639,9 +670,13 @@ local function nailPart(piece: NailPiece, parent: Instance): BasePart
 	return part
 end
 
--- The middle of the nail head, as the nail was last drawn.
+-- The middle of the nail head, as the nail was last drawn (in a boss
+-- fight, the nail the last blow came down on).
 local function nailHeadPosition(view: View): Vector3
-	return view.nailFrame * Vector3.new(0, HEAD_CENTER, 0)
+	local rig = view.boss
+	local side = if rig then rig.sides[view.bossStruck] else nil
+	local frame = if side then side.frame else view.nailFrame
+	return frame * Vector3.new(0, HEAD_CENTER, 0)
 end
 
 -- The smear copies for `built`: a block the size of its head and a thin
@@ -705,10 +740,9 @@ end
 local function buildHammer(view: View)
 	local station = view.station
 	local templateId = attr(station, "HammerTemplate", Config.STARTER_HAMMER)
-	local mutationsCsv = attr(station, "HammerMutations", "")
-	local size = math.clamp(attr(station, "HammerSize", 1), 0.5, Config.MAX_EFFECTIVE_SIZE)
+	local size = Hammers.size({ id = "", template = templateId })
 	local mine = isMine(station)
-	local key = `{templateId}|{mutationsCsv}|{size}|{HammerModel.hasLibrary(templateId)}|{mine}`
+	local key = `{templateId}|{size}|{HammerModel.hasLibrary(templateId)}|{mine}`
 	if key == view.hammerKey and view.hammer then
 		return
 	end
@@ -717,8 +751,7 @@ local function buildHammer(view: View)
 		view.hammer.model:Destroy()
 	end
 
-	local mutations = if mutationsCsv == "" then {} else string.split(mutationsCsv, ",")
-	local built = HammerModel.build(templateId, mutations, size, false, mine)
+	local built = HammerModel.build(templateId, size, false, mine)
 	local body = built.body
 	-- darker than in the menus, so it stands out from the pale yard behind
 	-- it (glows and colour-cycling bands keep their own colours)
@@ -733,15 +766,19 @@ local function buildHammer(view: View)
 		end
 	end
 
-	-- Swift hammers leave a pale streak through the air.
-	if table.find(mutations, "swift") then
+	-- Hammers with a special effect (Epic and rarer) leave a streak of
+	-- their rarity's colour through the air.
+	local template = Config.HAMMER_BY_ID[templateId]
+	local rarity = if template then Config.RARITY_BY_ID[template.rarity] else nil
+	if template and rarity and #template.effects > 0 then
 		local a0 = HammerModel.attach(built, "SwiftTrailA", Vector3.new(-built.faceOffset, 0, 0))
 		local a1 = HammerModel.attach(built, "SwiftTrailB", Vector3.new(body.x1, 0, 0))
 		local trail = Instance.new("Trail")
 		trail.Name = "SwiftTrail"
 		trail.Attachment0 = a0
 		trail.Attachment1 = a1
-		trail.Color = ColorSequence.new(Color3.fromHex("#BDE9FF"))
+		trail.Color =
+			ColorSequence.new(Color3.fromHex(rarity.color):Lerp(Color3.new(1, 1, 1), 0.35))
 		trail.Lifetime = 0.16
 		trail.LightEmission = 1
 		trail.LightInfluence = 0
@@ -1010,6 +1047,8 @@ local function addStation(station: Instance)
 		nailShank = nailShank,
 		nailFrame = CFrame.new(nailPoint.Position),
 		nailShown = -1,
+		boss = nil,
+		bossStruck = 2,
 		fx = fx,
 		groundFx = groundFx,
 		missFx = missFx,
@@ -1034,12 +1073,13 @@ local function addStation(station: Instance)
 		block = blockPart,
 		blockConn = nil,
 		splitAt = 0,
-		splitMaterial = 1,
+		splitMaterial = Config.MATERIALS[1].id,
 		splits = {},
 		holdBlock = nil,
 		dropBlock = nil,
 		dropLanded = false,
-		lastMaterial = attr(station, "MaterialIndex", 1),
+		lastMaterial = attr(station, "Material", Config.MATERIALS[1].id),
+		lastLevel = attr(station, "Level", 1),
 		shownDepth = 0,
 		shownBend = 0,
 		heldDepth = 0,
@@ -1063,7 +1103,7 @@ local function addStation(station: Instance)
 		board = boardPart,
 		base = basePart,
 		blockDecor = {},
-		decorMaterial = 0,
+		decorMaterial = "",
 		boardDecor = {},
 		baseDecor = {},
 	}
@@ -1130,11 +1170,9 @@ local function addStation(station: Instance)
 		view.trainDepth = 0
 		view.trainResetAt = 0
 	end)
-	for _, name in { "HammerTemplate", "HammerMutations", "HammerSize" } do
-		station:GetAttributeChangedSignal(name):Connect(function()
-			buildHammer(view)
-		end)
-	end
+	station:GetAttributeChangedSignal("HammerTemplate"):Connect(function()
+		buildHammer(view)
+	end)
 
 	-- Your own name sign would sit over your HUD.
 	if isMine(station) then
@@ -1171,12 +1209,8 @@ end
 ---------------------------------------------------------------------------
 -- What the block on the bench is made of (the finished one until it has
 -- split; after that the next one, dropping in or landed).
-local function shownMaterialIndex(view: View): number
-	return if view.splitAt > 0 then view.splitMaterial else view.lastMaterial
-end
-
 local function shownMaterial(view: View): MaterialDef
-	return Materials.get(shownMaterialIndex(view))
+	return Materials.get(if view.splitAt > 0 then view.splitMaterial else view.lastMaterial)
 end
 
 -- A blow landing: the hammer face's tink on the nail head over the knock of
@@ -1360,8 +1394,12 @@ local function spurt(view: View, quality: string, power: number, completed: bool
 end
 
 -- A seed per material, so its detail comes out the same every time.
-local function decorSeed(materialIndex: number): number
-	return 7919 * materialIndex + 17
+local function decorSeed(materialId: string): number
+	local h = 17
+	for i = 1, #materialId do
+		h = (h * 31 + string.byte(materialId, i)) % 1000003
+	end
+	return h
 end
 
 -- Debris round the nail: where it goes in, the plank is crushed up round it
@@ -1427,13 +1465,13 @@ local function boxReach(turn: CFrame, size: Vector3, along: Vector3): number
 	) / 2
 end
 
-local function buildDebris(view: View, index: number): Debris
-	local material = Materials.get(index)
+local function buildDebris(view: View, materialId: string): Debris
+	local material = Materials.get(materialId)
 	local look = BlockLooks.look(material)
 	local base = look.color
 	local up = Vector3.yAxis
 	local top = view.nailPoint.Position
-	local rng = Random.new(decorSeed(index))
+	local rng = Random.new(decorSeed(materialId))
 
 	local chips: { DebrisChip } = {}
 	for _, ring in DEBRIS_RINGS do
@@ -1502,7 +1540,7 @@ local function buildDebris(view: View, index: number): Debris
 			table.insert(chips, { part = part, under = under, shown = false })
 		end
 	end
-	return { material = index, chips = chips }
+	return { material = materialId, chips = chips }
 end
 
 -- Shows the heap whenever the nail is in the plank, apart from the lumps
@@ -1512,11 +1550,11 @@ local function updateDebris(view: View, exposed: number, hidden: boolean)
 		clearDebris(view)
 		return
 	end
-	local index = shownMaterialIndex(view)
+	local materialId = shownMaterial(view).id
 	local debris = view.debris
-	if not debris or debris.material ~= index then
+	if not debris or debris.material ~= materialId then
 		clearDebris(view)
-		debris = buildDebris(view, index)
+		debris = buildDebris(view, materialId)
 		view.debris = debris
 	end
 	for _, chip in debris.chips do
@@ -1751,11 +1789,11 @@ end
 local function refreshDecor(view: View)
 	local mine = isMine(view.station)
 	local block = view.block
-	local want = if mine and block then view.lastMaterial else 0
+	local want = if mine and block then view.lastMaterial else ""
 	if want ~= view.decorMaterial then
 		Surface.clear(view.blockDecor)
 		view.decorMaterial = want
-		if block and want > 0 then
+		if block and want ~= "" then
 			local paint = BlockLooks.forPaint(Materials.get(want))
 			view.blockDecor = Surface.block(block, frontSlab(block), paint, decorSeed(want))
 			Surface.setShown(view.blockDecor, view.blockShown)
@@ -1799,12 +1837,12 @@ end
 
 -- A whole block of a material, drawn locally with the same look and detail
 -- (and close-up paint, on your own bench) as the real one.
-local function buildWholeBlock(view: View, name: string, index: number): Bevelled?
+local function buildWholeBlock(view: View, name: string, materialId: string): Bevelled?
 	local block = view.block
 	if not block then
 		return nil
 	end
-	local material = Materials.get(index)
+	local material = Materials.get(materialId)
 	local size, chamfer = blockShape(block)
 	local box = buildBevelled(
 		name,
@@ -1821,7 +1859,7 @@ local function buildWholeBlock(view: View, name: string, index: number): Bevelle
 			parts[1],
 			parts[3] or parts[1],
 			BlockLooks.forPaint(material),
-			decorSeed(index)
+			decorSeed(materialId)
 		)
 	end
 	placeBevelled(box, block.CFrame)
@@ -1845,11 +1883,11 @@ end
 -- The nail is finished, and the server has already dressed the real block
 -- as the next material: hide it at once and stand a copy of the finished
 -- block in its place until it splits.
-local function holdFinishedBlock(view: View, index: number)
+local function holdFinishedBlock(view: View, materialId: string)
 	clearHold(view)
 	clearDrop(view) -- a block still dropping in is finished already
 	view.dropStart = 0
-	view.holdBlock = buildWholeBlock(view, "FinishedBlock", index)
+	view.holdBlock = buildWholeBlock(view, "FinishedBlock", materialId)
 	setBlockShown(view, false)
 end
 
@@ -2112,6 +2150,161 @@ local function poseNail(
 			part.Transparency = if shown == 0 then 1 else 0
 		end
 	end
+end
+
+---------------------------------------------------------------------------
+-- Boss fights (your own bench)
+---------------------------------------------------------------------------
+local GLOW_SIZE = 0.95 -- studs across the disc under a marked head
+local GLOW_GOLD = Color3.fromHex("#FFD45A")
+
+local function buildBossRig(view: View, boss: Types.BossState): BossRig
+	local def = Boss.def(boss)
+	local sides: { [number]: SideNail } = {}
+	for _, i in { 1, 3 } do
+		local side: SideNail = {
+			parts = {},
+			offsets = {},
+			cframes = {},
+			head = {},
+			shank = {},
+			frame = view.nailFrame,
+			shown = -1,
+		}
+		for _, piece in NAIL do
+			local part = nailPart(piece, view.folder)
+			table.insert(side.parts, part)
+			table.insert(side.offsets, piece.offset)
+			table.insert(side.cframes, piece.offset)
+			table.insert(if piece.head then side.head else side.shank, part)
+		end
+		sides[i] = side
+	end
+	local glows: { Part } = {}
+	local lights: { PointLight } = {}
+	local tint = Color3.fromHex(def.glow)
+	for i = 1, Boss.NAILS do
+		local glow = visualPart({
+			Name = `BossGlow{i}`,
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.03, GLOW_SIZE, GLOW_SIZE),
+			Material = Enum.Material.Neon,
+			Color = tint:Lerp(GLOW_GOLD, 0.5),
+			Transparency = 1,
+			CastShadow = false,
+			Parent = view.folder,
+		})
+		local light = Instance.new("PointLight")
+		light.Color = tint:Lerp(GLOW_GOLD, 0.3)
+		light.Range = 5
+		light.Brightness = 0
+		light.Shadows = false
+		light.Parent = glow
+		table.insert(glows, glow)
+		table.insert(lights, light)
+	end
+	return { sides = sides, glows = glows, lights = lights, lit = { 0, 0, 0 }, tops = { 0, 0, 0 } }
+end
+
+local function clearBossRig(view: View)
+	local rig = view.boss
+	if not rig then
+		return
+	end
+	for _, side in rig.sides do
+		for _, part in side.parts do
+			part:Destroy()
+		end
+	end
+	for _, glow in rig.glows do
+		glow:Destroy()
+	end
+	view.boss = nil
+	view.bossStruck = 2
+end
+
+local function poseSide(side: SideNail, P: Vector3, depth: number, bend: number, hidden: boolean)
+	local exposed, tilt = nailLean(depth, bend, false)
+	local up = Vector3.new(math.sin(tilt), math.cos(tilt), 0)
+	local frame = CFrame.new(P + up * exposed) * CFrame.Angles(0, 0, -tilt)
+	if frame ~= side.frame or side.shown < 0 then
+		side.frame = frame
+		for i = 1, #side.cframes do
+			side.cframes[i] = frame * side.offsets[i]
+		end
+		Workspace:BulkMoveTo(side.parts, side.cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	local shown = if hidden then 0 else 2
+	if shown ~= side.shown then
+		side.shown = shown
+		for _, part in side.parts do
+			part.Transparency = if shown == 2 then 0 else 1
+		end
+	end
+end
+
+-- Where boss nail i stands on the block.
+local function bossNailPoint(view: View, i: number): Vector3
+	return view.nailPoint.Position + Vector3.new(Boss.nailX(i) * Config.SWAY_HALF_WIDTH, 0, 0)
+end
+
+-- Poses the fight's nails and glows for this frame. Returns the middle
+-- nail's depth and bend (the bench's own nail draws it), or nil outside a
+-- fight.
+local function updateBoss(
+	view: View,
+	visual: Visual,
+	serverNow: number,
+	dt: number,
+	dropOffset: number,
+	hidden: boolean
+): (number?, number?)
+	local boss = visual.boss
+	if not boss then
+		if view.boss then
+			clearBossRig(view)
+		end
+		return nil, nil
+	end
+	local rig = view.boss
+	if not rig then
+		rig = buildBossRig(view, boss)
+		view.boss = rig
+	end
+	local c = Run.clock(visual :: any, serverNow)
+	local kind = Boss.phaseKind(boss)
+	local flash = if kind == "pattern" then Boss.flashAt(boss, c) else nil
+	local swinging = visual.active and serverNow >= visual.swayStart
+	for i = 1, Boss.NAILS do
+		local depth = math.clamp(Boss.depthAt(boss, i, c), 0, 1)
+		local bend = boss.nails[i].bend
+		local P = bossNailPoint(view, i) + Vector3.new(0, dropOffset, 0)
+		local side = rig.sides[i]
+		if side then
+			poseSide(side, P, depth, bend, hidden)
+		end
+		-- the glow: the target while one is set, each nail as it flashes
+		local want = 0
+		if not hidden and visual.active then
+			if kind == "pattern" then
+				want = if flash == i then 1 else 0
+			elseif swinging or serverNow >= visual.swayStart - 1 then
+				want = if boss.target == i then (if kind == "rising" then 1 else 0.75) else 0
+			end
+		end
+		local lit = rig.lit[i]
+		lit += (want - lit) * (1 - math.exp(-dt * (if want > lit then 30 else 8)))
+		rig.lit[i] = lit
+		local exposed, tilt = nailLean(depth, bend, false)
+		local top = P + Vector3.new(math.sin(tilt), math.cos(tilt), 0) * exposed
+		rig.tops[i] = (exposed + NECK_THICKNESS + HEAD_THICKNESS) * math.cos(tilt)
+		local glow = rig.glows[i]
+		glow.CFrame = CFrame.new(top + Vector3.new(0, 0.01, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		glow.Transparency = 1 - 0.75 * lit
+		rig.lights[i].Brightness = 3 * lit
+	end
+	local middle = boss.nails[2]
+	return math.clamp(Boss.depthAt(boss, 2, c), 0, 1), middle.bend
 end
 
 -- Height of the nail head's top above the block, as poseNail draws it.
@@ -2565,8 +2758,8 @@ local function updateView(view: View, now: number, serverNow: number)
 
 	-- Nail finished (new material): sits flush, the block splits, then the
 	-- next block and nail drop in.
-	if visual.materialIndex ~= view.lastMaterial then
-		if visual.materialIndex > view.lastMaterial and visual.active then
+	if visual.level ~= view.lastLevel or visual.material ~= view.lastMaterial then
+		if visual.level > view.lastLevel and visual.active then
 			view.splitMaterial = if view.splitAt > 0 then view.splitMaterial else view.lastMaterial
 			holdFinishedBlock(view, view.splitMaterial)
 			view.splitAt = math.max(now, view.holdUntil) + FLUSH_TIME
@@ -2574,7 +2767,8 @@ local function updateView(view: View, now: number, serverNow: number)
 			view.dropStart = view.splitAt + NEXT_BLOCK_DELAY
 			view.dropLanded = false
 		end
-		view.lastMaterial = visual.materialIndex
+		view.lastLevel = visual.level
+		view.lastMaterial = visual.material
 	end
 	refreshDecor(view)
 	if view.splitAt > 0 and now >= view.splitAt then
@@ -2620,6 +2814,12 @@ local function updateView(view: View, now: number, serverNow: number)
 		end
 	end
 
+	-- In a boss fight the bench's own nail is the middle of three.
+	local bossDepth, bossBend = updateBoss(view, visual, serverNow, dt, dropOffset, nailHidden)
+	if bossDepth and bossBend and now >= view.holdUntil and now >= view.flushUntil then
+		depth, bend = bossDepth, bossBend
+	end
+
 	local slam = view.slam
 	local snappedNow = visual.snapped and not (slam and not slam.impacted)
 	poseNail(view, depth, bend, snappedNow, dropOffset, nailHidden)
@@ -2637,6 +2837,11 @@ local function updateView(view: View, now: number, serverNow: number)
 	-- Keep the pivot level with the nail head, so a hit lands with the handle
 	-- flat and the raised hammer hovers the same distance above any depth.
 	local nailTop = nailTopY(depth, bend, snappedNow)
+	local rig = view.boss
+	if rig then
+		-- the hammer hovers over the tallest of the fight's nails
+		nailTop = math.max(nailTop, rig.tops[1], rig.tops[3])
+	end
 	local gripTarget = nailTop + view.faceOffset
 	if view.gripY < 0 then
 		view.gripY = gripTarget
@@ -2679,7 +2884,8 @@ local function updateView(view: View, now: number, serverNow: number)
 		-- A hit lands on the nail as currently shown (so the hammer follows it
 		-- down when it's driven in). A miss comes all the way down onto the
 		-- block beside the nail.
-		local phiImpact = impactPhi(view, if slam.quality == "Miss" then 0 else nailTop)
+		local struckTop = if rig then rig.tops[view.bossStruck] else nailTop
+		local phiImpact = impactPhi(view, if slam.quality == "Miss" then 0 else struckTop)
 		local xRest = x
 		if elapsed < downTime + slam.settleTime + UP_TIME then
 			x, phi = slamPose(slam, elapsed, phiImpact, phiReady, xRest)
@@ -2711,6 +2917,9 @@ end
 local function onLocalStrike(outcome: StrikeOutcome)
 	for station, view in views do
 		if isMine(station) then
+			if view.boss then
+				view.bossStruck = outcome.nail
+			end
 			startSlam(
 				view,
 				outcome.hammerX,

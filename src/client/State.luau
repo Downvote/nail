@@ -9,14 +9,15 @@ local Shared = ReplicatedStorage.Shared
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
+local Training = require(Shared.Logic.Training)
 
 type Profile = Types.Profile
 type RunState = Types.RunState
 type HammerData = Types.HammerData
 type HammerStats = Types.HammerStats
+type RunStats = Types.RunStats
 type StrikeOutcome = Types.StrikeOutcome
 type RunSummary = Types.RunSummary
-type ChestReveal = Types.ChestReveal
 
 -- "train": the hammer is working a practice nail on its own (see Actions.startTraining)
 export type Mode = "menu" | "starting" | "run" | "summary" | "train"
@@ -28,10 +29,10 @@ local State = {
 	coins = 0,
 	mode = "menu" :: Mode,
 	tab = "work" :: Tab,
-	-- An overlay is up over the bench (run summary, chest opening)
+	-- An overlay is up over the bench (the run summary)
 	overlay = false,
 	run = nil :: RunState?, -- predicted; replaced by server state on reconcile
-	runStats = nil :: HammerStats?, -- stats of the hammer the run started with
+	runStats = nil :: RunStats?, -- what the run plays with (hammer and power, as it started)
 	clientSeq = 0, -- strikes sent this session
 	lastSummary = nil :: RunSummary?,
 	hasStruck = false, -- any strike yet this session (for the tutorial hint)
@@ -47,7 +48,6 @@ local State = {
 	-- The server confirmed a strike outcome (authoritative rewards)
 	ServerOutcome = Signal.new() :: Signal.Signal<StrikeOutcome>,
 	RunEnded = Signal.new() :: Signal.Signal<RunSummary>,
-	ChestRevealed = Signal.new() :: Signal.Signal<ChestReveal>,
 	Notice = Signal.new() :: Signal.Signal<string>,
 	-- Trained power changed: (power)
 	PowerChanged = Signal.new() :: Signal.Signal<number>,
@@ -86,6 +86,17 @@ function State.equippedStats(): HammerStats?
 	return if hammer then Hammers.stats(hammer) else nil
 end
 
+-- What a run started now would play with: the equipped hammer and the
+-- player's power (nil before the profile arrives).
+function State.currentRunStats(): RunStats?
+	local hammer = State.equippedHammer()
+	local profile = State.profile
+	if not hammer or not profile then
+		return nil
+	end
+	return Training.runStats(Hammers.template(hammer), profile.power)
+end
+
 -- The player's trained power (0 before the profile arrives).
 function State.power(): number
 	local profile = State.profile
@@ -96,17 +107,6 @@ end
 function State.atBench(): boolean
 	local mode = State.mode
 	return mode == "run" or mode == "starting" or mode == "train"
-end
-
-function State.unopenedChests(): number
-	local total = 0
-	local profile = State.profile
-	if profile then
-		for _, count in profile.chests do
-			total += count
-		end
-	end
-	return total
 end
 
 return State

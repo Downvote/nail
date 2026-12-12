@@ -1,6 +1,6 @@
 --!strict
--- Hammer models built from parts: a design of its own for every template,
--- plus a visible touch for every mutation. The benches and the menu previews
+-- Hammer models built from parts: a design of its own for some templates
+-- and a plain hammer in its material's colours for the rest. The benches and the menu previews
 -- both draw from here. Only Roblox's built-in materials are used; they are
 -- physically based (colour, normal, roughness and metalness maps), so the
 -- lighting picks up grain, knurling and scratches.
@@ -22,6 +22,8 @@ local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Surface = require(script.Parent.Surface)
 
+local MAX_SIZE = 1.6 -- the largest a hammer is drawn (see Hammers.size)
+
 type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
 
@@ -33,7 +35,7 @@ export type Spinner = {
 	locals: { CFrame }, -- each part relative to the centre
 }
 
--- The head's main block, so mutations know where to add bands and stripes.
+-- The head's main block.
 export type Body = { x0: number, x1: number, hy: number, hz: number }
 
 export type Built = {
@@ -84,7 +86,7 @@ type Builder = {
 	skins: { { part: BasePart, normal: Vector3 } },
 	strike: { part: BasePart, normal: Vector3 }?,
 	-- the lighter chamfer pieces of faceted blocks, which keep their
-	-- highlight when a mutation recolours them (see recolor())
+	-- highlight
 	edges: { [BasePart]: boolean },
 	-- the design paints its own highlights and wear, so weather() leaves it
 	painted: boolean,
@@ -175,7 +177,6 @@ local TAPER = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis) -- 
 local TAPER_FLAT = CFrame.fromMatrix(Vector3.zero, Vector3.zAxis, Vector3.yAxis) -- narrows in Y
 
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
-local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 
 -- Newer materials fall back to older look-alikes on engines without them.
 local FALLBACKS: { [string]: string } = {
@@ -593,7 +594,7 @@ end
 
 -- A raised diamond on each side of the head at (x, ±y): a square plate
 -- turned corner-up, with a smaller one standing on it. The body just beside
--- it on the striking side is left clear for a band (see MUTATIONS.prismatic).
+-- it on the striking side is left clear for a band.
 local function diamond(b: Builder, x: number, y: number, size: number, base: Look, top: Look)
 	local t = 0.08 * b.R
 	b.bandAt = x - (size / math.sqrt(2) + 0.12 * b.R)
@@ -1328,7 +1329,8 @@ end
 -- Anything without a design of its own: a plain hammer in its colours.
 local function generic(b: Builder, t: HammerTemplate)
 	local R, hr = b.R, b.hr
-	local head = look(t.headMaterial, t.headColor)
+	local material = if t.material then Config.MATERIAL_BY_ID[t.material] else nil
+	local head = look(if material then material.robloxMaterial else "Metal", t.headColor)
 	b.core = rod(b, -1.35 * R, -0.9 * R, R, head, "face")
 	rod(b, -0.9 * R, -0.45 * R, 0.62 * R, head, "metal")
 	box(b, CFrame.identity, Vector3.new(0.96 * R, 0.9 * R, 1.05 * R), head, "metal")
@@ -1425,224 +1427,6 @@ AURAS.void = function(b)
 end
 
 ---------------------------------------------------------------------------
--- Mutations
----------------------------------------------------------------------------
-local function recolor(b: Builder, roles: { Role }, l: Look)
-	-- chamfers stay a shade lighter than the faces, so the facets still read
-	local edge = l.color:Lerp(Color3.new(1, 1, 1), 0.35)
-	for i, part in b.parts do
-		local role = b.roles[i]
-		if role and table.find(roles, role) then
-			part.Material = l.material
-			part.Color = if b.edges[part] then edge else l.color
-			part.Transparency = l.transparency
-			-- a library mesh's own texture would hide the new colour
-			if part:IsA("MeshPart") then
-				part.TextureID = ""
-			end
-			for _, child in part:GetChildren() do
-				if child:IsA("SurfaceAppearance") then
-					child:Destroy()
-				elseif child:IsA("SpecialMesh") then
-					child.TextureId = ""
-				end
-			end
-		end
-	end
-end
-
-local function hasRole(b: Builder, role: Role): boolean
-	for _, r in b.roles do
-		if r == role then
-			return true
-		end
-	end
-	return false
-end
-
-local MUTATIONS: { [string]: (b: Builder) -> () } = {}
-
--- Iron collars bolted round the head.
-MUTATIONS.heavy = function(b)
-	local body, R = b.body, b.R
-	local iron = look("Metal", "#3A3F46")
-	local span = body.x1 - body.x0
-	local xs = if span > 0.8 * R
-		then { body.x0 + 0.14 * R, body.x1 - 0.14 * R }
-		else { (body.x0 + body.x1) / 2 }
-	for _, x in xs do
-		box(
-			b,
-			CFrame.new(x, 0, 0),
-			Vector3.new(0.16 * R, 2 * body.hy + 0.1 * R, 2 * body.hz + 0.1 * R),
-			iron
-		)
-		for _, sy in { -1, 1 } do
-			ball(b, Vector3.new(x, sy * body.hy * 0.6, -body.hz - 0.05 * R), 0.1 * R, iron)
-		end
-	end
-end
-
--- Racing stripes, and a wind trail as it swings.
-MUTATIONS.swift = function(b)
-	local body, R = b.body, b.R
-	local stripe = look("Plastic", "#7FD3FF")
-	for _, side in { -1, 1 } do
-		box(
-			b,
-			CFrame.new((body.x0 + body.x1) / 2, side * (body.hy + 0.012 * R), -0.18 * R),
-			Vector3.new((body.x1 - body.x0) * 0.85, 0.02 * R, 0.1 * R),
-			stripe,
-			"accent"
-		)
-	end
-end
-
--- How far out a sleeve round the handle must sit to clear it (the old
--- designs' plain round handles need 1.2 handle radii).
-local function holdOf(b: Builder): number
-	return b.hold or b.hr * 1.2
-end
-
--- Copper coils round the neck of the handle; sparks crackle off the head.
-MUTATIONS.charged = function(b)
-	local copper = look("Metal", "#C87533")
-	local z0 = b.clear or b.body.hz + 0.25
-	for i = 0, 3 do
-		sleeve(b, z0 + i * 0.13, z0 + i * 0.13 + 0.07, holdOf(b) * 1.15, copper)
-	end
-	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#FFE066")),
-		Rate = 14,
-		Lifetime = NumberRange.new(0.06, 0.16),
-		Speed = NumberRange.new(3, 7),
-		Name = "ChargedSparks",
-	})
-	glowLight(b, "#FFE066", 6, 0.8)
-end
-
--- A stitched leather grip.
-MUTATIONS.steady = function(b)
-	local hold = holdOf(b)
-	local z1 = math.min(6.3, b.gripEnd or 6.3)
-	sleeve(b, 3.6, z1, hold * 1.05, look("Leather", "#7A4A2A"), "handle")
-	for _, z in { 3.68, z1 - 0.1 } do
-		sleeve(b, z, z + 0.03, hold * 1.085, look("Fabric", "#E8D8B0"))
-	end
-end
-
--- Gold-plated head, glinting.
-MUTATIONS.golden = function(b)
-	recolor(b, { "metal", "face", "whole" }, look("Metal", "#FFC93C"))
-	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#FFE9A0")),
-		Rate = 4,
-		Lifetime = NumberRange.new(0.25, 0.5),
-		Speed = NumberRange.new(0, 0.3),
-		Name = "Glints",
-	})
-end
-
--- Cracks glowing with heat inside; embers drift off.
-MUTATIONS.titanic = function(b)
-	local body, R = b.body, b.R
-	local ember = look("Neon", "#FF8A5B")
-	local z = -body.hz - 0.012 * R
-	local mid = (body.x0 + body.x1) / 2
-	-- to one side of the middle of the top, where the handle shows through
-	strip(
-		b,
-		Vector3.new(mid - 0.4 * R, 0.66 * body.hy, z),
-		Vector3.new(mid, 0.4 * body.hy, z),
-		0.05 * R,
-		0.02 * R,
-		-Vector3.zAxis,
-		ember
-	)
-	strip(
-		b,
-		Vector3.new(mid, 0.4 * body.hy, z),
-		Vector3.new(mid + 0.35 * R, 0.62 * body.hy, z),
-		0.04 * R,
-		0.02 * R,
-		-Vector3.zAxis,
-		ember
-	)
-	particles(b, {
-		Color = ColorSequence.new(Color3.fromHex("#FFB15B"), Color3.fromHex("#FF4A1C")),
-		Rate = 6,
-		Lifetime = NumberRange.new(0.8, 1.4),
-		Speed = NumberRange.new(0.5, 1.5),
-		Acceleration = Vector3.new(0, 2, 0),
-		Name = "Embers",
-	})
-	glowLight(b, "#FF8A4A", 6, 0.7)
-end
-
--- A red-hot striking face, smoking.
-MUTATIONS.overclocked = function(b)
-	if not hasRole(b, "face") then
-		-- a one-piece library head: a glowing plate on its striking face
-		rod(
-			b,
-			-b.faceOffset - 0.03,
-			-b.faceOffset + 0.04,
-			b.R * 0.85,
-			look("Neon", "#FF5A2A"),
-			"face"
-		)
-	end
-	recolor(b, { "face" }, look("Neon", "#FF5A2A"))
-	particles(b, {
-		Texture = SMOKE,
-		Color = ColorSequence.new(Color3.fromHex("#5A4A48")),
-		LightEmission = 0,
-		LightInfluence = 1,
-		Rate = 3,
-		Lifetime = NumberRange.new(0.8, 1.4),
-		Speed = NumberRange.new(0.6, 1.2),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.6),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-		Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.3 * b.s),
-			NumberSequenceKeypoint.new(1, 1 * b.s),
-		}),
-		Name = "Heat",
-	})
-	glowLight(b, "#FF6A3A", 7, 1.1)
-end
-
--- Rainbow trim that keeps shifting hue.
-MUTATIONS.prismatic = function(b)
-	local body = b.body
-	local band = box(
-		b,
-		CFrame.new(b.bandAt or (body.x0 + body.x1) / 2, 0, 0),
-		Vector3.new(0.12 * b.R, 2 * body.hy + 0.06 * b.R, 2 * body.hz + 0.06 * b.R),
-		look("Neon", "#9DFFF0"),
-		"accent"
-	)
-	table.insert(b.rainbow, band)
-	for i, part in b.parts do
-		if b.roles[i] == "accent" and part ~= band then
-			table.insert(b.rainbow, part)
-		end
-	end
-	particles(b, {
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromHex("#FF5B5B")),
-			ColorSequenceKeypoint.new(0.33, Color3.fromHex("#FFE05B")),
-			ColorSequenceKeypoint.new(0.66, Color3.fromHex("#5BFF9D")),
-			ColorSequenceKeypoint.new(1, Color3.fromHex("#5B8CFF")),
-		}),
-		Rate = 8,
-		Name = "Prism",
-	})
-end
-
----------------------------------------------------------------------------
 -- Library models
 ---------------------------------------------------------------------------
 -- How much a library model grows with hammer size. Built-in designs grow
@@ -1659,7 +1443,7 @@ end
 
 -- A Creator Store model (already in hammer space at size 1, see
 -- HammerLibrary on the server), grown to this hammer's size. Its parts are
--- sorted into roles by where they sit, so mutations can recolour the head.
+-- sorted into roles by where they sit.
 local function fromLibrary(b: Builder, source: Model)
 	local model = b.model
 	local g = growth(b.s)
@@ -1767,7 +1551,7 @@ end
 -- Wear on the metal of a built-in design (Creator Store models keep their
 -- own textures): the solid blocks of the head get chamfered edges worn
 -- bright, the rest of the metal some grime, and the striking face a polish.
--- Runs after the mutations, so a golden head wears to bright gold.
+-- Runs last, after any aura.
 local function weather(b: Builder)
 	local skip: { [BasePart]: boolean } = {}
 	for _, spinner in b.spinners do
@@ -1866,10 +1650,9 @@ end
 ---------------------------------------------------------------------------
 -- Building and posing
 ---------------------------------------------------------------------------
-function HammerModel.key(templateId: string, mutations: { string }, size: number): string
-	local csv = table.concat(mutations, ",")
+function HammerModel.key(templateId: string, size: number): string
 	local source = if librarySource(templateId) then "|lib" else ""
-	return templateId .. "|" .. csv .. "|" .. tostring(math.floor(size * 100 + 0.5)) .. source
+	return templateId .. "|" .. tostring(math.floor(size * 100 + 0.5)) .. source
 end
 
 -- Builds a hammer with its parts in hammer space (head centre at the origin).
@@ -1877,13 +1660,12 @@ end
 -- adds close-up wear to a built-in design's head (your own bench's hammer).
 function HammerModel.build(
 	templateId: string,
-	mutations: { string },
 	size: number,
 	preview: boolean?,
 	detailed: boolean?
 ): Built
 	local template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
-	local s = math.clamp(size, 0.5, Config.MAX_EFFECTIVE_SIZE)
+	local s = math.clamp(size, 0.5, MAX_SIZE)
 	local source = librarySource(template.id)
 	local model = if source then source:Clone() else Instance.new("Model")
 	model.Name = template.name
@@ -1927,12 +1709,6 @@ function HammerModel.build(
 	if aura then
 		aura(b)
 	end
-	for _, id in mutations do
-		local mutate = MUTATIONS[id]
-		if mutate then
-			mutate(b)
-		end
-	end
 	if not source and not b.painted then
 		weather(b)
 	end
@@ -1971,8 +1747,7 @@ function HammerModel.build(
 end
 
 function HammerModel.fromData(hammer: HammerData, preview: boolean?): Built
-	local size = Hammers.effectiveSize(Hammers.stats(hammer))
-	return HammerModel.build(hammer.template, hammer.mutations, size, preview)
+	return HammerModel.build(hammer.template, Hammers.size(hammer), preview)
 end
 
 -- An attachment on the core part at a point given in hammer space.

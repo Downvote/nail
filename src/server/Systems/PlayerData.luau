@@ -57,17 +57,20 @@ local function defaultProfile(): Profile
 	return {
 		version = Config.PROFILE_VERSION,
 		coins = 0,
-		hammers = { { id = "h1", template = Config.STARTER_HAMMER, mutations = {} } },
+		hammers = { { id = "h1", template = Config.STARTER_HAMMER } },
 		equipped = "h1",
-		chests = { Wooden = 1 }, -- a first chest to open
+		favorites = {},
 		nextHammerId = 2,
 		bestDepth = 0,
-		bestMaterial = 1,
+		bestLevel = 1,
+		rarest = 0,
 		totalNails = 0,
 		runs = 0,
 		power = 0,
 		autoSell = true,
 		found = { [Config.STARTER_HAMMER] = true },
+		broken = {},
+		history = {},
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -125,6 +128,63 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.found = found
 		return raw
 	end,
+	-- v5: every material is rolled by luck and gives its own hammer; chests
+	-- and mutations are gone. The old hammers no longer exist, so each one
+	-- (but a starter) is sold at what it fetched then, unopened chests are
+	-- refunded at their price, and the player starts over with the starter.
+	-- The furthest material reached becomes the furthest level.
+	[4] = function(raw)
+		local scrap: { [string]: number } = {
+			claw = 10,
+			mallet = 30,
+			peen = 30,
+			sledge = 100,
+			framer = 100,
+			thunder = 350,
+			feather = 350,
+			titan = 1200,
+			clockwork = 1200,
+			starforged = 5000,
+			void = 5000,
+		}
+		local chestPrice: { [string]: number } = {
+			Wooden = 200,
+			Iron = 900,
+			Gold = 4000,
+			Diamond = 16000,
+			Cosmic = 60000,
+		}
+		local refund = 0
+		if type(raw.hammers) == "table" then
+			for _, h in raw.hammers do
+				if type(h) == "table" and type(h.template) == "string" then
+					local mutations = if type(h.mutations) == "table"
+						then math.min(#h.mutations, 10)
+						else 0
+					refund += math.floor((scrap[h.template] or 0) * (1 + 0.5 * mutations))
+				end
+			end
+		end
+		if type(raw.chests) == "table" then
+			for id, count in raw.chests do
+				if type(id) == "string" and type(count) == "number" and count == count then
+					refund += (chestPrice[id] or 0) * math.clamp(math.floor(count), 0, 10000)
+				end
+			end
+		end
+		if type(raw.coins) == "number" and raw.coins == raw.coins then
+			raw.coins += refund
+		else
+			raw.coins = refund
+		end
+		raw.hammers = nil
+		raw.equipped = nil
+		raw.chests = nil
+		raw.found = nil
+		raw.bestLevel = raw.bestMaterial
+		raw.bestMaterial = nil
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
@@ -160,7 +220,8 @@ local function sanitize(raw: any): Profile
 
 	profile.coins = math.floor(nonNegative(raw.coins, 0))
 	profile.bestDepth = nonNegative(raw.bestDepth, 0)
-	profile.bestMaterial = math.max(1, math.floor(nonNegative(raw.bestMaterial, 1)))
+	profile.bestLevel = math.max(1, math.floor(nonNegative(raw.bestLevel, 1)))
+	profile.rarest = nonNegative(raw.rarest, 0)
 	profile.totalNails = math.floor(nonNegative(raw.totalNails, 0))
 	profile.runs = math.floor(nonNegative(raw.runs, 0))
 	profile.power = nonNegative(raw.power, 0)
@@ -174,36 +235,16 @@ local function sanitize(raw: any): Profile
 				type(h) == "table"
 				and type(h.id) == "string"
 				and type(h.template) == "string"
+				and Config.HAMMER_BY_ID[h.template]
 				and not seen[h.id]
 			then
-				local mutations: { string } = {}
-				if type(h.mutations) == "table" then
-					for _, m in h.mutations do
-						if type(m) == "string" then
-							table.insert(mutations, m)
-						end
-					end
-				end
 				seen[h.id] = true
-				table.insert(hammers, { id = h.id, template = h.template, mutations = mutations })
+				table.insert(hammers, { id = h.id, template = h.template })
 			end
 		end
 		if #hammers > 0 then
 			profile.hammers = hammers
 		end
-	end
-
-	if type(raw.chests) == "table" then
-		local chests: { [string]: number } = {}
-		for id, count in raw.chests do
-			if type(id) == "string" and Config.CHEST_BY_ID[id] then
-				local n = math.floor(nonNegative(count, 0))
-				if n > 0 then
-					chests[id] = n
-				end
-			end
-		end
-		profile.chests = chests
 	end
 
 	-- Hammer ids must stay unique: never hand out an id that's already used.
@@ -227,6 +268,45 @@ local function sanitize(raw: any): Profile
 
 	-- known kinds only, plus every kind on the rack
 	profile.found = Selling.cleanFound(raw.found, profile.hammers)
+
+	-- stars only on hammers that are still on the rack
+	if type(raw.favorites) == "table" then
+		for _, h in profile.hammers do
+			if raw.favorites[h.id] == true then
+				profile.favorites[h.id] = true
+			end
+		end
+	end
+
+	if type(raw.broken) == "table" then
+		for id, count in raw.broken do
+			if type(id) == "string" and Config.MATERIAL_BY_ID[id] then
+				local n = math.floor(nonNegative(count, 0))
+				if n > 0 then
+					profile.broken[id] = n
+				end
+			end
+		end
+	end
+
+	if type(raw.history) == "table" then
+		for _, r in raw.history do
+			if type(r) == "table" and #profile.history < Config.HISTORY_LENGTH then
+				local rarest = if type(r.rarest) == "string"
+						and Config.MATERIAL_BY_ID[r.rarest]
+					then r.rarest
+					else nil
+				table.insert(profile.history, {
+					level = math.max(1, math.floor(nonNegative(r.level, 1))),
+					depth = nonNegative(r.depth, 0),
+					nails = math.floor(nonNegative(r.nails, 0)),
+					coins = math.floor(nonNegative(r.coins, 0)),
+					rarest = rarest,
+					time = math.floor(nonNegative(r.time, 0)),
+				})
+			end
+		end
+	end
 
 	return profile
 end

@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
-local Materials = require(Shared.Logic.Materials)
 local Format = require(Shared.Logic.Format)
 local Training = require(Shared.Logic.Training)
 
@@ -19,7 +18,8 @@ local C = Forge.C
 
 local STATS: { { key: string, icon: string, label: string } } = {
 	{ key = "depth", icon = "ruler", label = "Best Depth" },
-	{ key = "material", icon = "material", label = "Furthest Material" },
+	{ key = "level", icon = "material", label = "Furthest Nail" },
+	{ key = "rarest", icon = "sparkle", label = "Rarest Find" },
 	{ key = "nails", icon = "nail", label = "Nails Driven" },
 	{ key = "runs", icon = "flag", label = "Runs" },
 	{ key = "hammers", icon = "hammer", label = "Hammer Rack" },
@@ -94,8 +94,8 @@ function ProfileCard.build(parent: Frame)
 		Parent = panel,
 	}, {
 		UI.new("UIGridLayout", {
-			CellSize = UDim2.fromScale(0.485, 0.22),
-			CellPadding = UDim2.fromScale(0.03, 0.04),
+			CellSize = UDim2.fromScale(0.485, 0.175),
+			CellPadding = UDim2.fromScale(0.03, 0.03),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
@@ -142,7 +142,8 @@ function ProfileCard.refresh()
 		end
 	end
 	values.depth.Text = Format.depth(profile.bestDepth)
-	values.material.Text = Materials.get(profile.bestMaterial).name
+	values.level.Text = `Nail {Format.number(profile.bestLevel)}`
+	values.rarest.Text = if profile.rarest > 0 then Format.chance(profile.rarest) else "-"
 	values.nails.Text = Format.number(profile.totalNails)
 	values.runs.Text = Format.number(profile.runs)
 	values.hammers.Text = `{#profile.hammers} / {Config.MAX_HAMMERS}`

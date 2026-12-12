@@ -584,6 +584,12 @@ IconData.NAMES = {
 	"sparkle",
 	"mouse",
 	"pause",
+	"home",
+	"bars",
+	"clover",
+	"clock",
+	"grid",
+	"next",
 }
 
 DEFS.coin = {
@@ -1073,6 +1079,71 @@ DEFS.pause = {
 			F(rect(7.4, 6.2, 3.3, 11.6, 0.7), "line"),
 			F(rect(13.3, 6.2, 3.3, 11.6, 0.7), "line")
 		)
+	end,
+}
+
+DEFS.home = {
+	build = function()
+		return join(
+			F(rect(6.5, 11, 11, 9.5)),
+			F(rect(10.1, 14.4, 3.8, 6.1), "line"),
+			S("M 2.75 11.75 L 12 3.75 L 21.25 11.75", 2.5),
+			S("M 6 10 V 20.5 H 18 V 10", 2.25)
+		)
+	end,
+}
+
+DEFS.bars = {
+	build = function()
+		return join(
+			F(rect(3.5, 13, 4.5, 7.5, 1)),
+			F(rect(9.75, 8.5, 4.5, 12, 1)),
+			F(rect(16, 3.5, 4.5, 17, 1)),
+			S(rrect(3.5, 13, 4.5, 7.5, 1), 1.5),
+			S(rrect(9.75, 8.5, 4.5, 12, 1), 1.5),
+			S(rrect(16, 3.5, 4.5, 17, 1), 1.5)
+		)
+	end,
+}
+
+DEFS.clover = {
+	line = "#3E7F26",
+	accent = GREEN,
+	build = function()
+		return join(
+			S("M 12 12 C 12.4 15.5 13.5 18.5 16.5 21", 2),
+			F(circ(8.6, 8.4, 3.7)),
+			F(circ(15.4, 8.4, 3.7)),
+			F(circ(8.6, 14.2, 3.7)),
+			F(circ(15.4, 14.2, 3.7))
+		)
+	end,
+}
+
+DEFS.clock = {
+	build = function()
+		return join(
+			F(circ(12, 12, 8.5), "accent", 0.55),
+			S(circle(12, 12, 8.5), 2.25),
+			S("M 12 7 V 12 L 15.5 14.25", 2)
+		)
+	end,
+}
+
+DEFS.grid = {
+	build = function()
+		return join(
+			F(rect(3.5, 3.5, 7.5, 7.5, 1.5), "line"),
+			F(rect(13, 3.5, 7.5, 7.5, 1.5), "line"),
+			F(rect(3.5, 13, 7.5, 7.5, 1.5), "line"),
+			F(rect(13, 13, 7.5, 7.5, 1.5), "line")
+		)
+	end,
+}
+
+DEFS.next = {
+	build = function()
+		return S("M 9 5 L 16 12 L 9 19", 2.5)
 	end,
 }
 

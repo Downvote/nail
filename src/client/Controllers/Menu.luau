@@ -1,8 +1,10 @@
 --!strict
 -- Everything outside the strike itself: the bottom tab bar (Work, Hammers,
--- Train, Profile), the coin pill, the screens behind each tab,
--- the run summary and chest reveals, and notices. Leaving the Work tab (or
--- opening a summary or reveal) blurs the workshop behind the panels.
+-- Training, Profile), the coin pill, the screens behind each tab, the Run
+-- Complete screen, and notices. The Hammers and Profile tabs (and the run
+-- summary) blur the yard behind their panels; Training leaves the bench
+-- sharp, as in its mockup. A red "!" on the Hammers tab marks kinds found
+-- since you last looked.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,11 +21,10 @@ local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
-local Collection = require(Screens.Collection)
+local Inventory = require(Screens.Inventory)
 local TrainingCard = require(Screens.TrainingCard)
 local ProfileCard = require(Screens.ProfileCard)
 local Summary = require(Screens.Summary)
-local Reveal = require(Screens.Reveal)
 
 local C = Forge.C
 
@@ -31,19 +32,20 @@ type Tab = State.Tab
 type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 
 local TABS: { { id: Tab, label: string, icon: string } } = {
-	{ id = "work", label = "Work", icon = "hammers" },
+	{ id = "work", label = "Work", icon = "home" },
 	{ id = "hammers", label = "Hammers", icon = "hammer" },
-	{ id = "train", label = "Train", icon = "train" },
+	{ id = "train", label = "Training", icon = "train" },
 	{ id = "profile", label = "Profile", icon = "profile" },
 }
--- Every tab button is the same size however many tabs there are.
-local TAB_WIDTH = 0.16 -- of the screen
-local TAB_MAX_PX = 248
 local BLUR_SIZE = 18
--- The mockup's tab bar: cream on the amber active tab, mauve-grey elsewhere.
-local ACTIVE_TEXT = Color3.fromHex("#FFF8EC")
-local IDLE_TEXT = Color3.fromHex("#CDB7B8")
-local IDLE_ICON = Color3.fromHex("#B9A3A5")
+-- The Training mockup's tab bar: a full-width charcoal bar, white lettering,
+-- and the active tab in yellow with a dark outline.
+local ACTIVE_TEXT = Color3.fromHex("#FFFDF4")
+local IDLE_TEXT = Color3.fromHex("#F4EEE8")
+local IDLE_ICON = Color3.fromHex("#EFE6E0")
+local YELLOW_TOP = Color3.fromHex("#FFE35A")
+local YELLOW_BOTTOM = Color3.fromHex("#F7B51E")
+local OUTLINE = Color3.fromHex("#2A1E14")
 
 local Menu = {}
 
@@ -52,8 +54,8 @@ local nav: Frame
 local coinPill: Frame
 local coinLabel: TextLabel
 local notice: TextLabel
-local chestBadge: Frame
-local chestBadgeText: TextLabel
+local newBadge: Frame
+local seenKinds: { [string]: boolean }? = nil -- kinds found when the Hammers tab last opened
 local blur: BlurEffect
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
@@ -65,39 +67,38 @@ local libraryPending = false
 -- Building
 ---------------------------------------------------------------------------
 local function buildNav()
-	nav = Forge.panel({
+	nav = Forge.darkPanel({
 		Name = "Tabs",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.985),
-		Size = UDim2.fromScale(TAB_WIDTH * #TABS, 0.085),
+		Position = UDim2.fromScale(0.5, 0.99),
+		Size = UDim2.fromScale(0.98, 0.085),
 		Parent = gui,
-	})
-	UI.new("UISizeConstraint", { MaxSize = Vector2.new(TAB_MAX_PX * #TABS, 92), Parent = nav })
+	}, 16)
+	UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 84), Parent = nav })
 	UI.new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0.006, 0),
+		Padding = UDim.new(0.004, 0),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = nav,
 	})
 	for i, tab in TABS do
 		if i > 1 then
-			-- a thin divider between tabs
+			-- a short divider between tabs
 			UI.new("Frame", {
 				Name = "Divider",
-				Size = UDim2.new(0, 2, 0.56, 0),
-				BackgroundColor3 = C.line,
-				BackgroundTransparency = 0.35,
+				Size = UDim2.new(0, 3, 0.36, 0),
+				BackgroundColor3 = Color3.fromHex("#8A8285"),
 				BorderSizePixel = 0,
 				LayoutOrder = 2 * i - 1,
 				Parent = nav,
-			})
+			}, { UI.corner(1) })
 		end
 		local scale = UI.new("UIScale") :: UIScale
 		local button = UI.new("TextButton", {
 			Name = tab.id,
-			Size = UDim2.fromScale(0.94 / #TABS, 0.86),
+			Size = UDim2.fromScale(0.97 / #TABS, 0.84),
 			AutoButtonColor = false,
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 1,
@@ -105,15 +106,15 @@ local function buildNav()
 			LayoutOrder = 2 * i,
 			Parent = nav,
 		}, {
-			UI.cornerPx(12),
+			UI.cornerPx(14),
 			UI.new(
 				"UIGradient",
-				{ Color = ColorSequence.new(C.goldLight, C.goldDark), Rotation = 90 }
+				{ Color = ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM), Rotation = 90 }
 			),
 			UI.new("UIStroke", {
 				Name = "Edge",
-				Color = C.select,
-				Thickness = 2,
+				Color = OUTLINE,
+				Thickness = 3,
 				Transparency = 1,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			}),
@@ -122,8 +123,8 @@ local function buildNav()
 		-- the icon beside the label, the pair roughly centred
 		local icon = Forge.icon(tab.icon, {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromScale(0.4, 0.5),
-			Size = UDim2.fromScale(0.6, 0.6),
+			Position = UDim2.fromScale(0.36, 0.5),
+			Size = UDim2.fromScale(0.62, 0.62),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			Color = IDLE_ICON,
 			Accent = IDLE_TEXT,
@@ -131,13 +132,15 @@ local function buildNav()
 		})
 		local label = Forge.text({
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.45, 0.5),
-			Size = UDim2.fromScale(0.53, 0.42),
+			Position = UDim2.fromScale(0.4, 0.5),
+			Size = UDim2.fromScale(0.58, 0.46),
+			FontFace = Forge.Fonts.display,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = IDLE_TEXT,
 			Text = tab.label,
 			Parent = button,
 		})
+		UI.textLimit(34, 8).Parent = label
 		button.MouseButton1Down:Connect(function()
 			TweenService:Create(scale, UI.Tweens.fast, { Scale = 0.92 }):Play()
 		end)
@@ -156,32 +159,32 @@ local function buildNav()
 		tabButtons[tab.id] = { button = button, label = label, icon = icon }
 	end
 
-	-- unopened chests, on the Hammers tab
-	chestBadge = UI.new("Frame", {
+	-- kinds found since the Hammers tab last opened
+	newBadge = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.84, 0.12),
-		Size = UDim2.fromScale(0.3, 0.3),
+		Position = UDim2.fromScale(0.72, 0.12),
+		Size = UDim2.fromScale(0.5, 0.5),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = C.red,
+		BackgroundColor3 = Color3.fromHex("#E23B3B"),
 		Visible = false,
 		ZIndex = 3,
 		Parent = tabButtons.hammers.button,
-	}, { UI.corner(1), UI.stroke(C.ink, 1.5, 0.2) })
-	chestBadgeText = Forge.text({
+	}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0) })
+	Forge.text({
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.body,
-		Text = "",
+		FontFace = Forge.Fonts.display,
+		Text = "!",
 		ZIndex = 4,
-		Parent = chestBadge,
+		Parent = newBadge,
 	})
 end
 
 local function buildCoins()
 	coinPill = Forge.panel({
 		Name = "Coins",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.012),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(0.985, 0.012),
 		Size = UDim2.fromScale(0.13, 0.055),
 		Parent = gui,
 	})
@@ -239,7 +242,7 @@ local function buildPages()
 			})
 		end
 	end
-	Collection.build(pages.hammers)
+	Inventory.build(pages.hammers)
 	TrainingCard.build(pages.train)
 	ProfileCard.build(pages.profile)
 end
@@ -249,7 +252,12 @@ end
 ---------------------------------------------------------------------------
 local function opened(tab: string)
 	if tab == "hammers" then
-		Collection.opened()
+		local profile = State.profile
+		if profile then
+			seenKinds = table.clone(profile.found)
+		end
+		newBadge.Visible = false
+		Inventory.opened()
 	elseif tab == "train" then
 		TrainingCard.opened()
 	elseif tab == "profile" then
@@ -267,10 +275,10 @@ local function styleTabs()
 			edge.Transparency = if active then 0 else 1
 		end
 		tab.label.TextColor3 = if active then ACTIVE_TEXT else IDLE_TEXT
-		tab.label.TextStrokeColor3 = if active then Color3.fromHex("#6A3A0E") else C.ink
-		tab.label.TextStrokeTransparency = if active then 0.5 else 0.75
+		tab.label.TextStrokeColor3 = if active then OUTLINE else C.ink
+		tab.label.TextStrokeTransparency = if active then 0 else 0.5
 		if active then
-			Forge.recolorIcon(tab.icon, ACTIVE_TEXT, C.goldText)
+			Forge.recolorIcon(tab.icon, OUTLINE, ACTIVE_TEXT)
 		else
 			Forge.recolorIcon(tab.icon, IDLE_ICON, IDLE_TEXT)
 		end
@@ -279,7 +287,11 @@ end
 
 local function updateBlur()
 	local want = not State.atBench()
-		and (State.tab ~= "work" or State.overlay or State.mode == "summary")
+		and (
+			(State.tab ~= "work" and State.tab ~= "train")
+			or State.overlay
+			or State.mode == "summary"
+		)
 	TweenService:Create(blur, UI.Tweens.smooth, { Size = if want then BLUR_SIZE else 0 }):Play()
 end
 
@@ -311,15 +323,24 @@ local function refreshCoins()
 		shownCoins = coins
 	end
 	coinLabel.Text = Format.number(coins)
-	Collection.refreshCoins()
 	ProfileCard.refresh()
 end
 
 local function onProfileChanged()
-	local unopened = State.unopenedChests()
-	chestBadge.Visible = unopened > 0
-	chestBadgeText.Text = if unopened > 99 then "99+" else tostring(unopened)
-	Collection.refresh()
+	local profile = State.profile
+	if profile then
+		if not seenKinds then
+			seenKinds = table.clone(profile.found)
+		end
+		local unseen = false
+		for id in profile.found do
+			if seenKinds and not seenKinds[id] then
+				unseen = true
+			end
+		end
+		newBadge.Visible = unseen and State.tab ~= "hammers"
+	end
+	Inventory.refresh()
 	TrainingCard.refresh()
 	ProfileCard.refresh()
 end
@@ -370,14 +391,12 @@ function Menu.init()
 	buildNav()
 	buildCoins()
 	Summary.build(gui)
-	Reveal.build(gui)
 
 	State.ModeChanged:Connect(onModeChanged)
 	State.TabChanged:Connect(layout)
 	State.OverlayChanged:Connect(updateBlur)
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.CoinsChanged:Connect(refreshCoins)
-	State.ChestRevealed:Connect(Reveal.push)
 	State.Notice:Connect(onNotice)
 	State.PowerChanged:Connect(function()
 		TrainingCard.refresh()
@@ -393,7 +412,7 @@ function Menu.init()
 		task.delay(0.4, function()
 			libraryPending = false
 			if State.profile then
-				Collection.refresh()
+				Inventory.refresh()
 			end
 		end)
 	end)
@@ -407,9 +426,9 @@ function Menu.start()
 	end
 	RunService.Heartbeat:Connect(function()
 		local t = os.clock()
-		Collection.frame(t)
-		Reveal.frame(t)
+		Inventory.frame(t)
 		TrainingCard.frame(t)
+		Summary.frame(t)
 	end)
 end
 

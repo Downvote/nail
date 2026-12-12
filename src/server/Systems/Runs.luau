@@ -1,10 +1,13 @@
 --!strict
 -- Authoritative nailing runs. The client sends only "I struck at server time
 -- t"; the server bounds t by the player's latency, recomputes everything with
--- the shared Run logic, and hands out coins and chests itself.
+-- the shared Run logic, and hands out coins and the hammers each broken
+-- material gives itself. Every random draw comes from the run's seed (see
+-- Logic/Rng), which only the server picks.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
@@ -12,6 +15,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
+local Rng = require(Shared.Logic.Rng)
 local Hammers = require(Shared.Logic.Hammers)
 local Training = require(Shared.Logic.Training)
 
@@ -20,27 +24,31 @@ local Guard = require(ServerUtil.Guard)
 local RateLimit = require(ServerUtil.RateLimit)
 
 local PlayerData = require(script.Parent.PlayerData)
-local Chests = require(script.Parent.Chests)
+local Drops = require(script.Parent.Drops)
 local Stations = require(script.Parent.Stations)
 
 type RunState = Types.RunState
-type HammerStats = Types.HammerStats
+type RunStats = Types.RunStats
 type HammerData = Types.HammerData
+type HammerDrop = Types.HammerDrop
 type StrikeOutcome = Types.StrikeOutcome
 type RunSummary = Types.RunSummary
-type ChestReveal = Types.ChestReveal
+type RunRecord = Types.RunRecord
 
 type Session = {
 	state: RunState,
 	hammer: HammerData,
-	stats: HammerStats,
+	stats: RunStats,
 	awarded: number, -- whole coins already paid out this run
 	previousBest: number,
+	drops: { HammerDrop },
+	soldFull: number, -- drops sold only because the rack was full
 }
 
 local Runs = {}
 
 local sessions: { [Player]: Session } = {}
+local seeds = Random.new()
 
 local function sendUpdate(
 	player: Player,
@@ -55,7 +63,20 @@ local function sendUpdate(
 	})
 end
 
-local function finish(player: Player, session: Session, snapped: boolean)
+-- The rarest material in a list of material ids (nil for none).
+local function rarestOf(found: { string }): string?
+	local best: string? = nil
+	local bestChance = 0
+	for _, id in found do
+		local material = Config.MATERIAL_BY_ID[id]
+		if material and material.chance > bestChance then
+			best, bestChance = id, material.chance
+		end
+	end
+	return best
+end
+
+local function finish(player: Player, session: Session, snapped: boolean, tornOut: boolean)
 	if sessions[player] ~= session then
 		return
 	end
@@ -63,30 +84,32 @@ local function finish(player: Player, session: Session, snapped: boolean)
 	local state = session.state
 	state.active = false
 
-	-- Open every chest the run found. Any that don't fit on a full rack stay
-	-- in the chest inventory for later. Duplicates auto-sell takes are paid
-	-- for as they open and listed with what they sold for.
-	local found: { ChestReveal } = {}
-	local kept = 0
-	for _, chestId in state.chestsEarned do
-		local reveal, failure = Chests.open(player, chestId)
-		if reveal then
-			table.insert(found, reveal)
-		elseif failure ~= "none" then
-			kept += 1
+	local profile = PlayerData.get(player)
+	if profile then
+		local record: RunRecord = {
+			level = state.level,
+			depth = state.totalDepth,
+			nails = state.nailsDriven,
+			coins = session.awarded,
+			rarest = rarestOf(state.found),
+			time = os.time(),
+		}
+		table.insert(profile.history, 1, record)
+		while #profile.history > Config.HISTORY_LENGTH do
+			table.remove(profile.history)
 		end
 	end
 
 	local summary: RunSummary = {
 		totalDepth = state.totalDepth,
 		nailsDriven = state.nailsDriven,
-		materialIndex = state.materialIndex,
+		level = state.level,
 		coinsEarned = session.awarded,
-		chestsEarned = state.chestsEarned,
 		newBest = state.totalDepth > session.previousBest and state.totalDepth > 0,
 		snapped = snapped,
-		hammersFound = found,
-		chestsKept = kept,
+		tornOut = tornOut,
+		drops = session.drops,
+		kept = session.soldFull,
 	}
 	Net.event("RunEnded"):FireClient(player, summary)
 	PlayerData.pushProfile(player)
@@ -99,34 +122,58 @@ local function finish(player: Player, session: Session, snapped: boolean)
 	end)
 end
 
----------------------------------------------------------------------------
--- Remote handlers
----------------------------------------------------------------------------
-local function onStartRun(player: Player)
-	if not RateLimit.allow(player, "StartRun", 1, 3) then
-		return
-	end
+-- Coins, hammers and records for what a strike (or a boss's pull) did.
+local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	local profile = PlayerData.get(player)
 	if not profile then
 		return
 	end
-	local existing = sessions[player]
-	if existing then
-		sendUpdate(player, existing, nil, nil) -- already running: resync
-		return
+	local state = session.state
+	local whole = math.floor(state.coinsEarned)
+	if whole > session.awarded then
+		PlayerData.addCoins(player, whole - session.awarded)
+		session.awarded = whole
 	end
+	for _, materialId in outcome.found do
+		local drop, soldFull = Drops.fromMaterial(player, materialId)
+		if drop then
+			table.insert(session.drops, drop)
+		end
+		if soldFull then
+			session.soldFull += 1
+		end
+	end
+	profile.totalNails += outcome.nailsDriven
+	profile.bestLevel = math.max(profile.bestLevel, state.level)
+	if state.totalDepth > profile.bestDepth then
+		profile.bestDepth = state.totalDepth
+		PlayerData.refreshLeaderstats(player)
+	end
+	if outcome.nailCompleted then
+		PlayerData.pushProfile(player)
+	end
+end
 
+-- Starts a run for a player who has none. Nil without a profile.
+local function begin(player: Player): Session?
+	local profile = PlayerData.get(player)
+	if not profile then
+		return nil
+	end
 	local hammer = Hammers.equipped(profile)
 	-- trained power is locked in for the whole run
-	local stats = Training.apply(Hammers.stats(hammer), profile.power)
-	-- Every run starts on the first material; a strong enough hammer breaks
-	-- straight through the easy ones (see Run.breaksThrough).
+	local stats = Training.runStats(Hammers.template(hammer), profile.power)
+	local seed = Rng.newSeed(function()
+		return seeds:NextNumber()
+	end)
 	local session: Session = {
-		state = Run.new(Workspace:GetServerTimeNow(), stats),
+		state = Run.new(Workspace:GetServerTimeNow(), stats, seed),
 		hammer = hammer,
 		stats = stats,
 		awarded = 0,
 		previousBest = profile.bestDepth,
+		drops = {},
+		soldFull = 0,
 	}
 	sessions[player] = session
 	profile.runs += 1
@@ -134,6 +181,22 @@ local function onStartRun(player: Player)
 	Stations.setHammer(player, hammer)
 	Stations.applyRun(player, session.state, nil)
 	sendUpdate(player, session, nil, nil)
+	return session
+end
+
+---------------------------------------------------------------------------
+-- Remote handlers
+---------------------------------------------------------------------------
+local function onStartRun(player: Player)
+	if not RateLimit.allow(player, "StartRun", 1, 3) then
+		return
+	end
+	local existing = sessions[player]
+	if existing then
+		sendUpdate(player, existing, nil, nil) -- already running: resync
+		return
+	end
+	begin(player)
 end
 
 local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown)
@@ -148,8 +211,7 @@ local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown)
 	local clientSeq = Guard.integer(rawSeq, 2 ^ 31)
 
 	local session = sessions[player]
-	local profile = PlayerData.get(player)
-	if not session or not profile then
+	if not session then
 		return
 	end
 	local state = session.state
@@ -171,31 +233,12 @@ local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown)
 	end
 
 	local outcome = Run.strike(state, t, session.stats)
-
-	-- Rewards
-	local whole = math.floor(state.coinsEarned)
-	if whole > session.awarded then
-		PlayerData.addCoins(player, whole - session.awarded)
-		session.awarded = whole
-	end
-	for _, chestId in outcome.chests do
-		profile.chests[chestId] = (profile.chests[chestId] or 0) + 1
-	end
-	profile.totalNails += outcome.nailsDriven
-	profile.bestMaterial = math.max(profile.bestMaterial, state.materialIndex)
-	if state.totalDepth > profile.bestDepth then
-		profile.bestDepth = state.totalDepth
-		PlayerData.refreshLeaderstats(player)
-	end
-	if #outcome.chests > 0 or outcome.nailCompleted then
-		PlayerData.pushProfile(player)
-	end
-
+	reward(player, session, outcome)
 	Stations.applyRun(player, state, outcome)
 	sendUpdate(player, session, outcome, clientSeq)
 
 	if outcome.snapped then
-		finish(player, session, true)
+		finish(player, session, true, false)
 	end
 end
 
@@ -207,7 +250,7 @@ local function onEndRun(player: Player)
 	if session then
 		session.state.active = false
 		Stations.applyRun(player, session.state, nil)
-		finish(player, session, false)
+		finish(player, session, false, false)
 	end
 end
 
@@ -227,7 +270,7 @@ local function onPauseRun(player: Player, rawPaused: unknown)
 	local now = Workspace:GetServerTimeNow()
 	local changed = if rawPaused
 		then Run.pause(session.state, now)
-		else Run.resume(session.state, now)
+		else Run.resume(session.state, now, session.stats)
 	if changed then
 		Stations.applyRun(player, session.state, nil)
 	end
@@ -249,6 +292,24 @@ local function onRequestSync(player: Player)
 	end
 end
 
+-- A boss pulling a nail up tears it out if nobody taps in time.
+local function onHeartbeat()
+	local now = Workspace:GetServerTimeNow()
+	for player, session in sessions do
+		local state = session.state
+		if state.boss and now >= Run.tearOutAt(state) then
+			local outcome = Run.expire(state, now, session.stats)
+			if outcome then
+				Stations.applyRun(player, state, outcome)
+				sendUpdate(player, session, outcome, nil)
+				if outcome.snapped then
+					finish(player, session, true, outcome.tornOut)
+				end
+			end
+		end
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Public API
 ---------------------------------------------------------------------------
@@ -256,21 +317,25 @@ function Runs.isActive(player: Player): boolean
 	return sessions[player] ~= nil
 end
 
--- QA only (Cheats): jump the current run to a material.
-function Runs.debugSetMaterial(player: Player, materialIndex: number)
-	local session = sessions[player]
+-- QA only (Cheats): make the current nail one of `materialId`, starting a
+-- run first if there is none. A boss's material brings its fight.
+function Runs.debugForceMaterial(player: Player, materialId: string): boolean
+	if not Config.MATERIAL_BY_ID[materialId] then
+		return false
+	end
+	local session = sessions[player] or begin(player)
 	if not session then
-		return
+		return false
 	end
 	local state = session.state
-	state.materialIndex = math.max(1, math.floor(materialIndex))
-	state.depth = 0
-	state.bend = 0
-	state.milestonesHit = 0
-	state.comboTime = Workspace:GetServerTimeNow() + 1
-	Run.retimeSway(state, state.comboTime, 0)
+	local now = Workspace:GetServerTimeNow()
+	if state.pausedAt > 0 then
+		Run.resume(state, now, session.stats)
+	end
+	Run.forceMaterial(state, now, materialId, session.stats)
 	Stations.applyRun(player, state, nil)
 	sendUpdate(player, session, nil, nil)
+	return true
 end
 
 function Runs.init()
@@ -282,6 +347,10 @@ function Runs.init()
 	Players.PlayerRemoving:Connect(function(player)
 		sessions[player] = nil
 	end)
+end
+
+function Runs.start()
+	RunService.Heartbeat:Connect(onHeartbeat)
 end
 
 return Runs

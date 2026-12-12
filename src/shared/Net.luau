@@ -11,12 +11,11 @@ export type EventName =
 	| "Strike" -- (serverTime: number, clientSeq: number)
 	| "EndRun" -- ()
 	| "PauseRun" -- (paused: boolean) pause or carry on
-	| "OpenChest" -- (chestId: string)
-	| "BuyChest" -- (chestId: string)
 	| "Equip" -- (hammerId: string)
 	| "Scrap" -- (hammerId: string) sell one hammer
-	| "SellRarity" -- (rarityId: string) sell every plain, unequipped hammer of a rarity
-	| "SetAutoSell" -- (on: boolean) sell duplicates as chests open
+	| "SellRarity" -- (rarityId: string) sell every unstarred, unequipped hammer of a rarity
+	| "Favorite" -- (hammerId: string, on: boolean) star or unstar a hammer
+	| "SetAutoSell" -- (on: boolean) sell duplicates as materials give them
 	| "RequestSync" -- ()
 	| "Train" -- (on: boolean) start or stop training
 	-- server -> client
@@ -24,7 +23,6 @@ export type EventName =
 	| "Coins" -- (number)
 	| "RunUpdate" -- (RunUpdate)
 	| "RunEnded" -- (RunSummary)
-	| "ChestRevealed" -- (ChestReveal)
 	| "Notice" -- (message: string)
 	| "Training" -- (TrainingUpdate)
 
@@ -33,11 +31,10 @@ local NAMES: { EventName } = {
 	"Strike",
 	"EndRun",
 	"PauseRun",
-	"OpenChest",
-	"BuyChest",
 	"Equip",
 	"Scrap",
 	"SellRarity",
+	"Favorite",
 	"SetAutoSell",
 	"RequestSync",
 	"Train",
@@ -45,7 +42,6 @@ local NAMES: { EventName } = {
 	"Coins",
 	"RunUpdate",
 	"RunEnded",
-	"ChestRevealed",
 	"Notice",
 	"Training",
 }
