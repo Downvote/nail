@@ -593,9 +593,6 @@ IconData.NAMES = {
 	"block",
 	"cube",
 	"cubes",
-	"cubetop",
-	"cubeleft",
-	"cuberight",
 	"arrowdown",
 }
 
@@ -1182,38 +1179,6 @@ DEFS.cubes = {
 			move(4.4, 3.6, zoom(0.55, 12, 12, cube())),
 			move(0, -3.8, zoom(0.55, 12, 12, cube()))
 		)
-	end,
-}
-
--- The cube's three faces, each filled with overlapping strokes laid along
--- one of its edges (Path2D has no fills), for a solid block drawn in three
--- shades: Forge.materialIcon layers them, then the cube's outline on top.
-local function hatch(x: number, y: number, ex: number, ey: number, sx: number, sy: number): Items
-	local d = {}
-	local n = 5
-	for i = 0, n - 1 do
-		local t = (i + 0.5) / n
-		local ax, ay = x + sx * t, y + sy * t
-		table.insert(d, string.format("M %.3f %.3f L %.3f %.3f", ax, ay, ax + ex, ay + ey))
-	end
-	return S(table.concat(d, " "), 2.1)
-end
-
-DEFS.cubetop = {
-	build = function()
-		return hatch(4, 7.5, 8, -4.5, 8, 4.5)
-	end,
-}
-
-DEFS.cubeleft = {
-	build = function()
-		return hatch(4, 7.5, 8, 4.5, 0, 9)
-	end,
-}
-
-DEFS.cuberight = {
-	build = function()
-		return hatch(12, 12, 8, -4.5, 0, 9)
 	end,
 }
 

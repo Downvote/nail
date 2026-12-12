@@ -1,7 +1,7 @@
 --!strict
 -- The cozy-forge look shared by every screen: warm dark-wood panels with a
--- brass edge, gold buttons, cream text, and the 3D icons (hammer previews
--- and material blocks). Flat icons are vector line art drawn by Icons.
+-- brass edge, gold buttons, cream text, and the 3D previews (hammers, and
+-- each material's slab). Flat icons are vector line art drawn by Icons.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -11,8 +11,8 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
-local SlabIcons = require(Shared.SlabIcons)
-local TextureIds = require(Shared.TextureIds)
+local Bevel = require(Shared.Bevel)
+local BlockLooks = require(Shared.BlockLooks)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -553,47 +553,51 @@ function Forge.glowRim(frame: GuiObject, colors: ColorSequence?, glow: Color3?, 
 	haloRings(frame, glow or Color3.fromHex("#F2A43A"), width or 12, 0.45)
 end
 
--- A card's rim for its rarity: Legendary and rarer get a turning glint in
--- their colour (Transcendent a rainbow) and a faint glow; the rest a plain
--- edge in their colour.
-local SPECIAL: { [string]: boolean } =
-	{ Legendary = true, Mythic = true, Cosmic = true, Transcendent = true }
-function Forge.rarityRim(card: GuiObject, rarityId: string, thickness: number?)
-	local key = `{rarityId}:{thickness or 2}`
-	if card:GetAttribute("RimKey") == key then
+-- Takes any rim, border and glow off `frame`: cards inside a panel have no
+-- border of their own unless picked (Forge.glowRim).
+function Forge.noRim(frame: GuiObject)
+	if frame:GetAttribute("RimKey") == "none" then
 		return
 	end
-	card:SetAttribute("RimKey", key)
-	local color = Forge.rarityColor(rarityId)
-	local halo = card:FindFirstChild("Halo")
-	if SPECIAL[rarityId] then
-		local colors = if rarityId == "Transcendent"
-			then Forge.RIM_RAINBOW
-			else glint(
-				color,
-				color:Lerp(Color3.new(1, 1, 1), 0.75),
-				color:Lerp(Color3.new(0, 0, 0), 0.35)
-			)
-		Forge.rim(
-			card,
-			colors,
-			(thickness or 2) + 0.5,
-			if rarityId == "Transcendent" then 90 else 70
-		)
-		if halo then
-			halo:Destroy()
+	frame:SetAttribute("RimKey", "none")
+	for _, child in frame:GetChildren() do
+		if child:IsA("UIStroke") or child.Name == "Halo" then
+			child:Destroy()
 		end
-		haloRings(card, color, 6, 0.55)
-	else
-		Forge.rim(
-			card,
-			ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.1)),
-			thickness or 2,
-			0,
-			0.1
-		)
-		if halo then
-			halo:Destroy()
+	end
+end
+
+local function isTextOutline(stroke: UIStroke): boolean
+	local parent = stroke.Parent
+	return stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+		and parent ~= nil
+		and (parent:IsA("TextLabel") or parent:IsA("TextButton") or parent:IsA("TextBox"))
+end
+
+-- No borders inside borders: inside every bordered panel under `root`
+-- (Forge.panel, Forge.darkPanel), strips the borders of everything it holds
+-- (cards, boxes, buttons, pills, bars), keeping only the panel's own. The
+-- outlines on text stay, and so does the glowing rim of a picked card.
+function Forge.flatten(root: Instance)
+	local panels: { Instance } = {}
+	if root:GetAttribute("Bordered") == true then
+		table.insert(panels, root)
+	end
+	for _, d in root:GetDescendants() do
+		if d:GetAttribute("Bordered") == true then
+			table.insert(panels, d)
+		end
+	end
+	for _, panel in panels do
+		for _, d in panel:GetDescendants() do
+			if d:IsA("UIStroke") and d.Parent ~= panel and not isTextOutline(d) then
+				local holder = d.Parent
+				local picked = holder ~= nil and holder:GetAttribute("RimKey") == "glow"
+				local inGlow = d:FindFirstAncestor("Halo") or d:FindFirstAncestor("SelectGlow")
+				if not picked and not inGlow then
+					d:Destroy()
+				end
+			end
 		end
 	end
 end
@@ -608,64 +612,6 @@ function Forge.rarityFill(rarityId: string, own: Color3?): ColorSequence
 	)
 end
 
--- A material's cube icon in a transparent box `props` describes: the slab's
--- own picture from the icon atlas once that is uploaded, else a vector cube
--- in the material's colours (lit top, mid left, shaded right, dark outline).
-function Forge.materialIcon(material: Types.MaterialDef, props: { [string]: any }): Frame
-	local holder = UI.new("Frame", { Name = "MaterialIcon", BackgroundTransparency = 1 }) :: Frame
-	for key, value in props do
-		if key ~= "Parent" then
-			(holder :: any)[key] = value
-		end
-	end
-	local entry = SlabIcons[material.id]
-	local image = entry and TextureIds[entry.atlas]
-	if entry and image then
-		UI.new("ImageLabel", {
-			Name = "Image",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Image = image,
-			ImageRectOffset = Vector2.new(entry.x, entry.y),
-			ImageRectSize = Vector2.new(entry.size, entry.size),
-			ScaleType = Enum.ScaleType.Fit,
-			ZIndex = holder.ZIndex,
-			Parent = holder,
-		})
-	else
-		local base = Color3.fromHex(material.color)
-		local white = Color3.new(1, 1, 1)
-		local black = Color3.new(0, 0, 0)
-		local faces = {
-			{ "cubetop", base:Lerp(white, 0.22) },
-			{ "cubeleft", base },
-			{ "cuberight", base:Lerp(black, 0.32) },
-		}
-		for _, face in faces do
-			Forge.icon(face[1] :: string, {
-				Name = face[1],
-				Size = UDim2.fromScale(1, 1),
-				Color = face[2],
-				ZIndex = holder.ZIndex,
-				Parent = holder,
-			})
-		end
-		local accent = if material.accent
-			then Color3.fromHex(material.accent)
-			else base:Lerp(white, 0.5)
-		Forge.icon("cube", {
-			Name = "Outline",
-			Size = UDim2.fromScale(1, 1),
-			Color = base:Lerp(black, 0.62),
-			Accent = accent,
-			ZIndex = holder.ZIndex,
-			Parent = holder,
-		})
-	end
-	holder.Parent = props.Parent
-	return holder
-end
-
 -- A dark, see-through panel with a thin gold-tan rim, its shine turning.
 function Forge.panel(props: { [string]: any }): Frame
 	local frame = UI.new("Frame", {
@@ -677,6 +623,7 @@ function Forge.panel(props: { [string]: any }): Frame
 		gradient(C.panelTop, C.panelBottom),
 	}) :: Frame
 	Forge.rim(frame, Forge.RIM_SOFT, 1.5, 14, 0.1)
+	frame:SetAttribute("Bordered", true)
 	for key, value in props do
 		if key ~= "Parent" then
 			(frame :: any)[key] = value
@@ -686,7 +633,7 @@ function Forge.panel(props: { [string]: any }): Frame
 	return frame
 end
 
--- A card inside a panel. Selected cards get a glowing gold edge.
+-- A card inside a panel: a slightly lighter fill, no border of its own.
 function Forge.card(props: { [string]: any }): Frame
 	local frame = UI.new("Frame", {
 		BackgroundColor3 = Color3.new(1, 1, 1),
@@ -695,12 +642,6 @@ function Forge.card(props: { [string]: any }): Frame
 	}, {
 		UI.cornerPx(10),
 		gradient(Color3.fromHex("#3B2D32"), Color3.fromHex("#2A1F24")),
-		UI.new("UIStroke", {
-			Name = "Edge",
-			Color = C.lineSoft,
-			Thickness = 1.5,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}),
 	}) :: Frame
 	for key, value in props do
 		if key ~= "Parent" then
@@ -711,8 +652,8 @@ function Forge.card(props: { [string]: any }): Frame
 	return frame
 end
 
--- The Training mockup's charcoal panels (and the tab bar): near-black, a
--- dark outer outline and a pale grey rim just inside it.
+-- The Training mockup's charcoal panels: near-black with a pale grey rim
+-- (one border only, never one inside another).
 Forge.INK = Color3.fromHex("#141012")
 Forge.CHARCOAL = Color3.fromHex("#252123")
 
@@ -725,27 +666,13 @@ function Forge.darkPanel(props: { [string]: any }, radius: number?): Frame
 	}, {
 		UI.cornerPx(r),
 		UI.new("UIStroke", {
-			Color = Forge.INK,
-			Thickness = 3,
+			Color = Color3.fromHex("#5B5557"),
+			Thickness = 2.5,
+			Transparency = 0.1,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}),
 	}) :: Frame
-	UI.new("Frame", {
-		Name = "Rim",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -5, 1, -5),
-		BackgroundTransparency = 1,
-		Parent = frame,
-	}, {
-		UI.cornerPx(r - 2),
-		UI.new("UIStroke", {
-			Color = Color3.fromHex("#5B5557"),
-			Thickness = 2,
-			Transparency = 0.15,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}),
-	})
+	frame:SetAttribute("Bordered", true)
 	for key, value in props do
 		if key ~= "Parent" then
 			(frame :: any)[key] = value
@@ -753,64 +680,6 @@ function Forge.darkPanel(props: { [string]: any }, radius: number?): Frame
 	end
 	frame.Parent = props.Parent
 	return frame
-end
-
--- The soft orange halo round a selected card: a smooth falloff just outside
--- its gold edge, drawn as one-pixel rings, each a little fainter than the one
--- inside it, so the halo shades off pixel by pixel with no visible bands.
-local GLOW_WIDTH = 14 -- pixels
-local GLOW_INNER = 0.3 -- transparency next to the edge
-
-local function glowRings(card: GuiObject): Frame
-	local holder = UI.new("Frame", {
-		Name = "SelectGlow",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Visible = false,
-		ZIndex = card.ZIndex,
-		Parent = card,
-	}) :: Frame
-	local corner = card:FindFirstChildOfClass("UICorner")
-	local radius = if corner then corner.CornerRadius.Offset else 10
-	for gap = 1, GLOW_WIDTH do
-		-- eases out: bright by the edge, a long soft tail
-		local t = (gap - 1) / (GLOW_WIDTH - 1)
-		local strength = (1 - t) ^ 2.2
-		UI.new("Frame", {
-			Name = `Ring{gap}`,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(1, 2 * gap, 1, 2 * gap),
-			BackgroundTransparency = 1,
-			ZIndex = card.ZIndex,
-			Parent = holder,
-		}, {
-			UI.cornerPx(radius + gap),
-			UI.new("UIStroke", {
-				Color = C.selectGlow,
-				Thickness = 1,
-				Transparency = 1 - (1 - GLOW_INNER) * strength,
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			}),
-		})
-	end
-	return holder
-end
-
--- Selected cards get a bright gold edge and a soft orange glow.
-function Forge.select(card: GuiObject, selected: boolean)
-	local edge = card:FindFirstChild("Edge")
-	if edge and edge:IsA("UIStroke") then
-		edge.Color = if selected then C.select else C.lineSoft
-		edge.Thickness = if selected then 2.5 else 2
-	end
-	local glow = card:FindFirstChild("SelectGlow")
-	if selected and not glow then
-		glow = glowRings(card)
-	end
-	if glow and glow:IsA("Frame") then
-		glow.Visible = selected
-	end
 end
 
 -- A panel's title bar: an optional back button, an icon, the title, and a
@@ -1077,6 +946,158 @@ function Forge.styleBadge(label: TextLabel, color: Color3)
 	end
 end
 
+-- The rarity tag of the mockups: a pill with rounded ends in the rarity's
+-- colour, lit from the top, with white lettering. It is as wide
+-- as its word: give it a height (Size Y) and a position. Transcendent's tag
+-- is violet in the mockups (its pink is for text and rims).
+local TAG_COLOR: { [string]: Color3 } = { Transcendent = Color3.fromHex("#9C62EA") }
+
+local function tagColor(rarityId: string): Color3
+	return TAG_COLOR[rarityId] or Forge.rarityColor(rarityId)
+end
+
+function Forge.styleRarityTag(tag: GuiObject, rarityId: string)
+	local color = tagColor(rarityId)
+	local label = tag:FindFirstChild("Label")
+	if label and label:IsA("TextLabel") then
+		label.Text = rarityId
+		label.TextStrokeColor3 = color:Lerp(Color3.new(0, 0, 0), 0.6)
+	end
+	local fill = tag:FindFirstChild("Fill")
+	if fill and fill:IsA("UIGradient") then
+		fill.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, color:Lerp(Color3.new(1, 1, 1), 0.22)),
+			ColorSequenceKeypoint.new(0.55, color),
+			ColorSequenceKeypoint.new(1, color:Lerp(Color3.new(0, 0, 0), 0.18)),
+		})
+	end
+end
+
+-- The pill is a frame carrying the gradient, with the word on a label of its
+-- own: a UIGradient tints its parent's text too, and would wash it out.
+function Forge.rarityTag(props: { [string]: any }, rarityId: string): Frame
+	local tag = UI.new("Frame", {
+		Name = "RarityTag",
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+	}, {
+		UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		UI.new("UIGradient", { Name = "Fill", Rotation = 90 }),
+	}) :: Frame
+	local pad = UI.new("UIPadding", { Parent = tag }) :: UIPadding
+	local label = UI.new("TextLabel", {
+		Name = "Label",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		BackgroundTransparency = 1,
+		FontFace = Forge.Fonts.title,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeTransparency = 0.35,
+		TextScaled = false,
+		TextSize = 14,
+		Text = rarityId,
+		Parent = tag,
+	}) :: TextLabel
+	for key, value in props do
+		if key ~= "Parent" then
+			(tag :: any)[key] = value
+		end
+	end
+	-- lettering and the ends' room follow the tag's height
+	local function fit()
+		local h = tag.AbsoluteSize.Y
+		if h > 0 then
+			label.TextSize = math.max(8, math.floor(h * 0.66))
+			pad.PaddingLeft = UDim.new(0, math.floor(h * 0.55))
+			pad.PaddingRight = UDim.new(0, math.floor(h * 0.55))
+		end
+	end
+	tag:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	Forge.styleRarityTag(tag, rarityId)
+	tag.Parent = props.Parent
+	fit()
+	return tag
+end
+
+-- The mockups' NEW! ribbon: a red banner tipped over a card's corner, its
+-- left end folded back behind it, white lettering with a dark outline.
+function Forge.ribbon(props: { [string]: any }, text: string, color: Color3?): Frame
+	local red = color or Color3.fromHex("#E8443A")
+	local holder = UI.new("Frame", { Name = "Ribbon", BackgroundTransparency = 1 }) :: Frame
+	for key, value in props do
+		if key ~= "Parent" then
+			(holder :: any)[key] = value
+		end
+	end
+	local z = holder.ZIndex
+	-- the fold: a dark square half under the banner's lower left end
+	UI.new("Frame", {
+		Name = "Fold",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.035, 0.86),
+		Size = UDim2.fromScale(0.42, 0.42),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Rotation = 45,
+		BackgroundColor3 = red:Lerp(Color3.new(0, 0, 0), 0.5),
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	}, { UI.cornerPx(2) })
+	local body = UI.new("Frame", {
+		Name = "Body",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		ZIndex = z + 1,
+		Parent = holder,
+	}, {
+		UI.cornerPx(4),
+		UI.new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, red:Lerp(Color3.new(1, 1, 1), 0.18)),
+				ColorSequenceKeypoint.new(0.5, red),
+				ColorSequenceKeypoint.new(1, red:Lerp(Color3.new(0, 0, 0), 0.22)),
+			}),
+			Rotation = 90,
+		}),
+		UI.new("UIStroke", {
+			Color = red:Lerp(Color3.new(0, 0, 0), 0.62),
+			Thickness = 2,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}),
+	})
+	-- a thin light line along the top edge
+	UI.new("Frame", {
+		Name = "Shine",
+		Position = UDim2.fromScale(0.04, 0.08),
+		Size = UDim2.new(0.92, 0, 0, 2),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		ZIndex = z + 2,
+		Parent = body,
+	}, { UI.corner(1) })
+	Forge.fancyText({
+		Name = "Label",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromScale(0.84, 0.78),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = text,
+		ZIndex = z + 3,
+		Parent = holder,
+	}, {
+		fill = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("#FFF1E6")),
+		outline = Color3.fromHex("#4A0F0A"),
+		shadow = Color3.fromHex("#2A0705"),
+		outlineScale = 0.1,
+		shadowOffset = Vector2.new(0, 0.06),
+	})
+	holder.Parent = props.Parent
+	return holder
+end
+
 ---------------------------------------------------------------------------
 -- Words for things
 ---------------------------------------------------------------------------
@@ -1112,16 +1133,6 @@ function Forge.attributes(stats: Types.HammerStats): { Attribute }
 	}
 end
 
--- Where the sparkles round a glow sit (position in the glow's square, size).
-local SPARKLES = {
-	{ 0.12, 0.3, 0.07 },
-	{ 0.86, 0.22, 0.05 },
-	{ 0.9, 0.7, 0.08 },
-	{ 0.2, 0.82, 0.05 },
-	{ 0.55, 0.06, 0.04 },
-	{ 0.05, 0.58, 0.035 },
-}
-
 -- Transparency from the middle of a glow out to its rim: a smooth,
 -- roughly Gaussian falloff (radial and elliptical gradients use it).
 local function softFalloff(peak: number): NumberSequence
@@ -1137,10 +1148,10 @@ Forge.softFalloff = softFalloff
 
 -- The radiant glow behind a hero image (the mockup's golden hammer): a
 -- sunburst of soft rays, a soft round glow and a pale hot core, all real
--- gradients (elliptical for the rays, radial for the rest), and a few
--- sparkles (unless `plain`). Returns the rays and the glow, to recolour;
--- `zIndex` places it all.
-function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?, plain: boolean?): { Frame }
+-- gradients (elliptical for the rays, radial for the rest), with no
+-- sparkles round it. Returns the rays and the glow, to recolour; `zIndex`
+-- places it all.
+function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?): { Frame }
 	local z = zIndex or parent.ZIndex
 	local shapes = {}
 	for i = 1, 12 do
@@ -1190,32 +1201,6 @@ function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?, plain: bo
 	}, {
 		UI.new("UIGradient", { Type = Enum.GradientType.Radial, Transparency = softFalloff(0.45) }),
 	})
-	if plain then
-		return shapes
-	end
-	-- the sparkles sit in a square centred on the glow
-	local field = UI.new("Frame", {
-		Name = "Sparkles",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1.1, 1.1),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundTransparency = 1,
-		ZIndex = z,
-		Parent = parent,
-	})
-	for i, spec in SPARKLES do
-		Forge.icon("sparkle", {
-			Name = `Sparkle{i}`,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(spec[1], spec[2]),
-			Size = UDim2.fromScale(spec[3], spec[3]),
-			ZIndex = z,
-			Color = Color3.fromHex("#FFF3C8"),
-			Accent = C.goldText,
-			Parent = field,
-		})
-	end
 	return shapes
 end
 
@@ -1265,6 +1250,101 @@ function Forge.turn(shown: Shown?, visible: boolean, t: number, rate: number, sw
 	if shown and visible and shown.viewport.Parent then
 		HammerModel.animate(shown.preview, t, math.sin(t * rate) * swing)
 	end
+end
+
+---------------------------------------------------------------------------
+-- Material slabs
+---------------------------------------------------------------------------
+-- The block the nail goes into, built as Stations builds it (the same size
+-- and chamfer, dressed by BlockLooks), seen from above its front right
+-- corner: the menus show each material as the real slab, not an icon.
+local SLAB_CHAMFER = Bevel.chamfer(BlockLooks.SIZE, "X", 0.13, 0.03, 0.28)
+local SLAB_VIEW = CFrame.Angles(0, math.rad(24), 0) * CFrame.Angles(math.rad(-34), 0, 0)
+local SLAB_FOV = 24
+
+local function slabModel(material: Types.MaterialDef): Model
+	local look = BlockLooks.look(material)
+	local faceMaterial = BlockLooks.materialEnum(look.material)
+	local edgeMaterial = BlockLooks.materialEnum(look.edgeMaterial)
+	local model = Instance.new("Model")
+	model.Name = "Slab"
+	for _, piece in Bevel.pieces(BlockLooks.SIZE, "X", SLAB_CHAMFER) do
+		local part: BasePart = if piece.className == "WedgePart"
+			then Instance.new("WedgePart")
+			else Instance.new("Part")
+		local edge = piece.kind == "edge"
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Size = piece.size
+		part.CFrame = piece.offset
+		part.Material = if edge then edgeMaterial else faceMaterial
+		part.Color = if edge then look.edge else look.color
+		part.Reflectance = look.reflectance
+		part.Parent = model
+	end
+	for _, detail in BlockLooks.details(material, BlockLooks.SIZE, SLAB_CHAMFER) do
+		local part = BlockLooks.newPart(detail)
+		part.CFrame = detail.offset
+		part.Parent = model
+	end
+	return model
+end
+
+-- Points `camera` along SLAB_VIEW at a box of `size` round the origin, close
+-- enough that the box fills a frame of `aspect` (width / height).
+local function frameSlab(camera: Camera, size: Vector3, aspect: number)
+	local right, up, look = SLAB_VIEW.RightVector, SLAB_VIEW.UpVector, SLAB_VIEW.LookVector
+	local minX, maxX, minY, maxY, near = math.huge, -math.huge, math.huge, -math.huge, -math.huge
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				local corner = Vector3.new(sx * size.X, sy * size.Y, sz * size.Z) / 2
+				local x, y = corner:Dot(right), corner:Dot(up)
+				minX, maxX = math.min(minX, x), math.max(maxX, x)
+				minY, maxY = math.min(minY, y), math.max(maxY, y)
+				near = math.max(near, -corner:Dot(look))
+			end
+		end
+	end
+	local tanHalf = math.tan(math.rad(SLAB_FOV / 2))
+	local halfW, halfH = (maxX - minX) / 2, (maxY - minY) / 2
+	local distance = math.max(halfH / tanHalf, halfW / (tanHalf * math.max(aspect, 0.1))) * 1.1
+		+ near
+	local center = right * (minX + maxX) / 2 + up * (minY + maxY) / 2
+	camera.FieldOfView = SLAB_FOV
+	camera.CFrame = SLAB_VIEW + (center - look * distance)
+end
+
+-- A ViewportFrame showing `material`'s slab, held to `aspect` (width /
+-- height), in the box `props` describes.
+function Forge.showSlab(
+	material: Types.MaterialDef,
+	aspect: number,
+	props: { [string]: any }
+): ViewportFrame
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Name = "Slab"
+	viewport.BackgroundTransparency = 1
+	viewport.Ambient = Color3.fromRGB(150, 140, 134)
+	viewport.LightColor = Color3.fromRGB(255, 243, 226)
+	viewport.LightDirection = Vector3.new(-0.45, -1, -0.6)
+	local camera = Instance.new("Camera")
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	frameSlab(camera, BlockLooks.SIZE, aspect)
+	slabModel(material).Parent = viewport
+	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = viewport })
+	for key, value in props do
+		if key ~= "Parent" then
+			(viewport :: any)[key] = value
+		end
+	end
+	viewport.Parent = props.Parent
+	return viewport
 end
 
 -- Grid cells sized in pixels to fit `columns` across `frame` (scale sizes

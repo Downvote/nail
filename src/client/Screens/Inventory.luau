@@ -10,7 +10,7 @@
 --               special effect, and Equip / Sell. Ticking rarities also
 --               offers to sell every plain hammer of them. Auto-sell for
 --               duplicates sits under the filters.
---   Materials   Every material, commonest first: its swatch, "1 in X", and
+--   Materials   Every material, commonest first: its slab in 3D, "1 in X", and
 --               how many times you've broken it ("???" until the first).
 --   Run History Your last runs: how far, how deep, coins and the rarest find.
 --   Collection  Every hammer there is, found or not, with how many of each
@@ -489,12 +489,6 @@ local function buildCategories(left: Frame)
 				"UIGradient",
 				{ Color = ColorSequence.new(C.goldLight, C.goldDark), Rotation = 90 }
 			),
-			UI.new("UIStroke", {
-				Color = C.goldEdge,
-				Thickness = 1.5,
-				Transparency = 1,
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			}),
 		}) :: TextButton
 		Forge.icon(item.icon, {
 			AnchorPoint = Vector2.new(0, 0.5),
@@ -685,12 +679,6 @@ local function makeSlot(grid: Frame, index: number): Slot
 	}, {
 		UI.cornerPx(10),
 		UI.new("UIGradient", { Name = "Fill", Rotation = 90 }),
-		UI.new("UIStroke", {
-			Name = "Edge",
-			Color = C.lineSoft,
-			Thickness = 2,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}),
 	}) :: Frame
 	local preview = UI.new("Frame", {
 		Name = "Preview",
@@ -1222,6 +1210,11 @@ local function scroll(parent: Frame): ScrollingFrame
 	}) :: ScrollingFrame
 end
 
+-- Material cards: width / height, and the slab's frame across the top
+-- (94% of the card's width, half its height).
+local MATERIAL_CARD = 1.08
+local SLAB_ASPECT = 0.94 * MATERIAL_CARD / 0.5
+
 local function buildMaterials(root: Frame)
 	-- a rimmed panel of big cards, five to a row: each material's cube, its
 	-- name and how rare it is, tinted by its rarity (Commons by their colour)
@@ -1247,7 +1240,7 @@ local function buildMaterials(root: Frame)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = list,
 	}) :: UIGridLayout
-	Forge.fitGrid(list, layout, 5, 1.08, 14)
+	Forge.fitGrid(list, layout, 5, MATERIAL_CARD, 14)
 	for i, material in Config.MATERIALS do
 		local rarity = Config.HAMMER_BY_ID[material.hammer].rarity
 		local base = Color3.fromHex(material.color)
@@ -1261,12 +1254,11 @@ local function buildMaterials(root: Frame)
 			UI.cornerPx(12),
 			UI.new("UIGradient", { Color = Forge.rarityFill(rarity, base), Rotation = 90 }),
 		})
-		Forge.rarityRim(card, rarity, 2)
-		local icon = Forge.materialIcon(material, {
+		local slab = Forge.showSlab(material, SLAB_ASPECT, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.06),
-			Size = UDim2.fromScale(0.44, 0.44),
-			SizeConstraint = Enum.SizeConstraint.RelativeXX,
+			Position = UDim2.fromScale(0.5, 0.04),
+			Size = UDim2.fromScale(0.94, 0.5),
+			ZIndex = card.ZIndex,
 			Parent = card,
 		})
 		local unknown = label({
@@ -1301,7 +1293,7 @@ local function buildMaterials(root: Frame)
 		})
 		UI.textLimit(26, 8).Parent = chance
 		UI.textLimit(34, 10).Parent = name
-		materialCards[material.id] = { swatch = icon, unknown = unknown, name = name }
+		materialCards[material.id] = { swatch = slab, unknown = unknown, name = name }
 	end
 end
 
@@ -1454,11 +1446,12 @@ local function styleCard(slot: Slot, template: HammerTemplate, isSelected: boole
 	if fill then
 		fill.Color = Forge.rarityFill(template.rarity, Color3.fromHex(template.headColor))
 	end
-	-- the picked card gets the special gold rim; the rest their rarity's
+	-- the picked card gets the special gold rim; the rest no border at all
+	-- (they sit inside the grid's panel, which has its own)
 	if isSelected then
 		Forge.glowRim(slot.frame)
 	else
-		Forge.rarityRim(slot.frame, template.rarity)
+		Forge.noRim(slot.frame)
 	end
 end
 
@@ -1536,10 +1529,6 @@ local function refreshLeft(profile: Profile)
 	for id, row in categoryRows do
 		local active = id == category
 		row.frame.BackgroundTransparency = if active then 0 else 1
-		local edge = row.frame:FindFirstChildOfClass("UIStroke")
-		if edge then
-			edge.Transparency = if active then 0 else 1
-		end
 		row.count.Text = Format.grouped(counts[id])
 	end
 	local byRarity: { [string]: number } = {}

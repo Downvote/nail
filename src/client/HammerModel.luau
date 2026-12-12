@@ -404,30 +404,6 @@ local function blade(
 	return add(b, p, base * CFrame.new(length / 2, 0, 0) * TAPER_FLAT, l, role)
 end
 
--- A flat strip from a to c lying on a surface with the given normal
--- (lightning bolts, cracks, stripes).
-local function strip(
-	b: Builder,
-	a: Vector3,
-	c: Vector3,
-	width: number,
-	depth: number,
-	normal: Vector3,
-	l: Look,
-	role: Role?
-): BasePart
-	local along = (c - a).Unit
-	local out = normal.Unit
-	local side = out:Cross(along)
-	return box(
-		b,
-		CFrame.fromMatrix((a + c) / 2, along, side),
-		Vector3.new((c - a).Magnitude, width, depth),
-		l,
-		role
-	)
-end
-
 -- The handle, with the steel wedge showing in the eye at its top end.
 local function handle(b: Builder, z0: number, z1: number, radius: number, l: Look): BasePart
 	local p = sleeve(b, z0, z1, radius, l, "handle")
@@ -666,7 +642,7 @@ local GRIP_END = 6.7
 -- The sheet's handles: a chamfered stick (`round` of its half-width cut
 -- off each edge) with, as a design asks, a collar under the head (faceted,
 -- or a glowing ring), a band near the grip, a crossed wrap or thin rings
--- between them, glowing veins, and a faceted pommel on the end.
+-- between them, and a faceted pommel on the end.
 type Shaft = {
 	stick: Tone,
 	round: number,
@@ -676,7 +652,6 @@ type Shaft = {
 	rivet: Look?,
 	wrap: Look?,
 	rings: Look?,
-	veins: Look?,
 	pommel: Tone?,
 }
 
@@ -733,22 +708,6 @@ local function shaft(b: Builder, top: number, s: Shaft)
 			sleeve(b, z, z + 0.06, corner + 0.015, s.rings, "accent")
 		end
 		hold = corner + 0.015
-	end
-	if s.veins and fine then
-		-- zigzags down the two broad sides of the stick
-		local w = hw - c
-		for _, side in { -1, 1 } do
-			local y = side * (hw + 0.004)
-			local points = {
-				Vector3.new(-0.5 * w, y, below + 0.35),
-				Vector3.new(0.45 * w, y, below + 1.35),
-				Vector3.new(-0.4 * w, y, below + 2.5),
-				Vector3.new(0.4 * w, y, band - 0.15),
-			}
-			for i = 1, #points - 1 do
-				strip(b, points[i], points[i + 1], 0.05, 0.02, Vector3.yAxis * side, s.veins)
-			end
-		end
 	end
 	if s.pommel then
 		around(GRIP_END - 0.55, GRIP_END, 0.55 * hw, s.pommel, "accent")
@@ -1155,9 +1114,9 @@ DESIGNS.feather = function(b)
 end
 
 -- Legendary, the sheet's big infernal hammer: charred black caps ringed
--- with spikes, lava glowing from their ends, from the necks and through
--- cracks, a lava diamond on each side, and a dark handle with glowing
--- veins, a glowing collar and a molten pommel.
+-- with spikes, lava glowing from their ends and from the necks, a lava
+-- diamond on each side, and a dark handle with a glowing collar and a
+-- molten pommel.
 DESIGNS.titan = function(b)
 	local R = b.R
 	local hy, hz = 0.9 * R, 0.92 * R
@@ -1178,21 +1137,6 @@ DESIGNS.titan = function(b)
 		)
 		local x = sx * (if sx < 0 then CAP_OUT + 0.08 else CAP_OUT) * R
 		rod(b, x - sx * 0.02 * R, x + sx * 0.04 * R, 0.48 * R, INFERNAL.lava, role)
-		if not b.preview then
-			-- a lava crack across each side of the cap
-			for _, side in { -1, 1 } do
-				local y = side * 1.005 * R
-				strip(
-					b,
-					Vector3.new(sx * 0.95 * R, y, -0.36 * R),
-					Vector3.new(sx * 1.38 * R, y, 0.26 * R),
-					0.06 * R,
-					0.03 * R,
-					Vector3.yAxis * side,
-					INFERNAL.lava
-				)
-			end
-		end
 	end
 	facePlate(b, CAP_OUT, 1, CAP_CHAMFER, INFERNAL.plate)
 	diamond(b, 0, hy, 0.52 * R, INFERNAL.stud, INFERNAL.lava)
@@ -1202,7 +1146,6 @@ DESIGNS.titan = function(b)
 		round = 0.35,
 		glow = INFERNAL.lava,
 		band = INFERNAL.band,
-		veins = INFERNAL.lava,
 		pommel = INFERNAL.pommel,
 	})
 	b.faceOffset = (CAP_OUT + 0.12) * R
@@ -1242,7 +1185,6 @@ DESIGNS.clockwork = function(b)
 		round = 0.35,
 		glow = INFERNAL.lava,
 		band = INFERNAL.band,
-		veins = INFERNAL.lava,
 		pommel = INFERNAL.pommel,
 	})
 	b.faceOffset = 1.54 * R

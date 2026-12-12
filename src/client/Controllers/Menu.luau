@@ -417,6 +417,7 @@ function Menu.init()
 	buildNav()
 	buildCoins()
 	Summary.build(gui)
+	Forge.flatten(gui) -- no borders inside borders
 
 	State.ModeChanged:Connect(onModeChanged)
 	State.TabChanged:Connect(layout)

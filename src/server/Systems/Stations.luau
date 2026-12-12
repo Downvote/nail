@@ -38,7 +38,7 @@ local BENCH_HEIGHT = 2.0 -- top of the stack the plank lies on
 -- reference render's plank outlines from the bench camera (see
 -- Client.Controllers.RunController). The nail stays at z = 0, a little in
 -- front of the plank's middle, as in the render; the stack goes with it.
-local BLOCK_SIZE = Vector3.new(7.92, 0.42, 3.28)
+local BLOCK_SIZE = BlockLooks.SIZE
 local BLOCK_Z = -0.4
 -- The player stands behind the camera, which looks over the plank from the
 -- front, so the hammer seems to be in their own hand.

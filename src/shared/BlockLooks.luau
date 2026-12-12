@@ -1,19 +1,18 @@
 --!strict
 -- What the block the nail goes into looks like, material by material, after
 -- the work orders sheet: Wood (orange-brown planks), Stone (stacked
--- grey-mauve blocks), Iron (smooth dark grey), Steel (lighter, brushed),
--- Obsidian (black with glowing purple cracks) and Mythril (bright blue
--- crystal with glowing facet lines). Each material on the ladder wears one
--- of these in a shade of its own, so neighbours on the ladder still tell
--- apart; the block keeps its size and shape.
+-- grey-mauve blocks), Iron (smooth dark grey plates), Steel (lighter
+-- riveted plates), Obsidian (black glass tiles) and Mythril (bright blue
+-- crystal panels), with no glowing lines, cracks or streaks. Each material
+-- on the ladder wears one of these in a shade of its own, so neighbours on
+-- the ladder still tell apart; the block keeps its size and shape.
 --
 -- A look is the faces' material, colour and shine, a colour (and material)
 -- for the chamfered edges, and small detail laid on the top and front faces:
--- plank seams and butt joints, mortar joints, brushed streaks, scratches,
--- cracks, facet lines. Every detail is a thin slab sunk EMBED studs into the
--- block with its face standing a little off the block's face (at least
--- 0.02 studs, a different height for each kind, so no two faces share a
--- plane), kept inside the flat of its face, and none lies in the lane along
+-- plank seams and butt joints, mortar joints, plate seams and rivets. Every
+-- detail is a thin slab sunk EMBED studs into the block with its face
+-- standing a little off the block's face (at least 0.02 studs, a different
+-- height for each kind, so no two faces share a plane), kept inside the flat of its face, and none lies in the lane along
 -- the top where the hammer and the nail work.
 --
 -- The server dresses the real block (BlockLooks.apply). The client builds
@@ -54,6 +53,10 @@ local BlockLooks = {}
 -- The detail parts live in a folder of this name under the block.
 BlockLooks.FOLDER = "Look"
 
+-- The block the nail goes into: its whole box, in studs (Stations builds it
+-- this size; the menus show the same block in 3D).
+BlockLooks.SIZE = Vector3.new(7.92, 0.42, 3.28)
+
 -- Top-face detail keeps at least this far from the block's long centre line:
 -- the nail goes in there and the hammer comes down all along it.
 BlockLooks.LANE = 0.55
@@ -63,11 +66,9 @@ BlockLooks.LANE = 0.55
 -- share a plane).
 local EMBED = 0.03
 local LIFT = {
-	streak = 0.02,
+	lip = 0.02,
 	seam = 0.025,
 	joint = 0.03,
-	crack = 0.025,
-	branch = 0.03,
 }
 local MARGIN = 0.035 -- kept clear of the edges of a face's flat
 
@@ -134,8 +135,6 @@ local UMBER = Color3.fromHex("#40200E") -- wood's darks go reddish, not grey
 local MORTAR = Color3.fromHex("#2A2027")
 local PALE = Color3.fromHex("#FFF1F4") -- a lit stone lip
 local HONEY = Color3.fromHex("#FFE4BC") -- worn wood
-local CRACK_GLOW = Color3.fromHex("#9C3CF0") -- obsidian's cracks (they glow)
-local FACET_GLOW = Color3.fromHex("#8FD6FF") -- mythril's facet lines (they glow)
 
 local function baseId(material: MaterialDef): string
 	return string.match(material.id, "^([^+]+)") or material.id
@@ -194,8 +193,7 @@ function BlockLooks.look(material: MaterialDef): Look
 	elseif family == "obsidian" then
 		edge = Color3.fromHex("#3A2B52") -- a purple sheen
 	else
-		edge = Color3.fromHex("#55B4FF") -- the crystal's edges glow
-		edgeMaterial = "Neon"
+		edge = color:Lerp(WHITE, 0.35) -- the crystal's edges catch the light
 	end
 	local look: Look = {
 		id = id,
@@ -390,42 +388,6 @@ local function onFront(
 	push(b, name, size, place, color, material, straight)
 end
 
--- A jagged line through `points` ({u, v} pairs) on the top or front face,
--- each leg a strip run on past its ends by half its width so the legs
--- overlap at the bends; legs alternate between two heights there, so no
--- faces share a plane.
-local function jagged(
-	b: Builder,
-	face: "top" | "front",
-	name: string,
-	points: { { number } },
-	width: number,
-	color: Color3,
-	material: string
-)
-	for k = 1, #points - 1 do
-		local p, q = points[k], points[k + 1]
-		local du, dv = q[1] - p[1], q[2] - p[2]
-		local length = math.sqrt(du * du + dv * dv)
-		local eu, ev = du / length * width / 2, dv / length * width / 2
-		-- the first leg starts and the last one ends exactly at the line's ends
-		local u0, v0 = p[1], p[2]
-		if k > 1 then
-			u0, v0 = u0 - eu, v0 - ev
-		end
-		local u1, v1 = q[1], q[2]
-		if k < #points - 1 then
-			u1, v1 = u1 + eu, v1 + ev
-		end
-		local lift = if k % 2 == 0 then LIFT.branch else LIFT.crack
-		if face == "top" then
-			onTop(b, name, u0, v0, u1, v1, width, lift, color, material)
-		else
-			onFront(b, name, u0, v0, u1, v1, width, lift, color, material)
-		end
-	end
-end
-
 -- The top's outer boards / courses run from |z| = inner (the lane's edge)
 -- out to |z| = outer, at the back and at the front.
 local function bands(b: Builder): (number, number)
@@ -452,10 +414,9 @@ local function joints(b: Builder, from: number, step: number, jitter: number): {
 end
 
 -- Wood: three boards across the top (the hammer works the middle one) and
--- two laminations down the front, the joints dark, with a faint grain.
+-- two laminations down the front, the joints dark.
 local function wood(b: Builder, look: Look)
 	local seam = look.color:Lerp(UMBER, 0.62)
-	local grain = look.color:Lerp(UMBER, 0.22)
 	local hx = b.hx - MARGIN
 	local inner, outer = bands(b)
 	local seamWidth = 0.05
@@ -492,13 +453,6 @@ local function wood(b: Builder, look: Look)
 			onFront(b, "Joint", x, side * 0.01, x, side * top, 0.035, LIFT.joint, seam, "Wood")
 		end
 	end
-	-- grain: a couple of faint long streaks in each lamination
-	for _, f in { 0.36, 0.72, -0.4, -0.74 } do
-		local length = b.random(0.28, 0.5) * 2 * hx
-		local x0 = b.random(-hx, hx - length)
-		local v = f * top
-		onFront(b, "Grain", x0, v, x0 + length, v, 0.016, LIFT.streak, grain, "Wood")
-	end
 end
 
 -- Stone: courses down the front and three along the top, laid in running
@@ -514,7 +468,7 @@ local function stone(b: Builder, look: Look)
 	if lay.courses >= 2 then
 		onFront(b, "Mortar", -hx, 0, hx, 0, bed, LIFT.seam, mortar, "SmoothPlastic")
 		local under = -bed / 2 - 0.008
-		onFront(b, "Lip", -hx, under, hx, under, 0.022, LIFT.streak, lip, "SmoothPlastic")
+		onFront(b, "Lip", -hx, under, hx, under, 0.022, LIFT.lip, lip, "SmoothPlastic")
 		-- head joints, one course out of step with the other
 		for _, course in { { 1, 0.4 }, { -1, 0.4 + step / 2 } } do
 			local side = course[1]
@@ -562,140 +516,67 @@ local function stone(b: Builder, look: Look)
 	end
 end
 
--- Steel: brushed, fine streaks running the length, a shade lighter or
--- darker than the plate.
-local function steel(b: Builder, look: Look)
-	local light = look.color:Lerp(WHITE, 0.32)
-	local dark = look.color:Lerp(Color3.fromHex("#3A3E48"), 0.28)
+-- Plates: the block cut into panels by clean seams, down the front at
+-- `cuts` (fractions of the half length) and along both edges of the
+-- hammer's lane on the top, with cross joints in the top's outer bands
+-- lined up with the front's. `rivet`, if given, sets a pair of rivet heads
+-- either side of each front seam.
+local function plates(b: Builder, cuts: { number }, seam: Color3, material: string, rivet: Color3?)
 	local hx = b.hx - MARGIN
 	local top = b.frontY - MARGIN
-	local count = 0
-	local function streak(face: "top" | "front", v: number)
-		count += 1
-		local length = b.random(0.25, 0.6) * 2 * hx
-		local x0 = b.random(-hx, hx - length)
-		local width = b.random(0.012, 0.022)
-		local color = if count % 2 == 0 then dark else light
-		if face == "top" then
-			onTop(b, "Streak", x0, v, x0 + length, v, width, LIFT.streak, color, "Metal")
-		else
-			onFront(b, "Streak", x0, v, x0 + length, v, width, LIFT.streak, color, "Metal")
-		end
-	end
-	for _, f in { -0.85, -0.58, -0.3, 0.02, 0.3, 0.57, 0.84 } do
-		streak("front", f * top)
-	end
+	local width = 0.04
 	local inner, outer = bands(b)
 	for _, side in { -1, 1 } do
-		for _, f in { 0.15, 0.5, 0.85 } do
-			streak("top", side * (inner + 0.02 + f * (outer - inner - 0.04)))
-		end
+		local z = side * (inner + width / 2)
+		onTop(b, "Seam", -hx, z, hx, z, width, LIFT.seam, seam, material)
 	end
-end
-
--- Iron: smooth and plain, a few fine bright scratches.
-local function iron(b: Builder, look: Look)
-	local scratch = look.color:Lerp(WHITE, 0.4)
-	local top = b.frontY - MARGIN
-	-- (where along, where up, angle) on the front
-	for _, spot in
-		{ { -0.62, 0.3, 0.16 }, { -0.31, -0.35, -0.2 }, { 0.42, 0.1, 0.22 }, { 0.78, -0.3, -0.12 } }
-	do
-		local x, y = spot[1] * b.hx, spot[2] * top
-		local angle = spot[3] + b.random(-0.05, 0.05)
-		local half = b.random(0.22, 0.38)
-		local dx, dy = math.cos(angle) * half, math.sin(angle) * half
-		onFront(b, "Scratch", x - dx, y - dy, x + dx, y + dy, 0.014, LIFT.streak, scratch, "Metal")
-	end
-	-- and on the top's outer bands
-	local inner, outer = bands(b)
-	local mid = (inner + outer) / 2
-	for _, spot in { { -0.45, -1, 0.5 }, { 0.2, -1, -0.3 }, { -0.12, 1, 0.25 }, { 0.6, 1, -0.6 } } do
-		local x, z = spot[1] * b.hx, spot[2] * mid
-		local angle = spot[3] + b.random(-0.1, 0.1)
-		local half = b.random(0.18, 0.28)
-		local dx, dz = math.cos(angle) * half, math.sin(angle) * half
-		onTop(b, "Scratch", x - dx, z - dz, x + dx, z + dz, 0.014, LIFT.streak, scratch, "Metal")
-	end
-end
-
--- Obsidian: long jagged cracks glowing purple, slanting down across the
--- front and running along the outer bands of the top, a few with a branch.
-local function obsidian(b: Builder, _look: Look)
-	local width = 0.032
-	local top = b.frontY - MARGIN - width
-	-- (where it starts along the block, which way it runs)
-	for _, spec in { { -0.86, 1 }, { -0.28, -1 }, { 0.2, 1 }, { 0.86, -1 } } do
-		local x, run = spec[1] * b.hx, spec[2]
-		local points: { { number } } = {}
-		local legs = 4
-		for k = 0, legs do
-			local v = top - 2 * top * k / legs
-			table.insert(points, { x, v })
-			-- mostly onward, now and then doubling back a little
-			x += run * b.random(-0.12, 0.5)
-		end
-		jagged(b, "front", "Crack", points, width, CRACK_GLOW, "Neon")
-		local from = points[3]
-		local to = { from[1] + run * 0.55, from[2] + top * 0.85 }
-		jagged(b, "front", "Crack", { from, to }, width * 0.75, CRACK_GLOW, "Neon")
-	end
-	-- the top: zigzags along each outer band
-	local inner, outer = bands(b)
-	local near, far = inner + 0.06, outer - 0.04
-	for _, spec in { { -0.92, -1 }, { 0.12, -1 }, { -0.62, 1 }, { 0.42, 1 } } do
-		local x, side = spec[1] * b.hx, spec[2]
-		local points: { { number } } = {}
-		for k = 0, 4 do
-			local across = if k % 2 == 0 then b.random(0, 0.35) else b.random(0.65, 1)
-			table.insert(points, { x, side * (near + (far - near) * across) })
-			x += b.random(0.35, 0.6)
-		end
-		jagged(b, "top", "Crack", points, width, CRACK_GLOW, "Neon")
-	end
-end
-
--- Mythril: straight facet lines meeting in long triangles, glowing.
-local function mythril(b: Builder, _look: Look)
-	local width = 0.026
-	local top = b.frontY - MARGIN - width
-	-- (where along, lean) on the front
-	for _, spec in
-		{
-			{ -0.86, 0.3 },
-			{ -0.52, -0.42 },
-			{ -0.3, 0.5 },
-			{ 0.36, -0.35 },
-			{ 0.6, 0.4 },
-			{ 0.88, -0.3 },
-		}
-	do
-		local x, lean = spec[1] * b.hx, spec[2]
-		onFront(b, "Facet", x - lean, top, x + lean, -top, width, LIFT.crack, FACET_GLOW, "Neon")
-	end
-	local inner, outer = bands(b)
-	inner += width
-	outer -= width
-	for _, side in { -1, 1 } do
-		for _, spec in { { -0.62, 0.7 }, { -0.2, -0.5 }, { 0.45, 0.8 } } do
-			local x, lean = spec[1] * b.hx, spec[2]
+	for _, f in cuts do
+		local x = f * b.hx
+		onFront(b, "Seam", x, top, x, -top, width, LIFT.seam, seam, material)
+		for _, side in { -1, 1 } do
 			onTop(
 				b,
-				"Facet",
-				x - lean,
-				side * inner,
-				x + lean,
+				"Joint",
+				x,
+				side * (inner + 0.02),
+				x,
 				side * outer,
 				width,
-				LIFT.crack,
-				FACET_GLOW,
-				"Neon"
+				LIFT.joint,
+				seam,
+				material
 			)
 		end
-		local z = side * (inner + (outer - inner) * 0.6)
-		onTop(b, "Facet", -b.hx * 0.8, z, -b.hx * 0.35, z, width, LIFT.branch, FACET_GLOW, "Neon")
-		onTop(b, "Facet", b.hx * 0.15, z, b.hx * 0.7, z, width, LIFT.branch, FACET_GLOW, "Neon")
+		if rivet then
+			for _, dx in { -0.16, 0.16 } do
+				local at = x + dx
+				onFront(b, "Rivet", at - 0.035, 0, at + 0.035, 0, 0.07, LIFT.joint, rivet, "Metal")
+			end
+		end
 	end
+end
+
+-- Steel: bright plates, riveted along their seams.
+local function steel(b: Builder, look: Look)
+	local seam = look.color:Lerp(Color3.fromHex("#2E313A"), 0.5)
+	plates(b, { -0.62, -0.2, 0.24, 0.66 }, seam, "Metal", look.color:Lerp(WHITE, 0.4))
+end
+
+-- Iron: smooth and plain, two wide plates riveted at the seams.
+local function iron(b: Builder, look: Look)
+	local seam = look.color:Lerp(Color3.fromHex("#1E2026"), 0.55)
+	plates(b, { -0.5, 0.48 }, seam, "Metal", look.color:Lerp(WHITE, 0.32))
+end
+
+-- Obsidian: polished black glass cut into uneven tiles with fine dark
+-- seams; its purple shows in the worn edges, not in lines across it.
+local function obsidian(b: Builder, look: Look)
+	plates(b, { -0.68, -0.16, 0.36, 0.82 }, look.color:Lerp(Color3.new(0, 0, 0), 0.6), "Glass")
+end
+
+-- Mythril: blue crystal in clean panels, the seams a deeper blue.
+local function mythril(b: Builder, look: Look)
+	plates(b, { -0.6, -0.12, 0.4, 0.78 }, look.color:Lerp(Color3.fromHex("#0E2A66"), 0.5), "Glass")
 end
 
 local DECOR: { [Family]: (Builder, Look) -> () } = {

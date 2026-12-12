@@ -426,17 +426,8 @@ function refresh(profile: Profile)
 			tipFor = function()
 				placeTip(card, template, known)
 			end
-		elseif known then
-			Forge.rarityRim(card.frame, template.rarity)
 		else
-			if card.frame:GetAttribute("RimKey") ~= "unknown" then
-				card.frame:SetAttribute("RimKey", "unknown")
-				Forge.rim(card.frame, ColorSequence.new(C.lineSoft), 1.5, 0, 0.2)
-				local halo = card.frame:FindFirstChild("Halo")
-				if halo then
-					halo:Destroy()
-				end
-			end
+			Forge.noRim(card.frame) -- inside the panel: no border of its own
 		end
 		if known then
 			local hammer: HammerData = { id = `kind:{template.id}`, template = template.id }

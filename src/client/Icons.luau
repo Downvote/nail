@@ -15,13 +15,22 @@
 -- lock have their own defaults (see IconData). On a gold button, pass a dark
 -- Color such as #5A3208, since cream on gold is low contrast.
 --
+-- Once the icon atlas (tools/icons/icons.cjs) is uploaded, an icon in it is
+-- drawn from it instead, in the mockups' filled style: a base image tinted
+-- with Color and, for two-colour icons, an accent image over it tinted with
+-- Accent (the coin keeps its gold). Icons not in the atlas stay vectors.
+--
 -- Path2D draws butt caps and bevel joins, so round caps and joins are small
 -- circle Frames, and strokes are sized in pixels: every Path2D's Thickness
 -- follows the icon's AbsoluteSize. Children sit at the icon's ZIndex plus their
 -- layer, so an icon draws above the button it is placed on, also under
 -- ZIndexBehavior.Global.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local IconData = require(script.Parent.IconData)
+local IconAtlas = require(script.Parent.IconAtlas)
+local TextureIds = require(ReplicatedStorage.Shared.TextureIds)
 
 local Icons = {}
 
@@ -154,6 +163,40 @@ function Icons.new(name: string, props: { [string]: any }?): Frame
 	frame:SetAttribute("IconColor", line)
 	frame:SetAttribute("IconAccent", acc)
 
+	local cell = IconAtlas.icons[name]
+	local image = TextureIds.IconAtlas
+	if cell and image then
+		local function layer(index: number, role: string, tint: Color3, z: number)
+			local size = IconAtlas.CELL
+			local label = Instance.new("ImageLabel")
+			label.Name = role
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = UDim2.fromScale(0.5, 0.5)
+			label.Size = UDim2.fromScale(IconAtlas.SCALE, IconAtlas.SCALE)
+			label.BackgroundTransparency = 1
+			label.Image = image
+			label.ImageRectOffset = Vector2.new(
+				(index % IconAtlas.COLUMNS) * size,
+				math.floor(index / IconAtlas.COLUMNS) * size
+			)
+			label.ImageRectSize = Vector2.new(size, size)
+			label.ImageColor3 = tint
+			label.ZIndex = frame.ZIndex + z
+			label:SetAttribute("IconRole", role)
+			label.Parent = frame
+		end
+		if cell.fixed then
+			layer(cell.base, "fixed", WHITE, 1)
+		else
+			layer(cell.base, "line", line, 1)
+		end
+		if cell.accent then
+			layer(cell.accent, "accent", acc, 2)
+		end
+		frame.Parent = parent
+		return frame
+	end
+
 	-- Strokes, with their widths in grid units, for the thickness update.
 	local paths: { Path2D } = {}
 	local widths: { number } = {}
@@ -263,8 +306,13 @@ function Icons.recolor(icon: Frame, color: Color3, accent: Color3?)
 		if type(role) ~= "string" then
 			continue
 		end
+		if role == "fixed" then
+			continue -- keeps its own colours
+		end
 		local col = roleColor(role :: IconData.Role, color, acc)
-		if child:IsA("Path2D") then
+		if child:IsA("ImageLabel") then
+			child.ImageColor3 = col
+		elseif child:IsA("Path2D") then
 			child.Color3 = col
 		elseif child:IsA("GuiObject") then
 			child.BackgroundColor3 = col

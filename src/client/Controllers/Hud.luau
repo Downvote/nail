@@ -974,6 +974,7 @@ end
 ---------------------------------------------------------------------------
 function Hud.init()
 	build()
+	Forge.flatten(gui) -- no borders inside borders
 	State.Struck:Connect(onStruck)
 	State.ServerOutcome:Connect(onServerOutcome)
 	State.ModeChanged:Connect(onModeChanged)

@@ -1,9 +1,9 @@
 --!strict
 -- Close-up detail for the bench's centrepieces, drawn with UI on SurfaceGuis
--- laid over a part's faces: soft painted bands of grain, board seams and
--- the odd knot on wood; speckle, pits and cracks on stone; brushed lines, scratches and
--- bolts on metal; veins and glints on crystal; rust, pits and scuffs on a
--- hammer head; and soft contact shading where faces meet. Blobs and shading
+-- laid over a part's faces: soft painted bands, board seams and the odd
+-- knot on wood; speckle and pits on stone; bolts on metal; soft bands of
+-- light and glints on crystal; rust, pits and scuffs on a hammer head; and
+-- soft contact shading where faces meet. No streaks, scratches or cracks. Blobs and shading
 -- are real gradients (radial, elliptical or linear UIGradients), lines are
 -- crisp. A seeded random lays it all out, so a material always looks the
 -- same.
@@ -193,43 +193,6 @@ local CONTACT = NumberSequence.new({
 	NumberSequenceKeypoint.new(1, 0.35),
 })
 
--- A jagged crack from (x, y), wandering along `angle` (radians), with a
--- couple of short branches.
-local function crack(
-	c: Canvas,
-	x: number,
-	y: number,
-	angle: number,
-	length: number,
-	color: Color3,
-	transparency: number
-)
-	local rng = c.rng
-	local steps = math.max(3, math.floor(length / 14))
-	local step = length / steps
-	for k = 1, steps do
-		angle += rng:NextNumber(-0.5, 0.5)
-		local nx, ny = x + math.cos(angle) * step, y + math.sin(angle) * step
-		local width = 2.2 * (1 - 0.6 * k / steps)
-		line(c, x, y, nx, ny, width, color, transparency)
-		if k > 1 and rng:NextNumber() < 0.3 then
-			local side = angle
-				+ (if rng:NextNumber() < 0.5 then 1 else -1) * rng:NextNumber(0.6, 1.1)
-			line(
-				c,
-				nx,
-				ny,
-				nx + math.cos(side) * step * 0.6,
-				ny + math.sin(side) * step * 0.6,
-				1.1,
-				color,
-				transparency + 0.1
-			)
-		end
-		x, y = nx, ny
-	end
-end
-
 local function lighter(color: Color3, amount: number): Color3
 	return color:Lerp(Color3.new(1, 1, 1), amount)
 end
@@ -265,39 +228,6 @@ local function bands(c: Canvas, base: Color3, count: number)
 		local color = if rng:NextNumber() < 0.55 then woodDark(base, 0.35) else woodLight(base, 0.4)
 		blob(c, x, y, length, tall, color, rng:NextNumber(0.72, 0.86))
 	end
-end
-
--- Fine streaks of grain along the board, soft at both ends.
-local function grain(c: Canvas, base: Color3, count: number)
-	local rng = c.rng
-	for _ = 1, count do
-		local y = rng:NextNumber(0.04, 0.96) * c.h
-		local length = rng:NextNumber(0.2, 0.6) * c.w
-		local x = rng:NextNumber(0, c.w - length)
-		local dark = rng:NextNumber() < 0.6
-		local color = if dark then woodDark(base, 0.45) else woodLight(base, 0.45)
-		local tilt = rng:NextNumber(-0.01, 0.01) * length
-		line(
-			c,
-			x,
-			y,
-			x + length,
-			y + tilt,
-			rng:NextNumber(1.2, 2.6),
-			color,
-			rng:NextNumber(0.7, 0.86),
-			true
-		)
-	end
-end
-
--- A long, shallow check along the grain: a soft dark line with a catch of
--- light under it, fading in and out.
-local function check(c: Canvas, base: Color3, x: number, y: number, length: number)
-	local rng = c.rng
-	local tilt = rng:NextNumber(-0.015, 0.015) * length
-	line(c, x, y, x + length, y + tilt, 2, woodDark(base, 0.6), 0.5, true)
-	line(c, x, y + 2.2, x + length, y + 2.2 + tilt, 1.2, woodLight(base, 0.5), 0.65, true)
 end
 
 -- Lengthwise joints between boards at the given heights (0..1), each a dark
@@ -400,22 +330,13 @@ end
 local function woodTop(c: Canvas, base: Color3, rng: Random, holes: number)
 	bands(c, base, 10)
 	seams(c, base, { rng:NextNumber(0.3, 0.36) })
-	grain(c, base, 22)
 	knots(c, base, 1)
 	nailHoles(c, base, holes)
 	dents(c, base, 3)
 end
 
-local function woodFront(c: Canvas, base: Color3, rng: Random)
+local function woodFront(c: Canvas, base: Color3)
 	bands(c, base, 7)
-	grain(c, base, 16)
-	check(
-		c,
-		base,
-		rng:NextNumber(0.08, 0.3) * c.w,
-		rng:NextNumber(0.3, 0.45) * c.h,
-		rng:NextNumber(0.25, 0.4) * c.w
-	)
 	-- the edges a touch darker, worn by hands
 	shade(
 		c,
@@ -473,24 +394,6 @@ local function stoneFace(c: Canvas, base: Color3, rng: Random, front: boolean)
 		local y = if rng:NextNumber() < 0.5 then 0 else c.h
 		blob(c, x, y, rng:NextNumber(20, 40), rng:NextNumber(10, 18), darker(base, 0.5), 0.45)
 	end
-	crack(
-		c,
-		rng:NextNumber(0.15, 0.35) * c.w,
-		rng:NextNumber(0.2, 0.8) * c.h,
-		rng:NextNumber(-0.4, 0.4),
-		rng:NextNumber(0.18, 0.3) * c.w,
-		darker(base, 0.7),
-		0.2
-	)
-	crack(
-		c,
-		rng:NextNumber(0.65, 0.85) * c.w,
-		rng:NextNumber(0.2, 0.8) * c.h,
-		math.pi + rng:NextNumber(-0.4, 0.4),
-		rng:NextNumber(0.12, 0.22) * c.w,
-		darker(base, 0.7),
-		0.25
-	)
 	if front then
 		shade(c, Color3.new(0, 0, 0), CONTACT, 90)
 	else
@@ -513,33 +416,7 @@ local function bolt(c: Canvas, x: number, y: number, d: number, base: Color3)
 	g.Parent = head
 end
 
-local function metalFace(c: Canvas, base: Color3, rng: Random, front: boolean)
-	-- brushed: fine lines along the length
-	for _ = 1, if front then 22 else 40 do
-		local y = rng:NextNumber() * c.h
-		local length = rng:NextNumber(0.3, 0.9) * c.w
-		local x = rng:NextNumber(0, c.w - length)
-		local color = if rng:NextNumber() < 0.5 then lighter(base, 0.5) else darker(base, 0.4)
-		line(c, x, y, x + length, y, 1, color, rng:NextNumber(0.7, 0.88), true)
-	end
-	-- scratches
-	for _ = 1, 10 do
-		local x, y = rng:NextNumber() * c.w, rng:NextNumber() * c.h
-		local angle = rng:NextNumber(-0.6, 0.6)
-			+ (if rng:NextNumber() < 0.5 then 0 else math.pi / 2)
-		local length = rng:NextNumber(18, 70)
-		line(
-			c,
-			x,
-			y,
-			x + math.cos(angle) * length,
-			y + math.sin(angle) * length,
-			1,
-			lighter(base, 0.65),
-			0.45,
-			true
-		)
-	end
+local function metalFace(c: Canvas, base: Color3, front: boolean)
 	-- bolts near the ends
 	local inset = 0.06 * c.w
 	local d = math.min(16, c.h * 0.22)
@@ -574,18 +451,6 @@ local function crystalFace(c: Canvas, base: Color3, rng: Random, front: boolean)
 			})
 		)
 	end
-	-- glowing veins
-	for _ = 1, 3 do
-		crack(
-			c,
-			rng:NextNumber(0.05, 0.6) * c.w,
-			rng:NextNumber(0.2, 0.8) * c.h,
-			rng:NextNumber(-0.6, 0.6),
-			rng:NextNumber(0.15, 0.3) * c.w,
-			lighter(base, 0.7),
-			0.35
-		)
-	end
 	-- glints
 	for _ = 1, if front then 8 else 14 do
 		local d = rng:NextNumber(4, 9)
@@ -613,13 +478,13 @@ function Surface.block(
 	local impact = material.impact
 	if impact == "wood" then
 		woodTop(topCanvas, base, topCanvas.rng, 6)
-		woodFront(frontCanvas, base, frontCanvas.rng)
+		woodFront(frontCanvas, base)
 	elseif impact == "stone" then
 		stoneFace(topCanvas, base, topCanvas.rng, false)
 		stoneFace(frontCanvas, base, frontCanvas.rng, true)
 	elseif impact == "metal" then
-		metalFace(topCanvas, base, topCanvas.rng, false)
-		metalFace(frontCanvas, base, frontCanvas.rng, true)
+		metalFace(topCanvas, base, false)
+		metalFace(frontCanvas, base, true)
 	else
 		crystalFace(topCanvas, base, topCanvas.rng, false)
 		crystalFace(frontCanvas, base, frontCanvas.rng, true)
@@ -627,22 +492,13 @@ function Surface.block(
 	return { topCanvas.gui, frontCanvas.gui }
 end
 
--- Detail on a plank under the block: painted grain, a seam and a nail hole
--- or two on top, a long shallow check on its front.
+-- Detail on a plank under the block: soft bands, a seam and a nail hole or
+-- two on top, a knot on its front.
 function Surface.board(top: BasePart, front: BasePart, color: Color3, seed: number): { SurfaceGui }
 	local topCanvas = canvas(top, Enum.NormalId.Top, seed)
 	woodTop(topCanvas, color, topCanvas.rng, 10)
 	local frontCanvas = canvas(front, Enum.NormalId.Back, seed + 1)
-	local rng = frontCanvas.rng
 	bands(frontCanvas, color, 8)
-	grain(frontCanvas, color, 18)
-	check(
-		frontCanvas,
-		color,
-		rng:NextNumber(0.5, 0.65) * frontCanvas.w,
-		rng:NextNumber(0.4, 0.6) * frontCanvas.h,
-		rng:NextNumber(0.2, 0.3) * frontCanvas.w
-	)
 	knots(frontCanvas, color, 1)
 	-- shade under the plank above at the top, contact at the bottom
 	shade(
@@ -659,12 +515,10 @@ function Surface.board(top: BasePart, front: BasePart, color: Color3, seed: numb
 	return { topCanvas.gui, frontCanvas.gui }
 end
 
--- Wear on a flat side of a hammer head: patches of rust, pits, grime and
--- bright scratches.
+-- Wear on a flat side of a hammer head: patches of rust, pits and grime.
 function Surface.headSide(part: BasePart, face: Enum.NormalId, seed: number): SurfaceGui
 	local c = canvas(part, face, seed)
 	local rng = c.rng
-	local base = part.Color
 	local rust = Color3.fromHex("#7A4326")
 	for _ = 1, rng:NextInteger(2, 4) do
 		local w = rng:NextNumber(0.2, 0.45) * c.w
@@ -683,51 +537,16 @@ function Surface.headSide(part: BasePart, face: Enum.NormalId, seed: number): Su
 		local d = rng:NextNumber(2, 5)
 		blob(c, rng:NextNumber() * c.w, rng:NextNumber() * c.h, d, d, Color3.new(0, 0, 0), 0.3)
 	end
-	for _ = 1, 6 do
-		local x, y = rng:NextNumber() * c.w, rng:NextNumber() * c.h
-		local angle = rng:NextNumber(-0.5, 0.5)
-		local length = rng:NextNumber(0.1, 0.35) * c.w
-		line(
-			c,
-			x,
-			y,
-			x + math.cos(angle) * length,
-			y + math.sin(angle) * length,
-			1,
-			lighter(base, 0.7),
-			0.4,
-			true
-		)
-	end
 	return c.gui
 end
 
--- The striking face: polished bright in the middle, a ring of scuffs, and
--- criss-cross scratches.
+-- The striking face: polished bright in the middle and a ring of scuffs.
 function Surface.strikingFace(part: BasePart, face: Enum.NormalId, seed: number): SurfaceGui
 	local c = canvas(part, face, seed)
-	local rng = c.rng
 	local base = part.Color
 	local d = math.min(c.w, c.h)
 	blob(c, c.w / 2, c.h / 2, d * 0.9, d * 0.9, lighter(base, 0.7), 0.55)
 	ring(c, c.w / 2, c.h / 2, d * 0.95, d * 0.95, darker(base, 0.5), 0.6)
-	for _ = 1, 9 do
-		local x, y =
-			c.w / 2 + rng:NextNumber(-0.3, 0.3) * d, c.h / 2 + rng:NextNumber(-0.3, 0.3) * d
-		local angle = rng:NextNumber(0, math.pi)
-		local length = rng:NextNumber(0.15, 0.4) * d
-		line(
-			c,
-			x,
-			y,
-			x + math.cos(angle) * length,
-			y + math.sin(angle) * length,
-			1,
-			lighter(base, 0.8),
-			0.35,
-			true
-		)
-	end
 	return c.gui
 end
 
