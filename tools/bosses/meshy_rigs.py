@@ -33,6 +33,7 @@ class Spot:
     hue_tol: float | None = None
     sat: float | None = None
     val: float | None = None
+    blobs: int | None = None  # keep only this many of the biggest glowing patches in it
 
 
 @dataclass
@@ -57,17 +58,27 @@ class Rig:
     yaw: float = 0.0  # extra turn about Y (degrees) so the boss faces -Z
     glow: Glow | None = None
     bones: list[Bone] = field(default_factory=list)
-    chunk_tris: int = 600  # about this many triangles to a chunk when the boss breaks up
+    chunk_tris: int = 150  # about this many triangles to a chunk when the boss breaks up
     band: float = 0.35  # studs of overlap each side of a joint
     auto_z: bool = True  # bone depths from the mesh (bones drawn on the front view)
     # refining Meshy's maps
     ao: float = 1.0  # how strongly hollows darken
-    edge: float = 0.12  # lighter on sharp convex edges
+    edge: float = 0.05  # lighter on sharp convex edges (Meshy paints its own)
     edge_width: float = 0.05  # studs
     crease: float = 0.22  # darker in sharp concave creases
     crease_width: float = 0.06
-    sharpen: float = 0.6
-    detail: float = 1.0  # colour detail into the normal map
+    sharpen: float = 0.0
+    detail: float = 0.3  # the cleaned colour's light and dark into the normal map
+    # Meshy's paint has a fine dotted, dashed pattern: blurred out (sigma in
+    # texels), the larger shapes crisped back up, and clean grain of the
+    # material painted in its place: stone, bark (along each limb), metal,
+    # crystal or scales; `grain` its strength, `grain_scale` cycles a stud
+    descreen: float = 3.0  # texels: Meshy's dotted, dashed paint is finer than this
+    recrisp: float = 0.8  # the larger shapes' contrast, put back after the blur
+    relief: float = 3.0  # how much the grain raises the normal map
+    grain_kind: str = "stone"
+    grain: float = 0.14
+    grain_scale: float = 5.0
     rough: float = 0.8  # the material's roughness
     rough_mix: float = 0.5  # how far Meshy's roughness is pulled toward it
     metal: float | None = None
@@ -107,8 +118,9 @@ RIGS: dict[str, Rig] = {
     "golem": Rig(
         height=10.0,
         glow=Glow(tint="#FFB84A", hue=0.11, hue_tol=0.07, sat=0.35, val=0.72, strength=2.5,
-                  spots=[Spot((0, 5.25, -2.25), 0.9),  # the core
-                         Spot((0, 7.3, -1.7), 0.75, sat=0.25, val=0.7)]),  # the eyes
+                  spots=[Spot((0, 5.25, -2.25), 0.9, blobs=1),  # the core
+                         Spot((0.43, 7.21, -1.43), 0.24, sat=0.2, val=0.8, blobs=1),  # the eyes
+                         Spot((-0.43, 7.21, -1.43), 0.24, sat=0.2, val=0.8, blobs=1)]),
         bones=biped(
             3.8, box(5.0, 7.4, 1.4), (0, 7.0, -0.6), (0, 8.4, -0.6),
             Bone("arm_r", "chest", (2.2, 7.2, 0), [(3.5, 6.8, 0)], side=1),
@@ -119,10 +131,11 @@ RIGS: dict[str, Rig] = {
         ),
     ),
     "treant": Rig(
-        height=10.0,
+        height=10.0, grain_kind="bark", grain=0.18, grain_scale=5.0,
         glow=Glow(tint="#FFC04A", hue=0.12, hue_tol=0.08, sat=0.4, val=0.78, strength=2.0,
-                  spots=[Spot((0, 5.5, -2.6), 1.1),  # eyes and mouth in the bark face
-                         Spot((0, 3.9, -1.85), 0.55)]),  # the heart in the chest
+                  spots=[Spot((-0.3, 5.26, -2.8), 0.36, val=0.93, blobs=1),  # the eyes under the brow
+                         Spot((0.26, 5.22, -2.74), 0.36, val=0.93, blobs=1),
+                         Spot((0, 3.9, -1.85), 0.55, val=0.85, blobs=1)]),  # the heart in the chest
                   # not the yellow flowers
         bones=biped(
             2.2, box(3.5, 5.0, 1.2), (0, 5.3, 0), (0, 8.8, 0),
@@ -137,7 +150,7 @@ RIGS: dict[str, Rig] = {
     "guardian": Rig(
         height=10.0,
         glow=Glow(tint="#FF9A3A", hue=0.1, hue_tol=0.06, sat=0.5, val=0.8, strength=2.5),
-        metal=0.75, rough=0.45, edge=0.2,
+        metal=0.75, rough=0.45, edge=0.06, grain_kind="metal", grain=0.08, grain_scale=9.0,
         bones=biped(
             3.8, box(5.0, 7.2, 1.2), (0, 7.4, 0), (0, 9.2, 0),
             Bone("arm_r", "chest", (2.2, 7.0, 0), [(3.6, 7.2, 0), (4.6, 5.6, 0)], side=1),
@@ -150,7 +163,7 @@ RIGS: dict[str, Rig] = {
         height=11.0,
         glow=Glow(tint="#FF6A2A", hue=0.07, hue_tol=0.06, sat=0.55, val=0.75, strength=3.0,
                   spots=[Spot((0, 8.3, -2.6), 1.2)]),  # the eyes
-        rough=0.3, edge=0.18, calm=(0.02, 0.08, 0.25),
+        rough=0.3, edge=0.06, calm=(0.02, 0.08, 0.25), grain=0.1, grain_scale=4.0,
         bones=biped(
             3.8, box(5.2, 8.2, 1.4), (0, 8.4, -0.5), (0, 10.4, -0.5),
             Bone("arm_r", "chest", (2.6, 8.0, 0), [(4.2, 8.0, 0), (5.4, 6.6, 0)], side=1),
@@ -160,9 +173,11 @@ RIGS: dict[str, Rig] = {
     ),
     "serpent": Rig(
         height=10.0,
-        glow=Glow(tint="#C77BFF", hue=0.8, hue_tol=0.1, sat=0.2, val=0.96, strength=0.8, min_texels=30, thick=3),
-        # only the brightest crystal facets: the gems, not the whole body
-        rough=0.2, edge=0.18, auto_z=False,
+        glow=Glow(tint="#C77BFF", hue=0.8, hue_tol=0.1, sat=0.2, val=0.85, strength=1.2, min_texels=30,
+                  spots=[Spot((0, 6.45, -4.75), 0.85, sat=0.45, blobs=2)]),
+        # only the inside of the mouth: Meshy's pale pink patches all over the head and crystals
+        # read as random glowing splotches
+        rough=0.2, edge=0.05, auto_z=False, grain_kind="crystal", grain=0.06, grain_scale=3.0,
         bones=[
             Bone("coil", None, (0, 1.5, 0), [(3.5, 1.5, -3.5), (5, 1.5, 0), (3.5, 1.5, 3.5), (0, 1.5, 5),
                                             (-3.5, 1.5, 3.5), (-5, 1.5, 0), (-3.5, 1.5, -3.5), (0, 1.5, -4.5)],
@@ -178,7 +193,7 @@ RIGS: dict[str, Rig] = {
                   spots=[Spot((0.38, 2.53, -8.17), 0.3, hue=0.1, hue_tol=0.5, sat=0.0, val=0.6),  # eyes
                          Spot((-0.42, 2.52, -8.18), 0.3, hue=0.1, hue_tol=0.5, sat=0.0, val=0.6),
                          Spot((0, 1.9, -7.85), 0.55, hue=0.98, hue_tol=0.08, sat=0.3, val=0.6)]),  # the maw
-        rough=0.55, auto_z=False,
+        rough=0.55, auto_z=False, grain_kind="scales", grain=0.14, grain_scale=7.0,
         bones=[
             Bone("body", None, (0, 2.5, -3.0), [(0, 2.5, 0.5)], reach=1.4),
             Bone("neck", "body", (0, 2.8, -4.0), [(0, 3.2, -6.0)]),

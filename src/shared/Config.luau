@@ -3001,6 +3001,7 @@ Config.BOSSES = {
 
 -- Boss fights (see Logic/Boss).
 Config.BOSS_INTRO = 4.5 -- seconds from the boss material's reveal to the first swing
+Config.BOSS_DISTANCE = 11 -- studs behind the nail that a boss stands, facing the camera
 Config.BOSS_NAIL_X = 0.625 -- sway units from the middle to the side nails
 Config.BOSS_START_DEPTH = 0.15 -- the three nails stand tapped in this far
 Config.BOSS_DEPTH = 0.09 -- depth a Perfect drives at an empty combo bar

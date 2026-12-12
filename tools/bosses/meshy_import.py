@@ -37,6 +37,7 @@ sys.path.insert(0, str(HERE))
 import rig  # noqa: E402  (sets up the import paths)
 import fbx  # noqa: E402
 import meshy_rigs  # noqa: E402
+import meshy_bake  # noqa: E402
 
 MESHY = HERE / "meshy"
 OUT = HERE / "out"
@@ -296,7 +297,7 @@ def _hsv(rgb):
     return np.stack([h, s, mx], -1)
 
 
-def refine(p, uv, vn, maps, cfg: meshy_rigs.Rig, seed: int):
+def refine(p, uv, vn, maps, cfg: meshy_rigs.Rig, seed: int, s=None, occluders=None, axes=None):
     """Meshy's maps, refined: ambient occlusion and painted edges in the
     colour, detail from the colour added to the normal map, roughness that
     follows wear and hollows, and the glow mask. Returns the maps, the glow
@@ -307,7 +308,8 @@ def refine(p, uv, vn, maps, cfg: meshy_rigs.Rig, seed: int):
     from uvbake import bake
 
     S = SIZE
-    s = bake(p, uv, S, None, vn)
+    if s is None:
+        s = bake(p, uv, S, None, vn)
     near = s.near
     col = maps["Color"].copy()
 
@@ -327,17 +329,31 @@ def refine(p, uv, vn, maps, cfg: meshy_rigs.Rig, seed: int):
             m = np.zeros((S, S), bool)
             for sp in g.spots:
                 inside = (np.linalg.norm(pos - np.asarray(sp.at), axis=1) < sp.r).reshape(S, S)
-                m |= inside & test(g.hue if sp.hue is None else sp.hue, g.hue_tol if sp.hue_tol is None else sp.hue_tol,
+                mk = inside & test(g.hue if sp.hue is None else sp.hue, g.hue_tol if sp.hue_tol is None else sp.hue_tol,
                                    g.sat if sp.sat is None else sp.sat, g.val if sp.val is None else sp.val)
+                if sp.blobs and mk.any():
+                    # the biggest patches only (and any nearly as big: one eye split over two islands)
+                    lab, n = ndimage.label(mk)
+                    sizes = ndimage.sum(mk, lab, range(1, n + 1))
+                    order = np.argsort(-sizes)
+                    keep = set(order[: sp.blobs].tolist()) | set(np.nonzero(sizes >= 0.5 * sizes.max())[0].tolist())
+                    mk = np.isin(lab, [k + 1 for k in keep])
+                m |= mk
         else:
             m = test(g.hue, g.hue_tol, g.sat, g.val)
         m = ndimage.binary_opening(m, iterations=g.thick)
+        m = ndimage.binary_closing(m, iterations=2)  # Meshy's dashed paint leaves gaps along a glow's rim
         lab, n = ndimage.label(m)
         if n:
             sizes = ndimage.sum(m, lab, range(1, n + 1))
             m = np.isin(lab, 1 + np.nonzero(sizes >= g.min_texels)[0])
         emit = ndimage.gaussian_filter(m.astype(np.float32), 1.2)
         emit = np.clip(emit * 1.4, 0, 1) * near
+        if g.spots:  # the blur must not reach texels of other faces next to a spot in the texture
+            inside = np.zeros(S * S, bool)
+            for sp in g.spots:
+                inside |= np.linalg.norm(pos - np.asarray(sp.at), axis=1) < sp.r + 0.15
+            emit = emit * inside.reshape(S, S)
 
     # quieted colours: seams that would read as glowing cracks go to the stone's own
     if cfg.calm is not None:
@@ -349,8 +365,25 @@ def refine(p, uv, vn, maps, cfg: meshy_rigs.Rig, seed: int):
         grey = (col @ np.array([0.3, 0.59, 0.11]))[..., None] * np.array([0.92, 0.9, 1.0])
         col = col * (1 - w) + grey * 0.8 * w
 
+    # Meshy's dotted, dashed paint: blurred out, the larger shapes crisped back
+    # (within each island: a blur across the atlas would bleed neighbours' colours in as seams)
+    glow = emit[..., None]
+    if cfg.descreen > 0:
+        lab, groups = meshy_bake.island_groups(near, int(3 * 10.0) + 2)
+        soft = meshy_bake.island_blur(col, lab, groups, cfg.descreen)
+        soft = soft + cfg.recrisp * (soft - meshy_bake.island_blur(soft, lab, groups, 10.0))
+        col = paint._fill(np.clip(soft, 0, 1), near)
+    # and clean grain of the material in its place, seamless over the islands (it's 3D)
+    gh = np.zeros((S, S))
+    if cfg.grain > 0:
+        ax = None if axes is None else axes[s.chart]
+        ga, gh_k = meshy_bake.grain(cfg.grain_kind, s.p, ax, cfg.grain_scale, seed)
+        g_img = paint._fill(s.image(ga, 0.0), near)
+        gh = paint._fill(s.image(gh_k, 0.0), near)
+        col = np.clip(col * (1 + cfg.grain * g_img[..., None] * (1 - glow)), 0, 1)
+
     # ambient occlusion and painted edges, per texel
-    ao = ambient(s, p)
+    ao = ambient(s, p if occluders is None else occluders)
     edge = np.exp(-s.edge / cfg.edge_width)
     crease = np.exp(-s.crease / cfg.crease_width)
     shade = (0.35 + 0.65 * ao) ** cfg.ao
@@ -364,8 +397,8 @@ def refine(p, uv, vn, maps, cfg: meshy_rigs.Rig, seed: int):
 
     # detail: the colour's own light and dark as a height, into the normal map
     lum = col @ np.array([0.3, 0.59, 0.11])
-    height = (lum - ndimage.gaussian_filter(lum, 6.0)) * cfg.detail
-    height = height * near
+    height = (lum - ndimage.gaussian_filter(lum, 6.0)) * cfg.detail + gh * cfg.grain * cfg.relief
+    height = paint._fill(height, near)  # zero off the islands would make a false edge round every island
     gy, gx = np.gradient(height)
     tl = paint._fill(s.image(np.linalg.norm(s.t, axis=1) / S, 1.0), near)
     bl = paint._fill(s.image(np.linalg.norm(s.b, axis=1) / S, 1.0), near)
@@ -416,7 +449,7 @@ def glow_lights(s, emit, label, cfg: meshy_rigs.Rig, k: int = 3):
     out = []
     for i in range(k):
         m = lab == i
-        if m.sum() < 6:
+        if m.sum() < 40:
             continue
         pos = (pts[m] * ww[m, None]).sum(0) / ww[m].sum()
         tri = s.chart[sel][m]
@@ -433,73 +466,161 @@ def glow_lights(s, emit, label, cfg: meshy_rigs.Rig, k: int = 3):
 # ---------------------------------------------------------------- build
 
 
-def build(bid: str, seed: int = 7):
+def build(bid: str, seed: int = 7) -> dict:
+    """Simplify, cut, chunk, unwrap into texture sets, bake and refine."""
+    from uvbake import bake
+
     cfg = meshy_rigs.RIGS[bid]
-    p, uv, vn, maps = load_glb(MESHY / bid / "model.glb")
-    p, vn = to_boss_space(p, vn, cfg.height, cfg.yaw)
+    path = MESHY / bid / "model.glb"
+    hp, huv, hvn, _ = load_glb(path)
+    hp, hvn = to_boss_space(hp, hvn, cfg.height, cfg.yaw)
+    src = meshy_bake.source(hp, huv, hvn, path)
+    lv, lf, err = meshy_bake.simplify(src.v, src.f)
+    p = lv[lf]
+    vn = meshy_bake.corner_normals(lv, lf)
+    print(f"{bid}: {len(hp)} -> {len(p)} triangles, surface within {err['p95']:.3f} studs (95%), "
+          f"{err['p99']:.3f} (99%), {err['max']:.3f} at most")
     label = cut(p, cfg)
     piece, owner = chunk(p, label, cfg, seed)
-    extra = bands(p, label, piece, owner, cfg)
-    refined, strength, s = refine(p, uv, vn, maps, cfg, seed)
-    lights = glow_lights(s, refined.get("Emissive"), label, cfg)
-    return cfg, p, uv, vn, label, piece, owner, extra, refined, strength, lights
+    members = [list(np.nonzero(piece == k)[0]) for k in range(len(owner))]
+    for t, k in bands(p, label, piece, owner, cfg):
+        members[k].append(t)
+    names = [b.name for b in cfg.bones]
+    chunk_set = meshy_bake.sets_for(p, members)
+    # each part's long axis, for grain that runs along a limb
+    axes = np.array([np.subtract(b.path[-1], b.head) if b.path else (0.0, 1.0, 0.0) for b in cfg.bones], float)
+    axes /= np.maximum(np.linalg.norm(axes, axis=1, keepdims=True), 1e-9)
+    sets = []
+    for k in range(max(chunk_set) + 1):
+        tris = sorted({t for pc in range(len(owner)) if chunk_set[pc] == k for t in members[pc]})
+        tris = np.array(tris, int)
+        uv = meshy_bake.unwrap(p[tris], SIZE)
+        surf = bake(p[tris], uv, SIZE, None, vn[tris])
+        maps = meshy_bake.bake(src, surf)
+        refined, strength, _ = refine(p[tris], uv, vn[tris], maps, cfg, seed, s=surf, occluders=p,
+                                      axes=axes[label[tris]])
+        lights = glow_lights(surf, refined.get("Emissive"), label[tris], cfg)
+        sets.append({"tris": tris, "uv": uv, "maps": refined, "strength": strength, "lights": lights,
+                     "raw": maps})
+    return {"cfg": cfg, "p": p, "vn": vn, "label": label, "owner": owner, "members": members,
+            "chunk_set": chunk_set, "sets": sets, "error": err, "source_triangles": len(hp)}
 
 
-def write(bid: str, built) -> dict:
-    cfg, p, uv, vn, label, piece, owner, extra, maps, strength, lights = built
+def write(bid: str, b: dict) -> dict:
+    cfg, p, vn = b["cfg"], b["p"], b["vn"]
     MAPS.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(exist_ok=True)
-    stem = f"Boss_{bid}"
-    files = {}
-    for name, a in maps.items():
-        if name == "Metalness" and a.max() < 0.02:
-            continue
-        img = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB" if a.ndim == 3 else "L")
-        img.save(MAPS / f"{stem}_{name}.png", optimize=True)
-        files[name] = f"{stem}_{name}.png"
-    members = [list(np.nonzero(piece == k)[0]) for k in range(len(owner))]
-    for t, k in extra:
-        members[k].append(t)
+    for stale in MAPS.glob(f"Boss_{bid}_*.png"):
+        stale.unlink()
+    looks = []
+    for k, st in enumerate(b["sets"]):
+        name = f"Boss_{bid}_{chr(65 + k)}"
+        files = {}
+        for m, a in st["maps"].items():
+            if m == "Metalness" and (a > 0.15).mean() < 0.01:
+                continue  # a few specks of metal on stone or bark are noise
+            img = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB" if a.ndim == 3 else "L")
+            img.save(MAPS / f"{name}_{m}.png", optimize=True)
+            files[m] = f"{name}_{m}.png"
+        looks.append({"name": name, "maps": files, "strength": round(float(st["strength"]), 3)})
+    # each set's UVs, by triangle
+    where = [{int(t): i for i, t in enumerate(st["tris"])} for st in b["sets"]]
     records, parts = [], []
-    names = [b.name for b in cfg.bones]
-    count = {}
+    count: dict[str, int] = {}
     heads = pivots(p, cfg)
-    for j, b in enumerate(cfg.bones):
-        entry = {"name": b.name, "parent": b.parent, "pivot": [round(float(v), 4) for v in heads[j]], "chunks": []}
-        for k in np.nonzero(owner == j)[0]:
-            tri = np.array(sorted(set(members[k])))
-            count[b.name] = count.get(b.name, 0) + 1
-            mesh = f"Boss_{bid}_{b.name}_{count[b.name]}"
+    for j, bone in enumerate(cfg.bones):
+        entry = {"name": bone.name, "parent": bone.parent, "pivot": [round(float(v), 4) for v in heads[j]],
+                 "chunks": []}
+        for pc in np.nonzero(b["owner"] == j)[0]:
+            k = b["chunk_set"][pc]
+            st = b["sets"][k]
+            tri = np.array(sorted(set(b["members"][pc])))
+            count[bone.name] = count.get(bone.name, 0) + 1
+            mesh = f"Boss_{bid}_{bone.name}_{count[bone.name]}"
             rec = np.zeros(len(tri), fbx.SMOOTH_RECORD)
             rec["p"] = p[tri]
             n = np.cross(p[tri][:, 1] - p[tri][:, 0], p[tri][:, 2] - p[tri][:, 0])
             rec["n"] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
             rec["c"] = 1.0
-            rec["uv"] = uv[tri]
+            rec["uv"] = st["uv"][[where[k][int(t)] for t in tri]]
             rec["vn"] = vn[tri]
             assert len(rec) <= fbx.MAX_TRIANGLES
             records.append((mesh, rec))
             q = rec["p"].reshape(-1, 3)
-            entry["chunks"].append({"mesh": mesh, "triangles": len(rec), "min": q.min(0).tolist(),
+            entry["chunks"].append({"mesh": mesh, "look": looks[k]["name"], "triangles": len(rec), "min": q.min(0).tolist(),
                                     "max": q.max(0).tolist()})
         parts.append(entry)
     path = OUT / f"boss_{bid}.fbx"
     path.write_bytes(fbx.write_fbx(fbx.scene(records)))
+    lights = []  # the strongest few over all the sets, one per glowing place
+    for e in sorted((e for st in b["sets"] for e in st["lights"]), key=lambda e: -e["weight"]):
+        if len(lights) < 3 and all(np.linalg.norm(np.subtract(e["pos"], o["pos"])) > 2.0 for o in lights):
+            lights.append(e)
     q = p.reshape(-1, 3)
     from paint import hexc
 
     info = {
-        "model": f"Nail Boss {bid}", "file": path.name, "maps": files, "strength": round(strength, 3),
+        "model": f"Nail Boss {bid}", "file": path.name, "looks": looks,
         "tint": [round(float(c), 3) for c in hexc(cfg.glow.tint)] if cfg.glow else [1, 1, 1],
         "parts": parts, "lights": lights, "source": "meshy",
         "min": q.min(0).tolist(), "max": q.max(0).tolist(), "triangles": int(sum(len(r) for _, r in records)),
+        "surface_error": {k: round(v, 4) for k, v in b["error"].items()},
     }
-    print(f"wrote {path}: {len(records)} meshes, {info['triangles']} triangles ({len(p)} before bands), "
-          f"{len(files)} maps, {len(lights)} lights")
+    print(f"wrote {path}: {len(records)} meshes, {info['triangles']} triangles ({len(p)} before bands, "
+          f"Meshy's {b['source_triangles']}), {len(looks)} texture sets, {len(lights)} lights")
     return info
 
 
+def preview(b: dict):
+    """The texture sets tiled two by two into one image, with UVs to match,
+    for the review renders."""
+    n = len(b["sets"])
+    S = SIZE
+    maps = {}
+    for m in ("Color", "Normal", "Roughness", "Metalness", "Emissive"):
+        have = [st["maps"].get(m) for st in b["sets"]]
+        if all(a is None for a in have):
+            continue
+        ref = next(a for a in have if a is not None)
+        big = np.zeros((2 * S, 2 * S) + ref.shape[2:], np.float32)
+        if m == "Normal":
+            big[...] = (0.5, 0.5, 1.0)
+        for k, a in enumerate(have):
+            if a is None:
+                continue
+            r, c = divmod(k, 2)
+            big[r * S:(r + 1) * S, c * S:(c + 1) * S] = a
+        maps[m] = big
+    p, vn = b["p"], b["vn"]
+    tri, uv = [], []
+    for k, st in enumerate(b["sets"][:n]):
+        r, c = divmod(k, 2)
+        u = st["uv"].copy()
+        u[..., 0] = (u[..., 0] + c) / 2
+        u[..., 1] = (u[..., 1] + (1 - r)) / 2  # v up: row 0 is the top half
+        tri.append(st["tris"])
+        uv.append(u)
+    tri = np.concatenate(tri)
+    return p[tri], np.concatenate(uv), vn[tri], maps
+
+
 # ---------------------------------------------------------------- review
+
+
+def rig(bid: str, b: dict, out: Path) -> None:
+    """What the offline animation clips need: the parts' chunks, pivots and
+    parents, and every set's UVs and maps (8 bit)."""
+    import pickle
+
+    cfg = b["cfg"]
+    sets = [{"tris": st["tris"], "uv": st["uv"], "strength": st["strength"],
+             "maps": {k: (np.clip(v, 0, 1) * 255 + 0.5).astype(np.uint8) for k, v in st["maps"].items()}}
+            for st in b["sets"]]
+    data = {"p": b["p"], "vn": b["vn"], "label": b["label"], "owner": b["owner"], "members": b["members"],
+            "chunk_set": b["chunk_set"], "pivots": [np.asarray(v) for v in pivots(b["p"], cfg)],
+            "names": [bn.name for bn in cfg.bones], "parents": [bn.parent for bn in cfg.bones], "sets": sets}
+    with open(out, "wb") as f:
+        pickle.dump(data, f)
 
 
 def look(bid: str, p, uv, vn, maps, out: Path, label=None, names=None, glow=None) -> None:
@@ -600,11 +721,14 @@ def main() -> None:
     for bid in todo:
         built = build(bid)
         manifest[bid] = write(bid, built)
-        _, p, uv, vn, label, *_rest = built
-        args.out.mkdir(parents=True, exist_ok=True)
         if args.out != OUT:
-            refined = built[8]
-            look(bid, p, uv, vn, refined, args.out / f"refined_{bid}.png", glow=(built[0], built[9]))
+            args.out.mkdir(parents=True, exist_ok=True)
+            p, uv, vn, maps = preview(built)
+            np.savez_compressed(args.out / f"preview_{bid}.npz", p=p, uv=uv, vn=vn,
+                                **{f"map_{k}": (np.clip(v, 0, 1) * 255).astype(np.uint8) for k, v in maps.items()})
+            strength = max(st["strength"] for st in built["sets"])
+            look(bid, p, uv, vn, maps, args.out / f"refined_{bid}.png", glow=(built["cfg"], strength))
+            rig(bid, built, args.out / f"rig_{bid}.pkl")
     (OUT / "bosses.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
 
 

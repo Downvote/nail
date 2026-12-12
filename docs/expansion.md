@@ -117,13 +117,49 @@ with their sheet in `tools/catalogue.py`.
     *Call:* rigid parts rather than a skinned mesh, because the game poses
     parts in code and the death blows them apart; a skinned FBX could not
     be checked from here. The earlier hand-built lift golem
-    (`boss_golem.py`, `lift.py`) stays in the tree but is not used.
+    (`boss_golem.py`, `lift.py`) stays in the tree but is not used, and
+    so does `bosses.py`: its manifest is the old shape, which `upload.py`
+    no longer reads.
+  - Lighter bosses (`meshy_bake.py`), after "reduce the poly count as much
+    as possible without changing much of how it looks":
+    - Meshy's mesh is welded and decimated (quadric) as far as the surface
+      stays within 0.035 studs of Meshy's for 95% of it and 0.055 for 99%:
+      about 2.8k to 4.5k triangles a boss instead of 10.5k.
+    - The low mesh gets new UVs (xatlas) in two to four texture sets of
+      1024 (Roblox's largest), about 100 texels a stud, and every texel is
+      baked from Meshy's 4k maps at the nearest point of Meshy's surface;
+      the normal map is carried over into the low mesh's tangent space.
+    - Meshy's colour has a dotted, dashed paint pattern finer than a few
+      texels that reads as low resolution. It is blurred out within each UV
+      island (never across, so no seams), the larger shapes' contrast is
+      put back, and a clean 3D grain of the material (stone, bark, metal,
+      crystal, scales) is painted in its place, into colour and normal map.
+    - Each glow spot keeps only its largest patch, so moss or rust next to
+      an eye no longer lights up.
+    - Texture sets are shared out by chunk (every chunk is its own
+      MeshPart with its own SurfaceAppearance), so every set holds about
+      the same area and the whole boss the same texels a stud. By part, one
+      big part (the serpent's coil) had 49 texels a stud and the head 184.
+    - In a fight the camera sees a boss from about 23 studs at a ~49 degree
+      field of view: about 52 screen pixels a stud at 1080p and 69 at 1440p.
+      Four 1024 sets give the big bosses about 80 texels a stud: a little
+      sharper than a 1440p screen needs. Roughly 10 to 15 MB of GPU memory a
+      boss on screen (an estimate; Roblox picks its own compression).
+    - *Call:* triangles are not the cost that matters on Roblox at this
+      size; draw calls (one per chunk) and texture memory are. If bosses
+      need to be lighter, two sets a boss (about 55 texels a stud, matching
+      1080p) halve the memory; kept at four because sharper textures were
+      asked for.
   - **Rule from the user:** Meshy is used only when the user asks for it;
     every other model is built here by hand (in code).
   - **Rule from the user:** nothing glows in streaks or cracks. On a boss,
     light comes only from eyes, cores, gems and inset recesses.
-  - Animations (spawn: drop in, land, roar; idle; death: explode into bits)
-    are played by the client in code on the boss's parts.
+  - Animations (spawn: drop in, land, roar; idle; signature move; flinch on
+    each strike; death: explode into bits) are played by the client in code
+    on the boss's parts (`BossAnim.luau`, pure and tested; `BossController`
+    poses the parts every frame). `tools/bosses/clips` renders offline clips
+    of them: the poses come from the same `BossAnim.luau` run through Lune,
+    the pieces' flight is a simple simulation in place of Roblox physics.
 - UI after the mockups: Hammer Inventory (no Upgrade or Skin buttons, no
   level bar), Run Complete, Training, and the bottom tab bar.
 
