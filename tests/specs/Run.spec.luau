@@ -286,16 +286,19 @@ return function(T)
 			expect(period(rare, 1e9)).toBeNear(base)
 			expect(period(pick(1, 3), 1e3)).toBeNear(base)
 			-- past it: faster, by how far past
-			local one = period(rare, chance / 10)
-			local two = period(rare, chance / 100)
-			expect(one).toBeNear(base / (1 + Config.SWAY_PER_GAP))
-			expect(two).toBeNear(base / (1 + 2 * Config.SWAY_PER_GAP))
-			expect(two < one and one < base).toBe(true)
-			-- capped
+			local root2 = period(rare, chance / math.sqrt(2))
+			local double = period(rare, chance / 2)
+			expect(root2).toBeNear(base / (1 + 0.5 * Config.SWAY_PER_DOUBLING))
+			expect(double).toBeNear(base / (1 + Config.SWAY_PER_DOUBLING))
+			expect(double < root2 and root2 < base).toBe(true)
+			-- twice the hammer's rarity: x3, the cap
+			expect(Run.gapSway(math.log10(2))).toBeNear(3)
+			expect(Config.SWAY_MAX).toBe(3)
+			expect(period(rare, chance / 10)).toBeNear(base / Config.SWAY_MAX)
 			expect(period(pick(1e5, 1e6), 1)).toBeNear(base / Config.SWAY_MAX)
 			expect(Run.gapSway(100)).toBe(Config.SWAY_MAX)
 			-- the combo's speed-up multiplies on top
-			expect(period(rare, chance / 10, 5)).toBeNear(one / Run.swaySpeed(5))
+			expect(period(rare, chance / math.sqrt(2), 5)).toBeNear(root2 / Run.swaySpeed(5))
 		end)
 
 		it(

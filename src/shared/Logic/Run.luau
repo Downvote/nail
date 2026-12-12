@@ -145,9 +145,12 @@ local function decadesPast(chance: number, rank: number): number
 end
 
 -- How much faster than the base the hammer sways over a nail this many
--- decades past its own rarity (Config.SWAY_PER_GAP, at most SWAY_MAX).
+-- decades past its own rarity: Config.SWAY_PER_DOUBLING for each doubling
+-- (log2 of how many times rarer), at most SWAY_MAX.
+local LOG10_2 = math.log10(2)
 function Run.gapSway(gap: number): number
-	return math.min(1 + Config.SWAY_PER_GAP * math.max(gap, 0), Config.SWAY_MAX)
+	local doublings = math.max(gap, 0) / LOG10_2
+	return math.min(1 + Config.SWAY_PER_DOUBLING * doublings, Config.SWAY_MAX)
 end
 
 -- The current nail's sway period before the combo: the base, quicker the

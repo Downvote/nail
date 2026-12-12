@@ -145,6 +145,16 @@ and the calls made where they left something open (marked *call*).
     slow back to the right speed when the combo runs dry. *Call:* a boss
     fight keeps its own timing (bosses are off for now). *Call:* half a
     decade counts half, as for the other gap penalties.
+  - *Later request:* "make the speed cap higher, around x3 speed and
+    scaling higher, such that at double the rarity, the hammer swings at
+    x3 speed". The sway now gains 2 for each doubling of the hammer's
+    rarity (`Config.SWAY_PER_DOUBLING`, log2 of how many times rarer the
+    nail is), capped at x3 (`Config.SWAY_MAX`). Under a 1-in-1,000 hammer:
+    1 in 1,100 about x1.3, 1 in 1,400 about x2, 1 in 2,000 and rarer x3.
+    This replaces the 0.15-per-decade rule above. *Call:* "double the
+    rarity" read as twice the N in "1 in N", not twice the tier or the
+    decades. The combo's speed-up still multiplies on top, so the fastest
+    swing is 4.5 times the base.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it

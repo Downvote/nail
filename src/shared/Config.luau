@@ -120,19 +120,20 @@ Config.WINDOW_PER_DECADE = 0.88
 --     hits, two 6.25 times, three about 16 times);
 --   a glancing hit bends the nail BEND_PER_GAP times as far (one decade
 --     x1.6, two x2.6, three x4.1);
---   the hammer sways faster (SWAY_PER_GAP, below).
+--   the hammer sways faster (SWAY_PER_DOUBLING, below).
 -- Gaps between are in proportion (half a decade, the square root).
 Config.WINDOW_PER_GAP = 0.5
 Config.WINDOW_MIN = 0.1
 Config.DEPTH_PER_GAP = 0.4
 Config.BEND_PER_GAP = 1.6
--- ...and the hammer sways faster over it: SWAY_PER_GAP quicker for each
--- decade past the hammer's rarity (one decade x1.15, two x1.3, three
--- x1.45), never more than SWAY_MAX times the base speed (from 3.3 decades
--- past). A nail as common as the hammer, or commoner, sways at the base
--- speed. A combo speeds the sway up on top of this (COMBO_SWAY_MAX).
-Config.SWAY_PER_GAP = 0.15
-Config.SWAY_MAX = 1.5
+-- ...and the hammer sways faster over it: SWAY_PER_DOUBLING quicker for
+-- each doubling of the hammer's rarity (a 1-in-2000 nail under a 1-in-1000
+-- hammer x3, 1 in 1400 about x2, 1 in 1100 about x1.3), never more than
+-- SWAY_MAX times the base speed (reached at double). A nail as common as
+-- the hammer, or commoner, sways at the base speed. A combo speeds the
+-- sway up on top of this (COMBO_SWAY_MAX).
+Config.SWAY_PER_DOUBLING = 2
+Config.SWAY_MAX = 3
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.
