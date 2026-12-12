@@ -55,6 +55,9 @@ SIZE = 512
 ATLAS = 1024
 PER = (ATLAS // SIZE) ** 2
 SPACING = 12.0  # between hammers in the FBX
+# Atlases per uploaded Model: 13 atlases of 4 is 52 hammers, about the
+# third of a million triangles the first single model held.
+MODEL_ATLASES = 13
 FEATURE = 1.5  # slab recipes' features, this much finer on heads and fittings
 
 # ---------------------------------------------------------------- catalogue
@@ -442,9 +445,12 @@ def main() -> None:
     glowing = sorted((i for i in range(len(specs)) if tints[i][1] > 0), key=lambda i: hue(tints[i][0]))
     order = plain + glowing
     groups = (len(order) + PER - 1) // PER
-    manifest = {"atlases": [], "hammers": [], "parts": []}
-    records = []
+    manifest = {"atlases": [], "hammers": [], "parts": [], "models": []}
+    records: list[list] = []
     for g in range(groups):
+        k_model = g // MODEL_ATLASES
+        if k_model == len(records):
+            records.append([])
         members = order[g * PER : (g + 1) * PER]
         strength = max(result[i][1] for i in members)
         lit = [i for i in members if result[i][1] > 0]
@@ -471,8 +477,9 @@ def main() -> None:
             p, uv, tags, vn = built[i]
             uv2 = np.stack([(uv[..., 0] + qx) / cols, (uv[..., 1] + (cols - 1 - qy)) / cols], -1)
             sp = specs[i]
-            origin = np.array([(i % 8) * SPACING, 0.0, (i // 8) * SPACING])  # FBX layout only
-            entry = {"id": sp.id, "atlas": g, "origin": origin.tolist(), **sp.meta}
+            j = (g % MODEL_ATLASES) * PER + k  # its place in its model's FBX (layout only)
+            origin = np.array([(j % 8) * SPACING, 0.0, (j // 8) * SPACING])
+            entry = {"id": sp.id, "atlas": g, "model": k_model, "origin": origin.tolist(), **sp.meta}
             for part, sel in (("Head", (tags & HANDLE) == 0), ("Handle", (tags & HANDLE) != 0)):
                 rec = np.zeros(int(sel.sum()), fbx.SMOOTH_RECORD)
                 rec["p"] = p[sel] + origin
@@ -482,10 +489,11 @@ def main() -> None:
                 rec["uv"] = uv2[sel]
                 rec["vn"] = vn[sel]
                 name = f"Hammer_{sp.id}_{part}"
-                records.append((name, rec))
+                records[k_model].append((name, rec))
                 q = rec["p"].reshape(-1, 3)
                 manifest["parts"].append({
-                    "name": name, "triangles": len(rec), "min": q.min(0).tolist(), "max": q.max(0).tolist(),
+                    "name": name, "model": k_model, "triangles": len(rec), "min": q.min(0).tolist(),
+                    "max": q.max(0).tolist(),
                 })
                 entry[part.lower()] = name
             manifest["hammers"].append(entry)
@@ -504,9 +512,16 @@ def main() -> None:
             "name": stem, "maps": maps_out, "strength": round(strength, 3),
             "tint": [round(c, 3) for c in tint],
         })
-    (OUT / "hammers.fbx").write_bytes(fbx.write_fbx(fbx.scene(records)))
+    for old in OUT.glob("hammers*.fbx"):
+        old.unlink()
+    for k_model, recs in enumerate(records):
+        path = OUT / f"hammers{k_model + 1}.fbx"
+        path.write_bytes(fbx.write_fbx(fbx.scene(recs)))
+        tris = sum(len(r) for _, r in recs)
+        manifest["models"].append({"name": f"Nail Hammers {k_model + 1}", "file": path.name, "triangles": tris})
+        print(f"wrote {path} ({tris} triangles, {len(recs) // 2} hammers)")
     (OUT / "hammers.json").write_text(json.dumps(manifest, indent=1) + "\n")
-    print(f"wrote {OUT / 'hammers.fbx'} ({sum(len(r) for _, r in records)} triangles), {groups} atlases")
+    print(f"{groups} atlases in {len(records)} models")
 
 
 if __name__ == "__main__":

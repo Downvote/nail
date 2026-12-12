@@ -44,11 +44,19 @@ return function(T)
 		end)
 
 		it("has every atlas's colour map once uploaded", function()
-			if HammerMesh.assetId == 0 then
-				return
-			end
 			for _, info in HammerMesh.hammers do
-				expect(HammerMesh.colorMaps[info.atlas] ~= nil).toBe(true)
+				local head = parts[info.head]
+				if HammerMesh.assetIds[head.model] ~= 0 then
+					expect(HammerMesh.colorMaps[info.atlas] ~= nil).toBe(true)
+				end
+			end
+		end)
+
+		it("keeps a hammer's head and handle in one model", function()
+			for _, info in HammerMesh.hammers do
+				local head, handle = parts[info.head], parts[info.handle]
+				expect(head.model).toBe(handle.model)
+				expect(HammerMesh.assetIds[head.model] ~= nil).toBe(true)
 			end
 		end)
 	end)

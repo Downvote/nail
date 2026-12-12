@@ -1,18 +1,18 @@
 --!strict
 -- Loads every hammer as painted meshes (Shared.HammerMesh): each hammer's
--- head and handle, uploaded side by side as one Model of MeshParts.
--- Whatever turn and scale the importer gave them is worked out and undone
--- (Server.Util.ImportFit), and each goes into
+-- head and handle, uploaded side by side in a few Models of MeshParts.
+-- Whatever turn and scale the importer gave each model is worked out and
+-- undone (Server.Util.ImportFit), and each part goes into
 -- ReplicatedStorage[HammerMesh folder] sized and turned so its corners sit
 -- where they were exported, moved by its hammer's origin into hammer space
 -- (the middle of the head at the origin, +Z down the handle), for every
 -- client to clone (Client.HammerModel). The atlases' SurfaceAppearances are
 -- built by Rojo into ReplicatedStorage.HammerLooks.
 --
--- If the model can't be loaded (the place isn't published under the
+-- If a model can't be loaded (the place isn't published under the
 -- account that uploaded it, say), ReplicatedStorage gets a
--- HammerMeshesError attribute saying why, and hammers keep their
--- part-built designs.
+-- HammerMeshesError attribute saying why, and that model's hammers keep
+-- their part-built designs.
 
 local AssetService = game:GetService("AssetService")
 local InsertService = game:GetService("InsertService")
@@ -43,30 +43,37 @@ local function load(id: number): (Instance?, string?)
 	return nil, `{result} / {inserted}`
 end
 
-local function prepare(root: Instance): (Folder?, string?)
+-- Model k's parts, fitted and placed in hammer space, into `folder`.
+local function prepare(root: Instance, k: number, folder: Folder): string?
 	local found: { [string]: MeshPart } = {}
 	for _, inst in root:GetDescendants() do
 		if inst:IsA("MeshPart") then
 			found[inst.Name] = inst
 		end
 	end
-	local imported: { [string]: ImportFit.Imported } = {}
+	local specs: { HammerMesh.Part } = {}
 	for _, spec in HammerMesh.parts do
+		if spec.model == k then
+			table.insert(specs, spec)
+		end
+	end
+	local imported: { [string]: ImportFit.Imported } = {}
+	for _, spec in specs do
 		local part = found[spec.name]
 		if not part then
-			return nil, `the model has no MeshPart named {spec.name}`
+			return `the model has no MeshPart named {spec.name}`
 		end
 		imported[spec.name] = { cframe = part.CFrame, size = part.Size }
 	end
-	local fit = ImportFit.fit(HammerMesh.parts, imported)
+	local fit = ImportFit.fit(specs, imported)
 	print(
-		`[HammerMeshes] the import turned the model {ImportFit.describe(fit.whole)} and scaled it {string.format(
+		`[HammerMeshes] the import turned model {k} {ImportFit.describe(fit.whole)} and scaled it {string.format(
 			"%.4f",
 			fit.scale
 		)} (miss {string.format("%.4f", fit.miss)})`
 	)
 	if not fit.square or fit.miss > 0.02 then
-		return nil, "the imported meshes don't sit as exported"
+		return "the imported meshes don't sit as exported"
 	end
 	-- each part's hammer, for its origin
 	local origin: { [string]: Vector3 } = {}
@@ -74,9 +81,7 @@ local function prepare(root: Instance): (Folder?, string?)
 		origin[info.head] = info.origin
 		origin[info.handle] = info.origin
 	end
-	local folder = Instance.new("Folder")
-	folder.Name = FOLDER
-	for _, spec in HammerMesh.parts do
+	for _, spec in specs do
 		local part = found[spec.name]
 		for _, child in part:GetChildren() do
 			child:Destroy()
@@ -95,32 +100,23 @@ local function prepare(root: Instance): (Folder?, string?)
 		part.CFrame = CFrame.new(-(origin[spec.name] or Vector3.zero)) * cframe
 		part.Parent = folder
 	end
-	return folder, nil
+	return nil
 end
 
-function HammerMeshes.start()
-	if HammerMesh.assetId == 0 then
-		ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, "not uploaded")
-		return
-	end
+-- One model, tried a few times: nil once its parts are in `folder`, or
+-- why they aren't.
+local function loadModel(k: number, id: number, folder: Folder): string?
 	local why = "never tried"
 	local backoff = 2
 	for attempt = 1, ATTEMPTS do
-		local root, err = load(HammerMesh.assetId)
+		local root, err = load(id)
 		if root then
-			local ok, folder, bad = pcall(prepare, root)
+			local ok, bad = pcall(prepare, root, k, folder)
 			root:Destroy()
 			if not ok then
-				bad = `preparing it failed: {folder}`
-				folder = nil
+				return `preparing it failed: {bad}`
 			end
-			if folder then
-				folder.Parent = ReplicatedStorage
-				print(`[HammerMeshes] loaded the hammer meshes ({#HammerMesh.parts})`)
-				return
-			end
-			why = bad or "unreadable"
-			break
+			return bad
 		end
 		why = err or "nothing came back"
 		if attempt < ATTEMPTS then
@@ -128,8 +124,47 @@ function HammerMeshes.start()
 			backoff *= 2
 		end
 	end
-	warn(`[HammerMeshes] couldn't load asset {HammerMesh.assetId}: {why}`)
-	ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, why)
+	return why
+end
+
+function HammerMeshes.start()
+	local folder = Instance.new("Folder")
+	folder.Name = FOLDER
+	local problems: { string } = {}
+	-- the models load side by side; this thread waits for the last
+	local main = coroutine.running()
+	local waiting = 0
+	for k, id in HammerMesh.assetIds do
+		if id == 0 then
+			table.insert(problems, `model {k} not uploaded`)
+			continue
+		end
+		waiting += 1
+		task.spawn(function()
+			local why = loadModel(k, id, folder)
+			if why then
+				warn(`[HammerMeshes] couldn't load model {k} (asset {id}): {why}`)
+				table.insert(problems, `model {k}: {why}`)
+			end
+			waiting -= 1
+			if waiting == 0 and coroutine.status(main) == "suspended" then
+				task.spawn(main)
+			end
+		end)
+	end
+	if waiting > 0 then
+		coroutine.yield()
+	end
+	local loaded = #folder:GetChildren()
+	if loaded > 0 then
+		folder.Parent = ReplicatedStorage
+		print(`[HammerMeshes] loaded {loaded} of {#HammerMesh.parts} hammer meshes`)
+	else
+		folder:Destroy()
+	end
+	if #problems > 0 then
+		ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, table.concat(problems, "; "))
+	end
 end
 
 return HammerMeshes
