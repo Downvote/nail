@@ -329,6 +329,37 @@ def boundary_chains(L: np.ndarray):
     return chains
 
 
+def snap_ends(chains, r: float):
+    """Chain ends (junctions) closer than `r` become one corner, so a stub
+    of a line doesn't leave a sliver; chains shorter than that between two
+    corners that merged are dropped."""
+    ends = np.array([q for p, _, _ in chains for q in (p[0], p[-1])])
+    if not len(ends):
+        return chains
+    # greedy clustering, biggest crowds first
+    from scipy.spatial import cKDTree
+
+    tree = cKDTree(ends)
+    nbrs = tree.query_ball_point(ends, r)
+    owner = np.full(len(ends), -1)
+    for i in np.argsort([-len(n) for n in nbrs]):
+        if owner[i] >= 0:
+            continue
+        free = [j for j in nbrs[i] if owner[j] < 0]
+        owner[free] = i
+    centre = {i: ends[owner == i].mean(0) for i in np.unique(owner)}
+    out = []
+    for j, (p, a, b) in enumerate(chains):
+        p = p.copy()
+        o0, o1 = owner[2 * j], owner[2 * j + 1]
+        p[0], p[-1] = centre[o0], centre[o1]
+        length = np.linalg.norm(np.diff(p, axis=0), axis=1).sum()
+        if o0 == o1 and length < 4 * r:
+            continue
+        out.append((p, a, b))
+    return out
+
+
 def simplify(pts: np.ndarray, eps: float) -> np.ndarray:
     """Douglas-Peucker, ends kept (a closed chain is split at its far point)."""
     if len(pts) < 3:
@@ -418,15 +449,47 @@ def fit_plane(P: np.ndarray):
     return n, float(n @ c), float(np.sqrt(np.mean(((P - c) @ n) ** 2))), c
 
 
-def facet_planes(L, world):
-    """Each facet's plane (n, d, rms, centre) from the surface inside it."""
+def facet_planes(L, world, eye=None, max_tilt: float = 78.0):
+    """Each facet's plane (n, d, rms, centre) from the surface inside it;
+    with `eye`, no plane turns more than `max_tilt` degrees from facing it
+    (a plane nearly along the rays throws its corners far off)."""
     out = {}
     for i in range(int(L.max()) + 1):
         m = L == i
         core = nd.binary_erosion(m, iterations=2)
         if core.sum() < 12:
             core = m
-        out[i] = fit_plane(world[core])
+        n, d, rms, c = fit_plane(world[core])
+        if eye is not None:
+            v = eye - c
+            v /= np.linalg.norm(v)
+            if n @ v < 0:
+                n = -n
+            cos = float(n @ v)
+            lim = np.cos(np.radians(max_tilt))
+            if cos < lim:
+                p = n - cos * v
+                p /= max(np.linalg.norm(p), 1e-12)
+                n = lim * v + np.sqrt(1 - lim * lim) * p
+                d = float(n @ c)
+        out[i] = (n, d, rms, c)
+    return out
+
+
+def cap_tilt(planes, eye, max_tilt: float):
+    """No plane turned further than `max_tilt` degrees from facing `eye`
+    (turned about its centre)."""
+    out = {}
+    lim = np.cos(np.radians(max_tilt))
+    for i, (n, d, rms, c) in planes.items():
+        v = (eye - c) / np.linalg.norm(eye - c)
+        n = n if n @ v > 0 else -n
+        cos = float(n @ v)
+        if cos < lim:
+            p = n - cos * v
+            p /= max(np.linalg.norm(p), 1e-12)
+            n = lim * v + np.sqrt(1 - lim * lim) * p
+        out[i] = (n, float(n @ c), rms, c)
     return out
 
 
@@ -473,8 +536,10 @@ def relight(planes, L, rgb, near, cam, max_turn: float):
     return out, light
 
 
-def lift(L, Z, cam: Camera, eps: float, weld: float, thick: float, curved_rms: float, planes=None):
-    """Triangles of every facet (and their skirts), lifted into 3D."""
+def lift(L, Z, cam: Camera, eps: float, weld: float, thick: float, snap: float, planes=None):
+    """Every facet as one flat polygon (triangulated from its own corners
+    only, nothing added inside) lifted into 3D, and the skirts along its
+    edges."""
     import triangle as tr
 
     nlab = int(L.max()) + 1
@@ -482,78 +547,111 @@ def lift(L, Z, cam: Camera, eps: float, weld: float, thick: float, curved_rms: f
     rows, cols = np.mgrid[0:H, 0:W]
     world = cam.point(cols + 0.5, rows + 0.5, Z)  # (H, W, 3) the depth model's surface
     if planes is None:
-        planes = facet_planes(L, world)
-    flat_ok = np.zeros(nlab, bool)
-    quad = {}
+        planes = facet_planes(L, world, cam.eye)
     zr = {}
+    pad = 0.03 * cam.cam["dist"] / 3
     for i in range(nlab):
-        m = L == i
-        zr[i] = (float(Z[m].min()) - 0.03 * cam.cam["dist"] / 3, float(Z[m].max()) + 0.03 * cam.cam["dist"] / 3)
-        ext = np.ptp(world[m], axis=0).max()
-        flat_ok[i] = planes[i][2] < max(curved_rms, 0.012 * ext)
-        if not flat_ok[i]:
-            # a smooth quadratic depth over the facet, not the raw surface
-            core = nd.binary_erosion(m, iterations=2)
-            if core.sum() < 12:
-                core = m
-            yy, xx = np.nonzero(core)
-            u, v = (xx - xx.mean()) / 50.0, (yy - yy.mean()) / 50.0
-            A = np.column_stack([np.ones_like(u), u, v, u * u, u * v, v * v])
-            coef, *_ = np.linalg.lstsq(A, Z[core], rcond=None)
-            quad[i] = (coef, xx.mean(), yy.mean())
+        lo, hi = np.percentile(Z[L == i], [3, 97])
+        zr[i] = (float(lo) - pad, float(hi) + pad)
 
     def depth_at(i: int, pts: np.ndarray) -> np.ndarray:
-        # never far off the facet's own range of depth (no spikes where a
-        # plane runs nearly along the rays)
-        return np.clip(_depth_at(i, pts), *zr[i])
+        n, d = planes[i][0], planes[i][1]
+        ray = cam.ray(pts[:, 0], pts[:, 1])
+        den = ray @ n
+        z = (d - cam.eye @ n) / np.where(np.abs(den) < 1e-6, 1e-6, den)
+        # never far off the facet's own range of depth
+        return np.clip(z, *zr[i])
 
-    def _depth_at(i: int, pts: np.ndarray) -> np.ndarray:
-        if flat_ok[i]:
-            n, d = planes[i][0], planes[i][1]
-            ray = cam.ray(pts[:, 0], pts[:, 1])
-            den = ray @ n
-            z = (d - cam.eye @ n) / np.where(np.abs(den) < 1e-6, 1e-6, den)
-            # a plane nearly along the rays: fall back on the surface
-            bad = (np.abs(den) < 0.05) | (z <= 0)
-            if bad.any():
-                rr = np.clip(pts[bad, 1].astype(int), 0, H - 1)
-                cc = np.clip(pts[bad, 0].astype(int), 0, W - 1)
-                z[bad] = Z[rr, cc]
-            return z
-        coef, mx, my = quad[i]
-        u, v = (pts[:, 0] - 0.5 - mx) / 50.0, (pts[:, 1] - 0.5 - my) / 50.0
-        return np.column_stack([np.ones_like(u), u, v, u * u, u * v, v * v]) @ coef
+    chains = boundary_chains(L)
+    chains = snap_ends(chains, snap)
+    chains = [(simplify(p, eps), a, b) for p, a, b in chains]
+    # Every facet stays one flat plane, and facets meeting at a crease share
+    # their edge exactly. A plane seen through the camera has an inverse
+    # depth that is affine in the ray's image coordinates, w = t . (1, a, b),
+    # so all planes are solved together by least squares: each keeps close
+    # to its own fit over its pixels, and the two facets of every crease
+    # agree at its corners. A boundary is a crease unless the depth steps
+    # there (one piece in front of another).
+    def phi(pts):
+        x, y = np.asarray(pts[:, 0], float), np.asarray(pts[:, 1], float)
+        return np.column_stack([np.ones_like(x), (x - W / 2 - cam.cam["dx"] * cam.k) / cam.s,
+                                -(y - H / 2 - cam.cam["dy"] * cam.k) / cam.s])
 
-    chains = [(simplify(p, eps), a, b) for p, a, b in boundary_chains(L)]
-    # every boundary vertex's depth on each facet touching it, welded where
-    # they (nearly) agree
+    def theta(i):
+        n, d = planes[i][0], planes[i][1]
+        return np.array([n @ cam.f, n @ cam.r, n @ cam.u]) / (d - n @ cam.eye)
+
+    T0 = np.array([theta(i) for i in range(nlab)])
+    lab_flat = L.ravel()
+    Phi = phi(np.column_stack([cols.ravel() + 0.5, rows.ravel() + 0.5]))
+    sys_n = 3 * nlab
+    A = np.zeros((sys_n, sys_n))
+    rhs = np.zeros(sys_n)
+    for i in range(nlab):
+        sel = lab_flat == i
+        M = Phi[sel].T @ Phi[sel] / max(sel.sum(), 1) * np.sqrt(sel.sum())
+        A[3 * i : 3 * i + 3, 3 * i : 3 * i + 3] += M
+        rhs[3 * i : 3 * i + 3] += M @ T0[i]
+    scale = float(np.median([np.sqrt((lab_flat == i).sum()) for i in range(nlab)]))
+    crease = []
+    for p, a_, b_ in chains:
+        if a_ == BACKGROUND or b_ == BACKGROUND:
+            continue
+        za, zb = depth_at(a_, p), depth_at(b_, p)
+        step = float(np.mean(np.abs(za - zb)))
+        if step < weld:
+            crease.append((p, a_, b_))
+            F = phi(p)
+            mu = 50.0 * scale / len(p)
+            for f in F:
+                ia, ib = 3 * a_, 3 * b_
+                o = np.outer(f, f) * mu
+                A[ia : ia + 3, ia : ia + 3] += o
+                A[ib : ib + 3, ib : ib + 3] += o
+                A[ia : ia + 3, ib : ib + 3] -= o
+                A[ib : ib + 3, ia : ia + 3] -= o
+    sol = np.linalg.solve(A + 1e-12 * np.eye(sys_n), rhs).reshape(nlab, 3)
+
+    def depth_of(i, pts):
+        z = 1.0 / np.maximum(phi(pts) @ sol[i], 1e-9)
+        return np.clip(z, *zr[i])
+
+    # corners: their depth on each facet, made one along creases
     touch: dict[tuple, dict[int, float]] = {}
-    for p, a, b in chains:
-        for i in (a, b):
+    for p, a_, b_ in chains:
+        for i in (a_, b_):
             if i == BACKGROUND:
                 continue
-            z = depth_at(i, p)
-            for q, zz in zip(map(tuple, np.round(p, 3)), z):
+            for q, zz in zip(map(tuple, np.round(p, 3)), depth_of(i, p)):
                 touch.setdefault(q, {})[i] = float(zz)
+    parent: dict = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for p, a_, b_ in crease:
+        for q in map(tuple, np.round(p, 3)):
+            parent[find((q, a_))] = find((q, b_))
     welded: dict[tuple, dict[int, float]] = {}
     for q, by in touch.items():
-        items = sorted(by.items(), key=lambda t: t[1])
-        groups, cur = [], [items[0]]
-        for it in items[1:]:
-            if it[1] - cur[-1][1] < weld:
-                cur.append(it)
-            else:
-                groups.append(cur)
-                cur = [it]
-        groups.append(cur)
+        groups: dict = {}
+        for i, z in by.items():
+            groups.setdefault(find((q, i)), []).append((i, z))
         out = {}
-        for g in groups:
+        for g in groups.values():
             z = float(np.mean([t[1] for t in g]))
             for i, _ in g:
                 out[i] = z
         welded[q] = out
+    gaps = [abs(touch[q][i] - welded[q][i]) for q in touch for i in touch[q]]
+    print(f"  {len(crease)} creases, {len(chains) - len(crease)} other edges; "
+          f"corners moved to meet by {np.mean(gaps):.3f} on average, {np.max(gaps):.3f} at most")
+    depth_at = depth_of
 
-    facets = []  # (label, triangles (n,3,3), normals (n,3))
+    facets = []  # (label, triangles (n,3,3))
     segs_of: dict[int, list] = {i: [] for i in range(nlab)}
     for p, a, b in chains:
         for i in (a, b):
@@ -572,9 +670,8 @@ def lift(L, Z, cam: Camera, eps: float, weld: float, thick: float, curved_rms: f
         if len(verts) < 3 or not segs:
             continue
         V = np.array(list(verts.keys()), float)
-        flags = "p" if flat_ok[i] else "pq25Ya%.1f" % max(30.0, (L == i).sum() / 12)
         try:
-            t = tr.triangulate({"vertices": V, "segments": np.array(segs)}, flags)
+            t = tr.triangulate({"vertices": V, "segments": np.array(segs)}, "p")
         except Exception:
             continue
         if "triangles" not in t:
@@ -599,10 +696,12 @@ def lift(L, Z, cam: Camera, eps: float, weld: float, thick: float, curved_rms: f
 
     # skirts: where a facet's edge isn't welded to the one beside it, it
     # folds back along the rays to the one behind (or by `thick` on the
-    # silhouette)
+    # silhouette); one quad per straight run of the edge
     skirts = []
     for p, a, b in chains:
         strips = {a: [], b: []}
+        if a == BACKGROUND or b == BACKGROUND:
+            continue  # the silhouette: closed later, part by part (liftparts)
         for j in range(len(p) - 1):
             q0, q1 = tuple(np.round(p[j], 3)), tuple(np.round(p[j + 1], 3))
             w0, w1 = welded.get(q0, {}), welded.get(q1, {})
@@ -641,8 +740,8 @@ def lift(L, Z, cam: Camera, eps: float, weld: float, thick: float, curved_rms: f
             strips[side].append(quad)
         for side, qs in strips.items():
             if qs:
-                skirts.append((side, np.concatenate(qs)))
-    return facets, skirts, flat_ok, planes
+                skirts.append((side, b if side == a else a, np.concatenate(qs)))
+    return facets, skirts, planes
 
 
 def shade_fit(L, planes, rgb, near, cam):
@@ -707,11 +806,14 @@ def main() -> None:
     ap.add_argument("--height", type=float, default=10.0)
     ap.add_argument("--relief", type=float, default=None, help="visible depth range, units (default from the side view)")
     ap.add_argument("--pct", type=float, default=86.0, help="top-hat percentile for the white lines")
-    ap.add_argument("--eps", type=float, default=0.9, help="outline simplification, pixels at k")
+    ap.add_argument("--eps", type=float, default=1.0, help="outline simplification, crop pixels")
+    ap.add_argument("--snap", type=float, default=2.5, help="corners closer than this merge, crop pixels")
+    ap.add_argument("--shade-edges", action="store_true", help="also cut along steps in the shading")
     ap.add_argument("--weld", type=float, default=0.18, help="facets closer than this in depth share an edge")
     ap.add_argument("--thick", type=float, default=0.8, help="depth of a silhouette edge's skirt")
     ap.add_argument("--no-depth-edges", action="store_true")
     ap.add_argument("--relight", type=float, default=20.0, help="turn facets toward the shading, at most degrees")
+    ap.add_argument("--tilt", type=float, default=65.0, help="no facet turns further from facing the camera, degrees")
     a = ap.parse_args()
     from fit import runs_mask
 
@@ -760,8 +862,10 @@ def main() -> None:
     lines = extend(lines, lines | edges | outline | ~mask, reach=10 * k, back=int(5 * k))
     if not a.no_depth_edges:
         edges = extend(edges, lines | edges | outline | ~mask, reach=8 * k, back=int(5 * k))
-    shade = shading_edges(rgb, mask, lines | edges, k)
-    shade = extend(shade, lines | edges | shade | outline | ~mask, reach=6 * k, back=int(4 * k))
+    shade = np.zeros_like(mask)
+    if a.shade_edges:
+        shade = shading_edges(rgb, mask, lines | edges, k)
+        shade = extend(shade, lines | edges | shade | outline | ~mask, reach=6 * k, back=int(4 * k))
     L = regions(mask, lines | edges | shade, min_area=int(14 * k * k))
     rows, cols = np.mgrid[0 : L.shape[0], 0 : L.shape[1]]
     L = split_planes(L, cam.point(cols + 0.5, rows + 0.5, nd.gaussian_filter(Z, 1.0)), 0.035 * a.height / 10,
@@ -772,26 +876,27 @@ def main() -> None:
         best = None
         for f in (0.6, 0.8, 1.0, 1.25, 1.55, 1.9, 2.3):
             Zf = depth(relief * f)
-            pl = facet_planes(L, cam.point(cols + 0.5, rows + 0.5, Zf))
+            pl = facet_planes(L, cam.point(cols + 0.5, rows + 0.5, Zf), cam.eye, a.tilt)
             r2, _ = shade_fit(L, pl, rgb, lines | edges, cam)
             if best is None or r2 > best[0]:
                 best = (r2, relief * f)
         relief = best[1]
         Z = depth(relief)
         print(f"  relief from the shading: {relief:.2f} (R2 {best[0]:.3f})")
-    planes = facet_planes(L, cam.point(cols + 0.5, rows + 0.5, Z))
+    planes = facet_planes(L, cam.point(cols + 0.5, rows + 0.5, Z), cam.eye, a.tilt)
     light = None
     if a.relight > 0:
         planes, light = relight(planes, L, rgb, lines | edges, cam, a.relight)
-    facets, skirts, flat_ok, planes = lift(L, Z, cam, a.eps, a.weld * a.height / 10, a.thick * a.height / 10,
-                                           curved_rms=0.02 * a.height / 10, planes=planes)
+        planes = cap_tilt(planes, cam.eye, a.tilt)
+    facets, skirts, planes = lift(L, Z, cam, a.eps * k, a.weld * a.height / 10, a.thick * a.height / 10,
+                                  snap=a.snap * k, planes=planes)
     r2, light = shade_fit(L, planes, rgb, lines | edges, cam)
     print(f"  shading explained by one light: R2 {r2:.3f}, light {np.round(light, 2).tolist()}")
-    tris = np.concatenate([t for _, t in facets] + [t for _, t in skirts])
+    tris = np.concatenate([t for _, t in facets] + [t for _, _, t in skirts])
     chart = np.concatenate([np.full(len(t), i) for i, t in facets] +
-                           [np.full(len(t), nlab + j) for j, (_, t) in enumerate(skirts)])
-    print(f"  {nlab} facets ({int((~flat_ok).sum())} curved), {sum(len(t) for _, t in facets)} facet "
-          f"triangles, {sum(len(t) for _, t in skirts)} skirt triangles")
+                           [np.full(len(t), nlab + j) for j, (_, _, t) in enumerate(skirts)])
+    print(f"  {nlab} facets, {sum(len(t) for _, t in facets)} facet "
+          f"triangles, {sum(len(t) for _, _, t in skirts)} skirt triangles")
 
     # boss space: feet on y = 0, centred on x and z; the camera moves along
     q = tris.reshape(-1, 3)
@@ -838,7 +943,9 @@ def main() -> None:
     for i, t in enumerate(views):
         board2.paste(t, ((i % 2) * w, (i // 2) * h))
     board2.save(a.out / f"lift_{a.boss}_turned.png")
-    np.savez_compressed(a.out / f"lift_{a.boss}.npz", tris=tris, chart=chart, labels=L,
+    np.savez_compressed(a.out / f"lift_{a.boss}.npz", tris=tris.astype(np.float32), chart=chart, labels=L,
+                        skirt_side=np.array([sd for sd, _, _ in skirts], int),
+                        skirt_other=np.array([o for _, o, _ in skirts], int),
                         camera=json.dumps(dict(cam.cam, target=cam.target.tolist(), W=W, H=H, k=k)))
 
 
