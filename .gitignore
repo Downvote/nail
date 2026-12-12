@@ -25,3 +25,8 @@ __pycache__/
 
 # Slab cells cut from the reference sheets (tools/slabs/cells.py rebuilds them)
 tools/slabs/cells/
+
+# Painted PBR maps and the block mesh (tools/slabs/paint_slabs.py and
+# tools/slabs/block.py rebuild them; the upload ledger keeps the asset ids)
+assets/maps/
+tools/slabs/out/
