@@ -118,9 +118,10 @@ def _inside(points: np.ndarray, poly) -> np.ndarray:
     return (np.sum(cond & (x < xi), axis=1) % 2) == 1
 
 
-def facet_owner(labels: np.ndarray, k: float, outlines: list) -> np.ndarray:
+def facet_owner(labels: np.ndarray, k: float, outlines: list, strict: bool = False) -> np.ndarray:
     """Per facet, the index of the outline holding most of its pixels (the
-    earliest when it holds at least half), -1 for none."""
+    earliest when it holds at least half), -1 for none; if `strict`, only
+    an outline holding at least half of it."""
     nlab = int(labels.max()) + 1
     ys, xs = np.nonzero(labels >= 0)
     lab = labels[ys, xs]
@@ -136,7 +137,7 @@ def facet_owner(labels: np.ndarray, k: float, outlines: list) -> np.ndarray:
         half = np.nonzero(frac >= 0.5)[0]
         if len(half):
             owner[i] = half[0]
-        elif frac.max() > 0:
+        elif frac.max() > 0 and not strict:
             owner[i] = int(np.argmax(frac))
     return owner
 
@@ -183,11 +184,32 @@ def _plane_chart(tris: np.ndarray, tag: int) -> Chart:
     return Chart(tris.copy(), q, tag, np.repeat(fn[:, None], 3, 1))
 
 
-def solidify(groups: list[tuple[np.ndarray, int]], cam: Camera, thin: float, deep: float = 0.0):
+def _strip_chart(quads: list, tag: int) -> Chart:
+    """Wall quads (front a, front b, back b, back a) laid out side by side,
+    unrolled along the front edge."""
+    ps, qs = [], []
+    u = 0.0
+    for A, B, Bb, Ab in quads:
+        w = float(np.linalg.norm(B - A))
+        ha, hb = float(np.linalg.norm(Ab - A)), float(np.linalg.norm(Bb - B))
+        qa, qb, qbb, qab = (u, 0.0), (u + w, 0.0), (u + w, hb), (u, ha)
+        ps += [[A, B, Bb], [A, Bb, Ab]]
+        qs += [[qa, qb, qbb], [qa, qbb, qab]]
+        u += w
+    P, Q = np.array(ps), np.array(qs)
+    fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
+    return Chart(P, Q, tag, np.repeat(fn[:, None], 3, 1))
+
+
+def solidify(groups: list[tuple[np.ndarray, int]], cam: Camera, thin: float, deep: float = 0.0,
+             base: int | None = None):
     """A part's seen side (groups of triangles, each one chart, with its
     tag) closed: mirrored behind about the plane through its outline, along
-    the rays, and walled round. Returns charts."""
+    the rays, and walled round. The back and the walls take tag `base`
+    (default: the first group's). Returns charts."""
     tris = np.concatenate([t for t, _ in groups])
+    base = groups[0][1] if base is None else base
     edges = open_edges(tris)
     charts = []
     if not edges:
@@ -202,7 +224,6 @@ def solidify(groups: list[tuple[np.ndarray, int]], cam: Camera, thin: float, dee
         r = z_e - X @ coef
         s = 1.4826 * np.median(np.abs(r)) + 1e-6
         w = 1.0 / np.maximum(1.0, np.abs(r) / (2 * s))
-
     # no thinner, at its thickest, than `deep` times its smaller side
     ab_f, z_f = cam.ab(tris.reshape(-1, 3))
     zm_f = np.column_stack([np.ones(len(z_f)), ab_f]) @ coef
@@ -221,16 +242,42 @@ def solidify(groups: list[tuple[np.ndarray, int]], cam: Camera, thin: float, dee
     for t, g in groups:
         charts.append(_plane_chart(t, g))
         b = back(t)[:, ::-1]  # mirrored: wound the other way round
-        charts.append(_plane_chart(b, g))
-    # the wall: each open edge (a -> b, as its triangle winds) to its back
-    for a, b, c in edges:
-        A, B = np.array(a), np.array(b)
-        Ab, Bb = back(A[None])[0], back(B[None])[0]
-        quad = np.array([[B, A, Ab], [B, Ab, Bb]])
-        nrm = np.cross(quad[0, 1] - quad[0, 0], quad[0, 2] - quad[0, 0])
-        if nrm @ ((A + B) / 2 - np.asarray(c)) < 0:  # face out, away from the facet
-            quad = quad[:, ::-1]
-        charts.append(_plane_chart(quad, groups[0][1]))
+        charts.append(_plane_chart(b, base))
+    # the walls: each open edge (a -> b, as its triangle winds) to its back,
+    # run along the outline into strips that bend little
+    K = {}
+    for j, (a, b, c) in enumerate(edges):
+        K.setdefault(tuple(_key(np.asarray(a)[None])[0]), []).append(j)
+    used = np.zeros(len(edges), bool)
+    for start in range(len(edges)):
+        if used[start]:
+            continue
+        run, j = [], start
+        while j is not None and not used[j]:
+            used[j] = True
+            run.append(j)
+            nxt = K.get(tuple(_key(np.asarray(edges[j][1])[None])[0]), [])
+            j = next((x for x in nxt if not used[x]), None)
+        quads, length, prev = [], 0.0, None
+        for j in run:
+            a, b, c = edges[j]
+            A, B = np.array(a), np.array(b)
+            Ab, Bb = back(A[None])[0], back(B[None])[0]
+            out = np.cross(B - A, Ab - A)
+            if out @ ((A + B) / 2 - np.asarray(c)) < 0:
+                # the quad faces in: walk it the other way
+                quad = (B, A, Ab, Bb)
+            else:
+                quad = (A, B, Bb, Ab)
+            d = (B - A) / max(np.linalg.norm(B - A), 1e-12)
+            if quads and (length > 5.0 or (prev is not None and d @ prev < 0.5)):
+                charts.append(_strip_chart(quads, base))
+                quads, length = [], 0.0
+            quads.append(quad)
+            length += float(np.linalg.norm(B - A))
+            prev = d
+        if quads:
+            charts.append(_strip_chart(quads, base))
     return charts
 
 
@@ -294,7 +341,7 @@ def build(bid: str, spec: Spec, regions: dict, glow: str, seed: int = 1, size: i
             owner[i] = owner[j]
     region_of = np.full(nlab, spec.base)
     for r, outlines in spec.regions.items():
-        o = facet_owner(labels, cam.k, outlines)
+        o = facet_owner(labels, cam.k, outlines, strict=True)
         region_of[o >= 0] = r
 
     b = Boss(bid, regions=regions, glow=glow, seed=seed, size=size)
@@ -315,7 +362,7 @@ def build(bid: str, spec: Spec, regions: dict, glow: str, seed: int = 1, size: i
         if not pieces[j]:
             continue
         front = np.concatenate([t for t, _ in pieces[j]])
-        charts = solidify(pieces[j], cam, spec.thin, spec.deep)
+        charts = solidify(pieces[j], cam, spec.thin, spec.deep, rig.tag(spec.base))
         for ins in spec.insets:
             if ins.part == ps.name:
                 charts += inset_charts(ins, front, cam, rig.tag(ins.region))

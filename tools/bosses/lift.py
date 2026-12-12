@@ -857,6 +857,15 @@ def main() -> None:
     print(f"{a.boss}: camera distance {dist:.2f}, relief {relief:.2f}, {unit:.4f} units a pixel")
 
     lines = white_lines(rgb, mask, k, a.pct)
+    # corrective cuts drawn by hand where the sheet's lines are too faint
+    # or broken (ref/<id>.json clay.cuts: polylines in crop pixels)
+    if v.get("cuts"):
+        cut_img = Image.new("L", (lines.shape[1], lines.shape[0]), 0)
+        dr = ImageDraw.Draw(cut_img)
+        for line in v["cuts"]:
+            dr.line([(x * k, y * k) for x, y in line], fill=255, width=1)
+        lines = lines | (np.asarray(cut_img) > 0)
+        print(f"  {len(v['cuts'])} corrective cuts")
     edges = np.zeros_like(mask) if a.no_depth_edges else depth_edges(Z, mask, unit)
     outline = mask & ~nd.binary_erosion(mask)
     lines = extend(lines, lines | edges | outline | ~mask, reach=10 * k, back=int(5 * k))
