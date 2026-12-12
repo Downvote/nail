@@ -52,11 +52,8 @@ return function(T)
 
 	describe("looks", function()
 		it("gives every material the family the sheet does", function()
-			for index = 1, 10 do
-				local material = Config.MATERIALS[index]
-				local family = FAMILY[material.id]
-				expect(family ~= nil).toBeTruthy()
-				expect(BlockLooks.look(material).family).toBe(family)
+			for id, family in FAMILY do
+				expect(BlockLooks.look(Config.MATERIAL_BY_ID[id]).family).toBe(family)
 			end
 		end)
 

@@ -3,6 +3,7 @@
     python3 tools/slabs/paint_slabs.py              # all materials
     python3 tools/slabs/paint_slabs.py oak granite  # some
     python3 tools/slabs/paint_slabs.py --sheet      # also a review sheet
+    python3 tools/slabs/paint_slabs.py --dry --sheet=/tmp/x.png ice  # only a review
 
 Writes assets/maps/slabs/Slab<Name>_<Map>.png (Color, Normal, Roughness,
 Metalness and, for glowing stuff, Emissive) and slabs.json: which maps
@@ -68,6 +69,7 @@ def review(maps, o, cs) -> Image.Image:
 
 
 _BAKED = None
+_DRY = False
 
 
 def _paint(name: str):
@@ -76,7 +78,7 @@ def _paint(name: str):
     N = Noise(zlib.crc32(name.encode()))
     o = RECIPES[name](s, N)
     maps = finish(s, o)
-    files = save(maps, OUT, stem(name))
+    files = {} if _DRY else save(maps, OUT, stem(name))
     entry = {
         "maps": sorted(files),
         "tint": [round(float(v), 4) for v in o.tint],
@@ -87,7 +89,8 @@ def _paint(name: str):
 
 
 def main() -> None:
-    global _BAKED
+    global _BAKED, _DRY
+    _DRY = "--dry" in sys.argv  # paint for a look only: no maps, no ledger
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     names = args or list(RECIPES)
     t0 = time.time()
@@ -104,8 +107,11 @@ def main() -> None:
     for name, entry, tile in done:
         ledger[name] = entry
         tiles.append((name, tile))
-    ledger_path.write_text(json.dumps(dict(sorted(ledger.items())), indent=1) + "\n")
-    if "--sheet" in sys.argv:
+    if not _DRY:
+        ledger_path.write_text(json.dumps(dict(sorted(ledger.items())), indent=1) + "\n")
+    sheet_arg = next((a for a in sys.argv if a == "--sheet" or a.startswith("--sheet=")), None)
+    if sheet_arg:
+        sheet_path = Path(sheet_arg.split("=", 1)[1]) if "=" in sheet_arg else SHEET
         cols = 3
         w, h = tiles[0][1].size
         rows = (len(tiles) + cols - 1) // cols
@@ -115,9 +121,9 @@ def main() -> None:
             x, y = (i % cols) * (w + 8), (i // cols) * (h + 22)
             d.text((x + 4, y + 4), name, fill=(240, 240, 240))
             sheet.paste(tile, (x, y + 20))
-        SHEET.parent.mkdir(exist_ok=True)
-        sheet.save(SHEET)
-        print("sheet:", SHEET)
+        sheet_path.parent.mkdir(parents=True, exist_ok=True)
+        sheet.save(sheet_path)
+        print("sheet:", sheet_path)
 
 
 if __name__ == "__main__":

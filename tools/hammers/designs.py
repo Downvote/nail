@@ -1291,3 +1291,27 @@ LOOKS: dict[str, dict] = {
     "dragonscale": {"accent": "fossil"},
     "titanobsidian": {"cut": True},
 }
+
+# Fittings for the later hammers, merged into hammers.FITTINGS.
+FITTINGS: dict[str, tuple] = {}
+
+
+# The hammers added later (tools/catalogue.py) are designed in
+# designs_*.py beside this file, one module per family. Each adds its
+# functions to DESIGNS (by hammer id), and may add to LOOKS and FITTINGS;
+# a module that fails to load is reported and skipped.
+def _load_families():
+    import importlib
+    import sys as _sys
+    import traceback
+    from pathlib import Path as _Path
+
+    for path in sorted(_Path(__file__).parent.glob("designs_*.py")):
+        try:
+            importlib.import_module(path.stem)
+        except Exception:  # noqa: BLE001
+            print(f"[designs] skipped {path.name}:", file=_sys.stderr)
+            traceback.print_exc()
+
+
+_load_families()

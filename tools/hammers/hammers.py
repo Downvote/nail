@@ -143,6 +143,11 @@ FITTINGS: dict[str, tuple[str | None, str | None]] = {
 }
 
 
+# What a hammer is drawn as until it has a design of its own.
+STAND_IN = {"wood": "oak", "stone": "granite", "metal": "steel", "gem": "quartz", "elemental": "ice",
+            "organic": "coral", "cosmic": "aether"}
+
+
 def catalogue() -> list[Spec]:
     """The starter hammer, then one per material, from Shared.Config."""
     import re
@@ -154,12 +159,14 @@ def catalogue() -> list[Spec]:
     for m in re.finditer(pattern, block):
         mid, chance, family = m.group(1), float(m.group(2)), m.group(3)
         out.append(Spec(mid, family, chance, mid, "", ""))
+    fittings = {**FITTINGS, **designs.FITTINGS}
     for s in out[1:]:
-        fit, wood = FITTINGS.get(s.id, (None, None))
+        fit, wood = fittings.get(s.id, (None, None))
         s.fit = fit or (s.id if s.family == "metal" else "steel")
         s.wood = wood or ("oak" if s.family != "wood" else s.id)
     for s in out:
-        s.design = s.id
+        # a hammer not designed yet borrows its family's plainest
+        s.design = s.id if s.id in designs.DESIGNS else STAND_IN.get(s.family, "oak")
         for k, v in designs.LOOKS.get(s.id, {}).items():
             setattr(s, k, v)
     return out
@@ -386,9 +393,12 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--sheet", nargs="*", help="only render a review sheet of these")
     ap.add_argument("--review", action="store_true", help="also render review sheets of them all")
+    ap.add_argument("--out", type=Path, default=None, help="where review sheets go (default out/)")
     args = ap.parse_args()
 
     specs = catalogue()
+    if args.sheet:  # a review of a few: build just those
+        specs = [sp for sp in specs if sp.id in args.sheet]
     built = []
     for sp in specs:
         mesh, meta = build(sp)
@@ -412,10 +422,12 @@ def main() -> None:
         import hammerlook as look
 
         items = [(specs[i], built[i], result[i][0], result[i][1], glow_of(specs[i].head)[0]) for i in todo]
-        for old in OUT.glob("sheet*.png"):
+        where = args.out or OUT
+        where.mkdir(parents=True, exist_ok=True)
+        for old in where.glob("sheet*.png"):
             old.unlink()
         for k in range(0, len(items), 8):
-            path = OUT / f"sheet{k // 8}.png"
+            path = where / f"sheet{k // 8}.png"
             look.sheet(items[k : k + 8]).save(path)
             print(path)
     if only is not None:

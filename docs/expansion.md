@@ -15,7 +15,7 @@ and the calls made where they left something open (marked *call*).
   `LUCK_PER_BREAK`, so a run climbs as it goes; luckier hammers climb faster.
   With the starter hammer a run follows the old ladder (Balsa, Pine, Oak,
   Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite) about one
-  step a nail, then keeps going: 50 materials in all, up to 1 in 100,000,000.
+  step a nail, then keeps going: 200 materials in all, up to 1 in 100,000,000.
 - **The next material is announced before it drops**: its name and "1 in X",
   with more drama the rarer it is (a bigger banner, a glow, then flashes,
   light beams, shake, the screen going dark).
@@ -56,6 +56,30 @@ and the calls made where they left something open (marked *call*).
 
 - **Studio**: chat commands summon a boss on your bench (`/boss dragon`),
   give a hammer (`/hammer dragonscale`), set luck or power.
+
+## Two hundred materials
+
+The user asked for 200 materials "from the references i gave you". The
+first 50 stay as they were; 150 more come from the reference sheets (the
+blacksmithing and asset sheets, the material and slab references), listed
+with their sheet in `tools/catalogue.py`.
+
+- *Call:* the old 50 keep their chances, so nothing a player owns changes
+  rarity. The new ones are spread evenly (in log) through their tier on
+  round whole numbers no other material uses.
+- *Call:* the bosses' six stay the only materials at 1 in 1,000,000 and
+  rarer. The new rarest are Mythic (1 in 100,000 to 1,000,000).
+- *Call:* still seven families (wood, stone, metal, gem, elemental,
+  organic, cosmic); "magical" materials from the sheets go to the family
+  their look belongs to (an arcane stone is stone, a mana crystal is gem,
+  a void wood is cosmic).
+- *Call:* the old ladder (Balsa to Adamantite) stays in order among the
+  twenty commonest, so a starter run still climbs it.
+- Effects come from family and tier (`tools/write_config.py`): one at Epic,
+  a stronger one at Legendary, two at Mythic with a name of their own.
+- Each new material gets its own slab recipe (`tools/maps/fam_*.py`) and
+  its own hammer design (`tools/hammers/designs_*.py`); the rarer, the more
+  one-off the hammer's shape.
 
 ## How it is built
 

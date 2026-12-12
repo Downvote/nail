@@ -226,7 +226,7 @@ local function fx(kind: Types.EffectKind, value: number, extra: { [string]: numb
 end
 
 local MATERIAL_SPECS: { MaterialSpec } = {
-	-- the old ladder
+	-- Common
 	m(
 		"balsa",
 		"Balsa",
@@ -278,6 +278,16 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dense and dusty. Every strike counts."
 	),
 	m(
+		"stone",
+		"Stone",
+		7,
+		"stone",
+		"#8C8A94",
+		"stone",
+		"Rock",
+		"Plain grey fieldstone. Everything starts somewhere."
+	),
+	m(
 		"granite",
 		"Granite",
 		8,
@@ -287,6 +297,17 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Granite",
 		"Old mountain stone. Only true strikes sink in."
 	),
+	m(
+		"birch",
+		"Birch",
+		9,
+		"wood",
+		"#E8D6B4",
+		"wood",
+		"Wood",
+		"Pale, papery and pleasantly springy."
+	),
+	-- Uncommon
 	m(
 		"steel",
 		"Steel",
@@ -298,6 +319,16 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Plate steel that rings with every hit."
 	),
 	m(
+		"bamboo",
+		"Bamboo",
+		11,
+		"wood",
+		"#B7C247",
+		"wood",
+		"Wood",
+		"Hollow, ringed and surprisingly stubborn."
+	),
+	m(
 		"titanium",
 		"Titanium",
 		12,
@@ -306,6 +337,26 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"metal",
 		"Metal",
 		"Aerospace metal that shrugs off weak swings."
+	),
+	m(
+		"iron",
+		"Iron",
+		13,
+		"metal",
+		"#7A7C86",
+		"metal",
+		"Metal",
+		"Honest grey iron, hammered flat and riveted down."
+	),
+	m(
+		"copper",
+		"Copper",
+		14,
+		"metal",
+		"#C8683E",
+		"metal",
+		"Metal",
+		"Warm orange metal with a green streak of patina."
 	),
 	m(
 		"obsidian",
@@ -321,6 +372,46 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"sandstone",
+		"Sandstone",
+		16,
+		"stone",
+		"#E0A35E",
+		"stone",
+		"Sandstone",
+		"Desert stone laid down one grain at a time."
+	),
+	m(
+		"limestone",
+		"Limestone",
+		17,
+		"stone",
+		"#D8CDB8",
+		"stone",
+		"Limestone",
+		"Soft, chalky and full of tiny shells."
+	),
+	m(
+		"slate",
+		"Slate",
+		18,
+		"stone",
+		"#4F5664",
+		"stone",
+		"Slate",
+		"Dark, thin-layered and quick to split."
+	),
+	m(
+		"basalt",
+		"Basalt",
+		19,
+		"stone",
+		"#3E3C44",
+		"stone",
+		"Basalt",
+		"Cooled lava, dense and dark."
+	),
+	m(
 		"adamantite",
 		"Adamantite",
 		20,
@@ -333,7 +424,46 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			accent = "#9CF5FF",
 		}
 	),
-	-- beyond the ladder
+	m(
+		"bronze",
+		"Bronze",
+		21,
+		"metal",
+		"#B07A3A",
+		"metal",
+		"Metal",
+		"Copper and tin, the metal of old heroes."
+	),
+	m(
+		"cherrywood",
+		"Cherrywood",
+		22,
+		"wood",
+		"#B0543E",
+		"wood",
+		"Wood",
+		"Rich red-brown wood that darkens with age."
+	),
+	m(
+		"willow",
+		"Willow",
+		23,
+		"wood",
+		"#9C8A58",
+		"wood",
+		"Wood",
+		"Bends in the wind, never breaks."
+	),
+	m(
+		"brass",
+		"Brass",
+		24,
+		"metal",
+		"#D4A848",
+		"metal",
+		"Metal",
+		"Bright yellow brass, polished by many hands."
+	),
 	m(
 		"marble",
 		"Marble",
@@ -344,7 +474,67 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Marble",
 		"Polished white stone with grey veins."
 	),
+	m(
+		"bone",
+		"Bone",
+		26,
+		"organic",
+		"#E6D7B8",
+		"stone",
+		"Limestone",
+		"Sun-bleached and surprisingly hard."
+	),
+	m(
+		"shell",
+		"Shell",
+		28,
+		"organic",
+		"#F3D8CC",
+		"crystal",
+		"Marble",
+		"Pearly ridges from the bottom of the sea."
+	),
 	m("silver", "Silver", 30, "metal", "#C9CED8", "metal", "Metal", "Bright, soft and ringing."),
+	m(
+		"leather",
+		"Leather",
+		31,
+		"organic",
+		"#7A4A2E",
+		"wood",
+		"Leather",
+		"Tanned, stitched and tough as old boots."
+	),
+	m(
+		"palmwood",
+		"Palm Wood",
+		33,
+		"wood",
+		"#B88A54",
+		"wood",
+		"Wood",
+		"Fibrous trunk wood from a sunny shore."
+	),
+	m(
+		"mossstone",
+		"Moss Stone",
+		36,
+		"stone",
+		"#6E7A5A",
+		"stone",
+		"Slate",
+		"Old stone wearing a green coat."
+	),
+	m(
+		"rustyiron",
+		"Rusty Iron",
+		39,
+		"metal",
+		"#8A4A2A",
+		"metal",
+		"CorrodedMetal",
+		"Iron that spent a winter outside."
+	),
 	m(
 		"quartz",
 		"Quartz",
@@ -354,6 +544,36 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"crystal",
 		"Glass",
 		"Milky rose crystal in tight columns."
+	),
+	m(
+		"ebonwood",
+		"Ebonwood",
+		42,
+		"wood",
+		"#3A2A30",
+		"wood",
+		"Wood",
+		"Black, heavy wood that sinks in water."
+	),
+	m(
+		"hide",
+		"Hide",
+		46,
+		"organic",
+		"#9A6A44",
+		"wood",
+		"Leather",
+		"Rawhide stretched tight over a frame."
+	),
+	m(
+		"feather",
+		"Feather",
+		49,
+		"organic",
+		"#E8E4EC",
+		"wood",
+		"Fabric",
+		"Light as air. How does this even work?"
 	),
 	m(
 		"coral",
@@ -366,6 +586,26 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Reef coral, brittle and full of holes."
 	),
 	m(
+		"fur",
+		"Fur",
+		54,
+		"organic",
+		"#B49A7E",
+		"wood",
+		"Fabric",
+		"Warm, fluffy and absolutely not for nailing."
+	),
+	m(
+		"autumnwood",
+		"Autumnwood",
+		59,
+		"wood",
+		"#C06A2A",
+		"wood",
+		"Wood",
+		"Wood from a tree that is always in autumn."
+	),
+	m(
 		"gold",
 		"Gold",
 		60,
@@ -374,6 +614,36 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"metal",
 		"Foil",
 		"Heavy, warm and worth every swing."
+	),
+	m(
+		"platinum",
+		"Platinum",
+		64,
+		"metal",
+		"#D8DCE4",
+		"metal",
+		"Metal",
+		"Heavier than gold and never tarnishes."
+	),
+	m(
+		"plating",
+		"Iron Plating",
+		69,
+		"metal",
+		"#6C7480",
+		"metal",
+		"DiamondPlate",
+		"Riveted plates from a ship's hull."
+	),
+	m(
+		"dunestone",
+		"Dune Stone",
+		74,
+		"stone",
+		"#E6C27A",
+		"stone",
+		"Sandstone",
+		"Packed sand that remembers the wind."
 	),
 	m(
 		"amethyst",
@@ -386,6 +656,40 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Purple crystal that splits in clean planes."
 	),
 	m(
+		"pearl",
+		"Pearl",
+		81,
+		"organic",
+		"#F4ECF4",
+		"crystal",
+		"Marble",
+		"A grain of sand that grew up.",
+		{
+			accent = "#FFF4FF",
+		}
+	),
+	m(
+		"vinewood",
+		"Vinewood",
+		88,
+		"wood",
+		"#A07A4A",
+		"wood",
+		"Wood",
+		"Ivy took a liking to this plank."
+	),
+	m(
+		"mosswood",
+		"Mosswood",
+		96,
+		"wood",
+		"#6A5A3A",
+		"wood",
+		"Wood",
+		"Damp forest wood, soft with moss."
+	),
+	-- Rare
+	m(
 		"fossil",
 		"Fossil Stone",
 		100,
@@ -394,6 +698,26 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"stone",
 		"Sandstone",
 		"Sandstone with old shells pressed inside."
+	),
+	m(
+		"aquamarine",
+		"Aquamarine",
+		110,
+		"gem",
+		"#6FD3D8",
+		"crystal",
+		"Glass",
+		"Sea-green clarity in a stone."
+	),
+	m(
+		"rosequartz",
+		"Rose Quartz",
+		120,
+		"gem",
+		"#F2A8C0",
+		"crystal",
+		"Glass",
+		"Soft pink and a little cloudy."
 	),
 	m(
 		"ice",
@@ -409,6 +733,29 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"jade",
+		"Jade",
+		130,
+		"gem",
+		"#4FAE7A",
+		"crystal",
+		"Glass",
+		"Polished green stone, cool to the touch."
+	),
+	m(
+		"chitin",
+		"Chitin",
+		140,
+		"organic",
+		"#4A3E4A",
+		"stone",
+		"Slate",
+		"Insect armour, glossy and segmented.",
+		{
+			accent = "#9A7AD0",
+		}
+	),
+	m(
 		"emerald",
 		"Emerald",
 		150,
@@ -417,6 +764,55 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"crystal",
 		"Glass",
 		"Deep green gemstone, flawless and hard."
+	),
+	m(
+		"amber",
+		"Amber",
+		160,
+		"organic",
+		"#F0A030",
+		"crystal",
+		"Glass",
+		"Old sap with something trapped inside.",
+		{
+			accent = "#FFC060",
+		}
+	),
+	m(
+		"slime",
+		"Slime",
+		170,
+		"organic",
+		"#7ACC3A",
+		"crystal",
+		"Glass",
+		"Wobbly, gooey and weirdly satisfying to hit.",
+		{
+			accent = "#A8FF5A",
+		}
+	),
+	m(
+		"geode",
+		"Geode",
+		180,
+		"stone",
+		"#7A6A8A",
+		"stone",
+		"Rock",
+		"Plain on the outside, glittering inside.",
+		{
+			accent = "#B88AFF",
+		}
+	),
+	m(
+		"ruinstone",
+		"Ruinstone",
+		190,
+		"stone",
+		"#A09A88",
+		"stone",
+		"Cobblestone",
+		"Carved blocks from a forgotten temple."
 	),
 	m(
 		"runestone",
@@ -432,6 +828,49 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"petrifiedwood",
+		"Petrified Wood",
+		210,
+		"wood",
+		"#9A7A6A",
+		"stone",
+		"Granite",
+		"A tree that turned to stone over ten million years."
+	),
+	m(
+		"blossomwood",
+		"Blossomwood",
+		220,
+		"wood",
+		"#F2A6B8",
+		"wood",
+		"Wood",
+		"Always in bloom, even indoors."
+	),
+	m(
+		"thornwood",
+		"Thornwood",
+		230,
+		"wood",
+		"#5A3A2A",
+		"wood",
+		"Wood",
+		"Handle with care. Seriously."
+	),
+	m(
+		"funguswood",
+		"Funguswood",
+		240,
+		"wood",
+		"#6A5A7A",
+		"wood",
+		"Wood",
+		"Glowing toadstools grow from its cracks.",
+		{
+			accent = "#6AC8FF",
+		}
+	),
+	m(
 		"sapphire",
 		"Sapphire",
 		250,
@@ -441,7 +880,83 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"Blue as the deep sea, hard as steel."
 	),
+	m(
+		"mushroomwood",
+		"Mushroomwood",
+		260,
+		"wood",
+		"#C04A3A",
+		"wood",
+		"Wood",
+		"Red caps, white spots, questionable hammer."
+	),
+	m(
+		"rootwood",
+		"Rootwood",
+		270,
+		"wood",
+		"#6A4A2A",
+		"wood",
+		"Wood",
+		"Twisted roots that never stopped growing.",
+		{
+			accent = "#A8FF6A",
+		}
+	),
+	m(
+		"twistedvine",
+		"Twisted Vine",
+		280,
+		"wood",
+		"#5A7A3A",
+		"wood",
+		"Wood",
+		"Green vines wound tight around old wood."
+	),
 	m("ruby", "Ruby", 300, "gem", "#D8283C", "crystal", "Glass", "A red stone with a fire inside."),
+	m(
+		"flowerstone",
+		"Flowerstone",
+		310,
+		"stone",
+		"#C8B8C0",
+		"stone",
+		"Slate",
+		"Stone with flowers that grow in the cracks."
+	),
+	m(
+		"gearplate",
+		"Gearplate",
+		330,
+		"metal",
+		"#6A6460",
+		"metal",
+		"Metal",
+		"Cogs and plates from some great machine."
+	),
+	m(
+		"carbonfiber",
+		"Carbon Fiber",
+		350,
+		"metal",
+		"#2A2C30",
+		"metal",
+		"Fabric",
+		"Woven, light and stiffer than steel."
+	),
+	m(
+		"machinealloy",
+		"Machine Alloy",
+		380,
+		"metal",
+		"#8A9098",
+		"metal",
+		"Metal",
+		"Machined to a thousandth of an inch.",
+		{
+			accent = "#FF9A3A",
+		}
+	),
 	m(
 		"damascus",
 		"Damascus",
@@ -451,6 +966,39 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"metal",
 		"Metal",
 		"Folded steel rippled like water."
+	),
+	m(
+		"clearcrystal",
+		"Crystal",
+		410,
+		"gem",
+		"#C8E0F8",
+		"crystal",
+		"Glass",
+		"Clear as a mountain stream."
+	),
+	m(
+		"froststone",
+		"Froststone",
+		440,
+		"elemental",
+		"#9AC8E8",
+		"crystal",
+		"Ice",
+		"Cold enough to stick to your fingers."
+	),
+	m(
+		"oceanstone",
+		"Ocean Stone",
+		470,
+		"elemental",
+		"#2A7AB8",
+		"crystal",
+		"Glass",
+		"The sound of waves, in rock form.",
+		{
+			accent = "#6AE0FF",
+		}
 	),
 	m(
 		"enchantedbark",
@@ -466,6 +1014,69 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"windstone",
+		"Windstone",
+		510,
+		"elemental",
+		"#A8C8C0",
+		"stone",
+		"Slate",
+		"Carved by a thousand years of wind."
+	),
+	m(
+		"volcanicrock",
+		"Volcanic Rock",
+		540,
+		"elemental",
+		"#4A3A3A",
+		"stone",
+		"Basalt",
+		"Still warm from the mountain.",
+		{
+			accent = "#FF6A2A",
+		}
+	),
+	m(
+		"earthcore",
+		"Earthcore",
+		580,
+		"elemental",
+		"#7A5A3A",
+		"stone",
+		"Ground",
+		"Packed earth and roots from deep underground."
+	),
+	m(
+		"earthstone",
+		"Earthstone",
+		630,
+		"elemental",
+		"#8A7A4A",
+		"stone",
+		"Ground",
+		"A rock with grass growing on its back."
+	),
+	m(
+		"coralscale",
+		"Coral Scale",
+		670,
+		"organic",
+		"#E86A7A",
+		"stone",
+		"Pebble",
+		"Scales from something that lives on the reef."
+	),
+	m(
+		"shellplate",
+		"Shellplate",
+		720,
+		"organic",
+		"#D8C8E8",
+		"crystal",
+		"Marble",
+		"Overlapping shells, tougher than steel."
+	),
+	m(
 		"magma",
 		"Magma Rock",
 		750,
@@ -479,6 +1090,53 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"amberwood",
+		"Amberwood",
+		780,
+		"wood",
+		"#D88A2A",
+		"wood",
+		"Wood",
+		"Wood soaked through with glowing sap.",
+		{
+			accent = "#FFB040",
+		}
+	),
+	m(
+		"verdant",
+		"Verdant Stone",
+		840,
+		"stone",
+		"#5A8A3A",
+		"stone",
+		"Slate",
+		"Moss and fern have claimed it."
+	),
+	m(
+		"crystalstone",
+		"Crystalstone",
+		900,
+		"stone",
+		"#7A8AA8",
+		"stone",
+		"Slate",
+		"Grey stone with blue crystals breaking through.",
+		{
+			accent = "#8AC8FF",
+		}
+	),
+	m(
+		"ancientwood",
+		"Ancient Wood",
+		960,
+		"wood",
+		"#76563A",
+		"wood",
+		"Wood",
+		"From a tree older than the kingdom."
+	),
+	-- Epic
+	m(
 		"topaz",
 		"Topaz",
 		1000,
@@ -489,6 +1147,62 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Golden gem that brings fortune.",
 		{
 			effects = { fx("coins", 0.5) },
+		}
+	),
+	m(
+		"diamond",
+		"Diamond",
+		1100,
+		"gem",
+		"#E8F4FF",
+		"crystal",
+		"Glass",
+		"The hardest thing there is. Almost.",
+		{
+			accent = "#FFFFFF",
+			effects = { fx("luckyPerfect", 0.08) },
+		}
+	),
+	m(
+		"blackopal",
+		"Black Opal",
+		1200,
+		"gem",
+		"#2A2A4A",
+		"crystal",
+		"Glass",
+		"Dark as night with a rainbow inside.",
+		{
+			accent = "#6AFFC8",
+			effects = { fx("luckyPerfect", 0.081) },
+		}
+	),
+	m(
+		"watercrystal",
+		"Water Crystal",
+		1300,
+		"elemental",
+		"#3A8AE8",
+		"crystal",
+		"Glass",
+		"Water that forgot how to flow.",
+		{
+			accent = "#6AD8FF",
+			effects = { fx("doubleTap", 1, { every = 10 }) },
+		}
+	),
+	m(
+		"frostcrystal",
+		"Frostbite Crystal",
+		1400,
+		"elemental",
+		"#B8E0FF",
+		"crystal",
+		"Ice",
+		"A snowflake the size of your fist.",
+		{
+			accent = "#E8F8FF",
+			effects = { fx("doubleTap", 1, { every = 10 }) },
 		}
 	),
 	m(
@@ -506,6 +1220,62 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"flamecrystal",
+		"Flame Crystal",
+		1600,
+		"elemental",
+		"#FF7A2A",
+		"crystal",
+		"Neon",
+		"Fire, frozen in the act of burning.",
+		{
+			accent = "#FFB040",
+			effects = { fx("doubleTap", 1, { every = 10 }) },
+		}
+	),
+	m(
+		"blazestone",
+		"Blazestone",
+		1700,
+		"elemental",
+		"#E84A1A",
+		"stone",
+		"CrackedLava",
+		"Smoulders when you look at it.",
+		{
+			accent = "#FF8A2A",
+			effects = { fx("doubleTap", 1, { every = 10 }) },
+		}
+	),
+	m(
+		"emberstone",
+		"Emberstone",
+		1800,
+		"elemental",
+		"#5A2A20",
+		"stone",
+		"CrackedLava",
+		"Coals that never go out.",
+		{
+			accent = "#FF6A1A",
+			effects = { fx("doubleTap", 1, { every = 9 }) },
+		}
+	),
+	m(
+		"lavastone",
+		"Lava Stone",
+		1900,
+		"elemental",
+		"#3C1E1C",
+		"stone",
+		"CrackedLava",
+		"Crust over a river of lava.",
+		{
+			accent = "#FF5A10",
+			effects = { fx("doubleTap", 1, { every = 9 }) },
+		}
+	),
+	m(
 		"meteorite",
 		"Meteorite Iron",
 		2000,
@@ -520,6 +1290,62 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"stormstone",
+		"Stormstone",
+		2100,
+		"elemental",
+		"#6A6A9A",
+		"stone",
+		"Slate",
+		"A thundercloud, pressed into stone.",
+		{
+			accent = "#B8A8FF",
+			effects = { fx("doubleTap", 1, { every = 9 }) },
+		}
+	),
+	m(
+		"thunderstone",
+		"Thunderstone",
+		2200,
+		"elemental",
+		"#4A3A7A",
+		"stone",
+		"Slate",
+		"It crackles when it rains.",
+		{
+			accent = "#C8A8FF",
+			effects = { fx("doubleTap", 1, { every = 9 }) },
+		}
+	),
+	m(
+		"windcrystal",
+		"Wind Crystal",
+		2300,
+		"elemental",
+		"#A8E8F0",
+		"crystal",
+		"Glass",
+		"Hums when the breeze blows through.",
+		{
+			accent = "#E0FFFF",
+			effects = { fx("doubleTap", 1, { every = 9 }) },
+		}
+	),
+	m(
+		"aqualite",
+		"Aqualite",
+		2400,
+		"gem",
+		"#2AA8D8",
+		"crystal",
+		"Glass",
+		"Glows like a tropical lagoon.",
+		{
+			accent = "#7AF0FF",
+			effects = { fx("luckyPerfect", 0.095) },
+		}
+	),
+	m(
 		"cluster",
 		"Crystal Cluster",
 		2500,
@@ -530,6 +1356,101 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A knot of crystals grown together.",
 		{
 			effects = { fx("luckyPerfect", 0.1) },
+		}
+	),
+	m(
+		"wyvernscale",
+		"Wyvern Scale",
+		2600,
+		"organic",
+		"#6A8AC8",
+		"stone",
+		"Slate",
+		"Shed by a wyvern in flight.",
+		{
+			effects = { fx("wideWindow", 0.1) },
+		}
+	),
+	m(
+		"serpentscale",
+		"Serpent Scale",
+		2700,
+		"organic",
+		"#2A8A6A",
+		"stone",
+		"Slate",
+		"Smooth, cold and slightly hypnotic.",
+		{
+			effects = { fx("wideWindow", 0.102) },
+		}
+	),
+	m(
+		"basiliskhide",
+		"Basilisk Hide",
+		2900,
+		"organic",
+		"#4A4A3A",
+		"stone",
+		"Slate",
+		"Don't meet its gaze.",
+		{
+			accent = "#E8C84A",
+			effects = { fx("wideWindow", 0.103) },
+		}
+	),
+	m(
+		"chimeraplate",
+		"Chimera Plate",
+		3200,
+		"organic",
+		"#C8B89A",
+		"stone",
+		"Slate",
+		"Part lion, part goat, all armour.",
+		{
+			effects = { fx("wideWindow", 0.105) },
+		}
+	),
+	m(
+		"spiritwood",
+		"Spiritwood",
+		3400,
+		"wood",
+		"#3A4A7A",
+		"wood",
+		"Wood",
+		"Whispers when the wind blows.",
+		{
+			accent = "#6AC8FF",
+			effects = { fx("steady", 0.38) },
+		}
+	),
+	m(
+		"crystalbark",
+		"Crystal Bark",
+		3700,
+		"wood",
+		"#7E6A86",
+		"wood",
+		"Wood",
+		"Bark that grew crystals instead of leaves.",
+		{
+			accent = "#C8A8FF",
+			effects = { fx("steady", 0.385) },
+		}
+	),
+	m(
+		"livingrock",
+		"Living Rock",
+		3900,
+		"stone",
+		"#6A6050",
+		"stone",
+		"Rock",
+		"It moved. It definitely moved.",
+		{
+			accent = "#FFC040",
+			effects = { fx("ironWill", 0.34) },
 		}
 	),
 	m(
@@ -547,6 +1468,48 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"circuitalloy",
+		"Circuit Alloy",
+		4300,
+		"metal",
+		"#2A3A5A",
+		"metal",
+		"Metal",
+		"Somebody built a computer into it.",
+		{
+			accent = "#3AE8FF",
+			effects = { fx("coins", 0.527) },
+		}
+	),
+	m(
+		"lightstone",
+		"Lightstone",
+		4600,
+		"stone",
+		"#F8E8B8",
+		"stone",
+		"Marble",
+		"Warm light shines from inside.",
+		{
+			accent = "#FFF0A8",
+			effects = { fx("ironWill", 0.35) },
+		}
+	),
+	m(
+		"shadowstone",
+		"Shadowstone",
+		4900,
+		"stone",
+		"#2A2238",
+		"stone",
+		"Slate",
+		"Light goes in and does not come out.",
+		{
+			accent = "#8A4AFF",
+			effects = { fx("ironWill", 0.355) },
+		}
+	),
+	m(
 		"lunar",
 		"Lunar Crystal",
 		5000,
@@ -558,6 +1521,76 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFFFF",
 			effects = { fx("steady", 0.4) },
+		}
+	),
+	m(
+		"cursedstone",
+		"Cursed Stone",
+		5300,
+		"stone",
+		"#3A2A3A",
+		"stone",
+		"Slate",
+		"Strange things happen near it.",
+		{
+			accent = "#FF3A6A",
+			effects = { fx("ironWill", 0.36) },
+		}
+	),
+	m(
+		"spiritstone",
+		"Spiritstone",
+		5700,
+		"stone",
+		"#5A6A9A",
+		"stone",
+		"Slate",
+		"A spirit lives inside. It is friendly.",
+		{
+			accent = "#FFC86A",
+			effects = { fx("ironWill", 0.365) },
+		}
+	),
+	m(
+		"enchantedstone",
+		"Enchanted Stone",
+		6200,
+		"stone",
+		"#5A3A8A",
+		"stone",
+		"Slate",
+		"A spell circle glows on its face.",
+		{
+			accent = "#C86AFF",
+			effects = { fx("ironWill", 0.37) },
+		}
+	),
+	m(
+		"glyphstone",
+		"Glyphstone",
+		6600,
+		"stone",
+		"#4A4A6A",
+		"stone",
+		"Slate",
+		"Covered in letters nobody can read.",
+		{
+			accent = "#8AB8FF",
+			effects = { fx("ironWill", 0.375) },
+		}
+	),
+	m(
+		"asteroidiron",
+		"Asteroid Iron",
+		7200,
+		"metal",
+		"#5A5050",
+		"metal",
+		"Metal",
+		"Fell from the sky last Tuesday.",
+		{
+			accent = "#FF8A3A",
+			effects = { fx("coins", 0.573) },
 		}
 	),
 	m(
@@ -574,6 +1607,62 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"moonrock",
+		"Moonrock",
+		7700,
+		"cosmic",
+		"#B8B8C0",
+		"stone",
+		"Rock",
+		"Brought back from the moon. Don't ask how.",
+		{
+			effects = { fx("luckyPerfect", 0.116) },
+		}
+	),
+	m(
+		"stormore",
+		"Storm Ore",
+		8300,
+		"elemental",
+		"#2A4A8A",
+		"metal",
+		"Metal",
+		"Ore that holds a charge.",
+		{
+			accent = "#6AC8FF",
+			effects = { fx("doubleTap", 1, { every = 7 }) },
+		}
+	),
+	m(
+		"stormrock",
+		"Stormrock",
+		8900,
+		"elemental",
+		"#3A4048",
+		"stone",
+		"Basalt",
+		"Rock split by a lightning strike.",
+		{
+			accent = "#5AA8FF",
+			effects = { fx("doubleTap", 1, { every = 7 }) },
+		}
+	),
+	m(
+		"lightningore",
+		"Lightning Ore",
+		9600,
+		"elemental",
+		"#3A3448",
+		"metal",
+		"Metal",
+		"Struck so often it started to like it.",
+		{
+			accent = "#FFD84A",
+			effects = { fx("doubleTap", 1, { every = 7 }) },
+		}
+	),
+	-- Legendary
+	m(
 		"opal",
 		"Opal",
 		10000,
@@ -584,6 +1673,62 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Every colour at once, shifting as you look.",
 		{
 			effects = { fx("luckyPerfect", 0.15) },
+		}
+	),
+	m(
+		"leviathanscale",
+		"Leviathan Scale",
+		11000,
+		"organic",
+		"#2A5A9A",
+		"stone",
+		"Slate",
+		"From something very big, very deep.",
+		{
+			accent = "#6AE0FF",
+			effects = { fx("wideWindow", 0.16) },
+		}
+	),
+	m(
+		"phoenixplume",
+		"Phoenix Plume",
+		12000,
+		"organic",
+		"#FF6A2A",
+		"wood",
+		"Fabric",
+		"Feathers that burn and never burn out.",
+		{
+			accent = "#FFC040",
+			effects = { fx("wideWindow", 0.162) },
+		}
+	),
+	m(
+		"abyssalscale",
+		"Abyssal Scale",
+		13000,
+		"organic",
+		"#3A2A6A",
+		"stone",
+		"Slate",
+		"Scales from the bottom of the deepest trench.",
+		{
+			accent = "#B06AFF",
+			effects = { fx("wideWindow", 0.164) },
+		}
+	),
+	m(
+		"lavacrystal",
+		"Lava Crystal",
+		14000,
+		"elemental",
+		"#C83A1A",
+		"crystal",
+		"CrackedLava",
+		"Crystal grown inside a volcano.",
+		{
+			accent = "#FF8A2A",
+			effects = { fx("frenzy", 1.42, { every = 30, duration = 8, luck = 2 }) },
 		}
 	),
 	m(
@@ -601,6 +1746,118 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"spiritglass",
+		"Spirit Glass",
+		16000,
+		"gem",
+		"#8AC8E8",
+		"crystal",
+		"Glass",
+		"You can see ghosts through it.",
+		{
+			accent = "#C8F0FF",
+			effects = { fx("luckyPerfect", 0.148) },
+		}
+	),
+	m(
+		"manacrystal",
+		"Mana Crystal",
+		17000,
+		"gem",
+		"#3A6AE8",
+		"crystal",
+		"Glass",
+		"Pure magic, solid enough to hold.",
+		{
+			accent = "#8AB8FF",
+			effects = { fx("luckyPerfect", 0.15) },
+		}
+	),
+	m(
+		"holycrystal",
+		"Holy Crystal",
+		18000,
+		"gem",
+		"#F8F0D8",
+		"crystal",
+		"Glass",
+		"Blessed, polished and slightly smug.",
+		{
+			accent = "#FFE88A",
+			effects = { fx("luckyPerfect", 0.152) },
+		}
+	),
+	m(
+		"arcanecrystal",
+		"Arcane Crystal",
+		19000,
+		"gem",
+		"#A86AE8",
+		"crystal",
+		"Glass",
+		"Hums with old magic.",
+		{
+			accent = "#E0A8FF",
+			effects = { fx("luckyPerfect", 0.154) },
+		}
+	),
+	m(
+		"arcanestone",
+		"Arcane Stone",
+		20000,
+		"stone",
+		"#4A3A8A",
+		"stone",
+		"Slate",
+		"A rune circle turns slowly on its face.",
+		{
+			accent = "#B88AFF",
+			effects = { fx("ironWill", 0.44) },
+		}
+	),
+	m(
+		"enchantedore",
+		"Enchanted Ore",
+		21000,
+		"metal",
+		"#5A4A8A",
+		"metal",
+		"Metal",
+		"Ore mined from a wizard's cellar.",
+		{
+			accent = "#E06AFF",
+			effects = { fx("coins", 0.92) },
+		}
+	),
+	m(
+		"soulstone",
+		"Soulstone",
+		22000,
+		"stone",
+		"#5A2A5A",
+		"stone",
+		"Slate",
+		"Warm, and faintly beating.",
+		{
+			accent = "#FF6AD8",
+			effects = { fx("ironWill", 0.45) },
+		}
+	),
+	m(
+		"sealstone",
+		"Sealstone",
+		23000,
+		"stone",
+		"#E8D8C8",
+		"stone",
+		"Marble",
+		"Keeps something locked away.",
+		{
+			accent = "#FF6A6A",
+			effects = { fx("ironWill", 0.455) },
+		}
+	),
+	m(
 		"orichalcum",
 		"Orichalcum",
 		25000,
@@ -611,6 +1868,94 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The lost city's red-gold metal.",
 		{
 			effects = { fx("coins", 1) },
+		}
+	),
+	m(
+		"spellwood",
+		"Spellwood",
+		26000,
+		"wood",
+		"#4A3A2A",
+		"wood",
+		"Wood",
+		"Carved from a wizard's staff.",
+		{
+			accent = "#FFD86A",
+			effects = { fx("revive", 1, { keep = 0.12 }) },
+		}
+	),
+	m(
+		"witchwood",
+		"Witchwood",
+		27000,
+		"wood",
+		"#3A2A4A",
+		"wood",
+		"Wood",
+		"Gathered at midnight under a full moon.",
+		{
+			accent = "#A86AFF",
+			effects = { fx("revive", 1, { keep = 0.13 }) },
+		}
+	),
+	m("dreamroot", "Dreamroot", 29000, "wood", "#6A5A9A", "wood", "Wood", "Grows only in sleep.", {
+		accent = "#C8A8FF",
+		effects = { fx("revive", 1, { keep = 0.14 }) },
+	}),
+	m(
+		"dreamstone",
+		"Dreamstone",
+		32000,
+		"stone",
+		"#8A9AD8",
+		"stone",
+		"Slate",
+		"Soft as a cloud, heavy as a sigh.",
+		{
+			accent = "#E8E8FF",
+			effects = { fx("ironWill", 0.475) },
+		}
+	),
+	m(
+		"timewornrelic",
+		"Timeworn Relic",
+		34000,
+		"stone",
+		"#9A8A6A",
+		"stone",
+		"Sandstone",
+		"Older than the clocks that measure it.",
+		{
+			accent = "#FFD86A",
+			effects = { fx("ironWill", 0.48) },
+		}
+	),
+	m(
+		"illusionstone",
+		"Illusion Stone",
+		37000,
+		"gem",
+		"#B8A8E8",
+		"crystal",
+		"Glass",
+		"Is it there? Probably.",
+		{
+			accent = "#E8D8FF",
+			effects = { fx("luckyPerfect", 0.174) },
+		}
+	),
+	m(
+		"aurumalloy",
+		"Aurum Alloy",
+		39000,
+		"metal",
+		"#E8C04A",
+		"metal",
+		"Foil",
+		"Gold, made hard enough to work with.",
+		{
+			accent = "#FFE88A",
+			effects = { fx("coins", 1.04) },
 		}
 	),
 	m(
@@ -628,6 +1973,48 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"astralalloy",
+		"Astral Alloy",
+		43000,
+		"metal",
+		"#8A8AE8",
+		"metal",
+		"Metal",
+		"Forged under starlight.",
+		{
+			accent = "#C8C8FF",
+			effects = { fx("coins", 1.053) },
+		}
+	),
+	m(
+		"obsidianmetal",
+		"Obsidian Metal",
+		46000,
+		"metal",
+		"#2A2030",
+		"metal",
+		"Metal",
+		"Volcanic glass, folded like steel.",
+		{
+			accent = "#C86AFF",
+			effects = { fx("coins", 1.067) },
+		}
+	),
+	m(
+		"luminite",
+		"Luminite",
+		49000,
+		"gem",
+		"#E8D8FF",
+		"crystal",
+		"Glass",
+		"Bright enough to read by.",
+		{
+			accent = "#FFFFFF",
+			effects = { fx("luckyPerfect", 0.182) },
+		}
+	),
+	m(
 		"prism",
 		"Prism Crystal",
 		50000,
@@ -639,6 +2026,76 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFFFF",
 			effects = { fx("wideWindow", 0.2) },
+		}
+	),
+	m(
+		"sunstone",
+		"Sunstone",
+		53000,
+		"cosmic",
+		"#F8A83A",
+		"crystal",
+		"Glass",
+		"A piece of a sunrise.",
+		{
+			accent = "#FFD86A",
+			effects = { fx("frenzy", 1.62, { every = 30, duration = 8, luck = 2.367 }) },
+		}
+	),
+	m(
+		"moonstone",
+		"Moonstone",
+		57000,
+		"cosmic",
+		"#C8D0F0",
+		"crystal",
+		"Glass",
+		"Soft blue glow, like moonlight on water.",
+		{
+			accent = "#E8F0FF",
+			effects = { fx("frenzy", 1.63, { every = 30, duration = 8, luck = 2.383 }) },
+		}
+	),
+	m(
+		"starstone",
+		"Starstone",
+		62000,
+		"cosmic",
+		"#3A3A7A",
+		"stone",
+		"Slate",
+		"Has a star stuck in it.",
+		{
+			accent = "#FFE88A",
+			effects = { fx("frenzy", 1.64, { every = 30, duration = 8, luck = 2.4 }) },
+		}
+	),
+	m(
+		"starlite",
+		"Starlite",
+		66000,
+		"cosmic",
+		"#5A5AA8",
+		"crystal",
+		"Glass",
+		"Starlight that settled into crystal.",
+		{
+			accent = "#FFF8C8",
+			effects = { fx("frenzy", 1.65, { every = 30, duration = 8, luck = 2.417 }) },
+		}
+	),
+	m(
+		"cometore",
+		"Comet Ore",
+		72000,
+		"cosmic",
+		"#3A5AA8",
+		"metal",
+		"Metal",
+		"Chipped off a comet's tail.",
+		{
+			accent = "#8AE0FF",
+			effects = { fx("frenzy", 1.66, { every = 30, duration = 8, luck = 2.433 }) },
 		}
 	),
 	m(
@@ -656,6 +2113,63 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"meteor",
+		"Meteor",
+		77000,
+		"cosmic",
+		"#7A3A2A",
+		"stone",
+		"CrackedLava",
+		"Still burning from the way down.",
+		{
+			accent = "#FF8A3A",
+			effects = { fx("frenzy", 1.67, { every = 30, duration = 8, luck = 2.45 }) },
+		}
+	),
+	m(
+		"abyssalstone",
+		"Abyssal Stone",
+		83000,
+		"stone",
+		"#3A1A4A",
+		"stone",
+		"Slate",
+		"Looks back at you.",
+		{
+			accent = "#C83AFF",
+			effects = { fx("ironWill", 0.54) },
+		}
+	),
+	m(
+		"goldenwood",
+		"Goldenwood",
+		89000,
+		"wood",
+		"#D8A83A",
+		"wood",
+		"Wood",
+		"Wood from a tree with golden leaves.",
+		{
+			accent = "#FFE08A",
+			effects = { fx("revive", 1, { keep = 0.29 }) },
+		}
+	),
+	m(
+		"celestialcrystal",
+		"Celestial Crystal",
+		96000,
+		"gem",
+		"#5A6AE8",
+		"crystal",
+		"Glass",
+		"Holds a tiny night sky.",
+		{
+			accent = "#E8F0FF",
+			effects = { fx("luckyPerfect", 0.2) },
+		}
+	),
+	-- Mythic
+	m(
 		"soulsteel",
 		"Soulsteel",
 		100000,
@@ -668,6 +2182,78 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			accent = "#6AFFD8",
 			effects = { fx("revive", 1, { keep = 0.5 }), fx("ironWill", 0.3) },
 			effectName = "Soul Bound",
+		}
+	),
+	m(
+		"dreamcrystal",
+		"Dream Crystal",
+		110000,
+		"gem",
+		"#E8B8F0",
+		"crystal",
+		"Glass",
+		"Pastel colours that drift like sleep.",
+		{
+			accent = "#FFE0FF",
+			effects = {
+				fx("luckyPerfect", 0.25),
+				fx("wideWindow", 0.2),
+			},
+			effectName = "Lucid Dream",
+		}
+	),
+	m(
+		"chaoscrystal",
+		"Chaos Crystal",
+		120000,
+		"gem",
+		"#C82A8A",
+		"crystal",
+		"Glass",
+		"No two looks are the same.",
+		{
+			accent = "#FF4AD8",
+			effects = {
+				fx("luckyPerfect", 0.254),
+				fx("wideWindow", 0.203),
+			},
+			effectName = "Wild Magic",
+		}
+	),
+	m(
+		"timecrystal",
+		"Time Crystal",
+		130000,
+		"gem",
+		"#C8A85A",
+		"crystal",
+		"Glass",
+		"Ticks, quietly, forever.",
+		{
+			accent = "#FFE8A8",
+			effects = {
+				fx("luckyPerfect", 0.258),
+				fx("wideWindow", 0.206),
+			},
+			effectName = "Borrowed Time",
+		}
+	),
+	m(
+		"astralsigil",
+		"Astral Sigil",
+		140000,
+		"cosmic",
+		"#3C2A70",
+		"stone",
+		"Slate",
+		"A star map that points somewhere.",
+		{
+			accent = "#FFD86A",
+			effects = {
+				fx("frenzy", 1.848, { every = 25, duration = 10, luck = 2.62 }),
+				fx("luckyPerfect", 0.212),
+			},
+			effectName = "Star Map",
 		}
 	),
 	m(
@@ -685,6 +2271,114 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"voidwood",
+		"Voidwood",
+		160000,
+		"wood",
+		"#2A1A3A",
+		"wood",
+		"Wood",
+		"Grew from a crack in reality.",
+		{
+			accent = "#A84AFF",
+			effects = {
+				fx("revive", 1, { keep = 0.432 }),
+				fx("steady", 0.474),
+			},
+			effectName = "Hollow Bark",
+		}
+	),
+	m(
+		"voidstone",
+		"Voidstone",
+		170000,
+		"cosmic",
+		"#1A1028",
+		"stone",
+		"Basalt",
+		"A hole in the world, shaped like a rock.",
+		{
+			accent = "#8A3AFF",
+			effects = {
+				fx("frenzy", 1.88, { every = 25, duration = 10, luck = 2.7 }),
+				fx("luckyPerfect", 0.22),
+			},
+			effectName = "Event Horizon",
+		}
+	),
+	m(
+		"cosmicalloy",
+		"Cosmic Alloy",
+		180000,
+		"metal",
+		"#3A2A7A",
+		"metal",
+		"Metal",
+		"Metal forged in a dying star.",
+		{
+			accent = "#E06AFF",
+			effects = {
+				fx("coins", 1.496),
+				fx("doubleTap", 1, { every = 7 }),
+			},
+			effectName = "Starforged",
+		}
+	),
+	m(
+		"stardust",
+		"Stardust Ore",
+		190000,
+		"cosmic",
+		"#4C3C8E",
+		"stone",
+		"Slate",
+		"Sparkles that never stop sparkling.",
+		{
+			accent = "#FFF0C8",
+			effects = {
+				fx("frenzy", 1.912, { every = 25, duration = 10, luck = 2.78 }),
+				fx("luckyPerfect", 0.228),
+			},
+			effectName = "Glitterfall",
+		}
+	),
+	m(
+		"cometcrystal",
+		"Comet Crystal",
+		210000,
+		"cosmic",
+		"#5A9AE8",
+		"crystal",
+		"Glass",
+		"Burns bright, burns fast.",
+		{
+			accent = "#C8F0FF",
+			effects = {
+				fx("frenzy", 1.928, { every = 25, duration = 10, luck = 2.82 }),
+				fx("luckyPerfect", 0.232),
+			},
+			effectName = "Tailwind",
+		}
+	),
+	m(
+		"nebulacrystal",
+		"Nebula Crystal",
+		230000,
+		"cosmic",
+		"#6A3AA8",
+		"crystal",
+		"Glass",
+		"A whole nebula in your hand.",
+		{
+			accent = "#FF8AE8",
+			effects = {
+				fx("frenzy", 1.944, { every = 25, duration = 10, luck = 2.86 }),
+				fx("luckyPerfect", 0.236),
+			},
+			effectName = "Stellar Nursery",
+		}
+	),
+	m(
 		"celestial",
 		"Celestial Ore",
 		250000,
@@ -696,6 +2390,114 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD86A",
 			effects = { fx("frenzy", 2, { every = 25, duration = 10, luck = 3 }) },
+		}
+	),
+	m(
+		"nebulaore",
+		"Nebula Ore",
+		260000,
+		"cosmic",
+		"#2A1A4A",
+		"stone",
+		"Slate",
+		"Ore laced with starlit gas.",
+		{
+			accent = "#C86AFF",
+			effects = {
+				fx("frenzy", 1.96, { every = 25, duration = 10, luck = 2.9 }),
+				fx("luckyPerfect", 0.24),
+			},
+			effectName = "Gas Giant",
+		}
+	),
+	m(
+		"galaxycrystal",
+		"Galaxy Crystal",
+		280000,
+		"cosmic",
+		"#3A2A8A",
+		"crystal",
+		"Glass",
+		"A spiral galaxy, crystal clear.",
+		{
+			accent = "#E8A8FF",
+			effects = {
+				fx("frenzy", 1.976, { every = 25, duration = 10, luck = 2.94 }),
+				fx("luckyPerfect", 0.244),
+			},
+			effectName = "Spiral Arm",
+		}
+	),
+	m(
+		"aurorastone",
+		"Aurora Stone",
+		300000,
+		"cosmic",
+		"#2A4A5A",
+		"stone",
+		"Slate",
+		"The northern lights, set in stone.",
+		{
+			accent = "#6AFFC8",
+			effects = {
+				fx("frenzy", 1.992, { every = 25, duration = 10, luck = 2.98 }),
+				fx("luckyPerfect", 0.248),
+			},
+			effectName = "Northern Lights",
+		}
+	),
+	m(
+		"eclipsestone",
+		"Eclipse Stone",
+		330000,
+		"cosmic",
+		"#1A1A2A",
+		"stone",
+		"Basalt",
+		"When the moon covers the sun.",
+		{
+			accent = "#FFD86A",
+			effects = {
+				fx("frenzy", 2.008, { every = 25, duration = 10, luck = 3.02 }),
+				fx("luckyPerfect", 0.252),
+			},
+			effectName = "Totality",
+		}
+	),
+	m(
+		"constellation",
+		"Constellation",
+		360000,
+		"cosmic",
+		"#1A2A5A",
+		"stone",
+		"Slate",
+		"Connect the dots. It's a hammer.",
+		{
+			accent = "#E8F0FF",
+			effects = {
+				fx("frenzy", 2.024, { every = 25, duration = 10, luck = 3.06 }),
+				fx("luckyPerfect", 0.256),
+			},
+			effectName = "Join the Dots",
+		}
+	),
+	m(
+		"planetarycore",
+		"Planetary Core",
+		390000,
+		"cosmic",
+		"#C84A2A",
+		"stone",
+		"CrackedLava",
+		"The middle of a planet. Hot.",
+		{
+			accent = "#FFB040",
+			effects = {
+				fx("frenzy", 2.04, { every = 25, duration = 10, luck = 3.1 }),
+				fx("luckyPerfect", 0.26),
+			},
+			effectName = "Core Pressure",
 		}
 	),
 	m(
@@ -713,6 +2515,78 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"blackhole",
+		"Black Hole Ore",
+		430000,
+		"cosmic",
+		"#0A0A14",
+		"crystal",
+		"Basalt",
+		"Heavier than it has any right to be.",
+		{
+			accent = "#C86AFF",
+			effects = {
+				fx("frenzy", 2.056, { every = 25, duration = 10, luck = 3.14 }),
+				fx("luckyPerfect", 0.264),
+			},
+			effectName = "Singularity",
+		}
+	),
+	m(
+		"antimatter",
+		"Antimatter",
+		470000,
+		"cosmic",
+		"#E8E0FF",
+		"crystal",
+		"Neon",
+		"Please don't drop it.",
+		{
+			accent = "#FF6AFF",
+			effects = {
+				fx("frenzy", 2.072, { every = 25, duration = 10, luck = 3.18 }),
+				fx("luckyPerfect", 0.268),
+			},
+			effectName = "Annihilation",
+		}
+	),
+	m(
+		"supernova",
+		"Supernova",
+		510000,
+		"cosmic",
+		"#FF7A30",
+		"crystal",
+		"Neon",
+		"The last light of a star.",
+		{
+			accent = "#FFE08A",
+			effects = {
+				fx("frenzy", 2.088, { every = 25, duration = 10, luck = 3.22 }),
+				fx("luckyPerfect", 0.272),
+			},
+			effectName = "Last Light",
+		}
+	),
+	m(
+		"aetherium",
+		"Aetherium",
+		560000,
+		"cosmic",
+		"#E8F0FF",
+		"crystal",
+		"Glass",
+		"Lighter than air, harder than diamond.",
+		{
+			accent = "#C8F8FF",
+			effects = {
+				fx("frenzy", 2.104, { every = 25, duration = 10, luck = 3.26 }),
+				fx("luckyPerfect", 0.276),
+			},
+			effectName = "Weightless",
+		}
+	),
+	m(
 		"starlight",
 		"Starlight Ore",
 		600000,
@@ -725,6 +2599,60 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			accent = "#FFFFFF",
 			effects = { fx("wideWindow", 0.25), fx("luckyPerfect", 0.2) },
 			effectName = "Guiding Star",
+		}
+	),
+	m(
+		"realityshard",
+		"Reality Shard",
+		610000,
+		"cosmic",
+		"#4A8AE8",
+		"crystal",
+		"Glass",
+		"A broken piece of everything.",
+		{
+			accent = "#E8F8FF",
+			effects = {
+				fx("frenzy", 2.12, { every = 25, duration = 10, luck = 3.3 }),
+				fx("luckyPerfect", 0.28),
+			},
+			effectName = "Fractured Fate",
+		}
+	),
+	m(
+		"origincrystal",
+		"Origin Crystal",
+		670000,
+		"cosmic",
+		"#F8E8F8",
+		"crystal",
+		"Glass",
+		"Where it all began.",
+		{
+			accent = "#FFFFFF",
+			effects = {
+				fx("frenzy", 2.136, { every = 25, duration = 10, luck = 3.34 }),
+				fx("luckyPerfect", 0.284),
+			},
+			effectName = "First Light",
+		}
+	),
+	m(
+		"genesis",
+		"Genesis Stone",
+		730000,
+		"cosmic",
+		"#E8C88A",
+		"stone",
+		"Marble",
+		"The first stone of the first world.",
+		{
+			accent = "#FFFFFF",
+			effects = {
+				fx("frenzy", 2.152, { every = 25, duration = 10, luck = 3.38 }),
+				fx("luckyPerfect", 0.288),
+			},
+			effectName = "Creation",
 		}
 	),
 	m(
@@ -745,7 +2673,61 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			effectName = "Cosmic Resonance",
 		}
 	),
-	-- guarded by bosses
+	m(
+		"solarite",
+		"Solarite",
+		810000,
+		"cosmic",
+		"#F8B83A",
+		"metal",
+		"Foil",
+		"Forged on the surface of the sun.",
+		{
+			accent = "#FFF0A8",
+			effects = {
+				fx("frenzy", 2.168, { every = 25, duration = 10, luck = 3.42 }),
+				fx("luckyPerfect", 0.292),
+			},
+			effectName = "Solar Flare",
+		}
+	),
+	m(
+		"astralstone",
+		"Astral Stone",
+		880000,
+		"cosmic",
+		"#3A3E8E",
+		"stone",
+		"Slate",
+		"A planet with its own little ring.",
+		{
+			accent = "#C8B8FF",
+			effects = {
+				fx("frenzy", 2.184, { every = 25, duration = 10, luck = 3.46 }),
+				fx("luckyPerfect", 0.296),
+			},
+			effectName = "Orbit",
+		}
+	),
+	m(
+		"abyssalcore",
+		"Abyssal Core",
+		960000,
+		"cosmic",
+		"#4A0A3A",
+		"crystal",
+		"Glass",
+		"The heart of the deep dark.",
+		{
+			accent = "#FF3AB8",
+			effects = {
+				fx("frenzy", 2.2, { every = 25, duration = 10, luck = 3.5 }),
+				fx("luckyPerfect", 0.3),
+			},
+			effectName = "Abyssal Pull",
+		}
+	),
+	-- Cosmic
 	m(
 		"heartwood",
 		"Heartwood",
@@ -794,6 +2776,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			effectName = "Bulwark",
 		}
 	),
+	-- Transcendent
 	m(
 		"serpentcrystal",
 		"Serpent Crystal",

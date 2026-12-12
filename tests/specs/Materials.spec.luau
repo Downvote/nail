@@ -7,15 +7,15 @@ return function(T)
 	local Training = T.requireSrc("shared/Logic/Training")
 
 	describe("the catalogue", function()
-		it("has fifty materials, commonest first, up to 1 in 100,000,000", function()
-			expect(#Config.MATERIALS).toBe(50)
+		it("has two hundred materials, commonest first, up to 1 in 100,000,000", function()
+			expect(#Config.MATERIALS).toBe(200)
 			for i = 2, #Config.MATERIALS do
 				expect(Config.MATERIALS[i].chance).toBeGreaterThan(Config.MATERIALS[i - 1].chance)
 			end
 			expect(Config.MATERIALS[#Config.MATERIALS].chance).toBe(100000000)
 		end)
 
-		it("starts with the old ladder, in order", function()
+		it("keeps the old ladder in order among the commonest", function()
 			local ladder = {
 				"balsa",
 				"pine",
@@ -28,9 +28,14 @@ return function(T)
 				"obsidian",
 				"adamantite",
 			}
-			for i, id in ladder do
-				expect(Config.MATERIALS[i].id).toBe(id)
+			local at = 0
+			for _, id in ladder do
+				local index = table.find(Config.MATERIALS, Config.MATERIAL_BY_ID[id])
+				expect(index ~= nil and index > at).toBe(true)
+				expect(index <= 20).toBe(true)
+				at = index :: number
 			end
+			expect(Config.MATERIALS[1].id).toBe("balsa")
 		end)
 
 		it("gives every material its own hammer, of its rarity", function()

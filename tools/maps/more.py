@@ -971,3 +971,23 @@ def lightning(s, N):
     rgh = rgh + 0.2 * core
     col, h, rgh = gem_weather(s, N, col, h, rgh, frost="#C8D4FF")
     return Out(col, h, rgh, _ones(s, 0), np.clip(core + glow * 0.4, 0, 1), (0.6, 0.75, 1.0), 2.0)
+
+
+# The materials added later (tools/catalogue.py) have their recipes in
+# fam_*.py beside this file, one module per family; a module that fails to
+# load is reported and skipped, so the others still paint.
+def _load_families():
+    import importlib
+    import sys as _sys
+    import traceback
+    from pathlib import Path as _Path
+
+    for path in sorted(_Path(__file__).parent.glob("fam_*.py")):
+        try:
+            importlib.import_module(path.stem)
+        except Exception:  # noqa: BLE001
+            print(f"[recipes] skipped {path.name}:", file=_sys.stderr)
+            traceback.print_exc()
+
+
+_load_families()
