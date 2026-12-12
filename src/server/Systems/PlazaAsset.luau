@@ -1,10 +1,8 @@
 --!strict
 -- Dresses the plaza (Server.Systems.Plaza) in its meshes (Shared.PlazaAsset):
--- the ground, walls, stalls, gate and cliffs (tools/plaza/build.py), which
--- wear the workshop's texture atlas, and the props Meshy made
--- (tools/plaza/meshy_props.py), each in its own maps (the SurfaceAppearance
--- of its name in ReplicatedStorage.PlazaLooks), cloned to every spot
--- Shared.PlazaData stands one. Whatever turn Roblox's importer gave the
+-- the ground, walls, stalls, gate and cliffs (tools/plaza/build.py) and the
+-- props (tools/plaza/kit_props.py), cloned to every spot Shared.PlazaData
+-- stands one; all of them wear the plaza atlas cut from the asset sheets. Whatever turn Roblox's importer gave the
 -- parts is worked out and undone (Server.Util.ImportFit), so each mesh lands
 -- where it was exported. Once a model is in, the plain parts it covers (their
 -- "Cover" attribute) go invisible; players still walk on them, never on the
@@ -28,7 +26,6 @@ local PlazaLayout = require(Shared.PlazaLayout)
 local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
 local ORIGIN = CFrame.new(PlazaLayout.ORIGIN)
-local LOOKS = "PlazaLooks"
 local ATTEMPTS = 4
 
 local PlazaAssetSystem = {}
@@ -126,7 +123,7 @@ local function fitOf(
 	return fit
 end
 
--- Shown, never collided with, and casting shadows.
+-- Shown in the atlas, never collided with, and casting shadows.
 local function dress(part: MeshPart)
 	-- whatever the importer hung on the part would cover its own look
 	for _, child in part:GetChildren() do
@@ -140,9 +137,10 @@ local function dress(part: MeshPart)
 	part.Transparency = 0
 	part.Material = Enum.Material.SmoothPlastic
 	part.Color = Color3.new(1, 1, 1)
+	part.TextureID = PlazaAsset.textureId
 end
 
--- The ground, walls, stalls, gate and cliffs, in the workshop's atlas.
+-- The ground, walls, stalls, gate and cliffs.
 local function placeEnv(root: Instance, into: Instance): string?
 	local found, err = match(meshPartsOf(root), PlazaAsset.env)
 	if not found then
@@ -154,7 +152,6 @@ local function placeEnv(root: Instance, into: Instance): string?
 	for _, spec in PlazaAsset.env do
 		local part = found[spec.name]
 		dress(part)
-		part.TextureID = PlazaAsset.textureId
 		local cframe, size = ImportFit.place(spec, fit.turns[spec.name])
 		part.Name = spec.name
 		part.Size = size
@@ -165,8 +162,8 @@ local function placeEnv(root: Instance, into: Instance): string?
 	return nil
 end
 
--- Every prop, each in its own maps, wherever the plaza stands one: its
--- mesh's middle sits where it did over its foot, scaled with the prop.
+-- Every prop wherever the plaza stands one: its mesh's middle sits where it
+-- did over its foot, scaled with the prop.
 local function placeProps(root: Instance, into: Instance): string?
 	local specs: { PlazaAsset.Prop } = {}
 	for _, spec in PlazaAsset.props do
@@ -180,17 +177,10 @@ local function placeProps(root: Instance, into: Instance): string?
 		return err
 	end
 	local fit = fitOf("props", specs, found)
-	local looks = ReplicatedStorage:FindFirstChild(LOOKS)
 	for _, spec in specs do
 		local part = found[spec.name]
 		dress(part)
 		part.Name = spec.name
-		local look = looks and looks:FindFirstChild(spec.name)
-		if look and look:IsA("SurfaceAppearance") then
-			look:Clone().Parent = part
-		else
-			warn(`[PlazaAsset] no {LOOKS}.{spec.name}; that prop shows untextured`)
-		end
 	end
 	local model = Instance.new("Model")
 	model.Name = "Props"

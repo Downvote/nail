@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Review pictures of the plaza (build.py --render DIR), through
-tools/courtyard/preview.cjs: the environment in the atlas as the game
-shows it, the props in their textures' colours at their corners (the
-previewer has one texture; the game shows Meshy's maps), the glowing
-balls, the water, and the sixteen lamps nearest each view's middle. An
-offline approximation of Roblox's renderer, not a screenshot."""
+tools/courtyard/preview.cjs: the environment and the props in the plaza
+atlas as the game shows them, the glowing balls, the water, and the
+sixteen lamps nearest each view's middle. An offline approximation of
+Roblox's renderer, not a screenshot."""
 
 from __future__ import annotations
 
@@ -14,14 +13,14 @@ from pathlib import Path
 
 import numpy as np
 
-import meshy_props
-import skin
-from kit import T, apply
+import kit_props
+import plaza_skin
+from kit import apply
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
-GLOW_COLOURS = {"lamp": "#FFD9A0", "stud": "#FFD27A", "ember": "#FF8A2A"}
+GLOW_COLOURS = {"lamp": "#FFD9A0", "stud": "#FFD27A", "ember": "#FF8A2A", "violet": "#C9A0FF"}
 WATER = np.array([0.47, 0.78, 0.94])
 
 VIEWS = {
@@ -83,25 +82,22 @@ def rows_of(p, n, c, g, uv) -> np.ndarray:
 def render(plan, meshes, out: Path) -> None:
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    cx, cy = skin.cell_origin(skin.START["white"])
-    white = [(cx + skin.CELL / 2) / skin.SIZE, 1 - (cy + skin.CELL / 2) / skin.SIZE]
+    white = plaza_skin.white_uv()
     rows = []
     for _, tris in meshes:
         n = np.repeat(tris["n"][:, None, :], 3, axis=1)
         rows.append(rows_of(tris["p"], n, tris["c"], 0.0, tris["uv"]))
-    cache: dict[str, tuple] = {}
-    meshy_props.MAPS = out / "maps_unused"
+    cache: dict[str, dict] = {}
     for pr in plan.props:
         pid = pr["id"]
         if pid not in cache:
-            tris, info = meshy_props.prepare(pid)
-            cache[pid] = (tris["p"], tris["vn"], info["_colours"])
-        p, vn, col = cache[pid]
+            cache[pid], _ = kit_props.prepare(pid)
+        tris = cache[pid]
         m = pr["m"]
         k = pr["scale"]
-        pw = p.reshape(-1, 3) * k @ m[:3, :3].T + m[:3, 3]
-        nw = vn.reshape(-1, 3) @ m[:3, :3].T
-        rows.append(rows_of(pw.reshape(-1, 3, 3), nw.reshape(-1, 3, 3), col, 0.0, white))
+        pw = tris["p"].reshape(-1, 3) * k @ m[:3, :3].T + m[:3, 3]
+        nw = np.repeat(tris["n"][:, None, :], 3, axis=1).reshape(-1, 3) @ m[:3, :3].T
+        rows.append(rows_of(pw.reshape(-1, 3, 3), nw.reshape(-1, 3, 3), tris["c"], 0.0, tris["uv"]))
     lights = []
     for g in plan.glows:
         if g["look"] != "hidden":
@@ -122,7 +118,7 @@ def render(plan, meshes, out: Path) -> None:
         views.append({**v, "file": f"{name}.png", "far": 900, "lights": near,
                       "fog": {"start": 120, "density": 0.0025},
                       "shadow": {"centre": list(look), "half": max(60.0, span * 0.9)}})
-    job = {"data": "scene.bin", "atlas": str(skin.ATLAS), "lights": [], "views": views}
+    job = {"data": "scene.bin", "atlas": str(plaza_skin.ATLAS), "lights": [], "views": views}
     (out / "job.json").write_text(json.dumps(job))
     subprocess.run(["node", str(ROOT / "tools" / "courtyard" / "preview.cjs"), str(out / "job.json")], check=True)
     print(f"rendered {', '.join(VIEWS)} to {out}")

@@ -1,16 +1,14 @@
 -- The game dresses the plaza in the uploaded meshes from Shared.PlazaAsset,
 -- which tools/plaza/upload.py writes from its ledger of what was uploaded:
 -- it must say what was uploaded, describe parts the game can place, have a
--- prop for every spot Shared.PlazaData stands one, and a SurfaceAppearance
--- (assets/plaza, built into ReplicatedStorage.PlazaLooks) for every prop.
+-- prop for every spot Shared.PlazaData stands one, and dress them all in the
+-- plaza atlas (tools/plaza/atlas.png) as it was uploaded.
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Vector3 = roblox.Vector3
 
 local LEDGER = "tools/plaza/uploaded.json"
-local ATLAS_LEDGER = "tools/courtyard/uploaded.json"
-local LOOKS = "assets/plaza"
 
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
@@ -24,10 +22,12 @@ return function(T)
 	end
 
 	describe("Shared.PlazaAsset", function()
-		it("names the uploaded models and the workshop's atlas", function()
+		it("names the uploaded models and the plaza atlas", function()
 			expect(PlazaAsset.envAssetId).toBe(tonumber(env.assetId))
 			expect(PlazaAsset.propsAssetId).toBe(tonumber(props.assetId))
-			local atlas = serde.decode("json", fs.readFile(ATLAS_LEDGER))["Nail Courtyard Atlas"]
+			local atlas = ledger["Nail Plaza Atlas"]
+			assert(atlas, "the plaza atlas wasn't uploaded")
+			expect(atlas.file).toBe("atlas.png")
 			expect(PlazaAsset.textureId).toBe(`rbxassetid://{atlas.assetId}`)
 		end)
 
@@ -79,19 +79,12 @@ return function(T)
 			end
 		end)
 
-		it("has every prop's maps as a SurfaceAppearance", function()
-			for _, prop in PlazaAsset.props do
-				local path = `{LOOKS}/{prop.name}.model.json`
-				assert(fs.isFile(path), `no {path}`)
-				local look = serde.decode("json", fs.readFile(path))
-				expect(look.className).toBe("SurfaceAppearance")
-				for _, map in { "ColorMap", "NormalMap", "RoughnessMap" } do
-					local id = look.properties[map]
-					assert(
-						typeof(id) == "string" and string.match(id, "^rbxassetid://%d+$"),
-						`{prop.name} has no {map}`
-					)
-				end
+		it("keeps no per-prop maps: the props wear the atlas", function()
+			expect(fs.isDir("assets/plaza")).toBe(false)
+			local project = serde.decode("json", fs.readFile("default.project.json"))
+			expect(project.tree.ReplicatedStorage.PlazaLooks).toBe(nil)
+			for name in ledger do
+				expect(string.match(name, "^Nail Plaza Prop_")).toBe(nil)
 			end
 		end)
 	end)

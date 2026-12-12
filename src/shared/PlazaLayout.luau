@@ -1,16 +1,17 @@
 --!strict
 -- The plaza players walk round outside their workshops, laid out after the
 -- user's reference (tools/plaza/build.py, which writes Shared.PlazaData): a
--- paved square raised on a stone platform, a golden hammer statue on a
--- stepped plinth in a ring at its middle, six workshop stalls (three a side)
--- with red tiled roofs, name boards, forges, anvils, tool racks and big
--- hammers, lamps, benches, lawns, flower beds and banners, a gatehouse to the
--- north, a ramp down to a blossom meadow to the south, and tiered cliffs with
--- waterfalls and trees all round.
+-- cobbled square raised on a stone platform, a golden hammer statue on a
+-- stepped plinth in a ring edged with glowing studs at its middle, curved
+-- planters round it, six workshop stalls (three a side) with red tiled roofs,
+-- name boards, forges, anvils, tool racks, workbenches, shelves, crates and
+-- big hammers, lamps, lanterns, benches, lawns, hedges and banners, a
+-- gatehouse to the north, a ramp down to a blossom meadow to the south, and
+-- tiered cliffs with waterfalls and trees all round.
 --
 -- Its look is meshes: the ground, walls, stalls, gate and cliffs as one model
--- wearing the workshop's texture atlas, and the props Meshy made, each in its
--- own maps (Shared.PlazaAsset; Server.Systems.PlazaAsset loads them). Here
+-- and the props as another, all wearing the plaza atlas cut from the user's
+-- asset sheets (Shared.PlazaAsset; Server.Systems.PlazaAsset loads them). Here
 -- is what the game builds from parts (Server.Systems.Plaza), in plaza space
 -- (the ring's middle at ground level; +Z runs south toward the ramp, -Z north
 -- to the gate), at ORIGIN:
@@ -94,6 +95,7 @@ PlazaLayout.LOOKS = {
 	lamp = { material = "Neon", color = "#FFD9A0" },
 	stud = { material = "Neon", color = "#FFD27A" },
 	ember = { material = "Neon", color = "#FF8A2A" },
+	violet = { material = "Neon", color = "#C9A0FF" },
 	hidden = { material = "SmoothPlastic", color = "#FFFFFF", transparency = 1 },
 } :: { [string]: Look }
 

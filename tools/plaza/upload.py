@@ -1,32 +1,25 @@
 #!/usr/bin/env python3
 """Upload the plaza to Roblox.
 
-    python3 tools/plaza/meshy_props.py     # the props: maps, props.fbx, props.json
+    python3 tools/plaza/plaza_skin.py      # the atlas (only if the sheets' cut changed)
+    python3 tools/plaza/kit_props.py       # the props: props.fbx, props.json
     python3 tools/plaza/build.py           # the plaza: plaza.fbx, plaza.json, PlazaData
     ROBLOX_API_KEY=... python3 tools/plaza/upload.py upload --user-id 123
     ROBLOX_API_KEY=... python3 tools/plaza/upload.py upload --group-id 456
-    python3 tools/plaza/upload.py write    # only rewrite the generated files
+    python3 tools/plaza/upload.py write    # only rewrite the generated module
 
 `upload` creates, with the Open Cloud Assets API:
 
-  every prop's maps (assets/maps/plaza/Prop_<id>_<Map>.png) as Images;
+  the plaza atlas (tools/plaza/atlas.png) as an Image;
   the props (tools/plaza/out/props.fbx) as a Model of MeshParts, one per
       prop, named Prop_<id>;
   the plaza's ground, walls, stalls, gate and cliffs
-      (tools/plaza/out/plaza.fbx) as a Model of MeshParts, which wear the
-      workshop's texture atlas: tools/courtyard/atlas.png as
-      tools/courtyard/upload.py uploaded it (it must not have changed since).
+      (tools/plaza/out/plaza.fbx) as a Model of MeshParts.
 
-Then it writes:
-
-  assets/plaza/Prop_<id>.model.json  each prop's maps as a SurfaceAppearance,
-                                     which Rojo builds into
-                                     ReplicatedStorage.PlazaLooks
-  src/shared/PlazaAsset.luau         both models' ids, the atlas, and every
-                                     mesh's name and bounds as exported (a
-                                     prop's also its offset from its foot),
-                                     by which the game sizes and places the
-                                     parts (Server.Systems.PlazaAsset)
+Both models wear the atlas. Then it writes src/shared/PlazaAsset.luau:
+both models' ids, the atlas, and every mesh's name and bounds as exported
+(a prop's also its offset from its foot), by which the game sizes and
+places the parts (Server.Systems.PlazaAsset).
 
 Each upload is remembered in tools/plaza/uploaded.json with a hash of the
 file and its creator, so running it again only uploads what changed. The
@@ -44,25 +37,17 @@ import os
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LEDGER = HERE / "uploaded.json"
 OUT = HERE / "out"
-MAPS = ROOT / "assets" / "maps" / "plaza"
-LOOKS = ROOT / "assets" / "plaza"
 MODULE = ROOT / "src" / "shared" / "PlazaAsset.luau"
-ATLAS = ROOT / "tools" / "courtyard" / "atlas.png"
-ATLAS_LEDGER = ROOT / "tools" / "courtyard" / "uploaded.json"
-ATLAS_NAME = "Nail Courtyard Atlas"
+ATLAS = HERE / "atlas.png"
+ATLAS_NAME = "Nail Plaza Atlas"
 ENV_NAME = "Nail Plaza"
 PROPS_NAME = "Nail Plaza Props"
-WORKERS = 4
-
-# SurfaceAppearance property for each map
-PROPERTY = {"Color": "ColorMap", "Normal": "NormalMap", "Roughness": "RoughnessMap", "Metalness": "MetalnessMap"}
 
 # The request and multipart helpers are shared with the texture uploader.
 _spec = importlib.util.spec_from_file_location("texture_upload", HERE.parent / "textures" / "upload.py")
@@ -130,23 +115,6 @@ def asset(ledger: dict, name: str) -> str:
     return f"rbxassetid://{int(ledger[name]['assetId'])}"
 
 
-def map_name(prop: str, kind: str) -> str:
-    return f"Nail Plaza {prop}_{kind}"
-
-
-def atlas_id(creator: dict | None) -> str:
-    """The workshop atlas as tools/courtyard/upload.py uploaded it; it must
-    be this very file, from this creator."""
-    entry = json.loads(ATLAS_LEDGER.read_text()).get(ATLAS_NAME)
-    if not entry:
-        raise SystemExit("the workshop atlas isn't uploaded: run tools/courtyard/upload.py first")
-    if entry["sha256"] != hashlib.sha256(ATLAS.read_bytes()).hexdigest():
-        raise SystemExit("tools/courtyard/atlas.png changed since it was uploaded: upload it again first")
-    if creator is not None and entry["creator"] != creator:
-        raise SystemExit(f"the atlas was uploaded by {entry['creator']}, not {creator}")
-    return f"rbxassetid://{int(entry['assetId'])}"
-
-
 # ------------------------------------------------------------------ writing
 
 
@@ -154,32 +122,17 @@ def vector(v: list[float]) -> str:
     return "Vector3.new(" + ", ".join(f"{x:.9g}" for x in v) + ")"
 
 
-def write_looks(ledger: dict) -> int:
-    LOOKS.mkdir(parents=True, exist_ok=True)
-    names = set()
-    for prop in ledger[PROPS_NAME]["props"]:
-        props = {PROPERTY[kind]: asset(ledger, map_name(prop["name"], kind)) for kind in prop["maps"]}
-        out = LOOKS / f"{prop['name']}.model.json"
-        out.write_text(json.dumps({"className": "SurfaceAppearance", "properties": props}, indent=2) + "\n")
-        names.add(out.name)
-    for stale in LOOKS.glob("*.model.json"):
-        if stale.name not in names:
-            stale.unlink()
-    return len(names)
-
-
 def write_module(ledger: dict) -> None:
     env, props = ledger[ENV_NAME], ledger[PROPS_NAME]
     lines = [
         "--!strict",
         "-- Generated by tools/plaza/upload.py. Do not edit by hand.",
-        "-- The plaza's look, uploaded as two Models of MeshParts:",
+        "-- The plaza's look, uploaded as two Models of MeshParts, both wearing",
+        "-- the plaza atlas cut from the asset sheets (textureId):",
         "--   env:   the ground, walls, stalls, gate and cliffs (tools/plaza/build.py),",
-        "--          a MeshPart per mesh below, named as here, which wear the",
-        "--          workshop's texture atlas;",
-        "--   props: one MeshPart per prop Meshy made (tools/plaza/meshy_props.py),",
-        "--          named Prop_<id>, which wears the SurfaceAppearance of that name",
-        "--          in ReplicatedStorage.PlazaLooks.",
+        "--          a MeshPart per mesh below, named as here;",
+        "--   props: one MeshPart per prop (tools/plaza/kit_props.py), named",
+        "--          Prop_<id>.",
         "-- Bounds are in studs as exported: an env mesh's in plaza space; a prop's",
         "-- side by side with the others, its foot (the middle of its base, its",
         "-- front toward +Z) at `offset`. Server.Systems.PlazaAsset sizes and",
@@ -191,7 +144,7 @@ def write_module(ledger: dict) -> None:
         "return {",
         f"\tenvAssetId = {int(env['assetId'])},",
         f"\tpropsAssetId = {int(props['assetId'])},",
-        f"\ttextureId = \"{env['atlas']}\",",
+        f"\ttextureId = \"{asset(ledger, ATLAS_NAME)}\",",
         "\tenv = {",
     ]
     for mesh in env["meshes"]:
@@ -217,8 +170,6 @@ def write_module(ledger: dict) -> None:
 
 
 def write(ledger: dict) -> None:
-    n = write_looks(ledger)
-    print(f"wrote {n} SurfaceAppearances to {LOOKS.relative_to(ROOT)}")
     write_module(ledger)
 
 
@@ -228,25 +179,21 @@ def write(ledger: dict) -> None:
 def upload(creator: dict) -> None:
     env_summary = json.loads((OUT / "plaza.json").read_text())
     props_summary = json.loads((OUT / "props.json").read_text())["props"]
-    atlas = atlas_id(creator)
     ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
-    jobs = []
-    for prop in props_summary:
-        for kind, file in prop["maps"].items():
-            jobs.append((map_name(prop["name"], kind), MAPS / file,
-                         f"Nail: the plaza's {prop['name'].removeprefix('Prop_')}, its {kind.lower()} map"))
-    print(f"{len(jobs)} prop maps")
-    with ThreadPoolExecutor(WORKERS) as pool:
-        done = list(pool.map(lambda job: create(ledger, job[0], "Image", job[1], "image/png", job[2], creator), jobs))
-    print(f"  uploaded {sum(done)}, {len(done) - sum(done)} already there")
+    # the old per-prop maps (Meshy's props) are no longer used
+    for name in [n for n in ledger if n.startswith("Nail Plaza Prop_")]:
+        del ledger[name]
+    create(ledger, ATLAS_NAME, "Image", ATLAS, "image/png",
+           "Nail: the plaza's texture atlas (stone, roofs, grass, timber, banners)", creator)
     create(ledger, PROPS_NAME, "Model", OUT / "props.fbx", "model/fbx",
            "Nail: the plaza's props (lamps, trees, benches, forges and more), as textured meshes", creator)
     ledger[PROPS_NAME]["props"] = [
-        {k: prop[k] for k in ("name", "triangles", "min", "max", "offset", "maps")} for prop in props_summary
+        {k: prop[k] for k in ("name", "triangles", "min", "max", "offset")} for prop in props_summary
     ]
     create(ledger, ENV_NAME, "Model", OUT / "plaza.fbx", "model/fbx",
            "Nail: the plaza outside the workshops (ground, stalls, gate and cliffs), as textured meshes", creator)
-    ledger[ENV_NAME].update(meshes=env_summary["meshes"], atlas=atlas)
+    ledger[ENV_NAME]["meshes"] = env_summary["meshes"]
+    ledger[ENV_NAME].pop("atlas", None)
     save(ledger)
     write(ledger)
 

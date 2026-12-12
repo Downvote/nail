@@ -61,7 +61,7 @@ CELLS: list[tuple[str, bool]] = [
 # how big one cell is on a face, (across, up) in studs; inf: the face's
 # whole extent that way. Timber (GRAIN) runs along the face's longest side.
 TILE: dict[str, tuple[float, float]] = {
-    "cobble": (9.0, 9.0), "slab": (8.0, 8.0), "wall": (7.0, 7.0), "mossbrick": (9.0, 9.0), "roof": (4.5, 4.0),
+    "cobble": (6.0, 6.0), "slab": (7.0, 7.0), "wall": (7.0, 7.0), "mossbrick": (9.0, 9.0), "roof": (4.5, 4.0),
     "grass": (9.0, 9.0), "planks": (6.0, 6.0), "block": (6.0, 6.0), "moss": (8.0, 8.0), "brick": (5.0, 5.0),
     "redbrick": (5.0, 5.0), "timber": (5.0, np.inf), "boards": (5.0, 5.0), "deck": (6.0, 6.0),
     "metal": (3.0, 3.0), "iron": (2.0, 2.0), "tread": (3.0, 3.0), "rust": (3.0, 3.0), "meadow": (8.0, 8.0),
@@ -79,10 +79,10 @@ DECALS = {"banner"}
 # texture as the sheet paints it. Any other colour wears the white cell in
 # that colour.
 LOOKS: dict[str, str] = {
-    "cobble": "#af828d", "slab": "#ae8094", "wall": "#a57f95", "mossbrick": "#9d7b8b", "roof": "#d9454d",
-    "grass": "#93af20", "planks": "#ec7e39", "block": "#b78aa2", "moss": "#aa8487", "brick": "#9d596a",
-    "redbrick": "#ba4f57", "timber": "#e47a40", "boards": "#e16a2c", "deck": "#d36330", "metal": "#6b596f",
-    "iron": "#625167", "tread": "#947790", "rust": "#7b4848", "meadow": "#95aa2a", "soil": "#b9724e",
+    "cobble": "#b1959c", "slab": "#b094a0", "wall": "#a9919f", "mossbrick": "#9f8a94", "roof": "#d8434a",
+    "grass": "#93af20", "planks": "#ec7c37", "block": "#b99aab", "moss": "#ad9698", "brick": "#9d596a",
+    "redbrick": "#b94e55", "timber": "#e47a40", "boards": "#e06728", "deck": "#d36330", "metal": "#66546e",
+    "iron": "#625167", "tread": "#9c8a9a", "rust": "#784646", "meadow": "#95aa2a", "soil": "#b9724e",
     "dirt": "#ba6346", "leaves": "#73941c", "blossom": "#f6b2dc", "bark": "#ac5330", "banner": "#ca4d42",
     "red": "#f2293a", "cream": "#fcc297", "gold": "#ecbd47", "endgrain": "#e0a065", "coal": "#584a62",
     "sack": "#eba264", "flowers": "#abb572", "pinkflowers": "#b08f6a",
@@ -452,6 +452,12 @@ def build_atlas() -> np.ndarray:
     end = np.where((np.maximum(abs(xx), abs(yy)) > 0.44)[..., None], np.array([0.78, 0.48, 0.28]), end)
     src["endgrain"] = np.clip(end, 0, 1)
     src["white"] = np.ones((8, 8, 3))
+    # the stone a little paler and greyer than the sheets paint it lit,
+    # as the plaza picture shows it in daylight
+    for name in ("cobble", "slab", "wall", "mossbrick", "block", "moss", "tread"):
+        img = src[name]
+        lum = (img @ LUMA)[..., None]
+        src[name] = np.clip((lum + (img - lum) * 0.7) * 0.88 + 0.12, 0, 1)
 
     atlas = np.ones((SIZE, SIZE, 3))
     for name, _ in CELLS:

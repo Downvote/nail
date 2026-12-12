@@ -365,6 +365,59 @@ and the calls made where they left something open (marked *call*).
   - *Call:* you come out 2 studs outside your stall's side door, facing the
     middle; benches without a stall come out on the road at the top of the
     ramp.
+- **The plaza, from the asset sheets** (later request: "use these textures
+  and props. match it completely to the reference, including the walls,
+  lights, small details, everything", with two sheets of textures and
+  props, kept in `tools/plaza/reference/`). This replaces the Meshy props
+  above.
+  - *Call:* the textures are cut from the two sheets into one plaza atlas
+    (`tools/plaza/plaza_skin.py`, `atlas.png`): cobbles, slabs, wall and
+    mossy brick, stone blocks, moss, stair treads, red roof tiles, planks,
+    timber, boards, red brick, metal, rust, bark, leaves, grass, soil,
+    cloth for the banners and a plain white cell for tinted pieces. Every
+    mesh in the square, props included, wears it. A face picks its cell by
+    the direction of its colour (a darker shade of a cell's key colour
+    wears the same cell, darker); any other colour wears the white cell,
+    tinted.
+  - *Call:* the stone cells are graded paler and greyer than the sheet
+    (30% of their colour taken out, lifted toward white), because the
+    reference square reads as pale mauve stone and the raw cells drew it
+    pink and dark. Two key colours were nudged so no two cells can be
+    confused: metal (`#66546e`) and stone blocks (`#b99aab`).
+  - *Call:* the props are modelled here with the workshop's kit after the
+    sheets, not by Meshy (the standing rule: Meshy only when asked):
+    `tools/plaza/kit_props.py`, 45 props, about 35,000 triangles in all.
+    Among them: the hammer statue, lamp post, hanging lamp, small, hanging
+    and pillar lanterns, banner pole and wall banner, bench, green, blossom
+    and pine trees made of leaf cubes, bushes, hedge, grass tufts, flowers,
+    rocks, a planter, the forge, anvil, bellows, coal (crate, bucket,
+    pile, embers), plank pile, big hammer, crates, barrel, chest, sack,
+    bucket, tool rack, workbench, shelf, log rack, gold, gem and stone
+    ore, the name board, a signpost and a pillar.
+  - *Call:* the square itself (`tools/plaza/build.py`) follows the
+    reference closer: a cobbled field with slab roads and studded curbs; a
+    slab band round the ring with two rows of studs; three stepped tiers
+    under the statue, which leans its hammer as in the picture; four
+    curved plank planters with bushes; each stall with a stone back wall,
+    low walls with timber caps, posts, beams and knee braces, tile roofs
+    with ridge caps, a forge with its bellows and coal, an anvil, crates,
+    barrels, a chest, tool rack, workbench, shelf, logs, ore, sacks, a big
+    hammer, lanterns on the beams and a hanging lamp at the door, and
+    fences with stone end posts; lawns with hedges, flowers and tufts; a
+    gatehouse with a stone arch, a gabled roof, crenellated walls, towers
+    with slit windows and banners; mossy cliff tiers with waterfalls; a
+    ramp down past pillar lanterns and fences to the meadow and a
+    signpost. Six meshes plus the stalls, about 70,000 triangles; 440
+    colliders, 234 lights, 454 props.
+  - *Call:* glow is still round: lamp and lantern globes are Neon balls
+    with lights, the forge has an ember ball, a light and sparks; one
+    violet lantern sits on the west cliff, as in the picture.
+  - *Call:* the old Meshy pipeline for the plaza is gone
+    (`meshy_props.py`, its prompts, `assets/plaza` and
+    `ReplicatedStorage.PlazaLooks`); git keeps it. `upload.py` now sends
+    the atlas image and the two models, and `Server.Systems.PlazaAsset`
+    sets each mesh's `TextureID` to the atlas. Uploaded: atlas
+    79720827187155, environment 78485792587907, props 96412885485997.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -770,9 +823,8 @@ with their sheet in `tools/catalogue.py`.
   are a guide, not captures.
 - The plaza has only been checked by its specs and offline renders
   (`tools/plaza/render.py`: its meshes and props drawn by
-  `tools/courtyard/preview.cjs`, the props in colours sampled at their
-  corners, not their full maps). Loading the uploaded models, the prop
-  textures, walking, the fade, the follow camera, the carried hammer and
-  the name boards have not been tried in Studio. The 70 prop maps were
-  still in Roblox's moderation review when uploaded; until they pass, the
-  props show untextured.
+  `tools/courtyard/preview.cjs` with the plaza atlas, without Roblox's
+  lighting). Loading the uploaded models, the atlas, walking, the fade,
+  the follow camera, the carried hammer and the name boards have not been
+  tried in Studio. The atlas image was still in Roblox's moderation review
+  when uploaded; until it passes, the plaza shows untextured.

@@ -14,9 +14,6 @@
       },
       "BossLooks": {
         "$path": "assets/bosses"
-      },
-      "PlazaLooks": {
-        "$path": "assets/plaza"
       }
     },
     "ServerScriptService": {
