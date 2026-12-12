@@ -17,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Format = require(Shared.Logic.Format)
@@ -928,10 +929,14 @@ local function onFrame(dt: number)
 end
 
 -- The judgement: the hit's word in its colour. It bounces in on every
--- strike.
+-- strike. An off-centre hit counts toward the ones that snap the nail.
 local function showJudgement(outcome: StrikeOutcome)
 	local style = QUALITY_TEXT[outcome.quality] or QUALITY_TEXT.Good
-	setText(refs.judgementWord, style.text)
+	local text = style.text
+	if outcome.quality == "Off" and (outcome.offs or 0) > 0 then
+		text = `{text} {outcome.offs}/{Config.OFF_SNAP}`
+	end
+	setText(refs.judgementWord, text)
 	Forge.setFancyFill(refs.judgementWord, Forge.fancyFill(style.color))
 	refs.judgement.Visible = true
 	judgeStart = os.clock()

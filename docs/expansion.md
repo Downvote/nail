@@ -131,9 +131,40 @@ and the calls made where they left something open (marked *call*).
     dark lower it. Menus (their own light) and bosses are left as they were.
 - **Paint ahead**: a SurfaceAppearance's maps only download when something
   first wears it, so a fresh slab showed its plain colour for a moment.
-  `Client.Controllers.TexturePreload` fetches the looks of the materials at
+  `Client.Controllers.TexturePreload` fetched the looks of the materials at
   least 1% likely to be next (at the luck the next nail is rolled with),
   the hammers they drop and the equipped hammer.
+  - *Later request:* "the slab textures hasnt been fixed yet, it still
+    shows a white material for awhile. make it such that materials are
+    queued before they are shown, preparing 5 materials in advance". The
+    run now keeps the next five materials rolled ahead of the one on the
+    bench (`RunState.upcoming`, `Config.MATERIAL_QUEUE`): a driven nail
+    takes the queue's first and one more is rolled onto its end. The
+    client fetches each queued slab's maps, and the maps of the hammer it
+    drops, as soon as it joins the queue, so each has about five nails'
+    time to load. It fetches them by content id
+    (`src/shared/LookMaps.luau`, written by `tools/lookmaps.py`, which the
+    slab, hammer and boss uploaders now run): handing ContentProvider the
+    SurfaceAppearance itself may not have loaded its maps at all, which
+    would explain why the earlier preload didn't help (not checked in
+    Studio). The slabs a fresh run is likely to open on, and the equipped
+    hammer, are fetched when you join. On your own bench the next slab
+    also waits, unseen, for its maps (`ContentProvider:GetAssetFetchStatus`)
+    before it drops in, but only as long as it can still land before the
+    hammer swings.
+  - *Call:* each queued material is rolled with the luck the run will have
+    when it comes up (one more break for every place in the queue), so the
+    climb is exactly as before. Lucky perfects and a frenzy, which add
+    luck at a moment, now count toward the material rolled at that moment,
+    which comes up five nails later.
+- **Three off-centre hits snap a nail** (later request: "make it such
+  that scoring 3 off centers in a single material causes it to snap"):
+  each nail counts its off-centre hits (`RunState.nailOffs`), and the third
+  snaps it and ends the run (`Config.OFF_SNAP`), however straight it
+  stands. The hit's word reads "Off center 1/3", "2/3" so the snap never
+  comes as a surprise. Good and perfect hits don't count; each nail starts
+  from none. *Call:* a revive saves the nail from it as from a bend snap,
+  and clears its count. Boss fights (off for now) keep their own rules.
 - **Boss arenas**: while you fight a boss the courtyard round your bench
   turns its way (`src/shared/BossArena.luau`, built by
   `Client.Controllers.BossArena`): the dragon's fire rises along the walls

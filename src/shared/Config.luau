@@ -44,6 +44,7 @@ Config.QUALITY_DEPTH = { Perfect = 1, Good = 0.6, Off = 0.25, Miss = 0 }
 Config.BEND_PER_OFFSET = 2.0 -- bend per sway unit outside the perfect window
 Config.PERFECT_STRAIGHTEN = 0.1 -- perfect hits pull bend this much toward 0
 Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
+Config.OFF_SNAP = 3 -- off-centre hits on one nail that snap it (a revive saves it)
 
 -- Every hit that touches the nail adds to the combo, even a glancing one; only
 -- a clean miss breaks it (and empties the bar).
@@ -62,6 +63,10 @@ Config.COMBO_SWAY_MAX = 1.5
 -- stops one strike timestamp from being sent over and over.
 Config.MIN_STRIKE_GAP = 0.06
 Config.START_DELAY = 1.5 -- seconds before the hammer starts swinging
+-- Materials rolled ahead of the one on the bench, so their paint is loaded
+-- before they drop in. Each is rolled with the luck the run will have when
+-- it comes up; lucky perfects and a frenzy count toward the one rolled then.
+Config.MATERIAL_QUEUE = 5
 Config.RESUME_DELAY = 1 -- seconds after un-pausing before it swings again
 Config.NAIL_TRANSITION = 1.6 -- pause between nails
 Config.NAIL_LENGTH_MM = 100

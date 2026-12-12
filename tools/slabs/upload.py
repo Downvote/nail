@@ -244,10 +244,20 @@ def write_module(ledger: dict, plan: dict[str, dict]) -> None:
     MODULE.write_text("\n".join(lines))
 
 
+def write_lookmaps() -> None:
+    # every look's maps by id, for the client to load ahead (tools/lookmaps.py)
+    spec = importlib.util.spec_from_file_location("lookmaps", HERE.parent / "lookmaps.py")
+    assert spec and spec.loader
+    lookmaps = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lookmaps)
+    lookmaps.write()
+
+
 def write(ledger: dict, plan: dict[str, dict]) -> None:
     n = write_looks(ledger, plan)
     write_module(ledger, plan)
     print(f"wrote {n} SurfaceAppearances to {LOOKS.relative_to(ROOT)} and {MODULE.relative_to(ROOT)}")
+    write_lookmaps()
 
 
 def upload(creator: dict, dry: bool, only: list[str]) -> None:

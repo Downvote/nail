@@ -138,6 +138,65 @@ return function(T)
 			expect(s.active).toBe(false)
 		end)
 
+		-- Glance off alternate sides of the head, so the nail stays nearly straight.
+		local function glance(state, t: number, side: number, stats: any?)
+			local _, good, contact = Run.windows(stats or starter, Run.nail(state))
+			local off = (good + contact) / 2
+			local at = nextAlignedTime(state, t + GAP, function()
+				return Run.headOffset(state.depth, state.bend) + side * off
+			end)
+			return Run.strike(state, at, stats or starter), at
+		end
+
+		it("snaps the nail on its third off-centre hit, however straight it stands", function()
+			local s = fresh()
+			local t = s.swayStart
+			local outcome
+			for n = 1, Config.OFF_SNAP do
+				outcome, t = glance(s, t, if n % 2 == 1 then 1 else -1)
+				expect(outcome.quality).toBe("Off")
+				expect(outcome.offs).toBe(n)
+				expect(math.abs(s.bend) < 1).toBe(true)
+				expect(outcome.snapped).toBe(n == Config.OFF_SNAP)
+			end
+			expect(s.active).toBe(false)
+			expect(outcome.depthGained).toBe(0)
+		end)
+
+		it("counts only off-centre hits, and each nail's afresh", function()
+			local s = fresh()
+			local t = firstCenterTime(s)
+			local outcome = Run.strike(s, t, starter)
+			expect(outcome.quality).toBe("Perfect")
+			expect(outcome.offs).toBe(0)
+			outcome, t = glance(s, t, 1)
+			expect(s.nailOffs).toBe(1)
+			-- the next nail starts with none
+			s.depth = 0.999
+			local driven = false
+			for _ = 1, 50 do
+				outcome = Run.strike(s, botStrikeTime(s), starter)
+				if outcome.nailCompleted then
+					driven = true
+					break
+				end
+			end
+			expect(driven).toBe(true)
+			expect(s.nailOffs).toBe(0)
+		end)
+
+		it("a revive saves a nail from its last off-centre hit and clears the count", function()
+			local s = fresh()
+			s.revives = 1
+			s.nailOffs = Config.OFF_SNAP - 1
+			local outcome = glance(s, s.swayStart, 1)
+			expect(outcome.quality).toBe("Off")
+			expect(outcome.revived).toBe(true)
+			expect(outcome.snapped).toBe(false)
+			expect(s.nailOffs).toBe(0)
+			expect(s.active).toBe(true)
+		end)
+
 		it("a clean miss drives nothing, bends nothing and breaks the combo", function()
 			local s = fresh()
 			Run.strike(s, firstCenterTime(s), starter)
@@ -283,6 +342,54 @@ return function(T)
 			local outcome = Run.strike(s, firstCenterTime(s), starter)
 			expect(outcome.nailsDriven).toBe(0)
 			expect(s.depth).toBeLessThan(1)
+		end)
+	end)
+
+	describe("material queue", function()
+		local strong = table.clone(statsFor("titanobsidian", 1e6))
+		strong.rank = 1
+
+		it("keeps MATERIAL_QUEUE materials rolled ahead of the one on the bench", function()
+			local s = Run.new(NOW, starter, 77)
+			expect(#s.upcoming).toBe(Config.MATERIAL_QUEUE)
+			for _, id in s.upcoming do
+				expect(Materials.exists(id)).toBe(true)
+			end
+		end)
+
+		it("rolls each one with the luck the run will have when it comes up", function()
+			local s = Run.new(NOW, starter, 77)
+			for i, id in s.upcoming do
+				local later = Run.clone(s)
+				later.level += i
+				later.nailsDriven += i
+				expect(id).toBe(Run.rollMaterial(later, starter, NOW))
+			end
+		end)
+
+		it(
+			"puts the queue's first on the bench when a nail is driven, and rolls one more",
+			function()
+				local s = Run.new(NOW, strong, 77)
+				s.boss = nil
+				for _ = 1, 3 do
+					local before = table.clone(s.upcoming)
+					local outcome = Run.strike(s, firstCenterTime(s), strong)
+					expect(outcome.nailCompleted).toBe(true)
+					expect(s.material).toBe(before[1])
+					expect(#s.upcoming).toBe(Config.MATERIAL_QUEUE)
+					for i = 1, Config.MATERIAL_QUEUE - 1 do
+						expect(s.upcoming[i]).toBe(before[i + 1])
+					end
+				end
+			end
+		)
+
+		it("gives a clone its own queue", function()
+			local s = Run.new(NOW, starter, 77)
+			local copy = Run.clone(s)
+			table.remove(copy.upcoming, 1)
+			expect(#s.upcoming).toBe(Config.MATERIAL_QUEUE)
 		end)
 	end)
 

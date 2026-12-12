@@ -161,6 +161,7 @@ def write(ledger: dict, manifest: dict) -> None:
     n = write_looks(ledger, manifest, wanted(manifest))
     write_module(ledger, manifest)
     print(f"wrote {n} SurfaceAppearances to {LOOKS.relative_to(ROOT)} and {MODULE.relative_to(ROOT)}")
+    _slabs.write_lookmaps()
 
 
 def upload(creator: dict, dry: bool, only: list[str] | None) -> None:

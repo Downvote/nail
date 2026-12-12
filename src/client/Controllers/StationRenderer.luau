@@ -31,6 +31,7 @@ local HammerModel = require(script.Parent.Parent.HammerModel)
 local Surface = require(script.Parent.Parent.Surface)
 local RunController = require(script.Parent.RunController)
 local Ambience = require(script.Parent.Ambience)
+local TexturePreload = require(script.Parent.TexturePreload)
 local Sounds = require(script.Parent.Parent.Sounds)
 
 type StrikeOutcome = Types.StrikeOutcome
@@ -362,6 +363,7 @@ type View = {
 	holdUntil: number,
 	flushUntil: number,
 	dropStart: number,
+	dropGo: boolean, -- the next block has started to fall (its paint is in, or it can't wait)
 	snapShown: boolean,
 	-- smooth hammer jumps when the sway is re-timed (run start, new nail, run
 	-- end, server correction): the jump fades out, the motion is never delayed
@@ -459,7 +461,8 @@ local function readVisual(view: View): Visual
 			pausedAt = run.pausedAt,
 			level = run.level,
 			material = run.material,
-			snapped = not run.active and math.abs(run.bend) >= 1,
+			snapped = not run.active
+				and (math.abs(run.bend) >= 1 or (run.nailOffs or 0) >= Config.OFF_SNAP),
 			boss = run.boss,
 		}
 	end
@@ -1096,6 +1099,7 @@ local function addStation(station: Instance)
 		holdUntil = 0,
 		flushUntil = 0,
 		dropStart = 0,
+		dropGo = false,
 		snapShown = false,
 		swayKey = "",
 		blendOffset = 0,
@@ -2059,6 +2063,15 @@ local function animateSplit(view: View, now: number)
 	end
 end
 
+-- How long the next block takes from starting to fall to coming to rest.
+local DROP_TIME = (function()
+	local total = math.sqrt(2 * DROP_HEIGHT / DROP_GRAVITY)
+	for _, hop in DROP_HOPS do
+		total += 2 * math.sqrt(2 * hop / DROP_GRAVITY)
+	end
+	return total
+end)()
+
 -- How high the next block is `t` seconds after it starts to fall: dropped
 -- from DROP_HEIGHT, it speeds up all the way down, then bounces a little.
 -- Also whether it has touched down yet, and whether it has come to rest.
@@ -2843,6 +2856,7 @@ local function updateView(view: View, now: number, serverNow: number)
 			view.splitAt = math.max(now, view.holdUntil) + FLUSH_TIME
 			view.flushUntil = view.splitAt
 			view.dropStart = view.splitAt + NEXT_BLOCK_DELAY
+			view.dropGo = false
 			view.dropLanded = false
 		end
 		view.lastLevel = visual.level
@@ -2873,8 +2887,21 @@ local function updateView(view: View, now: number, serverNow: number)
 	local dropOffset = 0
 	local nailHidden = false
 	if view.dropStart > 0 and now >= view.flushUntil then
+		-- On your own bench the next block waits, unseen, for its paint to
+		-- load, for as long as it can still land before the hammer swings.
+		if not view.dropGo and now >= view.dropStart then
+			local latest = now + (visual.swayStart - serverNow) - DROP_TIME
+			if
+				not isMine(view.station)
+				or now >= latest
+				or TexturePreload.ready(view.lastMaterial)
+			then
+				view.dropGo = true
+				view.dropStart = now
+			end
+		end
 		local t = now - view.dropStart
-		if t < 0 then
+		if t < 0 or not view.dropGo then
 			nailHidden = true -- between the split and the next block
 		else
 			local offset, touched, resting = dropOffsetAt(t)

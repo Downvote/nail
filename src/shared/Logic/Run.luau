@@ -52,12 +52,11 @@ function Run.luckKnee(rank: number): number
 	return math.max(1, rank / (Config.LUCK_KNEE * decades ^ Config.LUCK_KNEE_EXP))
 end
 
--- The run's luck at t: 1, plus the hammer's luck for every material broken
--- (times LUCK_PER_BREAK), reaching toward the hammer's own rarity but slowly
--- past the knee, never behind a plain hammer's; plus lucky perfects; times
--- the frenzy's.
-function Run.luck(state: RunState, stats: RunStats, t: number): number
-	local n = state.nailsDriven
+-- The run's luck at t after `n` materials broken: 1, plus the hammer's luck
+-- for every one (times LUCK_PER_BREAK), reaching toward the hammer's own
+-- rarity but slowly past the knee, never behind a plain hammer's; plus lucky
+-- perfects; times the frenzy's.
+local function luckAt(state: RunState, stats: RunStats, t: number, n: number): number
 	local climb = 1 + Config.LUCK_PER_BREAK * stats.luck * n
 	local rank = stats.rank or 1
 	if rank > 1 then
@@ -75,10 +74,33 @@ function Run.luck(state: RunState, stats: RunStats, t: number): number
 	return if Run.inFrenzy(state, t) then base * stats.frenzyLuck else base
 end
 
+-- The run's luck at t, with the materials broken so far.
+function Run.luck(state: RunState, stats: RunStats, t: number): number
+	return luckAt(state, stats, t, state.nailsDriven)
+end
+
+-- The material of the nail at `level`, rolled at t: with the luck the run
+-- will have reached by then (a break for every level between), and the
+-- lucky perfects and frenzy it has at t.
+local function rollAt(state: RunState, stats: RunStats, t: number, level: number): string
+	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
+	local n = state.nailsDriven + (level - state.level)
+	return Materials.roll(luckAt(state, stats, t, n), u).id
+end
+
 -- The material the nail at the state's current level is made of.
 function Run.rollMaterial(state: RunState, stats: RunStats, t: number): string
-	local u = Rng.unit(state.seed, Rng.MATERIAL, state.level)
-	return Materials.roll(Run.luck(state, stats, t), u).id
+	return rollAt(state, stats, t, state.level)
+end
+
+-- Keeps Config.MATERIAL_QUEUE materials rolled ahead of the one on the
+-- bench (`upcoming`, next first), so the client has their paint loaded
+-- long before they drop in.
+local function fillQueue(state: RunState, stats: RunStats, t: number)
+	while #state.upcoming < Config.MATERIAL_QUEUE do
+		local level = state.level + #state.upcoming + 1
+		table.insert(state.upcoming, rollAt(state, stats, t, level))
+	end
 end
 
 function Run.nail(state: RunState): NailDef
@@ -295,6 +317,7 @@ local function blankOutcome(quality: Quality, hammerX: number): StrikeOutcome
 		patternDone = false,
 		tornOut = false,
 		snapped = false,
+		offs = 0,
 	}
 end
 
@@ -308,6 +331,7 @@ local function setUpNail(state: RunState, at: number)
 	state.depth = 0
 	state.bend = 0
 	state.nailStrikes = 0
+	state.nailOffs = 0
 	local material = Materials.get(state.material)
 	state.boss = if material.boss then Boss.new(material.boss, bossSeed(state), at) else nil
 end
@@ -333,6 +357,7 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		lastStrike = 0,
 		pausedAt = 0,
 		nailStrikes = 0,
+		nailOffs = 0,
 		totalDepth = 0,
 		nailsDriven = 0,
 		coinsEarned = 0,
@@ -342,8 +367,10 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		frenzyUntil = 0,
 		boss = nil,
 		seq = 0,
+		upcoming = {},
 	}
 	state.material = Run.rollMaterial(state, stats, now)
+	fillQueue(state, stats, now)
 	local material = Materials.get(state.material)
 	local start = now + Config.START_DELAY + (if material.boss then Config.BOSS_INTRO else 0)
 	setUpNail(state, start)
@@ -355,6 +382,7 @@ end
 function Run.clone(state: RunState): RunState
 	local copy = table.clone(state)
 	copy.found = table.clone(state.found)
+	copy.upcoming = table.clone(state.upcoming)
 	local boss = state.boss
 	if boss then
 		local bossCopy = table.clone(boss)
@@ -369,7 +397,7 @@ function Run.clone(state: RunState): RunState
 end
 
 -- QA (the /boss and /material commands): make the current nail one of
--- `materialId`, swinging after its entrance.
+-- `materialId`, swinging after its entrance. The queue behind it stays.
 function Run.forceMaterial(state: RunState, t: number, materialId: string)
 	if not Materials.exists(materialId) then
 		return
@@ -408,8 +436,9 @@ local function sign(x: number): number
 	return if x >= 0 then 1 else -1
 end
 
--- The current nail is done: it joins the run's finds, the level goes up and
--- the next material is rolled. (Coins and depth are the caller's.)
+-- The current nail is done: it joins the run's finds, the level goes up,
+-- the next material comes off the queue and one more is rolled onto its
+-- end. (Coins and depth are the caller's.)
 local function breakNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	table.insert(state.found, state.material)
 	table.insert(outcome.found, state.material)
@@ -417,7 +446,8 @@ local function breakNail(state: RunState, stats: RunStats, t: number, outcome: S
 	outcome.nailsDriven += 1
 	state.nailsDriven += 1
 	state.level += 1
-	state.material = Run.rollMaterial(state, stats, t)
+	state.material = table.remove(state.upcoming, 1) or Run.rollMaterial(state, stats, t)
+	fillQueue(state, stats, t)
 	state.boss = nil
 end
 
@@ -546,11 +576,16 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 		state.doubleTapAt = t + stats.doubleTap
 	end
 
-	local snapping = math.abs(newBend) >= 1
+	-- Too many glancing hits on one nail snap it, however straight it stands.
+	local offs = state.nailOffs + (if quality == "Off" then 1 else 0)
+	local snapping = math.abs(newBend) >= 1 or offs >= Config.OFF_SNAP
 	if snapping and tryRevive(state, stats, t, outcome) then
 		newBend = 0
+		offs = 0
 		snapping = false
 	end
+	state.nailOffs = offs
+	outcome.offs = offs
 
 	-- Depth: a snapping strike drives nothing.
 	local depthGained = 0

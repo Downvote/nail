@@ -1,161 +1,164 @@
 --!strict
--- Fetches the paint a run is likely to need before it needs it, so a new
--- slab drops in already painted. A SurfaceAppearance's maps are only
--- downloaded the first time something wears it; without this a rare
--- material showed its plain colour for a moment after it dropped.
+-- Loads the paint a run needs before it is shown. The run keeps the next
+-- Config.MATERIAL_QUEUE materials rolled ahead (RunState.upcoming): as each
+-- joins the queue its slab's maps, and the maps of the hammer it drops, are
+-- fetched by content id (Shared.LookMaps), the slab on the bench first and
+-- then the queue in order. Fetching by id loads the images whatever
+-- ContentProvider makes of a SurfaceAppearance itself. The equipped
+-- hammer's maps, and the slabs a fresh run is likely to open on, are
+-- fetched as soon as the player joins.
 --
--- While a run goes on, every material at least LIKELY to be the next one
--- (Shared.Logic.Materials.odds, at the luck the next nail is rolled with)
--- has its slab's look fetched, and the look of the hammer it can drop; a
--- boss's look when its fight is that likely. The equipped hammer's look is
--- fetched at once. Each look is fetched once.
+-- StationRenderer asks `ready` before the next slab drops in, and holds it
+-- back (as long as it can still land before the hammer swings) until its
+-- maps have loaded.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local HammerMesh = require(Shared.HammerMesh)
-local SlabSkin = require(Shared.SlabSkin)
+local LookMaps = require(Shared.LookMaps)
 local Hammers = require(Shared.Logic.Hammers)
 local Materials = require(Shared.Logic.Materials)
-local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
 
 local TexturePreload = {}
 
--- a material at least this likely to be next is fetched ahead
-local LIKELY = 0.01
--- at most this many materials ahead at a time
-local MOST = 16
--- how often the odds are looked at again, at most (seconds)
-local EVERY = 1
+-- a fresh run's first slab is at least this likely to be one of these
+local OPENING = 0.01
 
-local fetched: { [Instance]: true } = {}
+local asked: { [string]: true } = {}
 
-local function fetch(looks: { Instance })
-	local fresh: { Instance } = {}
-	for _, look in looks do
-		if not fetched[look] then
-			fetched[look] = true
-			table.insert(fresh, look)
-		end
-	end
-	if #fresh > 0 then
-		task.spawn(function()
-			local ok, err = pcall(function()
-				ContentProvider:PreloadAsync(fresh)
-			end)
-			if not ok then
-				warn(`[TexturePreload] {err}`)
-			end
-		end)
-	end
-end
-
-local function hammerLook(templateId: string): Instance?
-	local info = HammerMesh.hammers[templateId]
-	local looks = ReplicatedStorage:FindFirstChild("HammerLooks")
-	return if info and looks then looks:FindFirstChild(info.atlas) else nil
-end
-
-local function bossLooks(materialId: string, into: { Instance })
-	local looks = ReplicatedStorage:FindFirstChild("BossLooks")
-	if not looks then
+-- Fetches every id not asked for yet, in one go.
+local function want(ids: { string }?)
+	if not ids then
 		return
 	end
+	local fresh: { string } = {}
+	for _, id in ids do
+		if not asked[id] then
+			asked[id] = true
+			table.insert(fresh, id)
+		end
+	end
+	if #fresh == 0 then
+		return
+	end
+	task.spawn(function()
+		local ok, err = pcall(function()
+			ContentProvider:PreloadAsync(fresh)
+		end)
+		if not ok then
+			warn(`[TexturePreload] {err}`)
+		end
+	end)
+end
+
+local function slabMaps(materialId: string): { string }?
+	-- endless levels share their base's look
+	return LookMaps.slabs[string.match(materialId, "^([^+]+)") or materialId]
+end
+
+local function hammerMaps(templateId: string): { string }?
+	local info = HammerMesh.hammers[templateId]
+	return if info then LookMaps.hammers[info.atlas] else nil
+end
+
+local function bossMaps(materialId: string)
 	for _, boss in Config.BOSSES do
 		if boss.material == materialId then
 			local prefix = `Boss_{boss.id}_`
-			for _, look in looks:GetChildren() do
-				if string.sub(look.Name, 1, #prefix) == prefix then
-					table.insert(into, look)
+			for name, ids in LookMaps.bosses do
+				if string.sub(name, 1, #prefix) == prefix then
+					want(ids)
 				end
 			end
 		end
 	end
 end
 
--- The materials likeliest to be next at `luck`, likeliest first.
-local function likely(luck: number): { string }
-	local found: { { id: string, p: number } } = {}
-	for _, material in Materials.list() do
-		local p = Materials.odds(material, luck)
-		if p >= LIKELY then
-			table.insert(found, { id = material.id, p = p })
-		end
+-- A material's slab, then the hammer it drops (and its boss, if it has one).
+local function material(materialId: string)
+	want(slabMaps(materialId))
+	local template = Hammers.forMaterial(materialId)
+	if template then
+		want(hammerMaps(template.id))
 	end
-	table.sort(found, function(a, b)
-		return a.p > b.p
-	end)
-	local ids = {}
-	for i = 1, math.min(#found, MOST) do
-		ids[i] = found[i].id
-	end
-	return ids
+	bossMaps(materialId)
 end
 
-local function ahead()
-	local state, stats = State.run, State.runStats
-	if not state or not stats then
+-- Whether a material's slab maps have all come in (or failed for good):
+-- true for a material with no painted slab.
+function TexturePreload.ready(materialId: string): boolean
+	local ids = slabMaps(materialId)
+	if not ids then
+		return true
+	end
+	want(ids)
+	local ok, done = pcall(function()
+		for _, id in ids do
+			local status = ContentProvider:GetAssetFetchStatus(id)
+			if status == Enum.AssetFetchStatus.Loading or status == Enum.AssetFetchStatus.None then
+				return false
+			end
+		end
+		return true
+	end)
+	-- if the status can't be read, never hold a slab back for it
+	return not ok or done == true
+end
+
+local lastQueue = ""
+
+-- The slab on the bench and the queue behind it, in order.
+local function queued()
+	local state = State.run
+	if not state then
 		return
 	end
-	local t = Workspace:GetServerTimeNow()
-	-- the next nail is rolled after this one breaks, a little luckier
-	local luck = Run.luck(state, stats, t) + Config.LUCK_PER_BREAK * stats.luck
-	local looks: { Instance } = {}
-	for _, id in likely(luck) do
-		local slab = SlabSkin.look(id)
-		if slab then
-			table.insert(looks, slab)
-		end
-		local template = Hammers.forMaterial(id)
-		local hammer = template and hammerLook(template.id)
-		if hammer then
-			table.insert(looks, hammer)
-		end
-		bossLooks(id, looks)
+	local upcoming = state.upcoming or {}
+	local key = state.material .. "|" .. table.concat(upcoming, ",")
+	if key == lastQueue then
+		return
 	end
-	-- and the one on the bench now
-	local current = SlabSkin.look(state.material)
-	if current then
-		table.insert(looks, current)
+	lastQueue = key
+	material(state.material)
+	for _, id in upcoming do
+		material(id)
 	end
-	fetch(looks)
 end
 
 local function equipped()
 	local profile = State.profile
-	if not profile then
-		return
+	if profile then
+		want(hammerMaps(Hammers.equipped(profile).template))
 	end
-	local look = hammerLook(Hammers.equipped(profile).template)
-	if look then
-		fetch({ look })
+end
+
+-- The slabs a fresh run most likely opens on, likeliest first.
+local function opening()
+	local list: { { id: string, p: number } } = {}
+	for _, m in Materials.list() do
+		local p = Materials.odds(m, 1)
+		if p >= OPENING then
+			table.insert(list, { id = m.id, p = p })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.p > b.p
+	end)
+	for _, entry in list do
+		want(slabMaps(entry.id))
 	end
 end
 
 function TexturePreload.start()
-	local last = -math.huge
-	local pending = false
-	State.RunChanged:Connect(function()
-		local now = os.clock()
-		if now - last >= EVERY then
-			last = now
-			ahead()
-		elseif not pending then
-			pending = true
-			task.delay(EVERY, function()
-				pending = false
-				last = os.clock()
-				ahead()
-			end)
-		end
-	end)
+	State.RunChanged:Connect(queued)
 	State.ProfileChanged:Connect(equipped)
 	equipped()
-	ahead()
+	opening()
+	queued()
 end
 
 return TexturePreload

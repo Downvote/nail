@@ -197,6 +197,7 @@ export type RunState = {
 	lastStrike: number,
 	pausedAt: number, -- when the run was paused (0: running); its clock stands still from then
 	nailStrikes: number, -- strikes taken on the current nail
+	nailOffs: number, -- off-centre hits on the current nail (Config.OFF_SNAP of them snap it)
 	totalDepth: number, -- mm driven this run
 	nailsDriven: number,
 	coinsEarned: number, -- fractional; profile gets the whole part
@@ -206,6 +207,7 @@ export type RunState = {
 	frenzyUntil: number, -- a frenzy lasts until here
 	boss: BossState?,
 	seq: number, -- accepted strike counter
+	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
 }
 
 export type StrikeOutcome = {
@@ -229,6 +231,7 @@ export type StrikeOutcome = {
 	patternDone: boolean,
 	tornOut: boolean, -- a boss pulled the nail out
 	snapped: boolean, -- the run ended on this strike (a snap or a nail torn out)
+	offs: number, -- off-centre hits on the struck nail so far, this one included
 }
 
 -- Server -> client payloads
