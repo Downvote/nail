@@ -650,6 +650,23 @@ and the calls made where they left something open (marked *call*).
     is now also stored in the place (the Terrain's `MaterialColors` in
     `default.project.json`), not only set by the server at startup, so
     it shows in Studio's edit view too.
+  - *Call (lit like the lawn)* ("make it shorter, the color of the light
+    colored grass", with a Studio picture: dark green blades beside a
+    bright lime lawn). Sampled from that picture, the blades drew about
+    `#004D00` and the lawn `#E9FA00`. With colours that close underneath,
+    the blades were getting about a tenth of the lawn's light (estimated
+    through the colour grade), so no colour alone could match them.
+    Roblox's grass blades seem to take their light from the terrain they
+    grow from, and that ground lay 0.2 studs under the lawn mesh, in its
+    shadow. So the level grass of the plaza's ground (the lawns, the
+    valley, the lake's shore and the meadow, not the mountains' ledges)
+    is now its own mesh, `PlazaLawns`, which casts no shadow; a level
+    floor shades nothing else anyway. The covered colliders already cast
+    none once the meshes load. The blades are now the lawn texture's own
+    average, `#93AF20`, and half as tall again (`GrassLength` 0.25).
+    The environment was re-uploaded with the new mesh, at the same
+    398,385 triangles. A spec checks every grass rectangle lies under a
+    lawn mesh.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -1078,8 +1095,11 @@ with their sheet in `tools/catalogue.py`.
   Studio. The offline renders draw water flat blue and draw no terrain
   grass at all. Untried: whether the blades come up through the lawn
   meshes as planned (terrain grass is known to show through parts laid
-  on it), how the blades look at `GrassLength` 0.5 and `#70A129`, and
-  whether the ring's lines slide the right way to join up. If the lines
+  on it), whether they are now lit like the lawn (that their darkness
+  came from the lawn's shadow on the ground under it is a reading of the
+  picture, not tested), how they look at `GrassLength` 0.25 and
+  `#93AF20`, and whether the ring's lines slide the right way to join up.
+  If the blades stay dark, the lawn's shadow was not the cause. If the lines
   jump at every joint, flip the sign of the phase in `ring_water` in
   `tools/plaza/build.py`. To change the blades' height or colour, edit
   `GrassLength` or `MaterialColors.Grass` in `default.project.json` (and

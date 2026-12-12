@@ -19,9 +19,9 @@ local Wind = require(Shared.Logic.Wind)
 
 local PlazaGrass = {}
 
--- halfway between the lawns as drawn (texture under the baked light,
--- #8FA41E) and the leaves' middle greens (#529E34)
-local COLOUR = Color3.fromHex("#70A129")
+-- the lawns' own light green: their texture's average
+-- (default.project.json sets the same)
+local COLOUR = Color3.fromHex("#93AF20")
 local WIND_SPEED = 9 -- studs a second
 local BATCH = 100 -- blocks filled between yields
 

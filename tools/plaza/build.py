@@ -322,9 +322,18 @@ def size_of(pid: str) -> np.ndarray:
 
 
 def flat(part: Part, pts, y: float, col) -> None:
-    """A level convex polygon (x, z corners) at height y, facing up."""
+    """A level convex polygon (x, z corners) at height y, facing up. Grass
+    on the ground (the lawns, the valley, the lake's shore, the meadow; not
+    the mountains' ledges) goes in the Lawns meshes whatever `part` says:
+    Roblox's terrain grass grows up through it (grass()) and its blades
+    take their light from the ground they stand on, just under this face,
+    so the game has the Lawns meshes cast no shadow
+    (Server.Systems.PlazaAsset)."""
     xs, zs = [float(a) for a, _ in pts], [float(b) for _, b in pts]
-    P.flats.append((min(xs), max(xs), min(zs), max(zs), float(y), plaza_skin.look_of(col)[0] in ("grass", "meadow")))
+    grassy = plaza_skin.look_of(col)[0] in ("grass", "meadow")
+    P.flats.append((min(xs), max(xs), min(zs), max(zs), float(y), grassy))
+    if grassy and y <= LAWN_TOP + 1e-6:
+        part = P.scene.part("Lawns")
     pts = [(float(a), y, float(b)) for a, b in pts]
     polygon(part, np.eye(4), pts, col, outward=(np.mean([p[0] for p in pts]), y - 1, np.mean([p[2] for p in pts])))
 

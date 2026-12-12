@@ -38,7 +38,7 @@ export type Prop = {
 }
 
 return {
-	envAssetId = 101898308003488,
+	envAssetId = 89659735352783,
 	propsAssetId = 91107054719009,
 	textureId = "rbxassetid://79720827187155",
 	envTextureId = "rbxassetid://136815671052350",
@@ -50,9 +50,15 @@ return {
 	env = {
 		{
 			name = "PlazaGround",
-			triangles = 13672,
-			min = Vector3.new(-308, -14.5, -596),
-			max = Vector3.new(308, 0.219999999, 488),
+			triangles = 12636,
+			min = Vector3.new(-308, -14.5, -594),
+			max = Vector3.new(308, 0.219999999, 364),
+		},
+		{
+			name = "PlazaLawns",
+			triangles = 2476,
+			min = Vector3.new(-308, -12, -596),
+			max = Vector3.new(308, 0.119999997, 488),
 		},
 		{
 			name = "PlazaRing",
@@ -182,37 +188,37 @@ return {
 		},
 		{
 			name = "PlazaGarden0",
-			triangles = 7228,
+			triangles = 6588,
 			min = Vector3.new(-99, 0, -153),
 			max = Vector3.new(99, 0.5, 153),
 		},
 		{
 			name = "PlazaGarden1",
-			triangles = 13360,
+			triangles = 13248,
 			min = Vector3.new(-163, 0.0399999991, -153),
 			max = Vector3.new(163, 2.9000001, 49),
 		},
 		{
 			name = "PlazaGarden2",
-			triangles = 13048,
+			triangles = 12936,
 			min = Vector3.new(-203, 0.0399999991, -153),
 			max = Vector3.new(203, 2.9000001, 153),
 		},
 		{
 			name = "PlazaGarden3",
-			triangles = 4848,
+			triangles = 4712,
 			min = Vector3.new(-273, 0.0399999991, -153),
 			max = Vector3.new(273, 0.5, 153),
 		},
 		{
 			name = "PlazaGarden4",
-			triangles = 14652,
+			triangles = 14532,
 			min = Vector3.new(-273, 0.0399999991, -49),
 			max = Vector3.new(273, 2.9000001, 153),
 		},
 		{
 			name = "PlazaGarden5",
-			triangles = 9948,
+			triangles = 9628,
 			min = Vector3.new(-306, 0.0399999991, -180),
 			max = Vector3.new(306, 0.5, 178),
 		},
