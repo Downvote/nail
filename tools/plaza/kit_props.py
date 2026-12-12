@@ -1,0 +1,1045 @@
+#!/usr/bin/env python3
+"""The plaza's props, modelled after the user's asset sheets
+(reference/sheet1.webp, reference/sheet2.webp) with the courtyard's kit and
+dressed in the plaza atlas (plaza_skin.py): lamps and lanterns, banners,
+the golden hammer, voxel trees and bushes, flowers, the forge, the anvil on
+its stump, the plank pile with its nail, the big wooden hammer, crates,
+barrels, buckets, sacks, a chest, the tool rack, the workbench, shelves, a
+log rack, bellows, coal and ore, benches, sign boards and posts, stone
+pillars, rocks and grass.
+
+Each prop is built standing on its foot (the middle of its base) at the
+origin, its front toward +Z, in studs. What glows on it (a lantern's
+middle, a forge's coals) is not part of the mesh: the game puts a Neon
+ball there, with a light, so only round things glow. Every face wears the
+atlas: faces show whole cells ("fit"), banners their cloth whole.
+
+It writes:
+  tools/plaza/out/props.fbx    every prop as one MeshPart, Prop_<id>, side
+                               by side along X (GAP apart)
+  tools/plaza/out/props.json   each prop's exported bounds and offset, its
+                               size, foot, triangles, glows and hull
+
+    python3 tools/plaza/kit_props.py                   # every prop
+    python3 tools/plaza/kit_props.py --sheet OUT.png   # and a review sheet
+    python3 tools/plaza/kit_props.py --only anvil --sheet OUT.png
+
+Needs numpy; the sheet needs Pillow, Node and Playwright.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "courtyard"))
+sys.path.insert(0, str(HERE))
+import fbx  # noqa: E402
+import kit  # noqa: E402
+import plaza_skin  # noqa: E402
+from kit import Part, Rx, Ry, Rz, T, apply, beam, block, contact_shade, frame_between, lathe, normals, slab, shade  # noqa: E402
+from plaza_skin import L, rgb  # noqa: E402
+
+OUT = HERE / "out"
+GAP = 6.0
+
+# flat colours (the atlas's white cell), for what the sheets paint plain
+LEAF_TINT = rgb("#78c23a")
+PETAL = rgb("#fff6ea")
+PETAL_PINK = rgb("#f49cc4")
+HEART = rgb("#ffc93a")
+ROPE = rgb("#c8955a")
+LEATHER = rgb("#7a4a36")
+ROCK = rgb("#a690ad")
+JARS = [rgb("#5f86d6"), rgb("#6cb46a"), rgb("#d0606a"), rgb("#b07a4a")]
+GEMS = {"gold": None, "ruby": rgb("#e0444c"), "sapphire": rgb("#4f86f0"), "amethyst": rgb("#a564e6"),
+        "crystal": rgb("#dbe8ff"), "silver": rgb("#c9c9d6")}
+
+# the name board's face, where the game hangs the owner's name: its size
+# and middle in the prop's frame (its front toward +Z)
+SIGN_FACE = {"size": [7.6, 2.5, 0.1], "centre": [0.0, 2.6, 0.2]}
+
+
+class Prop:
+    """One prop as it is built: its triangles and where it glows."""
+
+    def __init__(self, pid: str):
+        self.pid = pid
+        self.part = Part(f"Prop_{pid}")
+        self.glows: list[dict] = []
+        self.ground = True  # stands on the ground: darken its foot
+
+    def glow(self, kind: str, at, r: float) -> None:
+        self.glows.append({"kind": kind, "centre": [round(float(v), 4) for v in at], "radius": round(float(r), 4)})
+
+
+BUILDERS: dict[str, Callable[[Prop, np.random.Generator], None]] = {}
+
+
+def builds(fn):
+    BUILDERS[fn.__name__] = fn
+    return fn
+
+
+# ------------------------------------------------------------------ helpers
+
+
+def box(p: Part, lo, hi, col, c: float = 0.06, **kw) -> None:
+    kit.box_between(p, lo, hi, col, c, **kw)
+
+
+def rod(p: Part, a, b, r: float, col, seg: int = 8, caps: bool = True) -> None:
+    """A round bar from a to b."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    n = float(np.linalg.norm(b - a))
+    lathe(p, frame_between(a, b) @ Rz(-90), [(r, -n / 2), (r, n / 2)], seg, col, cap_bottom=caps, cap_top=caps)
+
+
+def cap(p: Part, m: np.ndarray, r: float, seg: int, col, phase: float = 0.0) -> None:
+    """A flat round lid of radius r in m's XZ plane, facing m's +Y."""
+    a = phase + np.arange(seg) * 2 * np.pi / seg
+    kit.polygon(p, m, [(r * np.cos(t), 0.0, r * np.sin(t)) for t in a], col, outward=(0, -1, 0))
+
+
+def sphere(c, r: float, seg: int = 10) -> tuple[np.ndarray, np.ndarray]:
+    """A ball's triangles and normals (the review sheet's glows)."""
+    th = np.linspace(0, np.pi, seg // 2 + 1)
+    ph = np.linspace(0, 2 * np.pi, seg + 1)
+    tris = []
+    for i in range(len(th) - 1):
+        for j in range(seg):
+            a = [(th[i], ph[j]), (th[i + 1], ph[j]), (th[i + 1], ph[j + 1]), (th[i], ph[j + 1])]
+            q = [np.array([np.sin(t) * np.cos(f), np.cos(t), np.sin(t) * np.sin(f)]) for t, f in a]
+            tris += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+    n = np.array(tris)
+    return np.asarray(c) + n * r, n
+
+
+def lantern(pr: Prop, m: np.ndarray, s: float = 1.0, kind: str = "lantern") -> None:
+    """The sheets' lantern, its middle at m: an iron base and rim, four
+    corner bars, a four-sided roof with a ring on top; a ball glows inside."""
+    p = pr.part
+    iron = L("iron", 0.8)
+    w, h = 0.9 * s, 1.0 * s
+    block(p, m @ T(0, -h / 2 - 0.07 * s, 0), (w + 0.22 * s, 0.14 * s, w + 0.22 * s), iron, c=0.035 * s)
+    block(p, m @ T(0, -h / 2 - 0.2 * s, 0), (w * 0.62, 0.12 * s, w * 0.62), iron, c=0.025 * s)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            block(p, m @ T(sx * w / 2, 0, sz * w / 2), (0.11 * s, h, 0.11 * s), iron, c=0.02 * s)
+    block(p, m @ T(0, h / 2 + 0.05 * s, 0), (w + 0.18 * s, 0.1 * s, w + 0.18 * s), iron, c=0.03 * s)
+    lathe(p, m @ T(0, h / 2 + 0.1 * s, 0), [(0.82 * s, 0), (0.82 * s, 0.07 * s), (0.16 * s, 0.46 * s),
+                                           (0.13 * s, 0.56 * s)], 4, iron, phase=np.pi / 4)
+    lathe(p, m @ T(0, h / 2 + 0.8 * s, 0) @ Rx(90), [(0.17 * s, -0.04 * s), (0.17 * s, 0.04 * s), (0.1 * s, 0.04 * s),
+                                                     (0.1 * s, -0.04 * s)], 8, iron, cap_bottom=False, cap_top=False)
+    pr.glow(kind, apply(m, [0, 0, 0]), 0.4 * s)
+
+
+def banner_cloth(p: Part, m: np.ndarray, w: float, h: float, col=None) -> None:
+    """A swallow-tailed cloth hanging from m (the middle of its top edge),
+    facing +Z: the sheet's red banner with its crossed hammers (or plain,
+    in `col`)."""
+    notch = 0.22 * h
+    halves = [[(-w / 2, 0), (0, 0), (0, -h + notch), (-w / 2, -h)], [(0, 0), (w / 2, 0), (w / 2, -h), (0, -h + notch)]]
+    col = L("banner") if col is None else col
+    with plaza_skin.decal(m @ T(0, -h / 2, 0), w, h):
+        for half in halves:
+            kit.prism(p, m, half, 0.08, col, c=0.0)
+
+
+def stone_foot(p: Part, w: float, h: float, col=None) -> None:
+    """A stone block under a post, chamfered, its top a little smaller."""
+    col = L("block") if col is None else col
+    box(p, (-w / 2, 0, -w / 2), (w / 2, h * 0.75, w / 2), col, c=0.1, skip=("y-",))
+    box(p, (-w / 2 + 0.12, h * 0.75, -w / 2 + 0.12), (w / 2 - 0.12, h, w / 2 - 0.12), shade(col, 0.92), c=0.08)
+
+
+def lump(p: Part, m: np.ndarray, s: float, col, rng: np.random.Generator, c: float = 0.12) -> None:
+    """A faceted lump (coal, ore, a rock)."""
+    block(p, m @ Ry(rng.uniform(0, 90)) @ Rx(rng.uniform(-18, 18)) @ Rz(rng.uniform(-18, 18)),
+          (s, s * rng.uniform(0.7, 0.9), s * rng.uniform(0.8, 1.0)), shade(col, rng.uniform(0.85, 1.0)), c=c * s)
+
+
+def voxels(p: Part, lumps, cube: float, col, rng: np.random.Generator, y_squash: float = 0.9) -> None:
+    """A lumpy blob of cubes (a voxel canopy, bush or hedge): every cube on
+    a grid inside any of the ellipsoid `lumps` ((centre, radii)) that shows
+    (has an empty neighbour), each a little off the grid."""
+    lumps = [(np.asarray(c, float), np.asarray(r, float)) for c, r in lumps]
+    lo = np.min([c - r for c, r in lumps], axis=0)
+    hi = np.max([c + r for c, r in lumps], axis=0)
+    step = np.array([cube, cube * y_squash, cube])
+    base = (lo + hi) / 2
+    n = np.ceil((hi - lo) / step / 2).astype(int) + 1
+
+    def inside(i: int, j: int, k: int) -> bool:
+        q = base + np.array([i, j, k]) * step
+        return any(float((((q - c) / r) ** 2).sum()) <= 1.0 for c, r in lumps)
+
+    for i in range(-n[0], n[0] + 1):
+        for j in range(-n[1], n[1] + 1):
+            for k in range(-n[2], n[2] + 1):
+                if not inside(i, j, k):
+                    continue
+                if all(inside(i + a, j + b, k + c) for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0),
+                                                                   (0, 0, 1), (0, 0, -1))):
+                    continue
+                q = base + np.array([i, j, k]) * step + rng.uniform(-0.07, 0.07, 3) * cube
+                s = cube * rng.uniform(1.0, 1.1)
+                block(p, T(*q), (s, s * y_squash, s), shade(col, rng.uniform(0.86, 1.0)), c=0.14 * cube)
+
+
+def canopy(centre, r: float, rng: np.random.Generator, k: int = 5) -> list:
+    """A canopy's lumps: one in the middle, k round it, a little lower."""
+    cx, cy, cz = centre
+    out = [((cx, cy + r * 0.15, cz), (r * 0.8, r * 0.7, r * 0.8))]
+    for i in range(k):
+        a = 2 * np.pi * i / k + rng.uniform(-0.3, 0.3)
+        d = r * rng.uniform(0.42, 0.55)
+        out.append(((cx + d * np.cos(a), cy - r * rng.uniform(0.0, 0.2), cz + d * np.sin(a)),
+                    (r * 0.55, r * 0.5, r * 0.55)))
+    return out
+
+
+# ------------------------------------------------------------------ the square: statue, lamps, banners, benches
+
+
+@builds
+def statue(pr: Prop, rng) -> None:
+    """The golden hammer: a chunky block head with darker bands, a square
+    handle with grip bands, standing upright (head up) on its foot."""
+    p = pr.part
+    gold, band = L("gold"), L("gold", 0.72)
+    hl = 9.4  # the handle, up to the head
+    block(p, T(0, hl / 2, 0), (1.25, hl, 1.25), gold, c=0.16, skip=("y-",))
+    for y in (0.6, 1.5, 2.4):
+        block(p, T(0, y, 0), (1.45, 0.42, 1.45), band, c=0.1)
+    block(p, T(0, 0.12, 0), (1.55, 0.24, 1.55), band, c=0.06, skip=("y-",))
+    block(p, T(0, hl - 0.3, 0), (1.5, 0.5, 1.5), band, c=0.1)
+    # the head: across X, with bands near each end and caps
+    hy = hl + 1.55
+    block(p, T(0, hy, 0), (6.2, 3.1, 3.1), gold, c=0.3)
+    for sx in (-1, 1):
+        block(p, T(sx * 2.05, hy, 0), (0.55, 3.3, 3.3), band, c=0.12)
+        block(p, T(sx * 3.25, hy, 0), (0.3, 2.6, 2.6), band, c=0.1)
+
+
+@builds
+def lampPost(pr: Prop, rng) -> None:
+    """A tall lamp: a stone pedestal, a dark wooden post, an iron collar and
+    a big lantern on top (sheet 1)."""
+    p = pr.part
+    stone_foot(p, 1.7, 1.3)
+    post = L("timber", 0.55)
+    box(p, (-0.3, 1.3, -0.3), (0.3, 7.7, 0.3), post, c=0.06)
+    box(p, (-0.42, 1.3, -0.42), (0.42, 1.7, 0.42), L("iron", 0.8), c=0.05)
+    box(p, (-0.42, 7.5, -0.42), (0.42, 7.9, 0.42), L("iron", 0.8), c=0.05)
+    lantern(pr, T(0, 8.95, 0), 1.45, kind="lamp")
+
+
+@builds
+def hangingLamp(pr: Prop, rng) -> None:
+    """A gallows lamp: a post on a stone foot, an arm out over +X with a
+    brace, a lantern hung from its end (sheet 1)."""
+    p = pr.part
+    stone_foot(p, 1.3, 0.9)
+    post = L("timber", 0.62)
+    box(p, (-0.3, 0.9, -0.3), (0.3, 8.6, 0.3), post, c=0.06)
+    box(p, (-0.3, 8.0, -0.3), (2.9, 8.6, 0.3), post, c=0.06)
+    beam(p, (0.15, 6.6, 0), (1.55, 8.05, 0), 0.4, 0.4, post, c=0.05)
+    rod(p, (2.4, 8.0, 0), (2.4, 7.15, 0), 0.05, L("iron", 0.7), seg=6)
+    lantern(pr, T(2.4, 6.2, 0), 1.0)
+
+
+@builds
+def lantern_small(pr: Prop, rng) -> None:
+    """A lantern on its own, to stand on a pillar or a wall."""
+    lantern(pr, T(0, 0.86, 0), 1.0)
+
+
+@builds
+def hangLantern(pr: Prop, rng) -> None:
+    """A lantern on a short chain, hung from a beam above (its top)."""
+    p = pr.part
+    lantern(pr, T(0, 0.86, 0), 0.9)
+    rod(p, (0, 1.6, 0), (0, 2.6, 0), 0.045, L("iron", 0.7), seg=6)
+
+
+@builds
+def pillarLantern(pr: Prop, rng) -> None:
+    """A stone pillar with a lantern on its cap (the south road's)."""
+    p = pr.part
+    stone = L("block")
+    box(p, (-1.25, 0, -1.25), (1.25, 0.7, 1.25), shade(stone, 0.92), c=0.12, skip=("y-",))
+    box(p, (-1.0, 0.7, -1.0), (1.0, 4.3, 1.0), stone, c=0.12)
+    box(p, (-1.3, 4.3, -1.3), (1.3, 4.9, 1.3), shade(stone, 0.92), c=0.12)
+    lantern(pr, T(0, 5.95, 0), 1.2)
+
+
+@builds
+def bannerPole(pr: Prop, rng) -> None:
+    """A banner on a pole with a crossbar (sheet 1, the square's)."""
+    p = pr.part
+    stone_foot(p, 1.2, 0.7)
+    wood = L("timber", 0.7)
+    box(p, (-0.24, 0.7, -0.24), (0.24, 12.0, 0.24), wood, c=0.05)
+    rod(p, (-1.9, 11.3, 0.36), (1.9, 11.3, 0.36), 0.14, wood, seg=8)
+    for sx in (-1, 1):
+        lathe(p, T(sx * 2.0, 11.3, 0.36) @ Rz(-90 * sx), [(0.2, 0), (0.22, 0.1), (0.12, 0.3), (0.0, 0.34)], 6,
+              L("iron", 0.8))
+    lathe(p, T(0, 12.0, 0), [(0.3, 0), (0.3, 0.12), (0.12, 0.42), (0.0, 0.5)], 6, L("iron", 0.8))
+    banner_cloth(p, T(0, 11.15, 0.36), 3.0, 6.4)
+
+
+@builds
+def wallBanner(pr: Prop, rng) -> None:
+    """A banner on a rod, to hang on a wall (its back at z = -0.2)."""
+    p = pr.part
+    wood = L("timber", 0.7)
+    rod(p, (-1.65, 5.6, 0), (1.65, 5.6, 0), 0.12, wood, seg=8)
+    for sx in (-1, 1):
+        block(p, T(sx * 1.75, 5.6, 0), (0.24, 0.34, 0.34), L("iron", 0.8), c=0.05)
+    banner_cloth(p, T(0, 5.5, 0.0), 2.6, 5.5)
+
+
+@builds
+def bench(pr: Prop, rng) -> None:
+    """A park bench: three seat boards and two back boards on dark frames."""
+    p = pr.part
+    seat, frame = L("planks"), L("timber", 0.45)
+    for sx in (-2.3, 2.3):
+        box(p, (sx - 0.2, 0, -0.75), (sx + 0.2, 1.5, -0.4), frame, c=0.05)
+        box(p, (sx - 0.2, 0, 0.45), (sx + 0.2, 1.5, 0.8), frame, c=0.05)
+        box(p, (sx - 0.2, 1.3, -0.8), (sx + 0.2, 1.5, 0.85), frame, c=0.05)
+        beam(p, (sx, 1.4, -0.75), (sx, 3.4, -1.05), 0.4, 0.3, frame, c=0.05)
+    for z in (-0.55, 0.05, 0.65):
+        box(p, (-3.1, 1.5, z - 0.27), (3.1, 1.75, z + 0.27), shade(seat, rng.uniform(0.9, 1.0)), c=0.05)
+    for y in (2.35, 3.05):
+        f = T(0, y, -0.92) @ Rx(-12)
+        block(p, f, (6.2, 0.5, 0.22), shade(seat, rng.uniform(0.9, 1.0)), c=0.05)
+
+
+# ------------------------------------------------------------------ trees, bushes, flowers, rocks
+
+
+def trunk(p: Part, h: float, w: float, rng: np.random.Generator) -> None:
+    """A blocky trunk with roots flaring at its foot and two limbs."""
+    bark = L("bark")
+    box(p, (-w / 2, 0, -w / 2), (w / 2, h * 0.55, w / 2), bark, c=0.12, skip=("y-",))
+    box(p, (-w * 0.4, h * 0.55, -w * 0.4), (w * 0.4, h, w * 0.4), shade(bark, 0.95), c=0.1)
+    for k in range(4):
+        a = k * 90 + 45 + rng.uniform(-20, 20)
+        f = Ry(a) @ T(0, 0, w * 0.42) @ Ry(-90)
+        slab(p, f, [(0.0, 0.0), (w * 0.62, 0.0), (0.0, w * 0.95)], w * 0.42, shade(bark, 0.9), c=0.08)
+    for sx in (-1, 1):
+        beam(p, (0, h * 0.6, 0), (sx * w * 1.2, h * 0.95, rng.uniform(-0.4, 0.4)), w * 0.45, w * 0.45,
+             shade(bark, 0.92), c=0.08)
+
+
+@builds
+def treeGreen(pr: Prop, rng) -> None:
+    """The sheet's voxel tree: a blocky trunk under a lumpy canopy of leaf cubes."""
+    p = pr.part
+    trunk(p, 8.5, 2.0, rng)
+    voxels(p, canopy((0, 12.0, 0), 7.0, rng), 2.2, L("leaves"), rng)
+
+
+@builds
+def treeBlossom(pr: Prop, rng) -> None:
+    """The sheet's blossom tree: pink cubes over a blocky trunk."""
+    p = pr.part
+    trunk(p, 8.5, 2.0, rng)
+    voxels(p, canopy((0, 12.0, 0), 7.2, rng, k=6), 2.2, L("blossom"), rng)
+
+
+@builds
+def treePine(pr: Prop, rng) -> None:
+    """A voxel pine: tiers of leaf cubes, smaller toward the top."""
+    p = pr.part
+    trunk(p, 5.0, 1.4, rng)
+    dark = L("leaves", 0.72)
+    voxels(p, [((0, y, 0), (r, 1.6, r)) for y, r in ((5.2, 4.4), (7.9, 3.5), (10.5, 2.6), (12.9, 1.7))],
+           1.8, dark, rng, y_squash=0.85)
+    block(p, T(0, 14.6, 0), (1.5, 1.5, 1.5), dark, c=0.2)
+
+
+@builds
+def bush(pr: Prop, rng) -> None:
+    voxels(pr.part, canopy((0, 1.5, 0), 2.4, rng, k=4), 1.0, L("leaves"), rng)
+
+
+@builds
+def flowerBush(pr: Prop, rng) -> None:
+    """A bush in white flower (sheet 1)."""
+    voxels(pr.part, canopy((0, 1.4, 0), 2.2, rng, k=4), 1.0, L("flowers"), rng)
+
+
+@builds
+def pinkBush(pr: Prop, rng) -> None:
+    """A bush in pink flower (sheet 1)."""
+    voxels(pr.part, canopy((0, 1.4, 0), 2.2, rng, k=4), 1.0, L("pinkflowers"), rng)
+
+
+@builds
+def hedge(pr: Prop, rng) -> None:
+    """A clipped hedge, 6 long (the lawns' edges)."""
+    voxels(pr.part, [((0, 1.25, 0), (3.3, 1.3, 1.3))], 1.0, L("leaves", 0.9), rng)
+
+
+@builds
+def grassTuft(pr: Prop, rng) -> None:
+    """A tuft of blades (sheet 1)."""
+    p = pr.part
+    for k in range(7):
+        a = k * 51 + rng.uniform(-15, 15)
+        h = rng.uniform(0.7, 1.2)
+        lean = rng.uniform(8, 24)
+        f = Ry(a) @ T(rng.uniform(-0.15, 0.15), 0, rng.uniform(0.05, 0.2)) @ Rx(lean)
+        slab(p, f, [(-0.1, 0), (0.1, 0), (0.0, h)], 0.04, shade(LEAF_TINT, rng.uniform(0.8, 1.0)), c=0.0)
+
+
+@builds
+def flowers(pr: Prop, rng) -> None:
+    """A few little flowers on stalks (sheet 2)."""
+    p = pr.part
+    for k in range(5):
+        x, z = rng.uniform(-0.6, 0.6), rng.uniform(-0.5, 0.5)
+        h = rng.uniform(0.6, 1.0)
+        rod(p, (x, 0, z), (x, h, z), 0.04, shade(LEAF_TINT, 0.8), seg=4)
+        col = PETAL if k % 2 else PETAL_PINK
+        lathe(p, T(x, h, z), [(0.0, -0.02), (0.28, 0.02), (0.1, 0.06)], 5, col, phase=rng.uniform(0, 1))
+        block(p, T(x, h + 0.07, z), (0.12, 0.08, 0.12), HEART, c=0.02)
+
+
+@builds
+def rock(pr: Prop, rng) -> None:
+    """A rounded boulder of the sheet's lavender stone, a smaller one by it."""
+    p = pr.part
+    stone = ROCK
+    block(p, T(0, 0.95, 0) @ Ry(20), (2.6, 1.9, 2.2), stone, c=0.45)
+    block(p, T(-0.4, 1.7, 0.2) @ Ry(-10) @ Rz(8), (1.6, 1.0, 1.4), shade(stone, 0.95), c=0.3)
+    block(p, T(1.6, 0.45, 0.7) @ Ry(40), (1.2, 0.9, 1.0), shade(stone, 0.9), c=0.25)
+
+
+@builds
+def planter(pr: Prop, rng) -> None:
+    """A wooden flower box (sheet 2): planks between corner posts, soil,
+    white and pink flower clumps."""
+    p = pr.part
+    w, h, d = 6.0, 1.3, 1.8
+    box(p, (-w / 2 + 0.2, 0, -d / 2 + 0.1), (w / 2 - 0.2, h - 0.1, d / 2 - 0.1), L("planks"), c=0.05, skip=("y-",),
+        top=L("soil"))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            box(p, (sx * w / 2 - 0.25, 0, sz * d / 2 - 0.25), (sx * w / 2 + 0.25, h + 0.1, sz * d / 2 + 0.25),
+                L("timber", 0.8), c=0.05, skip=("y-",))
+    box(p, (-w / 2, h - 0.15, -d / 2), (w / 2, h, d / 2), L("timber", 0.8), c=0.04, skip=("y-",))
+    for k in range(4):
+        x = -w / 2 + 0.95 + k * (w - 1.9) / 3
+        voxels(p, canopy((x, h + 0.45, 0), 0.75, rng, k=3), 0.55, L("flowers" if k % 2 == 0 else "pinkflowers"), rng)
+
+
+# ------------------------------------------------------------------ the stalls: forge, anvil, plank, hammer
+
+
+@builds
+def forge(pr: Prop, rng) -> None:
+    """The sheet's forge: a stone body on a plinth, an arch of bricks round
+    its mouth, coals glowing inside, a chimney on top."""
+    p = pr.part
+    stone, brick = L("wall"), L("brick")
+    W, D, H = 6.2, 4.2, 4.6
+    box(p, (-W / 2 - 0.3, 0, -D / 2 - 0.3), (W / 2 + 0.3, 0.7, D / 2 + 0.3), shade(stone, 0.9), c=0.1, skip=("y-",))
+    y0 = 0.7
+    span, ring, spring = 2.8, 0.55, y0 + 1.1
+    r0 = span / 2
+    # the body round the mouth: piers, the wall over the arch, the back
+    box(p, (-W / 2, y0, -D / 2), (-r0, y0 + H, D / 2), stone, c=0.12)
+    box(p, (r0, y0, -D / 2), (W / 2, y0 + H, D / 2), stone, c=0.12)
+    box(p, (-r0, y0, -D / 2), (r0, y0 + H, -D / 2 + 1.0), stone, c=0.0, skip=("x-", "x+", "y-"))
+    top = y0 + H
+    box(p, (-r0, spring + r0 + ring * 0.5, -D / 2 + 1.0), (r0, top, D / 2), stone, c=0.0, skip=("x-", "x+", "y-"))
+    n = 8
+    for k in range(n):
+        for s in (-1, 1):
+            a0, a1 = np.pi / 2 * k / n, np.pi / 2 * (k + 1) / n
+            q0 = (s * r0 * np.cos(a0), spring + r0 * np.sin(a0))
+            q1 = (s * r0 * np.cos(a1), spring + r0 * np.sin(a1))
+            yt = spring + r0 + ring * 0.5
+            # from the back wall of the mouth to the front
+            kit.prism(p, T(0, 0, (D / 2 + (-D / 2 + 1.0)) / 2), [q0, q1, (q1[0], yt), (q0[0], yt)], D - 1.0, stone,
+                      c=0.0)
+    # the brick arch round the mouth, standing proud, bricks either side down to the hearth
+    m = T(0, 0, D / 2 + 0.05)
+    for k in range(9):
+        a0 = np.pi * k / 9 + 0.015
+        a1 = np.pi * (k + 1) / 9 - 0.015
+        r1 = r0 + ring
+        pts = [(r0 * np.cos(a0), spring + r0 * np.sin(a0)), (r1 * np.cos(a0), spring + r1 * np.sin(a0)),
+               (r1 * np.cos(a1), spring + r1 * np.sin(a1)), (r0 * np.cos(a1), spring + r0 * np.sin(a1))]
+        slab(p, m, pts, 0.5, shade(brick, rng.uniform(0.9, 1.0)), c=0.05)
+    for s in (-1, 1):
+        for j in range(2):
+            ya = y0 + 0.05 + j * 0.53
+            box(p, (s * r0 - (0.0 if s > 0 else ring), ya, D / 2 - 0.2), (s * r0 + (ring if s > 0 else 0.0), ya + 0.5,
+                                                                      D / 2 + 0.3),
+                shade(brick, rng.uniform(0.9, 1.0)), c=0.05)
+    # the hearth: dark inside, a bed of coals
+    box(p, (-r0, y0, -D / 2 + 1.0), (r0, y0 + 0.3, D / 2), L("coal", 0.8), c=0.0, skip=("y-", "x-", "x+"))
+    for k in range(9):
+        lump(p, T(rng.uniform(-1.0, 1.0), y0 + 0.4, rng.uniform(-0.2, 1.4)), rng.uniform(0.35, 0.55), L("coal"), rng)
+    pr.glow("forge", (0, y0 + 0.85, 0.8), 0.8)
+    # the chimney, stepped in, with a cap
+    box(p, (-1.4, top, -D / 2 + 0.2), (1.4, top + 0.5, D / 2 - 1.0), shade(stone, 0.92), c=0.1)
+    box(p, (-1.0, top + 0.5, -D / 2 + 0.5), (1.0, top + 3.0, D / 2 - 1.3), stone, c=0.1)
+    box(p, (-1.25, top + 3.0, -D / 2 + 0.3), (1.25, top + 3.45, D / 2 - 1.1), shade(stone, 0.9), c=0.1)
+
+
+@builds
+def anvil(pr: Prop, rng) -> None:
+    """An anvil on a stump (sheet 2): bark round end grain, the iron anvil
+    with its horn toward +X."""
+    p = pr.part
+    turn = rng.uniform(0, 40)
+    lathe(p, Ry(turn), [(1.05, 0), (0.95, 0.25), (0.9, 1.6)], 9, L("bark"), cap_bottom=False, cap_top=False)
+    cap(p, T(0, 1.6, 0) @ Ry(turn), 0.9, 9, L("endgrain"))
+    m = T(0, 1.6, 0)
+    s = 1.05
+    iron, face = L("iron"), L("metal")
+    block(p, m @ T(0, 0.12 * s, 0), (1.5 * s, 0.24 * s, 1.0 * s), shade(iron, 0.8), c=0.05 * s, skip=("y-",))
+    slab(p, m, [(-0.62 * s, 0.22 * s), (0.62 * s, 0.22 * s), (0.36 * s, 0.62 * s), (-0.36 * s, 0.62 * s)], 0.72 * s,
+         iron, c=0.04 * s)
+    slab(p, m, [(-0.36 * s, 0.6 * s), (0.36 * s, 0.6 * s), (0.62 * s, 0.82 * s), (-0.7 * s, 0.82 * s)], 0.62 * s,
+         iron, c=0.04 * s)
+    block(p, m @ T(-0.1 * s, 0.98 * s, 0), (1.8 * s, 0.34 * s, 0.82 * s), iron, c=0.06 * s, top=face)
+    block(p, m @ T(-1.14 * s, 1.03 * s, 0), (0.34 * s, 0.24 * s, 0.6 * s), iron, c=0.04 * s)
+    lathe(p, m @ T(0.8 * s, 0.98 * s, 0) @ Rz(-90),
+          [(0.3 * s, 0.0), (0.24 * s, 0.36 * s), (0.15 * s, 0.72 * s), (0.04 * s, 1.08 * s)], 8, iron,
+          cap_bottom=True, cap_top=False, phase=np.pi / 8)
+
+
+@builds
+def plankPile(pr: Prop, rng) -> None:
+    """The stepped plank platform with its nail (sheet 2): three layers of
+    planks, each smaller, a nail in the middle of the top."""
+    p = pr.part
+    deck = L("deck")
+    y = 0.0
+    for w, d, h in ((8.0, 5.6, 0.62), (6.4, 4.4, 0.62), (4.8, 3.2, 0.62)):
+        n = max(3, int(round(d / 0.8)))
+        pw = d / n
+        for k in range(n):
+            z0 = -d / 2 + k * pw
+            box(p, (-w / 2, y, z0 + 0.02), (w / 2, y + h, z0 + pw - 0.02), shade(deck, rng.uniform(0.88, 1.0)),
+                c=0.06, skip=("y-",))
+        y += h
+    iron = L("iron", 0.85)
+    lathe(p, T(0, y, 0), [(0.2, 0), (0.2, 1.3), (0.48, 1.3), (0.48, 1.55)], 8, iron, cap_bottom=False)
+
+
+@builds
+def bigHammer(pr: Prop, rng) -> None:
+    """The big wooden mallet (sheet 1), lying along X with its head at -X:
+    a block head of yellow wood with iron bands, a long handle with grip
+    bands."""
+    p = pr.part
+    wood, iron = L("planks"), L("iron", 0.6)
+    handle = L("timber")
+    beam(p, (-2.6, 1.1, 0), (6.0, 1.1, 0), 0.62, 0.62, handle, c=0.08)
+    for x in (4.4, 5.0, 5.6):
+        box(p, (x - 0.15, 0.73, -0.37), (x + 0.15, 1.47, 0.37), iron, c=0.04)
+    box(p, (5.95, 0.78, -0.33), (6.25, 1.42, 0.33), iron, c=0.05)
+    block(p, T(-3.4, 1.1, 0), (2.4, 3.8, 2.4), wood, c=0.2)
+    for y in (-1.3, 1.3):
+        block(p, T(-3.4, 1.1 + y, 0), (2.54, 0.36, 2.54), iron, c=0.06)
+
+
+# ------------------------------------------------------------------ crates, barrels and the rest
+
+
+def crate_box(p: Part, m: np.ndarray, w: float, h: float, d: float, rng: np.random.Generator,
+              lid: bool = True) -> None:
+    """The sheets' crate: board panels in a frame of battens, an X across
+    the front and sides; open (no lid) if not `lid`."""
+    t = min(0.26, 0.12 * min(w, h, d))
+    frame, panel = L("timber", 0.9), L("boards", 0.92)
+    o = 0.05
+    block(p, m @ T(0, h / 2, 0), (w - 2 * o, h - 2 * o, d - 2 * o), panel, c=0.02, skip=("y-",) if lid else ("y-", "y+"))
+    if not lid:
+        block(p, m @ T(0, h * 0.8, 0), (w - 2 * t, 0.05, d - 2 * t), panel, c=0.0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            block(p, m @ T(sx * (w / 2 - t / 2), h / 2, sz * (d / 2 - t / 2)), (t, h, t), frame, c=0.05, skip=("y-",))
+    for y in (t / 2, h - t / 2):
+        for sz in (-1, 1):
+            block(p, m @ T(0, y, sz * (d / 2 - t / 2)), (w - 2 * t, t, t), frame, c=0.05)
+        for sx in (-1, 1):
+            block(p, m @ T(sx * (w / 2 - t / 2), y, 0), (t, t, d - 2 * t), frame, c=0.05)
+
+    def cross(f: np.ndarray, fw: float):
+        iw, ih = fw - 2 * t, h - 2 * t
+        if iw < 0.4 or ih < 0.4:
+            return
+        ln = float(np.hypot(iw, ih))
+        ang = np.degrees(np.arctan2(ih, iw))
+        for sgn in (-1, 1):
+            block(p, f @ T(0, h / 2, 0.2 * t - 0.01) @ Rz(sgn * ang), (ln - t * 0.6, t * 0.8, t * 0.6), frame,
+                  c=0.04)
+
+    cross(m @ T(0, 0, d / 2 - t / 2), w)
+    cross(m @ T(w / 2 - t / 2, 0, 0) @ Ry(90), d)
+
+
+@builds
+def crate(pr: Prop, rng) -> None:
+    crate_box(pr.part, np.eye(4), 2.6, 2.6, 2.6, rng)
+
+
+@builds
+def crateSmall(pr: Prop, rng) -> None:
+    crate_box(pr.part, np.eye(4), 1.8, 1.6, 1.6, rng)
+
+
+@builds
+def coalCrate(pr: Prop, rng) -> None:
+    """An open crate heaped with coal (sheet 2)."""
+    p = pr.part
+    crate_box(p, np.eye(4), 2.4, 1.5, 1.8, rng, lid=False)
+    for _ in range(10):
+        lump(p, T(rng.uniform(-0.8, 0.8), 1.35, rng.uniform(-0.5, 0.5)), rng.uniform(0.35, 0.5), L("coal"), rng)
+
+
+def barrel_body(p: Part, m: np.ndarray, h: float, dia: float, rng: np.random.Generator, lid: bool = True) -> None:
+    r = dia / 2
+    ys = np.linspace(0, h, 7)
+    prof = [(r * (0.84 + 0.16 * np.sin(np.pi * y / h)), y) for y in ys]
+    phase = rng.uniform(0, np.pi)
+    lathe(p, m, prof, 12, L("timber"), cap_bottom=False, cap_top=False, phase=phase, stave_jitter=0.08, rng=rng)
+    rt = prof[-1][0]
+    lathe(p, m, [(rt * 0.9, h), (rt * 0.9, h - 0.15)], 12, L("timber", 0.7), cap_bottom=False, cap_top=False,
+          phase=phase)
+    if lid:
+        cap(p, m @ T(0, h - 0.15, 0), rt * 0.9, 12, L("endgrain", 0.9), phase=phase)
+    for yc in (0.13 * h, 0.32 * h, 0.68 * h, 0.87 * h):
+        rr = r * (0.84 + 0.16 * np.sin(np.pi * yc / h)) + 0.04
+        lathe(p, m, [(rr, yc - 0.1), (rr + 0.03, yc), (rr, yc + 0.1)], 12, L("iron", 0.85), phase=phase,
+              cap_bottom=False, cap_top=False)
+
+
+@builds
+def barrel(pr: Prop, rng) -> None:
+    barrel_body(pr.part, np.eye(4), 3.4, 2.6, rng)
+
+
+@builds
+def coalBucket(pr: Prop, rng) -> None:
+    """A wooden bucket heaped with coal (sheet 1)."""
+    p = pr.part
+    barrel_body(p, np.eye(4), 1.8, 2.0, rng, lid=False)
+    cap(p, T(0, 1.4, 0), 0.9, 12, L("coal", 0.7))
+    for _ in range(9):
+        lump(p, T(rng.uniform(-0.5, 0.5), 1.6, rng.uniform(-0.5, 0.5)), rng.uniform(0.35, 0.45), L("coal"), rng)
+
+
+@builds
+def bucket(pr: Prop, rng) -> None:
+    p = pr.part
+    lathe(p, np.eye(4), [(0.5, 0), (0.62, 1.1)], 10, L("timber"), cap_top=False, stave_jitter=0.08, rng=rng)
+    lathe(p, np.eye(4), [(0.58, 1.08), (0.58, 0.2)], 10, L("timber", 0.6), cap_bottom=False, cap_top=True)
+    for y in (0.2, 0.9):
+        r = 0.5 + 0.12 * y / 1.1 + 0.03
+        lathe(p, np.eye(4), [(r, y - 0.06), (r, y + 0.06)], 10, L("iron", 0.85), cap_bottom=False, cap_top=False)
+
+
+@builds
+def sack(pr: Prop, rng) -> None:
+    p = pr.part
+    h = 2.0
+    r = h * 0.4
+    lathe(p, Ry(rng.uniform(0, 90)),
+          [(r * 0.8, 0), (r, h * 0.2), (r * 1.04, h * 0.55), (r * 0.62, h * 0.82), (r * 0.26, h * 0.9),
+           (r * 0.4, h)], 8, [L("sack"), L("sack"), L("sack"), L("sack"), L("sack", 0.9)],
+          stave_jitter=0.05, rng=rng)
+    lathe(p, T(0, h * 0.86, 0), [(r * 0.3, 0), (r * 0.3, 0.12)], 8, ROPE, cap_bottom=False, cap_top=False)
+
+
+@builds
+def chest(pr: Prop, rng) -> None:
+    """A treasure chest (sheet 2): plank body and lid, iron bands, a lock."""
+    p = pr.part
+    w, h, d = 3.0, 1.5, 1.9
+    wood, iron = L("planks"), L("iron", 0.8)
+    box(p, (-w / 2, 0, -d / 2), (w / 2, h, d / 2), wood, c=0.06, skip=("y-",))
+    box(p, (-w / 2 - 0.05, h, -d / 2 - 0.05), (w / 2 + 0.05, h + 0.8, d / 2 + 0.05), shade(wood, 0.92), c=0.12)
+    for x in (-w / 2 + 0.3, w / 2 - 0.3):
+        box(p, (x - 0.14, 0, -d / 2 - 0.08), (x + 0.14, h + 0.86, d / 2 + 0.08), iron, c=0.04, skip=("y-",))
+    box(p, (-0.32, h - 0.5, d / 2), (0.32, h + 0.25, d / 2 + 0.12), L("gold"), c=0.04)
+    box(p, (-0.07, h - 0.3, d / 2 + 0.12), (0.07, h - 0.05, d / 2 + 0.15), L("coal"), c=0.0)
+
+
+@builds
+def toolRack(pr: Prop, rng) -> None:
+    """A rack of tools (sheet 2): two posts and rails, hammers, a shovel
+    and tongs hanging from pegs."""
+    p = pr.part
+    wood = L("timber", 0.85)
+    w, h = 5.0, 4.6
+    for sx in (-1, 1):
+        x = sx * (w / 2 - 0.2)
+        box(p, (x - 0.22, 0, -0.22), (x + 0.22, h, 0.22), wood, c=0.05)
+        box(p, (x - 0.3, 0, -0.75), (x + 0.3, 0.3, 0.75), shade(wood, 0.85), c=0.05, skip=("y-",))
+    for y in (1.0, h - 0.45):
+        box(p, (-w / 2, y - 0.2, -0.2), (w / 2, y + 0.2, 0.2), wood, c=0.05)
+    iron, steel = L("iron", 0.7), L("tread")
+    xs = np.linspace(-1.6, 1.6, 5)
+    for k, x in enumerate(xs):
+        top = h - 0.65
+        rod(p, (x, top + 0.2, 0.2), (x, top + 0.2, 0.45), 0.05, iron, seg=5)
+        if k in (0, 3):  # hammers, head up
+            block(p, T(x, top - 0.1, 0.35), (0.75, 0.38, 0.38), steel, c=0.05)
+            beam(p, (x, top - 0.25, 0.35), (x, top - 2.1, 0.35), 0.16, 0.16, L("timber"), c=0.02, up=(0, 0, 1))
+        elif k == 1:  # a shovel, blade down
+            beam(p, (x, top + 0.1, 0.35), (x, top - 1.9, 0.35), 0.14, 0.14, L("timber"), c=0.02, up=(0, 0, 1))
+            slab(p, T(x, top - 2.0, 0.35), [(-0.35, 0), (0.35, 0), (0.3, -0.75), (0.0, -0.95), (-0.3, -0.75)], 0.06,
+                 steel, c=0.01)
+        elif k == 2:  # tongs: two thin bars crossing
+            for s in (-1, 1):
+                beam(p, (x - s * 0.18, top + 0.05, 0.35), (x + s * 0.12, top - 1.8, 0.35), 0.07, 0.07, iron, c=0.0,
+                     up=(0, 0, 1))
+        else:  # a chisel
+            beam(p, (x, top, 0.35), (x, top - 1.3, 0.35), 0.12, 0.12, steel, c=0.01, up=(0, 0, 1))
+            box(p, (x - 0.1, top - 0.1, 0.25), (x + 0.1, top + 0.3, 0.45), L("timber"), c=0.02)
+
+
+@builds
+def workbench(pr: Prop, rng) -> None:
+    """The workbench (sheet 1): a plank top on legs with a shelf, a back
+    board with tools hanging, a small box under it."""
+    p = pr.part
+    w, d, top = 6.4, 2.2, 2.6
+    wood, dark = L("planks"), L("timber", 0.8)
+    box(p, (-w / 2, top - 0.35, -d / 2), (w / 2, top, d / 2), wood, c=0.06)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            box(p, (sx * (w / 2 - 0.3) - 0.2, 0, sz * (d / 2 - 0.25) - 0.2),
+                (sx * (w / 2 - 0.3) + 0.2, top - 0.35, sz * (d / 2 - 0.25) + 0.2), dark, c=0.05, skip=("y-",))
+    box(p, (-w / 2 + 0.3, 0.7, -d / 2 + 0.1), (w / 2 - 0.3, 0.95, d / 2 - 0.1), shade(wood, 0.85), c=0.04)
+    # the back board on two posts
+    for sx in (-1, 1):
+        box(p, (sx * (w / 2 - 0.3) - 0.2, top, -d / 2 + 0.05), (sx * (w / 2 - 0.3) + 0.2, top + 2.6, -d / 2 + 0.45),
+            dark, c=0.05)
+    box(p, (-w / 2 + 0.5, top + 0.4, -d / 2 + 0.1), (w / 2 - 0.5, top + 2.3, -d / 2 + 0.35), L("boards", 0.9), c=0.04)
+    box(p, (-w / 2, top + 2.5, -d / 2), (w / 2, top + 2.8, -d / 2 + 0.5), dark, c=0.05)
+    steel, iron = L("tread"), L("iron", 0.7)
+    z = -d / 2 + 0.45
+    # pliers, two hammers, a file
+    for s in (-1, 1):
+        beam(p, (-1.9 + s * 0.25, top + 0.7, z), (-1.9 - s * 0.15, top + 2.0, z), 0.09, 0.09, iron, c=0.0,
+             up=(0, 0, 1))
+    for x in (-0.6, 0.4):
+        beam(p, (x, top + 0.6, z), (x, top + 1.8, z), 0.14, 0.14, L("timber"), c=0.02, up=(0, 0, 1))
+        block(p, T(x, top + 1.95, z), (0.6, 0.3, 0.3), steel, c=0.04)
+    beam(p, (1.5, top + 0.7, z), (1.5, top + 1.9, z), 0.12, 0.12, steel, c=0.0, up=(0, 0, 1))
+    # on the top: a small box and a jar
+    box(p, (1.6, top, -0.4), (2.6, top + 0.6, 0.4), L("boards", 0.85), c=0.05, skip=("y-",))
+    lathe(p, T(-2.3, top, 0.2), [(0.2, 0), (0.25, 0.1), (0.25, 0.5), (0.14, 0.62), (0.14, 0.72)], 8,
+          JARS[0], cap_bottom=False)
+    # a crate under it
+    crate_box(p, T(1.2, 0.95, 0), 1.4, 1.2, 1.4, rng)
+
+
+@builds
+def shelf(pr: Prop, rng) -> None:
+    """A standing shelf (sheet 1): ingots on top, boxes and jars below."""
+    p = pr.part
+    w, d, h = 4.2, 1.3, 4.6
+    wood, dark = L("planks"), L("timber", 0.8)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            box(p, (sx * (w / 2 - 0.2) - 0.17, 0, sz * (d / 2 - 0.17) - 0.17),
+                (sx * (w / 2 - 0.2) + 0.17, h, sz * (d / 2 - 0.17) + 0.17), dark, c=0.04, skip=("y-",))
+    for y in (0.3, 1.8, 3.3):
+        box(p, (-w / 2 + 0.37, y, -d / 2 + 0.05), (w / 2 - 0.37, y + 0.2, d / 2 - 0.05), wood, c=0.04)
+    box(p, (-w / 2 + 0.37, 0.3, -d / 2 + 0.02), (w / 2 - 0.37, h - 0.2, -d / 2 + 0.12), L("boards", 0.8), c=0.0)
+    # ingots on the top shelf, jars and a box on the middle one, a box below
+    for row, (n, y) in enumerate(((3, 3.5), (2, 3.72))):
+        for k in range(n):
+            x = (k - (n - 1) / 2) * 0.62 + 0.6
+            slab(p, T(x, y, 0.1) @ Ry(90), [(-0.45, 0), (0.45, 0), (0.36, 0.22), (-0.36, 0.22)], 0.4,
+                 L("tread"), c=0.03)
+    for k, x in enumerate((-1.3, -0.8, 0.9, 1.35)):
+        hh = rng.uniform(0.6, 0.9)
+        lathe(p, T(x, 2.0, 0.1), [(0.18, 0), (0.22, 0.1), (0.22, hh * 0.65), (0.1, hh * 0.85), (0.1, hh)], 8,
+              JARS[k % len(JARS)], cap_bottom=False)
+    box(p, (-0.4, 2.0, -0.35), (0.4, 2.6, 0.35), L("boards", 0.85), c=0.05, skip=("y-",))
+    box(p, (-1.4, 0.5, -0.4), (-0.2, 1.2, 0.4), L("boards", 0.85), c=0.05, skip=("y-",))
+    box(p, (0.3, 0.5, -0.4), (1.4, 1.0, 0.4), L("boards", 0.85), c=0.05, skip=("y-",))
+
+
+@builds
+def logRack(pr: Prop, rng) -> None:
+    """A rack of logs (sheet 1): X-braced ends, logs stacked three, two, one."""
+    p = pr.part
+    w, d = 4.0, 1.8
+    frame = L("timber", 0.8)
+    for sx in (-1, 1):
+        x = sx * w / 2
+        for sz in (-1, 1):
+            box(p, (x - 0.2, 0, sz * d / 2 - 0.2), (x + 0.2, 2.6, sz * d / 2 + 0.2), frame, c=0.05, skip=("y-",))
+        box(p, (x - 0.2, 0.2, -d / 2), (x + 0.2, 0.5, d / 2), frame, c=0.04)
+        ln = float(np.hypot(d, 2.0))
+        ang = np.degrees(np.arctan2(2.0, d))
+        for s in (-1, 1):
+            block(p, T(x, 1.4, 0) @ Ry(90) @ Rz(s * ang), (ln, 0.22, 0.2), frame, c=0.03)
+    for row, (n, y) in enumerate(((3, 0.95), (2, 1.75), (1, 2.5))):
+        for k in range(n):
+            z = (k - (n - 1) / 2) * 0.82
+            f = T(0, y, z) @ Rz(-90)
+            r = rng.uniform(0.38, 0.44)
+            lathe(p, f, [(r, -w / 2 + 0.25), (r, w / 2 - 0.25)], 8, L("bark", 0.95), cap_bottom=False, cap_top=False)
+            for e in (-1, 1):
+                cap(p, f @ T(0, e * (w / 2 - 0.25), 0) @ (np.eye(4) if e > 0 else Rx(180)), r, 8, L("endgrain"))
+
+
+@builds
+def bellows(pr: Prop, rng) -> None:
+    """Bellows on a stand (sheets 1 and 2): two boards with leather between,
+    an iron nozzle toward +X."""
+    p = pr.part
+    frame = L("timber", 0.8)
+    for sz in (-1, 1):
+        box(p, (-1.6, 0, sz * 0.7 - 0.18), (1.6, 0.35, sz * 0.7 + 0.18), frame, c=0.04, skip=("y-",))
+        for sx in (-1, 1):
+            box(p, (sx * 1.2 - 0.17, 0.35, sz * 0.7 - 0.17), (sx * 1.2 + 0.17, 1.2, sz * 0.7 + 0.17), frame, c=0.04)
+    leaf = [(-1.5, -0.8), (0.9, -0.5), (1.4, 0.0), (0.9, 0.5), (-1.5, 0.8)]
+    for y, col in ((1.25, L("planks")), (1.95, L("planks", 0.92))):
+        slab(p, T(0, y, 0) @ Rx(-90), leaf, 0.16, col, c=0.04)
+    slab(p, T(0, 1.6, 0) @ Rx(-90), [(x * 0.92, z * 0.9) for x, z in leaf], 0.55, LEATHER, c=0.05)
+    lathe(p, T(1.4, 1.6, 0) @ Rz(-90), [(0.24, 0), (0.18, 0.5), (0.1, 1.0), (0.12, 1.1)], 8, L("iron", 0.8))
+    beam(p, (-1.5, 2.05, 0), (-2.3, 2.3, 0), 0.2, 0.2, frame, c=0.03)
+
+
+@builds
+def coalPile(pr: Prop, rng) -> None:
+    p = pr.part
+    for _ in range(14):
+        x, z = rng.uniform(-0.9, 0.9), rng.uniform(-0.7, 0.7)
+        y = max(0.0, 0.6 - 0.45 * (x * x + z * z))
+        lump(p, T(x, y + 0.2, z), rng.uniform(0.4, 0.6), L("coal"), rng)
+
+
+@builds
+def embers(pr: Prop, rng) -> None:
+    """A heap of coals around a glowing core (sheet 1)."""
+    p = pr.part
+    for k in range(12):
+        a = k * 30 + rng.uniform(-10, 10)
+        r = rng.uniform(0.55, 0.85)
+        x, z = r * np.cos(np.radians(a)), r * np.sin(np.radians(a))
+        lump(p, T(x, 0.25 + rng.uniform(0, 0.15), z), rng.uniform(0.4, 0.55), L("coal", 0.85), rng)
+    pr.glow("embers", (0, 0.45, 0), 0.45)
+
+
+def ore(p: Part, m: np.ndarray, col, rng: np.random.Generator, n: int = 7) -> None:
+    """A heap of faceted lumps, the biggest in the middle."""
+    for k in range(n):
+        a = rng.uniform(0, 2 * np.pi)
+        d = 0.0 if k == 0 else rng.uniform(0.3, 0.55)
+        x, z = d * np.cos(a), d * np.sin(a) * 0.8
+        s = 0.75 if k == 0 else rng.uniform(0.42, 0.55)
+        lump(p, m @ T(x, s * 0.4 + (0.12 if k == 0 else 0.0), z), s, col, rng, c=0.12)
+
+
+@builds
+def oreGold(pr: Prop, rng) -> None:
+    ore(pr.part, np.eye(4), L("gold"), rng)
+
+
+@builds
+def oreGems(pr: Prop, rng) -> None:
+    """Three little heaps: ruby, sapphire, amethyst (sheet 2)."""
+    for k, name in enumerate(("ruby", "sapphire", "amethyst")):
+        ore(pr.part, T((k - 1) * 1.5, 0, 0), GEMS[name], rng, n=5)
+
+
+@builds
+def oreStone(pr: Prop, rng) -> None:
+    """Stone and silver ore (sheet 2)."""
+    ore(pr.part, T(-0.8, 0, 0), L("block", 0.85), rng, n=6)
+    ore(pr.part, T(0.8, 0, 0), GEMS["silver"], rng, n=5)
+
+
+# ------------------------------------------------------------------ signs
+
+
+@builds
+def signBoard(pr: Prop, rng) -> None:
+    """The dark name board on a stall's roof: a dark board in a wooden frame
+    on two short legs, its face (SIGN_FACE) toward +Z."""
+    p = pr.part
+    frame, board = L("timber", 0.8), L("timber", 0.3)
+    w, h = SIGN_FACE["size"][0] + 0.8, SIGN_FACE["size"][1] + 0.8
+    y0 = SIGN_FACE["centre"][1] - h / 2
+    box(p, (-w / 2 + 0.3, y0 + 0.3, -0.15), (w / 2 - 0.3, y0 + h - 0.3, 0.15), board, c=0.04)
+    box(p, (-w / 2, y0, -0.25), (w / 2, y0 + 0.35, 0.25), frame, c=0.06)
+    box(p, (-w / 2, y0 + h - 0.35, -0.25), (w / 2, y0 + h, 0.25), frame, c=0.06)
+    box(p, (-w / 2, y0 + 0.35, -0.25), (-w / 2 + 0.35, y0 + h - 0.35, 0.25), frame, c=0.06)
+    box(p, (w / 2 - 0.35, y0 + 0.35, -0.25), (w / 2, y0 + h - 0.35, 0.25), frame, c=0.06)
+    for sx in (-1, 1):
+        box(p, (sx * (w / 2 - 1.2) - 0.25, 0, -0.25), (sx * (w / 2 - 1.2) + 0.25, y0, 0.25), frame, c=0.05,
+            skip=("y-",))
+
+
+@builds
+def signpost(pr: Prop, rng) -> None:
+    """A signpost (sheet 2): a post with two arrow boards pointing apart."""
+    p = pr.part
+    post = L("timber", 0.75)
+    box(p, (-0.25, 0, -0.25), (0.25, 5.6, 0.25), post, c=0.05, skip=("y-",))
+    for y, d in ((4.6, 1), (3.5, -1)):
+        pts = [(-1.4 * d, -0.4), (1.3 * d, -0.4), (1.9 * d, 0.0), (1.3 * d, 0.4), (-1.4 * d, 0.4)]
+        slab(p, T(0.3 * d, y, 0.4), pts, 0.2, L("planks"), c=0.05)
+
+
+@builds
+def pillar(pr: Prop, rng) -> None:
+    """A stone pillar with a cap (sheets 1 and 2): fence and wall ends."""
+    p = pr.part
+    stone = L("block")
+    box(p, (-1.05, 0, -1.05), (1.05, 0.6, 1.05), shade(stone, 0.9), c=0.1, skip=("y-",))
+    box(p, (-0.85, 0.6, -0.85), (0.85, 3.2, 0.85), stone, c=0.1)
+    box(p, (-1.05, 3.2, -1.05), (1.05, 3.7, 1.05), shade(stone, 0.92), c=0.1)
+
+
+# ------------------------------------------------------------------ building and writing
+
+
+def prepare(pid: str) -> tuple[np.ndarray, dict]:
+    pr = Prop(pid)
+    rng = np.random.default_rng(sum(map(ord, pid)) * 7919)
+    kit.SKIN = plaza_skin.dress
+    with plaza_skin.mode("fit"):
+        BUILDERS[pid](pr, rng)
+    p, c = pr.part.arrays()
+    if pr.ground:
+        c = contact_shade(p, c, height=0.6, k=0.82)
+    lo, hi = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
+    # stand it on its foot: the middle of its base
+    foot = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+    p = p - foot
+    for g in pr.glows:
+        g["centre"] = [round(float(v - f), 4) for v, f in zip(g["centre"], foot)]
+    tris = np.zeros(len(p), dtype=fbx.RECORD)
+    tris["p"], tris["c"], tris["n"], tris["uv"] = p, c, normals(p), pr.part.uvs()
+    lo, hi = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
+    info = {
+        "name": f"Prop_{pid}",
+        "triangles": int(len(p)),
+        "size": [round(float(x), 4) for x in hi - lo],
+        "foot": {"min": [round(float(x), 4) for x in lo], "max": [round(float(x), 4) for x in hi]},
+        "glow": pr.glows,
+    }
+    if pid == "signBoard":
+        info["face"] = {"size": SIGN_FACE["size"],
+                        "centre": [round(float(v - f), 4) for v, f in zip(SIGN_FACE["centre"], foot)]}
+    # its outermost corners, for standing it turned on its lowest point
+    pts = p.reshape(-1, 3)
+    dirs = np.array([[x, y, z] for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) != (0, 0, 0)],
+                    float)
+    dirs = np.concatenate([dirs, np.random.default_rng(0).normal(size=(150, 3))])
+    idx = np.unique(np.argmax(pts @ dirs.T, axis=0))
+    info["hull"] = [[round(float(v), 3) for v in pts[i]] for i in idx]
+    return tris, info
+
+
+def write_sheet(path: Path, props: list[tuple[str, np.ndarray, dict]]) -> None:
+    """A review picture of every prop from the front and the front-left,
+    through tools/courtyard/preview.cjs, in the atlas, with its glows."""
+    from PIL import Image, ImageDraw
+
+    rows, x, views = [], 0.0, []
+    tile = 320
+    wuv = plaza_skin.white_uv()
+    for pid, tris, info in props:
+        size = np.array(info["size"])
+        shift = np.array([x + size[0] / 2, 0, 0])
+        p = tris["p"] + shift
+        n = np.repeat(tris["n"][:, None, :], 3, axis=1)
+        g = np.zeros((len(p), 3, 1))
+        rows.append(np.concatenate([p, n, tris["c"], g, tris["uv"]], axis=2).astype(np.float32))
+        for gl in info["glow"]:
+            sp, sn = sphere(np.array(gl["centre"]) + shift, gl["radius"])
+            k = len(sp)
+            rows.append(np.concatenate([sp, sn, np.full((k, 3, 3), [1.0, 0.85, 0.6]), np.ones((k, 3, 1)),
+                                        np.broadcast_to(wuv, (k, 3, 2))], axis=2).astype(np.float32))
+        centre = shift + np.array([0.0, size[1] / 2, 0.0])
+        reach = float(np.linalg.norm(size)) / 2
+        for side, eye_dir in (("front", (0.0, 0.25, 1.0)), ("left", (-0.75, 0.5, 0.75))):
+            d = np.array(eye_dir) / np.linalg.norm(eye_dir)
+            eye = centre + d * reach / np.tan(np.radians(15)) * 1.05
+            views.append({"file": f"{pid}_{side}.png", "eye": eye.tolist(), "look": centre.tolist(),
+                          "fovy": 30.0, "w": tile, "h": tile, "far": 3000,
+                          "fog": {"start": 5000, "density": 0.0},
+                          "shadow": {"centre": centre.tolist(), "half": reach + 4}})
+        x += size[0] + 40.0
+    work = path.parent / (path.stem + "_work")
+    work.mkdir(parents=True, exist_ok=True)
+    np.concatenate(rows).tofile(work / "scene.bin")
+    job = {"data": "scene.bin", "atlas": str(plaza_skin.ATLAS), "lights": [], "views": views}
+    (work / "job.json").write_text(json.dumps(job))
+    subprocess.run(["node", str(ROOT / "tools" / "courtyard" / "preview.cjs"), str(work / "job.json")],
+                   check=True, stdout=subprocess.DEVNULL)
+    per_row = 4
+    sheet = Image.new("RGB", (per_row * 2 * tile, -(-len(props) // per_row) * tile), (40, 40, 40))
+    draw = ImageDraw.Draw(sheet)
+    for i, (pid, _, info) in enumerate(props):
+        ox, oy = (i % per_row) * 2 * tile, (i // per_row) * tile
+        for j, side in enumerate(("front", "left")):
+            sheet.paste(Image.open(work / f"{pid}_{side}.png").convert("RGB"), (ox + j * tile, oy))
+        draw.text((ox + 6, oy + 6), f"{pid} {info['triangles']}", fill=(255, 255, 0))
+    sheet.save(path)
+    print(f"wrote {path}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--only", nargs="*", help="these props only (review)")
+    parser.add_argument("--sheet", type=Path, help="also write a review picture here")
+    args = parser.parse_args()
+    ids = args.only or list(BUILDERS)
+    meshes, summary, done = [], [], []
+    x = 0.0
+    for pid in ids:
+        tris, info = prepare(pid)
+        w = info["size"][0]
+        offset = np.array([x + w / 2, 0.0, 0.0])
+        placed = tris.copy()
+        placed["p"] = tris["p"] + offset
+        pts = placed["p"].reshape(-1, 3)
+        info["offset"] = [round(float(v), 4) for v in offset]
+        info["min"] = [round(float(v), 4) for v in pts.min(0)]
+        info["max"] = [round(float(v), 4) for v in pts.max(0)]
+        meshes.append((info["name"], placed))
+        done.append((pid, tris, info))
+        summary.append(info)
+        assert info["triangles"] <= fbx.MAX_TRIANGLES, pid
+        print(f"{pid}: {info['triangles']} triangles, {np.round(info['size'], 2)} studs"
+              + "".join(f", glow {g['kind']}" for g in info["glow"]))
+        x += w + GAP
+    if not args.only:
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "props.fbx").write_bytes(fbx.write_fbx(fbx.scene(meshes)))
+        (OUT / "props.json").write_text(json.dumps({"props": summary}, indent=1) + "\n")
+        print(f"wrote {OUT / 'props.fbx'}: {len(meshes)} props, {sum(len(t) for _, t in meshes)} triangles")
+    if args.sheet:
+        write_sheet(args.sheet, done)
+
+
+if __name__ == "__main__":
+    main()
