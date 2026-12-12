@@ -1,82 +1,79 @@
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Config = T.requireSrc("shared/Config")
-	local Hammers = T.requireSrc("shared/Logic/Hammers")
 	local Training = T.requireSrc("shared/Logic/Training")
 
-	local starter = Hammers.stats({ id = "h1", template = Config.STARTER_HAMMER, mutations = {} })
+	local rusty = Config.HAMMER_BY_ID.rusty
 
-	describe("training", function()
-		it("leaves an untrained player's strikes alone", function()
-			expect(Training.multiplier(0)).toBe(1)
-			expect(Training.apply(starter, 0).power).toBe(starter.power)
+	describe("power", function()
+		it("leaves an untrained player with the starter at x1 strike and window", function()
+			local stats = Training.runStats(rusty, 0)
+			expect(stats.strike).toBe(1)
+			expect(stats.window).toBe(1)
 		end)
 
-		it("strengthens strikes more with more power, each step a little less", function()
-			expect(Training.multiplier(100)).toBeNear(1 + Config.TRAIN_MULT_SCALE * 10)
-			local previous, previousStep = 1, math.huge
-			for _, power in { 100, 200, 300, 400, 500 } do
-				local mult = Training.multiplier(power)
-				expect(mult).toBeGreaterThan(previous)
-				expect(mult - previous).toBeLessThan(previousStep)
-				previousStep = mult - previous
-				previous = mult
+		it(
+			"strengthens strikes AND widens windows with more power, each step a little less",
+			function()
+				expect(Training.multiplier(100)).toBeNear(1 + Config.TRAIN_MULT_SCALE * 10)
+				expect(Training.multiplier(414)).toBeNear(2.02, 0.01) -- the training mockup's numbers
+				local prevStrike, prevWindow, prevStep = 1, 1, math.huge
+				for _, power in { 100, 200, 300, 400, 500 } do
+					local strike, window = Training.multiplier(power), Training.window(power)
+					expect(strike).toBeGreaterThan(prevStrike)
+					expect(window).toBeGreaterThan(prevWindow)
+					expect(strike - prevStrike).toBeLessThan(prevStep)
+					prevStep = strike - prevStrike
+					prevStrike, prevWindow = strike, window
+				end
+				expect(Training.window(1e12)).toBe(Config.WINDOW_MAX)
 			end
-		end)
+		)
 
-		it("only changes the hammer's power", function()
-			local trained = Training.apply(starter, 400)
-			expect(trained.power).toBeNear(starter.power * Training.multiplier(400))
-			for _, key in { "size", "speed", "combo", "stability", "coins" } do
-				expect(trained[key]).toBe(starter[key])
-			end
-			-- the hammer's own stats are untouched
-			expect(Training.apply(starter, 400) ~= starter).toBe(true)
-			expect(starter.power).toBe(
-				Hammers.stats({ id = "x", template = Config.STARTER_HAMMER, mutations = {} }).power
+		it("adds the hammer's power to the trained power", function()
+			local oak = Config.HAMMER_BY_ID.oak
+			expect(Training.runStats(oak, 100).strike).toBeNear(
+				Training.multiplier(100 + oak.stats.power)
 			)
 		end)
 
 		it("shrugs off nonsense power values", function()
-			expect(Training.multiplier(-5)).toBe(1)
-			expect(Training.multiplier(0 / 0)).toBe(1)
-			expect(Training.multiplier(math.huge)).toBe(1)
+			for _, bad in { -5, 0 / 0, math.huge } do
+				expect(Training.multiplier(bad)).toBe(1)
+				expect(Training.window(bad)).toBe(1)
+			end
 			expect(Training.multiplier(nil)).toBe(1)
 		end)
 
-		it("the starter hammer earns the base gain a blow", function()
-			expect(Training.gainPerBlow(starter)).toBeNear(
-				Config.TRAIN_BASE_GAIN * starter.power ^ Config.TRAIN_HAMMER_EXPONENT
-			)
+		it("marks the steps where strikes gain another x0.5", function()
+			local low, high = Training.steps(414)
+			expect(low).toBeNear(400)
+			expect(high).toBeNear(900)
 		end)
+	end)
 
-		it("better hammers train much faster: gain grows faster than hammer power", function()
-			local strongest = starter
+	describe("training", function()
+		it("the starter earns the base gain a blow; stronger hammers more", function()
+			expect(Training.gainPerBlow(rusty.stats)).toBeNear(Config.TRAIN_BASE_GAIN)
+			local previous = 0
 			for _, template in Config.HAMMERS do
-				local stats = Hammers.stats({ id = "x", template = template.id, mutations = {} })
-				if stats.power > strongest.power then
-					strongest = stats
-				end
+				local gain = Training.gainPerBlow(template.stats)
+				expect(gain >= previous).toBe(true)
+				previous = gain
 			end
-			expect(strongest.power).toBeGreaterThan(starter.power)
-			local gainRatio = Training.gainPerBlow(strongest) / Training.gainPerBlow(starter)
-			expect(gainRatio).toBeGreaterThan(strongest.power / starter.power)
-			-- a stronger hammer never trains slower
-			local byPower = {}
-			for _, template in Config.HAMMERS do
-				table.insert(
-					byPower,
-					Hammers.stats({ id = "x", template = template.id, mutations = {} })
-				)
-			end
-			table.sort(byPower, function(a, b)
-				return a.power < b.power
-			end)
-			for i = 2, #byPower do
-				expect(Training.gainPerBlow(byPower[i]) >= Training.gainPerBlow(byPower[i - 1])).toBe(
-					true
-				)
-			end
+		end)
+	end)
+
+	describe("run stats", function()
+		it("flattens effects into numbers", function()
+			local nebula = Training.runStats(Config.HAMMER_BY_ID.nebula, 0)
+			expect(nebula.revives).toBe(1)
+			expect(nebula.frenzyEvery).toBe(30)
+			expect(nebula.frenzyLuck).toBe(4)
+			local plain = Training.runStats(rusty, 0)
+			expect(plain.revives).toBe(0)
+			expect(plain.frenzyEvery).toBe(0)
+			expect(plain.doubleTap).toBe(0)
 		end)
 	end)
 end

@@ -143,18 +143,43 @@ end
 
 local looks: { [string]: Look } = {}
 
+-- A material past the old ladder dresses in the look of its kind, in its
+-- own colour: dark metals as iron, light ones as steel; light gems and
+-- magic as crystal, dark ones as obsidian (with their glow as the paint).
+local function fallbackStyle(material: MaterialDef): Style
+	local color = Color3.fromHex(material.color)
+	local light = 0.3 * color.R + 0.59 * color.G + 0.11 * color.B > 0.42
+	local kind = material.family
+	local family: Family
+	if kind == "wood" then
+		family = "wood"
+	elseif kind == "stone" or kind == "organic" then
+		family = if material.impact == "crystal" and not light then "obsidian" else "stone"
+	elseif kind == "metal" then
+		family = if light then "steel" else "iron"
+	else
+		family = if light then "mythril" else "obsidian"
+	end
+	local glassy = family == "mythril" or family == "obsidian"
+	return {
+		family = family or FALLBACK[material.impact] or "stone",
+		material = if glassy then "Glass" else material.robloxMaterial,
+		color = material.color,
+		reflectance = if family == "steel" or family == "iron"
+			then 0.12
+			elseif glassy then 0.12
+			else nil,
+		paint = material.accent,
+	}
+end
+
 function BlockLooks.look(material: MaterialDef): Look
 	local id = baseId(material)
 	local cached = looks[id]
 	if cached then
 		return cached
 	end
-	local style: Style = STYLES[id]
-		or {
-			family = FALLBACK[material.impact] or "stone",
-			material = material.robloxMaterial,
-			color = material.color,
-		}
+	local style: Style = STYLES[id] or fallbackStyle(material)
 	local color = Color3.fromHex(style.color)
 	local family = style.family
 	local edge, edgeMaterial = color, style.material

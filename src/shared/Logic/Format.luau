@@ -30,6 +30,26 @@ function Format.number(n: number): string
 	return if negative then "-" .. text else text
 end
 
+-- 100000000 -> "100,000,000" (every digit, grouped)
+function Format.grouped(n: number): string
+	local s = tostring(math.floor(math.abs(n)))
+	local formatted = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if formatted:sub(1, 1) == "," then
+		formatted = formatted:sub(2)
+	end
+	return if n < 0 then "-" .. formatted else formatted
+end
+
+-- A material's chance: 2500 -> "1 in 2,500"
+function Format.chance(chance: number): string
+	return "1 in " .. Format.grouped(chance)
+end
+
+-- A luck stat as the bonus it gives: 1.2 -> "+20%", 120 -> "+11,900%"
+function Format.luck(luck: number): string
+	return "+" .. Format.grouped(math.floor((luck - 1) * 100 + 0.5)) .. "%"
+end
+
 -- 1.3 -> "1.30x"
 function Format.mult(x: number): string
 	return string.format("%.2fx", x)

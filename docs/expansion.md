@@ -1,0 +1,94 @@
+# The expansion: luck, materials, hammers and bosses
+
+The design the expansion is built to. It records what the user asked for
+and the calls made where they left something open (marked *call*).
+
+## What changes for the player
+
+- **Power is the one stat.** Training raises Power. Power makes every strike
+  drive further and also widens the Perfect and Good windows (with
+  diminishing returns), so training smooths out timing as well as strength.
+  A hammer's Power is added to the trained Power.
+- **Materials are rolled.** Every nail goes into a material rolled by luck.
+  Each material has a chance written "1 in X". The run's luck starts at 1
+  and every material broken adds the hammer's Luck stat times
+  `LUCK_PER_BREAK`, so a run climbs as it goes; luckier hammers climb faster.
+  With the starter hammer a run follows the old ladder (Balsa, Pine, Oak,
+  Brick, Concrete, Granite, Steel, Titanium, Obsidian, Adamantite) about one
+  step a nail, then keeps going: 50 materials in all, up to 1 in 100,000,000.
+- **The next material is announced before it drops**: its name and "1 in X",
+  with more drama the rarer it is (a bigger banner, a glow, then flashes,
+  light beams, shake, the screen going dark).
+- **Every material broken gives its hammer**: Oak gives the Oak Hammer,
+  Dragonscale the Dragonscale Hammer. *Call:* chests and mutations are gone;
+  a hammer's worth comes from its material. Duplicates still auto-sell.
+- **Hammer stats** (from the mockup): Power, Luck, Combo Speed (the combo
+  bar holds and drains slower), Combo Gain (each hit fills the bar more).
+  All rise with the material's rarity.
+- **Special effects** on Epic hammers and up, stronger and combined higher
+  up: extra revive per run, a lower cap on the combo's sway speed-up, a
+  periodic double tap, a frenzy at high combo (stronger strikes and more
+  luck for a while), luckier perfects, wider windows, more coins.
+- **Bosses** guard the rarest materials (1 in 1,000,000 and rarer). The
+  screen goes dark, the boss jumps down behind the bench and the slab has
+  three nails. The hammer sweeps across all three: where it is when you
+  strike picks the nail. The fight is won when any nail is driven home (the
+  boss explodes into pieces and its hammer is yours) and lost when a nail
+  snaps or is torn out (the run ends). Fights are made of phases:
+  - **Target**: one nail glows; after every hit another (random) nail glows.
+    Hitting a nail that isn't glowing bends it, as an off-centre blow.
+  - **Rising**: the boss pulls the glowing nail up, faster and faster. The
+    hammer stays over it and every tap drives it; no timing, just speed. If
+    it comes all the way out, the fight is lost.
+  - **Pattern**: the nails flash in an order; hit them in that order and a
+    longer pattern flashes. A wrong nail bends.
+  Rarer bosses cycle two or three phases.
+- **Six bosses**, each with its own material and hammer:
+
+  | Boss | Material | Chance | Phases |
+  | --- | --- | --- | --- |
+  | Ancient Treant | Heartwood | 1 in 1,000,000 | Pattern |
+  | Stone Golem | Golem Stone | 1 in 2,500,000 | Rising |
+  | Iron Guardian | Guardian Iron | 1 in 5,000,000 | Target, Rising |
+  | Crystal Serpent | Serpent Crystal | 1 in 10,000,000 | Pattern, Target |
+  | Scale Dragon | Dragonscale | 1 in 25,000,000 | Target, Pattern |
+  | Obsidian Titan | Titan Obsidian | 1 in 100,000,000 | Target, Rising, Pattern |
+
+- **Studio**: chat commands summon a boss on your bench (`/boss dragon`),
+  give a hammer (`/hammer dragonscale`), set luck or power.
+
+## How it is built
+
+- Difficulty (hardness, sway speed, window size, bending) comes from the
+  nail's **level** in the run, the old ten-step ladder and its endless
+  scaling. The rolled material scales coins and, mildly, hardness. *Call:*
+  this keeps a lucky early roll from being an impossible nail.
+- The roll is one Pareto draw: the result is the rarest material with
+  X ≤ luck / u, u uniform in (0, 1], so P(that material or rarer) = luck / X
+  exactly, however many materials there are.
+- The server rolls with its own `Random`; the next material is in the run
+  state the client gets (it can't change it). The client predicts strikes
+  but takes the next material from the server. Boss randomness (which nail
+  glows next, the patterns) comes from a seeded generator in the run state,
+  so the client predicts it exactly.
+- Pure logic in `src/shared/Logic` (Materials, Luck, Run, Boss, Effects,
+  Hammers, Training), covered by Lune specs.
+- Art, like the courtyard: Python tools build meshes and texture atlases from
+  the user's sheets, export FBX and upload them through Open Cloud.
+  - `tools/slabs`: one non-repeating top and side image per material, cut
+    from the slab sheets and re-synthesised so no tile grid shows.
+  - `tools/hammers`: a hammer for every material, modelled after the hammer
+    sheets, textured from the slabs.
+  - `tools/bosses`: the six bosses modelled after their sheets (rigid
+    parts, so they can be animated and blown apart), textured from the
+    sheets' texture panels.
+  - Animations (spawn: drop in, land, roar; idle; death: explode into bits)
+    are played by the client in code on the boss's parts.
+- UI after the mockups: Hammer Inventory (no Upgrade or Skin buttons, no
+  level bar), Run Complete, Training, and the bottom tab bar.
+
+## Not done / limits
+
+- Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
+  clips are drawn offline from the same meshes and animation curves; they
+  are a guide, not captures.

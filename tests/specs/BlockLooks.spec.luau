@@ -7,7 +7,7 @@ local Vector3 = roblox.Vector3
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local BlockLooks = T.requireSrc("shared/BlockLooks")
-	local Materials = T.requireSrc("shared/Logic/Materials")
+	local Config = T.requireSrc("shared/Config")
 	local Bevel = T.requireSrc("shared/Bevel")
 
 	local SIZE = Vector3.new(9.6, 0.72, 3.2) -- the bench's block
@@ -52,8 +52,8 @@ return function(T)
 
 	describe("looks", function()
 		it("gives every material the family the sheet does", function()
-			for index = 1, Materials.count() do
-				local material = Materials.get(index)
+			for index = 1, 10 do
+				local material = Config.MATERIALS[index]
 				local family = FAMILY[material.id]
 				expect(family ~= nil).toBeTruthy()
 				expect(BlockLooks.look(material).family).toBe(family)
@@ -62,26 +62,16 @@ return function(T)
 
 		it("gives each material a shade of its own", function()
 			local seen = {}
-			for index = 1, Materials.count() do
-				local hex = BlockLooks.look(Materials.get(index)).color:ToHex()
+			for _, material in Config.MATERIALS do
+				local hex = BlockLooks.look(material).color:ToHex()
 				expect(seen[hex]).toBe(nil)
 				seen[hex] = true
 			end
 		end)
-
-		it("dresses endless levels as the material they repeat", function()
-			local last = Materials.get(Materials.count())
-			local endless = Materials.get(Materials.count() + 3)
-			expect(BlockLooks.look(endless).id).toBe(BlockLooks.look(last).id)
-			expect(#BlockLooks.details(endless, SIZE, CHAMFER)).toBe(
-				#BlockLooks.details(last, SIZE, CHAMFER)
-			)
-		end)
 	end)
 
 	describe("detail", function()
-		for index = 1, Materials.count() do
-			local material = Materials.get(index)
+		for _, material in Config.MATERIALS do
 			local details = BlockLooks.details(material, SIZE, CHAMFER)
 
 			it(`{material.id} has some`, function()
