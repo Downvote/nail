@@ -281,24 +281,24 @@ return function(T)
 					return s.swayPeriod
 				end
 				local base = Config.NAIL.swayPeriod
-				expect(Config.SWAY_BY_TIERS[1]).toBe(1.5)
-				expect(Config.SWAY_BY_TIERS[2]).toBe(2)
-				expect(Config.SWAY_BY_TIERS[3]).toBe(2.5)
-				expect(Config.SWAY_BY_TIERS[4]).toBe(3)
+				expect(Config.SWAY_BY_TIERS[1]).toBe(1.25)
+				expect(Config.SWAY_BY_TIERS[2]).toBe(1.5)
+				expect(Config.SWAY_BY_TIERS[3]).toBe(1.75)
+				expect(Config.SWAY_BY_TIERS[4]).toBe(2)
 				-- a Common hammer (1 in 1)
 				expect(period(pick("Common"), 1)).toBeNear(base)
-				expect(period(pick("Uncommon"), 1)).toBeNear(base / 1.5)
-				expect(period(pick("Rare"), 1)).toBeNear(base / 2)
-				expect(period(pick("Epic"), 1)).toBeNear(base / 2.5)
-				expect(period(pick("Legendary"), 1)).toBeNear(base / 3)
-				expect(period(pick("Mythic"), 1)).toBeNear(base / 3)
+				expect(period(pick("Uncommon"), 1)).toBeNear(base / 1.25)
+				expect(period(pick("Rare"), 1)).toBeNear(base / 1.5)
+				expect(period(pick("Epic"), 1)).toBeNear(base / 1.75)
+				expect(period(pick("Legendary"), 1)).toBeNear(base / 2)
+				expect(period(pick("Mythic"), 1)).toBeNear(base / 2)
 				-- an Uncommon hammer (1 in 50): the same, a tier up
 				expect(period(pick("Common"), 50)).toBeNear(base)
 				expect(period(pick("Uncommon"), 50)).toBeNear(base)
-				expect(period(pick("Rare"), 50)).toBeNear(base / 1.5)
-				expect(period(pick("Epic"), 50)).toBeNear(base / 2)
-				expect(period(pick("Legendary"), 50)).toBeNear(base / 2.5)
-				expect(period(pick("Mythic"), 50)).toBeNear(base / 3)
+				expect(period(pick("Rare"), 50)).toBeNear(base / 1.25)
+				expect(period(pick("Epic"), 50)).toBeNear(base / 1.5)
+				expect(period(pick("Legendary"), 50)).toBeNear(base / 1.75)
+				expect(period(pick("Mythic"), 50)).toBeNear(base / 2)
 				-- a rarer chance within the hammer's own tier: the base speed
 				local rare: string? = nil
 				for _, material in Materials.list() do
@@ -317,10 +317,10 @@ return function(T)
 				-- a hammer rarer than the nail: the base speed
 				expect(period(pick("Epic"), 1e7)).toBeNear(base)
 				-- the combo's speed-up multiplies on top
-				expect(period(pick("Rare"), 1, 5)).toBeNear(base / 2 / Run.swaySpeed(5))
+				expect(period(pick("Rare"), 1, 5)).toBeNear(base / 1.5 / Run.swaySpeed(5))
 				expect(Run.tierSway(0)).toBe(1)
 				expect(Run.tierSway(-2)).toBe(1)
-				expect(Run.tierSway(7)).toBe(3)
+				expect(Run.tierSway(7)).toBe(2)
 			end
 		)
 

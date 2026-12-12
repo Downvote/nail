@@ -129,12 +129,12 @@ Config.BEND_PER_GAP = 1.6
 -- ...and the hammer sways faster over a nail of a rarer tier than its own
 -- (Config.RARITIES; the hammer's tier is its material's): SWAY_BY_TIERS[n]
 -- times the base speed for a nail n tiers above it, the last for any
--- further (a Common hammer: an Uncommon nail x1.5, Rare x2, Epic x2.5,
--- Legendary and above x3; an Uncommon hammer: Rare x1.5, Epic x2,
--- Legendary x2.5, Mythic and above x3). A nail of the hammer's own tier or
+-- further (a Common hammer: an Uncommon nail x1.25, Rare x1.5, Epic x1.75,
+-- Legendary and above x2; an Uncommon hammer: Rare x1.25, Epic x1.5,
+-- Legendary x1.75, Mythic and above x2). A nail of the hammer's own tier or
 -- below sways at the base speed. A combo speeds the sway up on top of this
 -- (COMBO_SWAY_MAX).
-Config.SWAY_BY_TIERS = { 1.5, 2, 2.5, 3 }
+Config.SWAY_BY_TIERS = { 1.25, 1.5, 1.75, 2 }
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.

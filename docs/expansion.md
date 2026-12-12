@@ -176,7 +176,9 @@ and the calls made where they left something open (marked *call*).
     1-in-10 floor above: a Common nail is never above any hammer's tier,
     so it never speeds up. Then, as corrected: "for a common, uncommon
     x1.5, rare x2, epic x2.5, legendary x3, and it caps at x3": one tier
-    above x1.5, two x2, three x2.5, four or more x3.
+    above x1.5, two x2, three x2.5, four or more x3. Then lowered: "one
+    above x1.25, two x1.5, three x1.75, four or more x2"
+    (`Config.SWAY_BY_TIERS = { 1.25, 1.5, 1.75, 2 }`).
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it
