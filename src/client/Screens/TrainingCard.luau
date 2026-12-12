@@ -71,16 +71,26 @@ local function plain(props: { [string]: any }): TextLabel
 end
 
 -- The little yellow dashes that burst out round the big number and the
--- Start button: `count` dashes fanned about `angle` (degrees, 0 = right).
-local function burst(parent: GuiObject, center: UDim2, angle: number, count: number, size: number)
+-- Start button: `count` dashes fanned about `angle` (degrees, 0 = right),
+-- `rx` and `ry` out from `center` (as scales of the parent), each `len` of
+-- the parent's width long.
+local function burst(
+	parent: GuiObject,
+	center: UDim2,
+	angle: number,
+	count: number,
+	rx: number,
+	ry: number,
+	len: number
+)
 	for k = 1, count do
-		local a = angle + (k - (count + 1) / 2) * 32
+		local a = angle + (k - (count + 1) / 2) * 36
 		local r = math.rad(a)
 		UI.new("Frame", {
 			Name = "Dash",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = center + UDim2.fromScale(math.cos(r) * size * 0.9, math.sin(r) * size * 1.6),
-			Size = UDim2.fromScale(size, size * 0.34),
+			Position = center + UDim2.fromScale(math.cos(r) * rx, math.sin(r) * ry),
+			Size = UDim2.fromScale(len, len * 0.32),
 			SizeConstraint = Enum.SizeConstraint.RelativeXX,
 			Rotation = a,
 			BackgroundColor3 = YELLOW,
@@ -140,8 +150,8 @@ local function buildPower(page: Frame)
 		Parent = panel,
 	})
 	plain({
-		Position = UDim2.fromScale(0.27, 0.06),
-		Size = UDim2.fromScale(0.66, 0.15),
+		Position = UDim2.fromScale(0.31, 0.06),
+		Size = UDim2.fromScale(0.64, 0.15),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Color3.fromHex("#FFF6E8"),
 		Text = "Your Power",
@@ -154,8 +164,8 @@ local function buildPower(page: Frame)
 		Text = "0",
 		Parent = panel,
 	}, YELLOW_FILL)
-	burst(panel, UDim2.fromScale(0.15, 0.4), 180, 3, 0.07)
-	burst(panel, UDim2.fromScale(0.85, 0.4), 0, 3, 0.07)
+	burst(panel, UDim2.fromScale(0.15, 0.4), 180, 3, 0.06, 0.07, 0.07)
+	burst(panel, UDim2.fromScale(0.85, 0.4), 0, 3, 0.06, 0.07, 0.07)
 	refs.mult = plain({
 		Position = UDim2.fromScale(0.06, 0.57),
 		Size = UDim2.fromScale(0.88, 0.14),
@@ -317,8 +327,8 @@ local function buildStart(page: Frame)
 		ZIndex = 3,
 		Parent = start,
 	})
-	burst(holder, UDim2.fromScale(-0.07, 0.5), 180, 3, 0.045)
-	burst(holder, UDim2.fromScale(1.07, 0.5), 0, 3, 0.045)
+	burst(holder, UDim2.fromScale(-0.04, 0.5), 180, 3, 0.035, 0.36, 0.05)
+	burst(holder, UDim2.fromScale(1.04, 0.5), 0, 3, 0.035, 0.36, 0.05)
 end
 
 function TrainingCard.build(parent: Frame)

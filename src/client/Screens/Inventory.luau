@@ -65,7 +65,7 @@ local CREAM = Color3.fromHex("#FFF4EE")
 local GOLD_TEXT = C.goldText
 local SUBTABS: { { id: SubTab, label: string, icon: string } } = {
 	{ id = "hammers", label = "Hammers", icon = "hammer" },
-	{ id = "materials", label = "Materials", icon = "material" },
+	{ id = "materials", label = "Materials", icon = "block" },
 	{ id = "history", label = "Run History", icon = "clock" },
 	{ id = "collection", label = "Collection", icon = "chest" },
 }
@@ -725,7 +725,7 @@ local function buildProgress(left: Frame)
 			Parent = row,
 		})
 	end
-	Forge.text({
+	local note = Forge.text({
 		Position = UDim2.fromScale(0.08, 0.74),
 		Size = UDim2.fromScale(0.84, 0.2),
 		FontFace = Forge.Fonts.light,
@@ -736,6 +736,7 @@ local function buildProgress(left: Frame)
 		Text = "Break a material to find its hammer. Luckier hammers find rarer ones.",
 		Parent = frame,
 	})
+	UI.textLimit(16, 8).Parent = note
 end
 
 ---------------------------------------------------------------------------
@@ -1151,7 +1152,7 @@ local function buildDetails(right: Frame)
 			Parent = right,
 		})
 	end
-	refs.detailMaterial = infoLine(0.27, "material")
+	refs.detailMaterial = infoLine(0.27, "block")
 	refs.detailChance = infoLine(0.32, "clock")
 	refs.detailOwned = infoLine(0.37, "hammers")
 	refs.detailDescription = Forge.text({
@@ -1236,7 +1237,7 @@ local function buildDetails(right: Frame)
 	UI.textLimit(16, 8).Parent = refs.effectText
 
 	-- Equip / Sell
-	local equip, setEquip = Forge.button(
+	local equip = Forge.button(
 		{
 			Position = UDim2.fromScale(0.04, 0.905),
 			Size = UDim2.fromScale(0.5, 0.075),
@@ -1252,7 +1253,6 @@ local function buildDetails(right: Frame)
 		end
 	)
 	refs.equip = equip
-	refs.setEquip = setEquip
 	local sell, setSell = Forge.button(
 		{
 			Position = UDim2.fromScale(0.57, 0.905),
@@ -1736,7 +1736,7 @@ local function refreshDetails(profile: Profile)
 	local hammer: HammerData? = nil
 	local known = true
 	if sub == "collection" then
-		local templateId = selected or (Config.HAMMERS[1] and Config.HAMMERS[1].id)
+		local templateId = selected or refs.firstKind
 		if templateId and Config.HAMMER_BY_ID[templateId] then
 			hammer = standIn(templateId)
 			known = profile.found[templateId] == true
@@ -1833,14 +1833,15 @@ local function refreshDetails(profile: Profile)
 	refs.equip.Visible = inHammers
 	refs.sell.Visible = inHammers
 	if inHammers then
+		-- equipped: the gold button with a tick, as in the mockup (pressing it
+		-- does nothing)
 		refs.equip.Text = if equipped then "Equipped" else "Equip"
-		refs.setEquip(not equipped)
+		Forge.buttonIcon(refs.equip, if equipped then "check" else nil)
 		local locked = profile.favorites[hammer.id] == true
 		local value = Hammers.scrapValue(hammer)
 		refs.setSell(not equipped and not locked)
-		refs.sell.Text = if equipped
-			then "Equipped"
-			elseif locked then "Starred"
+		refs.sell.Text = if locked
+			then "Starred"
 			elseif sellArmed == hammer.id then `Sure? {Format.number(value)}`
 			else `Sell {Format.number(value)}`
 	end
@@ -1922,6 +1923,7 @@ function rebuild()
 	if gridMode then
 		refreshLeft(profile)
 		local list = if sub == "collection" then visibleKinds() else visibleHammers(profile)
+		refs.firstKind = if list[1] then list[1].template else "rusty"
 		fillGrid(list, profile)
 		refreshDetails(profile)
 	elseif sub == "materials" then

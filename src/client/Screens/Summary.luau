@@ -117,7 +117,7 @@ local function buildTitle()
 	end
 	Forge.icon("hammer", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.21, 0.07),
+		Position = UDim2.fromScale(0.185, 0.07),
 		Size = UDim2.fromScale(0.1, 0.1),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		Rotation = -20,

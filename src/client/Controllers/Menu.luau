@@ -75,13 +75,21 @@ local function buildNav()
 		Parent = gui,
 	}, 16)
 	UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 84), Parent = nav })
+	-- the tabs sit in a row of their own: a list layout would also line up
+	-- the panel's rim frame
+	local row = UI.new("Frame", {
+		Name = "Row",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = nav,
+	})
 	UI.new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0.004, 0),
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = nav,
+		Parent = row,
 	})
 	for i, tab in TABS do
 		if i > 1 then
@@ -92,7 +100,7 @@ local function buildNav()
 				BackgroundColor3 = Color3.fromHex("#8A8285"),
 				BorderSizePixel = 0,
 				LayoutOrder = 2 * i - 1,
-				Parent = nav,
+				Parent = row,
 			}, { UI.corner(1) })
 		end
 		local scale = UI.new("UIScale") :: UIScale
@@ -104,7 +112,7 @@ local function buildNav()
 			BackgroundTransparency = 1,
 			Text = "",
 			LayoutOrder = 2 * i,
-			Parent = nav,
+			Parent = row,
 		}, {
 			UI.cornerPx(14),
 			UI.new(
@@ -231,6 +239,17 @@ local function buildPages()
 	}, {
 		UI.new("UISizeConstraint", { MaxSize = Vector2.new(1180, 700) }),
 	})
+	-- Hammers and Training run edge to edge, as in their mockups.
+	local wide = UI.new("Frame", {
+		Name = "WidePages",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.075),
+		Size = UDim2.fromScale(0.98, 0.8),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	}, {
+		UI.new("UISizeConstraint", { MaxSize = Vector2.new(1880, 900) }),
+	})
 	for _, tab in TABS do
 		if tab.id ~= "work" then
 			pages[tab.id] = UI.new("Frame", {
@@ -238,7 +257,7 @@ local function buildPages()
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
 				Visible = false,
-				Parent = area,
+				Parent = if tab.id == "hammers" or tab.id == "train" then wide else area,
 			})
 		end
 	end

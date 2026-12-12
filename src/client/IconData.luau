@@ -590,6 +590,7 @@ IconData.NAMES = {
 	"clock",
 	"grid",
 	"next",
+	"block",
 }
 
 DEFS.coin = {
@@ -1137,6 +1138,19 @@ DEFS.grid = {
 			F(rect(13, 3.5, 7.5, 7.5, 1.5), "line"),
 			F(rect(3.5, 13, 7.5, 7.5, 1.5), "line"),
 			F(rect(13, 13, 7.5, 7.5, 1.5), "line")
+		)
+	end,
+}
+
+-- a slab of material seen from the front, its lit top in the accent's shine
+DEFS.block = {
+	build = function()
+		return join(
+			F(rect(3.5, 6, 17, 13.5, 2)),
+			F(rect(3.5, 4.5, 17, 4.5, 1.5), "shine"),
+			S(rrect(3.5, 4.5, 17, 15, 2)),
+			S("M 3.5 9 H 20.5", 1.75),
+			S("M 9 13 L 11 14.5 M 14 12 L 16.5 13", 1.5)
 		)
 	end,
 }
