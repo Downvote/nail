@@ -318,6 +318,53 @@ and the calls made where they left something open (marked *call*).
   - *Call:* outside, the camera is Roblox's own follow camera (touch
     controls on, the bench's depth of field and its even "courtyard" light
     off); the bench camera and light come back on the way home.
+- **The plaza, rebuilt in meshes** (later requests: "Could you use meshy to
+  make the map instead?", then "I added credits, make models for every
+  required prop. For the rest, follow as closely as possible to the
+  reference, and make textures just like the player workspace"). The props
+  are Meshy models; the rest (ground, ring, stalls, gate, walls, cliffs,
+  water) is built in `tools/plaza/build.py` with the workshop's kit and
+  wears the workshop's texture atlas, the same one the courtyard uses.
+  - *Call:* Meshy made 20 props, one text prompt each
+    (`tools/plaza/meshy_prompts.json`, text-to-3d, PBR): the hammer statue,
+    lamp post, hanging lantern, bench, banner pole, wall banner, green,
+    blossom and pine trees, bush, flower bed, forge, anvil, plank pile, big
+    hammer, crate, barrel, tool rack, sign board and workbench. Three were
+    made twice: the lamp post (chunkier), the wall banner (taller) and the
+    barrel (the first lay on its side). That is 23 models at 15 credits,
+    345 credits in all. A whole map from Meshy would be one lumpy mesh that
+    players can't walk through cleanly, so Meshy makes the props only.
+  - *Call:* `tools/plaza/meshy_props.py` keeps Meshy's mesh, UVs and maps.
+    It sizes each prop in studs (the statue 15 tall at 1.45 scale on its
+    plinth, lamps 11, trees 17 to 19, benches 7 long), stands it on its
+    foot facing +Z, and splits the maps into Roblox's Color, Normal,
+    Roughness and Metalness (1024 square). The sign board is flattened to a
+    board 0.9 deep. Each prop is a MeshPart wearing its own
+    SurfaceAppearance (`assets/plaza`, built into
+    `ReplicatedStorage.PlazaLooks`).
+  - *Call:* the layout follows the reference: six L-roofed stalls, three a
+    side, open to the south and toward the middle; the ring with the
+    statue, flower beds and banner poles; lawns with trees, benches and
+    lamps either side of the north road; a gatehouse with two towers;
+    jagged stone cliffs in three grassed tiers with trees and two
+    waterfalls each side; and a ramp down to a blossom meadow in the south.
+  - *Call:* what players walk on and bump into is still plain parts,
+    built first, so the plaza works before (or without) the meshes:
+    `Shared.PlazaData` lists them, and each says which meshes cover it.
+    `Server.Systems.PlazaAsset` loads the two models (environment
+    132994968396884, props 130896440495249), undoes the importer's turn
+    (`Server.Util.ImportFit`), places the meshes, clones each prop to its
+    193 spots, and then hides the parts those meshes cover. The meshes are
+    never collided with. If a model can't load, its plain parts stay, and
+    `Workspace.Plaza` says why (`EnvMeshError` / `PropMeshError`).
+  - *Call:* glow stays round. Lamp and lantern globes get a Neon ball with
+    a light. The forge's coals get a small ember ball, a light and slow
+    sparks. The statue has a light over its head and gold twinkles, which
+    face the camera. The chunky lamp's glass panes are painted warm in its
+    own texture and don't glow.
+  - *Call:* you come out 2 studs outside your stall's side door, facing the
+    middle; benches without a stall come out on the road at the top of the
+    ramp.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -721,7 +768,11 @@ with their sheet in `tools/catalogue.py`.
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
   clips are drawn offline from the same meshes and animation curves; they
   are a guide, not captures.
-- The plaza has only been checked by its layout spec and offline renders
-  (`PlazaLayout` pieces drawn by `tools/courtyard/preview.cjs`); walking,
-  the fade, the follow camera, the carried hammer and the name boards have
-  not been tried in Studio.
+- The plaza has only been checked by its specs and offline renders
+  (`tools/plaza/render.py`: its meshes and props drawn by
+  `tools/courtyard/preview.cjs`, the props in colours sampled at their
+  corners, not their full maps). Loading the uploaded models, the prop
+  textures, walking, the fade, the follow camera, the carried hammer and
+  the name boards have not been tried in Studio. The 70 prop maps were
+  still in Roblox's moderation review when uploaded; until they pass, the
+  props show untextured.

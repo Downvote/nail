@@ -1,7 +1,7 @@
 -- The plaza: nothing overlaps (pieces meet face to face), only balls glow,
--- every light sits in a glowing ball, there is a stall for each of the
--- first benches with its name board and door, and each place a player
--- arrives at is clear and walled in.
+-- every light sits in a glowing ball, what shows only until the meshes load
+-- says which, there is a stall for each of the first benches with its name
+-- board and door, and each place a player arrives at is clear.
 local roblox = require("@lune/roblox")
 local Vector3 = roblox.Vector3
 local CFrame = roblox.CFrame
@@ -34,7 +34,7 @@ return function(T)
 	end
 
 	-- true if the two boxes share volume deeper than the tolerance
-	local function overlap(acf, asize, bcf, bsize): boolean
+	local function boxOverlap(acf, asize, bcf, bsize): boolean
 		local A, B = axes(acf), axes(bcf)
 		local ha, hb = asize / 2, bsize / 2
 		local d = bcf.Position - acf.Position
@@ -67,6 +67,35 @@ return function(T)
 		return true
 	end
 
+	-- an upright cylinder (its length along its X, turned to world Y) and a
+	-- box turned about Y only, or another upright cylinder
+	local function cylinderOverlap(ccf, csize, bcf, bsize, bshape): boolean
+		local c = ccf.Position
+		local h, r = csize.X / 2, csize.Y / 2
+		if bshape == "cylinder" then
+			local d = bcf.Position - c
+			return math.abs(d.Y) < h + bsize.X / 2 - TOLERANCE
+				and math.sqrt(d.X * d.X + d.Z * d.Z) < r + bsize.Y / 2 - TOLERANCE
+		end
+		local lo, hi = bounds(bcf, bsize)
+		if c.Y + h <= lo.Y + TOLERANCE or hi.Y <= c.Y - h + TOLERANCE then
+			return false
+		end
+		local here = bcf:PointToObjectSpace(c)
+		local dx = math.max(math.abs(here.X) - bsize.X / 2, 0)
+		local dz = math.max(math.abs(here.Z) - bsize.Z / 2, 0)
+		return math.sqrt(dx * dx + dz * dz) < r - TOLERANCE
+	end
+
+	local function overlap(ashape, acf, asize, bshape, bcf, bsize): boolean
+		if ashape == "cylinder" then
+			return cylinderOverlap(acf, asize, bcf, bsize, bshape)
+		elseif bshape == "cylinder" then
+			return cylinderOverlap(bcf, bsize, acf, asize, ashape)
+		end
+		return boxOverlap(acf, asize, bcf, bsize)
+	end
+
 	local shown = {}
 	for _, piece in layout.pieces do
 		if not piece.hidden then
@@ -89,8 +118,8 @@ return function(T)
 					`{piece.look} has a colour {look.color}`
 				)
 			end
-			expect(#layout.pieces).toBeGreaterThan(500)
-			expect(#layout.pieces).toBeLessThan(2500)
+			expect(#layout.pieces).toBeGreaterThan(300)
+			expect(#layout.pieces).toBeLessThan(1500)
 		end)
 
 		it("never overlap: they meet face to face", function()
@@ -106,7 +135,14 @@ return function(T)
 						and b.lo.Y < a.hi.Y - TOLERANCE
 						and a.lo.Z < b.hi.Z - TOLERANCE
 						and b.lo.Z < a.hi.Z - TOLERANCE
-						and overlap(a.piece.cf, a.piece.size, b.piece.cf, b.piece.size)
+						and overlap(
+							a.piece.shape,
+							a.piece.cf,
+							a.piece.size,
+							b.piece.shape,
+							b.piece.cf,
+							b.piece.size
+						)
 					then
 						if #clashes < 8 then
 							table.insert(
@@ -126,10 +162,46 @@ return function(T)
 				if look.material == "Neon" then
 					assert(piece.shape == "ball", `{piece.name} glows but is a {piece.shape}`)
 				end
-				if piece.light then
+				if piece.light and not piece.hidden then
 					assert(look.material == "Neon", `{piece.name} carries a light but doesn't glow`)
 				end
 			end
+		end)
+
+		it("say which meshes cover them, and stay solid under them", function()
+			local covered = { env = 0, prop = 0 }
+			for _, piece in layout.pieces do
+				if piece.cover then
+					assert(covered[piece.cover], `{piece.name} has a cover {piece.cover}`)
+					assert(not piece.hidden, `{piece.name} is hidden and covered`)
+					covered[piece.cover] += 1
+				end
+				if piece.hidden and piece.light then
+					-- only the statue's light hangs unseen
+					expect(piece.name).toBe("Light")
+				end
+			end
+			expect(covered.env).toBeGreaterThan(100)
+			expect(covered.prop).toBeGreaterThan(50)
+		end)
+
+		it("carry the forges' sparks and the statue's twinkles", function()
+			local embers, sparkles = 0, 0
+			for _, piece in layout.pieces do
+				if piece.tag == "embers" or piece.tag == "sparkles" then
+					assert(
+						piece.hidden and not piece.solid,
+						`{piece.name} carries particles but shows`
+					)
+					if piece.tag == "embers" then
+						embers += 1
+					else
+						sparkles += 1
+					end
+				end
+			end
+			expect(embers).toBe(PlazaLayout.STALLS)
+			expect(sparkles).toBe(1)
 		end)
 	end)
 
@@ -160,7 +232,7 @@ return function(T)
 			table.insert(spots, stall.arrive)
 		end
 
-		it("stand on the square, inside the cliffs", function()
+		it("stand on the square, inside its walls", function()
 			for _, spot in spots do
 				local p = spot.Position
 				assert(math.abs(p.X) < 84 and p.Z > -100 and p.Z < 84, `{p} is off the square`)
@@ -176,7 +248,7 @@ return function(T)
 				for _, piece in layout.pieces do
 					if piece.solid and not piece.hidden then
 						assert(
-							not overlap(body, size, piece.cf, piece.size),
+							not overlap("box", body, size, piece.shape, piece.cf, piece.size),
 							`{piece.group}.{piece.name} is in the way at {spot.Position}`
 						)
 					end

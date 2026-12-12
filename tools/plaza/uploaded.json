@@ -1,0 +1,1268 @@
+{
+ "Nail Plaza": {
+  "assetId": "132994968396884",
+  "atlas": "rbxassetid://137310328726630",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "plaza.fbx",
+  "meshes": [
+   {
+    "kind": "Solid",
+    "max": [
+     160.0,
+     0.2199999988079071,
+     190.0
+    ],
+    "min": [
+     -160.0,
+     -12.0,
+     -240.0
+    ],
+    "name": "PlazaGround",
+    "triangles": 13982
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     34.0,
+     4.849999904632568,
+     34.0
+    ],
+    "min": [
+     -34.0,
+     0.0,
+     -34.0
+    ],
+    "name": "PlazaRing",
+    "triangles": 2552
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     -26.899999618530273,
+     13.533205032348633,
+     -33.900001525878906
+    ],
+    "min": [
+     -73.0999984741211,
+     0.05000000074505806,
+     -66.30000305175781
+    ],
+    "name": "PlazaStall1",
+    "triangles": 5513
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     73.0999984741211,
+     13.533205032348633,
+     -33.900001525878906
+    ],
+    "min": [
+     26.899999618530273,
+     0.05000000074505806,
+     -66.30000305175781
+    ],
+    "name": "PlazaStall2",
+    "triangles": 5513
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     -42.900001525878906,
+     13.533205032348633,
+     8.100000381469727
+    ],
+    "min": [
+     -89.0999984741211,
+     0.05000000074505806,
+     -24.299999237060547
+    ],
+    "name": "PlazaStall3",
+    "triangles": 5513
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     89.0999984741211,
+     13.533205032348633,
+     8.100000381469727
+    ],
+    "min": [
+     42.900001525878906,
+     0.05000000074505806,
+     -24.299999237060547
+    ],
+    "name": "PlazaStall4",
+    "triangles": 5513
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     -26.899999618530273,
+     13.533205032348633,
+     63.099998474121094
+    ],
+    "min": [
+     -73.0999984741211,
+     0.05000000074505806,
+     30.700000762939453
+    ],
+    "name": "PlazaStall5",
+    "triangles": 5513
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     73.0999984741211,
+     13.533205032348633,
+     63.099998474121094
+    ],
+    "min": [
+     26.899999618530273,
+     0.05000000074505806,
+     30.700000762939453
+    ],
+    "name": "PlazaStall6",
+    "triangles": 5513
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     24.0,
+     0.5,
+     -34.0
+    ],
+    "min": [
+     -24.0,
+     0.07999999821186066,
+     -77.0
+    ],
+    "name": "PlazaLawns",
+    "triangles": 368
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     34.52045822143555,
+     23.138450622558594,
+     -82.47954559326172
+    ],
+    "min": [
+     -34.52045822143555,
+     0.0,
+     -93.1657943725586
+    ],
+    "name": "PlazaGate",
+    "triangles": 14912
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     34.29999923706055,
+     46.5,
+     66.0
+    ],
+    "min": [
+     -160.0,
+     -0.699999988079071,
+     -160.0
+    ],
+    "name": "PlazaCliffs1",
+    "triangles": 12896
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     160.0,
+     46.5,
+     66.0
+    ],
+    "min": [
+     34.0,
+     -0.699999988079071,
+     -160.0
+    ],
+    "name": "PlazaCliffs2",
+    "triangles": 12896
+   },
+   {
+    "kind": "Solid",
+    "max": [
+     24.0,
+     6.599999904632568,
+     96.0
+    ],
+    "min": [
+     -24.0,
+     -10.399999618530273,
+     36.0
+    ],
+    "name": "PlazaSouth",
+    "triangles": 1688
+   }
+  ],
+  "sha256": "3660c37606cf570d49c764854a516d3c5dcb5455fd7efda9cc64dd927a1722c4"
+ },
+ "Nail Plaza Prop_anvil_Color": {
+  "assetId": "125622551763808",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_anvil_Color.png",
+  "sha256": "68da43790cab7e2577adf15152f860b31b41f64d200f358a7865845173d8a3f2"
+ },
+ "Nail Plaza Prop_anvil_Metalness": {
+  "assetId": "100896762619627",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_anvil_Metalness.png",
+  "sha256": "dce7abda71c9a0ce46d29c1064fd8fb82524519a986462159a142c5d625e8b6d"
+ },
+ "Nail Plaza Prop_anvil_Normal": {
+  "assetId": "92087495570488",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_anvil_Normal.png",
+  "sha256": "371234abef63a78c1f4a435e114a4f27080a09c9fefe5471feeb5a1a383bac67"
+ },
+ "Nail Plaza Prop_anvil_Roughness": {
+  "assetId": "75643079051194",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_anvil_Roughness.png",
+  "sha256": "82bd234cfda1b06f8b41b5bb9657f7e8d67dfb1f62515da4761125069c4092cf"
+ },
+ "Nail Plaza Prop_bannerPole_Color": {
+  "assetId": "72749170381804",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bannerPole_Color.png",
+  "sha256": "ed2e1a7271b659e3d7f7e3123cab6ec5bb069b8dffb6b64f853d850440f59ced"
+ },
+ "Nail Plaza Prop_bannerPole_Normal": {
+  "assetId": "100262888136382",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bannerPole_Normal.png",
+  "sha256": "1cc2cbad641c5c2b95a05f8fe6a4b1867aaa7abef0e3f1f268e554bbd780b137"
+ },
+ "Nail Plaza Prop_bannerPole_Roughness": {
+  "assetId": "90677159533585",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bannerPole_Roughness.png",
+  "sha256": "36ea5ddd372e046e290e82e85d6027bd7953e92fc37e2923886c1cb384141099"
+ },
+ "Nail Plaza Prop_barrel_Color": {
+  "assetId": "92837570107437",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_barrel_Color.png",
+  "sha256": "b6c85e203394608f285f5c5006efe90839b53c0642a89bae5ed963e2c431c849"
+ },
+ "Nail Plaza Prop_barrel_Metalness": {
+  "assetId": "114620955389798",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_barrel_Metalness.png",
+  "sha256": "ba78c0fe1a327a46132de39f3e92168bf767803934a5ea379094578aa9dad089"
+ },
+ "Nail Plaza Prop_barrel_Normal": {
+  "assetId": "101614852351811",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_barrel_Normal.png",
+  "sha256": "69c2bbebbbe1d6a4375c2ba8f3ae6859117888adda5a3fda26bfb4d08317d0b9"
+ },
+ "Nail Plaza Prop_barrel_Roughness": {
+  "assetId": "118546922810301",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_barrel_Roughness.png",
+  "sha256": "e01fd94f814fa111c08d201853dedd5101c7a723a9726e4448ccc2655fa3c484"
+ },
+ "Nail Plaza Prop_bench_Color": {
+  "assetId": "94516238444895",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bench_Color.png",
+  "sha256": "a2a14fe001794daa06212e5a661dac955563de9e67f4242a3abcac131e34c884"
+ },
+ "Nail Plaza Prop_bench_Normal": {
+  "assetId": "109451927672923",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bench_Normal.png",
+  "sha256": "24b176f973de0716450e662acd2e3635c6822d47cd1c6258ede8b990902a16df"
+ },
+ "Nail Plaza Prop_bench_Roughness": {
+  "assetId": "104675811305727",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bench_Roughness.png",
+  "sha256": "fed8ad1bb1252eea76a135c0cf4332b6bf57b0b663da710f95e2744682e31e3b"
+ },
+ "Nail Plaza Prop_bigHammer_Color": {
+  "assetId": "84650828737741",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bigHammer_Color.png",
+  "sha256": "2d101969165f1c17f6d723336da8cc1a02bea80cdad8e837c2b3641475f973b0"
+ },
+ "Nail Plaza Prop_bigHammer_Normal": {
+  "assetId": "124125075500742",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bigHammer_Normal.png",
+  "sha256": "b1748c2a4c8aeab0fa03c68093e23e2a631a35a5147976d44c7e2800fdaaa6ce"
+ },
+ "Nail Plaza Prop_bigHammer_Roughness": {
+  "assetId": "99384717852674",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bigHammer_Roughness.png",
+  "sha256": "899419fc5c16589f28ae608f37911ee1b7618e39c140c06fcb68613b45c6a7bb"
+ },
+ "Nail Plaza Prop_bush_Color": {
+  "assetId": "72601752430442",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bush_Color.png",
+  "sha256": "3e889e4cd60a4f5151f5c901ff58bc169d21b955d4f73994eaae76a0e09cd201"
+ },
+ "Nail Plaza Prop_bush_Normal": {
+  "assetId": "72279730944655",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bush_Normal.png",
+  "sha256": "840003baebce613618e0c65b661be618161a087aa978d86bce59530b8dae4503"
+ },
+ "Nail Plaza Prop_bush_Roughness": {
+  "assetId": "84362269166900",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_bush_Roughness.png",
+  "sha256": "3a9c70f4db94858024497bf046d8e1009948a523b7b4aeefece0bde78c1bd395"
+ },
+ "Nail Plaza Prop_crate_Color": {
+  "assetId": "120192234799771",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_crate_Color.png",
+  "sha256": "fc0aa76179ed682ca68934cf3aed883a9fb21c5ab9b0626648a0ed1a4bcaf827"
+ },
+ "Nail Plaza Prop_crate_Normal": {
+  "assetId": "84515597775315",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_crate_Normal.png",
+  "sha256": "5c46a578adbb03793fea8f92441bb9505c4d468a503132ca15fbe81911eff13e"
+ },
+ "Nail Plaza Prop_crate_Roughness": {
+  "assetId": "90353475834786",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_crate_Roughness.png",
+  "sha256": "1848ea1f13f5e35d186e0e6c5926fd7905b127cb93fb7209e9693d421d039f87"
+ },
+ "Nail Plaza Prop_flowerBed_Color": {
+  "assetId": "108488012769427",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_flowerBed_Color.png",
+  "sha256": "147d1b8bfbfa83c307d848917f57201a1dd51e6b0dce6cfff90de26325e34eeb"
+ },
+ "Nail Plaza Prop_flowerBed_Normal": {
+  "assetId": "139155197181355",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_flowerBed_Normal.png",
+  "sha256": "d5daac654f93f3d5886881151cefffc7966595ac09b253249c579c7aeeab6e79"
+ },
+ "Nail Plaza Prop_flowerBed_Roughness": {
+  "assetId": "105147370296555",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_flowerBed_Roughness.png",
+  "sha256": "fb79db6bd22c98121ccc1c287cb59868435f26acadbaaf220aac0d58d4d7ee22"
+ },
+ "Nail Plaza Prop_forge_Color": {
+  "assetId": "133768463457456",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_forge_Color.png",
+  "sha256": "8680b6510ef56e78cbf9a6e1257107fde567b803cac58fea7474333ccbe7b3e7"
+ },
+ "Nail Plaza Prop_forge_Normal": {
+  "assetId": "107908277315337",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_forge_Normal.png",
+  "sha256": "0cdceab7f8c0ac274da1966a3c9f6811000756a395ed50d65a9e9aa7473b28eb"
+ },
+ "Nail Plaza Prop_forge_Roughness": {
+  "assetId": "100901126704735",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_forge_Roughness.png",
+  "sha256": "89b23921a47b44f039697f75363271b8af0ae8e627bf216e772ba694b8019c1b"
+ },
+ "Nail Plaza Prop_lampPostChunky_Color": {
+  "assetId": "140250033514966",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_lampPostChunky_Color.png",
+  "sha256": "c5f4302f13877eb79d03544851bb9c26243db7d03736dd57ee496dd45654308d"
+ },
+ "Nail Plaza Prop_lampPostChunky_Metalness": {
+  "assetId": "90001172990430",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_lampPostChunky_Metalness.png",
+  "sha256": "0429dbaa7c547bd7a38daa6a6acba535cb1bc50cd53c66aaa914c7fa41f4a65d"
+ },
+ "Nail Plaza Prop_lampPostChunky_Normal": {
+  "assetId": "82279196364440",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_lampPostChunky_Normal.png",
+  "sha256": "ad570689e8aa52cd727226f2e30beb7160e32f99db5fc1d398e6959357adf1ee"
+ },
+ "Nail Plaza Prop_lampPostChunky_Roughness": {
+  "assetId": "73501738163380",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_lampPostChunky_Roughness.png",
+  "sha256": "79877086b896cec6bb98d6a8d08916f995b4daa4ac71d112d06817aa55037162"
+ },
+ "Nail Plaza Prop_lantern_Color": {
+  "assetId": "95863623438283",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_lantern_Color.png",
+  "sha256": "a3833c456ce04eae3d55e9db7fa3609492d4c57e23cdbbdf153e65629aa4a5b3"
+ },
+ "Nail Plaza Prop_lantern_Metalness": {
+  "assetId": "91159988905620",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_lantern_Metalness.png",
+  "sha256": "13a25f14fd67910650d1b0e808cf5d19c705cff1e2eec71229ee7ffda606b4a7"
+ },
+ "Nail Plaza Prop_lantern_Normal": {
+  "assetId": "99602010608429",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_lantern_Normal.png",
+  "sha256": "07829b78278bd56c74a9d3d41fa91cc49e870bf71473ed13ec8eb215d0b187c4"
+ },
+ "Nail Plaza Prop_lantern_Roughness": {
+  "assetId": "74044460745236",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_lantern_Roughness.png",
+  "sha256": "3b68f5b81cecc67eb8ca44b9a81625899f01e8f5ed49144ed506ecc46af8d5e3"
+ },
+ "Nail Plaza Prop_plankPile_Color": {
+  "assetId": "132777006820262",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_plankPile_Color.png",
+  "sha256": "f381e677506fa694d1bfc82d13f2457a279557369fdf587803d83a8386196ec4"
+ },
+ "Nail Plaza Prop_plankPile_Metalness": {
+  "assetId": "107867657404678",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_plankPile_Metalness.png",
+  "sha256": "23d5ad21f4ead66f80dd21f9da9c0a96e8a0ab810ebb3086f3c342873d309bea"
+ },
+ "Nail Plaza Prop_plankPile_Normal": {
+  "assetId": "97879443807818",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_plankPile_Normal.png",
+  "sha256": "7cbf94ddc7f08e4abf5417987dc039444505cd8b8ab267f72bebaff2a0e3b001"
+ },
+ "Nail Plaza Prop_plankPile_Roughness": {
+  "assetId": "87967052303269",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_plankPile_Roughness.png",
+  "sha256": "4ee9627ec4ce05af0b40c242d8bd4888c52961fd339d01e57672c93c2d4d688c"
+ },
+ "Nail Plaza Prop_signBoard_Color": {
+  "assetId": "88032828878736",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_signBoard_Color.png",
+  "sha256": "b7df7565761d3ef66bb7bba0c145459355792257853d83b7dbcef5142a45b1a9"
+ },
+ "Nail Plaza Prop_signBoard_Metalness": {
+  "assetId": "128290716981611",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_signBoard_Metalness.png",
+  "sha256": "3adbd0be4a9f0dfee0f4faed3a5fbec3641f039f8c9b188896905d436faf14b2"
+ },
+ "Nail Plaza Prop_signBoard_Normal": {
+  "assetId": "98598010695070",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_signBoard_Normal.png",
+  "sha256": "23c76bcabe801ead33eeb3dbc1acbc17c3ba59c6d5b45bf90ff801567458b206"
+ },
+ "Nail Plaza Prop_signBoard_Roughness": {
+  "assetId": "93918327798817",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_signBoard_Roughness.png",
+  "sha256": "03777986153bac7a85d962e74f0e3c9c9783a55292d3629b2d52807319989b58"
+ },
+ "Nail Plaza Prop_statue_Color": {
+  "assetId": "82122075786204",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_statue_Color.png",
+  "sha256": "37e02bc3e9510eed2c2b86ccd23e9711f51448164ebc9437fe03b2e531c08e44"
+ },
+ "Nail Plaza Prop_statue_Metalness": {
+  "assetId": "140128543331212",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_statue_Metalness.png",
+  "sha256": "2082f9e0dfd534769f936b804e326053ebfb57d0aec051c92f7d2e518ca4cb9d"
+ },
+ "Nail Plaza Prop_statue_Normal": {
+  "assetId": "134792759899158",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_statue_Normal.png",
+  "sha256": "dd1cf0f4d20174f17fb6234051d8725f503ed85d9ecc009ca3c8a4f6179c8a1a"
+ },
+ "Nail Plaza Prop_statue_Roughness": {
+  "assetId": "73053887600267",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_statue_Roughness.png",
+  "sha256": "8d25ef30d0e41868ffe95a98960466772ee13dc22ac63fc7ef0e25af7ff7d344"
+ },
+ "Nail Plaza Prop_toolRack_Color": {
+  "assetId": "132118634995421",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_toolRack_Color.png",
+  "sha256": "50b8026227c5c3ab6637c517ecc7eb2ff1b7c4f074b3855d5d20200434490d9f"
+ },
+ "Nail Plaza Prop_toolRack_Metalness": {
+  "assetId": "118362196264013",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_toolRack_Metalness.png",
+  "sha256": "4350f64e086811f2356f093e7d5d02a89109ab8a67b256a9e6dbd37a4a84a53c"
+ },
+ "Nail Plaza Prop_toolRack_Normal": {
+  "assetId": "75162301180488",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_toolRack_Normal.png",
+  "sha256": "cf302d6ababd29fa97c5812b867210bc0968643290167fbb8f9ec3078ead3cb5"
+ },
+ "Nail Plaza Prop_toolRack_Roughness": {
+  "assetId": "112310950713493",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_toolRack_Roughness.png",
+  "sha256": "3748cdd5f257fc65d8f889a2bc8a39d4445178343fece2536223e94defc506c9"
+ },
+ "Nail Plaza Prop_treeBlossom_Color": {
+  "assetId": "110462588092080",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treeBlossom_Color.png",
+  "sha256": "c622d9c69534e6b343c12bbed05d40261a4951aa1bb37b84e9731c9c23b1662c"
+ },
+ "Nail Plaza Prop_treeBlossom_Normal": {
+  "assetId": "135899779931371",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treeBlossom_Normal.png",
+  "sha256": "618f26a87b57508e0de7ae942960f43ce2a842c64fe06bad89fab8f66e2f9425"
+ },
+ "Nail Plaza Prop_treeBlossom_Roughness": {
+  "assetId": "128509416494196",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treeBlossom_Roughness.png",
+  "sha256": "c7b8db496352098cbf62c859e83801807f6da3c3acb80122d549e17e4b926585"
+ },
+ "Nail Plaza Prop_treeGreen_Color": {
+  "assetId": "121454642170072",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treeGreen_Color.png",
+  "sha256": "7681ae271d6fc1bc1cd569e8bd71c688d07075c46047d4b78fc751e07dac4f07"
+ },
+ "Nail Plaza Prop_treeGreen_Normal": {
+  "assetId": "124526891042005",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treeGreen_Normal.png",
+  "sha256": "ca66da2ff763a1a63a0907fe8a178ed2bb2e591f7c0969cd4f8b5b122e768104"
+ },
+ "Nail Plaza Prop_treeGreen_Roughness": {
+  "assetId": "75992596388550",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treeGreen_Roughness.png",
+  "sha256": "de2845e57d011990ddc3845ac9ec37e33b2ab67860ef4417b214852a70af51be"
+ },
+ "Nail Plaza Prop_treePine_Color": {
+  "assetId": "134008731396971",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treePine_Color.png",
+  "sha256": "b06d3a9ab47ede9c9c40b1d146f0e5f0034b256e216f6ba52451b9977414100d"
+ },
+ "Nail Plaza Prop_treePine_Normal": {
+  "assetId": "139794473950894",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treePine_Normal.png",
+  "sha256": "07fe342a954a1297bc32f1cf22e88275e09b30564f50e5333cc8367e7736dc67"
+ },
+ "Nail Plaza Prop_treePine_Roughness": {
+  "assetId": "118869946716914",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_treePine_Roughness.png",
+  "sha256": "da7c1a6ea28e0e75fa2039835e425d5da64dff644d8a89445f5278ec73c7adcf"
+ },
+ "Nail Plaza Prop_wallBannerTall_Color": {
+  "assetId": "136280635230559",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_wallBannerTall_Color.png",
+  "sha256": "fc50f1a340f4d358fc2b284d272fd896c6739649b2ccd5a0f3c6d6d13b57f17d"
+ },
+ "Nail Plaza Prop_wallBannerTall_Metalness": {
+  "assetId": "72870675903770",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_wallBannerTall_Metalness.png",
+  "sha256": "3625f817eb86c8f2ebf313fea60f2d7eb3daa7f1cfa6bb153eb335dd5ced4082"
+ },
+ "Nail Plaza Prop_wallBannerTall_Normal": {
+  "assetId": "126184615848832",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_wallBannerTall_Normal.png",
+  "sha256": "b19087752eea7d562908b4480c2fc2104ec6bc243a6cc0207fe5a4f74a638abe"
+ },
+ "Nail Plaza Prop_wallBannerTall_Roughness": {
+  "assetId": "81433451077734",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_wallBannerTall_Roughness.png",
+  "sha256": "cbcf3bfbc699b6268270601cd90940e5bddd851e27c546a6b4e8cb8b80092373"
+ },
+ "Nail Plaza Prop_workbench_Color": {
+  "assetId": "133065054049513",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_workbench_Color.png",
+  "sha256": "7b45561552b033fcd20b4b211627cabd1da634c749208d71fc78ec3d653b5eb7"
+ },
+ "Nail Plaza Prop_workbench_Metalness": {
+  "assetId": "105734194707777",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_workbench_Metalness.png",
+  "sha256": "ac530b6d5a70a7d1affa61944f9a8346c7eed025685d4dd6a1be1f1e21b3990d"
+ },
+ "Nail Plaza Prop_workbench_Normal": {
+  "assetId": "129267833767582",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_workbench_Normal.png",
+  "sha256": "c3db574fb13ed74d478ab593e2e878922d066d76b1afce5000f8140158f4354f"
+ },
+ "Nail Plaza Prop_workbench_Roughness": {
+  "assetId": "86991132021911",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Prop_workbench_Roughness.png",
+  "sha256": "e9d009011c1711422708fab22320ba0936971a7e1086d01ca3ad9a68ddf4a5b3"
+ },
+ "Nail Plaza Props": {
+  "assetId": "130896440495249",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "props.fbx",
+  "props": [
+   {
+    "maps": {
+     "Color": "Prop_statue_Color.png",
+     "Metalness": "Prop_statue_Metalness.png",
+     "Normal": "Prop_statue_Normal.png",
+     "Roughness": "Prop_statue_Roughness.png"
+    },
+    "max": [
+     4.5756,
+     15.0,
+     0.9711
+    ],
+    "min": [
+     -0.0,
+     0.0,
+     -0.9711
+    ],
+    "name": "Prop_statue",
+    "offset": [
+     2.2878,
+     0.0,
+     0.0
+    ],
+    "triangles": 3160
+   },
+   {
+    "maps": {
+     "Color": "Prop_lampPostChunky_Color.png",
+     "Metalness": "Prop_lampPostChunky_Metalness.png",
+     "Normal": "Prop_lampPostChunky_Normal.png",
+     "Roughness": "Prop_lampPostChunky_Roughness.png"
+    },
+    "max": [
+     13.3307,
+     11.0,
+     1.3225
+    ],
+    "min": [
+     10.5756,
+     0.0,
+     -1.3225
+    ],
+    "name": "Prop_lampPostChunky",
+    "offset": [
+     11.9531,
+     0.0,
+     0.0
+    ],
+    "triangles": 2381
+   },
+   {
+    "maps": {
+     "Color": "Prop_lantern_Color.png",
+     "Metalness": "Prop_lantern_Metalness.png",
+     "Normal": "Prop_lantern_Normal.png",
+     "Roughness": "Prop_lantern_Roughness.png"
+    },
+    "max": [
+     20.2847,
+     2.8,
+     0.5085
+    ],
+    "min": [
+     19.3307,
+     0.0,
+     -0.5085
+    ],
+    "name": "Prop_lantern",
+    "offset": [
+     19.8077,
+     0.0,
+     0.0
+    ],
+    "triangles": 1629
+   },
+   {
+    "maps": {
+     "Color": "Prop_bench_Color.png",
+     "Normal": "Prop_bench_Normal.png",
+     "Roughness": "Prop_bench_Roughness.png"
+    },
+    "max": [
+     33.2847,
+     3.4129,
+     1.588
+    ],
+    "min": [
+     26.2847,
+     0.0,
+     -1.588
+    ],
+    "name": "Prop_bench",
+    "offset": [
+     29.7847,
+     0.0,
+     0.0
+    ],
+    "triangles": 2155
+   },
+   {
+    "maps": {
+     "Color": "Prop_bannerPole_Color.png",
+     "Normal": "Prop_bannerPole_Normal.png",
+     "Roughness": "Prop_bannerPole_Roughness.png"
+    },
+    "max": [
+     42.1808,
+     12.5,
+     0.5011
+    ],
+    "min": [
+     39.2847,
+     0.0,
+     -0.5011
+    ],
+    "name": "Prop_bannerPole",
+    "offset": [
+     40.7328,
+     0.0,
+     0.0
+    ],
+    "triangles": 2112
+   },
+   {
+    "maps": {
+     "Color": "Prop_wallBannerTall_Color.png",
+     "Metalness": "Prop_wallBannerTall_Metalness.png",
+     "Normal": "Prop_wallBannerTall_Normal.png",
+     "Roughness": "Prop_wallBannerTall_Roughness.png"
+    },
+    "max": [
+     51.4989,
+     9.0,
+     0.1733
+    ],
+    "min": [
+     48.1808,
+     0.0,
+     -0.1733
+    ],
+    "name": "Prop_wallBannerTall",
+    "offset": [
+     49.8399,
+     0.0,
+     0.0
+    ],
+    "triangles": 1197
+   },
+   {
+    "maps": {
+     "Color": "Prop_treeGreen_Color.png",
+     "Normal": "Prop_treeGreen_Normal.png",
+     "Roughness": "Prop_treeGreen_Roughness.png"
+    },
+    "max": [
+     72.9106,
+     19.0,
+     6.4215
+    ],
+    "min": [
+     57.4989,
+     0.0,
+     -6.4215
+    ],
+    "name": "Prop_treeGreen",
+    "offset": [
+     65.2048,
+     0.0,
+     0.0
+    ],
+    "triangles": 3128
+   },
+   {
+    "maps": {
+     "Color": "Prop_treeBlossom_Color.png",
+     "Normal": "Prop_treeBlossom_Normal.png",
+     "Roughness": "Prop_treeBlossom_Roughness.png"
+    },
+    "max": [
+     97.5778,
+     19.0,
+     9.4924
+    ],
+    "min": [
+     78.9106,
+     0.0,
+     -9.4924
+    ],
+    "name": "Prop_treeBlossom",
+    "offset": [
+     88.2442,
+     0.0,
+     0.0
+    ],
+    "triangles": 4006
+   },
+   {
+    "maps": {
+     "Color": "Prop_treePine_Color.png",
+     "Normal": "Prop_treePine_Normal.png",
+     "Roughness": "Prop_treePine_Roughness.png"
+    },
+    "max": [
+     110.4407,
+     17.0,
+     3.3428
+    ],
+    "min": [
+     103.5778,
+     0.0,
+     -3.3428
+    ],
+    "name": "Prop_treePine",
+    "offset": [
+     107.0092,
+     0.0,
+     0.0
+    ],
+    "triangles": 2574
+   },
+   {
+    "maps": {
+     "Color": "Prop_bush_Color.png",
+     "Normal": "Prop_bush_Normal.png",
+     "Roughness": "Prop_bush_Roughness.png"
+    },
+    "max": [
+     121.4407,
+     3.2427,
+     2.5
+    ],
+    "min": [
+     116.4407,
+     0.0,
+     -2.5
+    ],
+    "name": "Prop_bush",
+    "offset": [
+     118.9407,
+     0.0,
+     0.0
+    ],
+    "triangles": 635
+   },
+   {
+    "maps": {
+     "Color": "Prop_flowerBed_Color.png",
+     "Normal": "Prop_flowerBed_Normal.png",
+     "Roughness": "Prop_flowerBed_Roughness.png"
+    },
+    "max": [
+     135.4407,
+     4.4137,
+     1.8527
+    ],
+    "min": [
+     127.4407,
+     0.0,
+     -1.8527
+    ],
+    "name": "Prop_flowerBed",
+    "offset": [
+     131.4407,
+     0.0,
+     0.0
+    ],
+    "triangles": 1819
+   },
+   {
+    "maps": {
+     "Color": "Prop_forge_Color.png",
+     "Normal": "Prop_forge_Normal.png",
+     "Roughness": "Prop_forge_Roughness.png"
+    },
+    "max": [
+     147.8219,
+     8.5,
+     3.09
+    ],
+    "min": [
+     141.4407,
+     0.0,
+     -3.09
+    ],
+    "name": "Prop_forge",
+    "offset": [
+     144.6313,
+     0.0,
+     0.0
+    ],
+    "triangles": 2234
+   },
+   {
+    "maps": {
+     "Color": "Prop_anvil_Color.png",
+     "Metalness": "Prop_anvil_Metalness.png",
+     "Normal": "Prop_anvil_Normal.png",
+     "Roughness": "Prop_anvil_Roughness.png"
+    },
+    "max": [
+     157.2219,
+     1.4272,
+     0.7624
+    ],
+    "min": [
+     153.8219,
+     0.0,
+     -0.7624
+    ],
+    "name": "Prop_anvil",
+    "offset": [
+     155.5219,
+     0.0,
+     0.0
+    ],
+    "triangles": 1598
+   },
+   {
+    "maps": {
+     "Color": "Prop_plankPile_Color.png",
+     "Metalness": "Prop_plankPile_Metalness.png",
+     "Normal": "Prop_plankPile_Normal.png",
+     "Roughness": "Prop_plankPile_Roughness.png"
+    },
+    "max": [
+     171.2219,
+     6.4369,
+     2.9684
+    ],
+    "min": [
+     163.2219,
+     0.0,
+     -2.9684
+    ],
+    "name": "Prop_plankPile",
+    "offset": [
+     167.2219,
+     0.0,
+     0.0
+    ],
+    "triangles": 1220
+   },
+   {
+    "maps": {
+     "Color": "Prop_bigHammer_Color.png",
+     "Normal": "Prop_bigHammer_Normal.png",
+     "Roughness": "Prop_bigHammer_Roughness.png"
+    },
+    "max": [
+     186.2219,
+     7.0309,
+     1.5955
+    ],
+    "min": [
+     177.2219,
+     0.0,
+     -1.5955
+    ],
+    "name": "Prop_bigHammer",
+    "offset": [
+     181.7219,
+     0.0,
+     0.0
+    ],
+    "triangles": 1789
+   },
+   {
+    "maps": {
+     "Color": "Prop_crate_Color.png",
+     "Normal": "Prop_crate_Normal.png",
+     "Roughness": "Prop_crate_Roughness.png"
+    },
+    "max": [
+     195.4863,
+     2.6,
+     1.631
+    ],
+    "min": [
+     192.2219,
+     0.0,
+     -1.631
+    ],
+    "name": "Prop_crate",
+    "offset": [
+     193.8541,
+     0.0,
+     0.0
+    ],
+    "triangles": 694
+   },
+   {
+    "maps": {
+     "Color": "Prop_barrel_Color.png",
+     "Metalness": "Prop_barrel_Metalness.png",
+     "Normal": "Prop_barrel_Normal.png",
+     "Roughness": "Prop_barrel_Roughness.png"
+    },
+    "max": [
+     205.3156,
+     3.4,
+     1.9147
+    ],
+    "min": [
+     201.4863,
+     0.0,
+     -1.9147
+    ],
+    "name": "Prop_barrel",
+    "offset": [
+     203.4009,
+     0.0,
+     0.0
+    ],
+    "triangles": 1272
+   },
+   {
+    "maps": {
+     "Color": "Prop_toolRack_Color.png",
+     "Metalness": "Prop_toolRack_Metalness.png",
+     "Normal": "Prop_toolRack_Normal.png",
+     "Roughness": "Prop_toolRack_Roughness.png"
+    },
+    "max": [
+     215.0901,
+     7.5,
+     0.8694
+    ],
+    "min": [
+     211.3156,
+     0.0,
+     -0.8694
+    ],
+    "name": "Prop_toolRack",
+    "offset": [
+     213.2028,
+     0.0,
+     0.0
+    ],
+    "triangles": 3240
+   },
+   {
+    "maps": {
+     "Color": "Prop_signBoard_Color.png",
+     "Metalness": "Prop_signBoard_Metalness.png",
+     "Normal": "Prop_signBoard_Normal.png",
+     "Roughness": "Prop_signBoard_Roughness.png"
+    },
+    "max": [
+     230.5901,
+     5.7805,
+     0.45
+    ],
+    "min": [
+     221.0901,
+     0.0,
+     -0.45
+    ],
+    "name": "Prop_signBoard",
+    "offset": [
+     225.8401,
+     0.0,
+     0.0
+    ],
+    "triangles": 663
+   },
+   {
+    "maps": {
+     "Color": "Prop_workbench_Color.png",
+     "Metalness": "Prop_workbench_Metalness.png",
+     "Normal": "Prop_workbench_Normal.png",
+     "Roughness": "Prop_workbench_Roughness.png"
+    },
+    "max": [
+     243.0901,
+     4.1557,
+     2.2743
+    ],
+    "min": [
+     236.5901,
+     0.0,
+     -2.2743
+    ],
+    "name": "Prop_workbench",
+    "offset": [
+     239.8401,
+     0.0,
+     0.0
+    ],
+    "triangles": 2615
+   }
+  ],
+  "sha256": "84275d466b5333d3af5e1100c143333afbbe1b68152d4cf6b37715601a11af27"
+ }
+}

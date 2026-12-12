@@ -99,8 +99,12 @@ window.draw = async (view, lights, stride) => {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
-  const lightV = lookAt([SUN[0] * 80, SUN[1] * 80, SUN[2] * 80 - 10], [0, 0, -10], [0, 1, 0]);
-  const lightVP = mul(ortho(-55, 55, -55, 55, 1, 200), lightV);
+  // view.shadow: { centre: [x, y, z], half } the box the sun's shadows cover
+  const shb = view.shadow || { centre: [0, 0, -10], half: 55 };
+  const sk = shb.half / 55, sc = shb.centre;
+  const lightV = lookAt([sc[0] + SUN[0] * 80 * sk, sc[1] + SUN[1] * 80 * sk, sc[2] + SUN[2] * 80 * sk], sc,
+    [0, 1, 0]);
+  const lightVP = mul(ortho(-shb.half, shb.half, -shb.half, shb.half, 1, 200 * sk), lightV);
   const sp = prog(gl, `#version 300 es
     in vec3 pos; uniform mat4 vp; void main() { gl_Position = vp * vec4(pos, 1.0); }`,
     `#version 300 es
@@ -125,6 +129,7 @@ window.draw = async (view, lights, stride) => {
     in vec3 wp; in vec3 wn; in vec3 wc; in float wg; in vec4 lp; in vec2 wu;
     uniform sampler2D sm; uniform sampler2D atlas; uniform vec3 sun; uniform vec3 eye;
     uniform vec4 lpos[${NL}]; uniform vec4 lcol[${NL}]; uniform int nl;
+    uniform float fogStart; uniform float fogDensity;
     uniform int baked; uniform float exposure; uniform vec3 hazeCol; uniform float density;
     out vec4 o;
     vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
@@ -158,12 +163,18 @@ window.draw = async (view, lights, stride) => {
         light += lcol[i].rgb * lcol[i].a * f * f * max(dot(n, d / r), 0.0) * 0.6;
       }
       vec3 c = base * light;
-      float fog = 1.0 - exp(-max(length(wp - eye) - 25.0, 0.0) * 0.006);
+      float fog = 1.0 - exp(-max(length(wp - eye) - fogStart, 0.0) * fogDensity);
       c = mix(c, lin(vec3(0.80, 0.72, 0.86)), fog);
       o = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
     }`);
   gl.useProgram(mp);
-  const vpm = mul(persp(view.fovy, view.w / view.h, 0.3, 400), lookAt(view.eye, view.look, [0, 1, 0]));
+  const vpm = mul(persp(view.fovy, view.w / view.h, 0.3, view.far || 400), lookAt(view.eye, view.look, [0, 1, 0]));
+  // view.fog: { start, density } (studs from the eye, per stud)
+  const fg = view.fog || { start: 25, density: 0.006 };
+  gl.uniform1f(gl.getUniformLocation(mp, "fogStart"), fg.start);
+  gl.uniform1f(gl.getUniformLocation(mp, "fogDensity"), fg.density);
+  // view.lights: this view's own lamps in place of the job's (the first NL count)
+  lights = view.lights || lights;
   gl.uniformMatrix4fv(gl.getUniformLocation(mp, "vp"), false, vpm);
   gl.uniformMatrix4fv(gl.getUniformLocation(mp, "lvp"), false, lightVP);
   gl.uniform3fv(gl.getUniformLocation(mp, "sun"), SUN);

@@ -1,6 +1,9 @@
 --!strict
 -- The plaza outside the workshops (Shared.PlazaLayout): built once at
--- startup, far behind the benches. A player at their bench may go out
+-- startup, far behind the benches, from parts, which the meshes
+-- Server.Systems.PlazaAsset loads then cover (a part a mesh covers carries
+-- a "Cover" attribute, "env" or "prop", and goes invisible once that loads;
+-- players still walk on it). A player at their bench may go out
 -- ("Travel" "plaza"): their character is let loose in front of their own
 -- stall (or at the top of the steps, past the stalls) and walks freely.
 -- "Travel" "bench" puts them back on their bench step. The player's
@@ -25,6 +28,7 @@ local Plaza = {}
 
 local ORIGIN = CFrame.new(PlazaLayout.ORIGIN)
 local SIGN_PIXELS = 40 -- per stud, on the name boards
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local CREAM = Color3.fromHex("#F6EAD6")
 local INK = Color3.fromHex("#2A1B14")
 
@@ -152,6 +156,28 @@ local function foam(part: BasePart)
 	spray.Parent = part
 end
 
+-- Golden twinkles round the statue's head (they face the camera, as
+-- particles do).
+local function sparkles(part: BasePart)
+	local twinkles = Instance.new("ParticleEmitter")
+	twinkles.Name = "Twinkles"
+	twinkles.Texture = SPARKLE
+	twinkles.Color = ColorSequence.new(Color3.fromHex("#FFF1C2"), Color3.fromHex("#FFC444"))
+	twinkles.LightEmission = 1
+	twinkles.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.35, 0.8),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	twinkles.Lifetime = NumberRange.new(0.9, 1.6)
+	twinkles.Rate = 4
+	twinkles.Speed = NumberRange.new(0.2, 0.6)
+	twinkles.SpreadAngle = Vector2.new(180, 180)
+	twinkles.Rotation = NumberRange.new(0, 360)
+	twinkles.RotSpeed = NumberRange.new(-30, 30)
+	twinkles.Parent = part
+end
+
 local function make(piece: PlazaLayout.Piece): BasePart
 	local part: BasePart
 	if piece.shape == "wedge" then
@@ -181,6 +207,9 @@ local function make(piece: PlazaLayout.Piece): BasePart
 	part.CastShadow = not piece.small and not piece.hidden and mat ~= Enum.Material.Neon
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
+	if piece.cover then
+		part:SetAttribute("Cover", piece.cover)
+	end
 	local light = piece.light
 	if light then
 		local point = Instance.new("PointLight")
@@ -217,6 +246,8 @@ local function build()
 				embers(part)
 			elseif tag == "foam" then
 				foam(part)
+			elseif tag == "sparkles" then
+				sparkles(part)
 			end
 		end
 		part.Parent = group
