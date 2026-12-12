@@ -36,8 +36,10 @@ import json
 import os
 import struct
 import sys
+import threading
 import time
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -48,6 +50,8 @@ LEDGER = HERE / "uploaded.json"
 MODULE = ROOT / "src" / "shared" / "SlabAsset.luau"
 FBX = HERE / "out" / "block.fbx"
 MODEL = "Nail Slab Block"
+JOBS = 4  # uploads at once (each mostly waits on Roblox processing it)
+_LOCK = threading.Lock()  # one writer of the ledger at a time
 
 _spec = importlib.util.spec_from_file_location("texture_upload", HERE.parent / "textures" / "upload.py")
 assert _spec and _spec.loader
@@ -161,8 +165,9 @@ def create(ledger: dict, key: str | None, name: str, kind: str, path: Path, ctyp
         raise SystemExit(f"{name}: the upload failed: {op['error']}")
     asset = op["response"]
     state = asset.get("moderationResult", {}).get("moderationState", "?")
-    ledger[name] = {"assetId": str(asset["assetId"]), "sha256": digest, "file": path.name, "creator": creator}
-    LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
+    with _LOCK:
+        ledger[name] = {"assetId": str(asset["assetId"]), "sha256": digest, "file": path.name, "creator": creator}
+        LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
     print(f"  {name}: {asset['assetId']} ({state})", flush=True)
     return True
 
@@ -251,13 +256,15 @@ def upload(creator: dict, dry: bool, only: list[str]) -> None:
     key = None if dry else os.environ.get("ROBLOX_API_KEY")
     if not dry and not key:
         raise SystemExit("set ROBLOX_API_KEY")
-    sent = 0
-    for name, entry in plan.items():
-        if only and name not in only:
-            continue
-        for m in entry["maps"]:
-            sent += create(ledger, key, f"{stem(name)}_{m}", "Image", MAPS / f"{stem(name)}_{m}.png",
-                           "image/png", f"Nail: the {name} slab's {m.lower()} map", creator, dry)
+    jobs = [(name, m) for name, entry in plan.items() if not only or name in only for m in entry["maps"]]
+
+    def one(job: tuple[str, str]) -> bool:
+        name, m = job
+        return create(ledger, key, f"{stem(name)}_{m}", "Image", MAPS / f"{stem(name)}_{m}.png",
+                      "image/png", f"Nail: the {name} slab's {m.lower()} map", creator, dry)
+
+    with ThreadPoolExecutor(1 if dry else JOBS) as pool:
+        sent = sum(pool.map(one, jobs))
     summary = json.loads(FBX.with_suffix(".json").read_text())
     sent += create(ledger, key, MODEL, "Model", FBX, "model/fbx",
                    "Nail: the block the nail goes into, whole and split in two", creator, dry)

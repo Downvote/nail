@@ -217,8 +217,8 @@ def starstone(s, N):
 def meteor(s, N):
     p = s.p
     # a stony meteor still burning: chondrules in a dark matrix, a fused
-    # crust thumbed by the air, and the rock incandescent where it led,
-    # the heat trailing back along its flight
+    # crust thumbed by the air, and one face of it still incandescent, a
+    # rounded glowing patch cooling to its rim (no trail: no streaks)
     d1, _, cid, _ = N.cells(p, 0.05, 0.9)
     chond = (1 - smoothstep(0.22, 0.34, d1)) * (hash01(cid, N.seed) < 0.55)
     mtx = ramp(0.5 + 0.3 * N.fbm(p * 3, 3), [(0, "#2A1A16"), (0.5, "#3E2A22"), (1, "#5A3E30")])
@@ -230,21 +230,17 @@ def meteor(s, N):
     thumb = e1 ** 2
     flow = N.fbm(p * [0.6, 6.0, 6.0], 3)
     crust = ramp(0.5 + 0.3 * flow - 0.25 * thumb, [(0, "#120C0A"), (0.5, "#24160F"), (1, "#3A2418")])
-    # the heat: a teardrop led by its head at -x, widening and cooling
+    # the heat: a rounded patch with a lumpy edge, hottest in the middle
     q = _q(s)
     x, z = q[:, 0], q[:, 1]
-    hx, hz = -2.3, 0.25
-    t = np.clip((x - hx) / 5.8, -1, 1)
-    axis = hz - 0.25 * t * t + 0.12 * N.fbm(np.column_stack([x * 0.4, x * 0, x * 0 + 3.1]), 2)
-    width = 0.55 + 0.75 * np.clip(t, 0, 1) ** 0.7
-    across = (z - axis) / width
-    lead = np.where(t < 0, np.exp(-(t * 5.8 / 0.55) ** 2), 1.0)
-    along = np.where(t >= 0, np.exp(-t * 2.4), lead)
-    # the melt is drawn out along the flight: streaked, a few bubbles in it
-    streak = N.fbm(N.warp(p, 0.06, 1.5, 2) * [0.3, 7.0, 7.0], 4)
-    bub, _ = N.specks(p * [0.5, 1.0, 1.0], 0.03, 0.2, 0.3)
-    heat = np.exp(-across ** 2 * 1.6) * along * (0.78 + 0.22 * streak)
-    heat = np.clip(heat * 1.15, 0, 1)
+    hx, hz = -1.1, 0.1
+    rim = 1.0 + 0.22 * N.fbm(p * 1.4, 3)
+    r = np.hypot(x - hx, (z - hz) * 1.15) / (1.25 * rim)
+    # the melt churned in place: mottled, a few bubbles in it
+    streak = N.fbm(N.warp(p, 0.06, 1.5, 2) * 3.0, 4)
+    bub, _ = N.specks(p, 0.03, 0.2, 0.3)
+    heat = np.exp(-r ** 2 * 1.8) * (0.78 + 0.22 * streak)
+    heat = np.clip(heat * 1.2, 0, 1)
     burnt = smoothstep(0.02, 0.25, heat)
     col = mix(col, crust, (1 - burnt) * 0.55 * (1 - _flat(s) * 0.4))
     hot = ramp(heat, [(0, "#3A1408"), (0.25, "#8A2408"), (0.5, "#E0541A"), (0.75, "#FF9A3A"), (1, "#FFE6A0")])
@@ -379,7 +375,7 @@ def nebulaore(s, N):
     rot = np.array([[np.cos(0.35), 0, np.sin(0.35)], [0, 1, 0], [-np.sin(0.35), 0, np.cos(0.35)]])
     pr = N.warp(p @ rot.T, 0.12, 0.8, 3)
     seamline = smoothstep(-0.25, 0.35, N.fbm(pr * [0.15, 1.2, 1.6], 3))
-    st3 = np.array([2.8, 1.0, 1.0])
+    st3 = np.array([1.35, 1.0, 1.0])  # pods only a little longer than wide (no streaks)
     seam = np.zeros(len(s))
     inner = np.zeros(len(s))
     wall = np.zeros(len(s))
@@ -412,7 +408,8 @@ def nebulaore(s, N):
 def aurorastone(s, N):
     p = s.p
     # labradorite: dark teal feldspar with fine twin lamellae, its schiller
-    # hanging in folded curtains, green at the hem, violet above
+    # lying in soft folded bands, green at the hem, violet above (broad
+    # patches of colour, no rays or lines)
     lam = np.sin(p @ np.array([0.3, 0.2, 0.93]) * 340 + 4 * N.fbm(p * 1.4, 2))
     col = ramp(0.5 + 0.3 * N.fbm(p * [0.8, 1.5, 0.8], 4) + 0.05 * lam,
                [(0, "#10222C"), (0.5, "#22404E"), (1, "#36606E")])
@@ -426,9 +423,8 @@ def aurorastone(s, N):
         line += 0.06 * np.sin(x * 2.3 + k) + 0.03 * N.fbm(np.column_stack([x * 3, z * 0, z * 0 + k]), 2)
         dz = z - line
         up = np.clip(dz / H, 0, 1)
-        sharp = 0.02 + 0.06 * smoothstep(-0.3, 0.5, N.fbm(np.column_stack([x * 0.9, z * 0 + 7 + k, z * 0]), 2))
-        hem = smoothstep(-sharp, sharp * 0.5, dz)
-        rays = 0.4 + 0.6 * smoothstep(-0.4, 0.7, N.fbm(np.column_stack([x * 7, z * 0.5, np.full(len(x), k * 2.1)]), 3))
+        hem = smoothstep(-0.25, 0.15, dz)
+        rays = 0.45 + 0.55 * smoothstep(-0.4, 0.7, N.fbm(np.column_stack([x * 1.1, z * 1.1, np.full(len(x), k * 2.1)]), 3))
         fade = smoothstep(-0.2, 0.6, N.fbm(np.column_stack([x * 0.45, np.full(len(x), k + 0.5), z * 0.2]), 2))
         c = hem * (1 - up) ** 1.2 * rays * fade * (1.0 if k != 2 else 0.6)
         tone = np.where(c > cur, up, tone)
@@ -442,7 +438,7 @@ def aurorastone(s, N):
     h = 0.0005 * lam + 0.0012 * N.fbm(p * 12, 3)
     rgh = 0.42 - 0.12 * cur
     col, h, rgh = stone_weather(s, N, col, h, rgh, inner="#4A7A86", dirt=0.12)
-    return Out(col, h, rgh, _ones(s, 0), np.clip(cur, 0, 1), (0.45, 1.0, 0.8), 1.0)
+    return Out(col, h, rgh, _ones(s, 0), np.clip(cur * 0.8, 0, 1), (0.45, 1.0, 0.8), 0.8)
 
 
 @recipe("eclipsestone")
@@ -746,8 +742,8 @@ def starlite(s, N):
 @recipe("cometcrystal")
 def cometcrystal(s, N):
     p = s.p
-    # clear blue crystal with comet inclusions: a bright crystal grain and
-    # the trail of fine bubbles streaming from it, all one way; one large
+    # clear blue crystal with comet inclusions: bright round grains, each
+    # in a soft round haze of fine bubbles (no tails: no streaks); one large
     col, h, rgh = gem(s, N, [(0, "#1C4896"), (0.45, "#3A78D0"), (0.75, "#5A9AE8"), (1, "#B8E2FF")],
                       cloud=0.3, grain=0.5)
     q = _q(s)
@@ -761,21 +757,20 @@ def cometcrystal(s, N):
         d = q - np.array([hx, hz])
         t = d @ dirn
         w = d @ side
-        hd = np.exp(-(np.hypot(t, w) / R) ** 2)
-        width = R * (0.8 + 3.2 * np.clip(t / L, 0, 1) ** 0.8)
-        tl = np.where(t > 0, np.exp(-(w / width) ** 2) * np.exp(-t / (0.45 * L)), 0.0)
+        rr = np.hypot(t, w)
+        hd = np.exp(-(rr / R) ** 2)
+        haze = np.exp(-(rr / (R * (2.2 + 0.25 * L))) ** 2)
         head = np.maximum(head, hd)
-        tail = np.maximum(tail, tl * (0.4 + 0.6 * smoothstep(0.0, R * 2, t)))
-    # the trail is fine bubbles, strung out along it
-    rot = np.array([[dirn[0], 0, dirn[1]], [0, 1, 0], [-dirn[1], 0, dirn[0]]])
-    bub, _ = N.specks(p @ rot.T, 0.02, 0.5, 0.35, stretch=(4.0, 1.0, 1.0))
-    streak = smoothstep(-0.2, 0.6, N.fbm((p @ rot.T) * [0.5, 6, 6], 3))
-    trail = tail * (0.35 + 0.4 * streak + 0.5 * bub) * fl
+        tail = np.maximum(tail, haze)
+    # the haze is fine round bubbles
+    bub, _ = N.specks(p, 0.02, 0.5, 0.35)
+    streak = smoothstep(-0.2, 0.6, N.fbm(p * 3, 3))
+    trail = tail * (0.3 + 0.3 * streak + 0.5 * bub) * fl
     head = head * fl
     col = mix(col, hexc("#A8E0FF"), np.clip(trail * 0.9, 0, 1))
     col = mix(col, hexc("#F4FCFF"), np.clip(head + bub * tail * fl * 0.5, 0, 1))
     col, h, rgh = gem_weather(s, N, col, h, rgh, frost="#E8F6FF")
-    emit = np.clip(head * 1.2 + trail * 0.8, 0, 1)
+    emit = np.clip(head * 1.2 + trail * 0.5, 0, 1)
     return Out(col, h, rgh, _ones(s, 0), emit, (0.7, 0.92, 1.0), 1.4)
 
 
@@ -1101,8 +1096,7 @@ def abyssalcore(s, N):
 def cometore(s, N):
     p = s.p
     # dark blue metallic ore, its grains etched by the cold, full of ice
-    # inclusions all drawn out the one way: each a rounded head and a
-    # streaky tapering tail
+    # inclusions: rounded heads, a little longer than wide (no tails)
     q = N.warp(p, 0.02, 3.0, 2)
     d1, d2, ids, _ = N.cells(q, 0.07, 0.9)
     gt = hash01(ids, N.seed)
@@ -1114,7 +1108,7 @@ def cometore(s, N):
     pr = p @ rot.T
     ice = np.zeros(len(s))
     head = np.zeros(len(s))
-    st = np.array([3.0, 1.0, 1.0])
+    st = np.array([1.3, 1.0, 1.0])
     for k, (size, share) in enumerate(((0.28, 0.3), (0.55, 0.35), (1.1, 0.45))):
         prw = N.warp(pr, 0.06 * size, 2.0 / size, 2)
         c1, _, cid, cen = N.cells(prw, size, 0.7, st)
@@ -1128,9 +1122,8 @@ def cometore(s, N):
         t = np.clip((lx - hx) / 1.3, 0, 1)
         width = R * lump * (0.7 + 1.1 * t) + 1e-4
         streak = 0.5 + 0.5 * smoothstep(-0.4, 0.5, N.fbm(prw * np.array([0.5, 10, 10]) / size, 2))
-        body = smoothstep(1.0, 0.3, lr / width) * (lx > hx) * (lx < hx + 1.3) * streak * (1 - t) ** 1.6 * 0.8
         hd = smoothstep(1.0, 0.55, np.hypot((lx - hx) * 1.2, lr) / (R * lump))
-        ice = np.maximum(ice, keep * np.maximum(body, hd))
+        ice = np.maximum(ice, keep * hd * (0.85 + 0.15 * streak))
         head = np.maximum(head, keep * hd)
     icol = ramp(ice, [(0, "#3A6A9A"), (0.5, "#8EC4E0"), (1, "#E8F8FF")])
     col = mix(col, icol, smoothstep(0.05, 0.45, ice))

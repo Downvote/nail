@@ -742,7 +742,8 @@ def crystalstone(s, N):
 @recipe("livingrock")
 def livingrock(s, N):
     """Rough warm-grey rock shot through with veins of gold-bearing quartz;
-    the gold in them glows."""
+    round nuggets of glowing gold in the rock beside them (the veins
+    themselves don't glow: no glowing cracks)."""
     p = s.p
     lump = N.fbm(N.warp(p, 0.1, 0.8, 2) * 1.6, 4)
     rough_r = N.fbm(p * 7, 3)
@@ -777,8 +778,12 @@ def livingrock(s, N):
     h = 0.004 * rough_r + 0.009 * lump + vein * (0.002 + 0.002 * nug)
     rgh = 0.88 - 0.5 * vein * nug - 0.2 * vein
     col, h, rgh = _stone(s, N, col, h, rgh, "#9A907C", chip=0.08, reach=0.09, dirt=0.22)
-    met = vein * nug * 0.9
-    emit = vein * nug * (0.5 + 0.5 * gt)
+    orb, oid = N.specks(p, 0.1, 0.25, 0.4)
+    orb = orb * (1 - vein) * smoothstep(0.15, 0.6, halo) * (hash01(oid, N.seed + 9) < 0.8)
+    col = mix(col, ramp(orb, [(0, "#C8901E"), (1, "#FFE08A")]), smoothstep(0.0, 0.35, orb))
+    h = h + 0.002 * orb
+    met = np.clip(vein * nug * 0.9 + orb * 0.8, 0, 1)
+    emit = orb * (0.6 + 0.4 * hash01(oid, N.seed + 10))
     return Out(col, h, rgh, met, np.clip(emit, 0, 1), _tint("#FFC040"), 1.1)
 
 
@@ -1708,7 +1713,8 @@ def machinealloy(s, N):
 def circuitalloy(s, N):
     """Dark blue anodised metal with circuit traces inlaid in it: lines
     running square and at 45 degrees between pads and vias, the traces
-    glowing cyan, brightest at their pads."""
+    dim cyan, only the round pads and vias glowing (lit lines would read
+    as streaks)."""
     p = s.p
     q = planar(s)
     w = cheeks(s)
@@ -1776,7 +1782,7 @@ def circuitalloy(s, N):
     rgh = 0.3 + 0.04 * b - 0.1 * trace
     met = 0.85 + 0.1 * trace
     col, h, rgh, met = metal_weather(s, N, col, h, rgh, met, bright=0.08, polish=0.08)
-    emit = np.clip(0.12 * trace + 0.12 * core + 0.95 * pad + 0.75 * via * (1 - hole), 0, 1)
+    emit = np.clip(0.95 * pad + 0.75 * via * (1 - hole), 0, 1)
     return Out(col, h, rgh, met, emit, _tint("#3AE8FF"), 1.3)
 
 

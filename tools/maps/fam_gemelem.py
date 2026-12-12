@@ -862,9 +862,10 @@ def thunderstone(s, N):
     p = s.p
     fine = N.fbm(p * 60, 2)
     col = ramp(0.5 + 0.3 * N.fbm(p * 1.0, 4) + 0.08 * fine, [(0, "#1C1434"), (0.5, "#30265A"), (1, "#4A3A7C")])
-    # pale mineral veins (white-violet quartz and fluorite): two sets of
-    # nearly straight fillings crossing, each pinching and swelling, with
-    # thin veinlets off them; crystals in their vugs hold the charge
+    # muted mineral veins (violet quartz and fluorite) wandering through,
+    # each pinching and swelling, with thin veinlets off them; the charge
+    # sits in round crystal vugs scattered through the rock (nothing along
+    # the veins glows: no streaks)
     rng = np.random.default_rng(N.seed + 50)
     q2 = planar(s)
     lo, hi = q2.min(0) - 0.3, q2.max(0) + 0.3
@@ -878,6 +879,7 @@ def thunderstone(s, N):
         n = int(span / 0.05)
         ph = rng.uniform(0, 6.3)
         for i in range(n):
+            ang += rng.normal(0, 0.12)
             ang2 = ang + rng.normal(0, 0.1)
             q = pt + 0.05 * np.array([np.cos(ang2), np.sin(ang2)])
             w = w0 * (0.35 + 0.65 * (0.5 + 0.5 * np.sin(i * 0.37 + ph)) ** 1.5)
@@ -888,14 +890,13 @@ def thunderstone(s, N):
     d, w = _segments(q2, segs, 0.005, 4)
     dn = np.min(d / w, axis=1)
     vein = 1 - smoothstep(0.6, 1.0, dn * (1 + 0.3 * N.fbm(p * 30, 2)))
-    wid = w[np.arange(len(w)), np.argmin(d / w, axis=1)]
-    vcol = ramp(0.5 + 0.4 * N.fbm(p * 15, 2), [(0, "#9A88C8"), (0.5, "#CEC0EE"), (1, "#F2ECFF")])
-    col = mix(col, vcol, vein)
+    vcol = ramp(0.5 + 0.4 * N.fbm(p * 15, 2), [(0, "#5E4E8E"), (0.5, "#76669E"), (1, "#9282B8")])
+    col = mix(col, vcol, vein * 0.8)
     # bleached halo in the rock beside them
     halo = (1 - smoothstep(1.0, 4.0, dn)) * (1 - vein)
     col = mix(col, hexc("#5A4A8A"), halo * 0.3)
-    m, sid = N.specks(p, 0.03, 0.5, 0.5)
-    glint = m * vein * smoothstep(0.018, 0.03, wid)
+    m, sid = N.specks(p, 0.2, 0.12, 0.36)
+    glint = m * (0.6 + 0.4 * hash01(sid, N.seed + 51)) * (1 - 0.5 * vein)
     col = mix(col, ramp(glint, [(0, "#B8A0F0"), (1, "#FAF4FF")]), smoothstep(0.0, 0.3, glint))
     h = 0.0012 * vein + 0.0006 * fine + 0.0015 * glint
     rgh = 0.62 - 0.3 * vein
@@ -920,13 +921,14 @@ def windcrystal(s, N):
         f = _fbm(N.seed + 62 + int(depth * 100), st, 4)
         gate = smoothstep(-0.1, 0.45, _fbm(N.seed + 64 + int(depth * 100), x * 0.6, 2))
         veil = np.maximum(veil, smoothstep(0.05, 0.6, f) * gate * k)
-    bub, _ = N.specks(N.warp(p, 0.3, 0.35, 3), 0.018, 0.5, 0.35, (4.0, 1.0, 0.6))
+    bub, _ = N.specks(N.warp(p, 0.3, 0.35, 3), 0.018, 0.5, 0.35)
     bub = bub * smoothstep(0.25, 0.6, veil)
     col = mix(col, hexc("#F2FEFF"), veil * 0.4 + bub * 0.5)
     h = h + 0.0004 * bub
     rgh = rgh + 0.05 * veil
     col, h, rgh = gem_weather(s, N, col, h, rgh, frost="#F4FFFF")
-    return Out(col, h, rgh, _ones(s, 0), np.clip(veil * 0.3 + bub * 0.2, 0, 1), (0.88, 1.0, 1.0), 0.4)
+    # only the round bubbles glow, faintly (the veils would read as streaks)
+    return Out(col, h, rgh, _ones(s, 0), np.clip(bub * 0.35, 0, 1), (0.88, 1.0, 1.0), 0.4)
 
 
 @recipe("aqualite")
@@ -1005,15 +1007,14 @@ def stormrock(s, N):
     joint = 1 - smoothstep(0.0, 0.02, d2 - d1)
     col = col * (0.88 + 0.22 * hash01(ids, N.seed + 2))[:, None]
     col = mix(col, hexc("#0A0C10"), joint * 0.7)
-    # where three blocks meet the rock fused to blue glass, still lit;
-    # beads of it spattered round
+    # round beads of blue glass fused by the strike, still lit, scattered
+    # over the blocks (the joints themselves stay dark: no lit cracks)
     lump_ = 0.07 + 0.07 * smoothstep(-0.3, 0.6, N.fbm(p * 5, 2))
-    near = 1 - smoothstep(0.0, lump_ * 2.5, d3 - d1)
-    pocket = (1 - smoothstep(lump_ * 0.6, lump_, d3 - d1)) * (hash01(ids * 7 + 3, N.seed + 3) < 0.5)
-    pocket = np.maximum(pocket, (1 - smoothstep(lump_ * 0.6, lump_, d3 - d1)) * smoothstep(0.2, 0.5, N.fbm(p * 1.3, 2)))
-    bead, bid = N.specks(p, 0.025, 0.35, 0.4)
-    bead = bead * near * smoothstep(0.1, 0.4, N.fbm(p * 1.3, 2) + 0.3) * (hash01(bid, N.seed + 4) < 0.6)
-    glass = np.clip(np.maximum(pocket, bead), 0, 1)
+    pod, pid = N.specks(p, 0.16, 0.18, 0.4)
+    pod = pod * (hash01(pid, N.seed + 3) < 0.8) * (1 - joint)
+    bead, bid = N.specks(p, 0.03, 0.12, 0.4)
+    bead = bead * smoothstep(0.1, 0.4, N.fbm(p * 1.3, 2) + 0.3) * (hash01(bid, N.seed + 4) < 0.5) * (1 - joint)
+    glass = np.clip(np.maximum(pod, bead), 0, 1)
     scorch = np.clip(1 - smoothstep(0.0, 0.4, d3 - d1), 0, 1) * (1 - glass)
     col = mix(col, hexc("#101418"), scorch * 0.5)
     col = mix(col, ramp(glass, [(0, "#1A3A7A"), (0.5, "#4A90F0"), (1, "#CCE8FF")]), smoothstep(0.0, 0.3, glass))
@@ -1054,7 +1055,8 @@ def lightningore(s, N):
     rgh = 0.6 - 0.38 * gm
     met = 0.25 + 0.75 * gm
     col, h, rgh, met = metal_weather(s, N, col, h, rgh, met, bright=0.06, polish=0.1)
-    return Out(col, h, rgh, met, np.clip(nug * 0.9 + vein * 0.08, 0, 1), (1.0, 0.85, 0.3), 1.1)
+    # only the round nuggets glow (lit veins would read as glowing cracks)
+    return Out(col, h, rgh, met, np.clip(nug * 0.9, 0, 1), (1.0, 0.85, 0.3), 1.1)
 
 
 # =================================================================== legendary
