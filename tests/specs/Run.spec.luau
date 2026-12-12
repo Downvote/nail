@@ -389,4 +389,113 @@ return function(T)
 			print("    starter, perfect strikes per level: " .. table.concat(report, " "))
 		end)
 	end)
+
+	describe("a hammer against its own rarity", function()
+		-- a hammer of `chance`, unupgraded, and a material of each rarity
+		local function hammerOf(lo: number, hi: number)
+			for _, template in Config.HAMMERS do
+				if
+					template.chance >= lo
+					and template.chance < hi
+					and not Materials.get(template.id).boss
+				then
+					return template
+				end
+			end
+			error(`no hammer between 1 in {lo} and 1 in {hi}`)
+		end
+		local function materialOf(lo: number, hi: number)
+			for _, material in Materials.list() do
+				if material.chance >= lo and material.chance < hi and not material.boss then
+					return material
+				end
+			end
+			error(`no material between 1 in {lo} and 1 in {hi}`)
+		end
+		local hammer = hammerOf(1000, 3000)
+		local stats = Training.statsWithPower(hammer, hammer.stats.power)
+
+		it("knows its own rarity", function()
+			expect(stats.rank).toBe(hammer.chance)
+			expect(starter.rank).toBe(1)
+		end)
+
+		it("leaves nails as rare as it, or rarer, exactly as hard", function()
+			for _, normal in { 0.001, 0.01, 0.2 } do
+				expect(Run.ease(normal, 1000, 1000)).toBe(normal)
+				expect(Run.ease(normal, 1000, 1e5)).toBe(normal)
+				expect(Run.ease(normal, 1, 1)).toBe(normal)
+			end
+		end)
+
+		it("drives a nail a decade commoner in a few perfect hits, at any depth", function()
+			for _, normal in { 1e-5, 1e-3, 0.05 } do
+				local depth = Run.ease(normal, 1000, 100)
+				expect(depth >= 1 / Config.EASE_STRIKES - 1e-9).toBe(true)
+				-- and more the commoner it is
+				expect(Run.ease(normal, 1000, 10) > depth).toBe(true)
+				expect(Run.ease(normal, 1000, 1) > Run.ease(normal, 1000, 10)).toBe(true)
+			end
+		end)
+
+		it("eases in smoothly below its own rarity, never harder than before", function()
+			local normal = 0.002
+			local last = normal
+			for k = 0, 40 do
+				local chance = 1000 / 10 ^ (k / 20) -- from its own rarity down two decades
+				local depth = Run.ease(normal, 1000, chance)
+				expect(depth >= last - 1e-12).toBe(true)
+				expect(depth >= normal).toBe(true)
+				last = depth
+			end
+			expect(math.abs(Run.ease(normal, 1000, 999.999) - normal) < 1e-4).toBe(true)
+		end)
+
+		it("on a deep nail: commoner materials come easy, rarer ones as before", function()
+			local s = fresh(stats)
+			s.level = 12
+			for _, common in
+				{ materialOf(1, 11), materialOf(hammer.chance / 100, hammer.chance / 10) }
+			do
+				-- a decade or more commoner
+				s.material = common.id
+				local left = Run.strikesLeft(s, stats, s.swayStart)
+				expect(left >= 1 and left <= Config.EASE_STRIKES).toBe(true)
+			end
+			local rare = materialOf(hammer.chance, hammer.chance * 100)
+			s.material = rare.id
+			local plain = table.clone(stats)
+			plain.rank = 1
+			expect(Run.strikesLeft(s, stats, s.swayStart)).toBe(
+				Run.strikesLeft(s, plain, s.swayStart)
+			)
+			expect(Run.strikesLeft(s, stats, s.swayStart)).toBeGreaterThan(Config.EASE_STRIKES * 10)
+		end)
+
+		it("breaks straight through nails two decades commoner", function()
+			local s = fresh(stats)
+			s.level = 12
+			s.material = materialOf(1, 11).id
+			expect(Run.breaksThrough(Run.nail(s), stats, 1)).toBe(true)
+		end)
+
+		it("doesn't let easy nails make the next ones harder", function()
+			local s = fresh(stats)
+			s.level, s.eased = 9, 6
+			expect(Run.hardLevel(s)).toBe(3)
+			expect(Run.nail(s).hardness).toBe(Materials.nail(3, s.material).hardness)
+		end)
+
+		it("reaches toward its own rarity quickly", function()
+			local s = fresh(stats)
+			expect(Run.luck(s, stats, NOW)).toBe(1)
+			s.nailsDriven = Config.LUCK_REACH_BREAKS
+			expect(Run.luck(s, stats, NOW) >= Config.LUCK_REACH * hammer.chance - 1e-6).toBe(true)
+			s.nailsDriven = math.floor(Config.LUCK_REACH_BREAKS / 2)
+			local half = Run.luck(s, stats, NOW)
+			expect(half > 10 and half < Config.LUCK_REACH * hammer.chance).toBe(true)
+			-- the starter has no rarity to reach for
+			expect(Run.luck(s, starter, NOW)).toBeNear(1 + s.nailsDriven * Config.LUCK_PER_BREAK)
+		end)
+	end)
 end

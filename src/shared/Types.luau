@@ -42,6 +42,7 @@ export type RunStats = {
 	strike: number, -- depth multiplier from power
 	window: number, -- timing window multiplier from power
 	luck: number,
+	rank: number, -- the hammer's own rarity (1 in rank); commoner nails come easy
 	comboSpeed: number,
 	comboGain: number,
 	revives: number,
@@ -212,6 +213,7 @@ export type RunState = {
 	nailStrikes: number, -- strikes taken on the current nail
 	totalDepth: number, -- mm driven this run
 	nailsDriven: number,
+	eased: number, -- nails broken that were commoner than the hammer (they don't make the next harder)
 	coinsEarned: number, -- fractional; profile gets the whole part
 	found: { string }, -- material ids broken this run, in order
 	revives: number, -- revives left

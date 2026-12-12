@@ -63,6 +63,20 @@ and the calls made where they left something open (marked *call*).
     also listens to `Player.Chatted`, and the QA tab needs no chat at all.
     Each command answers with a notice (a boss whose model didn't load says
     why).
+- **A hammer against its own rarity** (`Run.ease`, `Config.EASE_STRIKES`):
+  an unupgraded hammer from a 1-in-X material drives any nail commoner
+  than X easily. A decade commoner, a perfect hit with no combo drives a
+  quarter of it at any depth; each decade further, twice that, so two
+  decades commoner the first hit breaks straight through. Within the decade
+  below X it eases in smoothly. Nails as rare as X or rarer are exactly as
+  hard as before.
+  - *Call:* easy nails don't count toward how hard the next nails are
+    (`Run.hardLevel`). Otherwise breezing through commons would push the
+    run's level up and make the rare nails much harder than before.
+  - *Call:* luck reaches toward the hammer's own rarity quickly: after n
+    breaks it is at least (X / 2)^(n / 20), so after twenty breaks about
+    half the nails are as rare as the hammer, a twentieth ten times rarer.
+    The old per-break luck still adds on top (`Config.LUCK_REACH`).
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,

@@ -153,6 +153,26 @@ Config.BENCH_TONE = {
 -- run climbs the more it breaks, and a luckier hammer climbs faster.
 ---------------------------------------------------------------------------
 Config.LUCK_PER_BREAK = 1
+-- A hammer's luck also reaches toward its own rarity (1 in rank) quickly:
+-- after n breaks the run's luck is at least (LUCK_REACH * rank) ^ (n /
+-- LUCK_REACH_BREAKS), up to n = LUCK_REACH_BREAKS. From there about
+-- LUCK_REACH of its nails are at least as rare as the hammer, a tenth as
+-- many ten times rarer; the per-break luck above keeps climbing.
+Config.LUCK_REACH = 0.5
+Config.LUCK_REACH_BREAKS = 20
+
+---------------------------------------------------------------------------
+-- A hammer against nails commoner than itself. A hammer from a 1-in-rank
+-- material drives a nail of a commoner material (1 in chance < rank)
+-- easily: a decade or more commoner, a perfect hit with no combo drives at
+-- least 1 / EASE_STRIKES of it, EASE_PER_DECADE times more for each
+-- decade beyond (so two decades commoner it breaks through); less than a
+-- decade commoner, it eases in smoothly. Such nails don't make the next
+-- ones harder (Run.hardLevel). Nails as rare as the hammer or rarer are
+-- exactly as hard as before.
+---------------------------------------------------------------------------
+Config.EASE_STRIKES = 4
+Config.EASE_PER_DECADE = 2
 
 -- The next material is announced as the old one splits. Rarer ones hold the
 -- breather between nails a little longer for their reveal (seconds added,

@@ -48,7 +48,14 @@ end
 -- The run's luck at t: 1, plus the hammer's luck for every material broken
 -- (times LUCK_PER_BREAK), plus lucky perfects; times the frenzy's.
 function Run.luck(state: RunState, stats: RunStats, t: number): number
-	local base = 1 + Config.LUCK_PER_BREAK * stats.luck * state.nailsDriven + state.luckBonus
+	local climb = 1 + Config.LUCK_PER_BREAK * stats.luck * state.nailsDriven
+	-- and toward the hammer's own rarity, quickly (Config.LUCK_REACH)
+	local rank = stats.rank or 1
+	if rank > 1 then
+		local share = math.min(1, state.nailsDriven / Config.LUCK_REACH_BREAKS)
+		climb = math.max(climb, (Config.LUCK_REACH * rank) ^ share)
+	end
+	local base = climb + state.luckBonus
 	return if Run.inFrenzy(state, t) then base * stats.frenzyLuck else base
 end
 
@@ -58,8 +65,34 @@ function Run.rollMaterial(state: RunState, stats: RunStats, t: number): string
 	return Materials.roll(Run.luck(state, stats, t), u).id
 end
 
+-- The level a nail's hardness is read at: the run's, less the nails it broke
+-- that were commoner than its hammer (Config.EASE_STRIKES).
+function Run.hardLevel(state: RunState): number
+	return math.max(1, state.level - (state.eased or 0))
+end
+
 function Run.nail(state: RunState): NailDef
-	return Materials.nail(state.level, state.material)
+	return Materials.nail(Run.hardLevel(state), state.material)
+end
+
+-- How deep a perfect hit with no combo drives a nail of a 1-in-`chance`
+-- material with a hammer of rarity 1-in-`rank`, given `normal`, how deep
+-- it drives without the ease: a nail commoner than the hammer comes easy
+-- (Config.EASE_STRIKES), one as rare or rarer as it always did.
+function Run.ease(normal: number, rank: number, chance: number): number
+	local decades = math.log10(math.max(rank, 1) / math.max(chance, 1))
+	if decades <= 0 then
+		return normal
+	end
+	local easy = Config.EASE_PER_DECADE ^ math.max(0, decades - 1) / Config.EASE_STRIKES
+	if easy <= normal then
+		return normal
+	end
+	if decades < 1 then
+		-- eases in over the decade below the hammer's own rarity
+		return normal * (easy / normal) ^ decades
+	end
+	return easy
 end
 
 -- Seconds between finishing a nail and the next one swinging: the reveal
@@ -203,7 +236,8 @@ end
 
 -- Depth one hit drives, before its quality and bend.
 local function hitDepth(nail: NailDef, stats: RunStats, strength: number): number
-	return Config.BASE_DEPTH * stats.strike * strength / nail.hardness
+	local normal = Config.BASE_DEPTH * stats.strike / nail.hardness
+	return Run.ease(normal, stats.rank or 1, nail.material.chance) * strength
 end
 
 -- Perfect strikes still needed to finish the current nail, at the combo
@@ -299,6 +333,7 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		nailStrikes = 0,
 		totalDepth = 0,
 		nailsDriven = 0,
+		eased = 0,
 		coinsEarned = 0,
 		found = {},
 		revives = stats.revives,
@@ -380,6 +415,9 @@ local function breakNail(state: RunState, stats: RunStats, t: number, outcome: S
 	outcome.nailCompleted = true
 	outcome.nailsDriven += 1
 	state.nailsDriven += 1
+	if Materials.get(state.material).chance < (stats.rank or 1) then
+		state.eased += 1
+	end
 	state.level += 1
 	state.material = Run.rollMaterial(state, stats, t)
 	state.boss = nil

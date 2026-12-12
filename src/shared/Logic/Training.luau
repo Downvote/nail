@@ -57,6 +57,7 @@ function Training.statsWithPower(template: HammerTemplate, power: number): RunSt
 		strike = Training.multiplier(total),
 		window = Training.window(total),
 		luck = math.max(1, stats.luck),
+		rank = math.max(1, template.chance),
 		comboSpeed = math.max(0, stats.comboSpeed),
 		comboGain = math.max(0, stats.comboGain),
 		revives = flat.revives,
