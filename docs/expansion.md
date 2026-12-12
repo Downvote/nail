@@ -104,6 +104,13 @@ and the calls made where they left something open (marked *call*).
     the hammer face and nail head and does not shrink, so a tight window
     turns perfects into goods and goods into glancing hits, not into
     misses.
+  - *Later request:* "does combo increase the perfect/hit window? if so,
+    remove it". The combo bar and streak never did. A Frenzy did: the few
+    hammers with it go into one every 30 combo hits, and it made the
+    windows 1.3 times wider while it lasted. That is gone
+    (`Config.FRENZY_WINDOW` removed); a frenzy still gives its stronger
+    strikes and extra luck. Only power, True Aim and the material set the
+    windows now.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it

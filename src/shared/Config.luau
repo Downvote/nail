@@ -3087,9 +3087,6 @@ Config.WINDOW_SCALE = 0.25
 Config.WINDOW_MAX = 2.2
 Config.TRAIN_BLOWS_PER_NAIL = 6 -- the practice nail is flush after this many, then a fresh one goes in
 
--- In a frenzy the timing windows open up by this much too.
-Config.FRENZY_WINDOW = 1.3
-
 ---------------------------------------------------------------------------
 -- Lookups by id
 ---------------------------------------------------------------------------

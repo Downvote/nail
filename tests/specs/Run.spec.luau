@@ -207,6 +207,17 @@ return function(T)
 			expect(s.comboCount).toBe(0)
 		end)
 
+		it("a frenzy, which the combo sets off, leaves the timing windows as they are", function()
+			local calm, frenzied = fresh(), fresh()
+			frenzied.frenzyUntil = math.huge
+			local t = calm.swayStart + calm.swayPeriod * 0.282
+			local a = Run.strike(calm, t, starter)
+			local b = Run.strike(frenzied, t, starter)
+			expect(a.quality).toBe("Good")
+			expect(b.quality).toBe(a.quality)
+			expect(Config.FRENZY_WINDOW).toBe(nil)
+		end)
+
 		it("more power drives further and turns a Good into a Perfect", function()
 			local weak, strong = fresh(), fresh(statsFor("rusty", 10000))
 			local t = weak.swayStart + weak.swayPeriod * 0.282

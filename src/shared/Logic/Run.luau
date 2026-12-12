@@ -200,15 +200,12 @@ function Run.windowMult(stats: RunStats, nail: NailDef): number
 end
 
 -- Half-widths (sway units) of the perfect window, good window, and the zone
--- where the hammer face touches the nail head at all. Power, the hammer's
--- aim and a frenzy widen the first two, the material (and how far it is
--- past the hammer's rarity) narrows them; the contact zone is the hammer's
--- face and the nail's head.
-function Run.windows(stats: RunStats, nail: NailDef, frenzy: boolean?): (number, number, number)
-	local widen = stats.window
-		* (1 + stats.wideWindow)
-		* (if frenzy then Config.FRENZY_WINDOW else 1)
-		* Run.windowMult(stats, nail)
+-- where the hammer face touches the nail head at all. Power and the
+-- hammer's aim widen the first two, the material (and how far it is past
+-- the hammer's rarity) narrows them; nothing about the combo touches them.
+-- The contact zone is the hammer's face and the nail's head.
+function Run.windows(stats: RunStats, nail: NailDef): (number, number, number)
+	local widen = stats.window * (1 + stats.wideWindow) * Run.windowMult(stats, nail)
 	local perfect = Config.PERFECT_HALF * widen / Config.SWAY_HALF_WIDTH
 	local good = Config.GOOD_HALF * widen / Config.SWAY_HALF_WIDTH
 	local contact = (Config.NAIL_HEAD_RADIUS + Config.HAMMER_FACE_HALF) / Config.SWAY_HALF_WIDTH
@@ -541,7 +538,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 	local distance = math.abs(offset)
 
 	local frenzy = Run.inFrenzy(state, t)
-	local perfect, good, contact = Run.windows(stats, nail, frenzy)
+	local perfect, good, contact = Run.windows(stats, nail)
 	local quality = Run.classify(distance, perfect, good, contact)
 
 	local fill = Run.comboFillAt(state, t)
@@ -656,7 +653,7 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOu
 		end
 	end
 	local distance = math.abs(offset)
-	local perfect, good, contact = Run.windows(stats, nail, frenzy)
+	local perfect, good, contact = Run.windows(stats, nail)
 	local quality = if kind == "rising"
 		then "Perfect"
 		else Run.classify(distance, perfect, good, contact)

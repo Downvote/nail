@@ -6,8 +6,8 @@
 --                out by a boss) straightens instead; keep = combo kept
 --   doubleTap    every `every` seconds, the next hit lands twice
 --   frenzy       every `every` combo hits, a frenzy for `duration` seconds:
---                strikes value times stronger, luck times `luck`, and
---                wider windows
+--                strikes value times stronger and luck times `luck` (the
+--                timing windows stay as they are)
 --   luckyPerfect each Perfect adds value times the hammer's luck to the run's luck
 --   wideWindow   timing windows value wider (fraction)
 --   coins        value more coins (fraction)
@@ -102,7 +102,7 @@ function Effects.describe(effect: EffectDef): string
 	elseif kind == "doubleTap" then
 		return `Every {effect.every or 10}s, your next hit lands twice.`
 	elseif kind == "frenzy" then
-		return `Every {effect.every or 30} combo, enter Frenzy for {effect.duration or 10}s: strikes x{value}, luck x{effect.luck or 1}, wider timing.`
+		return `Every {effect.every or 30} combo, enter Frenzy for {effect.duration or 10}s: strikes x{value}, luck x{effect.luck or 1}.`
 	elseif kind == "luckyPerfect" then
 		return `Each Perfect adds {percent(value)} of this hammer's luck to the run.`
 	elseif kind == "wideWindow" then
