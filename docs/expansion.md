@@ -273,6 +273,21 @@ with their sheet in `tools/catalogue.py`.
     every other model is built here by hand (in code).
   - **Rule from the user:** nothing glows in streaks or cracks. On a boss,
     light comes only from eyes, cores, gems and inset recesses.
+    - *Enforced in the painters, not by hand:* a review of the 201 new
+      hammer renders still found glowing cracks, veins, traces, runes,
+      rings, rays, trails and swirls on about 60 of them, and the slab
+      maps had the same in their textures. Two checks now run on
+      everything painted. `finish()` (tools/maps/paint.py) measures each
+      patch of an emissive map in true surface distance (`round_glow`):
+      a round spot, a pool or a broad wash keeps its glow; a long or thin
+      patch keeps only the round cores a disc fits in (a planet but not its
+      ring, nothing of a crack), and what stops glowing is darkened a
+      little so it reads as a vein. The hammer painter also stops every
+      thin piece of a hammer from glowing (`thin_pieces`: a ring, ray,
+      rod, trail or swirl, measured flat on), apart from the head's own
+      body. *Call:* the glowing slab maps are repainted and re-uploaded
+      the same way, so a material looks the same on its slab and on its
+      hammer.
   - Animations (spawn: drop in, land, roar; idle; signature move; flinch on
     each strike; death: explode into bits) are played by the client in code
     on the boss's parts (`BossAnim.luau`, pure and tested; `BossController`
