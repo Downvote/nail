@@ -17,7 +17,6 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
-local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Format = require(Shared.Logic.Format)
@@ -59,13 +58,12 @@ local JUDGE_LIFE = 0.75 -- then it sits still
 local GLASS = Color3.fromHex("#2D2029")
 local GLASS_ALPHA = 0.16
 local GLASS_EDGE = Color3.fromHex("#7D6674")
-local SOFT_TEXT = Color3.fromHex("#D9CDD3") -- second lines ("6 / 10 strikes")
 
 -- Where the bottom row sits: above the tab bar in the menu, lower in a run.
 local BOTTOM_MENU = 0.865
 local BOTTOM_RUN = 0.987
 -- The STRIKE button sits a touch higher than the corners, mid screen.
-local STRIKE_X = 0.53
+local STRIKE_X = 0.5
 local STRIKE_LIFT = 0.019
 -- Every strike shakes STRIKE and sets it wobbling: it jolts about for a
 -- moment while it rocks side to side, each swing smaller, and settles. The
@@ -116,8 +114,6 @@ local wobbleStart = 0 -- os.clock() STRIKE last started wobbling (0: still)
 local wobbleSide = 1
 local judgeStart = 0 -- os.clock() the judgement last bounced in (0: still)
 local judgeSide = 1
-type ChestChip = { frame: Frame, count: TextLabel }
-local chestChips: { [string]: ChestChip } = {}
 
 local function setText(label: TextLabel, text: string)
 	if lastText[label] ~= text then
@@ -206,101 +202,49 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The chests this run will bring home, down the left side: the total on
-	-- top, then a chip per kind found so far.
+	-- The chests this run will bring home, top left: a chest and the total,
+	-- straight on the scene with no panel behind them. The chest has a dark
+	-- copy dropped behind it, like the display type's hard shadow, so it
+	-- reads on the bright sky.
 	local chestTally = UI.new("Frame", {
 		Name = "ChestTally",
 		Position = UDim2.fromScale(0.022, 0.115),
-		Size = UDim2.fromScale(0.12, 0.42),
+		Size = UDim2.fromScale(0.12, 0.05),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
 	}, {
-		UI.new("UIListLayout", {
-			Padding = UDim.new(0.018, 0),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-		UI.new("UIAspectRatioConstraint", { AspectRatio = 0.5 }),
+		UI.new("UIAspectRatioConstraint", { AspectRatio = 2.4 }),
 	})
-	sizeLimit(176, 352).Parent = chestTally
-	local tallyHead = glass({
-		Name = "Total",
-		Size = UDim2.fromScale(1, 0.2),
-		LayoutOrder = 0,
-		Parent = chestTally,
-	}, UI.corner(0.22))
-	Forge.icon("chest", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.07, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Color = C.cream,
-		Accent = C.goldText,
-		Parent = tallyHead,
-	})
-	Forge.text({
-		Position = UDim2.fromScale(0.36, 0.14),
-		Size = UDim2.fromScale(0.6, 0.3),
-		FontFace = Forge.Fonts.light,
-		TextColor3 = SOFT_TEXT,
-		TextStrokeTransparency = 1,
-		Text = "Chests",
-		Parent = tallyHead,
-	})
+	sizeLimit(176, 74).Parent = chestTally
+	for _, shadow in { true, false } do
+		Forge.icon("chest", {
+			Name = if shadow then "ChestShadow" else "Chest",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5)
+				+ (if shadow then UDim2.fromOffset(2, 3) else UDim2.new()),
+			Size = UDim2.fromScale(1, 1),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Color = if shadow then C.ink else C.cream,
+			Accent = if shadow then C.ink else C.goldText,
+			Weight = 1.1,
+			ZIndex = if shadow then 1 else 2,
+			Parent = chestTally,
+		})
+	end
 	local chestTotal = Forge.fancyText({
-		Position = UDim2.fromScale(0.36, 0.42),
-		Size = UDim2.fromScale(0.6, 0.46),
+		Position = UDim2.fromScale(0.48, 0.04),
+		Size = UDim2.fromScale(0.52, 0.92),
+		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "0",
-		Parent = tallyHead,
+		ZIndex = 2,
+		Parent = chestTally,
 	}, {
 		fill = Forge.fancyFill(C.goldText),
 		outline = Forge.FANCY_INK,
 		shadow = Forge.FANCY_SHADE,
 		outlineScale = 0.08,
 	})
-	for _, chest in Config.CHESTS do
-		local color = UI.hex(chest.color)
-		local chip = glass({
-			Name = chest.id,
-			Size = UDim2.fromScale(0.86, 0.14),
-			LayoutOrder = chest.order,
-			Visible = false,
-			Parent = chestTally,
-		}, UI.corner(0.25))
-		local box = UI.new("Frame", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.05, 0.5),
-			Size = UDim2.fromScale(0.74, 0.74),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = color:Lerp(C.ink, 0.55),
-			Parent = chip,
-		}, { UI.cornerPx(6), UI.stroke(color, 1.5, 0.15) })
-		Forge.icon("chest", {
-			Position = UDim2.fromScale(0.12, 0.12),
-			Size = UDim2.fromScale(0.76, 0.76),
-			Color = C.cream,
-			Accent = color,
-			Parent = box,
-		})
-		Forge.text({
-			Position = UDim2.fromScale(0.36, 0.1),
-			Size = UDim2.fromScale(0.36, 0.8),
-			FontFace = Forge.Fonts.body,
-			TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35),
-			TextStrokeTransparency = 1,
-			Text = chest.name,
-			Parent = chip,
-		})
-		local count = Forge.text({
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(0.95, 0.1),
-			Size = UDim2.fromScale(0.25, 0.8),
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Text = "x0",
-			Parent = chip,
-		})
-		chestChips[chest.id] = { frame = chip, count = count }
-	end
 
 	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
 	-- gold count, each with a dark outline and a hard shadow; a thin bar
@@ -961,18 +905,9 @@ local function onFrame(dt: number)
 	updateComboUp(os.clock())
 	refs.barFill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 
-	-- Chest tally: recount only when the run's chests change.
+	-- Chest tally: only when the run's chests change.
 	local earned = #run.chestsEarned
 	if earned ~= shownChests then
-		local counts: { [string]: number } = {}
-		for _, chestId in run.chestsEarned do
-			counts[chestId] = (counts[chestId] or 0) + 1
-		end
-		for chestId, chip in chestChips do
-			local n = counts[chestId] or 0
-			chip.frame.Visible = n > 0
-			setText(chip.count, `x{n}`)
-		end
 		setText(refs.chestTotal, tostring(earned))
 		refs.chestTally.Visible = State.mode == "run" and earned > 0
 		if earned > shownChests and shownChests >= 0 then
