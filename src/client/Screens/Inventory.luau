@@ -51,8 +51,6 @@ type Slot = {
 	preview: Frame,
 	name: TextLabel,
 	chance: TextLabel,
-	star: TextButton,
-	starIcon: Frame,
 	check: Frame,
 	id: string?, -- hammer id (or kind stand-in id) it shows
 }
@@ -64,14 +62,12 @@ local RECENT = 15 -- hammers the Recent category holds
 local CARD_ASPECT = 1.0 -- preview width / height inside a card
 local CREAM = Color3.fromHex("#FFF4EE")
 local GOLD_TEXT = C.goldText
-local SUBTABS: { { id: SubTab, label: string, icon: string } } = {
-	{ id = "hammers", label = "Hammers", icon = "hammer" },
-	{ id = "materials", label = "Materials", icon = "cubes" },
-	{ id = "history", label = "Run History", icon = "clock" },
-	{ id = "collection", label = "Collection", icon = "chest" },
+local SUBTABS: { { id: SubTab, label: string } } = {
+	{ id = "hammers", label = "Hammers" },
+	{ id = "materials", label = "Materials" },
+	{ id = "history", label = "Run History" },
+	{ id = "collection", label = "Collection" },
 }
-local BADGES: { [SubTab]: string } =
-	{ hammers = "hammer", materials = "cubes", history = "clock", collection = "cube" }
 local HEADINGS: { [SubTab]: { string } } = {
 	hammers = { "Hammer Inventory", "Browse and manage your hammers." },
 	materials = { "Materials", "Everything you can break, and how rare it is." },
@@ -201,24 +197,6 @@ local function divider(parent: GuiObject, y: number)
 end
 
 -- A little rotated gem in a rarity's colour.
-local function gem(parent: GuiObject, color: Color3, props: { [string]: any }): Frame
-	local frame = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Rotation = 45,
-		BackgroundColor3 = color,
-		BorderSizePixel = 0,
-		Parent = parent,
-	}, {
-		UI.cornerPx(3),
-		UI.stroke(color:Lerp(Color3.new(1, 1, 1), 0.55), 1.5, 0),
-	}) :: Frame
-	for key, value in props do
-		(frame :: any)[key] = value
-	end
-	return frame
-end
-
 local function closeList()
 	if openList then
 		openList:Destroy()
@@ -305,14 +283,6 @@ local function dropdown(
 	if text and text:IsA("TextLabel") then
 		text.TextXAlignment = Enum.TextXAlignment.Left
 	end
-	Forge.icon("down", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.96, 0.5),
-		Size = UDim2.fromScale(0.46, 0.46),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		ZIndex = button.ZIndex + 1,
-		Parent = button,
-	})
 	button.Parent = parent
 	return button
 end
@@ -338,7 +308,6 @@ local function styleSubTabs()
 	local heading = HEADINGS[sub]
 	refs.title.Text = heading[1]
 	refs.subtitle.Text = heading[2]
-	Forge.setIcon(refs.badgeIcon, BADGES[sub])
 end
 
 local function setSub(id: SubTab)
@@ -382,17 +351,10 @@ local function buildTop(root: Frame)
 				setSub(tab.id)
 			end
 		)
-		Forge.icon(tab.icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.07, 0.5),
-			Size = UDim2.fromScale(0.62, 0.62),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			ZIndex = button.ZIndex + 1,
-			Parent = button,
-		})
 		label({
-			Position = UDim2.fromScale(0.3, 0.2),
-			Size = UDim2.fromScale(0.66, 0.6),
+			Position = UDim2.fromScale(0.05, 0.2),
+			Size = UDim2.fromScale(0.9, 0.6),
+			TextXAlignment = Enum.TextXAlignment.Center,
 			Text = tab.label,
 			ZIndex = button.ZIndex + 1,
 			Parent = button,
@@ -400,25 +362,9 @@ local function buildTop(root: Frame)
 		subButtons[tab.id] = button
 	end
 
-	-- the heading: a gold hammer badge, the title and a line under it
-	local badge = UI.new("Frame", {
-		Position = UDim2.fromScale(0, 0.0),
-		Size = UDim2.fromScale(0.105, 0.105),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromHex("#3A2A26"),
-		BorderSizePixel = 0,
-		Parent = root,
-	}, { UI.corner(1), UI.stroke(C.goldEdge, 2.5, 0) })
-	refs.badgeIcon = Forge.icon("hammer", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.66, 0.66),
-		Color = Color3.fromHex("#FFF0C8"),
-		Accent = C.goldLight,
-		Parent = badge,
-	})
+	-- the heading: the title and a line under it
 	refs.title = Forge.text({
-		Position = UDim2.fromScale(0.075, 0.0),
+		Position = UDim2.fromScale(0, 0.0),
 		Size = UDim2.fromScale(0.4, 0.062),
 		FontFace = Forge.Fonts.display,
 		TextColor3 = CREAM,
@@ -427,7 +373,7 @@ local function buildTop(root: Frame)
 		Parent = root,
 	})
 	refs.subtitle = Forge.text({
-		Position = UDim2.fromScale(0.076, 0.064),
+		Position = UDim2.fromScale(0.002, 0.064),
 		Size = UDim2.fromScale(0.4, 0.034),
 		FontFace = Forge.Fonts.light,
 		TextColor3 = C.muted,
@@ -468,11 +414,11 @@ local function buildCategories(left: Frame)
 		Text = "Categories",
 		Parent = cats,
 	})
-	local list: { { id: Category, label: string, icon: string } } = {
-		{ id = "all", label = "All Hammers", icon = "hammer" },
-		{ id = "equipped", label = "Equipped", icon = "check" },
-		{ id = "favorites", label = "Favorites", icon = "star" },
-		{ id = "recent", label = "Recent", icon = "clock" },
+	local list: { { id: Category, label: string } } = {
+		{ id = "all", label = "All Hammers" },
+		{ id = "equipped", label = "Equipped" },
+		{ id = "favorites", label = "Favorites" },
+		{ id = "recent", label = "Recent" },
 	}
 	for i, item in list do
 		local row = UI.new("TextButton", {
@@ -490,16 +436,9 @@ local function buildCategories(left: Frame)
 				{ Color = ColorSequence.new(C.goldLight, C.goldDark), Rotation = 90 }
 			),
 		}) :: TextButton
-		Forge.icon(item.icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.04, 0.5),
-			Size = UDim2.fromScale(0.7, 0.7),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Parent = row,
-		})
 		label({
-			Position = UDim2.fromScale(0.22, 0.16),
-			Size = UDim2.fromScale(0.56, 0.68),
+			Position = UDim2.fromScale(0.06, 0.16),
+			Size = UDim2.fromScale(0.64, 0.68),
 			FontFace = Forge.Fonts.light,
 			TextColor3 = CREAM,
 			Text = item.label,
@@ -547,21 +486,19 @@ local function buildCategories(left: Frame)
 			BorderSizePixel = 0,
 			Parent = row,
 		}, { UI.cornerPx(4), UI.stroke(C.dim, 1.5, 0.1) }) :: Frame
-		local tick = Forge.icon("check", {
+		-- ticked: a gold square inside the box
+		local tick = UI.new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1.1, 1.1),
+			Size = UDim2.fromScale(0.6, 0.6),
+			BackgroundColor3 = C.goldLight,
+			BorderSizePixel = 0,
 			Visible = false,
 			Parent = box,
-		})
-		gem(
-			row,
-			color,
-			{ Position = UDim2.fromScale(0.2, 0.5), Size = UDim2.fromScale(0.46, 0.46) }
-		)
+		}, { UI.cornerPx(2) }) :: Frame
 		label({
-			Position = UDim2.fromScale(0.28, 0.1),
-			Size = UDim2.fromScale(0.52, 0.8),
+			Position = UDim2.fromScale(0.16, 0.1),
+			Size = UDim2.fromScale(0.6, 0.8),
 			TextColor3 = color,
 			Text = rarity.id,
 			Parent = row,
@@ -714,45 +651,35 @@ local function makeSlot(grid: Frame, index: number): Slot
 		end
 	end)
 	pick.ZIndex = 1
-	local star = UI.new("TextButton", {
-		Name = "Star",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.97, 0.03),
-		Size = UDim2.fromScale(0.2, 0.2),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		BackgroundTransparency = 1,
-		Text = "",
-		ZIndex = 4,
-		Parent = frame,
-	}) :: TextButton
-	local starIcon = Forge.icon("star", {
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 4,
-		Parent = star,
-	})
-	star.Activated:Connect(function()
-		local profile = State.profile
-		local id = slot.id
-		if profile and id and sub == "hammers" then
-			Sounds.play("click", 1.6)
-			Actions.favorite(id, not profile.favorites[id])
-		end
-	end)
-	local check = Forge.icon("check", {
-		Position = UDim2.fromScale(0.04, 0.04),
-		Size = UDim2.fromScale(0.18, 0.18),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX,
+	-- the equipped hammer's card carries a small gold "Equipped" tag
+	local check = UI.new("Frame", {
+		Name = "Equipped",
+		Position = UDim2.fromScale(0.04, 0.03),
+		Size = UDim2.fromScale(0.6, 0.14),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 4,
 		Parent = frame,
+	}, {
+		UI.corner(1),
+		UI.new("UIGradient", { Color = ColorSequence.new(C.goldLight, C.goldDark), Rotation = 90 }),
+	}) :: Frame
+	label({
+		Position = UDim2.fromScale(0.08, 0.1),
+		Size = UDim2.fromScale(0.84, 0.8),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Color3.fromHex("#2A1E14"),
+		TextStrokeTransparency = 1,
+		Text = "Equipped",
+		ZIndex = 5,
+		Parent = check,
 	})
 	slot = {
 		frame = frame,
 		preview = preview,
 		name = name,
 		chance = chance,
-		star = star,
-		starIcon = starIcon,
 		check = check,
 		id = nil,
 	}
@@ -792,16 +719,9 @@ local function buildCentre(centre: Frame)
 		BorderSizePixel = 0,
 		Parent = centre,
 	}, { UI.cornerPx(8), UI.stroke(C.line, 1.5, 0.1) })
-	Forge.icon("search", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.03, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Parent = searchBox,
-	})
 	local input = UI.new("TextBox", {
-		Position = UDim2.fromScale(0.15, 0.15),
-		Size = UDim2.fromScale(0.82, 0.7),
+		Position = UDim2.fromScale(0.04, 0.15),
+		Size = UDim2.fromScale(0.92, 0.7),
 		BackgroundTransparency = 1,
 		ClearTextOnFocus = false,
 		FontFace = Forge.Fonts.light,
@@ -820,8 +740,8 @@ local function buildCentre(centre: Frame)
 	end)
 
 	refs.sortButton = dropdown(centre, {
-		Position = UDim2.fromScale(0.555, 0.025),
-		Size = UDim2.fromScale(0.33, 0.07),
+		Position = UDim2.fromScale(0.55, 0.025),
+		Size = UDim2.fromScale(0.3, 0.07),
 		Text = `Sort: {SORTS[1].label}`,
 	}, function()
 		local names = {}
@@ -835,13 +755,13 @@ local function buildCentre(centre: Frame)
 		pageIndex = 1
 		rebuild()
 	end)
-	local toggle = Forge.button(
+	-- bigger or smaller cards
+	Forge.button(
 		{
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(0.97, 0.025),
-			Size = UDim2.fromScale(0.07, 0.07),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Text = "",
+			Size = UDim2.fromScale(0.1, 0.07),
+			Text = "Zoom",
 			Parent = centre,
 		},
 		"dark",
@@ -852,15 +772,6 @@ local function buildCentre(centre: Frame)
 			rebuild()
 		end
 	)
-	UI.new("UIAspectRatioConstraint", { AspectRatio = 1, Parent = toggle })
-	Forge.icon("grid", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
-		ZIndex = toggle.ZIndex + 1,
-		Parent = toggle,
-	})
-
 	local grid = UI.new("Frame", {
 		Name = "Grid",
 		Position = UDim2.fromScale(0.03, 0.115),
@@ -888,14 +799,14 @@ local function buildCentre(centre: Frame)
 	})
 	layoutGrid()
 
-	-- pager: < 1 / 21 >
-	local function pagerButton(x: number, icon: string, step: number)
-		local button = Forge.button(
+	-- pager: Prev 1 / 21 Next
+	local function pagerButton(x: number, text: string, step: number)
+		Forge.button(
 			{
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(x, 0.94),
 				Size = UDim2.fromScale(0.1, 0.065),
-				Text = "",
+				Text = text,
 				Parent = centre,
 			},
 			"dark",
@@ -904,17 +815,9 @@ local function buildCentre(centre: Frame)
 				rebuild()
 			end
 		)
-		Forge.icon(icon, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.62, 0.62),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			ZIndex = button.ZIndex + 1,
-			Parent = button,
-		})
 	end
-	pagerButton(0.36, "back", -1)
-	pagerButton(0.64, "next", 1)
+	pagerButton(0.36, "Prev", -1)
+	pagerButton(0.64, "Next", 1)
 	refs.pageLabel = label({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.94),
@@ -937,29 +840,22 @@ local function statBox(parent: Frame, index: number): { [string]: any }
 		BackgroundTransparency = 1,
 		Parent = parent,
 	})
-	local icon = Forge.icon("impact", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.fromScale(0.6, 0.6),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Parent = box,
-	})
 	local name = label({
-		Position = UDim2.fromScale(0.34, 0.08),
-		Size = UDim2.fromScale(0.66, 0.36),
+		Position = UDim2.fromScale(0.04, 0.08),
+		Size = UDim2.fromScale(0.92, 0.36),
 		FontFace = Forge.Fonts.light,
 		TextColor3 = C.muted,
 		Text = "",
 		Parent = box,
 	})
 	local value = label({
-		Position = UDim2.fromScale(0.34, 0.46),
-		Size = UDim2.fromScale(0.66, 0.44),
+		Position = UDim2.fromScale(0.04, 0.46),
+		Size = UDim2.fromScale(0.92, 0.44),
 		TextColor3 = CREAM,
 		Text = "",
 		Parent = box,
 	})
-	return { icon = icon, name = name, value = value }
+	return { name = name, value = value }
 end
 
 local function buildDetails(right: Frame)
@@ -976,17 +872,10 @@ local function buildDetails(right: Frame)
 		tabEdge.Color = C.goldEdge
 		tabEdge.Thickness = 2
 	end
-	Forge.icon("star", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.07, 0.5),
-		Size = UDim2.fromScale(0.66, 0.66),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		ZIndex = 4,
-		Parent = tab,
-	})
 	refs.detailTitle = Forge.text({
-		Position = UDim2.fromScale(0.2, 0.16),
-		Size = UDim2.fromScale(0.75, 0.68),
+		Position = UDim2.fromScale(0.05, 0.16),
+		Size = UDim2.fromScale(0.9, 0.68),
+		TextXAlignment = Enum.TextXAlignment.Center,
 		FontFace = Forge.Fonts.display,
 		TextColor3 = CREAM,
 		TextStrokeTransparency = 0.3,
@@ -995,29 +884,23 @@ local function buildDetails(right: Frame)
 		Parent = tab,
 	})
 
-	refs.detailStar = UI.new("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.965, 0.065),
-		Size = UDim2.fromScale(0.1, 0.1),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		BackgroundColor3 = Color3.fromHex("#3A2A2D"),
-		AutoButtonColor = false,
-		Text = "",
-		Parent = right,
-	}, { UI.cornerPx(8), UI.stroke(C.line, 1.5, 0.1) })
-	refs.detailStarIcon = Forge.icon("star", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.72, 0.72),
-		Parent = refs.detailStar,
-	})
-	refs.detailStar.Activated:Connect(function()
-		local profile = State.profile
-		if profile and selected and sub == "hammers" then
-			Sounds.play("click", 1.6)
-			Actions.favorite(selected, not profile.favorites[selected])
+	-- favourite: a starred hammer is kept safe from selling
+	refs.detailStar = Forge.button(
+		{
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.965, 0.06),
+			Size = UDim2.fromScale(0.25, 0.045),
+			Text = "Favorite",
+			Parent = right,
+		},
+		"dark",
+		function()
+			local profile = State.profile
+			if profile and selected and sub == "hammers" then
+				Actions.favorite(selected, not profile.favorites[selected])
+			end
 		end
-	end)
+	)
 
 	refs.glowHolder = UI.new("Frame", {
 		Position = UDim2.fromScale(0.02, 0.06),
@@ -1047,26 +930,19 @@ local function buildDetails(right: Frame)
 		Text = "",
 		Parent = right,
 	}, C.gold)
-	local function infoLine(y: number, icon: string): TextLabel
-		Forge.icon(icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.5, y + 0.02),
-			Size = UDim2.fromScale(0.04, 0.04),
-			SizeConstraint = Enum.SizeConstraint.RelativeXX,
-			Parent = right,
-		})
+	local function infoLine(y: number): TextLabel
 		return label({
-			Position = UDim2.fromScale(0.56, y),
-			Size = UDim2.fromScale(0.42, 0.04),
+			Position = UDim2.fromScale(0.5, y),
+			Size = UDim2.fromScale(0.46, 0.04),
 			FontFace = Forge.Fonts.light,
 			TextColor3 = CREAM,
 			Text = "",
 			Parent = right,
 		})
 	end
-	refs.detailMaterial = infoLine(0.27, "block")
-	refs.detailChance = infoLine(0.32, "clock")
-	refs.detailOwned = infoLine(0.37, "hammers")
+	refs.detailMaterial = infoLine(0.27)
+	refs.detailChance = infoLine(0.32)
+	refs.detailOwned = infoLine(0.37)
 	refs.detailDescription = Forge.text({
 		Position = UDim2.fromScale(0.05, 0.445),
 		Size = UDim2.fromScale(0.9, 0.08),
@@ -1114,30 +990,16 @@ local function buildDetails(right: Frame)
 		Text = "Special Effect",
 		Parent = effect,
 	})
-	refs.effectIconBox = UI.new("Frame", {
-		Position = UDim2.fromScale(0.04, 0.3),
-		Size = UDim2.fromScale(0.62, 0.62),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromHex("#2A1E22"),
-		BorderSizePixel = 0,
-		Parent = effect,
-	}, { UI.cornerPx(8), UI.stroke(C.line, 1.5, 0.1) })
-	refs.effectIcon = Forge.icon("sparkle", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.78, 0.78),
-		Parent = refs.effectIconBox,
-	})
 	refs.effectName = label({
-		Position = UDim2.fromScale(0.25, 0.27),
-		Size = UDim2.fromScale(0.72, 0.18),
+		Position = UDim2.fromScale(0.04, 0.27),
+		Size = UDim2.fromScale(0.92, 0.18),
 		TextColor3 = GOLD_TEXT,
 		Text = "",
 		Parent = effect,
 	})
 	refs.effectText = Forge.text({
-		Position = UDim2.fromScale(0.25, 0.47),
-		Size = UDim2.fromScale(0.72, 0.48),
+		Position = UDim2.fromScale(0.04, 0.47),
+		Size = UDim2.fromScale(0.92, 0.48),
 		FontFace = Forge.Fonts.light,
 		TextColor3 = CREAM,
 		TextStrokeTransparency = 1,
@@ -1188,7 +1050,6 @@ local function buildDetails(right: Frame)
 			Actions.scrap(id)
 		end
 	)
-	Forge.buttonIcon(sell, Forge.COIN, { natural = true })
 	refs.sell = sell
 	refs.setSell = setSell
 end
@@ -1492,12 +1353,6 @@ local function fillGrid(list: { HammerData }, profile: Profile)
 		showPreview(slot, hammer)
 		slot.name.Text = template.name
 		slot.chance.Text = Format.chance(template.chance)
-		local starred = profile.favorites[hammer.id] == true
-		Forge.recolorIcon(
-			slot.starIcon,
-			if starred then Color3.fromHex("#C27E1C") else Color3.fromHex("#8C7A7D"),
-			if starred then Color3.fromHex("#F5B93F") else Color3.fromHex("#4A3B3E")
-		)
 		slot.check.Visible = hammer.id == profile.equipped
 	end
 	-- previews of hammers that are gone for good
@@ -1587,12 +1442,7 @@ local function refreshDetails(profile: Profile)
 	refs.detailOwned.Text = `Owned: {copies}`
 	refs.detailDescription.Text = template.description
 
-	local starred = profile.favorites[hammer.id] == true
-	Forge.recolorIcon(
-		refs.detailStarIcon,
-		if starred then Color3.fromHex("#C27E1C") else Color3.fromHex("#8C7A7D"),
-		if starred then Color3.fromHex("#F5B93F") else Color3.fromHex("#4A3B3E")
-	)
+	refs.detailStar.Text = if profile.favorites[hammer.id] then "Unfavorite" else "Favorite"
 
 	detailShown = Forge.reshow(detailShown, hammer, 1.1, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1611,7 +1461,6 @@ local function refreshDetails(profile: Profile)
 	local attributes = Forge.attributes(template.stats)
 	for i, box in refs.statBoxes do
 		local attribute = attributes[i]
-		Forge.setIcon(box.icon, attribute.icon)
 		box.name.Text = attribute.label
 		box.value.Text = attribute.value
 	end
@@ -1625,16 +1474,9 @@ local function refreshDetails(profile: Profile)
 	refs.effectText.Text = if #lines > 0
 		then table.concat(lines, " ")
 		else "A plain hammer. Rarer hammers have special effects."
-	Forge.recolorIcon(
-		refs.effectIcon,
-		if title then color else C.dim,
-		if title then GOLD_TEXT else C.dim
-	)
-
-	-- Equip / Sell: equipped is the gold button with a tick, as in the
-	-- mockup (pressing it does nothing)
+	-- Equip / Sell: equipped is the gold button reading "Equipped"
+	-- (pressing it does nothing)
 	refs.equip.Text = if equipped then "Equipped" else "Equip"
-	Forge.buttonIcon(refs.equip, if equipped then "check" else nil)
 	local locked = profile.favorites[hammer.id] == true
 	local value = Hammers.scrapValue(hammer)
 	refs.setSell(not equipped and not locked)
@@ -1696,18 +1538,9 @@ local function refreshHistory(profile: Profile)
 		if template then
 			-- the run's rarest material's hammer, in its rarity's colour
 			local color = Forge.rarityColor(template.rarity)
-			Forge.icon("hammer", {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.fromScale(find.x, 0.5),
-				Size = UDim2.fromScale(0.6, 0.6),
-				SizeConstraint = Enum.SizeConstraint.RelativeYY,
-				Color = color,
-				Accent = color:Lerp(Color3.new(1, 1, 1), 0.4),
-				Parent = row,
-			})
 			label({
-				Position = UDim2.new(find.x + 0.04, 0, 0.22, 0),
-				Size = UDim2.new(find.w - 0.04, 0, 0.56, 0),
+				Position = UDim2.new(find.x, 0, 0.22, 0),
+				Size = UDim2.new(find.w, 0, 0.56, 0),
 				FontFace = Forge.Fonts.body,
 				TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2),
 				TextStrokeTransparency = 0.6,
