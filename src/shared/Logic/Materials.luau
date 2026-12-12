@@ -16,7 +16,6 @@ local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
 
 type MaterialDef = Types.MaterialDef
-type LevelDef = Types.LevelDef
 type NailDef = Types.NailDef
 
 local Materials = {}
@@ -105,55 +104,24 @@ function Materials.rarity(material: MaterialDef): Types.RarityDef
 	return Config.RARITIES[#Config.RARITIES]
 end
 
-local levelCache: { [number]: LevelDef } = {}
-
--- How hard the nail at `level` is. Past the ladder each level scales the last.
-function Materials.level(level: number): LevelDef
-	local ladder = Config.LEVELS
-	local i = math.max(1, math.floor(level))
-	if i <= #ladder then
-		return ladder[i]
-	end
-	local cached = levelCache[i]
-	if cached then
-		return cached
-	end
-	local base = ladder[#ladder]
-	local extra = i - #ladder
-	local def: LevelDef = {
-		hardness = base.hardness * Config.ENDLESS_HARDNESS ^ extra,
-		swayPeriod = math.max(
-			Config.ENDLESS_MIN_SWAY,
-			base.swayPeriod * Config.ENDLESS_SWAY ^ extra
-		),
-		windowMult = math.max(
-			Config.ENDLESS_MIN_WINDOW,
-			base.windowMult * Config.ENDLESS_WINDOW ^ extra
-		),
-		bendFactor = math.min(
-			Config.ENDLESS_MAX_BEND,
-			base.bendFactor * Config.ENDLESS_BEND ^ extra
-		),
-		coinsPerMm = math.floor(base.coinsPerMm * Config.ENDLESS_COINS ^ extra),
-	}
-	table.freeze(def)
-	levelCache[i] = def
-	return def
+-- The strike of a fresh hammer from a 1-in-`chance` material: its power
+-- (HAMMER_POWER * chance ^ HAMMER_POWER_EXP) as Training.multiplier makes it.
+local function freshStrike(chance: number): number
+	local power = Config.HAMMER_POWER * math.max(chance, 1) ^ Config.HAMMER_POWER_EXP
+	return 1 + Config.TRAIN_MULT_SCALE * math.sqrt(power)
 end
 
--- The nail at `level` in `materialId`.
-function Materials.nail(level: number, materialId: string): NailDef
+-- A nail of a material. How hard it is depends on the material alone (see
+-- Config.NAIL): never on how far into the run it is.
+function Materials.nail(materialId: string): NailDef
 	local material = Materials.get(materialId)
-	local base = Materials.level(level)
-	local decades = math.log10(math.max(material.chance, 1))
 	return {
-		level = level,
 		material = material,
-		hardness = base.hardness * (1 + Config.MATERIAL_HARDNESS * decades),
-		swayPeriod = base.swayPeriod,
-		windowMult = base.windowMult,
-		bendFactor = base.bendFactor,
-		coinsPerMm = base.coinsPerMm * material.chance ^ Config.MATERIAL_COINS,
+		hardness = freshStrike(material.chance) / freshStrike(1),
+		swayPeriod = Config.NAIL.swayPeriod,
+		windowMult = Config.NAIL.windowMult,
+		bendFactor = Config.NAIL.bendFactor,
+		coinsPerMm = Config.NAIL.coinsPerMm * material.chance ^ Config.MATERIAL_COINS,
 	}
 end
 

@@ -81,38 +81,19 @@ function Run.rollMaterial(state: RunState, stats: RunStats, t: number): string
 	return Materials.roll(Run.luck(state, stats, t), u).id
 end
 
--- The level a nail's hardness is read at: the run's, less the nails it broke
--- that were commoner than its hammer (Config.EASE_STRIKES).
-function Run.hardLevel(state: RunState): number
-	return math.max(1, state.level - (state.eased or 0))
-end
-
 function Run.nail(state: RunState): NailDef
-	return Materials.nail(Run.hardLevel(state), state.material)
+	return Materials.nail(state.material)
 end
 
 -- How deep a perfect hit with no combo drives a nail of a 1-in-`chance`
 -- material with a hammer of rarity 1-in-`rank`, given `normal`, how deep
--- it drives without the ease: a nail commoner than the hammer comes easy
--- (Config.EASE_STRIKES, never under Config.EASE_MIN_STRIKES hits), one as
--- rare or rarer as it always did.
+-- its strength drives it: a nail commoner than the hammer never in fewer
+-- than Config.EASE_MIN_STRIKES hits, any other just as its strength does.
 function Run.ease(normal: number, rank: number, chance: number): number
-	local decades = math.log10(math.max(rank, 1) / math.max(chance, 1))
-	if decades <= 0 then
+	if chance >= rank then
 		return normal
 	end
-	local easy = math.min(
-		Config.EASE_PER_DECADE ^ math.max(0, decades - 1) / Config.EASE_STRIKES,
-		1 / Config.EASE_MIN_STRIKES
-	)
-	if easy <= normal then
-		return normal
-	end
-	if decades < 1 then
-		-- eases in over the decade below the hammer's own rarity
-		return normal * (easy / normal) ^ decades
-	end
-	return easy
+	return math.min(normal, 1 / Config.EASE_MIN_STRIKES)
 end
 
 -- Seconds between finishing a nail and the next one swinging: the reveal
@@ -339,7 +320,6 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		nailStrikes = 0,
 		totalDepth = 0,
 		nailsDriven = 0,
-		eased = 0,
 		coinsEarned = 0,
 		found = {},
 		revives = stats.revives,
@@ -421,9 +401,6 @@ local function breakNail(state: RunState, stats: RunStats, t: number, outcome: S
 	outcome.nailCompleted = true
 	outcome.nailsDriven += 1
 	state.nailsDriven += 1
-	if Materials.get(state.material).chance < (stats.rank or 1) then
-		state.eased += 1
-	end
 	state.level += 1
 	state.material = Run.rollMaterial(state, stats, t)
 	state.boss = nil

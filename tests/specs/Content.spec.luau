@@ -5,6 +5,7 @@ return function(T)
 	local Hammers = T.requireSrc("shared/Logic/Hammers")
 	local Format = T.requireSrc("shared/Logic/Format")
 	local Effects = T.requireSrc("shared/Logic/Effects")
+	local Materials = T.requireSrc("shared/Logic/Materials")
 
 	local function isHex(s: string): boolean
 		return s:match("^#%x%x%x%x%x%x$") ~= nil
@@ -34,17 +35,26 @@ return function(T)
 		end)
 	end)
 
-	describe("levels", function()
-		it("get strictly harder and richer", function()
-			for i = 2, #Config.LEVELS do
-				local prev, cur = Config.LEVELS[i - 1], Config.LEVELS[i]
-				expect(cur.hardness).toBeGreaterThan(prev.hardness)
-				expect(cur.coinsPerMm).toBeGreaterThan(prev.coinsPerMm)
-				expect(cur.swayPeriod <= prev.swayPeriod).toBe(true)
-				expect(cur.windowMult).toBeLessThan(prev.windowMult)
-				expect(cur.bendFactor).toBeGreaterThan(prev.bendFactor)
+	describe("nails", function()
+		it(
+			"a rarer material is harder and pays more; every nail sways and bends the same",
+			function()
+				local list = table.clone(Materials.list())
+				table.sort(list, function(a, b)
+					return a.chance < b.chance
+				end)
+				local prev = Materials.nail(list[1].id)
+				for i = 2, #list do
+					local cur = Materials.nail(list[i].id)
+					expect(cur.hardness >= prev.hardness).toBe(true)
+					expect(cur.coinsPerMm >= prev.coinsPerMm).toBe(true)
+					expect(cur.swayPeriod).toBe(prev.swayPeriod)
+					expect(cur.windowMult).toBe(prev.windowMult)
+					expect(cur.bendFactor).toBe(prev.bendFactor)
+					prev = cur
+				end
 			end
-		end)
+		)
 	end)
 
 	describe("hammers", function()

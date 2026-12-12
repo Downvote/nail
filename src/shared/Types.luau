@@ -81,23 +81,13 @@ export type MaterialDef = {
 	hammer: string, -- the HammerTemplate it gives
 }
 
--- How hard a nail is at a level of the run (the old ladder; endless past it).
-export type LevelDef = {
+-- The nail being driven: how hard it is comes from its material alone.
+export type NailDef = {
+	material: MaterialDef,
 	hardness: number, -- divides depth per strike
 	swayPeriod: number, -- seconds for a full left-right-left sway
 	windowMult: number, -- scales the perfect / good windows (lower = harder)
 	bendFactor: number, -- scales bending from misaligned strikes
-	coinsPerMm: number,
-}
-
--- The nail being driven: its level's difficulty with its material's touch.
-export type NailDef = {
-	level: number,
-	material: MaterialDef,
-	hardness: number,
-	swayPeriod: number,
-	windowMult: number,
-	bendFactor: number,
 	coinsPerMm: number,
 }
 
@@ -209,7 +199,6 @@ export type RunState = {
 	nailStrikes: number, -- strikes taken on the current nail
 	totalDepth: number, -- mm driven this run
 	nailsDriven: number,
-	eased: number, -- nails broken that were commoner than the hammer (they don't make the next harder)
 	coinsEarned: number, -- fractional; profile gets the whole part
 	found: { string }, -- material ids broken this run, in order
 	revives: number, -- revives left

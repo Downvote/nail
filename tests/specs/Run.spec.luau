@@ -203,23 +203,22 @@ return function(T)
 	end)
 
 	describe("levels and materials", function()
-		it("the nail's difficulty comes from its level; the material barely adds", function()
-			local s = fresh()
-			local balsa = Run.nail(s).hardness
-			s.level = 5
-			local deeper = Run.nail(s).hardness
-			expect(deeper).toBeGreaterThan(balsa * 4)
-			s.material = "titanobsidian"
-			local rare = Run.nail(s).hardness
-			expect(rare).toBeGreaterThan(deeper)
-			expect(rare).toBeLessThan(deeper * 1.6)
-		end)
-
-		it("goes endless past the ladder", function()
-			local last = Materials.level(#Config.LEVELS)
-			local beyond = Materials.level(#Config.LEVELS + 3)
-			expect(beyond.hardness).toBeNear(last.hardness * Config.ENDLESS_HARDNESS ^ 3)
-		end)
+		it(
+			"the nail's difficulty comes from its material, never from how far into the run",
+			function()
+				local s = fresh()
+				local first = Run.nail(s)
+				s.level, s.nailsDriven = 40, 39
+				local later = Run.nail(s)
+				expect(later.hardness).toBe(first.hardness)
+				expect(later.swayPeriod).toBe(first.swayPeriod)
+				expect(later.windowMult).toBe(first.windowMult)
+				expect(later.bendFactor).toBe(first.bendFactor)
+				expect(later.coinsPerMm).toBe(first.coinsPerMm)
+				s.material = "gold"
+				expect(Run.nail(s).hardness).toBeGreaterThan(first.hardness)
+			end
+		)
 
 		it("a driven nail is found, the level goes up and the next material is rolled", function()
 			local s = fresh()
@@ -265,7 +264,9 @@ return function(T)
 	end)
 
 	describe("one nail per strike", function()
-		local strong = statsFor("titanobsidian", 1e6)
+		-- huge power and no rarity: nothing is commoner than it, so nothing caps a blow
+		local strong = table.clone(statsFor("titanobsidian", 1e6))
+		strong.rank = 1
 
 		it("even a blow that drives a whole nail finishes only that one", function()
 			local s = fresh(strong)
@@ -359,12 +360,14 @@ return function(T)
 	end)
 
 	describe("tuning sanity (perfect-play bot)", function()
-		local function strikesToDrive(stats, level: number): number
+		local function strikesToDrive(stats, materialId: string, level: number?): number
 			local s = fresh(stats)
-			s.level = level
+			s.material = materialId
+			s.level = level or 1
+			local start = s.nailsDriven
 			Run.retimeSway(s, s.swayStart, 0)
 			local strikes = 0
-			while s.level == level and strikes < 2000 do
+			while s.nailsDriven == start and strikes < 5000 do
 				local outcome = Run.strike(s, botStrikeTime(s), stats)
 				assert(outcome.quality == "Perfect", "bot should always hit perfect")
 				strikes += 1
@@ -373,22 +376,49 @@ return function(T)
 		end
 
 		it("the first nail takes a handful of perfect strikes with the starter hammer", function()
-			local n = strikesToDrive(starter, 1)
+			local n = strikesToDrive(starter, "balsa")
 			expect(n).toBeGreaterThan(4)
 			expect(n).toBeLessThan(13)
 		end)
 
-		it("deeper levels always take at least as many strikes", function()
+		it("a nail takes as many strikes at the end of a long run as at its start", function()
+			for _, id in { "balsa", "steel", "gold", "topaz" } do
+				expect(strikesToDrive(starter, id, 60)).toBe(strikesToDrive(starter, id, 1))
+			end
+		end)
+
+		it("rarer materials always take at least as many strikes", function()
 			local previous = 0
 			local report = {}
-			for level = 1, #Config.LEVELS do
-				local n = strikesToDrive(starter, level)
-				table.insert(report, `{level}={n}`)
+			for _, id in
+				{ "balsa", "steel", "adamantite", "quartz", "gold", "fossil", "sapphire", "topaz" }
+			do
+				local n = strikesToDrive(starter, id)
+				table.insert(report, `{id}={n}`)
 				expect(n >= previous).toBe(true)
 				previous = n
 			end
-			print("    starter, perfect strikes per level: " .. table.concat(report, " "))
+			print("    starter, perfect strikes per material: " .. table.concat(report, " "))
 		end)
+
+		it(
+			"a fresh hammer takes about as many strikes on its own material, whatever its rarity",
+			function()
+				local counts = {}
+				for _, template in Config.HAMMERS do
+					local own = Materials.get(template.id)
+					if not own.boss and template.chance >= 10 and #counts < 400 then
+						local stats = Training.statsWithPower(template, template.stats.power)
+						table.insert(counts, strikesToDrive(stats, template.id))
+					end
+				end
+				table.sort(counts)
+				expect(counts[#counts] - counts[1] <= 3).toBe(true)
+				print(
+					`    a fresh hammer on its own material: {counts[1]} to {counts[#counts]} strikes`
+				)
+			end
+		)
 	end)
 
 	describe("a hammer against its own rarity", function()
@@ -429,78 +459,45 @@ return function(T)
 			end
 		end)
 
-		it("drives a nail a decade commoner in EASE_STRIKES perfect hits", function()
-			for _, normal in { 1e-5, 1e-3, 0.05 } do
-				local depth = Run.ease(normal, 1000, 100)
-				expect(depth >= 1 / Config.EASE_STRIKES - 1e-9).toBe(true)
-				-- and more the commoner it is
-				expect(Run.ease(normal, 1000, 10) > depth).toBe(true)
-				expect(Run.ease(normal, 1000, 1) > Run.ease(normal, 1000, 10)).toBe(true)
-			end
-		end)
-
-		it("never drives a nail in fewer than EASE_MIN_STRIKES perfect hits", function()
+		it("never drives a commoner nail in fewer than EASE_MIN_STRIKES perfect hits", function()
 			local most = 1 / Config.EASE_MIN_STRIKES
-			for _, normal in { 1e-5, 1e-3, 0.05 } do
+			for _, normal in { 1e-3, 0.05, 0.5 } do
 				for _, rank in { 1e3, 1e6, 1e9 } do
 					for _, chance in { 1, 10, 100 } do
-						expect(Run.ease(normal, rank, chance) <= most + 1e-12).toBe(true)
+						expect(Run.ease(normal, rank, chance)).toBe(math.min(normal, most))
 					end
 				end
 			end
-			expect(math.abs(Run.ease(1e-3, 1e9, 1) - most) < 1e-12).toBe(true)
-			-- a strong enough hammer still drives a nail by its own power
-			expect(Run.ease(0.5, 1e9, 1)).toBe(0.5)
 		end)
 
-		it("eases in smoothly below its own rarity, never harder than before", function()
-			local normal = 0.002
-			local last = normal
-			for k = 0, 40 do
-				local chance = 1000 / 10 ^ (k / 20) -- from its own rarity down two decades
-				local depth = Run.ease(normal, 1000, chance)
-				expect(depth >= last - 1e-12).toBe(true)
-				expect(depth >= normal).toBe(true)
-				last = depth
-			end
-			expect(math.abs(Run.ease(normal, 1000, 999.999) - normal) < 1e-4).toBe(true)
-		end)
-
-		it("on a deep nail: commoner materials come easy, rarer ones as before", function()
+		it("drives commoner nails in fewer hits than its own, rarer ones in more", function()
 			local s = fresh(stats)
-			s.level = 12
-			for _, common in
-				{ materialOf(1, 11), materialOf(hammer.chance / 100, hammer.chance / 10) }
-			do
-				-- a decade or more commoner
-				s.material = common.id
-				local left = Run.strikesLeft(s, stats, s.swayStart)
-				expect(left >= Config.EASE_MIN_STRIKES and left <= Config.EASE_STRIKES).toBe(true)
+			local function left(material)
+				s.material = material.id
+				return Run.strikesLeft(s, stats, s.swayStart)
 			end
-			local rare = materialOf(hammer.chance, hammer.chance * 100)
-			s.material = rare.id
+			local own = left(Materials.get(hammer.id))
+			local commoner = left(materialOf(hammer.chance / 100, hammer.chance / 10))
+			local rarer = left(materialOf(hammer.chance * 10, hammer.chance * 100))
+			expect(commoner >= Config.EASE_MIN_STRIKES).toBe(true)
+			expect(commoner < own).toBe(true)
+			expect(rarer > own).toBe(true)
+			-- and rarer ones exactly as a hammer without a rarity would
 			local plain = table.clone(stats)
 			plain.rank = 1
+			s.material = materialOf(hammer.chance * 10, hammer.chance * 100).id
 			expect(Run.strikesLeft(s, stats, s.swayStart)).toBe(
 				Run.strikesLeft(s, plain, s.swayStart)
 			)
-			expect(Run.strikesLeft(s, stats, s.swayStart)).toBeGreaterThan(Config.EASE_STRIKES * 10)
 		end)
 
 		it("still takes several hits on the commonest nail, whatever the hammer", function()
 			local s = fresh(stats)
-			s.level = 12
 			s.material = materialOf(1, 11).id
 			local legend = table.clone(stats)
 			legend.rank = 1e9
+			legend.strike *= 100
 			expect(Run.strikesLeft(s, legend, s.swayStart)).toBe(Config.EASE_MIN_STRIKES)
-		end)
-
-		it("doesn't let easy nails make the next ones harder", function()
-			local s = fresh(stats)
-			s.level, s.eased = 9, 6
-			expect(Run.hardLevel(s)).toBe(3)
-			expect(Run.nail(s).hardness).toBe(Materials.nail(3, s.material).hardness)
 		end)
 
 		it("climbs through commoner materials as fast as ever, up to its knee", function()

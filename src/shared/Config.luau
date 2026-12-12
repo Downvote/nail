@@ -6,7 +6,6 @@
 local Types = require(script.Parent.Types)
 
 type MaterialDef = Types.MaterialDef
-type LevelDef = Types.LevelDef
 type RarityDef = Types.RarityDef
 type HammerTemplate = Types.HammerTemplate
 type EffectDef = Types.EffectDef
@@ -87,36 +86,18 @@ Config.STATION_COUNT = 12
 Config.STATION_SPACING = 64
 
 ---------------------------------------------------------------------------
--- Levels: how hard the nail is, by how far into the run it is. These are
--- the old material ladder's numbers; past the last level the run goes
--- endless, each extra level scaled by the ENDLESS_* factors.
+-- The nail: how hard it is depends only on its material, never on how far
+-- into the run it is. Every nail sways, times and bends the same; a rarer
+-- material is harder and pays more:
+--   hardness = strike(chance) / strike(1)
+--   coins    = NAIL.coinsPerMm * chance ^ MATERIAL_COINS (per mm)
+-- where strike(c) = 1 + TRAIN_MULT_SCALE * sqrt(HAMMER_POWER * c ^
+-- HAMMER_POWER_EXP), the strike of a fresh hammer from that material. So a
+-- fresh hammer drives a nail of its own material in the same number of
+-- perfect hits whatever its rarity (about 12 with no combo), rarer ones in
+-- more and commoner ones in fewer (never fewer than EASE_MIN_STRIKES).
 ---------------------------------------------------------------------------
-Config.LEVELS = {
-	{ hardness = 1, swayPeriod = 2.6, windowMult = 1, bendFactor = 0.7, coinsPerMm = 1 },
-	{ hardness = 1.6, swayPeriod = 2.45, windowMult = 0.9, bendFactor = 0.8, coinsPerMm = 2 },
-	{ hardness = 2.5, swayPeriod = 2.3, windowMult = 0.81, bendFactor = 0.9, coinsPerMm = 4 },
-	{ hardness = 4, swayPeriod = 2.15, windowMult = 0.73, bendFactor = 1.02, coinsPerMm = 8 },
-	{ hardness = 6.5, swayPeriod = 2, windowMult = 0.66, bendFactor = 1.15, coinsPerMm = 15 },
-	{ hardness = 10, swayPeriod = 1.9, windowMult = 0.6, bendFactor = 1.3, coinsPerMm = 28 },
-	{ hardness = 16, swayPeriod = 1.8, windowMult = 0.55, bendFactor = 1.45, coinsPerMm = 50 },
-	{ hardness = 25, swayPeriod = 1.7, windowMult = 0.51, bendFactor = 1.62, coinsPerMm = 90 },
-	{ hardness = 40, swayPeriod = 1.6, windowMult = 0.48, bendFactor = 1.8, coinsPerMm = 160 },
-	{ hardness = 65, swayPeriod = 1.5, windowMult = 0.45, bendFactor = 2, coinsPerMm = 300 },
-} :: { LevelDef }
-
-Config.ENDLESS_HARDNESS = 1.6
-Config.ENDLESS_COINS = 1.6
-Config.ENDLESS_SWAY = 0.97
-Config.ENDLESS_MIN_SWAY = 1.25
-Config.ENDLESS_WINDOW = 0.95 -- timing windows keep shrinking...
-Config.ENDLESS_MIN_WINDOW = 0.25
-Config.ENDLESS_BEND = 1.05 -- ...and mistakes keep bending harder
-Config.ENDLESS_MAX_BEND = 3
-
--- A rarer material is a little harder and pays much more:
---   hardness x (1 + MATERIAL_HARDNESS * log10(chance))
---   coins    x chance ^ MATERIAL_COINS
-Config.MATERIAL_HARDNESS = 0.06
+Config.NAIL = { swayPeriod = 2.6, windowMult = 1, bendFactor = 0.7, coinsPerMm = 1 }
 Config.MATERIAL_COINS = 0.35
 
 ---------------------------------------------------------------------------
@@ -165,18 +146,11 @@ Config.LUCK_KNEE_EXP = 1.3
 Config.LUCK_PAST_KNEE = 0.35
 
 ---------------------------------------------------------------------------
--- A hammer against nails commoner than itself. A hammer from a 1-in-rank
--- material drives a nail of a commoner material (1 in chance < rank) more
--- easily, but never in a blow or two: a decade or more commoner, a perfect
--- hit with no combo drives at least 1 / EASE_STRIKES of it, EASE_PER_DECADE
--- times more for each decade beyond, yet never more than 1 /
--- EASE_MIN_STRIKES of it (a full combo triples a hit, so even the commonest
--- nail takes three). Less than a decade commoner, it eases in smoothly.
--- Such nails don't make the next ones harder (Run.hardLevel). Nails as
--- rare as the hammer or rarer are exactly as hard as before.
+-- A hammer against nails commoner than itself (1 in chance < its rank):
+-- it drives them more easily, by its strength alone, but never in fewer
+-- than EASE_MIN_STRIKES perfect hits with no combo (a full combo triples a
+-- hit, so even the commonest nail takes three).
 ---------------------------------------------------------------------------
-Config.EASE_STRIKES = 15
-Config.EASE_PER_DECADE = 1.4
 Config.EASE_MIN_STRIKES = 8
 
 -- The next material is announced as the old one splits. Rarer ones hold the

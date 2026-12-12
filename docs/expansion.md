@@ -67,14 +67,13 @@ and the calls made where they left something open (marked *call*).
     also listens to `Player.Chatted`, and the QA tab needs no chat at all.
     Each command answers with a notice (a boss whose model didn't load says
     why).
-- **A hammer against its own rarity** (`Run.ease`, `Config.EASE_STRIKES`):
-  an unupgraded hammer from a 1-in-X material drives any nail commoner
-  than X more easily. A decade commoner, a perfect hit with no combo
-  drives a fifteenth of it at any depth; each decade further, 1.4 times
-  that, but never more than an eighth (`Config.EASE_MIN_STRIKES`), so even
-  the commonest nail takes eight perfect hits with no combo and three at a
-  full combo. Within the decade below X it eases in smoothly. Nails as rare
-  as X or rarer are exactly as hard as before.
+- **A hammer against its own rarity** (`Run.ease`,
+  `Config.EASE_MIN_STRIKES`): now that hardness follows rarity, a hammer
+  from a 1-in-X material drives a commoner nail more easily by its strength
+  alone, but never in fewer than eight perfect hits with no combo (three at
+  a full combo). Nails as rare as X or rarer are driven by its strength
+  alone. (Before the ladder went, this was an extra ease on commoner nails,
+  as below.)
   - *Later request:* "remove the ability to break through materials if
     they can be nailed in 3 perfect hits. also, lessen the buff to breaking
     materials below the hammer rarity, they should still take time to be
@@ -85,9 +84,8 @@ and the calls made where they left something open (marked *call*).
     no floor) to fifteen, 1.4 times as deep each decade beyond, floored at
     eight. *Call:* eight is what the starter needs on its first nail, so
     no nail ever goes down faster than the opening one.
-  - *Call:* easy nails don't count toward how hard the next nails are
-    (`Run.hardLevel`). Otherwise breezing through commons would push the
-    run's level up and make the rare nails much harder than before.
+  - *Call, since dropped:* easy nails didn't count toward how hard the
+    next nails were (`Run.hardLevel`). With no run level that is moot.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it
@@ -187,10 +185,27 @@ with their sheet in `tools/catalogue.py`.
 
 ## How it is built
 
-- Difficulty (hardness, sway speed, window size, bending) comes from the
-  nail's **level** in the run, the old ten-step ladder and its endless
-  scaling. The rolled material scales coins and, mildly, hardness. *Call:*
-  this keeps a lucky early roll from being an impossible nail.
+- Difficulty comes from the nail's **material** alone, never from how far
+  into the run it is (`Materials.nail`, `Config.NAIL`). Every nail sways,
+  times and bends the same; a rarer material is harder, growing just as a
+  fresh hammer's strike does with rarity, so a fresh hammer takes the same
+  number of perfect hits on its own material whatever its rarity (about 12
+  with no combo, 5 to 7 at the combo a perfect player builds). Rarer
+  materials take more, commoner ones fewer. Coins per mm come from the
+  material too.
+  - *Later request:* "have you made it such that it is harder to nail in
+    materials regardless of rarity based on how many materials you have
+    nailed in in a run? if so, remove this". It was: the nail's level in
+    the run (the old ten-step ladder and its endless scaling) set hardness,
+    sway speed, timing window and bending, so a perfect starter run went
+    from 8 hits on the first nail to 318 on the tenth. The ladder
+    (`Config.LEVELS`, `ENDLESS_*`, `Materials.level`) is gone. *Call:*
+    hardness now follows rarity (`strike(chance) / strike(1)`, strike as
+    a fresh hammer from that material has it), otherwise a 1-in-a-million
+    nail would be barely harder than balsa. *Call:* coins per mm follow
+    the material only, as a run can now go on until it snaps and the
+    level's coin scaling grew without end. With the starter, perfect play:
+    balsa 8 hits, steel 9, gold 10, sapphire 12, topaz 15.
 - The roll is one Pareto draw: the result is the rarest material with
   X ≤ luck / u, u uniform in (0, 1], so P(that material or rarer) = luck / X
   exactly, however many materials there are.
