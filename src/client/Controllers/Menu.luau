@@ -29,20 +29,20 @@ local Summary = require(Screens.Summary)
 local C = Forge.C
 
 type Tab = State.Tab
-type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
+type TabButton = { button: TextButton, label: TextLabel }
 
-local TABS: { { id: Tab, label: string, icon: string } } = {
-	{ id = "work", label = "Work", icon = "home" },
-	{ id = "hammers", label = "Hammers", icon = "hammer" },
-	{ id = "train", label = "Training", icon = "train" },
-	{ id = "profile", label = "Profile", icon = "profile" },
+-- words only: the tab bar has no icons
+local TABS: { { id: Tab, label: string } } = {
+	{ id = "work", label = "Work" },
+	{ id = "hammers", label = "Hammers" },
+	{ id = "train", label = "Training" },
+	{ id = "profile", label = "Profile" },
 }
 local BLUR_SIZE = 18
 -- The Training mockup's tab bar: a full-width charcoal bar, white lettering,
 -- and the active tab in yellow with a dark outline.
 local ACTIVE_TEXT = Color3.fromHex("#FFFDF4")
 local IDLE_TEXT = Color3.fromHex("#F4EEE8")
-local IDLE_ICON = Color3.fromHex("#EFE6E0")
 local YELLOW_TOP = Color3.fromHex("#FFE35A")
 local YELLOW_BOTTOM = Color3.fromHex("#F7B51E")
 local OUTLINE = Color3.fromHex("#2A1E14")
@@ -129,22 +129,12 @@ local function buildNav()
 			}),
 			scale,
 		}) :: TextButton
-		-- the icon beside the label, the pair roughly centred
-		local icon = Forge.icon(tab.icon, {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromScale(0.36, 0.5),
-			Size = UDim2.fromScale(0.62, 0.62),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Color = IDLE_ICON,
-			Accent = IDLE_TEXT,
-			Parent = button,
-		})
 		local label = Forge.text({
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.4, 0.5),
-			Size = UDim2.fromScale(0.58, 0.46),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.8, 0.46),
 			FontFace = Forge.Fonts.display,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = IDLE_TEXT,
 			Text = tab.label,
 			Parent = button,
@@ -165,7 +155,7 @@ local function buildNav()
 				State.setTab(tab.id)
 			end
 		end)
-		tabButtons[tab.id] = { button = button, label = label, icon = icon }
+		tabButtons[tab.id] = { button = button, label = label }
 	end
 
 	-- kinds found since the Hammers tab last opened
@@ -288,7 +278,7 @@ end
 local function styleTabs()
 	for id, tab in tabButtons do
 		local active = id == State.tab
-		-- only the open tab is a pill; the rest are an icon and a word
+		-- only the open tab is a pill; the rest are just a word
 		tab.button.BackgroundTransparency = if active then 0.05 else 1
 		local fill = tab.button:FindFirstChild("Fill")
 		if fill and fill:IsA("UIGradient") then
@@ -303,11 +293,6 @@ local function styleTabs()
 		tab.label.TextColor3 = if active then ACTIVE_TEXT else IDLE_TEXT
 		tab.label.TextStrokeColor3 = if active then OUTLINE else C.ink
 		tab.label.TextStrokeTransparency = if active then 0 else 0.5
-		if active then
-			Forge.recolorIcon(tab.icon, OUTLINE, ACTIVE_TEXT)
-		else
-			Forge.recolorIcon(tab.icon, IDLE_ICON, IDLE_TEXT)
-		end
 	end
 end
 
