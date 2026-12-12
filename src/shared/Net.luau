@@ -15,7 +15,7 @@ export type EventName =
 	| "Scrap" -- (hammerId: string) sell one hammer
 	| "SellRarity" -- (rarityId: string) sell every unstarred, unequipped hammer of a rarity
 	| "Favorite" -- (hammerId: string, on: boolean) star or unstar a hammer
-	| "SetAutoSell" -- (on: boolean) sell duplicates as materials give them
+	| "Craft" -- (templateId: string) craft a hammer from the stash (Logic/Crafting)
 	| "RequestSync" -- ()
 	| "Train" -- (on: boolean) start or stop training
 	| "Cheat" -- (command: string, arg: string) Studio QA panel (Server.Systems.Cheats)
@@ -36,7 +36,7 @@ local NAMES: { EventName } = {
 	"Scrap",
 	"SellRarity",
 	"Favorite",
-	"SetAutoSell",
+	"Craft",
 	"RequestSync",
 	"Train",
 	"Cheat",

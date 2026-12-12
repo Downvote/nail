@@ -14,6 +14,7 @@
 --   /material ruby           make the current nail ruby (a material id)
 --   /hammer dragonscale      add a hammer (a material id, or rusty)
 --   /hammers                 add one hammer of every kind
+--   /materials 20            add 20 of every material to the stash
 --   /level 25                set your equipped hammer's level
 --   /coins 5000              add coins
 --   /resetdata               wipe your profile back to a new player's
@@ -101,6 +102,20 @@ local COMMANDS: { [string]: Handler } = {
 		for _, template in Config.HAMMERS do
 			Inventory.grantHammer(player, template.id)
 		end
+	end,
+
+	materials = function(player, args)
+		local profile = PlayerData.get(player)
+		local count = tonumber(args[1]) or 20
+		if not profile or count ~= count then
+			return
+		end
+		count = math.clamp(math.floor(count), 1, 100000)
+		for _, material in Config.MATERIALS do
+			profile.materials[material.id] = (profile.materials[material.id] or 0) + count
+		end
+		PlayerData.pushProfile(player)
+		notice(player, `Added {count} of every material`)
 	end,
 
 	material = function(player, args)

@@ -3,7 +3,7 @@
 -- Training, Profile), the coin pill, the screens behind each tab, the Run
 -- Complete screen, and notices. Every tab but Work (and the run summary)
 -- blurs the yard behind its panels, as the references do. A red "!" on the
--- Hammers tab marks kinds found since you last looked.
+-- Hammers tab marks kinds found, or newly craftable, since you last looked.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +11,9 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage.Shared
+local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
+local Crafting = require(Shared.Logic.Crafting)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -61,7 +63,7 @@ local coinLabel: TextLabel
 local coinIcon: Frame
 local notice: TextLabel
 local newBadge: Frame
-local seenKinds: { [string]: boolean }? = nil -- kinds found when the Hammers tab last opened
+local seenKinds: { [string]: boolean }? = nil -- marks() when the Hammers tab last opened
 local blur: BlurEffect
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
@@ -202,7 +204,7 @@ local function buildNav()
 		tabButtons[tab.id] = { button = button, label = label }
 	end
 
-	-- kinds found since the Hammers tab last opened
+	-- kinds found, or newly craftable, since the Hammers tab last opened
 	newBadge = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.72, 0.12),
@@ -365,11 +367,20 @@ end
 ---------------------------------------------------------------------------
 -- State
 ---------------------------------------------------------------------------
+-- What the "!" compares: every kind found, and every kind craftable now.
+local function marks(profile: Types.Profile): { [string]: boolean }
+	local set = table.clone(profile.found)
+	for id in Crafting.craftable(profile) do
+		set[`craft:{id}`] = true
+	end
+	return set
+end
+
 local function opened(tab: string)
 	if tab == "hammers" then
 		local profile = State.profile
 		if profile then
-			seenKinds = table.clone(profile.found)
+			seenKinds = marks(profile)
 		end
 		newBadge.Visible = false
 		Inventory.opened()
@@ -450,11 +461,12 @@ end
 local function onProfileChanged()
 	local profile = State.profile
 	if profile then
+		local now = marks(profile)
 		if not seenKinds then
-			seenKinds = table.clone(profile.found)
+			seenKinds = now
 		end
 		local unseen = false
-		for id in profile.found do
+		for id in now do
 			if seenKinds and not seenKinds[id] then
 				unseen = true
 			end

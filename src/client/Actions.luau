@@ -72,11 +72,10 @@ function Actions.sellRarity(rarityId: string)
 	Net.event("SellRarity"):FireServer(rarityId)
 end
 
--- Turn selling duplicates as materials give them on or off. The switch shows the
--- new setting at once (Collection), but the profile only changes when the
--- server's copy arrives.
-function Actions.setAutoSell(on: boolean)
-	Net.event("SetAutoSell"):FireServer(on)
+-- Craft a hammer from the stash. The server checks the recipe; the new
+-- hammer shows when its copy of the profile arrives.
+function Actions.craft(templateId: string)
+	Net.event("Craft"):FireServer(templateId)
 end
 
 -- Training: the camera goes to the bench at once and the server starts the

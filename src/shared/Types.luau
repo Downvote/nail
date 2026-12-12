@@ -127,6 +127,19 @@ export type HammerData = {
 	exp: number?, -- EXP into the current level
 }
 
+-- One thing a recipe takes (Logic/Crafting): copies of a material, of any
+-- material of a rarity, or lower hammers (used up).
+export type CraftNeed = {
+	kind: "material" | "tier" | "hammer",
+	id: string, -- a material id, a rarity id or a hammer template id
+	count: number,
+}
+
+export type Recipe = {
+	hammer: string, -- the template it makes
+	needs: { CraftNeed },
+}
+
 export type Profile = {
 	version: number,
 	coins: number,
@@ -139,9 +152,9 @@ export type Profile = {
 	rarest: number, -- the rarest material broken, as its chance
 	totalNails: number,
 	runs: number,
-	autoSell: boolean, -- sell copies of kinds you own as they drop (see Logic/Selling)
 	found: { [string]: boolean }, -- every template id ever obtained; selling never shrinks it
 	broken: { [string]: number }, -- material id -> times broken
+	materials: { [string]: number }, -- material id -> copies in the stash, spent on crafting
 	history: { RunRecord }, -- the last few runs, newest first
 }
 
@@ -209,7 +222,6 @@ export type RunState = {
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
 	rank: number?, -- the run's hammer's own rarity (1 in rank): nails past it sway faster
-	sinceRarer: number?, -- slabs rolled since the last rarer than the hammer (the hidden pity, Config.LUCK_PITY_AT)
 }
 
 export type StrikeOutcome = {
@@ -243,13 +255,6 @@ export type RunUpdate = {
 	clientSeq: number?, -- echo of the client's strike counter for reconciliation
 }
 
-export type HammerDrop = {
-	material: string,
-	hammer: HammerData, -- a sold one never joined the rack: its id matches nothing
-	sold: number?, -- coins it brought when sold on sight as a duplicate
-	new: boolean, -- the first of its kind the player has found
-}
-
 export type RunSummary = {
 	totalDepth: number,
 	nailsDriven: number,
@@ -258,8 +263,8 @@ export type RunSummary = {
 	newBest: boolean,
 	snapped: boolean, -- false when the player ended the run themselves
 	tornOut: boolean, -- a boss pulled the nail out
-	drops: { HammerDrop }, -- every hammer the run's materials gave, in order
-	kept: number, -- drops that didn't fit on a full rack
+	gathered: { [string]: number }, -- material id -> copies the run put in the stash
+	craftable: { string }, -- hammers the run made craftable (template ids, rarest first)
 }
 
 -- Training news for the player who's training. Sent when training starts or

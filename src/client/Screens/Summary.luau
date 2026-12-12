@@ -1,10 +1,10 @@
 --!strict
 -- The end-of-run screen, after the Run Complete mockup, kept uncluttered:
--- the title, the best hammer the run gave turning in
--- a rarity glow inside a gold ring (NEW! if it is the first of its kind),
--- a card with its name, rarity and unique effect over the run's nail, depth
--- and coins, and the three buttons on a tray along the bottom. The rest of
--- the run's hammers are in the Hammers tab (Recent).
+-- the title, a hammer turning in a rarity glow inside a gold ring (the
+-- rarest the run's materials made craftable, under a CRAFTABLE! ribbon, else
+-- the one you swung), a card with its name, rarity and unique effect over
+-- the run's nail, depth, materials gathered and coins, and the three buttons
+-- on a tray along the bottom. Crafting is in the Hammers tab.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -22,7 +22,6 @@ local Forge = require(Client.Forge)
 local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
 
-type HammerDrop = Types.HammerDrop
 type HammerData = Types.HammerData
 
 local C = Forge.C
@@ -116,7 +115,7 @@ local function buildStage()
 	refs.stage = stage
 end
 
-local function statItem(parent: GuiObject, x: number, icon: string): TextLabel
+local function statItem(parent: GuiObject, x: number, icon: string, width: number): TextLabel
 	Forge.icon(icon, {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(x, 0.5),
@@ -127,8 +126,8 @@ local function statItem(parent: GuiObject, x: number, icon: string): TextLabel
 		Parent = parent,
 	})
 	return label({
-		Position = UDim2.fromScale(x + 0.1, 0.12),
-		Size = UDim2.fromScale(0.22, 0.76),
+		Position = UDim2.fromScale(x + 0.085, 0.12),
+		Size = UDim2.fromScale(width, 0.76),
 		FontFace = Forge.Fonts.title,
 		TextColor3 = CREAM,
 		TextStrokeTransparency = 0.5,
@@ -149,12 +148,12 @@ local function buildCard()
 	-- the red ribbon tipped over the top left corner
 	refs.newTag = Forge.ribbon({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.075, 0.01),
-		Size = UDim2.fromScale(0.21, 0.105),
+		Position = UDim2.fromScale(0.11, 0.01),
+		Size = UDim2.fromScale(0.3, 0.105),
 		Rotation = -11,
 		ZIndex = 6,
 		Parent = card,
-	}, "NEW!", NEW_RED)
+	}, "CRAFTABLE!", NEW_RED)
 	refs.name = Forge.text({
 		Position = UDim2.fromScale(0.06, 0.095),
 		Size = UDim2.fromScale(0.88, 0.15),
@@ -263,9 +262,10 @@ local function buildCard()
 		BackgroundTransparency = 1,
 		Parent = card,
 	})
-	refs.nail = statItem(stats, 0.0, "hammer")
-	refs.depth = statItem(stats, 0.335, "arrowdown")
-	refs.coins = statItem(stats, 0.66, Forge.COIN)
+	refs.nail = statItem(stats, 0.0, "hammer", 0.15)
+	refs.depth = statItem(stats, 0.25, "arrowdown", 0.15)
+	refs.gathered = statItem(stats, 0.5, "cubes", 0.15)
+	refs.coins = statItem(stats, 0.75, Forge.COIN, 0.17)
 end
 
 local function buildTray()
@@ -361,23 +361,13 @@ end
 ---------------------------------------------------------------------------
 -- Showing
 ---------------------------------------------------------------------------
--- The hammer to feature: the rarest new kind, else the rarest of all,
--- else (nothing broke) the one you swung.
-local function pick(drops: { HammerDrop }): (HammerData?, boolean)
-	local best: HammerData? = nil
-	local bestNew: HammerData? = nil
-	for _, drop in drops do
-		if not best or Hammers.compare(drop.hammer, best) then
-			best = drop.hammer
-		end
-		if drop.new and (not bestNew or Hammers.compare(drop.hammer, bestNew)) then
-			bestNew = drop.hammer
-		end
-	end
-	if bestNew then
-		return bestNew, true
-	elseif best then
-		return best, false
+-- The hammer to feature: the rarest the run made craftable, else the one
+-- you swung.
+local function pick(summary: Types.RunSummary): (HammerData?, boolean)
+	local id = if summary.craftable then summary.craftable[1] else nil
+	if id then
+		local hammer: HammerData = { id = `craft:{id}`, template = id }
+		return hammer, true
 	end
 	local profile = State.profile
 	return if profile then Hammers.equipped(profile) else nil, false
@@ -438,10 +428,15 @@ local function showFeatured(hammer: HammerData?, new: boolean)
 end
 
 function Summary.show(summary: Types.RunSummary)
-	local featured, new = pick(summary.drops or {})
+	local featured, new = pick(summary)
 	showFeatured(featured, new)
 	refs.nail.Text = `Nail {summary.level}`
 	refs.depth.Text = Format.depth(summary.totalDepth)
+	local gathered = 0
+	for _, count in summary.gathered or {} do
+		gathered += count
+	end
+	refs.gathered.Text = `+{Format.number(gathered)}`
 	refs.coins.Text = `+{Format.number(summary.coinsEarned)}`
 	UI.show(root, true)
 	if new then

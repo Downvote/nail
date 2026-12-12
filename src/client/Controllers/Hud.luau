@@ -3,8 +3,9 @@
 -- round pause button (top right) and STRIKE (bottom centre, shaking and
 -- wobbling with every strike), in the mockup's dark plum glass, and the last
 -- hit's judgement bouncing in at the top centre. The slanted combo
--- count sits left of the pause button, and the hammers the run's materials
--- have given so far sit top left. There is no timing indicator: you read the swing
+-- count sits left of the pause button; top left, the materials the run has
+-- gathered for crafting and, under them, the run's luck as it climbs (a
+-- clover and x2.4). There is no timing indicator: you read the swing
 -- off the hammer itself. Pausing dims the screen and offers Resume and
 -- End run.
 -- While training, the bottom shows your power and a Stop button, and each
@@ -109,7 +110,7 @@ local popupToken = 0
 local bannerToken = 0
 local shownFill = 0
 local shownCount = 0
-local shownFound = -1 -- hammers counted on the tally (-1: not counted yet)
+local shownFound = -1 -- materials counted on the tally (-1: not counted yet)
 local chevrons: { Chevron } = {} -- bottom to top
 local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
 local strikeHome = UDim2.new() -- where STRIKE sits when still
@@ -123,6 +124,14 @@ local function setText(label: TextLabel, text: string)
 		lastText[label] = text
 		label.Text = text
 	end
+end
+
+-- x1.4 under ten, then whole: x24, x1,250
+local function luckText(luck: number): string
+	if luck < 10 then
+		return string.format("x%.1f", luck)
+	end
+	return "x" .. Format.grouped(math.floor(luck + 0.5))
 end
 
 local function sizeLimit(x: number, y: number): UISizeConstraint
@@ -205,12 +214,12 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The hammers this run will bring home (one per material broken), top
-	-- left: a hammer and the total, straight on the scene with no panel
-	-- behind them. The hammer has a dark copy dropped behind it, like the
-	-- display type's hard shadow, so it reads on the bright sky.
+	-- The materials this run has gathered for crafting (one per material
+	-- broken), top left: a pile of cubes and the total, straight on the scene
+	-- with no panel behind them. The icon has a dark copy dropped behind it,
+	-- like the display type's hard shadow, so it reads on the bright sky.
 	local chestTally = UI.new("Frame", {
-		Name = "HammerTally",
+		Name = "MaterialTally",
 		Position = UDim2.fromScale(0.022, 0.115),
 		Size = UDim2.fromScale(0.12, 0.05),
 		BackgroundTransparency = 1,
@@ -221,8 +230,8 @@ local function build()
 	})
 	sizeLimit(176, 74).Parent = chestTally
 	for _, shadow in { true, false } do
-		Forge.icon("hammer", {
-			Name = if shadow then "HammerShadow" else "Hammer",
+		Forge.icon("cubes", {
+			Name = if shadow then "CubesShadow" else "Cubes",
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromScale(0, 0.5)
 				+ (if shadow then UDim2.fromOffset(2, 3) else UDim2.new()),
@@ -244,6 +253,47 @@ local function build()
 		Parent = chestTally,
 	}, {
 		fill = Forge.fancyFill(C.goldText),
+		outline = Forge.FANCY_INK,
+		shadow = Forge.FANCY_SHADE,
+		outlineScale = 0.08,
+	})
+
+	-- The run's luck under the tally: a clover and x2.4, in the same type.
+	local luck = UI.new("Frame", {
+		Name = "Luck",
+		Position = UDim2.fromScale(0.022, 0.175),
+		Size = UDim2.fromScale(0.12, 0.05),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+	}, {
+		UI.new("UIAspectRatioConstraint", { AspectRatio = 2.4 }),
+	})
+	sizeLimit(176, 74).Parent = luck
+	for _, shadow in { true, false } do
+		Forge.icon("clover", {
+			Name = if shadow then "CloverShadow" else "Clover",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5)
+				+ (if shadow then UDim2.fromOffset(2, 3) else UDim2.new()),
+			Size = UDim2.fromScale(0.9, 0.9),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Color = if shadow then C.ink else Color3.fromHex("#8EE06A"),
+			Accent = if shadow then C.ink else Color3.fromHex("#D8FFB0"),
+			Weight = 1.1,
+			ZIndex = if shadow then 1 else 2,
+			Parent = luck,
+		})
+	end
+	local luckValue = Forge.fancyText({
+		Position = UDim2.fromScale(0.44, 0.04),
+		Size = UDim2.fromScale(0.56, 0.92),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "x1",
+		ZIndex = 2,
+		Parent = luck,
+	}, {
+		fill = Forge.fancyFill(Color3.fromHex("#B6F08A")),
 		outline = Forge.FANCY_INK,
 		shadow = Forge.FANCY_SHADE,
 		outlineScale = 0.08,
@@ -634,6 +684,8 @@ local function build()
 		pauseShade = pauseShade,
 		chestTally = chestTally,
 		chestTotal = chestTotal,
+		luck = luck,
+		luckValue = luckValue,
 		combo = combo,
 		comboCount = comboCount,
 		comboUp = comboUp,
@@ -733,6 +785,7 @@ local function layout()
 	refs.strike.Position = strikeHome
 	refs.pauseButton.Visible = mode == "run"
 	refs.chestTally.Visible = mode == "run" and shownFound > 0
+	refs.luck.Visible = mode == "run"
 	refs.strike.Visible = mode ~= "starting" and not training
 	refs.trainPanel.Visible = training
 	if mode ~= "run" then
@@ -916,7 +969,13 @@ local function onFrame(dt: number)
 	updateComboUp(os.clock())
 	refs.barFill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 
-	-- Hammer tally: only when the run's finds change.
+	-- The run's luck, as it climbs with every break (and a frenzy's)
+	local stats = State.runStats
+	if stats then
+		setText(refs.luckValue, luckText(Run.luck(run, stats, now)))
+	end
+
+	-- Material tally: only when the run's finds change.
 	local earned = #run.found
 	if earned ~= shownFound then
 		setText(refs.chestTotal, tostring(earned))
@@ -960,8 +1019,8 @@ local function onStruck(outcome: StrikeOutcome)
 	end
 end
 
--- Hammers found: no pop-up, just a coin sound as the tally ticks up (the
--- next material's reveal is MaterialReveal's).
+-- Materials gathered: no pop-up, just a coin sound as the tally ticks up
+-- (the next material's reveal is MaterialReveal's).
 local function onServerOutcome(outcome: StrikeOutcome)
 	if #outcome.found > 0 then
 		Sounds.play("coin", 1.1)

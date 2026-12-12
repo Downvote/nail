@@ -22,6 +22,14 @@ and the calls made where they left something open (marked *call*).
 - **Every material broken gives its hammer**: Oak gives the Oak Hammer,
   Dragonscale the Dragonscale Hammer. *Call:* chests and mutations are gone;
   a hammer's worth comes from its material. Duplicates still auto-sell.
+  - *Later request:* "Make a crafting system as well that requires certain
+    materials to craft hammers instead of getting hammers directly from
+    materials. Scale it in a way that early hammers are easy to craft, and
+    later ones require much more materials and even other hammers to be
+    combined together". Breaking a material now puts one of it in your
+    stash (`Profile.materials`); hammers are crafted from the stash in the
+    Hammers tab (see **Crafting** below). Auto-sell is gone with the drops
+    it sold.
 - **Hammer stats** (from the mockup): Power, Luck, Combo Gain (each hit
   fills the bar more). All rise with the material's rarity. *Call (later
   request):* Combo Speed is gone, and so is the Steady Rhythm effect: every
@@ -214,6 +222,50 @@ and the calls made where they left something open (marked *call*).
     1 in 1,000,000, 0% / 19% / 98%; with the pity, 100% by slab 30. For
     1 in 100 and commoner hammers the plain climb gets there first (80% by
     slab 10).
+  - *Later request:* "With the crafting system, you should also bring back
+    the old luck scaling and remove the pity system for rarer materials.
+    Current luck should also be shown during a run". The knee above is back
+    exactly as it was (`Config.LUCK_REACH`, `LUCK_KNEE`, `LUCK_PAST_KNEE`,
+    `Run.luckKnee`); the 30-slab ramp, `Materials.rarerThan`,
+    `RunState.sinceRarer` and `Config.LUCK_PITY_AT` are removed. The HUD
+    shows the run's luck under the materials tally, top left: a clover and
+    the multiplier (x1.4 under ten, then whole numbers), updated every
+    frame from `Run.luck`, so a frenzy's boost shows as it happens.
+- **Crafting** (`Logic/Crafting.luau`, the Hammers tab's Crafting page).
+  Every hammer but the starter has a recipe built from the catalogue, so a
+  new material gets one without anything written by hand:
+  - its own material: 2 for Common to Rare, 1 from Epic up
+    (`Config.CRAFT_OWN`);
+  - a partner: the nearest commoner material of about a third to an eighth
+    of its rarity (another family counts as further), 1 for an Uncommon up
+    to 8 for a Transcendent (`Config.CRAFT_PARTNER`);
+  - any materials of the rarity below: 4, 8, 12, 20, 30, 40 for Uncommon
+    to Cosmic (`Config.CRAFT_TIER`; the Transcendents take 6 of the three
+    Cosmics). Materials the recipe names don't count toward it;
+  - lower hammers, used up: one from Rare and Epic, two from Legendary and
+    Mythic, three from Cosmic up (`Config.CRAFT_HAMMERS`), the nearest
+    kinds about 6, 30 and 150 times commoner.
+  For example: Balsa Hammer, 2 Balsa. Steel Hammer, 2 Steel, 1 Balsa and 4
+  any Common. Topaz Hammer, 1 Topaz, 2 Jade, 12 any Rare and an Emerald
+  Hammer. Soulsteel Hammer, 1 Soulsteel, 5 Mithril, 30 any Legendary, an
+  Enchanted Ore Hammer and a Circuit Alloy Hammer.
+  - *Call:* a recipe that takes hammers never uses your equipped one, and
+    uses plain ones before starred ones (lowest level first); a starred
+    hammer is only used when no plain copy is left. "Any of a rarity" is
+    paid from the commonest of that rarity first.
+  - *Call:* the server checks everything again (`Craft` remote, rate
+    limited); the rack must have room once the used hammers are gone.
+  - The Crafting page: the cards mark how many of each you own and show
+    Craft when the stash covers the recipe; picking one turns the left
+    panel into its recipe (have / need per row, green or red) with the
+    Craft button. The Materials page shows how many of each you hold.
+    Run Complete features the rarest hammer the run made craftable under a
+    CRAFTABLE! ribbon (else the one you swung) and counts the materials
+    gathered; the "!" on the Hammers tab also marks newly craftable kinds.
+  - The Cosmic and Transcendent recipes take boss materials, so while
+    bosses are off they can't be crafted.
+  - Studio: `/materials N` (and the QA panel's +20 materials) adds N of
+    every material.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,

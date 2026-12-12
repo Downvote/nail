@@ -1,8 +1,8 @@
 --!strict
--- Hammers: equipping, starring and selling (one hammer, a whole rarity,
--- and the auto-sell switch). Every handler validates its arguments and
--- checks the server-side profile; sell values come from Config, never from
--- the client. Handing out the hammers materials give lives in Drops, which
+-- Hammers: equipping, starring, selling (one hammer or a whole rarity) and
+-- crafting. Every handler validates its arguments and checks the
+-- server-side profile; sell values and recipes come from Config, never from
+-- the client. Putting broken materials in the stash lives in Drops, which
 -- Runs also uses. Players see "Sell"; the one-hammer remote is still
 -- called Scrap.
 
@@ -14,6 +14,7 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Selling = require(Shared.Logic.Selling)
+local Crafting = require(Shared.Logic.Crafting)
 local Format = require(Shared.Logic.Format)
 
 local ServerUtil = script.Parent.Parent.Util
@@ -43,9 +44,7 @@ local function findHammer(profile: Profile, hammerId: string): (HammerData?, num
 	return nil, nil
 end
 
--- Adds a hammer to the profile (no checks beyond rack space, and never
--- auto-sold). Returns it.
--- QA and rewards: a hammer straight onto the rack.
+-- QA and rewards: a hammer straight onto the rack. Returns it.
 function Inventory.grantHammer(player: Player, templateId: string): HammerData?
 	local hammer = Drops.grant(player, templateId)
 	if hammer then
@@ -144,19 +143,33 @@ local function onFavorite(player: Player, rawHammerId: unknown, rawOn: unknown)
 	PlayerData.pushProfile(player)
 end
 
-local function onSetAutoSell(player: Player, rawOn: unknown)
-	if not RateLimit.allow(player, "SetAutoSell", 2, 4) then
+-- Crafts a hammer from the stash (Logic/Crafting decides, from the server's
+-- profile): its materials and any lower hammers are used up, never the
+-- equipped one.
+local function onCraft(player: Player, rawTemplateId: unknown)
+	if not RateLimit.allow(player, "Craft", 3, 5) then
 		return
 	end
-	if typeof(rawOn) ~= "boolean" then
-		return
-	end
+	local templateId = Guard.id(rawTemplateId)
+	local template = if templateId then Config.HAMMER_BY_ID[templateId] else nil
 	local profile = PlayerData.get(player)
-	if not profile then
+	if not template or not profile then
 		return
 	end
-	profile.autoSell = rawOn == true
+	local ok, why = Crafting.check(profile, template.id)
+	if not ok then
+		if why == "full" then
+			notice(player, "Your rack is full: sell a hammer to make room.")
+		elseif why == "short" then
+			notice(player, `You don't have everything the {template.name} takes yet.`)
+		end
+		return
+	end
+	if not Crafting.spend(profile, template.id) or not Drops.grant(player, template.id) then
+		return
+	end
 	PlayerData.pushProfile(player)
+	notice(player, `Crafted the {template.name}!`)
 end
 
 ---------------------------------------------------------------------------
@@ -167,7 +180,7 @@ function Inventory.init()
 	Net.event("Scrap").OnServerEvent:Connect(onScrap)
 	Net.event("SellRarity").OnServerEvent:Connect(onSellRarity)
 	Net.event("Favorite").OnServerEvent:Connect(onFavorite)
-	Net.event("SetAutoSell").OnServerEvent:Connect(onSetAutoSell)
+	Net.event("Craft").OnServerEvent:Connect(onCraft)
 
 	-- Show each player's equipped hammer on their bench once they load.
 	PlayerData.Loaded:Connect(function(player, profile)

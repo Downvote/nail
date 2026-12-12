@@ -67,9 +67,9 @@ local function defaultProfile(): Profile
 		rarest = 0,
 		totalNails = 0,
 		runs = 0,
-		autoSell = true,
 		found = { [Config.STARTER_HAMMER] = true },
 		broken = {},
+		materials = {},
 		history = {},
 	}
 end
@@ -250,7 +250,6 @@ local function sanitize(raw: any): Profile
 	profile.rarest = nonNegative(raw.rarest, 0)
 	profile.totalNails = math.floor(nonNegative(raw.totalNails, 0))
 	profile.runs = math.floor(nonNegative(raw.runs, 0))
-	profile.autoSell = if type(raw.autoSell) == "boolean" then raw.autoSell else true
 
 	if type(raw.hammers) == "table" then
 		local hammers: { HammerData } = {}
@@ -315,6 +314,18 @@ local function sanitize(raw: any): Profile
 				local n = math.floor(nonNegative(count, 0))
 				if n > 0 then
 					profile.broken[id] = n
+				end
+			end
+		end
+	end
+
+	-- the stash: known materials only, whole positive counts
+	if type(raw.materials) == "table" then
+		for id, count in raw.materials do
+			if type(id) == "string" and Config.MATERIAL_BY_ID[id] then
+				local n = math.floor(nonNegative(count, 0))
+				if n > 0 then
+					profile.materials[id] = n
 				end
 			end
 		end
