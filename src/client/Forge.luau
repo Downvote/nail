@@ -1138,8 +1138,9 @@ Forge.softFalloff = softFalloff
 -- The radiant glow behind a hero image (the mockup's golden hammer): a
 -- sunburst of soft rays, a soft round glow and a pale hot core, all real
 -- gradients (elliptical for the rays, radial for the rest), and a few
--- sparkles. Returns the rays and the glow, to recolour; `zIndex` places it all.
-function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?): { Frame }
+-- sparkles (unless `plain`). Returns the rays and the glow, to recolour;
+-- `zIndex` places it all.
+function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?, plain: boolean?): { Frame }
 	local z = zIndex or parent.ZIndex
 	local shapes = {}
 	for i = 1, 12 do
@@ -1189,6 +1190,9 @@ function Forge.glow(parent: GuiObject, color: Color3, zIndex: number?): { Frame 
 	}, {
 		UI.new("UIGradient", { Type = Enum.GradientType.Radial, Transparency = softFalloff(0.45) }),
 	})
+	if plain then
+		return shapes
+	end
 	-- the sparkles sit in a square centred on the glow
 	local field = UI.new("Frame", {
 		Name = "Sparkles",

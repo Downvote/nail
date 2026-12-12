@@ -101,15 +101,6 @@ local function buildTitle()
 		Accent = C.goldLight,
 		Parent = root,
 	})
-	Forge.icon("sparkle", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.765, 0.075),
-		Size = UDim2.fromScale(0.05, 0.05),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Color = Color3.fromHex("#FFE9A6"),
-		Accent = Color3.fromHex("#FFC83D"),
-		Parent = root,
-	})
 	refs.subtitle = Forge.text({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0.128),
@@ -166,19 +157,6 @@ local function buildStage()
 		ZIndex = 2,
 		Parent = stage,
 	})
-	for _, spot in
-		{ { 0.1, 0.12, 0.09 }, { 0.86, 0.2, 0.08 }, { 0.06, 0.62, 0.07 }, { 0.92, 0.66, 0.09 } }
-	do
-		Forge.icon("sparkle", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(spot[1], spot[2]),
-			Size = UDim2.fromScale(spot[3], spot[3]),
-			Color = Color3.fromHex("#FFF1C2"),
-			Accent = Color3.fromHex("#FFD36A"),
-			ZIndex = 3,
-			Parent = stage,
-		})
-	end
 	refs.stage = stage
 end
 
@@ -443,7 +421,7 @@ local function showFeatured(hammer: HammerData?, new: boolean)
 		Size = UDim2.fromScale(1, 1),
 		Parent = refs.preview,
 	})
-	Forge.glow(refs.glowHolder, color, 1)
+	Forge.glow(refs.glowHolder, color, 1, true) -- no sparkles here
 	refs.newTag.Visible = new
 	refs.name.Text = template.name
 	refs.rarity.Text = template.rarity
