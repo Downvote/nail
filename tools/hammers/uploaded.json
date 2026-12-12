@@ -119,6 +119,22 @@
   "file": "Hammers12_Color.png",
   "sha256": "1a10cfc1f0e0be7b5799f29e33fc83feb40e597f047b1433b65fbb1b218c5025"
  },
+ "Hammers12_Emissive": {
+  "assetId": "119555215325964",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers12_Emissive.png",
+  "sha256": "d046db74a00c79198961595f6622487e477df3756909d77a13044a71aa3f7407"
+ },
+ "Hammers12_Metalness": {
+  "assetId": "115605032716055",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers12_Metalness.png",
+  "sha256": "dd0719ee3a74df9db95326274d7be71b80923e7ea549b09e2fa88728b4f5b6e9"
+ },
  "Hammers12_Normal": {
   "assetId": "110690466491750",
   "creator": {
@@ -126,6 +142,14 @@
   },
   "file": "Hammers12_Normal.png",
   "sha256": "a309102b256145513c501d9ddd7f2073dd2e2aadb2e6a52d42bc301ae0e1cb56"
+ },
+ "Hammers12_Roughness": {
+  "assetId": "108354937563343",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers12_Roughness.png",
+  "sha256": "7c99d54de9e34441d309991e003e3ae6e15a5593714a60ee5947e8b650654041"
  },
  "Hammers1_Color": {
   "assetId": "101432377807004",
@@ -438,5 +462,13 @@
   },
   "file": "Hammers9_Roughness.png",
   "sha256": "75b2ed7094067f28865ca5f46998b63c1d5a272fb615fdef251c98274b39db2a"
+ },
+ "Nail Hammers": {
+  "assetId": "133226933303540",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "hammers.fbx",
+  "sha256": "4d4a7b005cd0c0069ec475a9b83cbc599ff4de9013c85e60d265bc35c8f227e9"
  }
 }

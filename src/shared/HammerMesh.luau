@@ -23,7 +23,7 @@ export type Hammer = {
 }
 
 return {
-	assetId = 0,
+	assetId = 133226933303540,
 	parts = {
 		{
 			name = "Hammer_rusty_Head",
@@ -1111,5 +1111,7 @@ return {
 		Hammers8 = "rbxassetid://138200319603343",
 		Hammers9 = "rbxassetid://72970255953912",
 		Hammers10 = "rbxassetid://111628310191392",
+		Hammers11 = "rbxassetid://133117590305888",
+		Hammers12 = "rbxassetid://92506235518084",
 	} :: { [string]: string },
 }
