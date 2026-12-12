@@ -14,6 +14,7 @@ frame, and written as:
       each part's exported bounds, each texture's glow
 
     python3 tools/bosses/bosses.py                    # every boss
+    python3 tools/bosses/bosses.py --only golem       # only these
     python3 tools/bosses/bosses.py --sheet golem      # only review renders
 """
 
@@ -173,8 +174,9 @@ def main() -> None:
     ap.add_argument("--sheet", nargs="*", help="only render review sheets of these")
     ap.add_argument("--out", type=Path, default=None, help="where review sheets go (default out/)")
     ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--only", nargs="*", help="build and write only these bosses")
     args = ap.parse_args()
-    todo = ids() if not args.sheet else args.sheet
+    todo = args.sheet or args.only or ids()
     with get_context("fork").Pool(min(args.jobs, len(todo))) as pool:
         done = pool.map(build_one, todo)
     OUT.mkdir(exist_ok=True)

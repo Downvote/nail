@@ -103,9 +103,25 @@ with their sheet in `tools/catalogue.py`.
     from the slab sheets and re-synthesised so no tile grid shows.
   - `tools/hammers`: a hammer for every material, modelled after the hammer
     sheets, textured from the slabs.
-  - `tools/bosses`: the six bosses modelled after their sheets (rigid
-    parts, so they can be animated and blown apart), textured from the
-    sheets' texture panels.
+  - `tools/bosses`: the six bosses. *At the user's request ("Use meshy
+    for this") they come from Meshy*: one cleaned view per boss sheet
+    (the background cut away, upscaled, and any glowing cracks recoloured
+    to the plain surface around them) goes to Meshy image-to-3d with smart
+    topology (about 10k triangles, 4k PBR textures, 15 credits each).
+    `meshy_import.py` puts each model in boss space, cuts it into the parts
+    of a small skeleton (`meshy_rigs.py`), each part keeping a band of its
+    neighbour's surface so no hole opens when a joint turns, breaks every
+    part into chunks for the death explosion, and refines Meshy's maps
+    (sharper colour, added surface detail in the normal map, ambient
+    occlusion, roughness variation, an emissive mask for eyes and cores).
+    *Call:* rigid parts rather than a skinned mesh, because the game poses
+    parts in code and the death blows them apart; a skinned FBX could not
+    be checked from here. The earlier hand-built lift golem
+    (`boss_golem.py`, `lift.py`) stays in the tree but is not used.
+  - **Rule from the user:** Meshy is used only when the user asks for it;
+    every other model is built here by hand (in code).
+  - **Rule from the user:** nothing glows in streaks or cracks. On a boss,
+    light comes only from eyes, cores, gems and inset recesses.
   - Animations (spawn: drop in, land, roar; idle; death: explode into bits)
     are played by the client in code on the boss's parts.
 - UI after the mockups: Hammer Inventory (no Upgrade or Skin buttons, no

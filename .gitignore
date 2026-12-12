@@ -38,3 +38,6 @@ tools/hammers/out/
 # Boss meshes and manifest (tools/bosses/bosses.py rebuilds them;
 # tools/bosses/uploaded.json keeps the asset ids)
 tools/bosses/out/
+
+# Meshy workspace: task records, downloads (signed URLs inside; never commit)
+tools/bosses/meshy/
