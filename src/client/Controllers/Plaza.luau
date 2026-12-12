@@ -227,14 +227,18 @@ local function watchWater()
 	end)
 end
 
--- Each texture slides on at its own pace, wrapping round its tile.
+-- Each texture slides on at its own pace, wrapping round its tile, from
+-- where its lines start ("Phase": the ring's boxes each start where the last
+-- one's lines ended).
 local function slideWater()
 	local t = os.clock()
 	for _, texture in flowing do
 		local slide = texture:GetAttribute("Slide")
 		local drift = texture:GetAttribute("Drift")
+		local phase = texture:GetAttribute("Phase")
 		if typeof(slide) == "number" and slide ~= 0 then
-			texture.OffsetStudsV = (t * slide) % texture.StudsPerTileV
+			local from = if typeof(phase) == "number" then phase else 0
+			texture.OffsetStudsV = (from + t * slide) % texture.StudsPerTileV
 		end
 		if typeof(drift) == "number" and drift ~= 0 then
 			texture.OffsetStudsU = (t * drift) % texture.StudsPerTileU

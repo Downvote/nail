@@ -234,6 +234,45 @@ return function(T)
 			expect(kinds.splash).toBe(kinds.fall)
 		end)
 
+		it("run the ring's flow lines on unbroken from box to box", function()
+			local ring = {}
+			local centre = Vector3.new(0, 0, 0)
+			for _, piece in layout.pieces do
+				if piece.group == "Water" and piece.tile then
+					table.insert(ring, piece)
+					centre += piece.cf.Position
+				end
+			end
+			expect(#ring).toBeGreaterThan(100)
+			centre /= #ring
+			local function angle(piece): number
+				local d = piece.cf.Position - centre
+				return math.atan2(d.Z, d.X) % (2 * math.pi)
+			end
+			table.sort(ring, function(a, b)
+				return angle(a) < angle(b)
+			end)
+			-- a run's box is turned so its Y runs downstream
+			local length = ring[1].size.Y
+			local tile = ring[1].tile :: number
+			-- the lines go round a whole number of times (to the data's 4 places)
+			local turns = #ring * length / tile
+			expect(math.abs(turns - math.round(turns)) * tile).toBeLessThan(#ring * 1e-4)
+			for k, piece in ring do
+				local last = ring[if k == 1 then #ring else k - 1]
+				expect(piece.size.Y).toBeNear(length, 1e-4)
+				expect(piece.tile).toBeNear(tile, 1e-6)
+				local onward = piece.cf.Position - last.cf.Position
+				assert(
+					(piece.flow :: Vector3):Dot(onward) > 0,
+					"the ring's water runs the other way"
+				)
+				-- a texture slid one box's length on starts where the last one stopped
+				local gap = ((piece.phase :: number) + length - (last.phase :: number)) % tile
+				assert(math.min(gap, tile - gap) < 1e-3, `ring box {k}'s lines jump by {gap}`)
+			end
+		end)
+
 		it("carry the forges' sparks and the statue's twinkles", function()
 			local embers, sparkles = 0, 0
 			for _, piece in layout.pieces do

@@ -70,6 +70,10 @@ export type Piece = {
 	tag: string?,
 	-- water: the way a fall's face looks, or a run flows (level, unit)
 	flow: Vector3?,
+	-- a run made of many boxes (the ring's): studs before its flow lines
+	-- repeat, and how far along them this box starts, so they run on unbroken
+	tile: number?,
+	phase: number?,
 }
 export type Stall = {
 	frame: CFrame, -- floor centre; -Z faces the square
@@ -217,6 +221,8 @@ function PlazaLayout.build(): Layout
 			hidden = false,
 			tag = if w.kind == "pool" and w.foam then "foam" else w.kind,
 			flow = if w.kind == "pool" then nil else w.way,
+			tile = w.tile,
+			phase = w.phase,
 		})
 	end
 	for _, s in PlazaData.splashes do

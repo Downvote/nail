@@ -599,6 +599,47 @@ and the calls made where they left something open (marked *call*).
     prop parts in all, against 8,600 before, because trees are split
     into clumps. The leafy props run from 950 triangles (a pine) to
     3,900 (the broad green tree).
+- **Unbroken ring water and real grass** ("the water animation around
+  the circle isnt connected. also, could you make grass like this on the
+  grass?", with a picture of Roblox's terrain grass, then "just use
+  default roblox grass for it, it allows for the grass i mentioned").
+  - *Why the ring broke up:* its water was 60 straight boxes round a
+    circle. Each was as long as its inner edge, so wedge-shaped gaps up to
+    half a stud opened at the outer edge and showed the dark bed. Each
+    box's flow lines also started afresh, so the lines jumped at every
+    joint.
+  - *Call (ring water):* the ring's water is now 180 boxes, so the gaps
+    at the outer edge are a third as wide (at most 0.16 studs). Each box
+    still stops at its inner edge, so none overlaps the next (`build.py`
+    still checks). Each box's texture is slid on by the distance round
+    the ring to where it starts (a `Phase` attribute, added to the slide
+    in `Client.Controllers.Plaza`), so its lines carry on from the last
+    box's. The texture's length is set so the lines go round a whole
+    number of times (5.95 studs instead of 6), so they also meet where
+    the last box joins the first. The bed under the channel is painted
+    the water's own blue, so the slivers left at the outer edge read as
+    water. A spec checks that each box's lines start where the last
+    one's stopped, all the way round.
+  - *Call (grass):* the blades are Roblox's own terrain grass. Grass
+    terrain is laid under the plaza's lawns, the valley's grass strips,
+    the grass round the lake and the meadow, its top 0.2 studs under the
+    grass mesh, so the mesh keeps its look and the blades grow up through
+    it. `build.py` works out where on terrain's 4-stud grid (671 blocks,
+    about 14,800 cells, written to `PlazaData.grass`), and
+    `Server.Systems.PlazaGrass` fills them at startup. A cell is left
+    bare where something stands in it: paths, paving, kerbs, walls,
+    stalls, benches, lamps, stepping stones, rocks and other non-plant
+    props, and anything within 2.5 studs of water. Plants (trees,
+    bushes, hedges, flowers, tufts) keep the grass round them. The cells
+    by the ring road stay a stud clear of its kerb. A spec checks that
+    the grass is on the grid, never on itself and never in the water.
+  - *Call (settings):* blades show only with the Terrain's `Decoration`
+    on, and their height is its `GrassLength`. Scripts can't set either,
+    so the place sets them (`default.project.json`: Decoration on,
+    GrassLength 1, the tallest). The grass is coloured close to the lawn
+    texture (`#93B226`). The wind that sways the blades
+    (`Workspace.GlobalWind`, 9 studs a second) blows the same way as the
+    leaves' wind.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -1023,3 +1064,15 @@ with their sheet in `tools/catalogue.py`.
   (`TREE_BEND`, `BUSH_BEND`). If it costs too much, lower `MOST` or
   `RANGE` in `Client.Controllers.Wind`. The re-uploaded props atlas may
   still be in moderation review.
+- The terrain grass and the joined-up ring water have not been seen in
+  Studio. The offline renders draw water flat blue and draw no terrain
+  grass at all. Untried: whether the blades come up through the lawn
+  meshes as planned (terrain grass is known to show through parts laid
+  on it), how tall they look at `GrassLength` 1, and whether the ring's
+  lines slide the right way to join up. If they jump at every joint,
+  flip the sign of the phase in `ring_water` in `tools/plaza/build.py`.
+  Players with graphics quality turned low see no blades. If the place
+  is synced with `rojo serve` rather than opened from the built file,
+  the Terrain's `Decoration` and `GrassLength` may need setting by hand
+  in Studio. The re-uploaded environment model (bed colour) may still be
+  in moderation review.

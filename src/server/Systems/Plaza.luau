@@ -166,7 +166,8 @@ local function waterTexture(
 	tile: Vector2,
 	transparency: number,
 	slide: number,
-	drift: number
+	drift: number,
+	phase: number?
 )
 	local texture = Instance.new("Texture")
 	texture.Name = "Flow"
@@ -177,6 +178,9 @@ local function waterTexture(
 	texture.Transparency = transparency
 	texture:SetAttribute("Slide", slide)
 	texture:SetAttribute("Drift", drift)
+	if phase then
+		texture:SetAttribute("Phase", phase)
+	end
 	texture:AddTag(WATER_TAG)
 	texture.Parent = part
 end
@@ -184,8 +188,10 @@ end
 -- A texture's offset growing slides it toward its top (seen in Studio: the
 -- falls ran upward), so a fall's streaks slide at a negative pace. A
 -- stream's part is turned so its Front face looks up and its top runs
--- downstream (Shared.PlazaLayout), so its lines slide at a positive one.
-local function water(part: BasePart, kind: string, flow: Vector3?)
+-- downstream (Shared.PlazaLayout), so its lines slide at a positive one. A
+-- run made of many boxes (the ring's) gives each its own tile and where its
+-- lines start (`phase`, "Phase"), so they run on from box to box.
+local function water(part: BasePart, kind: string, flow: Vector3?, tile: number?, phase: number?)
 	local images = PlazaAsset.water
 	if kind == "fall" then
 		local face = faceOf(flow or Vector3.zAxis)
@@ -193,7 +199,17 @@ local function water(part: BasePart, kind: string, flow: Vector3?)
 		-- a second, slower layer, offset, so the streaks never march in step
 		waterTexture(part, images.fall, face, Vector2.new(9, 18), 0.45, -5, 0)
 	elseif kind == "run" then
-		waterTexture(part, images.run, Enum.NormalId.Front, Vector2.new(6, 6), 0.15, 4, 0)
+		local size = tile or 6
+		waterTexture(
+			part,
+			images.run,
+			Enum.NormalId.Front,
+			Vector2.new(size, size),
+			0.15,
+			4,
+			0,
+			phase
+		)
 	elseif kind == "foam" then
 		waterTexture(part, images.foam, Enum.NormalId.Top, Vector2.new(5, 5), 0.05, 0.6, 0.3)
 		waterTexture(part, images.foam, Enum.NormalId.Top, Vector2.new(8, 8), 0.4, -0.4, -0.2)
@@ -349,7 +365,7 @@ local function build()
 			elseif tag == "splash" then
 				splash(part)
 			elseif piece.group == "Water" then
-				water(part, tag, piece.flow)
+				water(part, tag, piece.flow, piece.tile, piece.phase)
 			elseif tag == "sparkles" then
 				sparkles(part)
 			end

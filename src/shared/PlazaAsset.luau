@@ -38,7 +38,7 @@ export type Prop = {
 }
 
 return {
-	envAssetId = 76264213924909,
+	envAssetId = 101898308003488,
 	propsAssetId = 91107054719009,
 	textureId = "rbxassetid://79720827187155",
 	envTextureId = "rbxassetid://136815671052350",
