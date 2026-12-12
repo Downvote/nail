@@ -306,6 +306,22 @@ function Crafting.gather(profile: Profile, materialId: string)
 	end
 end
 
+-- The materials a boost on this recipe makes twice as likely: the ones it
+-- names (its own and its partner; not "any of a rarity", which would be a
+-- whole tier). Empty for the starter, which has no recipe.
+function Crafting.boostMaterials(templateId: string): { string }
+	local recipe = Crafting.recipe(templateId)
+	local out: { string } = {}
+	if recipe then
+		for _, need in recipe.needs do
+			if need.kind == "material" then
+				table.insert(out, need.id)
+			end
+		end
+	end
+	return out
+end
+
 -- Every material a "tier" need can take (for the menus), commonest first.
 function Crafting.tierMaterials(recipe: Recipe, need: CraftNeed): { MaterialDef }
 	return tierMaterials(need.id, named(recipe))

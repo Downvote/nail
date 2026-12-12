@@ -5,7 +5,8 @@
 -- hit's judgement bouncing in at the top centre. The slanted combo
 -- count sits left of the pause button; top left, the materials the run has
 -- gathered for crafting and, under them, the run's luck as it climbs (a
--- clover and x2.4). There is no timing indicator: you read the swing
+-- clover and x2.4) and, with a recipe boosted, the materials it makes twice
+-- as likely. There is no timing indicator: you read the swing
 -- off the hammer itself. Pausing dims the screen and offers Resume and
 -- End run.
 -- While training, the bottom shows your power and a Stop button, and each
@@ -111,6 +112,7 @@ local bannerToken = 0
 local shownFill = 0
 local shownCount = 0
 local shownFound = -1 -- materials counted on the tally (-1: not counted yet)
+local shownBoostSeed: number? = nil -- the run whose boost line is up
 local chevrons: { Chevron } = {} -- bottom to top
 local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
 local strikeHome = UDim2.new() -- where STRIKE sits when still
@@ -297,6 +299,20 @@ local function build()
 		outline = Forge.FANCY_INK,
 		shadow = Forge.FANCY_SHADE,
 		outlineScale = 0.08,
+	})
+
+	-- the boosted recipe's materials under the luck: "x2 Topaz, Jade"
+	local boostLine = Forge.text({
+		Name = "Boost",
+		Position = UDim2.fromScale(0.022, 0.228),
+		Size = UDim2.fromScale(0.2, 0.03),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = Forge.Fonts.title,
+		TextColor3 = Color3.fromHex("#FFD650"),
+		TextStrokeTransparency = 0.2,
+		Text = "",
+		Visible = false,
+		Parent = gui,
 	})
 
 	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
@@ -686,6 +702,7 @@ local function build()
 		chestTotal = chestTotal,
 		luck = luck,
 		luckValue = luckValue,
+		boostLine = boostLine,
 		combo = combo,
 		comboCount = comboCount,
 		comboUp = comboUp,
@@ -786,6 +803,7 @@ local function layout()
 	refs.pauseButton.Visible = mode == "run"
 	refs.chestTally.Visible = mode == "run" and shownFound > 0
 	refs.luck.Visible = mode == "run"
+	refs.boostLine.Visible = mode == "run" and refs.boostLine.Text ~= ""
 	refs.strike.Visible = mode ~= "starting" and not training
 	refs.trainPanel.Visible = training
 	if mode ~= "run" then
@@ -973,6 +991,20 @@ local function onFrame(dt: number)
 	local stats = State.runStats
 	if stats then
 		setText(refs.luckValue, luckText(Run.luck(run, stats, now)))
+	end
+
+	-- The boost line: once a run
+	if run.seed ~= shownBoostSeed then
+		shownBoostSeed = run.seed
+		local names: { string } = {}
+		for _, id in run.boost or {} do
+			local material = Config.MATERIAL_BY_ID[id]
+			if material then
+				table.insert(names, material.name)
+			end
+		end
+		setText(refs.boostLine, if #names > 0 then `x2 {table.concat(names, ", ")}` else "")
+		refs.boostLine.Visible = #names > 0
 	end
 
 	-- Material tally: only when the run's finds change.

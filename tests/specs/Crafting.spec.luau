@@ -268,4 +268,26 @@ return function(T)
 			expect(p.materials.nope).toBe(nil)
 		end)
 	end)
+
+	describe("the boost", function()
+		it("covers the materials a recipe names, not its rarity need or hammers", function()
+			for _, template in Config.HAMMERS do
+				local recipe = Crafting.recipe(template.id)
+				local boost = Crafting.boostMaterials(template.id)
+				if not recipe then
+					expect(#boost).toBe(0)
+					continue
+				end
+				local named = 0
+				for _, need in recipe.needs do
+					if need.kind == "material" then
+						named += 1
+						expect(table.find(boost, need.id) ~= nil).toBe(true)
+					end
+				end
+				expect(#boost).toBe(named)
+				expect(#boost >= 1).toBe(true)
+			end
+		end)
+	end)
 end

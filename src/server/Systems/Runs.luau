@@ -177,7 +177,12 @@ local function begin(player: Player): Session?
 		return seeds:NextNumber()
 	end)
 	local session: Session = {
-		state = Run.new(Workspace:GetServerTimeNow(), stats, seed),
+		state = Run.new(
+			Workspace:GetServerTimeNow(),
+			stats,
+			seed,
+			if profile.boost then Crafting.boostMaterials(profile.boost) else nil
+		),
 		hammer = hammer,
 		stats = stats,
 		awarded = 0,

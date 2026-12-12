@@ -155,6 +155,9 @@ export type Profile = {
 	found: { [string]: boolean }, -- every template id ever obtained; selling never shrinks it
 	broken: { [string]: number }, -- material id -> times broken
 	materials: { [string]: number }, -- material id -> copies in the stash, spent on crafting
+	-- the one recipe (template id) whose materials runs make twice as likely
+	-- (Crafting.boostMaterials); nil for none
+	boost: string?,
 	history: { RunRecord }, -- the last few runs, newest first
 }
 
@@ -221,6 +224,7 @@ export type RunState = {
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
+	boost: { string }, -- materials this run's rolls make twice as likely (the boosted recipe's, as it started)
 	rank: number?, -- the run's hammer's own rarity (1 in rank): nails past it sway faster
 }
 

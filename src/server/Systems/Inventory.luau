@@ -1,6 +1,6 @@
 --!strict
--- Hammers: equipping, starring, selling (one hammer or a whole rarity) and
--- crafting. Every handler validates its arguments and checks the
+-- Hammers: equipping, starring, selling (one hammer or a whole rarity),
+-- crafting and the recipe boost. Every handler validates its arguments and checks the
 -- server-side profile; sell values and recipes come from Config, never from
 -- the client. Putting broken materials in the stash lives in Drops, which
 -- Runs also uses. Players see "Sell"; the one-hammer remote is still
@@ -172,6 +172,36 @@ local function onCraft(player: Player, rawTemplateId: unknown)
 	notice(player, `Crafted the {template.name}!`)
 end
 
+-- Boosts one recipe's materials (twice as likely in runs from the next one
+-- on), replacing any other boost; false takes the boost off.
+local function onBoost(player: Player, rawTemplateId: unknown)
+	if not RateLimit.allow(player, "Boost", 2, 4) then
+		return
+	end
+	local profile = PlayerData.get(player)
+	if not profile then
+		return
+	end
+	if rawTemplateId == false then
+		if profile.boost then
+			profile.boost = nil
+			PlayerData.pushProfile(player)
+			notice(player, "Boost off.")
+		end
+		return
+	end
+	local templateId = Guard.id(rawTemplateId)
+	local template = if templateId then Config.HAMMER_BY_ID[templateId] else nil
+	if not template or #Crafting.boostMaterials(template.id) == 0 then
+		return
+	end
+	if profile.boost ~= template.id then
+		profile.boost = template.id
+		PlayerData.pushProfile(player)
+		notice(player, `The {template.name}'s materials come up twice as often from your next run.`)
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Lifecycle
 ---------------------------------------------------------------------------
@@ -181,6 +211,7 @@ function Inventory.init()
 	Net.event("SellRarity").OnServerEvent:Connect(onSellRarity)
 	Net.event("Favorite").OnServerEvent:Connect(onFavorite)
 	Net.event("Craft").OnServerEvent:Connect(onCraft)
+	Net.event("Boost").OnServerEvent:Connect(onBoost)
 
 	-- Show each player's equipped hammer on their bench once they load.
 	PlayerData.Loaded:Connect(function(player, profile)

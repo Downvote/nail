@@ -85,7 +85,7 @@ end
 local function rollAt(state: RunState, stats: RunStats, t: number, level: number): string
 	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
 	local n = state.nailsDriven + (level - state.level)
-	return Materials.roll(luckAt(state, stats, t, n), u).id
+	return Materials.roll(luckAt(state, stats, t, n), u, state.boost).id
 end
 
 -- The material the nail at the state's current level is made of.
@@ -371,8 +371,9 @@ local function setUpNail(state: RunState, at: number)
 	state.boss = if material.boss then Boss.new(material.boss, bossSeed(state), at) else nil
 end
 
--- A fresh run starting now, its first nail rolled from `seed`.
-function Run.new(now: number, stats: RunStats, seed: number): RunState
+-- A fresh run starting now, its first nail rolled from `seed`; `boost` is
+-- the materials its rolls make twice as likely (the boosted recipe's).
+function Run.new(now: number, stats: RunStats, seed: number, boost: { string }?): RunState
 	local state: RunState = {
 		active = true,
 		seed = seed,
@@ -403,6 +404,7 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		boss = nil,
 		seq = 0,
 		upcoming = {},
+		boost = if boost then table.clone(boost) else {},
 		rank = stats.rank or 1,
 	}
 	state.material = Run.rollMaterial(state, stats, now)

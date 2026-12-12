@@ -266,6 +266,26 @@ and the calls made where they left something open (marked *call*).
     bosses are off they can't be crafted.
   - Studio: `/materials N` (and the QA panel's +20 materials) adds N of
     every material.
+  - *Later request:* "Make a system where you can choose to double the
+    chances of all materials in a certain crafting recipe from appearing.
+    Only one recipe can be selected with this boost at once". The recipe
+    panel has a Boost x2 button; pressing it on another recipe moves the
+    boost there, pressing it on the boosted one takes it off
+    (`Profile.boost`, the `Boost` remote). The boosted recipe's card is
+    marked x2 and its rows read "Topaz  x2"; during a run a line under the
+    luck reads "x2 Topaz, Jade".
+    - *Call:* the boost covers the materials the recipe names (its own and
+      its partner, `Crafting.boostMaterials`), not "any of a rarity",
+      which would be a whole tier.
+    - *Call:* "double the chances" doubles the odds (`Materials.roll`
+      with a boost): a rare material comes up twice as often; one that
+      already comes up most of the time can't double, so 2 in 3 becomes
+      4 in 5. Every other material gives up the same share of its chance
+      to make room, so the odds still add up to one, and a material
+      commoner than the run's luck still never comes up.
+    - *Call:* a run keeps the boost it started with (`RunState.boost`), so
+      the client's rolled-ahead queue agrees with the server's; a change
+      applies from the next run.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,

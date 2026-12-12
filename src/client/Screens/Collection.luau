@@ -5,10 +5,11 @@
 -- page of hammer cards, commonest first, each tinted by its rarity (Commons
 -- by their own colour). A hammer you haven't found is its dark silhouette on
 -- a grey card. A card marks how many you own, and Craft when its recipe is
--- in your stash. Picking a card gives it a gold glow rim and turns the left
--- panel into its recipe (Logic/Crafting): what it takes, what you have of
--- each, and the Craft button; Back (or picking it again) returns to the
--- rarities.
+-- in your stash; the boosted recipe's card is marked x2. Picking a card
+-- gives it a gold glow rim and turns the left panel into its recipe
+-- (Logic/Crafting): what it takes, what you have of each, the Craft button
+-- and Boost, which makes the materials it names twice as likely in runs (one
+-- recipe at a time); Back (or picking it again) returns to the rarities.
 --
 -- Everything is placed in the reference's pixels (Forge.box on the
 -- 1672 x 941 screen), like the rest of the Hammers page.
@@ -42,6 +43,7 @@ type Card = {
 	ready: Frame,
 	owned: Frame,
 	ownedCount: TextLabel,
+	boosted: Frame,
 	template: string?,
 }
 type NeedRow = {
@@ -357,12 +359,31 @@ local function buildRecipe(holder: Frame)
 		end,
 		12
 	)
-	refs.recipeNote = word(panel, LEFT, 355, 752, 590, 784, {
-		TextXAlignment = Enum.TextXAlignment.Right,
+	refs.recipeNote = word(panel, LEFT, 200, 640, 590, 666, {
+		TextXAlignment = Enum.TextXAlignment.Center,
 		FontFace = Forge.Fonts.soft,
 		TextColor3 = Color3.fromHex("#D8CCC6"),
 		Text = "",
 	}, 1)
+	-- Boost: this recipe's materials twice as likely in runs (one at a time;
+	-- pressing it on the boosted recipe takes the boost off)
+	local boostRect = Forge.rect(360, 746, 585, 790)
+	refs.boost = Forge.pill(
+		Forge.box(LEFT, boostRect.x0, boostRect.y0, boostRect.x1, boostRect.y1, {
+			Name = "Boost",
+			Text = "Boost x2",
+			Parent = panel,
+		}),
+		"gold",
+		function()
+			local id = selected
+			local profile = profileNow
+			if id and profile then
+				Actions.boost(if profile.boost == id then nil else id)
+			end
+		end,
+		12
+	)
 end
 
 local function pick(card: Card)
@@ -448,6 +469,28 @@ local function buildCard(panel: Frame, index: number): Card
 		ZIndex = owned.ZIndex + 1,
 		Parent = owned,
 	}, 1.5)
+	-- x2, bottom left, on the boosted recipe
+	local boosted = Forge.inset(
+		Forge.box(rect, rect.x0 + 8, rect.y1 - 40, rect.x0 + 64, rect.y1 - 8, {
+			Name = "Boosted",
+			Visible = false,
+			ZIndex = frame.ZIndex + 2,
+			Parent = frame,
+		}),
+		Color3.fromHex("#8A5A12"),
+		Color3.fromHex("#FFD650"),
+		10,
+		2
+	)
+	Forge.label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.8, 0.66),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "x2",
+		ZIndex = boosted.ZIndex + 1,
+		Parent = boosted,
+	}, 1.5)
 	local card: Card = {
 		frame = frame,
 		fill = fill,
@@ -458,6 +501,7 @@ local function buildCard(panel: Frame, index: number): Card
 		ready = ready,
 		owned = owned,
 		ownedCount = ownedCount,
+		boosted = boosted,
 	}
 	local hit = UI.new("TextButton", {
 		Name = "Hit",
@@ -545,6 +589,7 @@ local function showRecipe(template: HammerTemplate, profile: Profile)
 	refs.recipeLine.TextColor3 = Forge.rarityText(template.rarity)
 	local recipe = Crafting.recipe(template.id)
 	local needs = if recipe then recipe.needs else {}
+	local boosted = profile.boost == template.id
 	for i, row in needRows do
 		local need = needs[i]
 		row.frame.Visible = need ~= nil
@@ -563,7 +608,7 @@ local function showRecipe(template: HammerTemplate, profile: Profile)
 		local rowRect = Forge.rect(190, y - 24, 600, y + 24)
 		if need.kind == "material" then
 			local material = Config.MATERIAL_BY_ID[need.id]
-			row.name.Text = material.name
+			row.name.Text = if boosted then `{material.name}  x2` else material.name
 			row.swatch.BackgroundTransparency = 0
 			row.swatch.BackgroundColor3 = Color3.fromHex(material.color)
 		elseif need.kind == "tier" then
@@ -593,6 +638,9 @@ local function showRecipe(template: HammerTemplate, profile: Profile)
 		elseif ok then "Ready to craft"
 		else "Break more materials"
 	refs.craft.Visible = recipe ~= nil
+	refs.boost.Visible = recipe ~= nil
+	Forge.stylePill(refs.boost, if boosted then "green" else "gold")
+	refs.boost.Text = if boosted then "Boosted x2" else "Boost x2"
 end
 
 function refresh(profile: Profile)
@@ -661,6 +709,7 @@ function refresh(profile: Profile)
 		card.ready.Visible = (Crafting.check(profile, template.id))
 		card.owned.Visible = (owned[template.id] or 0) > 0
 		card.ownedCount.Text = `x{owned[template.id] or 0}`
+		card.boosted.Visible = profile.boost == template.id
 		-- every kind shows its model; one not yet found, as a dark silhouette
 		local hammer: HammerData = { id = `kind:{template.id}`, template = template.id }
 		local shown = Forge.reshow(previews[template.id], hammer, 199 / 138, {

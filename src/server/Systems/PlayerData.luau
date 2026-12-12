@@ -19,6 +19,7 @@ local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Selling = require(Shared.Logic.Selling)
 local Levels = require(Shared.Logic.Levels)
+local Crafting = require(Shared.Logic.Crafting)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -328,6 +329,13 @@ local function sanitize(raw: any): Profile
 					profile.materials[id] = n
 				end
 			end
+		end
+	end
+
+	-- the boosted recipe: a hammer that has one
+	if type(raw.boost) == "string" and Config.HAMMER_BY_ID[raw.boost] then
+		if Crafting.recipe(raw.boost) then
+			profile.boost = raw.boost
 		end
 	end
 

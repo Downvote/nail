@@ -78,6 +78,11 @@ function Actions.craft(templateId: string)
 	Net.event("Craft"):FireServer(templateId)
 end
 
+-- Boosts one recipe's materials in runs (nil: no boost).
+function Actions.boost(templateId: string?)
+	Net.event("Boost"):FireServer(templateId or false)
+end
+
 -- Training: the camera goes to the bench at once and the server starts the
 -- blows. If the server says no (or later says training stopped), Sync puts
 -- the menu back.
