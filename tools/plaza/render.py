@@ -26,12 +26,21 @@ WATER = np.array([0.47, 0.78, 0.94])
 
 VIEWS = {
     # like the reference: from above the south road, looking north over the square
-    "aerial": dict(eye=[0.0, 120.0, 175.0], look=[0.0, 0.0, -18.0], fovy=50.0, w=1800, h=1013),
-    "entrance": dict(eye=[0.0, 7.5, 84.0], look=[0.0, 4.0, 20.0], fovy=60.0, w=1600, h=900),
-    "stall": dict(eye=[-22.0, 9.0, 22.0], look=[-62.0, 3.0, -10.0], fovy=55.0, w=1600, h=900),
+    "aerial": dict(eye=[0.0, 150.0, 250.0], look=[0.0, 0.0, -30.0], fovy=55.0, w=1800, h=1013),
+    # the whole map from high above the meadow: the mountains all round
+    "overview": dict(eye=[0.0, 760.0, 820.0], look=[0.0, 0.0, -60.0], fovy=50.0, w=1800, h=1013, far=2400,
+                     fog={"start": 2000, "density": 0.0}),
+    "entrance": dict(eye=[0.0, 7.5, 92.0], look=[0.0, 4.0, 30.0], fovy=60.0, w=1600, h=900),
+    "stall": dict(eye=[-24.0, 9.0, 28.0], look=[-64.0, 3.0, -4.0], fovy=55.0, w=1600, h=900),
+    "outer": dict(eye=[-95.0, 9.0, 36.0], look=[-130.0, 3.0, 0.0], fovy=55.0, w=1600, h=900),
     "statue": dict(eye=[14.0, 8.0, 30.0], look=[0.0, 7.0, 0.0], fovy=55.0, w=1600, h=900),
-    "gate": dict(eye=[0.0, 9.0, -20.0], look=[0.0, 8.0, -96.0], fovy=58.0, w=1600, h=900),
-    "north": dict(eye=[60.0, 30.0, -30.0], look=[50.0, 6.0, -80.0], fovy=55.0, w=1600, h=900),
+    "gate": dict(eye=[0.0, 9.0, -30.0], look=[0.0, 8.0, -100.0], fovy=58.0, w=1600, h=900),
+    "valley": dict(eye=[0.0, 9.0, -150.0], look=[0.0, 14.0, -300.0], fovy=60.0, w=1600, h=900),
+    "lake": dict(eye=[24.0, 8.0, -250.0], look=[0.0, 24.0, -336.0], fovy=62.0, w=1600, h=900),
+    "meadow": dict(eye=[-20.0, 0.0, 132.0], look=[70.0, -6.0, 220.0], fovy=60.0, w=1600, h=900),
+    # from the square's east edge, out over the cliffs: is there an outside?
+    "edge": dict(eye=[100.0, 10.0, 28.0], look=[400.0, 90.0, 28.0], fovy=62.0, w=1600, h=900),
+    "north": dict(eye=[100.0, 40.0, -40.0], look=[60.0, 6.0, -110.0], fovy=55.0, w=1600, h=900),
 }
 
 
@@ -105,7 +114,7 @@ def on_right(uv) -> np.ndarray:
     return uv
 
 
-def render(plan, meshes, out: Path) -> None:
+def render(plan, meshes, out: Path, only: list[str] | None = None) -> None:
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     atlas = both_atlases(out)
@@ -145,13 +154,14 @@ def render(plan, meshes, out: Path) -> None:
     np.concatenate(rows).tofile(out / "scene.bin")
     views = []
     for name, v in VIEWS.items():
+        if only and name not in only:
+            continue
         look = np.array(v["look"])
         near = sorted(lights, key=lambda l: np.linalg.norm(np.array(l["pos"]) - look))[:16]
         span = float(np.linalg.norm(np.array(v["eye"]) - look))
-        views.append({**v, "file": f"{name}.png", "far": 900, "lights": near,
-                      "fog": {"start": 120, "density": 0.0025},
-                      "shadow": {"centre": list(look), "half": max(60.0, span * 0.9)}})
+        views.append({"far": 900, "fog": {"start": 120, "density": 0.0025}, **v, "file": f"{name}.png",
+                      "lights": near, "shadow": {"centre": list(look), "half": max(60.0, span * 0.9)}})
     job = {"data": "scene.bin", "atlas": str(atlas), "lights": [], "views": views}
     (out / "job.json").write_text(json.dumps(job))
     subprocess.run(["node", str(ROOT / "tools" / "courtyard" / "preview.cjs"), str(out / "job.json")], check=True)
-    print(f"rendered {', '.join(VIEWS)} to {out}")
+    print(f"rendered {', '.join(v["file"] for v in views)} to {out}")

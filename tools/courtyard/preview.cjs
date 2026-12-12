@@ -14,6 +14,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const http = require("http");
 const { chromium } = require("playwright");
 
 const job = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
@@ -63,7 +64,7 @@ function mul(a, b) {
   return o;
 }
 async function loadAtlas(gl) {
-  const img = new Image(); img.src = "http://scene.local/atlas.png"; await img.decode();
+  const img = new Image(); img.src = "atlas.png"; await img.decode();
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
@@ -74,7 +75,7 @@ async function loadAtlas(gl) {
   return t;
 }
 window.draw = async (view, lights, stride) => {
-  const buf = await (await fetch("http://scene.local/scene.bin")).arrayBuffer();
+  const buf = await (await fetch("scene.bin")).arrayBuffer();
   const c = document.getElementById("c");
   c.width = view.w; c.height = view.h;
   const gl = c.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
@@ -212,16 +213,16 @@ const page = `<!DOCTYPE html><html><body style="margin:0;background:#000">
   const p = await ctx.newPage();
   p.on("console", (m) => console.log("page:", m.text()));
   p.on("pageerror", (e) => console.log("page error:", e.message));
-  await p.route("http://scene.local/**", (route) => {
-    if (route.request().url().endsWith("scene.bin")) {
-      return route.fulfill({ body: data, contentType: "application/octet-stream" });
-    }
-    if (route.request().url().endsWith("atlas.png")) {
-      return route.fulfill({ body: atlas, contentType: "image/png" });
-    }
-    return route.fulfill({ body: page, contentType: "text/html" });
+  // served from here rather than through the browser's request routing,
+  // which can't carry a big scene
+  const server = http.createServer((req, res) => {
+    const [body, type] = req.url.endsWith("scene.bin") ? [data, "application/octet-stream"]
+      : req.url.endsWith("atlas.png") ? [atlas, "image/png"] : [page, "text/html"];
+    res.writeHead(200, { "Content-Type": type, "Content-Length": Buffer.byteLength(body) });
+    res.end(body);
   });
-  await p.goto("http://scene.local/index.html");
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  await p.goto(`http://127.0.0.1:${server.address().port}/index.html`);
   for (const view of job.views) {
     const url = await p.evaluate(([v, l, s]) => window.draw(v, l, s), [view, job.lights || [], STRIDE]);
     let png = Buffer.from(url.split(",")[1], "base64");
@@ -229,4 +230,5 @@ const page = `<!DOCTYPE html><html><body style="margin:0;background:#000">
     console.log("wrote", view.file);
   }
   await browser.close();
+  server.close();
 })();
