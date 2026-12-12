@@ -94,7 +94,11 @@ local function idNumber(hammer: HammerData): number
 end
 
 local function power(hammer: HammerData): number
-	return Hammers.stats(hammer).power
+	return Hammers.power(hammer)
+end
+
+local function level(hammer: HammerData): number
+	return (Hammers.level(hammer))
 end
 
 local SORTS: { Sort } = {
@@ -111,6 +115,16 @@ local SORTS: { Sort } = {
 			local pa, pb = power(a), power(b)
 			if pa ~= pb then
 				return pa > pb
+			end
+			return Hammers.compare(a, b)
+		end,
+	},
+	{
+		label = "Level (High → Low)",
+		cmp = function(a, b)
+			local la, lb = level(a), level(b)
+			if la ~= lb then
+				return la > lb
 			end
 			return Hammers.compare(a, b)
 		end,

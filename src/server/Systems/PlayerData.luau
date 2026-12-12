@@ -18,6 +18,7 @@ local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Selling = require(Shared.Logic.Selling)
+local Levels = require(Shared.Logic.Levels)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -57,7 +58,7 @@ local function defaultProfile(): Profile
 	return {
 		version = Config.PROFILE_VERSION,
 		coins = 0,
-		hammers = { { id = "h1", template = Config.STARTER_HAMMER } },
+		hammers = { { id = "h1", template = Config.STARTER_HAMMER, level = 1, exp = 0 } },
 		equipped = "h1",
 		favorites = {},
 		nextHammerId = 2,
@@ -66,7 +67,6 @@ local function defaultProfile(): Profile
 		rarest = 0,
 		totalNails = 0,
 		runs = 0,
-		power = 0,
 		autoSell = true,
 		found = { [Config.STARTER_HAMMER] = true },
 		broken = {},
@@ -185,6 +185,32 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.bestMaterial = nil
 		return raw
 	end,
+	-- v6: training levels hammers instead of the player. Every hammer
+	-- starts at level 1, and the power trained so far becomes EXP (one for
+	-- each point) on the equipped hammer, which is the one that earned it.
+	[5] = function(raw)
+		if type(raw.hammers) ~= "table" then
+			raw.power = nil
+			return raw
+		end
+		local equipped = nil
+		for _, h in raw.hammers do
+			if type(h) == "table" then
+				h.level = 1
+				h.exp = 0
+				if equipped == nil or h.id == raw.equipped then
+					equipped = h
+				end
+			end
+		end
+		local power = raw.power
+		if equipped and type(power) == "number" and power == power and power > 0 then
+			local exp = math.min(power, Levels.total(Config.LEVEL_MAX))
+			equipped.level, equipped.exp = Levels.add(1, 0, exp)
+		end
+		raw.power = nil
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
@@ -224,7 +250,6 @@ local function sanitize(raw: any): Profile
 	profile.rarest = nonNegative(raw.rarest, 0)
 	profile.totalNails = math.floor(nonNegative(raw.totalNails, 0))
 	profile.runs = math.floor(nonNegative(raw.runs, 0))
-	profile.power = nonNegative(raw.power, 0)
 	profile.autoSell = if type(raw.autoSell) == "boolean" then raw.autoSell else true
 
 	if type(raw.hammers) == "table" then
@@ -239,7 +264,13 @@ local function sanitize(raw: any): Profile
 				and not seen[h.id]
 			then
 				seen[h.id] = true
-				table.insert(hammers, { id = h.id, template = h.template })
+				local level = Levels.clean(h.level)
+				table.insert(hammers, {
+					id = h.id,
+					template = h.template,
+					level = level,
+					exp = Levels.cleanExp(level, h.exp),
+				})
 			end
 		end
 		if #hammers > 0 then

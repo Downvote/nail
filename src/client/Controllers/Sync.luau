@@ -70,13 +70,18 @@ function Sync.init()
 
 	Net.event("Training").OnClientEvent:Connect(function(update: Types.TrainingUpdate)
 		local profile = State.profile
-		if profile then
-			profile.power = update.power
+		if profile and update.hammer then
+			for _, hammer in profile.hammers do
+				if hammer.id == update.hammer then
+					hammer.level = update.level
+					hammer.exp = update.exp
+				end
+			end
 		end
 		if update.gain then
-			State.TrainBlow:Fire(update.gain, update.power)
+			State.TrainBlow:Fire(update.gain, update.levelsUp or 0)
 		end
-		State.PowerChanged:Fire(update.power)
+		State.PowerChanged:Fire(State.power())
 		-- Only the player starts training (Actions.startTraining); news that it
 		-- stopped (refused, or the bench was taken) puts the menu back.
 		if not update.training and State.mode == "train" then

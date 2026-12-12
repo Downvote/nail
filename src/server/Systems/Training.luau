@@ -1,7 +1,8 @@
 --!strict
 -- Training. While a player trains, their equipped hammer works a practice
 -- nail on their bench by itself, one blow every TRAIN_INTERVAL seconds, and
--- every blow adds power to their profile (more with a better hammer).
+-- every blow gives that hammer EXP towards its next level (Logic/Levels:
+-- higher levels need more). Leave it running and walk away.
 -- The server keeps the clock and does the sums. The client only asks to
 -- start or stop, and every client animates the blows from the bench's
 -- TrainSeq attribute.
@@ -14,7 +15,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Hammers = require(Shared.Logic.Hammers)
-local TrainingLogic = require(Shared.Logic.Training)
+local Levels = require(Shared.Logic.Levels)
 
 local RateLimit = require(script.Parent.Parent.Util.RateLimit)
 
@@ -26,18 +27,27 @@ type Session = {
 	station: Model, -- kept so the bench can be tidied even after the player has gone
 	nextBlow: number, -- os.clock()
 	seq: number,
+	hammer: string, -- the id of the hammer on the bench
 }
 
 local Training = {}
 
 local sessions: { [Player]: Session } = {}
 
-local function send(player: Player, training: boolean, gain: number?)
+local function send(player: Player, training: boolean, gain: number?, levelsUp: number?)
 	local profile = PlayerData.get(player)
+	local hammer = if profile then Hammers.equipped(profile) else nil
+	local level, exp = 1, 0
+	if hammer then
+		level, exp = Hammers.level(hammer)
+	end
 	Net.event("Training"):FireClient(player, {
 		training = training,
-		power = if profile then profile.power else 0,
+		hammer = if hammer then hammer.id else nil,
+		level = level,
+		exp = exp,
 		gain = gain,
+		levelsUp = levelsUp,
 	})
 end
 
@@ -72,12 +82,14 @@ local function start(player: Player)
 	end
 	-- a clean bench with the equipped hammer on it
 	Stations.resetRun(player)
-	Stations.setHammer(player, Hammers.equipped(profile))
+	local hammer = Hammers.equipped(profile)
+	Stations.setHammer(player, hammer)
 	local seq = station:GetAttribute("TrainSeq")
 	sessions[player] = {
 		station = station,
 		nextBlow = os.clock() + Config.TRAIN_FIRST_DELAY,
 		seq = if type(seq) == "number" then seq else 0,
+		hammer = hammer.id,
 	}
 	station:SetAttribute("Training", true)
 	send(player, true, nil)
@@ -89,12 +101,22 @@ local function blow(player: Player, session: Session)
 		stop(player)
 		return
 	end
-	-- the hammer's own stats: trained power never feeds back into training
-	local gain = TrainingLogic.gainPerBlow(Hammers.stats(Hammers.equipped(profile)))
-	profile.power += gain
+	-- whichever hammer is equipped now trains (and is the one on the bench)
+	local hammer = Hammers.equipped(profile)
+	if hammer.id ~= session.hammer then
+		session.hammer = hammer.id
+		Stations.setHammer(player, hammer)
+	end
+	local level, exp = Hammers.level(hammer)
+	local gain = if level < Config.LEVEL_MAX then Config.TRAIN_EXP_PER_BLOW else 0
+	local up
+	hammer.level, hammer.exp, up = Levels.add(level, exp, gain)
 	session.seq += 1
 	session.station:SetAttribute("TrainSeq", session.seq)
-	send(player, true, gain)
+	send(player, true, gain, up)
+	if up > 0 then
+		PlayerData.pushProfile(player) -- the inventory shows the new level
+	end
 end
 
 local function onTrain(player: Player, on: unknown)

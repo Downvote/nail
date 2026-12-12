@@ -1,15 +1,17 @@
 --!strict
--- Power, the one stat, and training. Trained power plus the hammer's own
--- power makes every strike drive further AND widens the timing windows,
--- both with diminishing returns. Pure: the server awards power with these
--- numbers, and the client shows the same numbers and predicts strikes with
--- the same run stats.
+-- Power, the one stat. A hammer's power at its level (Logic/Levels) makes
+-- every strike drive further AND widens the timing windows, both with
+-- diminishing returns. Pure: the server builds run stats with these, and
+-- the client shows the same numbers and predicts strikes with the same
+-- run stats.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
 local Effects = require(script.Parent.Effects)
+local Levels = require(script.Parent.Levels)
+local Hammers = require(script.Parent.Hammers)
 
-type HammerStats = Types.HammerStats
+type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
 type RunStats = Types.RunStats
 
@@ -35,15 +37,21 @@ function Training.window(power: number?): number
 	return math.min(Config.WINDOW_MAX, 1 + Config.WINDOW_SCALE * math.log10(1 + clean(power) / 10))
 end
 
--- Trained power plus the hammer's.
-function Training.total(stats: HammerStats, trained: number?): number
-	return clean(trained) + clean(stats.power)
+-- What a run plays with, the hammer at `level` (1 if not given): its power
+-- at that level folded into strike and window, effects flattened.
+function Training.runStats(template: HammerTemplate, level: number?): RunStats
+	return Training.statsWithPower(template, Levels.power(template.stats.power, level or 1))
 end
 
--- What a run plays with: power folded into strike and window, effects flattened.
-function Training.runStats(template: HammerTemplate, trained: number?): RunStats
+-- What a run plays with an owned hammer, at its level.
+function Training.forHammer(data: HammerData): RunStats
+	return Training.runStats(Hammers.template(data), (Hammers.level(data)))
+end
+
+-- The same with the hammer's power given outright (tests, previews).
+function Training.statsWithPower(template: HammerTemplate, power: number): RunStats
 	local stats = template.stats
-	local total = Training.total(stats, trained)
+	local total = clean(power)
 	local flat = Effects.flatten(template.effects)
 	return {
 		strike = Training.multiplier(total),
@@ -64,12 +72,6 @@ function Training.runStats(template: HammerTemplate, trained: number?): RunStats
 		coinBonus = flat.coinBonus,
 		ironWill = flat.ironWill,
 	}
-end
-
--- Power one practice blow earns with a hammer: 1 with the starter, more the
--- stronger the hammer.
-function Training.gainPerBlow(stats: HammerStats): number
-	return Config.TRAIN_BASE_GAIN * (1 + math.sqrt(clean(stats.power) / 100))
 end
 
 -- The next power at which strikes get another x0.5 (100, 400, 900...), for

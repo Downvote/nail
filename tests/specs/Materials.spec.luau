@@ -113,7 +113,7 @@ return function(T)
 		end)
 
 		it("with the starter, a run climbs the old ladder about a nail at a time", function()
-			local stats = Training.runStats(Config.HAMMER_BY_ID.rusty, 0)
+			local stats = Training.runStats(Config.HAMMER_BY_ID.rusty)
 			-- the median material at nail k
 			local report = {}
 			for _, nails in { 1, 5, 10, 20 } do

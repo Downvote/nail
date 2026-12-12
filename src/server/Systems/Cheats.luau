@@ -9,7 +9,7 @@
 --   /material ruby           make the current nail ruby (a material id)
 --   /hammer dragonscale      add a hammer (a material id, or rusty)
 --   /hammers                 add one hammer of every kind
---   /power 400               set your trained power
+--   /level 25                set your equipped hammer's level
 --   /resetdata               wipe your profile back to a new player's
 
 local Players = game:GetService("Players")
@@ -19,6 +19,8 @@ local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Hammers = require(ReplicatedStorage.Shared.Logic.Hammers)
+local Levels = require(ReplicatedStorage.Shared.Logic.Levels)
 
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
@@ -83,13 +85,15 @@ local COMMANDS: { [string]: Handler } = {
 		end
 	end,
 
-	power = function(player, args)
+	level = function(player, args)
 		local profile = PlayerData.get(player)
 		local value = tonumber(args[1])
 		if not profile or not value or value ~= value then
 			return
 		end
-		profile.power = math.clamp(value, 0, 1e9)
+		local hammer = Hammers.equipped(profile)
+		hammer.level = Levels.clean(value)
+		hammer.exp = 0
 		PlayerData.pushProfile(player)
 	end,
 

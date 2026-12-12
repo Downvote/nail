@@ -28,7 +28,8 @@ function Drops.grant(player: Player, templateId: string): HammerData?
 	if not profile or not Config.HAMMER_BY_ID[templateId] then
 		return nil
 	end
-	local hammer: HammerData = { id = `h{profile.nextHammerId}`, template = templateId }
+	local hammer: HammerData =
+		{ id = `h{profile.nextHammerId}`, template = templateId, level = 1, exp = 0 }
 	profile.nextHammerId += 1
 	table.insert(profile.hammers, hammer)
 	profile.found[templateId] = true
@@ -67,7 +68,7 @@ function Drops.fromMaterial(player: Player, materialId: string): (HammerDrop?, b
 	local full = #profile.hammers >= Config.MAX_HAMMERS
 	local duplicate = owns(player, templateId)
 	if duplicate and (Selling.isAutoSold(profile, templateId) or full) then
-		local hammer: HammerData = { id = SOLD_ID, template = templateId }
+		local hammer: HammerData = { id = SOLD_ID, template = templateId, level = 1, exp = 0 }
 		local value = Hammers.scrapValue(hammer)
 		profile.found[templateId] = true
 		PlayerData.addCoins(player, value)

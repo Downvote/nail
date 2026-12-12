@@ -4,6 +4,7 @@
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
+local Levels = require(script.Parent.Levels)
 
 type HammerData = Types.HammerData
 type HammerStats = Types.HammerStats
@@ -27,6 +28,17 @@ end
 
 function Hammers.stats(data: HammerData): HammerStats
 	return Hammers.template(data).stats
+end
+
+-- Its level (1 if it has none yet) and EXP into it.
+function Hammers.level(data: HammerData): (number, number)
+	local level = Levels.clean(data.level)
+	return level, Levels.cleanExp(level, data.exp)
+end
+
+-- Its power at its level.
+function Hammers.power(data: HammerData): number
+	return Levels.power(Hammers.stats(data).power, (Hammers.level(data)))
 end
 
 function Hammers.rarity(data: HammerData): Types.RarityDef
@@ -53,7 +65,10 @@ end
 -- Rough single number for sorting and "is this better?" hints.
 function Hammers.rating(data: HammerData): number
 	local s = Hammers.stats(data)
-	return math.log10(1 + s.power) + 2 * math.log10(s.luck) + s.comboSpeed + s.comboGain * 0.5
+	return math.log10(1 + Hammers.power(data))
+		+ 2 * math.log10(s.luck)
+		+ s.comboSpeed
+		+ s.comboGain * 0.5
 end
 
 -- Best first: rarest material, then rating.

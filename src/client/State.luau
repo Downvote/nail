@@ -32,7 +32,7 @@ local State = {
 	-- An overlay is up over the bench (the run summary)
 	overlay = false,
 	run = nil :: RunState?, -- predicted; replaced by server state on reconcile
-	runStats = nil :: RunStats?, -- what the run plays with (hammer and power, as it started)
+	runStats = nil :: RunStats?, -- what the run plays with (the hammer at its level, as it started)
 	clientSeq = 0, -- strikes sent this session
 	lastSummary = nil :: RunSummary?,
 	hasStruck = false, -- any strike yet this session (for the tutorial hint)
@@ -49,9 +49,9 @@ local State = {
 	ServerOutcome = Signal.new() :: Signal.Signal<StrikeOutcome>,
 	RunEnded = Signal.new() :: Signal.Signal<RunSummary>,
 	Notice = Signal.new() :: Signal.Signal<string>,
-	-- Trained power changed: (power)
+	-- The equipped hammer's level or EXP changed: (its power now)
 	PowerChanged = Signal.new() :: Signal.Signal<number>,
-	-- A training blow landed on the server: (power it earned, power now)
+	-- A training blow landed on the server: (EXP it gave, levels it rose)
 	TrainBlow = Signal.new() :: Signal.Signal<number, number>,
 }
 
@@ -86,21 +86,17 @@ function State.equippedStats(): HammerStats?
 	return if hammer then Hammers.stats(hammer) else nil
 end
 
--- What a run started now would play with: the equipped hammer and the
--- player's power (nil before the profile arrives).
+-- What a run started now would play with: the equipped hammer at its level
+-- (nil before the profile arrives).
 function State.currentRunStats(): RunStats?
 	local hammer = State.equippedHammer()
-	local profile = State.profile
-	if not hammer or not profile then
-		return nil
-	end
-	return Training.runStats(Hammers.template(hammer), profile.power)
+	return if hammer then Training.forHammer(hammer) else nil
 end
 
--- The player's trained power (0 before the profile arrives).
+-- The equipped hammer's power at its level (0 before the profile arrives).
 function State.power(): number
-	local profile = State.profile
-	return if profile then profile.power else 0
+	local hammer = State.equippedHammer()
+	return if hammer then Hammers.power(hammer) else 0
 end
 
 -- True while the camera should sit at the bench (a run, or training).

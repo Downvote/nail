@@ -44,6 +44,14 @@ return function(T)
 	end)
 
 	describe("planRarity", function()
+		it("leaves out a hammer trained past level 1", function()
+			local p = profile({ hammer("h1", "rusty"), hammer("h2", "pine"), hammer("h3", "pine") })
+			p.hammers[2].level = 4
+			local plan = Selling.planRarity(p, "Common")
+			expect(contains(plan.ids, "h2")).toBe(false)
+			expect(contains(plan.ids, "h3")).toBe(true)
+		end)
+
 		it("leaves out the equipped hammer and starred ones", function()
 			local p = profile({
 				hammer("h1", "rusty"),

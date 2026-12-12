@@ -161,8 +161,8 @@ local function begin(player: Player): Session?
 		return nil
 	end
 	local hammer = Hammers.equipped(profile)
-	-- trained power is locked in for the whole run
-	local stats = Training.runStats(Hammers.template(hammer), profile.power)
+	-- the hammer's level is locked in for the whole run
+	local stats = Training.forHammer(hammer)
 	local seed = Rng.newSeed(function()
 		return seeds:NextNumber()
 	end)

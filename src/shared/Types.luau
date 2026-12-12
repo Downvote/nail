@@ -7,7 +7,7 @@ export type Quality = "Perfect" | "Good" | "Off" | "Miss"
 
 -- A hammer's own stats, as its template gives them.
 export type HammerStats = {
-	power: number, -- added to the player's trained power (see Logic/Training)
+	power: number, -- at level 1; each level adds more (see Logic/Levels)
 	luck: number, -- 1 = no bonus; each material broken adds this much luck times LUCK_PER_BREAK
 	comboSpeed: number, -- fraction: the combo bar holds this much longer and drains this much slower
 	comboGain: number, -- fraction: each hit fills the bar this much more
@@ -36,8 +36,8 @@ export type EffectDef = {
 	keep: number?,
 }
 
--- What a run plays with: the hammer's stats, the player's power folded in
--- and its effects flattened into numbers (0 = the effect is absent).
+-- What a run plays with: the hammer's stats, its power at its level folded
+-- in and its effects flattened into numbers (0 = the effect is absent).
 export type RunStats = {
 	strike: number, -- depth multiplier from power
 	window: number, -- timing window multiplier from power
@@ -134,6 +134,10 @@ export type HammerTemplate = {
 export type HammerData = {
 	id: string,
 	template: string,
+	-- 1..LEVEL_MAX, raised by training (see Logic/Levels); every saved
+	-- hammer has one, a hammer only shown (the collection's kinds) may not
+	level: number?,
+	exp: number?, -- EXP into the current level
 }
 
 export type Profile = {
@@ -148,7 +152,6 @@ export type Profile = {
 	rarest: number, -- the rarest material broken, as its chance
 	totalNails: number,
 	runs: number,
-	power: number, -- trained power (see Logic/Training)
 	autoSell: boolean, -- sell copies of kinds you own as they drop (see Logic/Selling)
 	found: { [string]: boolean }, -- every template id ever obtained; selling never shrinks it
 	broken: { [string]: number }, -- material id -> times broken
@@ -269,11 +272,14 @@ export type RunSummary = {
 }
 
 -- Training news for the player who's training. Sent when training starts or
--- stops, and after every blow (with the power that blow earned).
+-- stops, and after every blow (with the EXP that blow gave).
 export type TrainingUpdate = {
 	training: boolean,
-	power: number, -- the player's trained power now
-	gain: number?, -- set after a blow: power it just earned
+	hammer: string?, -- the id of the hammer training (the equipped one)
+	level: number, -- its level now
+	exp: number, -- its EXP into that level
+	gain: number?, -- set after a blow: EXP it just gave
+	levelsUp: number?, -- set after a blow: levels it just rose (0 most blows)
 }
 
 return {}

@@ -21,6 +21,8 @@ local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Format = require(Shared.Logic.Format)
 local Training = require(Shared.Logic.Training)
+local Hammers = require(Shared.Logic.Hammers)
+local Levels = require(Shared.Logic.Levels)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -739,25 +741,33 @@ local function layout()
 end
 
 local function refreshPower()
-	local power = State.power()
+	local hammer = State.equippedHammer()
+	if not hammer then
+		return
+	end
+	local level, exp = Hammers.level(hammer)
+	local power = Hammers.power(hammer)
+	local need = Levels.need(level)
+	local progress = if need > 0 then `{Format.number(exp)}/{Format.number(need)} EXP` else "MAX"
 	setText(
 		refs.trainPower,
-		`{Format.number(power)} <font color="#E2CDCA">power  ·  strikes {Format.mult(
+		`Lv {level} <font color="#E2CDCA">{progress}  ·  {Format.number(power)} power  ·  strikes {Format.mult(
 			Training.multiplier(power)
-		)}  ·  timing {Format.mult(Training.window(power))}</font>`
+		)}</font>`
 	)
 end
 
--- A training blow landed: its gain floats up off the nail and fades.
-local function onTrainBlow(gain: number)
+-- A training blow landed: its EXP floats up off the nail and fades, and a
+-- new level pops bigger.
+local function onTrainBlow(gain: number, levelsUp: number)
 	if State.mode ~= "train" then
 		return
 	end
 	refreshPower()
-	UI.pop(refs.trainPanel, 1.04)
-	local amount = if gain < 100
-		then (string.format("%.1f", gain):gsub("%.0$", ""))
-		else Format.number(gain)
+	UI.pop(refs.trainPanel, if levelsUp > 0 then 1.12 else 1.04)
+	if gain <= 0 and levelsUp <= 0 then
+		return
+	end
 	local label = Forge.text({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.06, 0.42),
@@ -765,10 +775,10 @@ local function onTrainBlow(gain: number)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = C.goldText,
 		TextStrokeTransparency = 0,
-		Text = `+{amount}`,
+		Text = if levelsUp > 0 then "LEVEL UP!" else `+{Format.number(gain)} EXP`,
 		Parent = refs.floaters,
 	})
-	UI.pop(label, 1.4)
+	UI.pop(label, if levelsUp > 0 then 1.8 else 1.4)
 	local rise = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(label, rise, {
 		Position = label.Position - UDim2.fromScale(0, 0.12),

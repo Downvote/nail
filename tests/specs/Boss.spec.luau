@@ -7,7 +7,7 @@ return function(T)
 
 	local NOW = 1000
 	local GAP = Config.MIN_STRIKE_GAP
-	local stats = Training.runStats(Config.HAMMER_BY_ID.rusty, 400)
+	local stats = Training.statsWithPower(Config.HAMMER_BY_ID.rusty, 400)
 
 	local function fight(materialId: string, seed: number?)
 		local s = Run.new(NOW, stats, seed or 7)
@@ -178,7 +178,8 @@ return function(T)
 		end)
 
 		it("a revive puts a torn-out nail back", function()
-			local lucky = Training.runStats(Config.HAMMER_BY_ID.heartwood, 400)
+			local heartwood = Config.HAMMER_BY_ID.heartwood
+			local lucky = Training.statsWithPower(heartwood, heartwood.stats.power + 400)
 			local s = Run.new(NOW, lucky, 7)
 			Run.forceMaterial(s, NOW, "golemstone", lucky)
 			local outcome = Run.expire(s, Run.tearOutAt(s) + 0.05, lucky)

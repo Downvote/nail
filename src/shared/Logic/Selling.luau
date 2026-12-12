@@ -32,8 +32,8 @@ function Selling.isAutoSold(profile: Profile, templateId: string): boolean
 end
 
 -- Every hammer of `rarityId` that selling the rarity would take, and what
--- they bring. Never the equipped hammer, and never a starred one. An
--- unknown rarity sells nothing.
+-- they bring. Never the equipped hammer, a starred one or one that has been
+-- trained past level 1. An unknown rarity sells nothing.
 function Selling.planRarity(profile: Profile, rarityId: string): SalePlan
 	local plan: SalePlan = { ids = {}, total = 0 }
 	if not Config.RARITY_BY_ID[rarityId] or #profile.hammers == 0 then
@@ -44,6 +44,7 @@ function Selling.planRarity(profile: Profile, rarityId: string): SalePlan
 		if
 			hammer.id ~= equipped
 			and not (profile.favorites and profile.favorites[hammer.id])
+			and (Hammers.level(hammer)) <= 1
 			and Hammers.template(hammer).rarity == rarityId
 		then
 			table.insert(plan.ids, hammer.id)

@@ -84,7 +84,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 5
+Config.PROFILE_VERSION = 6
 Config.AUTOSAVE_INTERVAL = 60
 Config.MAX_HAMMERS = 100
 Config.SELL_CONFIRM_ORDER = 3 -- selling a hammer of this rarity order (Rare) and up asks twice
@@ -3017,18 +3017,25 @@ Config.BOSS_FLASH_GAP = 0.16 -- and the dark between them
 
 ---------------------------------------------------------------------------
 -- Training: the equipped hammer works a practice nail on the bench by
--- itself, one blow every TRAIN_INTERVAL seconds, and each blow adds power.
--- Power is the one stat: with the hammer's own power added, it makes every
--- strike in a run drive further and widens the timing windows, both with
--- diminishing returns (Logic/Training):
+-- itself, one blow every TRAIN_INTERVAL seconds, and each blow gives that
+-- hammer TRAIN_EXP_PER_BLOW EXP. Every hammer has a level (1 to LEVEL_MAX);
+-- each level needs more EXP than the last, so higher levels take longer,
+-- and each adds power (Logic/Levels):
+--   power(L) = own power * (1 + LEVEL_POWER_PCT * (L - 1)) + LEVEL_POWER_FLAT * (L - 1)
+--   EXP from L to L + 1 = LEVEL_EXP_BASE * L ^ LEVEL_EXP_EXP
+-- Power is the one stat: it makes every strike in a run drive further and
+-- widens the timing windows, both with diminishing returns (Logic/Training):
 --   strike = 1 + TRAIN_MULT_SCALE * sqrt(power)    (100 is x1.5, 400 x2)
 --   window = 1 + WINDOW_SCALE * log10(1 + power / 10), at most WINDOW_MAX
--- A blow earns TRAIN_BASE_GAIN * (1 + sqrt(hammer power / 100)): the starter
--- earns 1 a blow, better hammers more.
 ---------------------------------------------------------------------------
 Config.TRAIN_INTERVAL = 1.0
 Config.TRAIN_FIRST_DELAY = 0.6 -- from pressing Start to the first blow
-Config.TRAIN_BASE_GAIN = 1
+Config.TRAIN_EXP_PER_BLOW = 1
+Config.LEVEL_MAX = 100
+Config.LEVEL_POWER_PCT = 0.04 -- each level adds 4% of the hammer's own power...
+Config.LEVEL_POWER_FLAT = 5 -- ...and 5 power, so the starter grows too
+Config.LEVEL_EXP_BASE = 20 -- level 1 -> 2 takes 20 blows; 10 -> 11 about 5 minutes; 99 -> 100 about 5.5 hours
+Config.LEVEL_EXP_EXP = 1.5
 Config.TRAIN_MULT_SCALE = 0.05
 Config.WINDOW_SCALE = 0.25
 Config.WINDOW_MAX = 2.2

@@ -7,8 +7,10 @@ return function(T)
 
 	local NOW = 1000
 	local SEED = 12345
+	-- a hammer with `power` more than its own (what training used to add)
 	local function statsFor(templateId: string, power: number?)
-		return Training.runStats(Config.HAMMER_BY_ID[templateId], power or 0)
+		local template = Config.HAMMER_BY_ID[templateId]
+		return Training.statsWithPower(template, template.stats.power + (power or 0))
 	end
 	local starter = statsFor("rusty")
 	local GAP = Config.MIN_STRIKE_GAP
