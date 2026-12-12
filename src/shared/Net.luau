@@ -18,6 +18,7 @@ export type EventName =
 	| "SetAutoSell" -- (on: boolean) sell duplicates as materials give them
 	| "RequestSync" -- ()
 	| "Train" -- (on: boolean) start or stop training
+	| "Cheat" -- (command: string, arg: string) Studio QA panel (Server.Systems.Cheats)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "Coins" -- (number)
@@ -38,6 +39,7 @@ local NAMES: { EventName } = {
 	"SetAutoSell",
 	"RequestSync",
 	"Train",
+	"Cheat",
 	"Profile",
 	"Coins",
 	"RunUpdate",

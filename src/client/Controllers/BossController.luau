@@ -26,6 +26,7 @@ local BossAnim = require(Shared.BossAnim)
 local Client = script.Parent.Parent
 local Sounds = require(Client.Sounds)
 local RunController = require(script.Parent.RunController)
+local BossArena = require(script.Parent.BossArena)
 
 type Clip = BossAnim.Clip
 type Pose = BossAnim.Pose
@@ -328,6 +329,9 @@ local function play(rig: Rig, clip: Clip, now: number)
 	rig.clip = clip
 	rig.clipStart = now
 	rig.fired = {}
+	if clip == "signature" and isMine(rig.station) then
+		BossArena.flare() -- the courtyard flares with it
+	end
 end
 
 local function shake(rig: Rig, amount: number)
@@ -337,6 +341,12 @@ local function shake(rig: Rig, amount: number)
 end
 
 local function onEvent(rig: Rig, name: string)
+	if
+		isMine(rig.station)
+		and (name == "land" or name == "slam" or name == "strike" or name == "roar")
+	then
+		BossArena.pulse()
+	end
 	if name == "land" or name == "slam" or name == "strike" then
 		rig.dust:Emit(if name == "land" then 40 else 24)
 		Sounds.play("thump", if name == "land" then 0.55 else 0.7, 1.4)
@@ -367,6 +377,9 @@ local function burst(rig: Rig, now: number)
 		glow.light.Range = 14
 	end
 	rig.dust:Emit(60)
+	if isMine(rig.station) then
+		BossArena.finish(true)
+	end
 	Sounds.play("hitStone", 0.6, 1.4)
 	Sounds.play("thump", 0.5, 1.5)
 	shake(rig, 1.4)
@@ -377,6 +390,9 @@ local function leave(rig: Rig, now: number)
 	play(rig, "leave", now)
 	rig.endAt = now + BossAnim.LENGTH.leave
 	rig.dust:Emit(16)
+	if isMine(rig.station) then
+		BossArena.finish(false)
+	end
 	Sounds.play("whoosh", 0.6, 1.2)
 end
 
@@ -546,6 +562,11 @@ local function watch(station: Model)
 			local made = build(station, id)
 			if made then
 				rigs[station] = made
+				if isMine(station) then
+					-- the courtyard round your bench turns the boss's way
+					local o = made.origin.Position
+					BossArena.begin(id, station, Vector3.new(o.X, o.Y, o.Z + Config.BOSS_DISTANCE))
+				end
 			end
 		end)
 	end
@@ -594,6 +615,9 @@ local function unwatch(station: Model)
 	if rig then
 		rigs[station] = nil
 		rig.model:Destroy()
+		if isMine(station) then
+			BossArena.finish(false)
+		end
 	end
 end
 

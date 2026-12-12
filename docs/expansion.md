@@ -54,8 +54,27 @@ and the calls made where they left something open (marked *call*).
   | Scale Dragon | Dragonscale | 1 in 25,000,000 | Target, Pattern |
   | Obsidian Titan | Titan Obsidian | 1 in 100,000,000 | Target, Rising, Pattern |
 
-- **Studio**: chat commands summon a boss on your bench (`/boss dragon`),
-  give a hammer (`/hammer dragonscale`), set luck or power.
+- **Studio**: press Play, then summon a boss from the **QA** tab on the
+  left edge, or type `/boss dragon` in the chat (`/hammer dragonscale`,
+  `/hammers`, `/material ruby`, `/level 25`, `/coins 5000`, `/resetdata`).
+  - *Fix:* the place never said which chat it uses, and Rojo's default is
+    the legacy chat, where `/` commands never reach the server. The project
+    now sets `TextChatService.ChatVersion` to TextChatService, the server
+    also listens to `Player.Chatted`, and the QA tab needs no chat at all.
+    Each command answers with a notice (a boss whose model didn't load says
+    why).
+- **Boss arenas**: while you fight a boss the courtyard round your bench
+  turns its way (`src/shared/BossArena.luau`, built by
+  `Client.Controllers.BossArena`): the dragon's fire rises along the walls
+  with embers and smoke, the serpent's pink mist rolls in with drifting
+  crystal shards, the golem kicks up dust and pebbles, the treant brings
+  falling leaves, spores and fireflies, the guardian throws sparks and soot,
+  the titan rains ash and dark haze. Each grows as the boss's nail goes
+  deeper, flares on its signature move, pulses on its slams, bursts when it
+  dies and fades when it goes. Glow comes only from embers, motes and
+  sparks (no streaks); every particle faces the camera; nothing crosses the
+  line from the camera to the nail. Textures are painted by
+  `tools/arena/paint.py` and uploaded by `tools/arena/upload.py`.
 
 ## Two hundred materials
 

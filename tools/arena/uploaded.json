@@ -1,0 +1,66 @@
+{
+ "Arena_dot": {
+  "assetId": "135077461759944",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "dot.png",
+  "sha256": "f83f68678edb8be61bf92dfb69005f4fe936e27ce229a70a6f98ef0fc2af35a3"
+ },
+ "Arena_flake": {
+  "assetId": "109850045051360",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "flake.png",
+  "sha256": "2f13dcc63336053758227aa6bb394796a5eabe78cd86ae570ea49873ceb1715e"
+ },
+ "Arena_flame": {
+  "assetId": "88349872945142",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "flame.png",
+  "sha256": "0f9e69798f1e2f2172041eb24fad09f1c2d8fbeaa1a28a0e43a3d26da5b95912"
+ },
+ "Arena_leaf": {
+  "assetId": "100312116775195",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "leaf.png",
+  "sha256": "fbc52db7ab84f447d368659d69bb4008025d9e4305fd0852f789c358c7dd08f1"
+ },
+ "Arena_mist": {
+  "assetId": "115179044455486",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "mist.png",
+  "sha256": "b32681d1072b6d1188e1c50effafaf9976a2382833ac977ac79a85146e4e1b7f"
+ },
+ "Arena_pebble": {
+  "assetId": "120661439290044",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "pebble.png",
+  "sha256": "a88ad792fc45bd7a53ed1bfe10c19a8b832a31f001d50f38c73ec4a071136fcd"
+ },
+ "Arena_puff": {
+  "assetId": "105359732827169",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "puff.png",
+  "sha256": "debb9fab526478bcecb28ce5969126f3d4fc3a7a854abe254c45e81fd58408f2"
+ },
+ "Arena_shard": {
+  "assetId": "100416411447510",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "shard.png",
+  "sha256": "4fa92fab804a396c94fda1be71bcfcbbf7d2f0d0b7e8e76a1f8f0a39607fe23f"
+ }
+}

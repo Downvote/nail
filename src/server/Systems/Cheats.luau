@@ -1,15 +1,21 @@
 --!strict
--- QA chat commands. Active in Studio for everyone, and in live servers only
--- for the UserIds below. The gate is checked server-side in every handler.
--- Each command goes through the same system APIs real gameplay uses.
+-- QA commands. Active in Studio for everyone, and in live servers only for
+-- the UserIds below. The gate is checked server-side on every request. Each
+-- command goes through the same system APIs real gameplay uses.
 --
---   /coins 5000              add coins
+-- Three ways in, all through `dispatch`:
+--   * chat, with TextChatService (TextChatCommands, parented to the service)
+--   * chat, with the legacy chat (Player.Chatted), should a place still use it
+--   * the QA panel's buttons (Client.Controllers.QaPanel, the "Cheat" remote),
+--     shown to players this server marks with the QA attribute
+--
 --   /boss dragon             fight a boss now (treant, golem, guardian,
 --                            serpent, dragon, titan), starting a run if needed
 --   /material ruby           make the current nail ruby (a material id)
 --   /hammer dragonscale      add a hammer (a material id, or rusty)
 --   /hammers                 add one hammer of every kind
 --   /level 25                set your equipped hammer's level
+--   /coins 5000              add coins
 --   /resetdata               wipe your profile back to a new player's
 
 local Players = game:GetService("Players")
@@ -25,6 +31,7 @@ local Levels = require(ReplicatedStorage.Shared.Logic.Levels)
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
 local Runs = require(script.Parent.Runs)
+local RateLimit = require(script.Parent.Parent.Util.RateLimit)
 
 -- Add your own UserId here to use the commands in a live server.
 local DEV_USER_IDS: { [number]: true } = {}
@@ -62,7 +69,21 @@ local COMMANDS: { [string]: Handler } = {
 			notice(player, `Bosses: {table.concat(names, ", ")}`)
 			return
 		end
-		Runs.debugForceMaterial(player, boss.material)
+		if not Runs.debugForceMaterial(player, boss.material) then
+			notice(player, `Couldn't start a fight with the {boss.name}`)
+			return
+		end
+		-- Server.Systems.BossMeshes fills this in as each boss loads
+		local meshes = ReplicatedStorage:FindFirstChild("BossMeshes")
+		local why = ReplicatedStorage:GetAttribute("BossMeshesError")
+		if meshes and meshes:FindFirstChild(id) then
+			notice(player, `The {boss.name} is coming`)
+		elseif type(why) == "string" and string.find(why, id, 1, true) then
+			-- the fight goes on, but there's no boss to see
+			notice(player, `The {boss.name} is here, but its model didn't load: {why}`)
+		else
+			notice(player, `The {boss.name} is coming (its model is still loading)`)
+		end
 	end,
 
 	hammer = function(player, args)
@@ -102,33 +123,102 @@ local COMMANDS: { [string]: Handler } = {
 	end,
 }
 
+-- The same command, said twice at once (chat can reach us both ways): once.
+local recent: { [Player]: { text: string, at: number } } = {}
+local REPEAT_WINDOW = 0.5
+
+local function dispatch(player: Player, name: string, args: { string })
+	if not authorized(player) then
+		return
+	end
+	local handler = COMMANDS[name]
+	if not handler then
+		return
+	end
+	local text = `{name} {table.concat(args, " ")}`
+	local last = recent[player]
+	local now = os.clock()
+	if last and last.text == text and now - last.at < REPEAT_WINDOW then
+		return
+	end
+	recent[player] = { text = text, at = now }
+	local ok, err = pcall(handler, player, args)
+	if not ok then
+		warn(`[Cheats] /{name} failed: {err}`)
+		notice(player, `/{name} failed: {err}`)
+	end
+end
+
+-- "/boss dragon" -> ("boss", { "dragon" }), or nil if it isn't a command.
+local function parse(text: string): (string?, { string })
+	local words = string.split(string.lower(text), " ")
+	local first = table.remove(words, 1) or ""
+	local name = string.match(first, "^/(%w+)$")
+	local args = {}
+	for _, word in words do
+		if word ~= "" then
+			table.insert(args, word)
+		end
+	end
+	return name, args
+end
+
+local function onChatted(player: Player, text: string)
+	local name, args = parse(text)
+	if name then
+		dispatch(player, name, args)
+	end
+end
+
+local function mark(player: Player)
+	if authorized(player) then
+		player:SetAttribute("QA", true)
+	end
+	player.Chatted:Connect(function(text: string)
+		onChatted(player, text)
+	end)
+end
+
 function Cheats.init()
 	if not RunService:IsStudio() and not hasAnyDevs() then
 		return -- nothing registered in production unless someone is allowlisted
 	end
 
-	local container = Instance.new("Folder")
-	container.Name = "NailQACommands"
-	container.Parent = TextChatService
-
-	for name, handler in COMMANDS do
+	-- TextChatService looks for commands among its own children
+	for name in COMMANDS do
 		local command = Instance.new("TextChatCommand")
-		command.Name = name
+		command.Name = `NailQA_{name}`
 		command.PrimaryAlias = `/{name}`
-		command.Parent = container
+		command.Parent = TextChatService
 		command.Triggered:Connect(function(source: TextSource, text: string)
 			local player = Players:GetPlayerByUserId(source.UserId)
-			if not player or not authorized(player) then
-				return
-			end
-			local args = string.split(text, " ")
-			table.remove(args, 1)
-			local ok, err = pcall(handler, player, args)
-			if not ok then
-				warn(`[Cheats] /{name} failed: {err}`)
+			if player then
+				onChatted(player, text)
 			end
 		end)
 	end
+
+	Players.PlayerAdded:Connect(mark)
+	for _, player in Players:GetPlayers() do
+		mark(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		recent[player] = nil
+	end)
+
+	Net.event("Cheat").OnServerEvent:Connect(function(player: Player, name: unknown, arg: unknown)
+		if not RateLimit.allow(player, "Cheat", 2, 4) then
+			return
+		end
+		if typeof(name) ~= "string" or #name > 16 or not string.match(name, "^%w+$") then
+			return
+		end
+		local args = {}
+		if typeof(arg) == "string" and #arg <= 32 and string.match(arg, "^[%w%.%-]+$") then
+			table.insert(args, string.lower(arg))
+		end
+		dispatch(player, string.lower(name), args)
+	end)
 end
 
 return Cheats
