@@ -1,24 +1,26 @@
 --!strict
--- The Hammers tab, after the Hammer Inventory mockup. Four tabs along the
--- top: Hammers, Materials, Run History and Collection.
+-- The Hammers tab, after its four reference screens. Four tabs along the
+-- top (Hammers, Materials, Run History, Collection), each page with its
+-- heading (a round badge, the title, a line under it and the gold rule).
 --
---   Hammers     Categories on the left (All, Equipped, Favorites, Recent),
---               rarity checkboxes and a material-type dropdown to filter by;
---               a searchable, sortable grid of hammer cards (rarity frame,
---               star, name, "1 in X") in pages; and the selected hammer on
---               the right: its preview, rarity, material and chance, stats,
---               special effect, and Equip / Sell. Ticking rarities also
---               offers to sell every plain hammer of them. Auto-sell for
---               duplicates sits under the filters.
---   Materials   Every material, commonest first: its slab in 3D, "1 in X", and
---               how many times you've broken it ("???" until the first).
---   Run History Your last runs: how far, how deep, coins and the rarest find.
---   Collection  Every hammer there is, found or not, with how many of each
---               rarity you have found; picking one shows it on the right.
+--   Hammers     Categories on the left (All Hammers, Equipped, Favorites,
+--               Recent, with counts), rarity checkboxes with counts and the
+--               Auto-Sell Dupes switch; a searchable, sortable 4 x 4 grid of
+--               hammer cards (rarity tint, star, name, "1 in X") in pages;
+--               and the picked hammer on the right: its preview and level,
+--               rarity, material, chance and copies owned, stats, special
+--               effect, and Equip / Sell. Ticking rarities also offers to
+--               sell every plain hammer of them (under the grid).
+--   Materials   Every material, commonest first, five to a row: its slab in
+--               3D, its name and "1 in X" ("???" until you break one).
+--   Run History Your last runs: when, how far, how deep, coins, the find.
+--   Collection  Every hammer there is (Screens/Collection).
 --
--- The grid shows a page of cards at a time and reuses them, so paging and
--- filtering only re-point previews; while the tab is hidden a changed profile
--- just marks it out of date.
+-- Everything is placed in the references' pixels (Forge.box on the
+-- 1672 x 941 screen); the tab strip and headings move a little between the
+-- pages, as the references draw them. The grid reuses its cards, so paging
+-- and filtering only re-point previews; while the tab is hidden a changed
+-- profile waits until it opens.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -38,67 +40,110 @@ local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
 local Collection = require(script.Parent.Collection)
 
-local C = Forge.C
-
 type HammerData = Types.HammerData
-type HammerTemplate = Types.HammerTemplate
 type Profile = Types.Profile
+type Rect = Forge.Rect
 
 type SubTab = "hammers" | "materials" | "history" | "collection"
 type Category = "all" | "equipped" | "favorites" | "recent"
 type Slot = {
 	frame: Frame,
+	fill: UIGradient,
+	rim: UIStroke,
 	preview: Frame,
 	name: TextLabel,
 	chance: TextLabel,
 	star: TextButton,
 	starIcon: Frame,
 	check: Frame,
-	id: string?, -- hammer id (or kind stand-in id) it shows
+	id: string?, -- the hammer it shows
 }
 type Sort = { label: string, cmp: (HammerData, HammerData) -> boolean }
+type Tabs = { y: { number }, x: { { number } } }
 
 local Inventory = {}
 
+local SCREEN = Forge.SCREEN
+local RC = Forge.REF_C
 local RECENT = 15 -- hammers the Recent category holds
-local CARD_ASPECT = 1.0 -- preview width / height inside a card
-local CREAM = Color3.fromHex("#FFF4EE")
-local GOLD_TEXT = C.goldText
+local PER_PAGE = 16
+local CREAM = RC.cream
+local DARK_INK = Color3.fromHex("#3A2208")
+
 local SUBTABS: { { id: SubTab, label: string, icon: string } } = {
-	{ id = "hammers", label = "Hammers", icon = "hammer" },
-	{ id = "materials", label = "Materials", icon = "cubes" },
-	{ id = "history", label = "Run History", icon = "clock" },
-	{ id = "collection", label = "Collection", icon = "chest" },
+	{ id = "hammers", label = "Hammers", icon = "tabHammer" },
+	{ id = "materials", label = "Materials", icon = "tabCubes" },
+	{ id = "history", label = "Run History", icon = "tabClock" },
+	{ id = "collection", label = "Collection", icon = "tabChest" },
 }
-local BADGES: { [SubTab]: string } =
-	{ hammers = "hammer", materials = "cubes", history = "clock", collection = "cube" }
-local HEADINGS: { [SubTab]: { string } } = {
-	hammers = { "Hammer Inventory", "Browse and manage your hammers." },
-	materials = { "Materials", "Everything you can break, and how rare it is." },
-	history = { "Run History", `Your last {Config.HISTORY_LENGTH} runs.` },
-	collection = { "Collection", "Every hammer you've found." },
+-- where each page's reference draws the four tabs
+local TABS_AT: { [SubTab]: Tabs } = {
+	hammers = { y = { 18, 77 }, x = { { 260, 531 }, { 542, 815 }, { 828, 1106 }, { 1117, 1410 } } },
+	materials = {
+		y = { 15, 78 },
+		x = { { 259, 543 }, { 556, 836 }, { 850, 1132 }, { 1145, 1433 } },
+	},
+	history = { y = { 18, 79 }, x = { { 251, 533 }, { 545, 825 }, { 838, 1123 }, { 1134, 1419 } } },
+	collection = {
+		y = { 13, 71 },
+		x = { { 242, 500 }, { 515, 782 }, { 797, 1081 }, { 1096, 1373 } },
+	},
 }
-local FAMILIES: { { id: string?, label: string } } = {
-	{ id = nil, label = "All Materials" },
-	{ id = "wood", label = "Wood" },
-	{ id = "stone", label = "Stone" },
-	{ id = "metal", label = "Metal" },
-	{ id = "gem", label = "Gems" },
-	{ id = "elemental", label = "Elemental" },
-	{ id = "organic", label = "Organic" },
-	{ id = "cosmic", label = "Cosmic" },
+local HEADINGS: { [SubTab]: Forge.HeadingSpec } = {
+	hammers = {
+		badge = "badgeAnvil",
+		badgeBox = { 55, 75, 140, 155 },
+		title = "Hammer Inventory",
+		titleBox = { 158, 87, 640, 134 },
+		subtitle = "Browse and manage your hammers.",
+		subtitleBox = { 163, 135, 640, 155 },
+		rule = { 575, 1085, 122.5, 833 },
+		ruleLook = { icon = 36.5, gap = 35, thick = 4 },
+	},
+	materials = {
+		badge = "badgeCubes",
+		badgeBox = { 59, 96, 147, 184 },
+		title = "Materials",
+		titleBox = { 164, 87.5, 580, 145.5 },
+		subtitle = "Everything you can break, and how rare it is.",
+		subtitleBox = { 167, 151, 760, 174 },
+		rule = { 515, 1195, 132.5, 854 },
+		ruleLook = { icon = 43, gap = 41, thick = 5 },
+	},
+	history = {
+		badge = "badgeClock",
+		badgeBox = { 61, 108, 154, 201 },
+		title = "Run History",
+		titleBox = { 182, 101.5, 580, 160.5 },
+		subtitle = `Your last {Config.HISTORY_LENGTH} runs.`,
+		subtitleBox = { 183, 161.5, 560, 189.5 },
+		rule = { 505, 1165, 151.5, 835 },
+		ruleLook = { icon = 50.5, gap = 43, thick = 6 },
+	},
+	collection = {
+		badge = "badgeCube",
+		badgeBox = { 94, 94, 183, 183 },
+		title = "Collection",
+		titleBox = { 209, 84.5, 580, 141.5 },
+		subtitle = "Every hammer you've found.",
+		subtitleBox = { 210, 141.5, 640, 166.5 },
+		rule = { 465, 1325, 126.5, 836 },
+		ruleLook = { icon = 42, gap = 39, thick = 4 },
+	},
 }
+
+-- the Hammers page's three panels
+local LEFT = Forge.rect(28, 176, 345, 834)
+local CENTRE = Forge.rect(360, 176, 1080, 834)
+local RIGHT = Forge.rect(1092, 177, 1650, 830)
+-- the grid's cards: four columns and four rows
+local CARD_X = { 381, 555, 729, 903 }
+local CARD_W = 164
+local CARD_Y = { 256, 389, 522, 655 }
+local CARD_H = 123
 
 local function idNumber(hammer: HammerData): number
 	return tonumber(string.match(hammer.id, "%d+")) or 0
-end
-
-local function power(hammer: HammerData): number
-	return Hammers.power(hammer)
-end
-
-local function level(hammer: HammerData): number
-	return (Hammers.level(hammer))
 end
 
 local SORTS: { Sort } = {
@@ -112,7 +157,7 @@ local SORTS: { Sort } = {
 	{
 		label = "Power (High → Low)",
 		cmp = function(a, b)
-			local pa, pb = power(a), power(b)
+			local pa, pb = Hammers.power(a), Hammers.power(b)
 			if pa ~= pb then
 				return pa > pb
 			end
@@ -122,7 +167,7 @@ local SORTS: { Sort } = {
 	{
 		label = "Level (High → Low)",
 		cmp = function(a, b)
-			local la, lb = level(a), level(b)
+			local la, lb = Hammers.level(a), Hammers.level(b)
 			if la ~= lb then
 				return la > lb
 			end
@@ -150,17 +195,16 @@ local SORTS: { Sort } = {
 		end,
 	},
 }
+local NEWEST = 5 -- the sort Recent uses
 
 -- what's showing
 local sub: SubTab = "hammers"
 local category: Category = "all"
 local rarityFilter: { [string]: boolean } = {}
-local family: string? = nil
 local search = ""
 local sortIndex = 1
-local big = false -- the grid toggle: 4 x 3 bigger cards instead of 5 x 4
 local pageIndex = 1
-local selected: string? = nil -- hammer id (Hammers) or template id (Collection)
+local selected: string? = nil -- hammer id
 local sellArmed: string? = nil
 local bulkArmed = false
 
@@ -169,68 +213,91 @@ local page: Frame? = nil
 local slots: { Slot } = {}
 local previews: { [string]: Forge.Shown } = {}
 local detailShown: Forge.Shown? = nil
-local categoryRows: { [Category]: { frame: TextButton, count: TextLabel } } = {}
-local rarityRows: { [string]: { box: Frame, tick: Frame, count: TextLabel } } = {}
+local categoryRows: { [Category]: { frame: TextButton, count: TextLabel, name: TextLabel } } = {}
+local rarityRows: { [string]: { tick: Frame, box: Frame, count: TextLabel } } = {}
 local subButtons: { [SubTab]: TextButton } = {}
+local subPages: { [SubTab]: GuiObject } = {}
+local headings: { [SubTab]: Frame } = {}
 local materialCards: { [string]: { [string]: any } } = {}
-local openList: Frame? = nil
+local statColumns: { { icon: Frame, name: TextLabel, value: TextLabel } } = {}
+local openList: GuiObject? = nil
+local subListeners: { () -> () } = {}
 
 local rebuild: () -> ()
 
 ---------------------------------------------------------------------------
 -- Small parts
 ---------------------------------------------------------------------------
-local function label(props: { [string]: any }): TextLabel
-	local defaults: { [string]: any } =
-		{ FontFace = Forge.Fonts.body, TextStrokeTransparency = 0.7 }
-	for key, value in props do
-		defaults[key] = value
-	end
-	return Forge.text(defaults)
+-- Lettering at a reference box inside `rect`.
+local function word(
+	parent: GuiObject,
+	rect: Rect,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	props: { [string]: any },
+	outline: number?
+): TextLabel
+	props.Parent = parent
+	return Forge.label(Forge.box(rect, x0, y0, x1, y1, props), outline)
 end
 
+-- A plain frame at a reference box inside `rect`.
+local function box(
+	parent: GuiObject,
+	rect: Rect,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	props: { [string]: any }?
+): Frame
+	local p = Forge.box(rect, x0, y0, x1, y1, props)
+	if p.BackgroundTransparency == nil then
+		p.BackgroundTransparency = 1
+	end
+	p.BorderSizePixel = 0
+	p.Parent = parent
+	return UI.new("Frame", p) :: Frame
+end
+
+-- An invisible button over the whole of `parent`.
 local function hit(parent: GuiObject, onClick: () -> ()): TextButton
 	local button = UI.new("TextButton", {
 		Name = "Hit",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Text = "",
-		ZIndex = parent.ZIndex + 2,
+		ZIndex = parent.ZIndex + 3,
 		Parent = parent,
 	}) :: TextButton
 	button.Activated:Connect(onClick)
 	return button
 end
 
-local function divider(parent: GuiObject, y: number)
-	UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, y),
-		Size = UDim2.new(0.86, 0, 0, 2),
-		BackgroundColor3 = C.line,
-		BackgroundTransparency = 0.3,
-		BorderSizePixel = 0,
-		Parent = parent,
+-- A thin line across a panel at y, fading at its ends.
+local function divider(parent: GuiObject, rect: Rect, x0: number, x1: number, y: number)
+	local line = box(parent, rect, x0, y - 1, x1, y + 1, {
+		Name = "Divider",
+		BackgroundColor3 = Color3.fromHex("#8C6A50"),
+		BackgroundTransparency = 0.2,
+	})
+	UI.new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.6),
+			NumberSequenceKeypoint.new(0.15, 0),
+			NumberSequenceKeypoint.new(0.85, 0),
+			NumberSequenceKeypoint.new(1, 0.6),
+		}),
+		Parent = line,
 	})
 end
 
--- A little rotated gem in a rarity's colour.
-local function gem(parent: GuiObject, color: Color3, props: { [string]: any }): Frame
-	local frame = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Rotation = 45,
-		BackgroundColor3 = color,
-		BorderSizePixel = 0,
-		Parent = parent,
-	}, {
-		UI.cornerPx(3),
-		UI.stroke(color:Lerp(Color3.new(1, 1, 1), 0.55), 1.5, 0),
-	}) :: Frame
-	for key, value in props do
-		(frame :: any)[key] = value
-	end
-	return frame
+-- "Celestial Ore Hammer" -> "Celestial Ore\nHammer", as the cards set it.
+local function twoLines(name: string): string
+	local head = string.match(name, "^(.-) Hammer$")
+	return if head then `{head}\nHammer` else name
 end
 
 local function closeList()
@@ -240,119 +307,20 @@ local function closeList()
 	end
 end
 
--- A dropdown: a dark button showing the choice; clicking it lists the
--- options under it, over everything else on the page.
-local function dropdown(
-	parent: GuiObject,
-	props: { [string]: any },
-	options: () -> { string },
-	onPick: (index: number) -> ()
-): TextButton
-	local button: TextButton
-	button = Forge.button(props, "dark", function()
-		if openList then
-			closeList()
-			return
-		end
-		local root = page
-		if not root then
-			return
-		end
-		local list = options()
-		local origin = root.AbsolutePosition
-		local at = button.AbsolutePosition
-		local size = button.AbsoluteSize
-		local rowH = math.max(26, math.floor(size.Y * 0.9))
-		local height = rowH * #list + 8
-		local y = at.Y - origin.Y + size.Y + 4
-		if y + height > root.AbsoluteSize.Y then
-			y = at.Y - origin.Y - height - 4 -- no room below: open upward
-		end
-		local catcher = UI.new("TextButton", {
-			Name = "Dropdown",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Text = "",
-			ZIndex = 40,
-			Parent = root,
-		}) :: TextButton
-		catcher.Activated:Connect(closeList)
-		local box = Forge.panel({
-			Position = UDim2.fromOffset(at.X - origin.X, y),
-			Size = UDim2.fromOffset(size.X, height),
-			ZIndex = 41,
-			Parent = catcher,
-		})
-		for i, text in list do
-			local row = UI.new("TextButton", {
-				Position = UDim2.fromOffset(4, 4 + (i - 1) * rowH),
-				Size = UDim2.new(1, -8, 0, rowH),
-				AutoButtonColor = false,
-				BackgroundColor3 = C.cardTop,
-				BackgroundTransparency = 1,
-				Text = "",
-				ZIndex = 42,
-				Parent = box,
-			}, { UI.cornerPx(7) }) :: TextButton
-			label({
-				Position = UDim2.fromScale(0.06, 0.18),
-				Size = UDim2.fromScale(0.9, 0.64),
-				Text = text,
-				ZIndex = 43,
-				Parent = row,
-			})
-			row.MouseEnter:Connect(function()
-				row.BackgroundTransparency = 0.2
-			end)
-			row.MouseLeave:Connect(function()
-				row.BackgroundTransparency = 1
-			end)
-			row.Activated:Connect(function()
-				Sounds.play("click", 1.4)
-				closeList()
-				onPick(i)
-			end)
-		end
-		openList = catcher
-	end)
-	local text = button:FindFirstChild("Label")
-	if text and text:IsA("TextLabel") then
-		text.TextXAlignment = Enum.TextXAlignment.Left
-	end
-	Forge.icon("down", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.96, 0.5),
-		Size = UDim2.fromScale(0.46, 0.46),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		ZIndex = button.ZIndex + 1,
-		Parent = button,
-	})
-	button.Parent = parent
-	return button
-end
-
 ---------------------------------------------------------------------------
--- Top: the four tabs and the heading
+-- Top: the four tabs and the headings
 ---------------------------------------------------------------------------
 local function styleSubTabs()
-	for id, button in subButtons do
-		local active = id == sub
-		local fill = button:FindFirstChildOfClass("UIGradient")
-		if fill then
-			fill.Color = if active
-				then ColorSequence.new(C.goldLight, C.goldDark)
-				else ColorSequence.new(Color3.fromHex("#30242A"), Color3.fromHex("#1E161A"))
-		end
-		local edge = button:FindFirstChildOfClass("UIStroke")
-		if edge then
-			edge.Color = if active then C.goldEdge else Color3.fromHex("#7E6454")
-			edge.Thickness = if active then 2 else 1.5
-		end
+	local at = TABS_AT[sub]
+	for i, tab in SUBTABS do
+		local button = subButtons[tab.id]
+		local x = at.x[i]
+		button.Position, button.Size = Forge.at(SCREEN, x[1], at.y[1], x[2], at.y[2])
+		Forge.stylePill(button, if tab.id == sub then "gold" else "tab")
 	end
-	local heading = HEADINGS[sub]
-	refs.title.Text = heading[1]
-	refs.subtitle.Text = heading[2]
-	Forge.setIcon(refs.badgeIcon, BADGES[sub])
+	for id, heading in headings do
+		heading.Visible = id == sub
+	end
 end
 
 local function setSub(id: SubTab)
@@ -362,249 +330,489 @@ local function setSub(id: SubTab)
 	sub = id
 	pageIndex = 1
 	closeList()
-	selected = nil -- a hammer id and a kind id don't mix
 	styleSubTabs()
 	rebuild()
+	for _, fn in subListeners do
+		fn()
+	end
 end
 
 local function buildTop(root: Frame)
-	local row = UI.new("Frame", {
-		Name = "SubTabs",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.42, -0.012),
-		Size = UDim2.fromScale(0.62, 0.075),
-		BackgroundTransparency = 1,
-		Parent = root,
-	})
-	UI.new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0.012, 0),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = row,
-	})
-	for i, tab in SUBTABS do
-		local button = Forge.button(
+	for _, tab in SUBTABS do
+		local button = Forge.pill(
 			{
-				Size = UDim2.fromScale(0.235, 1),
-				Text = "",
-				LayoutOrder = i,
-				Parent = row,
+				Name = tab.id,
+				Text = tab.label,
+				ZIndex = 2,
+				Parent = root,
 			},
 			"tab",
 			function()
 				setSub(tab.id)
-			end
+			end,
+			12
 		)
+		local label = button:FindFirstChild("Label") :: TextLabel
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.625, 0.5)
+		label.Size = UDim2.fromScale(0.62, 0.5)
 		Forge.icon(tab.icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.07, 0.5),
-			Size = UDim2.fromScale(0.62, 0.62),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.22, 0.5),
+			Size = UDim2.fromScale(0.95, 0.95),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			ZIndex = button.ZIndex + 1,
-			Parent = button,
-		})
-		label({
-			Position = UDim2.fromScale(0.3, 0.2),
-			Size = UDim2.fromScale(0.66, 0.6),
-			Text = tab.label,
 			ZIndex = button.ZIndex + 1,
 			Parent = button,
 		})
 		subButtons[tab.id] = button
 	end
-
-	-- the heading: a gold hammer badge, the title and a line under it
-	local badge = UI.new("Frame", {
-		Position = UDim2.fromScale(0, 0.0),
-		Size = UDim2.fromScale(0.105, 0.105),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromHex("#3A2A26"),
-		BorderSizePixel = 0,
-		Parent = root,
-	}, { UI.corner(1), UI.stroke(C.goldEdge, 2.5, 0) })
-	refs.badgeIcon = Forge.icon("hammer", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.66, 0.66),
-		Color = Color3.fromHex("#FFF0C8"),
-		Accent = C.goldLight,
-		Parent = badge,
-	})
-	refs.title = Forge.text({
-		Position = UDim2.fromScale(0.075, 0.0),
-		Size = UDim2.fromScale(0.4, 0.062),
-		FontFace = Forge.Fonts.display,
-		TextColor3 = CREAM,
-		TextStrokeTransparency = 0.3,
-		Text = "",
-		Parent = root,
-	})
-	refs.subtitle = Forge.text({
-		Position = UDim2.fromScale(0.076, 0.064),
-		Size = UDim2.fromScale(0.4, 0.034),
-		FontFace = Forge.Fonts.light,
-		TextColor3 = C.muted,
-		TextStrokeTransparency = 0.7,
-		Text = "",
-		Parent = root,
-	})
+	for id, spec in HEADINGS do
+		local holder = UI.new("Frame", {
+			Name = `Heading_{id}`,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Visible = false,
+			Parent = root,
+		}) :: Frame
+		Forge.heading(holder, SCREEN, spec)
+		headings[id] = holder
+	end
 end
 
 ---------------------------------------------------------------------------
--- Left: categories, rarities, material type, auto-sell
+-- Hammers: the left panel
 ---------------------------------------------------------------------------
 local function setCategory(id: Category)
-	category = id
-	pageIndex = 1
-	rebuild()
+	if category ~= id then
+		Sounds.play("click", 1.4)
+		category = id
+		pageIndex = 1
+		rebuild()
+	end
 end
 
 local function toggleRarity(id: string)
+	Sounds.play("click", 1.4)
 	rarityFilter[id] = if rarityFilter[id] then nil else true
 	bulkArmed = false
 	pageIndex = 1
 	rebuild()
 end
 
-local function buildCategories(left: Frame)
-	local cats = UI.new("Frame", {
-		Name = "Categories",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Parent = left,
-	})
-	refs.categories = cats
-	label({
-		Position = UDim2.fromScale(0.1, 0.02),
-		Size = UDim2.fromScale(0.8, 0.045),
-		TextColor3 = CREAM,
-		Text = "Categories",
-		Parent = cats,
-	})
-	local list: { { id: Category, label: string, icon: string } } = {
-		{ id = "all", label = "All Hammers", icon = "hammer" },
-		{ id = "equipped", label = "Equipped", icon = "check" },
-		{ id = "favorites", label = "Favorites", icon = "star" },
-		{ id = "recent", label = "Recent", icon = "clock" },
-	}
-	for i, item in list do
-		local row = UI.new("TextButton", {
-			Position = UDim2.fromScale(0.05, 0.075 + (i - 1) * 0.056),
-			Size = UDim2.fromScale(0.9, 0.05),
-			AutoButtonColor = false,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 1,
-			Text = "",
-			Parent = cats,
-		}, {
-			UI.cornerPx(8),
-			UI.new(
-				"UIGradient",
-				{ Color = ColorSequence.new(C.goldLight, C.goldDark), Rotation = 90 }
-			),
-		}) :: TextButton
-		Forge.icon(item.icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.04, 0.5),
-			Size = UDim2.fromScale(0.7, 0.7),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Parent = row,
-		})
-		label({
-			Position = UDim2.fromScale(0.22, 0.16),
-			Size = UDim2.fromScale(0.56, 0.68),
-			FontFace = Forge.Fonts.light,
-			TextColor3 = CREAM,
-			Text = item.label,
-			Parent = row,
-		})
-		local count = label({
-			Position = UDim2.fromScale(0.7, 0.16),
-			Size = UDim2.fromScale(0.26, 0.68),
-			TextXAlignment = Enum.TextXAlignment.Right,
-			FontFace = Forge.Fonts.light,
-			TextColor3 = CREAM,
-			Text = "0",
-			Parent = row,
-		})
-		row.Activated:Connect(function()
-			Sounds.play("click", 1.4)
-			setCategory(item.id)
-		end)
-		categoryRows[item.id] = { frame = row, count = count }
-	end
-	divider(cats, 0.31)
+local CATEGORY_ROWS: { { id: Category, label: string, icon: string, y: number } } = {
+	{ id = "all", label = "All Hammers", icon = "tabHammer", y = 261.5 },
+	{ id = "equipped", label = "Equipped", icon = "checkGreen", y = 303 },
+	{ id = "favorites", label = "Favorites", icon = "starGold", y = 340 },
+	{ id = "recent", label = "Recent", icon = "clockGold", y = 376.5 },
+}
 
-	label({
-		Position = UDim2.fromScale(0.1, 0.325),
-		Size = UDim2.fromScale(0.8, 0.045),
-		TextColor3 = CREAM,
-		Text = "Rarity",
-		Parent = cats,
-	})
+local function buildLeft(root: Frame)
+	local panel = Forge.goldPanel(
+		Forge.box(SCREEN, LEFT.x0, LEFT.y0, LEFT.x1, LEFT.y1, { Name = "Left", Parent = root }),
+		24
+	)
+	Forge.refIcon("tag", LEFT, 54, 190, 100, 236, { Parent = panel })
+	word(panel, LEFT, 113, 195, 330, 227, { Text = "Categories" }, 2)
+
+	for _, row in CATEGORY_ROWS do
+		local y = row.y
+		local rowRect = Forge.rect(43, y - 20.5, 329, y + 20.5)
+		local button = UI.new(
+			"TextButton",
+			Forge.box(LEFT, rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y1, {
+				Name = row.id,
+				AutoButtonColor = false,
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = 1,
+				Text = "",
+				Parent = panel,
+			})
+		) :: TextButton
+		UI.new("UIGradient", { Name = "Fill", Rotation = 90, Parent = button })
+		Forge.corner(button, 10)
+		Forge.goldRim(button, Forge.RIM_BRIGHT, 2).Enabled = false
+		Forge.refIcon(row.icon, rowRect, 56, y - 17, 92, y + 17, { ZIndex = 2, Parent = button })
+		local name = word(button, rowRect, 106, y - 12.5, 260, y + 12.5, {
+			Name = "Name",
+			Text = row.label,
+			ZIndex = 2,
+		}, 1.5)
+		local count = word(button, rowRect, 250, y - 12.5, 314, y + 12.5, {
+			Name = "Count",
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Text = "0",
+			ZIndex = 2,
+		}, 1.5)
+		button.Activated:Connect(function()
+			setCategory(row.id)
+		end)
+		categoryRows[row.id] = { frame = button, count = count, name = name }
+	end
+	divider(panel, LEFT, 51, 322, 407)
+
+	Forge.refIcon("layers", LEFT, 54, 412, 100, 458, { Parent = panel })
+	word(panel, LEFT, 113, 420, 330, 452, { Text = "Rarity" }, 2)
 	for i, rarity in Config.RARITIES do
-		local color = Color3.fromHex(rarity.color)
-		local row = UI.new("TextButton", {
-			Position = UDim2.fromScale(0.06, 0.375 + (i - 1) * 0.044),
-			Size = UDim2.fromScale(0.88, 0.04),
-			BackgroundTransparency = 1,
-			Text = "",
-			Parent = cats,
-		}) :: TextButton
-		local box = UI.new("Frame", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.fromScale(0.66, 0.66),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = Color3.fromHex("#241A1C"),
+		local y = 475 + (i - 1) * 30.6
+		local rowRect = Forge.rect(50, y - 15, 330, y + 15)
+		local button = UI.new(
+			"TextButton",
+			Forge.box(LEFT, rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y1, {
+				Name = rarity.id,
+				BackgroundTransparency = 1,
+				Text = "",
+				Parent = panel,
+			})
+		) :: TextButton
+		local check = Forge.inset(
+			Forge.box(rowRect, 58, y - 11.5, 81, y + 11.5, { Name = "Box", Parent = button }),
+			Color3.fromHex("#1C1314"),
+			Color3.fromHex("#6A5450"),
+			4,
+			1.5
+		)
+		local tick = UI.new("Frame", {
+			Name = "Tick",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromHex("#F7B92E"),
 			BorderSizePixel = 0,
-			Parent = row,
-		}, { UI.cornerPx(4), UI.stroke(C.dim, 1.5, 0.1) }) :: Frame
-		local tick = Forge.icon("check", {
+			Visible = false,
+			Parent = check,
+		}) :: Frame
+		Forge.corner(tick, 4)
+		Forge.icon("check", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1.1, 1.1),
-			Visible = false,
-			Parent = box,
+			Size = UDim2.fromScale(0.86, 0.86),
+			Color = DARK_INK,
+			Accent = DARK_INK,
+			Parent = tick,
 		})
-		gem(
-			row,
-			color,
-			{ Position = UDim2.fromScale(0.2, 0.5), Size = UDim2.fromScale(0.46, 0.46) }
-		)
-		label({
-			Position = UDim2.fromScale(0.28, 0.1),
-			Size = UDim2.fromScale(0.52, 0.8),
-			TextColor3 = color,
+		Forge.refIcon(Forge.gem(rarity.id), rowRect, 98, y - 13, 124, y + 13, { Parent = button })
+		word(button, rowRect, 138, y - 12, 300, y + 12, {
+			TextColor3 = Forge.rarityText(rarity.id),
 			Text = rarity.id,
-			Parent = row,
-		})
-		local count = label({
-			Position = UDim2.fromScale(0.72, 0.1),
-			Size = UDim2.fromScale(0.28, 0.8),
+		}, 1.5)
+		local count = word(button, rowRect, 280, y - 12, 318, y + 12, {
 			TextXAlignment = Enum.TextXAlignment.Right,
-			FontFace = Forge.Fonts.light,
-			TextColor3 = CREAM,
 			Text = "0",
-			Parent = row,
-		})
-		row.Activated:Connect(function()
-			Sounds.play("click", 1.5)
+		}, 1.5)
+		button.Activated:Connect(function()
 			toggleRarity(rarity.id)
 		end)
-		rarityRows[rarity.id] = { box = box, tick = tick, count = count }
+		rarityRows[rarity.id] = { tick = tick, box = check, count = count }
 	end
+	divider(panel, LEFT, 51, 322, 722)
+
+	local autoRect = Forge.rect(43, 745, 331, 808)
+	local autoSell = Forge.pill(
+		Forge.box(LEFT, autoRect.x0, autoRect.y0, autoRect.x1, autoRect.y1, {
+			Name = "AutoSell",
+			Text = "Auto-Sell Dupes: On",
+			Parent = panel,
+		}),
+		"green",
+		function()
+			local profile = State.profile
+			if profile then
+				Actions.setAutoSell(not profile.autoSell)
+			end
+		end,
+		16
+	)
+	local label = autoSell:FindFirstChild("Label") :: TextLabel
+	label.AnchorPoint = Vector2.new(0, 0.5)
+	label.Position = UDim2.fromScale((112 - 43) / 288, 0.5)
+	label.Size = UDim2.fromScale((322 - 112) / 288, 27 / 63)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	refs.autoSellIcon = Forge.refIcon("checkCircle", autoRect, 57, 755, 102, 800, {
+		ZIndex = autoSell.ZIndex + 1,
+		Parent = autoSell,
+	})
+	refs.autoSell = autoSell
+end
+
+---------------------------------------------------------------------------
+-- Hammers: the grid
+---------------------------------------------------------------------------
+local function choose(id: string)
+	if selected ~= id then
+		Sounds.play("click", 1.5)
+		selected = id
+		sellArmed = nil
+		rebuild()
+	end
+end
+
+local function makeSlot(panel: Frame, index: number): Slot
+	local column = (index - 1) % 4 + 1
+	local row = (index - 1) // 4 + 1
+	local x0, y0 = CARD_X[column], CARD_Y[row]
+	local card = Forge.rect(x0, y0, x0 + CARD_W, y0 + CARD_H)
+	local frame = UI.new(
+		"Frame",
+		Forge.box(CENTRE, card.x0, card.y0, card.x1, card.y1, {
+			Name = `Card{index}`,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Parent = panel,
+		})
+	) :: Frame
+	local fill =
+		UI.new("UIGradient", { Name = "Fill", Rotation = 90, Parent = frame }) :: UIGradient
+	Forge.corner(frame, 12)
+	local rim = Forge.stroke(frame, Color3.new(1, 1, 1), 1.5, 0.55)
+	rim.Name = "Rim"
+	-- the picked card's glow (shown on it alone)
+	local glow = Forge.halo(frame, Color3.fromHex("#F7A020"), 8, 0.6, 12)
+	glow.Name = "Picked"
+	local preview =
+		box(frame, card, x0 + 24, y0 - 1, x0 + CARD_W - 24, y0 + 70, { Name = "Preview" })
+	local name = word(frame, card, x0 + 6, y0 + 63, x0 + CARD_W - 6, y0 + 103, {
+		Name = "Name",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = true,
+		Text = "",
+		ZIndex = 2,
+	}, 1.5)
+	local chance = word(frame, card, x0 + 8, y0 + 105, x0 + CARD_W - 8, y0 + 125, {
+		Name = "Chance",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "",
+		ZIndex = 2,
+	}, 1.2)
+	local slot: Slot
+	hit(frame, function()
+		if slot.id then
+			choose(slot.id)
+		end
+	end)
+	local star = UI.new(
+		"TextButton",
+		Forge.box(card, x0 + 120, y0 + 5, x0 + 160, y0 + 41, {
+			Name = "Star",
+			BackgroundTransparency = 1,
+			Text = "",
+			ZIndex = frame.ZIndex + 4,
+			Parent = frame,
+		})
+	) :: TextButton
+	local starIcon = Forge.icon("starOutline", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.82, 0.82),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		ZIndex = star.ZIndex,
+		Parent = star,
+	})
+	star.Activated:Connect(function()
+		local profile = State.profile
+		local id = slot.id
+		if profile and id then
+			Sounds.play("click", 1.6)
+			Actions.favorite(id, not profile.favorites[id])
+		end
+	end)
+	local check = Forge.refIcon("checkGreen", card, x0 + 9, y0 + 7, x0 + 42, y0 + 40, {
+		ZIndex = 3,
+		Visible = false,
+		Parent = frame,
+	})
+	slot = {
+		frame = frame,
+		fill = fill,
+		rim = rim,
+		preview = preview,
+		name = name,
+		chance = chance,
+		star = star,
+		starIcon = starIcon,
+		check = check,
+	}
+	return slot
+end
+
+-- The sort's list of choices, opened under its button.
+local function openSorts()
+	if openList then
+		closeList()
+		return
+	end
+	local root = page
+	local button = refs.sort :: TextButton
+	if not root then
+		return
+	end
+	local catcher = UI.new("TextButton", {
+		Name = "SortList",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		ZIndex = 40,
+		Parent = root,
+	}) :: TextButton
+	catcher.Activated:Connect(closeList)
+	local rowH = 40
+	local list = Forge.rect(742, 242, 1063, 242 + 10 + rowH * #SORTS)
+	local panel = Forge.goldPanel(
+		Forge.box(SCREEN, list.x0, list.y0, list.x1, list.y1, { ZIndex = 41, Parent = catcher }),
+		12,
+		{ inner = 0 }
+	)
+	for i, sort in SORTS do
+		local y0 = list.y0 + 5 + (i - 1) * rowH
+		local rowRect = Forge.rect(list.x0 + 6, y0, list.x1 - 6, y0 + rowH)
+		local row = UI.new(
+			"TextButton",
+			Forge.box(list, rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y1, {
+				AutoButtonColor = false,
+				BackgroundColor3 = Color3.fromHex("#5A3E36"),
+				BackgroundTransparency = if i == sortIndex then 0.3 else 1,
+				Text = "",
+				ZIndex = 42,
+				Parent = panel,
+			})
+		) :: TextButton
+		Forge.corner(row, 8)
+		word(row, rowRect, list.x0 + 20, y0 + 7, list.x1 - 20, y0 + rowH - 7, {
+			FontFace = Forge.Fonts.soft,
+			Text = sort.label,
+			ZIndex = 43,
+		}, 1)
+		row.MouseEnter:Connect(function()
+			row.BackgroundTransparency = 0.15
+		end)
+		row.MouseLeave:Connect(function()
+			row.BackgroundTransparency = if i == sortIndex then 0.3 else 1
+		end)
+		row.Activated:Connect(function()
+			Sounds.play("click", 1.4)
+			closeList()
+			sortIndex = i
+			pageIndex = 1
+			button.Text = `Sort: {sort.label}`
+			rebuild()
+		end)
+	end
+	openList = catcher
+end
+
+local function buildCentre(root: Frame)
+	local panel = Forge.goldPanel(
+		Forge.box(
+			SCREEN,
+			CENTRE.x0,
+			CENTRE.y0,
+			CENTRE.x1,
+			CENTRE.y1,
+			{ Name = "Centre", Parent = root }
+		),
+		24
+	)
+	-- search
+	local searchRect = Forge.rect(379, 191, 721, 238)
+	local searchBox = Forge.inset(
+		Forge.box(CENTRE, searchRect.x0, searchRect.y0, searchRect.x1, searchRect.y1, {
+			Name = "Search",
+			Parent = panel,
+		}),
+		Color3.fromHex("#1B1314"),
+		Color3.fromHex("#6A4C40"),
+		12,
+		1.5
+	)
+	Forge.refIcon("search", searchRect, 392, 200, 422, 230, { Parent = searchBox })
+	local input = UI.new(
+		"TextBox",
+		Forge.box(searchRect, 444, 200, 708, 229, {
+			Name = "Input",
+			BackgroundTransparency = 1,
+			ClearTextOnFocus = false,
+			FontFace = Forge.Fonts.soft,
+			PlaceholderText = "Search hammer...",
+			PlaceholderColor3 = Color3.fromHex("#CDBDB2"),
+			Text = "",
+			TextColor3 = CREAM,
+			TextScaled = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = searchBox,
+		})
+	) :: TextBox
+	input:GetPropertyChangedSignal("Text"):Connect(function()
+		if search ~= input.Text then
+			search = input.Text
+			pageIndex = 1
+			rebuild()
+		end
+	end)
+	-- sort
+	local sortRect = Forge.rect(742, 191, 1063, 238)
+	local sort = Forge.pill(
+		Forge.box(CENTRE, sortRect.x0, sortRect.y0, sortRect.x1, sortRect.y1, {
+			Name = "Sort",
+			Text = `Sort: {SORTS[sortIndex].label}`,
+			Parent = panel,
+		}),
+		"tab",
+		openSorts,
+		12
+	)
+	local sortLabel = sort:FindFirstChild("Label") :: TextLabel
+	sortLabel.FontFace = Forge.Fonts.soft
+	sortLabel.AnchorPoint = Vector2.new(0, 0.5)
+	sortLabel.Position = UDim2.fromScale((761 - 742) / 321, 0.5)
+	sortLabel.Size = UDim2.fromScale((1016 - 761) / 321, 28 / 47)
+	sortLabel.TextXAlignment = Enum.TextXAlignment.Left
+	Forge.refIcon("chevronDown", sortRect, 1024, 203, 1050, 227, {
+		ZIndex = sort.ZIndex + 1,
+		Parent = sort,
+	})
+	refs.sort = sort
+
+	for i = 1, PER_PAGE do
+		table.insert(slots, makeSlot(panel, i))
+	end
+	refs.empty = word(panel, CENTRE, 400, 470, 1040, 510, {
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = RC.muted,
+		Text = "No hammers here yet.",
+		Visible = false,
+	}, 1)
+
+	-- the pager
+	local function pager(x0: number, icon: string, step: number)
+		local r = Forge.rect(x0, 787, x0 + 63, 823)
+		local button = Forge.pill(
+			Forge.box(CENTRE, r.x0, r.y0, r.x1, r.y1, { Name = icon, Text = "", Parent = panel }),
+			"tab",
+			function()
+				closeList()
+				pageIndex += step
+				rebuild()
+			end,
+			9
+		)
+		Forge.refIcon(icon, r, x0 + 19, 791, x0 + 44, 819, {
+			ZIndex = button.ZIndex + 1,
+			Parent = button,
+		})
+	end
+	pager(585, "arrowLeft", -1)
+	pager(805, "arrowRight", 1)
+	refs.pageLabel = word(panel, CENTRE, 660, 790.5, 795, 820.5, {
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "1 / 1",
+	}, 2)
+
 	-- with rarities ticked: sell every plain hammer of them (two presses)
-	local sell, setSellEnabled = Forge.button(
-		{
-			Position = UDim2.fromScale(0.06, 0.73),
-			Size = UDim2.fromScale(0.88, 0.05),
+	local bulk, setBulk = Forge.pill(
+		Forge.box(CENTRE, 880, 787, 1062, 823, {
+			Name = "BulkSell",
 			Text = "",
 			Visible = false,
-			Parent = cats,
-		},
-		"dark",
+			Parent = panel,
+		}),
+		"grey",
 		function()
 			local profile = State.profile
 			if not profile then
@@ -622,575 +830,289 @@ local function buildCategories(left: Frame)
 				end
 			end
 			rebuild()
-		end
+		end,
+		9
 	)
-	refs.bulkSell = sell
-	refs.setBulkSell = setSellEnabled
-	divider(cats, 0.79)
-
-	label({
-		Position = UDim2.fromScale(0.1, 0.8),
-		Size = UDim2.fromScale(0.8, 0.045),
-		TextColor3 = CREAM,
-		Text = "Material Type",
-		Parent = cats,
-	})
-	refs.familyButton = dropdown(cats, {
-		Position = UDim2.fromScale(0.06, 0.85),
-		Size = UDim2.fromScale(0.88, 0.055),
-		Text = "All Materials",
-	}, function()
-		local names = {}
-		for _, item in FAMILIES do
-			table.insert(names, item.label)
-		end
-		return names
-	end, function(index)
-		family = FAMILIES[index].id
-		refs.familyButton.Text = FAMILIES[index].label
-		pageIndex = 1
-		rebuild()
-	end)
-
-	refs.autoSell = Forge.button(
-		{
-			Position = UDim2.fromScale(0.06, 0.925),
-			Size = UDim2.fromScale(0.88, 0.055),
-			Text = "Auto-Sell Dupes: On",
-			Parent = cats,
-		},
-		"green",
-		function()
-			local profile = State.profile
-			if profile then
-				local on = not profile.autoSell
-				Actions.setAutoSell(on)
-				refs.autoSell.Text = if on then "Auto-Sell Dupes: On" else "Auto-Sell Dupes: Off"
-			end
-		end
-	)
+	refs.bulkSell = bulk
+	refs.setBulkSell = setBulk
 end
 
 ---------------------------------------------------------------------------
--- Centre: search, sort, the grid and its pages
+-- Hammers: the picked hammer
 ---------------------------------------------------------------------------
-local function choose(id: string)
-	if selected ~= id then
-		Sounds.play("click", 1.5)
-		selected = id
-		sellArmed = nil
-		rebuild()
-	end
-end
+local STAT_ICONS = { "statPower", "statLuck", "statSpeed", "statGain" }
+local STAT_NAMES = { "Power", "Luck", "Combo\nSpeed", "Combo\nGain" }
+local STAT_COLUMNS: { { icon: { number }, center: number } } = {
+	{ icon = { 1118, 485, 1155, 524 }, center = 1192 },
+	{ icon = { 1261, 486, 1296, 521 }, center = 1325 },
+	{ icon = { 1393, 485, 1428, 522 }, center = 1461 },
+	{ icon = { 1522, 483, 1561, 522 }, center = 1594 },
+}
 
-local function makeSlot(grid: Frame, index: number): Slot
-	local frame = UI.new("Frame", {
-		Name = `Slot{index}`,
-		LayoutOrder = index,
+-- A small gold tag over a section ("Stats", "Special Effect").
+local function goldTag(parent: Frame, x0: number, y0: number, x1: number, y1: number, text: string)
+	local tag = box(parent, RIGHT, x0, y0, x1, y1, {
+		Name = text,
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		Parent = grid,
-	}, {
-		UI.cornerPx(10),
-		UI.new("UIGradient", { Name = "Fill", Rotation = 90 }),
-	}) :: Frame
-	local preview = UI.new("Frame", {
-		Name = "Preview",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.04),
-		Size = UDim2.fromScale(0.9, 0.62),
-		BackgroundTransparency = 1,
-		Parent = frame,
-	}) :: Frame
-	local name = label({
-		Position = UDim2.fromScale(0.04, 0.665),
-		Size = UDim2.fromScale(0.92, 0.15),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = CREAM,
-		TextStrokeTransparency = 0.4,
-		Text = "",
-		Parent = frame,
-	})
-	local chance = label({
-		Position = UDim2.fromScale(0.04, 0.82),
-		Size = UDim2.fromScale(0.92, 0.13),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.light,
-		TextColor3 = CREAM,
-		TextStrokeTransparency = 0.5,
-		Text = "",
-		Parent = frame,
-	})
-	local slot: Slot
-	local pick = hit(frame, function()
-		if slot.id then
-			choose(slot.id)
-		end
-	end)
-	pick.ZIndex = 1
-	local star = UI.new("TextButton", {
-		Name = "Star",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.97, 0.03),
-		Size = UDim2.fromScale(0.2, 0.2),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		BackgroundTransparency = 1,
-		Text = "",
-		ZIndex = 4,
-		Parent = frame,
-	}) :: TextButton
-	local starIcon = Forge.icon("star", {
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 4,
-		Parent = star,
-	})
-	star.Activated:Connect(function()
-		local profile = State.profile
-		local id = slot.id
-		if profile and id and sub == "hammers" then
-			Sounds.play("click", 1.6)
-			Actions.favorite(id, not profile.favorites[id])
-		end
-	end)
-	local check = Forge.icon("check", {
-		Position = UDim2.fromScale(0.04, 0.04),
-		Size = UDim2.fromScale(0.18, 0.18),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		Visible = false,
-		ZIndex = 4,
-		Parent = frame,
-	})
-	slot = {
-		frame = frame,
-		preview = preview,
-		name = name,
-		chance = chance,
-		star = star,
-		starIcon = starIcon,
-		check = check,
-		id = nil,
-	}
-	return slot
-end
-
-local function layoutGrid()
-	local grid = refs.grid :: Frame
-	for _, slot in slots do
-		for _, child in slot.preview:GetChildren() do
-			child.Parent = nil -- keep cached previews out of the destroyed card
-		end
-		slot.frame:Destroy()
-	end
-	table.clear(slots)
-	local columns, rows = if big then 4 else 5, if big then 3 else 4
-	local layout = refs.gridLayout :: UIGridLayout
-	local pad = 0.014
-	layout.CellPadding = UDim2.fromScale(pad, pad * 1.4)
-	layout.CellSize =
-		UDim2.fromScale((1 - pad * (columns - 1)) / columns, (1 - pad * 1.4 * (rows - 1)) / rows)
-	for i = 1, columns * rows do
-		table.insert(slots, makeSlot(grid, i))
-	end
-end
-
-local function perPage(): number
-	return if big then 12 else 20
-end
-
-local function buildCentre(centre: Frame)
-	-- search box
-	local searchBox = UI.new("Frame", {
-		Position = UDim2.fromScale(0.03, 0.025),
-		Size = UDim2.fromScale(0.5, 0.07),
-		BackgroundColor3 = Color3.fromHex("#21181A"),
-		BorderSizePixel = 0,
-		Parent = centre,
-	}, { UI.cornerPx(8), UI.stroke(C.line, 1.5, 0.1) })
-	Forge.icon("search", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.03, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Parent = searchBox,
-	})
-	local input = UI.new("TextBox", {
-		Position = UDim2.fromScale(0.15, 0.15),
-		Size = UDim2.fromScale(0.82, 0.7),
-		BackgroundTransparency = 1,
-		ClearTextOnFocus = false,
-		FontFace = Forge.Fonts.light,
-		PlaceholderText = "Search hammer or material...",
-		PlaceholderColor3 = C.dim,
-		Text = "",
-		TextColor3 = CREAM,
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = searchBox,
-	}) :: TextBox
-	input:GetPropertyChangedSignal("Text"):Connect(function()
-		search = input.Text
-		pageIndex = 1
-		rebuild()
-	end)
-
-	refs.sortButton = dropdown(centre, {
-		Position = UDim2.fromScale(0.555, 0.025),
-		Size = UDim2.fromScale(0.33, 0.07),
-		Text = `Sort: {SORTS[1].label}`,
-	}, function()
-		local names = {}
-		for _, sort in SORTS do
-			table.insert(names, sort.label)
-		end
-		return names
-	end, function(index)
-		sortIndex = index
-		refs.sortButton.Text = `Sort: {SORTS[index].label}`
-		pageIndex = 1
-		rebuild()
-	end)
-	local toggle = Forge.button(
-		{
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(0.97, 0.025),
-			Size = UDim2.fromScale(0.07, 0.07),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Text = "",
-			Parent = centre,
-		},
-		"dark",
-		function()
-			big = not big
-			pageIndex = 1
-			layoutGrid()
-			rebuild()
-		end
-	)
-	UI.new("UIAspectRatioConstraint", { AspectRatio = 1, Parent = toggle })
-	Forge.icon("grid", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
-		ZIndex = toggle.ZIndex + 1,
-		Parent = toggle,
-	})
-
-	local grid = UI.new("Frame", {
-		Name = "Grid",
-		Position = UDim2.fromScale(0.03, 0.115),
-		Size = UDim2.fromScale(0.94, 0.77),
-		BackgroundTransparency = 1,
-		Parent = centre,
-	})
-	refs.grid = grid
-	refs.gridLayout = UI.new("UIGridLayout", {
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Parent = grid,
-	})
-	refs.empty = Forge.text({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromScale(0.8, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.light,
-		TextColor3 = C.dim,
-		TextStrokeTransparency = 1,
-		Text = "No hammers match.",
-		Visible = false,
-		Parent = centre,
-	})
-	layoutGrid()
-
-	-- pager: < 1 / 21 >
-	local function pagerButton(x: number, icon: string, step: number)
-		local button = Forge.button(
-			{
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(x, 0.94),
-				Size = UDim2.fromScale(0.1, 0.065),
-				Text = "",
-				Parent = centre,
-			},
-			"dark",
-			function()
-				pageIndex += step
-				rebuild()
-			end
-		)
-		Forge.icon(icon, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.62, 0.62),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			ZIndex = button.ZIndex + 1,
-			Parent = button,
-		})
-	end
-	pagerButton(0.36, "back", -1)
-	pagerButton(0.64, "next", 1)
-	refs.pageLabel = label({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.94),
-		Size = UDim2.fromScale(0.16, 0.05),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = CREAM,
-		Text = "1 / 1",
-		Parent = centre,
-	})
-end
-
----------------------------------------------------------------------------
--- Right: the selected hammer
----------------------------------------------------------------------------
-local function statBox(parent: Frame, index: number): { [string]: any }
-	local x = 0.03 + (index - 1) * 0.2425
-	local box = UI.new("Frame", {
-		Position = UDim2.fromScale(x, 0.32),
-		Size = UDim2.fromScale(0.23, 0.6),
-		BackgroundTransparency = 1,
-		Parent = parent,
-	})
-	local icon = Forge.icon("impact", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.fromScale(0.6, 0.6),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Parent = box,
-	})
-	local name = label({
-		Position = UDim2.fromScale(0.34, 0.08),
-		Size = UDim2.fromScale(0.66, 0.36),
-		FontFace = Forge.Fonts.light,
-		TextColor3 = C.muted,
-		Text = "",
-		Parent = box,
-	})
-	local value = label({
-		Position = UDim2.fromScale(0.34, 0.46),
-		Size = UDim2.fromScale(0.66, 0.44),
-		TextColor3 = CREAM,
-		Text = "",
-		Parent = box,
-	})
-	return { icon = icon, name = name, value = value }
-end
-
-local function buildDetails(right: Frame)
-	-- the title tab on the panel's top edge
-	local tab = Forge.panel({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.0),
-		Size = UDim2.fromScale(0.66, 0.07),
-		ZIndex = 3,
-		Parent = right,
-	})
-	local tabEdge = tab:FindFirstChildOfClass("UIStroke")
-	if tabEdge then
-		tabEdge.Color = C.goldEdge
-		tabEdge.Thickness = 2
-	end
-	Forge.icon("star", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.07, 0.5),
-		Size = UDim2.fromScale(0.66, 0.66),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		ZIndex = 4,
-		Parent = tab,
-	})
-	refs.detailTitle = Forge.text({
-		Position = UDim2.fromScale(0.2, 0.16),
-		Size = UDim2.fromScale(0.75, 0.68),
-		FontFace = Forge.Fonts.display,
-		TextColor3 = CREAM,
-		TextStrokeTransparency = 0.3,
-		Text = "Equipped Hammer",
-		ZIndex = 4,
-		Parent = tab,
-	})
-
-	refs.detailStar = UI.new("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.965, 0.065),
-		Size = UDim2.fromScale(0.1, 0.1),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		BackgroundColor3 = Color3.fromHex("#3A2A2D"),
-		AutoButtonColor = false,
-		Text = "",
-		Parent = right,
-	}, { UI.cornerPx(8), UI.stroke(C.line, 1.5, 0.1) })
-	refs.detailStarIcon = Forge.icon("star", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.72, 0.72),
-		Parent = refs.detailStar,
-	})
-	refs.detailStar.Activated:Connect(function()
-		local profile = State.profile
-		if profile and selected and sub == "hammers" then
-			Sounds.play("click", 1.6)
-			Actions.favorite(selected, not profile.favorites[selected])
-		end
-	end)
-
-	refs.glowHolder = UI.new("Frame", {
-		Position = UDim2.fromScale(0.02, 0.06),
-		Size = UDim2.fromScale(0.46, 0.38),
-		BackgroundTransparency = 1,
-		Parent = right,
-	})
-	refs.detailPreview = UI.new("Frame", {
-		Position = UDim2.fromScale(0.02, 0.06),
-		Size = UDim2.fromScale(0.46, 0.38),
-		BackgroundTransparency = 1,
+		BackgroundTransparency = 0,
 		ZIndex = 2,
-		Parent = right,
 	})
-	refs.detailName = Forge.text({
-		Position = UDim2.fromScale(0.48, 0.12),
-		Size = UDim2.fromScale(0.4, 0.065),
-		FontFace = Forge.Fonts.display,
-		TextColor3 = CREAM,
-		TextStrokeTransparency = 0.3,
-		Text = "",
-		Parent = right,
+	UI.new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromHex("#FFD650"), Color3.fromHex("#F2A21C")),
+		Rotation = 90,
+		Parent = tag,
 	})
-	refs.detailBadge = Forge.badge({
-		Position = UDim2.fromScale(0.5, 0.2),
-		Size = UDim2.fromScale(0.34, 0.048),
-		Text = "",
-		Parent = right,
-	}, C.gold)
-	local function infoLine(y: number, icon: string): TextLabel
-		Forge.icon(icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.5, y + 0.02),
-			Size = UDim2.fromScale(0.04, 0.04),
-			SizeConstraint = Enum.SizeConstraint.RelativeXX,
-			Parent = right,
-		})
-		return label({
-			Position = UDim2.fromScale(0.56, y),
-			Size = UDim2.fromScale(0.42, 0.04),
-			FontFace = Forge.Fonts.light,
-			TextColor3 = CREAM,
-			Text = "",
-			Parent = right,
-		})
-	end
-	refs.detailMaterial = infoLine(0.27, "block")
-	refs.detailChance = infoLine(0.32, "clock")
-	refs.detailOwned = infoLine(0.37, "hammers")
-	refs.detailDescription = Forge.text({
-		Position = UDim2.fromScale(0.05, 0.445),
-		Size = UDim2.fromScale(0.9, 0.08),
-		FontFace = Forge.Fonts.light,
-		TextColor3 = C.muted,
-		TextStrokeTransparency = 1,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Text = "",
-		Parent = right,
-	})
-	UI.textLimit(17, 9).Parent = refs.detailDescription
+	Forge.corner(tag, 10)
+	Forge.goldRim(tag, Forge.RIM_BRIGHT, 1.5)
+	Forge.label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromScale(0.88, 0.8),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = DARK_INK,
+		Text = text,
+		ZIndex = 3,
+		Parent = tag,
+	}, 0)
+end
 
-	-- Stats
-	local stats = Forge.card({
-		Position = UDim2.fromScale(0.04, 0.535),
-		Size = UDim2.fromScale(0.92, 0.155),
-		Parent = right,
-	})
-	label({
-		Position = UDim2.fromScale(0.04, 0.05),
-		Size = UDim2.fromScale(0.5, 0.25),
-		FontFace = Forge.Fonts.display,
-		TextColor3 = GOLD_TEXT,
-		Text = "Stats",
-		Parent = stats,
-	})
-	refs.statBoxes = {}
-	for i = 1, 4 do
-		refs.statBoxes[i] = statBox(stats, i)
+local function buildRight(root: Frame)
+	local panel = Forge.goldPanel(
+		Forge.box(SCREEN, RIGHT.x0, RIGHT.y0, RIGHT.x1, RIGHT.y1, { Name = "Right", Parent = root }),
+		24
+	)
+	-- the banner over the panel's top edge, with pointed ends
+	local bannerRect = Forge.rect(1186, 145, 1557, 197)
+	for i, x in { bannerRect.x0 + 3, bannerRect.x1 - 3 } do
+		local tip = UI.new(
+			"Frame",
+			Forge.box(SCREEN, x - 13, 158, x + 13, 184, {
+				Name = "Tip",
+				Rotation = 45,
+				BackgroundColor3 = Color3.fromHex("#2C1C1A"),
+				BorderSizePixel = 0,
+				ZIndex = 3,
+				Parent = root,
+			})
+		) :: Frame
+		Forge.corner(tip, 4)
+		Forge.stroke(tip, Color3.fromHex("#E8A848"), 2)
+		-- and a gold dot in its point
+		local dot = if i == 1 then x - 9 else x + 9
+		Forge.corner(
+			UI.new(
+				"Frame",
+				Forge.box(SCREEN, dot - 3.5, 167.5, dot + 3.5, 174.5, {
+					Name = "Dot",
+					Rotation = 45,
+					BackgroundColor3 = Color3.fromHex("#F6C04E"),
+					BorderSizePixel = 0,
+					ZIndex = 4,
+					Parent = root,
+				})
+			),
+			1
+		)
 	end
+	local banner = Forge.inset(
+		Forge.box(SCREEN, bannerRect.x0, bannerRect.y0, bannerRect.x1, bannerRect.y1, {
+			Name = "Banner",
+			ZIndex = 4,
+			Parent = root,
+		}),
+		Color3.fromHex("#2C1C1A"),
+		Color3.fromHex("#E8A848"),
+		10,
+		2
+	)
+	Forge.refIcon("starGold", bannerRect, 1208, 153, 1250, 190, { ZIndex = 5, Parent = banner })
+	refs.detailTitle = word(banner, bannerRect, 1264, 155, 1540, 186, {
+		Text = "Equipped Hammer",
+		ZIndex = 5,
+	}, 2)
 
-	-- Special Effect
-	local effect = Forge.card({
-		Position = UDim2.fromScale(0.04, 0.705),
-		Size = UDim2.fromScale(0.92, 0.18),
-		Parent = right,
-	})
-	label({
-		Position = UDim2.fromScale(0.04, 0.04),
-		Size = UDim2.fromScale(0.6, 0.2),
-		FontFace = Forge.Fonts.display,
-		TextColor3 = GOLD_TEXT,
-		Text = "Special Effect",
-		Parent = effect,
-	})
-	refs.effectIconBox = UI.new("Frame", {
-		Position = UDim2.fromScale(0.04, 0.3),
-		Size = UDim2.fromScale(0.62, 0.62),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromHex("#2A1E22"),
-		BorderSizePixel = 0,
-		Parent = effect,
-	}, { UI.cornerPx(8), UI.stroke(C.line, 1.5, 0.1) })
-	refs.effectIcon = Forge.icon("sparkle", {
+	-- the hammer in a burst of light
+	refs.glowHolder = box(panel, RIGHT, 1097, 165, 1367, 435, { Name = "Glow" })
+	refs.detailPreview = box(panel, RIGHT, 1100, 196, 1350, 432, { Name = "Preview", ZIndex = 2 })
+	-- its level, in a small dark tag under it
+	local levelTag = Forge.inset(
+		Forge.box(RIGHT, 1118, 396, 1196, 426, { Name = "Level", ZIndex = 3, Parent = panel }),
+		Color3.fromHex("#1E1413"),
+		Color3.fromHex("#C8873E"),
+		10,
+		1.5
+	)
+	refs.detailLevel = Forge.label({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.78, 0.78),
-		Parent = refs.effectIconBox,
+		Size = UDim2.fromScale(0.84, 0.72),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = RC.goldText,
+		Text = "Lv 1",
+		ZIndex = 4,
+		Parent = levelTag,
+	}, 1.5)
+
+	refs.detailName = Forge.title(
+		Forge.box(RIGHT, 1300, 219, 1624, 266, {
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Text = "",
+			ZIndex = 3,
+			Parent = panel,
+		}),
+		2.5,
+		3
+	)
+	-- the rarity pill
+	local pill = box(panel, RIGHT, 1381, 276, 1588, 316, {
+		Name = "Rarity",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0,
+		ZIndex = 2,
 	})
-	refs.effectName = label({
-		Position = UDim2.fromScale(0.25, 0.27),
-		Size = UDim2.fromScale(0.72, 0.18),
-		TextColor3 = GOLD_TEXT,
+	refs.rarityFill = UI.new("UIGradient", { Rotation = 90, Parent = pill })
+	Forge.corner(pill, 20)
+	refs.rarityRim = Forge.goldRim(pill, Forge.RIM_BRIGHT, 2)
+	Forge.halo(pill, Color3.fromHex("#F7A020"), 6, 0.5, 20)
+	refs.detailRarity = Forge.label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.86, 0.72),
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "",
-		Parent = effect,
+		ZIndex = 3,
+		Parent = pill,
+	}, 2)
+	-- material, chance and copies owned
+	local function info(icon: string, y: number): TextLabel
+		Forge.refIcon(icon, RIGHT, 1380, y - 15, 1412, y + 15, { Parent = panel })
+		return word(
+			panel,
+			RIGHT,
+			1424,
+			y - 12,
+			1645,
+			y + 12,
+			{ FontFace = Forge.Fonts.softHeavy, Text = "" },
+			1
+		)
+	end
+	refs.detailMaterial = info("material", 344)
+	refs.detailChance = info("chance", 376)
+	refs.detailOwned = info("owned", 407)
+
+	-- the stats
+	goldTag(panel, 1115, 438, 1220, 467, "Stats")
+	box(panel, RIGHT, 1232, 450, 1622, 452, {
+		BackgroundColor3 = Color3.fromHex("#8C6A50"),
+		BackgroundTransparency = 0.2,
 	})
-	refs.effectText = Forge.text({
-		Position = UDim2.fromScale(0.25, 0.47),
-		Size = UDim2.fromScale(0.72, 0.48),
-		FontFace = Forge.Fonts.light,
-		TextColor3 = CREAM,
-		TextStrokeTransparency = 1,
+	for i, column in STAT_COLUMNS do
+		local b = column.icon
+		local icon = Forge.refIcon(STAT_ICONS[i], RIGHT, b[1], b[2], b[3], b[4], { Parent = panel })
+		local c = column.center
+		local twoRow = i >= 3
+		local name = word(
+			panel,
+			RIGHT,
+			c - 52,
+			if twoRow then 471 else 482,
+			c + 52,
+			if twoRow then 507 else 500,
+			{
+				TextXAlignment = Enum.TextXAlignment.Center,
+				TextWrapped = twoRow,
+				FontFace = Forge.Fonts.softHeavy,
+				Text = STAT_NAMES[i],
+			},
+			1
+		)
+		local value = word(panel, RIGHT, c - 56, 507, c + 56, 534, {
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Text = "",
+		}, 2)
+		table.insert(statColumns, { icon = icon, name = name, value = value })
+	end
+	for _, x in { 1246, 1379, 1509 } do
+		box(panel, RIGHT, x - 1, 470, x + 1, 535, {
+			BackgroundColor3 = Color3.fromHex("#7A5A48"),
+			BackgroundTransparency = 0,
+		})
+	end
+	divider(panel, RIGHT, 1112, 1626, 551)
+
+	-- the special effect
+	local effectRect = Forge.rect(1122, 577, 1622, 699)
+	local effect = Forge.inset(
+		Forge.box(RIGHT, effectRect.x0, effectRect.y0, effectRect.x1, effectRect.y1, {
+			Name = "Effect",
+			Parent = panel,
+		}),
+		Color3.fromHex("#2A1B19"),
+		Color3.fromHex("#6E4C3C"),
+		14,
+		1.5
+	)
+	goldTag(panel, 1115, 568, 1307, 598, "Special Effect")
+	local squareRect = Forge.rect(1141, 610, 1220, 684)
+	local square = Forge.inset(
+		Forge.box(effectRect, squareRect.x0, squareRect.y0, squareRect.x1, squareRect.y1, {
+			Name = "Icon",
+			Parent = effect,
+		}),
+		Color3.fromHex("#1A1111"),
+		Color3.fromHex("#3A2826"),
+		10,
+		1
+	)
+	refs.effectIcon =
+		Forge.refIcon("effectSparkle", squareRect, 1155, 620, 1206, 674, { Parent = square })
+	refs.effectName = word(effect, effectRect, 1240, 605, 1610, 637, {
+		TextColor3 = RC.goldText,
+		Text = "",
+	}, 1.5)
+	refs.effectText = word(effect, effectRect, 1241, 636, 1612, 686, {
+		FontFace = Forge.Fonts.soft,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
+		LineHeight = 1.3,
 		Text = "",
-		Parent = effect,
-	})
-	UI.textLimit(16, 8).Parent = refs.effectText
+	}, 1)
 
 	-- Equip / Sell
-	local equip = Forge.button(
-		{
-			Position = UDim2.fromScale(0.04, 0.905),
-			Size = UDim2.fromScale(0.5, 0.075),
-			Text = "Equip",
-			Parent = right,
-		},
+	local equip = Forge.pill(
+		Forge.box(
+			RIGHT,
+			1118,
+			730,
+			1366,
+			797,
+			{ Name = "Equip", Text = "Equipped", Parent = panel }
+		),
 		"gold",
 		function()
 			local profile = State.profile
-			if profile and selected and sub == "hammers" and selected ~= profile.equipped then
+			if profile and selected and selected ~= profile.equipped then
 				Actions.equip(selected)
 			end
-		end
+		end,
+		16
 	)
+	local equipLabel = equip:FindFirstChild("Label") :: TextLabel
+	equipLabel.Size = UDim2.fromScale(0.8, 31 / 67)
 	refs.equip = equip
-	local sell, setSell = Forge.button(
-		{
-			Position = UDim2.fromScale(0.57, 0.905),
-			Size = UDim2.fromScale(0.39, 0.075),
+	local sellRect = Forge.rect(1385, 730, 1626, 797)
+	local sell, setSell = Forge.pill(
+		Forge.box(RIGHT, sellRect.x0, sellRect.y0, sellRect.x1, sellRect.y1, {
+			Name = "Sell",
 			Text = "Sell",
-			Parent = right,
-		},
-		"dark",
+			Parent = panel,
+		}),
+		"grey",
 		function()
 			local profile = State.profile
 			local id = selected
-			if not profile or not id or sub ~= "hammers" then
+			if not profile or not id then
 				return
 			end
 			if sellArmed ~= id then
@@ -1200,116 +1122,145 @@ local function buildDetails(right: Frame)
 			end
 			sellArmed = nil
 			Actions.scrap(id)
-		end
+		end,
+		16
 	)
-	Forge.buttonIcon(sell, Forge.COIN, { natural = true })
+	local sellLabel = sell:FindFirstChild("Label") :: TextLabel
+	sellLabel.AnchorPoint = Vector2.new(0, 0.5)
+	sellLabel.Position = UDim2.fromScale((1471 - 1385) / 241, 0.5)
+	sellLabel.Size = UDim2.fromScale((1615 - 1471) / 241, 31 / 67)
+	sellLabel.TextXAlignment = Enum.TextXAlignment.Left
+	Forge.refIcon(Forge.COIN, sellRect, 1425, 746, 1461, 782, {
+		ZIndex = sell.ZIndex + 1,
+		Parent = sell,
+	})
 	refs.sell = sell
 	refs.setSell = setSell
 end
 
 ---------------------------------------------------------------------------
--- Materials and Run History
+-- Materials
 ---------------------------------------------------------------------------
-local function scroll(parent: Frame): ScrollingFrame
-	return UI.new("ScrollingFrame", {
-		Position = UDim2.fromScale(0.02, 0.1),
-		Size = UDim2.fromScale(0.96, 0.87),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 6,
-		ScrollBarImageColor3 = C.line,
-		Parent = parent,
-	}) :: ScrollingFrame
-end
-
--- Material cards: width / height, and the slab's frame across the top
--- (94% of the card's width, half its height).
-local MATERIAL_CARD = 1.08
-local SLAB_ASPECT = 0.94 * MATERIAL_CARD / 0.5
+local MAT_PANEL = Forge.rect(52, 196, 1620, 808)
+local MAT_LIST = Forge.rect(60, 212, 1612, 794) -- the scrolling area
+local MAT_X = { 92, 393, 694, 994, 1294 }
+local MAT_W = 287
+local MAT_H = 267
+local MAT_STEP = 284 -- one row of cards and the gap under it
+local MAT_TOP = 226 - MAT_LIST.y0
 
 local function buildMaterials(root: Frame)
-	-- a rimmed panel of big cards, five to a row: each material's cube, its
-	-- name and how rare it is, tinted by its rarity (Commons by their colour)
-	local panel = Forge.panel({
+	local holder = UI.new("Frame", {
 		Name = "Materials",
-		Position = UDim2.fromScale(0.02, 0.135),
-		Size = UDim2.fromScale(0.96, 0.85),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = root,
-	})
-	refs.materials = panel
-	local list = scroll(panel)
-	list.Position = UDim2.fromScale(0.02, 0.035)
-	list.Size = UDim2.fromScale(0.97, 0.93)
-	UI.new("UIPadding", {
-		PaddingTop = UDim.new(0, 4),
-		PaddingLeft = UDim.new(0, 4),
-		PaddingBottom = UDim.new(0, 8),
-		Parent = list,
-	})
-	local layout = UI.new("UIGridLayout", {
-		CellPadding = UDim2.fromOffset(14, 14),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = list,
-	}) :: UIGridLayout
-	Forge.fitGrid(list, layout, 5, MATERIAL_CARD, 14)
-	for i, material in Config.MATERIALS do
-		local rarity = Config.HAMMER_BY_ID[material.hammer].rarity
-		local base = Color3.fromHex(material.color)
-		local card = UI.new("Frame", {
-			LayoutOrder = i,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.06,
+	}) :: Frame
+	subPages.materials = holder
+	local panel = Forge.goldPanel(
+		Forge.box(SCREEN, MAT_PANEL.x0, MAT_PANEL.y0, MAT_PANEL.x1, MAT_PANEL.y1, {
+			Name = "Panel",
+			Parent = holder,
+		}),
+		30
+	)
+	local rows = math.ceil(#Config.MATERIALS / 5)
+	local viewH = MAT_LIST.y1 - MAT_LIST.y0
+	local canvasH = math.max(viewH, MAT_TOP + rows * MAT_STEP)
+	local list = UI.new(
+		"ScrollingFrame",
+		Forge.box(MAT_PANEL, MAT_LIST.x0, MAT_LIST.y0, MAT_LIST.x1, MAT_LIST.y1, {
+			Name = "List",
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Parent = list,
-		}, {
-			UI.cornerPx(12),
-			UI.new("UIGradient", { Color = Forge.rarityFill(rarity, base), Rotation = 90 }),
+			CanvasSize = UDim2.fromScale(0, canvasH / viewH),
+			ScrollBarThickness = 5,
+			ScrollBarImageColor3 = Color3.fromHex("#E8A848"),
+			ScrollBarImageTransparency = 0.2,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			Parent = panel,
 		})
-		local slab = Forge.showSlab(material, SLAB_ASPECT, {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.04),
-			Size = UDim2.fromScale(0.94, 0.5),
-			ZIndex = card.ZIndex,
+	) :: ScrollingFrame
+	-- cards placed on the canvas in reference pixels
+	local canvas = Forge.rect(MAT_LIST.x0, MAT_LIST.y0, MAT_LIST.x1, MAT_LIST.y0 + canvasH)
+	for i, material in Config.MATERIALS do
+		local x0 = MAT_X[(i - 1) % 5 + 1]
+		local y0 = MAT_LIST.y0 + MAT_TOP + ((i - 1) // 5) * MAT_STEP
+		local r = Forge.rect(x0, y0, x0 + MAT_W, y0 + MAT_H)
+		local rarity = Config.HAMMER_BY_ID[material.hammer].rarity
+		local card = box(list, canvas, r.x0, r.y0, r.x1, r.y1, {
+			Name = material.id,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0,
+		})
+		UI.new("UIGradient", {
+			Color = Forge.cardFill(rarity, Color3.fromHex(material.color)),
+			Rotation = 90,
 			Parent = card,
 		})
-		local unknown = label({
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.07),
-			Size = UDim2.fromScale(0.5, 0.42),
+		Forge.corner(card, 18)
+		-- a warm rim with a soft glow inside it, in the rarity's tone
+		local warm = Forge.rarityText(rarity):Lerp(Color3.fromHex("#EC9038"), 0.85)
+		Forge.stroke(card, warm, 2, 0.1)
+		for _, band in { { 2, 2, 0.45 }, { 5, 3, 0.7 }, { 9, 4, 0.88 } } do
+			Forge.stroke(Forge.inside(card, band[1], 18 - band[1]), warm, band[2], band[3])
+		end
+		local slab = Forge.showSlab(
+			material,
+			(MAT_W - 44) / 134,
+			Forge.box(r, x0 + 22, y0 + 18, x0 + MAT_W - 22, y0 + 152, {
+				ZIndex = card.ZIndex,
+				Parent = card,
+			})
+		)
+		local unknown = word(card, r, x0 + 60, y0 + 30, x0 + MAT_W - 60, y0 + 140, {
 			TextXAlignment = Enum.TextXAlignment.Center,
-			FontFace = Forge.Fonts.display,
 			TextColor3 = Color3.fromHex("#D8CCC6"),
-			TextStrokeTransparency = 0.5,
 			Text = "?",
-			Parent = card,
-		})
-		local name = label({
-			Position = UDim2.fromScale(0.04, 0.55),
-			Size = UDim2.fromScale(0.92, 0.2),
+		}, 3)
+		local name = Forge.title(
+			Forge.box(r, x0 + 10, y0 + 152, x0 + MAT_W - 10, y0 + 190, {
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Text = material.name,
+				Parent = card,
+			}),
+			2.5,
+			2
+		)
+		local pill = Forge.inset(
+			Forge.box(r, x0 + 61, y0 + 201, x0 + 238, y0 + 246, { Name = "Chance", Parent = card }),
+			Color3.fromHex("#2A1A16"),
+			Color3.fromHex("#F2B544"),
+			22,
+			2.5
+		)
+		Forge.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.86, 0.64),
 			TextXAlignment = Enum.TextXAlignment.Center,
-			FontFace = Forge.Fonts.title,
-			TextColor3 = CREAM,
-			TextStrokeTransparency = 0.3,
-			Text = "",
-			Parent = card,
-		})
-		local chance = label({
-			Position = UDim2.fromScale(0.04, 0.76),
-			Size = UDim2.fromScale(0.92, 0.15),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			FontFace = Forge.Fonts.light,
-			TextColor3 = Color3.fromHex("#EADFD8"),
 			Text = Format.chance(material.chance),
-			Parent = card,
-		})
-		UI.textLimit(26, 8).Parent = chance
-		UI.textLimit(34, 10).Parent = name
+			Parent = pill,
+		}, 2)
 		materialCards[material.id] = { swatch = slab, unknown = unknown, name = name }
 	end
 end
+
+---------------------------------------------------------------------------
+-- Run History
+---------------------------------------------------------------------------
+local HIS_PANEL = Forge.rect(58, 218, 1615, 808)
+local HIS_LIST = Forge.rect(80, 316, 1594, 796)
+local HIS_ROW = 70
+local HIS_STEP = 80
+local HIS_COLUMNS: { { label: string, center: number } } = {
+	{ label = "When", center = 200 },
+	{ label = "Nail Reached", center = 528 },
+	{ label = "Depth", center = 771 },
+	{ label = "Coins", center = 1025 },
+	{ label = "Featured Find", center = 1348 },
+}
 
 local function ago(time: number): string
 	local seconds = math.max(0, os.time() - time)
@@ -1323,54 +1274,66 @@ local function ago(time: number): string
 	return `{math.floor(seconds / 86400)}d ago`
 end
 
-local HISTORY_COLUMNS = {
-	{ title = "When", x = 0.03, w = 0.15 },
-	{ title = "Nail Reached", x = 0.19, w = 0.16 },
-	{ title = "Depth", x = 0.36, w = 0.14 },
-	{ title = "Coins", x = 0.51, w = 0.13 },
-	{ title = "Featured Find", x = 0.65, w = 0.33 },
-}
-
 local function buildHistory(root: Frame)
-	local panel = Forge.panel({
+	local holder = UI.new("Frame", {
 		Name = "History",
-		Position = UDim2.fromScale(0.02, 0.135),
-		Size = UDim2.fromScale(0.96, 0.85),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = root,
+	}) :: Frame
+	subPages.history = holder
+	local panel = Forge.goldPanel(
+		Forge.box(SCREEN, HIS_PANEL.x0, HIS_PANEL.y0, HIS_PANEL.x1, HIS_PANEL.y1, {
+			Name = "Panel",
+			Parent = holder,
+		}),
+		30
+	)
+	local headerRect = Forge.rect(88, 242, 1585, 306)
+	local header = Forge.inset(
+		Forge.box(HIS_PANEL, headerRect.x0, headerRect.y0, headerRect.x1, headerRect.y1, {
+			Name = "Header",
+			Parent = panel,
+		}),
+		Color3.new(1, 1, 1),
+		Color3.fromHex("#6E5048"),
+		12,
+		1.5
+	)
+	UI.new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromHex("#4A3430"), Color3.fromHex("#382624")),
+		Rotation = 90,
+		Parent = header,
 	})
-	refs.history = panel
-	for _, column in HISTORY_COLUMNS do
-		label({
-			Position = UDim2.fromScale(column.x + 0.012, 0.035),
-			Size = UDim2.fromScale(column.w, 0.06),
-			FontFace = Forge.Fonts.title,
-			TextColor3 = GOLD_TEXT,
-			TextStrokeTransparency = 0.5,
-			Text = column.title,
+	for _, column in HIS_COLUMNS do
+		local c = column.center
+		word(header, headerRect, c - 140, 254, c + 140, 292, {
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextColor3 = RC.goldText,
+			Text = column.label,
+		}, 2)
+	end
+	refs.historyList = UI.new(
+		"ScrollingFrame",
+		Forge.box(HIS_PANEL, HIS_LIST.x0, HIS_LIST.y0, HIS_LIST.x1, HIS_LIST.y1, {
+			Name = "List",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			CanvasSize = UDim2.fromScale(0, 1),
+			ScrollBarThickness = 5,
+			ScrollBarImageColor3 = Color3.fromHex("#E8A848"),
+			ScrollBarImageTransparency = 0.2,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
 			Parent = panel,
 		})
-	end
-	local list = scroll(panel)
-	list.Position = UDim2.fromScale(0.02, 0.12)
-	list.Size = UDim2.fromScale(0.97, 0.85)
-	UI.new("UIListLayout", {
-		Padding = UDim.new(0, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = list,
-	})
-	refs.historyList = list
-	refs.historyEmpty = Forge.text({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromScale(0.8, 0.06),
+	)
+	refs.historyEmpty = word(panel, HIS_PANEL, 300, 500, 1370, 545, {
 		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.light,
-		TextColor3 = C.dim,
-		TextStrokeTransparency = 1,
-		Text = "No runs yet. Your last runs will show here.",
-		Parent = panel,
-	})
+		TextColor3 = RC.muted,
+		Text = "No runs yet. Your runs show up here.",
+		Visible = false,
+	}, 1)
 end
 
 ---------------------------------------------------------------------------
@@ -1379,30 +1342,16 @@ end
 function Inventory.build(parent: Frame)
 	page = parent
 	buildTop(parent)
-	local left = Forge.panel({
-		Name = "Left",
-		Position = UDim2.fromScale(0, 0.12),
-		Size = UDim2.fromScale(0.165, 0.88),
+	local hammers = UI.new("Frame", {
+		Name = "Hammers",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
 		Parent = parent,
-	})
-	refs.left = left
-	buildCategories(left)
-	local centre = Forge.panel({
-		Name = "Centre",
-		Position = UDim2.fromScale(0.175, 0.12),
-		Size = UDim2.fromScale(0.47, 0.88),
-		Parent = parent,
-	})
-	refs.centre = centre
-	buildCentre(centre)
-	local right = Forge.panel({
-		Name = "Right",
-		Position = UDim2.fromScale(0.655, 0.12),
-		Size = UDim2.fromScale(0.345, 0.88),
-		Parent = parent,
-	})
-	refs.right = right
-	buildDetails(right)
+	}) :: Frame
+	subPages.hammers = hammers
+	buildLeft(hammers)
+	buildCentre(hammers)
+	buildRight(hammers)
 	buildMaterials(parent)
 	buildHistory(parent)
 	Collection.build(parent)
@@ -1418,7 +1367,7 @@ local function visibleHammers(profile: Profile): { HammerData }
 	local recent: { [string]: boolean }? = nil
 	if category == "recent" then
 		local newest = table.clone(profile.hammers)
-		table.sort(newest, SORTS[4].cmp)
+		table.sort(newest, SORTS[NEWEST].cmp)
 		local set = {}
 		for i = 1, math.min(RECENT, #newest) do
 			set[newest[i].id] = true
@@ -1430,7 +1379,6 @@ local function visibleHammers(profile: Profile): { HammerData }
 	local list: { HammerData } = {}
 	for _, hammer in profile.hammers do
 		local template = Hammers.template(hammer)
-		local material = if template.material then Config.MATERIAL_BY_ID[template.material] else nil
 		if category == "equipped" and hammer.id ~= profile.equipped then
 			continue
 		elseif category == "favorites" and not profile.favorites[hammer.id] then
@@ -1439,10 +1387,11 @@ local function visibleHammers(profile: Profile): { HammerData }
 			continue
 		elseif anyRarity and not rarityFilter[template.rarity] then
 			continue
-		elseif family and (not material or material.family ~= family) then
-			continue
 		end
 		if query ~= "" then
+			local material = if template.material
+				then Config.MATERIAL_BY_ID[template.material]
+				else nil
 			local hay =
 				string.lower(template.name .. " " .. (if material then material.name else ""))
 			if not string.find(hay, query, 1, true) then
@@ -1455,40 +1404,14 @@ local function visibleHammers(profile: Profile): { HammerData }
 	return list
 end
 
-local function styleCard(slot: Slot, template: HammerTemplate, isSelected: boolean)
-	local fill = slot.frame:FindFirstChild("Fill") :: UIGradient?
-	if fill then
-		fill.Color = Forge.rarityFill(template.rarity, Color3.fromHex(template.headColor))
-	end
-	-- the picked card gets the special gold rim; the rest no border at all
-	-- (they sit inside the grid's panel, which has its own)
-	if isSelected then
-		Forge.glowRim(slot.frame)
-	else
-		Forge.noRim(slot.frame)
-	end
-end
-
-local function showPreview(slot: Slot, hammer: HammerData)
-	local shown = Forge.reshow(previews[hammer.id], hammer, CARD_ASPECT, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		Parent = slot.preview,
-	})
-	previews[hammer.id] = shown
-end
-
 local function fillGrid(list: { HammerData }, profile: Profile)
-	local per = perPage()
-	local pages = math.max(1, math.ceil(#list / per))
+	local pages = math.max(1, math.ceil(#list / PER_PAGE))
 	pageIndex = math.clamp(pageIndex, 1, pages)
 	refs.pageLabel.Text = `{pageIndex} / {pages}`
 	refs.empty.Visible = #list == 0
-	refs.empty.Text = "No hammers here yet."
 	local showing: { [string]: boolean } = {}
 	for i, slot in slots do
-		local hammer = list[(pageIndex - 1) * per + i]
+		local hammer = list[(pageIndex - 1) * PER_PAGE + i]
 		for _, child in slot.preview:GetChildren() do
 			child.Parent = nil
 		end
@@ -1501,17 +1424,29 @@ local function fillGrid(list: { HammerData }, profile: Profile)
 		slot.id = hammer.id
 		showing[hammer.id] = true
 		local template = Hammers.template(hammer)
-		local isSelected = selected == hammer.id
-		styleCard(slot, template, isSelected)
-		showPreview(slot, hammer)
-		slot.name.Text = template.name
+		local picked = selected == hammer.id
+		slot.fill.Color = Forge.cardFill(template.rarity, Color3.fromHex(template.headColor))
+		-- the picked card: a bright gold rim in a glow; the rest a faint
+		-- edge of their own colour
+		slot.rim.Color = if picked
+			then Color3.fromHex("#FFD650")
+			else Forge.rarityColor(template.rarity)
+		Forge.restroke(slot.rim, if picked then 3 else 1.5)
+		slot.rim.Transparency = if picked then 0 else 0.55
+		local glow = slot.frame:FindFirstChild("Picked")
+		if glow and glow:IsA("Frame") then
+			glow.Visible = picked
+		end
+		previews[hammer.id] = Forge.reshow(previews[hammer.id], hammer, 1.6, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1),
+			Parent = slot.preview,
+		})
+		slot.name.Text = twoLines(template.name)
 		slot.chance.Text = Format.chance(template.chance)
 		local starred = profile.favorites[hammer.id] == true
-		Forge.recolorIcon(
-			slot.starIcon,
-			if starred then Color3.fromHex("#C27E1C") else Color3.fromHex("#8C7A7D"),
-			if starred then Color3.fromHex("#F5B93F") else Color3.fromHex("#4A3B3E")
-		)
+		Forge.setIcon(slot.starIcon, if starred then "starCard" else "starOutline")
 		slot.check.Visible = hammer.id == profile.equipped
 	end
 	-- previews of hammers that are gone for good
@@ -1526,6 +1461,12 @@ local function fillGrid(list: { HammerData }, profile: Profile)
 		end
 	end
 end
+
+local ACTIVE_ROW = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#FDD03C")),
+	ColorSequenceKeypoint.new(0.45, Color3.fromHex("#F9B527")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#E38A0C")),
+})
 
 local function refreshLeft(profile: Profile)
 	local favorites = 0
@@ -1543,6 +1484,20 @@ local function refreshLeft(profile: Profile)
 	for id, row in categoryRows do
 		local active = id == category
 		row.frame.BackgroundTransparency = if active then 0 else 1
+		local fill = row.frame:FindFirstChild("Fill")
+		if fill and fill:IsA("UIGradient") then
+			fill.Color = ACTIVE_ROW
+		end
+		local rim = row.frame:FindFirstChild("Rim")
+		if rim and rim:IsA("UIStroke") then
+			rim.Enabled = active
+		end
+		for _, label in { row.name, row.count } do
+			local stroke = label:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Color = if active then DARK_INK else RC.outline
+			end
+		end
 		row.count.Text = Format.grouped(counts[id])
 	end
 	local byRarity: { [string]: number } = {}
@@ -1566,9 +1521,15 @@ local function refreshLeft(profile: Profile)
 	refs.bulkSell.Text = if count == 0
 		then "Nothing to sell"
 		elseif bulkArmed then `Sure? +{Format.number(total)}`
-		else `Sell {count} for {Format.number(total)}`
+		else `Sell {count}: {Format.number(total)}`
 	refs.autoSell.Text = if profile.autoSell then "Auto-Sell Dupes: On" else "Auto-Sell Dupes: Off"
+	Forge.stylePill(refs.autoSell, if profile.autoSell then "green" else "grey")
+	refs.autoSellIcon.Visible = profile.autoSell
 end
+
+-- the rarity pill's fill for the reference's Legendary; the rest take
+-- their rarity's colour
+local LEGENDARY_PILL = ColorSequence.new(Color3.fromHex("#FFD650"), Color3.fromHex("#F2A21C"))
 
 local function refreshDetails(profile: Profile)
 	local hammer: HammerData? = nil
@@ -1584,11 +1545,22 @@ local function refreshDetails(profile: Profile)
 	assert(hammer, "the equipped hammer")
 	local template = Hammers.template(hammer)
 	local color = Forge.rarityColor(template.rarity)
+	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 	local equipped = hammer.id == profile.equipped
 	refs.detailTitle.Text = if equipped then "Equipped Hammer" else "Selected Hammer"
 	refs.detailName.Text = template.name
-	refs.detailBadge.Text = template.rarity
-	Forge.styleBadge(refs.detailBadge, color)
+	refs.detailLevel.Text = Forge.levelText(hammer)
+	refs.detailRarity.Text = template.rarity
+	local legendary = template.rarity == "Legendary"
+	refs.rarityFill.Color = if legendary
+		then LEGENDARY_PILL
+		else ColorSequence.new(color:Lerp(white, 0.2), color:Lerp(black, 0.15))
+	local rimGradient = refs.rarityRim:FindFirstChildOfClass("UIGradient")
+	if rimGradient then
+		rimGradient.Color = if legendary
+			then Forge.RIM_BRIGHT
+			else ColorSequence.new(color:Lerp(white, 0.6), color:Lerp(white, 0.3))
+	end
 	local material = if template.material then Config.MATERIAL_BY_ID[template.material] else nil
 	refs.detailMaterial.Text = `Material: {if material then material.name else "None"}`
 	refs.detailChance.Text = `Chance: {Format.chance(template.chance)}`
@@ -1599,19 +1571,12 @@ local function refreshDetails(profile: Profile)
 		end
 	end
 	refs.detailOwned.Text = `Owned: {copies}`
-	refs.detailDescription.Text = template.description
 
-	local starred = profile.favorites[hammer.id] == true
-	Forge.recolorIcon(
-		refs.detailStarIcon,
-		if starred then Color3.fromHex("#C27E1C") else Color3.fromHex("#8C7A7D"),
-		if starred then Color3.fromHex("#F5B93F") else Color3.fromHex("#4A3B3E")
-	)
-
-	detailShown = Forge.reshow(detailShown, hammer, 1.1, {
+	detailShown = Forge.reshow(detailShown, hammer, 1.04, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
+		ZIndex = 2,
 		Parent = refs.detailPreview,
 	})
 	if refs.glowColor ~= template.rarity then
@@ -1619,19 +1584,20 @@ local function refreshDetails(profile: Profile)
 		for _, child in refs.glowHolder:GetChildren() do
 			child:Destroy()
 		end
-		Forge.glow(refs.glowHolder, color, 1)
+		-- the reference's strong warm gold burst (two glows deep), tinted a
+		-- little by the rarity
+		local burst = Color3.fromHex("#FFB52A"):Lerp(color, 0.15)
+		Forge.glow(refs.glowHolder, burst, 1)
+		Forge.glow(refs.glowHolder, burst, 1)
 	end
 
-	local attributes = Forge.attributes(template.stats)
-	for i, box in refs.statBoxes do
-		local attribute = attributes[i]
-		Forge.setIcon(box.icon, attribute.icon)
-		box.name.Text = attribute.label
-		box.value.Text = attribute.value
+	local attributes = Forge.attributes(template.stats, (Hammers.level(hammer)))
+	for i, column in statColumns do
+		column.value.Text = attributes[i].value
 	end
 
 	local title = Effects.title(template.effects, template.effectName)
-	refs.effectName.Text = title or "None"
+	refs.effectName.Text = title or "No Special Effect"
 	local lines = {}
 	for _, effect in template.effects do
 		table.insert(lines, Effects.describe(effect))
@@ -1639,16 +1605,10 @@ local function refreshDetails(profile: Profile)
 	refs.effectText.Text = if #lines > 0
 		then table.concat(lines, " ")
 		else "A plain hammer. Rarer hammers have special effects."
-	Forge.recolorIcon(
-		refs.effectIcon,
-		if title then color else C.dim,
-		if title then GOLD_TEXT else C.dim
-	)
+	refs.effectIcon.Visible = title ~= nil
 
-	-- Equip / Sell: equipped is the gold button with a tick, as in the
-	-- mockup (pressing it does nothing)
+	-- Equip / Sell: the equipped one's button just says so
 	refs.equip.Text = if equipped then "Equipped" else "Equip"
-	Forge.buttonIcon(refs.equip, if equipped then "check" else nil)
 	local locked = profile.favorites[hammer.id] == true
 	local value = Hammers.scrapValue(hammer)
 	refs.setSell(not equipped and not locked)
@@ -1675,68 +1635,57 @@ local function refreshHistory(profile: Profile)
 			child:Destroy()
 		end
 	end
-	refs.historyEmpty.Visible = #profile.history == 0
+	local runs = #profile.history
+	refs.historyEmpty.Visible = runs == 0
+	local viewH = HIS_LIST.y1 - HIS_LIST.y0
+	local canvasH = math.max(viewH, 12 + runs * HIS_STEP)
+	list.CanvasSize = UDim2.fromScale(0, canvasH / viewH)
+	local canvas = Forge.rect(HIS_LIST.x0, HIS_LIST.y0, HIS_LIST.x1, HIS_LIST.y0 + canvasH)
 	for i, record in profile.history do
-		-- a dark rounded strip per run
-		local row = UI.new("Frame", {
-			Size = UDim2.new(1, -12, 0, 50),
-			BackgroundColor3 = Color3.fromHex("#140E11"),
-			BackgroundTransparency = 0.5,
-			BorderSizePixel = 0,
-			LayoutOrder = i,
-			Parent = list,
-		}, { UI.cornerPx(10) })
+		local y0 = HIS_LIST.y0 + 6 + (i - 1) * HIS_STEP
+		local y = y0 + HIS_ROW / 2
+		local r = Forge.rect(88, y0, 1585, y0 + HIS_ROW)
+		local row = Forge.inset(
+			Forge.box(canvas, r.x0, r.y0, r.x1, r.y1, { Name = `Run{i}`, Parent = list }),
+			Color3.fromHex("#2A1B19"),
+			Color3.fromHex("#6A4A3E"),
+			14,
+			1.5
+		)
+		Forge.refIcon("clockRow", r, 122, y - 20, 162, y + 20, { Parent = row })
+		local function cell(x0: number, x1: number, text: string, center: boolean?, color: Color3?)
+			word(row, r, x0, y - 17, x1, y + 17, {
+				TextXAlignment = if center
+					then Enum.TextXAlignment.Center
+					else Enum.TextXAlignment.Left,
+				TextColor3 = color or CREAM,
+				Text = text,
+			}, 1.5)
+		end
+		cell(188, 380, ago(record.time))
+		cell(410, 585, `Nail {record.level}`, true)
+		cell(706, 900, Format.depth(record.depth))
+		Forge.refIcon(Forge.COIN, r, 936, y - 19, 974, y + 19, { Parent = row })
+		cell(993, 1160, Format.number(record.coins))
 		local rarest = if record.rarest then Config.MATERIAL_BY_ID[record.rarest] else nil
 		local template = if rarest then Config.HAMMER_BY_ID[rarest.hammer] else nil
-		local values = {
-			ago(record.time),
-			`Nail {record.level}`,
-			Format.depth(record.depth),
-			Format.number(record.coins),
-		}
-		for k = 1, 4 do
-			local column = HISTORY_COLUMNS[k]
-			label({
-				Position = UDim2.new(column.x, 0, 0.22, 0),
-				Size = UDim2.new(column.w, 0, 0.56, 0),
-				FontFace = Forge.Fonts.body,
-				TextColor3 = CREAM,
-				TextStrokeTransparency = 0.7,
-				Text = values[k],
-				Parent = row,
-			})
-		end
-		local find = HISTORY_COLUMNS[5]
 		if template then
 			-- the run's rarest material's hammer, in its rarity's colour
-			local color = Forge.rarityColor(template.rarity)
-			Forge.icon("hammer", {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.fromScale(find.x, 0.5),
-				Size = UDim2.fromScale(0.6, 0.6),
-				SizeConstraint = Enum.SizeConstraint.RelativeYY,
-				Color = color,
-				Accent = color:Lerp(Color3.new(1, 1, 1), 0.4),
-				Parent = row,
-			})
-			label({
-				Position = UDim2.new(find.x + 0.04, 0, 0.22, 0),
-				Size = UDim2.new(find.w - 0.04, 0, 0.56, 0),
-				FontFace = Forge.Fonts.body,
-				TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2),
-				TextStrokeTransparency = 0.6,
-				Text = template.name,
-				Parent = row,
-			})
+			local tint = Forge.rarityText(template.rarity)
+			Forge.refIcon(
+				"hammerFind",
+				r,
+				1180,
+				y - 21,
+				1222,
+				y + 21,
+				{ Color = tint, Parent = row }
+			)
+			cell(1250, 1580, template.name, false, tint)
 		else
-			label({
-				Position = UDim2.new(find.x, 0, 0.22, 0),
-				Size = UDim2.new(find.w, 0, 0.56, 0),
-				FontFace = Forge.Fonts.body,
-				TextColor3 = C.dim,
-				TextStrokeTransparency = 1,
-				Text = "—",
-				Parent = row,
+			box(row, r, 1186, y - 1.5, 1215, y + 1.5, {
+				BackgroundColor3 = CREAM,
+				BackgroundTransparency = 0,
 			})
 		end
 	end
@@ -1747,15 +1696,11 @@ function rebuild()
 	if not profile or not page then
 		return
 	end
-	local gridMode = sub == "hammers"
-	refs.left.Visible = gridMode
-	refs.centre.Visible = gridMode
-	refs.right.Visible = gridMode
-	refs.materials.Visible = sub == "materials"
-	refs.history.Visible = sub == "history"
-	refs.categories.Visible = sub == "hammers"
+	for id, holder in subPages do
+		holder.Visible = id == sub
+	end
 	Collection.show(sub == "collection")
-	if gridMode then
+	if sub == "hammers" then
 		refreshLeft(profile)
 		fillGrid(visibleHammers(profile), profile)
 		refreshDetails(profile)
@@ -1785,6 +1730,16 @@ function Inventory.opened()
 	sellArmed = nil
 	bulkArmed = false
 	rebuild() -- the page isn't visible yet, so rebuild directly
+end
+
+-- The sub-page showing ("hammers", "materials", "history", "collection").
+function Inventory.sub(): string
+	return sub
+end
+
+-- Calls `fn` whenever the sub-page changes (the menu restyles its bars).
+function Inventory.onSubChanged(fn: () -> ())
+	table.insert(subListeners, fn)
 end
 
 function Inventory.frame(t: number)

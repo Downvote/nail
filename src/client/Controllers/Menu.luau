@@ -1,10 +1,9 @@
 --!strict
 -- Everything outside the strike itself: the bottom tab bar (Work, Hammers,
 -- Training, Profile), the coin pill, the screens behind each tab, the Run
--- Complete screen, and notices. The Hammers and Profile tabs (and the run
--- summary) blur the yard behind their panels; Training leaves the bench
--- sharp, as in its mockup. A red "!" on the Hammers tab marks kinds found
--- since you last looked.
+-- Complete screen, and notices. Every tab but Work (and the run summary)
+-- blurs the yard behind its panels, as the references do. A red "!" on the
+-- Hammers tab marks kinds found since you last looked.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,8 +25,6 @@ local TrainingCard = require(Screens.TrainingCard)
 local ProfileCard = require(Screens.ProfileCard)
 local Summary = require(Screens.Summary)
 
-local C = Forge.C
-
 type Tab = State.Tab
 type TabButton = { button: TextButton, label: TextLabel }
 
@@ -39,26 +36,36 @@ local TABS: { { id: Tab, label: string } } = {
 	{ id = "profile", label = "Profile" },
 }
 local BLUR_SIZE = 18
--- The Training mockup's tab bar: a full-width charcoal bar, white lettering,
--- and the active tab in yellow with a dark outline.
-local ACTIVE_TEXT = Color3.fromHex("#FFFDF4")
-local IDLE_TEXT = Color3.fromHex("#F4EEE8")
-local YELLOW_TOP = Color3.fromHex("#FFE35A")
-local YELLOW_BOTTOM = Color3.fromHex("#F7B51E")
-local OUTLINE = Color3.fromHex("#2A1E14")
+-- The references' tab bar: a full-width dark bar with a gold rim, white
+-- lettering with a dark outline, and the open tab a gold pill.
+local REF = Forge.SCREEN
+-- the coin pill as each reference has it (x0, y0, x1, y1), and whether its
+-- rim is the bright gold of Training and Profile
+local COINS: { [string]: { box: { number }, hot: boolean } } = {
+	train = { box = { 1433, 34, 1647, 88 }, hot = true },
+	profile = { box = { 1414, 37, 1643, 92 }, hot = true },
+	hammers = { box = { 1473, 39, 1647, 82 }, hot = false },
+	history = { box = { 1470, 35, 1652, 83 }, hot = true },
+	collection = { box = { 1470, 39, 1648, 83 }, hot = false },
+	materials = { box = { 1467, 40, 1648, 84 }, hot = false },
+}
 
 local Menu = {}
 
 local gui: ScreenGui
+local menuGui: ScreenGui
+local stage: Frame
 local nav: Frame
 local coinPill: Frame
 local coinLabel: TextLabel
+local coinIcon: Frame
 local notice: TextLabel
 local newBadge: Frame
 local seenKinds: { [string]: boolean }? = nil -- kinds found when the Hammers tab last opened
 local blur: BlurEffect
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
+local dividers: { Frame } = {}
 local shownCoins = -1 -- -1 until the profile's coins arrive (no pop on join)
 local noticeToken = 0
 local libraryPending = false
@@ -66,82 +73,119 @@ local libraryPending = false
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
+-- The tab bar as each reference draws it (they differ a little): the bar's
+-- box, the open tab's gold pill, the lettering's height, each tab's centre
+-- and the dividers, in reference pixels. Keyed by tab, and for the Hammers
+-- tab by its sub-page.
+type NavLook = {
+	bar: { number },
+	pill: { number },
+	text: number,
+	centers: { number },
+	dividers: { number },
+	cream: boolean?,
+}
+local NAV: { [string]: NavLook } = {
+	train = {
+		bar = { 13, 846, 1658, 923 },
+		pill = { 829, 853, 1221, 918 },
+		text = 35,
+		centers = { 240, 620, 1025, 1437 },
+		dividers = { 1251 },
+	},
+	profile = {
+		bar = { 14, 834, 1657, 923 },
+		pill = { 1268, 844, 1628, 915 },
+		text = 41,
+		centers = { 230, 638, 1038, 1447 },
+		dividers = { 430, 840, 1228 },
+		cream = true,
+	},
+	hammers = {
+		bar = { 13, 855, 1657, 931 },
+		pill = { 436, 861, 819, 925 },
+		text = 30,
+		centers = { 234, 627, 1031, 1443 },
+		dividers = { 1233 },
+	},
+	history = {
+		bar = { 17, 841, 1654, 924 },
+		pill = { 443, 849, 823, 918 },
+		text = 36,
+		centers = { 246, 633, 1024, 1434 },
+		dividers = { 1230 },
+	},
+	collection = {
+		bar = { 13, 847, 1658, 925 },
+		pill = { 444, 856, 815, 918 },
+		text = 33,
+		centers = { 236, 634, 1021, 1444 },
+		dividers = { 1230 },
+	},
+	materials = {
+		bar = { 13, 847, 1658, 925 },
+		pill = { 441, 853, 824, 921 },
+		text = 33,
+		centers = { 235, 632, 1028, 1443 },
+		dividers = { 1235 },
+	},
+}
+NAV.work = NAV.train
+
 local function buildNav()
-	nav = Forge.panel({
-		Name = "Tabs",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.99),
-		Size = UDim2.fromScale(0.98, 0.085),
-		Parent = gui,
-	})
-	UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 84), Parent = nav })
-	-- the tabs sit in a row of their own: a list layout would also line up
-	-- the panel's rim frame
-	local row = UI.new("Frame", {
-		Name = "Row",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Parent = nav,
-	})
-	UI.new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0.008, 0),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = row,
-	})
-	for i, tab in TABS do
-		if i == #TABS then
-			-- a short divider between tabs
+	-- the bar spans the screen's width, whatever its shape
+	nav = Forge.goldPanel(
+		{
+			Name = "Tabs",
+			Parent = menuGui,
+		},
+		22,
+		{
+			rimWidth = 2.5,
+			inner = 0.12,
+			top = Color3.fromHex("#3E2A30"),
+			bottom = Color3.fromHex("#2B1D21"),
+		}
+	)
+	for _ = 1, 3 do
+		table.insert(
+			dividers,
 			UI.new("Frame", {
 				Name = "Divider",
-				Size = UDim2.new(0, 3, 0.36, 0),
-				BackgroundColor3 = Color3.fromHex("#8A8285"),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				BackgroundColor3 = Color3.fromHex("#8E7C78"),
 				BorderSizePixel = 0,
-				LayoutOrder = 2 * i - 1,
-				Parent = row,
-			}, { UI.corner(1) })
-		end
+				Parent = nav,
+			}, { UI.corner(1) }) :: Frame
+		)
+	end
+	for _, tab in TABS do
 		local scale = UI.new("UIScale") :: UIScale
 		local button = UI.new("TextButton", {
 			Name = tab.id,
-			Size = UDim2.fromScale(0.94 / #TABS, 0.78),
+			AnchorPoint = Vector2.new(0.5, 0.5),
 			AutoButtonColor = false,
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 1,
 			Text = "",
-			LayoutOrder = 2 * i,
-			Parent = row,
-		}, {
-			UI.cornerPx(12),
-			UI.new("UIGradient", {
-				Name = "Fill",
-				Color = ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM),
-				Rotation = 90,
-			}),
-			UI.new("UIStroke", {
-				Name = "Edge",
-				Color = OUTLINE,
-				Thickness = 3,
-				Enabled = false,
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			}),
-			scale,
-		}) :: TextButton
-		local label = Forge.text({
+			ZIndex = 2,
+			Parent = nav,
+		}, { scale }) :: TextButton
+		UI.new("UIGradient", { Name = "Fill", Rotation = 90, Parent = button })
+		Forge.corner(button, 14)
+		Forge.goldRim(button, Forge.RIM_BRIGHT, 2.5).Enabled = false
+		local label = Forge.label({
+			Name = "Label",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.8, 0.46),
-			FontFace = Forge.Fonts.display,
+			Size = UDim2.fromScale(1, 0.6),
 			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = IDLE_TEXT,
 			Text = tab.label,
+			ZIndex = 3,
 			Parent = button,
-		})
-		UI.textLimit(34, 8).Parent = label
+		}, 2.5)
 		button.MouseButton1Down:Connect(function()
-			TweenService:Create(scale, UI.Tweens.fast, { Scale = 0.92 }):Play()
+			TweenService:Create(scale, UI.Tweens.fast, { Scale = 0.94 }):Play()
 		end)
 		button.MouseButton1Up:Connect(function()
 			TweenService:Create(scale, UI.Tweens.pop, { Scale = 1 }):Play()
@@ -166,7 +210,7 @@ local function buildNav()
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = Color3.fromHex("#E23B3B"),
 		Visible = false,
-		ZIndex = 3,
+		ZIndex = 4,
 		Parent = tabButtons.hammers.button,
 	}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0) })
 	Forge.text({
@@ -174,36 +218,73 @@ local function buildNav()
 		TextXAlignment = Enum.TextXAlignment.Center,
 		FontFace = Forge.Fonts.display,
 		Text = "!",
-		ZIndex = 4,
+		ZIndex = 5,
 		Parent = newBadge,
 	})
 end
 
+-- Lays the bar out as the open screen's reference has it.
+local function placeNav()
+	local key = if State.tab == "hammers" then Inventory.sub() else State.tab
+	local look = NAV[key] or NAV.train
+	local b = look.bar
+	nav.Position, nav.Size = Forge.at(REF, b[1], b[2], b[3], b[4])
+	local bar = Forge.rect(b[1], b[2], b[3], b[4])
+	local p = look.pill
+	local w, h = p[3] - p[1], p[4] - p[2]
+	local cy = (p[2] + p[4]) / 2
+	for i, tab in TABS do
+		local entry = tabButtons[tab.id]
+		local cx = look.centers[i]
+		local position, size = Forge.at(bar, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+		entry.button.Position = position + UDim2.fromScale(size.X.Scale / 2, size.Y.Scale / 2)
+		entry.button.Size = size
+		entry.label.Size = UDim2.fromScale(1, look.text / h)
+		entry.label.TextColor3 = if look.cream then Color3.fromHex("#FFF2DE") else Forge.REF_C.cream
+	end
+	for i, divider in dividers do
+		local x = look.dividers[i]
+		divider.Visible = x ~= nil
+		if x then
+			local mid = (b[2] + b[4]) / 2
+			local position, size = Forge.at(bar, x - 1.5, mid - 17, x + 1.5, mid + 17)
+			divider.Position = position + UDim2.fromScale(size.X.Scale / 2, size.Y.Scale / 2)
+			divider.Size = size
+		end
+	end
+end
+
+local coinRim: UIGradient? = nil
+
 local function buildCoins()
-	coinPill = Forge.panel({
+	-- a dark pill with a thin gold rim, the coin and the count in pale gold
+	coinPill = UI.new("Frame", {
 		Name = "Coins",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.985, 0.012),
-		Size = UDim2.fromScale(0.13, 0.055),
-		Parent = gui,
-	})
-	UI.new("UISizeConstraint", { MaxSize = Vector2.new(210, 46), Parent = coinPill })
-	UI.new("UIScale", { Parent = coinPill })
-	Forge.icon(Forge.COIN, {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.05, 0.5),
-		Size = UDim2.fromScale(0.72, 0.72),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.04,
+		BorderSizePixel = 0,
+		Parent = menuGui,
+	}) :: Frame
+	UI.new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromHex("#4A2B28"), Color3.fromHex("#2A1A1A")),
+		Rotation = 90,
 		Parent = coinPill,
 	})
-	coinLabel = Forge.text({
-		Position = UDim2.fromScale(0.3, 0.14),
-		Size = UDim2.fromScale(0.64, 0.72),
+	Forge.corner(coinPill, 14)
+	coinRim = Forge.goldRim(coinPill, Forge.RIM_HOT, 2.5):FindFirstChildOfClass("UIGradient")
+	UI.new("UIScale", { Parent = coinPill })
+	coinIcon = Forge.icon(Forge.COIN, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = coinPill,
+	})
+	coinLabel = Forge.label({
+		AnchorPoint = Vector2.new(1, 0.5),
 		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.goldText,
+		TextColor3 = Forge.REF_C.coinText,
 		Text = "0",
 		Parent = coinPill,
-	})
+	}, 2)
 
 	notice = Forge.text({
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -218,29 +299,53 @@ local function buildCoins()
 	})
 end
 
--- The space above the tab bar where each tab's panels sit.
+-- Puts the coin pill where the open screen's reference has it: measured
+-- from the screen's top right, in reference pixels.
+local function placeCoins()
+	local key = if State.mode ~= "menu"
+		then "train"
+		elseif State.tab == "hammers" then Inventory.sub()
+		else State.tab
+	local look = COINS[key] or COINS.train
+	local b = look.box
+	local k = Forge.k
+	local w, h = (b[3] - b[1]) * k, (b[4] - b[2]) * k
+	coinPill.Position = UDim2.new(1, -(REF.x1 - b[3]) * k, 0, b[2] * k)
+	coinPill.Size = UDim2.fromOffset(w, h)
+	coinIcon.Position = UDim2.fromOffset(0.575 * h, h / 2)
+	coinIcon.Size = UDim2.fromOffset(0.58 * h, 0.58 * h)
+	coinLabel.Position = UDim2.new(1, -0.28 * h, 0.5, 0)
+	coinLabel.Size = UDim2.new(1, -1.3 * h, 0.68, 0)
+	if coinRim then
+		coinRim.Color = if look.hot then Forge.RIM_HOT else Forge.RIM_PANEL
+	end
+end
+
+-- The pages sit on a stage of the references' shape, as big as fits and
+-- standing on the bottom of the screen.
 local function buildPages()
-	local area = UI.new("Frame", {
-		Name = "Pages",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.08),
-		Size = UDim2.fromScale(0.94, 0.79),
+	stage = UI.new("Frame", {
+		Name = "Stage",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Parent = gui,
+		Parent = menuGui,
 	}, {
-		UI.new("UISizeConstraint", { MaxSize = Vector2.new(1180, 700) }),
+		UI.new("UIAspectRatioConstraint", { AspectRatio = REF.x1 / REF.y1 }),
 	})
-	-- Hammers and Training run edge to edge, as in their mockups.
-	local wide = UI.new("Frame", {
-		Name = "WidePages",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.075),
-		Size = UDim2.fromScale(0.98, 0.8),
-		BackgroundTransparency = 1,
-		Parent = gui,
-	}, {
-		UI.new("UISizeConstraint", { MaxSize = Vector2.new(1880, 900) }),
-	})
+	-- strokes, corners and glows follow the stage's size
+	local function rescale()
+		local h = stage.AbsoluteSize.Y
+		if h > 0 then
+			Forge.setScale(h / REF.y1)
+		end
+		if coinPill then
+			placeCoins()
+		end
+	end
+	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
+	rescale()
 	for _, tab in TABS do
 		if tab.id ~= "work" then
 			pages[tab.id] = UI.new("Frame", {
@@ -248,7 +353,7 @@ local function buildPages()
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
 				Visible = false,
-				Parent = if tab.id == "hammers" or tab.id == "train" then wide else area,
+				Parent = stage,
 			})
 		end
 	end
@@ -275,34 +380,39 @@ local function opened(tab: string)
 	end
 end
 
+local ACTIVE_FILL = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#FED33C")),
+	ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FCC432")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#E68E0F")),
+})
+
 local function styleTabs()
 	for id, tab in tabButtons do
 		local active = id == State.tab
 		-- only the open tab is a pill; the rest are just a word
-		tab.button.BackgroundTransparency = if active then 0.05 else 1
+		tab.button.BackgroundTransparency = if active then 0 else 1
 		local fill = tab.button:FindFirstChild("Fill")
 		if fill and fill:IsA("UIGradient") then
-			fill.Color = ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM)
+			fill.Color = ACTIVE_FILL
 		end
-		local edge = tab.button:FindFirstChild("Edge")
-		if edge and edge:IsA("UIStroke") then
-			edge.Color = OUTLINE
-			edge.Thickness = 3
-			edge.Enabled = active
+		local rim = tab.button:FindFirstChild("Rim")
+		if rim and rim:IsA("UIStroke") then
+			rim.Enabled = active
 		end
-		tab.label.TextColor3 = if active then ACTIVE_TEXT else IDLE_TEXT
-		tab.label.TextStrokeColor3 = if active then OUTLINE else C.ink
-		tab.label.TextStrokeTransparency = if active then 0 else 0.5
+		local stroke = tab.label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Color = if active then Color3.fromHex("#3A2208") else Forge.REF_C.outline
+		end
+	end
+	placeNav()
+	if coinPill then
+		placeCoins()
 	end
 end
 
 local function updateBlur()
 	local want = not State.atBench()
-		and (
-			(State.tab ~= "work" and State.tab ~= "train")
-			or State.overlay
-			or State.mode == "summary"
-		)
+		and (State.tab ~= "work" or State.overlay or State.mode == "summary")
 	TweenService:Create(blur, UI.Tweens.smooth, { Size = if want then BLUR_SIZE else 0 }):Play()
 end
 
@@ -394,6 +504,10 @@ end
 
 function Menu.init()
 	gui = UI.screen("Menu", 10)
+	-- the tabs, the coin pill and the pages lie out as in the references,
+	-- over the whole screen (the corners the top bar uses stay clear)
+	menuGui = UI.screen("Menus", 9)
+	menuGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	local existing = Lighting:FindFirstChild("MenuBlur")
 	blur = if existing and existing:IsA("BlurEffect")
 		then existing
@@ -406,6 +520,7 @@ function Menu.init()
 
 	State.ModeChanged:Connect(onModeChanged)
 	State.TabChanged:Connect(layout)
+	Inventory.onSubChanged(styleTabs)
 	State.OverlayChanged:Connect(updateBlur)
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.CoinsChanged:Connect(refreshCoins)

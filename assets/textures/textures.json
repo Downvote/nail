@@ -418,5 +418,15 @@
     "pattern": "Organic",
     "description": "View over the courtyard wall, 1024x384, not tiled: the reference's blue sky, soft cumulus clouds, a line of round cartoon trees and far hills on a meadow. Built by tools/textures/stock_backdrop.py from CC0 stock art. Shown on a 184x69-stud sheet 78 studs behind the bench; the ground line (y = 0) is row 350.6.",
     "source": "CC0 stock (see CREDITS.md): Glitch 'Fasena Preserve' layers, 'Cloud set'"
+  },
+  {
+    "name": "IconAtlas",
+    "file": "IconAtlas.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "The menus' flat icons, 1024x1024: cut out of the UI reference screens by tools/icons/crop_refs.py (assets/icons) and packed with the vector icons' masks by tools/icons/icons.cjs; src/client/IconAtlas.luau maps each icon's cell.",
+    "source": "UI references (menus): tools/icons"
   }
 ]

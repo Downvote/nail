@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
+local Levels = require(Shared.Logic.Levels)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
 local SlabSkin = require(Shared.SlabSkin)
@@ -1115,11 +1116,18 @@ end
 
 export type Attribute = { icon: string, label: string, value: string }
 
--- A hammer's stats the way the details panel lists them (the mockup's
--- Power, Luck, Combo Speed and Combo Gain).
-function Forge.attributes(stats: Types.HammerStats): { Attribute }
+-- "Lv 12" for a hammer (its level, Logic/Levels).
+function Forge.levelText(hammer: Types.HammerData): string
+	return `Lv {(Hammers.level(hammer))}`
+end
+
+-- A hammer's stats the way the details panel lists them (the reference's
+-- Power, Luck, Combo Speed and Combo Gain), its power at `level` (1 if not
+-- given; Logic/Levels).
+function Forge.attributes(stats: Types.HammerStats, level: number?): { Attribute }
+	local power = Levels.power(stats.power, level or 1)
 	return {
-		{ icon = "impact", label = "Power", value = `+{Format.number(stats.power)}` },
+		{ icon = "impact", label = "Power", value = `+{Format.number(power)}` },
 		{ icon = "clover", label = "Luck", value = Format.luck(stats.luck) },
 		{
 			icon = "bolt",
@@ -1371,6 +1379,784 @@ function Forge.fitGrid(
 	end
 	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(size)
 	size()
+end
+
+---------------------------------------------------------------------------
+-- The menus' look, after the UI references: dark brown panels with a
+-- glowing gold rim, round lettering with dark outlines, gold pills and
+-- the flat icons cut out of the references (Icons). Layouts are measured
+-- in pixels on the 1672 x 941 reference screens: Forge.at turns a box
+-- measured there into Scale sizes, and strokes, corners and glows (which
+-- Roblox sizes in pixels) follow the screen through Forge.setScale.
+---------------------------------------------------------------------------
+Forge.REF = Vector2.new(1672, 941)
+
+-- The rounded lettering of the references (titles, labels, numbers) and a
+-- softer face for subtitles and descriptions.
+Forge.Fonts.round = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular)
+Forge.Fonts.soft = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Bold)
+Forge.Fonts.softHeavy = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
+
+Forge.REF_C = {
+	cream = Color3.fromHex("#FFF8EE"),
+	sub = Color3.fromHex("#F0E2D6"),
+	muted = Color3.fromHex("#C8B4AC"),
+	gold = Color3.fromHex("#FFD24A"),
+	goldText = Color3.fromHex("#FFD040"),
+	coinText = Color3.fromHex("#F8E46A"),
+	outline = Color3.fromHex("#22140C"),
+	shadow = Color3.fromHex("#140B07"),
+	goldOutline = Color3.fromHex("#4A2A06"),
+	panelTop = Color3.fromHex("#33201F"),
+	panelBottom = Color3.fromHex("#291B1A"),
+	rim = Color3.fromHex("#B8784C"),
+}
+local RC = Forge.REF_C
+
+export type Rect = { x0: number, y0: number, x1: number, y1: number }
+
+function Forge.rect(x0: number, y0: number, x1: number, y1: number): Rect
+	return { x0 = x0, y0 = y0, x1 = x1, y1 = y1 }
+end
+
+-- The whole reference screen.
+Forge.SCREEN = Forge.rect(0, 0, 1672, 941)
+
+-- Position and Size for the reference box (x0, y0)-(x1, y1), inside a
+-- parent that covers the reference box `parent`.
+function Forge.at(parent: Rect, x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
+	local w, h = parent.x1 - parent.x0, parent.y1 - parent.y0
+	return UDim2.fromScale((x0 - parent.x0) / w, (y0 - parent.y0) / h),
+		UDim2.fromScale((x1 - x0) / w, (y1 - y0) / h)
+end
+
+-- Props placing a GUI at a reference box (merged into `props`).
+function Forge.box(
+	parent: Rect,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	props: { [string]: any }?
+): { [string]: any }
+	local out: { [string]: any } = if props then table.clone(props) else {}
+	out.Position, out.Size = Forge.at(parent, x0, y0, x1, y1)
+	return out
+end
+
+-- Pixel sizes that follow the screen: reference pixels times Forge.k (the
+-- screen's height over the reference's). Weak keys: destroyed ones drop out.
+Forge.k = 1
+local scaledStrokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" }) :: any
+local scaledCorners: { [UICorner]: number } = setmetatable({}, { __mode = "k" }) :: any
+local scaledRings: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
+local scaledShifts: { [GuiObject]: Vector2 } = setmetatable({}, { __mode = "k" }) :: any
+
+local function ringSize(frame: GuiObject, gap: number)
+	local px = 2 * gap * Forge.k
+	frame.Size = UDim2.new(1, px, 1, px)
+end
+
+-- Sets the screen scale and resizes every scaled stroke, corner and glow.
+function Forge.setScale(k: number)
+	if math.abs(k - Forge.k) < 1e-3 then
+		return
+	end
+	Forge.k = k
+	for stroke, base in scaledStrokes do
+		stroke.Thickness = base * k
+	end
+	for corner, base in scaledCorners do
+		corner.CornerRadius = UDim.new(0, base * k)
+	end
+	for ring, gap in scaledRings do
+		ringSize(ring, gap)
+	end
+	for gui, shift in scaledShifts do
+		gui.Position = UDim2.fromOffset(shift.X * k, shift.Y * k)
+	end
+end
+
+-- Sets a scaled stroke's thickness, in reference pixels.
+function Forge.restroke(stroke: UIStroke, thickness: number)
+	scaledStrokes[stroke] = thickness
+	stroke.Thickness = thickness * Forge.k
+end
+
+-- A frame filling `frame` but `gap` reference pixels in from its edge, with
+-- corners of `radius`.
+function Forge.inside(frame: GuiObject, gap: number, radius: number): Frame
+	local f = UI.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = frame.ZIndex,
+		Parent = frame,
+	}) :: Frame
+	scaledRings[f] = -gap
+	ringSize(f, -gap)
+	Forge.corner(f, radius)
+	return f
+end
+
+-- Moves `gui` (a full-size layer) `x`, `y` reference pixels off its place.
+function Forge.shift(gui: GuiObject, x: number, y: number)
+	scaledShifts[gui] = Vector2.new(x, y)
+	gui.Position = UDim2.fromOffset(x * Forge.k, y * Forge.k)
+end
+
+-- A UIStroke `thickness` reference pixels thick. On text (`text`), it
+-- outlines the lettering; otherwise it runs round the border.
+function Forge.stroke(
+	parent: Instance,
+	color: Color3,
+	thickness: number,
+	transparency: number?,
+	text: boolean?
+): UIStroke
+	local stroke = UI.new("UIStroke", {
+		Color = color,
+		Thickness = thickness * Forge.k,
+		Transparency = transparency or 0,
+		LineJoinMode = Enum.LineJoinMode.Round,
+		ApplyStrokeMode = if text
+			then Enum.ApplyStrokeMode.Contextual
+			else Enum.ApplyStrokeMode.Border,
+		Parent = parent,
+	}) :: UIStroke
+	scaledStrokes[stroke] = thickness
+	return stroke
+end
+
+-- A UICorner of `radius` reference pixels.
+function Forge.corner(parent: Instance, radius: number): UICorner
+	local corner = UI.new(
+		"UICorner",
+		{ CornerRadius = UDim.new(0, radius * Forge.k), Parent = parent }
+	) :: UICorner
+	scaledCorners[corner] = radius
+	return corner
+end
+
+-- A soft glow just outside `frame`'s edge: `width` one-pixel rings, each
+-- fainter than the last, starting at `strength` (0..1). Returns its holder.
+function Forge.halo(
+	frame: GuiObject,
+	color: Color3,
+	width: number,
+	strength: number,
+	radius: number
+): Frame
+	local holder = UI.new("Frame", {
+		Name = "Halo",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = frame.ZIndex,
+		Parent = frame,
+	}) :: Frame
+	for gap = 1, width do
+		local t = (gap - 1) / math.max(1, width - 1)
+		local ring = UI.new("Frame", {
+			Name = `Ring{gap}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundTransparency = 1,
+			ZIndex = frame.ZIndex,
+			Parent = holder,
+		}) :: Frame
+		scaledRings[ring] = gap
+		ringSize(ring, gap)
+		Forge.corner(ring, radius + gap)
+		Forge.stroke(ring, color, 1, 1 - strength * (1 - t) ^ 1.6)
+	end
+	return holder
+end
+
+-- Lettering: the round face, scaled to its box, cream with a dark outline
+-- `outline` reference pixels thick (0 for none).
+function Forge.label(props: { [string]: any }, outline: number?, outlineColor: Color3?): TextLabel
+	local defaults: { [string]: any } = {
+		BackgroundTransparency = 1,
+		FontFace = Forge.Fonts.round,
+		TextColor3 = RC.cream,
+		TextScaled = true,
+		TextStrokeTransparency = 1,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+	}
+	for key, value in props do
+		if key ~= "Parent" then
+			defaults[key] = value
+		end
+	end
+	local label = UI.new("TextLabel", defaults) :: TextLabel
+	local width = if outline == nil then 2 else outline
+	if width > 0 then
+		Forge.stroke(label, outlineColor or RC.outline, width, 0, true)
+	end
+	label.Parent = props.Parent
+	return label
+end
+
+-- Display lettering in layers, like the references' titles and big
+-- numbers: a dark shadow `shadow` reference pixels down, optionally a
+-- coloured extrusion (`extrude`, `depth` pixels down) and on top the
+-- lettering in the `fill` gradient, all outlined `outline` pixels thick.
+-- The layers sit in a holder that takes the placement props; set Text on the
+-- returned label and the other layers follow.
+local DISPLAY_ZOOM = 3
+export type DisplayStyle = {
+	fill: ColorSequence?,
+	outline: number,
+	outlineColor: Color3?,
+	extrude: Color3?,
+	depth: number?,
+	shadow: number?,
+	shadowTransparency: number?,
+}
+
+function Forge.display(props: { [string]: any }, style: DisplayStyle): TextLabel
+	local holderProps: { [string]: any } = { Name = "Display", BackgroundTransparency = 1 }
+	local textProps: { [string]: any } = { Size = UDim2.fromScale(1, 1) }
+	for key, value in props do
+		if HOLDER_PROPS[key] or key == "ZIndex" then
+			holderProps[key] = value
+		else
+			textProps[key] = value
+		end
+	end
+	local holder = UI.new("Frame", holderProps) :: Frame
+	local z = holder.ZIndex
+	-- Roblox scales text no bigger than 100 pixels: draw it at a third of
+	-- the size and zoom it (its strokes and shifts zoom with it)
+	local zoom = UI.new("Frame", {
+		Name = "Zoom",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1 / DISPLAY_ZOOM, 1 / DISPLAY_ZOOM),
+		BackgroundTransparency = 1,
+		ZIndex = z,
+		Parent = holder,
+	}, { UI.new("UIScale", { Scale = DISPLAY_ZOOM }) }) :: Frame
+	local outline = style.outline / DISPLAY_ZOOM
+	local outlineColor = style.outlineColor or RC.outline
+	local layers: { TextLabel } = {}
+	local function layer(
+		name: string,
+		color: Color3,
+		line: Color3,
+		transparency: number,
+		dy: number,
+		zi: number
+	)
+		local p = table.clone(textProps)
+		p.Name = name
+		p.TextColor3 = color
+		p.TextTransparency = transparency
+		p.ZIndex = zi
+		p.Parent = zoom
+		local l = Forge.label(p, outline, line)
+		local stroke = l:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Transparency = transparency
+		end
+		Forge.shift(l, 0, dy / DISPLAY_ZOOM)
+		table.insert(layers, l)
+	end
+	if style.shadow and style.shadow > 0 then
+		local t = style.shadowTransparency or 0.35
+		layer("Shadow", RC.shadow, RC.shadow, t, style.shadow + (style.depth or 0), z)
+	end
+	if style.extrude then
+		layer("Extrude", style.extrude, outlineColor, 0, style.depth or 4, z)
+	end
+	textProps.Name = "Text"
+	textProps.ZIndex = z + 1
+	textProps.TextColor3 = if style.fill then Color3.new(1, 1, 1) else textProps.TextColor3
+	textProps.Parent = zoom
+	local label = Forge.label(textProps, outline, outlineColor)
+	if style.fill then
+		UI.new("UIGradient", { Name = "Fill", Color = style.fill, Rotation = 90, Parent = label })
+	end
+	local function follow()
+		for _, l in layers do
+			l.Text = label.Text
+		end
+	end
+	label:GetPropertyChangedSignal("Text"):Connect(follow)
+	follow()
+	return label
+end
+
+-- A big title: cream lettering with a dark outline over its dropped shadow.
+function Forge.title(props: { [string]: any }, outline: number?, drop: number?): TextLabel
+	return Forge.display(props, { outline = outline or 2.5, shadow = drop or 3 })
+end
+
+-- A gold rim's colour down the frame: near white along the top and the
+-- bottom, warm gold down the sides.
+Forge.RIM_PANEL = ColorSequence.new({
+	kp(0, "#FFFCEB"),
+	kp(0.03, "#FFE7B5"),
+	kp(0.12, "#F2B577"),
+	kp(0.5, "#DE935B"),
+	kp(0.88, "#EDB070"),
+	kp(0.97, "#FFE3A0"),
+	kp(1, "#FFF4CF"),
+})
+-- the Training panels' brighter, oranger rim
+Forge.RIM_HOT = ColorSequence.new({
+	kp(0, "#FFFFF0"),
+	kp(0.04, "#FFE4A8"),
+	kp(0.14, "#FFB84E"),
+	kp(0.86, "#FBAA3C"),
+	kp(0.96, "#FEE07A"),
+	kp(1, "#FFFBE6"),
+})
+Forge.RIM_BRIGHT = ColorSequence.new({
+	kp(0, "#FFF6C8"),
+	kp(0.5, "#FFD45A"),
+	kp(1, "#FFE58A"),
+})
+
+-- Gives `frame` a rim in `colors` (top to bottom), `thickness` reference
+-- pixels thick. Returns the stroke.
+function Forge.goldRim(frame: GuiObject, colors: ColorSequence, thickness: number): UIStroke
+	local stroke = Forge.stroke(frame, Color3.new(1, 1, 1), thickness)
+	stroke.Name = "Rim"
+	UI.new("UIGradient", { Color = colors, Rotation = 90, Parent = stroke })
+	return stroke
+end
+
+-- A warm light just inside `frame`'s edge: `width` one-pixel rings from
+-- `from` pixels in, each fainter than the last.
+function Forge.innerGlow(
+	frame: GuiObject,
+	color: Color3,
+	width: number,
+	strength: number,
+	radius: number,
+	from: number
+): Frame
+	local holder = UI.new("Frame", {
+		Name = "InnerGlow",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = frame.ZIndex,
+		Parent = frame,
+	}) :: Frame
+	for i = 1, width do
+		local t = (i - 1) / math.max(1, width - 1)
+		local gap = from + i
+		local ring = UI.new("Frame", {
+			Name = `Ring{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundTransparency = 1,
+			ZIndex = frame.ZIndex,
+			Parent = holder,
+		}) :: Frame
+		scaledRings[ring] = -gap
+		ringSize(ring, -gap)
+		Forge.corner(ring, math.max(0, radius - gap))
+		Forge.stroke(ring, color, 1, 1 - strength * (1 - t) ^ 1.4)
+	end
+	return holder
+end
+
+-- How a panel looks: its rim's colours and thickness, the glow inside it
+-- (0 for none) and its fill, top to bottom.
+export type PanelLook = {
+	rim: ColorSequence?,
+	rimWidth: number?,
+	inner: number?,
+	top: Color3?,
+	bottom: Color3?,
+}
+
+-- The references' panel: dark brown, a little see-through, round corners,
+-- a glowing gold rim and a faint warm glow inside and out.
+function Forge.goldPanel(props: { [string]: any }, radius: number?, look: PanelLook?): Frame
+	local r = radius or 26
+	local l: PanelLook = look or {}
+	local frame = UI.new("Frame", {
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.05,
+		BorderSizePixel = 0,
+	}) :: Frame
+	UI.new("UIGradient", {
+		Color = ColorSequence.new(l.top or RC.panelTop, l.bottom or RC.panelBottom),
+		Rotation = 90,
+		Parent = frame,
+	})
+	Forge.corner(frame, r)
+	for key, value in props do
+		if key ~= "Parent" then
+			(frame :: any)[key] = value
+		end
+	end
+	local rimWidth = l.rimWidth or 3
+	Forge.goldRim(frame, l.rim or Forge.RIM_PANEL, rimWidth)
+	local inner = l.inner or 0.25
+	if inner > 0 then
+		Forge.innerGlow(frame, Color3.fromHex("#C8742F"), 9, inner, r, 0)
+	end
+	Forge.halo(frame, Color3.fromHex("#F0A048"), 5, 0.3, r)
+	frame.Parent = props.Parent
+	return frame
+end
+
+-- A box inside a panel: a darker or lighter fill and a thin rim of its own.
+function Forge.inset(
+	props: { [string]: any },
+	fill: Color3,
+	rim: Color3,
+	radius: number?,
+	rimThickness: number?
+): Frame
+	local frame = UI.new("Frame", {
+		BackgroundColor3 = fill,
+		BorderSizePixel = 0,
+	}) :: Frame
+	for key, value in props do
+		if key ~= "Parent" then
+			(frame :: any)[key] = value
+		end
+	end
+	Forge.corner(frame, radius or 12)
+	local stroke = Forge.stroke(frame, rim, rimThickness or 2)
+	stroke.Name = "Rim"
+	frame.Parent = props.Parent
+	return frame
+end
+
+-- The references' buttons and tabs.
+export type PillStyle = "gold" | "dark" | "grey" | "green" | "tab"
+type PillLook = {
+	top: Color3,
+	mid: Color3?,
+	bottom: Color3,
+	rim: ColorSequence,
+	rimWidth: number,
+	text: Color3,
+	outline: Color3,
+	glow: Color3?,
+}
+
+local function seq(top: string, bottom: string): ColorSequence
+	return ColorSequence.new(Color3.fromHex(top), Color3.fromHex(bottom))
+end
+
+local PILLS: { [string]: PillLook } = {
+	gold = {
+		top = Color3.fromHex("#FDD03C"),
+		mid = Color3.fromHex("#F9B527"),
+		bottom = Color3.fromHex("#E38A0C"),
+		rim = ColorSequence.new({ kp(0, "#FFF4A0"), kp(0.5, "#FFD040"), kp(1, "#FFF07A") }),
+		rimWidth = 2.5,
+		text = Color3.fromHex("#FFFDF6"),
+		outline = Color3.fromHex("#3A2208"),
+		glow = Color3.fromHex("#F7A020"),
+	},
+	dark = {
+		top = Color3.fromHex("#3F2C2C"),
+		bottom = Color3.fromHex("#1E1517"),
+		rim = seq("#946450", "#7A4E3E"),
+		rimWidth = 2,
+		text = Color3.fromHex("#FFF6EA"),
+		outline = RC.outline,
+	},
+	tab = {
+		top = Color3.fromHex("#3D2A2A"),
+		bottom = Color3.fromHex("#1D1416"),
+		rim = seq("#8E5F4C", "#7A4E3E"),
+		rimWidth = 2,
+		text = Color3.fromHex("#FFF6EA"),
+		outline = RC.outline,
+	},
+	grey = {
+		top = Color3.fromHex("#76625D"),
+		bottom = Color3.fromHex("#4F403E"),
+		rim = seq("#A08C84", "#7A6762"),
+		rimWidth = 2,
+		text = Color3.fromHex("#FFF6EA"),
+		outline = RC.outline,
+	},
+	green = {
+		top = Color3.fromHex("#7CC23E"),
+		mid = Color3.fromHex("#5BA52A"),
+		bottom = Color3.fromHex("#3E8418"),
+		rim = ColorSequence.new({ kp(0, "#D8FF9A"), kp(0.5, "#9CE050"), kp(1, "#C8F880") }),
+		rimWidth = 2.5,
+		text = Color3.fromHex("#FFFFF6"),
+		outline = Color3.fromHex("#14300A"),
+		glow = Color3.fromHex("#7CD040"),
+	},
+}
+
+local function pillFill(look: PillLook): ColorSequence
+	if look.mid then
+		return ColorSequence.new({
+			ColorSequenceKeypoint.new(0, look.top),
+			ColorSequenceKeypoint.new(0.45, look.mid),
+			ColorSequenceKeypoint.new(1, look.bottom),
+		})
+	end
+	return ColorSequence.new(look.top, look.bottom)
+end
+
+-- Restyles a Forge.pill (a tab turning active, say).
+function Forge.stylePill(button: GuiObject, style: PillStyle)
+	if button:GetAttribute("PillStyle") == style then
+		return
+	end
+	button:SetAttribute("PillStyle", style)
+	local look = PILLS[style]
+	local fill = button:FindFirstChild("Fill")
+	if fill and fill:IsA("UIGradient") then
+		fill.Color = pillFill(look)
+	end
+	local rim = button:FindFirstChild("Rim")
+	if rim and rim:IsA("UIStroke") then
+		rim.Thickness = look.rimWidth * Forge.k
+		scaledStrokes[rim] = look.rimWidth
+		local g = rim:FindFirstChildOfClass("UIGradient")
+		if g then
+			g.Color = look.rim
+		end
+	end
+	local halo = button:FindFirstChild("Halo")
+	if halo then
+		halo:Destroy()
+	end
+	if look.glow then
+		local corner = button:FindFirstChildOfClass("UICorner")
+		local radius = scaledCorners[corner :: UICorner] or 12
+		Forge.halo(button, look.glow, 6, 0.55, radius)
+	end
+	local label = button:FindFirstChild("Label")
+	if label and label:IsA("TextLabel") then
+		label.TextColor3 = look.text
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Color = look.outline
+		end
+	end
+end
+
+-- A button in the references' style, with a press squash and a click. Its
+-- word is a child "Label" (set it with the button's Text, which this keeps
+-- hidden); `radius` is in reference pixels. Returns the button and a
+-- function to enable or disable it.
+function Forge.pill(
+	props: { [string]: any },
+	style: PillStyle,
+	onClick: (() -> ())?,
+	radius: number?
+): (TextButton, (enabled: boolean) -> ())
+	local scale = UI.new("UIScale") :: UIScale
+	local button = UI.new("TextButton", {
+		AutoButtonColor = false,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+		Text = "",
+	}, { scale }) :: TextButton
+	UI.new("UIGradient", { Name = "Fill", Rotation = 90, Parent = button })
+	Forge.corner(button, radius or 12)
+	Forge.goldRim(button, PILLS[style].rim, PILLS[style].rimWidth)
+	local label = Forge.label({
+		Name = "Label",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.88, 0.56),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 2,
+		Parent = button,
+	}, 2)
+	button:GetPropertyChangedSignal("Text"):Connect(function()
+		label.Text = button.Text
+	end)
+	for key, value in props do
+		if key ~= "Parent" then
+			(button :: any)[key] = value
+		end
+	end
+	label.Text = button.Text
+	label.ZIndex = button.ZIndex + 1
+	Forge.stylePill(button, style)
+
+	local enabled = true
+	button.MouseEnter:Connect(function()
+		if enabled then
+			TweenService:Create(scale, UI.Tweens.fast, { Scale = 1.03 }):Play()
+		end
+	end)
+	button.MouseLeave:Connect(function()
+		TweenService:Create(scale, UI.Tweens.fast, { Scale = 1 }):Play()
+	end)
+	button.MouseButton1Down:Connect(function()
+		if enabled then
+			TweenService:Create(scale, UI.Tweens.fast, { Scale = 0.94 }):Play()
+		end
+	end)
+	button.MouseButton1Up:Connect(function()
+		TweenService:Create(scale, UI.Tweens.pop, { Scale = 1 }):Play()
+	end)
+	button.Activated:Connect(function()
+		if enabled and onClick then
+			Sounds.play("click", 1.3)
+			onClick()
+		end
+	end)
+	button.Parent = props.Parent
+	return button,
+		function(value: boolean)
+			enabled = value
+			button.Active = value
+			label.TextTransparency = if value then 0 else 0.3
+		end
+end
+
+-- A flat icon (Icons) in a square box at a reference box.
+function Forge.refIcon(
+	name: string,
+	parent: Rect,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	props: { [string]: any }?
+): Frame
+	local p = Forge.box(parent, x0, y0, x1, y1, props)
+	p.Name = p.Name or "Icon"
+	return Forge.icon(name, p)
+end
+
+-- The gold rule under a heading: a line from x0 to x1 at y (reference
+-- pixels, in `parent`) fading out at its far ends, broken in the middle by
+-- the crossed hammers at `mid`. `look` sizes it as each reference draws
+-- it: the hammers' width, the gap either side of their centre and the
+-- line's thickness.
+export type RuleLook = { icon: number?, gap: number?, thick: number? }
+
+function Forge.rule(
+	parent: GuiObject,
+	box: Rect,
+	x0: number,
+	x1: number,
+	y: number,
+	mid: number?,
+	look: RuleLook?
+)
+	local icon = (look and look.icon) or 36
+	local gap = (look and look.gap) or 36
+	local half = ((look and look.thick) or 4) / 2
+	local function segment(a: number, b: number, fadeLeft: boolean, fadeRight: boolean)
+		local line = UI.new(
+			"Frame",
+			Forge.box(box, a, y - half, b, y + half, {
+				Name = "Rule",
+				BackgroundColor3 = Color3.fromHex("#F2BE52"),
+				BorderSizePixel = 0,
+				Parent = parent,
+			})
+		)
+		Forge.corner(line, half)
+		UI.new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, if fadeLeft then 1 else 0),
+				NumberSequenceKeypoint.new(0.25, 0),
+				NumberSequenceKeypoint.new(0.75, 0),
+				NumberSequenceKeypoint.new(1, if fadeRight then 1 else 0),
+			}),
+			Parent = line,
+		})
+	end
+	if mid then
+		segment(x0, mid - gap, true, false)
+		segment(mid + gap, x1, false, true)
+		local r = icon / 2
+		Forge.refIcon("crossedHammers", box, mid - r, y - r, mid + r, y + r, { Parent = parent })
+	else
+		segment(x0, x1, true, true)
+	end
+end
+
+-- A sub-page's heading: a round badge, the title and a line under it, and
+-- the gold rule out to the right. `at` holds reference pixels in `box`.
+export type HeadingSpec = {
+	badge: string,
+	badgeBox: { number }, -- x0, y0, x1, y1
+	title: string,
+	titleBox: { number },
+	subtitle: string,
+	subtitleBox: { number },
+	rule: { number }, -- x0, x1, y, middle
+	ruleLook: RuleLook?,
+}
+
+function Forge.heading(parent: GuiObject, box: Rect, spec: HeadingSpec): (TextLabel, TextLabel)
+	local b = spec.badgeBox
+	Forge.refIcon(spec.badge, box, b[1], b[2], b[3], b[4], { Parent = parent })
+	local t = spec.titleBox
+	local title = Forge.title(
+		Forge.box(box, t[1], t[2], t[3], t[4], {
+			Text = spec.title,
+			Parent = parent,
+		}),
+		2.5,
+		3
+	)
+	local s = spec.subtitleBox
+	local subtitle = Forge.label(
+		Forge.box(box, s[1], s[2], s[3], s[4], {
+			FontFace = Forge.Fonts.soft,
+			TextColor3 = RC.sub,
+			Text = spec.subtitle,
+			Parent = parent,
+		}),
+		1.5
+	)
+	local r = spec.rule
+	Forge.rule(parent, box, r[1], r[2], r[3], r[4], spec.ruleLook)
+	return title, subtitle
+end
+
+-- A rarity's little gem icon.
+function Forge.gem(rarityId: string): string
+	return "gem" .. rarityId
+end
+
+-- A rarity's colour for lettering on the dark panels (the references'
+-- brighter tones).
+local RARITY_TEXT: { [string]: string } = {
+	Common = "#D8D0D2",
+	Uncommon = "#7CE04A",
+	Rare = "#4AAEFF",
+	Epic = "#C478FF",
+	Legendary = "#FFC438",
+	Mythic = "#FF4F7A",
+	Cosmic = "#B26BFF",
+	Transcendent = "#FFB4EC",
+}
+function Forge.rarityText(rarityId: string): Color3
+	local hex = RARITY_TEXT[rarityId]
+	return if hex then Color3.fromHex(hex) else Forge.rarityColor(rarityId)
+end
+
+-- A card's fill for a rarity, as the references tint them: the rarity's
+-- colour darkened, lighter at the top.
+function Forge.cardFill(rarityId: string, own: Color3?): ColorSequence
+	local color = if rarityId == "Common" and own then own else Forge.rarityColor(rarityId)
+	local black = Color3.new(0, 0, 0)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, color:Lerp(black, 0.44)),
+		ColorSequenceKeypoint.new(0.5, color:Lerp(black, 0.6)),
+		ColorSequenceKeypoint.new(1, color:Lerp(black, 0.72)),
+	})
 end
 
 return Forge

@@ -1,18 +1,23 @@
 #!/usr/bin/env node
-// Draws the game's icons in the mockups' style -- chunky filled glyphs with a
-// thick dark outline, a soft drop shadow and a top-lit gloss -- and packs
-// them into one atlas image:
+// Packs the game's flat icons into one atlas image:
 //
-//   assets/textures/IconAtlas.png  10 x 10 cells of 102 px. Each icon has a
-//       base cell (outline, shadow, the main fill) and, if it has a second
-//       colour, an accent cell drawn over it. Fills are white-to-grey so the
-//       game tints each cell with the icon's colour (ImageColor3); the
-//       outline stays near black under any tint. The coin keeps its gold.
+//   assets/textures/IconAtlas.png  1024 x 1024, holding two kinds of icon:
+//     - glyphs drawn here in the mockups' style -- chunky filled shapes with
+//       a thick dark outline, a soft drop shadow and a top-lit gloss -- in
+//       cells of 80 px. Each has a base cell (outline, shadow, the main fill)
+//       and, if it has a second colour, an accent cell drawn over it. Fills
+//       are white-to-grey so the game tints each cell with the icon's colour
+//       (ImageColor3); the outline stays near black under any tint.
+//     - icons cut out of the UI references (tools/icons/crop_refs.py writes
+//       them to assets/icons/<name>.png): fixed-colour pictures the game
+//       shows as they are, or, for the few marked "tint", white-ish ones it
+//       tints. The coin is one of these.
 //
 // It also writes where each one sits: src/client/IconAtlas.luau. Upload the
 // image with tools/textures/upload.py (IconAtlas); until it is uploaded the
-// game draws its vector icons (IconData) instead. Materials have no icons:
-// the menus show the real slab in 3D (Forge.showSlab).
+// game draws its vector icons (IconData) instead, a cut-out icon its
+// FALLBACK vector. Materials have no icons: the menus show the real slab in
+// 3D (Forge.showSlab).
 //
 // Usage (from the repo root):
 //   node tools/icons/icons.cjs [--sheet out.png]
@@ -24,8 +29,66 @@ const path = require("path");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..", "..");
-const ICON_CELL = 102;
-const ICON_COLS = 10;
+const ICON_CELL = 80; // a drawn glyph's cell
+const ATLAS = 1024;
+const GAP = 2; // clear pixels between cells, so filtering never bleeds
+const CROPS = path.join(ROOT, "assets", "icons");
+
+// The vector icon (IconData) each cut-out icon falls back to until the atlas
+// is uploaded, with its colours: [name, line, accent].
+const FALLBACK = {
+	coin: ["coin"],
+	tabHammer: ["hammer", "#FFF0C8", "#F0AC4C"],
+	tabCubes: ["cubes", "#FFF0C8", "#F0AC4C"],
+	tabClock: ["clock", "#FFF0C8", "#F0AC4C"],
+	tabChest: ["chest", "#FFF0C8", "#F0AC4C"],
+	badgeAnvil: ["hammer", "#FFE2A0", "#F5B93F"],
+	badgeClock: ["clock", "#FFE2A0", "#F5B93F"],
+	badgeCube: ["cube", "#FFE2A0", "#F5B93F"],
+	badgeCubes: ["cubes", "#FFE2A0", "#F5B93F"],
+	badgeProfile: ["profile", "#FFE2A0", "#F5B93F"],
+	crossedHammers: ["hammers", "#FFF0C8", "#F5B93F"],
+	tag: ["flag", "#FFE2A0", "#F5B93F"],
+	checkGreen: ["check", "#6CCB3A", "#6CCB3A"],
+	starGold: ["star", "#F5B93F", "#F5B93F"],
+	clockGold: ["clock", "#FFE2A0", "#C27E1C"],
+	layers: ["cubes", "#FFE2A0", "#F5B93F"],
+	gemCommon: ["block", "#B6A6AA", "#D8CCD0"],
+	gemUncommon: ["block", "#6CCB3A", "#A4E37A"],
+	gemRare: ["block", "#3D9BFF", "#8CC4FF"],
+	gemEpic: ["block", "#B45CFF", "#D9A8FF"],
+	gemLegendary: ["block", "#F5B93F", "#FFE2A0"],
+	gemMythic: ["block", "#FF4D6D", "#FF9AAE"],
+	gemCosmic: ["block", "#9A5CFF", "#C8A8FF"],
+	gemTranscendent: ["block", "#FFA8F0", "#FFD8F8"],
+	checkCircle: ["check", "#FFFFFF", "#6CCB3A"],
+	search: ["search", "#F7E9D0", "#F7E9D0"],
+	chevronDown: ["down", "#E8D8CC", "#E8D8CC"],
+	starOutline: ["star", "#8C7A7D", "#4A3B3E"],
+	starCard: ["star", "#F5B93F", "#F5B93F"],
+	arrowLeft: ["back", "#F5B93F", "#F5B93F"],
+	arrowRight: ["next", "#F5B93F", "#F5B93F"],
+	material: ["chest", "#FFE2A0", "#F0AC4C"],
+	chance: ["clock", "#FFE2A0", "#C27E1C"],
+	owned: ["hammers", "#FFE2A0", "#F0AC4C"],
+	statPower: ["impact", "#F5B93F", "#FFF0A0"],
+	statLuck: ["clover", "#4CC23A", "#2C8A1C"],
+	statSpeed: ["bolt", "#F5C93F", "#F5C93F"],
+	statGain: ["sparkle", "#F5C93F", "#FFF0A0"],
+	effectSparkle: ["sparkle", "#F5C93F", "#FFF0A0"],
+	titleHammer: ["hammer", "#FFF6E2", "#FFD43B"],
+	statBolt: ["bolt", "#FFD43B", "#FFD43B"],
+	statBars: ["bars", "#FFD43B", "#FFD43B"],
+	play: ["play", "#2A1E14", "#FFF6D0"],
+	arrowDown: ["arrowdown", "#F5B93F", "#F5B93F"],
+	starBig: ["star", "#F5B93F", "#F5B93F"],
+	sparkleGold: ["sparkle", "#F5C93F", "#FFF0A0"],
+	hammerGold: ["hammer", "#FFE2A0", "#F5B93F"],
+	chestGold: ["chest", "#FFE2A0", "#F0AC4C"],
+	clockRow: ["clock", "#FFE2A0", "#C27E1C"],
+	hammerFind: ["hammer"],
+	chestWhite: ["chest", "#FFF8EC", "#F0AC4C"],
+};
 const OUT = "#22140E"; // outline
 const OUTLINE_W = 2.6; // outline width (grid units, 24 to the icon)
 
@@ -78,7 +141,7 @@ const cubeFaces = {
 };
 
 const ICONS = {
-	coin: {
+	coin_: {
 		fixed: true,
 		main: [C(12, 12, 9.2)],
 		fill: "url(#gold)",
@@ -208,6 +271,7 @@ const ICONS = {
 };
 ICONS.material = ICONS.block;
 delete ICONS.pause_;
+delete ICONS.coin_; // the coin is cut from the references (see FALLBACK)
 
 // ---------------------------------------------------------------------------
 // Drawing one icon layer
@@ -248,17 +312,36 @@ function iconSvg(icon, layer) {
 		parts.push((icon.accent || []).map((s) => fillShape(s, "url(#gm)")).join(""));
 		parts.push((icon.top || []).map((t) => t.raw).join(""));
 	}
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28" width="${ICON_CELL}" height="${ICON_CELL}"><defs>${DEFS}</defs>${parts.join("")}</svg>`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28" width="${ICON_CELL}" height="${ICON_CELL}" style="display:block"><defs>${DEFS}</defs>${parts.join("")}</svg>`;
 }
 
 // ---------------------------------------------------------------------------
 // Packing and output
 // ---------------------------------------------------------------------------
-function page(cells, cell, cols, bg) {
-	const rows = Math.ceil(cells.length / cols);
-	const items = cells.map((svg, i) =>
-		`<div style="position:absolute;left:${(i % cols) * cell}px;top:${Math.floor(i / cols) * cell}px;width:${cell}px;height:${cell}px">${svg}</div>`).join("");
-	return `<html><body style="margin:0;background:${bg || "transparent"}"><div style="position:relative;width:${cols * cell}px;height:${rows * cell}px">${items}</div></body></html>`;
+// Shelf packing, tallest first: returns {x, y} for each item ({size}).
+function pack(items) {
+	const order = items.map((it, i) => i).sort((a, b) => items[b].size - items[a].size || a - b);
+	const at = new Array(items.length);
+	let x = 0, y = 0, shelf = 0;
+	for (const i of order) {
+		const s = items[i].size;
+		if (x + s > ATLAS) {
+			x = 0;
+			y += shelf + GAP;
+			shelf = 0;
+		}
+		if (y + s > ATLAS) throw new Error("the icons don't fit in the atlas");
+		at[i] = { x, y };
+		x += s + GAP;
+		shelf = Math.max(shelf, s);
+	}
+	return at;
+}
+
+function page(items, at, bg) {
+	const html = items.map((it, i) =>
+		`<div style="position:absolute;left:${at[i].x}px;top:${at[i].y}px;width:${it.size}px;height:${it.size}px">${it.html}</div>`).join("");
+	return `<html><body style="margin:0;background:${bg || "transparent"}"><div style="position:relative;width:${ATLAS}px;height:${ATLAS}px">${html}</div></body></html>`;
 }
 
 async function shoot(browser, html, w, h, file, transparent) {
@@ -268,46 +351,76 @@ async function shoot(browser, html, w, h, file, transparent) {
 	await p.close();
 }
 
+// The cut-out icons in assets/icons, with their sizes (square PNGs).
+function crops() {
+	const index = JSON.parse(fs.readFileSync(path.join(CROPS, "icons.json"), "utf8"));
+	const out = [];
+	for (const name of Object.keys(index).sort()) {
+		const file = path.join(CROPS, `${name}.png`);
+		if (!fs.existsSync(file)) continue;
+		const data = fs.readFileSync(file);
+		const size = data.readUInt32BE(16); // the PNG's width (IHDR)
+		if (!FALLBACK[name]) throw new Error(`no FALLBACK for the cut-out icon ${name}`);
+		out.push({ name, size, tint: !!index[name].tint, src: `data:image/png;base64,${data.toString("base64")}` });
+	}
+	return out;
+}
+
+const rect = (r) => `{ x = ${r.x}, y = ${r.y}, size = ${r.size} }`;
+
 async function main() {
 	const args = process.argv.slice(2);
 	const sheetAt = args.indexOf("--sheet");
 	const sheet = sheetAt >= 0 ? args[sheetAt + 1] : null;
 
-	// icon cells
-	const cells = [];
+	// everything that goes in the atlas: drawn glyph cells, then the cut-outs
+	const items = [];
 	const entries = [];
+	const cuts = crops();
+	// a cut-out of a glyph's name replaces it (the glyph's cells stay packed,
+	// so the sheet keeps its layout)
+	const cutNames = new Set(cuts.map((crop) => crop.name));
 	for (const [name, icon] of Object.entries(ICONS)) {
 		if (!icon) continue;
-		const base = cells.length;
-		cells.push(iconSvg(icon, "base"));
+		const base = items.length;
+		items.push({ size: ICON_CELL, html: iconSvg(icon, "base"), svg: iconSvg(icon, "base") });
 		let accent = null;
 		if (icon.accent) {
-			accent = cells.length;
-			cells.push(iconSvg(icon, "accent"));
+			accent = items.length;
+			items.push({ size: ICON_CELL, html: iconSvg(icon, "accent"), svg: iconSvg(icon, "accent") });
 		}
-		entries.push({ name, base, accent, fixed: !!icon.fixed });
+		if (!cutNames.has(name)) entries.push({ name, base, accent, fixed: !!icon.fixed, glyph: true });
 	}
-	if (cells.length > ICON_COLS * ICON_COLS) throw new Error(`too many icon cells: ${cells.length}`);
+	for (const crop of cuts) {
+		const base = items.length;
+		items.push({ size: crop.size, html: `<img src="${crop.src}" style="display:block;width:${crop.size}px;height:${crop.size}px">`, src: crop.src });
+		const [fallback, color, accent] = FALLBACK[crop.name];
+		entries.push({ name: crop.name, base, accent: null, fixed: !crop.tint, glyph: false, fallback, color, accentColor: accent });
+	}
+	const at = pack(items);
+	const where = (i) => ({ x: at[i].x, y: at[i].y, size: items[i].size });
 
 	const browser = await chromium.launch();
 	const texDir = path.join(ROOT, "assets", "textures");
-	await shoot(browser, page(cells, ICON_CELL, ICON_COLS), 1024, 1024, path.join(texDir, "IconAtlas.png"), true);
+	await shoot(browser, page(items, at), ATLAS, ATLAS, path.join(texDir, "IconAtlas.png"), true);
 
 	if (sheet) {
-		// a check sheet: base + accent cells composed and tinted, on two backgrounds
+		// a check sheet: base + accent composed and tinted, on a dark ground
 		const tints = ["#FFF4EE", "#FFC94D"];
 		const shown = [];
 		for (const e of entries) {
+			const b = items[e.base];
 			for (const tint of tints) {
-				shown.push(`<div style="position:relative;width:${ICON_CELL}px;height:${ICON_CELL}px">` +
-					`<div style="position:absolute;inset:0;mix-blend-mode:normal">${tinted(cells[e.base], e.fixed ? null : tint)}</div>` +
-					(e.accent !== null ? `<div style="position:absolute;inset:0">${tinted(cells[e.accent], tint === "#FFC94D" ? "#E58A2A" : "#FFC94D")}</div>` : "") +
-					`</div>`);
+				const baseHtml = b.svg ? tinted(b.svg, e.fixed ? null : tint) : b.html;
+				shown.push(`<div style="position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center">` +
+					`<div style="position:relative;width:${Math.min(96, b.size)}px;height:${Math.min(96, b.size)}px;transform:scale(${96 / b.size})">${baseHtml}` +
+					(e.accent !== null ? `<div style="position:absolute;inset:0">${tinted(items[e.accent].svg, tint === "#FFC94D" ? "#E58A2A" : "#FFC94D")}</div>` : "") +
+					`</div></div>`);
 			}
 		}
-		const html = `<html><body style="margin:0;display:flex;flex-wrap:wrap;width:1224px;background:#2A1F24">` +
+		const html = `<html><body style="margin:0;display:flex;flex-wrap:wrap;width:1152px;background:#2A1F24">` +
 			shown.join("") + `</body></html>`;
-		await shoot(browser, html, 1224, Math.ceil(shown.length / 12) * ICON_CELL, sheet, false);
+		await shoot(browser, html, 1152, Math.ceil(shown.length / 12) * 96, sheet, false);
 	}
 	await browser.close();
 
@@ -315,21 +428,41 @@ async function main() {
 	const lines = [
 		"--!strict",
 		"-- Where each icon sits in the icon atlas (written by tools/icons/icons.cjs;",
-		"-- edit through it). `base` and `accent` are cell indices in a grid of",
-		`-- ${ICON_COLS} x ${ICON_COLS} cells of ${ICON_CELL} px; the accent cell, if any, is drawn over the`,
-		"-- base in the icon's accent colour. A fixed icon keeps its own colours.",
+		`-- edit through it): a ${ATLAS} x ${ATLAS} image of square cells, each a rect`,
+		"-- { x, y, size } in pixels. A drawn glyph (`glyph`) has a base cell and,",
+		"-- for a second colour, an accent cell drawn over it in the icon's accent",
+		"-- colour; its cell holds the 24-unit icon in 28 units, so it is drawn",
+		"-- GLYPH_SCALE bigger. The rest are icons cut out of the UI references.",
+		"-- A fixed icon keeps its own colours; the others are tinted.",
 		"-- The image is Shared.TextureIds.IconAtlas; without it the vector icons",
-		"-- (IconData) are drawn instead.",
+		"-- (IconData) are drawn instead, a cut-out icon its `fallback` vector in",
+		"-- `color` and `accentColor` (hex).",
 		"",
-		"export type Entry = { base: number, accent: number?, fixed: boolean? }",
+		"export type Rect = { x: number, y: number, size: number }",
+		"export type Entry = {",
+		"\tbase: Rect,",
+		"\taccent: Rect?,",
+		"\tfixed: boolean?,",
+		"\tglyph: boolean?,",
+		"\tfallback: string?,",
+		"\tcolor: string?,",
+		"\taccentColor: string?,",
+		"}",
 		"",
 		"local IconAtlas = {",
-		`\tCELL = ${ICON_CELL},`,
-		`\tCOLUMNS = ${ICON_COLS},`,
-		"\t-- the cells hold the 24-unit icon in 28 units: drawn this much bigger",
-		"\tSCALE = 28 / 24,",
+		`\tSIZE = ${ATLAS},`,
+		"\tGLYPH_SCALE = 28 / 24,",
 		"\ticons = {",
-		...entries.map((e) => `\t\t${e.name} = { base = ${e.base}${e.accent !== null ? `, accent = ${e.accent}` : ""}${e.fixed ? ", fixed = true" : ""} },`),
+		...entries.map((e) => {
+			const parts = [`base = ${rect(where(e.base))}`];
+			if (e.accent !== null) parts.push(`accent = ${rect(where(e.accent))}`);
+			if (e.fixed) parts.push("fixed = true");
+			if (e.glyph) parts.push("glyph = true");
+			if (e.fallback) parts.push(`fallback = "${e.fallback}"`);
+			if (e.color) parts.push(`color = "${e.color}"`);
+			if (e.accentColor) parts.push(`accentColor = "${e.accentColor}"`);
+			return `\t\t${e.name} = { ${parts.join(", ")} },`;
+		}),
 		"\t} :: { [string]: Entry },",
 		"}",
 		"",
@@ -338,7 +471,7 @@ async function main() {
 	];
 	fs.writeFileSync(path.join(ROOT, "src", "client", "IconAtlas.luau"), lines.join("\n"));
 
-	console.log(`icons: ${entries.length} (${cells.length} cells)`);
+	console.log(`icons: ${entries.length} (${items.length} cells)`);
 }
 
 // A cell shown tinted the way Roblox's ImageColor3 does it (multiply).

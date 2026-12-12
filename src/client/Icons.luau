@@ -18,7 +18,11 @@
 -- Once the icon atlas (tools/icons/icons.cjs) is uploaded, an icon in it is
 -- drawn from it instead, in the mockups' filled style: a base image tinted
 -- with Color and, for two-colour icons, an accent image over it tinted with
--- Accent (the coin keeps its gold). Icons not in the atlas stay vectors.
+-- Accent. Icons not in the atlas stay vectors. The atlas also holds icons
+-- cut out of the UI references (the coin, tab and header badges, stat
+-- icons...): pictures shown in their own colours (a few, like "hammerFind",
+-- are tinted with Color). Until the atlas is uploaded those draw their
+-- fallback vector instead.
 --
 -- Path2D draws butt caps and bevel joins, so round caps and joins are small
 -- circle Frames, and strokes are sized in pixels: every Path2D's Thickness
@@ -148,7 +152,64 @@ function Icons.new(name: string, props: { [string]: any }?): Frame
 	end
 	frame:SetAttribute("Icon", name)
 
-	local entry = getBuilt(name)
+	local cell = IconAtlas.icons[name]
+	local image = TextureIds.IconAtlas
+	if cell and image then
+		-- the atlas picture (tinted Color, or white for a cut-out's default)
+		local line = color or (if cell.glyph then nil else WHITE)
+		local entry = if line then nil else getBuilt(name)
+		local tint: Color3 = line or (if entry then entry.line else WHITE)
+		local acc: Color3 = accent or (if entry then entry.accent else tint)
+		frame:SetAttribute("IconColor", tint)
+		frame:SetAttribute("IconAccent", acc)
+		local scale = if cell.glyph then IconAtlas.GLYPH_SCALE else 1
+		local function layer(rect: IconAtlas.Rect, role: string, shade: Color3, z: number)
+			local label = Instance.new("ImageLabel")
+			label.Name = role
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = UDim2.fromScale(0.5, 0.5)
+			label.Size = UDim2.fromScale(scale, scale)
+			label.BackgroundTransparency = 1
+			label.Image = image
+			label.ImageRectOffset = Vector2.new(rect.x, rect.y)
+			label.ImageRectSize = Vector2.new(rect.size, rect.size)
+			label.ImageColor3 = shade
+			label.ZIndex = frame.ZIndex + z
+			label:SetAttribute("IconRole", role)
+			label.Parent = frame
+		end
+		if cell.fixed then
+			layer(cell.base, "fixed", WHITE, 1)
+		else
+			layer(cell.base, "line", tint, 1)
+		end
+		if cell.accent then
+			layer(cell.accent, "accent", acc, 2)
+		end
+		-- keep the images above whatever the icon sits on
+		frame:GetPropertyChangedSignal("ZIndex"):Connect(function()
+			for _, child in frame:GetChildren() do
+				if child:IsA("ImageLabel") then
+					child.ZIndex = frame.ZIndex + (if child.Name == "accent" then 2 else 1)
+				end
+			end
+		end)
+		frame.Parent = parent
+		return frame
+	end
+
+	-- a cut-out icon without the atlas: its vector stand-in, in its colours
+	local vectorName = name
+	if cell and cell.fallback then
+		vectorName = cell.fallback
+		if not color and cell.color then
+			color = Color3.fromHex(cell.color)
+		end
+		if not accent and cell.accentColor then
+			accent = Color3.fromHex(cell.accentColor)
+		end
+	end
+	local entry = getBuilt(vectorName)
 	if not entry then
 		if not warned[name] then
 			warned[name] = true
@@ -162,40 +223,6 @@ function Icons.new(name: string, props: { [string]: any }?): Frame
 	local acc = accent or entry.accent
 	frame:SetAttribute("IconColor", line)
 	frame:SetAttribute("IconAccent", acc)
-
-	local cell = IconAtlas.icons[name]
-	local image = TextureIds.IconAtlas
-	if cell and image then
-		local function layer(index: number, role: string, tint: Color3, z: number)
-			local size = IconAtlas.CELL
-			local label = Instance.new("ImageLabel")
-			label.Name = role
-			label.AnchorPoint = Vector2.new(0.5, 0.5)
-			label.Position = UDim2.fromScale(0.5, 0.5)
-			label.Size = UDim2.fromScale(IconAtlas.SCALE, IconAtlas.SCALE)
-			label.BackgroundTransparency = 1
-			label.Image = image
-			label.ImageRectOffset = Vector2.new(
-				(index % IconAtlas.COLUMNS) * size,
-				math.floor(index / IconAtlas.COLUMNS) * size
-			)
-			label.ImageRectSize = Vector2.new(size, size)
-			label.ImageColor3 = tint
-			label.ZIndex = frame.ZIndex + z
-			label:SetAttribute("IconRole", role)
-			label.Parent = frame
-		end
-		if cell.fixed then
-			layer(cell.base, "fixed", WHITE, 1)
-		else
-			layer(cell.base, "line", line, 1)
-		end
-		if cell.accent then
-			layer(cell.accent, "accent", acc, 2)
-		end
-		frame.Parent = parent
-		return frame
-	end
 
 	-- Strokes, with their widths in grid units, for the thickness update.
 	local paths: { Path2D } = {}
@@ -321,7 +348,7 @@ function Icons.recolor(icon: Frame, color: Color3, accent: Color3?)
 end
 
 function Icons.has(name: string): boolean
-	return IconData.has(name)
+	return IconData.has(name) or IconAtlas.icons[name] ~= nil
 end
 
 return Icons

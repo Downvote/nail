@@ -53,8 +53,10 @@ TextureSpecs.DECALS = {
 TextureSpecs.SPRITES =
 	{ "FxGlow", "FxSparkle", "FxBurst", "FxSmokePuff", "FxSmokeWisp", "FxEmber" } :: { string }
 
--- Nine-slice art for the interface.
-TextureSpecs.UI = { "UiBannerCream", "UiBannerRed", "UiPanelStone", "UiPanelWood" } :: { string }
+-- Art for the interface: nine-slice panels and banners, and the menus' icon
+-- atlas (tools/icons).
+TextureSpecs.UI =
+	{ "UiBannerCream", "UiBannerRed", "UiPanelStone", "UiPanelWood", "IconAtlas" } :: { string }
 
 -- Wide paintings shown whole on a SurfaceGui (the view over the courtyard wall).
 TextureSpecs.BACKDROPS = { "Backdrop" } :: { string }

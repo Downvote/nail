@@ -2354,6 +2354,12 @@ external("Backdrop", "backdrop",
          "184x69-stud sheet 78 studs behind the bench; the ground line (y = 0) is "
          "row 350.6.")
 
+external("IconAtlas", "ui",
+         "UI references (menus): tools/icons",
+         "The menus' flat icons, 1024x1024: cut out of the UI reference screens by "
+         "tools/icons/crop_refs.py (assets/icons) and packed with the vector icons' "
+         "masks by tools/icons/icons.cjs; src/client/IconAtlas.luau maps each icon's cell.")
+
 
 # ============================================================================
 # REVIEW CONTACT SHEET

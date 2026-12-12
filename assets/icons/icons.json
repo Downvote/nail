@@ -1,0 +1,155 @@
+{
+  "arrowDown": {
+    "tint": false
+  },
+  "arrowLeft": {
+    "tint": false
+  },
+  "arrowRight": {
+    "tint": false
+  },
+  "badgeAnvil": {
+    "tint": false
+  },
+  "badgeClock": {
+    "tint": false
+  },
+  "badgeCube": {
+    "tint": false
+  },
+  "badgeCubes": {
+    "tint": false
+  },
+  "badgeProfile": {
+    "tint": false
+  },
+  "chance": {
+    "tint": false
+  },
+  "checkCircle": {
+    "tint": false
+  },
+  "checkGreen": {
+    "tint": false
+  },
+  "chestGold": {
+    "tint": false
+  },
+  "chestWhite": {
+    "tint": false
+  },
+  "chevronDown": {
+    "tint": false
+  },
+  "clockGold": {
+    "tint": false
+  },
+  "clockRow": {
+    "tint": false
+  },
+  "coin": {
+    "tint": false
+  },
+  "crossedHammers": {
+    "tint": false
+  },
+  "effectSparkle": {
+    "tint": false
+  },
+  "gemCommon": {
+    "tint": false
+  },
+  "gemCosmic": {
+    "tint": false
+  },
+  "gemEpic": {
+    "tint": false
+  },
+  "gemLegendary": {
+    "tint": false
+  },
+  "gemMythic": {
+    "tint": false
+  },
+  "gemRare": {
+    "tint": false
+  },
+  "gemTranscendent": {
+    "tint": false
+  },
+  "gemUncommon": {
+    "tint": false
+  },
+  "hammerFind": {
+    "tint": true
+  },
+  "hammerGold": {
+    "tint": false
+  },
+  "layers": {
+    "tint": false
+  },
+  "material": {
+    "tint": false
+  },
+  "owned": {
+    "tint": false
+  },
+  "play": {
+    "tint": false
+  },
+  "search": {
+    "tint": false
+  },
+  "sparkleGold": {
+    "tint": false
+  },
+  "starBig": {
+    "tint": false
+  },
+  "starCard": {
+    "tint": false
+  },
+  "starGold": {
+    "tint": false
+  },
+  "starOutline": {
+    "tint": false
+  },
+  "statBars": {
+    "tint": false
+  },
+  "statBolt": {
+    "tint": false
+  },
+  "statGain": {
+    "tint": false
+  },
+  "statLuck": {
+    "tint": false
+  },
+  "statPower": {
+    "tint": false
+  },
+  "statSpeed": {
+    "tint": false
+  },
+  "tabChest": {
+    "tint": false
+  },
+  "tabClock": {
+    "tint": false
+  },
+  "tabCubes": {
+    "tint": false
+  },
+  "tabHammer": {
+    "tint": false
+  },
+  "tag": {
+    "tint": false
+  },
+  "titleHammer": {
+    "tint": false
+  }
+}

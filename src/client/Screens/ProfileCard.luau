@@ -1,6 +1,8 @@
 --!strict
--- The Profile tab, after the mockup: one card with your avatar in a gold
--- ring and six tiles of your record at the bench.
+-- The Profile tab, after its reference: one glowing card with the title and
+-- a gold rule, your avatar in a gold ring with your names by it, and six
+-- tiles of your record at the bench. Placed in the reference's pixels
+-- (Forge.box on the 1672 x 941 screen).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,100 +16,155 @@ local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 
-local C = Forge.C
+local SCREEN = Forge.SCREEN
+local CARD = Forge.rect(423, 75, 1248, 768)
 
-local CREAM = Color3.fromHex("#FFF4EE")
-local LINE_GOLD = Color3.fromHex("#E8B45A")
-
-local STATS: { { key: string, icon: string, label: string } } = {
-	{ key = "depth", icon = "arrowdown", label = "Best Depth" },
-	{ key = "level", icon = "star", label = "Furthest Nail" },
-	{ key = "rarest", icon = "sparkle", label = "Rarest Find" },
-	{ key = "hammers", icon = "hammer", label = "Hammer Rack" },
-	{ key = "collection", icon = "chest", label = "Collection" },
+-- the six tiles: what each shows and its icon, two to a row
+type Stat = { key: string, icon: string, label: string }
+local STATS: { Stat } = {
+	{ key = "depth", icon = "arrowDown", label = "Best Depth" },
+	{ key = "level", icon = "starBig", label = "Furthest Nail" },
+	{ key = "rarest", icon = "sparkleGold", label = "Rarest Find" },
+	{ key = "hammers", icon = "hammerGold", label = "Hammer Rack" },
+	{ key = "collection", icon = "chestGold", label = "Collection" },
 	{ key = "coins", icon = Forge.COIN, label = "Coins" },
+}
+local COLUMNS = { 453, 847 }
+local TILE_W = 375
+local ROWS = { 390, 509, 630 }
+local TILE_H = 104
+
+-- the card's rim: near white along the top and bottom, orange down the
+-- sides, with a strong orange light inside it
+local CARD_LOOK: Forge.PanelLook = {
+	rim = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex("#FFFEF2")),
+		ColorSequenceKeypoint.new(0.03, Color3.fromHex("#FFD9A0")),
+		ColorSequenceKeypoint.new(0.1, Color3.fromHex("#F78939")),
+		ColorSequenceKeypoint.new(0.9, Color3.fromHex("#F48437")),
+		ColorSequenceKeypoint.new(0.97, Color3.fromHex("#FFE9A0")),
+		ColorSequenceKeypoint.new(1, Color3.fromHex("#FFFFD6")),
+	}),
+	rimWidth = 4.5,
+	inner = 0.9,
+	top = Color3.fromHex("#33201C"),
+	bottom = Color3.fromHex("#2C1A17"),
+}
+local TILE_LOOK: Forge.PanelLook = {
+	rim = Forge.RIM_HOT,
+	rimWidth = 2.5,
+	inner = 0.55,
+	top = Color3.fromHex("#311D1A"),
+	bottom = Color3.fromHex("#2A1816"),
 }
 
 local ProfileCard = {}
 
 local values: { [string]: TextLabel } = {}
 
--- A fine gold line ending in an arrowhead at x = `tip`, pointing `dir`.
-local function arrow(parent: GuiObject, tip: number, y: number, length: number, dir: number)
-	local line = UI.new("Frame", {
-		AnchorPoint = Vector2.new(if dir > 0 then 1 else 0, 0.5),
-		Position = UDim2.fromScale(tip, y),
-		Size = UDim2.new(length, 0, 0, 2),
-		BackgroundColor3 = LINE_GOLD,
-		BorderSizePixel = 0,
-		Parent = parent,
-	}, {
-		UI.new("UIGradient", {
-			Transparency = if dir > 0 then NumberSequence.new(1, 0) else NumberSequence.new(0, 1),
+local function tile(card: Frame, index: number, stat: Stat)
+	local x0 = COLUMNS[(index - 1) % 2 + 1]
+	local y0 = ROWS[(index - 1) // 2 + 1]
+	local box = Forge.rect(x0, y0, x0 + TILE_W, y0 + TILE_H)
+	local frame = Forge.goldPanel(
+		Forge.box(CARD, box.x0, box.y0, box.x1, box.y1, {
+			Name = stat.key,
+			Parent = card,
 		}),
-	})
-	UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(if dir > 0 then 1 else 0, 0.5),
-		Size = UDim2.fromOffset(7, 7),
-		Rotation = 45,
-		BackgroundColor3 = LINE_GOLD,
-		BorderSizePixel = 0,
-		Parent = line,
-	})
+		16,
+		TILE_LOOK
+	)
+	Forge.refIcon(stat.icon, box, x0 + 25, y0 + 18, x0 + 93, y0 + 86, { Parent = frame })
+	UI.new(
+		"Frame",
+		Forge.box(box, x0 + 111, y0 + 15, x0 + 113, y0 + 89, {
+			Name = "Divider",
+			BackgroundColor3 = Color3.fromHex("#8C5A30"),
+			BorderSizePixel = 0,
+			Parent = frame,
+		})
+	)
+	Forge.label(
+		Forge.box(box, x0 + 131, y0 + 9, x0 + 362, y0 + 41, {
+			Name = "Label",
+			TextColor3 = Color3.fromHex("#F6ECDF"),
+			Text = stat.label,
+			Parent = frame,
+		}),
+		1
+	)
+	values[stat.key] = Forge.title(
+		Forge.box(box, x0 + 130, y0 + 37, x0 + 362, y0 + 90, {
+			Name = "Value",
+			Text = "-",
+			Parent = frame,
+		}),
+		1.5,
+		2
+	)
 end
 
 function ProfileCard.build(parent: Frame)
 	local player = Players.LocalPlayer
-	local panel = Forge.panel({
-		Name = "Profile",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.02),
-		Size = UDim2.fromScale(0.6, 0.96),
-		Parent = parent,
-	})
-	UI.new("UIAspectRatioConstraint", { AspectRatio = 1.22, Parent = panel })
-	Forge.rim(panel, Forge.RIM_GOLD, 2, 24, 0.15)
+	local card = Forge.goldPanel(
+		Forge.box(SCREEN, CARD.x0, CARD.y0, CARD.x1, CARD.y1, {
+			Name = "Profile",
+			Parent = parent,
+		}),
+		34,
+		CARD_LOOK
+	)
 
-	-- the title, a person and "Profile", over a fine line
-	Forge.icon("profile", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.05, 0.085),
-		Size = UDim2.fromScale(0.08, 0.08),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Color = Color3.fromHex("#FFE2A0"),
-		Accent = C.goldLight,
-		Parent = panel,
-	})
-	Forge.text({
-		Position = UDim2.fromScale(0.13, 0.035),
-		Size = UDim2.fromScale(0.5, 0.1),
-		FontFace = Forge.Fonts.display,
-		TextColor3 = CREAM,
-		TextStrokeTransparency = 0.3,
-		Text = "Profile",
-		Parent = panel,
-	})
-	UI.new("Frame", {
-		Position = UDim2.fromScale(0.05, 0.155),
-		Size = UDim2.new(0.9, 0, 0, 1),
-		BackgroundColor3 = Color3.fromHex("#8A6E5C"),
-		BackgroundTransparency = 0.4,
-		BorderSizePixel = 0,
-		Parent = panel,
-	})
+	-- the title, a person and "Profile", over the gold rule
+	Forge.refIcon("badgeProfile", CARD, 478, 98, 544, 164, { Parent = card })
+	Forge.title(
+		Forge.box(CARD, 561, 96, 800, 166, {
+			Text = "Profile",
+			Parent = card,
+		}),
+		2.5,
+		3
+	)
+	Forge.rule(card, CARD, 462, 1210, 178.5, 835, { icon = 36.5, gap = 36, thick = 4 })
 
-	-- the avatar in a gold ring, a gold arrow either side, the name by it
+	-- the avatar in a gold ring in a burst of warm light, the names by it
+	Forge.glow(
+		UI.new(
+			"Frame",
+			Forge.box(CARD, 588, 165, 838, 415, {
+				Name = "Glow",
+				BackgroundTransparency = 1,
+				Parent = card,
+			})
+		) :: Frame,
+		Color3.fromHex("#F7A12C")
+	)
+	local ring = UI.new(
+		"Frame",
+		Forge.box(CARD, 631, 208, 795, 372, {
+			Name = "Ring",
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Parent = card,
+		}),
+		{ UI.corner(1) }
+	) :: Frame
+	UI.new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromHex("#FFE27A"), Color3.fromHex("#F09A1C")),
+		Rotation = 90,
+		Parent = ring,
+	})
+	Forge.halo(ring, Color3.fromHex("#F7A12C"), 16, 0.6, 82)
 	local avatar = UI.new("ImageLabel", {
+		Name = "Avatar",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.34, 0.31),
-		Size = UDim2.fromScale(0.23, 0.23),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromHex("#4A3A3C"),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(146 / 164, 146 / 164),
+		BackgroundColor3 = Color3.fromHex("#4E3A33"),
+		BorderSizePixel = 0,
 		Image = "",
-		Parent = panel,
+		Parent = ring,
 	}, { UI.corner(1) }) :: ImageLabel
-	Forge.rim(avatar, Forge.RIM_GOLD, 3.5, 40)
 	task.spawn(function()
 		local ok, image = pcall(function()
 			return Players:GetUserThumbnailAsync(
@@ -120,76 +177,25 @@ function ProfileCard.build(parent: Frame)
 			avatar.Image = image
 		end
 	end)
-	arrow(panel, 0.225, 0.31, 0.07, 1)
-	arrow(panel, 0.455, 0.31, 0.07, -1)
-	Forge.text({
-		Position = UDim2.fromScale(0.56, 0.225),
-		Size = UDim2.fromScale(0.4, 0.09),
-		FontFace = Forge.Fonts.display,
-		TextColor3 = CREAM,
-		TextStrokeTransparency = 0.3,
-		Text = player.DisplayName,
-		Parent = panel,
-	})
-	Forge.text({
-		Position = UDim2.fromScale(0.56, 0.315),
-		Size = UDim2.fromScale(0.4, 0.05),
-		FontFace = Forge.Fonts.body,
-		TextColor3 = C.dim,
-		TextStrokeTransparency = 1,
-		Text = `@{player.Name}`,
-		Parent = panel,
-	})
-
-	-- six tiles, two to a row
-	local grid = UI.new("Frame", {
-		Position = UDim2.fromScale(0.05, 0.47),
-		Size = UDim2.fromScale(0.9, 0.5),
-		BackgroundTransparency = 1,
-		Parent = panel,
-	}, {
-		UI.new("UIGridLayout", {
-			CellSize = UDim2.fromScale(0.485, 0.29),
-			CellPadding = UDim2.fromScale(0.03, 0.065),
-			SortOrder = Enum.SortOrder.LayoutOrder,
+	Forge.title(
+		Forge.box(CARD, 834, 228, 1200, 298, {
+			Text = player.DisplayName,
+			Parent = card,
 		}),
-	})
+		2,
+		3
+	)
+	Forge.label(
+		Forge.box(CARD, 836, 294, 1200, 334, {
+			TextColor3 = Color3.fromHex("#B9AAA8"),
+			Text = `@{player.Name}`,
+			Parent = card,
+		}),
+		0
+	)
+
 	for i, stat in STATS do
-		local tile = UI.new("Frame", {
-			Name = stat.key,
-			LayoutOrder = i,
-			BackgroundColor3 = Color3.fromHex("#140E11"),
-			BackgroundTransparency = 0.4,
-			BorderSizePixel = 0,
-			Parent = grid,
-		}, { UI.cornerPx(10), UI.stroke(Color3.fromHex("#6A5552"), 1.5, 0.2) })
-		Forge.icon(stat.icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.05, 0.5),
-			Size = UDim2.fromScale(0.62, 0.62),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			-- the coin keeps its own gold
-			Color = if stat.icon == Forge.COIN then nil else Color3.fromHex("#FFE2A0"),
-			Accent = if stat.icon == Forge.COIN then nil else C.goldLight,
-			Parent = tile,
-		})
-		Forge.text({
-			Position = UDim2.fromScale(0.27, 0.1),
-			Size = UDim2.fromScale(0.7, 0.32),
-			FontFace = Forge.Fonts.body,
-			TextColor3 = Color3.fromHex("#D9CCC4"),
-			TextStrokeTransparency = 1,
-			Text = stat.label,
-			Parent = tile,
-		})
-		values[stat.key] = Forge.text({
-			Position = UDim2.fromScale(0.27, 0.42),
-			Size = UDim2.fromScale(0.7, 0.46),
-			FontFace = Forge.Fonts.title,
-			TextColor3 = CREAM,
-			Text = "-",
-			Parent = tile,
-		})
+		tile(card, i, stat)
 	end
 end
 
