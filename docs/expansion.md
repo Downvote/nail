@@ -636,10 +636,20 @@ and the calls made where they left something open (marked *call*).
   - *Call (settings):* blades show only with the Terrain's `Decoration`
     on, and their height is its `GrassLength`. Scripts can't set either,
     so the place sets them (`default.project.json`: Decoration on,
-    GrassLength 1, the tallest). The grass is coloured close to the lawn
-    texture (`#93B226`). The wind that sways the blades
+    GrassLength 1 at first, the tallest). The grass was first coloured
+    close to the lawn texture (`#93B226`). The wind that sways the blades
     (`Workspace.GlobalWind`, 9 studs a second) blows the same way as the
     leaves' wind.
+  - *Call (shorter, greener)* ("the grass is too tall, make it smaller,
+    and match the color of the leaves/grass more"): `GrassLength` went
+    from 1 to 0.5, half as tall. The grass's colour is now `#70A129`,
+    halfway between the lawns as they are drawn (their texture under the
+    baked light, `#8FA41E`, sampled from the offline render) and the
+    leaves' middle greens (`#529E34`). The old `#93B226` was the lawn
+    texture's raw average: yellower and lighter than either. The colour
+    is now also stored in the place (the Terrain's `MaterialColors` in
+    `default.project.json`), not only set by the server at startup, so
+    it shows in Studio's edit view too.
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -1068,9 +1078,12 @@ with their sheet in `tools/catalogue.py`.
   Studio. The offline renders draw water flat blue and draw no terrain
   grass at all. Untried: whether the blades come up through the lawn
   meshes as planned (terrain grass is known to show through parts laid
-  on it), how tall they look at `GrassLength` 1, and whether the ring's
-  lines slide the right way to join up. If they jump at every joint,
-  flip the sign of the phase in `ring_water` in `tools/plaza/build.py`.
+  on it), how the blades look at `GrassLength` 0.5 and `#70A129`, and
+  whether the ring's lines slide the right way to join up. If the lines
+  jump at every joint, flip the sign of the phase in `ring_water` in
+  `tools/plaza/build.py`. To change the blades' height or colour, edit
+  `GrassLength` or `MaterialColors.Grass` in `default.project.json` (and
+  `COLOUR` in `Server.Systems.PlazaGrass`).
   Players with graphics quality turned low see no blades. If the place
   is synced with `rojo serve` rather than opened from the built file,
   the Terrain's `Decoration` and `GrassLength` may need setting by hand

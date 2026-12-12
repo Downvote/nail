@@ -99,7 +99,10 @@
         "$className": "Terrain",
         "$properties": {
           "Decoration": true,
-          "GrassLength": 1
+          "GrassLength": 0.5,
+          "MaterialColors": {
+            "Grass": [112, 161, 41]
+          }
         }
       }
     }

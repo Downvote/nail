@@ -4,8 +4,9 @@
 -- PlazaData.grass), so its swaying blades come up through the lawns while
 -- the lawns keep their own look. The blades need the Terrain's Decoration
 -- on (and GrassLength for their height), which scripts can't set: the
--- place sets them (default.project.json). The wind that sways them blows
--- the same way as the plaza's leaves (Shared.Logic.Wind).
+-- place sets them (default.project.json), and the grass's colour too, which
+-- is set again here in case the place was synced without it. The wind that
+-- sways them blows the same way as the plaza's leaves (Shared.Logic.Wind).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -18,7 +19,9 @@ local Wind = require(Shared.Logic.Wind)
 
 local PlazaGrass = {}
 
-local COLOUR = Color3.fromHex("#93B226") -- close to the lawn texture's own green
+-- halfway between the lawns as drawn (texture under the baked light,
+-- #8FA41E) and the leaves' middle greens (#529E34)
+local COLOUR = Color3.fromHex("#70A129")
 local WIND_SPEED = 9 -- studs a second
 local BATCH = 100 -- blocks filled between yields
 
