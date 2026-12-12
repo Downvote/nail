@@ -5,6 +5,9 @@
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
+      },
+      "SlabLooks": {
+        "$path": "assets/slabs"
       }
     },
     "ServerScriptService": {

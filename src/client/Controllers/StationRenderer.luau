@@ -25,6 +25,7 @@ local Hammers = require(Shared.Logic.Hammers)
 local Boss = require(Shared.Logic.Boss)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
+local SlabSkin = require(Shared.SlabSkin)
 local State = require(script.Parent.Parent.State)
 local HammerModel = require(script.Parent.Parent.HammerModel)
 local Surface = require(script.Parent.Parent.Surface)
@@ -1789,7 +1790,8 @@ end
 local function refreshDecor(view: View)
 	local mine = isMine(view.station)
 	local block = view.block
-	local want = if mine and block then view.lastMaterial else ""
+	-- a block worn as its painted mesh has its detail painted on already
+	local want = if mine and block and not SlabSkin.worn(block) then view.lastMaterial else ""
 	if want ~= view.decorMaterial then
 		Surface.clear(view.blockDecor)
 		view.decorMaterial = want
@@ -1835,6 +1837,26 @@ local function setBlockShown(view: View, shown: boolean)
 	end
 end
 
+-- A block of a material as its painted mesh (Shared.SlabSkin): the whole
+-- block, or one half of it, as a box of one part placed from `centre` (the
+-- box's centre, from the whole block's); nil while the meshes aren't there.
+local function buildSkinned(
+	name: string,
+	kind: SlabSkin.Kind,
+	materialId: string,
+	size: Vector3,
+	centre: CFrame,
+	parent: Instance
+): Bevelled?
+	local part, offset = SlabSkin.make(kind, materialId, size)
+	if not part then
+		return nil
+	end
+	part.Name = name
+	part.Parent = parent
+	return { parts = { part }, offsets = { centre:Inverse() * offset } }
+end
+
 -- A whole block of a material, drawn locally with the same look and detail
 -- (and close-up paint, on your own bench) as the real one.
 local function buildWholeBlock(view: View, name: string, materialId: string): Bevelled?
@@ -1844,6 +1866,11 @@ local function buildWholeBlock(view: View, name: string, materialId: string): Be
 	end
 	local material = Materials.get(materialId)
 	local size, chamfer = blockShape(block)
+	local skinned = buildSkinned(name, "Block", materialId, size, CFrame.identity, view.folder)
+	if skinned then
+		placeBevelled(skinned, block.CFrame)
+		return skinned
+	end
 	local box = buildBevelled(
 		name,
 		size,
@@ -1933,14 +1960,17 @@ local function splitBlock(view: View, now: number)
 			details[i] = moved
 		end
 		local halfSize = Vector3.new(size.X / 2 - 0.04, size.Y, size.Z)
-		local box = buildBevelled(
-			if side < 0 then "LeftHalf" else "RightHalf",
-			halfSize,
-			chamfer,
-			material,
-			details,
+		local name = if side < 0 then "LeftHalf" else "RightHalf"
+		-- the painted halves, broken faces and all, where the meshes are
+		-- loaded; else the part-built half in its look
+		local box = buildSkinned(
+			name,
+			if side < 0 then "BlockLeft" else "BlockRight",
+			view.splitMaterial,
+			size,
+			CFrame.new(centre, 0, 0),
 			view.folder
-		)
+		) or buildBevelled(name, halfSize, chamfer, material, details, view.folder)
 		placeBevelled(box, cf)
 
 		-- an unseen plain box carries the half through the air, its pieces

@@ -23,6 +23,8 @@ import numpy as np
 # A triangle: its three corners, its flat normal, each corner's colour and
 # each corner's UV.
 RECORD = np.dtype([("p", "<f4", (3, 3)), ("n", "<f4", 3), ("c", "<f4", (3, 3)), ("uv", "<f4", (3, 2))])
+# the same with a normal at each corner ("vn"), for smooth shading
+SMOOTH_RECORD = np.dtype(RECORD.descr + [("vn", "<f4", (3, 3))])
 # Roblox imports at most 20,000 triangles per mesh
 MAX_TRIANGLES = 19000
 
@@ -127,7 +129,11 @@ def geometry(gid: int, name: str, tris: np.ndarray) -> Node:
     polygon = index.copy()
     polygon[2::3] = ~polygon[2::3]  # a negative index closes each polygon
 
-    normals = np.repeat(tris["n"].astype(np.float64), 3, axis=0)
+    if "vn" in (tris.dtype.names or ()):
+        # smooth: a normal of its own at every corner
+        normals = tris["vn"].astype(np.float64).reshape(-1, 3)
+    else:
+        normals = np.repeat(tris["n"].astype(np.float64), 3, axis=0)
 
     rgba = np.concatenate([tris["c"].reshape(-1, 3), np.ones((t * 3, 1), np.float32)], axis=1)
     colors, color_index = np.unique(rgba.astype(np.float64), axis=0, return_inverse=True)

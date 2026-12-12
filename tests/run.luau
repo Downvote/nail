@@ -22,6 +22,7 @@ local PATH = {} -- private key holding an instance's filesystem path
 local loaded: { [string]: any } = {}
 local makeInstance: (path: string) -> any
 local fakeRequire: (target: any) -> any
+local FAKE_GAME: any
 
 local function parentOf(path: string): string
 	return (path:match("^(.*)/[^/]+$") or path)
@@ -77,6 +78,23 @@ makeInstance = function(path: string)
 	})
 end
 
+-- Services, as shared modules see them outside Roblox: empty (nothing
+-- loaded into ReplicatedStorage), and tags go nowhere.
+local FAKE_SERVICE = {
+	FindFirstChild = function()
+		return nil
+	end,
+	AddTag = function() end,
+	HasTag = function()
+		return false
+	end,
+}
+FAKE_GAME = {
+	GetService = function()
+		return FAKE_SERVICE
+	end,
+}
+
 fakeRequire = function(target: any)
 	if type(target) == "string" then
 		return require(target)
@@ -99,6 +117,7 @@ fakeRequire = function(target: any)
 			Vector2 = roblox.Vector2,
 			CFrame = roblox.CFrame,
 			Color3 = roblox.Color3,
+			game = FAKE_GAME,
 		},
 	})
 	local result = chunk()

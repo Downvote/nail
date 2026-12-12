@@ -1,0 +1,145 @@
+--!strict
+-- Loads the block the nail goes into as painted meshes (Shared.SlabAsset):
+-- the whole block and the two halves it splits into, uploaded as a Model of
+-- MeshParts. Whatever turn and scale the importer gave them is worked out
+-- and undone (Server.Util.ImportFit), and each goes, sized and turned to put
+-- its corners where they were exported round the whole block's centre, into
+-- ReplicatedStorage[SlabSkin.MESHES] for the server's blocks
+-- (Shared.BlockLooks) and every client's halves and stand-ins
+-- (Client.Controllers.StationRenderer, Client.Forge) to clone. Each
+-- material's maps are a SurfaceAppearance Rojo built into
+-- ReplicatedStorage[SlabSkin.LOOKS].
+--
+-- Blocks dressed before the meshes arrive are dressed again once they do.
+-- If they can't be loaded (the place isn't published under the account
+-- that uploaded them, say), ReplicatedStorage gets a SlabMeshesError
+-- attribute saying why, and every block keeps its part-built look.
+
+local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
+local InsertService = game:GetService("InsertService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BlockLooks = require(ReplicatedStorage.Shared.BlockLooks)
+local Materials = require(ReplicatedStorage.Shared.Logic.Materials)
+local SlabAsset = require(ReplicatedStorage.Shared.SlabAsset)
+local SlabSkin = require(ReplicatedStorage.Shared.SlabSkin)
+local ImportFit = require(script.Parent.Parent.Util.ImportFit)
+
+local ERROR_ATTRIBUTE = "SlabMeshesError"
+local ATTEMPTS = 4
+
+local SlabMeshes = {}
+
+local function load(id: number): (Instance?, string?)
+	local ok, result = pcall(function()
+		return (AssetService :: any):LoadAssetAsync(id)
+	end)
+	if ok and typeof(result) == "Instance" then
+		return result, nil
+	end
+	local insertOk, inserted = pcall(function()
+		return InsertService:LoadAsset(id)
+	end)
+	if insertOk and typeof(inserted) == "Instance" then
+		return inserted, nil
+	end
+	return nil, `{result} / {inserted}`
+end
+
+local function prepare(root: Instance): (Folder?, string?)
+	local found: { [string]: MeshPart } = {}
+	for _, inst in root:GetDescendants() do
+		if inst:IsA("MeshPart") then
+			found[inst.Name] = inst
+		end
+	end
+	local imported: { [string]: ImportFit.Imported } = {}
+	for _, spec in SlabAsset.parts do
+		local part = found[spec.name]
+		if not part then
+			return nil, `the model has no MeshPart named {spec.name}`
+		end
+		imported[spec.name] = { cframe = part.CFrame, size = part.Size }
+	end
+	local fit = ImportFit.fit(SlabAsset.parts, imported)
+	print(
+		`[SlabMeshes] the import turned the model {ImportFit.describe(fit.whole)} and scaled it {string.format(
+			"%.4f",
+			fit.scale
+		)} (miss {string.format("%.4f", fit.miss)})`
+	)
+	if not fit.square or fit.miss > 0.02 then
+		return nil, "the imported meshes don't sit as exported"
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = SlabSkin.MESHES
+	for _, spec in SlabAsset.parts do
+		local part = found[spec.name]
+		-- whatever the importer hung on it would cover the paint
+		for _, child in part:GetChildren() do
+			child:Destroy()
+		end
+		local cframe, size = ImportFit.place(spec, fit.turns[spec.name])
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Transparency = 0
+		part.Material = Enum.Material.SmoothPlastic
+		part.Color = Color3.new(1, 1, 1)
+		part.TextureID = ""
+		part.Size = size
+		part.CFrame = cframe
+		part.Parent = folder
+	end
+	return folder, nil
+end
+
+-- Dress every block again, now that it can wear its mesh.
+local function redress()
+	for _, block in CollectionService:GetTagged(BlockLooks.TAG) do
+		local id = block:GetAttribute("LookMaterial")
+		if block:IsA("BasePart") and type(id) == "string" and Materials.exists(id) then
+			BlockLooks.apply(block, Materials.get(id))
+		end
+	end
+end
+
+function SlabMeshes.start()
+	if SlabAsset.assetId == 0 then
+		ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, "not uploaded")
+		return
+	end
+	local why = "never tried"
+	local backoff = 2
+	for attempt = 1, ATTEMPTS do
+		local root, err = load(SlabAsset.assetId)
+		if root then
+			local ok, folder, bad = pcall(prepare, root)
+			root:Destroy()
+			if not ok then
+				bad = `preparing it failed: {folder}`
+				folder = nil
+			end
+			if folder then
+				folder.Parent = ReplicatedStorage
+				print(`[SlabMeshes] loaded the block meshes ({#SlabAsset.parts})`)
+				redress()
+				return
+			end
+			-- a model of the wrong shape won't come right by asking again
+			why = bad or "unreadable"
+			break
+		end
+		why = err or "nothing came back"
+		if attempt < ATTEMPTS then
+			task.wait(backoff)
+			backoff *= 2
+		end
+	end
+	warn(`[SlabMeshes] couldn't load asset {SlabAsset.assetId}: {why}`)
+	ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, why)
+end
+
+return SlabMeshes

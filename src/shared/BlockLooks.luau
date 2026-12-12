@@ -21,6 +21,9 @@
 -- from the look, and paints close-up detail on your own bench in the look's
 -- colours (BlockLooks.forPaint).
 
+local CollectionService = game:GetService("CollectionService")
+
+local SlabSkin = require(script.Parent.SlabSkin)
 local Types = require(script.Parent.Types)
 
 type MaterialDef = Types.MaterialDef
@@ -52,6 +55,9 @@ local BlockLooks = {}
 
 -- The detail parts live in a folder of this name under the block.
 BlockLooks.FOLDER = "Look"
+
+-- Every block BlockLooks.apply has dressed carries this tag.
+BlockLooks.TAG = "NailBlock"
 
 -- The block the nail goes into: its whole box, in studs (Stations builds it
 -- this size; the menus show the same block in 3D).
@@ -665,11 +671,27 @@ function BlockLooks.newPart(detail: Detail): Part
 	return part
 end
 
+-- Hides or shows a block's own parts (the core and its trim) under a skin.
+local function showParts(block: BasePart, shown: boolean)
+	local transparency = if shown then 0 else 1
+	block.Transparency = transparency
+	for _, trim in block:GetChildren() do
+		if trim:IsA("BasePart") and trim.Name ~= SlabSkin.SKIN then
+			trim.Transparency = transparency
+		end
+	end
+end
+
 -- Dresses a block (a chamfered box from Stations: the core part, its "Trim"
 -- slabs and edges as children, the whole box's size in "FullSize" and the
--- chamfer in "Chamfer") in `material`'s look: its faces and edges, then the
--- detail, in a folder named BlockLooks.FOLDER under it. Safe to call again:
--- the faces are simply set, and the detail is rebuilt only when it changes.
+-- chamfer in "Chamfer") in `material`'s look. Where the painted slab meshes
+-- are loaded (Shared.SlabSkin), the block wears the material's mesh as a
+-- MeshPart named SlabSkin.SKIN inside it, its own parts hidden under it;
+-- otherwise its faces and edges, then the detail, in a folder named
+-- BlockLooks.FOLDER under it. Safe to call again: the faces are simply set,
+-- and the skin or the detail is rebuilt only when it changes. The block is
+-- tagged BlockLooks.TAG, with its material in "LookMaterial", so it can be
+-- dressed again once the meshes load.
 function BlockLooks.apply(block: BasePart, material: MaterialDef)
 	local look = BlockLooks.look(material)
 	local faceMaterial = materialEnum(look.material)
@@ -678,26 +700,45 @@ function BlockLooks.apply(block: BasePart, material: MaterialDef)
 	block.Color = look.color
 	block.Reflectance = look.reflectance
 	for _, trim in block:GetChildren() do
-		if trim:IsA("BasePart") then
+		if trim:IsA("BasePart") and trim.Name ~= SlabSkin.SKIN then
 			local edge = trim:GetAttribute("Edge") == true
 			trim.Material = if edge then edgeMaterial else faceMaterial
 			trim.Color = if edge then look.edge else look.color
 			trim.Reflectance = look.reflectance
 		end
 	end
+	block:SetAttribute("LookMaterial", material.id)
+	CollectionService:AddTag(block, BlockLooks.TAG)
 
 	local full = block:GetAttribute("FullSize")
 	local chamfer = block:GetAttribute("Chamfer")
 	local size: Vector3 = if typeof(full) == "Vector3" then full else block.Size
 	local cut: number = if type(chamfer) == "number" then chamfer else 0
-	local key = `{look.id}|{size}|{cut}`
-	local folder = block:FindFirstChild(BlockLooks.FOLDER)
-	if folder and block:GetAttribute("LookKey") == key then
+	local skinned = SlabSkin.ready(material.id)
+	local key = if skinned then `skin|{look.id}|{size}` else `{look.id}|{size}|{cut}`
+	if block:GetAttribute("LookKey") == key then
 		return
 	end
+	local folder = block:FindFirstChild(BlockLooks.FOLDER)
 	if folder then
 		folder:Destroy()
 	end
+	local worn = SlabSkin.worn(block)
+	if worn then
+		worn:Destroy()
+	end
+	if skinned then
+		local skin, offset = SlabSkin.make("Block", material.id, size)
+		if skin then
+			skin.Name = SlabSkin.SKIN
+			skin.CFrame = block.CFrame * offset
+			skin.Parent = block
+			showParts(block, false)
+			block:SetAttribute("LookKey", key)
+			return
+		end
+	end
+	showParts(block, true)
 	local fresh = Instance.new("Folder")
 	fresh.Name = BlockLooks.FOLDER
 	local base = block.CFrame
@@ -707,7 +748,7 @@ function BlockLooks.apply(block: BasePart, material: MaterialDef)
 		part.Parent = fresh
 	end
 	fresh.Parent = block
-	block:SetAttribute("LookKey", key)
+	block:SetAttribute("LookKey", if skinned then "" else key)
 end
 
 return BlockLooks

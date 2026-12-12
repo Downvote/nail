@@ -1,0 +1,86 @@
+-- The painted slab meshes: each part goes back where it was exported round
+-- the whole block's centre, whatever turn the import left its corners in,
+-- and stretches with the block; the halves are the whole block's two ends.
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
+local CFrame = roblox.CFrame
+
+return function(T)
+	local describe, it, expect = T.describe, T.it, T.expect
+	local SlabSkin = T.requireSrc("shared/SlabSkin")
+	local SlabAsset = T.requireSrc("shared/SlabAsset")
+	local BlockLooks = T.requireSrc("shared/BlockLooks")
+
+	local function near(a: any, b: any): boolean
+		return (a - b).Magnitude < 1e-4
+	end
+
+	local specs = {}
+	for _, part in SlabAsset.parts do
+		specs[part.name] = part
+	end
+
+	describe("SlabAsset", function()
+		it("is the bench's block, whole and in two halves", function()
+			expect(near(SlabAsset.size, BlockLooks.SIZE)).toBe(true)
+			expect(specs.Block ~= nil and specs.BlockLeft ~= nil and specs.BlockRight ~= nil).toBe(
+				true
+			)
+			expect(near(specs.Block.max - specs.Block.min, SlabAsset.size)).toBe(true)
+			expect(near(specs.BlockLeft.min, specs.Block.min)).toBe(true)
+			expect(near(specs.BlockRight.max, specs.Block.max)).toBe(true)
+			-- the halves stop just short of the middle, one each side
+			expect(specs.BlockLeft.max.X < 0 and specs.BlockLeft.max.X > -0.1).toBe(true)
+			expect(specs.BlockRight.min.X > 0 and specs.BlockRight.min.X < 0.1).toBe(true)
+		end)
+
+		it("has a colour map for every material", function()
+			local Config = T.requireSrc("shared/Config")
+			for _, material in Config.MATERIALS do
+				expect(SlabAsset.colorMaps[material.id] ~= nil).toBe(true)
+			end
+		end)
+	end)
+
+	describe("SlabSkin.place", function()
+		it("puts an unturned part on its exported bounds", function()
+			for name, spec in specs do
+				local cf, size = SlabSkin.place(name, CFrame.identity, SlabAsset.size)
+				expect(near(cf.Position, (spec.min + spec.max) / 2)).toBe(true)
+				expect(near(size, spec.max - spec.min)).toBe(true)
+			end
+		end)
+
+		it("sizes a turned part along its own axes", function()
+			local turn = CFrame.Angles(0, math.pi / 2, 0)
+			local cf, size = SlabSkin.place("Block", turn, SlabAsset.size)
+			expect(near(size, Vector3.new(SlabAsset.size.Z, SlabAsset.size.Y, SlabAsset.size.X))).toBe(
+				true
+			)
+			-- and the turned box still covers the block exactly
+			local reach = cf:VectorToWorldSpace(size)
+			expect(
+				near(
+					Vector3.new(math.abs(reach.X), math.abs(reach.Y), math.abs(reach.Z)),
+					SlabAsset.size
+				)
+			).toBe(true)
+		end)
+
+		it("stretches with the block", function()
+			local big = SlabAsset.size * Vector3.new(2, 1, 1.5)
+			local cf, size = SlabSkin.place("BlockRight", CFrame.identity, big)
+			local spec = specs.BlockRight
+			expect(near(size, (spec.max - spec.min) * Vector3.new(2, 1, 1.5))).toBe(true)
+			expect(near(cf.Position, (spec.min + spec.max) / 2 * Vector3.new(2, 1, 1.5))).toBe(true)
+		end)
+	end)
+
+	describe("without the meshes loaded", function()
+		it("makes nothing, so blocks keep their part-built look", function()
+			local part = SlabSkin.make("Block", "oak", SlabAsset.size)
+			expect(part).toBe(nil)
+			expect(SlabSkin.ready("oak")).toBe(false)
+		end)
+	end)
+end

@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Upload the painted slabs and the block meshes to Roblox, and write what
+the game needs to wear them.
+
+    python3 tools/slabs/block.py                 # tools/slabs/out/block.fbx + .json
+    python3 tools/slabs/paint_slabs.py --jobs=4  # assets/maps/slabs
+    ROBLOX_API_KEY=... python3 tools/slabs/upload.py upload --user-id 123
+    python3 tools/slabs/upload.py write          # only rewrite the outputs
+    python3 tools/slabs/upload.py upload --user-id 123 --dry-run
+
+`upload` sends every map of every material as an Image (a material's
+Metalness only if any of it is metal, its Emissive only if it glows) and
+the block FBX as a Model (Roblox makes it a Model of three MeshParts:
+Block, BlockLeft and BlockRight, all sharing one UV layout). Each upload is
+remembered in tools/slabs/uploaded.json with a hash of the file and its
+creator, so running it again only sends what changed.
+
+`write` (and `upload`, when done) writes:
+  assets/slabs/<material>.model.json  a SurfaceAppearance per material,
+      which Rojo builds into ReplicatedStorage.SlabLooks (scripts may not
+      set a SurfaceAppearance's maps, so the game clones these)
+  src/shared/SlabAsset.luau  the model's id, each mesh's bounds, and each
+      material's colour map (worn as a plain texture should its
+      SurfaceAppearance be missing)
+
+The key needs the Assets API (read and write). Only the standard library
+is used.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+import struct
+import sys
+import time
+import zlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+MAPS = ROOT / "assets" / "maps" / "slabs"
+LOOKS = ROOT / "assets" / "slabs"
+LEDGER = HERE / "uploaded.json"
+MODULE = ROOT / "src" / "shared" / "SlabAsset.luau"
+FBX = HERE / "out" / "block.fbx"
+MODEL = "Nail Slab Block"
+
+_spec = importlib.util.spec_from_file_location("texture_upload", HERE.parent / "textures" / "upload.py")
+assert _spec and _spec.loader
+_textures = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_textures)
+request, multipart, API = _textures.request, _textures.multipart, _textures.API
+
+# SurfaceAppearance property for each map
+PROPERTY = {
+    "Color": "ColorMap",
+    "Normal": "NormalMap",
+    "Roughness": "RoughnessMap",
+    "Metalness": "MetalnessMap",
+    "Emissive": "EmissiveMaskContent",
+}
+
+
+def stem(name: str) -> str:
+    return "Slab" + name[0].upper() + name[1:]
+
+
+def png_max(path: Path) -> int:
+    """The brightest sample in an 8-bit greyscale PNG (no imaging library:
+    unfilter the rows by hand)."""
+    data = path.read_bytes()
+    pos, idat, width, height, ctype = 8, b"", 0, 0, 0
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos : pos + 8])
+        body = data[pos + 8 : pos + 8 + length]
+        if kind == b"IHDR":
+            width, height, depth, ctype = struct.unpack(">IIBB", body[:10])
+            if depth != 8:
+                raise SystemExit(f"{path}: expected 8-bit samples")
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    bpp = {0: 1, 2: 3, 4: 2, 6: 4}[ctype]
+    raw = zlib.decompress(idat)
+    stride = width * bpp
+    prev = bytearray(stride)
+    best = 0
+    for y in range(height):
+        f = raw[y * (stride + 1)]
+        row = bytearray(raw[y * (stride + 1) + 1 : (y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = row[i - bpp] if i >= bpp else 0
+            b = prev[i]
+            c = prev[i - bpp] if i >= bpp else 0
+            if f == 1:
+                row[i] = (row[i] + a) & 255
+            elif f == 2:
+                row[i] = (row[i] + b) & 255
+            elif f == 3:
+                row[i] = (row[i] + (a + b) // 2) & 255
+            elif f == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        best = max(best, max(row[::bpp]))
+        prev = row
+        if best == 255:
+            break
+    return best
+
+
+def wanted() -> dict[str, dict]:
+    """Per material: the maps worth uploading, and its glow."""
+    info = json.loads((MAPS / "slabs.json").read_text())
+    out = {}
+    for name in sorted(info):
+        entry = info[name]
+        maps = ["Color", "Normal", "Roughness"]
+        if "Metalness" in entry["maps"] and png_max(MAPS / f"{stem(name)}_Metalness.png") > 2:
+            maps.append("Metalness")
+        if "Emissive" in entry["maps"] and entry["strength"] > 0:
+            maps.append("Emissive")
+        out[name] = {"maps": maps, "tint": entry["tint"], "strength": entry["strength"]}
+    return out
+
+
+def create(ledger: dict, key: str | None, name: str, kind: str, path: Path, ctype: str,
+           description: str, creator: dict, dry: bool) -> bool:
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    known = ledger.get(name, {})
+    if known.get("sha256") == digest and known.get("creator") == creator:
+        return False
+    if dry:
+        print(f"  would upload {name} ({len(data) // 1024} KB)")
+        return True
+    assert key
+    meta = {"assetType": kind, "displayName": name, "description": description,
+            "creationContext": {"creator": creator}}
+    body, form = multipart([
+        ("request", "", json.dumps(meta).encode(), None),
+        ("fileContent", path.name, data, ctype),
+    ])
+    op = request("POST", f"{API}/assets", key, body, form)
+    if not op.get("path"):
+        raise SystemExit(f"unexpected reply: {op}")
+    delay = 1.5
+    for _ in range(60):
+        if op.get("done"):
+            break
+        time.sleep(delay)
+        delay = min(delay * 1.5, 10)
+        op = request("GET", f"{API}/{op['path']}", key)
+    if not op.get("done"):
+        raise SystemExit(f"{name}: the upload did not finish: {op}")
+    if "error" in op:
+        raise SystemExit(f"{name}: the upload failed: {op['error']}")
+    asset = op["response"]
+    state = asset.get("moderationResult", {}).get("moderationState", "?")
+    ledger[name] = {"assetId": str(asset["assetId"]), "sha256": digest, "file": path.name, "creator": creator}
+    LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
+    print(f"  {name}: {asset['assetId']} ({state})", flush=True)
+    return True
+
+
+def asset(ledger: dict, name: str) -> str:
+    return f"rbxassetid://{int(ledger[name]['assetId'])}"
+
+
+def write_looks(ledger: dict, plan: dict[str, dict]) -> int:
+    LOOKS.mkdir(parents=True, exist_ok=True)
+    keep = set()
+    for name, entry in plan.items():
+        if not all(f"{stem(name)}_{m}" in ledger for m in entry["maps"]):
+            continue
+        props: dict = {}
+        for m in entry["maps"]:
+            props[PROPERTY[m]] = asset(ledger, f"{stem(name)}_{m}")
+        if "Emissive" in entry["maps"]:
+            props["EmissiveStrength"] = round(float(entry["strength"]), 3)
+            props["EmissiveTint"] = [round(float(c), 4) for c in entry["tint"]]
+        model = {"className": "SurfaceAppearance", "properties": props}
+        out = LOOKS / f"{name}.model.json"
+        out.write_text(json.dumps(model, indent=2) + "\n")
+        keep.add(out.name)
+    for stale in LOOKS.glob("*.model.json"):
+        if stale.name not in keep:
+            stale.unlink()
+    return len(keep)
+
+
+def vector(v: list[float]) -> str:
+    return "Vector3.new(" + ", ".join(f"{x:.9g}" for x in v) + ")"
+
+
+def write_module(ledger: dict, plan: dict[str, dict]) -> None:
+    model = ledger.get(MODEL)
+    lines = [
+        "--!strict",
+        "-- Generated by tools/slabs/upload.py. Do not edit by hand.",
+        "-- The block the nail goes into as meshes (tools/slabs/block.py): the whole",
+        "-- block and the two halves it splits into, uploaded as a Model of",
+        "-- MeshParts named as below, with one UV layout. Each material's painted",
+        "-- maps (tools/slabs/paint_slabs.py) are a SurfaceAppearance in",
+        "-- ReplicatedStorage.SlabLooks, named by the material; `colorMaps` holds",
+        "-- each one's colour map, worn as a plain texture if that is missing.",
+        "-- Bounds are studs from the whole block's centre (Shared.SlabSkin).",
+        "",
+        "export type Part = {",
+        "\tname: string,",
+        "\ttriangles: number,",
+        "\tmin: Vector3,",
+        "\tmax: Vector3,",
+        "}",
+        "",
+        "return {",
+        f"\tassetId = {int(model['assetId']) if model else 0},",
+        f"\tsize = {vector(model['size']) if model else 'Vector3.zero'},",
+        "\tparts = {",
+    ]
+    for mesh in (model or {}).get("meshes", []):
+        lines += [
+            "\t\t{",
+            f"\t\t\tname = \"{mesh['name']}\",",
+            f"\t\t\ttriangles = {mesh['triangles']},",
+            f"\t\t\tmin = {vector(mesh['min'])},",
+            f"\t\t\tmax = {vector(mesh['max'])},",
+            "\t\t},",
+        ]
+    lines += ["\t} :: { Part },", "\tcolorMaps = {"]
+    for name in plan:
+        if f"{stem(name)}_Color" in ledger:
+            lines.append(f"\t\t{name} = \"{asset(ledger, stem(name) + '_Color')}\",")
+    lines += ["\t} :: { [string]: string },", "}", ""]
+    MODULE.write_text("\n".join(lines))
+
+
+def write(ledger: dict, plan: dict[str, dict]) -> None:
+    n = write_looks(ledger, plan)
+    write_module(ledger, plan)
+    print(f"wrote {n} SurfaceAppearances to {LOOKS.relative_to(ROOT)} and {MODULE.relative_to(ROOT)}")
+
+
+def upload(creator: dict, dry: bool, only: list[str]) -> None:
+    ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
+    plan = wanted()
+    key = None if dry else os.environ.get("ROBLOX_API_KEY")
+    if not dry and not key:
+        raise SystemExit("set ROBLOX_API_KEY")
+    sent = 0
+    for name, entry in plan.items():
+        if only and name not in only:
+            continue
+        for m in entry["maps"]:
+            sent += create(ledger, key, f"{stem(name)}_{m}", "Image", MAPS / f"{stem(name)}_{m}.png",
+                           "image/png", f"Nail: the {name} slab's {m.lower()} map", creator, dry)
+    summary = json.loads(FBX.with_suffix(".json").read_text())
+    sent += create(ledger, key, MODEL, "Model", FBX, "model/fbx",
+                   "Nail: the block the nail goes into, whole and split in two", creator, dry)
+    if dry:
+        print(f"{sent} to upload")
+        return
+    ledger[MODEL].update(size=summary["size"], meshes=summary["parts"])
+    LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
+    write(ledger, plan)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    up = sub.add_parser("upload")
+    who = up.add_mutually_exclusive_group(required=True)
+    who.add_argument("--user-id", type=int)
+    who.add_argument("--group-id", type=int)
+    up.add_argument("--dry-run", action="store_true")
+    up.add_argument("names", nargs="*", help="only these materials' maps")
+    sub.add_parser("write")
+    args = parser.parse_args()
+    if args.command == "upload":
+        creator = {"userId": str(args.user_id)} if args.user_id else {"groupId": str(args.group_id)}
+        upload(creator, args.dry_run, args.names)
+    else:
+        ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
+        write(ledger, wanted())
+
+
+if __name__ == "__main__":
+    sys.exit(main())

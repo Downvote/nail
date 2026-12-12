@@ -13,6 +13,7 @@ local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
+local SlabSkin = require(Shared.SlabSkin)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -1263,11 +1264,18 @@ local SLAB_VIEW = CFrame.Angles(0, math.rad(24), 0) * CFrame.Angles(math.rad(-34
 local SLAB_FOV = 24
 
 local function slabModel(material: Types.MaterialDef): Model
+	local model = Instance.new("Model")
+	model.Name = "Slab"
+	-- the painted mesh (Shared.SlabSkin) where it's loaded
+	local skin, offset = SlabSkin.make("Block", material.id, BlockLooks.SIZE)
+	if skin then
+		skin.CFrame = offset
+		skin.Parent = model
+		return model
+	end
 	local look = BlockLooks.look(material)
 	local faceMaterial = BlockLooks.materialEnum(look.material)
 	local edgeMaterial = BlockLooks.materialEnum(look.edgeMaterial)
-	local model = Instance.new("Model")
-	model.Name = "Slab"
 	for _, piece in Bevel.pieces(BlockLooks.SIZE, "X", SLAB_CHAMFER) do
 		local part: BasePart = if piece.className == "WedgePart"
 			then Instance.new("WedgePart")
