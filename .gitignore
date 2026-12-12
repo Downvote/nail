@@ -22,3 +22,6 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+# Slab cells cut from the reference sheets (tools/slabs/cells.py rebuilds them)
+tools/slabs/cells/

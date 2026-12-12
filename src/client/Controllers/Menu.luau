@@ -67,13 +67,13 @@ local libraryPending = false
 -- Building
 ---------------------------------------------------------------------------
 local function buildNav()
-	nav = Forge.darkPanel({
+	nav = Forge.panel({
 		Name = "Tabs",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.99),
 		Size = UDim2.fromScale(0.98, 0.085),
 		Parent = gui,
-	}, 16)
+	})
 	UI.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, 84), Parent = nav })
 	-- the tabs sit in a row of their own: a list layout would also line up
 	-- the panel's rim frame
@@ -87,12 +87,12 @@ local function buildNav()
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0.004, 0),
+		Padding = UDim.new(0.008, 0),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = row,
 	})
 	for i, tab in TABS do
-		if i > 1 then
+		if i == #TABS then
 			-- a short divider between tabs
 			UI.new("Frame", {
 				Name = "Divider",
@@ -106,7 +106,7 @@ local function buildNav()
 		local scale = UI.new("UIScale") :: UIScale
 		local button = UI.new("TextButton", {
 			Name = tab.id,
-			Size = UDim2.fromScale(0.97 / #TABS, 0.84),
+			Size = UDim2.fromScale(0.94 / #TABS, 0.78),
 			AutoButtonColor = false,
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 1,
@@ -114,16 +114,17 @@ local function buildNav()
 			LayoutOrder = 2 * i,
 			Parent = row,
 		}, {
-			UI.cornerPx(14),
-			UI.new(
-				"UIGradient",
-				{ Color = ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM), Rotation = 90 }
-			),
+			UI.cornerPx(12),
+			UI.new("UIGradient", {
+				Name = "Fill",
+				Color = ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM),
+				Rotation = 90,
+			}),
 			UI.new("UIStroke", {
 				Name = "Edge",
 				Color = OUTLINE,
 				Thickness = 3,
-				Transparency = 1,
+				Enabled = false,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			}),
 			scale,
@@ -287,11 +288,17 @@ end
 local function styleTabs()
 	for id, tab in tabButtons do
 		local active = id == State.tab
-		tab.button.BackgroundTransparency = if active then 0 else 1
-		Forge.select(tab.button, active)
+		-- only the open tab is a pill; the rest are an icon and a word
+		tab.button.BackgroundTransparency = if active then 0.05 else 1
+		local fill = tab.button:FindFirstChild("Fill")
+		if fill and fill:IsA("UIGradient") then
+			fill.Color = ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM)
+		end
 		local edge = tab.button:FindFirstChild("Edge")
 		if edge and edge:IsA("UIStroke") then
-			edge.Transparency = if active then 0 else 1
+			edge.Color = OUTLINE
+			edge.Thickness = 3
+			edge.Enabled = active
 		end
 		tab.label.TextColor3 = if active then ACTIVE_TEXT else IDLE_TEXT
 		tab.label.TextStrokeColor3 = if active then OUTLINE else C.ink
@@ -445,6 +452,7 @@ function Menu.start()
 	end
 	RunService.Heartbeat:Connect(function()
 		local t = os.clock()
+		Forge.animate(t)
 		Inventory.frame(t)
 		TrainingCard.frame(t)
 		Summary.frame(t)

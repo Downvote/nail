@@ -1,5 +1,6 @@
 --!strict
--- The Profile tab: your avatar and your record at the bench.
+-- The Profile tab, after the mockup: one card with your avatar in a gold
+-- ring and six tiles of your record at the bench.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,7 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Format = require(Shared.Logic.Format)
-local Training = require(Shared.Logic.Training)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -16,47 +16,98 @@ local Forge = require(Client.Forge)
 
 local C = Forge.C
 
+local CREAM = Color3.fromHex("#FFF4EE")
+local LINE_GOLD = Color3.fromHex("#E8B45A")
+
 local STATS: { { key: string, icon: string, label: string } } = {
-	{ key = "depth", icon = "ruler", label = "Best Depth" },
-	{ key = "level", icon = "material", label = "Furthest Nail" },
+	{ key = "depth", icon = "arrowdown", label = "Best Depth" },
+	{ key = "level", icon = "star", label = "Furthest Nail" },
 	{ key = "rarest", icon = "sparkle", label = "Rarest Find" },
-	{ key = "nails", icon = "nail", label = "Nails Driven" },
-	{ key = "runs", icon = "flag", label = "Runs" },
 	{ key = "hammers", icon = "hammer", label = "Hammer Rack" },
-	{ key = "collection", icon = "star", label = "Collection" },
+	{ key = "collection", icon = "chest", label = "Collection" },
 	{ key = "coins", icon = Forge.COIN, label = "Coins" },
-	{ key = "power", icon = "power", label = "Trained Power" },
 }
 
 local ProfileCard = {}
 
 local values: { [string]: TextLabel } = {}
 
+-- A fine gold line ending in an arrowhead at x = `tip`, pointing `dir`.
+local function arrow(parent: GuiObject, tip: number, y: number, length: number, dir: number)
+	local line = UI.new("Frame", {
+		AnchorPoint = Vector2.new(if dir > 0 then 1 else 0, 0.5),
+		Position = UDim2.fromScale(tip, y),
+		Size = UDim2.new(length, 0, 0, 2),
+		BackgroundColor3 = LINE_GOLD,
+		BorderSizePixel = 0,
+		Parent = parent,
+	}, {
+		UI.new("UIGradient", {
+			Transparency = if dir > 0 then NumberSequence.new(1, 0) else NumberSequence.new(0, 1),
+		}),
+	})
+	UI.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(if dir > 0 then 1 else 0, 0.5),
+		Size = UDim2.fromOffset(7, 7),
+		Rotation = 45,
+		BackgroundColor3 = LINE_GOLD,
+		BorderSizePixel = 0,
+		Parent = line,
+	})
+end
+
 function ProfileCard.build(parent: Frame)
 	local player = Players.LocalPlayer
 	local panel = Forge.panel({
+		Name = "Profile",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromScale(0.56, 1),
+		Position = UDim2.fromScale(0.5, 0.02),
+		Size = UDim2.fromScale(0.6, 0.96),
 		Parent = parent,
 	})
-	Forge.header(panel, {
-		title = "Profile",
-		icon = "profile",
-		onBack = function()
-			State.setTab("work")
-		end,
+	UI.new("UIAspectRatioConstraint", { AspectRatio = 1.22, Parent = panel })
+	Forge.rim(panel, Forge.RIM_GOLD, 2, 24, 0.15)
+
+	-- the title, a person and "Profile", over a fine line
+	Forge.icon("profile", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.05, 0.085),
+		Size = UDim2.fromScale(0.08, 0.08),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = Color3.fromHex("#FFE2A0"),
+		Accent = C.goldLight,
+		Parent = panel,
+	})
+	Forge.text({
+		Position = UDim2.fromScale(0.13, 0.035),
+		Size = UDim2.fromScale(0.5, 0.1),
+		FontFace = Forge.Fonts.display,
+		TextColor3 = CREAM,
+		TextStrokeTransparency = 0.3,
+		Text = "Profile",
+		Parent = panel,
+	})
+	UI.new("Frame", {
+		Position = UDim2.fromScale(0.05, 0.155),
+		Size = UDim2.new(0.9, 0, 0, 1),
+		BackgroundColor3 = Color3.fromHex("#8A6E5C"),
+		BackgroundTransparency = 0.4,
+		BorderSizePixel = 0,
+		Parent = panel,
 	})
 
+	-- the avatar in a gold ring, a gold arrow either side, the name by it
 	local avatar = UI.new("ImageLabel", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.14),
-		Size = UDim2.fromScale(0.2, 0.2),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.34, 0.31),
+		Size = UDim2.fromScale(0.23, 0.23),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = C.cardDeep,
+		BackgroundColor3 = Color3.fromHex("#4A3A3C"),
 		Image = "",
 		Parent = panel,
-	}, { UI.corner(1), UI.stroke(C.gold, 3, 0.1) }) :: ImageLabel
+	}, { UI.corner(1) }) :: ImageLabel
+	Forge.rim(avatar, Forge.RIM_GOLD, 3.5, 40)
 	task.spawn(function()
 		local ok, image = pcall(function()
 			return Players:GetUserThumbnailAsync(
@@ -69,17 +120,20 @@ function ProfileCard.build(parent: Frame)
 			avatar.Image = image
 		end
 	end)
+	arrow(panel, 0.225, 0.31, 0.07, 1)
+	arrow(panel, 0.455, 0.31, 0.07, -1)
 	Forge.text({
-		Position = UDim2.fromScale(0.1, 0.355),
-		Size = UDim2.fromScale(0.8, 0.065),
-		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromScale(0.56, 0.225),
+		Size = UDim2.fromScale(0.4, 0.09),
+		FontFace = Forge.Fonts.display,
+		TextColor3 = CREAM,
+		TextStrokeTransparency = 0.3,
 		Text = player.DisplayName,
 		Parent = panel,
 	})
 	Forge.text({
-		Position = UDim2.fromScale(0.1, 0.42),
-		Size = UDim2.fromScale(0.8, 0.035),
-		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromScale(0.56, 0.315),
+		Size = UDim2.fromScale(0.4, 0.05),
 		FontFace = Forge.Fonts.body,
 		TextColor3 = C.dim,
 		TextStrokeTransparency = 1,
@@ -87,44 +141,54 @@ function ProfileCard.build(parent: Frame)
 		Parent = panel,
 	})
 
+	-- six tiles, two to a row
 	local grid = UI.new("Frame", {
-		Position = UDim2.fromScale(0.05, 0.49),
-		Size = UDim2.fromScale(0.9, 0.48),
+		Position = UDim2.fromScale(0.05, 0.47),
+		Size = UDim2.fromScale(0.9, 0.5),
 		BackgroundTransparency = 1,
 		Parent = panel,
 	}, {
 		UI.new("UIGridLayout", {
-			CellSize = UDim2.fromScale(0.485, 0.175),
-			CellPadding = UDim2.fromScale(0.03, 0.03),
+			CellSize = UDim2.fromScale(0.485, 0.29),
+			CellPadding = UDim2.fromScale(0.03, 0.065),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
 	for i, stat in STATS do
-		local card = Forge.card({ Name = stat.key, LayoutOrder = i, Parent = grid })
+		local tile = UI.new("Frame", {
+			Name = stat.key,
+			LayoutOrder = i,
+			BackgroundColor3 = Color3.fromHex("#140E11"),
+			BackgroundTransparency = 0.4,
+			BorderSizePixel = 0,
+			Parent = grid,
+		}, { UI.cornerPx(10), UI.stroke(Color3.fromHex("#6A5552"), 1.5, 0.2) })
 		Forge.icon(stat.icon, {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.04, 0.5),
-			Size = UDim2.fromScale(0.6, 0.6),
+			Position = UDim2.fromScale(0.05, 0.5),
+			Size = UDim2.fromScale(0.62, 0.62),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			-- the coin keeps its own gold
-			Color = if stat.icon == Forge.COIN then nil else C.cream,
-			Accent = if stat.icon == Forge.COIN then nil else C.goldText,
-			Parent = card,
+			Color = if stat.icon == Forge.COIN then nil else Color3.fromHex("#FFE2A0"),
+			Accent = if stat.icon == Forge.COIN then nil else C.goldLight,
+			Parent = tile,
 		})
 		Forge.text({
-			Position = UDim2.fromScale(0.24, 0.12),
-			Size = UDim2.fromScale(0.72, 0.32),
+			Position = UDim2.fromScale(0.27, 0.1),
+			Size = UDim2.fromScale(0.7, 0.32),
 			FontFace = Forge.Fonts.body,
-			TextColor3 = C.muted,
+			TextColor3 = Color3.fromHex("#D9CCC4"),
 			TextStrokeTransparency = 1,
 			Text = stat.label,
-			Parent = card,
+			Parent = tile,
 		})
 		values[stat.key] = Forge.text({
-			Position = UDim2.fromScale(0.24, 0.46),
-			Size = UDim2.fromScale(0.72, 0.42),
+			Position = UDim2.fromScale(0.27, 0.42),
+			Size = UDim2.fromScale(0.7, 0.46),
+			FontFace = Forge.Fonts.title,
+			TextColor3 = CREAM,
 			Text = "-",
-			Parent = card,
+			Parent = tile,
 		})
 	end
 end
@@ -144,13 +208,9 @@ function ProfileCard.refresh()
 	values.depth.Text = Format.depth(profile.bestDepth)
 	values.level.Text = `Nail {Format.number(profile.bestLevel)}`
 	values.rarest.Text = if profile.rarest > 0 then Format.chance(profile.rarest) else "-"
-	values.nails.Text = Format.number(profile.totalNails)
-	values.runs.Text = Format.number(profile.runs)
 	values.hammers.Text = `{#profile.hammers} / {Config.MAX_HAMMERS}`
 	values.collection.Text = `{found} / {#Config.HAMMERS}`
 	values.coins.Text = Format.number(State.coins)
-	values.power.Text =
-		`{Format.number(profile.power)}  ({Format.mult(Training.multiplier(profile.power))})`
 end
 
 function ProfileCard.opened()

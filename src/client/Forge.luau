@@ -11,6 +11,8 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
+local SlabIcons = require(Shared.SlabIcons)
+local TextureIds = require(Shared.TextureIds)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -25,14 +27,14 @@ local Forge = {}
 -- mauve edges, amber buttons with a bright rim, warm pinkish-white text, and
 -- a gold edge with an orange glow on whatever is selected.
 Forge.C = {
-	panelTop = Color3.fromHex("#3F2E31"),
-	panelBottom = Color3.fromHex("#2E2124"),
+	panelTop = Color3.fromHex("#35282D"),
+	panelBottom = Color3.fromHex("#241A1F"),
 	header = Color3.fromHex("#2A1D20"),
 	card = Color3.fromHex("#3E2E31"),
 	cardTop = Color3.fromHex("#4A383B"),
 	cardDeep = Color3.fromHex("#2C2023"),
 	line = Color3.fromHex("#5E4A4D"),
-	lineSoft = Color3.fromHex("#54413F"),
+	lineSoft = Color3.fromHex("#6A5552"),
 	cream = Color3.fromHex("#FFF4EE"),
 	muted = Color3.fromHex("#E2CDCA"),
 	dim = Color3.fromHex("#AE9A9D"),
@@ -407,17 +409,274 @@ local function gradient(top: Color3, bottom: Color3): UIGradient
 	})
 end
 
--- A dark, slightly see-through panel with a soft lighter edge.
+---------------------------------------------------------------------------
+-- Rims: the mockups' panels have a thin gold-tan rim with a soft shine
+-- that travels slowly round them; featured panels (Run Complete) a bright
+-- glowing gold one, and rare cards one in their rarity's colour.
+---------------------------------------------------------------------------
+local function kp(t: number, hex: string): ColorSequenceKeypoint
+	return ColorSequenceKeypoint.new(t, Color3.fromHex(hex))
+end
+
+-- A stroke's colour along its gradient: dull, rising to one bright glint.
+local function glint(base: Color3, bright: Color3, dark: Color3): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, dark),
+		ColorSequenceKeypoint.new(0.3, base),
+		ColorSequenceKeypoint.new(0.46, bright),
+		ColorSequenceKeypoint.new(0.54, bright),
+		ColorSequenceKeypoint.new(0.7, base),
+		ColorSequenceKeypoint.new(1, dark),
+	})
+end
+
+Forge.RIM_SOFT =
+	glint(Color3.fromHex("#9E7C62"), Color3.fromHex("#F2D7A6"), Color3.fromHex("#6E5446"))
+Forge.RIM_GOLD =
+	glint(Color3.fromHex("#E0A445"), Color3.fromHex("#FFF6CF"), Color3.fromHex("#A4661F"))
+Forge.RIM_RAINBOW = ColorSequence.new({
+	kp(0, "#FF9AD5"),
+	kp(0.17, "#FFD27A"),
+	kp(0.34, "#A8FF9A"),
+	kp(0.5, "#8AE6FF"),
+	kp(0.67, "#B59BFF"),
+	kp(0.84, "#FF9AD5"),
+	kp(1, "#FFD27A"),
+})
+
+-- Gradients turning round, so the bright part of their colours runs round
+-- the rim they colour: degrees a second, and where each started. Weak keys:
+-- a rim that is destroyed drops out.
+local spinning: { [UIGradient]: { speed: number, phase: number } } = setmetatable(
+	{},
+	{ __mode = "k" }
+) :: any
+
+function Forge.spin(g: UIGradient, speed: number)
+	spinning[g] = { speed = speed, phase = math.random() * 360 }
+end
+
+-- Turns every rim; Menu calls it every frame with the clock.
+function Forge.animate(now: number)
+	for g, spin in spinning do
+		g.Rotation = (spin.phase + now * spin.speed) % 360
+	end
+end
+
+-- Gives `frame` (or recolours) its rim: a stroke on its border coloured by
+-- a turning gradient. Returns the stroke.
+function Forge.rim(
+	frame: GuiObject,
+	colors: ColorSequence,
+	thickness: number?,
+	speed: number?,
+	transparency: number?
+): UIStroke
+	local stroke = frame:FindFirstChild("Rim")
+	if not (stroke and stroke:IsA("UIStroke")) then
+		for _, other in frame:GetChildren() do
+			if other:IsA("UIStroke") then
+				other:Destroy()
+			end
+		end
+		stroke = UI.new("UIStroke", {
+			Name = "Rim",
+			Color = Color3.new(1, 1, 1),
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Parent = frame,
+		})
+		local g = UI.new("UIGradient", { Parent = stroke }) :: UIGradient
+		Forge.spin(g, speed or 22)
+	end
+	local s = stroke :: UIStroke
+	s.Thickness = thickness or 1.5
+	s.Transparency = transparency or 0
+	local g = s:FindFirstChildOfClass("UIGradient")
+	if g then
+		g.Color = colors
+		local spin = spinning[g]
+		if spin and speed then
+			spin.speed = speed
+		end
+	end
+	return s
+end
+
+-- A soft glow just outside a frame's edge, in `color`: one-pixel rings,
+-- each fainter than the last. Returns its holder (hide it to turn it off).
+local function haloRings(frame: GuiObject, color: Color3, width: number, inner: number): Frame
+	local holder = UI.new("Frame", {
+		Name = "Halo",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = frame.ZIndex,
+		Parent = frame,
+	}) :: Frame
+	local corner = frame:FindFirstChildOfClass("UICorner")
+	local radius = if corner then corner.CornerRadius.Offset else 10
+	for gap = 1, width do
+		local t = (gap - 1) / math.max(1, width - 1)
+		local strength = (1 - t) ^ 2
+		UI.new("Frame", {
+			Name = `Ring{gap}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 2 * gap, 1, 2 * gap),
+			BackgroundTransparency = 1,
+			ZIndex = frame.ZIndex,
+			Parent = holder,
+		}, {
+			UI.cornerPx(radius + gap),
+			UI.new("UIStroke", {
+				Color = color,
+				Thickness = 1,
+				Transparency = 1 - (1 - inner) * strength,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			}),
+		})
+	end
+	return holder
+end
+
+-- The special rim: a bright gold (or `colors`) rim with its glint running
+-- round fast, and a glow outside it in `glow`.
+function Forge.glowRim(frame: GuiObject, colors: ColorSequence?, glow: Color3?, width: number?)
+	if frame:GetAttribute("RimKey") == "glow" then
+		return -- already has it: don't rebuild the glow
+	end
+	frame:SetAttribute("RimKey", "glow")
+	Forge.rim(frame, colors or Forge.RIM_GOLD, 2.5, 60)
+	local old = frame:FindFirstChild("Halo")
+	if old then
+		old:Destroy()
+	end
+	haloRings(frame, glow or Color3.fromHex("#F2A43A"), width or 12, 0.45)
+end
+
+-- A card's rim for its rarity: Legendary and rarer get a turning glint in
+-- their colour (Transcendent a rainbow) and a faint glow; the rest a plain
+-- edge in their colour.
+local SPECIAL: { [string]: boolean } =
+	{ Legendary = true, Mythic = true, Cosmic = true, Transcendent = true }
+function Forge.rarityRim(card: GuiObject, rarityId: string, thickness: number?)
+	local key = `{rarityId}:{thickness or 2}`
+	if card:GetAttribute("RimKey") == key then
+		return
+	end
+	card:SetAttribute("RimKey", key)
+	local color = Forge.rarityColor(rarityId)
+	local halo = card:FindFirstChild("Halo")
+	if SPECIAL[rarityId] then
+		local colors = if rarityId == "Transcendent"
+			then Forge.RIM_RAINBOW
+			else glint(
+				color,
+				color:Lerp(Color3.new(1, 1, 1), 0.75),
+				color:Lerp(Color3.new(0, 0, 0), 0.35)
+			)
+		Forge.rim(
+			card,
+			colors,
+			(thickness or 2) + 0.5,
+			if rarityId == "Transcendent" then 90 else 70
+		)
+		if halo then
+			halo:Destroy()
+		end
+		haloRings(card, color, 6, 0.55)
+	else
+		Forge.rim(
+			card,
+			ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.1)),
+			thickness or 2,
+			0,
+			0.1
+		)
+		if halo then
+			halo:Destroy()
+		end
+	end
+end
+
+-- A card's fill for a rarity: dark, tinted toward the rarity's colour, or
+-- for Common toward `own` (the material's colour), as the mockups do.
+function Forge.rarityFill(rarityId: string, own: Color3?): ColorSequence
+	local color = if rarityId == "Common" and own then own else Forge.rarityColor(rarityId)
+	return ColorSequence.new(
+		color:Lerp(Color3.fromHex("#2A1F24"), 0.66),
+		color:Lerp(Color3.fromHex("#1A1316"), 0.82)
+	)
+end
+
+-- A material's cube icon in a transparent box `props` describes: the slab's
+-- own picture from the icon atlas once that is uploaded, else a vector cube
+-- in the material's colours (lit top, mid left, shaded right, dark outline).
+function Forge.materialIcon(material: Types.MaterialDef, props: { [string]: any }): Frame
+	local holder = UI.new("Frame", { Name = "MaterialIcon", BackgroundTransparency = 1 }) :: Frame
+	for key, value in props do
+		if key ~= "Parent" then
+			(holder :: any)[key] = value
+		end
+	end
+	local entry = SlabIcons[material.id]
+	local image = entry and TextureIds[entry.atlas]
+	if entry and image then
+		UI.new("ImageLabel", {
+			Name = "Image",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = image,
+			ImageRectOffset = Vector2.new(entry.x, entry.y),
+			ImageRectSize = Vector2.new(entry.size, entry.size),
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = holder.ZIndex,
+			Parent = holder,
+		})
+	else
+		local base = Color3.fromHex(material.color)
+		local white = Color3.new(1, 1, 1)
+		local black = Color3.new(0, 0, 0)
+		local faces = {
+			{ "cubetop", base:Lerp(white, 0.22) },
+			{ "cubeleft", base },
+			{ "cuberight", base:Lerp(black, 0.32) },
+		}
+		for _, face in faces do
+			Forge.icon(face[1] :: string, {
+				Name = face[1],
+				Size = UDim2.fromScale(1, 1),
+				Color = face[2],
+				ZIndex = holder.ZIndex,
+				Parent = holder,
+			})
+		end
+		local accent = if material.accent
+			then Color3.fromHex(material.accent)
+			else base:Lerp(white, 0.5)
+		Forge.icon("cube", {
+			Name = "Outline",
+			Size = UDim2.fromScale(1, 1),
+			Color = base:Lerp(black, 0.62),
+			Accent = accent,
+			ZIndex = holder.ZIndex,
+			Parent = holder,
+		})
+	end
+	holder.Parent = props.Parent
+	return holder
+end
+
+-- A dark, see-through panel with a thin gold-tan rim, its shine turning.
 function Forge.panel(props: { [string]: any }): Frame
 	local frame = UI.new("Frame", {
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.07,
+		BackgroundTransparency = 0.12,
 		BorderSizePixel = 0,
 	}, {
 		UI.cornerPx(14),
 		gradient(C.panelTop, C.panelBottom),
-		UI.stroke(C.line, 1.5, 0.2),
 	}) :: Frame
+	Forge.rim(frame, Forge.RIM_SOFT, 1.5, 14, 0.1)
 	for key, value in props do
 		if key ~= "Parent" then
 			(frame :: any)[key] = value
@@ -431,14 +690,15 @@ end
 function Forge.card(props: { [string]: any }): Frame
 	local frame = UI.new("Frame", {
 		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.18,
 		BorderSizePixel = 0,
 	}, {
 		UI.cornerPx(10),
-		gradient(C.cardTop, C.card),
+		gradient(Color3.fromHex("#3B2D32"), Color3.fromHex("#2A1F24")),
 		UI.new("UIStroke", {
 			Name = "Edge",
 			Color = C.lineSoft,
-			Thickness = 2,
+			Thickness = 1.5,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}),
 	}) :: Frame
@@ -622,7 +882,7 @@ end
 ---------------------------------------------------------------------------
 -- Buttons
 ---------------------------------------------------------------------------
-export type ButtonStyle = "gold" | "dark" | "green" | "muted" | "yellow"
+export type ButtonStyle = "gold" | "dark" | "green" | "muted" | "yellow" | "tab"
 
 local STYLES: { [string]: { top: Color3, bottom: Color3, edge: Color3, text: Color3 } } = {
 	gold = {
@@ -651,6 +911,13 @@ local STYLES: { [string]: { top: Color3, bottom: Color3, edge: Color3, text: Col
 		bottom = Color3.fromHex("#F7B51E"),
 		edge = Color3.fromHex("#2A1E14"),
 		text = Color3.fromHex("#FFFDF4"),
+	},
+	-- the mockups' tab pills: near-black with a thin tan rim
+	tab = {
+		top = Color3.fromHex("#30242A"),
+		bottom = Color3.fromHex("#1E161A"),
+		edge = Color3.fromHex("#7E6454"),
+		text = C.cream,
 	},
 	green = {
 		top = Color3.fromHex("#78B03A"),
@@ -690,7 +957,7 @@ function Forge.button(
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = look.text,
-		TextStrokeColor3 = if style == "dark"
+		TextStrokeColor3 = if style == "dark" or style == "tab"
 			then C.ink
 			elseif style == "yellow" then Color3.fromHex("#2A1E14")
 			else Color3.fromHex("#6A3A0E"),
