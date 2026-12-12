@@ -63,13 +63,64 @@ return function(T)
 				expect((prop.min - vector(found.min)).Magnitude).toBeLessThan(1e-4)
 				expect((prop.max - vector(found.max)).Magnitude).toBeLessThan(1e-4)
 				expect((prop.offset - vector(found.offset)).Magnitude).toBeLessThan(1e-4)
-				-- the foot is the middle of the prop's base
 				local centre = (prop.min + prop.max) / 2 - prop.offset
-				expect(math.abs(centre.X)).toBeLessThan(0.01)
-				expect(math.abs(centre.Z)).toBeLessThan(0.01)
-				expect(math.abs(prop.min.Y - prop.offset.Y)).toBeLessThan(0.01)
+				if prop.parts then
+					-- a tree stands on the foot of its trunk, its roots a
+					-- little into the ground
+					expect(math.abs(centre.X)).toBeLessThan(1)
+					expect(math.abs(centre.Z)).toBeLessThan(1)
+					local sink = prop.offset.Y - prop.min.Y
+					expect(sink >= -0.01 and sink < 0.4).toBe(true)
+				else
+					-- the foot is the middle of the prop's base
+					expect(math.abs(centre.X)).toBeLessThan(0.01)
+					expect(math.abs(centre.Z)).toBeLessThan(0.01)
+					expect(math.abs(prop.min.Y - prop.offset.Y)).toBeLessThan(0.01)
+				end
 			end
 			expect(count).toBe(#props.props)
+		end)
+
+		it("lists the parts that sway, each with a pivot and a bend", function()
+			local swaying = 0
+			for id, prop in PlazaAsset.props do
+				local found = nil
+				for _, entry in props.props do
+					if entry.name == prop.name then
+						found = entry
+					end
+				end
+				assert(found, `{prop.name} wasn't uploaded`)
+				if prop.pivot or prop.bend then
+					-- a bush sways whole, about the root its clumps grow
+					-- from, close by the middle of its base
+					assert(prop.pivot and prop.bend, `{prop.name} has half a sway`)
+					expect(prop.bend).toBeGreaterThan(0)
+					expect(prop.bend).toBeLessThan(6)
+					expect(prop.pivot.Magnitude).toBeLessThan(1)
+					swaying += 1
+				end
+				local parts = prop.parts or {}
+				expect(#parts).toBe(#(found.parts or {}))
+				for k, part in parts do
+					swaying += 1
+					expect(part.name).toBe(`Prop_{id}_{k}`)
+					expect(part.name).toBe(found.parts[k].name)
+					expect(part.triangles).toBe(found.parts[k].triangles)
+					expect(part.triangles <= 20000).toBe(true)
+					expect(part.bend).toBeGreaterThan(0)
+					expect(part.bend).toBeLessThan(6)
+					-- it turns about a point near the leaves it carries
+					local low = part.min - prop.offset - Vector3.new(2, 4, 2)
+					local high = part.max - prop.offset + Vector3.new(2, 2, 2)
+					local pivot = part.pivot
+					expect(pivot.X >= low.X and pivot.X <= high.X).toBe(true)
+					expect(pivot.Y >= low.Y and pivot.Y <= high.Y).toBe(true)
+					expect(pivot.Z >= low.Z and pivot.Z <= high.Z).toBe(true)
+					expect(pivot.Y).toBeGreaterThan(1)
+				end
+			end
+			expect(swaying).toBeGreaterThan(40)
 		end)
 
 		it("has a prop for every spot the plaza stands one", function()

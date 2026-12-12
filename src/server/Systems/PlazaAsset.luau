@@ -16,6 +16,7 @@
 -- (EnvMeshError or PropMeshError).
 
 local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -28,6 +29,9 @@ local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
 local ORIGIN = CFrame.new(PlazaLayout.ORIGIN)
 local ATTEMPTS = 4
+-- parts that sway in the wind (Client.Controllers.Wind): their pivot in the
+-- world (SwayPivot) and how far they bend in a full gust (SwayBend, degrees)
+local SWAY_TAG = "PlazaSway"
 
 local PlazaAssetSystem = {}
 
@@ -164,11 +168,15 @@ local function placeEnv(root: Instance, into: Instance): string?
 end
 
 -- Every prop wherever the plaza stands one: its mesh's middle sits where it
--- did over its foot, scaled with the prop.
+-- did over its foot, scaled with the prop; so do a tree's leaf clumps, which
+-- (like a bush, whole) are tagged to sway about their pivot.
 local function placeProps(root: Instance, into: Instance): string?
-	local specs: { PlazaAsset.Prop } = {}
+	local specs: { ImportFit.Exported } = {}
 	for _, spec in PlazaAsset.props do
 		table.insert(specs, spec)
+		for _, part in spec.parts or {} do
+			table.insert(specs, part)
+		end
 	end
 	table.sort(specs, function(a, b)
 		return a.name < b.name
@@ -185,19 +193,37 @@ local function placeProps(root: Instance, into: Instance): string?
 	end
 	local model = Instance.new("Model")
 	model.Name = "Props"
+	local function put(
+		spec: ImportFit.Exported,
+		offset: Vector3,
+		prop: PlazaData.Prop,
+		pivot: Vector3?,
+		bend: number?
+	)
+		local turn = fit.turns[spec.name]
+		local _, size = ImportFit.place(spec, turn)
+		local centre = (spec.min + spec.max) / 2 - offset
+		local part = found[spec.name]:Clone()
+		local base = ORIGIN * prop.cf
+		part.Size = size * prop.scale
+		part.CFrame = base * CFrame.new(centre * prop.scale) * turn
+		if pivot and bend then
+			part:SetAttribute("SwayPivot", (base * CFrame.new(pivot * prop.scale)).Position)
+			part:SetAttribute("SwayBend", bend)
+			CollectionService:AddTag(part, SWAY_TAG)
+		end
+		part.Parent = model
+	end
 	for _, prop in PlazaData.props do
 		local spec = PlazaAsset.props[prop.id]
 		if not spec then
 			warn(`[PlazaAsset] no uploaded prop {prop.id}`)
 			continue
 		end
-		local turn = fit.turns[spec.name]
-		local _, size = ImportFit.place(spec, turn)
-		local centre = (spec.min + spec.max) / 2 - spec.offset
-		local part = found[spec.name]:Clone()
-		part.Size = size * prop.scale
-		part.CFrame = ORIGIN * prop.cf * CFrame.new(centre * prop.scale) * turn
-		part.Parent = model
+		put(spec, spec.offset, prop, spec.pivot, spec.bend)
+		for _, part in spec.parts or {} do
+			put(part, spec.offset, prop, part.pivot, part.bend)
+		end
 	end
 	model.Parent = into
 	return nil

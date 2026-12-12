@@ -2,23 +2,35 @@
 """The plaza's props, modelled after the user's asset sheets
 (reference/sheet1.webp, reference/sheet2.webp) with the courtyard's kit and
 dressed in the plaza atlas (plaza_skin.py): lamps and lanterns, banners,
-the golden hammer, voxel trees and bushes, flowers, the forge, the anvil on
-its stump, the plank pile with its nail, the big wooden hammer, crates,
-barrels, buckets, sacks, a chest, the tool rack, the workbench, shelves, a
-log rack, bellows, coal and ore, benches, sign boards and posts, stone
-pillars, rocks and grass.
+the golden hammer, leafy trees, bushes and hedges (foliage.py: folded
+leaves over dark cores, bark limbs, needle sprays, star flowers), flowers,
+the forge, the anvil on its stump, the plank pile with its nail, the big
+wooden hammer, crates, barrels, buckets, sacks, a chest, the tool rack, the
+workbench, shelves, a log rack, bellows, coal and ore, benches, sign boards
+and posts, stone pillars, rocks and grass.
 
 Each prop is built standing on its foot (the middle of its base) at the
 origin, its front toward +Z, in studs. What glows on it (a lantern's
 middle, a forge's coals) is not part of the mesh: the game puts a Neon
 ball there, with a light, so only round things glow. Every face wears the
-atlas: faces show whole cells ("fit"), banners their cloth whole.
+atlas: faces show whole cells ("fit"), banners their cloth whole;
+leaves, bark and petals are flat colour on the atlas's white cell.
+
+The leafy kinds come in variants (treeGreen1..4, treeBlossom1..4,
+treePine1..3, bush1..3, flowerBush1..3, pinkBush1..3, hedge1..3); build.py
+picks one per spot. A tree's leaf clumps (a pine's two tiers) are parts of
+their own, Prop_<id>_<k>, each with the point it turns about in the wind
+(its pivot, from the prop's foot) and how far it bends in a full gust in
+degrees; a bush's main part sways whole about its root. A tree stands on
+the foot of its trunk rather than the middle of its base.
 
 It writes:
-  tools/plaza/out/props.fbx    every prop as one MeshPart, Prop_<id>, side
-                               by side along X (GAP apart)
+  tools/plaza/out/props.fbx    every prop as MeshParts, Prop_<id> and its
+                               swaying Prop_<id>_<k>, side by side along X
+                               (GAP apart)
   tools/plaza/out/props.json   each prop's exported bounds and offset, its
-                               size, foot, triangles, glows and hull
+                               size, foot, triangles, glows and hull, and
+                               its swaying parts with pivots and bends
 
     python3 tools/plaza/kit_props.py                   # every prop
     python3 tools/plaza/kit_props.py --sheet OUT.png   # and a review sheet
@@ -47,6 +59,8 @@ import kit  # noqa: E402
 import plaza_skin  # noqa: E402
 from kit import Part, Rx, Ry, Rz, T, apply, beam, block, contact_shade, frame_between, lathe, normals, slab, shade  # noqa: E402
 from plaza_skin import L, rgb  # noqa: E402
+import foliage  # noqa: E402
+from foliage import clump, hexes, leaf_dress, limb, needles, on_box, rounded_box, spine, stars  # noqa: E402
 
 OUT = HERE / "out"
 GAP = 6.0
@@ -78,9 +92,23 @@ class Prop:
         self.part = Part(f"Prop_{pid}")
         self.glows: list[dict] = []
         self.ground = True  # stands on the ground: darken its foot
+        # parts of it that sway in the wind (a tree's leaf clumps), each a
+        # mesh of its own: (part, the point it turns about, how far it bends
+        # in a full gust, degrees)
+        self.sways: list[tuple[Part, np.ndarray, float]] = []
+        # the main part's own sway (a bush, about its foot), if it sways
+        self.bend: float | None = None
+        self.foot: np.ndarray | None = None  # its foot, if not the middle of its base (a tree's trunk)
+        self.box: tuple | None = None  # its collider (lo, hi), if not its bounds (a hedge)
 
     def glow(self, kind: str, at, r: float) -> None:
         self.glows.append({"kind": kind, "centre": [round(float(v), 4) for v in at], "radius": round(float(r), 4)})
+
+    def sway(self, pivot, bend: float) -> Part:
+        """A new part that sways about `pivot`, bending `bend` degrees."""
+        part = Part(f"Prop_{self.pid}_{len(self.sways) + 1}")
+        self.sways.append((part, np.asarray(pivot, float), float(bend)))
+        return part
 
 
 BUILDERS: dict[str, Callable[[Prop, np.random.Generator], None]] = {}
@@ -89,6 +117,21 @@ BUILDERS: dict[str, Callable[[Prop, np.random.Generator], None]] = {}
 def builds(fn):
     BUILDERS[fn.__name__] = fn
     return fn
+
+
+def variants(n: int):
+    """Builds props `<name>1` to `<name>n`, each from fn(pr, rng, v)."""
+
+    def deco(fn):
+        for v in range(1, n + 1):
+            def one(pr: Prop, rng, v: int = v) -> None:
+                fn(pr, rng, v)
+
+            one.__name__ = f"{fn.__name__}{v}"
+            BUILDERS[one.__name__] = one
+        return fn
+
+    return deco
 
 
 # ------------------------------------------------------------------ helpers
@@ -167,46 +210,6 @@ def lump(p: Part, m: np.ndarray, s: float, col, rng: np.random.Generator, c: flo
     """A faceted lump (coal, ore, a rock)."""
     block(p, m @ Ry(rng.uniform(0, 90)) @ Rx(rng.uniform(-18, 18)) @ Rz(rng.uniform(-18, 18)),
           (s, s * rng.uniform(0.7, 0.9), s * rng.uniform(0.8, 1.0)), shade(col, rng.uniform(0.85, 1.0)), c=c * s)
-
-
-def voxels(p: Part, lumps, cube: float, col, rng: np.random.Generator, y_squash: float = 0.9) -> None:
-    """A lumpy blob of cubes (a voxel canopy, bush or hedge): every cube on
-    a grid inside any of the ellipsoid `lumps` ((centre, radii)) that shows
-    (has an empty neighbour), each a little off the grid."""
-    lumps = [(np.asarray(c, float), np.asarray(r, float)) for c, r in lumps]
-    lo = np.min([c - r for c, r in lumps], axis=0)
-    hi = np.max([c + r for c, r in lumps], axis=0)
-    step = np.array([cube, cube * y_squash, cube])
-    base = (lo + hi) / 2
-    n = np.ceil((hi - lo) / step / 2).astype(int) + 1
-
-    def inside(i: int, j: int, k: int) -> bool:
-        q = base + np.array([i, j, k]) * step
-        return any(float((((q - c) / r) ** 2).sum()) <= 1.0 for c, r in lumps)
-
-    for i in range(-n[0], n[0] + 1):
-        for j in range(-n[1], n[1] + 1):
-            for k in range(-n[2], n[2] + 1):
-                if not inside(i, j, k):
-                    continue
-                if all(inside(i + a, j + b, k + c) for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0),
-                                                                   (0, 0, 1), (0, 0, -1))):
-                    continue
-                q = base + np.array([i, j, k]) * step + rng.uniform(-0.07, 0.07, 3) * cube
-                s = cube * rng.uniform(1.0, 1.1)
-                block(p, T(*q), (s, s * y_squash, s), shade(col, rng.uniform(0.86, 1.0)), c=0.14 * cube)
-
-
-def canopy(centre, r: float, rng: np.random.Generator, k: int = 5) -> list:
-    """A canopy's lumps: one in the middle, k round it, a little lower."""
-    cx, cy, cz = centre
-    out = [((cx, cy + r * 0.15, cz), (r * 0.8, r * 0.7, r * 0.8))]
-    for i in range(k):
-        a = 2 * np.pi * i / k + rng.uniform(-0.3, 0.3)
-        d = r * rng.uniform(0.42, 0.55)
-        out.append(((cx + d * np.cos(a), cy - r * rng.uniform(0.0, 0.2), cz + d * np.sin(a)),
-                    (r * 0.55, r * 0.5, r * 0.55)))
-    return out
 
 
 # ------------------------------------------------------------------ the square: statue, lamps, banners, benches
@@ -330,68 +333,200 @@ def bench(pr: Prop, rng) -> None:
 # ------------------------------------------------------------------ trees, bushes, flowers, rocks
 
 
-def trunk(p: Part, h: float, w: float, rng: np.random.Generator) -> None:
-    """A blocky trunk with roots flaring at its foot and two limbs."""
-    bark = L("bark")
-    box(p, (-w / 2, 0, -w / 2), (w / 2, h * 0.55, w / 2), bark, c=0.12, skip=("y-",))
-    box(p, (-w * 0.4, h * 0.55, -w * 0.4), (w * 0.4, h, w * 0.4), shade(bark, 0.95), c=0.1)
-    for k in range(4):
-        a = k * 90 + 45 + rng.uniform(-20, 20)
-        f = Ry(a) @ T(0, 0, w * 0.42) @ Ry(-90)
-        slab(p, f, [(0.0, 0.0), (w * 0.62, 0.0), (0.0, w * 0.95)], w * 0.42, shade(bark, 0.9), c=0.08)
-    for sx in (-1, 1):
-        beam(p, (0, h * 0.6, 0), (sx * w * 1.2, h * 0.95, rng.uniform(-0.4, 0.4)), w * 0.45, w * 0.45,
-             shade(bark, 0.92), c=0.08)
+GREENS = [hexes("#4c9a2c", "#5cad34", "#70bf3e", "#88cf4c"),  # fresh
+          hexes("#3a7d2c", "#478f33", "#57a23b", "#69b244"),  # deep
+          hexes("#6aa52e", "#7db735", "#93c840", "#a9d853"),  # yellow-green
+          hexes("#3b8a40", "#489b49", "#5aae54", "#70c060")]  # blue-green
+BLOSSOMS = [hexes("#f08fc0", "#f5a8d2", "#f9c2e0", "#fde0ef"),
+            hexes("#e77fb5", "#ef98c6", "#f5b3d6", "#fad0e6"),
+            hexes("#f29ac2", "#f7b6d4", "#fbd0e4", "#fff0f6"),
+            hexes("#ea8cc0", "#f2a2cd", "#f8bfdd", "#fcd9eb")]
+PINES = [hexes("#2d6a3c", "#357a43", "#3f8a4a", "#4c9a52"),
+         hexes("#28603a", "#2f6f40", "#387f47", "#45904f"),
+         hexes("#336f37", "#3c7f3d", "#468e44", "#55a04e")]
+WHITE_PETALS = hexes("#fffaf2", "#fff3e6", "#f8f4ff")
+PINK_PETALS = hexes("#f59cc6", "#f7b4d4", "#ef86b9")
+
+# a broadleaf's shape: trunk height and radius, the top clump's radii, how
+# many clumps round it, their radius, how far out and how far below the top
+GREEN_SHAPES = {
+    1: dict(h=10.0, r=1.0, top=(5.0, 4.2, 5.0), n=4, side=3.6, spread=4.2, drop=1.4),  # round and full
+    2: dict(h=11.4, r=0.9, top=(4.0, 5.0, 4.0), n=4, side=3.1, spread=3.0, drop=2.4),  # tall, oval
+    3: dict(h=9.0, r=1.1, top=(5.4, 3.6, 5.4), n=5, side=3.5, spread=5.0, drop=0.8),  # broad and flat
+    4: dict(h=7.6, r=0.75, top=(3.9, 3.5, 3.9), n=3, side=2.8, spread=2.9, drop=1.0),  # young, small
+}
+BLOSSOM_SHAPES = {
+    1: dict(h=8.4, r=0.95, top=(4.6, 3.1, 4.6), n=5, side=3.4, spread=4.6, drop=0.8),
+    2: dict(h=9.2, r=0.9, top=(4.2, 3.6, 4.2), n=4, side=3.5, spread=4.0, drop=1.2),
+    3: dict(h=7.6, r=1.05, top=(5.0, 2.9, 5.0), n=6, side=3.0, spread=5.2, drop=0.5),
+    4: dict(h=8.6, r=0.8, top=(3.9, 3.1, 3.9), n=4, side=3.2, spread=3.7, drop=0.9),
+}
+PINE_SHAPES = {
+    1: dict(h=15.5, tiers=5, r0=4.5, base=3.4),
+    2: dict(h=12.5, tiers=4, r0=4.0, base=3.0),
+    3: dict(h=17.5, tiers=6, r0=4.9, base=3.8),
+}
+TREE_BEND = 3.0  # degrees a leaf clump bends in a full gust
+BUSH_BEND = 1.8
 
 
-@builds
-def treeGreen(pr: Prop, rng) -> None:
-    """The sheet's voxel tree: a blocky trunk under a lumpy canopy of leaf cubes."""
+def roots(p: Part, r: float, rng: np.random.Generator, bark, n: int = 5) -> None:
+    """Roots flaring from a trunk's foot into the ground."""
+    for k in range(n):
+        a = np.radians(k * 360 / n + rng.uniform(-18, 18))
+        d = np.array([np.cos(a), 0.0, np.sin(a)])
+        reach = rng.uniform(1.6, 2.2)
+        limb(p, [d * r * 0.3 + [0, 0.95 * r, 0], d * r * 1.25 + [0, 0.3, 0], d * r * reach + [0, -0.2, 0]],
+             [r * 0.52, r * 0.32, r * 0.12], shade(bark, rng.uniform(0.82, 0.92)), seg=5)
+
+
+def broadleaf(pr: Prop, rng, shape: dict, palette, size: float, ratio=(0.48, 0.6), bark=None, lean: float = 0.55,
+              light=(0.6, 1.0)) -> None:
+    """A tree: a bent trunk on flaring roots, a branch to each clump of
+    leaves round a big one on top; every clump sways on its own."""
     p = pr.part
-    trunk(p, 8.5, 2.0, rng)
-    voxels(p, canopy((0, 12.0, 0), 7.0, rng), 2.2, L("leaves"), rng)
+    bark = L("bark") if bark is None else bark
+    pr.foot = np.zeros(3)
+    h, r = shape["h"], shape["r"]
+    tr = np.array(shape["top"]) * rng.uniform(0.92, 1.08, 3)
+    top = np.array([rng.uniform(-0.5, 0.5), h + tr[1] * 0.7, rng.uniform(-0.5, 0.5)])
+    stem = spine((0, 0, 0), top - [0, tr[1] * 0.45, 0], r * 0.45, rng, n=6)
+    radii = np.linspace(r * 1.1, r * 0.5, len(stem))
+    radii[0] = r * 1.3
+    limb(p, stem, radii, bark, seg=8, shade_base=0.82)
+    roots(p, r, rng, bark)
+
+    def on_stem(y: float) -> np.ndarray:
+        i = int(np.clip(np.searchsorted(stem[:, 1], y), 1, len(stem) - 1))
+        t = (y - stem[i - 1, 1]) / max(stem[i, 1] - stem[i - 1, 1], 1e-6)
+        return stem[i - 1] + (stem[i] - stem[i - 1]) * float(np.clip(t, 0, 1))
+
+    clumps = [(top, tr, True)]
+    n = shape["n"]
+    phase = rng.uniform(0, 360)
+    for k in range(n):
+        a = np.radians(phase + k * 360 / n + rng.uniform(-20, 20))
+        out = shape["spread"] * rng.uniform(0.85, 1.1)
+        y = h + rng.uniform(-shape["drop"], 0.5)
+        rad = shape["side"] * rng.uniform(0.82, 1.1) * np.array([1.0, rng.uniform(0.76, 0.9), 1.0])
+        clumps.append((np.array([out * np.cos(a), y, out * np.sin(a)]), rad, False))
+    for c, rad, is_top in clumps:
+        pivot = c - [0, rad[1] * 0.45, 0]
+        if not is_top:
+            fork = on_stem(min(pivot[1] - 1.2, h * 0.92))
+            limb(p, spine(fork, pivot, 0.3, rng, n=4), [r * 0.48, r * 0.36, r * 0.25, r * 0.16], bark, seg=6)
+        leaves_part = pr.sway(pivot, TREE_BEND * rng.uniform(0.8, 1.2) * (1.15 if is_top else 1.0))
+        clump(leaves_part, c, rad, rng, size, palette, cover=0.8, lean=lean, ratio=ratio, light=light)
 
 
-@builds
-def treeBlossom(pr: Prop, rng) -> None:
-    """The sheet's blossom tree: pink cubes over a blocky trunk."""
+@variants(4)
+def treeGreen(pr: Prop, rng, v: int) -> None:
+    """A broadleaf tree of leaves: round, tall, broad or young."""
+    broadleaf(pr, rng, GREEN_SHAPES[v], GREENS[v - 1], 1.6)
+
+
+@variants(4)
+def treeBlossom(pr: Prop, rng, v: int) -> None:
+    """A cherry in blossom: a spreading crown of round pink petal clusters."""
+    broadleaf(pr, rng, BLOSSOM_SHAPES[v], BLOSSOMS[v - 1], 1.45, ratio=(0.7, 0.86), bark=L("bark", 0.82),
+              lean=0.7, light=(0.72, 1.0))
+
+
+@variants(3)
+def treePine(pr: Prop, rng, v: int) -> None:
+    """A pine: a straight trunk, tiers of drooping needle sprays, smaller
+    toward the top; the lower and upper tiers sway apart."""
     p = pr.part
-    trunk(p, 8.5, 2.0, rng)
-    voxels(p, canopy((0, 12.0, 0), 7.2, rng, k=6), 2.2, L("blossom"), rng)
+    shape = PINE_SHAPES[v]
+    pal = PINES[v - 1]
+    pr.foot = np.zeros(3)
+    h, tiers = shape["h"], shape["tiers"]
+    bark = L("bark", 0.9)
+    limb(p, spine((0, 0, 0), (0, h * 0.86, 0), 0.15, rng, n=5), [0.85, 0.66, 0.5, 0.34, 0.18], bark, seg=7,
+         shade_base=0.82)
+    roots(p, 0.75, rng, bark, n=4)
+    ys = np.linspace(shape["base"], h - 1.6, tiers)
+    split = tiers // 2
+    low = pr.sway((0, ys[0] - 0.6, 0), 1.6)
+    high = pr.sway((0, ys[split] - 0.6, 0), 2.8)
+    for i, y in enumerate(ys):
+        r = shape["r0"] * (1 - i / (tiers + 0.8)) * rng.uniform(0.94, 1.06)
+        part = low if i < split else high
+        n = int(12 + 3.2 * r)
+        needles(part, y, r, rng, pal, n, light=0.85 + 0.15 * i / tiers)
+        needles(part, y + 0.5, r * 0.8, rng, pal, n - 3, droop=0.5, light=0.95 + 0.1 * i / tiers)
+    # the leader: a tuft of short sprays standing up round the top
+    a = np.radians(np.arange(8) * 45 + rng.uniform(-15, 15, 8))
+    out = np.stack([np.cos(a), np.full(8, 1.6), np.sin(a)], 1)
+    foliage.leaves(high, np.tile([0, h - 1.5, 0], (8, 1)), foliage.unit(out),
+                   np.stack([np.cos(a), np.zeros(8), np.sin(a)], 1), rng.uniform(1.2, 1.6, 8), np.full(8, 0.5),
+                   pal[1] * 0.7, pal[3], fold=0.35, droop=0.04)
 
 
-@builds
-def treePine(pr: Prop, rng) -> None:
-    """A voxel pine: tiers of leaf cubes, smaller toward the top."""
-    p = pr.part
-    trunk(p, 5.0, 1.4, rng)
-    dark = L("leaves", 0.72)
-    voxels(p, [((0, y, 0), (r, 1.6, r)) for y, r in ((5.2, 4.4), (7.9, 3.5), (10.5, 2.6), (12.9, 1.7))],
-           1.8, dark, rng, y_squash=0.85)
-    block(p, T(0, 14.6, 0), (1.5, 1.5, 1.5), dark, c=0.2)
+BUSH_SHAPES = {
+    1: [((0.0, 1.6, 0.0), (1.9, 1.5, 1.9)), ((1.15, 1.15, 0.6), (1.4, 1.15, 1.4)), ((-1.05, 1.1, -0.5), (1.4, 1.1, 1.4))],
+    2: [((0.0, 1.2, 0.0), (2.2, 1.1, 1.8)), ((1.5, 1.0, 0.5), (1.3, 0.95, 1.3)), ((-1.5, 0.95, -0.3), (1.3, 0.9, 1.3)),
+        ((0.2, 1.0, -1.2), (1.2, 0.9, 1.1))],
+    3: [((0.0, 1.4, 0.0), (1.6, 1.4, 1.6)), ((0.2, 2.6, 0.1), (1.3, 1.15, 1.3)), ((0.9, 1.1, -0.7), (1.1, 1.0, 1.1))],
+}
 
 
-@builds
-def bush(pr: Prop, rng) -> None:
-    voxels(pr.part, canopy((0, 1.5, 0), 2.4, rng, k=4), 1.0, L("leaves"), rng)
+def shrub(pr: Prop, rng, v: int, palette, flowers=None) -> None:
+    """A bush of a few leaf clumps; the whole bush sways about its foot."""
+    pr.bend = BUSH_BEND * rng.uniform(0.85, 1.15)
+    for c, r in BUSH_SHAPES[v]:
+        c = np.array(c) + rng.uniform(-0.15, 0.15, 3) * [1, 0.5, 1]
+        clump(pr.part, c, np.array(r) * rng.uniform(0.92, 1.08), rng, 0.85, palette, cover=0.85, flowers=flowers)
 
 
-@builds
-def flowerBush(pr: Prop, rng) -> None:
-    """A bush in white flower (sheet 1)."""
-    voxels(pr.part, canopy((0, 1.4, 0), 2.2, rng, k=4), 1.0, L("flowers"), rng)
+@variants(3)
+def bush(pr: Prop, rng, v: int) -> None:
+    shrub(pr, rng, v, GREENS[(v + 1) % 4])
 
 
-@builds
-def pinkBush(pr: Prop, rng) -> None:
-    """A bush in pink flower (sheet 1)."""
-    voxels(pr.part, canopy((0, 1.4, 0), 2.2, rng, k=4), 1.0, L("pinkflowers"), rng)
+@variants(3)
+def flowerBush(pr: Prop, rng, v: int) -> None:
+    """A bush in white flower."""
+    shrub(pr, rng, v, GREENS[v % 4], flowers=(14, WHITE_PETALS, HEART, 0.3))
 
 
-@builds
-def hedge(pr: Prop, rng) -> None:
-    """A clipped hedge, 6 long (the lawns' edges)."""
-    voxels(pr.part, [((0, 1.25, 0), (3.3, 1.3, 1.3))], 1.0, L("leaves", 0.9), rng)
+@variants(3)
+def pinkBush(pr: Prop, rng, v: int) -> None:
+    """A bush in pink flower."""
+    shrub(pr, rng, v, GREENS[(v + 2) % 4], flowers=(14, PINK_PETALS, HEART, 0.3))
+
+
+HEDGE_BOX = ((-3.54, 0.0, -1.58), (3.54, 2.81, 1.58))  # every hedge's collider, whatever its leaves
+
+
+def clipped(p: Part, centre, size, rng, palette, leaf: float, flowers=None) -> None:
+    """A clipped hedge: a rounded dark core under small leaves lying close
+    to its sides and top."""
+    centre, size = np.asarray(centre, float), np.asarray(size, float)
+    dark = palette[0]
+    rounded_box(p, centre - [0, 0.05, 0], size * 0.94, dark * 0.4, dark * 0.62, c=min(0.45, float(size.min()) * 0.2))
+    area = 2 * size[1] * (size[0] + size[2]) + size[0] * size[2]
+    n = int(0.85 * area / (0.56 * leaf * leaf * 0.56))
+    pos, nrm = on_box(centre, size, n, rng, round_=min(0.5, float(size.min()) * 0.25))
+    leaf_dress(p, pos, nrm, centre, size[1], rng, leaf, palette, lean=0.2, spread=0.9, depth=(0.9, 0.99),
+               light=(0.66, 1.0))
+    if flowers:
+        count, petals, heart, r = flowers
+        fpos, fnrm = on_box(centre + [0, 0.04, 0], size * 1.01, count, rng, round_=0.4)
+        petals = np.asarray(petals, float)
+        stars(p, fpos, fnrm, r, petals[rng.integers(len(petals), size=count)], heart)
+
+
+@variants(3)
+def hedge(pr: Prop, rng, v: int) -> None:
+    """A clipped hedge, about 7 long (the lawns' edges)."""
+    pr.box = HEDGE_BOX
+    pal = GREENS[[1, 0, 3][v - 1]]
+    clipped(pr.part, (0, 1.25, 0), (6.4, 2.4, 2.4), rng, pal, 0.72,
+            flowers=(10, WHITE_PETALS, HEART, 0.22) if v == 3 else None)
+    if v == 2:  # grown out a little on top
+        for x in (-1.8, 1.4):
+            clump(pr.part, (x, 2.55, rng.uniform(-0.3, 0.3)), (1.3, 0.5, 1.1), rng, 0.7, pal, cover=0.85, lean=0.4)
 
 
 @builds
@@ -444,7 +579,8 @@ def planter(pr: Prop, rng) -> None:
     box(p, (-w / 2, h - 0.15, -d / 2), (w / 2, h, d / 2), L("timber", 0.8), c=0.04, skip=("y-",))
     for k in range(4):
         x = -w / 2 + 0.95 + k * (w - 1.9) / 3
-        voxels(p, canopy((x, h + 0.45, 0), 0.75, rng, k=3), 0.55, L("flowers" if k % 2 == 0 else "pinkflowers"), rng)
+        clump(p, (x, h + 0.42, rng.uniform(-0.1, 0.1)), (0.78, 0.55, 0.62), rng, 0.42, GREENS[k % 4], cover=0.9,
+              flowers=(7, WHITE_PETALS if k % 2 == 0 else PINK_PETALS, HEART, 0.17))
 
 
 # ------------------------------------------------------------------ the stalls: forge, anvil, plank, hammer
@@ -992,18 +1128,50 @@ def flowersPink(pr: Prop, rng) -> None:
 
 @builds
 def lavender(pr: Prop, rng) -> None:
-    """Lavender (sheet 2): stalks with spikes of little purple blocks."""
+    """Lavender (sheet 2): thin stalks, each with a spike of little purple
+    buds, narrow leaves at their foot."""
     p = pr.part
+    stem = shade(LEAF_TINT, 0.72)
     for k in range(6):
-        x, z = rng.uniform(-0.45, 0.45), rng.uniform(-0.35, 0.35)
+        x, z = rng.uniform(-0.4, 0.4), rng.uniform(-0.3, 0.3)
         h = rng.uniform(1.0, 1.5)
-        lean = Rz(rng.uniform(-8, 8)) @ Rx(rng.uniform(-8, 8))
-        m = T(x, 0, z) @ lean
-        block(p, m @ T(0, h * 0.35, 0), (0.06, h * 0.7, 0.06), shade(LEAF_TINT, 0.75), c=0.0)
-        for j in range(4):
-            s = 0.2 - j * 0.03
-            block(p, m @ T(0, h * 0.62 + j * 0.15, 0) @ Ry(45 * j), (s, 0.16, s),
-                  shade(LAVENDER, rng.uniform(0.85, 1.0)), c=0.0)
+        tip = np.array([x + rng.uniform(-0.14, 0.14), h, z + rng.uniform(-0.14, 0.14)])
+        foot = np.array([x * 0.4, 0.0, z * 0.4])
+        rod(p, foot, tip, 0.03, stem, seg=4, caps=False)
+        axis = foliage.unit(tip - foot)
+        for j in range(10):
+            t = 0.6 + j * 0.042
+            c = foot + (tip - foot) * t
+            a = np.radians(j * 137 + rng.uniform(-20, 20))
+            side = foliage.unit(np.cross(axis, [np.cos(a), 0.0, np.sin(a)]))
+            bud(p, c + side * 0.035, foliage.unit(axis + side * 0.6), 0.12 - j * 0.004, 0.045,
+                shade(LAVENDER, rng.uniform(0.8, 1.02)))
+    a = np.radians(np.arange(5) * 72 + rng.uniform(0, 72))
+    out = np.stack([np.cos(a), np.full(5, 1.1), np.sin(a)], 1)
+    foliage.leaves(p, np.zeros((5, 3)) + [0, 0.02, 0], foliage.unit(out), np.stack([np.cos(a), np.full(5, 0.2), np.sin(a)], 1),
+                   rng.uniform(0.45, 0.6, 5), np.full(5, 0.1), shade(LEAF_TINT, 0.6), shade(LEAF_TINT, 0.9), fold=0.25,
+                   droop=0.25)
+
+
+def bud(p: Part, c, axis, length: float, width: float, col) -> None:
+    """A bud: a stretched diamond round `axis` (eight faces)."""
+    axis = foliage.unit(axis)
+    e1 = foliage.unit(np.cross(axis, [0.0, 0.0, 1.0] if abs(axis[2]) < 0.9 else [1.0, 0.0, 0.0]))
+    e2 = np.cross(axis, e1)
+    top, bot = c + axis * length * 0.55, c - axis * length * 0.45
+    ring = [c + (e1 * np.cos(t) + e2 * np.sin(t)) * width for t in np.arange(4) * np.pi / 2]
+    tris, cols = [], []
+    for i in range(4):
+        a, b = ring[i], ring[(i + 1) % 4]
+        tris += [[top, a, b], [bot, b, a]]
+        cols += [[col * 1.05, col, col], [col * 0.75, col * 0.9, col * 0.9]]
+    tris = np.array(tris)
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    flip = np.einsum("ij,ij->i", n, tris.mean(1) - c) < 0
+    tris[flip] = tris[flip][:, ::-1]
+    cols = np.array(cols)
+    cols[flip] = cols[flip][:, ::-1]
+    foliage.add_flat(p, tris, cols)
 
 
 @builds
@@ -1055,7 +1223,7 @@ def stonePlanter(pr: Prop, rng) -> None:
     box(p, (-w / 2, 0, -d / 2), (w / 2, h, d / 2), stone, c=0.1, skip=("y-",), top=L("soil"))
     box(p, (-w / 2 - 0.12, h - 0.25, -d / 2 - 0.12), (w / 2 + 0.12, h, d / 2 + 0.12), shade(stone, 0.92), c=0.06,
         top=L("soil"))
-    voxels(p, [((0, h + 0.75, 0), (w / 2 - 0.2, 0.85, d / 2 - 0.2))], 0.8, L("leaves", 0.95), rng)
+    clipped(p, (0, h + 0.8, 0), (w - 0.5, 1.6, d - 0.5), rng, GREENS[1], 0.5)
 
 
 @builds
@@ -1275,11 +1443,11 @@ def pergola(pr: Prop, rng) -> None:
     for k in range(6):
         x = -W / 2 + k * W / 5
         box(p, (x - 0.15, H + 0.5, -D / 2 - 0.7), (x + 0.15, H + 0.85, D / 2 + 0.7), L("timber", 0.88), c=0.04)
-    voxels(p, [((-1.4, H + 1.05, 0.1), (2.3, 0.5, 2.0)), ((1.9, H + 0.95, -0.4), (1.6, 0.45, 1.8))], 0.7, L("leaves"),
-           rng)
-    voxels(p, [((W / 2 + 0.2, H * 0.62, D / 2 + 0.2), (0.45, H * 0.36, 0.45))], 0.55, L("leaves", 0.9), rng)
-    voxels(p, [((-0.4, H + 1.3, 0.6), (1.4, 0.3, 0.9)), ((2.2, H + 1.2, -0.8), (0.8, 0.25, 0.7))], 0.5,
-           L("pinkflowers"), rng)
+    vine = (8, PINK_PETALS, HEART, 0.2)
+    for c, r in (((-1.4, H + 1.05, 0.1), (2.3, 0.5, 2.0)), ((1.9, H + 0.95, -0.4), (1.6, 0.45, 1.8))):
+        clump(p, c, r, rng, 0.6, GREENS[0], cover=0.85, lean=0.8, flowers=vine, below=0.6)
+    clump(p, (W / 2 + 0.2, H * 0.62, D / 2 + 0.2), (0.5, H * 0.36, 0.5), rng, 0.5, GREENS[1], cover=0.9, lean=0.2,
+          flowers=(5, PINK_PETALS, HEART, 0.18))
 
 
 @builds
@@ -1370,8 +1538,7 @@ def urn(pr: Prop, rng) -> None:
     lathe(p, np.eye(4), [(0.85, 0.0), (0.85, 0.3), (0.45, 0.42), (0.45, 0.9), (0.95, 1.4), (1.15, 2.0), (1.2, 2.2)], 10,
           [stone, shade(stone, 0.95), stone, shade(stone, 0.9), stone, L("block", 0.9)], cap_bottom=False, cap_top=False)
     cap(p, T(0, 2.12, 0), 1.18, 10, L("soil"))
-    voxels(p, canopy((0, 2.85, 0), 1.05, rng, k=4), 0.55, L("leaves"), rng)
-    voxels(p, [((0.3, 3.35, 0.2), (0.5, 0.25, 0.45))], 0.4, L("flowers"), rng)
+    clump(p, (0, 2.85, 0), (1.1, 0.9, 1.1), rng, 0.48, GREENS[0], cover=0.9, flowers=(9, WHITE_PETALS, HEART, 0.2))
 
 
 @builds
@@ -1381,7 +1548,8 @@ def barrelPlanter(pr: Prop, rng) -> None:
     barrel_body(p, np.eye(4), 1.5, 2.4, rng, lid=False)
     cap(p, T(0, 1.38, 0), 0.95, 12, L("soil"))
     for k, (x, z) in enumerate(((-0.4, -0.3), (0.45, -0.1), (0.0, 0.45))):
-        voxels(p, canopy((x, 1.75, z), 0.5, rng, k=3), 0.4, L("flowers" if k % 2 else "pinkflowers"), rng)
+        clump(p, (x, 1.72, z), (0.55, 0.45, 0.55), rng, 0.36, GREENS[(k + 1) % 4], cover=0.9,
+              flowers=(5, WHITE_PETALS if k % 2 else PINK_PETALS, HEART, 0.15))
 
 
 @builds
@@ -1391,10 +1559,8 @@ def flowerPot(pr: Prop, rng) -> None:
     lathe(p, np.eye(4), [(0.42, 0.0), (0.55, 0.75), (0.68, 0.8), (0.68, 0.95)], 9,
           [CLAY, shade(CLAY, 0.9), CLAY], cap_top=False)
     cap(p, T(0, 0.88, 0), 0.6, 9, L("soil"))
-    voxels(p, canopy((0, 1.3, 0), 0.5, rng, k=3), 0.36, L("leaves"), rng)
-    for k in range(4):
-        a = k * 1.6 + rng.uniform(0, 0.5)
-        block(p, T(0.35 * np.cos(a), 1.65, 0.35 * np.sin(a)), (0.2, 0.12, 0.2), YELLOW, c=0.04)
+    clump(p, (0, 1.3, 0), (0.55, 0.45, 0.55), rng, 0.32, GREENS[2], cover=0.9,
+          flowers=(5, hexes("#ffd24a", "#ffdf6e"), hexes("#e0892a")[0], 0.15))
 
 
 @builds
@@ -1468,42 +1634,63 @@ def woodPile(pr: Prop, rng) -> None:
 # ------------------------------------------------------------------ building and writing
 
 
+def _tris(p: np.ndarray, c: np.ndarray, uv: np.ndarray) -> np.ndarray:
+    tris = np.zeros(len(p), dtype=fbx.RECORD)
+    tris["p"], tris["c"], tris["n"], tris["uv"] = p, c, normals(p), uv
+    return tris
+
+
 def prepare(pid: str) -> tuple[np.ndarray, dict]:
+    """Prop `pid` built and stood on its foot: all its triangles (for
+    pictures), and what is known of it. Its meshes, one per part (its main
+    part, then any that sway), are in info["pieces"]: (name, triangles,
+    pivot, bend), pivot and bend None for one that doesn't sway."""
     pr = Prop(pid)
     rng = np.random.default_rng(sum(map(ord, pid)) * 7919)
     kit.SKIN = plaza_skin.dress
     with plaza_skin.mode("fit"):
         BUILDERS[pid](pr, rng)
-    p, c = pr.part.arrays()
-    if pr.ground:
-        c = contact_shade(p, c, height=0.6, k=0.82)
-    lo, hi = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
-    # stand it on its foot: the middle of its base
-    foot = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
-    p = p - foot
+    parts = [(pr.part, np.zeros(3) if pr.bend is not None else None, pr.bend)] + list(pr.sways)
+    built = [(part,) + part.arrays() + (part.uvs(),) for part, _, _ in parts]
+    pts_all = np.concatenate([p.reshape(-1, 3) for _, p, _, _ in built])
+    lo, hi = pts_all.min(0), pts_all.max(0)
+    # stand it on its foot: the middle of its base, unless it says
+    foot = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]) if pr.foot is None else pr.foot
     for g in pr.glows:
         g["centre"] = [round(float(v - f), 4) for v, f in zip(g["centre"], foot)]
-    tris = np.zeros(len(p), dtype=fbx.RECORD)
-    tris["p"], tris["c"], tris["n"], tris["uv"] = p, c, normals(p), pr.part.uvs()
-    lo, hi = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
+    pieces = []
+    for (part, p, c, uv), (_, pivot, bend) in zip(built, parts):
+        p = p - foot
+        if pr.ground:
+            c = contact_shade(p, c, height=0.6, k=0.82)
+        pieces.append((part.name, _tris(p, c, uv), None if pivot is None else pivot - foot, bend))
+    tris = np.concatenate([t for _, t, _, _ in pieces])
+    lo, hi = pts_all.min(0) - foot, pts_all.max(0) - foot
     info = {
         "name": f"Prop_{pid}",
-        "triangles": int(len(p)),
+        "triangles": int(len(pieces[0][1])),
         "size": [round(float(x), 4) for x in hi - lo],
         "foot": {"min": [round(float(x), 4) for x in lo], "max": [round(float(x), 4) for x in hi]},
         "glow": pr.glows,
+        "pieces": pieces,
     }
+    if pr.box is not None:
+        info["box"] = [[round(float(v), 4) for v in pr.box[0]], [round(float(v), 4) for v in pr.box[1]]]
     if pid == "signBoard":
         info["face"] = {"size": SIGN_FACE["size"],
                         "centre": [round(float(v - f), 4) for v, f in zip(SIGN_FACE["centre"], foot)]}
     # its outermost corners, for standing it turned on its lowest point
-    pts = p.reshape(-1, 3)
+    pts = tris["p"].reshape(-1, 3)
     dirs = np.array([[x, y, z] for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) != (0, 0, 0)],
                     float)
     dirs = np.concatenate([dirs, np.random.default_rng(0).normal(size=(150, 3))])
     idx = np.unique(np.argmax(pts @ dirs.T, axis=0))
     info["hull"] = [[round(float(v), 3) for v in pts[i]] for i in idx]
     return tris, info
+
+
+def vec(v) -> list[float]:
+    return [round(float(x), 4) for x in v]
 
 
 def write_sheet(path: Path, props: list[tuple[str, np.ndarray, dict]]) -> None:
@@ -1546,11 +1733,11 @@ def write_sheet(path: Path, props: list[tuple[str, np.ndarray, dict]]) -> None:
     per_row = 4
     sheet = Image.new("RGB", (per_row * 2 * tile, -(-len(props) // per_row) * tile), (40, 40, 40))
     draw = ImageDraw.Draw(sheet)
-    for i, (pid, _, info) in enumerate(props):
+    for i, (pid, tris, info) in enumerate(props):
         ox, oy = (i % per_row) * 2 * tile, (i // per_row) * tile
         for j, side in enumerate(("front", "left")):
             sheet.paste(Image.open(work / f"{pid}_{side}.png").convert("RGB"), (ox + j * tile, oy))
-        draw.text((ox + 6, oy + 6), f"{pid} {info['triangles']}", fill=(255, 255, 0))
+        draw.text((ox + 6, oy + 6), f"{pid} {len(tris)}", fill=(255, 255, 0))
     sheet.save(path)
     print(f"wrote {path}")
 
@@ -1565,26 +1752,36 @@ def main() -> None:
     x = 0.0
     for pid in ids:
         tris, info = prepare(pid)
-        w = info["size"][0]
-        offset = np.array([x + w / 2, 0.0, 0.0])
-        placed = tris.copy()
-        placed["p"] = tris["p"] + offset
-        pts = placed["p"].reshape(-1, 3)
-        info["offset"] = [round(float(v), 4) for v in offset]
-        info["min"] = [round(float(v), 4) for v in pts.min(0)]
-        info["max"] = [round(float(v), 4) for v in pts.max(0)]
-        meshes.append((info["name"], placed))
+        # side by side along X, from its foot's left edge
+        offset = np.array([x - info["foot"]["min"][0], 0.0, 0.0])
+        info["offset"] = vec(offset)
+        info["parts"] = []
+        for k, (name, piece, pivot, bend) in enumerate(info.pop("pieces")):
+            assert len(piece) <= fbx.MAX_TRIANGLES, name
+            placed = piece.copy()
+            placed["p"] = piece["p"] + offset
+            pts = placed["p"].reshape(-1, 3)
+            meshes.append((name, placed))
+            entry = {"min": vec(pts.min(0)), "max": vec(pts.max(0))}
+            if pivot is not None:
+                entry |= {"pivot": vec(pivot), "bend": round(float(bend), 3)}
+            if k == 0:
+                info |= entry
+            else:
+                info["parts"].append({"name": name, "triangles": int(len(piece))} | entry)
+        if not info["parts"]:
+            del info["parts"]
         done.append((pid, tris, info))
         summary.append(info)
-        assert info["triangles"] <= fbx.MAX_TRIANGLES, pid
-        print(f"{pid}: {info['triangles']} triangles, {np.round(info['size'], 2)} studs"
-              + "".join(f", glow {g['kind']}" for g in info["glow"]))
-        x += w + GAP
+        print(f"{pid}: {len(tris)} triangles in {1 + len(info.get('parts', []))} meshes, "
+              f"{np.round(info['size'], 2)} studs" + "".join(f", glow {g['kind']}" for g in info["glow"]))
+        x += info["size"][0] + GAP
     if not args.only:
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / "props.fbx").write_bytes(fbx.write_fbx(fbx.scene(meshes)))
         (OUT / "props.json").write_text(json.dumps({"props": summary}, indent=1) + "\n")
-        print(f"wrote {OUT / 'props.fbx'}: {len(meshes)} props, {sum(len(t) for _, t in meshes)} triangles")
+        print(f"wrote {OUT / 'props.fbx'}: {len(summary)} props in {len(meshes)} meshes, "
+              f"{sum(len(t) for _, t in meshes)} triangles")
     if args.sheet:
         write_sheet(args.sheet, done)
 

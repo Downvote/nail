@@ -144,7 +144,11 @@ def write_module(ledger: dict) -> None:
         "--          (tools/plaza/build.py), a MeshPart per mesh below, named as",
         "--          here, wearing the environment's atlas (envTextureId);",
         "--   props: one MeshPart per prop (tools/plaza/kit_props.py), named",
-        "--          Prop_<id>, wearing the props' atlas (textureId).",
+        "--          Prop_<id>, wearing the props' atlas (textureId); a tree's",
+        "--          leaf clumps are MeshParts of their own (`parts`), each",
+        "--          swaying in the wind about its `pivot` (in the prop's frame,",
+        "--          from its foot), `bend` degrees in a full gust; a prop with",
+        "--          a pivot of its own (a bush) sways whole.",
         "-- water: white-on-clear textures the game slides over its water",
         "-- (tools/plaza/water.py): down falls, along runs, on foaming pools.",
         "-- Bounds are in studs as exported: an env mesh's in plaza space; a prop's",
@@ -153,7 +157,17 @@ def write_module(ledger: dict) -> None:
         "-- places the parts from them.",
         "",
         "export type Part = { name: string, triangles: number, min: Vector3, max: Vector3 }",
-        "export type Prop = { name: string, triangles: number, min: Vector3, max: Vector3, offset: Vector3 }",
+        "export type Sway = { name: string, triangles: number, min: Vector3, max: Vector3, pivot: Vector3, bend: number }",
+        "export type Prop = {",
+        "\tname: string,",
+        "\ttriangles: number,",
+        "\tmin: Vector3,",
+        "\tmax: Vector3,",
+        "\toffset: Vector3,",
+        "\tpivot: Vector3?,",
+        "\tbend: number?,",
+        "\tparts: { Sway }?,",
+        "}",
         "",
         "return {",
         f"\tenvAssetId = {int(env['assetId'])},",
@@ -180,8 +194,19 @@ def write_module(ledger: dict) -> None:
             f"\t\t\tmin = {vector(prop['min'])},",
             f"\t\t\tmax = {vector(prop['max'])},",
             f"\t\t\toffset = {vector(prop['offset'])},",
-            "\t\t},",
         ]
+        if "pivot" in prop:
+            lines += [f"\t\t\tpivot = {vector(prop['pivot'])},", f"\t\t\tbend = {prop['bend']},"]
+        if prop.get("parts"):
+            lines.append("\t\t\tparts = {")
+            for part in prop["parts"]:
+                lines.append(
+                    f"\t\t\t\t{{ name = \"{part['name']}\", triangles = {part['triangles']}, "
+                    f"min = {vector(part['min'])}, max = {vector(part['max'])}, "
+                    f"pivot = {vector(part['pivot'])}, bend = {part['bend']} }},"
+                )
+            lines.append("\t\t\t},")
+        lines.append("\t\t},")
     lines += ["\t} :: { [string]: Prop },", "}", ""]
     MODULE.write_text("\n".join(lines))
     print(f"wrote {MODULE.relative_to(ROOT)}")
@@ -210,7 +235,8 @@ def upload(creator: dict) -> None:
     create(ledger, PROPS_NAME, "Model", OUT / "props.fbx", "model/fbx",
            "Nail: the plaza's props (lamps, trees, benches, forges and more), as textured meshes", creator)
     ledger[PROPS_NAME]["props"] = [
-        {k: prop[k] for k in ("name", "triangles", "min", "max", "offset")} for prop in props_summary
+        {k: prop[k] for k in ("name", "triangles", "min", "max", "offset", "pivot", "bend", "parts") if k in prop}
+        for prop in props_summary
     ]
     create(ledger, ENV_NAME, "Model", OUT / "plaza.fbx", "model/fbx",
            "Nail: the plaza outside the workshops (ground, stalls, gate and cliffs), as textured meshes", creator)

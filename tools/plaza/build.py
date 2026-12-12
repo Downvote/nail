@@ -67,6 +67,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -84,6 +85,26 @@ from plaza_skin import L, tiles  # noqa: E402
 OUT = HERE / "out"
 DATA = ROOT / "src" / "shared" / "PlazaData.luau"
 PROPS = {p["name"].removeprefix("Prop_"): p for p in json.loads((OUT / "props.json").read_text())["props"]}
+# plants come in versions (kit_props.py: treeGreen1 to treeGreen4, ...);
+# asked for by kind, each spot gets one of them, chosen by where it stands,
+# and grows a little bigger or smaller than asked (not a hedge, which
+# stands in rows)
+VARIANTS = {"treeGreen": 4, "treeBlossom": 4, "treePine": 3, "bush": 3, "flowerBush": 3, "pinkBush": 3, "hedge": 3}
+GROWTH = {"treeGreen": (0.86, 1.14), "treeBlossom": (0.86, 1.14), "treePine": (0.82, 1.18), "bush": (0.8, 1.2),
+          "flowerBush": (0.8, 1.2), "pinkBush": (0.8, 1.2)}
+for _kind, _n in VARIANTS.items():
+    # a kind's size is its biggest version's, to keep room round it
+    PROPS[_kind] = {"size": np.max([PROPS[f"{_kind}{v}"]["size"] for v in range(1, _n + 1)], 0).tolist()}
+
+
+def variant_of(pid: str, x: float, z: float) -> tuple[str, float]:
+    """The version of `pid` to stand at (x, z) and how much bigger it grows
+    there: the same every build."""
+    if pid not in VARIANTS:
+        return pid, 1.0
+    rng = np.random.default_rng(zlib.crc32(f"{pid}:{x:.2f}:{z:.2f}".encode()))
+    lo, hi = GROWTH.get(pid, (1.0, 1.0))
+    return f"{pid}{int(rng.integers(VARIANTS[pid])) + 1}", float(rng.uniform(lo, hi))
 
 # the atlas's looks (plaza_skin.LOOKS)
 COBBLE, SLAB, WALL, MOSS, STONE = L("cobble"), L("slab"), L("wall"), L("mossbrick"), L("block")
@@ -250,6 +271,8 @@ def prop(pid: str, x: float, y: float, z: float, yaw: float = 0.0, scale: float 
     so its lowest point is at y. Its glows become Neon balls with lights: a
     lamp's or lantern's in the look `shine` (and `light`, if given), a
     forge's coals embers with sparks."""
+    pid, grow = variant_of(pid, x, z)
+    scale *= grow
     info = PROPS[pid]
     m = T(x, y, z) @ Ry(yaw)
     if turn is not None:
@@ -265,6 +288,8 @@ def prop(pid: str, x: float, y: float, z: float, yaw: float = 0.0, scale: float 
             a, b = np.array(a, float) * scale, np.array(b, float) * scale
             collide_at(m @ T(*((a + b) / 2)), b - a, look, cover="prop")
     elif hit == "box":
+        if "box" in info:  # its own collider (a hedge's, whatever its leaves)
+            lo, hi = np.array(info["box"][0]) * scale, np.array(info["box"][1]) * scale
         collide_at(m @ T(*((lo + hi) / 2)), hi - lo, look, cover="prop")
     elif hit == "pole":
         collide_at(m @ T(0, hi[1] * 0.3, 0), (0.9 * scale, hi[1] * 0.6, 0.9 * scale), look, cover="prop")

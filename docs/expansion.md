@@ -559,6 +559,46 @@ and the calls made where they left something open (marked *call*).
     light tile and water box (2,248 colliders, 235 glows, 248 light
     tiles, 92 water boxes; it found none), and the spec's piece limit
     went from 2,500 to 3,500 for the bigger map.
+- **Leafy plants in the wind** ("redo all decor with leaves in them such
+  as the trees, bushes, etc. so they arent just cubes. make the tree
+  leaves sway with the wind as well, and vary them in size and different
+  variation so they look natural").
+  - *Call (leaves):* every leafy prop is rebuilt from leaves instead of
+    boxes (`tools/plaza/foliage.py`). A leaf is a small folded, drooping
+    blade of four triangles, in one of a few greens, lighter at the
+    crown and darker below. Hundreds of them stand out from a dark round
+    core, so no gap shows through. Trees have a bark trunk that bends and
+    tapers, roots, and branches out to each clump. Pines are tiers of
+    needle sprays round a dark cone with a tuft at the top. Blossom trees
+    have broader pink leaves. Flowering bushes carry five-petalled white
+    or pink flowers with yellow hearts. Hedges, planters, urns, barrel
+    planters, flower pots and the pergola's vines are leaves over a
+    rounded core. The lavender is stalks of small buds.
+  - *Call (variety):* each kind comes in several shapes: four green
+    trees (broad, tall and narrow, wide and low, small), four blossom
+    trees, three pines, three of each bush and three hedges. Each spot
+    picks one from where it stands, so the same spot always gets the
+    same plant. Each tree and bush is also grown or shrunk a little:
+    trees 0.86 to 1.14 times, pines 0.82 to 1.18, bushes 0.8 to 1.2.
+    Hedges keep their size so they still fill their row.
+  - *Call (sway):* Roblox can't bend a mesh in a shader, so each leaf
+    clump of a tree is its own part that turns about the branch tip it
+    hangs from. A pine has two parts, its lower and upper tiers. A bush
+    sways whole, about its root. Hedges, pots and planters stay still.
+    The server tags these parts `PlazaSway`, with the point each turns
+    about and how far it bends in a full gust (about 3 degrees for a
+    tree clump, 2 for a bush). `Client.Controllers.Wind` turns the ones
+    nearest the camera every frame in one `BulkMoveTo`: up to 700 parts
+    within 160 studs, picked twice a second. The wind
+    (`Shared.Logic.Wind`, pure and tested) blows one way across the
+    plaza. Gusts roll downwind at 16 studs a second, 110 studs apart, so
+    neighbours lean together and a gust can be seen crossing a lawn.
+    Each plant also swings and flutters at its own pace. The time is the
+    server's, so everyone sees the same gust.
+  - *Call:* about 3,100 parts sway, and the plaza now has about 10,700
+    prop parts in all, against 8,600 before, because trees are split
+    into clumps. The leafy props run from 950 triangles (a pine) to
+    3,900 (the broad green tree).
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,
@@ -974,3 +1014,12 @@ with their sheet in `tools/catalogue.py`.
   the doubled plaza (still in review when uploaded). How the doubled
   plaza's 8,600 props and 36 environment meshes perform on a phone has
   not been measured.
+- The swaying plants have not been seen moving: the offline renders are
+  still pictures. Whether the leaf clumps turn about the right points in
+  Roblox (the pivots come from the export, as the parts' places do), how
+  strong the wind looks, and what the per-frame `BulkMoveTo` of up to 700
+  parts costs on a phone have not been tried in Studio. If the wind looks
+  too strong or too weak, change the bends in `tools/plaza/kit_props.py`
+  (`TREE_BEND`, `BUSH_BEND`). If it costs too much, lower `MOST` or
+  `RANGE` in `Client.Controllers.Wind`. The re-uploaded props atlas may
+  still be in moderation review.
