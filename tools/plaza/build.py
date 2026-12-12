@@ -224,8 +224,6 @@ class Plan:
         self.curb_tiles = 0
         self.cobble: list[tuple] = []  # the cobbles' rectangles
         self.lawns: list[tuple] = []  # the lawns' (x0, x1, z0, z1, r_cut)
-        self.flats: list[tuple] = []  # every level face's (x0, x1, z0, z1, y, grassy)
-        self.grass: list[tuple] = []  # where terrain grass grows: (x0, x1, z0, z1, top)
 
 
 P = Plan()
@@ -322,18 +320,7 @@ def size_of(pid: str) -> np.ndarray:
 
 
 def flat(part: Part, pts, y: float, col) -> None:
-    """A level convex polygon (x, z corners) at height y, facing up. Grass
-    on the ground (the lawns, the valley, the lake's shore, the meadow; not
-    the mountains' ledges) goes in the Lawns meshes whatever `part` says:
-    Roblox's terrain grass grows up through it (grass()) and its blades
-    take their light from the ground they stand on, just under this face,
-    so the game has the Lawns meshes cast no shadow
-    (Server.Systems.PlazaAsset)."""
-    xs, zs = [float(a) for a, _ in pts], [float(b) for _, b in pts]
-    grassy = plaza_skin.look_of(col)[0] in ("grass", "meadow")
-    P.flats.append((min(xs), max(xs), min(zs), max(zs), float(y), grassy))
-    if grassy and y <= LAWN_TOP + 1e-6:
-        part = P.scene.part("Lawns")
+    """A level convex polygon (x, z corners) at height y, facing up."""
     pts = [(float(a), y, float(b)) for a, b in pts]
     polygon(part, np.eye(4), pts, col, outward=(np.mean([p[0] for p in pts]), y - 1, np.mean([p[2] for p in pts])))
 
@@ -2669,117 +2656,6 @@ def foam() -> None:
                   phase=float(rng.uniform(0, 1)))
 
 
-# Roblox's terrain grass (Server.Systems.PlazaGrass): blades growing up
-# through the grass from terrain laid just under it, on the terrain's own
-# grid (PlazaLayout.ORIGIN is on it too), so each cell is all grass or none
-TERRAIN_GRID = 4.0
-# props the blades may grow round and through: inside a trunk, a hedge or a
-# bush's core they don't show, and round flowers and tufts they belong
-PLANTS = ("tree", "bush", "flowerBush", "pinkBush", "hedge", "lavender", "grassTuft", "tuft", "flowers", "pebbles")
-GRASS_ROOM = 3.0  # anything standing within this of the grass, above it, is kept clear of blades
-
-
-def grass() -> None:
-    """Where the terrain grass grows: TERRAIN_GRID-stud cells of the grass
-    people walk on (the lawns inside their edging, the valley, round the lake and
-    the meadow) with nothing on them the blades would poke up through: no
-    water (nor its banks), wall, fence, path, bench, rock, planter or any
-    other prop but plants. Merged into rectangles, P.grass: (x0, x1, z0, z1,
-    top)."""
-    g = TERRAIN_GRID
-    areas = []  # (x0, x1, z0, z1, top, r_min)
-    m = EDGE[0] + 0.6
-    for x0, x1, z0, z1, r_cut in P.lawns:
-        areas.append((x0 + m, x1 - m, z0 + m, z1 - m, LAWN_TOP, r_cut + EDGE[0] + 1.0 if r_cut else 0.0))
-    for s in (-1, 1):
-        a, b = sorted((s * (ROAD + 2.0), s * (VALLEY_X - 2.0)))
-        areas.append((a, b, VALLEY_END + 2.0, GATE_Z[0] - 2.0, 0.0, 0.0))
-    lx, lz = LAKE
-    wx, wz = WATER
-    for a, b, c, d in rect_minus(-lx + 2.0, lx - 2.0, lz + 2.0, VALLEY_END, (-wx - 4.0, wx + 4.0, lz + 2.0, wz + 4.0)):
-        areas.append((a, b, c, d, 0.0, 0.0))
-    px0, px1, pz0, pz1 = POND
-    for a, b, c, d in rect_minus(-MEADOW_X + 2.0, MEADOW_X - 2.0, PLAT[3] + 2.0, MEADOW_END - 2.0,
-                                 (px0 - 4.0, px1 + 4.0, pz0 - 4.0, pz1 + 4.0)):
-        areas.append((a, b, c, d, LOW, 0.0))
-
-    levels = sorted({a[4] for a in areas})
-    blocked: dict[float, set] = {t: set() for t in levels}
-
-    def block(x0, x1, z0, z1, ylo, yhi, margin, below=0.3):
-        for t in levels:
-            if ylo < t + GRASS_ROOM and yhi > t + below:
-                for i in range(int(np.floor((x0 - margin) / g)), int(np.ceil((x1 + margin) / g))):
-                    for j in range(int(np.floor((z0 - margin) / g)), int(np.ceil((z1 + margin) / g))):
-                        blocked[t].add((i, j))
-
-    def bounds(mtx, size):
-        half = np.abs(mtx[:3, :3]) @ (np.asarray(size, float) / 2)
-        c = mtx[:3, 3]
-        return c - half, c + half
-
-    for p in P.props:
-        if p["id"].startswith(PLANTS):
-            continue
-        foot = PROPS[p["id"]]["foot"]
-        lo, hi = np.array(foot["min"]) * p["scale"], np.array(foot["max"]) * p["scale"]
-        corners = np.array([[x, y, z, 1.0] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
-        w = corners @ p["m"].T
-        # even a flat one (stepping stones): the blades would come up through it
-        block(w[:, 0].min(), w[:, 0].max(), w[:, 2].min(), w[:, 2].max(), w[:, 1].min(), w[:, 1].max(), 0.6,
-              below=0.02)
-    for c in P.colliders:
-        if c["cover"] == "prop" or c["look"] == "hidden":
-            continue
-        lo, hi = bounds(c["m"], c["size"])
-        block(lo[0], hi[0], lo[2], hi[2], lo[1], hi[1], 0.4)
-    for w in P.water:
-        lo, hi = bounds(w["m"], w["size"])
-        block(lo[0], hi[0], lo[2], hi[2], lo[1], hi[1], 2.5, below=-GRASS_ROOM)
-    for x0, x1, z0, z1, y, grassy in P.flats:
-        if not grassy:
-            block(x0, x1, z0, z1, y, y, 0.3, below=-0.05)
-
-    cells: dict[float, set] = {t: set() for t in levels}
-    for x0, x1, z0, z1, t, r_min in areas:
-        for i in range(int(np.ceil(x0 / g)), int(np.floor(x1 / g))):
-            for j in range(int(np.ceil(z0 / g)), int(np.floor(z1 / g))):
-                if (i, j) in blocked[t]:
-                    continue
-                if r_min:
-                    # the cell's nearest point to the ring's middle
-                    nx = min(max(0.0, i * g), (i + 1) * g)
-                    nz = min(max(0.0, j * g), (j + 1) * g)
-                    if np.hypot(nx, nz) < r_min:
-                        continue
-                cells[t].add((i, j))
-    # merge each level's cells: runs along X in each row, then runs of the
-    # same span down successive rows
-    for t in levels:
-        rows: dict[int, list] = {}
-        for i, j in sorted(cells[t], key=lambda c: (c[1], c[0])):
-            row = rows.setdefault(j, [])
-            if row and row[-1][1] == i - 1:
-                row[-1][1] = i
-            else:
-                row.append([i, i])
-        open_: dict[tuple, list] = {}
-        for j in sorted(rows):
-            spans = {tuple(r) for r in rows[j]}
-            for key in list(open_):
-                if key not in spans or open_[key][1] != j - 1:
-                    i0, i1 = key
-                    j0, j1 = open_.pop(key)
-                    P.grass.append((i0 * g, (i1 + 1) * g, j0 * g, (j1 + 1) * g, t))
-            for key in spans:
-                if key in open_:
-                    open_[key][1] = j
-                else:
-                    open_[key] = [j, j]
-        for (i0, i1), (j0, j1) in open_.items():
-            P.grass.append((i0 * g, (i1 + 1) * g, j0 * g, (j1 + 1) * g, t))
-
-
 def build() -> Plan:
     global P
     P = Plan()
@@ -2804,7 +2680,6 @@ def build() -> Plan:
         dress_meadow()
         flowers()
         foam()
-    grass()
     check(P)
     return P
 
@@ -2947,9 +2822,7 @@ def write_data(plan: Plan) -> None:
         "-- stands (its foot's frame and scale), its stalls (Station i's is stall",
         "-- i: its floor's frame, -Z toward the square; where its owner comes out;",
         "-- the name board's and the door's parts), the sparkles over the statue,",
-        "-- the forges' embers, where the falls land (splashes), where terrain",
-        "-- grass grows up through the grass (grass: 4-stud cells merged, the",
-        "-- grass's top in each) and the entrance.",
+        "-- the forges' embers, where the falls land (splashes) and the entrance.",
         "",
         "local V = Vector3.new",
         "local C = CFrame.new",
@@ -2959,7 +2832,6 @@ def write_data(plan: Plan) -> None:
         "export type Tile = { size: Vector3, cf: CFrame, look: string, light: { range: number, brightness: number, color: string }? }",
         "export type Water = { size: Vector3, cf: CFrame, kind: string, way: Vector3, foam: boolean, phase: number?, tile: number? }",
         "export type Splash = { at: Vector3, width: number }",
-        "export type Grass = { x0: number, x1: number, z0: number, z1: number, top: number }",
         "export type Prop = { id: string, cf: CFrame, scale: number }",
         "export type Board = { size: Vector3, cf: CFrame }",
         "export type Stall = { frame: CFrame, arrive: CFrame, sign: Board, door: Board }",
@@ -3006,17 +2878,13 @@ def write_data(plan: Plan) -> None:
     L += ["\tsplashes = {"]
     for sp in plan.splashes:
         L.append(f"\t\t{{ at = {v3(sp['at'])}, width = {num(sp['width'])} }},")
-    L += ["\t} :: { Splash },", "\tgrass = {"]
-    for x0, x1, z0, z1, top in plan.grass:
-        L.append(f"\t\t{{ x0 = {num(x0)}, x1 = {num(x1)}, z0 = {num(z0)}, z1 = {num(z1)}, top = {num(top)} }},")
-    L += ["\t} :: { Grass },"]
+    L += ["\t} :: { Splash },"]
     L.append(f"\tentrance = {cf(plan.entrance)},")
     L += ["}", ""]
     DATA.write_text("\n".join(L))
     print(f"wrote {DATA.relative_to(ROOT)}: {len(plan.colliders)} colliders, {len(plan.glows)} glows, "
           f"{len(plan.tiles)} light tiles, "
-          f"{len(plan.water)} water, {len(plan.props)} props, {len(plan.stalls)} stalls, "
-          f"{len(plan.grass)} grass blocks ({sum((g[1] - g[0]) * (g[3] - g[2]) for g in plan.grass) / TERRAIN_GRID ** 2:.0f} cells)")
+          f"{len(plan.water)} water, {len(plan.props)} props, {len(plan.stalls)} stalls")
 
 
 def main() -> None:

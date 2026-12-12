@@ -47,38 +47,6 @@ return function(T)
 			end
 		end)
 
-		it("keeps the ground's grass, over the terrain grass, in meshes of its own", function()
-			-- the game has these cast no shadow (Server.Systems.PlazaAsset), so
-			-- the ground the terrain grass's blades take their light from is lit
-			local lawns = {}
-			for _, part in PlazaAsset.env do
-				if string.find(part.name, "^PlazaLawns") then
-					table.insert(lawns, part)
-					assert(
-						part.max.Y < 0.2 and part.min.Y > -12.01,
-						`{part.name} isn't on the ground`
-					)
-				end
-			end
-			expect(#lawns).toBeGreaterThan(0)
-			for i, r in PlazaData.grass do
-				local under = false
-				for _, part in lawns do
-					if
-						r.x0 >= part.min.X
-						and r.x1 <= part.max.X
-						and r.z0 >= part.min.Z
-						and r.z1 <= part.max.Z
-						and r.top >= part.min.Y - 1e-3
-						and r.top <= part.max.Y + 1e-3
-					then
-						under = true
-					end
-				end
-				assert(under, `grass {i} grows under no lawn mesh`)
-			end
-		end)
-
 		it("lists every uploaded prop with its bounds and foot", function()
 			local count = 0
 			for id, prop in PlazaAsset.props do

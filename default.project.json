@@ -94,16 +94,6 @@
     "Workspace": {
       "$properties": {
         "StreamingEnabled": false
-      },
-      "Terrain": {
-        "$className": "Terrain",
-        "$properties": {
-          "Decoration": true,
-          "GrassLength": 0.25,
-          "MaterialColors": {
-            "Grass": [147, 175, 32]
-          }
-        }
       }
     }
   }

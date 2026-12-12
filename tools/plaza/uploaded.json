@@ -1,6 +1,6 @@
 {
  "Nail Plaza": {
-  "assetId": "89659735352783",
+  "assetId": "101898308003488",
   "creator": {
    "userId": "1318912878"
   },
@@ -11,30 +11,15 @@
     "max": [
      308.0,
      0.2199999988079071,
-     364.0
-    ],
-    "min": [
-     -308.0,
-     -14.5,
-     -594.0
-    ],
-    "name": "PlazaGround",
-    "triangles": 12636
-   },
-   {
-    "kind": "Solid",
-    "max": [
-     308.0,
-     0.11999999731779099,
      488.0
     ],
     "min": [
      -308.0,
-     -12.0,
+     -14.5,
      -596.0
     ],
-    "name": "PlazaLawns",
-    "triangles": 2476
+    "name": "PlazaGround",
+    "triangles": 13672
    },
    {
     "kind": "Solid",
@@ -364,7 +349,7 @@
      -153.0
     ],
     "name": "PlazaGarden0",
-    "triangles": 6588
+    "triangles": 7228
    },
    {
     "kind": "Solid",
@@ -379,7 +364,7 @@
      -153.0
     ],
     "name": "PlazaGarden1",
-    "triangles": 13248
+    "triangles": 13360
    },
    {
     "kind": "Solid",
@@ -394,7 +379,7 @@
      -153.0
     ],
     "name": "PlazaGarden2",
-    "triangles": 12936
+    "triangles": 13048
    },
    {
     "kind": "Solid",
@@ -409,7 +394,7 @@
      -153.0
     ],
     "name": "PlazaGarden3",
-    "triangles": 4712
+    "triangles": 4848
    },
    {
     "kind": "Solid",
@@ -424,7 +409,7 @@
      -49.0
     ],
     "name": "PlazaGarden4",
-    "triangles": 14532
+    "triangles": 14652
    },
    {
     "kind": "Solid",
@@ -439,7 +424,7 @@
      -180.0
     ],
     "name": "PlazaGarden5",
-    "triangles": 9628
+    "triangles": 9948
    },
    {
     "kind": "Solid",
@@ -562,7 +547,7 @@
     "triangles": 6064
    }
   ],
-  "sha256": "465fcb430928cf00852020cc097b2fcf10757ba1c16f55aadb8d53efb6410f4f"
+  "sha256": "0b1d829b638173721a6f7541e43c49f3fbc3be4df2b14ea8f58124d048c4f3a7"
  },
  "Nail Plaza Atlas": {
   "assetId": "79720827187155",

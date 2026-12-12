@@ -145,12 +145,6 @@ local function dress(part: MeshPart, texture: string)
 	part.TextureID = texture
 end
 
--- The environment's level grass (tools/plaza/build.py puts it in its own
--- meshes): terrain grass grows up through it (Server.Systems.PlazaGrass),
--- and its blades take their light from the ground just under this grass, so
--- it casts no shadow there (a level floor shades nothing else anyway).
-local LAWNS = "^PlazaLawns"
-
 -- The ground, walls, stalls, gate and cliffs.
 local function placeEnv(root: Instance, into: Instance): string?
 	local found, err = match(meshPartsOf(root), PlazaAsset.env)
@@ -163,7 +157,6 @@ local function placeEnv(root: Instance, into: Instance): string?
 	for _, spec in PlazaAsset.env do
 		local part = found[spec.name]
 		dress(part, PlazaAsset.envTextureId)
-		part.CastShadow = string.find(spec.name, LAWNS) == nil
 		local cframe, size = ImportFit.place(spec, fit.turns[spec.name])
 		part.Name = spec.name
 		part.Size = size
