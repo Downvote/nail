@@ -30,3 +30,7 @@ tools/slabs/cells/
 # tools/slabs/block.py rebuild them; the upload ledger keeps the asset ids)
 assets/maps/
 tools/slabs/out/
+
+# Hammer meshes, review sheets and manifest (tools/hammers/hammers.py rebuilds
+# them; tools/hammers/uploaded.json keeps the asset ids)
+tools/hammers/out/

@@ -67,9 +67,13 @@ def _unit(v: np.ndarray) -> np.ndarray:
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 
-def sharp_edges(p: np.ndarray, tags: np.ndarray):
-    """The mesh's sharp edges as (convex, concave) lists of (a, b) end points."""
+def sharp_edges(p: np.ndarray, tags: np.ndarray, corners: np.ndarray | None = None):
+    """The mesh's sharp edges as (convex, concave) lists of (a, b) end points.
+    With `corners` (T, 3, 3) smooth corner normals, an edge is sharp only
+    where the two faces' normals along it disagree, so a round surface made
+    of flat facets has none."""
     nrm = _unit(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]))
+    cn = np.repeat(nrm[:, None], 3, 1) if corners is None else corners
     cen = p.mean(1)
     key = np.round(p.reshape(-1, 3) / 1e-4).astype(np.int64)
     _, vid = np.unique(key, axis=0, return_inverse=True)
@@ -84,10 +88,12 @@ def sharp_edges(p: np.ndarray, tags: np.ndarray):
     for faces in edges.values():
         if len(faces) != 2:
             continue
-        (t1, k1), (t2, _) = faces
+        (t1, k1), (t2, k2) = faces
         if (tags[t1] & FRESH) or (tags[t2] & FRESH):
             continue
-        if float(nrm[t1] @ nrm[t2]) > cos_sharp:
+        n1 = _unit(cn[t1, k1] + cn[t1, (k1 + 1) % 3])
+        n2 = _unit(cn[t2, k2] + cn[t2, (k2 + 1) % 3])
+        if float(n1 @ n2) > cos_sharp:
             continue
         seg = (p[t1, k1], p[t1, (k1 + 1) % 3])
         if float(nrm[t1] @ (cen[t2] - cen[t1])) < 0:
@@ -173,7 +179,7 @@ def bake(p, uv, size: int, tags=None, normals=None, gutter: int = 8) -> Surface:
     dy = (ys - sy)[:, None] / S
     pos = pos + tv * dx - bv * dy
 
-    convex, concave = sharp_edges(p, tags)
+    convex, concave = sharp_edges(p, tags, None if normals is None else cn)
     return Surface(
         size=S,
         mask=mask,
