@@ -115,12 +115,21 @@ end
 -- Config.NAIL): never on how far into the run it is. Its timing window is
 -- tighter the rarer it is (Config.WINDOW_PER_DECADE), before the hammer's
 -- own rarity tightens it further (Run.windows).
+-- How much faster than the base the hammer sways over a 1-in-`chance`
+-- material (Config.SWAY_PER_DECADE, at most Config.SWAY_MAX).
+function Materials.swaySpeed(chance: number): number
+	return math.min(1 + Config.SWAY_PER_DECADE * math.log10(math.max(chance, 1)), Config.SWAY_MAX)
+end
+
 function Materials.nail(materialId: string): NailDef
 	local material = Materials.get(materialId)
 	return {
 		material = material,
 		hardness = freshStrike(material.chance) / freshStrike(1),
-		swayPeriod = Config.NAIL.swayPeriod,
+		-- faster the rarer it is; a boss's fight keeps its own timing
+		swayPeriod = if material.boss
+			then Config.NAIL.swayPeriod
+			else Config.NAIL.swayPeriod / Materials.swaySpeed(material.chance),
 		-- a boss's fight keeps its own timing
 		windowMult = if material.boss
 			then Config.NAIL.windowMult

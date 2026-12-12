@@ -128,6 +128,16 @@ and the calls made where they left something open (marked *call*).
     the hammer or commoner, and bosses, pay nothing. *Call:* all three
     levers at once, since the windows alone were not enough: more hits
     means more chances at the three glancing hits that snap a nail.
+  - *Later request:* "make it such that the hammer moves faster if the
+    rarity of the material is higher as well, up to a cap". The sway is
+    now 0.1 faster for each decade of the material's rarity
+    (`Config.SWAY_PER_DECADE`, `Materials.swaySpeed`): 1 in 10 x1.1, 1 in
+    100 x1.2, 1 in 1,000 x1.3, capped at x1.5 from 1 in 100,000
+    (`Config.SWAY_MAX`). The combo's speed-up (up to x1.5) multiplies on
+    top, so the fastest swing is 2.25 times the base. *Call:* it depends
+    on the material alone, not on the hammer, like the material's own
+    window narrowing. *Call:* a boss fight keeps its own timing (bosses
+    are off for now).
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it

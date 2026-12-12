@@ -260,6 +260,45 @@ return function(T)
 			expect(Run.swaySpeed(100)).toBeNear(Config.COMBO_SWAY_MAX)
 		end)
 
+		it("sways faster over a rarer material, up to the cap, and the combo on top", function()
+			local function period(id: string, streak: number?)
+				local s = fresh()
+				s.material = id
+				s.comboCount = streak or 0
+				Run.retimeSway(s, NOW, 0)
+				return s.swayPeriod
+			end
+			local function pick(lo: number, hi: number): string
+				for _, material in Materials.list() do
+					if material.chance >= lo and material.chance < hi and not material.boss then
+						return material.id
+					end
+				end
+				error(`no material between 1 in {lo} and 1 in {hi}`)
+			end
+			local common, rare, far = pick(1, 3), pick(100, 1000), pick(1e5, 1e6)
+			local base = Config.NAIL.swayPeriod
+			local commonChance = Materials.get(common).chance
+			expect(period(common)).toBeNear(base / Materials.swaySpeed(commonChance))
+			expect(period(rare) < period(common)).toBe(true)
+			expect(period(rare)).toBeNear(
+				base / (1 + Config.SWAY_PER_DECADE * math.log10(Materials.get(rare).chance))
+			)
+			-- capped
+			expect(period(far)).toBeNear(base / Config.SWAY_MAX)
+			expect(Materials.swaySpeed(1e9)).toBe(Config.SWAY_MAX)
+			-- the combo's speed-up multiplies the material's
+			expect(period(rare, 5)).toBeNear(period(rare) / Run.swaySpeed(5))
+		end)
+
+		it("keeps a boss's own timing", function()
+			for _, material in Materials.list() do
+				if material.boss then
+					expect(Materials.nail(material.id).swayPeriod).toBe(Config.NAIL.swayPeriod)
+				end
+			end
+		end)
+
 		it("every hammer sways at the same speed", function()
 			local slow, fast = fresh(), fresh(statsFor("titanobsidian"))
 			fast.boss = nil
@@ -340,6 +379,8 @@ return function(T)
 		-- huge power and no rarity: nothing is commoner than it, so nothing caps a blow
 		local strong = table.clone(statsFor("titanobsidian", 1e6))
 		strong.rank = 1
+		-- strong enough for one blow to drive any nail, however far past it
+		strong.strike *= 1e4
 
 		it("even a blow that drives a whole nail finishes only that one", function()
 			local s = fresh(strong)
@@ -362,6 +403,7 @@ return function(T)
 	describe("material queue", function()
 		local strong = table.clone(statsFor("titanobsidian", 1e6))
 		strong.rank = 1
+		strong.strike *= 1e4 -- one blow drives any nail
 
 		it("keeps MATERIAL_QUEUE materials rolled ahead of the one on the bench", function()
 			local s = Run.new(NOW, starter, 77)

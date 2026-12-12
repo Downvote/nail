@@ -92,8 +92,8 @@ Config.STATION_SPACING = 64
 
 ---------------------------------------------------------------------------
 -- The nail: how hard it is depends only on its material, never on how far
--- into the run it is. Every nail sways, times and bends the same; a rarer
--- material is harder and pays more:
+-- into the run it is. Every nail bends the same; a rarer material is
+-- harder, swings faster, has tighter windows and pays more:
 --   hardness = strike(chance) / strike(1)
 --   coins    = NAIL.coinsPerMm * chance ^ MATERIAL_COINS (per mm)
 -- where strike(c) = 1 + TRAIN_MULT_SCALE * sqrt(HAMMER_POWER * c ^
@@ -110,6 +110,14 @@ Config.MATERIAL_COINS = 0.35
 -- 1,000: x0.68, 1 in a million: x0.46). A hammer's power and Wide Window
 -- effects widen them as before.
 Config.WINDOW_PER_DECADE = 0.88
+
+-- The hammer sways faster over a rarer material: SWAY_PER_DECADE quicker
+-- for each decade of its rarity (1 in 10: x1.1, 1 in 100: x1.2, 1 in
+-- 1,000: x1.3), never more than SWAY_MAX times the base speed (reached at
+-- 1 in 100,000). A boss's fight keeps its own timing. A combo speeds the
+-- sway up on top of this, as before (COMBO_SWAY_MAX).
+Config.SWAY_PER_DECADE = 0.1
+Config.SWAY_MAX = 1.5
 
 -- A nail rarer than the hammer is much harder, the more so the further
 -- past the hammer's own rarity it is. For each decade past it:
