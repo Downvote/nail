@@ -69,6 +69,12 @@ REJECT = {
     "emerald": "two things, side by side",
     "funguswood": "the head stands along the handle, at its foot",
     "ruby": "a sceptre, the gem at its foot",
+    "blackhole": "a ball with prongs",
+    "chaoscrystal": "a crystal spike, no striking faces",
+    "galaxycrystal": "a round paddle",
+    "nebula": "a crystal lump, no striking faces",
+    "starstone": "the head tilted across the handle",
+    "sunstone": "a bell-shaped foot, taken for the head",
 }
 
 _MATERIAL = re.compile(r'\bm\(\s*"(\w+)",\s*"([^"]*)",\s*([0-9e.+_]+),\s*"(\w+)",\s*"(#[0-9A-Fa-f]{6})"')

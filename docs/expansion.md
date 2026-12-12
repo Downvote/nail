@@ -478,6 +478,36 @@ with their sheet in `tools/catalogue.py`.
       them); each hammer gets about 600 triangles and a small share of one
       2048 texture. *Call:* not imported; one prompt per hammer (the pilot)
       gives far better hammers for the same 15 credits each.
+  - *Later request:* "ask meshy to generate 50 hammers of different
+    materials, then optimize them, then modify them and their textures such
+    that they fit the other 150 hammer materials". Fifty prompts
+    (`tools/hammers/meshy_prompts.json`, one material each, spread over the
+    kinds, round glow only), one text-to-3d job each (meshy-t2, about 3,000
+    triangles, 2k PBR): 750 credits, 170 left.
+    - *Call:* seventeen of the fifty are not usable as hammers (no head
+      lying across the handle with two striking faces: sceptres, crystal
+      spikes, a sword, a paddle, a ball with prongs, heads standing along
+      the handle); `meshy_derive.py` lists them in `REJECT` with what is
+      wrong, and their materials are derived like the rest rather than
+      paid for again. The prompts' shared style line was shortened from
+      the pilot's, which may have let more of them stray.
+    - Optimised by `meshy_import.py` as the pilot was (1,500 triangles,
+      512 maps), now keeping more triangles where fewer would lose a part
+      (iron's thin shaft vanished at 1,500).
+    - *Call:* the other 165 hammers are made from the 36 usable Meshy
+      ones (`tools/hammers/meshy_derive.py`): a base of the same kind,
+      glowing alike, with the nearest slab colour, spread as evenly as can
+      be; the head reshaped (its length from the painted design, taller or
+      flatter, deeper or thinner, bellied or flared) and the handle made
+      thicker or thinner, by amounts drawn from the id; the head's main
+      material (the colour clusters nearest the base's own slab) repainted
+      with the material's slab top, seen from three sides, keeping Meshy's
+      shading and edges; slab roughness and metalness; trim and handle
+      kept. A glowing material glows in the base's own round spots, or in
+      a round gem set in each striking face; nothing else glows.
+    - Every hammer is now Meshy's or made from one, so `upload.py` leaves
+      the painted hammers out; the hammers are spread over several models
+      (`meshy<k>.fbx`, 26 to a file).
   - **Rule from the user:** nothing glows in streaks or cracks. On a boss,
     light comes only from eyes, cores, gems and inset recesses.
     - *Enforced in the painters, not by hand:* a review of the 201 new
