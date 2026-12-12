@@ -15,6 +15,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
+local Materials = require(Shared.Logic.Materials)
 local Rng = require(Shared.Logic.Rng)
 local Hammers = require(Shared.Logic.Hammers)
 local Training = require(Shared.Logic.Training)
@@ -320,8 +321,9 @@ end
 -- QA only (Cheats): make the current nail one of `materialId`, starting a
 -- run first if there is none. A boss's material brings its fight.
 function Runs.debugForceMaterial(player: Player, materialId: string): boolean
-	if not Config.MATERIAL_BY_ID[materialId] then
-		return false
+	local material = Config.MATERIAL_BY_ID[materialId]
+	if not material or not Materials.inPlay(material) then
+		return false -- not a material, or a boss's while bosses are off
 	end
 	local session = sessions[player] or begin(player)
 	if not session then

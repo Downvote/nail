@@ -59,6 +59,10 @@ local COMMANDS: { [string]: Handler } = {
 	end,
 
 	boss = function(player, args)
+		if not Config.BOSSES_ENABLED then
+			notice(player, "Bosses are switched off for now (Config.BOSSES_ENABLED)")
+			return
+		end
 		local id = string.lower(args[1] or "dragon")
 		local boss = Config.BOSS_BY_ID[id]
 		if not boss then

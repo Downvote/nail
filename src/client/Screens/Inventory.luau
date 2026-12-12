@@ -30,6 +30,7 @@ local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Effects = require(Shared.Logic.Effects)
 local Format = require(Shared.Logic.Format)
+local Materials = require(Shared.Logic.Materials)
 local Selling = require(Shared.Logic.Selling)
 
 local Client = script.Parent.Parent
@@ -1165,7 +1166,8 @@ local function buildMaterials(root: Frame)
 		}),
 		30
 	)
-	local rows = math.ceil(#Config.MATERIALS / 5)
+	local shown = Materials.playable() -- no boss materials while bosses are off
+	local rows = math.ceil(#shown / 5)
 	local viewH = MAT_LIST.y1 - MAT_LIST.y0
 	local canvasH = math.max(viewH, MAT_TOP + rows * MAT_STEP)
 	local list = UI.new(
@@ -1184,7 +1186,7 @@ local function buildMaterials(root: Frame)
 	) :: ScrollingFrame
 	-- cards placed on the canvas in reference pixels
 	local canvas = Forge.rect(MAT_LIST.x0, MAT_LIST.y0, MAT_LIST.x1, MAT_LIST.y0 + canvasH)
-	for i, material in Config.MATERIALS do
+	for i, material in shown do
 		local x0 = MAT_X[(i - 1) % 5 + 1]
 		local y0 = MAT_LIST.y0 + MAT_TOP + ((i - 1) // 5) * MAT_STEP
 		local r = Forge.rect(x0, y0, x0 + MAT_W, y0 + MAT_H)
@@ -1619,7 +1621,7 @@ local function refreshDetails(profile: Profile)
 end
 
 local function refreshMaterials(profile: Profile)
-	for _, material in Config.MATERIALS do
+	for _, material in Materials.playable() do
 		local card = materialCards[material.id]
 		local known = (profile.broken[material.id] or 0) > 0
 		card.unknown.Visible = not known

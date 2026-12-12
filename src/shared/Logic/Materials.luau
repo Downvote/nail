@@ -7,6 +7,10 @@
 -- there are. How hard the nail is comes from its level in the run (the old
 -- ladder, endless past it); the material makes it a little harder and pays
 -- much more the rarer it is.
+--
+-- While bosses are switched off (Config.BOSSES_ENABLED), a boss's material
+-- never comes up: a draw that would land on it lands on the material just
+-- below it instead, so every other material keeps its "1 in X".
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -36,15 +40,39 @@ function Materials.exists(id: unknown): boolean
 	return type(id) == "string" and Config.MATERIAL_BY_ID[id] ~= nil
 end
 
+-- Whether bosses' materials can come up (Config.BOSSES_ENABLED; the specs
+-- flip it here, since Config is frozen).
+Materials.bosses = Config.BOSSES_ENABLED
+
+-- Whether a roll can give this material (not a boss's while bosses are off).
+function Materials.inPlay(material: MaterialDef): boolean
+	return Materials.bosses or not material.boss
+end
+
+-- The materials a roll can give, commonest first (all of them with bosses on).
+function Materials.playable(): { MaterialDef }
+	if Materials.bosses then
+		return LIST
+	end
+	local out = {}
+	for _, material in LIST do
+		if not material.boss then
+			table.insert(out, material)
+		end
+	end
+	return out
+end
+
 -- The material a draw `u` (0, 1] gives at `luck`.
 function Materials.roll(luck: number, u: number): MaterialDef
 	local reach = math.max(luck, 1) / math.clamp(u, 1e-300, 1)
 	local picked = LIST[1]
 	for _, material in LIST do
-		if material.chance <= reach then
-			picked = material
-		else
+		if material.chance > reach then
 			break
+		end
+		if Materials.inPlay(material) then
+			picked = material
 		end
 	end
 	return picked
@@ -53,12 +81,18 @@ end
 -- Probability that a roll at `luck` gives this material exactly.
 function Materials.odds(material: MaterialDef, luck: number): number
 	local index = table.find(LIST, material)
-	if not index then
+	if not index or not Materials.inPlay(material) then
 		return 0
 	end
 	local atLeast = if index == 1 then 1 else math.min(1, luck / material.chance)
-	local nextOne = LIST[index + 1]
-	local beyond = if nextOne then math.min(1, luck / nextOne.chance) else 0
+	local beyond = 0
+	for j = index + 1, #LIST do
+		local nextOne = LIST[j]
+		if Materials.inPlay(nextOne) then
+			beyond = math.min(1, luck / nextOne.chance)
+			break
+		end
+	end
 	return math.max(0, atLeast - beyond)
 end
 

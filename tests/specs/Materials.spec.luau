@@ -82,7 +82,43 @@ return function(T)
 			expect(Materials.roll(1, 0.5).id).toBe("balsa") -- reach 2
 			expect(Materials.roll(1, 0.3).id).toBe("pine") -- reach 3.3
 			expect(Materials.roll(10, 1).id).toBe("steel") -- reach 10
+			local enabled = Materials.bosses
+			Materials.bosses = true
 			expect(Materials.roll(1, 1e-9).id).toBe("titanobsidian")
+			Materials.bosses = enabled
+		end)
+
+		it("never gives a boss's material while bosses are off", function()
+			local enabled = Materials.bosses
+			Materials.bosses = false
+			local playable = Materials.playable()
+			expect(#playable).toBe(#Config.MATERIALS - #Config.BOSSES)
+			for _, luck in { 1, 1e5, 1e7, 1e9, 1e12 } do
+				for _, u in { 1, 0.5, 1e-3, 1e-6, 1e-9, 1e-12 } do
+					expect(Materials.roll(luck, u).boss == nil).toBe(true)
+				end
+				local total = 0
+				for _, material in Config.MATERIALS do
+					local p = Materials.odds(material, luck)
+					if material.boss then
+						expect(p).toBe(0)
+					end
+					total += p
+				end
+				expect(total).toBeNear(1, 1e-9)
+			end
+			-- a draw that would have been the boss's lands just below it
+			local below
+			for _, material in Config.MATERIALS do
+				if material.id == "titanobsidian" then
+					break
+				end
+				if not material.boss then
+					below = material
+				end
+			end
+			expect(Materials.roll(1, 1e-300).id).toBe(below.id)
+			Materials.bosses = enabled
 		end)
 
 		it("comes up 1 in X for material X or rarer, at luck 1", function()

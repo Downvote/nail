@@ -64,11 +64,15 @@ local function build()
 		UI.textLimit(20).Parent = label
 	end
 
-	heading("Summon a boss", 1)
+	-- (no boss buttons while bosses are switched off: Config.BOSSES_ENABLED)
+	if Config.BOSSES_ENABLED then
+		heading("Summon a boss", 1)
+	end
 	local grid = UI.new("Frame", {
 		LayoutOrder = 2,
 		Size = UDim2.fromScale(1, 0.5),
 		BackgroundTransparency = 1,
+		Visible = Config.BOSSES_ENABLED,
 		Parent = panel,
 	})
 	UI.new("UIGridLayout", {

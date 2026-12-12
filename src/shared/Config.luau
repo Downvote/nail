@@ -3038,6 +3038,12 @@ Config.BOSSES = {
 	},
 } :: { BossDef }
 
+-- Bosses are switched off for now: their materials never come up (each one's
+-- odds go to the material just below it), the QA summon is refused and
+-- their models aren't loaded. Everything else about them is still here;
+-- set this to true to bring them back.
+Config.BOSSES_ENABLED = false
+
 -- Boss fights (see Logic/Boss).
 Config.BOSS_INTRO = 4.5 -- seconds from the boss material's reveal to the first swing
 -- A boss stands right behind the bench, facing the camera, as close as its

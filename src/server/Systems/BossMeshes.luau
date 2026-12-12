@@ -17,6 +17,7 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BossMesh = require(ReplicatedStorage.Shared.BossMesh)
+local Config = require(ReplicatedStorage.Shared.Config)
 local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
 local FOLDER = "BossMeshes"
@@ -128,6 +129,9 @@ function BossMeshes.start()
 	folder.Name = FOLDER
 	-- clients wait for it; bosses appear in it as they load
 	folder.Parent = ReplicatedStorage
+	if not Config.BOSSES_ENABLED then
+		return -- no boss can come up, so none is loaded
+	end
 	local problems: { string } = {}
 	local main = coroutine.running()
 	local waiting = 0

@@ -108,6 +108,16 @@ and the calls made where they left something open (marked *call*).
   sparks (no streaks); every particle faces the camera; nothing crosses the
   line from the camera to the nail. Textures are painted by
   `tools/arena/paint.py` and uploaded by `tools/arena/upload.py`.
+- **Bosses switched off for now** (later request: "make it so bosses can't
+  appear for now, but keep them in the code"): `Config.BOSSES_ENABLED =
+  false`. A boss's material never comes up: a draw that would have landed
+  on it lands on the material just below it, so every other material keeps
+  its "1 in X" (`Logic/Materials`). The QA `/boss` command says bosses are
+  off, `/material` refuses a boss's material, the QA panel hides its boss
+  buttons, the server doesn't load the boss models, and the Materials
+  collection leaves the six boss materials out (194 cards). All the boss
+  code, models, arenas and specs stay; set the flag to true to bring them
+  back.
 - **Bosses right behind the bench** (later request: "much closer, right in
   front of them"): each boss stands as close as its own fight allows
   (`Shared.Logic.BossSpot`). `tools/bosses/reach.py` poses every boss
