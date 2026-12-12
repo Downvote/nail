@@ -1252,6 +1252,25 @@ return {
 			"rbxassetid://112647717699083",
 			"rbxassetid://106474624870829",
 		},
+		MeshyHammer_gold = {
+			"rbxassetid://91389740056044",
+			"rbxassetid://118334746909737",
+			"rbxassetid://83071124237381",
+			"rbxassetid://95980470465075",
+		},
+		MeshyHammer_magma = {
+			"rbxassetid://124224817821495",
+			"rbxassetid://139530536119473",
+			"rbxassetid://112690160022533",
+			"rbxassetid://82103161431037",
+			"rbxassetid://88252271458598",
+		},
+		MeshyHammer_oak = {
+			"rbxassetid://77025107774262",
+			"rbxassetid://78451706649809",
+			"rbxassetid://92048120989770",
+			"rbxassetid://132814044988322",
+		},
 	} :: Maps,
 	bosses = {
 		Boss_dragon_A = {

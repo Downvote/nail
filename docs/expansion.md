@@ -377,6 +377,43 @@ with their sheet in `tools/catalogue.py`.
       asked for.
   - **Rule from the user:** Meshy is used only when the user asks for it;
     every other model is built here by hand (in code).
+  - `tools/hammers/meshy_import.py`: hammers from Meshy, after "redo every
+    hammer with meshy, low poly enough for roblox, along with refined
+    textures". All 201 at Meshy's price (15 credits each for text-to-3d
+    smart topology, `meshy-t2`, with its PBR textures) is about 3000
+    credits against the account's 1010, so the user chose a pilot of three
+    first (oak, gold, magma: 45 credits, spent as quoted) and to build them
+    from text prompts (`tools/hammers/meshy_prompts.json`, one shared style
+    line and a line per hammer) rather than from the painted hammers'
+    renders.
+    - Meshy asked for 3000 triangles; after "use less triangles and a
+      smaller pixel mesh" each is decimated here to 1500 (the surface
+      stays within 0.02 studs of Meshy's) with maps at 512, unwrapped
+      afresh and re-baked from Meshy's 2048 maps (`meshy_bake.py`, as the
+      bosses are). Meshy's smallest texture is 2048, so smaller maps are
+      made here; future Meshy hammers can be asked for fewer triangles
+      directly at the same price.
+    - Meshy's hammers come out at any size and sometimes upside down (the
+      oak did). The head is found as the thick end of the long axis
+      (measured on points spread over the surface: a box head has corners
+      only at its ends), turned so its longest way across runs along X,
+      scaled to the length of the painted head of the same id, and below
+      the head the hammer is stretched or squeezed along the handle so the
+      grip ends at the usual 6.6 studs. Its pieces go to the head or the
+      handle by where most of each lies, since the game grows the head
+      with rarity and keeps the handle.
+    - Glow comes from Meshy's own colour: bright spots of the slab's glow
+      colour, kept only where round (`round_glow`), at the slab's
+      strength. Only magma glows of the three.
+    - Each Meshy hammer has a texture set of its own
+      (`MeshyHammer_<id>`); `upload.py` puts them in place of the painted
+      hammers of the same id (`--meshy-only` sends just these). *Call:*
+      the painted hammers' local manifest has moved on since their one
+      uploaded model, and they are re-uploaded once the repaint finishes;
+      until then `HammerMesh.luau` keeps their uploaded entries and only
+      gains the three Meshy hammers, so nothing else changes in the game.
+    - *Not checked in Studio;* the images were still in Roblox's review
+      when uploaded.
   - **Rule from the user:** nothing glows in streaks or cracks. On a boss,
     light comes only from eyes, cores, gems and inset recesses.
     - *Enforced in the painters, not by hand:* a review of the 201 new

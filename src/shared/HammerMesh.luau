@@ -24,7 +24,7 @@ export type Hammer = {
 }
 
 return {
-	assetIds = { 133226933303540 } :: { number },
+	assetIds = { 133226933303540, 128190847904323 } :: { number },
 	parts = {
 		{
 			name = "Hammer_rusty_Head",
@@ -67,20 +67,6 @@ return {
 			triangles = 242,
 			min = Vector3.new(23.7681999, -0.228278443, 0.342799991),
 			max = Vector3.new(24.2318001, 0.228278443, 6.61499977),
-		},
-		{
-			name = "Hammer_oak_Head",
-			model = 1,
-			triangles = 564,
-			min = Vector3.new(34.7060051, -0.587863445, -0.717604518),
-			max = Vector3.new(37.2939949, 0.587863445, 0.672604501),
-		},
-		{
-			name = "Hammer_oak_Handle",
-			model = 1,
-			triangles = 242,
-			min = Vector3.new(35.7681999, -0.228278443, 0.469999999),
-			max = Vector3.new(36.2318001, 0.228278443, 6.61499977),
 		},
 		{
 			name = "Hammer_brick_Head",
@@ -235,20 +221,6 @@ return {
 			triangles = 438,
 			min = Vector3.new(71.7245026, -0.2755, 12.4700003),
 			max = Vector3.new(72.2754974, 0.2755, 18.6499996),
-		},
-		{
-			name = "Hammer_gold_Head",
-			model = 1,
-			triangles = 676,
-			min = Vector3.new(82.75, -0.435521424, 11.5600004),
-			max = Vector3.new(85.25, 0.435521424, 12.5600004),
-		},
-		{
-			name = "Hammer_gold_Handle",
-			model = 1,
-			triangles = 438,
-			min = Vector3.new(83.7245026, -0.2755, 12.2600002),
-			max = Vector3.new(84.2754974, 0.2755, 18.6499996),
 		},
 		{
 			name = "Hammer_amethyst_Head",
@@ -545,20 +517,6 @@ return {
 			max = Vector3.new(72.2621994, 0.262199998, 54.6049995),
 		},
 		{
-			name = "Hammer_magma_Head",
-			model = 1,
-			triangles = 904,
-			min = Vector3.new(10.6999998, -0.627741396, 35.3722572),
-			max = Vector3.new(13.2473383, 0.627741396, 36.6699982),
-		},
-		{
-			name = "Hammer_magma_Handle",
-			model = 1,
-			triangles = 1266,
-			min = Vector3.new(11.7244997, -0.2755, 36.3699989),
-			max = Vector3.new(12.2755003, 0.2755, 42.6500015),
-		},
-		{
 			name = "Hammer_heartwood_Head",
 			model = 1,
 			triangles = 1992,
@@ -740,6 +698,48 @@ return {
 			min = Vector3.new(47.7150002, -0.284999996, 60.4300003),
 			max = Vector3.new(48.2849998, 0.284999996, 66.6200027),
 		},
+		{
+			name = "MeshyHammer_gold_Head",
+			model = 2,
+			triangles = 890,
+			min = Vector3.new(-1.24761152, -0.656450093, -0.746320605),
+			max = Vector3.new(1.24927282, 0.64953661, 0.61493367),
+		},
+		{
+			name = "MeshyHammer_gold_Handle",
+			model = 2,
+			triangles = 610,
+			min = Vector3.new(-0.368635088, -0.376803845, 0.488699377),
+			max = Vector3.new(0.390974015, 0.384311795, 6.6006546),
+		},
+		{
+			name = "MeshyHammer_magma_Head",
+			model = 2,
+			triangles = 334,
+			min = Vector3.new(10.721776, -0.688280761, -0.693977058),
+			max = Vector3.new(13.2749853, 0.680582285, 0.669746339),
+		},
+		{
+			name = "MeshyHammer_magma_Handle",
+			model = 2,
+			triangles = 1166,
+			min = Vector3.new(11.668788, -0.373687148, -0.678067207),
+			max = Vector3.new(12.6341572, 0.37202388, 6.59929991),
+		},
+		{
+			name = "MeshyHammer_oak_Head",
+			model = 2,
+			triangles = 658,
+			min = Vector3.new(22.7017193, -0.569300771, -0.856230438),
+			max = Vector3.new(25.2955322, 0.571876645, 0.796824396),
+		},
+		{
+			name = "MeshyHammer_oak_Handle",
+			model = 2,
+			triangles = 842,
+			min = Vector3.new(23.569313, -0.250091553, 0.757143676),
+			max = Vector3.new(24.4463673, 0.257910013, 6.60117531),
+		},
 	} :: { Part },
 	hammers = {
 		rusty = {
@@ -768,15 +768,6 @@ return {
 			face = -1.2,
 			radius = 0.5,
 			body = { x0 = -0.6, x1 = 0.6, hy = 0.49, hz = 0.49 },
-		},
-		oak = {
-			head = "Hammer_oak_Head",
-			handle = "Hammer_oak_Handle",
-			origin = Vector3.new(36, 0, 0),
-			atlas = "Hammers0",
-			face = -1.294,
-			radius = 0.55,
-			body = { x0 = -0.62, x1 = 0.62, hy = 0.5, hz = 0.62 },
 		},
 		brick = {
 			head = "Hammer_brick_Head",
@@ -876,15 +867,6 @@ return {
 			face = -1.2,
 			radius = 0.5,
 			body = { x0 = -0.5, x1 = 0.5, hy = 0.62, hz = 0.62 },
-		},
-		gold = {
-			head = "Hammer_gold_Head",
-			handle = "Hammer_gold_Handle",
-			origin = Vector3.new(84, 0, 12),
-			atlas = "Hammers3",
-			face = -1.25,
-			radius = 0.42,
-			body = { x0 = -0.3, x1 = 0.3, hy = 0.41, hz = 0.41 },
 		},
 		amethyst = {
 			head = "Hammer_amethyst_Head",
@@ -1075,15 +1057,6 @@ return {
 			radius = 0.55,
 			body = { x0 = -0.16, x1 = 0.16, hy = 0.58, hz = 0.58 },
 		},
-		magma = {
-			head = "Hammer_magma_Head",
-			handle = "Hammer_magma_Handle",
-			origin = Vector3.new(12, 0, 36),
-			atlas = "Hammers9",
-			face = -1.3,
-			radius = 0.3,
-			body = { x0 = -0.55, x1 = 0.55, hy = 0.56, hz = 0.56 },
-		},
 		heartwood = {
 			head = "Hammer_heartwood_Head",
 			handle = "Hammer_heartwood_Handle",
@@ -1201,6 +1174,33 @@ return {
 			radius = 0.46,
 			body = { x0 = -0.5, x1 = 0.5, hy = 0.6, hz = 0.6 },
 		},
+		gold = {
+			head = "MeshyHammer_gold_Head",
+			handle = "MeshyHammer_gold_Handle",
+			origin = Vector3.new(0, 0, 0),
+			atlas = "MeshyHammer_gold",
+			face = -1.2476,
+			radius = 0.6572,
+			body = { x0 = -0.5618, x1 = 0.5618, hy = 0.4264, hz = 0.6576 },
+		},
+		magma = {
+			head = "MeshyHammer_magma_Head",
+			handle = "MeshyHammer_magma_Handle",
+			origin = Vector3.new(12, 0, 0),
+			atlas = "MeshyHammer_magma",
+			face = -1.2782,
+			radius = 0.6169,
+			body = { x0 = -0.5745, x1 = 0.5745, hy = 0.6195, hz = 0.6246 },
+		},
+		oak = {
+			head = "MeshyHammer_oak_Head",
+			handle = "MeshyHammer_oak_Handle",
+			origin = Vector3.new(24, 0, 0),
+			atlas = "MeshyHammer_oak",
+			face = -1.2983,
+			radius = 0.8252,
+			body = { x0 = -0.5836, x1 = 0.5836, hy = 0.4721, hz = 0.7338 },
+		},
 	} :: { [string]: Hammer },
 	colorMaps = {
 		Hammers0 = "rbxassetid://74491210329105",
@@ -1216,5 +1216,8 @@ return {
 		Hammers10 = "rbxassetid://111628310191392",
 		Hammers11 = "rbxassetid://133117590305888",
 		Hammers12 = "rbxassetid://92506235518084",
+		MeshyHammer_gold = "rbxassetid://91389740056044",
+		MeshyHammer_magma = "rbxassetid://124224817821495",
+		MeshyHammer_oak = "rbxassetid://77025107774262",
 	} :: { [string]: string },
 }

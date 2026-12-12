@@ -13,6 +13,10 @@ MeshParts, Hammer_<id>_Head and Hammer_<id>_Handle, laid out side by side. Uploa
 with a hash of the file and its creator, so running it again only sends
 what changed.
 
+Hammers Meshy made (tools/hammers/meshy_import.py: out/meshy.json and
+out/meshy1.fbx, each with a texture set of its own) take the place of the
+painted ones of the same id. `upload --meshy-only` sends just those.
+
 `write` (and `upload`, when done) writes:
   assets/hammers/Hammers<n>.model.json  a SurfaceAppearance per atlas,
       which Rojo builds into ReplicatedStorage.HammerLooks
@@ -37,6 +41,7 @@ LEDGER = HERE / "uploaded.json"
 MODULE = ROOT / "src" / "shared" / "HammerMesh.luau"
 OUT = HERE / "out"
 MANIFEST = OUT / "hammers.json"
+MESHY = OUT / "meshy.json"
 
 _spec = importlib.util.spec_from_file_location("slab_upload", HERE.parent / "slabs" / "upload.py")
 assert _spec and _spec.loader
@@ -44,6 +49,31 @@ _slabs = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_slabs)
 _slabs.LEDGER = LEDGER  # its create() writes the ledger it is given here
 create, png_max, vector, PROPERTY = _slabs.create, _slabs.png_max, _slabs.vector, _slabs.PROPERTY
+
+
+def load_manifest() -> dict:
+    """hammers.py's hammers, with Meshy's (meshy_import.py) in place of the
+    painted ones of the same id. The painted meshes Meshy's replace are left
+    out of `parts`, so the game never loads them."""
+    manifest = json.loads(MANIFEST.read_text())
+    if not MESHY.exists():
+        return manifest
+    meshy = json.loads(MESHY.read_text())
+    ids = {h["id"] for h in meshy["hammers"]}
+    drop = {h[k] for h in manifest["hammers"] if h["id"] in ids for k in ("head", "handle")}
+    a0, m0 = len(manifest["atlases"]), len(manifest["models"])
+    return {
+        "atlases": manifest["atlases"] + meshy["atlases"],
+        "models": manifest["models"] + meshy["models"],
+        "parts": [p for p in manifest["parts"] if p["name"] not in drop]
+        + [{**p, "model": p["model"] + m0} for p in meshy["parts"]],
+        "hammers": [h for h in manifest["hammers"] if h["id"] not in ids]
+        + [{**h, "atlas": h["atlas"] + a0, "model": h["model"] + m0} for h in meshy["hammers"]],
+    }
+
+
+def is_meshy(name: str) -> bool:
+    return name.startswith("MeshyHammer_") or name.startswith("Nail Meshy Hammers")
 
 
 def wanted(manifest: dict) -> list[dict]:
@@ -159,9 +189,9 @@ def write(ledger: dict, manifest: dict, plan: list[dict]) -> None:
     _slabs.write_lookmaps()
 
 
-def upload(creator: dict, dry: bool) -> None:
+def upload(creator: dict, dry: bool, meshy_only: bool = False) -> None:
     ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
-    manifest = json.loads(MANIFEST.read_text())
+    manifest = load_manifest()
     plan = wanted(manifest)
     key = None if dry else os.environ.get("ROBLOX_API_KEY")
     if not dry and not key:
@@ -174,6 +204,8 @@ def upload(creator: dict, dry: bool) -> None:
     for k, m in enumerate(manifest["models"]):
         jobs.append((m["name"], "Model", OUT / m["file"], "model/fbx",
                      f"Nail: hammers, head and handle (part {k + 1} of {len(manifest['models'])})"))
+    if meshy_only:
+        jobs = [j for j in jobs if is_meshy(j[0])]
 
     def one(job: tuple) -> bool:
         name, kind, path, ctype, description = job
@@ -196,15 +228,16 @@ def main() -> None:
     who.add_argument("--user-id", type=int)
     who.add_argument("--group-id", type=int)
     up.add_argument("--dry-run", action="store_true")
+    up.add_argument("--meshy-only", action="store_true", help="send only the hammers Meshy made")
     sub.add_parser("write")
     args = ap.parse_args()
     if args.cmd == "write":
         ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
-        manifest = json.loads(MANIFEST.read_text())
+        manifest = load_manifest()
         write(ledger, manifest, wanted(manifest))
         return
     creator = {"userId": str(args.user_id)} if args.user_id else {"groupId": str(args.group_id)}
-    upload(creator, args.dry_run)
+    upload(creator, args.dry_run, args.meshy_only)
 
 
 if __name__ == "__main__":
