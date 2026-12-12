@@ -491,6 +491,55 @@ return function(T)
 			)
 		end)
 
+		it("has a tighter timing window on rarer materials", function()
+			local function perfect(material)
+				return (Run.windows(stats, Materials.nail(material.id)))
+			end
+			local own = Materials.get(hammer.id)
+			local commoner = materialOf(hammer.chance / 100, hammer.chance / 10)
+			expect(perfect(commoner) > perfect(own)).toBe(true)
+			for _, material in Materials.list() do
+				local expected = if material.boss
+					then Config.NAIL.windowMult
+					else Config.NAIL.windowMult * Config.WINDOW_PER_DECADE ^ math.log10(
+						math.max(material.chance, 1)
+					)
+				expect(Materials.nail(material.id).windowMult).toBeNear(expected)
+			end
+		end)
+
+		it("is tighter still past its own rarity, the further past the tighter", function()
+			local above = table.clone(stats)
+			above.rank = 1e12 -- rarer than every material
+			local function ratio(material)
+				local nail = Materials.nail(material.id)
+				return Run.windowMult(stats, nail) / Run.windowMult(above, nail)
+			end
+			local ten = materialOf(hammer.chance * 10, hammer.chance * 100)
+			local hundred = materialOf(hammer.chance * 100, hammer.chance * 1000)
+			expect(ratio(Materials.get(hammer.id))).toBeNear(1)
+			expect(ratio(ten)).toBeNear(
+				Config.WINDOW_PER_GAP ^ math.log10(ten.chance / hammer.chance)
+			)
+			expect(ratio(hundred)).toBeNear(
+				Config.WINDOW_PER_GAP ^ math.log10(hundred.chance / hammer.chance)
+			)
+			expect(ratio(hundred) < ratio(ten)).toBe(true)
+			expect(ratio(ten) < 1).toBe(true)
+			-- the starter on a one-in-hundreds-of-thousands nail is down at the floor
+			local far = Materials.nail(materialOf(1e5, 1e6).id)
+			expect(Run.windowMult(starter, far)).toBe(Config.WINDOW_MIN)
+		end)
+
+		it("leaves commoner nails only their material's tightening", function()
+			for _, material in Materials.list() do
+				if material.chance <= hammer.chance and not material.boss then
+					local nail = Materials.nail(material.id)
+					expect(Run.windowMult(stats, nail)).toBe(nail.windowMult)
+				end
+			end
+		end)
+
 		it("still takes several hits on the commonest nail, whatever the hammer", function()
 			local s = fresh(stats)
 			s.material = materialOf(1, 11).id

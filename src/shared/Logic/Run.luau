@@ -164,16 +164,31 @@ function Run.swayOffset(state: RunState, t: number): number
 	return -math.cos(TWO_PI * Run.swayPhase(state, c))
 end
 
+-- How much a nail's material narrows the timing windows for this hammer:
+-- the material's own tightening (rarer is tighter), and more for each
+-- decade the material is rarer than the hammer (Config.WINDOW_PER_GAP),
+-- never under Config.WINDOW_MIN.
+function Run.windowMult(stats: RunStats, nail: NailDef): number
+	if nail.material.boss then
+		return nail.windowMult
+	end
+	local gap = math.log10(math.max(nail.material.chance, 1) / math.max(stats.rank or 1, 1))
+	local mult = nail.windowMult * Config.WINDOW_PER_GAP ^ math.max(0, gap)
+	return math.max(mult, Config.WINDOW_MIN)
+end
+
 -- Half-widths (sway units) of the perfect window, good window, and the zone
 -- where the hammer face touches the nail head at all. Power, the hammer's
--- aim and a frenzy widen the first two; the contact zone is the hammer's
+-- aim and a frenzy widen the first two, the material (and how far it is
+-- past the hammer's rarity) narrows them; the contact zone is the hammer's
 -- face and the nail's head.
 function Run.windows(stats: RunStats, nail: NailDef, frenzy: boolean?): (number, number, number)
 	local widen = stats.window
 		* (1 + stats.wideWindow)
 		* (if frenzy then Config.FRENZY_WINDOW else 1)
-	local perfect = Config.PERFECT_HALF * widen * nail.windowMult / Config.SWAY_HALF_WIDTH
-	local good = Config.GOOD_HALF * widen * nail.windowMult / Config.SWAY_HALF_WIDTH
+		* Run.windowMult(stats, nail)
+	local perfect = Config.PERFECT_HALF * widen / Config.SWAY_HALF_WIDTH
+	local good = Config.GOOD_HALF * widen / Config.SWAY_HALF_WIDTH
 	local contact = (Config.NAIL_HEAD_RADIUS + Config.HAMMER_FACE_HALF) / Config.SWAY_HALF_WIDTH
 	return perfect, good, math.max(good, contact)
 end

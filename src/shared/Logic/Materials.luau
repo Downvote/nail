@@ -112,14 +112,21 @@ local function freshStrike(chance: number): number
 end
 
 -- A nail of a material. How hard it is depends on the material alone (see
--- Config.NAIL): never on how far into the run it is.
+-- Config.NAIL): never on how far into the run it is. Its timing window is
+-- tighter the rarer it is (Config.WINDOW_PER_DECADE), before the hammer's
+-- own rarity tightens it further (Run.windows).
 function Materials.nail(materialId: string): NailDef
 	local material = Materials.get(materialId)
 	return {
 		material = material,
 		hardness = freshStrike(material.chance) / freshStrike(1),
 		swayPeriod = Config.NAIL.swayPeriod,
-		windowMult = Config.NAIL.windowMult,
+		-- a boss's fight keeps its own timing
+		windowMult = if material.boss
+			then Config.NAIL.windowMult
+			else Config.NAIL.windowMult * Config.WINDOW_PER_DECADE ^ math.log10(
+				math.max(material.chance, 1)
+			),
 		bendFactor = Config.NAIL.bendFactor,
 		coinsPerMm = Config.NAIL.coinsPerMm * material.chance ^ Config.MATERIAL_COINS,
 	}

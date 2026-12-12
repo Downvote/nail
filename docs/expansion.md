@@ -86,6 +86,24 @@ and the calls made where they left something open (marked *call*).
     no nail ever goes down faster than the opening one.
   - *Call, since dropped:* easy nails didn't count toward how hard the
     next nails were (`Run.hardLevel`). With no run level that is moot.
+  - *Later request:* "right now, it is too easy to nail in rare materials
+    even with a low rarity hammer. make it such that rarer materials have a
+    tighter window to hit, and even tighter if the hammer the player has is
+    below that rarity, scaling by how far the rarity is away". The perfect
+    and good windows now shrink by 0.88 for each decade of the material's
+    rarity (`Config.WINDOW_PER_DECADE`, in `Materials.nail`), and by a
+    further 0.7 for each decade the material is rarer than the hammer
+    (`Config.WINDOW_PER_GAP`, in `Run.windowMult`), never under 0.12 of the
+    full width (`Config.WINDOW_MIN`). Nails as common as the hammer or
+    commoner get only their material's narrowing. For the starter: steel
+    0.62, gold 0.42, sapphire 0.31, a 1-in-1000 material 0.23, and the
+    floor from about 1 in 25,000 on. A 1-in-1000 hammer keeps 0.68 on its
+    own material and 0.42 one decade past it. *Call:* a boss's nail keeps
+    the full window, since boss fights have their own timing (bosses are
+    off for now). *Call:* the contact zone, where a hit counts at all, is
+    the hammer face and nail head and does not shrink, so a tight window
+    turns perfects into goods and goods into glancing hits, not into
+    misses.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it

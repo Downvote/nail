@@ -32,8 +32,8 @@ Config.SWAY_HALF_WIDTH = 3.2
 Config.NAIL_EXPOSED = 3.4 -- nail length above the surface at depth 0
 Config.NAIL_HEAD_RADIUS = 0.45
 Config.HAMMER_FACE_HALF = 0.9 -- times hammer size
-Config.PERFECT_HALF = 0.5 -- times the power's window and the level's windowMult
-Config.GOOD_HALF = 0.95 -- times the power's window and the level's windowMult
+Config.PERFECT_HALF = 0.5 -- times the power's window and the nail's (Run.windows)
+Config.GOOD_HALF = 0.95 -- times the power's window and the nail's (Run.windows)
 Config.MAX_TILT = math.rad(35) -- nail tilt at |bend| = 1
 
 ---------------------------------------------------------------------------
@@ -99,6 +99,16 @@ Config.STATION_SPACING = 64
 ---------------------------------------------------------------------------
 Config.NAIL = { swayPeriod = 2.6, windowMult = 1, bendFactor = 0.7, coinsPerMm = 1 }
 Config.MATERIAL_COINS = 0.35
+
+-- Timing windows (perfect and good): a rarer material's are tighter,
+-- WINDOW_PER_DECADE for each decade of its rarity (1 in 10: x0.88, 1 in
+-- 1,000: x0.68, 1 in a million: x0.46), and tighter still when it is rarer
+-- than the hammer, WINDOW_PER_GAP for each decade past the hammer's own
+-- rarity (one decade x0.7, two x0.49, three x0.34). Never under WINDOW_MIN
+-- of the base. A hammer's power and Wide Window effects widen it as before.
+Config.WINDOW_PER_DECADE = 0.88
+Config.WINDOW_PER_GAP = 0.7
+Config.WINDOW_MIN = 0.12
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.

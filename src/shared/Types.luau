@@ -86,7 +86,7 @@ export type NailDef = {
 	material: MaterialDef,
 	hardness: number, -- divides depth per strike
 	swayPeriod: number, -- seconds for a full left-right-left sway
-	windowMult: number, -- scales the perfect / good windows (lower = harder)
+	windowMult: number, -- the material's narrowing of the perfect / good windows (lower = harder; Run.windowMult adds the hammer's)
 	bendFactor: number, -- scales bending from misaligned strikes
 	coinsPerMm: number,
 }
