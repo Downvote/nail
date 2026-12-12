@@ -154,14 +154,16 @@ function Run.gapSway(gap: number): number
 end
 
 -- The current nail's sway period before the combo: the base, quicker the
--- further the nail is past the run's hammer's rarity (RunState.rank). A
--- boss's fight keeps its own timing.
+-- further the nail is past the run's hammer's rarity (RunState.rank), or
+-- past 1 in Config.SWAY_FROM if the hammer is commoner than that. A boss's
+-- fight keeps its own timing.
 function Run.swayBase(state: RunState): number
 	local nail = Run.nail(state)
 	if nail.material.boss then
 		return nail.swayPeriod
 	end
-	return nail.swayPeriod / Run.gapSway(decadesPast(nail.material.chance, state.rank or 1))
+	local from = math.max(state.rank or 1, Config.SWAY_FROM)
+	return nail.swayPeriod / Run.gapSway(decadesPast(nail.material.chance, from))
 end
 
 -- Sway cycles completed since swayStart. The hammer swings at the streak's

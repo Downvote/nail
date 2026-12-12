@@ -301,6 +301,34 @@ return function(T)
 			expect(period(rare, chance / math.sqrt(2), 5)).toBeNear(root2 / Run.swaySpeed(5))
 		end)
 
+		it("never speeds the sway up over a nail commoner than 1 in SWAY_FROM", function()
+			local function period(id: string, rank: number): number
+				local stats = table.clone(starter)
+				stats.rank = rank
+				local s = fresh(stats)
+				s.material = id
+				Run.retimeSway(s, NOW, 0)
+				return s.swayPeriod
+			end
+			local base = Config.NAIL.swayPeriod
+			local commons, past = 0, 0
+			for _, material in Materials.list() do
+				if not material.boss then
+					local got = period(material.id, 1)
+					if material.chance < Config.SWAY_FROM then
+						commons += 1
+						expect(got).toBeNear(base)
+					elseif material.chance < 2 * Config.SWAY_FROM then
+						past += 1
+						-- counted from 1 in SWAY_FROM, not from the 1-in-1 hammer
+						local doublings = math.log(material.chance / Config.SWAY_FROM, 2)
+						expect(got).toBeNear(base / (1 + Config.SWAY_PER_DOUBLING * doublings))
+					end
+				end
+			end
+			expect(commons > 0 and past > 0).toBe(true)
+		end)
+
 		it(
 			"slows back to the nail's own base speed past the hammer when the combo runs dry",
 			function()

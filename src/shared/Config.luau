@@ -130,10 +130,14 @@ Config.BEND_PER_GAP = 1.6
 -- each doubling of the hammer's rarity (a 1-in-2000 nail under a 1-in-1000
 -- hammer x3, 1 in 1400 about x2, 1 in 1100 about x1.3), never more than
 -- SWAY_MAX times the base speed (reached at double). A nail as common as
--- the hammer, or commoner, sways at the base speed. A combo speeds the
--- sway up on top of this (COMBO_SWAY_MAX).
+-- the hammer, or commoner, sways at the base speed, and so does any nail
+-- commoner than 1 in SWAY_FROM: the gap is counted from 1 in SWAY_FROM up
+-- when the hammer is commoner than that (under the 1-in-1 starter, 1 in 9
+-- x1, 1 in 14 about x2, 1 in 20 x3). A combo speeds the sway up on top of
+-- this (COMBO_SWAY_MAX).
 Config.SWAY_PER_DOUBLING = 2
 Config.SWAY_MAX = 3
+Config.SWAY_FROM = 10
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.
