@@ -58,23 +58,17 @@ SPAN = 3.5  # studs across the slab's top face, as painted on a head
 GEM = 0.3  # a face gem's radius, as a share of the face's smaller side
 # Meshy hammers not used (the material's hammer is derived, as the rest are)
 REJECT = {
-    "mithril": "a sword's blade for a handle",
     "rustyiron": "a flat board on the end of the handle for a head",
     "sandstone": "a second block on the end of the handle",
-    "amber": "a crystal spike, no striking faces",
-    "amethyst": "a sceptre's crown, no striking faces",
-    "circuitalloy": "a flat paddle",
-    "coral": "coral on one end, a flat stone on the other",
     "ebonwood": "the head stands along the handle, at its foot",
-    "emerald": "two things, side by side",
     "funguswood": "the head stands along the handle, at its foot",
-    "ruby": "a sceptre, the gem at its foot",
-    "blackhole": "a ball with prongs",
     "chaoscrystal": "a crystal spike, no striking faces",
     "galaxycrystal": "a round paddle",
-    "nebula": "a crystal lump, no striking faces",
-    "starstone": "the head tilted across the handle",
-    "sunstone": "a bell-shaped foot, taken for the head",
+    # regenerated with stricter wording (meshy_prompts.json "_style_strict"), and still wrong
+    "blackhole": "a ball on a short stick, taken for the head",
+    "coral": "a spiked coral ball: a mace",
+    "starstone": "the head halfway down the handle",
+    "sunstone": "a lantern of stacked boxes, no striking faces",
 }
 
 _MATERIAL = re.compile(r'\bm\(\s*"(\w+)",\s*"([^"]*)",\s*([0-9e.+_]+),\s*"(\w+)",\s*"(#[0-9A-Fa-f]{6})"')

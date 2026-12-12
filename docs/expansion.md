@@ -511,13 +511,25 @@ with their sheet in `tools/catalogue.py`.
       wrong, and their materials are derived like the rest rather than
       paid for again. The prompts' shared style line was shortened from
       the pilot's, which may have let more of them stray.
+    - *Later request:* "generate 11 more with stricter wording". Eleven of
+      the seventeen were made again (165 credits, about 5 left) with a
+      stricter style line (`_style_strict`: one horizontal head at the very
+      top, a flat striking face at each end, "Not a sceptre, mace, staff,
+      spike or sword") and each head described as "a horizontal …"; the
+      first attempts are kept in `meshy/_rejected/`. Seven are hammers now
+      and are used: amber, amethyst, circuit alloy, emerald, mithril,
+      nebula, ruby. *Call:* four still are not and stay derived: black
+      hole (a ball on a short stick, which the importer took for the head),
+      coral (a spiked ball, a mace), starstone (the head halfway down the
+      handle), sunstone (a lantern of stacked boxes). That leaves 43 Meshy
+      hammers and 158 derived from them.
     - Optimised by `meshy_import.py` as the pilot was (1,500 triangles,
       512 maps), now keeping more triangles where fewer would lose a part
       (iron's thin shaft vanished at 1,500).
-    - *Call:* the other 165 hammers are made from the 36 usable Meshy
-      ones (`tools/hammers/meshy_derive.py`): a base of the same kind,
-      glowing alike, with the nearest slab colour, spread as evenly as can
-      be; the head reshaped (its length from the painted design, taller or
+    - *Call:* the other hammers (158 after the regenerations) are made
+      from the usable Meshy ones (`tools/hammers/meshy_derive.py`): a base
+      of the same kind, glowing alike, with the nearest slab colour,
+      spread as evenly as can be; the head reshaped (its length from the painted design, taller or
       flatter, deeper or thinner, bellied or flared) and the handle made
       thicker or thinner, by amounts drawn from the id; the head's main
       material (the colour clusters nearest the base's own slab) repainted
