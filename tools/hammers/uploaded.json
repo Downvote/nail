@@ -1,0 +1,402 @@
+{
+ "Hammers0_Color": {
+  "assetId": "74491210329105",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers0_Color.png",
+  "sha256": "21effb173c16235998da8ad40f339884ed411d73d64012560be45869257b352c"
+ },
+ "Hammers0_Metalness": {
+  "assetId": "98581316266226",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers0_Metalness.png",
+  "sha256": "fd593ea5308ec3aa4c04b32dae2a912bcffedc39ae9a11992465048729941a9c"
+ },
+ "Hammers0_Normal": {
+  "assetId": "120451271871496",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers0_Normal.png",
+  "sha256": "cdad0fe08089ed0de51f92f53674dd6cfc8be213d5f66ec9c10a832a7762a61d"
+ },
+ "Hammers0_Roughness": {
+  "assetId": "114468750230041",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers0_Roughness.png",
+  "sha256": "9e509edc78bec8eba62627229d121618d38d60b7f052fef067b13d0b0a6a9b32"
+ },
+ "Hammers10_Color": {
+  "assetId": "111628310191392",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers10_Color.png",
+  "sha256": "0e640354db63877b55fa8de62df011b10f19757e2c0339c0192d258fd7020181"
+ },
+ "Hammers10_Emissive": {
+  "assetId": "134651543015960",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers10_Emissive.png",
+  "sha256": "c5be72104ce65b20ab45a6c5dccf8e60a6f771800f25b2af14d48abd06e1706c"
+ },
+ "Hammers10_Metalness": {
+  "assetId": "133205388119589",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers10_Metalness.png",
+  "sha256": "4bfdb3df1f6237c32b4a50ab673119948679d2461d026ffc24bfaa03d5271d9d"
+ },
+ "Hammers10_Normal": {
+  "assetId": "130231753381359",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers10_Normal.png",
+  "sha256": "3cdcce152a0dca36ffaabeef29c2a1db2a68858fb6131f4c13b1c10838d9f889"
+ },
+ "Hammers10_Roughness": {
+  "assetId": "103733347517835",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers10_Roughness.png",
+  "sha256": "7736b9aba478d6688dd838c3ca690561f4dce54b9ea9c9480f31d1c940ab393b"
+ },
+ "Hammers11_Color": {
+  "assetId": "133117590305888",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers11_Color.png",
+  "sha256": "8fed8d033fa4df9375c5d5fe51f16d0c62b9d9b9226b648dc536cc51025fe959"
+ },
+ "Hammers11_Normal": {
+  "assetId": "80175029372051",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers11_Normal.png",
+  "sha256": "5f64d8b6558742a41f1c33a28df2311bf7b252cd30a20ebdf1f693a1b42ab0c6"
+ },
+ "Hammers1_Color": {
+  "assetId": "101432377807004",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers1_Color.png",
+  "sha256": "804a291a72e73e0f36e5fa7e48df82f4edf9741a4d9f93ea83f5be0a50949c42"
+ },
+ "Hammers1_Metalness": {
+  "assetId": "117448684176936",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers1_Metalness.png",
+  "sha256": "b9b2568cbe527f34e757d99b0a454f62765183ae6fbb3d8b18c9d0210870b8ef"
+ },
+ "Hammers1_Normal": {
+  "assetId": "120413620987068",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers1_Normal.png",
+  "sha256": "54775c621392a3f49223fa8ce329e126f15e953203af8655679d94660754b4ec"
+ },
+ "Hammers1_Roughness": {
+  "assetId": "110724145944240",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers1_Roughness.png",
+  "sha256": "c6db64e8b7bf239d4d488d4e3ecdccf777fddf321d001eb9490be25ab7f344c1"
+ },
+ "Hammers2_Color": {
+  "assetId": "129025870977825",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers2_Color.png",
+  "sha256": "3e4031ea66cca95b28290ff78ff6e41c515dbea865eecaa538c49e0b3298daa6"
+ },
+ "Hammers2_Metalness": {
+  "assetId": "123121859589780",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers2_Metalness.png",
+  "sha256": "a2b432de08e9409717d987913f6dc857d6d19c0cd63e4205e21f595b9b24c5ce"
+ },
+ "Hammers2_Normal": {
+  "assetId": "83698817833191",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers2_Normal.png",
+  "sha256": "4c281d7021c47e4c9a01db3e9cac08b7da6766fb3ff2918c0583dfff194b7c31"
+ },
+ "Hammers2_Roughness": {
+  "assetId": "80922340287777",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers2_Roughness.png",
+  "sha256": "27848f80e8e3f593e95cfaa2ed77ba04941eabcc2a0dadb3fd26005ff050cc7a"
+ },
+ "Hammers3_Color": {
+  "assetId": "120242790541709",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers3_Color.png",
+  "sha256": "97c1599485f8856e2618847a84d78970980cf0cbcec9a919754fc5ccfc919750"
+ },
+ "Hammers3_Metalness": {
+  "assetId": "116370487414483",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers3_Metalness.png",
+  "sha256": "93ee57c19b44ff974782340435ccdb11fbe8e99f79f436a93e4b9e6fe5a9d9a9"
+ },
+ "Hammers3_Normal": {
+  "assetId": "80268294563149",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers3_Normal.png",
+  "sha256": "077047caf5709e2c8cc9754863778b767ad8164dc19e266263baf6b5bf448939"
+ },
+ "Hammers3_Roughness": {
+  "assetId": "103121126093650",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers3_Roughness.png",
+  "sha256": "83ef04bec0bab8091373c36f21fbfd9bb73c3aed0911dfa158fb19d6062c3637"
+ },
+ "Hammers4_Color": {
+  "assetId": "137477922206077",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers4_Color.png",
+  "sha256": "dcfbaac5467df67711bf009919636ef0128517fe5da56c3d8916ad5df562f6c4"
+ },
+ "Hammers4_Metalness": {
+  "assetId": "87821582721221",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers4_Metalness.png",
+  "sha256": "2bf60003c5c8ead695a9ad9c79de796c98ed1863d47aaf681f665ab58c18ff5b"
+ },
+ "Hammers4_Normal": {
+  "assetId": "120798178969910",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers4_Normal.png",
+  "sha256": "d7b98e82de48e72838e02748a738e66c33f873baa7d321c7cfee49c4df8b49bf"
+ },
+ "Hammers4_Roughness": {
+  "assetId": "100382166571239",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers4_Roughness.png",
+  "sha256": "d9a3e21fb617af175bec07f242209256bc0c2d88716709e8418bc562665b45f0"
+ },
+ "Hammers5_Color": {
+  "assetId": "89001413099248",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers5_Color.png",
+  "sha256": "572901c6793918c6eebafab273a70ddd82a1c0ca9a7658005d98b5e4b69bdaa5"
+ },
+ "Hammers5_Metalness": {
+  "assetId": "103466040928587",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers5_Metalness.png",
+  "sha256": "ece7f67855ed5fe55d067f363ee09734889f80a341310122cac2ea655fa38fca"
+ },
+ "Hammers5_Normal": {
+  "assetId": "128175825285450",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers5_Normal.png",
+  "sha256": "e6dea4aefc8ec0ed5ccec90290d448e62eee7f15927645d5c2aaeda654d8c750"
+ },
+ "Hammers5_Roughness": {
+  "assetId": "88133476338620",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers5_Roughness.png",
+  "sha256": "044b54e4a8b10538dba8b9446377994aa775c15c473c03ec760df30710e2f385"
+ },
+ "Hammers6_Color": {
+  "assetId": "102956016571754",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers6_Color.png",
+  "sha256": "04852bd9dd6ab7015a2c9691b8b6ac6f559d8ad071ffc20bbee390830947c19f"
+ },
+ "Hammers6_Metalness": {
+  "assetId": "126608456241250",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers6_Metalness.png",
+  "sha256": "c16ccd6853ec5bf87b0ec1ad2fecf5d9737442dea64a8abd3ebe4ff11d5f1664"
+ },
+ "Hammers6_Normal": {
+  "assetId": "124146057370206",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers6_Normal.png",
+  "sha256": "3a08b4e5296cd29daa3fcfa3cdf34a25901ec4b7d389f2ec59c326a4ddfd355d"
+ },
+ "Hammers6_Roughness": {
+  "assetId": "110322098309031",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers6_Roughness.png",
+  "sha256": "c7b0725aed4042f7d30c2cd5900293dc8b0483361aff738e3c8377111cb0744e"
+ },
+ "Hammers7_Color": {
+  "assetId": "77479935508465",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers7_Color.png",
+  "sha256": "601293f7453421fa58729fd1feb86b014eed6086d474d47d038d22d710dddd1c"
+ },
+ "Hammers7_Emissive": {
+  "assetId": "101532012247634",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers7_Emissive.png",
+  "sha256": "6084c32f2c2400c725dca48b01ef32e7ab2a2da51c2c405251a06d76315a4b2f"
+ },
+ "Hammers7_Metalness": {
+  "assetId": "116788777230721",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers7_Metalness.png",
+  "sha256": "3fdeb977a39e8914706668f7800bc19896b6582394bfe5829a610daf8432b6fa"
+ },
+ "Hammers7_Normal": {
+  "assetId": "81920149214296",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers7_Normal.png",
+  "sha256": "333bfdba3bfc9ebd931ac8735f877f9bf8713349c82eb27001fe003467cc1bf7"
+ },
+ "Hammers7_Roughness": {
+  "assetId": "83454667975502",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers7_Roughness.png",
+  "sha256": "18aca7a26e974f477caee62961ccad57e210e7bd078b51630a1a51cece708a23"
+ },
+ "Hammers8_Color": {
+  "assetId": "138200319603343",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers8_Color.png",
+  "sha256": "7c43ce6ce7cd6ed8e6d431433fdc9682e8b2aff2e001167b09a01d4c3bb4d787"
+ },
+ "Hammers8_Emissive": {
+  "assetId": "74023561578333",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers8_Emissive.png",
+  "sha256": "84a0bf0f26939083da8a246d76708ddaded83c90c2b6bbf655d866a2ce003bef"
+ },
+ "Hammers8_Metalness": {
+  "assetId": "139526595358597",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers8_Metalness.png",
+  "sha256": "35d46c404e4cf2b95db10ecc65f3c7b9e1a2073fb492ed96d25b20d1488e73e0"
+ },
+ "Hammers8_Normal": {
+  "assetId": "96245081227768",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers8_Normal.png",
+  "sha256": "52fb0cc8cef775466c832a4cc237fc22421b42e6dd12e54fef115e91d252f385"
+ },
+ "Hammers8_Roughness": {
+  "assetId": "89572004768826",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers8_Roughness.png",
+  "sha256": "b13b29c4c920791163d315127a44482ec7a7455207ea1bc6c5cb07b300600c50"
+ },
+ "Hammers9_Color": {
+  "assetId": "72970255953912",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers9_Color.png",
+  "sha256": "9b3fc55b499bc677358c4241b61b5771771e87ca37e0fe27b85294a0cc4396e6"
+ },
+ "Hammers9_Emissive": {
+  "assetId": "106474624870829",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers9_Emissive.png",
+  "sha256": "17f70be65e8102624675f66355ae2baf882746b0d4b7f5252a52e66b87bf9147"
+ },
+ "Hammers9_Metalness": {
+  "assetId": "112647717699083",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers9_Metalness.png",
+  "sha256": "2fb773e0f901c6265aee71a04049f09b9634ee6f1a54c6b458b16117c4393e3f"
+ },
+ "Hammers9_Normal": {
+  "assetId": "75702515811672",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers9_Normal.png",
+  "sha256": "69f2ea9cd4dda80ee49a9b258c555621c113fa54f0edb6ffa5fac4433c1a58da"
+ },
+ "Hammers9_Roughness": {
+  "assetId": "129286102143486",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "Hammers9_Roughness.png",
+  "sha256": "75b2ed7094067f28865ca5f46998b63c1d5a272fb615fdef251c98274b39db2a"
+ }
+}

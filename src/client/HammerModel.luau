@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local HammerAssets = require(Shared.HammerAssets)
+local HammerMesh = require(Shared.HammerMesh)
 local Signal = require(Shared.Signal)
 local Bevel = require(Shared.Bevel)
 local Types = require(Shared.Types)
@@ -159,6 +160,68 @@ if HammerAssets.ENABLED then
 		folder.ChildAdded:Connect(track)
 	end)
 end
+
+---------------------------------------------------------------------------
+-- Painted meshes (tools/hammers): every hammer's head and handle as
+-- MeshParts in hammer space at size 1, which Server.Systems.HammerMeshes
+-- puts in ReplicatedStorage[MESH_FOLDER], wearing its atlas's
+-- SurfaceAppearance from ReplicatedStorage[LOOK_FOLDER] (Rojo builds those).
+-- Until they arrive, or if they never do, hammers keep their part-built
+-- designs.
+---------------------------------------------------------------------------
+local MESH_FOLDER = "HammerMeshes"
+local LOOK_FOLDER = "HammerLooks"
+
+type MeshSource = {
+	head: MeshPart,
+	handle: MeshPart,
+	look: SurfaceAppearance?,
+	colorMap: string?,
+	info: HammerMesh.Hammer,
+}
+
+local function meshSource(templateId: string): MeshSource?
+	local info = HammerMesh.hammers[templateId]
+	local folder = ReplicatedStorage:FindFirstChild(MESH_FOLDER)
+	if not info or not folder then
+		return nil
+	end
+	local head = folder:FindFirstChild(info.head)
+	local handle = folder:FindFirstChild(info.handle)
+	if not (head and head:IsA("MeshPart") and handle and handle:IsA("MeshPart")) then
+		return nil
+	end
+	local looks = ReplicatedStorage:FindFirstChild(LOOK_FOLDER)
+	local found = looks and looks:FindFirstChild(info.atlas)
+	local look = if found and found:IsA("SurfaceAppearance") then found else nil
+	local colorMap = HammerMesh.colorMaps[info.atlas]
+	if not look and not colorMap then
+		return nil
+	end
+	return { head = head, handle = handle, look = look, colorMap = colorMap, info = info }
+end
+
+-- The meshes arrive as one folder; once all of it is here, redraw.
+local function watchMeshes(folder: Instance)
+	task.spawn(function()
+		for _ = 1, 150 do
+			if not folder.Parent then
+				return
+			end
+			if #folder:GetChildren() >= #HammerMesh.parts then
+				break
+			end
+			task.wait(0.1)
+		end
+		HammerModel.LibraryChanged:Fire("*")
+	end)
+end
+
+ReplicatedStorage.ChildAdded:Connect(function(child)
+	if child.Name == MESH_FOLDER then
+		watchMeshes(child)
+	end
+end)
 
 -- The Creator Store model a template is drawn with, if any.
 local function librarySource(templateId: string): Model?
@@ -1453,6 +1516,39 @@ local function fromLibrary(b: Builder, source: Model)
 	)
 end
 
+-- A painted mesh: the head grows with the hammer's size, as the built-in
+-- designs' heads do, and the handle keeps its length.
+local PAINTED: Look =
+	{ material = Enum.Material.SmoothPlastic, color = Color3.new(1, 1, 1), transparency = 0 }
+
+local function wear(part: MeshPart, m: MeshSource)
+	if m.look then
+		m.look:Clone().Parent = part
+	elseif m.colorMap then
+		part.TextureID = m.colorMap
+	end
+end
+
+local function fromMesh(b: Builder, m: MeshSource)
+	local s, info = b.s, m.info
+	local head = m.head:Clone()
+	head.Size = m.head.Size * s
+	wear(head, m)
+	add(b, head, CFrame.new(m.head.Position * s) * m.head.CFrame.Rotation, PAINTED, "face")
+	local grip = m.handle:Clone()
+	wear(grip, m)
+	add(b, grip, m.handle.CFrame, PAINTED, "handle")
+	b.R = info.radius * s
+	b.faceOffset = -info.face * s
+	b.body = {
+		x0 = info.body.x0 * s,
+		x1 = info.body.x1 * s,
+		hy = info.body.hy * s,
+		hz = info.body.hz * s,
+	}
+	b.core = head
+end
+
 ---------------------------------------------------------------------------
 -- Weathering
 ---------------------------------------------------------------------------
@@ -1593,7 +1689,10 @@ end
 -- Building and posing
 ---------------------------------------------------------------------------
 function HammerModel.key(templateId: string, size: number): string
-	local source = if librarySource(templateId) then "|lib" else ""
+	local source = if meshSource(templateId)
+		then "|mesh"
+		elseif librarySource(templateId) then "|lib"
+		else ""
 	return templateId .. "|" .. tostring(math.floor(size * 100 + 0.5)) .. source
 end
 
@@ -1608,7 +1707,8 @@ function HammerModel.build(
 ): Built
 	local template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
 	local s = math.clamp(size, 0.5, MAX_SIZE)
-	local source = librarySource(template.id)
+	local mesh = meshSource(template.id)
+	local source = if mesh then nil else librarySource(template.id)
 	local model = if source then source:Clone() else Instance.new("Model")
 	model.Name = template.name
 	local b: Builder = {
@@ -1636,7 +1736,10 @@ function HammerModel.build(
 		gripEnd = nil,
 		bandAt = nil,
 	}
-	if source then
+	if mesh then
+		fromMesh(b, mesh)
+		b.painted = true
+	elseif source then
 		fromLibrary(b, source)
 	else
 		local design = DESIGNS[template.id]
@@ -1654,7 +1757,7 @@ function HammerModel.build(
 	if not source and not b.painted then
 		weather(b)
 	end
-	if not source and detailed and not b.preview then
+	if not source and not mesh and detailed and not b.preview then
 		detail(b)
 	end
 
@@ -1664,8 +1767,13 @@ function HammerModel.build(
 		inst.Parent = core
 	end
 	local cframes = table.create(#b.parts, CFrame.identity)
-	local handleColor = Color3.fromHex("#8A6A4A")
+	local handleColor = if mesh
+		then Color3.fromHex(template.handleColor)
+		else Color3.fromHex("#8A6A4A")
 	for i, part in b.parts do
+		if mesh then
+			break
+		end
 		local role = b.roles[i]
 		if role == "handle" or role == "whole" then
 			handleColor = part.Color

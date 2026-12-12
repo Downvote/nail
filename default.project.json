@@ -6,6 +6,9 @@
       "Shared": {
         "$path": "src/shared"
       },
+      "HammerLooks": {
+        "$path": "assets/hammers"
+      },
       "SlabLooks": {
         "$path": "assets/slabs"
       }
