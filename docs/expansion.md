@@ -194,6 +194,26 @@ and the calls made where they left something open (marked *call*).
     1 in 1,000, 15 to 26; 1 in 10,000, 19 to 50; 1 in 100,000, 20 to 79;
     1 in 1,000,000, 24 to 213. (A plain hammer needs 13, 41, 131, 415 and
     1,981.)
+  - *Later request:* "make it such that the luck curve almost guarantees a
+    material above its rarity at around 30 slabs in, there should be a pity
+    system that does this as well if it dosent happen, no need to let the
+    player know about the pity system". *Call:* this replaces the knee and
+    the reach above. Luck now ramps toward the commonest material rarer
+    than the hammer (`Materials.rarerThan`): after n slabs it is at least
+    that material's chance times (n / 30)^6 (`Config.LUCK_GUARANTEE_AT`,
+    `Config.LUCK_RAMP_EXP`), so it is slow at first and reaches the rarer
+    material at slab 30; past that it keeps climbing by the hammer's luck
+    per slab. A plain hammer's climb (1 per slab) is still the floor, so
+    commoner hammers find rarer materials sooner. The hidden pity: after 29
+    slabs in a row with nothing rarer than the hammer, the 30th is rolled
+    with at least that rarer material's luck (`Config.LUCK_PITY_AT`,
+    `RunState.sinceRarer`), so it can still land on something rarer again.
+    Nothing in the UI mentions it. Chance of one rarer than the hammer by
+    slab 10 / 20 / 29 (`tools/luck.py`): 1 in 1,000, 23% / 67% / 99%;
+    1 in 10,000, 4% / 25% / 98%; 1 in 100,000, 1% / 20% / 98%;
+    1 in 1,000,000, 0% / 19% / 98%; with the pity, 100% by slab 30. For
+    1 in 100 and commoner hammers the plain climb gets there first (80% by
+    slab 10).
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,

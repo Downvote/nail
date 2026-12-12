@@ -209,6 +209,7 @@ export type RunState = {
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
 	rank: number?, -- the run's hammer's own rarity (1 in rank): nails past it sway faster
+	sinceRarer: number?, -- slabs rolled since the last rarer than the hammer (the hidden pity, Config.LUCK_PITY_AT)
 }
 
 export type StrikeOutcome = {

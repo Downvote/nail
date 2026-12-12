@@ -164,22 +164,21 @@ Config.BENCH_TONE = {
 -- run climbs the more it breaks, and a luckier hammer climbs faster.
 ---------------------------------------------------------------------------
 Config.LUCK_PER_BREAK = 1
--- A hammer's luck also reaches toward its own rarity (1 in rank) quickly,
--- as fast as ever at first: after n breaks the run's luck is at least
--- (LUCK_REACH * rank) ^ (n / LUCK_REACH_BREAKS)... but only up to the knee,
--- rank / (LUCK_KNEE * d ^ LUCK_KNEE_EXP) with d = log10(rank), a good way
--- short of the hammer's own rarity, and further short the rarer it is.
--- Past the knee the run's luck climbs only as the knee times (luck / knee)
--- ^ LUCK_PAST_KNEE. So a hammer runs through commoner materials as quickly
--- as before, but its first material rarer than itself takes a while: about
--- 12 materials for a 1 in 100 hammer, 26 at 1 in 1,000, 50 at 1 in 10,000,
--- 80 at 1 in 100,000 and 200+ at 1 in 1,000,000 (tools/luck.py). No hammer
--- climbs slower than a plain one (1 + LUCK_PER_BREAK per break).
-Config.LUCK_REACH = 0.5
-Config.LUCK_REACH_BREAKS = 20
-Config.LUCK_KNEE = 8
-Config.LUCK_KNEE_EXP = 1.3
-Config.LUCK_PAST_KNEE = 0.35
+-- A hammer's luck also climbs toward the commonest material rarer than
+-- itself (1 in X, the first past its rank), the same way whatever its
+-- rarity: after n breaks it is at least X * (n / LUCK_GUARANTEE_AT) ^
+-- LUCK_RAMP_EXP, reaching X (a sure roll) at LUCK_GUARANTEE_AT, and past it
+-- climbs on by the hammer's luck per break. So a material rarer than the
+-- hammer almost surely comes up by about the 30th slab (1 in 10,000 and
+-- rarer: about 7 runs in 10 by the 25th, 98 in 100 by the 29th; a commoner
+-- hammer's own per-break climb gets it there sooner). No hammer climbs
+-- slower than a plain one (1 + LUCK_PER_BREAK per break).
+Config.LUCK_GUARANTEE_AT = 30
+Config.LUCK_RAMP_EXP = 6
+-- Pity, never shown: after LUCK_PITY_AT - 1 slabs in a row with nothing
+-- rarer than the hammer, the next one is (rolled with at least that
+-- material's luck, so it can be rarer still).
+Config.LUCK_PITY_AT = 30
 
 ---------------------------------------------------------------------------
 -- A hammer against nails commoner than itself (1 in chance < its rank):

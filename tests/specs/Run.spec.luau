@@ -820,57 +820,124 @@ return function(T)
 			expect(Run.strikesLeft(s, legend, s.swayStart)).toBe(Config.EASE_MIN_STRIKES)
 		end)
 
-		it("climbs through commoner materials as fast as ever, up to its knee", function()
+		it("climbs to the commonest material rarer than itself by LUCK_GUARANTEE_AT", function()
+			local rarer = Materials.rarerThan(hammer.chance)
+			assert(rarer, "nothing rarer than the hammer")
+			expect(rarer.chance > hammer.chance).toBe(true)
 			local s = fresh(stats)
 			expect(Run.luck(s, stats, NOW)).toBe(1)
-			local knee = Run.luckKnee(hammer.chance)
-			expect(knee < hammer.chance / 10).toBe(true)
-			for n = 1, Config.LUCK_REACH_BREAKS do
+			local at = Config.LUCK_GUARANTEE_AT
+			for n = 1, at do
 				s.nailsDriven = n
-				local fast = (Config.LUCK_REACH * hammer.chance) ^ (n / Config.LUCK_REACH_BREAKS)
-				expect(Run.luck(s, stats, NOW) >= math.min(knee, fast) - 1e-6).toBe(true)
+				local ramp = rarer.chance * (n / at) ^ Config.LUCK_RAMP_EXP
+				expect(Run.luck(s, stats, NOW) >= ramp - 1e-6).toBe(true)
 			end
-			-- the starter has no rarity to reach for
+			expect(Run.luck(s, stats, NOW) >= rarer.chance - 1e-6).toBe(true)
+			-- and on past it, by the hammer's luck per break
+			s.nailsDriven = at + 10
+			expect(Run.luck(s, stats, NOW)).toBeNear(
+				rarer.chance + 10 * Config.LUCK_PER_BREAK * stats.luck
+			)
+			-- the starter has no rarity to climb past
 			expect(Run.luck(s, starter, NOW)).toBeNear(1 + s.nailsDriven * Config.LUCK_PER_BREAK)
 		end)
 
-		-- materials broken, on average, before the first one rarer than it
-		local function wait(template): number
+		-- the chance a material rarer than the hammer has come up by slab
+		-- `by`, from the luck alone (no pity)
+		local function foundBy(template, by: number): number
 			local st = Training.statsWithPower(template, template.stats.power)
 			local s = fresh(st)
-			local above = math.huge
-			for _, material in Materials.playable() do
-				if material.chance > template.chance then
-					above = material.chance
-					break
-				end
+			local rarer = Materials.rarerThan(template.chance)
+			assert(rarer, "nothing rarer than the hammer")
+			local miss = 1
+			for slab = 1, by do
+				s.nailsDriven = slab - 1
+				miss *= 1 - math.min(1, Run.luck(s, st, NOW) / rarer.chance)
 			end
-			local alive, total = 1, 0
-			for n = 0, 20000 do
-				s.nailsDriven = n
-				total += alive
-				alive *= 1 - math.min(1, Run.luck(s, st, NOW) / above)
-				if alive < 1e-6 then
-					break
-				end
-			end
-			return total
+			return 1 - miss
 		end
 
-		it("takes quite a few materials to find one rarer than itself", function()
-			expect(wait(hammerOf(80, 130))).toBeGreaterThan(9)
-			expect(wait(hammerOf(1000, 3000))).toBeGreaterThan(20)
-			expect(wait(hammerOf(10000, 30000))).toBeGreaterThan(40)
-			expect(wait(hammerOf(100000, 300000))).toBeGreaterThan(65)
+		it("almost surely finds a material rarer than itself by about the 30th slab", function()
+			for _, band in { { 1000, 3000 }, { 10000, 30000 }, { 100000, 300000 } } do
+				local template = hammerOf(band[1], band[2])
+				expect(foundBy(template, 29)).toBeGreaterThan(0.95)
+				-- but not straight away: most of the way there first
+				expect(foundBy(template, 10)).toBeLessThan(0.3)
+			end
 		end)
 
-		it("takes longer the rarer the hammer", function()
-			local last = 0
-			for _, band in { { 80, 130 }, { 1000, 3000 }, { 10000, 30000 }, { 100000, 300000 } } do
-				local w = wait(hammerOf(band[1], band[2]))
-				expect(w).toBeGreaterThan(last)
-				last = w
+		it("never goes LUCK_PITY_AT slabs without one rarer than itself (a hidden pity)", function()
+			local rare = hammerOf(100000, 300000)
+			local st = Training.statsWithPower(rare, rare.stats.power)
+			local rarer = Materials.rarerThan(rare.chance)
+			assert(rarer, "nothing rarer than the hammer")
+			local saved = 0
+			for seed = 1, 200 do
+				local s = Run.new(NOW, st, seed)
+				local rolled = { s.material }
+				for _, id in s.upcoming do
+					table.insert(rolled, id)
+				end
+				-- the rest rolled in order, as a run rolls them
+				for level = #rolled + 1, Config.LUCK_PITY_AT do
+					s.level, s.nailsDriven = level, level - 1
+					table.insert(rolled, Run.rollMaterial(s, st, NOW))
+				end
+				local first = nil
+				for slab, id in rolled do
+					if Materials.get(id).chance >= rarer.chance then
+						first = slab
+						break
+					end
+				end
+				expect(first ~= nil).toBe(true)
+				if first == Config.LUCK_PITY_AT then
+					saved += 1
+				end
 			end
+			-- the pity is a backstop: it is seldom needed
+			expect(saved > 0 and saved < 20).toBe(true)
+		end)
+
+		it("pity: after LUCK_PITY_AT - 1 dry slabs the next is rarer than the hammer", function()
+			local rarer = Materials.rarerThan(hammer.chance)
+			assert(rarer, "nothing rarer than the hammer")
+			local forced, free = 0, 0
+			for seed = 1, 100 do
+				local s = fresh(stats, seed)
+				s.nailsDriven = 0 -- luck 1: on its own, nearly never rarer
+				s.sinceRarer = Config.LUCK_PITY_AT - 1
+				if Materials.get(Run.rollMaterial(s, stats, NOW)).chance >= rarer.chance then
+					forced += 1
+				end
+				expect(s.sinceRarer).toBe(0)
+				local t = fresh(stats, seed)
+				t.nailsDriven = 0
+				t.sinceRarer = 0
+				if Materials.get(Run.rollMaterial(t, stats, NOW)).chance >= rarer.chance then
+					free += 1
+				end
+			end
+			expect(forced).toBe(100)
+			expect(free < 5).toBe(true)
+		end)
+
+		it("counts the slabs rolled since the last one rarer than the hammer", function()
+			local rarer = Materials.rarerThan(hammer.chance)
+			assert(rarer, "nothing rarer than the hammer")
+			local s = Run.new(NOW, stats, 4242)
+			local rolled = { s.material }
+			for _, id in s.upcoming do
+				table.insert(rolled, id)
+			end
+			local dry = 0
+			for _, id in rolled do
+				dry = if Materials.get(id).chance >= rarer.chance then 0 else dry + 1
+			end
+			expect(s.sinceRarer).toBe(dry)
+			-- the starter keeps no count worth acting on: everything is rarer
+			local plain = Run.new(NOW, starter, 4242)
+			expect(Run.rollMaterial(plain, starter, NOW) ~= nil).toBe(true)
 		end)
 
 		it("never climbs slower than a plain hammer", function()

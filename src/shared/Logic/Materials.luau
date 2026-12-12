@@ -77,6 +77,25 @@ function Materials.roll(luck: number, u: number): MaterialDef
 	return picked
 end
 
+-- The commonest material a roll can give that is rarer than 1 in `rank`
+-- (a hammer's own rarity), or nil when there is none.
+local firstRarer: { [boolean]: { [number]: MaterialDef | false } } = { [true] = {}, [false] = {} }
+function Materials.rarerThan(rank: number): MaterialDef?
+	local memo = firstRarer[Materials.bosses == true]
+	local known = memo[rank]
+	if known == nil then
+		known = false
+		for _, material in LIST do
+			if material.chance > rank and Materials.inPlay(material) then
+				known = material
+				break
+			end
+		end
+		memo[rank] = known
+	end
+	return known or nil
+end
+
 -- Probability that a roll at `luck` gives this material exactly.
 function Materials.odds(material: MaterialDef, luck: number): number
 	local index = table.find(LIST, material)

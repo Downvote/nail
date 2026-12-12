@@ -45,29 +45,22 @@ function Run.inFrenzy(state: RunState, t: number): boolean
 	return clock(state, t) < state.frenzyUntil
 end
 
--- Where a hammer of 1 in `rank` stops climbing quickly (Config.LUCK_KNEE):
--- a good way short of its own rarity, further short the rarer it is.
-function Run.luckKnee(rank: number): number
-	local decades = math.log10(math.max(rank, 1))
-	return math.max(1, rank / (Config.LUCK_KNEE * decades ^ Config.LUCK_KNEE_EXP))
-end
-
 -- The run's luck at t after `n` materials broken: 1, plus the hammer's luck
--- for every one (times LUCK_PER_BREAK), reaching toward the hammer's own
--- rarity but slowly past the knee, never behind a plain hammer's; plus lucky
--- perfects; times the frenzy's.
+-- for every one (times LUCK_PER_BREAK); or, if more, the climb toward the
+-- commonest material rarer than the hammer, reaching it at
+-- LUCK_GUARANTEE_AT and going on by the hammer's luck per break; never
+-- behind a plain hammer's; plus lucky perfects; times the frenzy's.
 local function luckAt(state: RunState, stats: RunStats, t: number, n: number): number
 	local climb = 1 + Config.LUCK_PER_BREAK * stats.luck * n
 	local rank = stats.rank or 1
-	if rank > 1 then
-		-- toward the hammer's own rarity, quickly, as far as the knee
-		local knee = Run.luckKnee(rank)
-		local share = math.min(1, n / Config.LUCK_REACH_BREAKS)
-		climb = math.max(climb, math.min(knee, (Config.LUCK_REACH * rank) ^ share))
-		-- and past it, slowly
-		if climb > knee then
-			climb = knee * (climb / knee) ^ Config.LUCK_PAST_KNEE
+	local rarer = if rank > 1 then Materials.rarerThan(rank) else nil
+	if rarer then
+		local at = Config.LUCK_GUARANTEE_AT
+		local ramp = rarer.chance * (math.min(n, at) / at) ^ Config.LUCK_RAMP_EXP
+		if n > at then
+			ramp += Config.LUCK_PER_BREAK * stats.luck * (n - at)
 		end
+		climb = math.max(climb, ramp)
 	end
 	climb = math.max(climb, 1 + Config.LUCK_PER_BREAK * n)
 	local base = climb + state.luckBonus
@@ -81,11 +74,23 @@ end
 
 -- The material of the nail at `level`, rolled at t: with the luck the run
 -- will have reached by then (a break for every level between), and the
--- lucky perfects and frenzy it has at t.
+-- lucky perfects and frenzy it has at t. Levels are rolled once each, in
+-- order, so `sinceRarer` counts the slabs rolled since the last one rarer
+-- than the hammer: after LUCK_PITY_AT - 1 of them the next is one too (a
+-- pity the player is never told about).
 local function rollAt(state: RunState, stats: RunStats, t: number, level: number): string
 	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
 	local n = state.nailsDriven + (level - state.level)
-	return Materials.roll(luckAt(state, stats, t, n), u).id
+	local luck = luckAt(state, stats, t, n)
+	local rank = stats.rank or 1
+	local rarer = if rank > 1 then Materials.rarerThan(rank) else nil
+	local dry = state.sinceRarer or 0
+	if rarer and dry >= Config.LUCK_PITY_AT - 1 then
+		luck = math.max(luck, rarer.chance)
+	end
+	local material = Materials.roll(luck, u)
+	state.sinceRarer = if rarer and material.chance >= rarer.chance then 0 else dry + 1
+	return material.id
 end
 
 -- The material the nail at the state's current level is made of.
@@ -404,6 +409,7 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		seq = 0,
 		upcoming = {},
 		rank = stats.rank or 1,
+		sinceRarer = 0,
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)
