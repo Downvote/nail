@@ -43,6 +43,7 @@ class PartSpec:
     pivot: tuple[float, float]  # crop pixels
     outline: list  # crop pixels, any winding
     grain: tuple = (1.0, 0.0, 0.0)
+    deep: float | None = None  # this part's own Spec.deep (thin wings, banners: small)
 
 
 @dataclass
@@ -362,7 +363,7 @@ def build(bid: str, spec: Spec, regions: dict, glow: str, seed: int = 1, size: i
         if not pieces[j]:
             continue
         front = np.concatenate([t for t, _ in pieces[j]])
-        charts = solidify(pieces[j], cam, spec.thin, spec.deep, rig.tag(spec.base))
+        charts = solidify(pieces[j], cam, spec.thin, spec.deep if ps.deep is None else ps.deep, rig.tag(spec.base))
         for ins in spec.insets:
             if ins.part == ps.name:
                 charts += inset_charts(ins, front, cam, rig.tag(ins.region))
