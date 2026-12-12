@@ -328,8 +328,8 @@ def voidstone(s, N):
     eye = 1 - smoothstep(0.16, 0.26, r)
     fl = _flat(s, 0.2, 0.7) * 0.75 + 0.25
     glass = band * smoothstep(0.18, 0.4, r) * (0.3 + 0.55 * near) * fl
-    gcol = ramp(near, [(0, "#2A1250"), (0.5, "#5A22A8"), (1, "#A86AFF")])
-    col = mix(mtx, gcol, np.clip(glass * 1.2, 0, 1))
+    gcol = ramp(near, [(0, "#1C0E34"), (0.5, "#341866"), (1, "#5A3696")])
+    col = mix(mtx, gcol, np.clip(glass * 0.9, 0, 1))
     col = col * (1 - 0.55 * ves * (1 - glass))[:, None]
     col = mix(col, hexc("#020104"), eye * _flat(s))
     h = 0.002 * N.fbm(p * 14, 3) - 0.004 * ves * (1 - glass) + 0.0015 * glass - 0.004 * eye * _flat(s)
@@ -337,7 +337,8 @@ def voidstone(s, N):
     col, h, rgh = stone_weather(s, N, col, h, rgh, inner="#3A2A50", dirt=0.08)
     haze = np.exp(-np.maximum(r - 0.22, 0) / 0.35) * (1 - eye) * _flat(s)
     col = mix(col, hexc("#6A30C0"), haze * 0.35)
-    emit = np.clip(glass * near ** 2 * 0.9 + 0.35 * haze, 0, 1)
+    # only the round halo round its eye glows: the flow bands are paint
+    emit = np.clip(0.45 * haze, 0, 1)
     return Out(col, h, rgh, _ones(s, 0), emit, (0.6, 0.3, 1.0), 1.3)
 
 
@@ -461,16 +462,18 @@ def eclipsestone(s, N):
     fib = 0.35 + 0.65 * smoothstep(-0.3, 0.7, N.fbm(ang, 3) + 0.4 * N.fbm(ang * 3.5, 2))
     out = np.clip(r - R, 0, None)
     corona = np.exp(-out / (0.12 + 0.3 * fib)) * (r > R) * fib
-    bead = np.exp(-(np.hypot(q[:, 0] - R * np.cos(2.3), q[:, 1] - R * np.sin(2.3)) / 0.07) ** 2)
+    bead = np.exp(-(np.hypot(q[:, 0] - R * np.cos(2.3), q[:, 1] - R * np.sin(2.3)) / 0.09) ** 2)
     ccol = ramp(0.5 + 0.3 * N.fbm(p * 4, 3), [(0, "#020206"), (1, "#0C0A12")])
     col = mix(mtx, hexc("#6A4A1A"), corona * fl * 0.5)
-    col = mix(col, hexc("#E8B850"), corona * fl * 0.45 * fib)
+    col = mix(col, hexc("#B89040"), corona * fl * 0.22 * fib)
     col = mix(col, ccol, core * fl)
-    col = mix(col, hexc("#FFE6A0"), np.clip(ring + bead, 0, 1) * fl)
+    col = mix(col, hexc("#7A5E2C"), ring * fl)  # a dull gold rim, unlit
+    col = mix(col, hexc("#FFE6A0"), bead * fl)
     h = 0.001 * N.fbm(p * 25, 3) + 0.0012 * ring * fl - 0.001 * core * fl
     rgh = 0.7 - 0.55 * core * fl - 0.3 * ring * fl + 0.1 * corona * fl
     col, h, rgh = stone_weather(s, N, col, h, rgh, inner="#3A3A48", dirt=0.08)
-    emit = np.clip(ring * 1.2 + bead + corona * 0.55, 0, 1) * fl
+    # only the bead glows, a round light on the rim: the ring and corona are paint
+    emit = np.clip(bead * 1.2, 0, 1) * fl
     return Out(col, h, rgh, 0.4 * ring * fl, emit, (1.0, 0.8, 0.38), 1.5)
 
 
@@ -839,7 +842,8 @@ def galaxycrystal(s, N):
     stars = np.clip(st + tw, 0, 1)
     col = mix(col, hexc("#F0E8FF"), stars)
     col, h, rgh = gem_weather(s, N, col, h, rgh, frost="#D8C8FF")
-    emit = np.clip(gal * 0.9 + core * fl + knots * arms * fl * 0.6 + stars, 0, 1)
+    # only the round core and bulge glow (and the star points): the arms are paint
+    emit = np.clip((core + 0.55 * bulge) * fl + 0.7 * stars, 0, 1)
     return Out(col, h, rgh, _ones(s, 0), emit, (0.95, 0.78, 1.0), 1.3)
 
 
@@ -943,7 +947,9 @@ def supernova(s, N):
                 [(0, "#E04A1A"), (0.3, "#FF8A3A"), (0.6, "#FFC860"), (0.85, "#FFE8A8"), (1, "#FFFFF0")])
     col = mix(col, fcol, np.clip(fire * 1.1, 0, 1))
     col, h, rgh = gem_weather(s, N, col, h, rgh, frost="#FFD8B8")
-    return Out(col, h, rgh, _ones(s, 0), np.clip(fire * 1.15, 0, 1), (1.0, 0.6, 0.25), 1.9)
+    # only the round core and its bloom glow: the shell and streams are paint
+    emit = np.clip((core + 0.8 * bloom) * fl * 1.15, 0, 1)
+    return Out(col, h, rgh, _ones(s, 0), emit, (1.0, 0.6, 0.25), 1.9)
 
 
 @recipe("aetherium")

@@ -621,6 +621,13 @@ with their sheet in `tools/catalogue.py`.
       round points with unlit veins between them; magma's cracks have
       cooled dark and its heat shows in round vents; titanobsidian's
       seams are unlit and its light is in round beads.
+    - *Third pass:* the cosmic slabs still glowed in rings and swirls.
+      Eclipsestone's corona ring is now dull unlit gold with only small
+      round beads lit; supernova lights its core and the round bloom
+      round it, not the shell; galaxy crystal lights its round core,
+      bulge and stars, not the arms; voidstone keeps a faint haze and its
+      bands are darker and unlit (`tools/maps/fam_cosmic.py`). The four
+      are repainted and every changed slab map re-uploaded.
   - Animations (spawn: drop in, land, roar; idle; signature move; flinch on
     each strike; death: explode into bits) are played by the client in code
     on the boss's parts (`BossAnim.luau`, pure and tested; `BossController`
