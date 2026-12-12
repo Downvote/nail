@@ -108,7 +108,10 @@ return function(T)
 			local s = fresh()
 			local outcome = Run.strike(s, firstCenterTime(s), starter)
 			expect(outcome.quality).toBe("Perfect")
-			expect(outcome.depthGained).toBeNear(Config.BASE_DEPTH / Run.nail(s).hardness)
+			local nail = Run.nail(s)
+			expect(outcome.depthGained).toBeNear(
+				Config.BASE_DEPTH / nail.hardness * Config.DEPTH_PER_GAP ^ Run.gap(starter, nail)
+			)
 			expect(s.bend).toBe(0)
 		end)
 
@@ -600,13 +603,67 @@ return function(T)
 			expect(commoner >= Config.EASE_MIN_STRIKES).toBe(true)
 			expect(commoner < own).toBe(true)
 			expect(rarer > own).toBe(true)
-			-- and rarer ones exactly as a hammer without a rarity would
+			-- and a hammer of no rarity takes more still on the same nail
 			local plain = table.clone(stats)
 			plain.rank = 1
 			s.material = materialOf(hammer.chance * 10, hammer.chance * 100).id
-			expect(Run.strikesLeft(s, stats, s.swayStart)).toBe(
-				Run.strikesLeft(s, plain, s.swayStart)
+			expect(Run.strikesLeft(s, plain, s.swayStart) > Run.strikesLeft(s, stats, s.swayStart)).toBe(
+				true
 			)
+		end)
+
+		it("takes far more hits past its own rarity, the further past the more", function()
+			local above = table.clone(stats)
+			above.rank = 1e12 -- rarer than every material
+			local s = fresh(stats)
+			local function hits(material, with)
+				s.material = material.id
+				return Run.strikesLeft(s, with, s.swayStart)
+			end
+			local own = Materials.get(hammer.id)
+			expect(hits(own, stats)).toBe(hits(own, above))
+			local last = 1
+			for _, material in
+				{
+					materialOf(hammer.chance * 3, hammer.chance * 10),
+					materialOf(hammer.chance * 10, hammer.chance * 100),
+					materialOf(hammer.chance * 100, hammer.chance * 1000),
+				}
+			do
+				local gap = math.log10(material.chance / hammer.chance)
+				expect(Run.gap(stats, Materials.nail(material.id))).toBeNear(gap)
+				local past = Config.DEPTH_PER_GAP ^ gap
+				local mine, easy = hits(material, stats), hits(material, above)
+				-- strikesLeft rounds up, so within a hit of the exact share
+				expect(mine >= (easy - 1) / past).toBe(true)
+				expect(mine <= math.ceil(easy / past)).toBe(true)
+				expect(mine / easy > last).toBe(true)
+				last = mine / easy
+			end
+			-- a decade past takes well over twice the hits
+			expect(Config.DEPTH_PER_GAP <= 0.4).toBe(true)
+		end)
+
+		it("bends further on a glancing hit past its own rarity", function()
+			local above = table.clone(stats)
+			above.rank = 1e12
+			local material = materialOf(hammer.chance * 10, hammer.chance * 100)
+			local nail = Materials.nail(material.id)
+			local function bend(with)
+				local s = fresh(with)
+				s.material = material.id
+				local _, _, contact = Run.windows(with, nail)
+				local off = contact * 0.9
+				local at = nextAlignedTime(s, s.swayStart + GAP, function()
+					return Run.headOffset(s.depth, s.bend) + off
+				end)
+				local outcome = Run.strike(s, at, with)
+				local perfect = Run.windows(with, nail)
+				return outcome.bendDelta / (off - perfect)
+			end
+			local gap = math.log10(material.chance / hammer.chance)
+			expect(bend(stats) / bend(above)).toBeNear(Config.BEND_PER_GAP ^ gap, 1e-3)
+			expect(bend(stats) > bend(above)).toBe(true)
 		end)
 
 		it("has a tighter timing window on rarer materials", function()
@@ -644,8 +701,8 @@ return function(T)
 			)
 			expect(ratio(hundred) < ratio(ten)).toBe(true)
 			expect(ratio(ten) < 1).toBe(true)
-			-- the starter on a one-in-hundreds-of-thousands nail is down at the floor
-			local far = Materials.nail(materialOf(1e5, 1e6).id)
+			-- the starter on a one-in-tens-of-thousands nail is down at the floor
+			local far = Materials.nail(materialOf(1e4, 1e5).id)
 			expect(Run.windowMult(starter, far)).toBe(Config.WINDOW_MIN)
 		end)
 

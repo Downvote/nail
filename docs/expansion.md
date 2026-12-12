@@ -111,6 +111,23 @@ and the calls made where they left something open (marked *call*).
     (`Config.FRENZY_WINDOW` removed); a frenzy still gives its stronger
     strikes and extra luck. Only power, True Aim and the material set the
     windows now.
+  - *Later request:* "it is still too easy to get high rarity materials
+    with a low rarity hammer, make the difficulty scaling much higher if
+    you are using a lower rarity hammer than the material you are nailing
+    on". For each decade a material is rarer than the hammer
+    (`Run.gap`, continuous, so half a decade counts half): the windows now
+    shrink by 0.5 instead of 0.7 (`Config.WINDOW_PER_GAP`), with the floor
+    lowered to 0.1 (`Config.WINDOW_MIN`); each hit drives only 0.4 as deep
+    (`Config.DEPTH_PER_GAP`, so a decade past takes 2.5 times the hits, two
+    6.25 times); and a glancing hit bends the nail 1.6 times as far
+    (`Config.BEND_PER_GAP`). Perfect strikes the starter needs with no
+    combo went from balsa 8, steel 9, gold 10, sapphire 12, topaz 15 to
+    balsa 10, steel 17, gold 39, sapphire 83, topaz 190. *Call:* the gap
+    is still measured from the hammer's own rarity, so the starter (1 in
+    1) pays a little on the commonest materials too; nails as common as
+    the hammer or commoner, and bosses, pay nothing. *Call:* all three
+    levers at once, since the windows alone were not enough: more hits
+    means more chances at the three glancing hits that snap a nail.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it

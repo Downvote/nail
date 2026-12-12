@@ -107,13 +107,23 @@ Config.MATERIAL_COINS = 0.35
 
 -- Timing windows (perfect and good): a rarer material's are tighter,
 -- WINDOW_PER_DECADE for each decade of its rarity (1 in 10: x0.88, 1 in
--- 1,000: x0.68, 1 in a million: x0.46), and tighter still when it is rarer
--- than the hammer, WINDOW_PER_GAP for each decade past the hammer's own
--- rarity (one decade x0.7, two x0.49, three x0.34). Never under WINDOW_MIN
--- of the base. A hammer's power and Wide Window effects widen it as before.
+-- 1,000: x0.68, 1 in a million: x0.46). A hammer's power and Wide Window
+-- effects widen them as before.
 Config.WINDOW_PER_DECADE = 0.88
-Config.WINDOW_PER_GAP = 0.7
-Config.WINDOW_MIN = 0.12
+
+-- A nail rarer than the hammer is much harder, the more so the further
+-- past the hammer's own rarity it is. For each decade past it:
+--   the timing windows narrow by WINDOW_PER_GAP (one decade x0.5, two
+--     x0.25, three x0.125), never under WINDOW_MIN of the base;
+--   each hit drives DEPTH_PER_GAP as deep (one decade takes 2.5 times the
+--     hits, two 6.25 times, three about 16 times);
+--   a glancing hit bends the nail BEND_PER_GAP times as far (one decade
+--     x1.6, two x2.6, three x4.1).
+-- Gaps between are in proportion (half a decade, the square root).
+Config.WINDOW_PER_GAP = 0.5
+Config.WINDOW_MIN = 0.1
+Config.DEPTH_PER_GAP = 0.4
+Config.BEND_PER_GAP = 1.6
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.
