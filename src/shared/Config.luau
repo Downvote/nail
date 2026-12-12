@@ -154,13 +154,22 @@ Config.BENCH_TONE = {
 -- run climbs the more it breaks, and a luckier hammer climbs faster.
 ---------------------------------------------------------------------------
 Config.LUCK_PER_BREAK = 1
--- A hammer's luck also reaches toward its own rarity (1 in rank) quickly:
--- after n breaks the run's luck is at least (LUCK_REACH * rank) ^ (n /
--- LUCK_REACH_BREAKS), up to n = LUCK_REACH_BREAKS. From there about
--- LUCK_REACH of its nails are at least as rare as the hammer, a tenth as
--- many ten times rarer; the per-break luck above keeps climbing.
+-- A hammer's luck also reaches toward its own rarity (1 in rank) quickly,
+-- as fast as ever at first: after n breaks the run's luck is at least
+-- (LUCK_REACH * rank) ^ (n / LUCK_REACH_BREAKS)... but only up to the knee,
+-- rank / (LUCK_KNEE * d ^ LUCK_KNEE_EXP) with d = log10(rank), a good way
+-- short of the hammer's own rarity, and further short the rarer it is.
+-- Past the knee the run's luck climbs only as the knee times (luck / knee)
+-- ^ LUCK_PAST_KNEE. So a hammer runs through commoner materials as quickly
+-- as before, but its first material rarer than itself takes a while: about
+-- 12 materials for a 1 in 100 hammer, 26 at 1 in 1,000, 50 at 1 in 10,000,
+-- 80 at 1 in 100,000 and 200+ at 1 in 1,000,000 (tools/luck.py). No hammer
+-- climbs slower than a plain one (1 + LUCK_PER_BREAK per break).
 Config.LUCK_REACH = 0.5
 Config.LUCK_REACH_BREAKS = 20
+Config.LUCK_KNEE = 8
+Config.LUCK_KNEE_EXP = 1.3
+Config.LUCK_PAST_KNEE = 0.35
 
 ---------------------------------------------------------------------------
 -- A hammer against nails commoner than itself. A hammer from a 1-in-rank

@@ -77,10 +77,21 @@ and the calls made where they left something open (marked *call*).
   - *Call:* easy nails don't count toward how hard the next nails are
     (`Run.hardLevel`). Otherwise breezing through commons would push the
     run's level up and make the rare nails much harder than before.
-  - *Call:* luck reaches toward the hammer's own rarity quickly: after n
-    breaks it is at least (X / 2)^(n / 20), so after twenty breaks about
-    half the nails are as rare as the hammer, a twentieth ten times rarer.
-    The old per-break luck still adds on top (`Config.LUCK_REACH`).
+  - *Call:* luck reaches toward the hammer's own rarity quickly at first:
+    after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
+  - *Later request:* "luck scaling should also be nerfed. at 1 in x, it
+    should take going through quite a few to reach a material above x, and
+    it should get more difficult as x increases. the early progression
+    should still be as fast". *Call:* that fast climb now stops at a knee
+    short of the hammer's rarity, X / (8 * log10(X)^1.3), and past it luck
+    climbs only as the knee times (luck / knee)^0.35 (`Config.LUCK_KNEE`,
+    `Run.luckKnee`). The climb up to the knee is exactly as fast as before,
+    and no hammer ever climbs slower than a plain one, so the starter's run
+    is unchanged. Average materials before the first one rarer than the
+    hammer (`tools/luck.py`), before and after: 1 in 100, 7.6 to 12;
+    1 in 1,000, 15 to 26; 1 in 10,000, 19 to 50; 1 in 100,000, 20 to 79;
+    1 in 1,000,000, 24 to 213. (A plain hammer needs 13, 41, 131, 415 and
+    1,981.)
 - **Bench brightness**: the courtyard's even light (white ambient, a stop
   brighter) drew the slab and hammer two to three times brighter than their
   paint, so bright materials washed out to white. While that light is on,

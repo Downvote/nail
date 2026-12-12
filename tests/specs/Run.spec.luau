@@ -496,16 +496,68 @@ return function(T)
 			expect(Run.nail(s).hardness).toBe(Materials.nail(3, s.material).hardness)
 		end)
 
-		it("reaches toward its own rarity quickly", function()
+		it("climbs through commoner materials as fast as ever, up to its knee", function()
 			local s = fresh(stats)
 			expect(Run.luck(s, stats, NOW)).toBe(1)
-			s.nailsDriven = Config.LUCK_REACH_BREAKS
-			expect(Run.luck(s, stats, NOW) >= Config.LUCK_REACH * hammer.chance - 1e-6).toBe(true)
-			s.nailsDriven = math.floor(Config.LUCK_REACH_BREAKS / 2)
-			local half = Run.luck(s, stats, NOW)
-			expect(half > 10 and half < Config.LUCK_REACH * hammer.chance).toBe(true)
+			local knee = Run.luckKnee(hammer.chance)
+			expect(knee < hammer.chance / 10).toBe(true)
+			for n = 1, Config.LUCK_REACH_BREAKS do
+				s.nailsDriven = n
+				local fast = (Config.LUCK_REACH * hammer.chance) ^ (n / Config.LUCK_REACH_BREAKS)
+				expect(Run.luck(s, stats, NOW) >= math.min(knee, fast) - 1e-6).toBe(true)
+			end
 			-- the starter has no rarity to reach for
 			expect(Run.luck(s, starter, NOW)).toBeNear(1 + s.nailsDriven * Config.LUCK_PER_BREAK)
+		end)
+
+		-- materials broken, on average, before the first one rarer than it
+		local function wait(template): number
+			local st = Training.statsWithPower(template, template.stats.power)
+			local s = fresh(st)
+			local above = math.huge
+			for _, material in Materials.playable() do
+				if material.chance > template.chance then
+					above = material.chance
+					break
+				end
+			end
+			local alive, total = 1, 0
+			for n = 0, 20000 do
+				s.nailsDriven = n
+				total += alive
+				alive *= 1 - math.min(1, Run.luck(s, st, NOW) / above)
+				if alive < 1e-6 then
+					break
+				end
+			end
+			return total
+		end
+
+		it("takes quite a few materials to find one rarer than itself", function()
+			expect(wait(hammerOf(80, 130))).toBeGreaterThan(9)
+			expect(wait(hammerOf(1000, 3000))).toBeGreaterThan(20)
+			expect(wait(hammerOf(10000, 30000))).toBeGreaterThan(40)
+			expect(wait(hammerOf(100000, 300000))).toBeGreaterThan(65)
+		end)
+
+		it("takes longer the rarer the hammer", function()
+			local last = 0
+			for _, band in { { 80, 130 }, { 1000, 3000 }, { 10000, 30000 }, { 100000, 300000 } } do
+				local w = wait(hammerOf(band[1], band[2]))
+				expect(w).toBeGreaterThan(last)
+				last = w
+			end
+		end)
+
+		it("never climbs slower than a plain hammer", function()
+			for _, template in Config.HAMMERS do
+				local st = Training.statsWithPower(template, template.stats.power)
+				local s = fresh(st)
+				for _, n in { 0, 1, 5, 20, 100, 1000 } do
+					s.nailsDriven = n
+					expect(Run.luck(s, st, NOW) >= 1 + n * Config.LUCK_PER_BREAK - 1e-9).toBe(true)
+				end
+			end
 		end)
 	end)
 end

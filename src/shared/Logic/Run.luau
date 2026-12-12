@@ -45,16 +45,32 @@ function Run.inFrenzy(state: RunState, t: number): boolean
 	return clock(state, t) < state.frenzyUntil
 end
 
+-- Where a hammer of 1 in `rank` stops climbing quickly (Config.LUCK_KNEE):
+-- a good way short of its own rarity, further short the rarer it is.
+function Run.luckKnee(rank: number): number
+	local decades = math.log10(math.max(rank, 1))
+	return math.max(1, rank / (Config.LUCK_KNEE * decades ^ Config.LUCK_KNEE_EXP))
+end
+
 -- The run's luck at t: 1, plus the hammer's luck for every material broken
--- (times LUCK_PER_BREAK), plus lucky perfects; times the frenzy's.
+-- (times LUCK_PER_BREAK), reaching toward the hammer's own rarity but slowly
+-- past the knee, never behind a plain hammer's; plus lucky perfects; times
+-- the frenzy's.
 function Run.luck(state: RunState, stats: RunStats, t: number): number
-	local climb = 1 + Config.LUCK_PER_BREAK * stats.luck * state.nailsDriven
-	-- and toward the hammer's own rarity, quickly (Config.LUCK_REACH)
+	local n = state.nailsDriven
+	local climb = 1 + Config.LUCK_PER_BREAK * stats.luck * n
 	local rank = stats.rank or 1
 	if rank > 1 then
-		local share = math.min(1, state.nailsDriven / Config.LUCK_REACH_BREAKS)
-		climb = math.max(climb, (Config.LUCK_REACH * rank) ^ share)
+		-- toward the hammer's own rarity, quickly, as far as the knee
+		local knee = Run.luckKnee(rank)
+		local share = math.min(1, n / Config.LUCK_REACH_BREAKS)
+		climb = math.max(climb, math.min(knee, (Config.LUCK_REACH * rank) ^ share))
+		-- and past it, slowly
+		if climb > knee then
+			climb = knee * (climb / knee) ^ Config.LUCK_PAST_KNEE
+		end
 	end
+	climb = math.max(climb, 1 + Config.LUCK_PER_BREAK * n)
 	local base = climb + state.luckBonus
 	return if Run.inFrenzy(state, t) then base * stats.frenzyLuck else base
 end
