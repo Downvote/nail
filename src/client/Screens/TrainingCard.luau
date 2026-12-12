@@ -118,6 +118,18 @@ local function buildTitle(page: Frame)
 		BorderSizePixel = 0,
 		Parent = page,
 	}, { UI.corner(1), UI.stroke(DARK_TEXT.outline, 2, 0) })
+	for side = -1, 1, 2 do
+		Forge.icon("hammer", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5 + side * 0.205, 0.0),
+			Size = UDim2.fromScale(0.11, 0.11),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Rotation = if side < 0 then -10 else 10,
+			Color = Color3.fromHex("#FFF6E2"),
+			Accent = YELLOW,
+			Parent = page,
+		})
+	end
 end
 
 local function buildPower(page: Frame)
@@ -127,9 +139,20 @@ local function buildPower(page: Frame)
 		Parent = page,
 	})
 	UI.new("UISizeConstraint", { MaxSize = Vector2.new(400, 340), Parent = panel })
+	Forge.icon("power", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.16, 0.1),
+		Size = UDim2.fromScale(0.27, 0.27),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Rotation = -8,
+		Color = Color3.fromHex("#FFF2C8"),
+		Accent = YELLOW,
+		Parent = panel,
+	})
 	plain({
-		Position = UDim2.fromScale(0.06, 0.06),
-		Size = UDim2.fromScale(0.88, 0.15),
+		Position = UDim2.fromScale(0.31, 0.06),
+		Size = UDim2.fromScale(0.64, 0.15),
+		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Color3.fromHex("#FFF6E8"),
 		Text = "Your Power",
 		Parent = panel,
@@ -213,18 +236,27 @@ local function buildHammer(page: Frame)
 	})
 end
 
--- One half of the strip: a small label over a yellow value.
-local function stat(strip: Frame, x: number, label: string): TextLabel
+-- One half of the strip: an icon, a small label and a yellow value.
+local function stat(strip: Frame, x: number, icon: string, label: string): TextLabel
+	Forge.icon(icon, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(x, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = Color3.fromHex("#FFE9A6"),
+		Accent = YELLOW,
+		Parent = strip,
+	})
 	plain({
-		Position = UDim2.fromScale(x, 0.13),
-		Size = UDim2.fromScale(0.4, 0.33),
+		Position = UDim2.fromScale(x + 0.04, 0.13),
+		Size = UDim2.fromScale(0.34, 0.33),
 		TextColor3 = Color3.fromHex("#FFF6E8"),
 		Text = label,
 		Parent = strip,
 	})
 	return plain({
-		Position = UDim2.fromScale(x, 0.47),
-		Size = UDim2.fromScale(0.4, 0.4),
+		Position = UDim2.fromScale(x + 0.04, 0.47),
+		Size = UDim2.fromScale(0.34, 0.4),
 		TextColor3 = YELLOW,
 		Text = "",
 		Parent = strip,
@@ -239,8 +271,8 @@ local function buildStrip(page: Frame)
 		Parent = page,
 	}, 16)
 	UI.new("UISizeConstraint", { MaxSize = Vector2.new(780, 92), Parent = strip })
-	refs.speed = stat(strip, 0.05, "Training Speed")
-	refs.gain = stat(strip, 0.55, "Power Gain")
+	refs.speed = stat(strip, 0.11, "bolt", "Training Speed")
+	refs.gain = stat(strip, 0.6, "bars", "Power Gain")
 	UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -277,13 +309,24 @@ local function buildStart(page: Frame)
 		corner.CornerRadius = UDim.new(0.3, 0)
 	end
 	fancy({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.48),
-		Size = UDim2.fromScale(0.8, 0.62),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.28, 0.48),
+		Size = UDim2.fromScale(0.62, 0.62),
+		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "Start Training",
 		ZIndex = 3,
 		Parent = start,
 	}, WHITE_FILL)
+	Forge.icon("play", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.19, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = DARK_TEXT.outline,
+		Accent = Color3.fromHex("#FFF6D0"),
+		ZIndex = 3,
+		Parent = start,
+	})
 	burst(holder, UDim2.fromScale(-0.04, 0.5), 180, 3, 0.035, 0.36, 0.05)
 	burst(holder, UDim2.fromScale(1.04, 0.5), 0, 3, 0.035, 0.36, 0.05)
 end

@@ -65,6 +65,15 @@ local function buildTitle()
 		shadow = Color3.fromHex("#1C0E06"),
 		outlineScale = 0.065,
 	})
+	Forge.icon("hammer", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.235, 0.07),
+		Size = UDim2.fromScale(0.095, 0.095),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = Color3.fromHex("#FFE2A0"),
+		Accent = C.goldLight,
+		Parent = root,
+	})
 end
 
 local function buildStage()
@@ -107,23 +116,19 @@ local function buildStage()
 	refs.stage = stage
 end
 
--- One of the run's numbers along the card's foot: a small caption over
--- its value, centred in its third.
-local function statItem(parent: GuiObject, x: number, caption: string): TextLabel
-	label({
-		Position = UDim2.fromScale(x, 0.02),
-		Size = UDim2.fromScale(0.32, 0.36),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.light,
-		TextColor3 = Forge.C.muted,
-		TextStrokeTransparency = 1,
-		Text = caption,
+local function statItem(parent: GuiObject, x: number, icon: string): TextLabel
+	Forge.icon(icon, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(x, 0.5),
+		Size = UDim2.fromScale(0.7, 0.7),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = if icon == Forge.COIN then nil else Color3.fromHex("#FFE2A0"),
+		Accent = if icon == Forge.COIN then nil else C.goldLight,
 		Parent = parent,
 	})
 	return label({
-		Position = UDim2.fromScale(x, 0.4),
-		Size = UDim2.fromScale(0.32, 0.56),
-		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromScale(x + 0.1, 0.12),
+		Size = UDim2.fromScale(0.22, 0.76),
 		FontFace = Forge.Fonts.title,
 		TextColor3 = CREAM,
 		TextStrokeTransparency = 0.5,
@@ -169,7 +174,7 @@ local function buildCard()
 		Parent = card,
 	}, "Common")
 
-	-- the effect: a lighter inset card with its name and what it does
+	-- the effect: a lighter inset card, its icon in a plum box with a glow
 	local effect = UI.new("Frame", {
 		Name = "Effect",
 		Position = UDim2.fromScale(0.05, 0.41),
@@ -184,18 +189,56 @@ local function buildCard()
 			Color = ColorSequence.new(Color3.fromHex("#3A2D33"), Color3.fromHex("#2C2127")),
 			Rotation = 90,
 		}),
+		UI.stroke(Color3.fromHex("#6E5A60"), 1.5, 0.15),
+	})
+	local iconBox = UI.new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.03, 0.5),
+		Size = UDim2.fromScale(0.78, 0.78),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = effect,
+	}, {
+		UI.cornerPx(9),
+		UI.new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromHex("#40283F"), Color3.fromHex("#21161F")),
+			Rotation = 90,
+		}),
+		UI.stroke(Color3.fromHex("#5C4352"), 1.5, 0.1),
+	})
+	refs.effectGlow = UI.new("Frame", {
+		Name = "Glow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.95, 0.95),
+		BackgroundColor3 = Color3.fromHex("#FF9AD5"),
+		BorderSizePixel = 0,
+		Parent = iconBox,
+	}, {
+		UI.new("UIGradient", {
+			Type = Enum.GradientType.Radial,
+			Transparency = Forge.softFalloff(0.55),
+		}),
+	})
+	refs.effectIcon = Forge.icon("sparkle", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.74, 0.74),
+		ZIndex = 2,
+		Parent = iconBox,
 	})
 	refs.effectName = label({
-		Position = UDim2.fromScale(0.05, 0.13),
-		Size = UDim2.fromScale(0.9, 0.32),
+		Position = UDim2.fromScale(0.25, 0.13),
+		Size = UDim2.fromScale(0.72, 0.32),
 		FontFace = Forge.Fonts.title,
 		TextColor3 = C.goldText,
 		Text = "",
 		Parent = effect,
 	})
 	refs.effectText = Forge.text({
-		Position = UDim2.fromScale(0.05, 0.47),
-		Size = UDim2.fromScale(0.9, 0.44),
+		Position = UDim2.fromScale(0.25, 0.47),
+		Size = UDim2.fromScale(0.72, 0.44),
 		FontFace = Forge.Fonts.light,
 		TextColor3 = CREAM,
 		TextStrokeTransparency = 1,
@@ -220,9 +263,9 @@ local function buildCard()
 		BackgroundTransparency = 1,
 		Parent = card,
 	})
-	refs.nail = statItem(stats, 0, "Nail")
-	refs.depth = statItem(stats, 0.34, "Depth")
-	refs.coins = statItem(stats, 0.68, "Coins")
+	refs.nail = statItem(stats, 0.0, "hammer")
+	refs.depth = statItem(stats, 0.335, "arrowdown")
+	refs.coins = statItem(stats, 0.66, Forge.COIN)
 end
 
 local function buildTray()
@@ -239,7 +282,7 @@ local function buildTray()
 		corner.CornerRadius = UDim.new(0.5, 0)
 	end
 	Forge.rim(tray, Forge.RIM_GOLD, 2, 30, 0.15)
-	Forge.button(
+	local again = Forge.button(
 		{
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
@@ -254,6 +297,7 @@ local function buildTray()
 			Actions.startRun()
 		end
 	)
+	Forge.buttonIcon(again, "play")
 	Forge.button(
 		{
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -268,7 +312,7 @@ local function buildTray()
 			State.setMode("menu")
 		end
 	)
-	Forge.button(
+	local hammers = Forge.button(
 		{
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromScale(0.655, 0.5),
@@ -282,6 +326,7 @@ local function buildTray()
 			State.setMode("menu")
 		end
 	)
+	Forge.buttonIcon(hammers, "hammer")
 end
 
 function Summary.build(gui: ScreenGui)
@@ -370,11 +415,18 @@ local function showFeatured(hammer: HammerData?, new: boolean)
 	refs.name.Text = template.name
 	Forge.styleRarityTag(refs.rarity, template.rarity)
 	local title = Effects.title(template.effects, template.effectName)
+	refs.effectGlow.BackgroundColor3 = color
+	refs.effectGlow.Visible = title ~= nil
 	local first = template.effects[1]
 	refs.effectName.Text = title or "No special effect"
 	refs.effectText.Text = if first
 		then firstSentence(Effects.describe(first))
 		else "Rarer materials give hammers with special effects."
+	Forge.recolorIcon(
+		refs.effectIcon,
+		if title then color else C.dim,
+		if title then C.goldText else C.dim
+	)
 	UI.pop(refs.stage, 0.6)
 	UI.pop(refs.card, 0.85)
 	if new then
@@ -388,7 +440,7 @@ end
 function Summary.show(summary: Types.RunSummary)
 	local featured, new = pick(summary.drops or {})
 	showFeatured(featured, new)
-	refs.nail.Text = tostring(summary.level)
+	refs.nail.Text = `Nail {summary.level}`
 	refs.depth.Text = Format.depth(summary.totalDepth)
 	refs.coins.Text = `+{Format.number(summary.coinsEarned)}`
 	UI.show(root, true)

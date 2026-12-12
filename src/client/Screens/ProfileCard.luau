@@ -19,13 +19,13 @@ local C = Forge.C
 local CREAM = Color3.fromHex("#FFF4EE")
 local LINE_GOLD = Color3.fromHex("#E8B45A")
 
-local STATS: { { key: string, label: string } } = {
-	{ key = "depth", label = "Best Depth" },
-	{ key = "level", label = "Furthest Nail" },
-	{ key = "rarest", label = "Rarest Find" },
-	{ key = "hammers", label = "Hammer Rack" },
-	{ key = "collection", label = "Collection" },
-	{ key = "coins", label = "Coins" },
+local STATS: { { key: string, icon: string, label: string } } = {
+	{ key = "depth", icon = "arrowdown", label = "Best Depth" },
+	{ key = "level", icon = "star", label = "Furthest Nail" },
+	{ key = "rarest", icon = "sparkle", label = "Rarest Find" },
+	{ key = "hammers", icon = "hammer", label = "Hammer Rack" },
+	{ key = "collection", icon = "chest", label = "Collection" },
+	{ key = "coins", icon = Forge.COIN, label = "Coins" },
 }
 
 local ProfileCard = {}
@@ -69,9 +69,18 @@ function ProfileCard.build(parent: Frame)
 	UI.new("UIAspectRatioConstraint", { AspectRatio = 1.22, Parent = panel })
 	Forge.rim(panel, Forge.RIM_GOLD, 2, 24, 0.15)
 
-	-- the title, "Profile", over a fine line
+	-- the title, a person and "Profile", over a fine line
+	Forge.icon("profile", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.05, 0.085),
+		Size = UDim2.fromScale(0.08, 0.08),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = Color3.fromHex("#FFE2A0"),
+		Accent = C.goldLight,
+		Parent = panel,
+	})
 	Forge.text({
-		Position = UDim2.fromScale(0.05, 0.035),
+		Position = UDim2.fromScale(0.13, 0.035),
 		Size = UDim2.fromScale(0.5, 0.1),
 		FontFace = Forge.Fonts.display,
 		TextColor3 = CREAM,
@@ -153,10 +162,20 @@ function ProfileCard.build(parent: Frame)
 			BackgroundTransparency = 0.4,
 			BorderSizePixel = 0,
 			Parent = grid,
-		}, { UI.cornerPx(10) })
+		}, { UI.cornerPx(10), UI.stroke(Color3.fromHex("#6A5552"), 1.5, 0.2) })
+		Forge.icon(stat.icon, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0.05, 0.5),
+			Size = UDim2.fromScale(0.62, 0.62),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			-- the coin keeps its own gold
+			Color = if stat.icon == Forge.COIN then nil else Color3.fromHex("#FFE2A0"),
+			Accent = if stat.icon == Forge.COIN then nil else C.goldLight,
+			Parent = tile,
+		})
 		Forge.text({
-			Position = UDim2.fromScale(0.07, 0.1),
-			Size = UDim2.fromScale(0.86, 0.32),
+			Position = UDim2.fromScale(0.27, 0.1),
+			Size = UDim2.fromScale(0.7, 0.32),
 			FontFace = Forge.Fonts.body,
 			TextColor3 = Color3.fromHex("#D9CCC4"),
 			TextStrokeTransparency = 1,
@@ -164,8 +183,8 @@ function ProfileCard.build(parent: Frame)
 			Parent = tile,
 		})
 		values[stat.key] = Forge.text({
-			Position = UDim2.fromScale(0.07, 0.42),
-			Size = UDim2.fromScale(0.86, 0.46),
+			Position = UDim2.fromScale(0.27, 0.42),
+			Size = UDim2.fromScale(0.7, 0.46),
 			FontFace = Forge.Fonts.title,
 			TextColor3 = CREAM,
 			Text = "-",

@@ -113,9 +113,31 @@ local function filterRow(parent: Frame, key: string, index: number, rarity: stri
 			redraw()
 		end
 	end)
+	if isAll then
+		Forge.icon("chest", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0.05, 0.5),
+			Size = UDim2.fromScale(0.62, 0.62),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			ZIndex = button.ZIndex + 1,
+			Parent = button,
+		})
+	else
+		-- a little diamond in the rarity's colour
+		UI.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.09, 0.5),
+			Size = UDim2.fromScale(0.36, 0.36),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Rotation = 45,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Parent = button,
+		}, { UI.cornerPx(2), UI.stroke(color:Lerp(Color3.new(1, 1, 1), 0.55), 1.5, 0) })
+	end
 	local name = label({
-		Position = UDim2.fromScale(0.06, 0.17),
-		Size = UDim2.fromScale(0.6, 0.66),
+		Position = UDim2.fromScale(0.2, 0.17),
+		Size = UDim2.fromScale(0.46, 0.66),
 		FontFace = if isAll then Forge.Fonts.title else Forge.Fonts.body,
 		TextColor3 = color,
 		Text = rarity or "All",
@@ -238,14 +260,14 @@ local function buildGrid(parent: Frame)
 	end
 	refs.grid = grid
 
-	-- pager: Prev 1 / 3 Next
-	local function pagerButton(x: number, text: string, step: number)
-		Forge.button(
+	-- pager: < 1 / 3 >
+	local function pagerButton(x: number, icon: string, step: number)
+		local button = Forge.button(
 			{
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(x, 0.915),
 				Size = UDim2.fromScale(0.15, 0.075),
-				Text = text,
+				Text = "",
 				Parent = right,
 			},
 			"tab",
@@ -254,9 +276,17 @@ local function buildGrid(parent: Frame)
 				redraw()
 			end
 		)
+		Forge.icon(icon, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.62, 0.62),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			ZIndex = button.ZIndex + 1,
+			Parent = button,
+		})
 	end
-	pagerButton(0.27, "Prev", -1)
-	pagerButton(0.73, "Next", 1)
+	pagerButton(0.27, "back", -1)
+	pagerButton(0.73, "next", 1)
 	refs.pageLabel = label({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.915),

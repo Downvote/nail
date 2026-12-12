@@ -13,6 +13,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
@@ -202,24 +203,40 @@ local function build()
 	gui = UI.screen("Hud", 5)
 
 	-- The hammers this run will bring home (one per material broken), top
-	-- left: the count in display type, straight on the scene with no panel
-	-- behind it.
+	-- left: a hammer and the total, straight on the scene with no panel
+	-- behind them. The hammer has a dark copy dropped behind it, like the
+	-- display type's hard shadow, so it reads on the bright sky.
 	local chestTally = UI.new("Frame", {
 		Name = "HammerTally",
 		Position = UDim2.fromScale(0.022, 0.115),
-		Size = UDim2.fromScale(0.22, 0.05),
+		Size = UDim2.fromScale(0.12, 0.05),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
 	}, {
-		UI.new("UIAspectRatioConstraint", { AspectRatio = 4.4 }),
+		UI.new("UIAspectRatioConstraint", { AspectRatio = 2.4 }),
 	})
-	sizeLimit(320, 74).Parent = chestTally
+	sizeLimit(176, 74).Parent = chestTally
+	for _, shadow in { true, false } do
+		Forge.icon("hammer", {
+			Name = if shadow then "HammerShadow" else "Hammer",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5)
+				+ (if shadow then UDim2.fromOffset(2, 3) else UDim2.new()),
+			Size = UDim2.fromScale(1, 1),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Color = if shadow then C.ink else C.cream,
+			Accent = if shadow then C.ink else C.goldText,
+			Weight = 1.1,
+			ZIndex = if shadow then 1 else 2,
+			Parent = chestTally,
+		})
+	end
 	local chestTotal = Forge.fancyText({
-		Position = UDim2.fromScale(0, 0.04),
-		Size = UDim2.fromScale(1, 0.92),
+		Position = UDim2.fromScale(0.48, 0.04),
+		Size = UDim2.fromScale(0.52, 0.92),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "0 Hammers",
+		Text = "0",
 		ZIndex = 2,
 		Parent = chestTally,
 	}, {
@@ -349,11 +366,21 @@ local function build()
 	strike:GetPropertyChangedSignal("Rotation"):Connect(followStrike)
 	strike:GetPropertyChangedSignal("Visible"):Connect(followStrike)
 	followStrike()
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	Forge.icon(if touchOnly then "tap" else "mouse", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.135, 0.5),
+		Size = UDim2.fromScale(0.74, 0.74),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = C.cream,
+		Weight = 0.8,
+		ZIndex = 3,
+		Parent = strike,
+	})
 	Forge.text({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.8, 0.51),
-		TextXAlignment = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.415, 0.5),
+		Size = UDim2.fromScale(0.5, 0.51),
 		TextStrokeTransparency = 1,
 		Text = "STRIKE",
 		ZIndex = 3,
@@ -419,13 +446,11 @@ local function build()
 		Parent = gui,
 	}, UI.corner(0.5), "TextButton") :: TextButton
 	sizeLimit(132, 132).Parent = pauseButton
-	Forge.text({
+	Forge.icon("pause", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.78, 0.3),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = Color3.fromHex("#FBEFF2"),
-		Text = "Pause",
+		Size = UDim2.fromScale(0.86, 0.86),
+		Color = Color3.fromHex("#FBEFF2"),
 		Parent = pauseButton,
 	})
 	pauseButton.Activated:Connect(function()
@@ -468,7 +493,7 @@ local function build()
 		outline = Forge.FANCY_INK,
 		shadow = Forge.FANCY_SHADE,
 	})
-	Forge.button(
+	local resume = Forge.button(
 		{
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.fromScale(0.5, 0.4),
@@ -481,13 +506,15 @@ local function build()
 			Actions.setPaused(false)
 		end
 	)
-	Forge.button({
+	Forge.buttonIcon(resume, "play")
+	local quit = Forge.button({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0.68),
 		Size = UDim2.fromScale(0.74, 0.18),
 		Text = "End run",
 		Parent = pausePanel,
 	}, "dark", Actions.endRun)
+	Forge.buttonIcon(quit, "close")
 
 	-- Training: your power, what it does, and Stop.
 	local trainPanel = Forge.panel({
@@ -499,8 +526,17 @@ local function build()
 	})
 	sizeLimit(500, 84).Parent = trainPanel
 	UI.new("UIScale", { Parent = trainPanel })
+	Forge.icon("power", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.035, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = C.goldText,
+		Accent = C.goldText,
+		Parent = trainPanel,
+	})
 	Forge.text({
-		Position = UDim2.fromScale(0.05, 0.12),
+		Position = UDim2.fromScale(0.17, 0.12),
 		Size = UDim2.fromScale(0.5, 0.3),
 		FontFace = Forge.Fonts.body,
 		TextColor3 = C.muted,
@@ -508,8 +544,8 @@ local function build()
 		Parent = trainPanel,
 	})
 	local trainPower = Forge.text({
-		Position = UDim2.fromScale(0.05, 0.42),
-		Size = UDim2.fromScale(0.64, 0.44),
+		Position = UDim2.fromScale(0.17, 0.42),
+		Size = UDim2.fromScale(0.52, 0.44),
 		RichText = true,
 		TextColor3 = C.goldText,
 		Text = "",
@@ -872,7 +908,7 @@ local function onFrame(dt: number)
 	-- Hammer tally: only when the run's finds change.
 	local earned = #run.found
 	if earned ~= shownFound then
-		setText(refs.chestTotal, `{earned} {if earned == 1 then "Hammer" else "Hammers"}`)
+		setText(refs.chestTotal, tostring(earned))
 		refs.chestTally.Visible = State.mode == "run" and earned > 0
 		if earned > shownFound and shownFound >= 0 then
 			UI.pop(refs.chestTally, 1.08)
