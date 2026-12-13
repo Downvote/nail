@@ -50,11 +50,10 @@ Config.OFF_SNAP = 3 -- off-centre hits on one nail that snap it (a revive saves 
 -- a clean miss breaks it (and empties the bar).
 Config.COMBO_GAIN = { Perfect = 0.14, Good = 0.06, Off = 0.03, Miss = -1 }
 Config.COMBO_BONUS = 2.0 -- strength = 1 + fill * COMBO_BONUS
--- The same for every hammer.
-Config.COMBO_GRACE = 1.0 -- seconds after a strike before the bar drains
-Config.COMBO_DRAIN = 0.22 -- fill lost per second once draining
+-- There's no timer: the bar holds until a miss (or a lost nail) empties it,
+-- and an AUTO strike leaves it as it is.
 -- Each hit in a row speeds the sway up by this much, up to the cap
--- (1.5x at a 5-hit streak). Back to normal speed after a miss or when the bar runs dry.
+-- (1.5x at a 5-hit streak). Back to normal speed after a miss.
 -- Every hammer sways at the same speed: no stat or effect changes it.
 Config.COMBO_SWAY_STEP = 0.1
 Config.COMBO_SWAY_MAX = 1.5
@@ -67,8 +66,15 @@ Config.START_DELAY = 1.5 -- seconds before the hammer starts swinging
 -- before they drop in. Each is rolled with the luck the run will have when
 -- it comes up; lucky perfects and a frenzy count toward the one rolled then.
 Config.MATERIAL_QUEUE = 5
+-- AUTO hammers nails up to the material that the commonest AUTO_SHARE of
+-- what the hammer finds lies below (Run.autoCap).
+Config.AUTO_SHARE = 0.9
+-- Lucky perfects add luck while the combo lasts, at most this many times
+-- the hammer's own (the combo has no timer, so it needs a ceiling).
+Config.LUCKY_PERFECT_MAX = 1
 Config.RESUME_DELAY = 1 -- seconds after un-pausing before it swings again
 Config.NAIL_TRANSITION = 1.6 -- pause between nails
+Config.SNAP_BREATHER = 1.2 -- after a nail is lost, extra seconds before the next one comes
 Config.NAIL_LENGTH_MM = 100
 
 -- How stale a client strike timestamp may be (seconds): a base allowance for
@@ -82,12 +88,32 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 6
+Config.PROFILE_VERSION = 7
 Config.AUTOSAVE_INTERVAL = 60
 Config.MAX_HAMMERS = 100
 Config.SELL_CONFIRM_ORDER = 3 -- selling a hammer of this rarity order (Rare) and up asks twice
-Config.HISTORY_LENGTH = 20 -- runs kept for Run History
 
+---------------------------------------------------------------------------
+-- Crafting (Logic/Crafting). Breaking a material puts it in your stash;
+-- hammers are crafted from the stash, never dropped. Each list is by the
+-- hammer's rarity order (Common first): what its recipe takes.
+--   own      copies of the hammer's own material
+--   partner  copies of one commoner material of its family (about
+--            CRAFT_PARTNER_RATIO times commoner)
+--   tier     materials of any kind from the rarity below it
+--   hammers  lower hammers, used up: the first about CRAFT_HAMMER_RATIOS[1]
+--            times commoner, the next CRAFT_HAMMER_RATIOS[2]... (its own
+--            family where it can)
+-- So a Common takes two of its material and nothing else, and a Mythic
+-- takes its material, five of a partner, thirty from the Legendaries and
+-- two lower hammers, each with its own recipe.
+---------------------------------------------------------------------------
+Config.CRAFT_OWN = { 2, 2, 2, 1, 1, 1, 1, 1 }
+Config.CRAFT_PARTNER = { 0, 1, 2, 2, 3, 5, 6, 8 }
+Config.CRAFT_PARTNER_RATIO = 8
+Config.CRAFT_TIER = { 0, 4, 8, 12, 20, 30, 40, 6 } -- (Cosmic has three materials)
+Config.CRAFT_HAMMERS = { 0, 0, 1, 1, 2, 2, 3, 3 }
+Config.CRAFT_HAMMER_RATIOS = { 6, 30, 150 }
 Config.STATION_COUNT = 12
 Config.STATION_SPACING = 64
 
@@ -98,7 +124,7 @@ Config.STATION_SPACING = 64
 -- rarer than the hammer is much harder again, below):
 --   hardness = strike(chance) / strike(1)
 --   coins    = NAIL.coinsPerMm * chance ^ MATERIAL_COINS (per mm)
--- where strike(c) = 1 + TRAIN_MULT_SCALE * sqrt(HAMMER_POWER * c ^
+-- where strike(c) = 1 + POWER_MULT_SCALE * sqrt(HAMMER_POWER * c ^
 -- HAMMER_POWER_EXP), the strike of a fresh hammer from that material. So a
 -- fresh hammer drives a nail of its own material in the same number of
 -- perfect hits whatever its rarity (about 12 with no combo), rarer ones in
@@ -152,27 +178,10 @@ Config.BENCH_TONE = {
 
 ---------------------------------------------------------------------------
 -- Luck. Every nail's material is rolled: material X (1 in X) or anything
--- rarer comes up with chance luck / X. A run's luck starts at 1 and each
--- material broken adds LUCK_PER_BREAK times the hammer's luck stat, so a
--- run climbs the more it breaks, and a luckier hammer climbs faster.
+-- rarer comes up with chance luck / X. The luck is the equipped hammer's
+-- own (its luck stat) on every nail; it doesn't climb as more are broken.
+-- Lucky perfects add to it while the combo lasts, and a frenzy multiplies it.
 ---------------------------------------------------------------------------
-Config.LUCK_PER_BREAK = 1
--- A hammer's luck also reaches toward its own rarity (1 in rank) quickly,
--- as fast as ever at first: after n breaks the run's luck is at least
--- (LUCK_REACH * rank) ^ (n / LUCK_REACH_BREAKS)... but only up to the knee,
--- rank / (LUCK_KNEE * d ^ LUCK_KNEE_EXP) with d = log10(rank), a good way
--- short of the hammer's own rarity, and further short the rarer it is.
--- Past the knee the run's luck climbs only as the knee times (luck / knee)
--- ^ LUCK_PAST_KNEE. So a hammer runs through commoner materials as quickly
--- as before, but its first material rarer than itself takes a while: about
--- 12 materials for a 1 in 100 hammer, 26 at 1 in 1,000, 50 at 1 in 10,000,
--- 80 at 1 in 100,000 and 200+ at 1 in 1,000,000 (tools/luck.py). No hammer
--- climbs slower than a plain one (1 + LUCK_PER_BREAK per break).
-Config.LUCK_REACH = 0.5
-Config.LUCK_REACH_BREAKS = 20
-Config.LUCK_KNEE = 8
-Config.LUCK_KNEE_EXP = 1.3
-Config.LUCK_PAST_KNEE = 0.35
 
 ---------------------------------------------------------------------------
 -- A hammer against nails commoner than itself (1 in chance < its rank):
@@ -2889,13 +2898,22 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 -- takes its stats from how rare the material is (these formulas), its
 -- effects from the material's list.
 --   power      = HAMMER_POWER * chance ^ HAMMER_POWER_EXP
---   luck       = chance ^ HAMMER_LUCK_EXP            (1 = no bonus)
+--   luck       = chance / (HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP),
+--                d = log10(chance), at least 1      (1 = no bonus)
 --   comboGain  = HAMMER_COMBO_GAIN * log10(chance)   (fraction)
 ---------------------------------------------------------------------------
 Config.STARTER_HAMMER = "rusty"
 Config.HAMMER_POWER = 10
 Config.HAMMER_POWER_EXP = 0.72
-Config.HAMMER_LUCK_EXP = 0.26
+-- A hammer's luck is innate, from how rare it is (there's no climb as you
+-- break more). Since anything as rare as 1 in X comes up with chance
+-- luck / X, a 1-in-X hammer finds a material as rare as itself about every
+-- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP nails: 8 at 1 in 10, about 20 at
+-- 1 in 100, 33 at 1,000, 49 at 10,000, 65 at 100,000, 82 at 1,000,000. So
+-- the next hammer up is always within reach; materials commoner than a
+-- hammer's luck stop coming up with it (equip a lesser one for those).
+Config.HAMMER_LUCK_NAILS = 8
+Config.HAMMER_LUCK_EXP = 1.3
 Config.HAMMER_COMBO_GAIN = 0.3
 
 -- Two significant figures, so stats read cleanly.
@@ -2972,7 +2990,13 @@ for _, spec in MATERIAL_SPECS do
 		rarity = rarityOf(spec.chance),
 		stats = {
 			power = round2(Config.HAMMER_POWER * spec.chance ^ Config.HAMMER_POWER_EXP),
-			luck = math.floor(spec.chance ^ Config.HAMMER_LUCK_EXP * 100 + 0.5) / 100,
+			luck = math.max(
+				1,
+				round2(
+					spec.chance
+						/ (Config.HAMMER_LUCK_NAILS * math.max(decades, 1) ^ Config.HAMMER_LUCK_EXP)
+				)
+			),
 			comboGain = math.floor(Config.HAMMER_COMBO_GAIN * decades * 100 + 0.5) / 100,
 		},
 		effects = spec.effects or {},
@@ -3076,30 +3100,15 @@ Config.BOSS_FLASH = 0.42 -- seconds each nail of a pattern glows
 Config.BOSS_FLASH_GAP = 0.16 -- and the dark between them
 
 ---------------------------------------------------------------------------
--- Training: the equipped hammer works a practice nail on the bench by
--- itself, one blow every TRAIN_INTERVAL seconds, and each blow gives that
--- hammer TRAIN_EXP_PER_BLOW EXP. Every hammer has a level (1 to LEVEL_MAX);
--- each level needs more EXP than the last, so higher levels take longer,
--- and each adds power (Logic/Levels):
---   power(L) = own power * (1 + LEVEL_POWER_PCT * (L - 1)) + LEVEL_POWER_FLAT * (L - 1)
---   EXP from L to L + 1 = LEVEL_EXP_BASE * L ^ LEVEL_EXP_EXP
--- Power is the one stat: it makes every strike in a run drive further and
--- widens the timing windows, both with diminishing returns (Logic/Training):
---   strike = 1 + TRAIN_MULT_SCALE * sqrt(power)    (100 is x1.5, 400 x2)
+-- Power is the one stat (a hammer's own, from its template: hammers have no
+-- levels). It makes every strike drive further and widens the timing
+-- windows, both with diminishing returns (Logic/Stats):
+--   strike = 1 + POWER_MULT_SCALE * sqrt(power)    (100 is x1.5, 400 x2)
 --   window = 1 + WINDOW_SCALE * log10(1 + power / 10), at most WINDOW_MAX
 ---------------------------------------------------------------------------
-Config.TRAIN_INTERVAL = 1.0
-Config.TRAIN_FIRST_DELAY = 0.6 -- from pressing Start to the first blow
-Config.TRAIN_EXP_PER_BLOW = 1
-Config.LEVEL_MAX = 100
-Config.LEVEL_POWER_PCT = 0.04 -- each level adds 4% of the hammer's own power...
-Config.LEVEL_POWER_FLAT = 5 -- ...and 5 power, so the starter grows too
-Config.LEVEL_EXP_BASE = 20 -- level 1 -> 2 takes 20 blows; 10 -> 11 about 5 minutes; 99 -> 100 about 5.5 hours
-Config.LEVEL_EXP_EXP = 1.5
-Config.TRAIN_MULT_SCALE = 0.05
+Config.POWER_MULT_SCALE = 0.05
 Config.WINDOW_SCALE = 0.25
 Config.WINDOW_MAX = 2.2
-Config.TRAIN_BLOWS_PER_NAIL = 6 -- the practice nail is flush after this many, then a fresh one goes in
 
 ---------------------------------------------------------------------------
 -- Lookups by id

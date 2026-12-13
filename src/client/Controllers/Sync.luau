@@ -1,5 +1,5 @@
 --!strict
--- Feeds server messages into State and reconciles the predicted run.
+-- Feeds server messages into State and reconciles the predicted bench.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,16 +10,12 @@ local State = require(script.Parent.Parent.State)
 
 local Sync = {}
 
--- After a run ends, the summary waits long enough for the last hit (and a
--- snapped nail flying off) to play out on screen.
-local SUMMARY_DELAY_SNAPPED = 1.3
-local SUMMARY_DELAY_ENDED = 0.4
-local endedCount = 0
-
 function Sync.init()
 	Net.event("Profile").OnClientEvent:Connect(function(profile: Types.Profile)
 		State.profile = profile
 		State.coins = profile.coins
+		-- the bench swings whatever is equipped (the server does the same)
+		State.runStats = State.currentRunStats()
 		State.ProfileChanged:Fire(profile)
 		State.CoinsChanged:Fire(profile.coins)
 	end)
@@ -35,9 +31,8 @@ function Sync.init()
 		local seq = update.clientSeq
 		if seq == nil or seq >= State.clientSeq then
 			State.run = update.state
-			if update.state.active and State.mode ~= "run" then
+			if not State.runStats then
 				State.runStats = State.currentRunStats()
-				State.setMode("run")
 			end
 			State.RunChanged:Fire(State.run)
 		end
@@ -46,47 +41,8 @@ function Sync.init()
 		end
 	end)
 
-	Net.event("RunEnded").OnClientEvent:Connect(function(summary: Types.RunSummary)
-		local run = State.run
-		if run then
-			run.active = false
-		end
-		State.lastSummary = summary
-		State.RunEnded:Fire(summary)
-
-		endedCount += 1
-		local mine = endedCount
-		local delaySeconds = if summary.snapped then SUMMARY_DELAY_SNAPPED else SUMMARY_DELAY_ENDED
-		task.delay(delaySeconds, function()
-			if endedCount == mine and (State.mode == "run" or State.mode == "starting") then
-				State.setMode("summary")
-			end
-		end)
-	end)
-
 	Net.event("Notice").OnClientEvent:Connect(function(message: string)
 		State.Notice:Fire(message)
-	end)
-
-	Net.event("Training").OnClientEvent:Connect(function(update: Types.TrainingUpdate)
-		local profile = State.profile
-		if profile and update.hammer then
-			for _, hammer in profile.hammers do
-				if hammer.id == update.hammer then
-					hammer.level = update.level
-					hammer.exp = update.exp
-				end
-			end
-		end
-		if update.gain then
-			State.TrainBlow:Fire(update.gain, update.levelsUp or 0)
-		end
-		State.PowerChanged:Fire(State.power())
-		-- Only the player starts training (Actions.startTraining); news that it
-		-- stopped (refused, or the bench was taken) puts the menu back.
-		if not update.training and State.mode == "train" then
-			State.setMode("menu")
-		end
 	end)
 end
 

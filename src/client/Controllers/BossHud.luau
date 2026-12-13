@@ -244,7 +244,7 @@ end
 
 local function onFrame()
 	local run = State.run
-	local boss = if run and State.mode == "run" and run.active then run.boss else nil
+	local boss = if run and State.atBench() and run.active then run.boss else nil
 	if not run or not boss then
 		if shownKey ~= "" then
 			hideFight()

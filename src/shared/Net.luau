@@ -7,47 +7,37 @@ local RunService = game:GetService("RunService")
 
 export type EventName =
 	-- client -> server
-	"StartRun" -- ()
-	| "Strike" -- (serverTime: number, clientSeq: number)
-	| "EndRun" -- ()
-	| "PauseRun" -- (paused: boolean) pause or carry on
+	"Strike" -- (serverTime: number, clientSeq: number, auto: boolean) auto: an AUTO strike (Run.canAuto)
 	| "Equip" -- (hammerId: string)
 	| "Scrap" -- (hammerId: string) sell one hammer
 	| "SellRarity" -- (rarityId: string) sell every unstarred, unequipped hammer of a rarity
 	| "Favorite" -- (hammerId: string, on: boolean) star or unstar a hammer
-	| "SetAutoSell" -- (on: boolean) sell duplicates as materials give them
+	| "Craft" -- (templateId: string) craft a hammer from the stash (Logic/Crafting)
+	| "Boost" -- (templateId: string | false) boost one recipe's materials, or none
 	| "RequestSync" -- ()
-	| "Train" -- (on: boolean) start or stop training
 	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
 	| "Cheat" -- (command: string, arg: string) Studio QA panel (Server.Systems.Cheats)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "Coins" -- (number)
 	| "RunUpdate" -- (RunUpdate)
-	| "RunEnded" -- (RunSummary)
 	| "Notice" -- (message: string)
-	| "Training" -- (TrainingUpdate)
 
 local NAMES: { EventName } = {
-	"StartRun",
 	"Strike",
-	"EndRun",
-	"PauseRun",
 	"Equip",
 	"Scrap",
 	"SellRarity",
 	"Favorite",
-	"SetAutoSell",
+	"Craft",
+	"Boost",
 	"RequestSync",
-	"Train",
 	"Travel",
 	"Cheat",
 	"Profile",
 	"Coins",
 	"RunUpdate",
-	"RunEnded",
 	"Notice",
-	"Training",
 }
 
 local FOLDER_NAME = "Remotes"

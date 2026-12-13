@@ -5,6 +5,10 @@ and the calls made where they left something open (marked *call*).
 
 ## What changes for the player
 
+*Later requests replaced runs, training, hammer levels and the luck climb:
+see "The always-on bench" below. The first two points here are kept as
+history.*
+
 - **Power is the one stat.** Training raises Power. Power makes every strike
   drive further and also widens the Perfect and Good windows (with
   diminishing returns), so training smooths out timing as well as strength.
@@ -778,6 +782,98 @@ and the calls made where they left something open (marked *call*).
   turn, fully lit. The highlight hides behind the hammer like the nail
   itself.
 
+## The always-on bench
+
+Four later requests, in order:
+
+1. "remove runs and luck scaling per run. Players can strike the nail
+   anytime. Shift the menu to the left as a sidebar. Bring back crafting
+   and its x2 ingredient targetinf, but have this rule: [...] The crafting
+   window should also show the hammers the players have the most
+   ingredients of first, and ones the player dosent have any ingredients
+   of greyed out and in a seperate tab"
+2. "Remove training as a system, and remove hammer levels. Instead, make an
+   "AUTO" button next to strike. It auto hammers, but only up to a certain
+   rarity. This rarity is affected by the quality of your hammer, such that
+   with its luck stat, 50% of materials it encounters can be auto hammered"
+3. "while auto hammering, combo dosent move. Also, remove the combo needing
+   a timer"
+4. "Make auto work for 90% of encountered materials that are common
+   instead. Also, hammers have an innate luck boost stat now based on its
+   quality instead of the previous luck increasing system, such that
+   progression between hammers is feasable. Also, the previous crafting
+   recipes from before is ok, scrap the request abour making new ones"
+
+And, while this was being built: "Also, failing a nail in will force you
+to move to the next material now".
+
+- **No runs.** Each player has one bench (`RunState`), made when their
+  profile loads (or on their first strike or sync) and kept for the
+  session. There is no Start, no pause button, no End run and no Run
+  Complete screen; STRIKE (or a click, Space, A, R2) strikes at any time.
+  Walking out to the plaza holds the bench where it is and coming back
+  picks it up again (`Run.pause`/`Run.resume`, driven by the `Where`
+  attribute). Coins, materials and depth are paid per strike as before.
+- **A lost nail moves you on.** A nail that snaps (three off-centre hits,
+  or bent too far) is lost: no material from it, the combo, a lucky
+  perfect's extra luck and any frenzy end, and the next queued material
+  comes up (`loseNail` in `Logic/Run`). Revives refill on every new nail.
+  The next nail waits `Config.SNAP_BREATHER` (1.2 s) longer than usual, so
+  the snapped stub can be seen: the bench shows the stub, then splits the
+  block like a finished one (without the nail popping out) and drops the
+  next one in (`LOST_HOLD` in `StationRenderer`).
+- **Innate hammer luck.** The luck climb (luck rising with every break) is
+  gone. A hammer's Luck stat is the bench's luck on every nail while it's
+  equipped, set by how rare the hammer is: a 1-in-*c* hammer has luck
+  `c / (8 * max(log10 c, 1)^1.3)` (at least 1), so with it equipped a
+  material as rare as the hammer comes up roughly every 8·d^1.3 nails,
+  where d is its decades of rarity (`Config.HAMMER_LUCK_NAILS`,
+  `HAMMER_LUCK_EXP`). Rusty and Oak have luck 1, Steel 1.3, Gold 3.5,
+  Sapphire 10, Aether 2,200, Void 5,300, Nebula 9,900. *Call:* materials
+  commoner than the hammer's luck stop coming up (the roll lands on the
+  rarest material at or under luck/u), so to farm a common material you
+  equip a lesser hammer; equipping rerolls the queue at once. A lucky
+  perfect still adds luck on top; *call:* the extra is capped at the
+  hammer's own luck, so at most double (`LUCKY_PERFECT_MAX`), and it is
+  lost on a miss or a lost nail.
+- **AUTO**, beside STRIKE. While it's on, the hammer strikes by itself each
+  time it swings right over the head, so every AUTO strike is a Perfect,
+  but only on nails as common as its cap: the material nine in ten of the
+  hammer's finds are at or under (`Run.autoCap`, `Config.AUTO_SHARE =
+  0.9`). Rusty takes nails up to Steel (1 in 10), Gold up to 1 in 33,
+  Sapphire up to 1 in 100, Aether up to 1 in 22,000. A rarer nail waits
+  for you, and the button says "Your strike!"; otherwise it shows "up to
+  1 in N". AUTO strikes don't move the combo, the lucky-perfect luck or a
+  frenzy (a double tap still lands). *Call:* AUTO keeps working while you
+  browse the menus, but not while you're out in the plaza (the bench is
+  held) and never in a boss fight. The client times the strikes
+  (`Run.nextCentre`, the closed-form moment the sway crosses the head) and
+  the server refuses an AUTO strike on a nail past the cap (`Run.canAuto`).
+- **The combo has no timer.** It no longer drains: only a miss or a lost
+  nail ends it. The bar under it shows how strong it makes your strikes.
+- **Training and hammer levels are gone** (`Logic/Training`, `Levels`, the
+  server's Training system and the Training tab are removed). A hammer's
+  Power is its template's. Profile v7 drops levels and EXP with no refund
+  (*call*: there was nothing to refund them into), drops run history, run
+  count and best run, and starts `totalDepth` from the old best depth. The
+  leaderstat is now Nails (nails driven, ever), and the Profile tab shows
+  Total Depth and Nails Driven in place of Best Depth and Furthest Nail.
+  The Hammers grid's Level sort is now a Luck sort.
+- **Sidebar.** The bottom tab bar is now a sidebar at the middle of the
+  left edge (Work, Hammers, Profile), in the same dark gold-rimmed style
+  with the open tab a gold pill. *Call:* it's a short column rather than
+  full height, so it keeps clear of Roblox's top-left buttons and a phone's
+  thumbstick. The pages sit right of it, their content centred on screen.
+  The coin pill stays top right; the combo moved under it.
+- **Crafting.** The recipes are the old ones (request 4 withdrew the new
+  rule), with the x2 Boost. The Crafting tab lists the hammers you hold
+  some of the recipe for, the most held first: every need counts up to
+  what it takes, by the copy (`Crafting.progress`, `Crafting.ordered`),
+  and each card shows its share ("62%") until it's ready to craft. A new
+  No Ingredients tab, where Run History was, lists the hammers you hold
+  nothing toward, greyed out, commonest first. The starter, which has no
+  recipe, sits last in Crafting.
+
 ## Two hundred materials
 
 The user asked for 200 materials "from the references i gave you". The
@@ -1102,3 +1198,11 @@ with their sheet in `tools/catalogue.py`.
   the right way to join up. If they jump at every joint, flip the sign of
   the phase in `ring_water` in `tools/plaza/build.py`. The re-uploaded
   environment model (bed colour) may still be in moderation review.
+- The always-on bench, AUTO, the sidebar and the two crafting tabs have
+  only been checked by the specs and the lint; none of it has been played
+  in Studio. Untried: how AUTO's timing looks against the drawn swing (it
+  strikes on the server clock at the moment the logic puts the hammer over
+  the head), how the snapped stub, split and next drop look after a lost
+  nail, the sidebar and stage sizes on a phone, and the AUTO button beside
+  STRIKE on narrow screens. There is no Luau type checker here, so type
+  errors that only Studio's analyzer would catch may remain.

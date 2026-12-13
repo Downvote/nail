@@ -1,20 +1,23 @@
 --!strict
 -- The Hammers tab, after its four reference screens. Four tabs along the
--- top (Hammers, Materials, Run History, Collection), each page with its
+-- top (Hammers, Materials, Crafting, No Ingredients), each page with its
 -- heading (a round badge, the title, a line under it and the gold rule).
 --
 --   Hammers     Categories on the left (All Hammers, Equipped, Favorites,
---               Recent, with counts), rarity checkboxes with counts and the
---               Auto-Sell Dupes switch; a searchable, sortable 4 x 4 grid of
+--               Recent, with counts), rarity checkboxes with counts and a
+--               Craft Hammers button; a searchable, sortable 4 x 4 grid of
 --               hammer cards (rarity tint, star, name, "1 in X") in pages;
---               and the picked hammer on the right: its preview and level,
---               rarity, material, chance and copies owned, stats, special
+--               and the picked hammer on the right: its preview, rarity,
+--               material, chance and copies owned, stats (its luck is the
+--               bench's while it's equipped), special
 --               effect, and Equip / Sell. Ticking rarities also offers to
 --               sell every plain hammer of them (under the grid).
 --   Materials   Every material, commonest first, five to a row: its slab in
---               3D, its name and "1 in X" ("???" until you break one).
---   Run History Your last runs: when, how far, how deep, coins, the find.
---   Collection  Every hammer there is (Screens/Collection).
+--               3D, its name, "1 in X" ("???" until you break one) and
+--               how many are in your stash.
+--   Crafting    The hammers you hold some of the recipe for, the most held
+--               first, and each one's recipe (Screens/Collection).
+--   No Ingredients  The hammers you hold nothing of the recipe for, greyed.
 --
 -- Everything is placed in the references' pixels (Forge.box on the
 -- 1672 x 941 screen); the tab strip and headings move a little between the
@@ -45,7 +48,7 @@ type HammerData = Types.HammerData
 type Profile = Types.Profile
 type Rect = Forge.Rect
 
-type SubTab = "hammers" | "materials" | "history" | "collection"
+type SubTab = "hammers" | "materials" | "collection" | "missing"
 type Category = "all" | "equipped" | "favorites" | "recent"
 type Slot = {
 	frame: Frame,
@@ -74,8 +77,8 @@ local DARK_INK = Color3.fromHex("#3A2208")
 local SUBTABS: { { id: SubTab, label: string, icon: string } } = {
 	{ id = "hammers", label = "Hammers", icon = "tabHammer" },
 	{ id = "materials", label = "Materials", icon = "tabCubes" },
-	{ id = "history", label = "Run History", icon = "tabClock" },
-	{ id = "collection", label = "Collection", icon = "tabChest" },
+	{ id = "collection", label = "Crafting", icon = "tabChest" },
+	{ id = "missing", label = "No Ingredients", icon = "lock" },
 }
 -- where each page's reference draws the four tabs
 local TABS_AT: { [SubTab]: Tabs } = {
@@ -84,12 +87,12 @@ local TABS_AT: { [SubTab]: Tabs } = {
 		y = { 15, 78 },
 		x = { { 259, 543 }, { 556, 836 }, { 850, 1132 }, { 1145, 1433 } },
 	},
-	history = { y = { 18, 79 }, x = { { 251, 533 }, { 545, 825 }, { 838, 1123 }, { 1134, 1419 } } },
 	collection = {
 		y = { 13, 71 },
 		x = { { 242, 500 }, { 515, 782 }, { 797, 1081 }, { 1096, 1373 } },
 	},
 }
+TABS_AT.missing = TABS_AT.collection
 local HEADINGS: { [SubTab]: Forge.HeadingSpec } = {
 	hammers = {
 		badge = "badgeAnvil",
@@ -111,23 +114,23 @@ local HEADINGS: { [SubTab]: Forge.HeadingSpec } = {
 		rule = { 515, 1195, 132.5, 854 },
 		ruleLook = { icon = 43, gap = 41, thick = 5 },
 	},
-	history = {
-		badge = "badgeClock",
-		badgeBox = { 61, 108, 154, 201 },
-		title = "Run History",
-		titleBox = { 182, 101.5, 580, 160.5 },
-		subtitle = `Your last {Config.HISTORY_LENGTH} runs.`,
-		subtitleBox = { 183, 161.5, 560, 189.5 },
-		rule = { 505, 1165, 151.5, 835 },
-		ruleLook = { icon = 50.5, gap = 43, thick = 6 },
-	},
 	collection = {
 		badge = "badgeCube",
 		badgeBox = { 94, 94, 183, 183 },
-		title = "Collection",
+		title = "Crafting",
 		titleBox = { 209, 84.5, 580, 141.5 },
-		subtitle = "Every hammer you've found.",
-		subtitleBox = { 210, 141.5, 640, 166.5 },
+		subtitle = "The recipes you hold the most of come first.",
+		subtitleBox = { 210, 141.5, 680, 166.5 },
+		rule = { 465, 1325, 126.5, 836 },
+		ruleLook = { icon = 42, gap = 39, thick = 4 },
+	},
+	missing = {
+		badge = "badgeCube",
+		badgeBox = { 94, 94, 183, 183 },
+		title = "No Ingredients",
+		titleBox = { 209, 84.5, 640, 141.5 },
+		subtitle = "Hammers you hold nothing toward yet.",
+		subtitleBox = { 210, 141.5, 680, 166.5 },
 		rule = { 465, 1325, 126.5, 836 },
 		ruleLook = { icon = 42, gap = 39, thick = 4 },
 	},
@@ -166,9 +169,9 @@ local SORTS: { Sort } = {
 		end,
 	},
 	{
-		label = "Level (High → Low)",
+		label = "Luck (High → Low)",
 		cmp = function(a, b)
-			local la, lb = Hammers.level(a), Hammers.level(b)
+			local la, lb = Hammers.stats(a).luck, Hammers.stats(b).luck
 			if la ~= lb then
 				return la > lb
 			end
@@ -505,32 +508,29 @@ local function buildLeft(root: Frame)
 	end
 	divider(panel, LEFT, 51, 322, 722)
 
-	local autoRect = Forge.rect(43, 745, 331, 808)
-	local autoSell = Forge.pill(
-		Forge.box(LEFT, autoRect.x0, autoRect.y0, autoRect.x1, autoRect.y1, {
-			Name = "AutoSell",
-			Text = "Auto-Sell Dupes: On",
+	-- hammers come from crafting: a way there
+	local craftRect = Forge.rect(43, 745, 331, 808)
+	local craft = Forge.pill(
+		Forge.box(LEFT, craftRect.x0, craftRect.y0, craftRect.x1, craftRect.y1, {
+			Name = "Craft",
+			Text = "Craft Hammers",
 			Parent = panel,
 		}),
 		"green",
 		function()
-			local profile = State.profile
-			if profile then
-				Actions.setAutoSell(not profile.autoSell)
-			end
+			setSub("collection")
 		end,
 		16
 	)
-	local label = autoSell:FindFirstChild("Label") :: TextLabel
+	local label = craft:FindFirstChild("Label") :: TextLabel
 	label.AnchorPoint = Vector2.new(0, 0.5)
 	label.Position = UDim2.fromScale((112 - 43) / 288, 0.5)
 	label.Size = UDim2.fromScale((322 - 112) / 288, 27 / 63)
 	label.TextXAlignment = Enum.TextXAlignment.Left
-	refs.autoSellIcon = Forge.refIcon("checkCircle", autoRect, 57, 755, 102, 800, {
-		ZIndex = autoSell.ZIndex + 1,
-		Parent = autoSell,
+	Forge.refIcon("crossedHammers", craftRect, 57, 755, 102, 800, {
+		ZIndex = craft.ZIndex + 1,
+		Parent = craft,
 	})
-	refs.autoSell = autoSell
 end
 
 ---------------------------------------------------------------------------
@@ -935,25 +935,6 @@ local function buildRight(root: Frame)
 	-- the hammer in a burst of light
 	refs.glowHolder = box(panel, RIGHT, 1097, 165, 1367, 435, { Name = "Glow" })
 	refs.detailPreview = box(panel, RIGHT, 1100, 196, 1350, 432, { Name = "Preview", ZIndex = 2 })
-	-- its level, in a small dark tag under it
-	local levelTag = Forge.inset(
-		Forge.box(RIGHT, 1118, 396, 1196, 426, { Name = "Level", ZIndex = 3, Parent = panel }),
-		Color3.fromHex("#1E1413"),
-		Color3.fromHex("#C8873E"),
-		10,
-		1.5
-	)
-	refs.detailLevel = Forge.label({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.84, 0.72),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = RC.goldText,
-		Text = "Lv 1",
-		ZIndex = 4,
-		Parent = levelTag,
-	}, 1.5)
-
 	refs.detailName = Forge.title(
 		Forge.box(RIGHT, 1300, 219, 1624, 266, {
 			TextXAlignment = Enum.TextXAlignment.Right,
@@ -1245,97 +1226,36 @@ local function buildMaterials(root: Frame)
 			Text = Format.chance(material.chance),
 			Parent = pill,
 		}, 2)
-		materialCards[material.id] = { swatch = slab, unknown = unknown, name = name }
-	end
-end
-
----------------------------------------------------------------------------
--- Run History
----------------------------------------------------------------------------
-local HIS_PANEL = Forge.rect(58, 218, 1615, 808)
-local HIS_LIST = Forge.rect(80, 316, 1594, 796)
-local HIS_ROW = 70
-local HIS_STEP = 80
-local HIS_COLUMNS: { { label: string, center: number } } = {
-	{ label = "When", center = 200 },
-	{ label = "Nail Reached", center = 528 },
-	{ label = "Depth", center = 771 },
-	{ label = "Coins", center = 1025 },
-	{ label = "Featured Find", center = 1348 },
-}
-
-local function ago(time: number): string
-	local seconds = math.max(0, os.time() - time)
-	if seconds < 60 then
-		return "just now"
-	elseif seconds < 3600 then
-		return `{math.floor(seconds / 60)}m ago`
-	elseif seconds < 86400 then
-		return `{math.floor(seconds / 3600)}h ago`
-	end
-	return `{math.floor(seconds / 86400)}d ago`
-end
-
-local function buildHistory(root: Frame)
-	local holder = UI.new("Frame", {
-		Name = "History",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Visible = false,
-		Parent = root,
-	}) :: Frame
-	subPages.history = holder
-	local panel = Forge.goldPanel(
-		Forge.box(SCREEN, HIS_PANEL.x0, HIS_PANEL.y0, HIS_PANEL.x1, HIS_PANEL.y1, {
-			Name = "Panel",
-			Parent = holder,
-		}),
-		30
-	)
-	local headerRect = Forge.rect(88, 242, 1585, 306)
-	local header = Forge.inset(
-		Forge.box(HIS_PANEL, headerRect.x0, headerRect.y0, headerRect.x1, headerRect.y1, {
-			Name = "Header",
-			Parent = panel,
-		}),
-		Color3.new(1, 1, 1),
-		Color3.fromHex("#6E5048"),
-		12,
-		1.5
-	)
-	UI.new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromHex("#4A3430"), Color3.fromHex("#382624")),
-		Rotation = 90,
-		Parent = header,
-	})
-	for _, column in HIS_COLUMNS do
-		local c = column.center
-		word(header, headerRect, c - 140, 254, c + 140, 292, {
+		-- how many are in the stash, top right
+		local stash = Forge.inset(
+			Forge.box(r, x0 + MAT_W - 92, y0 + 12, x0 + MAT_W - 12, y0 + 50, {
+				Name = "Stash",
+				Visible = false,
+				ZIndex = card.ZIndex + 2,
+				Parent = card,
+			}),
+			Color3.fromHex("#2A1A16"),
+			Color3.fromHex("#86CC5E"),
+			14,
+			2
+		)
+		local stashCount = Forge.label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.82, 0.66),
 			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = RC.goldText,
-			Text = column.label,
+			Text = "x0",
+			ZIndex = stash.ZIndex + 1,
+			Parent = stash,
 		}, 2)
+		materialCards[material.id] = {
+			swatch = slab,
+			unknown = unknown,
+			name = name,
+			stash = stash,
+			stashCount = stashCount,
+		}
 	end
-	refs.historyList = UI.new(
-		"ScrollingFrame",
-		Forge.box(HIS_PANEL, HIS_LIST.x0, HIS_LIST.y0, HIS_LIST.x1, HIS_LIST.y1, {
-			Name = "List",
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			CanvasSize = UDim2.fromScale(0, 1),
-			ScrollBarThickness = 5,
-			ScrollBarImageColor3 = Color3.fromHex("#E8A848"),
-			ScrollBarImageTransparency = 0.2,
-			ScrollingDirection = Enum.ScrollingDirection.Y,
-			Parent = panel,
-		})
-	)
-	refs.historyEmpty = word(panel, HIS_PANEL, 300, 500, 1370, 545, {
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = RC.muted,
-		Text = "No runs yet. Your runs show up here.",
-		Visible = false,
-	}, 1)
 end
 
 ---------------------------------------------------------------------------
@@ -1355,7 +1275,6 @@ function Inventory.build(parent: Frame)
 	buildCentre(hammers)
 	buildRight(hammers)
 	buildMaterials(parent)
-	buildHistory(parent)
 	Collection.build(parent)
 	styleSubTabs()
 end
@@ -1524,9 +1443,6 @@ local function refreshLeft(profile: Profile)
 		then "Nothing to sell"
 		elseif bulkArmed then `Sure? +{Format.number(total)}`
 		else `Sell {count}: {Format.number(total)}`
-	refs.autoSell.Text = if profile.autoSell then "Auto-Sell Dupes: On" else "Auto-Sell Dupes: Off"
-	Forge.stylePill(refs.autoSell, if profile.autoSell then "green" else "grey")
-	refs.autoSellIcon.Visible = profile.autoSell
 end
 
 -- the rarity pill's fill for the reference's Legendary; the rest take
@@ -1551,7 +1467,6 @@ local function refreshDetails(profile: Profile)
 	local equipped = hammer.id == profile.equipped
 	refs.detailTitle.Text = if equipped then "Equipped Hammer" else "Selected Hammer"
 	refs.detailName.Text = template.name
-	refs.detailLevel.Text = Forge.levelText(hammer)
 	refs.detailRarity.Text = template.rarity
 	local legendary = template.rarity == "Legendary"
 	refs.rarityFill.Color = if legendary
@@ -1593,7 +1508,7 @@ local function refreshDetails(profile: Profile)
 		Forge.glow(refs.glowHolder, burst, 1)
 	end
 
-	local attributes = Forge.attributes(template.stats, (Hammers.level(hammer)))
+	local attributes = Forge.attributes(template.stats)
 	for i, column in statColumns do
 		column.value.Text = attributes[i].value
 	end
@@ -1627,69 +1542,9 @@ local function refreshMaterials(profile: Profile)
 		card.unknown.Visible = not known
 		card.swatch.Visible = known
 		card.name.Text = if known then material.name else "???"
-	end
-end
-
-local function refreshHistory(profile: Profile)
-	local list = refs.historyList :: ScrollingFrame
-	for _, child in list:GetChildren() do
-		if child:IsA("Frame") then
-			child:Destroy()
-		end
-	end
-	local runs = #profile.history
-	refs.historyEmpty.Visible = runs == 0
-	local viewH = HIS_LIST.y1 - HIS_LIST.y0
-	local canvasH = math.max(viewH, 12 + runs * HIS_STEP)
-	list.CanvasSize = UDim2.fromScale(0, canvasH / viewH)
-	local canvas = Forge.rect(HIS_LIST.x0, HIS_LIST.y0, HIS_LIST.x1, HIS_LIST.y0 + canvasH)
-	for i, record in profile.history do
-		local y0 = HIS_LIST.y0 + 6 + (i - 1) * HIS_STEP
-		local y = y0 + HIS_ROW / 2
-		local r = Forge.rect(88, y0, 1585, y0 + HIS_ROW)
-		local row = Forge.inset(
-			Forge.box(canvas, r.x0, r.y0, r.x1, r.y1, { Name = `Run{i}`, Parent = list }),
-			Color3.fromHex("#2A1B19"),
-			Color3.fromHex("#6A4A3E"),
-			14,
-			1.5
-		)
-		Forge.refIcon("clockRow", r, 122, y - 20, 162, y + 20, { Parent = row })
-		local function cell(x0: number, x1: number, text: string, center: boolean?, color: Color3?)
-			word(row, r, x0, y - 17, x1, y + 17, {
-				TextXAlignment = if center
-					then Enum.TextXAlignment.Center
-					else Enum.TextXAlignment.Left,
-				TextColor3 = color or CREAM,
-				Text = text,
-			}, 1.5)
-		end
-		cell(188, 380, ago(record.time))
-		cell(410, 585, `Nail {record.level}`, true)
-		cell(706, 900, Format.depth(record.depth))
-		Forge.refIcon(Forge.COIN, r, 936, y - 19, 974, y + 19, { Parent = row })
-		cell(993, 1160, Format.number(record.coins))
-		local rarest = if record.rarest then Config.MATERIAL_BY_ID[record.rarest] else nil
-		local template = if rarest then Config.HAMMER_BY_ID[rarest.hammer] else nil
-		if template then
-			-- the run's rarest material's hammer, in its rarity's colour
-			local tint = Forge.rarityText(template.rarity)
-			Forge.refIcon(
-				"hammerFind",
-				r,
-				1180,
-				y - 21,
-				1222,
-				y + 21,
-				{ Color = tint, Parent = row }
-			)
-			cell(1250, 1580, template.name, false, tint)
-		else
-			box(row, r, 1186, y - 1.5, 1215, y + 1.5, {
-				BackgroundColor3 = CREAM,
-				BackgroundTransparency = 0,
-			})
-		end
+		local count = (profile.materials or {})[material.id] or 0
+		card.stash.Visible = count > 0
+		card.stashCount.Text = `x{Format.number(count)}`
 	end
 end
 
@@ -1701,23 +1556,22 @@ function rebuild()
 	for id, holder in subPages do
 		holder.Visible = id == sub
 	end
-	Collection.show(sub == "collection")
+	local crafting = sub == "collection" or sub == "missing"
+	Collection.show(crafting, if sub == "missing" then "none" else "some")
 	if sub == "hammers" then
 		refreshLeft(profile)
 		fillGrid(visibleHammers(profile), profile)
 		refreshDetails(profile)
 	elseif sub == "materials" then
 		refreshMaterials(profile)
-	elseif sub == "collection" then
-		Collection.refresh(profile)
 	else
-		refreshHistory(profile)
+		Collection.refresh(profile)
 	end
 end
 
 -- Pages of cards are cheap to re-point, but there is no point while the tab
--- is hidden (say, in a run, when every finished nail pushes the profile):
--- it catches up when it opens.
+-- is hidden (at the bench, every finished nail pushes the profile): it
+-- catches up when it opens.
 function Inventory.refresh()
 	if page and page.Visible then
 		rebuild()
@@ -1734,7 +1588,7 @@ function Inventory.opened()
 	rebuild() -- the page isn't visible yet, so rebuild directly
 end
 
--- The sub-page showing ("hammers", "materials", "history", "collection").
+-- The sub-page showing ("hammers", "materials", "collection", "missing").
 function Inventory.sub(): string
 	return sub
 end
@@ -1747,7 +1601,7 @@ end
 function Inventory.frame(t: number)
 	local visible = page ~= nil and page.Visible
 	Forge.turn(detailShown, visible and sub == "hammers", t, 0.6, 0.6)
-	if visible and sub == "collection" then
+	if visible and (sub == "collection" or sub == "missing") then
 		Collection.frame(t)
 	end
 end

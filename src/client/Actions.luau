@@ -3,10 +3,8 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local Run = require(ReplicatedStorage.Shared.Logic.Run)
 local State = require(script.Parent.State)
 local Fade = require(script.Parent.Fade)
 
@@ -40,9 +38,9 @@ local function travel(to: "plaza" | "bench"): boolean
 	return where() == to
 end
 
--- Out of the workshop into the plaza (from the bench, between runs).
+-- Out of the workshop into the plaza. The bench holds while you're out.
 function Actions.goOutside()
-	if State.mode ~= "menu" or State.outside or State.travelling or not State.profile then
+	if State.outside or State.travelling or not State.profile then
 		return
 	end
 	task.spawn(travel, "plaza")
@@ -58,48 +56,6 @@ function Actions.goHome(after: (() -> ())?)
 			after()
 		end
 	end)
-end
-
--- From the menu, or straight from a run's summary (AGAIN!). Not while
--- training or in a run; from the plaza, back to the bench first.
-function Actions.startRun()
-	local mode = State.mode
-	if (mode ~= "menu" and mode ~= "summary") or not State.profile or State.travelling then
-		return
-	end
-	if State.outside then
-		Actions.goHome(Actions.startRun)
-		return
-	end
-	State.run = nil -- the last run's nail shouldn't linger while we wait
-	State.setMode("starting")
-	Net.event("StartRun"):FireServer()
-	task.delay(4, function()
-		if State.mode == "starting" then
-			State.setMode("menu") -- no answer; let them try again
-		end
-	end)
-end
-
-function Actions.endRun()
-	if State.mode == "run" then
-		Net.event("EndRun"):FireServer()
-	end
-end
-
--- Pause, or carry on. Predicted at once (the hammer stops, or starts again
--- from the left); the server's answer replaces the prediction.
-function Actions.setPaused(paused: boolean)
-	local run = State.run
-	if State.mode ~= "run" or not run or not run.active then
-		return
-	end
-	local now = Workspace:GetServerTimeNow()
-	local changed = if paused then Run.pause(run, now) else Run.resume(run, now)
-	if changed then
-		Net.event("PauseRun"):FireServer(paused)
-		State.RunChanged:Fire(run)
-	end
 end
 
 -- Star or unstar a hammer (starred ones never sell in bulk).
@@ -126,33 +82,21 @@ function Actions.sellRarity(rarityId: string)
 	Net.event("SellRarity"):FireServer(rarityId)
 end
 
--- Turn selling duplicates as materials give them on or off. The switch shows the
--- new setting at once (Collection), but the profile only changes when the
--- server's copy arrives.
-function Actions.setAutoSell(on: boolean)
-	Net.event("SetAutoSell"):FireServer(on)
+-- Craft a hammer from the stash. The server checks the recipe; the new
+-- hammer shows when its copy of the profile arrives.
+function Actions.craft(templateId: string)
+	Net.event("Craft"):FireServer(templateId)
 end
 
--- Training: the camera goes to the bench at once and the server starts the
--- blows. If the server says no (or later says training stopped), Sync puts
--- the menu back. From the plaza, back to the bench first.
-function Actions.startTraining()
-	if State.mode ~= "menu" or not State.profile or State.travelling then
-		return
-	end
-	if State.outside then
-		Actions.goHome(Actions.startTraining)
-		return
-	end
-	State.setMode("train")
-	Net.event("Train"):FireServer(true)
+-- Boosts one recipe's materials at the bench (nil: no boost).
+function Actions.boost(templateId: string?)
+	Net.event("Boost"):FireServer(templateId or false)
 end
 
-function Actions.stopTraining()
-	if State.mode == "train" then
-		State.setMode("menu")
-	end
-	Net.event("Train"):FireServer(false)
+-- AUTO on or off. The hammer strikes by itself (RunController) on nails
+-- up to its cap; the server checks every AUTO strike (Run.canAuto).
+function Actions.setAuto(on: boolean)
+	State.setAuto(on)
 end
 
 return Actions

@@ -3,14 +3,14 @@ return function(T)
 	local Config = T.requireSrc("shared/Config")
 	local Run = T.requireSrc("shared/Logic/Run")
 	local Materials = T.requireSrc("shared/Logic/Materials")
-	local Training = T.requireSrc("shared/Logic/Training")
+	local Stats = T.requireSrc("shared/Logic/Stats")
 
 	local NOW = 1000
 	local SEED = 12345
 	-- a hammer with `power` more than its own (what training used to add)
 	local function statsFor(templateId: string, power: number?)
 		local template = Config.HAMMER_BY_ID[templateId]
-		return Training.statsWithPower(template, template.stats.power + (power or 0))
+		return Stats.withPower(template, template.stats.power + (power or 0))
 	end
 	local starter = statsFor("rusty")
 	local GAP = Config.MIN_STRIKE_GAP
@@ -87,7 +87,7 @@ return function(T)
 	end)
 
 	describe("canStrike", function()
-		it("rejects strikes before the sway, replays and finished runs; no cooldown", function()
+		it("rejects strikes before the sway, replays and a held bench; no cooldown", function()
 			local s = fresh()
 			local ok, reason = Run.canStrike(s, NOW + 0.1)
 			expect(ok).toBe(false)
@@ -98,8 +98,10 @@ return function(T)
 			local again, why = Run.canStrike(s, t)
 			expect(again).toBe(false)
 			expect(why).toBe("tooSoon")
-			s.active = false
-			expect((Run.canStrike(s, t + 1))).toBe(false)
+			Run.pause(s, t + 0.5)
+			local held, because = Run.canStrike(s, t + 1)
+			expect(held).toBe(false)
+			expect(because).toBe("paused")
 		end)
 	end)
 
@@ -123,7 +125,7 @@ return function(T)
 			expect(s.bend).toBeGreaterThan(0)
 		end)
 
-		it("snaps the nail on repeated glancing blows and ends the run", function()
+		it("snaps the nail on repeated glancing blows, and it's lost", function()
 			local s = fresh()
 			local t = s.swayStart
 			local last
@@ -138,7 +140,44 @@ return function(T)
 				end
 			end
 			expect(last.snapped).toBe(true)
-			expect(s.active).toBe(false)
+			expect(#last.found).toBe(0)
+			expect(last.nailCompleted).toBe(false)
+		end)
+
+		it("a lost nail gives nothing; the next one comes after a breather", function()
+			local s = fresh()
+			local queued = s.upcoming[1]
+			s.nailOffs = Config.OFF_SNAP - 1
+			s.luckBonus = 3
+			local t = s.swayStart
+			local outcome
+			for _ = 1, 20 do
+				outcome, t = (function()
+					local _, good, contact = Run.windows(starter, Run.nail(s))
+					local at = nextAlignedTime(s, t + GAP, function()
+						return Run.headOffset(s.depth, s.bend) + (good + contact) / 2
+					end)
+					return Run.strike(s, at, starter), at
+				end)()
+				if outcome.snapped then
+					break
+				end
+			end
+			expect(outcome.snapped).toBe(true)
+			expect(s.active).toBe(true)
+			expect(s.lost).toBe(1)
+			expect(s.level).toBe(2)
+			expect(s.nailsDriven).toBe(0)
+			expect(s.material).toBe(queued)
+			expect(#s.upcoming).toBe(Config.MATERIAL_QUEUE)
+			expect(s.depth).toBe(0)
+			expect(s.bend).toBe(0)
+			expect(s.nailOffs).toBe(0)
+			expect(s.comboCount).toBe(0)
+			expect(Run.comboFillAt(s, t)).toBe(0)
+			expect(s.luckBonus).toBe(0)
+			expect(s.swayStart >= t + Config.SNAP_BREATHER).toBe(true)
+			expect((Run.canStrike(s, s.swayStart + 0.01))).toBe(true)
 		end)
 
 		-- Glance off alternate sides of the head, so the nail stays nearly straight.
@@ -162,7 +201,7 @@ return function(T)
 				expect(math.abs(s.bend) < 1).toBe(true)
 				expect(outcome.snapped).toBe(n == Config.OFF_SNAP)
 			end
-			expect(s.active).toBe(false)
+			expect(s.lost).toBe(1)
 			expect(outcome.depthGained).toBe(0)
 		end)
 
@@ -233,20 +272,22 @@ return function(T)
 	end)
 
 	describe("combo", function()
-		it("holds during the grace period, then drains to zero", function()
+		it("has no timer: the bar holds until a miss empties it", function()
 			local s = fresh()
 			local t = firstCenterTime(s)
 			Run.strike(s, t, starter)
-			local fill = s.comboFill
-			expect(Run.comboFillAt(s, t + s.comboGrace * 0.9)).toBe(fill)
-			expect(Run.comboFillAt(s, t + 60)).toBe(0)
+			local fill, count = s.comboFill, s.comboCount
+			expect(fill).toBeGreaterThan(0)
+			expect(Run.comboFillAt(s, t + 3600)).toBe(fill)
+			expect(Run.comboCountAt(s, t + 3600)).toBe(count)
+			local miss = Run.strike(s, t + 3600 + s.swayPeriod * 0.25, starter)
+			expect(miss.quality).toBe("Miss")
+			expect(Run.comboFillAt(s, t + 3601)).toBe(0)
+			expect(Run.comboCountAt(s, t + 3601)).toBe(0)
 		end)
 
-		it("every hammer holds the bar as long; combo gain fills it faster", function()
+		it("combo gain fills the bar faster", function()
 			local fast = statsFor("titanobsidian")
-			local s = Run.new(NOW, fast, SEED)
-			expect(s.comboGrace).toBe(Config.COMBO_GRACE)
-			expect(s.comboDrain).toBe(Config.COMBO_DRAIN)
 			local a, b = fresh(), fresh(fast)
 			b.boss = nil
 			b.material = "balsa"
@@ -290,19 +331,23 @@ return function(T)
 			end
 		)
 
-		it("slows back to the base speed when the combo runs dry", function()
+		it("slows back to the base speed after a miss", function()
 			local stats = table.clone(starter)
 			stats.rank = 1
 			local s = fresh(stats)
 			s.material = "gold"
-			s.comboCount = 5
-			Run.retimeSway(s, NOW, 0)
+			s.comboCount, s.comboFill = 5, 0.5
+			Run.retimeSway(s, s.swayStart, 0)
 			local base = Config.NAIL.swayPeriod
 			expect(Run.swayBase(s)).toBeNear(base)
 			expect(s.swayPeriod).toBeNear(base / Run.swaySpeed(5))
-			s.swaySlowAt = NOW + 1
-			local a, b = Run.swayPhase(s, NOW + 2), Run.swayPhase(s, NOW + 3)
-			expect(b - a).toBeNear(1 / base)
+			-- still fast an hour later: nothing runs dry by itself
+			local later = s.swayStart + 3600
+			local a, b = Run.swayPhase(s, later), Run.swayPhase(s, later + 1)
+			expect(b - a).toBeNear(Run.swaySpeed(5) / base)
+			local t = s.swayStart + s.swayPeriod * 2.5 -- far right: a miss
+			expect(Run.strike(s, t, stats).quality).toBe("Miss")
+			expect(s.swayPeriod).toBeNear(base)
 		end)
 
 		it("keeps a boss's own timing", function()
@@ -363,8 +408,8 @@ return function(T)
 			end
 			expect(driven ~= nil).toBe(true)
 			expect(driven.found[1]).toBe("balsa")
-			expect(s.found[1]).toBe("balsa")
 			expect(s.level).toBe(2)
+			expect(s.lost).toBe(0)
 			expect(Materials.exists(s.material)).toBe(true)
 			expect(s.depth).toBe(0)
 		end)
@@ -377,13 +422,16 @@ return function(T)
 			expect(Run.rollMaterial(a, starter, NOW)).toBe(Run.rollMaterial(b, starter, NOW))
 		end)
 
-		it("each break adds the hammer's luck, so a luckier hammer climbs faster", function()
+		it("the luck is the hammer's own, the same however many nails are broken", function()
 			local s = fresh()
 			expect(Run.luck(s, starter, NOW)).toBe(1)
-			s.nailsDriven = 9
-			expect(Run.luck(s, starter, NOW)).toBeNear(1 + 9 * Config.LUCK_PER_BREAK)
+			s.nailsDriven, s.level = 500, 501
+			expect(Run.luck(s, starter, NOW)).toBe(1)
 			local lucky = statsFor("nebula")
-			expect(Run.luck(s, lucky, NOW)).toBeGreaterThan(Run.luck(s, starter, NOW) * 10)
+			expect(Run.luck(s, lucky, NOW)).toBeNear(lucky.luck)
+			s.nailsDriven, s.level = 0, 1
+			expect(Run.luck(s, lucky, NOW)).toBeNear(lucky.luck)
+			expect(lucky.luck).toBeGreaterThan(10)
 		end)
 
 		it("the breather is longer for rarer reveals and a boss's entrance", function()
@@ -432,7 +480,7 @@ return function(T)
 			end
 		end)
 
-		it("rolls each one with the luck the run will have when it comes up", function()
+		it("rolls each one from its own level's draw", function()
 			local s = Run.new(NOW, starter, 77)
 			for i, id in s.upcoming do
 				local later = Run.clone(s)
@@ -507,7 +555,6 @@ return function(T)
 			local s = fresh(stats)
 			s.comboCount = stats.frenzyEvery - 1
 			s.comboFill = 0.5
-			s.comboTime = s.swayStart
 			local t = firstCenterTime(s)
 			local outcome = Run.strike(s, t, stats)
 			expect(outcome.frenzy).toBe(true)
@@ -517,11 +564,97 @@ return function(T)
 			)
 		end)
 
-		it("lucky perfects add luck", function()
+		it("lucky perfects add luck, up to a ceiling", function()
 			local stats = statsFor("aether")
 			local s = fresh(stats)
-			Run.strike(s, firstCenterTime(s), stats)
+			s.comboCount, s.comboFill = 1, 0.1
+			for _ = 1, 200 do
+				Run.strike(s, Run.nextCentre(s, s.lastStrike + GAP) :: number, stats)
+			end
+			expect(s.luckBonus).toBeNear(stats.luck * Config.LUCKY_PERFECT_MAX)
+		end)
+
+		it("lucky perfects add luck, until the combo breaks", function()
+			local stats = statsFor("aether")
+			local s = fresh(stats)
+			local t = firstCenterTime(s)
+			Run.strike(s, t, stats)
 			expect(s.luckBonus).toBeNear(stats.luckyPerfect * stats.luck)
+			expect(Run.luck(s, stats, t)).toBeNear(stats.luck + s.luckBonus)
+			-- it lasts as long as the combo; a miss clears it
+			expect(Run.luck(s, stats, t + 3600)).toBeNear(stats.luck + s.luckBonus)
+			local miss = Run.strike(s, t + s.swayPeriod * 0.25, stats)
+			expect(miss.quality).toBe("Miss")
+			expect(s.luckBonus).toBe(0)
+			expect(Run.luck(s, stats, t + 1)).toBeNear(stats.luck)
+		end)
+	end)
+
+	describe("auto", function()
+		it("hammers the commonest AUTO_SHARE of what the hammer's luck finds", function()
+			for _, id in { "rusty", "nebula", "aether", "celestial" } do
+				local stats = statsFor(id)
+				local cap = Run.autoCap(stats)
+				local auto = 0
+				for _, material in Materials.playable() do
+					if material.chance <= cap.chance then
+						auto += Materials.odds(material, stats.luck)
+					end
+				end
+				expect(auto >= Config.AUTO_SHARE - 1e-9).toBe(true)
+				-- and not much more: the cap is the last material it takes to get there
+				expect(auto - Materials.odds(cap, stats.luck) < Config.AUTO_SHARE).toBe(true)
+			end
+			expect(Run.autoCap(statsFor("nebula")).chance).toBeGreaterThan(
+				Run.autoCap(starter).chance
+			)
+		end)
+
+		it("only on nails no rarer than its cap", function()
+			local s = fresh()
+			local cap = Run.autoCap(starter)
+			s.material = cap.id
+			expect(Run.canAuto(s, starter)).toBe(true)
+			for _, material in Materials.playable() do
+				if material.chance > cap.chance then
+					s.material = material.id
+					break
+				end
+			end
+			expect(Run.canAuto(s, starter)).toBe(false)
+		end)
+
+		it("lands right over the head: a Perfect", function()
+			local s = fresh()
+			local t = s.swayStart
+			for _ = 1, 6 do
+				t = Run.nextCentre(s, math.max(t, s.lastStrike) + GAP) :: number
+				local outcome = Run.strike(s, t, starter, true)
+				expect(outcome.quality).toBe("Perfect")
+				if outcome.nailCompleted then
+					break
+				end
+			end
+			expect(Run.nextCentre(s, t) :: number).toBeGreaterThan(t)
+			Run.pause(s, t + 0.01)
+			expect(Run.nextCentre(s, t + 0.02)).toBe(nil)
+		end)
+
+		it("leaves the combo just as it was, and drives the nail", function()
+			local stats = statsFor("aether") -- lucky perfects
+			local s = fresh(stats)
+			s.comboCount, s.comboFill = 3, 0.4
+			Run.retimeSway(s, s.swayStart, 0)
+			local period = s.swayPeriod
+			local t = Run.nextCentre(s, s.swayStart) :: number
+			local outcome = Run.strike(s, t, stats, true)
+			expect(outcome.quality).toBe("Perfect")
+			expect(outcome.depthGained).toBeGreaterThan(0)
+			expect(s.comboCount).toBe(3)
+			expect(s.comboFill).toBe(0.4)
+			expect(s.swayPeriod).toBeNear(period)
+			expect(s.luckBonus).toBe(0)
+			expect(outcome.frenzy).toBe(false)
 		end)
 	end)
 
@@ -563,7 +696,7 @@ return function(T)
 			expect(n).toBeLessThan(13)
 		end)
 
-		it("a nail takes as many strikes at the end of a long run as at its start", function()
+		it("a nail takes as many strikes after many nails as on the first", function()
 			for _, id in { "balsa", "steel", "gold", "topaz" } do
 				expect(strikesToDrive(starter, id, 60)).toBe(strikesToDrive(starter, id, 1))
 			end
@@ -590,7 +723,7 @@ return function(T)
 				for _, template in Config.HAMMERS do
 					local own = Materials.get(template.id)
 					if not own.boss and template.chance >= 10 and #counts < 400 then
-						local stats = Training.statsWithPower(template, template.stats.power)
+						local stats = Stats.withPower(template, template.stats.power)
 						table.insert(counts, strikesToDrive(stats, template.id))
 					end
 				end
@@ -626,7 +759,7 @@ return function(T)
 			error(`no material between 1 in {lo} and 1 in {hi}`)
 		end
 		local hammer = hammerOf(1000, 3000)
-		local stats = Training.statsWithPower(hammer, hammer.stats.power)
+		local stats = Stats.withPower(hammer, hammer.stats.power)
 
 		it("knows its own rarity", function()
 			expect(stats.rank).toBe(hammer.chance)
@@ -783,70 +916,6 @@ return function(T)
 			legend.rank = 1e9
 			legend.strike *= 100
 			expect(Run.strikesLeft(s, legend, s.swayStart)).toBe(Config.EASE_MIN_STRIKES)
-		end)
-
-		it("climbs through commoner materials as fast as ever, up to its knee", function()
-			local s = fresh(stats)
-			expect(Run.luck(s, stats, NOW)).toBe(1)
-			local knee = Run.luckKnee(hammer.chance)
-			expect(knee < hammer.chance / 10).toBe(true)
-			for n = 1, Config.LUCK_REACH_BREAKS do
-				s.nailsDriven = n
-				local fast = (Config.LUCK_REACH * hammer.chance) ^ (n / Config.LUCK_REACH_BREAKS)
-				expect(Run.luck(s, stats, NOW) >= math.min(knee, fast) - 1e-6).toBe(true)
-			end
-			-- the starter has no rarity to reach for
-			expect(Run.luck(s, starter, NOW)).toBeNear(1 + s.nailsDriven * Config.LUCK_PER_BREAK)
-		end)
-
-		-- materials broken, on average, before the first one rarer than it
-		local function wait(template): number
-			local st = Training.statsWithPower(template, template.stats.power)
-			local s = fresh(st)
-			local above = math.huge
-			for _, material in Materials.playable() do
-				if material.chance > template.chance then
-					above = material.chance
-					break
-				end
-			end
-			local alive, total = 1, 0
-			for n = 0, 20000 do
-				s.nailsDriven = n
-				total += alive
-				alive *= 1 - math.min(1, Run.luck(s, st, NOW) / above)
-				if alive < 1e-6 then
-					break
-				end
-			end
-			return total
-		end
-
-		it("takes quite a few materials to find one rarer than itself", function()
-			expect(wait(hammerOf(80, 130))).toBeGreaterThan(9)
-			expect(wait(hammerOf(1000, 3000))).toBeGreaterThan(20)
-			expect(wait(hammerOf(10000, 30000))).toBeGreaterThan(40)
-			expect(wait(hammerOf(100000, 300000))).toBeGreaterThan(65)
-		end)
-
-		it("takes longer the rarer the hammer", function()
-			local last = 0
-			for _, band in { { 80, 130 }, { 1000, 3000 }, { 10000, 30000 }, { 100000, 300000 } } do
-				local w = wait(hammerOf(band[1], band[2]))
-				expect(w).toBeGreaterThan(last)
-				last = w
-			end
-		end)
-
-		it("never climbs slower than a plain hammer", function()
-			for _, template in Config.HAMMERS do
-				local st = Training.statsWithPower(template, template.stats.power)
-				local s = fresh(st)
-				for _, n in { 0, 1, 5, 20, 100, 1000 } do
-					s.nailsDriven = n
-					expect(Run.luck(s, st, NOW) >= 1 + n * Config.LUCK_PER_BREAK - 1e-9).toBe(true)
-				end
-			end
 		end)
 	end)
 end

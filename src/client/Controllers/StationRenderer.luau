@@ -1,7 +1,7 @@
 --!strict
 -- Draws every bench's nail and swinging hammer locally. Other players'
 -- benches render from replicated attributes; your own bench renders from the
--- predicted run so strikes feel instant.
+-- predicted bench so strikes feel instant.
 --
 -- Hammer rig: the handle comes back from the head toward the camera and off
 -- to the right, to a grip point in front of the plank, as if the camera were
@@ -111,11 +111,11 @@ local NEXT_BLOCK_DELAY = 0.3 -- after the split
 local DROP_HEIGHT = 6
 local DROP_GRAVITY = 90 -- studs/s²: a quick fall that speeds up all the way down
 local DROP_HOPS = { 0.16, 0.045 } -- the little bounces after it lands, in studs
--- Training: the hammer works a practice nail by itself, a blow at a time as
--- the server ticks. Each blow drives it a step; once flush it pops out and a
--- fresh one goes in.
-local TRAIN_STRENGTH = 1 + 0.4 * Config.COMBO_BONUS -- swings at 40% power
-local TRAIN_RESET_DELAY = 0.5 -- after the flush blow lands
+-- A lost nail (snapped, or torn out) stands as a jagged stub this long
+-- after the blow, then its block splits like a finished one's and the next
+-- material drops in: most of the extra breather the logic gives it
+-- (Config.SNAP_BREATHER), so the next block still lands before the swing.
+local LOST_HOLD = FLUSH_TIME + 0.75 * Config.SNAP_BREATHER
 
 -- Impacts
 local SPARK_COLORS = ColorSequence.new(Color3.fromHex("#FFF1C9"), Color3.fromHex("#FF7A1F"))
@@ -174,12 +174,11 @@ type Visual = {
 	bend: number,
 	swayStart: number,
 	swayPeriod: number,
-	swaySlowAt: number,
 	pausedAt: number,
-	level: number, -- the nail being driven (finishing one moves this on)
+	level: number, -- the nail being driven (finishing or losing one moves this on)
+	lost: number, -- the last nail lost (0: none)
 	material: string,
-	snapped: boolean,
-	boss: Types.BossState?, -- your own run's fight, when there is one
+	boss: Types.BossState?, -- your own fight, when there is one
 }
 
 -- A boss fight's other two nails (the bench's own nail is the middle one),
@@ -226,7 +225,6 @@ type Slam = {
 	isLocal: boolean,
 	snapped: boolean,
 	completed: boolean, -- this strike finished the nail
-	training: boolean, -- a practice blow (softer sound and camera)
 	power: number, -- 0..1
 	downTime: number,
 	windup: number,
@@ -310,7 +308,7 @@ type View = {
 	nailShank: { BasePart },
 	nailFrame: CFrame, -- where the nail was last drawn (the shank's top, along the nail)
 	nailShown: number, -- 2 whole, 1 head gone, 0 hidden (-1 before the first frame)
-	boss: BossRig?, -- built while your own run fights a boss
+	boss: BossRig?, -- built while your own bench fights a boss
 	bossStruck: number, -- the boss nail the last blow came down on
 	fx: Attachment, -- sparks and the flash, at the point of impact
 	groundFx: Attachment, -- dust, where something meets the block
@@ -365,8 +363,10 @@ type View = {
 	dropStart: number,
 	dropGo: boolean, -- the next block has started to fall (its paint is in, or it can't wait)
 	snapShown: boolean,
-	-- smooth hammer jumps when the sway is re-timed (run start, new nail, run
-	-- end, server correction): the jump fades out, the motion is never delayed
+	lostHold: boolean, -- the block standing in is a lost nail's: its stub shows until it splits
+	-- smooth hammer jumps when the sway is re-timed (a new nail, the bench
+	-- held, a server correction): the jump fades out, the motion is never
+	-- delayed
 	swayKey: string,
 	blendOffset: number,
 	blendStart: number,
@@ -376,10 +376,6 @@ type View = {
 	-- the hammer's pivot height follows the nail head (negative until the first frame)
 	gripY: number,
 	lastNow: number,
-	-- training: the practice nail's depth, and when a flush one gets replaced
-	lastTrainSeq: number,
-	trainDepth: number,
-	trainResetAt: number,
 }
 
 local StationRenderer = {}
@@ -450,34 +446,18 @@ end
 local function readVisual(view: View): Visual
 	local station = view.station
 	local run = State.run
-	if isMine(station) and run and (State.mode == "run" or State.mode == "starting") then
+	if isMine(station) and run then
 		return {
 			active = run.active,
 			depth = run.depth,
 			bend = run.bend,
 			swayStart = run.swayStart,
 			swayPeriod = run.swayPeriod,
-			swaySlowAt = run.swaySlowAt,
 			pausedAt = run.pausedAt,
 			level = run.level,
+			lost = run.lost,
 			material = run.material,
-			snapped = not run.active
-				and (math.abs(run.bend) >= 1 or (run.nailOffs or 0) >= Config.OFF_SNAP),
 			boss = run.boss,
-		}
-	end
-	if attr(station, "Training", false) then
-		return {
-			active = false, -- the hammer hovers over the nail between blows
-			depth = view.trainDepth,
-			bend = 0,
-			swayStart = 0,
-			swayPeriod = 2.6,
-			swaySlowAt = 0,
-			pausedAt = 0,
-			level = view.lastLevel,
-			material = view.lastMaterial,
-			snapped = false,
 		}
 	end
 	return {
@@ -486,11 +466,10 @@ local function readVisual(view: View): Visual
 		bend = attr(station, "Bend", 0),
 		swayStart = attr(station, "SwayStart", 0),
 		swayPeriod = attr(station, "SwayPeriod", 2.6),
-		swaySlowAt = attr(station, "SwaySlowAt", 0),
 		pausedAt = attr(station, "PausedAt", 0),
 		level = attr(station, "Level", 1),
+		lost = attr(station, "Lost", 0),
 		material = attr(station, "Material", Config.MATERIALS[1].id),
-		snapped = attr(station, "Snapped", false),
 	}
 end
 
@@ -997,8 +976,7 @@ local startSlam: (
 	snapped: boolean,
 	isLocal: boolean,
 	strength: number,
-	completed: boolean,
-	training: boolean?
+	completed: boolean
 ) -> ()
 
 local function addStation(station: Instance)
@@ -1101,15 +1079,13 @@ local function addStation(station: Instance)
 		dropStart = 0,
 		dropGo = false,
 		snapShown = false,
+		lostHold = false,
 		swayKey = "",
 		blendOffset = 0,
 		blendStart = 0,
 		lastX = 0,
 		gripY = -1,
 		lastNow = 0,
-		lastTrainSeq = attr(station, "TrainSeq", 0),
-		trainDepth = 0,
-		trainResetAt = 0,
 		smear = nil,
 		blockShown = true,
 		debris = nil,
@@ -1154,34 +1130,6 @@ local function addStation(station: Instance)
 			attr(station, "StrikeStrength", 1),
 			attr(station, "StrikeCompleted", false)
 		)
-	end)
-	-- Training blows arrive as a ticking TrainSeq attribute (yours too: the
-	-- server keeps the training clock).
-	station:GetAttributeChangedSignal("TrainSeq"):Connect(function()
-		local seq = attr(station, "TrainSeq", 0)
-		if seq <= view.lastTrainSeq or not attr(station, "Training", false) then
-			view.lastTrainSeq = seq
-			return
-		end
-		view.lastTrainSeq = seq
-		if view.trainResetAt > 0 then -- a flush nail still waiting to be swapped
-			view.trainResetAt = 0
-			view.trainDepth = 0
-		end
-		view.trainDepth = math.min(1, view.trainDepth + 1 / Config.TRAIN_BLOWS_PER_NAIL)
-		local mine = isMine(station)
-		startSlam(view, 0, "Perfect", false, mine, TRAIN_STRENGTH, false, true)
-		if mine then
-			Sounds.play("whoosh", 1.1)
-		end
-		if view.trainDepth >= 1 - 1e-6 then
-			view.trainResetAt = view.holdUntil + TRAIN_RESET_DELAY
-		end
-	end)
-	station:GetAttributeChangedSignal("Training"):Connect(function()
-		-- a fresh practice nail each session
-		view.trainDepth = 0
-		view.trainResetAt = 0
 	end)
 	station:GetAttributeChangedSignal("HammerTemplate"):Connect(function()
 		buildHammer(view)
@@ -1943,7 +1891,8 @@ end
 
 -- Swap the finished block for two halves of it and burst them apart: each
 -- flies out along the plank and up, tipping over broken end first, and
--- tumbles off the bench under physics. The nail pops out.
+-- tumbles off the bench under physics. The nail pops out (a lost one's
+-- stub goes with them).
 local function splitBlock(view: View, now: number)
 	local block = view.block
 	if not block then
@@ -2023,7 +1972,9 @@ local function splitBlock(view: View, now: number)
 	table.insert(view.splits, { start = now, halves = halves })
 	setBlockShown(view, false)
 
-	popNail(view)
+	if not view.lostHold then
+		popNail(view) -- (a lost nail's stub just goes with the halves)
+	end
 	local crack = view.nailPoint.Position - Vector3.new(0, size.Y * 0.3, 0)
 	if material.impact == "metal" then
 		view.fx.WorldPosition = crack
@@ -2767,7 +2718,7 @@ local function playImpact(view: View, slam: Slam, bend: number)
 	local clean = slam.quality == "Perfect" or slam.quality == "Good"
 	if clean and not slam.snapped then
 		popStar(view, slam.quality, power, slam.completed)
-		if slam.quality == "Perfect" and not slam.training then
+		if slam.quality == "Perfect" then
 			popSparkles(view, power, slam.completed)
 		end
 	end
@@ -2779,10 +2730,7 @@ local function playImpact(view: View, slam: Slam, bend: number)
 		flingNailTop(view, bend)
 	end
 	local material = shownMaterial(view)
-	if slam.isLocal and slam.training then
-		RunController.addShake(0.05)
-		strikeSound(material, 1, 0.75)
-	elseif slam.isLocal then
+	if slam.isLocal then
 		RunController.impact(slam.quality, power, slam.snapped, slam.completed)
 		if slam.snapped then
 			Sounds.play("tink", 0.9)
@@ -2812,8 +2760,7 @@ function startSlam(
 	snapped: boolean,
 	isLocal: boolean,
 	strength: number,
-	completed: boolean,
-	training: boolean?
+	completed: boolean
 )
 	local now = os.clock()
 	local previous = view.slam
@@ -2833,7 +2780,6 @@ function startSlam(
 		isLocal = isLocal,
 		snapped = snapped,
 		completed = completed,
-		training = training == true,
 		power = power,
 		downTime = downTime,
 		windup = lerp(WINDUP, power),
@@ -2848,12 +2794,16 @@ local function updateView(view: View, now: number, serverNow: number)
 	view.lastNow = now
 
 	-- Nail finished (new material): sits flush, the block splits, then the
-	-- next block and nail drop in.
+	-- next block and nail drop in. A lost nail stands as a stub a while
+	-- longer first, and its block splits the same way: the next material
+	-- comes all the same.
 	if visual.level ~= view.lastLevel or visual.material ~= view.lastMaterial then
 		if visual.level > view.lastLevel and visual.active then
+			local lost = visual.lost == view.lastLevel
 			view.splitMaterial = if view.splitAt > 0 then view.splitMaterial else view.lastMaterial
 			holdFinishedBlock(view, view.splitMaterial)
-			view.splitAt = math.max(now, view.holdUntil) + FLUSH_TIME
+			view.lostHold = lost
+			view.splitAt = math.max(now, view.holdUntil) + (if lost then LOST_HOLD else FLUSH_TIME)
 			view.flushUntil = view.splitAt
 			view.dropStart = view.splitAt + NEXT_BLOCK_DELAY
 			view.dropGo = false
@@ -2869,17 +2819,10 @@ local function updateView(view: View, now: number, serverNow: number)
 	end
 	animateSplit(view, now)
 
-	-- A flush practice nail pops out and a fresh one goes in.
-	if view.trainResetAt > 0 and now >= view.trainResetAt then
-		view.trainResetAt = 0
-		view.trainDepth = 0
-		popNail(view)
-		visual = readVisual(view)
-	end
-
 	-- Nail
 	local depth, bend = visual.depth, visual.bend
-	if now < view.holdUntil then
+	local stub = view.lostHold and now < view.flushUntil
+	if now < view.holdUntil or stub then
 		depth, bend = view.heldDepth, view.heldBend
 	elseif now < view.flushUntil then
 		depth, bend = 1, view.heldBend * 0.3
@@ -2926,7 +2869,7 @@ local function updateView(view: View, now: number, serverNow: number)
 	end
 
 	local slam = view.slam
-	local snappedNow = visual.snapped and not (slam and not slam.impacted)
+	local snappedNow = stub and not (slam and not slam.impacted)
 	poseNail(view, depth, bend, snappedNow, dropOffset, nailHidden)
 	updateDebris(
 		view,
@@ -2935,7 +2878,7 @@ local function updateView(view: View, now: number, serverNow: number)
 		nailHidden or dropOffset ~= 0 or not (view.blockShown or view.holdBlock ~= nil)
 	)
 	view.shownDepth, view.shownBend = depth, bend
-	if not visual.snapped then
+	if not stub then
 		view.snapShown = false
 	end
 
@@ -3032,8 +2975,7 @@ local function onLocalStrike(outcome: StrikeOutcome)
 				outcome.snapped,
 				true,
 				outcome.strength,
-				outcome.nailCompleted,
-				false
+				outcome.nailCompleted
 			)
 			Sounds.play("whoosh", 1.2)
 		end

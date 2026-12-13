@@ -1,7 +1,7 @@
 --!strict
 -- Before each nail drops in, its material is announced: its name and its
 -- odds ("1 in 2,500") in its rarity's colour. The rarer it is, the bigger
--- the show, and the longer the breather the run gives it (see
+-- the show, and the longer the breather the bench gives it (see
 -- Config.REVEAL_EXTRA):
 --   Common       the name pops in
 --   Uncommon     ...with a glow round the card
@@ -384,7 +384,7 @@ local function onFrame()
 end
 
 local function onRunChanged(run: RunState?)
-	if not run or State.mode ~= "run" or not run.active then
+	if not run or not State.atBench() or not run.active then
 		return
 	end
 	local key = `{run.level}|{run.material}`
@@ -398,14 +398,17 @@ end
 function MaterialReveal.init()
 	build()
 	State.RunChanged:Connect(onRunChanged)
-	State.ModeChanged:Connect(function(mode)
-		if mode ~= "run" then
-			shownKey = ""
-			hideAll()
-		else
+	-- away from the bench nothing is announced; back at it, the nail on it
+	-- is (unless it was the last one shown)
+	local function onPlaceChanged()
+		if State.atBench() then
 			onRunChanged(State.run)
+		else
+			hideAll()
 		end
-	end)
+	end
+	State.TabChanged:Connect(onPlaceChanged)
+	State.OutsideChanged:Connect(onPlaceChanged)
 end
 
 function MaterialReveal.start()

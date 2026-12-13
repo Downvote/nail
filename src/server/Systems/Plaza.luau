@@ -7,8 +7,8 @@
 -- ("Travel" "plaza"): their character is let loose in front of their own
 -- stall (or at the top of the steps, past the stalls) and walks freely.
 -- "Travel" "bench" puts them back on their bench step. The player's
--- "Where" attribute ("bench" or "plaza") says where they are; a run or
--- training can only start from the bench (Server.Systems.Runs, Training).
+-- "Where" attribute ("bench" or "plaza") says where they are; their bench
+-- holds while they're out (Server.Systems.Runs).
 -- Each stall's name board shows its bench's owner, and its door prompt
 -- takes that owner back in (the client asks with "Travel"). The water
 -- wears textures (Shared.PlazaAsset.water) tagged "PlazaWater" with how
@@ -26,8 +26,6 @@ local PlazaAsset = require(Shared.PlazaAsset)
 local PlazaLayout = require(Shared.PlazaLayout)
 local RateLimit = require(script.Parent.Parent.Util.RateLimit)
 local Stations = require(script.Parent.Stations)
-local Runs = require(script.Parent.Runs)
-local Training = require(script.Parent.Training)
 
 local Plaza = {}
 
@@ -448,11 +446,7 @@ local function onTravel(player: Player, to: unknown)
 		if player:GetAttribute("Where") == "plaza" then
 			return
 		end
-		if Runs.isActive(player) or Training.isTraining(player) then
-			Net.event("Notice"):FireClient(player, "Finish at your bench first!")
-			return
-		end
-		goOut(player)
+		goOut(player) -- the bench holds while they're out (Server.Systems.Runs)
 	elseif to == "bench" and player:GetAttribute("Where") == "plaza" then
 		Stations.placeAtBench(player)
 	end

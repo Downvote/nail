@@ -1,9 +1,9 @@
 --!strict
--- Everything outside the strike itself: the bottom tab bar (Work, Hammers,
--- Training, Profile), the coin pill, the screens behind each tab, the Run
--- Complete screen, and notices. Every tab but Work (and the run summary)
--- blurs the yard behind its panels, as the references do. A red "!" on the
--- Hammers tab marks kinds found since you last looked.
+-- Everything outside the strike itself: the sidebar down the left edge
+-- (Work, Hammers, Profile), the coin pill, the screens behind each tab, and
+-- notices. Every tab but Work blurs the yard behind its panels, as the
+-- references do. A red "!" on the Hammers tab marks kinds found, or newly
+-- craftable, since you last looked.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +11,9 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage.Shared
+local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
+local Crafting = require(Shared.Logic.Crafting)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -21,32 +23,40 @@ local Sounds = require(Client.Sounds)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Inventory = require(Screens.Inventory)
-local TrainingCard = require(Screens.TrainingCard)
 local ProfileCard = require(Screens.ProfileCard)
-local Summary = require(Screens.Summary)
 
 type Tab = State.Tab
 type TabButton = { button: TextButton, label: TextLabel }
 
--- words only: the tab bar has no icons
+-- words only: the sidebar has no icons
 local TABS: { { id: Tab, label: string } } = {
 	{ id = "work", label = "Work" },
 	{ id = "hammers", label = "Hammers" },
-	{ id = "train", label = "Training" },
 	{ id = "profile", label = "Profile" },
 }
 local BLUR_SIZE = 18
--- The references' tab bar: a full-width dark bar with a gold rim, white
--- lettering with a dark outline, and the open tab a gold pill.
+-- The sidebar, in the references' tab bar's style: a dark panel with a
+-- gold rim down the left edge, the tabs stacked in it as white lettering
+-- with a dark outline, the open one a gold pill. In reference pixels on a
+-- screen 941 high; it stands at the middle of the left edge, clear of the
+-- top bar's corner and a touch screen's thumbstick.
 local REF = Forge.SCREEN
+local TAB_HEIGHT = 66
+local TAB_GAP = 12
+local NAV_PAD = 12
+local TAB_TEXT = 30 -- the lettering's height
+local NAV_HEIGHT = 2 * NAV_PAD + #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
+-- The pages' content stops above where the references' tab bar was (this
+-- far down the reference): that part of the stage is centred on screen.
+local CONTENT_BOTTOM = 834
 -- the coin pill as each reference has it (x0, y0, x1, y1), and whether its
--- rim is the bright gold of Training and Profile
+-- rim is the bright gold of Profile
 local COINS: { [string]: { box: { number }, hot: boolean } } = {
-	train = { box = { 1433, 34, 1647, 88 }, hot = true },
+	work = { box = { 1433, 34, 1647, 88 }, hot = true },
 	profile = { box = { 1414, 37, 1643, 92 }, hot = true },
 	hammers = { box = { 1473, 39, 1647, 82 }, hot = false },
-	history = { box = { 1470, 35, 1652, 83 }, hot = true },
 	collection = { box = { 1470, 39, 1648, 83 }, hot = false },
+	missing = { box = { 1470, 39, 1648, 83 }, hot = false },
 	materials = { box = { 1467, 40, 1648, 84 }, hot = false },
 }
 
@@ -54,6 +64,7 @@ local Menu = {}
 
 local gui: ScreenGui
 local menuGui: ScreenGui
+local stageArea: Frame
 local stage: Frame
 local nav: Frame
 local coinPill: Frame
@@ -61,7 +72,7 @@ local coinLabel: TextLabel
 local coinIcon: Frame
 local notice: TextLabel
 local newBadge: Frame
-local seenKinds: { [string]: boolean }? = nil -- kinds found when the Hammers tab last opened
+local seenKinds: { [string]: boolean }? = nil -- marks() when the Hammers tab last opened
 local blur: BlurEffect
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
@@ -73,70 +84,11 @@ local libraryPending = false
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
--- The tab bar as each reference draws it (they differ a little): the bar's
--- box, the open tab's gold pill, the lettering's height, each tab's centre
--- and the dividers, in reference pixels. Keyed by tab, and for the Hammers
--- tab by its sub-page.
-type NavLook = {
-	bar: { number },
-	pill: { number },
-	text: number,
-	centers: { number },
-	dividers: { number },
-	cream: boolean?,
-}
-local NAV: { [string]: NavLook } = {
-	train = {
-		bar = { 13, 846, 1658, 923 },
-		pill = { 829, 853, 1221, 918 },
-		text = 35,
-		centers = { 240, 620, 1025, 1437 },
-		dividers = { 1251 },
-	},
-	profile = {
-		bar = { 14, 834, 1657, 923 },
-		pill = { 1268, 844, 1628, 915 },
-		text = 41,
-		centers = { 230, 638, 1038, 1447 },
-		dividers = { 430, 840, 1228 },
-		cream = true,
-	},
-	hammers = {
-		bar = { 13, 855, 1657, 931 },
-		pill = { 436, 861, 819, 925 },
-		text = 30,
-		centers = { 234, 627, 1031, 1443 },
-		dividers = { 1233 },
-	},
-	history = {
-		bar = { 17, 841, 1654, 924 },
-		pill = { 443, 849, 823, 918 },
-		text = 36,
-		centers = { 246, 633, 1024, 1434 },
-		dividers = { 1230 },
-	},
-	collection = {
-		bar = { 13, 847, 1658, 925 },
-		pill = { 444, 856, 815, 918 },
-		text = 33,
-		centers = { 236, 634, 1021, 1444 },
-		dividers = { 1230 },
-	},
-	materials = {
-		bar = { 13, 847, 1658, 925 },
-		pill = { 441, 853, 824, 921 },
-		text = 33,
-		centers = { 235, 632, 1028, 1443 },
-		dividers = { 1235 },
-	},
-}
-NAV.work = NAV.train
-
 local function buildNav()
-	-- the bar spans the screen's width, whatever its shape
 	nav = Forge.goldPanel(
 		{
-			Name = "Tabs",
+			Name = "Sidebar",
+			AnchorPoint = Vector2.new(0, 0.5),
 			Parent = menuGui,
 		},
 		22,
@@ -147,23 +99,35 @@ local function buildNav()
 			bottom = Color3.fromHex("#2B1D21"),
 		}
 	)
-	for _ = 1, 3 do
+	local width = Forge.SIDEBAR_WIDTH
+	local function box(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
+		return Forge.at(Forge.rect(0, 0, width, NAV_HEIGHT), x0, y0, x1, y1)
+	end
+	-- a short rule between two tabs, hidden beside the open one
+	for i = 1, #TABS - 1 do
+		local y = NAV_PAD + i * TAB_HEIGHT + (i - 0.5) * TAB_GAP
+		local position, size = box(width * 0.3, y - 1.5, width * 0.7, y + 1.5)
 		table.insert(
 			dividers,
 			UI.new("Frame", {
 				Name = "Divider",
-				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = position,
+				Size = size,
 				BackgroundColor3 = Color3.fromHex("#8E7C78"),
 				BorderSizePixel = 0,
 				Parent = nav,
 			}, { UI.corner(1) }) :: Frame
 		)
 	end
-	for _, tab in TABS do
+	for i, tab in TABS do
+		local y0 = NAV_PAD + (i - 1) * (TAB_HEIGHT + TAB_GAP)
+		local position, size = box(NAV_PAD, y0, width - NAV_PAD, y0 + TAB_HEIGHT)
 		local scale = UI.new("UIScale") :: UIScale
 		local button = UI.new("TextButton", {
 			Name = tab.id,
 			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = position + UDim2.fromScale(size.X.Scale / 2, size.Y.Scale / 2),
+			Size = size,
 			AutoButtonColor = false,
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 1,
@@ -178,8 +142,9 @@ local function buildNav()
 			Name = "Label",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 0.6),
+			Size = UDim2.fromScale(0.9, TAB_TEXT / TAB_HEIGHT),
 			TextXAlignment = Enum.TextXAlignment.Center,
+			TextColor3 = Forge.REF_C.cream,
 			Text = tab.label,
 			ZIndex = 3,
 			Parent = button,
@@ -202,11 +167,11 @@ local function buildNav()
 		tabButtons[tab.id] = { button = button, label = label }
 	end
 
-	-- kinds found since the Hammers tab last opened
+	-- kinds found, or newly craftable, since the Hammers tab last opened
 	newBadge = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.72, 0.12),
-		Size = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.fromScale(0.94, 0.12),
+		Size = UDim2.fromScale(0.42, 0.42),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = Color3.fromHex("#E23B3B"),
 		Visible = false,
@@ -223,35 +188,15 @@ local function buildNav()
 	})
 end
 
--- Lays the bar out as the open screen's reference has it.
+-- Sizes the sidebar to the screen, and the pages' area beside it.
 local function placeNav()
-	local key = if State.tab == "hammers" then Inventory.sub() else State.tab
-	local look = NAV[key] or NAV.train
-	local b = look.bar
-	nav.Position, nav.Size = Forge.at(REF, b[1], b[2], b[3], b[4])
-	local bar = Forge.rect(b[1], b[2], b[3], b[4])
-	local p = look.pill
-	local w, h = p[3] - p[1], p[4] - p[2]
-	local cy = (p[2] + p[4]) / 2
-	for i, tab in TABS do
-		local entry = tabButtons[tab.id]
-		local cx = look.centers[i]
-		local position, size = Forge.at(bar, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
-		entry.button.Position = position + UDim2.fromScale(size.X.Scale / 2, size.Y.Scale / 2)
-		entry.button.Size = size
-		entry.label.Size = UDim2.fromScale(1, look.text / h)
-		entry.label.TextColor3 = if look.cream then Color3.fromHex("#FFF2DE") else Forge.REF_C.cream
-	end
-	for i, divider in dividers do
-		local x = look.dividers[i]
-		divider.Visible = x ~= nil
-		if x then
-			local mid = (b[2] + b[4]) / 2
-			local position, size = Forge.at(bar, x - 1.5, mid - 17, x + 1.5, mid + 17)
-			divider.Position = position + UDim2.fromScale(size.X.Scale / 2, size.Y.Scale / 2)
-			divider.Size = size
-		end
-	end
+	local height = menuGui.AbsoluteSize.Y
+	local k = height / REF.y1
+	nav.Position = UDim2.new(0, Forge.SIDEBAR_MARGIN * k, 0.5, 0)
+	nav.Size = UDim2.fromOffset(Forge.SIDEBAR_WIDTH * k, NAV_HEIGHT * k)
+	local right = Forge.sidebarRight(height)
+	stageArea.Position = UDim2.fromOffset(right, 0)
+	stageArea.Size = UDim2.new(1, -right, 1, 0)
 end
 
 local coinRim: UIGradient? = nil
@@ -302,11 +247,8 @@ end
 -- Puts the coin pill where the open screen's reference has it: measured
 -- from the screen's top right, in reference pixels.
 local function placeCoins()
-	local key = if State.mode ~= "menu"
-		then "train"
-		elseif State.tab == "hammers" then Inventory.sub()
-		else State.tab
-	local look = COINS[key] or COINS.train
+	local key = if State.tab == "hammers" then Inventory.sub() else State.tab
+	local look = COINS[key] or COINS.work
 	local b = look.box
 	local k = Forge.k
 	local w, h = (b[3] - b[1]) * k, (b[4] - b[2]) * k
@@ -321,16 +263,23 @@ local function placeCoins()
 	end
 end
 
--- The pages sit on a stage of the references' shape, as big as fits and
--- standing on the bottom of the screen.
+-- The pages sit on a stage of the references' shape, as big as fits right
+-- of the sidebar, their content (the stage above where the references' tab
+-- bar was) centred on the screen.
 local function buildPages()
-	stage = UI.new("Frame", {
-		Name = "Stage",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
+	stageArea = UI.new("Frame", {
+		Name = "StageArea",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Parent = menuGui,
+	})
+	stage = UI.new("Frame", {
+		Name = "Stage",
+		AnchorPoint = Vector2.new(0.5, CONTENT_BOTTOM / 2 / REF.y1),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = stageArea,
 	}, {
 		UI.new("UIAspectRatioConstraint", { AspectRatio = REF.x1 / REF.y1 }),
 	})
@@ -358,23 +307,29 @@ local function buildPages()
 		end
 	end
 	Inventory.build(pages.hammers)
-	TrainingCard.build(pages.train)
 	ProfileCard.build(pages.profile)
 end
 
 ---------------------------------------------------------------------------
 -- State
 ---------------------------------------------------------------------------
+-- What the "!" compares: every kind found, and every kind craftable now.
+local function marks(profile: Types.Profile): { [string]: boolean }
+	local set = table.clone(profile.found)
+	for id in Crafting.craftable(profile) do
+		set[`craft:{id}`] = true
+	end
+	return set
+end
+
 local function opened(tab: string)
 	if tab == "hammers" then
 		local profile = State.profile
 		if profile then
-			seenKinds = table.clone(profile.found)
+			seenKinds = marks(profile)
 		end
 		newBadge.Visible = false
 		Inventory.opened()
-	elseif tab == "train" then
-		TrainingCard.opened()
 	elseif tab == "profile" then
 		ProfileCard.opened()
 	end
@@ -387,6 +342,15 @@ local ACTIVE_FILL = ColorSequence.new({
 })
 
 local function styleTabs()
+	local open = 0
+	for i, tab in TABS do
+		if tab.id == State.tab then
+			open = i
+		end
+	end
+	for i, divider in dividers do
+		divider.Visible = i ~= open and i + 1 ~= open
+	end
 	for id, tab in tabButtons do
 		local active = id == State.tab
 		-- only the open tab is a pill; the rest are just a word
@@ -404,26 +368,19 @@ local function styleTabs()
 			stroke.Color = if active then Color3.fromHex("#3A2208") else Forge.REF_C.outline
 		end
 	end
-	placeNav()
 	if coinPill then
 		placeCoins()
 	end
 end
 
 local function updateBlur()
-	local want = not State.atBench()
-		and (State.tab ~= "work" or State.overlay or State.mode == "summary")
+	local want = State.tab ~= "work"
 	TweenService:Create(blur, UI.Tweens.smooth, { Size = if want then BLUR_SIZE else 0 }):Play()
 end
 
 local function layout()
-	local mode = State.mode
-	local inRun = mode == "run" or mode == "starting"
-	local menu = mode == "menu"
-	nav.Visible = menu
-	coinPill.Visible = not inRun
 	for id, page in pages do
-		local show = menu and State.tab == id
+		local show = State.tab == id
 		if show and not page.Visible then
 			opened(id)
 			UI.show(page, true)
@@ -450,11 +407,12 @@ end
 local function onProfileChanged()
 	local profile = State.profile
 	if profile then
+		local now = marks(profile)
 		if not seenKinds then
-			seenKinds = table.clone(profile.found)
+			seenKinds = now
 		end
 		local unseen = false
-		for id in profile.found do
+		for id in now do
 			if seenKinds and not seenKinds[id] then
 				unseen = true
 			end
@@ -462,26 +420,12 @@ local function onProfileChanged()
 		newBadge.Visible = unseen and State.tab ~= "hammers"
 	end
 	Inventory.refresh()
-	TrainingCard.refresh()
 	ProfileCard.refresh()
 end
 
-local function onModeChanged(mode: State.Mode)
-	if mode == "run" or mode == "starting" then
-		-- runs happen on the bench; come back to it afterwards
-		State.setTab("work")
-	end
-	if mode == "summary" and State.lastSummary then
-		Summary.show(State.lastSummary)
-	else
-		Summary.hide()
-	end
-	layout()
-end
-
 local function onNotice(message: string)
-	if State.mode == "run" then
-		return -- the HUD shows notices during a run
+	if State.atBench() then
+		return -- the HUD shows notices at the bench
 	end
 	noticeToken += 1
 	local mine = noticeToken
@@ -515,20 +459,15 @@ function Menu.init()
 	buildPages()
 	buildNav()
 	buildCoins()
-	Summary.build(gui)
 	Forge.flatten(gui) -- no borders inside borders
+	menuGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNav)
+	placeNav()
 
-	State.ModeChanged:Connect(onModeChanged)
 	State.TabChanged:Connect(layout)
 	Inventory.onSubChanged(styleTabs)
-	State.OverlayChanged:Connect(updateBlur)
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.CoinsChanged:Connect(refreshCoins)
 	State.Notice:Connect(onNotice)
-	State.PowerChanged:Connect(function()
-		TrainingCard.refresh()
-		ProfileCard.refresh()
-	end)
 	-- A hammer's Creator Store model has arrived: redraw the previews. They
 	-- arrive one by one on join, so redraw once for a burst of them.
 	HammerModel.LibraryChanged:Connect(function()
@@ -546,7 +485,7 @@ function Menu.init()
 end
 
 function Menu.start()
-	onModeChanged(State.mode)
+	layout()
 	refreshCoins()
 	if State.profile then
 		onProfileChanged()
@@ -555,8 +494,6 @@ function Menu.start()
 		local t = os.clock()
 		Forge.animate(t)
 		Inventory.frame(t)
-		TrainingCard.frame(t)
-		Summary.frame(t)
 	end)
 end
 

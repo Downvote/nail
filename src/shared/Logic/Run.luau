@@ -1,9 +1,12 @@
 --!strict
--- The nailing run as a pure state machine: numbers in, numbers out, no
--- Roblox APIs. The server runs it authoritatively; the client runs the same
--- code to predict strikes so feedback is instant. Every random thing comes
--- from the run's seed (Logic/Rng), so the prediction rolls the same
--- materials and boss moves the server does.
+-- The bench as a pure state machine: numbers in, numbers out, no Roblox
+-- APIs. There are no runs: a player's bench starts when they join and the
+-- nail is always there to strike. A finished nail gives its material and
+-- the next one comes; a snapped one is lost and the next one comes. The
+-- server runs it authoritatively; the client runs the same code to predict
+-- strikes so feedback is instant. Every random thing comes from the
+-- bench's seed (Logic/Rng), so the prediction rolls the same materials and
+-- boss moves the server does.
 --
 -- Positions are in "sway units": the hammer travels between -1 (left) and
 -- +1 (right). One sway unit = Config.SWAY_HALF_WIDTH studs.
@@ -33,8 +36,8 @@ Run.BOSS_OUTRO = 2.6
 -- Clock, luck and materials
 ---------------------------------------------------------------------------
 
--- A paused run's clock stands still at the moment it was paused: the sway,
--- the combo bar and a boss's pull read as they were then.
+-- A held bench's clock (out in the plaza) stands still at the moment it
+-- was held: the sway and a boss's pull read as they were then.
 local function clock(state: RunState, t: number): number
 	local paused = state.pausedAt
 	return if paused and paused > 0 then math.min(t, paused) else t
@@ -45,47 +48,19 @@ function Run.inFrenzy(state: RunState, t: number): boolean
 	return clock(state, t) < state.frenzyUntil
 end
 
--- Where a hammer of 1 in `rank` stops climbing quickly (Config.LUCK_KNEE):
--- a good way short of its own rarity, further short the rarer it is.
-function Run.luckKnee(rank: number): number
-	local decades = math.log10(math.max(rank, 1))
-	return math.max(1, rank / (Config.LUCK_KNEE * decades ^ Config.LUCK_KNEE_EXP))
-end
-
--- The run's luck at t after `n` materials broken: 1, plus the hammer's luck
--- for every one (times LUCK_PER_BREAK), reaching toward the hammer's own
--- rarity but slowly past the knee, never behind a plain hammer's; plus lucky
--- perfects; times the frenzy's.
-local function luckAt(state: RunState, stats: RunStats, t: number, n: number): number
-	local climb = 1 + Config.LUCK_PER_BREAK * stats.luck * n
-	local rank = stats.rank or 1
-	if rank > 1 then
-		-- toward the hammer's own rarity, quickly, as far as the knee
-		local knee = Run.luckKnee(rank)
-		local share = math.min(1, n / Config.LUCK_REACH_BREAKS)
-		climb = math.max(climb, math.min(knee, (Config.LUCK_REACH * rank) ^ share))
-		-- and past it, slowly
-		if climb > knee then
-			climb = knee * (climb / knee) ^ Config.LUCK_PAST_KNEE
-		end
-	end
-	climb = math.max(climb, 1 + Config.LUCK_PER_BREAK * n)
-	local base = climb + state.luckBonus
+-- The luck at t: the hammer's own luck, the same on every nail (it doesn't
+-- climb as you break more), plus what lucky perfects have added while the
+-- combo lasts, times the frenzy's.
+function Run.luck(state: RunState, stats: RunStats, t: number): number
+	local base = math.max(1, stats.luck) + state.luckBonus
 	return if Run.inFrenzy(state, t) then base * stats.frenzyLuck else base
 end
 
--- The run's luck at t, with the materials broken so far.
-function Run.luck(state: RunState, stats: RunStats, t: number): number
-	return luckAt(state, stats, t, state.nailsDriven)
-end
-
--- The material of the nail at `level`, rolled at t: with the luck the run
--- will have reached by then (a break for every level between), and the
--- lucky perfects and frenzy it has at t.
+-- The material of the nail at `level`, rolled at t with the luck the bench
+-- has then (and the boosted recipe's materials twice as likely).
 local function rollAt(state: RunState, stats: RunStats, t: number, level: number): string
 	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
-	local n = state.nailsDriven + (level - state.level)
-	return Materials.roll(luckAt(state, stats, t, n), u).id
+	return Materials.roll(Run.luck(state, stats, t), u, state.boost).id
 end
 
 -- The material the nail at the state's current level is made of.
@@ -150,22 +125,14 @@ function Run.swayBase(state: RunState): number
 	return Run.nail(state).swayPeriod
 end
 
--- Sway cycles completed since swayStart. The hammer swings at the streak's
--- speed until the combo runs dry (swaySlowAt), then at the nail's base
--- speed, so it slows down the moment the bar empties.
+-- Sway cycles completed since swayStart, at the streak's speed (set by
+-- Run.retimeSway on every strike).
 function Run.swayPhase(state: RunState, t: number): number
-	t = clock(state, t)
-	local elapsed = t - state.swayStart
+	local elapsed = clock(state, t) - state.swayStart
 	if elapsed <= 0 then
 		return 0
 	end
-	local slowAt = state.swaySlowAt
-	if slowAt <= 0 or t <= slowAt then
-		return elapsed / state.swayPeriod
-	end
-	local fast = math.max(0, slowAt - state.swayStart)
-	local basePeriod = Run.swayBase(state)
-	return fast / state.swayPeriod + (elapsed - fast) / basePeriod
+	return elapsed / state.swayPeriod
 end
 
 -- Where a nail's head sits. Bending tilts the exposed part of the nail, so a
@@ -247,26 +214,15 @@ end
 -- Combo
 ---------------------------------------------------------------------------
 
--- Combo bar fill at time t: holds for a moment after the last strike, then
--- drains (the same for every hammer).
-function Run.comboFillAt(state: RunState, t: number): number
-	local idle = clock(state, t) - state.comboTime - state.comboGrace
-	if idle <= 0 then
-		return state.comboFill
-	end
-	return math.max(0, state.comboFill - idle * state.comboDrain)
+-- Combo bar fill at time t. There's no timer: the bar holds whatever it
+-- has until a miss (or a lost nail) empties it. (t is kept so callers read
+-- it like the other timed values.)
+function Run.comboFillAt(state: RunState, _t: number): number
+	return state.comboFill
 end
 
-function Run.comboCountAt(state: RunState, t: number): number
-	return if Run.comboFillAt(state, t) > 0 then state.comboCount else 0
-end
-
--- When the bar (as last recorded) drains to empty.
-function Run.comboEndsAt(state: RunState): number
-	if state.comboFill <= 0 then
-		return state.comboTime
-	end
-	return state.comboTime + state.comboGrace + state.comboFill / state.comboDrain
+function Run.comboCountAt(state: RunState, _t: number): number
+	return if state.comboFill > 0 then state.comboCount else 0
 end
 
 -- Set the sway speed from the current streak. The hammer is at `phase`
@@ -277,7 +233,6 @@ function Run.retimeSway(state: RunState, at: number, phase: number)
 	local speed = Run.swaySpeed(state.comboCount)
 	state.swayPeriod = basePeriod / speed
 	state.swayStart = at - phase * state.swayPeriod
-	state.swaySlowAt = if speed > 1 then Run.comboEndsAt(state) else 0
 end
 
 -- Strike strength multiplier from the bar: 1x empty, 1 + COMBO_BONUS full,
@@ -337,6 +292,7 @@ local function blankOutcome(quality: Quality, hammerX: number): StrikeOutcome
 		tornOut = false,
 		snapped = false,
 		offs = 0,
+		auto = false,
 	}
 end
 
@@ -355,8 +311,9 @@ local function setUpNail(state: RunState, at: number)
 	state.boss = if material.boss then Boss.new(material.boss, bossSeed(state), at) else nil
 end
 
--- A fresh run starting now, its first nail rolled from `seed`.
-function Run.new(now: number, stats: RunStats, seed: number): RunState
+-- A fresh bench starting now, its first nail rolled from `seed`; `boost`
+-- is the materials its rolls make twice as likely (the boosted recipe's).
+function Run.new(now: number, stats: RunStats, seed: number, boost: { string }?): RunState
 	local state: RunState = {
 		active = true,
 		seed = seed,
@@ -366,13 +323,9 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		depth = 0,
 		bend = 0,
 		comboFill = 0,
-		comboTime = 0,
 		comboCount = 0,
-		comboGrace = Config.COMBO_GRACE,
-		comboDrain = Config.COMBO_DRAIN,
 		swayStart = 0,
 		swayPeriod = 1,
-		swaySlowAt = 0,
 		lastStrike = 0,
 		pausedAt = 0,
 		nailStrikes = 0,
@@ -380,27 +333,26 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		totalDepth = 0,
 		nailsDriven = 0,
 		coinsEarned = 0,
-		found = {},
+		lost = 0,
 		revives = stats.revives,
 		doubleTapAt = if stats.doubleTap > 0 then now else 0,
 		frenzyUntil = 0,
 		boss = nil,
 		seq = 0,
 		upcoming = {},
+		boost = if boost then table.clone(boost) else {},
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)
 	local material = Materials.get(state.material)
 	local start = now + Config.START_DELAY + (if material.boss then Config.BOSS_INTRO else 0)
 	setUpNail(state, start)
-	state.comboTime = start
 	Run.retimeSway(state, start, 0)
 	return state
 end
 
 function Run.clone(state: RunState): RunState
 	local copy = table.clone(state)
-	copy.found = table.clone(state.found)
 	copy.upcoming = table.clone(state.upcoming)
 	local boss = state.boss
 	if boss then
@@ -415,6 +367,31 @@ function Run.clone(state: RunState): RunState
 	return copy
 end
 
+-- Rolls the queue behind the current nail again, from the same draws, with
+-- the luck and boost the bench has now (after an equip or a new boost).
+local function reroll(state: RunState, stats: RunStats, t: number)
+	table.clear(state.upcoming)
+	fillQueue(state, stats, t)
+end
+
+-- Another hammer was equipped (or levelled up) mid-bench. The nail on the
+-- bench stays as it is; those queued behind it are rolled with the new
+-- hammer's luck. Swapping can't add revives to the current nail.
+function Run.equip(state: RunState, stats: RunStats, t: number)
+	state.revives = math.min(state.revives, stats.revives)
+	if stats.doubleTap > 0 and state.doubleTapAt <= 0 then
+		state.doubleTapAt = t
+	end
+	reroll(state, stats, t)
+end
+
+-- A new boosted recipe (or none): its materials are twice as likely from
+-- the next queued nail on.
+function Run.setBoost(state: RunState, stats: RunStats, t: number, boost: { string }?)
+	state.boost = if boost then table.clone(boost) else {}
+	reroll(state, stats, t)
+end
+
 -- QA (the /boss and /material commands): make the current nail one of
 -- `materialId`, swinging after its entrance. The queue behind it stays.
 function Run.forceMaterial(state: RunState, t: number, materialId: string)
@@ -424,7 +401,6 @@ function Run.forceMaterial(state: RunState, t: number, materialId: string)
 	state.material = materialId
 	local start = t + Run.breather(Materials.get(materialId))
 	setUpNail(state, start)
-	state.comboTime = start
 	Run.retimeSway(state, start, 0)
 end
 
@@ -451,23 +427,70 @@ function Run.canStrike(state: RunState, t: number): (boolean, string?)
 	return true, nil
 end
 
+---------------------------------------------------------------------------
+-- AUTO
+---------------------------------------------------------------------------
+
+-- The rarest material AUTO hammers for this hammer: the one the commonest
+-- Config.AUTO_SHARE of what its luck finds lies within (the roll at
+-- u = 1 - AUTO_SHARE), so at least that share of the nails it meets can be
+-- auto-hammered, and a luckier hammer auto-hammers rarer ones.
+function Run.autoCap(stats: RunStats): MaterialDef
+	return Materials.roll(math.max(1, stats.luck), 1 - Config.AUTO_SHARE)
+end
+
+-- AUTO can hammer the nail on the bench (never a boss's).
+function Run.canAuto(state: RunState, stats: RunStats): boolean
+	if state.boss then
+		return false
+	end
+	local material = Materials.get(state.material)
+	return not material.boss and material.chance <= Run.autoCap(stats).chance
+end
+
+-- The first moment after `from` that the hammer is right over the nail's
+-- head, where an AUTO strike lands (a Perfect). Nil while the bench is
+-- held or in a boss fight.
+function Run.nextCentre(state: RunState, from: number): number?
+	if state.boss or state.pausedAt > 0 then
+		return nil
+	end
+	local head = math.clamp(Run.headOffset(state.depth, state.bend), -1, 1)
+	-- the sway is -cos(2 pi phase): over the head at these phases each cycle
+	local rising = math.acos(-head) / TWO_PI
+	local start = math.max(from, state.swayStart)
+	local phase = (start - state.swayStart) / state.swayPeriod
+	local cycle = math.floor(phase)
+	for _, at in { cycle + rising, cycle + 1 - rising, cycle + 1 + rising } do
+		if at > phase + EPSILON then
+			return state.swayStart + at * state.swayPeriod
+		end
+	end
+	return nil
+end
+
 local function sign(x: number): number
 	return if x >= 0 then 1 else -1
 end
 
--- The current nail is done: it joins the run's finds, the level goes up,
--- the next material comes off the queue and one more is rolled onto its
--- end. (Coins and depth are the caller's.)
-local function breakNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
-	table.insert(state.found, state.material)
-	table.insert(outcome.found, state.material)
-	outcome.nailCompleted = true
-	outcome.nailsDriven += 1
-	state.nailsDriven += 1
+-- On to the next nail: the level goes up, the next material comes off the
+-- queue, one more is rolled onto its end, and the revives are full again.
+local function advance(state: RunState, stats: RunStats, t: number)
 	state.level += 1
 	state.material = table.remove(state.upcoming, 1) or Run.rollMaterial(state, stats, t)
 	fillQueue(state, stats, t)
 	state.boss = nil
+	state.revives = stats.revives
+end
+
+-- The current nail is done: its material is found and the next one comes.
+-- (Coins and depth are the caller's.)
+local function breakNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
+	table.insert(outcome.found, state.material)
+	outcome.nailCompleted = true
+	outcome.nailsDriven += 1
+	state.nailsDriven += 1
+	advance(state, stats, t)
 end
 
 -- After the last nail a strike finished: the next one starts after its
@@ -475,12 +498,12 @@ end
 local function nextNail(state: RunState, t: number, extra: number)
 	local start = t + extra + Run.breather(Materials.get(state.material))
 	setUpNail(state, start)
-	state.comboTime = start -- the bar doesn't drain during the breather
 	Run.retimeSway(state, start, 0)
 end
 
 -- Combo bookkeeping shared by every strike. Any hit that touches a nail
--- keeps the combo going; only a miss breaks it and empties the bar.
+-- keeps the combo going; only a miss breaks it and empties the bar. An
+-- AUTO strike leaves the combo (and what it sets off) just as it was.
 local function updateCombo(
 	state: RunState,
 	stats: RunStats,
@@ -490,22 +513,33 @@ local function updateCombo(
 	streak: number,
 	phase: number,
 	twice: boolean,
+	auto: boolean,
 	outcome: StrikeOutcome
 )
+	state.lastStrike = t
+	state.nailStrikes += 1
+	state.seq += 1
+	if auto then
+		Run.retimeSway(state, t, phase)
+		return
+	end
+	-- The luck lucky perfects added lasts only as long as the combo.
+	if quality == "Miss" or streak <= 0 then
+		state.luckBonus = 0
+	end
 	local gain = (Config.COMBO_GAIN :: any)[quality] :: number
 	if gain > 0 then
 		gain *= (1 + stats.comboGain) * (if twice then 2 else 1)
 	end
 	state.comboFill = math.clamp(fill + gain, 0, 1)
-	state.comboTime = t
 	state.comboCount = if quality == "Miss" then 0 else streak + (if twice then 2 else 1)
 	Run.retimeSway(state, t, phase)
-	state.lastStrike = t
-	state.nailStrikes += 1
-	state.seq += 1
 
 	if quality == "Perfect" and stats.luckyPerfect > 0 then
-		state.luckBonus += stats.luckyPerfect * stats.luck
+		state.luckBonus = math.min(
+			state.luckBonus + stats.luckyPerfect * stats.luck,
+			stats.luck * Config.LUCKY_PERFECT_MAX
+		)
 	end
 	local every = stats.frenzyEvery
 	if every > 0 and quality ~= "Miss" then
@@ -518,18 +552,12 @@ local function updateCombo(
 end
 
 -- A revive saves a nail that would snap or come out: true if one was left.
-local function tryRevive(
-	state: RunState,
-	stats: RunStats,
-	t: number,
-	outcome: StrikeOutcome
-): boolean
+local function tryRevive(state: RunState, stats: RunStats, outcome: StrikeOutcome): boolean
 	if state.revives <= 0 then
 		return false
 	end
 	state.revives -= 1
-	state.comboFill = math.clamp(Run.comboFillAt(state, t) * stats.reviveKeep, 0, 1)
-	state.comboTime = t
+	state.comboFill = math.clamp(state.comboFill * stats.reviveKeep, 0, 1)
 	if state.comboFill <= 0 then
 		state.comboCount = 0
 	end
@@ -537,9 +565,18 @@ local function tryRevive(
 	return true
 end
 
-local function endRun(state: RunState, outcome: StrikeOutcome)
-	state.active = false
+-- The current nail snapped (or a boss tore it out) and no revive was left:
+-- it's lost, with nothing found. The combo and the luck it carried go with
+-- it, and the next nail comes after the snapped one has been seen to go.
+local function loseNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	outcome.snapped = true
+	state.comboFill = 0
+	state.comboCount = 0
+	state.luckBonus = 0
+	state.frenzyUntil = 0
+	state.lost = state.level
+	advance(state, stats, t)
+	nextNail(state, t, Config.SNAP_BREATHER)
 end
 
 -- A double tap is ready at t.
@@ -550,7 +587,7 @@ end
 ---------------------------------------------------------------------------
 -- A strike on an ordinary nail
 ---------------------------------------------------------------------------
-local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOutcome
+local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boolean): StrikeOutcome
 	local nail = Run.nail(state)
 	local hammerX = Run.swayOffset(state, t)
 	local phase = Run.swayPhase(state, t) % 1
@@ -599,7 +636,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 	-- Too many glancing hits on one nail snap it, however straight it stands.
 	local offs = state.nailOffs + (if quality == "Off" then 1 else 0)
 	local snapping = math.abs(newBend) >= 1 or offs >= Config.OFF_SNAP
-	if snapping and tryRevive(state, stats, t, outcome) then
+	if snapping and tryRevive(state, stats, outcome) then
 		newBend = 0
 		offs = 0
 		snapping = false
@@ -617,7 +654,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 	end
 
 	if not outcome.revived then
-		updateCombo(state, stats, t, quality, fill, streak, phase, twice, outcome)
+		updateCombo(state, stats, t, quality, fill, streak, phase, twice, auto, outcome)
 	else
 		state.lastStrike = t
 		state.nailStrikes += 1
@@ -633,8 +670,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats): StrikeOu
 	outcome.coins = coins
 
 	if snapping then
-		state.bend = math.clamp(newBend, -1, 1)
-		endRun(state, outcome)
+		loseNail(state, stats, t, outcome)
 		return outcome
 	end
 
@@ -653,7 +689,7 @@ end
 ---------------------------------------------------------------------------
 -- A strike in a boss fight
 ---------------------------------------------------------------------------
-local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOutcome
+local function strikeBoss(state: RunState, t: number, stats: RunStats, auto: boolean): StrikeOutcome
 	local boss = state.boss :: Types.BossState
 	local kind = Boss.phaseKind(boss)
 	local nail = Run.nail(state)
@@ -751,13 +787,13 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOu
 	end
 
 	local snapping = math.abs(newBend) >= 1
-	if snapping and tryRevive(state, stats, t, outcome) then
+	if snapping and tryRevive(state, stats, outcome) then
 		newBend = 0
 		snapping = false
 	end
 
 	if not outcome.revived then
-		updateCombo(state, stats, t, quality, fill, streak, phase, twice, outcome)
+		updateCombo(state, stats, t, quality, fill, streak, phase, twice, auto, outcome)
 	else
 		state.lastStrike = t
 		state.nailStrikes += 1
@@ -766,8 +802,7 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOu
 	end
 
 	if snapping then
-		target.bend = math.clamp(newBend, -1, 1)
-		endRun(state, outcome)
+		loseNail(state, stats, t, outcome)
 		return outcome
 	end
 
@@ -798,7 +833,6 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOu
 		local start = t + Config.BOSS_PHASE_GAP
 		Boss.advance(boss, bossSeed(state), start)
 		outcome.phaseChanged = true
-		state.comboTime = math.max(state.comboTime, start - state.comboGrace)
 		Run.retimeSway(state, start, 0)
 	end
 
@@ -806,17 +840,19 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats): StrikeOu
 end
 
 -- Resolve a strike at time t. Mutates `state` and returns what happened.
--- Callers must check Run.canStrike first.
-function Run.strike(state: RunState, t: number, stats: RunStats): StrikeOutcome
-	if state.boss then
-		return strikeBoss(state, t, stats)
-	end
-	return strikeNail(state, t, stats)
+-- Callers must check Run.canStrike first (and Run.canAuto for an AUTO
+-- strike, which leaves the combo as it is).
+function Run.strike(state: RunState, t: number, stats: RunStats, auto: boolean?): StrikeOutcome
+	local outcome = if state.boss
+		then strikeBoss(state, t, stats, auto == true)
+		else strikeNail(state, t, stats, auto == true)
+	outcome.auto = auto == true
+	return outcome
 end
 
--- When a boss pulls a nail all the way out, the run is over (or a revive
--- sets it back in). The server calls this as time passes; nil when nothing
--- happened.
+-- When a boss pulls a nail all the way out, it's lost like a snapped one
+-- (or a revive sets it back in). The server calls this as time passes; nil
+-- when nothing happened.
 function Run.expire(state: RunState, t: number, stats: RunStats): StrikeOutcome?
 	local boss = state.boss
 	if not state.active or state.pausedAt > 0 or not boss or Boss.phaseKind(boss) ~= "rising" then
@@ -827,7 +863,7 @@ function Run.expire(state: RunState, t: number, stats: RunStats): StrikeOutcome?
 	end
 	local outcome = blankOutcome("Miss", Run.swayOffset(state, t))
 	outcome.nail = boss.target
-	if tryRevive(state, stats, t, outcome) then
+	if tryRevive(state, stats, outcome) then
 		-- Back in a little way, and the pull starts over from slow.
 		boss.nails[boss.target].depth = Config.BOSS_START_DEPTH
 		boss.riseFrom = Config.BOSS_START_DEPTH
@@ -835,12 +871,8 @@ function Run.expire(state: RunState, t: number, stats: RunStats): StrikeOutcome?
 		boss.riseAt = t
 		return outcome
 	end
-	boss.nails[boss.target].depth = 0
-	boss.riseFrom = 0
-	boss.riseAt = t
-	boss.riseStart = t
 	outcome.tornOut = true
-	endRun(state, outcome)
+	loseNail(state, stats, t, outcome)
 	return outcome
 end
 
@@ -859,8 +891,8 @@ function Run.tearOutAt(state: RunState): number
 	return boss.riseStart + b
 end
 
--- Pause the run at time t: the hammer stops where it is, the combo bar
--- stops draining and a boss stops pulling. False if it is over or already paused.
+-- Hold the bench at time t (out in the plaza): the hammer stops where it
+-- is and a boss stops pulling. False if it is already held.
 function Run.pause(state: RunState, t: number): boolean
 	if not state.active or state.pausedAt > 0 then
 		return false
@@ -869,26 +901,19 @@ function Run.pause(state: RunState, t: number): boolean
 	return true
 end
 
--- Carry on after a pause. The bar keeps the fill (and whatever hold time)
--- it had when paused, and the hammer starts again from the far left after
+-- Carry on after a hold. The bar keeps its fill, and the hammer starts
+-- again from the far left after
 -- RESUME_DELAY, as it does for every new nail, so a pause can never be
 -- used to line up a free centred hit. A boss's timers move on with it.
--- False if the run wasn't paused.
+-- False if the bench wasn't held.
 function Run.resume(state: RunState, t: number): boolean
 	local pausedAt = state.pausedAt
 	if pausedAt <= 0 then
 		return false
 	end
-	local fill = Run.comboFillAt(state, pausedAt)
-	local holdLeft = math.max(0, state.comboTime + state.comboGrace - pausedAt)
 	state.pausedAt = 0
 	local restart = math.max(t, pausedAt) + Config.RESUME_DELAY
 	local shift = restart - pausedAt
-	state.comboFill = fill
-	state.comboTime = restart - state.comboGrace + holdLeft
-	if fill <= 0 then
-		state.comboCount = 0
-	end
 	if state.frenzyUntil > pausedAt then
 		state.frenzyUntil += shift
 	end

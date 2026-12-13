@@ -4,7 +4,6 @@
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
-local Levels = require(script.Parent.Levels)
 
 type HammerData = Types.HammerData
 type HammerStats = Types.HammerStats
@@ -30,15 +29,9 @@ function Hammers.stats(data: HammerData): HammerStats
 	return Hammers.template(data).stats
 end
 
--- Its level (1 if it has none yet) and EXP into it.
-function Hammers.level(data: HammerData): (number, number)
-	local level = Levels.clean(data.level)
-	return level, Levels.cleanExp(level, data.exp)
-end
-
--- Its power at its level.
+-- Its power (its template's: hammers have no levels).
 function Hammers.power(data: HammerData): number
-	return Levels.power(Hammers.stats(data).power, (Hammers.level(data)))
+	return Hammers.stats(data).power
 end
 
 function Hammers.rarity(data: HammerData): Types.RarityDef

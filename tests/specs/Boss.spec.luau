@@ -3,11 +3,11 @@ return function(T)
 	local Config = T.requireSrc("shared/Config")
 	local Run = T.requireSrc("shared/Logic/Run")
 	local Boss = T.requireSrc("shared/Logic/Boss")
-	local Training = T.requireSrc("shared/Logic/Training")
+	local Stats = T.requireSrc("shared/Logic/Stats")
 
 	local NOW = 1000
 	local GAP = Config.MIN_STRIKE_GAP
-	local stats = Training.statsWithPower(Config.HAMMER_BY_ID.rusty, 400)
+	local stats = Stats.withPower(Config.HAMMER_BY_ID.rusty, 400)
 
 	local function fight(materialId: string, seed: number?)
 		local s = Run.new(NOW, stats, seed or 7)
@@ -136,7 +136,10 @@ return function(T)
 				end
 			end
 			expect(outcome.snapped).toBe(true)
-			expect(s.active).toBe(false)
+			expect(#outcome.found).toBe(0)
+			expect(s.lost).toBe(1)
+			expect(s.level).toBe(2)
+			expect(s.active).toBe(true)
 		end)
 	end)
 
@@ -167,19 +170,21 @@ return function(T)
 			expect(outcome.bossWon).toBe(true)
 		end)
 
-		it("left alone, the nail comes out and the run is over", function()
+		it("left alone, the nail comes out and is lost", function()
 			local s = fight("golemstone")
 			local out = Run.tearOutAt(s)
 			expect(out).toBeGreaterThan(s.swayStart)
 			expect(Run.expire(s, out - 0.05, stats)).toBe(nil)
 			local outcome = Run.expire(s, out + 0.05, stats)
 			expect(outcome.tornOut).toBe(true)
-			expect(s.active).toBe(false)
+			expect(outcome.snapped).toBe(true)
+			expect(s.lost).toBe(1)
+			expect(s.active).toBe(true)
 		end)
 
 		it("a revive puts a torn-out nail back", function()
 			local heartwood = Config.HAMMER_BY_ID.heartwood
-			local lucky = Training.statsWithPower(heartwood, heartwood.stats.power + 400)
+			local lucky = Stats.withPower(heartwood, heartwood.stats.power + 400)
 			local s = Run.new(NOW, lucky, 7)
 			Run.forceMaterial(s, NOW, "golemstone")
 			local outcome = Run.expire(s, Run.tearOutAt(s) + 0.05, lucky)

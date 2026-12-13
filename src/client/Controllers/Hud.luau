@@ -1,17 +1,15 @@
 --!strict
--- The bench screen ("Work"), laid out like the mockup's strike screen: the
--- round pause button (top right) and STRIKE (bottom centre, shaking and
--- wobbling with every strike), in the mockup's dark plum glass, and the last
--- hit's judgement bouncing in at the top centre. The slanted combo
--- count sits left of the pause button; top left, the hammers the run's
--- materials have given so far and, under them, the run's luck as it climbs
--- (a clover and x2.4). There is no timing indicator: you read the swing
--- off the hammer itself. Pausing dims the screen and offers Resume and
--- End run.
--- While training, the bottom shows your power and a Stop button, and each
--- blow's gain floats up off the nail.
--- Between runs, Plaza (bottom right) walks you out into the plaza; out
--- there, Workshop takes STRIKE's place and brings you back.
+-- The bench screen ("Work"), laid out like the mockup's strike screen:
+-- STRIKE (bottom centre, shaking and wobbling with every strike) with AUTO
+-- beside it, in the mockup's dark plum glass, and the last hit's judgement
+-- bouncing in at the top centre. The slanted combo count sits top right,
+-- under the coin pill; top left, above the sidebar, the bench's luck (a
+-- clover and x2.4) and, with a recipe boosted, the materials it makes twice
+-- as likely. There is no timing indicator: you read the swing off the
+-- hammer itself. There are no runs: the bench is always there, and you can
+-- strike whenever you like.
+-- Plaza (bottom right) walks you out into the plaza; out there, Workshop
+-- takes STRIKE's place and brings you back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,9 +22,6 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Format = require(Shared.Logic.Format)
-local Training = require(Shared.Logic.Training)
-local Hammers = require(Shared.Logic.Hammers)
-local Levels = require(Shared.Logic.Levels)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -65,12 +60,19 @@ local GLASS = Color3.fromHex("#2D2029")
 local GLASS_ALPHA = 0.16
 local GLASS_EDGE = Color3.fromHex("#7D6674")
 
--- Where the bottom row sits: above the tab bar in the menu, lower in a run.
-local BOTTOM_MENU = 0.865
-local BOTTOM_RUN = 0.987
+-- Where the bottom row sits.
+local BOTTOM = 0.987
 -- The STRIKE button sits a touch higher than the corners, mid screen.
 local STRIKE_X = 0.5
 local STRIKE_LIFT = 0.019
+-- AUTO sits this many pixels right of STRIKE; gold while it's on.
+local AUTO_GAP = 12
+local AUTO_ON = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#FED33C")),
+	ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FCC432")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#E68E0F")),
+})
+local AUTO_WAIT = Color3.fromHex("#FFB25A") -- its caption on a nail it leaves to you
 -- Every strike shakes STRIKE and sets it wobbling: it jolts about for a
 -- moment while it rocks side to side, each swing smaller, and settles. The
 -- first swing goes the other way from the last strike's.
@@ -109,10 +111,9 @@ local gui: ScreenGui
 local refs: { [string]: any } = {}
 local lastText: { [TextLabel]: string } = {}
 local popupToken = 0
-local bannerToken = 0
 local shownFill = 0
 local shownCount = 0
-local shownFound = -1 -- hammers counted on the tally (-1: not counted yet)
+local shownBoost: string? = nil -- the boosted materials on the boost line
 local chevrons: { Chevron } = {} -- bottom to top
 local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
 local strikeHome = UDim2.new() -- where STRIKE sits when still
@@ -126,14 +127,6 @@ local function setText(label: TextLabel, text: string)
 		lastText[label] = text
 		label.Text = text
 	end
-end
-
--- x1.4 under ten, then whole: x24, x1,250
-local function luckText(luck: number): string
-	if luck < 10 then
-		return string.format("x%.1f", luck)
-	end
-	return "x" .. Format.grouped(math.floor(luck + 0.5))
 end
 
 local function sizeLimit(x: number, y: number): UISizeConstraint
@@ -216,54 +209,13 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The hammers this run will bring home (one per material broken), top
-	-- left: a hammer and the total, straight on the scene with no panel
-	-- behind them. The hammer has a dark copy dropped behind it, like the
-	-- display type's hard shadow, so it reads on the bright sky.
-	local chestTally = UI.new("Frame", {
-		Name = "HammerTally",
-		Position = UDim2.fromScale(0.022, 0.115),
-		Size = UDim2.fromScale(0.12, 0.05),
-		BackgroundTransparency = 1,
-		Visible = false,
-		Parent = gui,
-	}, {
-		UI.new("UIAspectRatioConstraint", { AspectRatio = 2.4 }),
-	})
-	sizeLimit(176, 74).Parent = chestTally
-	for _, shadow in { true, false } do
-		Forge.icon("hammer", {
-			Name = if shadow then "HammerShadow" else "Hammer",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0, 0.5)
-				+ (if shadow then UDim2.fromOffset(2, 3) else UDim2.new()),
-			Size = UDim2.fromScale(1, 1),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Color = if shadow then C.ink else C.cream,
-			Accent = if shadow then C.ink else C.goldText,
-			Weight = 1.1,
-			ZIndex = if shadow then 1 else 2,
-			Parent = chestTally,
-		})
-	end
-	local chestTotal = Forge.fancyText({
-		Position = UDim2.fromScale(0.48, 0.04),
-		Size = UDim2.fromScale(0.52, 0.92),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "0",
-		ZIndex = 2,
-		Parent = chestTally,
-	}, {
-		fill = Forge.fancyFill(C.goldText),
-		outline = Forge.FANCY_INK,
-		shadow = Forge.FANCY_SHADE,
-		outlineScale = 0.08,
-	})
-
-	-- The run's luck under the tally: a clover and x2.4, in the same type.
+	-- The bench's luck, top left above the sidebar: a clover and x2.4
+	-- in the display type, straight on the scene with no panel behind it.
+	-- The clover has a dark copy dropped behind it, like the type's hard
+	-- shadow, so it reads on the bright sky.
 	local luck = UI.new("Frame", {
 		Name = "Luck",
-		Position = UDim2.fromScale(0.022, 0.175),
+		Position = UDim2.fromScale(0.022, 0.1),
 		Size = UDim2.fromScale(0.12, 0.05),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -301,12 +253,27 @@ local function build()
 		outlineScale = 0.08,
 	})
 
+	-- the boosted recipe's materials under the luck: "x2 Topaz, Jade"
+	local boostLine = Forge.text({
+		Name = "Boost",
+		Position = UDim2.fromScale(0.022, 0.153),
+		Size = UDim2.fromScale(0.2, 0.03),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = Forge.Fonts.title,
+		TextColor3 = Color3.fromHex("#FFD650"),
+		TextStrokeTransparency = 0.2,
+		Text = "",
+		Visible = false,
+		Parent = gui,
+	})
+
 	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
 	-- gold count, each with a dark outline and a hard shadow; a thin bar
-	-- under it shows the combo draining. Top right, left of the pause button.
+	-- under it shows how strong the combo makes your strikes. It has no
+	-- timer: only a miss or a lost nail ends it. Top right, under the coins.
 	local combo = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.895, 0.03),
+		Position = UDim2.fromScale(0.975, 0.1),
 		Size = UDim2.fromScale(0.2, 0.21),
 		BackgroundTransparency = 1,
 		Rotation = -11,
@@ -384,14 +351,13 @@ local function build()
 		UI.new("UIGradient", { Color = ColorSequence.new(C.goldText, Color3.fromHex("#FF8A2A")) }),
 	})
 
-	-- STRIKE: starts a run from the bench, then strikes. It strikes on press,
-	-- not release, so the timing is yours. The mockup's dark glass pill with
+	-- STRIKE: strikes, on press rather than release, so the timing is yours. The mockup's dark glass pill with
 	-- a soft shadow, a mouse beside the word (a tapping hand on touch
 	-- screens).
 	local strike = glass({
 		Name = "Strike",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(STRIKE_X, BOTTOM_MENU - STRIKE_LIFT),
+		Position = UDim2.fromScale(STRIKE_X, BOTTOM - STRIKE_LIFT),
 		Size = UDim2.fromScale(0.24, 0.126),
 		AutoButtonColor = false,
 		BackgroundTransparency = 0.08,
@@ -449,17 +415,70 @@ local function build()
 		local scale = strike:FindFirstChildOfClass("UIScale") :: UIScale
 		scale.Scale = 0.93
 		TweenService:Create(scale, UI.Tweens.pop, { Scale = 1 }):Play()
-		if State.mode == "run" then
-			RunController.strike()
-		elseif State.mode == "menu" then
-			Sounds.play("click", 1.1)
-			Actions.startRun()
-		end
+		RunController.strike()
 	end)
 
-	-- Going out to the plaza (bottom right, at the bench between runs) and
-	-- back in (where STRIKE sits, while outside): the same dark glass, an
-	-- icon and a word.
+	-- AUTO, right of STRIKE: the hammer strikes by itself each time it's
+	-- right over the head (always a Perfect), on nails as common as its cap
+	-- (Run.autoCap: the commonest nine in ten of what it finds), and leaves
+	-- the combo as it is. A rarer nail waits for you. Gold while it's on;
+	-- under the word, how rare a nail it takes.
+	local auto = glass({
+		Name = "Auto",
+		AnchorPoint = Vector2.new(0, 1),
+		Size = UDim2.fromScale(0.13, 0.126),
+		AutoButtonColor = false,
+		BackgroundTransparency = 0.08,
+		Text = "",
+		ZIndex = 2,
+		Parent = gui,
+	}, UI.corner(0.23), "TextButton") :: TextButton
+	UI.new("UIScale", { Parent = auto })
+	aspect(auto, 1.75)
+	sizeLimit(232, 132).Parent = auto
+	UI.new(
+		"UIGradient",
+		{ Name = "OnFill", Color = AUTO_ON, Rotation = 90, Enabled = false, Parent = auto }
+	)
+	local autoWord = Forge.text({
+		Name = "Word",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.13),
+		Size = UDim2.fromScale(0.8, 0.44),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 1,
+		Text = "AUTO",
+		ZIndex = 3,
+		Parent = auto,
+	})
+	local autoCaption = Forge.text({
+		Name = "Caption",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.6),
+		Size = UDim2.fromScale(0.86, 0.24),
+		FontFace = Forge.Fonts.body,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 1,
+		TextColor3 = C.muted,
+		Text = "",
+		ZIndex = 3,
+		Parent = auto,
+	})
+	-- beside STRIKE, whatever size STRIKE comes out at
+	local function followAuto()
+		auto.Position =
+			UDim2.new(STRIKE_X, strike.AbsoluteSize.X / 2 + AUTO_GAP, BOTTOM - STRIKE_LIFT, 0)
+	end
+	strike:GetPropertyChangedSignal("AbsoluteSize"):Connect(followAuto)
+	followAuto()
+	auto.Activated:Connect(function()
+		Sounds.play("click", if State.auto then 0.95 else 1.2)
+		UI.pop(auto, 0.93)
+		Actions.setAuto(not State.auto)
+	end)
+
+	-- Going out to the plaza (bottom right, at the bench) and back in (where
+	-- STRIKE sits, while outside): the same dark glass, an icon and a word.
 	local function travelButton(
 		name: string,
 		icon: string,
@@ -503,7 +522,7 @@ local function build()
 	end
 	local plazaButton = travelButton("Plaza", "flag", "Plaza", {
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.fromScale(0.982, BOTTOM_MENU - STRIKE_LIFT),
+		Position = UDim2.fromScale(0.982, BOTTOM - STRIKE_LIFT),
 		Size = UDim2.fromScale(0.16, 0.09),
 	})
 	aspect(plazaButton, 2.9)
@@ -515,7 +534,7 @@ local function build()
 	end)
 	local homeButton = travelButton("Workshop", "home", "Workshop", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(STRIKE_X, BOTTOM_MENU - STRIKE_LIFT),
+		Position = UDim2.fromScale(STRIKE_X, BOTTOM - STRIKE_LIFT),
 		Size = UDim2.fromScale(0.24, 0.11),
 	})
 	aspect(homeButton, 3.35)
@@ -527,8 +546,8 @@ local function build()
 	end)
 
 	-- The last hit's judgement, top centre, in the combo's display type: the
-	-- word filled with its colour. Shown from the first strike of a run; it
-	-- bounces in on every strike (see updateJudgement).
+	-- word filled with its colour. Shown from the first strike; it bounces
+	-- in on every strike (see updateJudgement).
 	local judgement = UI.new("Frame", {
 		Name = "Judgement",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -556,147 +575,6 @@ local function build()
 		outlineScale = 0.085,
 	})
 
-	-- Pause: the mockup's round dark button at the top right.
-	local pauseButton = glass({
-		Name = "Pause",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.982, 0),
-		Size = UDim2.fromScale(0.122, 0.122),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		AutoButtonColor = false,
-		BackgroundTransparency = 0.1,
-		Text = "",
-		Visible = false,
-		Parent = gui,
-	}, UI.corner(0.5), "TextButton") :: TextButton
-	sizeLimit(132, 132).Parent = pauseButton
-	Forge.icon("pause", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.86, 0.86),
-		Color = Color3.fromHex("#FBEFF2"),
-		Parent = pauseButton,
-	})
-	pauseButton.Activated:Connect(function()
-		Sounds.play("click", 1.2)
-		UI.pop(pauseButton, 0.9)
-		Actions.setPaused(true)
-	end)
-
-	-- Paused: the screen dims (and swallows clicks, so none strike) under a
-	-- glass panel with Resume and End run.
-	local pauseShade = UI.new("TextButton", {
-		Name = "PauseShade",
-		Size = UDim2.fromScale(1, 1),
-		AutoButtonColor = false,
-		BackgroundColor3 = C.ink,
-		BackgroundTransparency = 0.45,
-		Text = "",
-		Visible = false,
-		ZIndex = 20,
-		Parent = gui,
-	})
-	local pausePanel = glass({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.46),
-		Size = UDim2.fromScale(0.3, 0.42),
-		BackgroundTransparency = 0.06,
-		Parent = pauseShade,
-	}, UI.cornerPx(16))
-	aspect(pausePanel, 1.15)
-	sizeLimit(380, 330).Parent = pausePanel
-	Forge.fancyText({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.08),
-		Size = UDim2.fromScale(0.8, 0.22),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "Paused",
-		Parent = pausePanel,
-	}, {
-		fill = Forge.fancyFill(C.cream),
-		outline = Forge.FANCY_INK,
-		shadow = Forge.FANCY_SHADE,
-	})
-	local resume = Forge.button(
-		{
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.4),
-			Size = UDim2.fromScale(0.74, 0.22),
-			Text = "Resume",
-			Parent = pausePanel,
-		},
-		"gold",
-		function()
-			Actions.setPaused(false)
-		end
-	)
-	Forge.buttonIcon(resume, "play")
-	local quit = Forge.button({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.68),
-		Size = UDim2.fromScale(0.74, 0.18),
-		Text = "End run",
-		Parent = pausePanel,
-	}, "dark", Actions.endRun)
-	Forge.buttonIcon(quit, "close")
-
-	-- Training: your power, what it does, and Stop.
-	local trainPanel = Forge.panel({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, BOTTOM_RUN),
-		Size = UDim2.fromScale(0.34, 0.095),
-		Visible = false,
-		Parent = gui,
-	})
-	sizeLimit(500, 84).Parent = trainPanel
-	UI.new("UIScale", { Parent = trainPanel })
-	Forge.icon("power", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.035, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Color = C.goldText,
-		Accent = C.goldText,
-		Parent = trainPanel,
-	})
-	Forge.text({
-		Position = UDim2.fromScale(0.17, 0.12),
-		Size = UDim2.fromScale(0.5, 0.3),
-		FontFace = Forge.Fonts.body,
-		TextColor3 = C.muted,
-		Text = "TRAINING",
-		Parent = trainPanel,
-	})
-	local trainPower = Forge.text({
-		Position = UDim2.fromScale(0.17, 0.42),
-		Size = UDim2.fromScale(0.52, 0.44),
-		RichText = true,
-		TextColor3 = C.goldText,
-		Text = "",
-		Parent = trainPanel,
-	})
-	local stopTraining = Forge.button(
-		{
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromScale(0.965, 0.5),
-			Size = UDim2.fromScale(0.25, 0.66),
-			Text = "Stop",
-			Parent = trainPanel,
-		},
-		"dark",
-		function()
-			Sounds.play("click", 1)
-			Actions.stopTraining()
-		end
-	)
-	sizeLimit(130, 52).Parent = stopTraining
-	local floaters = UI.new("Frame", {
-		Name = "TrainGains",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Parent = gui,
-	})
-
 	-- Strike feedback
 	local popup = Forge.fancyText({
 		Name = "Popup",
@@ -722,19 +600,6 @@ local function build()
 		TextTransparency = 1,
 		Parent = gui,
 	})
-	local banner = Forge.fancyText({
-		Name = "Banner",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.2),
-		Size = UDim2.fromScale(0.6, 0.07),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextTransparency = 1,
-		Parent = gui,
-	}, {
-		fill = Forge.fancyFill(C.goldText),
-		outline = Forge.FANCY_INK,
-		shadow = Forge.FANCY_SHADE,
-	})
 	local toasts = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0.11),
@@ -751,26 +616,22 @@ local function build()
 	refs = {
 		judgement = judgement,
 		judgementWord = judgementWord,
-		pauseButton = pauseButton,
-		pauseShade = pauseShade,
-		chestTally = chestTally,
-		chestTotal = chestTotal,
 		luck = luck,
 		luckValue = luckValue,
+		boostLine = boostLine,
 		combo = combo,
 		comboCount = comboCount,
 		comboUp = comboUp,
 		barFill = barFill,
 		strike = strike,
+		auto = auto,
+		autoWord = autoWord,
+		autoCaption = autoCaption,
 		plazaButton = plazaButton,
 		homeButton = homeButton,
 		popup = popup,
 		popupSub = popupSub,
-		banner = banner,
 		toasts = toasts,
-		trainPanel = trainPanel,
-		trainPower = trainPower,
-		floaters = floaters,
 	}
 end
 
@@ -812,18 +673,6 @@ local function showPopup(text: string, color: Color3, sub: string)
 	fadeLabel(popupSub, 0.45, current)
 end
 
-local function showBanner(text: string, color: Color3, holdTime: number)
-	bannerToken += 1
-	local mine = bannerToken
-	local banner: TextLabel = refs.banner
-	banner.Text = text
-	Forge.setFancyFill(banner, Forge.fancyFill(color))
-	UI.pop(banner.Parent :: GuiObject, 1.3)
-	fadeLabel(banner, holdTime, function()
-		return bannerToken == mine
-	end)
-end
-
 local function toast(text: string, color: Color3)
 	local frame = Forge.panel({
 		Size = UDim2.fromScale(1, 0.22),
@@ -846,78 +695,37 @@ end
 ---------------------------------------------------------------------------
 -- Updates
 ---------------------------------------------------------------------------
--- Lays out the bench screen for the menu (tab bar showing), a run or training.
+-- AUTO's look: gold while it's on, plum glass while it's off.
+local function styleAuto()
+	local on = State.auto
+	local auto: TextButton = refs.auto
+	auto.BackgroundColor3 = if on then Color3.new(1, 1, 1) else GLASS
+	auto.BackgroundTransparency = if on then 0.02 else 0.08
+	local fill = auto:FindFirstChild("OnFill")
+	if fill and fill:IsA("UIGradient") then
+		fill.Enabled = on
+	end
+	refs.autoWord.TextColor3 = if on then Color3.fromHex("#3A2208") else C.cream
+end
+
+-- Lays out the bench screen: shown on the Work tab, at the bench or (just
+-- the way back in) out in the plaza.
 local function layout()
-	local mode = State.mode
-	local training = mode == "train"
-	gui.Enabled = (State.tab == "work" or State.atBench())
-		and not State.overlay
-		and mode ~= "summary"
-	local bottom = if State.atBench() then BOTTOM_RUN else BOTTOM_MENU
-	strikeHome = UDim2.fromScale(STRIKE_X, bottom - STRIKE_LIFT)
-	refs.strike.Position = strikeHome
-	refs.pauseButton.Visible = mode == "run"
-	refs.chestTally.Visible = mode == "run" and shownFound > 0
-	refs.luck.Visible = mode == "run"
+	gui.Enabled = State.tab == "work"
 	local outside = State.outside
-	refs.strike.Visible = mode ~= "starting" and not training and not outside
-	refs.plazaButton.Visible = mode == "menu" and not outside
-	refs.homeButton.Visible = mode == "menu" and outside
-	refs.trainPanel.Visible = training
-	if mode ~= "run" then
+	strikeHome = UDim2.fromScale(STRIKE_X, BOTTOM - STRIKE_LIFT)
+	refs.strike.Position = strikeHome
+	refs.strike.Visible = not outside
+	refs.auto.Visible = not outside
+	refs.luck.Visible = not outside
+	refs.boostLine.Visible = not outside and refs.boostLine.Text ~= ""
+	refs.plazaButton.Visible = not outside
+	refs.homeButton.Visible = outside
+	if outside then
 		refs.judgement.Visible = false
-		refs.pauseShade.Visible = false
+		refs.combo.Visible = false
 	end
-end
-
-local function refreshPower()
-	local hammer = State.equippedHammer()
-	if not hammer then
-		return
-	end
-	local level, exp = Hammers.level(hammer)
-	local power = Hammers.power(hammer)
-	local need = Levels.need(level)
-	local progress = if need > 0 then `{Format.number(exp)}/{Format.number(need)} EXP` else "MAX"
-	setText(
-		refs.trainPower,
-		`Lv {level} <font color="#E2CDCA">{progress}  ·  {Format.number(power)} power  ·  strikes {Format.mult(
-			Training.multiplier(power)
-		)}</font>`
-	)
-end
-
--- A training blow landed: its EXP floats up off the nail and fades, and a
--- new level pops bigger.
-local function onTrainBlow(gain: number, levelsUp: number)
-	if State.mode ~= "train" then
-		return
-	end
-	refreshPower()
-	UI.pop(refs.trainPanel, if levelsUp > 0 then 1.12 else 1.04)
-	if gain <= 0 and levelsUp <= 0 then
-		return
-	end
-	local label = Forge.text({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.06, 0.42),
-		Size = UDim2.fromScale(0.16, 0.055),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = C.goldText,
-		TextStrokeTransparency = 0,
-		Text = if levelsUp > 0 then "LEVEL UP!" else `+{Format.number(gain)} EXP`,
-		Parent = refs.floaters,
-	})
-	UI.pop(label, if levelsUp > 0 then 1.8 else 1.4)
-	local rise = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(label, rise, {
-		Position = label.Position - UDim2.fromScale(0, 0.12),
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
-	}):Play()
-	task.delay(rise.Time, function()
-		label:Destroy()
-	end)
+	styleAuto()
 end
 
 -- Combo Up: the chevrons pop in bottom first beside the count, rise and fade.
@@ -1021,13 +829,12 @@ local function onFrame(dt: number)
 	if not gui.Enabled then
 		return
 	end
-	local run = State.run
-	if State.mode ~= "run" or not run then
+	local run, stats = State.run, State.runStats
+	if State.outside or not run or not stats then
 		refs.combo.Visible = false
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	refs.pauseShade.Visible = run.active and run.pausedAt > 0
 
 	-- Combo
 	local fill = Run.comboFillAt(run, now)
@@ -1045,22 +852,36 @@ local function onFrame(dt: number)
 	updateComboUp(os.clock())
 	refs.barFill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 
-	-- The run's luck, as it climbs with every break (and a frenzy's)
-	local stats = State.runStats
-	if stats then
-		setText(refs.luckValue, luckText(Run.luck(run, stats, now)))
+	-- The bench's luck: the hammer's own, a lucky perfect's on top and a
+	-- frenzy's
+	setText(refs.luckValue, Format.times(Run.luck(run, stats, now)))
+
+	-- The boost line, when the boost changes
+	local boost = table.concat(run.boost or {}, ",")
+	if boost ~= shownBoost then
+		shownBoost = boost
+		local names: { string } = {}
+		for _, id in run.boost or {} do
+			local material = Config.MATERIAL_BY_ID[id]
+			if material then
+				table.insert(names, material.name)
+			end
+		end
+		setText(refs.boostLine, if #names > 0 then `x2 {table.concat(names, ", ")}` else "")
+		refs.boostLine.Visible = #names > 0
 	end
 
-	-- Hammer tally: only when the run's finds change.
-	local earned = #run.found
-	if earned ~= shownFound then
-		setText(refs.chestTotal, tostring(earned))
-		refs.chestTally.Visible = State.mode == "run" and earned > 0
-		if earned > shownFound and shownFound >= 0 then
-			UI.pop(refs.chestTally, 1.08)
-		end
-		shownFound = earned
-	end
+	-- AUTO's caption: how rare a nail it takes, or that this one is yours
+	local waiting = State.auto and not Run.canAuto(run, stats)
+	local caption: TextLabel = refs.autoCaption
+	setText(
+		caption,
+		if waiting then "Your strike!" else `up to {Format.chance(Run.autoCap(stats).chance)}`
+	)
+	caption.TextColor3 = if waiting
+		then AUTO_WAIT
+		elseif State.auto then Color3.fromHex("#5A3410")
+		else C.muted
 end
 
 -- The judgement: the hit's word in its colour. It bounces in on every
@@ -1080,10 +901,14 @@ local function showJudgement(outcome: StrikeOutcome)
 end
 
 local function onStruck(outcome: StrikeOutcome)
-	wobbleStrike()
+	if outcome.auto then
+		UI.pop(refs.auto, 1.06)
+	else
+		wobbleStrike()
+	end
 	if outcome.snapped then
-		-- the run is over: the rewards screen follows on its own
-		showPopup("SNAPPED!", C.red, "The nail broke")
+		-- the nail is lost, and its material with it: the next one comes
+		showPopup("SNAPPED!", C.red, "Nail lost: on to the next one")
 		return
 	end
 	showJudgement(outcome)
@@ -1095,28 +920,12 @@ local function onStruck(outcome: StrikeOutcome)
 	end
 end
 
--- Hammers found: no pop-up, just a coin sound as the tally ticks up (the
--- next material's reveal is MaterialReveal's).
+-- Materials gathered: no pop-up, just a coin sound as the tally ticks up
+-- (the next material's reveal is MaterialReveal's).
 local function onServerOutcome(outcome: StrikeOutcome)
 	if #outcome.found > 0 then
 		Sounds.play("coin", 1.1)
 	end
-end
-
-local function onModeChanged(mode: State.Mode)
-	if mode == "run" then
-		shownFill = 0
-		shownCount = 0
-		shownFound = -1
-		refs.judgement.Visible = false
-		judgeStart = 0
-		comboUpStart = 0
-		refs.comboUp.Visible = false
-	elseif mode == "train" then
-		refreshPower()
-		showBanner("TRAINING", C.goldText, 1)
-	end
-	layout()
 end
 
 ---------------------------------------------------------------------------
@@ -1127,18 +936,12 @@ function Hud.init()
 	Forge.flatten(gui) -- no borders inside borders
 	State.Struck:Connect(onStruck)
 	State.ServerOutcome:Connect(onServerOutcome)
-	State.ModeChanged:Connect(onModeChanged)
 	State.TabChanged:Connect(layout)
-	State.OverlayChanged:Connect(layout)
 	State.OutsideChanged:Connect(layout)
-	State.TrainBlow:Connect(onTrainBlow)
-	State.PowerChanged:Connect(function()
-		if State.mode == "train" then
-			refreshPower()
-		end
-	end)
+	State.AutoChanged:Connect(styleAuto)
+	-- at the bench the HUD shows notices; elsewhere the menu does
 	State.Notice:Connect(function(message)
-		if gui.Enabled and State.mode == "run" then
+		if State.atBench() then
 			toast(message, Color3.fromHex("#FF9F3C"))
 		end
 	end)

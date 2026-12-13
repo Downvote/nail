@@ -45,9 +45,13 @@ function Format.chance(chance: number): string
 	return "1 in " .. Format.grouped(chance)
 end
 
--- A luck stat as the bonus it gives: 1.2 -> "+20%", 120 -> "+11,900%"
-function Format.luck(luck: number): string
-	return "+" .. Format.grouped(math.floor((luck - 1) * 100 + 0.5)) .. "%"
+-- A luck multiplier: one decimal under ten, then whole and grouped:
+-- 1.3 -> "x1.3", 24 -> "x24", 1250 -> "x1,250"
+function Format.times(x: number): string
+	if x < 10 then
+		return string.format("x%.1f", x)
+	end
+	return "x" .. Format.grouped(math.floor(x + 0.5))
 end
 
 -- 1.3 -> "1.30x"

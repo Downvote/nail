@@ -22,8 +22,8 @@ local CARD = Forge.rect(423, 75, 1248, 768)
 -- the six tiles: what each shows and its icon, two to a row
 type Stat = { key: string, icon: string, label: string }
 local STATS: { Stat } = {
-	{ key = "depth", icon = "arrowDown", label = "Best Depth" },
-	{ key = "level", icon = "starBig", label = "Furthest Nail" },
+	{ key = "depth", icon = "arrowDown", label = "Total Depth" },
+	{ key = "nails", icon = "starBig", label = "Nails Driven" },
 	{ key = "rarest", icon = "sparkleGold", label = "Rarest Find" },
 	{ key = "hammers", icon = "hammerGold", label = "Hammer Rack" },
 	{ key = "collection", icon = "chestGold", label = "Collection" },
@@ -211,8 +211,8 @@ function ProfileCard.refresh()
 			found += 1
 		end
 	end
-	values.depth.Text = Format.depth(profile.bestDepth)
-	values.level.Text = `Nail {Format.number(profile.bestLevel)}`
+	values.depth.Text = Format.depth(profile.totalDepth)
+	values.nails.Text = Format.number(profile.totalNails)
 	values.rarest.Text = if profile.rarest > 0 then Format.chance(profile.rarest) else "-"
 	values.hammers.Text = `{#profile.hammers} / {Config.MAX_HAMMERS}`
 	values.collection.Text = `{found} / {#Config.HAMMERS}`

@@ -1,5 +1,5 @@
 --!strict
--- Loads the paint a run needs before it is shown. The run keeps the next
+-- Loads the paint the bench needs before it is shown. The bench keeps the next
 -- Config.MATERIAL_QUEUE materials rolled ahead (RunState.upcoming).
 --
 -- Fetching a look's images (ContentProvider) is not enough: a
@@ -9,7 +9,7 @@
 -- the corner of the view, too small and too faint to see but drawn every
 -- frame. Warm looks: the slab on the bench and the queue behind it, the
 -- hammers those materials drop, the equipped hammer, and the slabs a fresh
--- run is likeliest to open on. A look no longer wanted stays worn a while
+-- bench is likeliest to open on. A look no longer wanted stays worn a while
 -- (WARM_KEEP) before its speck goes.
 --
 -- The images are also fetched by content id (Shared.LookMaps), the slab on
@@ -35,7 +35,7 @@ local State = require(script.Parent.Parent.State)
 
 local TexturePreload = {}
 
--- a fresh run's first slab is at least this likely to be one of these...
+-- a fresh bench's first slab is at least this likely to be one of these...
 local OPENING = 0.01
 -- ...and only this many of them are kept worn
 local OPENING_WARM = 8
@@ -256,7 +256,7 @@ local function material(materialId: string)
 	bossMaps(materialId)
 end
 
--- The slabs a fresh run most likely opens on, likeliest first.
+-- The slabs a fresh bench most likely opens on, likeliest first.
 local openingList: { string } = {}
 do
 	local list: { { id: string, p: number } } = {}
@@ -274,7 +274,7 @@ do
 	end
 end
 
--- Everything wanted now: the run's slab and queue first, then the equipped
+-- Everything wanted now: the bench's slab and queue first, then the equipped
 -- hammer, then the likeliest opening slabs.
 local function refresh()
 	table.clear(wantedNow)

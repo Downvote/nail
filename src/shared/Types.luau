@@ -7,8 +7,8 @@ export type Quality = "Perfect" | "Good" | "Off" | "Miss"
 
 -- A hammer's own stats, as its template gives them.
 export type HammerStats = {
-	power: number, -- at level 1; each level adds more (see Logic/Levels)
-	luck: number, -- 1 = no bonus; each material broken adds this much luck times LUCK_PER_BREAK
+	power: number, -- drives strikes and widens windows (Logic/Stats)
+	luck: number, -- 1 = no bonus; the bench's luck on every nail while this hammer is equipped
 	comboGain: number, -- fraction: each hit fills the bar this much more
 }
 
@@ -121,10 +121,19 @@ export type HammerTemplate = {
 export type HammerData = {
 	id: string,
 	template: string,
-	-- 1..LEVEL_MAX, raised by training (see Logic/Levels); every saved
-	-- hammer has one, a hammer only shown (the collection's kinds) may not
-	level: number?,
-	exp: number?, -- EXP into the current level
+}
+
+-- One thing a recipe takes (Logic/Crafting): copies of a material, or
+-- lower hammers (used up).
+export type CraftNeed = {
+	kind: "material" | "tier" | "hammer",
+	id: string, -- a material id, a rarity id or a hammer template id
+	count: number,
+}
+
+export type Recipe = {
+	hammer: string, -- the template it makes
+	needs: { CraftNeed },
 }
 
 export type Profile = {
@@ -134,24 +143,15 @@ export type Profile = {
 	equipped: string,
 	favorites: { [string]: boolean }, -- hammer ids starred in the inventory
 	nextHammerId: number,
-	bestDepth: number, -- mm, best single run
-	bestLevel: number, -- furthest nail reached in a run
 	rarest: number, -- the rarest material broken, as its chance
-	totalNails: number,
-	runs: number,
-	autoSell: boolean, -- sell copies of kinds you own as they drop (see Logic/Selling)
+	totalNails: number, -- nails driven home, ever
+	totalDepth: number, -- mm driven, ever
 	found: { [string]: boolean }, -- every template id ever obtained; selling never shrinks it
 	broken: { [string]: number }, -- material id -> times broken
-	history: { RunRecord }, -- the last few runs, newest first
-}
-
-export type RunRecord = {
-	level: number,
-	depth: number,
-	nails: number,
-	coins: number,
-	rarest: string?, -- material id
-	time: number, -- os.time() when it ended
+	materials: { [string]: number }, -- material id -> copies in the stash, spent on crafting
+	-- the one recipe (template id) whose materials the bench makes twice as
+	-- likely (Crafting.boostMaterials); nil for none
+	boost: string?,
 }
 
 export type BossNail = {
@@ -173,41 +173,40 @@ export type BossState = {
 	riseFrom: number, -- rising: the target's depth at riseAt
 	riseAt: number, -- rising: when it was that deep
 	riseStart: number, -- rising: when the pull began (it speeds up from here)
-	step: number, -- draws taken from the run's seed
+	step: number, -- draws taken from the bench's seed
 }
 
+-- The bench: one per player, from when they join until they leave. There
+-- are no runs: the nail is always there to strike (Logic/Run).
 -- Authoritative on the server; the client keeps a predicted copy.
 -- All times are workspace:GetServerTimeNow() seconds.
 export type RunState = {
-	active: boolean,
-	seed: number, -- every roll in the run comes from here (see Logic/Rng)
-	level: number, -- the nail being driven, from 1
+	active: boolean, -- always true (kept for the renderers)
+	seed: number, -- every roll at the bench comes from here (see Logic/Rng)
+	level: number, -- the nail being driven, from 1 (a snapped nail counts too)
 	material: string, -- its material id
-	luckBonus: number, -- luck added by lucky perfects
+	luckBonus: number, -- luck added by lucky perfects, until the combo breaks
 	depth: number, -- 0..1 of the current nail
 	bend: number, -- -1..1; |bend| >= 1 snaps the nail
-	comboFill: number, -- bar fill (0..1) recorded at comboTime
-	comboTime: number, -- drain starts comboGrace seconds after this
+	comboFill: number, -- bar fill (0..1); it holds until a miss or a lost nail empties it
 	comboCount: number, -- consecutive clean hits
-	comboGrace: number, -- seconds the bar holds after a strike (from the hammer)
-	comboDrain: number, -- fill drained per second after that (from the hammer)
 	swayStart: number, -- hammer starts swinging here; no strikes before
 	swayPeriod: number, -- current period: the nail's, shortened by the combo streak
-	swaySlowAt: number, -- when the combo runs dry and the sway returns to base speed (0: already base)
 	lastStrike: number,
-	pausedAt: number, -- when the run was paused (0: running); its clock stands still from then
+	pausedAt: number, -- when the bench was held (0: running; out in the plaza holds it); its clock stands still from then
 	nailStrikes: number, -- strikes taken on the current nail
 	nailOffs: number, -- off-centre hits on the current nail (Config.OFF_SNAP of them snap it)
-	totalDepth: number, -- mm driven this run
-	nailsDriven: number,
+	totalDepth: number, -- mm driven at this bench since joining
+	nailsDriven: number, -- nails driven home since joining
 	coinsEarned: number, -- fractional; profile gets the whole part
-	found: { string }, -- material ids broken this run, in order
-	revives: number, -- revives left
+	revives: number, -- revives left for the current nail
+	lost: number, -- the level of the last nail lost (snapped or torn out), 0 if none yet
 	doubleTapAt: number, -- the next double tap is ready from here (0: none)
 	frenzyUntil: number, -- a frenzy lasts until here
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
+	boost: { string }, -- materials the rolls make twice as likely (the boosted recipe's)
 }
 
 export type StrikeOutcome = {
@@ -230,8 +229,9 @@ export type StrikeOutcome = {
 	phaseChanged: boolean,
 	patternDone: boolean,
 	tornOut: boolean, -- a boss pulled the nail out
-	snapped: boolean, -- the run ended on this strike (a snap or a nail torn out)
+	snapped: boolean, -- the nail was lost on this strike (snapped, or torn out): the next one comes
 	offs: number, -- off-centre hits on the struck nail so far, this one included
+	auto: boolean, -- AUTO struck it (the combo stays as it was)
 }
 
 -- Server -> client payloads
@@ -239,36 +239,6 @@ export type RunUpdate = {
 	state: RunState,
 	outcome: StrikeOutcome?,
 	clientSeq: number?, -- echo of the client's strike counter for reconciliation
-}
-
-export type HammerDrop = {
-	material: string,
-	hammer: HammerData, -- a sold one never joined the rack: its id matches nothing
-	sold: number?, -- coins it brought when sold on sight as a duplicate
-	new: boolean, -- the first of its kind the player has found
-}
-
-export type RunSummary = {
-	totalDepth: number,
-	nailsDriven: number,
-	level: number,
-	coinsEarned: number,
-	newBest: boolean,
-	snapped: boolean, -- false when the player ended the run themselves
-	tornOut: boolean, -- a boss pulled the nail out
-	drops: { HammerDrop }, -- every hammer the run's materials gave, in order
-	kept: number, -- drops that didn't fit on a full rack
-}
-
--- Training news for the player who's training. Sent when training starts or
--- stops, and after every blow (with the EXP that blow gave).
-export type TrainingUpdate = {
-	training: boolean,
-	hammer: string?, -- the id of the hammer training (the equipped one)
-	level: number, -- its level now
-	exp: number, -- its EXP into that level
-	gain: number?, -- set after a blow: EXP it just gave
-	levelsUp: number?, -- set after a blow: levels it just rose (0 most blows)
 }
 
 return {}

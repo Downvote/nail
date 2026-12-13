@@ -11,7 +11,6 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
-local Levels = require(Shared.Logic.Levels)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
 local SlabSkin = require(Shared.SlabSkin)
@@ -1116,19 +1115,13 @@ end
 
 export type Attribute = { icon: string, label: string, value: string }
 
--- "Lv 12" for a hammer (its level, Logic/Levels).
-function Forge.levelText(hammer: Types.HammerData): string
-	return `Lv {(Hammers.level(hammer))}`
-end
-
 -- A hammer's stats the way the details panel lists them (the reference's
--- Power, Luck and Combo Gain), its power at `level` (1 if not
--- given; Logic/Levels).
-function Forge.attributes(stats: Types.HammerStats, level: number?): { Attribute }
-	local power = Levels.power(stats.power, level or 1)
+-- Power, Luck and Combo Gain). Luck is the bench's on every nail while the
+-- hammer is equipped.
+function Forge.attributes(stats: Types.HammerStats): { Attribute }
 	return {
-		{ icon = "impact", label = "Power", value = `+{Format.number(power)}` },
-		{ icon = "clover", label = "Luck", value = Format.luck(stats.luck) },
+		{ icon = "impact", label = "Power", value = `+{Format.number(stats.power)}` },
+		{ icon = "clover", label = "Luck", value = Format.times(stats.luck) },
 		{
 			icon = "sparkle",
 			label = "Combo Gain",
@@ -1416,6 +1409,17 @@ end
 
 -- The whole reference screen.
 Forge.SCREEN = Forge.rect(0, 0, 1672, 941)
+
+-- The menu's sidebar down the left edge (Menu), in reference pixels on a
+-- screen 941 high: its margin from the edge and its width. The HUD keeps
+-- its top-left lines clear of it.
+Forge.SIDEBAR_MARGIN = 12
+Forge.SIDEBAR_WIDTH = 150
+
+-- Where the sidebar ends, in pixels from the left, on a screen this high.
+function Forge.sidebarRight(screenHeight: number): number
+	return (Forge.SIDEBAR_MARGIN + Forge.SIDEBAR_WIDTH) * screenHeight / Forge.SCREEN.y1
+end
 
 -- Position and Size for the reference box (x0, y0)-(x1, y1), inside a
 -- parent that covers the reference box `parent`.

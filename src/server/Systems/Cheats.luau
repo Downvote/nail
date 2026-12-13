@@ -10,11 +10,11 @@
 --     shown to players this server marks with the QA attribute
 --
 --   /boss dragon             fight a boss now (treant, golem, guardian,
---                            serpent, dragon, titan), starting a run if needed
+--                            serpent, dragon, titan)
 --   /material ruby           make the current nail ruby (a material id)
 --   /hammer dragonscale      add a hammer (a material id, or rusty)
 --   /hammers                 add one hammer of every kind
---   /level 25                set your equipped hammer's level
+--   /materials 20            add 20 of every material to the stash
 --   /coins 5000              add coins
 --   /resetdata               wipe your profile back to a new player's
 
@@ -25,8 +25,6 @@ local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
-local Hammers = require(ReplicatedStorage.Shared.Logic.Hammers)
-local Levels = require(ReplicatedStorage.Shared.Logic.Levels)
 
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
@@ -103,6 +101,20 @@ local COMMANDS: { [string]: Handler } = {
 		end
 	end,
 
+	materials = function(player, args)
+		local profile = PlayerData.get(player)
+		local count = tonumber(args[1]) or 20
+		if not profile or count ~= count then
+			return
+		end
+		count = math.clamp(math.floor(count), 1, 100000)
+		for _, material in Config.MATERIALS do
+			profile.materials[material.id] = (profile.materials[material.id] or 0) + count
+		end
+		PlayerData.pushProfile(player)
+		notice(player, `Added {count} of every material`)
+	end,
+
 	material = function(player, args)
 		local id = string.lower(args[1] or Config.MATERIALS[1].id)
 		if not Runs.debugForceMaterial(player, id) then
@@ -110,20 +122,9 @@ local COMMANDS: { [string]: Handler } = {
 		end
 	end,
 
-	level = function(player, args)
-		local profile = PlayerData.get(player)
-		local value = tonumber(args[1])
-		if not profile or not value or value ~= value then
-			return
-		end
-		local hammer = Hammers.equipped(profile)
-		hammer.level = Levels.clean(value)
-		hammer.exp = 0
-		PlayerData.pushProfile(player)
-	end,
-
 	resetdata = function(player)
 		PlayerData.reset(player)
+		Runs.debugReset(player)
 	end,
 }
 

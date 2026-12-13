@@ -18,7 +18,7 @@ local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Selling = require(Shared.Logic.Selling)
-local Levels = require(Shared.Logic.Levels)
+local Crafting = require(Shared.Logic.Crafting)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -38,7 +38,7 @@ type Session = {
 	releaseDone: boolean,
 	nextAutosave: number,
 	coinsValue: IntValue,
-	bestValue: IntValue,
+	nailsValue: IntValue,
 }
 
 local PlayerData = {}
@@ -58,19 +58,16 @@ local function defaultProfile(): Profile
 	return {
 		version = Config.PROFILE_VERSION,
 		coins = 0,
-		hammers = { { id = "h1", template = Config.STARTER_HAMMER, level = 1, exp = 0 } },
+		hammers = { { id = "h1", template = Config.STARTER_HAMMER } },
 		equipped = "h1",
 		favorites = {},
 		nextHammerId = 2,
-		bestDepth = 0,
-		bestLevel = 1,
 		rarest = 0,
 		totalNails = 0,
-		runs = 0,
-		autoSell = true,
+		totalDepth = 0,
 		found = { [Config.STARTER_HAMMER] = true },
 		broken = {},
-		history = {},
+		materials = {},
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -185,30 +182,30 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.bestMaterial = nil
 		return raw
 	end,
-	-- v6: training levels hammers instead of the player. Every hammer
-	-- starts at level 1, and the power trained so far becomes EXP (one for
-	-- each point) on the equipped hammer, which is the one that earned it.
+	-- v6: training levelled hammers instead of the player (hammer levels
+	-- are gone since v7, so nothing of this step is kept but dropping the
+	-- player's power).
 	[5] = function(raw)
-		if type(raw.hammers) ~= "table" then
-			raw.power = nil
-			return raw
-		end
-		local equipped = nil
-		for _, h in raw.hammers do
-			if type(h) == "table" then
-				h.level = 1
-				h.exp = 0
-				if equipped == nil or h.id == raw.equipped then
-					equipped = h
+		raw.power = nil
+		return raw
+	end,
+	-- v7: no runs and no training. Run history, the run count and the best
+	-- run go; hammers lose their levels; the total depth starts from the
+	-- deepest run there was (at least that much was driven).
+	[6] = function(raw)
+		raw.totalDepth = raw.bestDepth
+		raw.bestDepth = nil
+		raw.bestLevel = nil
+		raw.runs = nil
+		raw.history = nil
+		if type(raw.hammers) == "table" then
+			for _, h in raw.hammers do
+				if type(h) == "table" then
+					h.level = nil
+					h.exp = nil
 				end
 			end
 		end
-		local power = raw.power
-		if equipped and type(power) == "number" and power == power and power > 0 then
-			local exp = math.min(power, Levels.total(Config.LEVEL_MAX))
-			equipped.level, equipped.exp = Levels.add(1, 0, exp)
-		end
-		raw.power = nil
 		return raw
 	end,
 }
@@ -245,12 +242,9 @@ local function sanitize(raw: any): Profile
 	end
 
 	profile.coins = math.floor(nonNegative(raw.coins, 0))
-	profile.bestDepth = nonNegative(raw.bestDepth, 0)
-	profile.bestLevel = math.max(1, math.floor(nonNegative(raw.bestLevel, 1)))
 	profile.rarest = nonNegative(raw.rarest, 0)
 	profile.totalNails = math.floor(nonNegative(raw.totalNails, 0))
-	profile.runs = math.floor(nonNegative(raw.runs, 0))
-	profile.autoSell = if type(raw.autoSell) == "boolean" then raw.autoSell else true
+	profile.totalDepth = nonNegative(raw.totalDepth, 0)
 
 	if type(raw.hammers) == "table" then
 		local hammers: { HammerData } = {}
@@ -264,13 +258,7 @@ local function sanitize(raw: any): Profile
 				and not seen[h.id]
 			then
 				seen[h.id] = true
-				local level = Levels.clean(h.level)
-				table.insert(hammers, {
-					id = h.id,
-					template = h.template,
-					level = level,
-					exp = Levels.cleanExp(level, h.exp),
-				})
+				table.insert(hammers, { id = h.id, template = h.template })
 			end
 		end
 		if #hammers > 0 then
@@ -320,22 +308,22 @@ local function sanitize(raw: any): Profile
 		end
 	end
 
-	if type(raw.history) == "table" then
-		for _, r in raw.history do
-			if type(r) == "table" and #profile.history < Config.HISTORY_LENGTH then
-				local rarest = if type(r.rarest) == "string"
-						and Config.MATERIAL_BY_ID[r.rarest]
-					then r.rarest
-					else nil
-				table.insert(profile.history, {
-					level = math.max(1, math.floor(nonNegative(r.level, 1))),
-					depth = nonNegative(r.depth, 0),
-					nails = math.floor(nonNegative(r.nails, 0)),
-					coins = math.floor(nonNegative(r.coins, 0)),
-					rarest = rarest,
-					time = math.floor(nonNegative(r.time, 0)),
-				})
+	-- the stash: known materials only, whole positive counts
+	if type(raw.materials) == "table" then
+		for id, count in raw.materials do
+			if type(id) == "string" and Config.MATERIAL_BY_ID[id] then
+				local n = math.floor(nonNegative(count, 0))
+				if n > 0 then
+					profile.materials[id] = n
+				end
 			end
+		end
+	end
+
+	-- the boosted recipe: a hammer that has one
+	if type(raw.boost) == "string" and Config.HAMMER_BY_ID[raw.boost] then
+		if Crafting.recipe(raw.boost) then
+			profile.boost = raw.boost
 		end
 	end
 
@@ -510,17 +498,17 @@ local function makeLeaderstats(player: Player): (IntValue, IntValue)
 	local coins = Instance.new("IntValue")
 	coins.Name = "Coins"
 	coins.Parent = folder
-	local best = Instance.new("IntValue")
-	best.Name = "Best mm"
-	best.Parent = folder
+	local nails = Instance.new("IntValue")
+	nails.Name = "Nails"
+	nails.Parent = folder
 	folder.Parent = player
-	return coins, best
+	return coins, nails
 end
 
 local function startSession(player: Player, profile: Profile, lockId: string, persistent: boolean)
-	local coinsValue, bestValue = makeLeaderstats(player)
+	local coinsValue, nailsValue = makeLeaderstats(player)
 	coinsValue.Value = profile.coins
-	bestValue.Value = math.floor(profile.bestDepth)
+	nailsValue.Value = profile.totalNails
 	local session: Session = {
 		profile = profile,
 		lockId = lockId,
@@ -532,7 +520,7 @@ local function startSession(player: Player, profile: Profile, lockId: string, pe
 		nextAutosave = os.clock()
 			+ Config.AUTOSAVE_INTERVAL * (0.3 + 0.7 * (player.UserId % 97) / 97),
 		coinsValue = coinsValue,
-		bestValue = bestValue,
+		nailsValue = nailsValue,
 	}
 	sessions[player] = session
 	Net.event("Profile"):FireClient(player, profile)
@@ -603,7 +591,7 @@ end
 function PlayerData.pushProfile(player: Player)
 	local session = sessions[player]
 	if session and not session.releasing then
-		session.bestValue.Value = math.floor(session.profile.bestDepth)
+		session.nailsValue.Value = session.profile.totalNails
 		Net.event("Profile"):FireClient(player, session.profile)
 	end
 end
@@ -623,7 +611,7 @@ function PlayerData.refreshLeaderstats(player: Player)
 	local session = sessions[player]
 	if session then
 		session.coinsValue.Value = session.profile.coins
-		session.bestValue.Value = math.floor(session.profile.bestDepth)
+		session.nailsValue.Value = session.profile.totalNails
 	end
 end
 

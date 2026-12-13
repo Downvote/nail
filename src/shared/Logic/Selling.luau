@@ -1,9 +1,9 @@
 --!strict
--- Selling hammers for coins, as pure decisions both sides share: which newly
--- dropped hammers are sold on sight as duplicates, what selling a whole rarity
--- takes, and the kinds a player has found (selling a hammer never takes its
--- kind out of the collection). The server acts on these; the Hammers tab
--- previews with the same functions. Prices are Hammers.scrapValue.
+-- Selling hammers for coins, as pure decisions both sides share: what
+-- selling a whole rarity takes, and the kinds a player has found (selling a
+-- hammer never takes its kind out of the collection). The server acts on
+-- these; the Hammers tab previews with the same functions. Prices are
+-- Hammers.scrapValue.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -17,23 +17,9 @@ export type SalePlan = { ids: { string }, total: number }
 
 local Selling = {}
 
--- Whether a hammer a material just gave is sold on sight instead of going
--- on the rack: auto-sell is on and the player already owns one of its kind.
-function Selling.isAutoSold(profile: Profile, templateId: string): boolean
-	if not profile.autoSell then
-		return false
-	end
-	for _, hammer in profile.hammers do
-		if hammer.template == templateId then
-			return true
-		end
-	end
-	return false
-end
-
 -- Every hammer of `rarityId` that selling the rarity would take, and what
--- they bring. Never the equipped hammer, a starred one or one that has been
--- trained past level 1. An unknown rarity sells nothing.
+-- they bring. Never the equipped hammer or a starred one. An unknown rarity
+-- sells nothing.
 function Selling.planRarity(profile: Profile, rarityId: string): SalePlan
 	local plan: SalePlan = { ids = {}, total = 0 }
 	if not Config.RARITY_BY_ID[rarityId] or #profile.hammers == 0 then
@@ -44,7 +30,6 @@ function Selling.planRarity(profile: Profile, rarityId: string): SalePlan
 		if
 			hammer.id ~= equipped
 			and not (profile.favorites and profile.favorites[hammer.id])
-			and (Hammers.level(hammer)) <= 1
 			and Hammers.template(hammer).rarity == rarityId
 		then
 			table.insert(plan.ids, hammer.id)

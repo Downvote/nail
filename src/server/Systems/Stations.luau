@@ -1,7 +1,7 @@
 --!strict
 -- The smithy courtyard and its nailing stations. Every player gets their own bench:
 -- a block of the current material with a nail on top. The server owns the
--- block and publishes run state as attributes; each client draws the nail
+-- block and publishes bench state as attributes; each client draws the nail
 -- and the swinging hammer locally from those attributes (smooth sway, cheap
 -- replication, and late joiners see everything for free).
 
@@ -386,7 +386,7 @@ local function resetAttributes(station: Model)
 	station:SetAttribute("Bend", 0)
 	station:SetAttribute("SwayStart", 0)
 	station:SetAttribute("SwayPeriod", Config.NAIL.swayPeriod)
-	station:SetAttribute("SwaySlowAt", 0)
+	station:SetAttribute("Lost", 0)
 	station:SetAttribute("StrikeX", 0)
 	station:SetAttribute("StrikeQuality", "")
 	station:SetAttribute("StrikeStrength", 1)
@@ -2232,7 +2232,7 @@ function Stations.applyRun(player: Player, state: RunState, outcome: StrikeOutco
 	station:SetAttribute("Bend", bend)
 	station:SetAttribute("SwayStart", state.swayStart)
 	station:SetAttribute("SwayPeriod", state.swayPeriod)
-	station:SetAttribute("SwaySlowAt", state.swaySlowAt)
+	station:SetAttribute("Lost", state.lost)
 	station:SetAttribute("PausedAt", state.pausedAt)
 	if outcome then
 		station:SetAttribute("Snapped", outcome.snapped)
@@ -2250,22 +2250,6 @@ function Stations.applyRun(player: Player, state: RunState, outcome: StrikeOutco
 	end
 	local material = Materials.get(state.material)
 	setSign(station, player.DisplayName, `{material.name} · {Format.percent(depth)}`)
-end
-
-function Stations.resetRun(player: Player)
-	local station = byPlayer[player]
-	if not station then
-		return
-	end
-	station:SetAttribute("Active", false)
-	station:SetAttribute("Level", 1)
-	station:SetAttribute("Material", Config.MATERIALS[1].id)
-	station:SetAttribute("Boss", "")
-	station:SetAttribute("Depth", 0)
-	station:SetAttribute("Bend", 0)
-	station:SetAttribute("Snapped", false)
-	setBlockMaterial(station, Config.MATERIALS[1].id)
-	setSign(station, player.DisplayName, "")
 end
 
 -- Back on the bench step from the plaza (a fresh character always starts there).

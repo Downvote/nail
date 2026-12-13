@@ -163,7 +163,7 @@ local LAYERS: { Layer } = {
 }
 
 -- Golden twinkles: where each hangs (from the nail point; placed where the
--- mockup has them from the run camera) and how many studs across it is.
+-- mockup has them from the bench camera) and how many studs across it is.
 type TwinkleSpot = { offset: Vector3, size: number }
 local TWINKLES: { TwinkleSpot } = {
 	{ offset = Vector3.new(-3.3, 0.55, -0.65), size = 0.55 }, -- left of the nail

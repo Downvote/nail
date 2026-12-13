@@ -1,9 +1,11 @@
 --!strict
--- Strike input, local prediction and the bench camera.
+-- Strike input, AUTO, local prediction and the bench camera.
 --
 -- A strike is predicted immediately with the shared Run logic (so feedback
 -- is instant), then sent to the server as "struck at server time t". The
--- server's answer replaces the prediction (see Sync).
+-- server's answer replaces the prediction (see Sync). With AUTO on, the
+-- hammer strikes by itself each time it swings over the nail's head, on
+-- nails up to its cap (Run.canAuto), wherever you are in the menus.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -13,10 +15,10 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
-local Actions = require(script.Parent.Parent.Actions)
 
 -- Relative to the nail point (the plank's top centre), fitted to the
 -- reference courtyard render: level, 2.27 over the plank and 12.1 in front
@@ -41,6 +43,10 @@ local COMBO_ZOOM = 4 -- degrees of field of view narrowed by a full combo bar
 local OUTSIDE_FOV = 70
 local OUTSIDE_BACK = 13
 local OUTSIDE_UP = 5
+-- AUTO strikes at the moment the hammer was over the head, as long as that
+-- was no longer ago than this (a long frame skips a pass rather than
+-- striking late).
+local AUTO_LATE = 0.1
 
 local RunController = {}
 
@@ -67,25 +73,46 @@ local function nailPoint(): BasePart?
 	return if point and point:IsA("BasePart") then point else nil
 end
 
-function RunController.strike()
-	if State.mode ~= "run" then
-		return
-	end
+-- Strike now (a click), or as AUTO at `at`. You strike only at the bench;
+-- AUTO strikes wherever you are, on nails it can take.
+function RunController.strike(auto: boolean?, at: number?)
 	local run, stats = State.run, State.runStats
-	if not run or not stats or not run.active then
+	if not run or not stats then
 		return
 	end
-	local t = Workspace:GetServerTimeNow()
-	if not Run.canStrike(run, t) then
+	if not auto and not State.working() then
+		return
+	end
+	local t = at or Workspace:GetServerTimeNow()
+	if not Run.canStrike(run, t) or (auto and not Run.canAuto(run, stats)) then
 		return
 	end
 
 	State.clientSeq += 1
-	local outcome = Run.strike(run, t, stats)
-	Net.event("Strike"):FireServer(t, State.clientSeq)
-	State.hasStruck = true
+	local outcome = Run.strike(run, t, stats, auto)
+	Net.event("Strike"):FireServer(t, State.clientSeq, auto == true)
+	if not auto then
+		State.hasStruck = true
+	end
 	State.Struck:Fire(outcome)
 	State.RunChanged:Fire(run)
+end
+
+-- AUTO: strike when the hammer has just passed over the head.
+local function autoStep()
+	if not State.auto or State.outside or State.travelling then
+		return
+	end
+	local run, stats = State.run, State.runStats
+	if not run or not stats or not Run.canAuto(run, stats) then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	local from = math.max(run.lastStrike + Config.MIN_STRIKE_GAP, now - AUTO_LATE)
+	local at = Run.nextCentre(run, from)
+	if at and at <= now then
+		RunController.strike(true, at)
+	end
 end
 
 function RunController.addShake(amount: number)
@@ -148,11 +175,9 @@ local function updateCamera(dt: number)
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
 
-	local inRun = State.mode == "run" or State.mode == "starting"
-	-- The Work tab is the bench itself, framed as in a run (and so is
-	-- training); the other tabs pull back behind their panels.
+	-- The Work tab is the bench itself; the other tabs pull back behind
+	-- their panels.
 	local atBench = State.atBench()
-		or (State.mode == "menu" and State.tab == "work" and not State.overlay)
 	local base = point.Position
 	local target = CFrame.lookAt(
 		base + (if atBench then RUN_EYE else MENU_EYE),
@@ -168,11 +193,7 @@ local function updateCamera(dt: number)
 
 	-- The camera leans in as the combo bar fills and eases back out as it drains.
 	local run = State.run
-	local fill = if inRun
-			and run
-			and run.active
-		then Run.comboFillAt(run, Workspace:GetServerTimeNow())
-		else 0
+	local fill = if atBench and run then Run.comboFillAt(run, Workspace:GetServerTimeNow()) else 0
 	comboZoom += (fill * COMBO_ZOOM - comboZoom) * (1 - math.exp(-dt * 3))
 	camera.FieldOfView = current - comboZoom - punch
 	punch *= math.exp(-dt * 11)
@@ -209,13 +230,6 @@ function RunController.init()
 			or key == Enum.KeyCode.ButtonA
 			or key == Enum.KeyCode.ButtonR2
 		then
-			if State.mode == "menu" and State.tab == "work" and not State.overlay then
-				-- At the bench, the strike key starts a run (clicks go to TAP TO STRIKE)
-				if key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
-					Actions.startRun()
-				end
-				return
-			end
 			RunController.strike()
 		end
 	end)
@@ -227,6 +241,7 @@ function RunController.start()
 		GuiService.TouchControlsEnabled = false
 	end)
 	RunService:BindToRenderStep("NailCamera", Enum.RenderPriority.Camera.Value + 1, updateCamera)
+	RunService.Heartbeat:Connect(autoStep)
 end
 
 return RunController
