@@ -1908,6 +1908,264 @@ bars is enough".
 - Checked with the offline preview (`tools/uipreview/banner.sh`), which
   now draws the star as a plain shape.
 
+### Hammers that read as upside down
+
+Request: "some hammers are reversed." (with a picture of a built hammer
+whose handle ends in a big blue-grey bell).
+
+- None was actually flipped: the head is on the right end in every one.
+  What reads wrong is the end of the handle. Several Meshy handles end
+  in something as big as a head: copper's bell, ice's stand, the little
+  hammer heads at the foot of circuitalloy, earthcore and thornwood, the
+  wide feet of windstone, quartz, magma, bone, amethyst and topaz (2.3 to
+  4.3 times the grip's width). With that end down on the bench, the eye
+  takes it for the head.
+- `tools/hammers/meshy_derive.py` now draws in the foot of every handle
+  (the part below 55% of the way from the head to the grip's end) toward
+  the handle's middle wherever it is wider than 1.2 times the grip,
+  softly, so nothing there is more than 1.6 times the grip's width. A
+  bell becomes a banded grip end, a stand a small foot, a mini head a cap.
+  Handles that were already slim are unchanged.
+- Every hammer was rebuilt, uploaded again and its trimmed handle copy
+  and socket measurements (`tools/hammers/sockets.py`) redone, since the
+  built hammers take their handle from the handle material's hammer.
+- *call*: the end is shrunk, not cut off, so each handle keeps its own
+  pommel shape and colours; the numbers (55%, 1.2, 1.6) are at the top
+  of the file as `FOOT_*`.
+
+### Larger ability text
+
+Request: "also, some text is very small" (with a picture of the hammer's
+"Ability: True Aim" and a tiny "Timing windows 5% wider." under it).
+
+- The sentences that wrap (an ability's description on the Hammer tab,
+  the Materials tab's detail card and the material picker, and the "no
+  materials" messages) were fitted to their boxes by Roblox's own text
+  scaling, which shrank some short ones far below the box.
+- They now have a set size that follows the screen like the rest of the
+  UI (`Forge.textSize`): 25 on the two tabs' ability text, 22 in the
+  picker, 28 for the empty messages. Only when a text doesn't fit its box
+  (a hammer with three abilities has five lines) is it made smaller, a
+  pixel at a time, never below six tenths of its size.
+- *call*: the sizes are close to the caps the labels had before (27, 25
+  and 23), so a short line now shows at the size its box was meant for.
+
+### Calmer, more natural textures
+
+Request: "modify textures that have big contrasting colors to look more
+natural. this includes textures with green nature on it as well" (with a
+picture of the pale plating slab with its red-orange rust specks and
+seams).
+
+- A new step, `natural` in `tools/maps/style.py`, runs on every slab's
+  colour map after the existing lightening, and on every hammer:
+  - Off-colour spots: each texel's colour is compared with the slab's own
+    typical colour (its median), and how far it strays is softly limited
+    (gently past a small distance, never past about twice that). A spot's
+    lightness is evened out only where its colour also strays, so grain,
+    veins and worn edges in the slab's own colour keep their contrast.
+    Rust on pale plating, patina on copper, bright specks on gearplate,
+    geode and starstone are now muted toward the base.
+  - Green growth: on a slab whose base isn't green, the moss and vines
+    (bright, saturated greens and teals) lose most of their saturation,
+    turn toward olive and move toward the base's lightness. Earthstone,
+    mosswood, mossstone, earthcore, twistedvine, vinewood, ancientwood and
+    ruinstone now read as old growth on the material, not bright green
+    paint. The eight green materials (bamboo, emerald, jade, livingwood,
+    serpentscale, slime, verdant, windstone) keep their greens, as green
+    is what they are.
+  - Glowing parts take only some of the change, so lava and magma pools
+    still glow in their colour.
+- Hammers: a derived hammer's head is painted with its slab's colour
+  calmed the same way. Every hammer's finished colour map also gets the
+  moss step (only that: a hammer's parts, wood, bands and gems, are meant
+  to differ in colour), judged by the hammer's material's slab, so a jade
+  head on a wooden handle stays jade.
+- All 200 slabs were repainted and uploaded, and all hammers rebuilt and
+  uploaded, together with the hammer change above. For colour-only
+  changes like this one, `paint_slabs.py --recolour` repaints just the
+  colour maps from the saved painted colours (about a minute for all 200).
+- *call*: the screenshot's slab is taken to be plating, from its seams and
+  rust specks. *call*: it calms rather than removes: the specks and moss
+  are still there, just closer to the material.
+
+### Slab sides that drag down
+
+Request: "also, some materials have sides that drag down" (with a picture
+of a brown speckled slab whose yellow veins run in long streaks down its
+side).
+
+- The slab painters lay most of their patterns out across the slab's top
+  (left to right and front to back). A texel on a side has the same
+  position across as the top's edge above it, so the side repeated the
+  edge's pattern all the way down: a vein or speck that touched the edge
+  became a streak down the side. Livingrock (the picture), brick, basalt,
+  dreamroot, leather, hide and abyssalscale showed it most.
+- `tools/slabs/paint_slabs.py` now gives the painters each side's texels
+  as if the side were folded up flat beyond the top's edge (`unfold`): a
+  texel's depth below the top becomes its distance out past the edge. The
+  side then carries its own stretch of the pattern, joined to the top at
+  the edge, like a cut through the material. The rounded edge blends
+  between the two smoothly. Patterns that already went in 3D are the same.
+- The tops come out as before (a few 1/255 steps from the colour levels),
+  so the hammers painted from the slabs needed nothing more.
+- All 200 slabs were repainted with it and uploaded.
+- *call*: one fix for every slab, in the painter's input, rather than
+  slab by slab in the recipes: the recipes keep their own reasons (wood
+  rings going down the end grain on purpose, say) where they work in 3D.
+
+### Material effects
+
+Request: "add subtle effects to alot of materials. for example, flames
+from molten materials, a green mist around emerald, green floating dots
+around nature materials, etc. apply these to both slabs and hammer parts"
+
+- `src/shared/MaterialFx.luau` lists, for 154 of the 200 materials, one or
+  two effects with their colours. The plain ones (oak, pine, stone,
+  granite, iron, steel, brick, leather and the like) have none. The kinds:
+  - flames (small tongues licking up) and embers: molten, magma,
+    lavastone, blazestone, flamecrystal, lavacrystal, phoenixplume,
+    solarite; embers alone on emberstone, dragonscale, wyvernscale,
+    meteor, planetarycore; a thin smoke wisp on volcanicrock, emberstone
+    and meteor.
+  - mist: green round emerald, jade and serpentcrystal; dark round void,
+    voidstone, voidwood, blackhole, abyssalcore, abyssalstone,
+    shadowstone and cursedstone; coloured clouds round nebula and
+    aurorastone; a cold haze round ice and frostheart.
+  - green motes floating up: mosswood, mossstone, verdant, vinewood,
+    twistedvine, livingwood, livingrock, ancientwood, rootwood, ruinstone,
+    earthstone, earthcore, enchantedbark.
+  - spores (funguswood, mushroomwood), petals (blossomwood, cherrywood,
+    flowerstone), leaves (autumnwood, bamboo, willow), frost flakes,
+    bubbles (water, ocean, coral and the sea scales), dripping slime, a
+    breeze off windstone and windcrystal, tiny crackling sparks on storm,
+    lightning and thunder materials and circuitalloy.
+  - glints on the surface of the gems and the precious metals (gold,
+    silver, platinum, mithril...), little stars drifting up off the
+    cosmic materials, glowing motes in each magic material's colour,
+    pale wisps off spirit and soul materials, and dust round dunestone,
+    fossil, moonrock, golemstone and the time materials.
+- Eight new white sprites tinted per material (`FxDot`, `FxTwinkle`,
+  `FxFlame`, `FxMist`, `FxPetal`, `FxLeaf`, `FxFlake`, `FxBubble`, in
+  `tools/textures/make_textures.py`), uploaded. Glow comes only from the
+  round dot, the star glint, the flake and the flame tongue; nothing
+  glows in a streak.
+- On the bench (`src/client/MaterialAura.luau`, from
+  `StationRenderer`): invisible boxes over the slab's top, round it and
+  on its skin carry the emitters. They show only while the slab rests on
+  the bench; when its nail is finished they stop and their last
+  particles drift away, and the next material's start once the next
+  slab has landed. Every bench's slab has them, not only your own.
+- On a built hammer (`HammerModel`): the head, the handle and the
+  socket's core each give off their own material's effects, made smaller
+  and sparser for the size of the part. A swaying hammer leaves its
+  rising effects behind it; glints stay on it. Menu previews have none,
+  as particles don't show in ViewportFrames; the hammer carried on the
+  plaza is built as a preview too, so it has none either.
+- *call*: which material gets what, and every colour, are mine, chosen
+  from each material's name and look. *call*: at most two effects each,
+  at most about 19 particles a second over a whole slab, small and soft;
+  they were made bigger after the first offline look, where motes and
+  petals were a few pixels across at the bench's distance.
+
+### Slower the higher you climb, and no luck abilities
+
+Request: "Also, slow down progression the higher you go. Make it such that
+it takes longer and longer to find a rarer material as you go higher up by
+nerfing luck stats of rarer materials. Remove luck abilities/passives as
+well"
+
+- A hammer's luck is now its material's "1 in X" divided by how many nails
+  that material should take to find again with its own hammer
+  (`Config.hammerLuck`): nails = 8 x d^1.3 x 1.5^(d - 1), where d is the
+  decades in X (at least 1). With a 1 in X hammer, anything rarer than X
+  comes up once in X / luck = nails nails, and ten times rarer once in
+  ten times that:
+
+  | Hammer's material | Luck | Nails to find one as rare | Nails to find one ten times rarer |
+  |---|---|---|---|
+  | 1 in 10 | 1.3 | 8 | 80 |
+  | 1 in 100 | 3.4 | 30 | 300 |
+  | 1 in 1,000 | 13 | 75 | 750 |
+  | 1 in 10,000 | 61 | 164 | 1,640 |
+  | 1 in 100,000 | 300 | 328 | 3,280 |
+  | 1 in 1,000,000 | 1,600 | 624 | 6,240 |
+  | 1 in 10,000,000 | 8,700 | 1,144 | 11,440 |
+  | 1 in 100,000,000 | 49,000 | 2,041 | 20,410 |
+
+  The same luck goes to a luck-specialist part (`Parts.baseLuck`).
+- Nothing adds luck any more (`Run.luck` is the hammer's own):
+  - Lucky Strikes (luck for each Perfect) is gone; every hammer that had
+    it has Gilded instead (a chance a break's material comes twice), at
+    the same number.
+  - Frenzy makes strikes stronger and nothing else.
+  - Mutations never touch luck. Charmed, which was the luck mutation, now
+    gives x1.35 power and x1.35 control.
+- The specs check that each decade's nails grow and grow faster, that a
+  hammer's and a luck part's luck follow `Config.hammerLuck`, and that no
+  effect gives luck.
+
+*call*: "luck abilities/passives" taken as everything that added luck
+on top of a hammer (Lucky Strikes, Frenzy's luck, the mutations' luck);
+the luck stat itself, and parts whose specialty is luck, stay, since luck
+is how rarer materials come up at all.
+
+### Two more rarities above Cosmic
+
+Request: "make more materials and rarities, up to 100 million. make 500
+more materials spread out across, until you reach 100 million"
+
+- The rarities past Mythic are now Cosmic (1 in 1M to 3M), Ethereal (3M
+  to 10M), Divine (10M to 30M) and Transcendent (30M and up), ten in all
+  (`Config.RARITIES`).
+- *call*: the 3M to 10M band is called Ethereal, not Celestial, because
+  Celestial is already a mutation and a material's name.
+- *call*: the new bands end at round 3M and 30M, so 1M to 100M splits
+  into four bands of about half a decade each.
+- The bosses keep their odds, so guardianiron (1 in 5M) is now Ethereal,
+  and serpentcrystal (10M) and dragonscale (25M) are Divine.
+  Titanobsidian (1 in 100M) stays Transcendent and stays the rarest.
+- Ethereal and Divine have their own colours (`Client.Forge`) and their
+  own find banners (`Client.BannerStyles`): Ethereal sea-glass teal,
+  Divine white and gold. The hammer page shows up to ten stars. A
+  hammer's size still grows from 1 to 1.35 times from Common to the
+  rarest rarity.
+- Materials added from now on state their own specialty. The counter
+  that hands specialties out in turn per family skips them, so the first
+  200 keep theirs.
+- The 500 new materials are written but not in the game yet (see Not
+  done).
+
+### Hammers from the reference sheets
+
+Request: "Nevermind the old hammer models. Use this guide instead. Send
+meshy the hammers on the top of the reference sheets, one prompt for each
+hammer. Then, modify them to fit other materials. All hammer models
+should use this instead" (two sheets: "Modular Fantasy Hammers - Theme
+Lineup" and "Modular Hammer Asset Reference - Expanded Themes")
+
+- 39 hammers went to Meshy, one prompt each, one for every hammer on the
+  sheets' top rows: Elemental, Nature, Arcane, Mechanical, Royal,
+  Celestial, Volcanic, Aquatic, Crystalline, Shadow, Steampunk, Fungal
+  and Desert, three per theme. Their prompts are the `_sheet` entries in
+  `tools/hammers/meshy_prompts.json`.
+- Every prompt starts with one style line (`_style_sheet`) taken from the
+  sheets' modular build: one chunky block head with a flat striking face
+  at each end, a small gold cup socket with a round gem under it, and one
+  straight round handle three times the head's length, with gold caps,
+  a crisscross wrap and a small knob. Then comes the hammer's own head
+  from the sheet.
+- *call*: two hammers on the sheets share a name with another one:
+  Celestial's "Astral" (Arcane has an Astral) and Shadow's "Void" (Arcane
+  has a Voidhammer). They are `solarhammer` (a sunburst ring) and
+  `shadowvoidhammer` (wing fins), drawn as on the sheet.
+- Meshy settings: meshy-t2, smart topology at about 3,000 polygons, PBR
+  textures at 2K, 15 credits each (585 in all).
+- Before this, 50 hammers (a pilot of 10 and 40 from stricter sized
+  prompts) were made for the old plan. They are superseded and will not
+  be used. Their prompts stay in the same file. The game keeps its
+  current hammers until the sheet hammers are fitted and uploaded.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -2008,3 +2266,24 @@ bars is enough".
   Studio; the same untried points as the banner above apply, apart from
   the ornament image, which the game no longer loads (the uploaded copy
   stays on Roblox, unused).
+- The slimmer grip ends, the calmer colours and the unfolded slab sides
+  were judged in offline renders (the derive sheets and the slab
+  preview), not in Studio.
+- The fitted ability text hasn't run in Studio: Roblox's `TextFits`
+  decides when a line shrinks, and the sizes were picked from the
+  reference sizes, not seen on a phone.
+- The material effects haven't run in Studio. The offline look simulates
+  the particles with the real sprites and numbers, but untried are: how
+  Roblox emits from the thin box over the slab's top (meant: straight up
+  off the top), how they read under the bench's light and blur, the
+  sizes on a real hammer's head, handle and socket, and their cost with
+  many benches in view. The eight sprites were still waiting on Roblox
+  moderation when uploaded.
+- The 500 new materials (to 1 in 100M) are written but not in the game:
+  their Config entries, slab paint, slab upload and hammers are still to
+  come. Until then Ethereal and Divine hold only the three bosses moved
+  into them.
+- The 39 reference-sheet hammers were sent to Meshy but are not in the
+  game yet: they still have to be downloaded, fitted to the game's
+  hammer shape and uploaded, and every material's hammer derived from
+  them.

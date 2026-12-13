@@ -772,17 +772,19 @@ def livingrock(s, N):
     gold = ramp(0.5 + 0.5 * gt, [(0, "#C8901E"), (1, "#FFD25A")])
     nug = (gt < 0.3) * (1 - smoothstep(0.3 + 1.2 * gt, 0.5 + 1.2 * gt, g1))
     nug = np.maximum(nug, (gt < 0.6) * smoothstep(0.3, 0.6, N.fbm(p * 2.2, 2)) * (1 - smoothstep(0.5, 0.9, g1)))
-    vcol = mix(qtz, gold, nug)
-    rock = mix(rock, hexc("#7A5A32"), halo * (1 - vein) * 0.4)
-    col = mix(rock, vcol, vein)
+    # the veins are dull quartz, close to the rock: no bright line across the
+    # stone (gold shows only in the round nuggets, not along the veins)
+    del gold
+    rock = mix(rock, hexc("#7A6A4E"), halo * (1 - vein) * 0.2)
+    col = mix(rock, qtz * 0.85, vein * 0.45)
     h = 0.004 * rough_r + 0.009 * lump + vein * (0.002 + 0.002 * nug)
-    rgh = 0.88 - 0.5 * vein * nug - 0.2 * vein
+    rgh = 0.88 - 0.15 * vein
     col, h, rgh = _stone(s, N, col, h, rgh, "#9A907C", chip=0.08, reach=0.09, dirt=0.22)
     orb, oid = N.specks(p, 0.1, 0.25, 0.4)
     orb = orb * (1 - vein) * smoothstep(0.15, 0.6, halo) * (hash01(oid, N.seed + 9) < 0.8)
     col = mix(col, ramp(orb, [(0, "#C8901E"), (1, "#FFE08A")]), smoothstep(0.0, 0.35, orb))
     h = h + 0.002 * orb
-    met = np.clip(vein * nug * 0.9 + orb * 0.8, 0, 1)
+    met = np.clip(orb * 0.8, 0, 1)
     emit = orb * (0.6 + 0.4 * hash01(oid, N.seed + 10))
     return Out(col, h, rgh, met, np.clip(emit, 0, 1), _tint("#FFC040"), 1.1)
 

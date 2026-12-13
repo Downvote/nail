@@ -2239,6 +2239,8 @@ local RARITY_TEXT: { [string]: string } = {
 	Legendary = "#FFC438",
 	Mythic = "#FF4F7A",
 	Cosmic = "#B26BFF",
+	Ethereal = "#7FEADA",
+	Divine = "#FFE27A",
 	Transcendent = "#FFB4EC",
 }
 function Forge.rarityText(rarityId: string): Color3

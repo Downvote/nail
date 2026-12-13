@@ -843,8 +843,7 @@ local function onFrame(dt: number)
 	shownCount = count
 	updateComboUp(os.clock())
 
-	-- The bench's luck: the hammer's own, a lucky perfect's on top and a
-	-- frenzy's
+	-- The bench's luck: the hammer's own (nothing adds to it)
 	setText(refs.luckValue, `LUCK {times(Run.luck(run, stats, now))}`)
 
 	-- AUTO's caption: how rare a nail it takes, or that this one is yours

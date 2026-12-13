@@ -148,7 +148,6 @@ return function(T)
 			local s = fresh()
 			local queued = s.upcoming[1]
 			s.nailOffs = Config.OFF_SNAP - 1
-			s.luckBonus = 3
 			local t = s.swayStart
 			local outcome
 			for _ = 1, 20 do
@@ -175,7 +174,6 @@ return function(T)
 			expect(s.nailOffs).toBe(0)
 			expect(s.comboCount).toBe(0)
 			expect(Run.comboFillAt(s, t)).toBe(0)
-			expect(s.luckBonus).toBe(0)
 			expect(s.swayStart >= t + Config.SNAP_BREATHER).toBe(true)
 			expect((Run.canStrike(s, s.swayStart + 0.01))).toBe(true)
 		end)
@@ -550,7 +548,7 @@ return function(T)
 			expect(one.doubleTap).toBe(false)
 		end)
 
-		it("a frenzy starts every so many combo hits and adds luck and strength", function()
+		it("a frenzy starts every so many combo hits and adds strength, not luck", function()
 			local stats = statsFor("celestial")
 			local s = fresh(stats)
 			s.comboCount = stats.frenzyEvery - 1
@@ -559,34 +557,18 @@ return function(T)
 			local outcome = Run.strike(s, t, stats)
 			expect(outcome.frenzy).toBe(true)
 			expect(Run.inFrenzy(s, t + 1)).toBe(true)
-			expect(Run.luck(s, stats, t + 1)).toBeNear(
-				Run.luck(s, stats, t + stats.frenzyTime + 1) * stats.frenzyLuck
-			)
+			expect(stats.frenzyPower > 1).toBe(true)
+			expect(Run.luck(s, stats, t + 1)).toBe(Run.luck(s, stats, t + stats.frenzyTime + 1))
 		end)
 
-		it("lucky perfects add luck, up to a ceiling", function()
+		it("nothing adds luck: Perfects, combos and misses leave it as the hammer's", function()
 			local stats = statsFor("aether")
 			local s = fresh(stats)
 			s.comboCount, s.comboFill = 1, 0.1
-			for _ = 1, 200 do
+			for _ = 1, 50 do
 				Run.strike(s, Run.nextCentre(s, s.lastStrike + GAP) :: number, stats)
+				expect(Run.luck(s, stats, s.lastStrike)).toBe(math.max(1, stats.luck))
 			end
-			expect(s.luckBonus).toBeNear(stats.luck * Config.LUCKY_PERFECT_MAX)
-		end)
-
-		it("lucky perfects add luck, until the combo breaks", function()
-			local stats = statsFor("aether")
-			local s = fresh(stats)
-			local t = firstCenterTime(s)
-			Run.strike(s, t, stats)
-			expect(s.luckBonus).toBeNear(stats.luckyPerfect * stats.luck)
-			expect(Run.luck(s, stats, t)).toBeNear(stats.luck + s.luckBonus)
-			-- it lasts as long as the combo; a miss clears it
-			expect(Run.luck(s, stats, t + 3600)).toBeNear(stats.luck + s.luckBonus)
-			local miss = Run.strike(s, t + s.swayPeriod * 0.25, stats)
-			expect(miss.quality).toBe("Miss")
-			expect(s.luckBonus).toBe(0)
-			expect(Run.luck(s, stats, t + 1)).toBeNear(stats.luck)
 		end)
 	end)
 
@@ -641,7 +623,7 @@ return function(T)
 		end)
 
 		it("leaves the combo just as it was, and drives the nail", function()
-			local stats = statsFor("aether") -- lucky perfects
+			local stats = statsFor("aether")
 			local s = fresh(stats)
 			s.comboCount, s.comboFill = 3, 0.4
 			Run.retimeSway(s, s.swayStart, 0)
@@ -653,7 +635,6 @@ return function(T)
 			expect(s.comboCount).toBe(3)
 			expect(s.comboFill).toBe(0.4)
 			expect(s.swayPeriod).toBeNear(period)
-			expect(s.luckBonus).toBe(0)
 			expect(outcome.frenzy).toBe(false)
 		end)
 	end)

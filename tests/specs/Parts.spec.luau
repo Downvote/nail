@@ -6,6 +6,47 @@ return function(T)
 	local Parts = T.requireSrc("shared/Logic/Parts")
 	local Effects = T.requireSrc("shared/Logic/Effects")
 
+	describe("luck", function()
+		-- nails a 1-in-X hammer takes, on average, to find anything as rare as itself
+		local function nails(chance: number): number
+			return chance / Config.hammerLuck(chance)
+		end
+
+		it("takes longer to climb the rarer the hammer", function()
+			expect(nails(10)).toBeNear(8, 0.01)
+			local prev, prevStep = nails(10), 0
+			for d = 2, 8 do
+				local n = nails(10 ^ d)
+				expect(n).toBeGreaterThan(prev)
+				-- and each decade adds more nails than the one before
+				expect(n - prev).toBeGreaterThan(prevStep)
+				prev, prevStep = n, n - prev
+			end
+			expect(nails(1e8)).toBeGreaterThan(1500)
+		end)
+
+		it("is the material's hammer's luck, and a luck socket's", function()
+			for _, material in Config.MATERIALS do
+				local hammer = Config.HAMMER_BY_ID[material.hammer]
+				-- (both rounded for display)
+				local luck = math.max(1, Config.hammerLuck(material.chance))
+				expect(hammer.stats.luck).toBeNear(luck, luck * 0.05 + 0.05)
+				if material.specialty == "luck" then
+					expect(Parts.luck(material.id)).toBeNear(luck, luck * 0.05 + 0.05)
+				end
+			end
+		end)
+
+		it("comes from nothing else: no luck abilities", function()
+			for _, material in Config.MATERIALS do
+				for _, effect in material.effects do
+					expect(effect.kind ~= "luckyPerfect").toBe(true)
+					expect((effect :: any).luck).toBe(nil)
+				end
+			end
+		end)
+	end)
+
 	describe("stash keys", function()
 		it("name a material, or a material and its mutation", function()
 			local oak, none = Parts.parse("oak")
@@ -160,10 +201,10 @@ return function(T)
 			expect(Effects.scale(tap, 2).every).toBe(5)
 			expect(Effects.scale(tap, 0.5).every).toBe(20)
 			expect(Effects.scale(tap, 100).every).toBe(2)
-			local frenzy = { kind = "frenzy", value = 2, every = 30, duration = 10, luck = 3 }
+			local frenzy = { kind = "frenzy", value = 2, every = 30, duration = 10 }
 			local strong = Effects.scale(frenzy, 2)
 			expect(strong.value).toBe(3)
-			expect(strong.luck).toBe(5)
+			expect(strong.luck).toBe(nil)
 			expect(strong.every).toBe(15)
 			expect(strong.duration).toBe(10)
 			local revive = { kind = "revive", value = 1, keep = 0.5 }
@@ -192,10 +233,11 @@ return function(T)
 		it("multiply the part's stats", function()
 			local base, tempered = Parts.power("iron"), Parts.power("iron:tempered")
 			expect(tempered / base).toBeNear(Config.MUTATION_BY_ID.tempered.power, 0.05)
-			expect(Parts.luck("gold:charmed") / Parts.luck("gold")).toBeNear(
-				Config.MUTATION_BY_ID.charmed.luck,
-				0.05
-			)
+			-- no mutation touches luck
+			for _, mutation in Config.MUTATIONS do
+				expect(Parts.luck(`nebula:{mutation.id}`)).toBe(Parts.luck("nebula"))
+			end
+			expect(Parts.power("iron:charmed")).toBeGreaterThan(base)
 			expect(Parts.control("bamboo:balanced")).toBeGreaterThan(Parts.control("bamboo"))
 			expect(Parts.control("bamboo:tempered")).toBe(Parts.control("bamboo"))
 			expect(Parts.control("nebula:celestial")).toBe(Config.WINDOW_MAX)

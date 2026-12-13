@@ -64,14 +64,11 @@ Config.MIN_STRIKE_GAP = 0.06
 Config.START_DELAY = 1.5 -- seconds before the hammer starts swinging
 -- Materials rolled ahead of the one on the bench, so their paint is loaded
 -- before they drop in. Each is rolled with the luck the run will have when
--- it comes up; lucky perfects and a frenzy count toward the one rolled then.
+-- it comes up.
 Config.MATERIAL_QUEUE = 5
 -- AUTO hammers nails up to the material that the commonest AUTO_SHARE of
 -- what the hammer finds lies below (Run.autoCap).
 Config.AUTO_SHARE = 0.9
--- Lucky perfects add luck while the combo lasts, at most this many times
--- the hammer's own (the combo has no timer, so it needs a ceiling).
-Config.LUCKY_PERFECT_MAX = 1
 Config.RESUME_DELAY = 1 -- seconds after un-pausing before it swings again
 Config.NAIL_TRANSITION = 1.6 -- pause between nails
 Config.SNAP_BREATHER = 1.2 -- after a nail is lost, extra seconds before the next one comes
@@ -107,7 +104,8 @@ Config.PART_OFF = 0.5
 Config.ABILITY_OFF = 0.6
 -- Mutations a material can break with (at most one; rolled rarest first, so
 -- each comes up with 1 in its chance). A mutated part's stats are
--- multiplied: power and luck outright, control and ability on their bonus.
+-- multiplied: power outright, control and ability on their bonus. None
+-- touches luck: a socket's luck is its material's alone.
 -- A part's rarity is its material's chance times its mutation's.
 Config.MUTATIONS = {
 	{
@@ -117,7 +115,6 @@ Config.MUTATIONS = {
 		color = "#DDEBFF",
 		power = 1.2,
 		control = 1.2,
-		luck = 1.2,
 		ability = 1.2,
 	},
 	{
@@ -127,7 +124,6 @@ Config.MUTATIONS = {
 		color = "#FF8A3D",
 		power = 1.75,
 		control = 1,
-		luck = 1,
 		ability = 1,
 	},
 	{
@@ -137,7 +133,6 @@ Config.MUTATIONS = {
 		color = "#5EC8FF",
 		power = 1,
 		control = 1.75,
-		luck = 1,
 		ability = 1,
 	},
 	{
@@ -145,9 +140,8 @@ Config.MUTATIONS = {
 		name = "Charmed",
 		chance = 50,
 		color = "#7CFF6B",
-		power = 1,
-		control = 1,
-		luck = 1.75,
+		power = 1.35,
+		control = 1.35,
 		ability = 1,
 	},
 	{
@@ -157,7 +151,6 @@ Config.MUTATIONS = {
 		color = "#C77DFF",
 		power = 1,
 		control = 1,
-		luck = 1,
 		ability = 1.75,
 	},
 	{
@@ -167,7 +160,6 @@ Config.MUTATIONS = {
 		color = "#FFD34D",
 		power = 1.6,
 		control = 1.6,
-		luck = 1.6,
 		ability = 1.6,
 	},
 	{
@@ -177,7 +169,6 @@ Config.MUTATIONS = {
 		color = "#FF8AF0",
 		power = 2.25,
 		control = 2.25,
-		luck = 2.25,
 		ability = 2.25,
 	},
 	{
@@ -187,7 +178,6 @@ Config.MUTATIONS = {
 		color = "#B8A6FF",
 		power = 3,
 		control = 3,
-		luck = 3,
 		ability = 3,
 	},
 } :: { Types.MutationDef }
@@ -279,7 +269,9 @@ Config.EASE_MIN_STRIKES = 8
 
 ---------------------------------------------------------------------------
 -- Rarities, by chance: a material is the first rarity whose `below` its
--- chance is under. A hammer has its material's rarity.
+-- chance is under. A hammer has its material's rarity. Each rarity up to
+-- Cosmic spans a decade; above a million they span half a decade (request:
+-- "make more materials and rarities, up to 100 million").
 ---------------------------------------------------------------------------
 Config.RARITIES = {
 	{ id = "Common", order = 1, color = "#B6A6AA", below = 10 },
@@ -288,8 +280,10 @@ Config.RARITIES = {
 	{ id = "Epic", order = 4, color = "#C77DFF", below = 10000 },
 	{ id = "Legendary", order = 5, color = "#FFB347", below = 100000 },
 	{ id = "Mythic", order = 6, color = "#FF4D6D", below = 1000000 },
-	{ id = "Cosmic", order = 7, color = "#A66BFF", below = 10000000 },
-	{ id = "Transcendent", order = 8, color = "#FFB8F4", below = math.huge },
+	{ id = "Cosmic", order = 7, color = "#A66BFF", below = 3000000 },
+	{ id = "Ethereal", order = 8, color = "#7FE8D8", below = 10000000 },
+	{ id = "Divine", order = 9, color = "#FFE27A", below = 30000000 },
+	{ id = "Transcendent", order = 10, color = "#FFB8F4", below = math.huge },
 } :: { RarityDef }
 
 local function rarityOf(chance: number): string
@@ -1300,7 +1294,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The hardest thing there is. Almost.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("luckyPerfect", 0.08) },
+			effects = { fx("doubleFind", 0.08) },
 		}
 	),
 	m(
@@ -1314,7 +1308,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dark as night with a rainbow inside.",
 		{
 			accent = "#6AFFC8",
-			effects = { fx("luckyPerfect", 0.081) },
+			effects = { fx("doubleFind", 0.081) },
 		}
 	),
 	m(
@@ -1482,7 +1476,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glows like a tropical lagoon.",
 		{
 			accent = "#7AF0FF",
-			effects = { fx("luckyPerfect", 0.095) },
+			effects = { fx("doubleFind", 0.095) },
 		}
 	),
 	m(
@@ -1495,7 +1489,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"A knot of crystals grown together.",
 		{
-			effects = { fx("luckyPerfect", 0.1) },
+			effects = { fx("doubleFind", 0.1) },
 		}
 	),
 	m(
@@ -1756,7 +1750,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Rock",
 		"Brought back from the moon. Don't ask how.",
 		{
-			effects = { fx("luckyPerfect", 0.116) },
+			effects = { fx("doubleFind", 0.116) },
 		}
 	),
 	m(
@@ -1812,7 +1806,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"Every colour at once, shifting as you look.",
 		{
-			effects = { fx("luckyPerfect", 0.15) },
+			effects = { fx("doubleFind", 0.15) },
 		}
 	),
 	m(
@@ -1868,7 +1862,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Crystal grown inside a volcano.",
 		{
 			accent = "#FF8A2A",
-			effects = { fx("frenzy", 1.42, { every = 30, duration = 8, luck = 2 }) },
+			effects = { fx("frenzy", 1.42, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -1896,7 +1890,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"You can see ghosts through it.",
 		{
 			accent = "#C8F0FF",
-			effects = { fx("luckyPerfect", 0.148) },
+			effects = { fx("doubleFind", 0.148) },
 		}
 	),
 	m(
@@ -1910,7 +1904,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pure magic, solid enough to hold.",
 		{
 			accent = "#8AB8FF",
-			effects = { fx("luckyPerfect", 0.15) },
+			effects = { fx("doubleFind", 0.15) },
 		}
 	),
 	m(
@@ -1924,7 +1918,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Blessed, polished and slightly smug.",
 		{
 			accent = "#FFE88A",
-			effects = { fx("luckyPerfect", 0.152) },
+			effects = { fx("doubleFind", 0.152) },
 		}
 	),
 	m(
@@ -1938,7 +1932,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Hums with old magic.",
 		{
 			accent = "#E0A8FF",
-			effects = { fx("luckyPerfect", 0.154) },
+			effects = { fx("doubleFind", 0.154) },
 		}
 	),
 	m(
@@ -2081,7 +2075,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Is it there? Probably.",
 		{
 			accent = "#E8D8FF",
-			effects = { fx("luckyPerfect", 0.174) },
+			effects = { fx("doubleFind", 0.174) },
 		}
 	),
 	m(
@@ -2151,7 +2145,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Bright enough to read by.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("luckyPerfect", 0.182) },
+			effects = { fx("doubleFind", 0.182) },
 		}
 	),
 	m(
@@ -2179,7 +2173,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A piece of a sunrise.",
 		{
 			accent = "#FFD86A",
-			effects = { fx("frenzy", 1.62, { every = 30, duration = 8, luck = 2.367 }) },
+			effects = { fx("frenzy", 1.62, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -2193,7 +2187,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Soft blue glow, like moonlight on water.",
 		{
 			accent = "#E8F0FF",
-			effects = { fx("frenzy", 1.63, { every = 30, duration = 8, luck = 2.383 }) },
+			effects = { fx("frenzy", 1.63, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -2207,7 +2201,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Has a star stuck in it.",
 		{
 			accent = "#FFE88A",
-			effects = { fx("frenzy", 1.64, { every = 30, duration = 8, luck = 2.4 }) },
+			effects = { fx("frenzy", 1.64, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -2221,7 +2215,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Starlight that settled into crystal.",
 		{
 			accent = "#FFF8C8",
-			effects = { fx("frenzy", 1.65, { every = 30, duration = 8, luck = 2.417 }) },
+			effects = { fx("frenzy", 1.65, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -2235,7 +2229,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Chipped off a comet's tail.",
 		{
 			accent = "#8AE0FF",
-			effects = { fx("frenzy", 1.66, { every = 30, duration = 8, luck = 2.433 }) },
+			effects = { fx("frenzy", 1.66, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -2249,7 +2243,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal still glowing from the furnace.",
 		{
 			accent = "#FFD27A",
-			effects = { fx("frenzy", 1.5, { every = 30, duration = 8, luck = 2 }) },
+			effects = { fx("frenzy", 1.5, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -2263,7 +2257,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Still burning from the way down.",
 		{
 			accent = "#FF8A3A",
-			effects = { fx("frenzy", 1.67, { every = 30, duration = 8, luck = 2.45 }) },
+			effects = { fx("frenzy", 1.67, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -2305,7 +2299,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Holds a tiny night sky.",
 		{
 			accent = "#E8F0FF",
-			effects = { fx("luckyPerfect", 0.2) },
+			effects = { fx("doubleFind", 0.2) },
 		}
 	),
 	-- Mythic
@@ -2336,7 +2330,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0FF",
 			effects = {
-				fx("luckyPerfect", 0.25),
+				fx("doubleFind", 0.25),
 				fx("wideWindow", 0.2),
 			},
 			effectName = "Lucid Dream",
@@ -2354,7 +2348,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF4AD8",
 			effects = {
-				fx("luckyPerfect", 0.254),
+				fx("doubleFind", 0.254),
 				fx("wideWindow", 0.203),
 			},
 			effectName = "Wild Magic",
@@ -2372,7 +2366,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A8",
 			effects = {
-				fx("luckyPerfect", 0.258),
+				fx("doubleFind", 0.258),
 				fx("wideWindow", 0.206),
 			},
 			effectName = "Borrowed Time",
@@ -2390,8 +2384,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD86A",
 			effects = {
-				fx("frenzy", 1.848, { every = 25, duration = 10, luck = 2.62 }),
-				fx("luckyPerfect", 0.212),
+				fx("frenzy", 1.848, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.212),
 			},
 			effectName = "Star Map",
 		}
@@ -2407,7 +2401,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Crystal of the upper sky.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("luckyPerfect", 0.25) },
+			effects = { fx("doubleFind", 0.25) },
 		}
 	),
 	m(
@@ -2440,8 +2434,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8A3AFF",
 			effects = {
-				fx("frenzy", 1.88, { every = 25, duration = 10, luck = 2.7 }),
-				fx("luckyPerfect", 0.22),
+				fx("frenzy", 1.88, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.22),
 			},
 			effectName = "Event Horizon",
 		}
@@ -2476,8 +2470,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0C8",
 			effects = {
-				fx("frenzy", 1.912, { every = 25, duration = 10, luck = 2.78 }),
-				fx("luckyPerfect", 0.228),
+				fx("frenzy", 1.912, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.228),
 			},
 			effectName = "Glitterfall",
 		}
@@ -2494,8 +2488,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8F0FF",
 			effects = {
-				fx("frenzy", 1.928, { every = 25, duration = 10, luck = 2.82 }),
-				fx("luckyPerfect", 0.232),
+				fx("frenzy", 1.928, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.232),
 			},
 			effectName = "Tailwind",
 		}
@@ -2512,8 +2506,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF8AE8",
 			effects = {
-				fx("frenzy", 1.944, { every = 25, duration = 10, luck = 2.86 }),
-				fx("luckyPerfect", 0.236),
+				fx("frenzy", 1.944, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.236),
 			},
 			effectName = "Stellar Nursery",
 		}
@@ -2529,7 +2523,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ore that holds a night sky.",
 		{
 			accent = "#FFD86A",
-			effects = { fx("frenzy", 2, { every = 25, duration = 10, luck = 3 }) },
+			effects = { fx("frenzy", 2, { every = 25, duration = 10 }) },
 		}
 	),
 	m(
@@ -2544,8 +2538,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C86AFF",
 			effects = {
-				fx("frenzy", 1.96, { every = 25, duration = 10, luck = 2.9 }),
-				fx("luckyPerfect", 0.24),
+				fx("frenzy", 1.96, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.24),
 			},
 			effectName = "Gas Giant",
 		}
@@ -2562,8 +2556,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8A8FF",
 			effects = {
-				fx("frenzy", 1.976, { every = 25, duration = 10, luck = 2.94 }),
-				fx("luckyPerfect", 0.244),
+				fx("frenzy", 1.976, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.244),
 			},
 			effectName = "Spiral Arm",
 		}
@@ -2580,8 +2574,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#6AFFC8",
 			effects = {
-				fx("frenzy", 1.992, { every = 25, duration = 10, luck = 2.98 }),
-				fx("luckyPerfect", 0.248),
+				fx("frenzy", 1.992, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.248),
 			},
 			effectName = "Northern Lights",
 		}
@@ -2598,8 +2592,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD86A",
 			effects = {
-				fx("frenzy", 2.008, { every = 25, duration = 10, luck = 3.02 }),
-				fx("luckyPerfect", 0.252),
+				fx("frenzy", 2.008, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.252),
 			},
 			effectName = "Totality",
 		}
@@ -2616,8 +2610,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F0FF",
 			effects = {
-				fx("frenzy", 2.024, { every = 25, duration = 10, luck = 3.06 }),
-				fx("luckyPerfect", 0.256),
+				fx("frenzy", 2.024, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.256),
 			},
 			effectName = "Join the Dots",
 		}
@@ -2634,8 +2628,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB040",
 			effects = {
-				fx("frenzy", 2.04, { every = 25, duration = 10, luck = 3.1 }),
-				fx("luckyPerfect", 0.26),
+				fx("frenzy", 2.04, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.26),
 			},
 			effectName = "Core Pressure",
 		}
@@ -2666,8 +2660,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C86AFF",
 			effects = {
-				fx("frenzy", 2.056, { every = 25, duration = 10, luck = 3.14 }),
-				fx("luckyPerfect", 0.264),
+				fx("frenzy", 2.056, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.264),
 			},
 			effectName = "Singularity",
 		}
@@ -2684,8 +2678,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF6AFF",
 			effects = {
-				fx("frenzy", 2.072, { every = 25, duration = 10, luck = 3.18 }),
-				fx("luckyPerfect", 0.268),
+				fx("frenzy", 2.072, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.268),
 			},
 			effectName = "Annihilation",
 		}
@@ -2702,8 +2696,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE08A",
 			effects = {
-				fx("frenzy", 2.088, { every = 25, duration = 10, luck = 3.22 }),
-				fx("luckyPerfect", 0.272),
+				fx("frenzy", 2.088, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.272),
 			},
 			effectName = "Last Light",
 		}
@@ -2720,8 +2714,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8F8FF",
 			effects = {
-				fx("frenzy", 2.104, { every = 25, duration = 10, luck = 3.26 }),
-				fx("luckyPerfect", 0.276),
+				fx("frenzy", 2.104, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.276),
 			},
 			effectName = "Weightless",
 		}
@@ -2737,7 +2731,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fallen starlight, cooled to metal.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("wideWindow", 0.25), fx("luckyPerfect", 0.2) },
+			effects = { fx("wideWindow", 0.25), fx("doubleFind", 0.2) },
 			effectName = "Guiding Star",
 		}
 	),
@@ -2753,8 +2747,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F8FF",
 			effects = {
-				fx("frenzy", 2.12, { every = 25, duration = 10, luck = 3.3 }),
-				fx("luckyPerfect", 0.28),
+				fx("frenzy", 2.12, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.28),
 			},
 			effectName = "Fractured Fate",
 		}
@@ -2771,8 +2765,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFFFF",
 			effects = {
-				fx("frenzy", 2.136, { every = 25, duration = 10, luck = 3.34 }),
-				fx("luckyPerfect", 0.284),
+				fx("frenzy", 2.136, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.284),
 			},
 			effectName = "First Light",
 		}
@@ -2789,8 +2783,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFFFF",
 			effects = {
-				fx("frenzy", 2.152, { every = 25, duration = 10, luck = 3.38 }),
-				fx("luckyPerfect", 0.288),
+				fx("frenzy", 2.152, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.288),
 			},
 			effectName = "Creation",
 		}
@@ -2807,7 +2801,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF6AD8",
 			effects = {
-				fx("frenzy", 2, { every = 30, duration = 15, luck = 4 }),
+				fx("frenzy", 2, { every = 30, duration = 15 }),
 				fx("revive", 1, { keep = 0 }),
 			},
 			effectName = "Cosmic Resonance",
@@ -2825,8 +2819,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0A8",
 			effects = {
-				fx("frenzy", 2.168, { every = 25, duration = 10, luck = 3.42 }),
-				fx("luckyPerfect", 0.292),
+				fx("frenzy", 2.168, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.292),
 			},
 			effectName = "Solar Flare",
 		}
@@ -2843,8 +2837,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8B8FF",
 			effects = {
-				fx("frenzy", 2.184, { every = 25, duration = 10, luck = 3.46 }),
-				fx("luckyPerfect", 0.296),
+				fx("frenzy", 2.184, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.296),
 			},
 			effectName = "Orbit",
 		}
@@ -2861,8 +2855,8 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF3AB8",
 			effects = {
-				fx("frenzy", 2.2, { every = 25, duration = 10, luck = 3.5 }),
-				fx("luckyPerfect", 0.3),
+				fx("frenzy", 2.2, { every = 25, duration = 10 }),
+				fx("doubleFind", 0.3),
 			},
 			effectName = "Abyssal Pull",
 		}
@@ -2929,7 +2923,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E0D8FF",
 			boss = "serpent",
-			effects = { fx("luckyPerfect", 0.4), fx("wideWindow", 0.3) },
+			effects = { fx("doubleFind", 0.4), fx("wideWindow", 0.3) },
 			effectName = "Prism Coil",
 		}
 	),
@@ -2947,7 +2941,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			boss = "dragon",
 			effects = {
 				fx("revive", 1, { keep = 0.5 }),
-				fx("frenzy", 2.5, { every = 25, duration = 12, luck = 4 }),
+				fx("frenzy", 2.5, { every = 25, duration = 12 }),
 			},
 			effectName = "Dragon's Resilience",
 		}
@@ -2966,7 +2960,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			boss = "titan",
 			hammerName = "Titan Hammer",
 			effects = {
-				fx("frenzy", 3, { every = 20, duration = 15, luck = 5 }),
+				fx("frenzy", 3, { every = 20, duration = 15 }),
 				fx("revive", 1, { keep = 1 }),
 				fx("doubleTap", 1, { every = 5 }),
 			},
@@ -2980,8 +2974,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 -- takes its stats from how rare the material is (these formulas), its
 -- effects from the material's list.
 --   power      = HAMMER_POWER * chance ^ HAMMER_POWER_EXP
---   luck       = chance / (HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP),
---                d = log10(chance), at least 1      (1 = no bonus)
+--   luck       = Config.hammerLuck(chance)          (1 = no bonus)
 --   comboGain  = HAMMER_COMBO_GAIN * log10(chance)   (fraction)
 ---------------------------------------------------------------------------
 Config.STARTER_HAMMER = "rusty"
@@ -2990,12 +2983,27 @@ Config.HAMMER_POWER_EXP = 0.72
 -- A hammer's luck is innate, from how rare it is (there's no climb as you
 -- break more). Since anything as rare as 1 in X comes up with chance
 -- luck / X, a 1-in-X hammer finds a material as rare as itself about every
--- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP nails: 8 at 1 in 10, about 20 at
--- 1 in 100, 33 at 1,000, 49 at 10,000, 65 at 100,000, 82 at 1,000,000. So
--- the next hammer up is always within reach; materials commoner than a
--- hammer's luck stop coming up with it (equip a lesser one for those).
+-- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP * HAMMER_LUCK_GROWTH ^ (d - 1)
+-- nails, d = log10(X) (at least 1): 8 at 1 in 10, 30 at 1 in 100, 75 at
+-- 1,000, 164 at 10,000, 329 at 100,000, 622 at 1,000,000, 1,123 at 10
+-- million and 1,957 at 100 million. The rarer the hammer, the longer
+-- the climb to the next: ten times rarer than itself takes ten times
+-- that many nails. Materials commoner than a hammer's luck stop coming
+-- up with it (equip a lesser one for those).
 Config.HAMMER_LUCK_NAILS = 8
 Config.HAMMER_LUCK_EXP = 1.3
+Config.HAMMER_LUCK_GROWTH = 1.5
+
+-- A 1-in-`chance` material's luck (above): 1 for anything commoner than
+-- HAMMER_LUCK_NAILS.
+function Config.hammerLuck(chance: number): number
+	local c = math.max(1, chance)
+	local d = math.max(math.log10(c), 1)
+	local nails = Config.HAMMER_LUCK_NAILS
+		* d ^ Config.HAMMER_LUCK_EXP
+		* Config.HAMMER_LUCK_GROWTH ^ (d - 1)
+	return math.max(1, c / nails)
+end
 Config.HAMMER_COMBO_GAIN = 0.3
 
 -- Two significant figures, so stats read cleanly.
@@ -3072,7 +3080,7 @@ Config.SPECIALTY_OF = {
 --   wood, organic  True Aim      windows 3% + 2.5% a decade wider
 --   stone          Iron Will     8% + 7% a decade less bending
 --   metal          Gilded        a 2% + 2% a decade chance a break's material comes twice
---   gem, cosmic    Lucky Strikes 2% + 1.5% a decade of luck per Perfect
+--   gem, cosmic    Gilded        a 2% + 1.5% a decade chance a break's material comes twice
 --   elemental      Double Tap    every 14 - 2 a decade seconds (at least 8)
 local function round3(x: number): number
 	return math.floor(x * 1000 + 0.5) / 1000
@@ -3089,7 +3097,7 @@ local function familyAbility(family: Types.MaterialFamily, chance: number): Effe
 	elseif family == "elemental" then
 		return fx("doubleTap", 1, { every = math.max(8, math.floor(14 - 2 * d + 0.5)) })
 	end
-	return fx("luckyPerfect", round3(0.02 + 0.015 * d))
+	return fx("doubleFind", round3(0.02 + 0.015 * d))
 end
 
 local familyCount: { [string]: number } = {}
@@ -3112,8 +3120,14 @@ Config.HAMMERS = {
 
 for _, spec in MATERIAL_SPECS do
 	local hammerId = spec.id
-	local nth = (familyCount[spec.family] or 0) + 1
-	familyCount[spec.family] = nth
+	-- The first 200 take their family's cycle in turn; the ones added after
+	-- them (tools/add_materials.py) say theirs, so adding them moved none of
+	-- the first 200's.
+	local nth = familyCount[spec.family] or 0
+	if not spec.specialty then
+		nth += 1
+		familyCount[spec.family] = nth
+	end
 	local cycle = SPECIALTY_CYCLE[spec.family]
 	local specialty: Types.Specialty = if spec.boss
 		then "all"
@@ -3146,13 +3160,7 @@ for _, spec in MATERIAL_SPECS do
 		rarity = rarityOf(spec.chance),
 		stats = {
 			power = round2(Config.HAMMER_POWER * spec.chance ^ Config.HAMMER_POWER_EXP),
-			luck = math.max(
-				1,
-				round2(
-					spec.chance
-						/ (Config.HAMMER_LUCK_NAILS * math.max(decades, 1) ^ Config.HAMMER_LUCK_EXP)
-				)
-			),
+			luck = math.max(1, round2(Config.hammerLuck(spec.chance))),
 			comboGain = math.floor(Config.HAMMER_COMBO_GAIN * decades * 100 + 0.5) / 100,
 		},
 		effects = def.effects,

@@ -32,7 +32,6 @@ export type MutationDef = {
 	color: string, -- hex: its tint and sparkles
 	power: number,
 	control: number,
-	luck: number,
 	ability: number,
 }
 
@@ -40,21 +39,18 @@ export type EffectKind =
 	"revive"
 	| "doubleTap"
 	| "frenzy"
-	| "luckyPerfect"
 	| "wideWindow"
 	| "doubleFind"
 	| "ironWill"
 
 -- A hammer's special effect. What `value` means depends on the kind (see
--- Logic/Effects); frenzy also uses every (combo), duration (seconds) and
--- luck (luck multiplier), revive uses keep (combo kept) and double tap
--- uses every (seconds).
+-- Logic/Effects); frenzy also uses every (combo) and duration (seconds),
+-- revive uses keep (combo kept) and double tap uses every (seconds).
 export type EffectDef = {
 	kind: EffectKind,
 	value: number,
 	every: number?,
 	duration: number?,
-	luck: number?,
 	keep: number?,
 }
 
@@ -72,8 +68,6 @@ export type RunStats = {
 	frenzyEvery: number, -- combo hits that set off a frenzy
 	frenzyTime: number,
 	frenzyPower: number, -- strike strength multiplier in a frenzy
-	frenzyLuck: number, -- luck multiplier in a frenzy
-	luckyPerfect: number, -- luck each Perfect adds, times the hammer's luck
 	wideWindow: number, -- fraction added to the timing windows
 	doubleFind: number, -- chance (0..1) that a break's material comes twice
 	ironWill: number, -- 0..1 of bending taken away
@@ -214,7 +208,6 @@ export type RunState = {
 	seed: number, -- every roll at the bench comes from here (see Logic/Rng)
 	level: number, -- the nail being driven, from 1 (a snapped nail counts too)
 	material: string, -- its material id
-	luckBonus: number, -- luck added by lucky perfects, until the combo breaks
 	depth: number, -- 0..1 of the current nail
 	bend: number, -- -1..1; |bend| >= 1 snaps the nail
 	comboFill: number, -- bar fill (0..1); it holds until a miss or a lost nail empties it

@@ -6,9 +6,8 @@
 --                out by a boss) straightens instead; keep = combo kept
 --   doubleTap    every `every` seconds, the next hit lands twice
 --   frenzy       every `every` combo hits, a frenzy for `duration` seconds:
---                strikes value times stronger and luck times `luck` (the
---                timing windows stay as they are)
---   luckyPerfect each Perfect adds value times the hammer's luck to the run's luck
+--                strikes value times stronger (the timing windows stay
+--                as they are)
 --   wideWindow   timing windows value wider (fraction)
 --   doubleFind   a value (0..1) chance that a break's material comes twice
 --   ironWill     value (0..1) less bending
@@ -23,7 +22,6 @@ Effects.NAMES = table.freeze({
 	revive = "Second Wind",
 	doubleTap = "Double Tap",
 	frenzy = "Frenzy",
-	luckyPerfect = "Lucky Strikes",
 	wideWindow = "True Aim",
 	doubleFind = "Gilded",
 	ironWill = "Iron Will",
@@ -36,8 +34,6 @@ export type Flat = {
 	frenzyEvery: number,
 	frenzyTime: number,
 	frenzyPower: number,
-	frenzyLuck: number,
-	luckyPerfect: number,
 	wideWindow: number,
 	doubleFind: number,
 	ironWill: number,
@@ -52,8 +48,6 @@ function Effects.flatten(effects: { EffectDef }): Flat
 		frenzyEvery = 0,
 		frenzyTime = 0,
 		frenzyPower = 1,
-		frenzyLuck = 1,
-		luckyPerfect = 0,
 		wideWindow = 0,
 		doubleFind = 0,
 		ironWill = 0,
@@ -70,9 +64,6 @@ function Effects.flatten(effects: { EffectDef }): Flat
 			flat.frenzyEvery = effect.every or 30
 			flat.frenzyTime = effect.duration or 10
 			flat.frenzyPower = math.max(1, value)
-			flat.frenzyLuck = math.max(1, effect.luck or 1)
-		elseif kind == "luckyPerfect" then
-			flat.luckyPerfect += value
 		elseif kind == "wideWindow" then
 			flat.wideWindow += value
 		elseif kind == "doubleFind" then
@@ -110,7 +101,6 @@ function Effects.scale(effect: EffectDef, strength: number): EffectDef
 			math.max(2, math.floor((effect.every or 10) / math.max(f, 0.05) * 10 + 0.5) / 10)
 	elseif kind == "frenzy" then
 		out.value = round3(1 + (value - 1) * f)
-		out.luck = round3(1 + ((effect.luck or 1) - 1) * f)
 		out.every = math.max(5, math.floor((effect.every or 30) / math.max(f, 0.05) + 0.5))
 	elseif kind == "ironWill" then
 		out.value = math.min(0.9, round3(value * f))
@@ -145,9 +135,7 @@ function Effects.describe(effect: EffectDef): string
 	elseif kind == "doubleTap" then
 		return `Every {effect.every or 10}s, your next hit lands twice.`
 	elseif kind == "frenzy" then
-		return `Every {effect.every or 30} combo, enter Frenzy for {effect.duration or 10}s: strikes x{value}, luck x{effect.luck or 1}.`
-	elseif kind == "luckyPerfect" then
-		return `Each Perfect adds {percent(value)} of this hammer's luck to the run.`
+		return `Every {effect.every or 30} combo, enter Frenzy for {effect.duration or 10}s: strikes x{value}.`
 	elseif kind == "wideWindow" then
 		return `Timing windows {percent(value)} wider.`
 	elseif kind == "doubleFind" then

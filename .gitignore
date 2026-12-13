@@ -42,5 +42,6 @@ tools/bosses/out/
 # Meshy workspace: task records, downloads (signed URLs inside; never commit)
 tools/bosses/meshy/
 tools/hammers/meshy/
+tools/hammers/meshy_sheet/
 tools/plaza/meshy/
 tools/plaza/out/

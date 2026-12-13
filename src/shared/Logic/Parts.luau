@@ -13,7 +13,8 @@
 -- others' slots (of the bonus over nothing, for control and luck); a
 -- socket works its material's ability at full strength only if the
 -- material specialises in abilities (Config.ABILITY_OFF otherwise).
--- A mutation multiplies on top (Config.MUTATIONS).
+-- A mutation multiplies power, control and ability on top (Config.MUTATIONS);
+-- it never touches luck.
 --
 -- A stash key names a part: a material id, or "<material>:<mutation>".
 
@@ -123,9 +124,7 @@ function Parts.baseControl(chance: number): number
 end
 
 function Parts.baseLuck(chance: number): number
-	local c = math.max(1, chance)
-	local decades = math.max(math.log10(c), 1)
-	return math.max(1, c / (Config.HAMMER_LUCK_NAILS * decades ^ Config.HAMMER_LUCK_EXP))
+	return Config.hammerLuck(chance)
 end
 
 -- As a head: power.
@@ -151,12 +150,11 @@ end
 
 -- As a socket: luck (1 = no bonus).
 function Parts.luck(key: string): number
-	local material, mutation = Parts.parse(key)
+	local material = Parts.parse(key) -- a mutation leaves luck alone
 	if not material then
 		return 1
 	end
-	local mult = if mutation then mutation.luck else 1
-	local luck = (1 + (Parts.baseLuck(material.chance) - 1) * share(material, "luck")) * mult
+	local luck = 1 + (Parts.baseLuck(material.chance) - 1) * share(material, "luck")
 	return math.max(1, round2(luck))
 end
 

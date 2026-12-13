@@ -349,11 +349,14 @@ return function(T)
 		end)
 
 		it("gives a part best in two slots to the one it matters more for", function()
-			-- one void: luck specialist, but its off-specialty power still beats iron.
-			-- the socket loses far more without it than the head does
+			-- one void, best as head and as socket: it goes where the other
+			-- choice (iron) would fall furthest short of it
 			local picks = Build.autoAdd({ void = 1, iron = 1, oak = 1 })
-			expect(picks.socket).toBe("void")
-			expect(picks.head).toBe("iron")
+			local asHead = Parts.score("iron", "socket") / Parts.score("void", "socket")
+			local asSocket = Parts.score("iron", "head") / Parts.score("void", "head")
+			local voidSlot = if asSocket > asHead then "socket" else "head"
+			expect((picks :: any)[voidSlot]).toBe("void")
+			expect((picks :: any)[if voidSlot == "head" then "socket" else "head"]).toBe("iron")
 			expect(picks.handle).toBe("oak")
 		end)
 

@@ -65,8 +65,6 @@ function Stats.withPower(template: HammerTemplate, power: number): RunStats
 		frenzyEvery = flat.frenzyEvery,
 		frenzyTime = flat.frenzyTime,
 		frenzyPower = flat.frenzyPower,
-		frenzyLuck = flat.frenzyLuck,
-		luckyPerfect = flat.luckyPerfect,
 		wideWindow = flat.wideWindow,
 		doubleFind = flat.doubleFind,
 		ironWill = flat.ironWill,

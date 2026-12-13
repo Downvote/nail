@@ -49,11 +49,9 @@ function Run.inFrenzy(state: RunState, t: number): boolean
 end
 
 -- The luck at t: the hammer's own luck, the same on every nail (it doesn't
--- climb as you break more), plus what lucky perfects have added while the
--- combo lasts, times the frenzy's.
-function Run.luck(state: RunState, stats: RunStats, t: number): number
-	local base = math.max(1, stats.luck) + state.luckBonus
-	return if Run.inFrenzy(state, t) then base * stats.frenzyLuck else base
+-- climb as you break more, and nothing adds to it).
+function Run.luck(_state: RunState, stats: RunStats, _t: number): number
+	return math.max(1, stats.luck)
 end
 
 -- The material of the nail at `level`, rolled at t with the luck the bench
@@ -328,7 +326,6 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		seed = seed,
 		level = 1,
 		material = Config.MATERIALS[1].id,
-		luckBonus = 0,
 		depth = 0,
 		bend = 0,
 		comboFill = 0,
@@ -523,10 +520,6 @@ local function updateCombo(
 		Run.retimeSway(state, t, phase)
 		return
 	end
-	-- The luck lucky perfects added lasts only as long as the combo.
-	if quality == "Miss" or streak <= 0 then
-		state.luckBonus = 0
-	end
 	local gain = (Config.COMBO_GAIN :: any)[quality] :: number
 	if gain > 0 then
 		gain *= (1 + stats.comboGain) * (if twice then 2 else 1)
@@ -535,12 +528,6 @@ local function updateCombo(
 	state.comboCount = if quality == "Miss" then 0 else streak + (if twice then 2 else 1)
 	Run.retimeSway(state, t, phase)
 
-	if quality == "Perfect" and stats.luckyPerfect > 0 then
-		state.luckBonus = math.min(
-			state.luckBonus + stats.luckyPerfect * stats.luck,
-			stats.luck * Config.LUCKY_PERFECT_MAX
-		)
-	end
 	local every = stats.frenzyEvery
 	if every > 0 and quality ~= "Miss" then
 		local before = math.floor((state.comboCount - (if twice then 2 else 1)) / every)
@@ -566,13 +553,11 @@ local function tryRevive(state: RunState, stats: RunStats, outcome: StrikeOutcom
 end
 
 -- The current nail snapped (or a boss tore it out) and no revive was left:
--- it's lost, with nothing found. The combo and the luck it carried go with
--- it, and the next nail comes after the snapped one has been seen to go.
+-- it's lost, with nothing found. The combo goes with it, and the next nail comes after the snapped one has been seen to go.
 local function loseNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	outcome.snapped = true
 	state.comboFill = 0
 	state.comboCount = 0
-	state.luckBonus = 0
 	state.frenzyUntil = 0
 	state.lost = state.level
 	advance(state, stats, t)

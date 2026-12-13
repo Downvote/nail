@@ -43,7 +43,7 @@ end
 -- How big it is drawn: a little bigger each rarity up (1 for Common, 1.35
 -- for Transcendent).
 function Hammers.size(data: HammerData): number
-	return 1 + 0.05 * (Hammers.rarityOrder(data) - 1)
+	return 1 + 0.35 * (Hammers.rarityOrder(data) - 1) / (#Config.RARITIES - 1)
 end
 
 -- The material's own hammer (the design its head and handle are drawn

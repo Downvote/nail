@@ -54,7 +54,7 @@ local SHEET = rect(168, 135, 1655, 845)
 local SCALE = (1635 - 38) / (SHEET.x1 - SHEET.x0)
 local PLACE =
 	rect(38, 417 - (SHEET.y1 - SHEET.y0) * SCALE / 2, 1635, 417 + (SHEET.y1 - SHEET.y0) * SCALE / 2)
-local STARS_MAX = 8
+local STARS_MAX = 10
 
 -- the slot cards' centres
 local SLOT_X: { [Slot]: number } = { head = 324, handle = 593, socket = 859 }
@@ -341,7 +341,7 @@ local function showHammer()
 	local template = Hammers.template(hammer)
 	refs.name.Text = template.name
 	local order = math.min(STARS_MAX, Hammers.rarityOrder(hammer))
-	local size = 32
+	local size = if order > 8 then 27 else 32
 	local left = 1316 - order * size / 2
 	for i, star in refs.stars do
 		star.Visible = i <= order
