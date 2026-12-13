@@ -67,6 +67,14 @@ CONFIG = mi.ROOT / "src" / "shared" / "Config.luau"
 ALIAS = {"rusty": "rustyiron"}  # the starter hammer is rusty iron
 
 # base: (the kinds it serves, the words that call for it)
+# plain wood and the trees it comes from: the sheet's log-headed Nature
+# hammers (thorn and vine) share them, so the woods split between the two
+TREES = ("wood", "timber", "log", "oak", "pine", "birch", "maple", "cedar", "elm", "rowan", "cherry", "palm",
+         "willow")
+
+# a theme word inside a longer word that means something else
+TRAPS = {"pine": ("spinel", "spine"), "spine": ("spinel",), "oak": ("cloak",), "log": ("logic", "astrolog")}
+
 THEMES = {
     "flamehammer": (("elemental",), ("flame", "fire", "blaze", "inferno", "pyre", "scorch", "burn", "phoenix",
                                      "heat", "hearth")),
@@ -74,11 +82,11 @@ THEMES = {
                                            "rime", "chill", "boreal", "aurora")),
     "stormhammer": (("elemental", "cosmic"), ("storm", "thunder", "lightning", "static", "volt", "spark", "tempest",
                                               "cloud", "wind", "gale", "sky")),
-    "vinehammer": (("wood", "organic"), ("vine", "ivy", "jungle", "liana", "creeper", "bamboo", "willow")),
+    "vinehammer": (("wood", "organic"), ("vine", "ivy", "jungle", "liana", "creeper", "bamboo", "willow") + TREES),
     "stonebloom": (("stone", "organic"), ("bloom", "flower", "petal", "blossom", "garden", "moss", "lichen",
                                           "lotus", "lily")),
-    "thornhammer": (("wood", "organic"), ("thorn", "bramble", "briar", "root", "bark", "oak", "pine", "birch",
-                                          "maple", "cedar", "ash", "elm", "wood", "timber", "log")),
+    "thornhammer": (("wood", "organic"), ("thorn", "bramble", "briar", "root", "bark", "hex", "witch", "haunt",
+                                          "spine", "ebon", "thicket") + TREES),
     "runichammer": (("stone", "gem", "metal"), ("rune", "glyph", "sigil", "arcane", "enchant", "spell", "mystic",
                                                 "magic", "ward", "axiom", "lore")),
     "astralhammer": (("cosmic",), ("astral", "planet", "orbit", "cosmic", "galaxy", "nebula", "universe", "world",
@@ -181,12 +189,13 @@ def assign(cat: dict) -> dict[str, str]:
     share = len(cat) / len(sh.DESIGNS)
     out = {}
     for t in sorted(cat, key=lambda t: (cat[t]["chance"], t)):
-        text = (t + " " + cat[t]["name"]).lower().replace(" ", "")
+        text = (t + "|" + cat[t]["name"]).lower().replace(" ", "")
         want = _lab(kit.hexc(cat[t]["hex"]))
 
         def cost(b):
             kinds, words = THEMES[b]
-            hit = max((len(w) for w in words if w in text), default=0)
+            hit = max((len(w) for w in words if w in text and not any(x in text for x in TRAPS.get(w, ()))),
+                      default=0)
             return ((-60 - 4 * hit) if hit else 0) + (0 if cat[t]["kind"] in kinds else 45) \
                 + 0.35 * float(np.linalg.norm(want - ref[b])) + 30 * max(0.0, uses[b] / share - 0.8)
 
@@ -273,7 +282,11 @@ def design_for(hid: str, info: dict, base_id: str) -> kit.Design:
 
 def make(hid: str, info: dict, base_id: str) -> dict:
     d = design_for(hid, info, base_id)
-    b = kit.make(d, preview=False)
+    sh.VARY = np.random.default_rng(zlib.crc32(("vary:" + hid).encode()))  # its own leaves, log, flower
+    try:
+        b = kit.make(d, preview=False)
+    finally:
+        sh.VARY = None
     head = (np.asarray(b["tags"]) & kit.HANDLE) == 0
     p = b["p"]
     out = {"id": hid, "p": p, "uv": b["uv"], "vn": b["vn"], "head": head, "maps": b["maps"],

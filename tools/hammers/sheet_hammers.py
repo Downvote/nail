@@ -94,6 +94,19 @@ def pal(head=STONE, shaft=H_LAV, accent=None, accent2=None, gem2=None, dark=None
 
 # ---------------------------------------------------------------- helpers
 
+VARY = None  # sheet_derive sets a per-material generator; the sheet's own 39 keep their values
+
+
+def vary(base, lo, hi):
+    """`base` for the sheet's hammer; a value between lo and hi for a
+    material derived from it."""
+    return base if VARY is None else float(VARY.uniform(lo, hi))
+
+
+def chance(p, base=True):
+    return base if VARY is None else bool(VARY.random() < p)
+
+
 B = Block()  # the basic hammer's head
 B1 = Block(band=TRIM)  # one colour, gold rims
 T1 = Block(ends=END, band=TRIM)  # the sheet's usual: a themed middle between stone ends, gold rims
@@ -124,13 +137,23 @@ def emblem_kite(m, info, gem=GEM2, w=0.36, h=0.46, x=0.0, z=0.0, frame=True):
 
 
 def cluster(m, base, axes, lengths, radii, region=ACCENT, sides=6):
-    for a, L, r in zip(axes, lengths, radii):
-        crystal(m, base, a, L, r, region, sides, twist=0.3 * L)
+    """Crystals from one base. A derived material's cluster leans, grows
+    and thins its crystals a little and may leave out a small one."""
+    for i, (a, L, r) in enumerate(zip(axes, lengths, radii)):
+        if i >= 3 and not chance(0.75):
+            continue
+        a = np.asarray(a, float)
+        if VARY is not None:
+            a = a + VARY.normal(0.0, 0.12, 3)
+        L = L * vary(1.0, 0.82, 1.18)
+        crystal(m, base, a, L, r * vary(1.0, 0.9, 1.12), region, sides, twist=0.3 * L)
 
 
 def rocky(m, seed, **kw) -> dict:
     """A rough rock body on a stone end (the sheet's magma, obsidian, ember)."""
     STONE_END.build(m)
+    if VARY is not None:
+        seed = int(VARY.integers(1, 1 << 30))  # its own lumps
     return rock(m, seed=seed, x0=BODY_X0 - 0.04, **kw)
 
 
@@ -242,8 +265,8 @@ def storm(m, d):
 
 def vine(m, d):
     STONE_END.build(m)
-    info = log(m, r=0.6, x0=BODY_X0)
-    for ph in (0.0, 2.6):
+    info = log(m, r=vary(0.6, 0.55, 0.64), x0=BODY_X0)
+    for ph in (0.0, 2.6)[:1 + int(chance(0.7))]:
         t = np.linspace(BODY_X0 + 0.1, 1.05, 14)
         pts = np.column_stack([t, 0.64 * np.cos(t * 3.0 + ph), 0.64 * np.sin(t * 3.0 + ph)])
         tube(m, pts, 0.05, ACCENT, k=6)
@@ -253,7 +276,8 @@ def vine(m, d):
             leaf(m, c, nrm + np.array([0.3, 0, 0]), np.array([1.0, 0, 0]), 0.36, 0.17, ACCENT, bend=0.2)
     for a in (-0.7, 0.0, 0.7):
         leaf(m, (0.25, 0.0, -0.55), (np.sin(a), 0.2, -np.cos(a)), (0, 1, 0), 0.55, 0.28, ACCENT, bend=0.15)
-    flower(m, (1.18, 0.25, -0.25), (1, 0.4, -0.3), 0.24)
+    if chance(0.75):
+        flower(m, (1.18, 0.25, -0.25), (1, 0.4, -0.3), 0.24)
     return {**info, "bottom": info["bottom"]}
 
 
@@ -268,14 +292,17 @@ def stonebloom(m, d):
 
 
 def thorn(m, d):
-    info = log(m, r=0.62)
-    for i in range(7):
-        a = -0.95 + i * 0.32
+    info = log(m, r=vary(0.62, 0.56, 0.66))
+    n = int(round(vary(7, 5, 8)))
+    spread = vary(0.95, 0.75, 1.1)
+    for i in range(n):
+        a = -spread + i * (2 * spread / (n - 1))
         dirn = np.array([np.sin(a) * 0.9, 0.25 * np.cos(i * 2.1), -np.cos(a)])
         leaf(m, (np.sin(a) * 0.3, 0.0, -0.55), dirn, (0, 1, 0), 0.85 - 0.2 * abs(a), 0.38, ACCENT, bend=0.12)
-    for x in (-0.7, 0.7):
-        for s in (1, -1):
-            spike(m, (x, s * 0.58, 0.2), (0.2, s, 0.3), 0.22, 0.06, ACCENT)
+    if chance(0.6):
+        for x in (-0.7, 0.7):
+            for s in (1, -1):
+                spike(m, (x, s * 0.58, 0.2), (0.2, s, 0.3), 0.22, 0.06, ACCENT)
     return info
 
 
