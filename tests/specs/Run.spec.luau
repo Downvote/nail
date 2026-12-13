@@ -261,16 +261,8 @@ return function(T)
 		end)
 
 		it(
-			"sways faster over a nail of a rarer tier than the hammer's, by how many tiers",
+			"sways at the same base speed over every material, whatever its rarity against the hammer's",
 			function()
-				local function pick(tier: string): string
-					for _, material in Materials.list() do
-						if Materials.rarity(material).id == tier and not material.boss then
-							return material.id
-						end
-					end
-					error(`no {tier} material`)
-				end
 				local function period(id: string, rank: number, streak: number?)
 					local stats = table.clone(starter)
 					stats.rank = rank
@@ -281,61 +273,37 @@ return function(T)
 					return s.swayPeriod
 				end
 				local base = Config.NAIL.swayPeriod
-				expect(Config.SWAY_BY_TIERS[1]).toBe(1.25)
-				expect(Config.SWAY_BY_TIERS[2]).toBe(1.5)
-				expect(Config.SWAY_BY_TIERS[3]).toBe(1.75)
-				expect(Config.SWAY_BY_TIERS[4]).toBe(2)
-				-- a Common hammer (1 in 1)
-				expect(period(pick("Common"), 1)).toBeNear(base)
-				expect(period(pick("Uncommon"), 1)).toBeNear(base / 1.25)
-				expect(period(pick("Rare"), 1)).toBeNear(base / 1.5)
-				expect(period(pick("Epic"), 1)).toBeNear(base / 1.75)
-				expect(period(pick("Legendary"), 1)).toBeNear(base / 2)
-				expect(period(pick("Mythic"), 1)).toBeNear(base / 2)
-				-- an Uncommon hammer (1 in 50): the same, a tier up
-				expect(period(pick("Common"), 50)).toBeNear(base)
-				expect(period(pick("Uncommon"), 50)).toBeNear(base)
-				expect(period(pick("Rare"), 50)).toBeNear(base / 1.25)
-				expect(period(pick("Epic"), 50)).toBeNear(base / 1.5)
-				expect(period(pick("Legendary"), 50)).toBeNear(base / 1.75)
-				expect(period(pick("Mythic"), 50)).toBeNear(base / 2)
-				-- a rarer chance within the hammer's own tier: the base speed
-				local rare: string? = nil
+				local seen = {}
 				for _, material in Materials.list() do
-					if
-						Materials.rarity(material).id == "Rare"
-						and material.chance > 200
-						and not material.boss
-					then
-						rare = material.id
-						break
+					if not material.boss then
+						seen[Materials.rarity(material).id] = true
+						for _, rank in { 1, 50, 1e3, 1e7 } do
+							expect(period(material.id, rank)).toBeNear(base)
+						end
 					end
 				end
-				assert(rare, "no Rare material past 1 in 200")
-				expect(Materials.rarityOf(100).id).toBe("Rare")
-				expect(period(rare, 100)).toBeNear(base)
-				-- a hammer rarer than the nail: the base speed
-				expect(period(pick("Epic"), 1e7)).toBeNear(base)
-				-- the combo's speed-up multiplies on top
-				expect(period(pick("Rare"), 1, 5)).toBeNear(base / 1.5 / Run.swaySpeed(5))
-				expect(Run.tierSway(0)).toBe(1)
-				expect(Run.tierSway(-2)).toBe(1)
-				expect(Run.tierSway(7)).toBe(2)
+				for _, tier in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" } do
+					assert(seen[tier], `no {tier} material`)
+				end
+				-- only the combo speeds it up
+				expect(period("gold", 1, 5)).toBeNear(base / Run.swaySpeed(5))
 			end
 		)
 
-		it(
-			"slows back to the nail's own base speed past the hammer when the combo runs dry",
-			function()
-				local stats = table.clone(starter)
-				stats.rank = 1
-				local s = fresh(stats)
-				s.material = "gold"
-				Run.retimeSway(s, NOW, 0)
-				expect(Run.swayBase(s)).toBeNear(s.swayPeriod)
-				expect(Run.swayBase(s) < Config.NAIL.swayPeriod).toBe(true)
-			end
-		)
+		it("slows back to the base speed when the combo runs dry", function()
+			local stats = table.clone(starter)
+			stats.rank = 1
+			local s = fresh(stats)
+			s.material = "gold"
+			s.comboCount = 5
+			Run.retimeSway(s, NOW, 0)
+			local base = Config.NAIL.swayPeriod
+			expect(Run.swayBase(s)).toBeNear(base)
+			expect(s.swayPeriod).toBeNear(base / Run.swaySpeed(5))
+			s.swaySlowAt = NOW + 1
+			local a, b = Run.swayPhase(s, NOW + 2), Run.swayPhase(s, NOW + 3)
+			expect(b - a).toBeNear(1 / base)
+		end)
 
 		it("keeps a boss's own timing", function()
 			for _, material in Materials.list() do
@@ -347,25 +315,22 @@ return function(T)
 			end
 		end)
 
-		it(
-			"no hammer sways faster by a stat of its own: only its rarity against the nail's",
-			function()
-				local strong = statsFor("titanobsidian")
-				local plain = table.clone(starter)
-				plain.rank = strong.rank
-				local slow, fast = fresh(plain), fresh(strong)
-				fast.boss = nil
-				fast.material = slow.material
-				Run.retimeSway(slow, NOW, 0)
-				Run.retimeSway(fast, NOW, 0)
-				expect(fast.swayPeriod).toBe(slow.swayPeriod)
-				for _, hammer in Config.HAMMERS do
-					for _, effect in hammer.effects do
-						expect((effect.kind :: string) ~= "steady").toBe(true)
-					end
+		it("no hammer sways faster by a stat of its own", function()
+			local strong = statsFor("titanobsidian")
+			local plain = table.clone(starter)
+			plain.rank = strong.rank
+			local slow, fast = fresh(plain), fresh(strong)
+			fast.boss = nil
+			fast.material = slow.material
+			Run.retimeSway(slow, NOW, 0)
+			Run.retimeSway(fast, NOW, 0)
+			expect(fast.swayPeriod).toBe(slow.swayPeriod)
+			for _, hammer in Config.HAMMERS do
+				for _, effect in hammer.effects do
+					expect((effect.kind :: string) ~= "steady").toBe(true)
 				end
 			end
-		)
+		end)
 	end)
 
 	describe("levels and materials", function()

@@ -175,7 +175,6 @@ type Visual = {
 	swayStart: number,
 	swayPeriod: number,
 	swaySlowAt: number,
-	rank: number, -- the run's hammer's rarity: the nail's base sway is quicker past it
 	pausedAt: number,
 	level: number, -- the nail being driven (finishing one moves this on)
 	material: string,
@@ -459,7 +458,6 @@ local function readVisual(view: View): Visual
 			swayStart = run.swayStart,
 			swayPeriod = run.swayPeriod,
 			swaySlowAt = run.swaySlowAt,
-			rank = run.rank or 1,
 			pausedAt = run.pausedAt,
 			level = run.level,
 			material = run.material,
@@ -476,7 +474,6 @@ local function readVisual(view: View): Visual
 			swayStart = 0,
 			swayPeriod = 2.6,
 			swaySlowAt = 0,
-			rank = 1,
 			pausedAt = 0,
 			level = view.lastLevel,
 			material = view.lastMaterial,
@@ -490,7 +487,6 @@ local function readVisual(view: View): Visual
 		swayStart = attr(station, "SwayStart", 0),
 		swayPeriod = attr(station, "SwayPeriod", 2.6),
 		swaySlowAt = attr(station, "SwaySlowAt", 0),
-		rank = attr(station, "Rank", 1),
 		pausedAt = attr(station, "PausedAt", 0),
 		level = attr(station, "Level", 1),
 		material = attr(station, "Material", Config.MATERIALS[1].id),

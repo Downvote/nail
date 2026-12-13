@@ -221,8 +221,7 @@ function Materials.nail(materialId: string): NailDef
 	return {
 		material = material,
 		hardness = freshStrike(material.chance) / freshStrike(1),
-		-- the same for every nail; a hammer sways faster over one rarer
-		-- than itself (Run.swayBase)
+		-- the same for every nail, whatever its rarity (Run.swayBase)
 		swayPeriod = Config.NAIL.swayPeriod,
 		-- a boss's fight keeps its own timing
 		windowMult = if material.boss

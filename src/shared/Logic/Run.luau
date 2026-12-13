@@ -144,26 +144,10 @@ local function decadesPast(chance: number, rank: number): number
 	return math.max(0, math.log10(math.max(chance, 1) / math.max(rank, 1)))
 end
 
--- How much faster than the base the hammer sways over a nail this many
--- rarity tiers above its own (Config.SWAY_BY_TIERS; none at 0 or below).
-function Run.tierSway(tiers: number): number
-	if tiers <= 0 then
-		return 1
-	end
-	local steps = Config.SWAY_BY_TIERS
-	return steps[math.min(tiers, #steps)]
-end
-
--- The current nail's sway period before the combo: the base, quicker the
--- more rarity tiers the nail is above the run's hammer's (RunState.rank). A
--- boss's fight keeps its own timing.
+-- The current nail's sway period before the combo: the same for every
+-- material, whatever its rarity against the hammer's.
 function Run.swayBase(state: RunState): number
-	local nail = Run.nail(state)
-	if nail.material.boss then
-		return nail.swayPeriod
-	end
-	local tiers = Materials.rarity(nail.material).order - Materials.rarityOf(state.rank or 1).order
-	return nail.swayPeriod / Run.tierSway(tiers)
+	return Run.nail(state).swayPeriod
 end
 
 -- Sway cycles completed since swayStart. The hammer swings at the streak's
@@ -405,7 +389,6 @@ function Run.new(now: number, stats: RunStats, seed: number, boost: { string }?)
 		seq = 0,
 		upcoming = {},
 		boost = if boost then table.clone(boost) else {},
-		rank = stats.rank or 1,
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)

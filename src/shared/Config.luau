@@ -141,22 +141,14 @@ Config.WINDOW_PER_DECADE = 0.88
 --   each hit drives DEPTH_PER_GAP as deep (one decade takes 2.5 times the
 --     hits, two 6.25 times, three about 16 times);
 --   a glancing hit bends the nail BEND_PER_GAP times as far (one decade
---     x1.6, two x2.6, three x4.1);
---   the hammer sways faster, by rarity tier (SWAY_BY_TIERS, below).
+--     x1.6, two x2.6, three x4.1).
+-- The hammer sways at the same speed over every nail, whatever its rarity;
+-- only a combo speeds it up (COMBO_SWAY_MAX).
 -- Gaps between are in proportion (half a decade, the square root).
 Config.WINDOW_PER_GAP = 0.5
 Config.WINDOW_MIN = 0.1
 Config.DEPTH_PER_GAP = 0.4
 Config.BEND_PER_GAP = 1.6
--- ...and the hammer sways faster over a nail of a rarer tier than its own
--- (Config.RARITIES; the hammer's tier is its material's): SWAY_BY_TIERS[n]
--- times the base speed for a nail n tiers above it, the last for any
--- further (a Common hammer: an Uncommon nail x1.25, Rare x1.5, Epic x1.75,
--- Legendary and above x2; an Uncommon hammer: Rare x1.25, Epic x1.5,
--- Legendary x1.75, Mythic and above x2). A nail of the hammer's own tier or
--- below sways at the base speed. A combo speeds the sway up on top of this
--- (COMBO_SWAY_MAX).
-Config.SWAY_BY_TIERS = { 1.25, 1.5, 1.75, 2 }
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.

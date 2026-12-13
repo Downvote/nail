@@ -225,7 +225,6 @@ export type RunState = {
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
 	boost: { string }, -- materials this run's rolls make twice as likely (the boosted recipe's, as it started)
-	rank: number?, -- the run's hammer's own rarity (1 in rank): nails past it sway faster
 }
 
 export type StrikeOutcome = {

@@ -187,6 +187,16 @@ and the calls made where they left something open (marked *call*).
     above x1.5, two x2, three x2.5, four or more x3. Then lowered: "one
     above x1.25, two x1.5, three x1.75, four or more x2"
     (`Config.SWAY_BY_TIERS = { 1.25, 1.5, 1.75, 2 }`).
+  - *Later request:* "remove the speed penalty that applies to higher
+    rarity materials". The hammer now sways at the same base speed over
+    every material, whatever its rarity against the hammer's
+    (`Run.swayBase` is just the nail's period); `Config.SWAY_BY_TIERS`
+    and `Run.tierSway` are gone, and so is the run's record of its
+    hammer's rarity (`RunState.rank`, the bench's `Rank` attribute),
+    which only served the sway. The combo still speeds the sway up (up to
+    `Config.COMBO_SWAY_MAX`). *Call:* the other penalties past the
+    hammer's rarity stay as they were: narrower timing windows, shallower
+    hits and bigger bends.
   - *Call:* luck reaches toward the hammer's own rarity quickly at first:
     after n breaks it is at least (X / 2)^(n / 20) (`Config.LUCK_REACH`).
   - *Later request:* "luck scaling should also be nerfed. at 1 in x, it
