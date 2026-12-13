@@ -57,14 +57,34 @@
   "_strict": [
     "amber",
     "amethyst",
+    "autumnwood",
     "blackhole",
     "circuitalloy",
     "coral",
     "emerald",
+    "feather",
+    "fur",
+    "gearplate",
+    "geode",
+    "hide",
+    "leviathanscale",
     "mithril",
+    "mushroomwood",
     "nebula",
     "ruby",
+    "slime",
     "starstone",
-    "sunstone"
-  ]
+    "sunstone",
+    "witchwood"
+  ],
+  "gearplate": "Head: a horizontal steel block covered in raised interlocking brass and iron gears and rivets, a gear on each striking face. Handle: dark iron with a brass collar and a leather grip.",
+  "mushroomwood": "Head: a horizontal log of pale mushroom stem with small red-capped white-spotted mushrooms growing on top. Handle: pale fungal wood with a dark leather grip.",
+  "geode": "Head: a horizontal rough grey stone block, cracked open on the front to show a hollow of purple amethyst crystals. Handle: dark wood with a leather grip.",
+  "feather": "Head: a horizontal block wrapped in layered white and grey feathers, bound by two leather straps. Handle: pale birch wood with a leather grip.",
+  "fur": "Head: a horizontal block wrapped in shaggy brown fur, bound by two dark leather straps with bone toggles. Handle: dark wood with a leather grip.",
+  "slime": "Head: a horizontal block of glossy translucent green slime with bubbles inside, dripping at the edges. Handle: dark wood with a green-stained leather grip.",
+  "leviathanscale": "Head: a horizontal block covered in overlapping deep teal sea-serpent scales, with a low fin ridge along the top. Handle: dark blue-grey wood with a leather grip.",
+  "witchwood": "Head: a horizontal block of gnarled dark purple wood bound with twisted roots and one small round green gem. Handle: crooked dark wood with a leather grip.",
+  "autumnwood": "Head: a horizontal block of orange-red maple wood with carved autumn leaves on its sides. Handle: warm brown wood with a leather grip.",
+  "hide": "Head: a horizontal block wrapped in tanned brown animal hide, stitched with leather cord along its edges. Handle: pale wood with a leather grip."
 }
