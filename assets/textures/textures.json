@@ -428,5 +428,15 @@
     "pattern": "Organic",
     "description": "The menus' flat icons, 1024x1024: cut out of the UI reference screens by tools/icons/crop_refs.py (assets/icons) and packed with the vector icons' masks by tools/icons/icons.cjs; src/client/IconAtlas.luau maps each icon's cell.",
     "source": "UI references (menus): tools/icons"
+  },
+  {
+    "name": "BannerAtlas",
+    "file": "BannerAtlas.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "The find banner's ornaments, 1024x1024: leaves, crystals, gems, laurels, wings, stars, planet and halo for each rarity, drawn by tools/banner/banner.cjs; src/client/BannerAtlas.luau maps each one and the pill's layout.",
+    "source": "Rarity Banner Designs reference: tools/banner"
   }
 ]

@@ -277,11 +277,6 @@ Config.BENCH_TONE = {
 ---------------------------------------------------------------------------
 Config.EASE_MIN_STRIKES = 8
 
--- The next material is announced as the old one splits. Rarer ones hold the
--- breather between nails a little longer for their reveal (seconds added,
--- by rarity order); a boss takes BOSS_INTRO to arrive.
-Config.REVEAL_EXTRA = { 0, 0, 0.3, 0.6, 1.0, 1.4, 1.8, 2.2 }
-
 ---------------------------------------------------------------------------
 -- Rarities, by chance: a material is the first rarity whose `below` its
 -- chance is under. A hammer has its material's rarity.

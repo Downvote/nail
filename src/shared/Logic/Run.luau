@@ -93,14 +93,14 @@ function Run.ease(normal: number, rank: number, chance: number): number
 	return math.min(normal, 1 / Config.EASE_MIN_STRIKES)
 end
 
--- Seconds between finishing a nail and the next one swinging: the reveal
--- of a rarer material takes longer, and a boss takes its entrance.
+-- Seconds between finishing a nail and the next one swinging: the same for
+-- every material (its banner shows while it drops in), but a boss takes its
+-- entrance.
 function Run.breather(material: MaterialDef): number
 	if material.boss then
 		return Config.BOSS_INTRO
 	end
-	local order = Materials.rarity(material).order
-	return Config.NAIL_TRANSITION + (Config.REVEAL_EXTRA[order] or 0)
+	return Config.NAIL_TRANSITION
 end
 
 ---------------------------------------------------------------------------

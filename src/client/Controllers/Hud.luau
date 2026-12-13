@@ -44,10 +44,10 @@ local QUALITY_TEXT: { [string]: { text: string, color: Color3 } } = {
 	Miss = { text = "Miss", color = Color3.fromHex("#F07A62") },
 }
 
--- The judgement sits at the top centre in the combo's display type, slanted
--- like it. Every strike it bounces in: it springs up from small, past full
+-- The judgement sits at the top centre, under the material's banner
+-- (RarityBanner), in the combo's display type, slanted like it. Every strike it bounces in: it springs up from small, past full
 -- size and back a few times, dropping in from above and rocking as it does.
-local JUDGE_HOME = UDim2.fromScale(0.5, 0.02)
+local JUDGE_HOME = UDim2.fromScale(0.5, 0.1)
 local JUDGE_TILT = -5 -- degrees, at rest
 local JUDGE_START = 0.35 -- its size as it appears
 local JUDGE_DROP = 0.05 -- it starts this far up (of the screen's height)
@@ -599,7 +599,7 @@ local function build()
 	})
 	local toasts = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.11),
+		Position = UDim2.fromScale(0.5, 0.23),
 		Size = UDim2.fromScale(0.3, 0.2),
 		BackgroundTransparency = 1,
 		Parent = gui,
@@ -897,7 +897,7 @@ local function onStruck(outcome: StrikeOutcome)
 end
 
 -- Materials gathered: no pop-up, just a coin sound as the tally ticks up
--- (the next material's reveal is MaterialReveal's).
+-- (the material on the block shows in RarityBanner's banner).
 local function onServerOutcome(outcome: StrikeOutcome)
 	if #outcome.found > 0 then
 		Sounds.play("coin", 1.1)

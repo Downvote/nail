@@ -1834,6 +1834,56 @@ Material" picture, sent twice without words.
 - New icons drawn for the atlas: stacked slabs (the kinds pill), a sprig
   (the header) and a magnifier (search). The atlas was uploaded again.
 
+### The material banner at the top, no reveal popups
+
+Request: "make the rarity/material show at the top, with different designs
+for different rarities. follow as closely as possible to the design.
+remove the rarity popups that appears whenever a material appears" (with
+the "Rarity Banner Designs" picture).
+
+- The material on the block now shows in a banner at the top centre of
+  the bench (`Controllers/RarityBanner`): the slab, the material's name, a
+  divider, and its odds ("✦ 1 in 2,500") on a darker inner pill, after the
+  reference. Each rarity has its own dress, as in the reference:
+  - Common: a plain tan rim;
+  - Uncommon: green, with leaves at both top corners;
+  - Rare: ice blue, with crystals at both ends;
+  - Epic: purple, with a gem at both ends;
+  - Legendary: gold, with laurels round both ends, a star on top and a
+    small diamond under it;
+  - Mythic: pink to lilac, with wings, a pink gem at the left end and a
+    lilac one at the right, a big star on top and a diamond under it.
+- *call*: Cosmic and Transcendent aren't in the reference. Cosmic is
+  violet to cyan with star clusters at the ends and a ringed planet on
+  top; Transcendent has a rainbow rim, white and gold wings, pearls at the
+  ends and a halo on top.
+- The ornaments are drawn by `tools/banner/banner.cjs` into one image
+  (`BannerAtlas`, uploaded); the pill, rim, lettering and the odds are
+  built in the game, so any name fits. The same tool writes the layout
+  numbers and colours both use (`src/client/BannerAtlas.luau`) and a check
+  sheet of all eight.
+- The reveal popups are gone (`MaterialReveal`: the centre card, its "???"
+  suspense, rays, flashes, screen tints and stars).
+- *call*: the extra pause the bench gave rarer materials for that reveal
+  is gone too: every nail now follows after the same breather (a boss
+  still takes its entrance).
+- *call*: a new material drops the banner in from above; the same
+  material on the next nail just gives the banner a small pop. Epic and
+  rarer land with a soft round glow behind (round only, no rays), and each
+  rarity keeps the sound its reveal had. The sparkle by the odds breathes
+  gently, and the top ornament bobs.
+- *call*: the slab in the banner is the real slab in 3D (as in the menus),
+  not the reference's flat plank picture.
+- *call*: the hit's word ("Perfect!") moved down to sit under the banner,
+  as in the reference, and bench notices moved below that.
+- A boss's material shows no banner (the boss makes its own entrance);
+  bosses are off anyway.
+- Checked with a new offline preview (`tools/uipreview/banner.sh`): it runs
+  the real banner code with Lune's Roblox instances (stand-ins for the
+  menus' state, sounds and the slab's 3D view) and draws what it builds,
+  one banner per rarity, and checks that a repeat keeps its banner and a
+  boss takes it away.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1924,3 +1974,9 @@ Material" picture, sent twice without words.
   has run in Studio yet, so layout slips, overlaps on small screens and
   runtime errors in the new screens are possible. The new icon atlas
   was still waiting on Roblox moderation when uploaded.
+- The material banner has run only in the offline preview (the real
+  code, with Lune's Roblox instances and stand-ins), not in Studio. Untried:
+  the 3D slab inside it, the font's real widths (Roblox's TextService
+  measures them; the preview used a close web font), the drop-in and glow
+  on a live screen, and its fit beside the top bar's buttons on phones.
+  The ornament image was still waiting on Roblox moderation when uploaded.
