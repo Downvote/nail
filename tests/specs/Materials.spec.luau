@@ -7,8 +7,8 @@ return function(T)
 	local Stats = T.requireSrc("shared/Logic/Stats")
 
 	describe("the catalogue", function()
-		it("has two hundred materials, commonest first, up to 1 in 100,000,000", function()
-			expect(#Config.MATERIALS).toBe(200)
+		it("has seven hundred materials, commonest first, up to 1 in 100,000,000", function()
+			expect(#Config.MATERIALS).toBe(700)
 			for i = 2, #Config.MATERIALS do
 				expect(Config.MATERIALS[i].chance).toBeGreaterThan(Config.MATERIALS[i - 1].chance)
 			end
