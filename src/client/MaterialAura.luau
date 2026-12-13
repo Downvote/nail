@@ -114,7 +114,7 @@ function MaterialAura.onSlab(block: BasePart, materialId: string, parent: Instan
 		if found then
 			return found
 		end
-		local made
+		local made: BasePart
 		if kind == "top" then
 			-- a thin sheet over the top, a little in from its edges
 			made = field(
