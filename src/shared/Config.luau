@@ -88,27 +88,6 @@ Config.MAX_HAMMERS = 100
 Config.SELL_CONFIRM_ORDER = 3 -- selling a hammer of this rarity order (Rare) and up asks twice
 Config.HISTORY_LENGTH = 20 -- runs kept for Run History
 
----------------------------------------------------------------------------
--- Crafting (Logic/Crafting). Breaking a material puts it in your stash;
--- hammers are crafted from the stash, never dropped. Each list is by the
--- hammer's rarity order (Common first): what its recipe takes.
---   own      copies of the hammer's own material
---   partner  copies of one commoner material of its family (about
---            CRAFT_PARTNER_RATIO times commoner)
---   tier     materials of any kind from the rarity below it
---   hammers  lower hammers, used up: the first about CRAFT_HAMMER_RATIOS[1]
---            times commoner, the next CRAFT_HAMMER_RATIOS[2]... (its own
---            family where it can)
--- So a Common takes two of its material and nothing else, and a Mythic
--- takes its material, five of a partner, thirty from the Legendaries and
--- two lower hammers, each with its own recipe.
----------------------------------------------------------------------------
-Config.CRAFT_OWN = { 2, 2, 2, 1, 1, 1, 1, 1 }
-Config.CRAFT_PARTNER = { 0, 1, 2, 2, 3, 5, 6, 8 }
-Config.CRAFT_PARTNER_RATIO = 8
-Config.CRAFT_TIER = { 0, 4, 8, 12, 20, 30, 40, 6 } -- (Cosmic has three materials)
-Config.CRAFT_HAMMERS = { 0, 0, 1, 1, 2, 2, 3, 3 }
-Config.CRAFT_HAMMER_RATIOS = { 6, 30, 150 }
 Config.STATION_COUNT = 12
 Config.STATION_SPACING = 64
 

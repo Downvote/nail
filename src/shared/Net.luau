@@ -15,8 +15,7 @@ export type EventName =
 	| "Scrap" -- (hammerId: string) sell one hammer
 	| "SellRarity" -- (rarityId: string) sell every unstarred, unequipped hammer of a rarity
 	| "Favorite" -- (hammerId: string, on: boolean) star or unstar a hammer
-	| "Craft" -- (templateId: string) craft a hammer from the stash (Logic/Crafting)
-	| "Boost" -- (templateId: string | false) boost one recipe's materials, or none
+	| "SetAutoSell" -- (on: boolean) sell duplicates as materials give them
 	| "RequestSync" -- ()
 	| "Train" -- (on: boolean) start or stop training
 	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
@@ -38,8 +37,7 @@ local NAMES: { EventName } = {
 	"Scrap",
 	"SellRarity",
 	"Favorite",
-	"Craft",
-	"Boost",
+	"SetAutoSell",
 	"RequestSync",
 	"Train",
 	"Travel",

@@ -3,10 +3,9 @@
 -- round pause button (top right) and STRIKE (bottom centre, shaking and
 -- wobbling with every strike), in the mockup's dark plum glass, and the last
 -- hit's judgement bouncing in at the top centre. The slanted combo
--- count sits left of the pause button; top left, the materials the run has
--- gathered for crafting and, under them, the run's luck as it climbs (a
--- clover and x2.4) and, with a recipe boosted, the materials it makes twice
--- as likely. There is no timing indicator: you read the swing
+-- count sits left of the pause button; top left, the hammers the run's
+-- materials have given so far and, under them, the run's luck as it climbs
+-- (a clover and x2.4). There is no timing indicator: you read the swing
 -- off the hammer itself. Pausing dims the screen and offers Resume and
 -- End run.
 -- While training, the bottom shows your power and a Stop button, and each
@@ -113,8 +112,7 @@ local popupToken = 0
 local bannerToken = 0
 local shownFill = 0
 local shownCount = 0
-local shownFound = -1 -- materials counted on the tally (-1: not counted yet)
-local shownBoostSeed: number? = nil -- the run whose boost line is up
+local shownFound = -1 -- hammers counted on the tally (-1: not counted yet)
 local chevrons: { Chevron } = {} -- bottom to top
 local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
 local strikeHome = UDim2.new() -- where STRIKE sits when still
@@ -218,12 +216,12 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The materials this run has gathered for crafting (one per material
-	-- broken), top left: a pile of cubes and the total, straight on the scene
-	-- with no panel behind them. The icon has a dark copy dropped behind it,
-	-- like the display type's hard shadow, so it reads on the bright sky.
+	-- The hammers this run will bring home (one per material broken), top
+	-- left: a hammer and the total, straight on the scene with no panel
+	-- behind them. The hammer has a dark copy dropped behind it, like the
+	-- display type's hard shadow, so it reads on the bright sky.
 	local chestTally = UI.new("Frame", {
-		Name = "MaterialTally",
+		Name = "HammerTally",
 		Position = UDim2.fromScale(0.022, 0.115),
 		Size = UDim2.fromScale(0.12, 0.05),
 		BackgroundTransparency = 1,
@@ -234,8 +232,8 @@ local function build()
 	})
 	sizeLimit(176, 74).Parent = chestTally
 	for _, shadow in { true, false } do
-		Forge.icon("cubes", {
-			Name = if shadow then "CubesShadow" else "Cubes",
+		Forge.icon("hammer", {
+			Name = if shadow then "HammerShadow" else "Hammer",
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromScale(0, 0.5)
 				+ (if shadow then UDim2.fromOffset(2, 3) else UDim2.new()),
@@ -301,20 +299,6 @@ local function build()
 		outline = Forge.FANCY_INK,
 		shadow = Forge.FANCY_SHADE,
 		outlineScale = 0.08,
-	})
-
-	-- the boosted recipe's materials under the luck: "x2 Topaz, Jade"
-	local boostLine = Forge.text({
-		Name = "Boost",
-		Position = UDim2.fromScale(0.022, 0.228),
-		Size = UDim2.fromScale(0.2, 0.03),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		FontFace = Forge.Fonts.title,
-		TextColor3 = Color3.fromHex("#FFD650"),
-		TextStrokeTransparency = 0.2,
-		Text = "",
-		Visible = false,
-		Parent = gui,
 	})
 
 	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
@@ -773,7 +757,6 @@ local function build()
 		chestTotal = chestTotal,
 		luck = luck,
 		luckValue = luckValue,
-		boostLine = boostLine,
 		combo = combo,
 		comboCount = comboCount,
 		comboUp = comboUp,
@@ -876,7 +859,6 @@ local function layout()
 	refs.pauseButton.Visible = mode == "run"
 	refs.chestTally.Visible = mode == "run" and shownFound > 0
 	refs.luck.Visible = mode == "run"
-	refs.boostLine.Visible = mode == "run" and refs.boostLine.Text ~= ""
 	local outside = State.outside
 	refs.strike.Visible = mode ~= "starting" and not training and not outside
 	refs.plazaButton.Visible = mode == "menu" and not outside
@@ -1069,21 +1051,7 @@ local function onFrame(dt: number)
 		setText(refs.luckValue, luckText(Run.luck(run, stats, now)))
 	end
 
-	-- The boost line: once a run
-	if run.seed ~= shownBoostSeed then
-		shownBoostSeed = run.seed
-		local names: { string } = {}
-		for _, id in run.boost or {} do
-			local material = Config.MATERIAL_BY_ID[id]
-			if material then
-				table.insert(names, material.name)
-			end
-		end
-		setText(refs.boostLine, if #names > 0 then `x2 {table.concat(names, ", ")}` else "")
-		refs.boostLine.Visible = #names > 0
-	end
-
-	-- Material tally: only when the run's finds change.
+	-- Hammer tally: only when the run's finds change.
 	local earned = #run.found
 	if earned ~= shownFound then
 		setText(refs.chestTotal, tostring(earned))
@@ -1127,8 +1095,8 @@ local function onStruck(outcome: StrikeOutcome)
 	end
 end
 
--- Materials gathered: no pop-up, just a coin sound as the tally ticks up
--- (the next material's reveal is MaterialReveal's).
+-- Hammers found: no pop-up, just a coin sound as the tally ticks up (the
+-- next material's reveal is MaterialReveal's).
 local function onServerOutcome(outcome: StrikeOutcome)
 	if #outcome.found > 0 then
 		Sounds.play("coin", 1.1)

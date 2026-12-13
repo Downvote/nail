@@ -1,21 +1,20 @@
 --!strict
 -- The Hammers tab, after its four reference screens. Four tabs along the
--- top (Hammers, Materials, Run History, Crafting), each page with its
+-- top (Hammers, Materials, Run History, Collection), each page with its
 -- heading (a round badge, the title, a line under it and the gold rule).
 --
 --   Hammers     Categories on the left (All Hammers, Equipped, Favorites,
---               Recent, with counts), rarity checkboxes with counts and a
---               Craft Hammers button; a searchable, sortable 4 x 4 grid of
+--               Recent, with counts), rarity checkboxes with counts and the
+--               Auto-Sell Dupes switch; a searchable, sortable 4 x 4 grid of
 --               hammer cards (rarity tint, star, name, "1 in X") in pages;
 --               and the picked hammer on the right: its preview and level,
 --               rarity, material, chance and copies owned, stats, special
 --               effect, and Equip / Sell. Ticking rarities also offers to
 --               sell every plain hammer of them (under the grid).
 --   Materials   Every material, commonest first, five to a row: its slab in
---               3D, its name, "1 in X" ("???" until you break one) and
---               how many are in your stash.
+--               3D, its name and "1 in X" ("???" until you break one).
 --   Run History Your last runs: when, how far, how deep, coins, the find.
---   Crafting    Every hammer there is and its recipe (Screens/Collection).
+--   Collection  Every hammer there is (Screens/Collection).
 --
 -- Everything is placed in the references' pixels (Forge.box on the
 -- 1672 x 941 screen); the tab strip and headings move a little between the
@@ -76,7 +75,7 @@ local SUBTABS: { { id: SubTab, label: string, icon: string } } = {
 	{ id = "hammers", label = "Hammers", icon = "tabHammer" },
 	{ id = "materials", label = "Materials", icon = "tabCubes" },
 	{ id = "history", label = "Run History", icon = "tabClock" },
-	{ id = "collection", label = "Crafting", icon = "tabChest" },
+	{ id = "collection", label = "Collection", icon = "tabChest" },
 }
 -- where each page's reference draws the four tabs
 local TABS_AT: { [SubTab]: Tabs } = {
@@ -125,9 +124,9 @@ local HEADINGS: { [SubTab]: Forge.HeadingSpec } = {
 	collection = {
 		badge = "badgeCube",
 		badgeBox = { 94, 94, 183, 183 },
-		title = "Crafting",
+		title = "Collection",
 		titleBox = { 209, 84.5, 580, 141.5 },
-		subtitle = "Craft hammers from the materials you break.",
+		subtitle = "Every hammer you've found.",
 		subtitleBox = { 210, 141.5, 640, 166.5 },
 		rule = { 465, 1325, 126.5, 836 },
 		ruleLook = { icon = 42, gap = 39, thick = 4 },
@@ -506,29 +505,32 @@ local function buildLeft(root: Frame)
 	end
 	divider(panel, LEFT, 51, 322, 722)
 
-	-- hammers come from crafting: a way there
-	local craftRect = Forge.rect(43, 745, 331, 808)
-	local craft = Forge.pill(
-		Forge.box(LEFT, craftRect.x0, craftRect.y0, craftRect.x1, craftRect.y1, {
-			Name = "Craft",
-			Text = "Craft Hammers",
+	local autoRect = Forge.rect(43, 745, 331, 808)
+	local autoSell = Forge.pill(
+		Forge.box(LEFT, autoRect.x0, autoRect.y0, autoRect.x1, autoRect.y1, {
+			Name = "AutoSell",
+			Text = "Auto-Sell Dupes: On",
 			Parent = panel,
 		}),
 		"green",
 		function()
-			setSub("collection")
+			local profile = State.profile
+			if profile then
+				Actions.setAutoSell(not profile.autoSell)
+			end
 		end,
 		16
 	)
-	local label = craft:FindFirstChild("Label") :: TextLabel
+	local label = autoSell:FindFirstChild("Label") :: TextLabel
 	label.AnchorPoint = Vector2.new(0, 0.5)
 	label.Position = UDim2.fromScale((112 - 43) / 288, 0.5)
 	label.Size = UDim2.fromScale((322 - 112) / 288, 27 / 63)
 	label.TextXAlignment = Enum.TextXAlignment.Left
-	Forge.refIcon("crossedHammers", craftRect, 57, 755, 102, 800, {
-		ZIndex = craft.ZIndex + 1,
-		Parent = craft,
+	refs.autoSellIcon = Forge.refIcon("checkCircle", autoRect, 57, 755, 102, 800, {
+		ZIndex = autoSell.ZIndex + 1,
+		Parent = autoSell,
 	})
+	refs.autoSell = autoSell
 end
 
 ---------------------------------------------------------------------------
@@ -1243,35 +1245,7 @@ local function buildMaterials(root: Frame)
 			Text = Format.chance(material.chance),
 			Parent = pill,
 		}, 2)
-		-- how many are in the stash, top right
-		local stash = Forge.inset(
-			Forge.box(r, x0 + MAT_W - 92, y0 + 12, x0 + MAT_W - 12, y0 + 50, {
-				Name = "Stash",
-				Visible = false,
-				ZIndex = card.ZIndex + 2,
-				Parent = card,
-			}),
-			Color3.fromHex("#2A1A16"),
-			Color3.fromHex("#86CC5E"),
-			14,
-			2
-		)
-		local stashCount = Forge.label({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.82, 0.66),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = "x0",
-			ZIndex = stash.ZIndex + 1,
-			Parent = stash,
-		}, 2)
-		materialCards[material.id] = {
-			swatch = slab,
-			unknown = unknown,
-			name = name,
-			stash = stash,
-			stashCount = stashCount,
-		}
+		materialCards[material.id] = { swatch = slab, unknown = unknown, name = name }
 	end
 end
 
@@ -1550,6 +1524,9 @@ local function refreshLeft(profile: Profile)
 		then "Nothing to sell"
 		elseif bulkArmed then `Sure? +{Format.number(total)}`
 		else `Sell {count}: {Format.number(total)}`
+	refs.autoSell.Text = if profile.autoSell then "Auto-Sell Dupes: On" else "Auto-Sell Dupes: Off"
+	Forge.stylePill(refs.autoSell, if profile.autoSell then "green" else "grey")
+	refs.autoSellIcon.Visible = profile.autoSell
 end
 
 -- the rarity pill's fill for the reference's Legendary; the rest take
@@ -1650,9 +1627,6 @@ local function refreshMaterials(profile: Profile)
 		card.unknown.Visible = not known
 		card.swatch.Visible = known
 		card.name.Text = if known then material.name else "???"
-		local count = (profile.materials or {})[material.id] or 0
-		card.stash.Visible = count > 0
-		card.stashCount.Text = `x{Format.number(count)}`
 	end
 end
 

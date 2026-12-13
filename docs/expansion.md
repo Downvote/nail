@@ -30,6 +30,10 @@ and the calls made where they left something open (marked *call*).
     stash (`Profile.materials`); hammers are crafted from the stash in the
     Hammers tab (see **Crafting** below). Auto-sell is gone with the drops
     it sold.
+  - *Later request:* "also, remove the crafting system, use the old system
+    where you can get hammers directly from materials". Every material
+    broken gives its hammer again and duplicates auto-sell again (the
+    switch is back, on by default); see the end of **Crafting** below.
 - **Hammer stats** (from the mockup): Power, Luck, Combo Gain (each hit
   fills the bar more). All rise with the material's rarity. *Call (later
   request):* Combo Speed is gone, and so is the Steady Rhythm effect: every
@@ -240,8 +244,11 @@ and the calls made where they left something open (marked *call*).
     `RunState.sinceRarer` and `Config.LUCK_PITY_AT` are removed. The HUD
     shows the run's luck under the materials tally, top left: a clover and
     the multiplier (x1.4 under ten, then whole numbers), updated every
-    frame from `Run.luck`, so a frenzy's boost shows as it happens.
-- **Crafting** (`Logic/Crafting.luau`, the Hammers tab's Crafting page).
+    frame from `Run.luck`, so a frenzy's boost shows as it happens. (With
+    crafting removed later, the tally above it counts hammers again; the
+    knee, the missing pity and the luck display all stayed.)
+- **Crafting** (`Logic/Crafting.luau`, the Hammers tab's Crafting page;
+  removed later, see the last bullet here).
   Every hammer but the starter has a recipe built from the catalogue, so a
   new material gets one without anything written by hand:
   - its own material: 2 for Common to Rare, 1 from Epic up
@@ -296,6 +303,26 @@ and the calls made where they left something open (marked *call*).
     - *Call:* a run keeps the boost it started with (`RunState.boost`), so
       the client's rolled-ahead queue agrees with the server's; a change
       applies from the next run.
+  - *Later request:* "also, remove the crafting system, use the old system
+    where you can get hammers directly from materials". Crafting is gone
+    and the drops are back as they were before it: each material broken
+    gives its hammer, a duplicate of a kind you own sells on sight unless
+    the auto-sell switch is off (`Profile.autoSell`, the `SetAutoSell`
+    remote, on by default), a full rack sells the drop, Run Complete lists
+    the run's hammers again and the HUD's tally top left counts hammers.
+    Removed: `Logic/Crafting.luau` and its spec, the `Craft` remote, the
+    Crafting page, the CRAFTABLE! ribbon, `Config.CRAFT_*`, `/materials N`
+    and the QA panel's +20 materials.
+    - *Call:* the recipe boost goes with it (`Profile.boost`, the `Boost`
+      remote, `RunState.boost`, the boosted `Materials.roll` and the HUD's
+      "x2 ..." line), since it doubled the materials of a recipe.
+    - *Call:* the luck changes asked for with crafting stay: the knee, no
+      pity, and the luck shown under the tally during a run. The sway
+      change asked for after it (every material sways alike) stays too.
+    - *Call:* materials gathered while crafting was in are dropped from
+      saved profiles (`Profile.materials` is no longer read) and give
+      nothing back; turning a stash into hammers could fill a rack many
+      times over. Profiles saved without the auto-sell switch get it on.
 - **The plaza** (later request: "make a place players can walk around in
   outside of their courtyard. When leaving their workspace, fade to black
   and fade back in to allow the player to walk around freely. They can

@@ -1,15 +1,11 @@
 --!strict
--- The Crafting tab of the Hammers page, after the Collection reference:
--- every hammer there is. On the left, All and each rarity with how many of
--- it you have found (picking one filters the cards); on the right a 3 x 3
--- page of hammer cards, commonest first, each tinted by its rarity (Commons
--- by their own colour). A hammer you haven't found is its dark silhouette on
--- a grey card. A card marks how many you own, and Craft when its recipe is
--- in your stash; the boosted recipe's card is marked x2. Picking a card
--- gives it a gold glow rim and turns the left panel into its recipe
--- (Logic/Crafting): what it takes, what you have of each, the Craft button
--- and Boost, which makes the materials it names twice as likely in runs (one
--- recipe at a time); Back (or picking it again) returns to the rarities.
+-- The Collection tab of the Hammers page, after its reference: every hammer
+-- there is. On the left, All and each rarity with how many of it you have
+-- found (picking one filters the cards); on the right a 3 x 3 page of
+-- hammer cards, commonest first, each tinted by its rarity (Commons by
+-- their own colour). A hammer you haven't found is its dark silhouette on a
+-- grey card. Picking a card gives it a gold glow rim and a tip with its
+-- name, rarity and chance.
 --
 -- Everything is placed in the reference's pixels (Forge.box on the
 -- 1672 x 941 screen), like the rest of the Hammers page.
@@ -20,13 +16,11 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
-local Crafting = require(Shared.Logic.Crafting)
 
 local Client = script.Parent.Parent
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
-local Actions = require(Client.Actions)
 
 type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
@@ -40,18 +34,7 @@ type Card = {
 	glow: Frame,
 	preview: Frame,
 	rect: Rect,
-	ready: Frame,
-	owned: Frame,
-	ownedCount: TextLabel,
-	boosted: Frame,
 	template: string?,
-}
-type NeedRow = {
-	frame: Frame,
-	swatch: Frame,
-	icon: Frame?,
-	name: TextLabel,
-	count: TextLabel,
 }
 type FilterRow = {
 	frame: TextButton,
@@ -82,11 +65,6 @@ local ACTIVE_ROW = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#EE9410")),
 })
 local UNKNOWN_FILL = ColorSequence.new(Color3.fromHex("#575050"), Color3.fromHex("#3D3737"))
-local HAVE = Color3.fromHex("#9BE36A") -- a need you have enough of
-local SHORT = Color3.fromHex("#FF8A70") -- one you don't
-local NEED_ROWS = 6 -- own material, partner, a rarity, three hammers
-local NEED_Y0 = 318 -- the first need's centre
-local NEED_STEP = 58
 
 local Collection = {}
 
@@ -98,7 +76,6 @@ local profileNow: Profile? = nil
 local cards: { Card } = {}
 local previews: { [string]: Forge.Shown } = {}
 local rows: { [string]: FilterRow } = {}
-local needRows: { NeedRow } = {}
 local refs: { [string]: any } = {}
 
 local refresh: (profile: Profile) -> ()
@@ -228,7 +205,6 @@ local function buildList(holder: Frame)
 		24,
 		LOOK
 	)
-	refs.list = panel
 	rows.all = filterRow(panel, 252, nil)
 	for i, rarity in Config.RARITIES do
 		local y = ROW_Y0 + (i - 1) * ROW_STEP
@@ -245,145 +221,6 @@ local function buildList(holder: Frame)
 			})
 		)
 	end
-end
-
--- The recipe of the picked hammer, in the left panel's place: its name,
--- rarity and chance, a row for each thing it takes (what you have of it
--- over what it needs), the Craft button and Back.
-local function buildRecipe(holder: Frame)
-	local panel = Forge.goldPanel(
-		Forge.box(
-			SCREEN,
-			LEFT.x0,
-			LEFT.y0,
-			LEFT.x1,
-			LEFT.y1,
-			{ Name = "Recipe", Visible = false, Parent = holder }
-		),
-		24,
-		LOOK
-	)
-	refs.recipe = panel
-	refs.recipeName = word(panel, LEFT, 190, 210, 600, 250, {
-		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.round,
-		Text = "",
-	}, 2.5)
-	refs.recipeLine = word(panel, LEFT, 190, 252, 600, 278, {
-		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.softHeavy,
-		Text = "",
-	}, 1.5)
-	UI.new(
-		"Frame",
-		Forge.box(LEFT, 200, 287, 590, 288.5, {
-			Name = "Divider",
-			BackgroundColor3 = Color3.fromHex("#6E564C"),
-			BackgroundTransparency = 0.35,
-			BorderSizePixel = 0,
-			Parent = panel,
-		})
-	)
-	for i = 1, NEED_ROWS do
-		local y = NEED_Y0 + (i - 1) * NEED_STEP
-		local rowRect = Forge.rect(190, y - 24, 600, y + 24)
-		local frame = Forge.inset(
-			Forge.box(LEFT, rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y1, {
-				Name = `Need{i}`,
-				Visible = false,
-				Parent = panel,
-			}),
-			Color3.fromHex("#2A1C1C"),
-			Color3.fromHex("#6E564C"),
-			12,
-			1.5
-		)
-		-- a swatch of the material's colour (a gem for "any of a rarity", a
-		-- hammer for a hammer)
-		local swatch = UI.new(
-			"Frame",
-			Forge.box(rowRect, 202, y - 15, 232, y + 15, {
-				Name = "Swatch",
-				BackgroundColor3 = WHITE,
-				BorderSizePixel = 0,
-				ZIndex = frame.ZIndex + 1,
-				Parent = frame,
-			})
-		) :: Frame
-		Forge.corner(swatch, 7)
-		Forge.stroke(swatch, Color3.fromHex("#1A1010"), 1.5, 0.2)
-		local name = word(frame, rowRect, 244, y - 14, 482, y + 14, {
-			Name = "Name",
-			Text = "",
-			TextColor3 = RC.cream,
-			ZIndex = frame.ZIndex + 1,
-		}, 1.5)
-		local count = word(frame, rowRect, 470, y - 14, 588, y + 14, {
-			Name = "Count",
-			TextXAlignment = Enum.TextXAlignment.Right,
-			FontFace = Forge.Fonts.round,
-			Text = "",
-			ZIndex = frame.ZIndex + 1,
-		}, 1.5)
-		table.insert(needRows, { frame = frame, swatch = swatch, name = name, count = count })
-	end
-	local craftRect = Forge.rect(205, 674, 585, 734)
-	local craft, setCraft = Forge.pill(
-		Forge.box(LEFT, craftRect.x0, craftRect.y0, craftRect.x1, craftRect.y1, {
-			Name = "Craft",
-			Text = "Craft",
-			Parent = panel,
-		}),
-		"green",
-		function()
-			local id = selected
-			if id and profileNow and Crafting.check(profileNow, id) then
-				Actions.craft(id)
-			end
-		end,
-		16
-	)
-	refs.craft = craft
-	refs.setCraft = setCraft
-	local backRect = Forge.rect(205, 746, 345, 790)
-	Forge.pill(
-		Forge.box(LEFT, backRect.x0, backRect.y0, backRect.x1, backRect.y1, {
-			Name = "Back",
-			Text = "Back",
-			Parent = panel,
-		}),
-		"tab",
-		function()
-			selected = nil
-			redraw()
-		end,
-		12
-	)
-	refs.recipeNote = word(panel, LEFT, 200, 640, 590, 666, {
-		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.soft,
-		TextColor3 = Color3.fromHex("#D8CCC6"),
-		Text = "",
-	}, 1)
-	-- Boost: this recipe's materials twice as likely in runs (one at a time;
-	-- pressing it on the boosted recipe takes the boost off)
-	local boostRect = Forge.rect(360, 746, 585, 790)
-	refs.boost = Forge.pill(
-		Forge.box(LEFT, boostRect.x0, boostRect.y0, boostRect.x1, boostRect.y1, {
-			Name = "Boost",
-			Text = "Boost x2",
-			Parent = panel,
-		}),
-		"gold",
-		function()
-			local id = selected
-			local profile = profileNow
-			if id and profile then
-				Actions.boost(if profile.boost == id then nil else id)
-			end
-		end,
-		12
-	)
 end
 
 local function pick(card: Card)
@@ -425,84 +262,8 @@ local function buildCard(panel: Frame, index: number): Card
 			Parent = frame,
 		})
 	) :: Frame
-	-- Craft, top left, when its recipe is in the stash; how many you own,
-	-- top right
-	local ready = Forge.inset(
-		Forge.box(rect, rect.x0 + 8, rect.y0 + 8, rect.x0 + 92, rect.y0 + 40, {
-			Name = "Ready",
-			Visible = false,
-			ZIndex = frame.ZIndex + 2,
-			Parent = frame,
-		}),
-		Color3.fromHex("#3E8A2A"),
-		Color3.fromHex("#B8F088"),
-		10,
-		2
-	)
-	Forge.label({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.86, 0.68),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "Craft",
-		ZIndex = ready.ZIndex + 1,
-		Parent = ready,
-	}, 1.5)
-	local owned = Forge.inset(
-		Forge.box(rect, rect.x1 - 70, rect.y0 + 8, rect.x1 - 8, rect.y0 + 40, {
-			Name = "Owned",
-			Visible = false,
-			ZIndex = frame.ZIndex + 2,
-			Parent = frame,
-		}),
-		Color3.fromHex("#2A1A16"),
-		Color3.fromHex("#F2B544"),
-		10,
-		2
-	)
-	local ownedCount = Forge.label({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.8, 0.66),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "x1",
-		ZIndex = owned.ZIndex + 1,
-		Parent = owned,
-	}, 1.5)
-	-- x2, bottom left, on the boosted recipe
-	local boosted = Forge.inset(
-		Forge.box(rect, rect.x0 + 8, rect.y1 - 40, rect.x0 + 64, rect.y1 - 8, {
-			Name = "Boosted",
-			Visible = false,
-			ZIndex = frame.ZIndex + 2,
-			Parent = frame,
-		}),
-		Color3.fromHex("#8A5A12"),
-		Color3.fromHex("#FFD650"),
-		10,
-		2
-	)
-	Forge.label({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.8, 0.66),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "x2",
-		ZIndex = boosted.ZIndex + 1,
-		Parent = boosted,
-	}, 1.5)
-	local card: Card = {
-		frame = frame,
-		fill = fill,
-		rim = rim,
-		glow = glow,
-		preview = preview,
-		rect = rect,
-		ready = ready,
-		owned = owned,
-		ownedCount = ownedCount,
-		boosted = boosted,
-	}
+	local card: Card =
+		{ frame = frame, fill = fill, rim = rim, glow = glow, preview = preview, rect = rect }
 	local hit = UI.new("TextButton", {
 		Name = "Hit",
 		Size = UDim2.fromScale(1, 1),
@@ -563,6 +324,35 @@ local function buildGrid(holder: Frame)
 		2.5,
 		3
 	)
+
+	-- the tip by the picked card
+	local tip = Forge.inset(
+		Forge.box(
+			SCREEN,
+			0,
+			0,
+			280,
+			66,
+			{ Name = "Tip", Visible = false, ZIndex = 20, Parent = holder }
+		),
+		Color3.fromHex("#1C1315"),
+		Color3.fromHex("#E8A848"),
+		12,
+		2
+	)
+	refs.tip = tip
+	local tipRect = Forge.rect(0, 0, 280, 66)
+	refs.tipName = word(tip, tipRect, 14, 7, 266, 36, {
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "",
+		ZIndex = 21,
+	}, 2)
+	refs.tipLine = word(tip, tipRect, 14, 38, 266, 59, {
+		TextXAlignment = Enum.TextXAlignment.Center,
+		FontFace = Forge.Fonts.softHeavy,
+		Text = "",
+		ZIndex = 21,
+	}, 1)
 end
 
 function Collection.build(parent: Frame)
@@ -575,72 +365,23 @@ function Collection.build(parent: Frame)
 	}) :: Frame
 	root = holder
 	buildList(holder)
-	buildRecipe(holder)
 	buildGrid(holder)
 end
 
 ---------------------------------------------------------------------------
 -- Showing
 ---------------------------------------------------------------------------
--- The picked hammer's recipe, in the left panel.
-local function showRecipe(template: HammerTemplate, profile: Profile)
-	refs.recipeName.Text = template.name
-	refs.recipeLine.Text = `{template.rarity}  ·  {Format.chance(template.chance)}`
-	refs.recipeLine.TextColor3 = Forge.rarityText(template.rarity)
-	local recipe = Crafting.recipe(template.id)
-	local needs = if recipe then recipe.needs else {}
-	local boosted = profile.boost == template.id
-	for i, row in needRows do
-		local need = needs[i]
-		row.frame.Visible = need ~= nil
-		if row.icon then
-			row.icon:Destroy()
-			row.icon = nil
-		end
-		if not (need and recipe) then
-			continue
-		end
-		local have = Crafting.have(profile, recipe, need)
-		local enough = have >= need.count
-		row.count.Text = `{Format.number(have)} / {Format.number(need.count)}`
-		row.count.TextColor3 = if enough then HAVE else SHORT
-		local y = NEED_Y0 + (i - 1) * NEED_STEP
-		local rowRect = Forge.rect(190, y - 24, 600, y + 24)
-		if need.kind == "material" then
-			local material = Config.MATERIAL_BY_ID[need.id]
-			row.name.Text = if boosted then `{material.name}  x2` else material.name
-			row.swatch.BackgroundTransparency = 0
-			row.swatch.BackgroundColor3 = Color3.fromHex(material.color)
-		elseif need.kind == "tier" then
-			row.name.Text = `Any {need.id} material`
-			row.swatch.BackgroundTransparency = 1
-			row.icon = Forge.refIcon(Forge.gem(need.id), rowRect, 200, y - 17, 234, y + 17, {
-				ZIndex = row.frame.ZIndex + 2,
-				Parent = row.frame,
-			})
-		else
-			local lower = Config.HAMMER_BY_ID[need.id]
-			row.name.Text = lower.name
-			row.swatch.BackgroundTransparency = 0
-			row.swatch.BackgroundColor3 = Color3.fromHex(lower.headColor)
-			row.icon = Forge.refIcon("hammer", rowRect, 203, y - 13, 231, y + 13, {
-				ZIndex = row.frame.ZIndex + 2,
-				Parent = row.frame,
-			})
-		end
-	end
-	local ok, why = Crafting.check(profile, template.id)
-	refs.setCraft(ok)
-	Forge.stylePill(refs.craft, if ok then "green" else "grey")
-	refs.recipeNote.Text = if not recipe
-		then "Your first hammer"
-		elseif why == "full" then "Your rack is full"
-		elseif ok then "Ready to craft"
-		else "Break more materials"
-	refs.craft.Visible = recipe ~= nil
-	refs.boost.Visible = recipe ~= nil
-	Forge.stylePill(refs.boost, if boosted then "green" else "gold")
-	refs.boost.Text = if boosted then "Boosted x2" else "Boost x2"
+-- The tip over the picked card (under it, for the top row).
+local function placeTip(card: Card, template: HammerTemplate, known: boolean)
+	local tip = refs.tip :: Frame
+	local r = card.rect
+	local cx = (r.x0 + r.x1) / 2
+	local top = if r.y0 < 300 then r.y1 + 8 else r.y0 - 74
+	tip.Position, tip.Size = Forge.at(SCREEN, cx - 140, top, cx + 140, top + 66)
+	refs.tipName.Text = if known then template.name else "???"
+	refs.tipLine.Text = `{template.rarity}  ·  {Format.chance(template.chance)}`
+	refs.tipLine.TextColor3 = Forge.rarityText(template.rarity)
+	tip.Visible = true
 end
 
 function refresh(profile: Profile)
@@ -675,10 +416,7 @@ function refresh(profile: Profile)
 	local pages = math.max(1, math.ceil(#list / PER_PAGE))
 	pageIndex = math.clamp(pageIndex, 1, pages)
 	refs.pageLabel.Text = `{pageIndex} / {pages}`
-	local owned: { [string]: number } = {}
-	for _, hammer in profile.hammers do
-		owned[hammer.template] = (owned[hammer.template] or 0) + 1
-	end
+	refs.tip.Visible = false
 	local showing: { [string]: boolean } = {}
 	for i, card in cards do
 		local template = list[(pageIndex - 1) * PER_PAGE + i]
@@ -706,10 +444,9 @@ function refresh(profile: Profile)
 		card.rim.Transparency = if picked then 0 else 0.55
 		Forge.restroke(card.rim, if picked then 3 else 1.5)
 		card.glow.Visible = picked
-		card.ready.Visible = (Crafting.check(profile, template.id))
-		card.owned.Visible = (owned[template.id] or 0) > 0
-		card.ownedCount.Text = `x{owned[template.id] or 0}`
-		card.boosted.Visible = profile.boost == template.id
+		if picked then
+			placeTip(card, template, known)
+		end
 		-- every kind shows its model; one not yet found, as a dark silhouette
 		local hammer: HammerData = { id = `kind:{template.id}`, template = template.id }
 		local shown = Forge.reshow(previews[template.id], hammer, 199 / 138, {
@@ -723,13 +460,6 @@ function refresh(profile: Profile)
 		shown.viewport.ImageTransparency = if known then 0 else 0.3
 		previews[template.id] = shown
 		showing[template.id] = true
-	end
-	-- the left panel: the picked hammer's recipe, or the rarities
-	local template = if selected then Config.HAMMER_BY_ID[selected] else nil
-	refs.recipe.Visible = template ~= nil
-	refs.list.Visible = template == nil
-	if template then
-		showRecipe(template, profile)
 	end
 	-- only the page's previews are kept
 	for id, shown in previews do
@@ -747,6 +477,9 @@ end
 function Collection.show(visible: boolean)
 	if root then
 		root.Visible = visible
+	end
+	if not visible and refs.tip then
+		refs.tip.Visible = false
 	end
 end
 

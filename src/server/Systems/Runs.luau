@@ -1,8 +1,8 @@
 --!strict
 -- Authoritative nailing runs. The client sends only "I struck at server time
 -- t"; the server bounds t by the player's latency, recomputes everything with
--- the shared Run logic, and hands out coins and puts each broken material
--- in the player's stash (hammers are crafted from it, Logic/Crafting). Every random draw comes from the run's seed (see
+-- the shared Run logic, and hands out coins and the hammers each broken
+-- material gives itself. Every random draw comes from the run's seed (see
 -- Logic/Rng), which only the server picks.
 
 local Players = game:GetService("Players")
@@ -19,7 +19,6 @@ local Materials = require(Shared.Logic.Materials)
 local Rng = require(Shared.Logic.Rng)
 local Hammers = require(Shared.Logic.Hammers)
 local Training = require(Shared.Logic.Training)
-local Crafting = require(Shared.Logic.Crafting)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -32,6 +31,7 @@ local Stations = require(script.Parent.Stations)
 type RunState = Types.RunState
 type RunStats = Types.RunStats
 type HammerData = Types.HammerData
+type HammerDrop = Types.HammerDrop
 type StrikeOutcome = Types.StrikeOutcome
 type RunSummary = Types.RunSummary
 type RunRecord = Types.RunRecord
@@ -42,8 +42,8 @@ type Session = {
 	stats: RunStats,
 	awarded: number, -- whole coins already paid out this run
 	previousBest: number,
-	gathered: { [string]: number }, -- material id -> copies put in the stash
-	craftableBefore: { [string]: boolean }, -- what could be crafted as the run began
+	drops: { HammerDrop },
+	soldFull: number, -- drops sold only because the rack was full
 }
 
 local Runs = {}
@@ -101,19 +101,6 @@ local function finish(player: Player, session: Session, snapped: boolean, tornOu
 		end
 	end
 
-	-- the hammers this run's materials made craftable, rarest first
-	local craftable: { string } = {}
-	if profile then
-		for id in Crafting.craftable(profile) do
-			if not session.craftableBefore[id] then
-				table.insert(craftable, id)
-			end
-		end
-		table.sort(craftable, function(a, b)
-			return Config.HAMMER_BY_ID[a].chance > Config.HAMMER_BY_ID[b].chance
-		end)
-	end
-
 	local summary: RunSummary = {
 		totalDepth = state.totalDepth,
 		nailsDriven = state.nailsDriven,
@@ -122,8 +109,8 @@ local function finish(player: Player, session: Session, snapped: boolean, tornOu
 		newBest = state.totalDepth > session.previousBest and state.totalDepth > 0,
 		snapped = snapped,
 		tornOut = tornOut,
-		gathered = session.gathered,
-		craftable = craftable,
+		drops = session.drops,
+		kept = session.soldFull,
 	}
 	Net.event("RunEnded"):FireClient(player, summary)
 	PlayerData.pushProfile(player)
@@ -136,7 +123,7 @@ local function finish(player: Player, session: Session, snapped: boolean, tornOu
 	end)
 end
 
--- Coins, materials and records for what a strike (or a boss's pull) did.
+-- Coins, hammers and records for what a strike (or a boss's pull) did.
 local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	local profile = PlayerData.get(player)
 	if not profile then
@@ -149,8 +136,12 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 		session.awarded = whole
 	end
 	for _, materialId in outcome.found do
-		if Drops.fromMaterial(player, materialId) then
-			session.gathered[materialId] = (session.gathered[materialId] or 0) + 1
+		local drop, soldFull = Drops.fromMaterial(player, materialId)
+		if drop then
+			table.insert(session.drops, drop)
+		end
+		if soldFull then
+			session.soldFull += 1
 		end
 	end
 	profile.totalNails += outcome.nailsDriven
@@ -177,18 +168,13 @@ local function begin(player: Player): Session?
 		return seeds:NextNumber()
 	end)
 	local session: Session = {
-		state = Run.new(
-			Workspace:GetServerTimeNow(),
-			stats,
-			seed,
-			if profile.boost then Crafting.boostMaterials(profile.boost) else nil
-		),
+		state = Run.new(Workspace:GetServerTimeNow(), stats, seed),
 		hammer = hammer,
 		stats = stats,
 		awarded = 0,
 		previousBest = profile.bestDepth,
-		gathered = {},
-		craftableBefore = Crafting.craftable(profile),
+		drops = {},
+		soldFull = 0,
 	}
 	sessions[player] = session
 	profile.runs += 1

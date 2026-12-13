@@ -1,4 +1,4 @@
--- Selling: selling by rarity, and the found set that
+-- Selling: auto-sold duplicates, selling by rarity, and the found set that
 -- keeps the collection whole when hammers are sold.
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
@@ -11,10 +11,11 @@ return function(T)
 	end
 
 	-- A profile with just the fields selling reads.
-	local function profile(hammers: { any }, equipped: string?): any
+	local function profile(hammers: { any }, equipped: string?, autoSell: boolean?): any
 		return {
 			hammers = hammers,
 			equipped = equipped or (hammers[1] and hammers[1].id) or "",
+			autoSell = if autoSell == nil then true else autoSell,
 			found = {},
 			favorites = {},
 		}
@@ -23,6 +24,24 @@ return function(T)
 	local function contains(list: { string }, value: string): boolean
 		return table.find(list, value) ~= nil
 	end
+
+	describe("isAutoSold", function()
+		it("sells a copy of a kind you own", function()
+			local p = profile({ hammer("h1", "rusty"), hammer("h2", "fossil") })
+			expect(Selling.isAutoSold(p, "fossil")).toBe(true)
+		end)
+
+		it("keeps a kind you don't own", function()
+			local p = profile({ hammer("h1", "rusty") })
+			expect(Selling.isAutoSold(p, "fossil")).toBe(false)
+		end)
+
+		it("keeps everything with auto-sell off", function()
+			local p = profile({ hammer("h1", "rusty"), hammer("h2", "fossil") }, nil, false)
+			expect(Selling.isAutoSold(p, "fossil")).toBe(false)
+			expect(Selling.isAutoSold(p, "rusty")).toBe(false)
+		end)
+	end)
 
 	describe("planRarity", function()
 		it("leaves out a hammer trained past level 1", function()
