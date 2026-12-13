@@ -67,17 +67,45 @@
     "assetId": "125236520378761",
     "sha256": "6c3728a416e4a18c1c9010d99f77c151954233f5be0a5431bbd241e05ad3a6d4"
   },
+  "FxBubble": {
+    "assetId": "81699324835139",
+    "sha256": "43396d704cf63c55612b5f135185cb32fc47d8f48bb5393e461ae56d744d7441"
+  },
   "FxBurst": {
     "assetId": "101254289605906",
     "sha256": "4ba99cad34e0eb49df79098239f45c32e336639db663186a0b433deb3cd08382"
+  },
+  "FxDot": {
+    "assetId": "92442204945883",
+    "sha256": "2a8f2ae038e908a661b17b8a22cd9ca47fe1ce9bcec501e4359bedf7f82d6d00"
   },
   "FxEmber": {
     "assetId": "128542368169030",
     "sha256": "c5a66de405d888ce4d669f88a9b7c23c3951fd531bf162f05269093fc206dd80"
   },
+  "FxFlake": {
+    "assetId": "113160122416458",
+    "sha256": "5ca85ef909d67bc4e9541468d3587b4d6ec0204af77478d414ac77d6c339b595"
+  },
+  "FxFlame": {
+    "assetId": "113199052107461",
+    "sha256": "0235836ab6926fb548c1b1dcacc2b97b0c407c3dd39df3b6ddbf24b14870a956"
+  },
   "FxGlow": {
     "assetId": "117653737286468",
     "sha256": "87bc37da8debe1be73639d555ce28803ffcd244ba25826597a69091c74d75ad5"
+  },
+  "FxLeaf": {
+    "assetId": "123888019099934",
+    "sha256": "7d7d62eed1ab52ccfecc88f6b52f161aac5221bf4aef42f2bf46a06d4b4cfbcc"
+  },
+  "FxMist": {
+    "assetId": "122611554389558",
+    "sha256": "5ede73113be895957f79fa0c4b35810392701f11179258e8f971a0406f2b462c"
+  },
+  "FxPetal": {
+    "assetId": "121323557521977",
+    "sha256": "4541464207fc890fe7fb7d9a318d5c43972d669026922eb02bcff82be53239a3"
   },
   "FxSmokePuff": {
     "assetId": "77735177336778",
@@ -90,6 +118,10 @@
   "FxSparkle": {
     "assetId": "94605685547787",
     "sha256": "fd2810e495873f12de8aa754f68592b7f6f684a1e9fbd84f18c609cc3124d3fd"
+  },
+  "FxTwinkle": {
+    "assetId": "91424388068443",
+    "sha256": "69373d2933a867fa2a2434109185655fad1191a53c99d7fabeb8a3ee495b9ffe"
   },
   "Grass": {
     "assetId": "108527377130961",

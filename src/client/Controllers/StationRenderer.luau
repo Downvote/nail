@@ -28,6 +28,7 @@ local SlabSkin = require(Shared.SlabSkin)
 local State = require(script.Parent.Parent.State)
 local HammerModel = require(script.Parent.Parent.HammerModel)
 local Surface = require(script.Parent.Parent.Surface)
+local MaterialAura = require(script.Parent.Parent.MaterialAura)
 local RunController = require(script.Parent.RunController)
 local Ambience = require(script.Parent.Ambience)
 local TexturePreload = require(script.Parent.TexturePreload)
@@ -363,6 +364,10 @@ type View = {
 	-- close-up detail (your own bench only; see Surface)
 	blockDecor: { SurfaceGui },
 	decorMaterial: string, -- the material it was drawn for ("": none)
+	-- the material's own small effects round the resting block (MaterialFx)
+	aura: MaterialAura.Aura?,
+	auraMaterial: string, -- the material they're for ("": none)
+	auraBlock: BasePart?, -- and the block they were placed from
 	boardDecor: { SurfaceGui },
 	baseDecor: { SurfaceGui },
 	splitAt: number,
@@ -1144,6 +1149,9 @@ local function addStation(station: Instance)
 		base = basePart,
 		blockDecor = {},
 		decorMaterial = "",
+		aura = nil,
+		auraMaterial = "",
+		auraBlock = nil,
 		boardDecor = {},
 		baseDecor = {},
 	}
@@ -1201,6 +1209,7 @@ local function removeStation(station: Instance)
 		Surface.clear(view.blockDecor)
 		Surface.clear(view.boardDecor)
 		Surface.clear(view.baseDecor)
+		view.aura = nil -- its emission boxes live in the folder
 		view.folder:Destroy()
 		view.fx:Destroy()
 		view.groundFx:Destroy()
@@ -1826,9 +1835,30 @@ local function refreshDecor(view: View)
 	end
 end
 
+-- The block's material effects follow its material: on a change the old
+-- ones stop (their last particles drift away) and the new ones wait for the
+-- block to show. Every bench's block has them, not only your own.
+local function refreshAura(view: View)
+	local block = view.block
+	local want = if block then view.lastMaterial else ""
+	if want == view.auraMaterial and block == view.auraBlock then
+		return
+	end
+	MaterialAura.retire(view.aura)
+	view.aura = nil
+	view.auraMaterial = want
+	view.auraBlock = block
+	if block and want ~= "" then
+		local aura = MaterialAura.onSlab(block, want, view.folder)
+		MaterialAura.setEnabled(aura, view.blockShown)
+		view.aura = aura
+	end
+end
+
 local function setBlockShown(view: View, shown: boolean)
 	view.blockShown = shown
 	Surface.setShown(view.blockDecor, shown)
+	MaterialAura.setEnabled(view.aura, shown)
 	local block = view.block
 	if block then
 		-- local only: hides this client's view of the server's block, and
@@ -2860,6 +2890,7 @@ local function updateView(view: View, now: number, serverNow: number)
 		view.lastMaterial = visual.material
 	end
 	refreshDecor(view)
+	refreshAura(view)
 	if view.splitAt > 0 and now >= view.splitAt then
 		view.splitAt = 0
 		splitBlock(view, now)

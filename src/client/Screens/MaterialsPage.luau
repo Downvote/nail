@@ -402,7 +402,7 @@ local function buildDetail(sheet: Frame)
 		FontFace = Forge.Fonts.soft,
 		ZIndex = 4,
 	}, 0)
-	Forge.textCap(refs.abilityText, 25)
+	Forge.textSize(refs.abilityText, 25)
 
 	-- what it gives in its other two slots
 	Kit.word(panel, R, 1068, 615, 1300, 645, {
@@ -446,6 +446,7 @@ local function buildDetail(sheet: Frame)
 		Visible = false,
 		ZIndex = 4,
 	}, 0)
+	Forge.textSize(refs.empty, 28)
 end
 
 local SHOWN_WITH_ONE =
@@ -546,6 +547,7 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 		Visible = false,
 		ZIndex = 4,
 	}, 0)
+	Forge.textSize(refs.listEmpty, 28)
 	buildDetail(sheet)
 	Kit.moveTo(sheet, PLACE)
 end

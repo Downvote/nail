@@ -240,6 +240,7 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		Visible = false,
 		ZIndex = 4,
 	}, 0)
+	Forge.textSize(refs.empty, 28)
 
 	-- the tapped material
 	local sideRect = rect(764, 118, 1116, 604)
@@ -279,7 +280,7 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		FontFace = Forge.Fonts.soft,
 		ZIndex = 4,
 	}, 0)
-	Forge.textCap(refs.about, 23)
+	Forge.textSize(refs.about, 22)
 	local selectAt = rect(796, 544, 1084, 594)
 	refs.select, refs.selectIcon, refs.setSelect = Kit.pill(
 		side,

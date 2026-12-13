@@ -370,6 +370,86 @@
     "source": "new"
   },
   {
+    "name": "FxDot",
+    "file": "FxDot.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A soft white dot: a small bright core with a short glow falling off to transparent, for motes, spores, embers and dust (tinted by the emitter).",
+    "source": "new"
+  },
+  {
+    "name": "FxTwinkle",
+    "file": "FxTwinkle.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A white four-point twinkle: thin tapering rays and a small round core with a faint halo, for gem glints and stars (tinted by the emitter).",
+    "source": "new"
+  },
+  {
+    "name": "FxFlame",
+    "file": "FxFlame.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A small white flame tongue: round at the base, drawn up to a soft point, a bright core and greyer edges, the base near the bottom (tinted by the emitter).",
+    "source": "new"
+  },
+  {
+    "name": "FxMist",
+    "file": "FxMist.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A soft white wisp of mist: a cloudy blob with uneven thin edges, mostly transparent, for coloured mists (tinted by the emitter).",
+    "source": "new"
+  },
+  {
+    "name": "FxPetal",
+    "file": "FxPetal.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A single white petal: a rounded teardrop, slightly darker toward its base (tinted by the emitter).",
+    "source": "new"
+  },
+  {
+    "name": "FxLeaf",
+    "file": "FxLeaf.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A small white leaf: pointed at both ends, a faint darker midrib down its length (tinted by the emitter).",
+    "source": "new"
+  },
+  {
+    "name": "FxFlake",
+    "file": "FxFlake.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A small white snowflake: six soft arms with a pair of short branches each and a round middle (tinted by the emitter).",
+    "source": "new"
+  },
+  {
+    "name": "FxBubble",
+    "file": "FxBubble.png",
+    "kind": "sprite",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A white bubble: a thin bright rim round a nearly clear middle, with a small highlight near its top left (tinted by the emitter).",
+    "source": "new"
+  },
+  {
     "name": "UiBannerCream",
     "file": "UiBannerCream.png",
     "kind": "ui",

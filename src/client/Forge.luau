@@ -1455,6 +1455,24 @@ local scaledCorners: { [UICorner]: number } = setmetatable({}, { __mode = "k" })
 local scaledRings: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
 local scaledShifts: { [GuiObject]: Vector2 } = setmetatable({}, { __mode = "k" }) :: any
 local scaledCaps: { [UITextSizeConstraint]: number } = setmetatable({}, { __mode = "k" }) :: any
+local scaledSizes: { [TextLabel]: { size: number, min: number } } = setmetatable(
+	{},
+	{ __mode = "k" }
+) :: any
+
+-- A label from Forge.textSize at its size, a pixel smaller at a time while
+-- its text does not fit, down to its floor.
+local function fitText(label: TextLabel)
+	local want = scaledSizes[label]
+	if not want then
+		return
+	end
+	local floor = math.max(1, math.floor(want.min * Forge.k))
+	label.TextSize = math.max(floor, math.floor(want.size * Forge.k))
+	while not label.TextFits and label.TextSize > floor do
+		label.TextSize -= 1
+	end
+end
 
 local function ringSize(frame: GuiObject, gap: number)
 	local px = 2 * gap * Forge.k
@@ -1482,6 +1500,9 @@ function Forge.setScale(k: number)
 	for cap, size in scaledCaps do
 		cap.MaxTextSize = math.max(1, math.floor(size * k))
 	end
+	for label in scaledSizes do
+		fitText(label)
+	end
 end
 
 -- Caps a scaled label's lettering at `size` reference pixels, so a short
@@ -1494,6 +1515,27 @@ function Forge.textCap(label: TextLabel, size: number): UITextSizeConstraint
 	}) :: UITextSizeConstraint
 	scaledCaps[cap] = size
 	return cap
+end
+
+-- Sets a label's lettering to `size` reference pixels, following the
+-- screen, smaller only as far as its text needs to fit its box, and never
+-- below `min` (default: six tenths of `size`): for sentences that wrap (an
+-- ability's description), where Roblox's own fitting can shrink a short one
+-- far below the box's size. Fitted again when the text, the box or the
+-- screen's scale changes.
+function Forge.textSize(label: TextLabel, size: number, min: number?)
+	label.TextScaled = false
+	local first = scaledSizes[label] == nil
+	scaledSizes[label] = { size = size, min = min or math.floor(size * 0.6) }
+	fitText(label)
+	if first then
+		label:GetPropertyChangedSignal("Text"):Connect(function()
+			fitText(label)
+		end)
+		label:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			fitText(label)
+		end)
+	end
 end
 
 -- Sets a scaled stroke's thickness, in reference pixels.

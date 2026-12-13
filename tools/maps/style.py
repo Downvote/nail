@@ -148,3 +148,97 @@ def lighten(color: np.ndarray, glow: np.ndarray | None = None) -> np.ndarray:
         g = glow[..., None]
         out = out * (1 - g) + lab * g
     return to_rgb(out)
+
+
+# ---------------------------------------------------------------- natural
+# No colour far off the material's own (request: "modify textures that
+# have big contrasting colors to look more natural. this includes textures
+# with green nature on it as well"). Measured in a*b* from the map's main
+# colour (its median): nearer than NAT_KNEE is left as it is; further is
+# eased in, to at most NAT_MAX away. Those texels' lightness is eased in
+# the same way (NAT_L_KNEE, NAT_L_MAX); a crack or a joint, dark but of the
+# material's own colour, keeps its depth.
+NAT_KNEE = 10.0
+NAT_MAX = 20.0
+NAT_L_KNEE = 12.0
+NAT_L_MAX = 20.0
+# Green growth (moss, leaves, vines: hues between MOSS_HUE, a*b* degrees)
+# on a material that isn't itself green: MOSS_CHROMA of its strength kept,
+# turned MOSS_TURN of the way to OLIVE, and MOSS_LIGHT of the way to the
+# material's lightness.
+MOSS_HUE = (100.0, 185.0)
+MOSS_EDGE = 12.0  # degrees over which a hue comes into the band
+MOSS_CHROMA = 0.5
+MOSS_TURN = 0.45
+MOSS_LIGHT = 0.3
+OLIVE = 98.0
+GLOW_SHARE = 0.6  # glowing texels take this share of the change (they still glow)
+
+
+def _soft(d: np.ndarray, knee: float, top: float) -> np.ndarray:
+    """d past knee eased toward top (never past it)."""
+    return np.where(d > knee, knee + (top - knee) * np.tanh((d - knee) / (top - knee)), d)
+
+
+def _green(a0: float, b0: float) -> bool:
+    h0 = float(np.degrees(np.arctan2(b0, a0))) % 360
+    return MOSS_HUE[0] <= h0 <= MOSS_HUE[1] and float(np.hypot(a0, b0)) > 10
+
+
+def is_green(color: np.ndarray) -> bool:
+    """Whether a colour map's typical colour (its median) is green: a
+    material whose greens are its own, not growth on it."""
+    lab = to_lab(color)
+    return _green(float(np.median(lab[..., 1])), float(np.median(lab[..., 2])))
+
+
+def natural(
+    color: np.ndarray, glow: np.ndarray | None = None, moss_only: bool = False, green: bool | None = None
+) -> np.ndarray:
+    """A colour map (sRGB floats, H x W x 3) with its off-colour spots and
+    its green growth calmed (see NAT_*, MOSS_*): the slabs' maps get both,
+    the hammers' (moss_only) only the moss, their parts (wood, bands, gems)
+    being meant to differ. Texels it leaves alone keep their values
+    exactly. `green` says whether the material is green itself (its greens
+    are then left alone); by default it is judged from the map's median,
+    which on a hammer, wood and head together, can miss a green head."""
+    lab = to_lab(color)
+    L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
+    keep = np.ones(L.shape) if glow is None else 1.0 - glow
+    m = keep.ravel() > 0.5
+    pick = (lambda x: x.ravel()[m]) if m.sum() > 100 else (lambda x: x.ravel())
+    L0, a0, b0 = (float(np.median(pick(x))) for x in (L, a, b))
+    out = lab.copy()
+
+    # green growth, where the material isn't green itself
+    base_green = _green(a0, b0) if green is None else green
+    if not base_green:
+        C = np.hypot(a, b)
+        h = np.degrees(np.arctan2(b, a)) % 360
+        mh = np.clip((h - MOSS_HUE[0]) / MOSS_EDGE, 0, 1) * np.clip((MOSS_HUE[1] - h) / MOSS_EDGE, 0, 1)
+        mm = mh * np.clip((C - 8.0) / 10.0, 0, 1)
+        h2 = np.radians(h + (OLIVE - h) * MOSS_TURN * mm)
+        C2 = C * (1 - (1 - MOSS_CHROMA) * mm)
+        out[..., 1] = np.where(mm > 0, C2 * np.cos(h2), a)
+        out[..., 2] = np.where(mm > 0, C2 * np.sin(h2), b)
+        out[..., 0] = L + (L0 - L) * MOSS_LIGHT * mm
+
+    if not moss_only:
+        da, db = out[..., 1] - a0, out[..., 2] - b0
+        d = np.hypot(da, db)
+        k = _soft(d, NAT_KNEE, NAT_MAX) / np.maximum(d, 1e-9)
+        out[..., 1] = a0 + da * k
+        out[..., 2] = b0 + db * k
+        far = np.clip((d - NAT_KNEE) / NAT_KNEE, 0, 1)  # off-colour texels only
+        dL = out[..., 0] - L0
+        eased = np.sign(dL) * _soft(np.abs(dL), NAT_L_KNEE, NAT_L_MAX)
+        out[..., 0] = out[..., 0] + far * (L0 + eased - out[..., 0])
+
+    share = keep + (1 - keep) * GLOW_SHARE
+    out = lab + share[..., None] * (out - lab)
+    changed = np.abs(out - lab).max(-1) > 0.05
+    if not changed.any():
+        return color
+    res = np.array(color, dtype=np.float32, copy=True)
+    res[changed] = to_rgb(out[changed][:, None, :])[:, 0, :]
+    return res

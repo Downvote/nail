@@ -228,7 +228,7 @@ local function buildHammer(sheet: Frame)
 		FontFace = Forge.Fonts.soft,
 		ZIndex = 4,
 	}, 0)
-	Forge.textCap(refs.abilityText, 27)
+	Forge.textSize(refs.abilityText, 25)
 end
 
 ---------------------------------------------------------------------------

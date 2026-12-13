@@ -23,10 +23,12 @@ other material's hammer is one of those, its base, changed to fit it:
            the middle of each striking face. Nothing else glows.
 
 Every hammer's colour map, Meshy's own and the derived, is made lighter
-and a little calmer (tools/maps/style.py `lighten`) and has its blacks
-lifted (tools/maps/levels.py `lift`) before it is written or drawn: no
-hammer has a part that reads as black. Its other maps are left as they
-are.
+and a little calmer (tools/maps/style.py `lighten`), has its green growth
+turned toward olive (style.py `natural`) and its blacks lifted
+(tools/maps/levels.py `lift`) before it is written or drawn: no hammer has
+a part that reads as black. Its other maps are left as they are. A derived
+head is painted with its slab's colour calmed the same way as the slab
+(its off-colour spots and its moss).
 
 It writes every hammer, Meshy's own and the derived, as meshy_import.py
 does (out/meshy<k>.fbx, out/meshy.json, assets/maps/hammers/), and review
@@ -121,7 +123,8 @@ def top_rect() -> tuple[int, int, int, int]:
 
 
 def swatch(hid: str) -> dict[str, np.ndarray]:
-    """The material's slab, its top face: Color, Roughness, Metalness."""
+    """The material's slab, its top face: Color, Roughness, Metalness, and
+    Paint (the colour calmed, as on the slab)."""
     mid = ALIAS.get(hid, hid)
     if mid in _SWATCH:
         return _SWATCH[mid]
@@ -134,6 +137,17 @@ def swatch(hid: str) -> dict[str, np.ndarray]:
             out[m] = np.asarray(Image.open(f).crop((x, y, x + w, y + h)), np.float32) / 255.0
     if "Color" not in out:
         raise SystemExit(f"no slab for {hid}: {f.parent / (stem + '_Color.png')}")
+    # the colour the head is painted with: as the slab's, its off-colour
+    # spots and green growth calmed (tools/maps/style.py `natural`); the
+    # rest (which base a hammer is made from) goes by the colour as painted
+    import style  # tools/maps, on the path through meshy_import
+
+    e = SLAB_MAPS / f"{stem}_Emissive.png"
+    glow = None
+    if e.exists():
+        em = np.asarray(Image.open(e).convert("L").crop((x, y, x + w, y + h)), np.float32) / 255.0
+        glow = np.clip(em * 4, 0, 1)
+    out["Paint"] = style.natural(out["Color"], glow)
     _SWATCH[mid] = out
     return out
 
@@ -238,6 +252,14 @@ GRIP = (0.18, 0.25)  # a grip's half thickness (studs, at size 1) is kept in thi
 SPIRE_WIDTH = 0.55  # above the head, a section narrower than this share of the head is a spire...
 SPIRE_RISE = 0.3  # ...cut off if it rises more than this (studs) above the head
 BLEND = 0.08  # the head's changes fade out over this far either side of where it meets the handle
+# The foot of a handle (below FOOT_FROM of the way from the head to the
+# grip's end) drawn in toward the handle's axis wherever it is wider than
+# FOOT_KNEE times the grip, softly, to at most FOOT_MAX times: a bell, a
+# stand or a little hammer head on the end of the handle read as the head,
+# the hammer held upside down (request: "some hammers are reversed").
+FOOT_FROM = 0.55
+FOOT_KNEE = 1.2
+FOOT_MAX = 1.6
 
 # Every hammer made from the same Meshy hammer gets a head of a different
 # make (`assign` hands them out in turn), on top of its own size: no two heads
@@ -279,6 +301,27 @@ def set_grip(v: np.ndarray, zb: float, scale: float = 1.0) -> tuple[np.ndarray, 
     out[:, 0] = v[:, 0] + w * (cx + (v[:, 0] - cx) * k - v[:, 0])
     out[:, 1] = v[:, 1] + w * (cy + (v[:, 1] - cy) * k - v[:, 1])
     return out, want
+
+
+def tame_foot(v: np.ndarray, zb: float) -> tuple[np.ndarray, float]:
+    """The handle's foot drawn in (see FOOT_MAX): each point's distance from
+    the handle's axis, past FOOT_KNEE x the grip, eased toward FOOT_MAX x
+    the grip, so a foot keeps its shape, only slimmer. Blended in over a
+    short way at FOOT_FROM. Returns the mesh and how wide the foot was
+    (x the grip)."""
+    g, cx, cy = grip(v, zb)
+    z0 = zb + FOOT_FROM * (mi.GRIP_END - zb)
+    w = np.clip((v[:, 2] - z0) / 0.25, 0.0, 1.0)
+    dx, dy = v[:, 0] - cx, v[:, 1] - cy
+    r = np.hypot(dx, dy)
+    knee, top = FOOT_KNEE * g, FOOT_MAX * g
+    eased = np.where(r > knee, knee + (top - knee) * np.tanh((r - knee) / (top - knee)), r)
+    k = 1.0 + w * (eased / np.maximum(r, 1e-9) - 1.0)
+    out = v.copy()
+    out[:, 0] = cx + dx * k
+    out[:, 1] = cy + dy * k
+    foot = w > 0
+    return out, float(r[foot].max() / g) if foot.any() else 0.0
 
 
 def _section_width(p: np.ndarray, z0: float) -> float:
@@ -432,7 +475,7 @@ def recentre(v: np.ndarray, f: np.ndarray, zb: float) -> tuple[np.ndarray, float
 
 def fix(b: dict, hid: str) -> dict:
     """A Meshy hammer set right: its head resized (HEAD_FIX), its grip into
-    GRIP, any spire above its head cut off."""
+    GRIP, its foot no wider than FOOT_MAX, any spire above its head cut off."""
     v, f = b["v"].copy(), b["f"]
     zb = float(b["bottom"])
     if hid in HEAD_FIX:
@@ -442,6 +485,7 @@ def fix(b: dict, hid: str) -> dict:
         v = v + w * (moved - v)
     g0 = grip(v, zb)[0]
     v, g = set_grip(v, zb, HANDLE_FIX.get(hid, 1.0))
+    v, foot = tame_foot(v, zb)
     necks = 0
     if hid in NECK_FIX:
         v, necks = slim_neck(v, f, zb, NECK_FIX[hid])
@@ -457,6 +501,8 @@ def fix(b: dict, hid: str) -> dict:
         notes.append("head x{:.2f} long, x{:.2f} deep, x{:.2f} tall".format(*HEAD_FIX[hid]))
     if abs(g - g0) > 1e-3:
         notes.append(f"grip {g0:.2f} -> {g:.2f}")
+    if foot > FOOT_KNEE:
+        notes.append(f"foot x{foot:.2f} the grip -> at most x{FOOT_MAX:g}")
     if necks:
         notes.append(f"the neck under the head x{NECK_FIX[hid]:.2f} at its top")
     if rise:
@@ -644,7 +690,7 @@ def derive(hid: str, base_id: str, b: dict, make: str) -> dict:
     coarse = mi.meshy_bake.island_blur(Limg, lab_img, groups, 18.0)
     fine, coarse = s.sample(fine), s.sample(coarse)
     mean_body = float(np.average(coarse[own], weights=share[own] + 1e-6))
-    paint = lab(triplanar(sw["Color"], P, N, offset))
+    paint = lab(triplanar(sw["Paint"], P, N, offset))
     paint[:, 0] = np.clip(paint[:, 0] + 0.9 * fine + 0.45 * (coarse - mean_body), 0, 100)
     new = Lb * (1 - share[:, None]) + paint * share[:, None]
     for m in ("Roughness", "Metalness"):
@@ -695,15 +741,23 @@ def derive(hid: str, base_id: str, b: dict, make: str) -> dict:
 
 
 def lightened(b: dict) -> dict:
-    """The hammer with its colour map lighter and a little calmer
-    (tools/maps/style.py) and its blacks lifted. A copy: the base hammers'
-    maps, which derived ones share, are left as they are."""
+    """The hammer with its colour map lighter and a little calmer, its green
+    growth turned toward olive (tools/maps/style.py) and its blacks lifted.
+    A copy: the base hammers' maps, which derived ones share, are left as
+    they are."""
     import style  # tools/maps, on the path through meshy_import
     from levels import lift
 
     m = b["maps"]
     glow = np.clip(m["Emissive"] * 4, 0, 1) if "Emissive" in m else None
-    return {**b, "maps": {**m, "Color": lift(style.lighten(m["Color"], glow)).astype(np.float32)}}
+    # whether the hammer's material is green itself goes by its slab: the
+    # hammer's own map mixes the handle's wood in
+    try:
+        green = style.is_green(swatch(b["id"])["Color"])
+    except SystemExit:
+        green = None
+    c = style.natural(style.lighten(m["Color"], glow), glow, moss_only=True, green=green)
+    return {**b, "maps": {**m, "Color": lift(c).astype(np.float32)}}
 
 
 def contact(built: list[dict], path: Path, per_row: int = 8) -> None:

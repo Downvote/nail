@@ -28,6 +28,7 @@ local Build = require(Shared.Logic.Build)
 local Materials = require(Shared.Logic.Materials)
 local Parts = require(Shared.Logic.Parts)
 local Surface = require(script.Parent.Surface)
+local MaterialAura = require(script.Parent.MaterialAura)
 
 local MAX_SIZE = 1.6 -- the largest a hammer is drawn (see Hammers.size)
 
@@ -1685,11 +1686,20 @@ local function sparkle(b: Builder, part: BasePart, mutation: Types.MutationDef?)
 	emitter.Parent = part
 end
 
+-- The material's own small effects (flames, mist, motes...; see
+-- Shared.MaterialFx) off a part made of it.
+local function materialFx(b: Builder, part: BasePart, material: Types.MaterialDef?)
+	if not material or b.preview then
+		return
+	end
+	MaterialAura.onPart(part, material.id)
+end
+
 local function fromBuild(b: Builder, src: BuildSource)
 	local s = b.s
 	local hm, gm = src.head, src.handle
-	local _, headMut = Parts.parse(src.parts.head)
-	local _, handleMut = Parts.parse(src.parts.handle)
+	local headMat, headMut = Parts.parse(src.parts.head)
+	local handleMat, handleMut = Parts.parse(src.parts.handle)
 	local socketMat, socketMut = Parts.parse(src.parts.socket)
 	local headLook = Config.HAMMER_BY_ID[hm.id]
 	local handleLook = Config.HAMMER_BY_ID[gm.id]
@@ -1707,6 +1717,7 @@ local function fromBuild(b: Builder, src: BuildSource)
 	)
 	tint(head, headMut)
 	sparkle(b, head, headMut)
+	materialFx(b, head, headMat)
 	local info = hm.info
 	b.R = info.radius * s
 	b.faceOffset = -info.face * s
@@ -1741,6 +1752,7 @@ local function fromBuild(b: Builder, src: BuildSource)
 	)
 	tint(grip, handleMut)
 	sparkle(b, grip, handleMut)
+	materialFx(b, grip, handleMat)
 
 	-- the socket where they meet
 	if not (socketMat and fh and fg) then
@@ -1797,6 +1809,7 @@ local function fromBuild(b: Builder, src: BuildSource)
 			tint(part, socketMut)
 			if group == "Core" then
 				sparkle(b, part, socketMut)
+				materialFx(b, part, socketMat)
 			end
 		end
 	end

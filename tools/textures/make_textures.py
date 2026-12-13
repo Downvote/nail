@@ -2144,6 +2144,135 @@ def fx_ember(rng):
     return col, a
 
 
+# White sprites for the materials' own effects (src/client/MaterialAura):
+# drawn in white and light greys so a ParticleEmitter's Color tints them
+# cleanly (the sprites above are warm).
+
+WHITE = C("ffffff")
+
+
+def _grey(v):
+    """A grey image from values 0..1 (1 white)."""
+    v = np.clip(v, 0, 1).astype(F32)
+    return np.stack([v, v, v], -1)
+
+
+@texture("FxDot", "sprite", None, None, "Organic", "new",
+         "A soft white dot: a small bright core with a short glow falling off to "
+         "transparent, for motes, spores, embers and dust (tinted by the emitter).", size=S)
+def fx_dot(rng):
+    dx, dy, r, th = spr_polar()
+    core = sstep(30, 18, r)
+    glow = np.exp(-(r / 46) ** 2) * 0.8 + np.exp(-(r / 90) ** 2) * 0.2
+    a = np.clip(np.maximum(core, glow), 0, 1) * (1 - sstep(116, 128, r))
+    return _grey(1 - 0.12 * sstep(20, 100, r)), a
+
+
+@texture("FxTwinkle", "sprite", None, None, "Organic", "new",
+         "A white four-point twinkle: thin tapering rays and a small round core with a "
+         "faint halo, for gem glints and stars (tinted by the emitter).", size=S)
+def fx_twinkle(rng):
+    dx, dy, r, th = spr_polar()
+    rays = np.maximum(ray_field(dx, dy, 0, 104, 7, 1.8), ray_field(dx, dy, math.pi / 2, 116, 7, 1.8))
+    core = sstep(16, 8, r)
+    halo = np.exp(-(r / 30) ** 2) * 0.6
+    a = np.clip(np.maximum.reduce([rays, core, halo]), 0, 1) * (1 - sstep(118, 128, r))
+    return _grey(np.ones_like(r)), a
+
+
+@texture("FxFlame", "sprite", None, None, "Organic", "new",
+         "A small white flame tongue: round at the base, drawn up to a soft point, a "
+         "bright core and greyer edges, the base near the bottom (tinted by the emitter).", size=S)
+def fx_flame(rng):
+    x, y = coords(S, S)
+    # a round base (a disc) and a tongue drawn up from it to a soft point
+    base_y, R = 182.0, 44.0
+    disc = np.sqrt((x - S / 2) ** 2 + (y - base_y) ** 2) / R
+    s = np.clip((base_y - y) / 158, 0, 1)  # 0 at the base's middle, 1 at the tip
+    sway = 9 * np.sin(s * 3.0 + 0.5) * s
+    half = R * (1 - s) ** 1.25 + 0.5
+    tongue = np.where(y < base_y, np.abs(x - S / 2 - sway) / half, 9.0)
+    d = np.minimum(disc, tongue)
+    a = (1 - sstep(0.62, 1.0, d)) * (1 - sstep(0.7, 1.0, s))
+    a = blur_pad(a.astype(F32), 2.5)
+    core = 1 - 0.3 * sstep(0.2, 0.85, d) - 0.18 * s
+    return _grey(core), np.clip(a, 0, 1)
+
+
+@texture("FxMist", "sprite", None, None, "Organic", "new",
+         "A soft white wisp of mist: a cloudy blob with uneven thin edges, mostly "
+         "transparent, for coloured mists (tinted by the emitter).", size=S)
+def fx_mist(rng):
+    dx, dy, r, th = spr_polar()
+    n = fbm(rng, 18, 4, shape=(S, S))
+    n = (n - n.min()) / (n.max() - n.min() + 1e-6)
+    fall = np.exp(-(r / 78) ** 2)
+    a = np.clip(fall * (0.35 + 0.9 * n) - 0.12, 0, 1) * 0.75 * (1 - sstep(110, 128, r))
+    return _grey(0.92 + 0.08 * n), a
+
+
+@texture("FxPetal", "sprite", None, None, "Organic", "new",
+         "A single white petal: a rounded teardrop, slightly darker toward its base "
+         "(tinted by the emitter).", size=S)
+def fx_petal(rng):
+    x, y = coords(S, S)
+    u = (x - S / 2) / 70
+    v = (y - S / 2) / 100  # -1 top (broad) .. 1 bottom (base)
+    w = np.sqrt(np.clip(1 - v ** 2, 0, 1)) * (1 - 0.35 * np.clip(v, 0, 1))
+    a = blur_pad((np.abs(u) < w).astype(F32), 2.0)
+    shade = 1 - 0.18 * np.clip(v, 0, 1) - 0.06 * np.abs(u)
+    return _grey(shade), np.clip(a, 0, 1)
+
+
+@texture("FxLeaf", "sprite", None, None, "Organic", "new",
+         "A small white leaf: pointed at both ends, a faint darker midrib down its "
+         "length (tinted by the emitter).", size=S)
+def fx_leaf(rng):
+    x, y = coords(S, S)
+    u = (x - S / 2) / 62
+    v = (y - S / 2) / 108
+    w = (1 - np.abs(v) ** 1.6) * (1 - 0.15 * v)
+    a = blur_pad(((np.abs(u) < w) & (np.abs(v) < 1)).astype(F32), 2.0)
+    rib = np.exp(-(u / 0.05) ** 2) * (np.abs(v) < 0.9)
+    shade = 1 - 0.12 * rib - 0.08 * np.abs(u)
+    return _grey(shade), np.clip(a, 0, 1)
+
+
+@texture("FxFlake", "sprite", None, None, "Organic", "new",
+         "A small white snowflake: six soft arms with a pair of short branches each and "
+         "a round middle (tinted by the emitter).", size=S)
+def fx_flake(rng):
+    dx, dy, r, th = spr_polar()
+    a = sstep(14, 8, r)
+    for k in range(6):
+        ang = k * math.pi / 3 + math.pi / 2
+        a = np.maximum(a, ray_field(dx, dy, ang, 104, 7, 0.6) * (r > 0))
+        ca, sa = math.cos(ang), math.sin(ang)
+        for at, ln in ((50, 30), (78, 20)):
+            bx, by = dx - at * ca, dy - at * sa
+            for side in (-1, 1):
+                ba = ang + side * math.pi / 3
+                u = bx * math.cos(ba) + by * math.sin(ba)
+                v = -bx * math.sin(ba) + by * math.cos(ba)
+                br = sstep(4.5, 2.5, np.abs(v)) * (u > 0) * (u < ln)
+                a = np.maximum(a, br)
+    a = blur_pad(a.astype(F32), 1.2) * (1 - sstep(116, 128, r))
+    return _grey(np.ones_like(r)), np.clip(a, 0, 1)
+
+
+@texture("FxBubble", "sprite", None, None, "Organic", "new",
+         "A white bubble: a thin bright rim round a nearly clear middle, with a small "
+         "highlight near its top left (tinted by the emitter).", size=S)
+def fx_bubble(rng):
+    dx, dy, r, th = spr_polar()
+    R = 96
+    rim = np.exp(-((r - R) / 7) ** 2)
+    fill = 0.12 * (r < R)
+    hl = np.exp(-(((dx + 36) ** 2 + (dy + 40) ** 2) / 18 ** 2)) * 0.9
+    a = np.clip(rim + fill + hl, 0, 1) * (1 - sstep(116, 128, r))
+    return _grey(np.ones_like(r)), a
+
+
 # ============================================================================
 # UI (9-slice pieces)
 # ============================================================================

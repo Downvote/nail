@@ -50,8 +50,23 @@ TextureSpecs.DECALS = {
 } :: { string }
 
 -- Particle and billboard sprites.
-TextureSpecs.SPRITES =
-	{ "FxGlow", "FxSparkle", "FxBurst", "FxSmokePuff", "FxSmokeWisp", "FxEmber" } :: { string }
+TextureSpecs.SPRITES = {
+	"FxGlow",
+	"FxSparkle",
+	"FxBurst",
+	"FxSmokePuff",
+	"FxSmokeWisp",
+	"FxEmber",
+	-- white, tinted per material (Shared.MaterialFx)
+	"FxDot",
+	"FxTwinkle",
+	"FxFlame",
+	"FxMist",
+	"FxPetal",
+	"FxLeaf",
+	"FxFlake",
+	"FxBubble",
+} :: { string }
 
 -- Art for the interface: nine-slice panels and banners, and the menus' icon
 -- atlas (tools/icons).
