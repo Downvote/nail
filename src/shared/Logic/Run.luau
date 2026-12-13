@@ -174,15 +174,26 @@ function Run.gap(stats: RunStats, nail: NailDef): number
 	return decadesPast(nail.material.chance, stats.rank or 1)
 end
 
+-- The decades past the hammer as the penalties count them: eased in, so a
+-- nail just past the hammer's rarity is barely harder and the penalty
+-- grows toward one decade less than the gap (Config.GAP_EASE).
+function Run.past(stats: RunStats, nail: NailDef): number
+	local gap = Run.gap(stats, nail)
+	if gap <= 0 then
+		return 0
+	end
+	return gap * gap / (gap + Config.GAP_EASE)
+end
+
 -- How much a nail's material narrows the timing windows for this hammer:
--- the material's own tightening (rarer is tighter), and much more for each
--- decade the material is rarer than the hammer (Config.WINDOW_PER_GAP),
--- never under Config.WINDOW_MIN.
+-- the material's own tightening (rarer is tighter), and more for each
+-- decade the material is rarer than the hammer (Config.WINDOW_PER_GAP, as
+-- Run.past counts them), never under Config.WINDOW_MIN.
 function Run.windowMult(stats: RunStats, nail: NailDef): number
 	if nail.material.boss then
 		return nail.windowMult
 	end
-	local mult = nail.windowMult * Config.WINDOW_PER_GAP ^ Run.gap(stats, nail)
+	local mult = nail.windowMult * Config.WINDOW_PER_GAP ^ Run.past(stats, nail)
 	return math.max(mult, Config.WINDOW_MIN)
 end
 
@@ -243,10 +254,10 @@ function Run.strength(fill: number, stats: RunStats?, frenzy: boolean?): number
 end
 
 -- Depth one hit drives, before its quality and bend: less for each decade
--- the nail is rarer than the hammer (Config.DEPTH_PER_GAP).
+-- the nail is rarer than the hammer (Config.DEPTH_PER_GAP, Run.past).
 local function hitDepth(nail: NailDef, stats: RunStats, strength: number): number
 	local normal = Config.BASE_DEPTH * stats.strike / nail.hardness
-	local past = Config.DEPTH_PER_GAP ^ Run.gap(stats, nail)
+	local past = Config.DEPTH_PER_GAP ^ Run.past(stats, nail)
 	return Run.ease(normal, stats.rank or 1, nail.material.chance) * past * strength
 end
 
@@ -609,7 +620,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 			* excess
 			* Config.BEND_PER_OFFSET
 			* nail.bendFactor
-			* Config.BEND_PER_GAP ^ Run.gap(stats, nail)
+			* Config.BEND_PER_GAP ^ Run.past(stats, nail)
 			* (1 - stats.ironWill)
 			* (0.75 + 0.25 * strength)
 	end

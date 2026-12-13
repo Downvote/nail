@@ -204,7 +204,7 @@ Config.STATION_SPACING = 64
 -- The nail: how hard it is depends only on its material, never on how far
 -- into the run it is. Every nail sways and bends the same; a rarer
 -- material is harder, has tighter timing windows and pays more (and a nail
--- rarer than the hammer is much harder again, below):
+-- rarer than the hammer is harder again, easing in, below):
 --   hardness = strike(chance) / strike(1)
 --   coins    = NAIL.coinsPerMm * chance ^ MATERIAL_COINS (per mm)
 -- where strike(c) = 1 + POWER_MULT_SCALE * sqrt(HAMMER_POWER * c ^
@@ -222,21 +222,25 @@ Config.MATERIAL_COINS = 0.35
 -- effects widen them as before.
 Config.WINDOW_PER_DECADE = 0.88
 
--- A nail rarer than the hammer is much harder, the more so the further
--- past the hammer's own rarity it is. For each decade past it:
---   the timing windows narrow by WINDOW_PER_GAP (one decade x0.5, two
---     x0.25, three x0.125), never under WINDOW_MIN of the base;
---   each hit drives DEPTH_PER_GAP as deep (one decade takes 2.5 times the
---     hits, two 6.25 times, three about 16 times);
---   a glancing hit bends the nail BEND_PER_GAP times as far (one decade
---     x1.6, two x2.6, three x4.1).
+-- A nail rarer than the hammer is harder, the more so the further past the
+-- hammer's own rarity it is, but it eases in rather than jumping: the
+-- decades past count as past^2 / (past + GAP_EASE) (Logic/Run.past), so
+-- just past the hammer it is barely harder (half a decade counts as 0.25,
+-- one as 0.67, two as 1.6, three as 2.57: about one decade less once well
+-- past). For each decade so counted:
+--   the timing windows narrow by WINDOW_PER_GAP (a decade past x0.71, two
+--     x0.44, three x0.27), never under WINDOW_MIN of the base;
+--   each hit drives DEPTH_PER_GAP as deep (a decade past takes 1.6 times
+--     the hits, two 3 times, three 6 times);
+--   a glancing hit bends the nail BEND_PER_GAP times as far (a decade past
+--     x1.25, two x1.7, three x2.4).
 -- The hammer sways at the same speed over every nail, whatever its rarity;
 -- only a combo speeds it up (COMBO_SWAY_MAX).
--- Gaps between are in proportion (half a decade, the square root).
-Config.WINDOW_PER_GAP = 0.5
+Config.GAP_EASE = 0.5
+Config.WINDOW_PER_GAP = 0.6
 Config.WINDOW_MIN = 0.1
-Config.DEPTH_PER_GAP = 0.4
-Config.BEND_PER_GAP = 1.6
+Config.DEPTH_PER_GAP = 0.5
+Config.BEND_PER_GAP = 1.4
 
 ---------------------------------------------------------------------------
 -- The bench under the courtyard's even light (Client.Controllers.

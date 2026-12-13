@@ -1,9 +1,9 @@
 --!strict
 -- Everything outside the strike itself: the sidebar down the left edge
--- (Work, Hammers, Profile), the coin pill, the screens behind each tab, and
--- notices. Every tab but Work blurs the yard behind its panels, as the
--- references do. A red "!" on the Hammers tab marks parts found since you
--- last looked.
+-- (Work, Hammers, Build, Materials, Profile), the coin pill, the screens
+-- behind each tab, and notices. Every tab but Work blurs the yard behind its
+-- panels, as the references do. A red "!" on the Materials tab marks parts
+-- found since you last looked.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,6 +31,8 @@ type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "nail" },
 	{ id = "hammers", label = "Hammers", icon = "hammer" },
+	{ id = "build", label = "Build", icon = "anvil" },
+	{ id = "materials", label = "Materials", icon = "cubes" },
 	{ id = "profile", label = "Profile", icon = "profile" },
 }
 local BLUR_SIZE = 18
@@ -39,13 +41,14 @@ local BLUR_SIZE = 18
 -- word; the open tile yellow with a dark icon and word, the rest dark with
 -- white ones. In reference pixels on a screen 941 high; it stands at the
 -- middle of the left edge, clear of the top bar's corner and a touch
--- screen's thumbstick.
+-- screen's thumbstick. Five tiles a little smaller than the three were, so
+-- the column still clears the luck pill above it.
 local REF = Forge.SCREEN
-local TAB_HEIGHT = 112
-local TAB_GAP = 12
-local NAV_PAD = 12
-local TAB_TEXT = 26 -- the lettering's height
-local TAB_ICON = 56 -- the icon's size
+local TAB_HEIGHT = 96
+local TAB_GAP = 9
+local NAV_PAD = 10
+local TAB_TEXT = 23 -- the lettering's height
+local TAB_ICON = 50 -- the icon's size
 local OPEN_INK = Color3.fromHex("#3A2208")
 local TILE_FILL = ColorSequence.new(Color3.fromHex("#3A2729"), Color3.fromHex("#2A1B1D"))
 local NAV_HEIGHT = 2 * NAV_PAD + #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
@@ -58,6 +61,7 @@ local COINS: { [string]: { box: { number }, hot: boolean } } = {
 	work = { box = { 1433, 34, 1647, 88 }, hot = true },
 	profile = { box = { 1414, 37, 1643, 92 }, hot = true },
 	hammers = { box = { 1400, 22, 1660, 88 }, hot = false },
+	build = { box = { 1400, 22, 1660, 88 }, hot = false },
 	collection = { box = { 1470, 39, 1648, 83 }, hot = false },
 	missing = { box = { 1470, 39, 1648, 83 }, hot = false },
 	materials = { box = { 1467, 40, 1648, 84 }, hot = false },
@@ -75,7 +79,7 @@ local coinLabel: TextLabel
 local coinIcon: Frame
 local notice: TextLabel
 local newBadge: Frame
-local seenKinds: { [string]: boolean }? = nil -- marks() when the Hammers tab last opened
+local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
@@ -163,7 +167,7 @@ local function buildNav()
 		tabButtons[tab.id] = { button = button, label = label, icon = glyph }
 	end
 
-	-- kinds found, or newly craftable, since the Hammers tab last opened
+	-- parts found since the Materials tab last opened
 	newBadge = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.9, 0.1),
@@ -172,7 +176,7 @@ local function buildNav()
 		BackgroundColor3 = Color3.fromHex("#E23B3B"),
 		Visible = false,
 		ZIndex = 4,
-		Parent = tabButtons.hammers.button,
+		Parent = tabButtons.materials.button,
 	}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0) })
 	Forge.text({
 		Size = UDim2.fromScale(1, 1),
@@ -243,8 +247,7 @@ end
 -- Puts the coin pill where the open screen's reference has it: measured
 -- from the screen's top right, in reference pixels.
 local function placeCoins()
-	local key = if State.tab == "hammers" then Inventory.sub() else State.tab
-	local look = COINS[key] or COINS.work
+	local look = COINS[State.tab] or COINS.work
 	local b = look.box
 	local k = Forge.k
 	local w, h = (b[3] - b[1]) * k, (b[4] - b[2]) * k
@@ -302,7 +305,7 @@ local function buildPages()
 			})
 		end
 	end
-	Inventory.build(pages.hammers)
+	Inventory.build({ hammers = pages.hammers, build = pages.build, materials = pages.materials })
 	ProfileCard.build(pages.profile)
 end
 
@@ -315,13 +318,15 @@ local function marks(profile: Types.Profile): { [string]: boolean }
 end
 
 local function opened(tab: string)
-	if tab == "hammers" then
+	if tab == "materials" then
 		local profile = State.profile
 		if profile then
 			seenKinds = marks(profile)
 		end
 		newBadge.Visible = false
-		Inventory.opened()
+	end
+	if tab == "hammers" or tab == "build" or tab == "materials" then
+		Inventory.opened(tab :: Inventory.Page)
 	elseif tab == "profile" then
 		ProfileCard.opened()
 	end
@@ -402,7 +407,7 @@ local function onProfileChanged()
 				unseen = true
 			end
 		end
-		newBadge.Visible = unseen and State.tab ~= "hammers"
+		newBadge.Visible = unseen and State.tab ~= "materials"
 	end
 	Inventory.refresh()
 	ProfileCard.refresh()
@@ -449,7 +454,6 @@ function Menu.init()
 	placeNav()
 
 	State.TabChanged:Connect(layout)
-	Inventory.onSubChanged(styleTabs)
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.CoinsChanged:Connect(refreshCoins)
 	State.Notice:Connect(onNotice)

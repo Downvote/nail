@@ -112,7 +112,7 @@ return function(T)
 			expect(outcome.quality).toBe("Perfect")
 			local nail = Run.nail(s)
 			expect(outcome.depthGained).toBeNear(
-				Config.BASE_DEPTH / nail.hardness * Config.DEPTH_PER_GAP ^ Run.gap(starter, nail)
+				Config.BASE_DEPTH / nail.hardness * Config.DEPTH_PER_GAP ^ Run.past(starter, nail)
 			)
 			expect(s.bend).toBe(0)
 		end)
@@ -806,7 +806,7 @@ return function(T)
 			)
 		end)
 
-		it("takes far more hits past its own rarity, the further past the more", function()
+		it("takes more hits past its own rarity, the further past the more", function()
 			local above = table.clone(stats)
 			above.rank = 1e12 -- rarer than every material
 			local s = fresh(stats)
@@ -825,8 +825,10 @@ return function(T)
 				}
 			do
 				local gap = math.log10(material.chance / hammer.chance)
-				expect(Run.gap(stats, Materials.nail(material.id))).toBeNear(gap)
-				local past = Config.DEPTH_PER_GAP ^ gap
+				local nail = Materials.nail(material.id)
+				expect(Run.gap(stats, nail)).toBeNear(gap)
+				expect(Run.past(stats, nail)).toBeNear(gap * gap / (gap + Config.GAP_EASE))
+				local past = Config.DEPTH_PER_GAP ^ Run.past(stats, nail)
 				local mine, easy = hits(material, stats), hits(material, above)
 				-- strikesLeft rounds up, so within a hit of the exact share
 				expect(mine >= (easy - 1) / past).toBe(true)
@@ -834,8 +836,14 @@ return function(T)
 				expect(mine / easy > last).toBe(true)
 				last = mine / easy
 			end
-			-- a decade past takes well over twice the hits
-			expect(Config.DEPTH_PER_GAP <= 0.4).toBe(true)
+			-- it eases in: half a decade past costs under a fifth more hits,
+			-- a decade under twice as many, three decades still over five times
+			local function cost(gap: number): number
+				return 1 / Config.DEPTH_PER_GAP ^ (gap * gap / (gap + Config.GAP_EASE))
+			end
+			expect(cost(0.5) < 1.2).toBe(true)
+			expect(cost(1) < 2).toBe(true)
+			expect(cost(3) > 5).toBe(true)
 		end)
 
 		it("bends further on a glancing hit past its own rarity", function()
@@ -855,8 +863,8 @@ return function(T)
 				local perfect = Run.windows(with, nail)
 				return outcome.bendDelta / (off - perfect)
 			end
-			local gap = math.log10(material.chance / hammer.chance)
-			expect(bend(stats) / bend(above)).toBeNear(Config.BEND_PER_GAP ^ gap, 1e-3)
+			local past = Run.past(stats, nail)
+			expect(bend(stats) / bend(above)).toBeNear(Config.BEND_PER_GAP ^ past, 1e-3)
 			expect(bend(stats) > bend(above)).toBe(true)
 		end)
 
@@ -888,10 +896,10 @@ return function(T)
 			local hundred = materialOf(hammer.chance * 100, hammer.chance * 1000)
 			expect(ratio(Materials.get(hammer.id))).toBeNear(1)
 			expect(ratio(ten)).toBeNear(
-				Config.WINDOW_PER_GAP ^ math.log10(ten.chance / hammer.chance)
+				Config.WINDOW_PER_GAP ^ Run.past(stats, Materials.nail(ten.id))
 			)
 			expect(ratio(hundred)).toBeNear(
-				Config.WINDOW_PER_GAP ^ math.log10(hundred.chance / hammer.chance)
+				Config.WINDOW_PER_GAP ^ Run.past(stats, Materials.nail(hundred.id))
 			)
 			expect(ratio(hundred) < ratio(ten)).toBe(true)
 			expect(ratio(ten) < 1).toBe(true)

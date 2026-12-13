@@ -280,12 +280,13 @@ const ICONS = {
 		fit: 23,
 	},
 	profile: {
+		// the head clear of the shoulders, the gap between them see-through
+		// (no shadow under the head: only the shoulders cast the soft one)
 		groups: [
-			// the shoulders rise behind the head, so the gap under it is a
-			// deep-toned crescent inside one silhouette
-			[fill(svgPath("M 3.4 21.2 C 3.4 15.4 7.2 11.4 12 11.4 C 16.8 11.4 20.6 15.4 20.6 21.2 Q 20.6 22.4 19.4 22.4 H 4.6 Q 3.4 22.4 3.4 21.2 Z"))],
-			apart(1.2, [fill(circle(12, 7.4, 4.8))]),
+			[fill(svgPath("M 3.4 21.4 C 3.4 16.8 7.2 13.8 12 13.8 C 16.8 13.8 20.6 16.8 20.6 21.4 Q 20.6 22.6 19.4 22.6 H 4.6 Q 3.4 22.6 3.4 21.4 Z"))],
+			[fill(circle(12, 6.4, 4.4))],
 		],
+		shadowFrom: [0],
 		fit: 21,
 	},
 	clover: (() => {
@@ -340,6 +341,14 @@ const ICONS = {
 			fit: 22,
 		};
 	})(),
+	// the Build tab: an anvil, horn to the left, on a splayed foot
+	anvil: {
+		groups: [[
+			fill(svgPath("M 8 6 H 21 Q 21.6 6 21.6 6.6 V 9.6 Q 21.6 10.2 21 10.2 H 17.4 Q 15.8 10.6 15.6 12.4 V 15 Q 15.8 16.6 18 17.6 Q 18.8 18 18.8 18.8 V 20.4 Q 18.8 21 18.2 21 H 5.8 Q 5.2 21 5.2 20.4 V 18.8 Q 5.2 18 6 17.6 Q 8.2 16.6 8.4 15 V 12.4 Q 8.2 10.6 6.6 10.2 C 4.8 9.6 3.4 8.6 2.4 7 Q 2.2 6.6 2.7 6.4 C 4.4 6.1 6.2 6 8 6 Z")),
+			shade(svgPath("M 8.4 12.4 Q 8.2 10.6 6.6 10.2 H 17.4 Q 15.8 10.6 15.6 12.4 V 15 Q 15.8 16.6 18 17.6 Q 18.8 18 18.8 18.8 V 20.4 Q 18.8 21 18.2 21 H 5.8 Q 5.2 21 5.2 20.4 V 18.8 Q 5.2 18 6 17.6 Q 8.2 16.6 8.4 15 Z"), 0.16),
+		]],
+		fit: 22,
+	},
 	partHead: {
 		groups: [[
 			fill(box(9.3, 14.4, 14.7, 18.4, [0, 0, 1.2, 1.2])),
@@ -476,6 +485,8 @@ function iconSvgs(icon) {
 	const shapes = (g) => g.filter((it) => it.kind === "fill" || it.kind === "line");
 	const cuts = (g) => g.filter((it) => it.kind === "hole" || it.kind === "slit");
 	const all = groups.flatMap(shapes);
+	// the groups whose soft shadow is drawn (all, unless the icon says)
+	const casters = icon.shadowFrom ? icon.shadowFrom.flatMap((i) => shapes(groups[i])) : all;
 	const n = (iconSvgs.n = (iconSvgs.n || 0) + 1);
 	const masks = [];
 	// the gap round a group made with `apart`, where it lies over the groups
@@ -508,7 +519,7 @@ function iconSvgs(icon) {
 	// layer only just past its own edge, so it keeps the tones under it),
 	// its shades, then its holes in the deep tone
 	const base = wrap(
-		`<g transform="translate(0 1.1)" opacity="0.45" filter="url(#soft)">${all.map((it) => shapeSvg(it, "#0E0604", 2 * RIM + 0.4)).join("")}</g>` +
+		`<g transform="translate(0 1.1)" opacity="0.45" filter="url(#soft)">${casters.map((it) => shapeSvg(it, "#0E0604", 2 * RIM + 0.4)).join("")}</g>` +
 		groups.map((g, i) => deep(gapSvg(g, i, "#000000")) +
 			shapes(g).map((it) => shapeSvg(it, "url(#deep)", g.joined ? 0.2 : 2 * RIM)).join("") +
 			tones(g, "shade", "#000000") +

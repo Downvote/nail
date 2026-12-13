@@ -1308,9 +1308,8 @@ What changed:
   - Holes (the keyhole, the door, the mouse wheel, the socket's hole) are
     a deeper tone of the icon's own colour, never the background
     (request 6), with no rim round them.
-  - The gap under the profile's head is the same deeper tone: the
-    shoulders rise behind the head, so head and shoulders make one
-    silhouette with a deep crescent between them (request 6).
+  - The gap under the profile's head was the same deeper tone (request
+    6), until the next round took it out (see below).
 - How it works: each atlas glyph has two cells. The base cell (fill and
   shadow) is tinted the icon's colour. The rim-and-light cell is tinted a
   lighter shade of it (`Icons.rimOf`), because a tint can only darken.
@@ -1328,6 +1327,80 @@ What changed:
 - *call*: glyphs nothing uses (train, power, bolt, shield and others)
   and the unused cut-outs are left out of the atlas. They stay in
   `assets/icons`, and the vector icons are still in `IconData`.
+
+### Three tabs, an easier step past your hammer, and the profile icon
+
+Requests:
+
+1. "make a hammers, build and materials tab instead of all in one tab"
+2. "reduce the difficulty spike when encountering rarer materials than
+   your hammer"
+3. "remove the shadow under the head in profile"
+
+The three tabs (request 1). The sidebar now has five tiles: Work,
+Hammers, Build, Materials, Profile. Each of the three new pages has the
+back button and its own banner (hammer, anvil, cubes).
+
+- **Hammers**: the Owned/All list fills the left two thirds, two rows
+  across, with "N / 100 hammers" at the top right. The picked hammer's
+  card (preview, Power, Control, Luck, Ability) is on the right. Equip
+  and Sell stay on the picked row; the locked "???" row opens Build.
+- **Build**: the Head + Handle + Socket slots, Combine and Auto Add on
+  the left. In the middle, the hammer you would make. On the right, your
+  stash to pick from, best first for the slot being filled.
+- **Materials**: your stash, rarest first, five across. On the right, the
+  picked material: its slab, rarity and odds, how many you have, what it
+  gives as a head, a handle and a socket, its ability, and Use in Build.
+- *call*: the Build tab's icon is a new anvil glyph; Materials uses the
+  cubes.
+- *call*: five tiles a little smaller than the three were (96 high
+  instead of 112, icons 50 instead of 56), so the column still clears the
+  luck pill above it.
+- *call*: the red "!" for newly found parts moves to the Materials tile
+  and clears when Materials opens.
+- *call*: on Build, the picker moves on to the next empty slot after each
+  pick, so three taps fill a hammer. Tapping a slot picks it, and tapping
+  the picked slot again takes its part out. With no slot picked (after
+  Auto Add), a material goes to the slot it specialises in.
+- *call*: until all three slots are filled, the middle card shows what
+  each chosen part gives (Power from the head, Control from the handle,
+  Luck and Ability from the socket, "–" for the empty ones) under "Your
+  new hammer", with a hint to fill the slots instead of a preview.
+- *call*: Use in Build on Materials puts the material in its specialty's
+  slot (any empty one for an all-rounder) and opens Build. It is greyed
+  out when all your copies are already in the slots.
+- *call*: your picks stay put when you switch tabs.
+
+The step past your hammer (request 2). A nail rarer than the hammer was
+harder at once: one decade past it already halved the timing windows,
+took 2.5 times the hits and bent 1.6 times as far, on top of the
+material's own hardness. Now the decades past the hammer are eased in
+(`Run.past`: past² / (past + 0.5), `Config.GAP_EASE`), and each counts
+for less: windows x0.6 (was x0.5), depth x0.5 (was x0.4), bend x1.4 (was
+x1.6) per decade so counted.
+
+| Past the hammer | Windows (was) | Hits (was) | Bend (was) |
+|---|---|---|---|
+| half a decade | x0.88 (x0.71) | x1.19 (x1.58) | x1.09 (x1.26) |
+| one decade | x0.71 (x0.5) | x1.59 (x2.5) | x1.25 (x1.6) |
+| two decades | x0.44 (x0.25) | x3.0 (x6.25) | x1.71 (x2.56) |
+| three decades | x0.27 (x0.125) | x5.9 (x15.6) | x2.38 (x4.1) |
+
+Perfect strikes the starter needs with no combo: balsa 10 → 9, steel
+17 → 12, gold 39 → 21, sapphire 83 → 38, topaz 190 → 74.
+
+- *call*: all three penalties are softened and none is dropped. The
+  earlier request ("make the difficulty scaling much higher if you are
+  using a lower rarity hammer") still holds: far past the hammer, nails
+  are still much harder.
+- *call*: the ease is smooth, so there is no edge where the difficulty
+  jumps. The window floor (`Config.WINDOW_MIN`, 0.1) stays.
+
+The profile icon (request 3). The head now stands clear of the
+shoulders with a see-through gap, instead of a deep-toned crescent.
+*call*: only the shoulders cast the icon's soft shadow, so no shadow
+falls into the gap under the head (a new `shadowFrom` option in
+`tools/icons/icons.cjs`).
 
 ## Not done / limits
 
@@ -1383,6 +1456,11 @@ What changed:
   the socket metals show blank.
 - The star-style icons have only been seen in offline renders of the
   atlas, tinted the way the game tints them. They have not been seen in
-  Studio; the restored STRIKE/AUTO buttons haven't either. The new atlas
-  (129448904352878) was in moderation review when uploaded; until it
-  passes, the icons show blank.
+  Studio; the restored STRIKE/AUTO buttons haven't either.
+- The Hammers, Build and Materials pages have only been checked by the
+  lint and a build. They have not been opened in Studio. Untried: the
+  layouts on real screens and phones, the five-tile sidebar against the
+  luck pill and a touch thumbstick, and the scrolling lists. The softer
+  step past the hammer is checked by the specs and has not been played.
+  The new atlas (anvil, profile; 135056229540215) was in moderation
+  review when uploaded; until it passes, the icons show blank.
