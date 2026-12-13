@@ -2,7 +2,8 @@
 -- without it, dark looks are left alone, brighter looks are dimmed more,
 -- and the brightest stays above the floor. Every material's slab and
 -- every hammer is measured, and the levelled slabs sit in a band the
--- light can show (tools/maps/levels.py).
+-- light can show (tools/maps/levels.py). With every colour map's blacks
+-- lifted, no slab or hammer is measured near black.
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Tone = T.requireSrc("shared/Logic/Tone")
@@ -59,15 +60,22 @@ return function(T)
 			end
 		end)
 
-		it("keeps every levelled slab between near black and near white", function()
+		it("keeps every levelled slab between dark and near white", function()
 			local low, high = math.huge, 0
 			for _, bright in LookTone.slabs do
 				low, high = math.min(low, bright), math.max(high, bright)
 			end
-			expect(low >= 0.04).toBe(true)
+			-- no slab is near black (tools/maps/style.py paints black as dark grey)
+			expect(low >= 0.2).toBe(true)
 			expect(high <= 0.72).toBe(true)
 			-- dark still reads darker than pale
-			expect(high / low > 5).toBe(true)
+			expect(high / low > 2).toBe(true)
+		end)
+
+		it("has no hammer whose look is near black", function()
+			for _, bright in LookTone.hammers do
+				expect(bright >= 0.15).toBe(true)
+			end
 		end)
 
 		it("reads endless levels as their base material", function()

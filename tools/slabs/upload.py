@@ -8,9 +8,11 @@ the game needs to wear them.
     python3 tools/slabs/upload.py write          # only rewrite the outputs
     python3 tools/slabs/upload.py upload --user-id 123 --dry-run
 
-`upload` sends every map of every material as an Image (a material's
-Metalness only if any of it is metal, its Emissive only if it glows) and
-the block FBX as a Model (Roblox makes it a Model of three MeshParts:
+`upload` sends each material's colour map as an Image (and its Emissive
+if it glows; the light is painted into the colour, tools/maps/style.py, so
+its normal, roughness and metal maps are not worn), one plain matte
+roughness image every painted look shares (MATTE), and the block FBX as a
+Model (Roblox makes it a Model of three MeshParts:
 Block, BlockLeft and BlockRight, all sharing one UV layout). Each upload is
 remembered in tools/slabs/uploaded.json with a hash of the file and its
 creator, so running it again only sends what changed.
@@ -58,6 +60,14 @@ assert _spec and _spec.loader
 _textures = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_textures)
 request, multipart, API = _textures.request, _textures.multipart, _textures.API
+
+# every painted look (slabs, hammers, sockets) wears its colour map and this
+# one plain image as its roughness: matte, its light painted in, as the
+# workspace's parts are (tools/maps/style.py)
+MATTE = "Look_Matte"
+MATTE_PNG = ROOT / "assets" / "maps" / "matte_roughness.png"
+MATTE_VALUE = 204  # roughness 0.8
+SLAB_LEDGER = LEDGER  # where MATTE is remembered, whichever ledger create() writes
 
 # SurfaceAppearance property for each map
 PROPERTY = {
@@ -117,15 +127,36 @@ def png_max(path: Path) -> int:
     return best
 
 
+def matte_png() -> Path:
+    """MATTE's image, written by hand (64 x 64, every texel MATTE_VALUE)."""
+    size = 64
+    raw = b"".join(b"\x00" + bytes([MATTE_VALUE]) * size for _ in range(size))
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    data = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+    if not MATTE_PNG.exists() or MATTE_PNG.read_bytes() != data:
+        MATTE_PNG.parent.mkdir(parents=True, exist_ok=True)
+        MATTE_PNG.write_bytes(data)
+    return MATTE_PNG
+
+
+def matte(ledger: dict | None = None) -> str | None:
+    """MATTE's content id, once uploaded."""
+    known = ledger if ledger is not None else json.loads(SLAB_LEDGER.read_text()) if SLAB_LEDGER.exists() else {}
+    return asset(known, MATTE) if MATTE in known else None
+
+
 def wanted() -> dict[str, dict]:
-    """Per material: the maps worth uploading, and its glow."""
+    """Per material: the maps worth uploading (its colour, and its glow
+    mask if it glows), and its glow."""
     info = json.loads((MAPS / "slabs.json").read_text())
     out = {}
     for name in sorted(info):
         entry = info[name]
-        maps = ["Color", "Normal", "Roughness"]
-        if "Metalness" in entry["maps"] and png_max(MAPS / f"{stem(name)}_Metalness.png") > 2:
-            maps.append("Metalness")
+        maps = ["Color"]
         if "Emissive" in entry["maps"] and entry["strength"] > 0:
             maps.append("Emissive")
         out[name] = {"maps": maps, "tint": entry["tint"], "strength": entry["strength"]}
@@ -185,6 +216,9 @@ def write_looks(ledger: dict, plan: dict[str, dict]) -> int:
         props: dict = {}
         for m in entry["maps"]:
             props[PROPERTY[m]] = asset(ledger, f"{stem(name)}_{m}")
+        rough = matte(ledger)
+        if rough:
+            props["RoughnessMap"] = rough
         if "Emissive" in entry["maps"]:
             props["EmissiveStrength"] = round(float(entry["strength"]), 3)
             props["EmissiveTint"] = [round(float(c), 4) for c in entry["tint"]]
@@ -275,6 +309,8 @@ def upload(creator: dict, dry: bool, only: list[str]) -> None:
 
     with ThreadPoolExecutor(1 if dry else JOBS) as pool:
         sent = sum(pool.map(one, jobs))
+    sent += create(ledger, key, MATTE, "Image", matte_png(), "image/png",
+                   "Nail: plain matte roughness every painted look shares", creator, dry)
     summary = json.loads(FBX.with_suffix(".json").read_text())
     sent += create(ledger, key, MODEL, "Model", FBX, "model/fbx",
                    "Nail: the block the nail goes into, whole and split in two", creator, dry)

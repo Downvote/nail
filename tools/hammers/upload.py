@@ -6,8 +6,10 @@ draw them.
     ROBLOX_API_KEY=... python3 tools/hammers/upload.py upload --user-id 123
     python3 tools/hammers/upload.py write          # only rewrite the outputs
 
-`upload` sends each atlas's maps as Images (Metalness only if any of it is
-metal, Emissive only if something on it glows) and each FBX as a Model
+`upload` sends each atlas's colour map as an Image (and its Emissive if
+something on it glows; the light is painted into the colour, so its normal,
+roughness and metal maps are not worn: every look shares the slabs' plain
+matte roughness image, tools/slabs/upload.py MATTE) and each FBX as a Model
 (about fifty hammers each, "Nail Hammers <k>"): every hammer as two
 MeshParts, Hammer_<id>_Head and Hammer_<id>_Handle, laid out side by side. Uploads are remembered in tools/hammers/uploaded.json
 with a hash of the file and its creator, so running it again only sends
@@ -50,7 +52,7 @@ assert _spec and _spec.loader
 _slabs = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_slabs)
 _slabs.LEDGER = LEDGER  # its create() writes the ledger it is given here
-create, png_max, vector, PROPERTY = _slabs.create, _slabs.png_max, _slabs.vector, _slabs.PROPERTY
+create, vector, PROPERTY = _slabs.create, _slabs.vector, _slabs.PROPERTY
 
 
 def load_manifest() -> dict:
@@ -83,9 +85,7 @@ def is_meshy(name: str) -> bool:
 def wanted(manifest: dict) -> list[dict]:
     out = []
     for atlas in manifest["atlases"]:
-        maps = [m for m in ("Color", "Normal", "Roughness") if m in atlas["maps"]]
-        if "Metalness" in atlas["maps"] and png_max(MAPS / atlas["maps"]["Metalness"]) > 2:
-            maps.append("Metalness")
+        maps = ["Color"]
         if "Emissive" in atlas["maps"] and atlas["strength"] > 0:
             maps.append("Emissive")
         out.append({**atlas, "upload": maps})
@@ -104,6 +104,9 @@ def write_looks(ledger: dict, plan: list[dict]) -> int:
         if not all(f"{stem}_{m}" in ledger for m in atlas["upload"]):
             continue
         props: dict = {PROPERTY[m]: asset(ledger, f"{stem}_{m}") for m in atlas["upload"]}
+        rough = _slabs.matte()
+        if rough:
+            props["RoughnessMap"] = rough
         if "Emissive" in atlas["upload"]:
             props["EmissiveStrength"] = round(float(atlas["strength"]), 3)
             props["EmissiveTint"] = [round(float(c), 4) for c in atlas["tint"]]

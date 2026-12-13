@@ -8,10 +8,11 @@ luminance (0..1), measured here.
   python3 tools/tone.py          # writes src/shared/LookTone.luau
 
 Slabs: assets/maps/slabs/Slab<Name>_Color.png, every material in slabs.json.
-Hammers: each is one SIZE square of an atlas (tools/hammers/hammers.py), the
-k-th hammer of atlas g in tools/hammers/out/hammers.json at column k % 2,
-row k // 2; only its painted texels count (not the grey the atlas is filled
-with).
+Hammers: the ones the game wears, tools/hammers/out/meshy.json, each with
+its own colour map (assets/maps/hammers/MeshyHammer_<id>_Color.png). The
+whole map counts: its unused texels are padded with the colours beside them,
+so they barely move the percentile. (This used to read the part-built
+hammers' atlases, out/hammers.json, after the game had stopped wearing them.)
 """
 
 from __future__ import annotations
@@ -26,11 +27,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SLABS = ROOT / "assets" / "maps" / "slabs"
 HAMMERS = ROOT / "assets" / "maps" / "hammers"
-HAMMER_MANIFEST = ROOT / "tools" / "hammers" / "out" / "hammers.json"
+HAMMER_MANIFEST = ROOT / "tools" / "hammers" / "out" / "meshy.json"
 OUT = ROOT / "src" / "shared" / "LookTone.luau"
 PERCENTILE = 90
-SIZE = 512  # a hammer's square (tools/hammers/hammers.py SIZE)
-FILL = 128  # the grey an atlas is filled with round its hammers
 
 
 def linear(rgb: np.ndarray) -> np.ndarray:
@@ -65,26 +64,11 @@ def hammers() -> dict[str, float]:
     if not HAMMER_MANIFEST.exists():
         return {}
     manifest = json.loads(HAMMER_MANIFEST.read_text())
-    seen: dict[int, int] = {}
-    atlases: dict[int, np.ndarray] = {}
     out = {}
     for entry in manifest["hammers"]:
-        g = entry["atlas"]
-        k = seen.get(g, 0)
-        seen[g] = k + 1
-        if g not in atlases:
-            path = HAMMERS / f"Hammers{g}_Color.png"
-            if not path.exists():
-                continue
-            atlases[g] = np.asarray(Image.open(path).convert("RGB"))
-        atlas = atlases[g]
-        cols = atlas.shape[1] // SIZE
-        qx, qy = k % cols, k // cols
-        square = atlas[qy * SIZE : (qy + 1) * SIZE, qx * SIZE : (qx + 1) * SIZE].reshape(-1, 3)
-        painted = square[np.any(square != FILL, axis=1)]
-        if len(painted) == 0:
-            continue
-        out[entry["id"]] = bright_end(painted)
+        path = HAMMERS / manifest["atlases"][entry["atlas"]]["maps"]["Color"]
+        if path.exists():
+            out[entry["id"]] = bright_end(np.asarray(Image.open(path).convert("RGB")).reshape(-1, 3))
     return out
 
 

@@ -15,8 +15,10 @@ material's family and wearing that material. This tool:
   build     models the seven socket types (a core in the socket material,
             which wears that material's slab look, and a metal fitting),
             UV-maps them, bakes ambient occlusion and edge wear into the
-            fitting's maps (a colour map per metal tier, shared normal,
-            roughness and metalness), writes out/sockets.fbx and
+            fitting's maps (a colour map per metal tier, painted in the
+            workspace's style and its blacks lifted, tools/maps/style.py,
+            levels.py; shared normal, roughness and metalness, not worn: the
+            fittings are matte, as every painted look is), writes out/sockets.fbx and
             out/sockets.json, the maps to assets/maps/sockets, and preview
             renders (offline approximations) to out/sockets_preview.png.
   upload    sends the maps and the model to Roblox (as tools/hammers/
@@ -60,7 +62,10 @@ LEDGER = HERE / "uploaded.json"
 
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "courtyard"))
+sys.path.insert(0, str(HERE.parent / "maps"))
 import fbxread  # noqa: E402
+from levels import lift  # noqa: E402
+from style import style_plain  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Measuring the hammers
@@ -1051,7 +1056,8 @@ def build(previews: bool = True) -> None:
     for stale in MAPS.glob("*.png"):
         stale.unlink()
     for name, img in maps["colours"].items():
-        save_map(img, MAPS / f"SocketFit{name}_Color.png")
+        # painted as the workspace is (style.py), no black (levels.py)
+        save_map(lift(style_plain(img)), MAPS / f"SocketFit{name}_Color.png")
     for m in ("Normal", "Roughness", "Metalness"):
         save_map(maps[m], MAPS / f"SocketFit_{m}.png")
 
@@ -1249,11 +1255,9 @@ def _uploader():
 
 
 def map_jobs(spec: dict) -> list[tuple[str, Path, str]]:
-    jobs = [(f"SocketFit{n}_Color", MAPS / f, f"Nail: hammer socket fitting, {n} colour map")
+    # only the colour maps are worn (with the slabs' shared matte roughness)
+    return [(f"SocketFit{n}_Color", MAPS / f, f"Nail: hammer socket fitting, {n} colour map")
             for n, f in spec["maps"]["colours"].items()]
-    for m in ("Normal", "Roughness", "Metalness"):
-        jobs.append((f"SocketFit_{m}", MAPS / spec["maps"][m], f"Nail: hammer socket fitting, {m.lower()} map"))
-    return jobs
 
 
 def upload(creator: dict, dry: bool) -> None:
@@ -1283,13 +1287,14 @@ def upload(creator: dict, dry: bool) -> None:
 def write_looks(ledger: dict, spec: dict) -> int:
     LOOKS.mkdir(parents=True, exist_ok=True)
     keep = set()
-    shared = {"NormalMap": "SocketFit_Normal", "RoughnessMap": "SocketFit_Roughness",
-              "MetalnessMap": "SocketFit_Metalness"}
+    rough = _uploader().matte()  # the slabs' shared matte roughness
     for tier in spec["tiers"]:
-        names = {"ColorMap": f"SocketFit{tier}_Color", **shared}
-        if not all(n in ledger for n in names.values()):
+        name = f"SocketFit{tier}_Color"
+        if name not in ledger:
             continue
-        props = {prop: f"rbxassetid://{int(ledger[n]['assetId'])}" for prop, n in names.items()}
+        props = {"ColorMap": f"rbxassetid://{int(ledger[name]['assetId'])}"}
+        if rough:
+            props["RoughnessMap"] = rough
         out = LOOKS / f"SocketFit{tier}.model.json"
         out.write_text(json.dumps({"className": "SurfaceAppearance", "properties": props}, indent=2) + "\n")
         keep.add(out.name)

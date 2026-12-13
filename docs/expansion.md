@@ -1460,6 +1460,165 @@ What changed:
 - Pictures: before and after under the painter's quick-look light
   (`paint.lit`), an offline approximation, not Roblox's lighting.
 
+### No black parts
+
+Request (with a screenshot of a hammer with a black head and a black
+grip): "black parts across every single texture should be changed to be
+lighter".
+
+What was black: 87 of the 201 hammers' colour maps were more than 5% near
+black (linear luminance under 0.012, about sRGB 30): obsidian, void and
+titanobsidian heads, and the black grips and iron straps of oak, pine,
+heartwood and others. Among the slabs, the dark parts of the dark
+materials (blackhole's hole, eclipsestone's disc, titanobsidian's ground)
+were still near black after the levelling. The sockets' iron fitting
+was dark too.
+
+What changed:
+
+- `tools/maps/levels.py` gains `lift`. Below TOE (linear 0.15, about
+  sRGB 108) it raises the luminance along a smooth toe that takes black
+  to FLOOR (0.045, about sRGB 60, a dark charcoal) and meets the map,
+  unchanged, at TOE. A dark colour keeps its hue: it is scaled up by at
+  most 3 and grey makes up the rest. So a black grip turns charcoal,
+  near-black violet a dark greyish violet; nothing above TOE changes.
+- It runs on every colour map the game draws:
+  - slabs, after the levelling (`tools/slabs/paint_slabs.py`);
+  - every hammer, Meshy's own and the derived, as
+    `tools/hammers/meshy_derive.py` writes them (not in
+    `meshy_import.py`: changing that file would throw away the cached
+    imports, and redoing them could change the meshes);
+  - the socket fittings' colour maps (`tools/hammers/sockets.py`).
+- *call*: dark slabs are levelled higher (`DARK_KEEP` 0.3, was 0.4), so
+  lifting their blacks doesn't flatten their pattern: in a trial on the
+  unlevelled maps, the 0.4 setting with the lift left 30 slabs with less
+  than 1.5 times between their dark and bright ends; at 0.3 no dark
+  slab lost contrast to the lift. The darkest slab's bright end moves
+  from 0.06 to about 0.1.
+- The derived hammers' heads are painted from their slab's top face as
+  first painted, before levelling, lifting or restyling: the painter keeps
+  that colour in `assets/maps/slabs/painted/`, and `meshy_derive.py` reads
+  it from there. Which Meshy hammer each derived one is built on, and
+  which part of its head is repainted, are chosen by those colours, so
+  reading the levelled slabs instead changed 77 hammers' meshes in a
+  trial; from `painted/`, every mesh and `out/meshy.json` comes out byte
+  for byte as before, and only the colour maps change. The lift (and the
+  restyle below) is then applied to each finished hammer's colour map.
+- *call*: the plaza, courtyard and arena textures are left as they are
+  (at most 0.1% of each is near black), as are the bosses (switched off)
+  and the UI icons (not textures on anything in the world).
+- Slabs, hammers and sockets were repainted with the restyle below, in
+  the same pass, and uploaded once.
+
+### Painted like the workspace, and calmer
+
+Requests: "could you make all the textures match the overall style of the
+game more? do them like you you did the texture style of the workspace
+background", then "for the slabs and hammers"; while that was under way,
+"some are too noisy as well" and "redo them in the same style".
+
+What the workspace's textures are like (the plaza and courtyard atlases):
+painted, not rendered. Broad patches of soft, bright colour with crisp
+edges; light painted along the edges of raised shapes and shade in the
+joints; almost no fine grain. The parts wear only that colour, with no
+normal, roughness or metal maps, so the light is in the paint. Measured
+(CIE L*): their median lightness is about 62, the slabs' was 53 and the
+hammers' 37. Grain, measured as the median detail finer than a texel or
+two (medians, so a stone's joints don't count but speckle all over does),
+is 0.2 to 0.4 for the workspace. Granite was 3.9, fur 3.1, stardust 1.4,
+and the hammers were about twice as grainy as the slabs.
+
+What changed (`tools/maps/style.py`, run on every slab, hammer and socket
+fitting colour map, before the blacks are lifted):
+
+- calm: the colour is flattened into patches of even colour with crisp
+  edges (total-variation smoothing), harder for busy maps, until its
+  grain, full size and half size, is the workspace's. Granite's speckle
+  becomes soft grey mottling, oak's fine grain lines soften, fur's
+  strands calm down.
+- glitter: glowing specks a texel or two across (smaller than 9 texels)
+  come out of the glow masks. Stardust had about 35,000 of them,
+  celestial 28,000, starlight 24,000, sunstone 22,000. Round dots and
+  pools keep glowing. Where fewer than 30 dots would be left, only specks
+  under 4 texels go (starlight and windcrystal keep a few hundred and a
+  few dozen).
+- grade: the median lightness moves 70% of the way up to 62, or 20% of
+  the way down for pale maps, so marble stays white. Moving up fades
+  toward white, so light parts keep their detail, and the lightest are
+  softly held under white. Black is painted as dark grey (about L* 32,
+  like the workspace's darkest few percent). Colours are a quarter
+  stronger, softly capped.
+- bands: half the lightness gathers into six soft steps, as painted
+  shading does (each step at the middle of what it gathers, so nothing
+  darkens overall).
+- painted light on slabs: from the normal map, slopes facing the top left
+  lighter and those turned away darker; from the picture itself, light
+  areas read as raised; and from the normal map's curvature, raised edges
+  lit and gaps shaded (brick mortar, basalt's cells, gold's hammered
+  dimples). The light is itself flattened, and turned down where it
+  would make a slab grainier than the workspace (scales, bark).
+- painted light on hammers, whose texture islands lie every which way:
+  from the hammer's own shape, baked per texel (`shape_light`). A soft
+  light from above the head, light rims along its sharp edges, shade in
+  its creases, plus the normal map's curvature. The meshes are untouched:
+  every `out/meshy*.fbx` and `out/meshy.json` comes out byte for byte as
+  before.
+- sockets: the fittings' colour maps (which already carry baked occlusion
+  and worn edges) are calmed, graded and banded (`style_plain`).
+- The looks wear the paint alone: each slab, hammer and socket fitting
+  SurfaceAppearance is its colour map (and its glow mask where it glows)
+  with one shared plain matte roughness image (`Look_Matte`, roughness
+  0.8). The normal, roughness and metal maps are no longer worn or
+  uploaded (`tools/slabs/upload.py`, `tools/hammers/upload.py`,
+  `tools/hammers/sockets.py`). `tests/specs/PaintedLooks.spec.luau` checks
+  this.
+- *call*: no normal or metal maps. With them the light would be counted
+  twice (painted, then lit again from the bumps), and polished metal
+  would shine where the workspace has none. Metals now read as painted
+  metal: lighter, flat-coloured, with lit edges.
+- *call*: a Kuwahara filter (a classic "oil paint" filter) was tried
+  first and dropped: on top of the flattening it left small blocky
+  corners on granite and brick.
+- *call*: the patterns keep their size. Dragonscale's and coralscale's
+  small scales and fur's strands are still small. Making them bigger
+  would mean redrawing those recipes, not restyling them.
+- *call*: the plaza, courtyard, arena and bosses are left as they are.
+  They are the workspace style already, or switched off.
+- Everything is repainted and uploaded once, together with the black lift
+  above: the 200 slab colour maps, the glow masks that lost glitter, the
+  hammer atlases' colour maps, the socket colours and the matte image.
+  `Shared.LookTone` is measured again, and `tools/tone.py` now measures
+  the hammers the game wears. Since the switch to the Meshy hammers it
+  had been reading the old part-built atlases, so its hammer values did
+  not match the hammers on the bench (magma and witchwood read 0.05,
+  near black; their repainted colour maps read 0.27 and 0.40).
+- *call*: the darkest materials (voidstone, titanobsidian, blackhole,
+  obsidian) now read as dark, painted colour rather than black, as the
+  workspace's darkest paint does. Dark still reads darker than pale, by
+  less: the slabs' bright ends now run 0.25 to 0.63 (they ran 0.06
+  to 0.67 before). `tests/specs/Tone.spec.luau` now asks for
+  no slab under 0.2 and no hammer under 0.15, and for the palest slab to
+  be at least twice the darkest (it asked five times before).
+- Pictures: before and after under the painters' quick-look lights
+  (`paint.lit`, `hammerlook`), offline approximations, not Roblox's
+  lighting. The "after" pictures are drawn matte and without normal
+  maps, as the game now wears them.
+- Measured after (all 200 slab tops, colour maps as uploaded): the median
+  fine grain fell from 0.28 to 0.07 (the grainiest, abyssalscale, 0.45,
+  inside the workspace's range), granite from 3.9 to 0.1 and fur from
+  3.1 to 0.4; the median lightness rose from L* 53 to 59, and the darkest
+  2% of every slab sits at about L* 32 or above. A few scaled and barked
+  slabs (abyssalscale, crystalbark, rootwood) carry a little more
+  middle-sized detail in their colour map than before: the light the
+  normal map used to add in the game is now painted in, and the normal
+  map is gone.
+- Uploaded: 200 slab colour maps, 83 glow masks, the matte image, 201
+  hammer colour maps and 8 socket colour maps (493 images). The meshes
+  (the block, hammer and socket FBX files) are unchanged and were not
+  sent again. Every look file, `SlabAsset`, `HammerMesh` and `LookMaps`
+  were rewritten; each look now preloads two or three images instead of
+  four or five.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1527,3 +1686,11 @@ What changed:
   new dimming, and in the Materials and Build menus. The 200 new colour
   maps may still be in moderation review; until they pass, those slabs
   may show without their colour.
+- The painted slabs, hammers and sockets have only been seen in offline
+  renders, drawn matte the way the looks are now worn. Untried in Studio:
+  how they look under the bench light and in the menus without normal or
+  metal maps, whether the hammers' painted light (from above the head, in
+  the hammer's own frame) reads well as it swings, and whether the bench
+  dimming still suits the lighter paint. The new images may still be in
+  moderation review when uploaded; until they pass, those looks may show
+  without their colour.

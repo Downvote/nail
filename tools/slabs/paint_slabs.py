@@ -6,8 +6,11 @@
     python3 tools/slabs/paint_slabs.py --dry --sheet=/tmp/x.png ice  # only a review
 
 Writes assets/maps/slabs/Slab<Name>_<Map>.png (Color, Normal, Roughness,
-Metalness and, for glowing stuff, Emissive; the colour levelled by
-tools/maps/levels.py so dark and pale materials both read) and slabs.json: which maps
+Metalness and, for glowing stuff, Emissive, without glitter; the colour
+levelled by tools/maps/levels.py so dark and pale materials both read,
+painted in the workspace's style by tools/maps/style.py, and its blacks
+lifted; the colour as painted, before that, to painted/ for the hammers)
+and slabs.json: which maps
 each material has and its glow colour and strength. The maps are made
 from code and seeds, so they are not kept in git; run this again to get
 them back.
@@ -35,9 +38,14 @@ import more  # noqa: E402,F401  (registers the rest of the recipes)
 from materials import RECIPES  # noqa: E402
 from noise import Noise  # noqa: E402
 from paint import finish, lit, save  # noqa: E402
-from levels import level  # noqa: E402
+from levels import level, lift  # noqa: E402
+from style import deglitter, style_slab  # noqa: E402
 
 OUT = ROOT / "assets" / "maps" / "slabs"
+# each colour map as painted, before levels.py: what tools/hammers/
+# meshy_derive.py matches and paints hammer heads with, so levelling the
+# slabs never changes which hammer a material's is made from
+PAINTED = OUT / "painted"
 SHEET = HERE / "out" / "sheet.png"
 
 
@@ -80,9 +88,18 @@ def _paint(name: str):
     N = Noise(zlib.crc32(name.encode()))
     o = RECIPES[name](s, N)
     maps = finish(s, o)
-    # dark and pale recipes into a range the light can show (levels.py)
-    maps["Color"] = level(maps["Color"])
+    painted = maps["Color"]
+    glow = None
+    if "Emissive" in maps:
+        # no glitter: glowing specks a texel or two across go (style.py)
+        maps["Emissive"] = deglitter(maps["Emissive"])
+        glow = np.clip(maps["Emissive"] * 4, 0, 1)
+    # dark and pale recipes into a range the light can show (levels.py),
+    # painted in the workspace's style (style.py), and no black left
+    maps["Color"] = lift(style_slab(level(painted), maps["Normal"], glow))
     files = {} if _DRY else save(maps, OUT, stem(name))
+    if not _DRY:
+        save({"Color": painted}, PAINTED, stem(name))
     entry = {
         "maps": sorted(files),
         "tint": [round(float(v), 4) for v in o.tint],
