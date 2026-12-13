@@ -82,15 +82,10 @@ function Actions.sellRarity(rarityId: string)
 	Net.event("SellRarity"):FireServer(rarityId)
 end
 
--- Craft a hammer from the stash. The server checks the recipe; the new
--- hammer shows when its copy of the profile arrives.
-function Actions.craft(templateId: string)
-	Net.event("Craft"):FireServer(templateId)
-end
-
--- Boosts one recipe's materials at the bench (nil: no boost).
-function Actions.boost(templateId: string?)
-	Net.event("Boost"):FireServer(templateId or false)
+-- Build a hammer from three stash keys (Logic/Build). The server checks
+-- them; the new hammer shows when its copy of the profile arrives.
+function Actions.build(head: string, handle: string, socket: string)
+	Net.event("Build"):FireServer(head, handle, socket)
 end
 
 -- AUTO on or off. The hammer strikes by itself (RunController) on nails

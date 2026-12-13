@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Materials = require(Shared.Logic.Materials)
 local Hammers = require(Shared.Logic.Hammers)
+local Build = require(Shared.Logic.Build)
 local Format = require(Shared.Logic.Format)
 local Types = require(Shared.Types)
 local Bevel = require(Shared.Bevel)
@@ -395,7 +396,7 @@ local function resetAttributes(station: Model)
 	station:SetAttribute("StrikeNail", 1)
 	station:SetAttribute("StrikeSeq", 0)
 	station:SetAttribute("Snapped", false)
-	station:SetAttribute("HammerTemplate", Config.STARTER_HAMMER)
+	station:SetAttribute("HammerTemplate", Build.template(Config.STARTER_BUILD).id)
 end
 
 -- The plank lies on a stack of thick, ever wider planks laid straight on
@@ -2265,7 +2266,8 @@ function Stations.setHammer(player: Player, hammer: HammerData)
 	if not station then
 		return
 	end
-	station:SetAttribute("HammerTemplate", hammer.template)
+	-- the build's id ("b:head|handle|socket"): clients draw the hammer from it
+	station:SetAttribute("HammerTemplate", Hammers.template(hammer).id)
 end
 
 ---------------------------------------------------------------------------

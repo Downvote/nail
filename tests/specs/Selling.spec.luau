@@ -5,9 +5,12 @@ return function(T)
 	local Config = T.requireSrc("shared/Config")
 	local Hammers = T.requireSrc("shared/Logic/Hammers")
 	local Selling = T.requireSrc("shared/Logic/Selling")
+	local Build = T.requireSrc("shared/Logic/Build")
 
+	-- A hammer of one material in every slot ("rusty": the starter build).
 	local function hammer(id: string, template: string)
-		return { id = id, template = template }
+		local parts = Build.fromTemplate(template)
+		return { id = id, head = parts.head, handle = parts.handle, socket = parts.socket }
 	end
 
 	-- A profile with just the fields selling reads.
@@ -115,45 +118,54 @@ return function(T)
 	end)
 
 	describe("cleanFound", function()
-		it("keeps known kinds and adds every owned hammer's kind", function()
+		it("keeps real parts and adds every part of every owned hammer", function()
 			local found = Selling.cleanFound(
-				{ fossil = true, nope = true, void = false, [3] = true },
+				{
+					fossil = true,
+					["oak:gilded"] = true,
+					nope = true,
+					["oak:nope"] = true,
+					void = false,
+					[3] = true,
+				},
 				{ hammer("h1", "rusty"), hammer("h2", "dragonscale") }
 			)
 			expect(found.fossil).toBe(true)
-			expect(found.rusty).toBe(true)
+			expect(found["oak:gilded"]).toBe(true)
 			expect(found.dragonscale).toBe(true)
-			expect(found.nope).toBe(nil) -- not a template
-			expect(found.void).toBe(nil) -- not true
-			local n = 0
-			for _ in found do
-				n += 1
+			for _, key in Config.STARTER_BUILD do
+				expect(found[key]).toBe(true)
 			end
-			expect(n).toBe(3)
+			expect(found.nope).toBe(nil) -- not a material
+			expect(found["oak:nope"]).toBe(nil) -- not a mutation
+			expect(found.void).toBe(nil) -- not true
 		end)
 
 		it("rebuilds from the rack when the stored set is missing or malformed", function()
-			local hammers = { hammer("h1", "rusty"), hammer("h2", "pine"), hammer("h3", "ghost") }
+			local hammers = {
+				hammer("h1", "pine"),
+				{ id = "h2", head = "ghost", handle = "oak", socket = "oak" },
+			}
 			local function check(raw: any)
 				local found = Selling.cleanFound(raw, hammers)
-				expect(found.rusty).toBe(true)
 				expect(found.pine).toBe(true)
-				expect(found.ghost).toBe(nil) -- an unknown template isn't counted
+				expect(found.oak).toBe(true)
+				expect(found.ghost).toBe(nil) -- not a material
 			end
 			check(nil)
-			check("rusty")
+			check("pine")
 			check(5)
 			check({})
-			check({ "rusty", "pine" }) -- a list, not a set
+			check({ "pine", "oak" }) -- a list, not a set
 		end)
 
-		it("remembers a kind after its last hammer is sold", function()
-			local p = profile({ hammer("h1", "rusty"), hammer("h2", "pine") }, "h1")
+		it("remembers a part after its last hammer is sold", function()
+			local p = profile({ hammer("h1", "rusty"), hammer("h2", "fossil") }, "h1")
 			p.found = Selling.cleanFound(nil, p.hammers)
-			Selling.removeHammers(p, Selling.planRarity(p, "Common").ids)
+			Selling.removeHammers(p, Selling.planRarity(p, "Rare").ids)
 			local found = Selling.cleanFound(p.found, p.hammers)
 			expect(#p.hammers).toBe(1)
-			expect(found.pine).toBe(true)
+			expect(found.fossil).toBe(true)
 		end)
 	end)
 end

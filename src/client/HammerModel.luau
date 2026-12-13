@@ -17,10 +17,16 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local HammerAssets = require(Shared.HammerAssets)
 local HammerMesh = require(Shared.HammerMesh)
+local SocketMesh = require(Shared.SocketMesh)
+local SlabSkin = require(Shared.SlabSkin)
+local TextureIds = require(Shared.TextureIds)
 local Signal = require(Shared.Signal)
 local Bevel = require(Shared.Bevel)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
+local Build = require(Shared.Logic.Build)
+local Materials = require(Shared.Logic.Materials)
+local Parts = require(Shared.Logic.Parts)
 local Surface = require(script.Parent.Surface)
 
 local MAX_SIZE = 1.6 -- the largest a hammer is drawn (see Hammers.size)
@@ -171,6 +177,8 @@ end
 ---------------------------------------------------------------------------
 local MESH_FOLDER = "HammerMeshes"
 local LOOK_FOLDER = "HammerLooks"
+local SOCKET_FOLDER = "SocketMeshes"
+local SOCKET_LOOKS = "SocketLooks"
 
 type MeshSource = {
 	id: string,
@@ -228,6 +236,9 @@ end
 ReplicatedStorage.ChildAdded:Connect(function(child)
 	if child.Name == MESH_FOLDER then
 		watchMeshes(child)
+	elseif child.Name == SOCKET_FOLDER then
+		-- arrives whole (Server.SocketMeshes parents it once filled)
+		HammerModel.LibraryChanged:Fire("*")
 	end
 end)
 
@@ -248,6 +259,7 @@ local TAPER = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis) -- 
 local TAPER_FLAT = CFrame.fromMatrix(Vector3.zero, Vector3.zAxis, Vector3.yAxis) -- narrows in Y
 
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+local SPARKLE_ROUND = TextureIds.FxGlow -- a soft round dot
 
 -- Newer materials fall back to older look-alikes on engines without them.
 local FALLBACKS: { [string]: string } = {
@@ -1587,6 +1599,210 @@ local function fromMesh(b: Builder, m: MeshSource)
 end
 
 ---------------------------------------------------------------------------
+-- Built hammers (Logic/Build): the head of the head material's hammer, the
+-- handle of the handle material's (cut short if it reached up into its own
+-- head) and a socket of the socket material's kind where they meet, all
+-- from Shared.SocketMesh's measurements. The socket's fitting is metal of
+-- the socket material's rarity; its core wears the material's slab, and
+-- its round glowing pieces the slab's glow. A mutated part is tinted the
+-- mutation's colour and sparkles.
+---------------------------------------------------------------------------
+type BuildSource = {
+	parts: Types.BuildParts,
+	head: MeshSource,
+	handle: MeshSource,
+}
+
+local function buildSource(templateId: string): BuildSource?
+	local parts = Build.fromId(templateId)
+	if not parts then
+		return nil
+	end
+	local headMat = Parts.parse(parts.head)
+	local handleMat = Parts.parse(parts.handle)
+	if not headMat or not handleMat then
+		return nil
+	end
+	local headSrc = meshSource(headMat.hammer)
+	local handleSrc = meshSource(handleMat.hammer)
+	if not headSrc or not handleSrc then
+		return nil
+	end
+	return { parts = parts, head = headSrc, handle = handleSrc }
+end
+
+local function socketPart(name: string): MeshPart?
+	local folder = ReplicatedStorage:FindFirstChild(SOCKET_FOLDER)
+	local part = folder and folder:FindFirstChild(name)
+	return if part and part:IsA("MeshPart") then part else nil
+end
+
+local function socketLook(name: string): SurfaceAppearance?
+	local folder = ReplicatedStorage:FindFirstChild(SOCKET_LOOKS)
+	local appearance = folder and folder:FindFirstChild(name)
+	return if appearance and appearance:IsA("SurfaceAppearance") then appearance else nil
+end
+
+local function tint(part: BasePart, mutation: Types.MutationDef?)
+	if not mutation then
+		return
+	end
+	local color = Color3.fromHex(mutation.color)
+	local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
+	if appearance then
+		-- SurfaceAppearance.Color multiplies the colour map (newer engines)
+		pcall(function()
+			(appearance :: any).Color = Color3.new(1, 1, 1):Lerp(color, 0.45)
+		end)
+	end
+	part.Color = part.Color:Lerp(color, 0.45)
+end
+
+-- Round, camera-facing glints over a mutated part.
+local function sparkle(b: Builder, part: BasePart, mutation: Types.MutationDef?)
+	if not mutation or b.preview then
+		return
+	end
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "MutationSparkle"
+	emitter.Texture = SPARKLE_ROUND
+	emitter.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(Color3.fromHex(mutation.color), 0.6))
+	emitter.LightEmission = 0.6
+	emitter.Orientation = Enum.ParticleOrientation.FacingCamera
+	emitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.12 * b.s),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	emitter.Transparency = NumberSequence.new(0.15)
+	emitter.Lifetime = NumberRange.new(0.5, 0.9)
+	emitter.Rate = 6
+	emitter.Speed = NumberRange.new(0.05, 0.2)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Shape = Enum.ParticleEmitterShape.Box
+	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	emitter.LockedToPart = true
+	emitter.Parent = part
+end
+
+local function fromBuild(b: Builder, src: BuildSource)
+	local s = b.s
+	local hm, gm = src.head, src.handle
+	local _, headMut = Parts.parse(src.parts.head)
+	local _, handleMut = Parts.parse(src.parts.handle)
+	local socketMat, socketMut = Parts.parse(src.parts.socket)
+	local headLook = Config.HAMMER_BY_ID[hm.id]
+	local handleLook = Config.HAMMER_BY_ID[gm.id]
+
+	-- the head, as its own hammer draws it
+	local head = hm.head:Clone()
+	head.Size = hm.head.Size * s
+	wear(head, hm)
+	add(
+		b,
+		head,
+		CFrame.new(hm.head.Position * s) * hm.head.CFrame.Rotation,
+		unpainted(if hm.look and headLook then headLook.headColor else nil),
+		"face"
+	)
+	tint(head, headMut)
+	sparkle(b, head, headMut)
+	local info = hm.info
+	b.R = info.radius * s
+	b.faceOffset = -info.face * s
+	b.body = {
+		x0 = info.body.x0 * s,
+		x1 = info.body.x1 * s,
+		hy = info.body.hy * s,
+		hz = info.body.hz * s,
+	}
+	b.core = head
+
+	-- the handle, moved so its centre line and top meet the head's
+	local fh = SocketMesh.hammers[hm.id]
+	local fg = SocketMesh.hammers[gm.id]
+	local gripSource: MeshPart = gm.handle
+	if fg and fg.trim and hm.id ~= gm.id then
+		gripSource = socketPart(`HammerTrim_{gm.id}`) or gm.handle
+	end
+	local shift = Vector3.zero
+	if fh and fg then
+		shift =
+			Vector3.new(fh.axis.X * s - fg.axis.X, fh.axis.Y * s - fg.axis.Y, fh.seat * s - fg.seat)
+	end
+	local grip = gripSource:Clone()
+	wear(grip, gm)
+	add(
+		b,
+		grip,
+		CFrame.new(shift) * gripSource.CFrame,
+		unpainted(if gm.look and handleLook then handleLook.handleColor else nil),
+		"handle"
+	)
+	tint(grip, handleMut)
+	sparkle(b, grip, handleMut)
+
+	-- the socket where they meet
+	if not (socketMat and fh and fg) then
+		return
+	end
+	local k = math.clamp(
+		SocketMesh.grow * fg.collar / SocketMesh.c0,
+		SocketMesh.scale[1],
+		SocketMesh.scale[2]
+	)
+	local at = Vector3.new(fh.axis.X * s, fh.axis.Y * s, fh.socket * s)
+	local order = Materials.rarity(socketMat).order
+	local tier = SocketMesh.tiers[math.clamp(order, 1, #SocketMesh.tiers)]
+	local slab = SlabSkin.look(socketMat.id)
+	local base = Color3.fromHex(socketMat.color)
+	for _, group in { "Fit", "Core", "Glow" } do
+		local piece = socketPart(`Socket_{socketMat.family}_{group}`)
+		if not piece then
+			continue
+		end
+		local part = piece:Clone()
+		part.Size = piece.Size * k
+		local skin: Look
+		if group == "Fit" then
+			local fit = socketLook(`SocketFit{tier}`)
+			if fit then
+				fit:Clone().Parent = part
+			end
+			skin = { material = Enum.Material.Metal, color = Color3.new(1, 1, 1), transparency = 0 }
+		else
+			if slab then
+				local worn = slab:Clone()
+				if group == "Core" then
+					pcall(function()
+						(worn :: any).EmissiveStrength = 0
+					end)
+				end
+				worn.Parent = part
+			end
+			skin = {
+				material = if slab
+					then Enum.Material.SmoothPlastic
+					else materialOf(socketMat.robloxMaterial),
+				color = if slab then Color3.new(1, 1, 1) else base,
+				transparency = 0,
+			}
+			if group == "Glow" and not slab then
+				skin.material = Enum.Material.Neon
+				skin.color = Color3.fromHex(socketMat.accent or socketMat.color)
+			end
+		end
+		add(b, part, CFrame.new(at + piece.Position * k) * piece.CFrame.Rotation, skin, "accent")
+		if group ~= "Fit" then
+			tint(part, socketMut)
+			if group == "Core" then
+				sparkle(b, part, socketMut)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
 -- Weathering
 ---------------------------------------------------------------------------
 -- How far a part reaches along `direction` from its centre.
@@ -1726,8 +1942,9 @@ end
 -- Building and posing
 ---------------------------------------------------------------------------
 function HammerModel.key(templateId: string, size: number): string
-	local source = if meshSource(templateId)
-		then "|mesh"
+	local source = if buildSource(templateId)
+		then (if socketPart("Socket_wood_Fit") then "|built" else "|bare")
+		elseif meshSource(templateId) then "|mesh"
 		elseif librarySource(templateId) then "|lib"
 		else ""
 	return templateId .. "|" .. tostring(math.floor(size * 100 + 0.5)) .. source
@@ -1742,9 +1959,21 @@ function HammerModel.build(
 	preview: boolean?,
 	detailed: boolean?
 ): Built
-	local template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
+	local built = buildSource(templateId)
+	local parts = Build.fromId(templateId)
+	local template: HammerTemplate
+	if built then
+		template = Build.template(built.parts)
+	elseif parts then
+		-- the meshes aren't here yet: the head material's own hammer for now
+		local headMat = Parts.parse(parts.head)
+		template = (headMat and Config.HAMMER_BY_ID[headMat.hammer])
+			or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
+	else
+		template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
+	end
 	local s = math.clamp(size, 0.5, MAX_SIZE)
-	local mesh = meshSource(template.id)
+	local mesh = if built then built.head else meshSource(template.id)
 	local source = if mesh then nil else librarySource(template.id)
 	local model = if source then source:Clone() else Instance.new("Model")
 	model.Name = template.name
@@ -1773,7 +2002,10 @@ function HammerModel.build(
 		gripEnd = nil,
 		bandAt = nil,
 	}
-	if mesh then
+	if built then
+		fromBuild(b, built)
+		b.painted = true
+	elseif mesh then
 		fromMesh(b, mesh)
 		b.painted = true
 	elseif source then
@@ -1787,7 +2019,7 @@ function HammerModel.build(
 			generic(b, template)
 		end
 	end
-	local aura = AURAS[template.id]
+	local aura = if built then nil else AURAS[template.id]
 	if aura then
 		aura(b)
 	end
@@ -1804,8 +2036,9 @@ function HammerModel.build(
 		inst.Parent = core
 	end
 	local cframes = table.create(#b.parts, CFrame.identity)
-	local handleColor = if mesh
-		then Color3.fromHex(template.handleColor)
+	local handleColor = if built
+		then Color3.fromHex((Config.HAMMER_BY_ID[built.handle.id] or template).handleColor)
+		elseif mesh then Color3.fromHex(template.handleColor)
 		else Color3.fromHex("#8A6A4A")
 	for i, part in b.parts do
 		if mesh then
@@ -1834,7 +2067,15 @@ function HammerModel.build(
 end
 
 function HammerModel.fromData(hammer: HammerData, preview: boolean?): Built
-	return HammerModel.build(hammer.template, Hammers.size(hammer), preview)
+	return HammerModel.build(Hammers.template(hammer).id, Hammers.size(hammer), preview)
+end
+
+-- A template's drawn size (Hammers.size, from its rarity).
+function HammerModel.sizeOf(templateId: string): number
+	local parts = Build.fromId(templateId)
+	local template = if parts then Build.template(parts) else Config.HAMMER_BY_ID[templateId]
+	local rarity = template and Config.RARITY_BY_ID[template.rarity]
+	return 1 + 0.05 * ((if rarity then rarity.order else 1) - 1)
 end
 
 -- An attachment on the core part at a point given in hammer space.

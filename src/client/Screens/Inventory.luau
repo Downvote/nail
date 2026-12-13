@@ -1,28 +1,27 @@
 --!strict
--- The Hammers tab, after its four reference screens. Four tabs along the
--- top (Hammers, Materials, Crafting, No Ingredients), each page with its
--- heading (a round badge, the title, a line under it and the gold rule).
+-- The Hammers tab, after its reference: a back button and the "Hammers"
+-- banner along the top (the menu draws the coin pill), and three panels.
 --
---   Hammers     Categories on the left (All Hammers, Equipped, Favorites,
---               Recent, with counts), rarity checkboxes with counts and a
---               Craft Hammers button; a searchable, sortable 4 x 4 grid of
---               hammer cards (rarity tint, star, name, "1 in X") in pages;
---               and the picked hammer on the right: its preview, rarity,
---               material, chance and copies owned, stats (its luck is the
---               bench's while it's equipped), special
---               effect, and Equip / Sell. Ticking rarities also offers to
---               sell every plain hammer of them (under the grid).
---   Materials   Every material, commonest first, five to a row: its slab in
---               3D, its name, "1 in X" ("???" until you break one) and
---               how many are in your stash.
---   Crafting    The hammers you hold some of the recipe for, the most held
---               first, and each one's recipe (Screens/Collection).
---   No Ingredients  The hammers you hold nothing of the recipe for, greyed.
+--   Left    Owned / All. Owned lists your hammers, the equipped one first
+--           then rarest first, each row its 3D preview, name and rarity in
+--           stars; the picked row is gold and offers Equip and Sell. A
+--           locked "???" row at the end leads to building another. All
+--           lists every material's own hammer (three of it), "???" until
+--           you have broken that material.
+--   Centre  The picked hammer (or, once Head, Handle and Socket are all
+--           chosen, the hammer they would make): its name, stars, a
+--           turning preview, Power / Control / Luck and its Ability.
+--   Right   Build / Materials. Build has the three slots, Head (Power) +
+--           Handle (Control) + Socket (Luck & Ability), Combine, and Auto
+--           Add, which fills them with the best of the stash
+--           (Build.autoAdd). Tapping a slot opens Materials sorted best
+--           for that slot; tapping a material there puts it in that slot
+--           (or, with no slot picked, the slot it specialises in).
 --
--- Everything is placed in the references' pixels (Forge.box on the
--- 1672 x 941 screen); the tab strip and headings move a little between the
--- pages, as the references draw them. The grid reuses its cards, so paging
--- and filtering only re-point previews; while the tab is hidden a changed
+-- Everything is placed in the reference's pixels (Forge.box on the
+-- 1672 x 941 screen). Both lists draw only the rows in view (a few pooled
+-- rows re-pointed as they scroll), so a stash or a catalogue of hundreds
+-- costs no more than a page of them. While the tab is hidden a changed
 -- profile waits until it opens.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,7 +33,8 @@ local Hammers = require(Shared.Logic.Hammers)
 local Effects = require(Shared.Logic.Effects)
 local Format = require(Shared.Logic.Format)
 local Materials = require(Shared.Logic.Materials)
-local Selling = require(Shared.Logic.Selling)
+local Build = require(Shared.Logic.Build)
+local Parts = require(Shared.Logic.Parts)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -42,197 +42,128 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
-local Collection = require(script.Parent.Collection)
 
 type HammerData = Types.HammerData
 type Profile = Types.Profile
+type Slot = Types.Slot
 type Rect = Forge.Rect
 
-type SubTab = "hammers" | "materials" | "collection" | "missing"
-type Category = "all" | "equipped" | "favorites" | "recent"
-type Slot = {
+type ListMode = "owned" | "all"
+type RightTab = "build" | "materials"
+-- one entry of the left list
+type Entry = {
+	hammer: HammerData?, -- nil: a locked "???" row
+	owned: boolean,
+}
+type Row = {
 	frame: Frame,
 	fill: UIGradient,
 	rim: UIStroke,
 	preview: Frame,
 	name: TextLabel,
-	chance: TextLabel,
-	star: TextButton,
-	starIcon: Frame,
+	stars: { Frame },
+	lock: Frame,
 	check: Frame,
-	id: string?, -- the hammer it shows
+	equip: TextButton,
+	sell: TextButton,
+	setSell: (boolean) -> (),
+	index: number?, -- into the list it shows
+	shown: Forge.Shown?,
 }
-type Sort = { label: string, cmp: (HammerData, HammerData) -> boolean }
-type Tabs = { y: { number }, x: { { number } } }
+type Card = {
+	frame: Frame,
+	rim: UIStroke,
+	slab: Frame,
+	name: TextLabel,
+	stat: TextLabel,
+	count: TextLabel,
+	index: number?,
+	material: string?, -- whose slab is showing
+}
+type SlotView = {
+	button: TextButton,
+	icon: Frame,
+	plus: Frame,
+	slab: Frame,
+	part: TextLabel,
+	label: TextLabel,
+	rim: UIStroke,
+	material: string?,
+}
 
 local Inventory = {}
 
 local SCREEN = Forge.SCREEN
 local RC = Forge.REF_C
-local RECENT = 15 -- hammers the Recent category holds
-local PER_PAGE = 16
 local CREAM = RC.cream
 local DARK_INK = Color3.fromHex("#3A2208")
+local MUTED = Color3.fromHex("#C9AE9C")
+local GOLD_TEXT = Color3.fromHex("#FFD24A")
+local PEACH = Color3.fromHex("#E9C3AD")
+local PANEL_TOP = Color3.fromHex("#3B2624")
+local PANEL_BOTTOM = Color3.fromHex("#321F1E")
+local INSET = Color3.fromHex("#2A1A19")
+local INSET_RIM = Color3.fromHex("#574038")
 
-local SUBTABS: { { id: SubTab, label: string, icon: string } } = {
-	{ id = "hammers", label = "Hammers", icon = "tabHammer" },
-	{ id = "materials", label = "Materials", icon = "tabCubes" },
-	{ id = "collection", label = "Crafting", icon = "tabChest" },
-	{ id = "missing", label = "No Ingredients", icon = "lock" },
-}
--- where each page's reference draws the four tabs
-local TABS_AT: { [SubTab]: Tabs } = {
-	hammers = { y = { 18, 77 }, x = { { 260, 531 }, { 542, 815 }, { 828, 1106 }, { 1117, 1410 } } },
-	materials = {
-		y = { 15, 78 },
-		x = { { 259, 543 }, { 556, 836 }, { 850, 1132 }, { 1145, 1433 } },
-	},
-	collection = {
-		y = { 13, 71 },
-		x = { { 242, 500 }, { 515, 782 }, { 797, 1081 }, { 1096, 1373 } },
-	},
-}
-TABS_AT.missing = TABS_AT.collection
-local HEADINGS: { [SubTab]: Forge.HeadingSpec } = {
-	hammers = {
-		badge = "badgeAnvil",
-		badgeBox = { 55, 75, 140, 155 },
-		title = "Hammer Inventory",
-		titleBox = { 158, 87, 640, 134 },
-		subtitle = "Browse and manage your hammers.",
-		subtitleBox = { 163, 135, 640, 155 },
-		rule = { 575, 1085, 122.5, 833 },
-		ruleLook = { icon = 36.5, gap = 35, thick = 4 },
-	},
-	materials = {
-		badge = "badgeCubes",
-		badgeBox = { 59, 96, 147, 184 },
-		title = "Materials",
-		titleBox = { 164, 87.5, 580, 145.5 },
-		subtitle = "Everything you can break, and how rare it is.",
-		subtitleBox = { 167, 151, 760, 174 },
-		rule = { 515, 1195, 132.5, 854 },
-		ruleLook = { icon = 43, gap = 41, thick = 5 },
-	},
-	collection = {
-		badge = "badgeCube",
-		badgeBox = { 94, 94, 183, 183 },
-		title = "Crafting",
-		titleBox = { 209, 84.5, 580, 141.5 },
-		subtitle = "The recipes you hold the most of come first.",
-		subtitleBox = { 210, 141.5, 680, 166.5 },
-		rule = { 465, 1325, 126.5, 836 },
-		ruleLook = { icon = 42, gap = 39, thick = 4 },
-	},
-	missing = {
-		badge = "badgeCube",
-		badgeBox = { 94, 94, 183, 183 },
-		title = "No Ingredients",
-		titleBox = { 209, 84.5, 640, 141.5 },
-		subtitle = "Hammers you hold nothing toward yet.",
-		subtitleBox = { 210, 141.5, 680, 166.5 },
-		rule = { 465, 1325, 126.5, 836 },
-		ruleLook = { icon = 42, gap = 39, thick = 4 },
-	},
-}
+-- the reference's boxes
+local LEFT = Forge.rect(27, 123, 452, 885)
+local CENTRE = Forge.rect(471, 123, 955, 885)
+local RIGHT = Forge.rect(977, 135, 1660, 872)
+local LIST = Forge.rect(40, 236, 440, 872) -- the scrolling rows
+local ROW_X0, ROW_X1 = 47, 430
+local ROW_H = 120
+local ROW_STEP = 139
+local ROW = Forge.rect(ROW_X0, 0, ROW_X1, ROW_H) -- a row, in its own box
+local ROW_POOL = 7
+local GRID = Forge.rect(997, 290, 1640, 860) -- the materials' scrolling cards
+local CARD_W, CARD_H = 200, 172
+local CARD_GAP = 14
+local CARD_COLUMNS = 3
+local CARD = Forge.rect(0, 0, CARD_W, CARD_H)
+local CARD_POOL = 15
+local STARS_MAX = 8
 
--- the Hammers page's three panels
-local LEFT = Forge.rect(28, 176, 345, 834)
-local CENTRE = Forge.rect(360, 176, 1080, 834)
-local RIGHT = Forge.rect(1092, 177, 1650, 830)
--- the grid's cards: four columns and four rows
-local CARD_X = { 381, 555, 729, 903 }
-local CARD_W = 164
-local CARD_Y = { 256, 389, 522, 655 }
-local CARD_H = 123
-
-local function idNumber(hammer: HammerData): number
-	return tonumber(string.match(hammer.id, "%d+")) or 0
-end
-
-local SORTS: { Sort } = {
-	{ label = "Rarity (High → Low)", cmp = Hammers.compare },
-	{
-		label = "Rarity (Low → High)",
-		cmp = function(a, b)
-			return Hammers.compare(b, a)
-		end,
-	},
-	{
-		label = "Power (High → Low)",
-		cmp = function(a, b)
-			local pa, pb = Hammers.power(a), Hammers.power(b)
-			if pa ~= pb then
-				return pa > pb
-			end
-			return Hammers.compare(a, b)
-		end,
-	},
-	{
-		label = "Luck (High → Low)",
-		cmp = function(a, b)
-			local la, lb = Hammers.stats(a).luck, Hammers.stats(b).luck
-			if la ~= lb then
-				return la > lb
-			end
-			return Hammers.compare(a, b)
-		end,
-	},
-	{
-		label = "Newest First",
-		cmp = function(a, b)
-			local na, nb = idNumber(a), idNumber(b)
-			if na ~= nb then
-				return na > nb
-			end
-			return Hammers.compare(a, b)
-		end,
-	},
-	{
-		label = "Name (A → Z)",
-		cmp = function(a, b)
-			local ta, tb = Hammers.template(a).name, Hammers.template(b).name
-			if ta ~= tb then
-				return ta < tb
-			end
-			return a.id < b.id
-		end,
-	},
+local SLOTS: { { slot: Slot, x0: number, icon: string, stat: string } } = {
+	{ slot = "head", x0 = 1028, icon = "partHead", stat = "Power" },
+	{ slot = "handle", x0 = 1236, icon = "partHandle", stat = "Control" },
+	{ slot = "socket", x0 = 1445, icon = "partSocket", stat = "Luck & Ability" },
 }
-local NEWEST = 5 -- the sort Recent uses
+local SLOT_W = 164
+local SLOT_Y0, SLOT_Y1 = 337, 537
+
+-- the slot a material goes in when no slot is picked: its specialty's
+local SPECIALTY_SLOT: { [string]: Slot } = {
+	power = "head",
+	control = "handle",
+	luck = "socket",
+	ability = "socket",
+}
 
 -- what's showing
-local sub: SubTab = "hammers"
-local category: Category = "all"
-local rarityFilter: { [string]: boolean } = {}
-local search = ""
-local sortIndex = 1
-local pageIndex = 1
-local selected: string? = nil -- hammer id
+local listMode: ListMode = "owned"
+local rightTab: RightTab = "build"
+local selected: string? = nil -- a hammer id, or "all:<material>"
+local picks: Build.Picks = {}
+local activeSlot: Slot? = nil -- the slot Materials is choosing for
 local sellArmed: string? = nil
-local bulkArmed = false
 
 local refs: { [string]: any } = {}
 local page: Frame? = nil
-local slots: { Slot } = {}
-local previews: { [string]: Forge.Shown } = {}
+local rows: { Row } = {}
+local cards: { Card } = {}
+local slotViews: { [Slot]: SlotView } = {}
+local entries: { Entry } = {}
+local stashKeys: { string } = {}
 local detailShown: Forge.Shown? = nil
-local categoryRows: { [Category]: { frame: TextButton, count: TextLabel, name: TextLabel } } = {}
-local rarityRows: { [string]: { tick: Frame, box: Frame, count: TextLabel } } = {}
-local subButtons: { [SubTab]: TextButton } = {}
-local subPages: { [SubTab]: GuiObject } = {}
-local headings: { [SubTab]: Frame } = {}
-local materialCards: { [string]: { [string]: any } } = {}
-local statColumns: { { icon: Frame, name: TextLabel, value: TextLabel } } = {}
-local openList: GuiObject? = nil
-local subListeners: { () -> () } = {}
+local listButtons: { [ListMode]: TextButton } = {}
+local tabButtons: { [RightTab]: TextButton } = {}
+local tabIcons: { [RightTab]: Frame } = {}
 
 local rebuild: () -> ()
 
 ---------------------------------------------------------------------------
 -- Small parts
 ---------------------------------------------------------------------------
--- Lettering at a reference box inside `rect`.
 local function word(
 	parent: GuiObject,
 	rect: Rect,
@@ -247,7 +178,6 @@ local function word(
 	return Forge.label(Forge.box(rect, x0, y0, x1, y1, props), outline)
 end
 
--- A plain frame at a reference box inside `rect`.
 local function box(
 	parent: GuiObject,
 	rect: Rect,
@@ -266,6 +196,58 @@ local function box(
 	return UI.new("Frame", p) :: Frame
 end
 
+-- The reference's panels: flat dark brown, a thin peach rim, no glow. The
+-- side panels go without the rim ("remove the outermost border for the
+-- leftmost tab and the rightmost tab"); only the centre keeps it.
+local function panel(
+	parent: GuiObject,
+	rect: Rect,
+	name: string,
+	radius: number?,
+	rimless: boolean?
+): Frame
+	local frame = Forge.inset(
+		Forge.box(SCREEN, rect.x0, rect.y0, rect.x1, rect.y1, {
+			Name = name,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			Parent = parent,
+		}),
+		Color3.new(1, 1, 1),
+		PEACH,
+		radius or 30,
+		3
+	)
+	UI.new("UIGradient", {
+		Color = ColorSequence.new(PANEL_TOP, PANEL_BOTTOM),
+		Rotation = 90,
+		Parent = frame,
+	})
+	local rim = frame:FindFirstChild("Rim")
+	if rimless and rim then
+		rim:Destroy()
+	end
+	return frame
+end
+
+local function icon(
+	name: string,
+	parent: GuiObject,
+	rect: Rect,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	color: Color3,
+	accent: Color3?
+): Frame
+	return Forge.refIcon(name, rect, x0, y0, x1, y1, {
+		Color = color,
+		Accent = accent or color,
+		ZIndex = parent.ZIndex + 1,
+		Parent = parent,
+	})
+end
+
 -- An invisible button over the whole of `parent`.
 local function hit(parent: GuiObject, onClick: () -> ()): TextButton
 	local button = UI.new("TextButton", {
@@ -273,269 +255,217 @@ local function hit(parent: GuiObject, onClick: () -> ()): TextButton
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Text = "",
-		ZIndex = parent.ZIndex + 3,
+		ZIndex = parent.ZIndex + 2,
 		Parent = parent,
 	}) :: TextButton
 	button.Activated:Connect(onClick)
 	return button
 end
 
--- A thin line across a panel at y, fading at its ends.
-local function divider(parent: GuiObject, rect: Rect, x0: number, x1: number, y: number)
-	local line = box(parent, rect, x0, y - 1, x1, y + 1, {
-		Name = "Divider",
-		BackgroundColor3 = Color3.fromHex("#8C6A50"),
-		BackgroundTransparency = 0.2,
-	})
-	UI.new("UIGradient", {
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.6),
-			NumberSequenceKeypoint.new(0.15, 0),
-			NumberSequenceKeypoint.new(0.85, 0),
-			NumberSequenceKeypoint.new(1, 0.6),
+-- A pill with an icon at its left and its word beside it.
+local function iconPill(
+	parent: GuiObject,
+	rect: Rect,
+	text: string,
+	iconName: string,
+	style: Forge.PillStyle,
+	onClick: () -> ()
+): (TextButton, Frame, (boolean) -> ())
+	local button, setEnabled = Forge.pill(
+		Forge.box(SCREEN, rect.x0, rect.y0, rect.x1, rect.y1, {
+			Name = text,
+			Text = text,
+			ZIndex = parent.ZIndex + 1,
+			Parent = parent,
 		}),
-		Parent = line,
+		style,
+		onClick,
+		18
+	)
+	local label = button:FindFirstChild("Label") :: TextLabel
+	label.AnchorPoint = Vector2.new(0, 0.5)
+	label.Position = UDim2.fromScale(0.44, 0.5)
+	label.Size = UDim2.fromScale(0.52, 0.5)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	local glyph = Forge.icon(iconName, {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(0.4, 0.5),
+		Size = UDim2.fromScale(0.82, 0.82),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = CREAM,
+		Accent = CREAM,
+		ZIndex = button.ZIndex + 1,
+		Parent = button,
 	})
+	return button, glyph, setEnabled
 end
 
--- "Celestial Ore Hammer" -> "Celestial Ore\nHammer", as the cards set it.
-local function twoLines(name: string): string
-	local head = string.match(name, "^(.-) Hammer$")
-	return if head then `{head}\nHammer` else name
+-- Recolours a pill's icon to suit its style (dark on yellow).
+local function inkFor(style: Forge.PillStyle): Color3
+	return if style == "yolk" then DARK_INK else CREAM
 end
 
-local function closeList()
-	if openList then
-		openList:Destroy()
-		openList = nil
-	end
-end
-
----------------------------------------------------------------------------
--- Top: the four tabs and the headings
----------------------------------------------------------------------------
-local function styleSubTabs()
-	local at = TABS_AT[sub]
-	for i, tab in SUBTABS do
-		local button = subButtons[tab.id]
-		local x = at.x[i]
-		button.Position, button.Size = Forge.at(SCREEN, x[1], at.y[1], x[2], at.y[2])
-		Forge.stylePill(button, if tab.id == sub then "gold" else "tab")
-	end
-	for id, heading in headings do
-		heading.Visible = id == sub
+local function stylePill(button: TextButton, glyph: Frame?, style: Forge.PillStyle)
+	Forge.stylePill(button, style)
+	if glyph then
+		local ink = inkFor(style)
+		Forge.recolorIcon(glyph, ink, ink)
 	end
 end
 
-local function setSub(id: SubTab)
-	if sub == id then
-		return
-	end
-	sub = id
-	pageIndex = 1
-	closeList()
-	styleSubTabs()
-	rebuild()
-	for _, fn in subListeners do
-		fn()
+-- Stars in a row, as many as `count`, sized to fit `width` reference px.
+local function setStars(
+	stars: { Frame },
+	count: number,
+	rect: Rect,
+	x0: number,
+	y0: number,
+	width: number
+)
+	local size = math.min(34, width / math.max(count, 1))
+	for i, star in stars do
+		star.Visible = i <= count
+		if i <= count then
+			local x = x0 + (i - 1) * size
+			star.Position, star.Size = Forge.at(rect, x, y0, x + size * 0.94, y0 + size * 0.94)
+		end
 	end
 end
 
-local function buildTop(root: Frame)
-	for _, tab in SUBTABS do
-		local button = Forge.pill(
-			{
-				Name = tab.id,
-				Text = tab.label,
-				ZIndex = 2,
-				Parent = root,
-			},
-			"tab",
-			function()
-				setSub(tab.id)
-			end,
-			12
-		)
-		local label = button:FindFirstChild("Label") :: TextLabel
-		label.AnchorPoint = Vector2.new(0.5, 0.5)
-		label.Position = UDim2.fromScale(0.625, 0.5)
-		label.Size = UDim2.fromScale(0.62, 0.5)
-		Forge.icon(tab.icon, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.22, 0.5),
-			Size = UDim2.fromScale(0.95, 0.95),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			ZIndex = button.ZIndex + 1,
-			Parent = button,
-		})
-		subButtons[tab.id] = button
-	end
-	for id, spec in HEADINGS do
-		local holder = UI.new("Frame", {
-			Name = `Heading_{id}`,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
+local function makeStars(parent: GuiObject, rect: Rect, z: number): { Frame }
+	local stars = {}
+	for i = 1, STARS_MAX do
+		stars[i] = Forge.icon("star", {
+			Name = `Star{i}`,
+			Position = Forge.at(rect, rect.x0, rect.y0, rect.x0 + 1, rect.y0 + 1),
+			Color = GOLD_TEXT,
+			Accent = GOLD_TEXT,
+			ZIndex = z,
 			Visible = false,
-			Parent = root,
-		}) :: Frame
-		Forge.heading(holder, SCREEN, spec)
-		headings[id] = holder
+			Parent = parent,
+		})
 	end
+	return stars
+end
+
+local function rarityOrder(hammer: HammerData): number
+	return Hammers.rarityOrder(hammer)
+end
+
+-- A material's own hammer (three of it), as a hammer to preview.
+local function ownHammer(materialId: string): HammerData
+	return { id = `all:{materialId}`, head = materialId, handle = materialId, socket = materialId }
+end
+
+local function profileHammer(profile: Profile, id: string?): HammerData?
+	if not id then
+		return nil
+	end
+	for _, hammer in profile.hammers do
+		if hammer.id == id then
+			return hammer
+		end
+	end
+	return nil
+end
+
+-- The hammer the three picks would make, or nil until all are chosen.
+local function draft(): HammerData?
+	if picks.head and picks.handle and picks.socket then
+		local parts = { head = picks.head, handle = picks.handle, socket = picks.socket }
+		if Build.valid(parts) then
+			return { id = "draft", head = parts.head, handle = parts.handle, socket = parts.socket }
+		end
+	end
+	return nil
+end
+
+-- How many of `key` are left for `slot`: the stash's, less what the other
+-- slots already take.
+local function available(profile: Profile, key: string, slot: Slot?): number
+	local have = (profile.materials or {})[key] or 0
+	for _, s in Parts.SLOTS do
+		if s ~= slot and (picks :: any)[s] == key then
+			have -= 1
+		end
+	end
+	return have
+end
+
+-- What a part gives in a slot, in words ("Power 12", "Luck x2.0 + Ability").
+local function slotStat(key: string, slot: Slot): string
+	if slot == "head" then
+		return `Power {Format.number(Parts.power(key))}`
+	elseif slot == "handle" then
+		return `Control {Format.times(Parts.control(key))}`
+	end
+	local text = `Luck {Format.times(Parts.luck(key))}`
+	return if #Parts.effects(key) > 0 then text .. " + Ability" else text
+end
+
+local function nameColor(key: string): Color3
+	local _, mutation = Parts.parse(key)
+	return if mutation then Color3.fromHex(mutation.color):Lerp(CREAM, 0.25) else CREAM
 end
 
 ---------------------------------------------------------------------------
--- Hammers: the left panel
+-- Top: back, the banner
 ---------------------------------------------------------------------------
-local function setCategory(id: Category)
-	if category ~= id then
+local function buildTop(root: Frame)
+	local back = Forge.inset(
+		Forge.box(SCREEN, 25, 15, 115, 90, {
+			Name = "Back",
+			BackgroundColor3 = Color3.fromHex("#2C1C1B"),
+			Parent = root,
+		}),
+		Color3.fromHex("#2C1C1B"),
+		Color3.fromHex("#6A4C44"),
+		20,
+		2.5
+	)
+	icon("arrowBack", back, Forge.rect(25, 15, 115, 90), 46, 28, 94, 77, CREAM)
+	hit(back, function()
+		Sounds.play("click", 1.3)
+		State.setTab("work")
+	end)
+
+	-- the banner: a dark ribbon whose right end comes to a point
+	local tip = box(root, SCREEN, 478, 25, 532, 79, {
+		Name = "BannerTip",
+		BackgroundColor3 = Color3.fromHex("#2E1D1C"),
+		BackgroundTransparency = 0,
+		Rotation = 45,
+	})
+	Forge.corner(tip, 6)
+	Forge.stroke(tip, Color3.fromHex("#4E3530"), 2)
+	local banner = box(root, SCREEN, 138, 15, 505, 90, {
+		Name = "Banner",
+		BackgroundColor3 = Color3.fromHex("#2E1D1C"),
+		BackgroundTransparency = 0,
+		ZIndex = 2,
+	})
+	Forge.corner(banner, 8)
+	icon("hammer", banner, Forge.rect(138, 15, 505, 90), 168, 22, 232, 84, CREAM, CREAM)
+	word(banner, Forge.rect(138, 15, 505, 90), 250, 24, 480, 80, {
+		Text = "Hammers",
+		ZIndex = 3,
+	}, 2.5)
+end
+
+---------------------------------------------------------------------------
+-- Left: Owned / All and the rows
+---------------------------------------------------------------------------
+local function setListMode(mode: ListMode)
+	if listMode ~= mode then
 		Sounds.play("click", 1.4)
-		category = id
-		pageIndex = 1
+		listMode = mode
+		sellArmed = nil
+		local list = refs.list :: ScrollingFrame
+		list.CanvasPosition = Vector2.zero
 		rebuild()
 	end
 end
 
-local function toggleRarity(id: string)
-	Sounds.play("click", 1.4)
-	rarityFilter[id] = if rarityFilter[id] then nil else true
-	bulkArmed = false
-	pageIndex = 1
-	rebuild()
-end
-
-local CATEGORY_ROWS: { { id: Category, label: string, icon: string, y: number } } = {
-	{ id = "all", label = "All Hammers", icon = "tabHammer", y = 261.5 },
-	{ id = "equipped", label = "Equipped", icon = "checkGreen", y = 303 },
-	{ id = "favorites", label = "Favorites", icon = "starGold", y = 340 },
-	{ id = "recent", label = "Recent", icon = "clockGold", y = 376.5 },
-}
-
-local function buildLeft(root: Frame)
-	local panel = Forge.goldPanel(
-		Forge.box(SCREEN, LEFT.x0, LEFT.y0, LEFT.x1, LEFT.y1, { Name = "Left", Parent = root }),
-		24
-	)
-	Forge.refIcon("tag", LEFT, 54, 190, 100, 236, { Parent = panel })
-	word(panel, LEFT, 113, 195, 330, 227, { Text = "Categories" }, 2)
-
-	for _, row in CATEGORY_ROWS do
-		local y = row.y
-		local rowRect = Forge.rect(43, y - 20.5, 329, y + 20.5)
-		local button = UI.new(
-			"TextButton",
-			Forge.box(LEFT, rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y1, {
-				Name = row.id,
-				AutoButtonColor = false,
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				BackgroundTransparency = 1,
-				Text = "",
-				Parent = panel,
-			})
-		) :: TextButton
-		UI.new("UIGradient", { Name = "Fill", Rotation = 90, Parent = button })
-		Forge.corner(button, 10)
-		Forge.goldRim(button, Forge.RIM_BRIGHT, 2).Enabled = false
-		Forge.refIcon(row.icon, rowRect, 56, y - 17, 92, y + 17, { ZIndex = 2, Parent = button })
-		local name = word(button, rowRect, 106, y - 12.5, 260, y + 12.5, {
-			Name = "Name",
-			Text = row.label,
-			ZIndex = 2,
-		}, 1.5)
-		local count = word(button, rowRect, 250, y - 12.5, 314, y + 12.5, {
-			Name = "Count",
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Text = "0",
-			ZIndex = 2,
-		}, 1.5)
-		button.Activated:Connect(function()
-			setCategory(row.id)
-		end)
-		categoryRows[row.id] = { frame = button, count = count, name = name }
-	end
-	divider(panel, LEFT, 51, 322, 407)
-
-	Forge.refIcon("layers", LEFT, 54, 412, 100, 458, { Parent = panel })
-	word(panel, LEFT, 113, 420, 330, 452, { Text = "Rarity" }, 2)
-	for i, rarity in Config.RARITIES do
-		local y = 475 + (i - 1) * 30.6
-		local rowRect = Forge.rect(50, y - 15, 330, y + 15)
-		local button = UI.new(
-			"TextButton",
-			Forge.box(LEFT, rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y1, {
-				Name = rarity.id,
-				BackgroundTransparency = 1,
-				Text = "",
-				Parent = panel,
-			})
-		) :: TextButton
-		local check = Forge.inset(
-			Forge.box(rowRect, 58, y - 11.5, 81, y + 11.5, { Name = "Box", Parent = button }),
-			Color3.fromHex("#1C1314"),
-			Color3.fromHex("#6A5450"),
-			4,
-			1.5
-		)
-		local tick = UI.new("Frame", {
-			Name = "Tick",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromHex("#F7B92E"),
-			BorderSizePixel = 0,
-			Visible = false,
-			Parent = check,
-		}) :: Frame
-		Forge.corner(tick, 4)
-		Forge.icon("check", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.86, 0.86),
-			Color = DARK_INK,
-			Accent = DARK_INK,
-			Parent = tick,
-		})
-		Forge.refIcon(Forge.gem(rarity.id), rowRect, 98, y - 13, 124, y + 13, { Parent = button })
-		word(button, rowRect, 138, y - 12, 300, y + 12, {
-			TextColor3 = Forge.rarityText(rarity.id),
-			Text = rarity.id,
-		}, 1.5)
-		local count = word(button, rowRect, 280, y - 12, 318, y + 12, {
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Text = "0",
-		}, 1.5)
-		button.Activated:Connect(function()
-			toggleRarity(rarity.id)
-		end)
-		rarityRows[rarity.id] = { tick = tick, box = check, count = count }
-	end
-	divider(panel, LEFT, 51, 322, 722)
-
-	-- hammers come from crafting: a way there
-	local craftRect = Forge.rect(43, 745, 331, 808)
-	local craft = Forge.pill(
-		Forge.box(LEFT, craftRect.x0, craftRect.y0, craftRect.x1, craftRect.y1, {
-			Name = "Craft",
-			Text = "Craft Hammers",
-			Parent = panel,
-		}),
-		"green",
-		function()
-			setSub("collection")
-		end,
-		16
-	)
-	local label = craft:FindFirstChild("Label") :: TextLabel
-	label.AnchorPoint = Vector2.new(0, 0.5)
-	label.Position = UDim2.fromScale((112 - 43) / 288, 0.5)
-	label.Size = UDim2.fromScale((322 - 112) / 288, 27 / 63)
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	Forge.refIcon("crossedHammers", craftRect, 57, 755, 102, 800, {
-		ZIndex = craft.ZIndex + 1,
-		Parent = craft,
-	})
-end
-
----------------------------------------------------------------------------
--- Hammers: the grid
----------------------------------------------------------------------------
 local function choose(id: string)
 	if selected ~= id then
 		Sounds.play("click", 1.5)
@@ -545,717 +475,625 @@ local function choose(id: string)
 	end
 end
 
-local function makeSlot(panel: Frame, index: number): Slot
-	local column = (index - 1) % 4 + 1
-	local row = (index - 1) // 4 + 1
-	local x0, y0 = CARD_X[column], CARD_Y[row]
-	local card = Forge.rect(x0, y0, x0 + CARD_W, y0 + CARD_H)
-	local frame = UI.new(
-		"Frame",
-		Forge.box(CENTRE, card.x0, card.y0, card.x1, card.y1, {
-			Name = `Card{index}`,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BorderSizePixel = 0,
-			Parent = panel,
-		})
-	) :: Frame
+local function makeRow(list: ScrollingFrame, index: number): Row
+	local frame = UI.new("Frame", {
+		Name = `Row{index}`,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = list,
+	}) :: Frame
 	local fill =
 		UI.new("UIGradient", { Name = "Fill", Rotation = 90, Parent = frame }) :: UIGradient
-	Forge.corner(frame, 12)
-	local rim = Forge.stroke(frame, Color3.new(1, 1, 1), 1.5, 0.55)
-	rim.Name = "Rim"
-	-- the picked card's glow (shown on it alone)
-	local glow = Forge.halo(frame, Color3.fromHex("#F7A020"), 8, 0.6, 12)
-	glow.Name = "Picked"
-	local preview =
-		box(frame, card, x0 + 24, y0 - 1, x0 + CARD_W - 24, y0 + 70, { Name = "Preview" })
-	local name = word(frame, card, x0 + 6, y0 + 63, x0 + CARD_W - 6, y0 + 103, {
+	Forge.corner(frame, 18)
+	local rim = Forge.stroke(frame, Color3.fromHex("#4A3330"), 2)
+	local preview = box(frame, ROW, 54, 6, 176, 114, { Name = "Preview" })
+	local name = word(frame, ROW, 188, 24, 424, 62, {
 		Name = "Name",
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextWrapped = true,
 		Text = "",
 		ZIndex = 2,
-	}, 1.5)
-	local chance = word(frame, card, x0 + 8, y0 + 105, x0 + CARD_W - 8, y0 + 125, {
-		Name = "Chance",
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "",
+	}, 2.2)
+	local stars = makeStars(frame, ROW, 2)
+	local lock = Forge.refIcon("lock", ROW, 76, 26, 144, 94, {
+		Color = Color3.fromHex("#8A7A76"),
+		Accent = Color3.fromHex("#8A7A76"),
 		ZIndex = 2,
-	}, 1.2)
-	local slot: Slot
-	hit(frame, function()
-		if slot.id then
-			choose(slot.id)
-		end
-	end)
-	local star = UI.new(
-		"TextButton",
-		Forge.box(card, x0 + 120, y0 + 5, x0 + 160, y0 + 41, {
-			Name = "Star",
-			BackgroundTransparency = 1,
-			Text = "",
-			ZIndex = frame.ZIndex + 4,
-			Parent = frame,
-		})
-	) :: TextButton
-	local starIcon = Forge.icon("starOutline", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.82, 0.82),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		ZIndex = star.ZIndex,
-		Parent = star,
+		Visible = false,
+		Parent = frame,
 	})
-	star.Activated:Connect(function()
-		local profile = State.profile
-		local id = slot.id
-		if profile and id then
-			Sounds.play("click", 1.6)
-			Actions.favorite(id, not profile.favorites[id])
-		end
-	end)
-	local check = Forge.refIcon("checkGreen", card, x0 + 9, y0 + 7, x0 + 42, y0 + 40, {
+	local check = Forge.refIcon("checkGreen", ROW, 378, 14, 418, 54, {
 		ZIndex = 3,
 		Visible = false,
 		Parent = frame,
 	})
-	slot = {
+	local row: Row
+	hit(frame, function()
+		local entry = row.index and entries[row.index]
+		if not entry then
+			return
+		end
+		if entry.hammer then
+			choose(entry.hammer.id)
+		else
+			-- the locked row: build another
+			Sounds.play("click", 1.4)
+			rightTab = "build"
+			rebuild()
+		end
+	end)
+	local equip = Forge.pill(
+		Forge.box(ROW, 330, 14, 422, 56, {
+			Name = "Equip",
+			Text = "Equip",
+			ZIndex = 5,
+			Visible = false,
+			Parent = frame,
+		}),
+		"yolk",
+		function()
+			local entry = row.index and entries[row.index]
+			if entry and entry.hammer and entry.owned then
+				Actions.equip(entry.hammer.id)
+			end
+		end,
+		12
+	)
+	local sell, setSell = Forge.pill(
+		Forge.box(ROW, 330, 64, 422, 106, {
+			Name = "Sell",
+			Text = "Sell",
+			ZIndex = 5,
+			Visible = false,
+			Parent = frame,
+		}),
+		"tab",
+		function()
+			local entry = row.index and entries[row.index]
+			local hammer = entry and entry.hammer
+			if not (entry and hammer and entry.owned) then
+				return
+			end
+			if sellArmed == hammer.id then
+				sellArmed = nil
+				Actions.scrap(hammer.id)
+			else
+				sellArmed = hammer.id
+				rebuild()
+			end
+		end,
+		12
+	)
+	row = {
 		frame = frame,
 		fill = fill,
 		rim = rim,
 		preview = preview,
 		name = name,
-		chance = chance,
-		star = star,
-		starIcon = starIcon,
+		stars = stars,
+		lock = lock,
 		check = check,
+		equip = equip,
+		sell = sell,
+		setSell = setSell,
 	}
-	return slot
+	return row
 end
 
--- The sort's list of choices, opened under its button.
-local function openSorts()
-	if openList then
-		closeList()
-		return
-	end
-	local root = page
-	local button = refs.sort :: TextButton
-	if not root then
-		return
-	end
-	local catcher = UI.new("TextButton", {
-		Name = "SortList",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = "",
-		ZIndex = 40,
-		Parent = root,
-	}) :: TextButton
-	catcher.Activated:Connect(closeList)
-	local rowH = 40
-	local list = Forge.rect(742, 242, 1063, 242 + 10 + rowH * #SORTS)
-	local panel = Forge.goldPanel(
-		Forge.box(SCREEN, list.x0, list.y0, list.x1, list.y1, { ZIndex = 41, Parent = catcher }),
-		12,
-		{ inner = 0 }
-	)
-	for i, sort in SORTS do
-		local y0 = list.y0 + 5 + (i - 1) * rowH
-		local rowRect = Forge.rect(list.x0 + 6, y0, list.x1 - 6, y0 + rowH)
-		local row = UI.new(
-			"TextButton",
-			Forge.box(list, rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y1, {
-				AutoButtonColor = false,
-				BackgroundColor3 = Color3.fromHex("#5A3E36"),
-				BackgroundTransparency = if i == sortIndex then 0.3 else 1,
-				Text = "",
-				ZIndex = 42,
-				Parent = panel,
-			})
-		) :: TextButton
-		Forge.corner(row, 8)
-		word(row, rowRect, list.x0 + 20, y0 + 7, list.x1 - 20, y0 + rowH - 7, {
-			FontFace = Forge.Fonts.soft,
-			Text = sort.label,
-			ZIndex = 43,
-		}, 1)
-		row.MouseEnter:Connect(function()
-			row.BackgroundTransparency = 0.15
-		end)
-		row.MouseLeave:Connect(function()
-			row.BackgroundTransparency = if i == sortIndex then 0.3 else 1
-		end)
-		row.Activated:Connect(function()
-			Sounds.play("click", 1.4)
-			closeList()
-			sortIndex = i
-			pageIndex = 1
-			button.Text = `Sort: {sort.label}`
-			rebuild()
-		end)
-	end
-	openList = catcher
-end
+local PICKED_ROW = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#A06E2C")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#6C4318")),
+})
+local PLAIN_ROW = ColorSequence.new(Color3.fromHex("#2E1E1D"), Color3.fromHex("#271817"))
 
-local function buildCentre(root: Frame)
-	local panel = Forge.goldPanel(
-		Forge.box(
-			SCREEN,
-			CENTRE.x0,
-			CENTRE.y0,
-			CENTRE.x1,
-			CENTRE.y1,
-			{ Name = "Centre", Parent = root }
-		),
-		24
-	)
-	-- search
-	local searchRect = Forge.rect(379, 191, 721, 238)
-	local searchBox = Forge.inset(
-		Forge.box(CENTRE, searchRect.x0, searchRect.y0, searchRect.x1, searchRect.y1, {
-			Name = "Search",
-			Parent = panel,
+local function buildLeft(root: Frame)
+	local left = panel(root, LEFT, "Left", 34, true)
+	-- Owned / All
+	local trough = Forge.inset(
+		Forge.box(LEFT, 47, 144, 432, 213, {
+			Name = "Trough",
+			BackgroundColor3 = Color3.fromHex("#241617"),
+			Parent = left,
 		}),
-		Color3.fromHex("#1B1314"),
-		Color3.fromHex("#6A4C40"),
-		12,
+		Color3.fromHex("#241617"),
+		Color3.fromHex("#3E2A28"),
+		22,
 		1.5
 	)
-	Forge.refIcon("search", searchRect, 392, 200, 422, 230, { Parent = searchBox })
-	local input = UI.new(
-		"TextBox",
-		Forge.box(searchRect, 444, 200, 708, 229, {
-			Name = "Input",
-			BackgroundTransparency = 1,
-			ClearTextOnFocus = false,
-			FontFace = Forge.Fonts.soft,
-			PlaceholderText = "Search hammer...",
-			PlaceholderColor3 = Color3.fromHex("#CDBDB2"),
-			Text = "",
-			TextColor3 = CREAM,
-			TextScaled = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = searchBox,
-		})
-	) :: TextBox
-	input:GetPropertyChangedSignal("Text"):Connect(function()
-		if search ~= input.Text then
-			search = input.Text
-			pageIndex = 1
-			rebuild()
-		end
-	end)
-	-- sort
-	local sortRect = Forge.rect(742, 191, 1063, 238)
-	local sort = Forge.pill(
-		Forge.box(CENTRE, sortRect.x0, sortRect.y0, sortRect.x1, sortRect.y1, {
-			Name = "Sort",
-			Text = `Sort: {SORTS[sortIndex].label}`,
-			Parent = panel,
-		}),
-		"tab",
-		openSorts,
-		12
-	)
-	local sortLabel = sort:FindFirstChild("Label") :: TextLabel
-	sortLabel.FontFace = Forge.Fonts.soft
-	sortLabel.AnchorPoint = Vector2.new(0, 0.5)
-	sortLabel.Position = UDim2.fromScale((761 - 742) / 321, 0.5)
-	sortLabel.Size = UDim2.fromScale((1016 - 761) / 321, 28 / 47)
-	sortLabel.TextXAlignment = Enum.TextXAlignment.Left
-	Forge.refIcon("chevronDown", sortRect, 1024, 203, 1050, 227, {
-		ZIndex = sort.ZIndex + 1,
-		Parent = sort,
-	})
-	refs.sort = sort
-
-	for i = 1, PER_PAGE do
-		table.insert(slots, makeSlot(panel, i))
-	end
-	refs.empty = word(panel, CENTRE, 400, 470, 1040, 510, {
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = RC.muted,
-		Text = "No hammers here yet.",
-		Visible = false,
-	}, 1)
-
-	-- the pager
-	local function pager(x0: number, icon: string, step: number)
-		local r = Forge.rect(x0, 787, x0 + 63, 823)
+	local troughRect = Forge.rect(47, 144, 432, 213)
+	for _, spec in
+		{
+			{ mode = "owned" :: ListMode, label = "Owned", x0 = 61, x1 = 243 },
+			{
+				mode = "all" :: ListMode,
+				label = "All",
+				x0 = 254,
+				x1 = 427,
+			},
+		}
+	do
 		local button = Forge.pill(
-			Forge.box(CENTRE, r.x0, r.y0, r.x1, r.y1, { Name = icon, Text = "", Parent = panel }),
+			Forge.box(troughRect, spec.x0, 150, spec.x1, 207, {
+				Name = spec.label,
+				Text = spec.label,
+				ZIndex = trough.ZIndex + 1,
+				Parent = trough,
+			}),
 			"tab",
 			function()
-				closeList()
-				pageIndex += step
-				rebuild()
+				setListMode(spec.mode)
 			end,
-			9
+			18
 		)
-		Forge.refIcon(icon, r, x0 + 19, 791, x0 + 44, 819, {
-			ZIndex = button.ZIndex + 1,
-			Parent = button,
-		})
+		listButtons[spec.mode] = button
 	end
-	pager(585, "arrowLeft", -1)
-	pager(805, "arrowRight", 1)
-	refs.pageLabel = word(panel, CENTRE, 660, 790.5, 795, 820.5, {
+
+	local list = UI.new(
+		"ScrollingFrame",
+		Forge.box(LEFT, LIST.x0, LIST.y0, LIST.x1, LIST.y1, {
+			Name = "List",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 6,
+			ScrollBarImageColor3 = Color3.fromHex("#8A6A5A"),
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			CanvasSize = UDim2.new(),
+			ClipsDescendants = true,
+			Parent = left,
+		})
+	) :: ScrollingFrame
+	refs.list = list
+	for i = 1, ROW_POOL do
+		rows[i] = makeRow(list, i)
+	end
+	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		Inventory.layoutRows()
+	end)
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		Inventory.layoutRows()
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Centre: the picked hammer
+---------------------------------------------------------------------------
+local STAT_ROWS: { { icon: string, label: string, y0: number } } = {
+	{ icon = "hammer", label = "Power", y0 = 592 },
+	{ icon = "crosshair", label = "Control", y0 = 650 },
+	{ icon = "clover", label = "Luck", y0 = 708 },
+}
+
+local function buildCentre(root: Frame)
+	local centre = panel(root, CENTRE, "Centre", 34)
+	refs.detailName = Forge.title(
+		Forge.box(CENTRE, 492, 138, 934, 196, {
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 3,
+			Parent = centre,
+		}),
+		2.5,
+		3
+	)
+	refs.detailStars = makeStars(centre, CENTRE, 3)
+	-- the preview's frame: darker, with a soft rim
+	local frame = Forge.inset(
+		Forge.box(CENTRE, 505, 236, 918, 580, {
+			Name = "PreviewFrame",
+			BackgroundColor3 = Color3.fromHex("#2B1B1A"),
+			Parent = centre,
+		}),
+		Color3.fromHex("#2B1B1A"),
+		Color3.fromHex("#3E2A27"),
+		44,
+		2
+	)
+	refs.detailPreview = box(frame, Forge.rect(505, 236, 918, 580), 520, 240, 903, 576, {
+		Name = "Preview",
+		ZIndex = 2,
+	})
+	refs.draftTag = word(frame, Forge.rect(505, 236, 918, 580), 525, 250, 898, 278, {
+		Name = "DraftTag",
+		Text = "Combine to make",
+		TextColor3 = GOLD_TEXT,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "1 / 1",
+		Visible = false,
+		ZIndex = 4,
 	}, 2)
 
-	-- with rarities ticked: sell every plain hammer of them (two presses)
-	local bulk, setBulk = Forge.pill(
-		Forge.box(CENTRE, 880, 787, 1062, 823, {
-			Name = "BulkSell",
-			Text = "",
-			Visible = false,
-			Parent = panel,
+	local statsRect = Forge.rect(503, 585, 920, 768)
+	local stats = Forge.inset(
+		Forge.box(CENTRE, statsRect.x0, statsRect.y0, statsRect.x1, statsRect.y1, {
+			Name = "Stats",
+			BackgroundColor3 = INSET,
+			Parent = centre,
 		}),
-		"grey",
+		INSET,
+		INSET_RIM,
+		22,
+		2
+	)
+	refs.statValues = {}
+	for i, spec in STAT_ROWS do
+		local y0 = spec.y0
+		icon(spec.icon, stats, statsRect, 536, y0 + 8, 584, y0 + 52, CREAM, CREAM)
+		word(stats, statsRect, 608, y0 + 12, 780, y0 + 48, { Text = spec.label, ZIndex = 3 }, 2)
+		refs.statValues[i] = word(stats, statsRect, 760, y0 + 12, 896, y0 + 48, {
+			Text = "",
+			TextColor3 = GOLD_TEXT,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 3,
+		}, 2)
+		if i < #STAT_ROWS then
+			box(stats, statsRect, 528, y0 + 57, 896, y0 + 59, {
+				Name = "Divider",
+				BackgroundColor3 = Color3.fromHex("#4A3430"),
+				BackgroundTransparency = 0,
+			})
+		end
+	end
+
+	local abilityRect = Forge.rect(503, 786, 920, 860)
+	local ability = Forge.inset(
+		Forge.box(CENTRE, abilityRect.x0, abilityRect.y0, abilityRect.x1, abilityRect.y1, {
+			Name = "Ability",
+			BackgroundColor3 = INSET,
+			Parent = centre,
+		}),
+		INSET,
+		INSET_RIM,
+		22,
+		2
+	)
+	icon("spark4", ability, abilityRect, 536, 801, 580, 845, GOLD_TEXT)
+	word(ability, abilityRect, 598, 806, 700, 840, { Text = "Ability", ZIndex = 3 }, 2)
+	refs.abilityValue = word(ability, abilityRect, 690, 806, 900, 840, {
+		Text = "–",
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 3,
+	}, 2)
+end
+
+---------------------------------------------------------------------------
+-- Right: Build / Materials
+---------------------------------------------------------------------------
+local function setRightTab(tab: RightTab)
+	if rightTab ~= tab then
+		rightTab = tab
+		if tab == "build" then
+			activeSlot = nil
+		end
+		local grid = refs.grid :: ScrollingFrame
+		grid.CanvasPosition = Vector2.zero
+		rebuild()
+	end
+end
+
+-- Puts `key` in `slot` (or takes the slot's part out, with nil).
+local function put(slot: Slot, key: string?)
+	(picks :: any)[slot] = key
+	rebuild()
+end
+
+local function pickMaterial(key: string)
+	local profile = State.profile
+	if not profile then
+		return
+	end
+	local slot = activeSlot
+	if not slot then
+		local material = Parts.parse(key)
+		local special = material and SPECIALTY_SLOT[material.specialty]
+		if special then
+			slot = special
+		else
+			-- an all-rounder: the first empty slot
+			for _, s in Parts.SLOTS do
+				if not (picks :: any)[s] then
+					slot = s
+					break
+				end
+			end
+			slot = slot or "head"
+		end
+	end
+	assert(slot, "a slot")
+	if available(profile, key, slot) <= 0 then
+		Sounds.play("click", 0.8)
+		return
+	end
+	Sounds.play("click", 1.6)
+	activeSlot = nil
+	rightTab = "build"
+	put(slot, key)
+end
+
+local function makeCard(grid: ScrollingFrame, index: number): Card
+	local frame = UI.new("Frame", {
+		Name = `Card{index}`,
+		BackgroundColor3 = INSET,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = grid,
+	}) :: Frame
+	Forge.corner(frame, 18)
+	local rim = Forge.stroke(frame, INSET_RIM, 2)
+	local slab = box(frame, CARD, 22, 6, 178, 104, { Name = "Slab" })
+	local name = word(frame, CARD, 10, 106, 190, 132, {
+		Name = "Name",
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 2,
+	}, 1.8)
+	local stat = word(frame, CARD, 10, 134, 190, 156, {
+		Name = "Stat",
+		Text = "",
+		TextColor3 = MUTED,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		FontFace = Forge.Fonts.softHeavy,
+		ZIndex = 2,
+	}, 1.2)
+	local count = word(frame, CARD, 136, 8, 192, 34, {
+		Name = "Count",
+		Text = "",
+		TextColor3 = GOLD_TEXT,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 3,
+	}, 1.8)
+	local card: Card
+	hit(frame, function()
+		local key = card.index and stashKeys[card.index]
+		if key then
+			pickMaterial(key)
+		end
+	end)
+	card = { frame = frame, rim = rim, slab = slab, name = name, stat = stat, count = count }
+	return card
+end
+
+local function buildSlot(
+	parent: GuiObject,
+	rect: Rect,
+	spec: { slot: Slot, x0: number, icon: string, stat: string }
+)
+	local x0 = spec.x0
+	local slotRect = Forge.rect(x0, SLOT_Y0, x0 + SLOT_W, SLOT_Y1)
+	local button = UI.new(
+		"TextButton",
+		Forge.box(rect, slotRect.x0, slotRect.y0, slotRect.x1, slotRect.y1, {
+			Name = spec.slot,
+			AutoButtonColor = false,
+			BackgroundColor3 = INSET,
+			BorderSizePixel = 0,
+			Text = "",
+			ZIndex = parent.ZIndex + 1,
+			Parent = parent,
+		})
+	) :: TextButton
+	Forge.corner(button, 24)
+	local rim = Forge.stroke(button, Color3.fromHex("#D3B09A"), 2.5)
+	word(button, slotRect, x0 + 10, 350, x0 + SLOT_W - 10, 378, {
+		Text = Parts.SLOT_NAMES[spec.slot],
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = button.ZIndex + 1,
+	}, 2)
+	local glyph = icon(
+		spec.icon,
+		button,
+		slotRect,
+		x0 + 38,
+		398,
+		x0 + 126,
+		486,
+		Color3.fromHex("#D8B8A0"),
+		Color3.fromHex("#C8A890")
+	)
+	local plus = icon("plus", button, slotRect, x0 + 110, 482, x0 + 150, 522, CREAM)
+	local slab = box(button, slotRect, x0 + 14, 384, x0 + SLOT_W - 14, 494, {
+		Name = "Slab",
+		ZIndex = button.ZIndex + 1,
+	})
+	local part = word(button, slotRect, x0 + 8, 496, x0 + SLOT_W - 8, 528, {
+		Name = "Part",
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Visible = false,
+		ZIndex = button.ZIndex + 2,
+	}, 1.8)
+	local label = word(parent, rect, x0 - 18, 552, x0 + SLOT_W + 18, 586, {
+		Name = `{spec.slot}Stat`,
+		Text = spec.stat,
+		TextColor3 = MUTED,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = parent.ZIndex + 1,
+	}, 1.5)
+	button.Activated:Connect(function()
+		Sounds.play("click", 1.5)
+		activeSlot = spec.slot
+		rightTab = "materials"
+		local grid = refs.grid :: ScrollingFrame
+		grid.CanvasPosition = Vector2.zero
+		rebuild()
+	end)
+	slotViews[spec.slot] = {
+		button = button,
+		icon = glyph,
+		plus = plus,
+		slab = slab,
+		part = part,
+		label = label,
+		rim = rim,
+	}
+end
+
+local function buildRight(root: Frame)
+	local right = panel(root, RIGHT, "Right", 34, true)
+	local trough = Forge.inset(
+		Forge.box(RIGHT, 997, 149, 1640, 236, {
+			Name = "Trough",
+			BackgroundColor3 = Color3.fromHex("#241617"),
+			Parent = right,
+		}),
+		Color3.fromHex("#241617"),
+		Color3.fromHex("#3E2A28"),
+		24,
+		1.5
+	)
+	local troughRect = Forge.rect(997, 149, 1640, 236)
+	local function tab(id: RightTab, label: string, iconName: string, x0: number, x1: number)
+		local button, glyph = iconPill(
+			trough,
+			Forge.rect(x0, 155, x1, 229),
+			label,
+			iconName,
+			"tab",
+			function()
+				Sounds.play("click", 1.4)
+				setRightTab(id)
+			end
+		)
+		-- placed in the trough
+		button.Position, button.Size = Forge.at(troughRect, x0, 155, x1, 229)
+		tabButtons[id] = button
+		tabIcons[id] = glyph
+	end
+	tab("build", "Build", "hammer", 1005, 1307)
+	tab("materials", "Materials", "cubes", 1325, 1632)
+
+	-- Build: the slots, Combine and Auto Add
+	local buildPage = UI.new("Frame", {
+		Name = "BuildPage",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = right,
+	}) :: Frame
+	refs.buildPage = buildPage
+	local frameRect = Forge.rect(997, 283, 1640, 637)
+	local slotsFrame = Forge.inset(
+		Forge.box(RIGHT, frameRect.x0, frameRect.y0, frameRect.x1, frameRect.y1, {
+			Name = "Slots",
+			BackgroundColor3 = Color3.fromHex("#2F1E1D"),
+			Parent = buildPage,
+		}),
+		Color3.fromHex("#2F1E1D"),
+		PEACH,
+		30,
+		3
+	)
+	for _, spec in SLOTS do
+		buildSlot(slotsFrame, frameRect, spec)
+	end
+	for _, x in { 1213, 1422 } do
+		icon("plus", slotsFrame, frameRect, x - 19, 419, x + 19, 457, CREAM)
+	end
+	local combine, combineIcon, setCombine = iconPill(
+		buildPage,
+		Forge.rect(1045, 683, 1592, 781),
+		"Combine",
+		"hammer",
+		"beige",
+		function()
+			local profile = State.profile
+			local parts = draft()
+			if not profile or not parts then
+				return
+			end
+			local ok = Build.check(
+				profile,
+				{ head = parts.head, handle = parts.handle, socket = parts.socket }
+			)
+			if ok then
+				Sounds.play("click", 1.2)
+				Actions.build(parts.head, parts.handle, parts.socket)
+				picks = {}
+				rebuild()
+			end
+		end
+	)
+	combine.Position, combine.Size = Forge.at(RIGHT, 1045, 683, 1592, 781)
+	refs.combine, refs.combineIcon, refs.setCombine = combine, combineIcon, setCombine
+	local auto, autoIcon = iconPill(
+		buildPage,
+		Forge.rect(1045, 797, 1592, 853),
+		"Auto Add",
+		"spark4",
+		"tab",
 		function()
 			local profile = State.profile
 			if not profile then
 				return
 			end
-			if not bulkArmed then
-				bulkArmed = true
+			local best = Build.autoAdd(profile.materials or {})
+			if best.head or best.handle or best.socket then
+				Sounds.play("click", 1.6)
+				picks = best
 				rebuild()
-				return
+			else
+				Sounds.play("click", 0.8)
 			end
-			bulkArmed = false
-			for id in rarityFilter do
-				if #Selling.planRarity(profile, id).ids > 0 then
-					Actions.sellRarity(id)
-				end
-			end
-			rebuild()
-		end,
-		9
+		end
 	)
-	refs.bulkSell = bulk
-	refs.setBulkSell = setBulk
-end
+	auto.Position, auto.Size = Forge.at(RIGHT, 1045, 797, 1592, 853)
+	Forge.recolorIcon(autoIcon, GOLD_TEXT, GOLD_TEXT)
+	refs.auto = auto
 
----------------------------------------------------------------------------
--- Hammers: the picked hammer
----------------------------------------------------------------------------
--- three columns across the reference's four (Combo Speed is gone)
-local STAT_ICONS = { "statPower", "statLuck", "statGain" }
-local STAT_NAMES = { "Power", "Luck", "Combo\nGain" }
-local STAT_COLUMNS: { { icon: { number }, center: number } } = {
-	{ icon = { 1126, 485, 1163, 524 }, center = 1215 },
-	{ icon = { 1297, 486, 1332, 521 }, center = 1386 },
-	{ icon = { 1467, 483, 1506, 522 }, center = 1558 },
-}
-
--- A small gold tag over a section ("Stats", "Special Effect").
-local function goldTag(parent: Frame, x0: number, y0: number, x1: number, y1: number, text: string)
-	local tag = box(parent, RIGHT, x0, y0, x1, y1, {
-		Name = text,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0,
-		ZIndex = 2,
-	})
-	UI.new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromHex("#FFD650"), Color3.fromHex("#F2A21C")),
-		Rotation = 90,
-		Parent = tag,
-	})
-	Forge.corner(tag, 10)
-	Forge.goldRim(tag, Forge.RIM_BRIGHT, 1.5)
-	Forge.label({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromScale(0.88, 0.8),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = DARK_INK,
-		Text = text,
-		ZIndex = 3,
-		Parent = tag,
-	}, 0)
-end
-
-local function buildRight(root: Frame)
-	local panel = Forge.goldPanel(
-		Forge.box(SCREEN, RIGHT.x0, RIGHT.y0, RIGHT.x1, RIGHT.y1, { Name = "Right", Parent = root }),
-		24
-	)
-	-- the banner over the panel's top edge, with pointed ends
-	local bannerRect = Forge.rect(1186, 145, 1557, 197)
-	for i, x in { bannerRect.x0 + 3, bannerRect.x1 - 3 } do
-		local tip = UI.new(
-			"Frame",
-			Forge.box(SCREEN, x - 13, 158, x + 13, 184, {
-				Name = "Tip",
-				Rotation = 45,
-				BackgroundColor3 = Color3.fromHex("#2C1C1A"),
-				BorderSizePixel = 0,
-				ZIndex = 3,
-				Parent = root,
-			})
-		) :: Frame
-		Forge.corner(tip, 4)
-		Forge.stroke(tip, Color3.fromHex("#E8A848"), 2)
-		-- and a gold dot in its point
-		local dot = if i == 1 then x - 9 else x + 9
-		Forge.corner(
-			UI.new(
-				"Frame",
-				Forge.box(SCREEN, dot - 3.5, 167.5, dot + 3.5, 174.5, {
-					Name = "Dot",
-					Rotation = 45,
-					BackgroundColor3 = Color3.fromHex("#F6C04E"),
-					BorderSizePixel = 0,
-					ZIndex = 4,
-					Parent = root,
-				})
-			),
-			1
-		)
-	end
-	local banner = Forge.inset(
-		Forge.box(SCREEN, bannerRect.x0, bannerRect.y0, bannerRect.x1, bannerRect.y1, {
-			Name = "Banner",
-			ZIndex = 4,
-			Parent = root,
-		}),
-		Color3.fromHex("#2C1C1A"),
-		Color3.fromHex("#E8A848"),
-		10,
-		2
-	)
-	Forge.refIcon("starGold", bannerRect, 1208, 153, 1250, 190, { ZIndex = 5, Parent = banner })
-	refs.detailTitle = word(banner, bannerRect, 1264, 155, 1540, 186, {
-		Text = "Equipped Hammer",
-		ZIndex = 5,
-	}, 2)
-
-	-- the hammer in a burst of light
-	refs.glowHolder = box(panel, RIGHT, 1097, 165, 1367, 435, { Name = "Glow" })
-	refs.detailPreview = box(panel, RIGHT, 1100, 196, 1350, 432, { Name = "Preview", ZIndex = 2 })
-	refs.detailName = Forge.title(
-		Forge.box(RIGHT, 1300, 219, 1624, 266, {
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Text = "",
-			ZIndex = 3,
-			Parent = panel,
-		}),
-		2.5,
-		3
-	)
-	-- the rarity pill
-	local pill = box(panel, RIGHT, 1381, 276, 1588, 316, {
-		Name = "Rarity",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0,
-		ZIndex = 2,
-	})
-	refs.rarityFill = UI.new("UIGradient", { Rotation = 90, Parent = pill })
-	Forge.corner(pill, 20)
-	refs.rarityRim = Forge.goldRim(pill, Forge.RIM_BRIGHT, 2)
-	Forge.halo(pill, Color3.fromHex("#F7A020"), 6, 0.5, 20)
-	refs.detailRarity = Forge.label({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.86, 0.72),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "",
-		ZIndex = 3,
-		Parent = pill,
-	}, 2)
-	-- material, chance and copies owned
-	local function info(icon: string, y: number): TextLabel
-		Forge.refIcon(icon, RIGHT, 1380, y - 15, 1412, y + 15, { Parent = panel })
-		return word(
-			panel,
-			RIGHT,
-			1424,
-			y - 12,
-			1645,
-			y + 12,
-			{ FontFace = Forge.Fonts.softHeavy, Text = "" },
-			1
-		)
-	end
-	refs.detailMaterial = info("material", 344)
-	refs.detailChance = info("chance", 376)
-	refs.detailOwned = info("owned", 407)
-
-	-- the stats
-	goldTag(panel, 1115, 438, 1220, 467, "Stats")
-	box(panel, RIGHT, 1232, 450, 1622, 452, {
-		BackgroundColor3 = Color3.fromHex("#8C6A50"),
-		BackgroundTransparency = 0.2,
-	})
-	for i, column in STAT_COLUMNS do
-		local b = column.icon
-		local icon = Forge.refIcon(STAT_ICONS[i], RIGHT, b[1], b[2], b[3], b[4], { Parent = panel })
-		local c = column.center
-		local twoRow = i >= 3
-		local name = word(
-			panel,
-			RIGHT,
-			c - 52,
-			if twoRow then 471 else 482,
-			c + 52,
-			if twoRow then 507 else 500,
-			{
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextWrapped = twoRow,
-				FontFace = Forge.Fonts.softHeavy,
-				Text = STAT_NAMES[i],
-			},
-			1
-		)
-		local value = word(panel, RIGHT, c - 56, 507, c + 56, 534, {
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = "",
-		}, 2)
-		table.insert(statColumns, { icon = icon, name = name, value = value })
-	end
-	for _, x in { 1281, 1451 } do
-		box(panel, RIGHT, x - 1, 470, x + 1, 535, {
-			BackgroundColor3 = Color3.fromHex("#7A5A48"),
-			BackgroundTransparency = 0,
-		})
-	end
-	divider(panel, RIGHT, 1112, 1626, 551)
-
-	-- the special effect
-	local effectRect = Forge.rect(1122, 577, 1622, 699)
-	local effect = Forge.inset(
-		Forge.box(RIGHT, effectRect.x0, effectRect.y0, effectRect.x1, effectRect.y1, {
-			Name = "Effect",
-			Parent = panel,
-		}),
-		Color3.fromHex("#2A1B19"),
-		Color3.fromHex("#6E4C3C"),
-		14,
-		1.5
-	)
-	goldTag(panel, 1115, 568, 1307, 598, "Special Effect")
-	local squareRect = Forge.rect(1141, 610, 1220, 684)
-	local square = Forge.inset(
-		Forge.box(effectRect, squareRect.x0, squareRect.y0, squareRect.x1, squareRect.y1, {
-			Name = "Icon",
-			Parent = effect,
-		}),
-		Color3.fromHex("#1A1111"),
-		Color3.fromHex("#3A2826"),
-		10,
-		1
-	)
-	refs.effectIcon =
-		Forge.refIcon("effectSparkle", squareRect, 1155, 620, 1206, 674, { Parent = square })
-	refs.effectName = word(effect, effectRect, 1240, 605, 1610, 637, {
-		TextColor3 = RC.goldText,
-		Text = "",
-	}, 1.5)
-	refs.effectText = word(effect, effectRect, 1241, 636, 1612, 686, {
-		FontFace = Forge.Fonts.soft,
-		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		LineHeight = 1.3,
-		Text = "",
-	}, 1)
-
-	-- Equip / Sell
-	local equip = Forge.pill(
-		Forge.box(
-			RIGHT,
-			1118,
-			730,
-			1366,
-			797,
-			{ Name = "Equip", Text = "Equipped", Parent = panel }
-		),
-		"gold",
-		function()
-			local profile = State.profile
-			if profile and selected and selected ~= profile.equipped then
-				Actions.equip(selected)
-			end
-		end,
-		16
-	)
-	local equipLabel = equip:FindFirstChild("Label") :: TextLabel
-	equipLabel.Size = UDim2.fromScale(0.8, 31 / 67)
-	refs.equip = equip
-	local sellRect = Forge.rect(1385, 730, 1626, 797)
-	local sell, setSell = Forge.pill(
-		Forge.box(RIGHT, sellRect.x0, sellRect.y0, sellRect.x1, sellRect.y1, {
-			Name = "Sell",
-			Text = "Sell",
-			Parent = panel,
-		}),
-		"grey",
-		function()
-			local profile = State.profile
-			local id = selected
-			if not profile or not id then
-				return
-			end
-			if sellArmed ~= id then
-				sellArmed = id
-				rebuild()
-				return
-			end
-			sellArmed = nil
-			Actions.scrap(id)
-		end,
-		16
-	)
-	local sellLabel = sell:FindFirstChild("Label") :: TextLabel
-	sellLabel.AnchorPoint = Vector2.new(0, 0.5)
-	sellLabel.Position = UDim2.fromScale((1471 - 1385) / 241, 0.5)
-	sellLabel.Size = UDim2.fromScale((1615 - 1471) / 241, 31 / 67)
-	sellLabel.TextXAlignment = Enum.TextXAlignment.Left
-	Forge.refIcon(Forge.COIN, sellRect, 1425, 746, 1461, 782, {
-		ZIndex = sell.ZIndex + 1,
-		Parent = sell,
-	})
-	refs.sell = sell
-	refs.setSell = setSell
-end
-
----------------------------------------------------------------------------
--- Materials
----------------------------------------------------------------------------
-local MAT_PANEL = Forge.rect(52, 196, 1620, 808)
-local MAT_LIST = Forge.rect(60, 212, 1612, 794) -- the scrolling area
-local MAT_X = { 92, 393, 694, 994, 1294 }
-local MAT_W = 287
-local MAT_H = 267
-local MAT_STEP = 284 -- one row of cards and the gap under it
-local MAT_TOP = 226 - MAT_LIST.y0
-
-local function buildMaterials(root: Frame)
-	local holder = UI.new("Frame", {
-		Name = "Materials",
+	-- Materials: what the stash holds, best for the slot being chosen
+	local matPage = UI.new("Frame", {
+		Name = "MaterialsPage",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Visible = false,
-		Parent = root,
+		Parent = right,
 	}) :: Frame
-	subPages.materials = holder
-	local panel = Forge.goldPanel(
-		Forge.box(SCREEN, MAT_PANEL.x0, MAT_PANEL.y0, MAT_PANEL.x1, MAT_PANEL.y1, {
-			Name = "Panel",
-			Parent = holder,
+	refs.materialsPage = matPage
+	refs.caption = word(matPage, RIGHT, 1004, 246, 1520, 280, {
+		Name = "Caption",
+		Text = "",
+		TextColor3 = MUTED,
+	}, 1.8)
+	Forge.pill(
+		Forge.box(RIGHT, 1530, 244, 1636, 282, {
+			Name = "Done",
+			Text = "Back",
+			Parent = matPage,
 		}),
-		30
+		"tab",
+		function()
+			setRightTab("build")
+		end,
+		12
 	)
-	local shown = Materials.playable() -- no boss materials while bosses are off
-	local rows = math.ceil(#shown / 5)
-	local viewH = MAT_LIST.y1 - MAT_LIST.y0
-	local canvasH = math.max(viewH, MAT_TOP + rows * MAT_STEP)
-	local list = UI.new(
+	local grid = UI.new(
 		"ScrollingFrame",
-		Forge.box(MAT_PANEL, MAT_LIST.x0, MAT_LIST.y0, MAT_LIST.x1, MAT_LIST.y1, {
-			Name = "List",
+		Forge.box(RIGHT, GRID.x0, GRID.y0, GRID.x1, GRID.y1, {
+			Name = "Grid",
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			CanvasSize = UDim2.fromScale(0, canvasH / viewH),
-			ScrollBarThickness = 5,
-			ScrollBarImageColor3 = Color3.fromHex("#E8A848"),
-			ScrollBarImageTransparency = 0.2,
+			ScrollBarThickness = 6,
+			ScrollBarImageColor3 = Color3.fromHex("#8A6A5A"),
 			ScrollingDirection = Enum.ScrollingDirection.Y,
-			Parent = panel,
+			CanvasSize = UDim2.new(),
+			ClipsDescendants = true,
+			Parent = matPage,
 		})
 	) :: ScrollingFrame
-	-- cards placed on the canvas in reference pixels
-	local canvas = Forge.rect(MAT_LIST.x0, MAT_LIST.y0, MAT_LIST.x1, MAT_LIST.y0 + canvasH)
-	for i, material in shown do
-		local x0 = MAT_X[(i - 1) % 5 + 1]
-		local y0 = MAT_LIST.y0 + MAT_TOP + ((i - 1) // 5) * MAT_STEP
-		local r = Forge.rect(x0, y0, x0 + MAT_W, y0 + MAT_H)
-		local rarity = Config.HAMMER_BY_ID[material.hammer].rarity
-		local card = box(list, canvas, r.x0, r.y0, r.x1, r.y1, {
-			Name = material.id,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0,
-		})
-		UI.new("UIGradient", {
-			Color = Forge.cardFill(rarity, Color3.fromHex(material.color)),
-			Rotation = 90,
-			Parent = card,
-		})
-		Forge.corner(card, 18)
-		-- a warm rim with a soft glow inside it, in the rarity's tone
-		local warm = Forge.rarityText(rarity):Lerp(Color3.fromHex("#EC9038"), 0.85)
-		Forge.stroke(card, warm, 2, 0.1)
-		for _, band in { { 2, 2, 0.45 }, { 5, 3, 0.7 }, { 9, 4, 0.88 } } do
-			Forge.stroke(Forge.inside(card, band[1], 18 - band[1]), warm, band[2], band[3])
-		end
-		local slab = Forge.showSlab(
-			material,
-			(MAT_W - 44) / 134,
-			Forge.box(r, x0 + 22, y0 + 18, x0 + MAT_W - 22, y0 + 152, {
-				ZIndex = card.ZIndex,
-				Parent = card,
-			})
-		)
-		local unknown = word(card, r, x0 + 60, y0 + 30, x0 + MAT_W - 60, y0 + 140, {
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = Color3.fromHex("#D8CCC6"),
-			Text = "?",
-		}, 3)
-		local name = Forge.title(
-			Forge.box(r, x0 + 10, y0 + 152, x0 + MAT_W - 10, y0 + 190, {
-				TextXAlignment = Enum.TextXAlignment.Center,
-				Text = material.name,
-				Parent = card,
-			}),
-			2.5,
-			2
-		)
-		local pill = Forge.inset(
-			Forge.box(r, x0 + 61, y0 + 201, x0 + 238, y0 + 246, { Name = "Chance", Parent = card }),
-			Color3.fromHex("#2A1A16"),
-			Color3.fromHex("#F2B544"),
-			22,
-			2.5
-		)
-		Forge.label({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.86, 0.64),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = Format.chance(material.chance),
-			Parent = pill,
-		}, 2)
-		-- how many are in the stash, top right
-		local stash = Forge.inset(
-			Forge.box(r, x0 + MAT_W - 92, y0 + 12, x0 + MAT_W - 12, y0 + 50, {
-				Name = "Stash",
-				Visible = false,
-				ZIndex = card.ZIndex + 2,
-				Parent = card,
-			}),
-			Color3.fromHex("#2A1A16"),
-			Color3.fromHex("#86CC5E"),
-			14,
-			2
-		)
-		local stashCount = Forge.label({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.82, 0.66),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = "x0",
-			ZIndex = stash.ZIndex + 1,
-			Parent = stash,
-		}, 2)
-		materialCards[material.id] = {
-			swatch = slab,
-			unknown = unknown,
-			name = name,
-			stash = stash,
-			stashCount = stashCount,
-		}
+	refs.grid = grid
+	refs.empty = word(matPage, RIGHT, 1010, 420, 1630, 470, {
+		Name = "Empty",
+		Text = "Nothing in your stash yet: break some materials at the bench.",
+		TextColor3 = MUTED,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = true,
+		Visible = false,
+	}, 1.5)
+	for i = 1, CARD_POOL do
+		cards[i] = makeCard(grid, i)
 	end
+	grid:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		Inventory.layoutCards()
+	end)
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		Inventory.layoutCards()
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -1264,287 +1102,283 @@ end
 function Inventory.build(parent: Frame)
 	page = parent
 	buildTop(parent)
-	local hammers = UI.new("Frame", {
-		Name = "Hammers",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Parent = parent,
-	}) :: Frame
-	subPages.hammers = hammers
-	buildLeft(hammers)
-	buildCentre(hammers)
-	buildRight(hammers)
-	buildMaterials(parent)
-	Collection.build(parent)
-	styleSubTabs()
+	buildLeft(parent)
+	buildCentre(parent)
+	buildRight(parent)
 end
 
 ---------------------------------------------------------------------------
 -- Refreshing
 ---------------------------------------------------------------------------
--- The owned hammers the left-hand filters, the search and the sort let
--- through, in order.
-local function visibleHammers(profile: Profile): { HammerData }
-	local recent: { [string]: boolean }? = nil
-	if category == "recent" then
-		local newest = table.clone(profile.hammers)
-		table.sort(newest, SORTS[NEWEST].cmp)
-		local set = {}
-		for i = 1, math.min(RECENT, #newest) do
-			set[newest[i].id] = true
-		end
-		recent = set
-	end
-	local anyRarity = next(rarityFilter) ~= nil
-	local query = string.lower(search)
-	local list: { HammerData } = {}
-	for _, hammer in profile.hammers do
-		local template = Hammers.template(hammer)
-		if category == "equipped" and hammer.id ~= profile.equipped then
-			continue
-		elseif category == "favorites" and not profile.favorites[hammer.id] then
-			continue
-		elseif recent and not recent[hammer.id] then
-			continue
-		elseif anyRarity and not rarityFilter[template.rarity] then
-			continue
-		end
-		if query ~= "" then
-			local material = if template.material
-				then Config.MATERIAL_BY_ID[template.material]
-				else nil
-			local hay =
-				string.lower(template.name .. " " .. (if material then material.name else ""))
-			if not string.find(hay, query, 1, true) then
-				continue
+local function listEntries(profile: Profile): { Entry }
+	local out: { Entry } = {}
+	if listMode == "owned" then
+		local owned = table.clone(profile.hammers)
+		table.sort(owned, function(a, b)
+			local ea, eb = a.id == profile.equipped, b.id == profile.equipped
+			if ea ~= eb then
+				return ea
 			end
+			return Hammers.compare(a, b)
+		end)
+		for _, hammer in owned do
+			table.insert(out, { hammer = hammer, owned = true })
 		end
-		table.insert(list, hammer)
+		table.insert(out, { hammer = nil, owned = false })
+	else
+		for _, material in Materials.playable() do
+			local known = (profile.broken[material.id] or 0) > 0
+			table.insert(
+				out,
+				{ hammer = if known then ownHammer(material.id) else nil, owned = false }
+			)
+		end
 	end
-	table.sort(list, SORTS[sortIndex].cmp)
-	return list
+	return out
 end
 
-local function fillGrid(list: { HammerData }, profile: Profile)
-	local pages = math.max(1, math.ceil(#list / PER_PAGE))
-	pageIndex = math.clamp(pageIndex, 1, pages)
-	refs.pageLabel.Text = `{pageIndex} / {pages}`
-	refs.empty.Visible = #list == 0
-	local showing: { [string]: boolean } = {}
-	for i, slot in slots do
-		local hammer = list[(pageIndex - 1) * PER_PAGE + i]
-		for _, child in slot.preview:GetChildren() do
-			child.Parent = nil
-		end
-		if not hammer then
-			slot.frame.Visible = false
-			slot.id = nil
+-- Points the pooled rows at the entries in view.
+function Inventory.layoutRows()
+	local list = refs.list :: ScrollingFrame?
+	local profile = State.profile
+	if not list or not profile then
+		return
+	end
+	local k = list.AbsoluteSize.Y / (LIST.y1 - LIST.y0)
+	if k <= 0 then
+		return
+	end
+	local step, height = ROW_STEP * k, ROW_H * k
+	list.CanvasSize = UDim2.fromOffset(0, #entries * step + 10 * k)
+	local first = math.max(1, math.floor(list.CanvasPosition.Y / step) + 1)
+	for i, row in rows do
+		local index = first + i - 1
+		local entry = entries[index]
+		row.index = if entry then index else nil
+		row.frame.Visible = entry ~= nil
+		if not entry then
 			continue
 		end
-		slot.frame.Visible = true
-		slot.id = hammer.id
-		showing[hammer.id] = true
-		local template = Hammers.template(hammer)
-		local picked = selected == hammer.id
-		slot.fill.Color = Forge.cardFill(template.rarity, Color3.fromHex(template.headColor))
-		-- the picked card: a bright gold rim in a glow; the rest a faint
-		-- edge of their own colour
-		slot.rim.Color = if picked
-			then Color3.fromHex("#FFD650")
-			else Forge.rarityColor(template.rarity)
-		Forge.restroke(slot.rim, if picked then 3 else 1.5)
-		slot.rim.Transparency = if picked then 0 else 0.55
-		local glow = slot.frame:FindFirstChild("Picked")
-		if glow and glow:IsA("Frame") then
-			glow.Visible = picked
+		row.frame.Position = UDim2.fromOffset((ROW_X0 - LIST.x0) * k, (index - 1) * step + 4 * k)
+		row.frame.Size = UDim2.fromOffset((ROW_X1 - ROW_X0) * k, height)
+		local hammer = entry.hammer
+		local picked = hammer ~= nil and hammer.id == selected
+		row.fill.Color = if picked then PICKED_ROW else PLAIN_ROW
+		row.rim.Color = if picked then Color3.fromHex("#FFC93C") else Color3.fromHex("#4A3330")
+		Forge.restroke(row.rim, if picked then 3.5 else 2)
+		row.lock.Visible = hammer == nil
+		row.preview.Visible = hammer ~= nil
+		local equipped = hammer ~= nil and entry.owned and hammer.id == profile.equipped
+		row.check.Visible = equipped and not picked
+		local showButtons = picked and entry.owned
+		row.equip.Visible = showButtons
+		row.sell.Visible = showButtons
+		if not hammer then
+			row.name.Text = "???"
+			row.name.TextColor3 = MUTED
+			setStars(row.stars, 0, ROW, 190, 66, 120)
+			if row.shown then
+				row.shown.viewport.Parent = nil
+			end
+			continue
 		end
-		previews[hammer.id] = Forge.reshow(previews[hammer.id], hammer, 1.6, {
+		local template = Hammers.template(hammer)
+		row.name.Text = template.name
+		row.name.TextColor3 = CREAM
+		setStars(row.stars, rarityOrder(hammer), ROW, 190, 66, if showButtons then 132 else 220)
+		row.shown = Forge.reshow(row.shown, hammer, 1.13, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
-			Parent = slot.preview,
+			ZIndex = row.frame.ZIndex + 1,
+			Parent = row.preview,
 		})
-		slot.name.Text = twoLines(template.name)
-		slot.chance.Text = Format.chance(template.chance)
-		local starred = profile.favorites[hammer.id] == true
-		Forge.setIcon(slot.starIcon, if starred then "starCard" else "starOutline")
-		slot.check.Visible = hammer.id == profile.equipped
-	end
-	-- previews of hammers that are gone for good
-	local owned: { [string]: boolean } = {}
-	for _, hammer in profile.hammers do
-		owned[hammer.id] = true
-	end
-	for id, shown in previews do
-		if not showing[id] and not owned[id] then
-			shown.viewport:Destroy()
-			previews[id] = nil
+		if showButtons then
+			row.equip.Text = if equipped then "On" else "Equip"
+			local locked = profile.favorites[hammer.id] == true
+			row.setSell(not equipped and not locked)
+			row.sell.Text = if sellArmed == hammer.id
+				then `+{Format.number(Hammers.scrapValue(hammer))}?`
+				else "Sell"
 		end
 	end
 end
 
-local ACTIVE_ROW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromHex("#FDD03C")),
-	ColorSequenceKeypoint.new(0.45, Color3.fromHex("#F9B527")),
-	ColorSequenceKeypoint.new(1, Color3.fromHex("#E38A0C")),
-})
-
-local function refreshLeft(profile: Profile)
-	local favorites = 0
-	for _, hammer in profile.hammers do
-		if profile.favorites[hammer.id] then
-			favorites += 1
-		end
+-- Points the pooled material cards at the stash keys in view.
+function Inventory.layoutCards()
+	local grid = refs.grid :: ScrollingFrame?
+	local profile = State.profile
+	if not grid or not profile then
+		return
 	end
-	local counts: { [Category]: number } = {
-		all = #profile.hammers,
-		equipped = 1,
-		favorites = favorites,
-		recent = math.min(RECENT, #profile.hammers),
-	}
-	for id, row in categoryRows do
-		local active = id == category
-		row.frame.BackgroundTransparency = if active then 0 else 1
-		local fill = row.frame:FindFirstChild("Fill")
-		if fill and fill:IsA("UIGradient") then
-			fill.Color = ACTIVE_ROW
+	local k = grid.AbsoluteSize.Y / (GRID.y1 - GRID.y0)
+	if k <= 0 then
+		return
+	end
+	local stepY = (CARD_H + CARD_GAP) * k
+	local rowsTotal = math.ceil(#stashKeys / CARD_COLUMNS)
+	grid.CanvasSize = UDim2.fromOffset(0, rowsTotal * stepY + 8 * k)
+	local firstRow = math.max(0, math.floor(grid.CanvasPosition.Y / stepY))
+	local left = ((GRID.x1 - GRID.x0) - CARD_COLUMNS * CARD_W - (CARD_COLUMNS - 1) * CARD_GAP) / 2
+	for i, card in cards do
+		local index = firstRow * CARD_COLUMNS + i
+		local key = stashKeys[index]
+		card.index = if key then index else nil
+		card.frame.Visible = key ~= nil
+		if not key then
+			continue
 		end
-		local rim = row.frame:FindFirstChild("Rim")
-		if rim and rim:IsA("UIStroke") then
-			rim.Enabled = active
+		local column = (index - 1) % CARD_COLUMNS
+		local row = (index - 1) // CARD_COLUMNS
+		card.frame.Position =
+			UDim2.fromOffset((left + column * (CARD_W + CARD_GAP)) * k, row * stepY + 4 * k)
+		card.frame.Size = UDim2.fromOffset(CARD_W * k, CARD_H * k)
+		local material, mutation = Parts.parse(key)
+		if not material then
+			continue
 		end
-		for _, label in { row.name, row.count } do
-			local stroke = label:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				stroke.Color = if active then DARK_INK else RC.outline
+		if card.material ~= material.id then
+			card.material = material.id
+			for _, child in card.slab:GetChildren() do
+				child:Destroy()
 			end
+			Forge.showSlab(material, 1.6, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = card.frame.ZIndex + 1,
+				Parent = card.slab,
+			})
 		end
-		row.count.Text = Format.grouped(counts[id])
+		card.name.Text = Parts.name(key)
+		card.name.TextColor3 = nameColor(key)
+		local spare = available(profile, key, activeSlot)
+		card.count.Text = `x{Format.number(math.max(0, spare))}`
+		card.frame.BackgroundTransparency = if spare > 0 then 0 else 0.45
+		local rarity = Materials.rarityOf(Parts.chance(key)).id
+		card.rim.Color = if mutation
+			then Color3.fromHex(mutation.color)
+			else Forge.rarityText(rarity)
+		card.rim.Transparency = 0.25
+		if activeSlot then
+			card.stat.Text = slotStat(key, activeSlot)
+		else
+			card.stat.Text = `{Parts.STAT_NAMES[material.specialty]} specialist`
+		end
 	end
-	local byRarity: { [string]: number } = {}
-	for _, hammer in profile.hammers do
-		local rarity = Hammers.template(hammer).rarity
-		byRarity[rarity] = (byRarity[rarity] or 0) + 1
-	end
-	for id, row in rarityRows do
-		row.count.Text = tostring(byRarity[id] or 0)
-		row.tick.Visible = rarityFilter[id] == true
-	end
-	-- selling the ticked rarities
-	local total, count = 0, 0
-	for id in rarityFilter do
-		local plan = Selling.planRarity(profile, id)
-		total += plan.total
-		count += #plan.ids
-	end
-	refs.bulkSell.Visible = next(rarityFilter) ~= nil
-	refs.setBulkSell(count > 0)
-	refs.bulkSell.Text = if count == 0
-		then "Nothing to sell"
-		elseif bulkArmed then `Sure? +{Format.number(total)}`
-		else `Sell {count}: {Format.number(total)}`
 end
 
--- the rarity pill's fill for the reference's Legendary; the rest take
--- their rarity's colour
-local LEGENDARY_PILL = ColorSequence.new(Color3.fromHex("#FFD650"), Color3.fromHex("#F2A21C"))
+local function refreshTabs()
+	for mode, button in listButtons do
+		Forge.stylePill(button, if mode == listMode then "yolk" else "tab")
+	end
+	for tab, button in tabButtons do
+		stylePill(button, tabIcons[tab], if tab == rightTab then "yolk" else "tab")
+	end
+end
 
 local function refreshDetails(profile: Profile)
-	local hammer: HammerData? = nil
-	for _, owned in profile.hammers do
-		if owned.id == selected then
-			hammer = owned
+	local planned = draft()
+	local hammer: HammerData? = planned
+	if not hammer then
+		if selected and string.sub(selected, 1, 4) == "all:" then
+			local id = string.sub(selected, 5)
+			hammer = if Config.MATERIAL_BY_ID[id] then ownHammer(id) else nil
+		else
+			hammer = profileHammer(profile, selected)
 		end
 	end
 	if not hammer then
 		hammer = Hammers.equipped(profile)
 		selected = hammer.id
 	end
-	assert(hammer, "the equipped hammer")
+	assert(hammer, "a hammer to show")
 	local template = Hammers.template(hammer)
-	local color = Forge.rarityColor(template.rarity)
-	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
-	local equipped = hammer.id == profile.equipped
-	refs.detailTitle.Text = if equipped then "Equipped Hammer" else "Selected Hammer"
 	refs.detailName.Text = template.name
-	refs.detailRarity.Text = template.rarity
-	local legendary = template.rarity == "Legendary"
-	refs.rarityFill.Color = if legendary
-		then LEGENDARY_PILL
-		else ColorSequence.new(color:Lerp(white, 0.2), color:Lerp(black, 0.15))
-	local rimGradient = refs.rarityRim:FindFirstChildOfClass("UIGradient")
-	if rimGradient then
-		rimGradient.Color = if legendary
-			then Forge.RIM_BRIGHT
-			else ColorSequence.new(color:Lerp(white, 0.6), color:Lerp(white, 0.3))
-	end
-	local material = if template.material then Config.MATERIAL_BY_ID[template.material] else nil
-	refs.detailMaterial.Text = `Material: {if material then material.name else "None"}`
-	refs.detailChance.Text = `Chance: {Format.chance(template.chance)}`
-	local copies = 0
-	for _, owned in profile.hammers do
-		if owned.template == template.id then
-			copies += 1
-		end
-	end
-	refs.detailOwned.Text = `Owned: {copies}`
-
-	detailShown = Forge.reshow(detailShown, hammer, 1.04, {
+	refs.draftTag.Visible = planned ~= nil
+	local order = rarityOrder(hammer)
+	local starW = math.min(34, 260 / order)
+	setStars(refs.detailStars, order, CENTRE, 713 - starW * order / 2, 199, starW * order)
+	detailShown = Forge.reshow(detailShown, hammer, 1.14, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
-		ZIndex = 2,
+		ZIndex = 3,
 		Parent = refs.detailPreview,
 	})
-	if refs.glowColor ~= template.rarity then
-		refs.glowColor = template.rarity
-		for _, child in refs.glowHolder:GetChildren() do
-			child:Destroy()
-		end
-		-- the reference's strong warm gold burst (two glows deep), tinted a
-		-- little by the rarity
-		local burst = Color3.fromHex("#FFB52A"):Lerp(color, 0.15)
-		Forge.glow(refs.glowHolder, burst, 1)
-		Forge.glow(refs.glowHolder, burst, 1)
-	end
-
-	local attributes = Forge.attributes(template.stats)
-	for i, column in statColumns do
-		column.value.Text = attributes[i].value
-	end
-
+	local stats = template.stats
+	refs.statValues[1].Text = Format.number(stats.power)
+	refs.statValues[2].Text = (string.gsub(Format.times(stats.control), "^x(.*)$", "%1×"))
+	refs.statValues[3].Text = (string.gsub(Format.times(stats.luck), "^x(.*)$", "%1×"))
 	local title = Effects.title(template.effects, template.effectName)
-	refs.effectName.Text = title or "No Special Effect"
-	local lines = {}
-	for _, effect in template.effects do
-		table.insert(lines, Effects.describe(effect))
-	end
-	refs.effectText.Text = if #lines > 0
-		then table.concat(lines, " ")
-		else "A plain hammer. Rarer hammers have special effects."
-	refs.effectIcon.Visible = title ~= nil
-
-	-- Equip / Sell: the equipped one's button just says so
-	refs.equip.Text = if equipped then "Equipped" else "Equip"
-	local locked = profile.favorites[hammer.id] == true
-	local value = Hammers.scrapValue(hammer)
-	refs.setSell(not equipped and not locked)
-	refs.sell.Text = if locked
-		then "Starred"
-		elseif sellArmed == hammer.id then `Sure? {Format.number(value)}`
-		else `Sell {Format.number(value)}`
+	refs.abilityValue.Text = title or "–"
 end
 
-local function refreshMaterials(profile: Profile)
-	for _, material in Materials.playable() do
-		local card = materialCards[material.id]
-		local known = (profile.broken[material.id] or 0) > 0
-		card.unknown.Visible = not known
-		card.swatch.Visible = known
-		card.name.Text = if known then material.name else "???"
-		local count = (profile.materials or {})[material.id] or 0
-		card.stash.Visible = count > 0
-		card.stashCount.Text = `x{Format.number(count)}`
+local function refreshBuild(profile: Profile)
+	refs.buildPage.Visible = rightTab == "build"
+	refs.materialsPage.Visible = rightTab == "materials"
+	for _, spec in SLOTS do
+		local view = slotViews[spec.slot]
+		local key = (picks :: any)[spec.slot] :: string?
+		-- a pick the stash no longer holds enough of drops out
+		if key and available(profile, key, spec.slot) <= 0 then
+			(picks :: any)[spec.slot] = nil
+			key = nil
+		end
+		local material = if key then Parts.parse(key) else nil
+		view.icon.Visible = material == nil
+		view.plus.Visible = material == nil
+		view.part.Visible = material ~= nil
+		view.slab.Visible = material ~= nil
+		if key and material then
+			view.part.Text = Parts.name(key)
+			view.part.TextColor3 = nameColor(key)
+			view.label.Text = slotStat(key, spec.slot)
+			view.label.TextColor3 = CREAM
+			if view.material ~= material.id then
+				view.material = material.id
+				for _, child in view.slab:GetChildren() do
+					child:Destroy()
+				end
+				Forge.showSlab(material, 1.4, {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromScale(1, 1),
+					ZIndex = view.button.ZIndex + 1,
+					Parent = view.slab,
+				})
+			end
+		else
+			view.label.Text = spec.stat
+			view.label.TextColor3 = MUTED
+		end
+		view.rim.Color = if activeSlot == spec.slot then GOLD_TEXT else Color3.fromHex("#D3B09A")
+	end
+	local parts = draft()
+	local ok, why = false, nil :: Build.Blocker
+	if parts then
+		ok, why = Build.check(
+			profile,
+			{ head = parts.head, handle = parts.handle, socket = parts.socket }
+		)
+	end
+	stylePill(refs.combine, refs.combineIcon, if ok then "yolk" else "beige")
+	refs.setCombine(ok)
+	refs.combine.Text = if ok
+		then "Combine"
+		elseif why == "full" then "Hammers full"
+		elseif why == "short" then "Not enough"
+		else "Combine"
+
+	if rightTab == "materials" then
+		stashKeys = Parts.sorted(profile.materials or {}, activeSlot)
+		refs.empty.Visible = #stashKeys == 0
+		refs.caption.Text = if activeSlot
+			then `{Parts.SLOT_NAMES[activeSlot]}: best {string.lower(
+				SLOTS[table.find(Parts.SLOTS, activeSlot) or 1].stat
+			)} first`
+			else "Your materials, rarest first: tap one to add it"
+		Inventory.layoutCards()
 	end
 end
 
@@ -1553,24 +1387,15 @@ function rebuild()
 	if not profile or not page then
 		return
 	end
-	for id, holder in subPages do
-		holder.Visible = id == sub
-	end
-	local crafting = sub == "collection" or sub == "missing"
-	Collection.show(crafting, if sub == "missing" then "none" else "some")
-	if sub == "hammers" then
-		refreshLeft(profile)
-		fillGrid(visibleHammers(profile), profile)
-		refreshDetails(profile)
-	elseif sub == "materials" then
-		refreshMaterials(profile)
-	else
-		Collection.refresh(profile)
-	end
+	refreshTabs()
+	entries = listEntries(profile)
+	refreshDetails(profile)
+	Inventory.layoutRows()
+	refreshBuild(profile)
 end
 
--- Pages of cards are cheap to re-point, but there is no point while the tab
--- is hidden (at the bench, every finished nail pushes the profile): it
+-- Rows are cheap to re-point, but there is no point while the tab is
+-- hidden (at the bench, every finished nail pushes the profile): it
 -- catches up when it opens.
 function Inventory.refresh()
 	if page and page.Visible then
@@ -1578,32 +1403,29 @@ function Inventory.refresh()
 	end
 end
 
--- Coins changed: nothing here shows them.
+-- Coins changed: nothing here shows them (the menu's coin pill does).
 function Inventory.refreshCoins() end
 
 function Inventory.opened()
-	closeList()
 	sellArmed = nil
-	bulkArmed = false
+	activeSlot = nil
+	rightTab = "build"
 	rebuild() -- the page isn't visible yet, so rebuild directly
 end
 
--- The sub-page showing ("hammers", "materials", "collection", "missing").
+-- The page showing: the Hammers tab has one now.
 function Inventory.sub(): string
-	return sub
+	return "hammers"
 end
 
--- Calls `fn` whenever the sub-page changes (the menu restyles its bars).
-function Inventory.onSubChanged(fn: () -> ())
-	table.insert(subListeners, fn)
-end
+-- Calls `fn` whenever the page changes (the menu restyles its bars).
+-- The screen has one page now, so its sub-tab never changes and the
+-- listener never fires; kept for Menu's call.
+function Inventory.onSubChanged(_fn: () -> ()) end
 
 function Inventory.frame(t: number)
 	local visible = page ~= nil and page.Visible
-	Forge.turn(detailShown, visible and sub == "hammers", t, 0.6, 0.6)
-	if visible and (sub == "collection" or sub == "missing") then
-		Collection.frame(t)
-	end
+	Forge.turn(detailShown, visible, t, 0.6, 0.6)
 end
 
 return Inventory

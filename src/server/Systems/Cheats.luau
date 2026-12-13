@@ -12,9 +12,13 @@
 --   /boss dragon             fight a boss now (treant, golem, guardian,
 --                            serpent, dragon, titan)
 --   /material ruby           make the current nail ruby (a material id)
---   /hammer dragonscale      add a hammer (a material id, or rusty)
---   /hammers                 add one hammer of every kind
+--   /hammer ruby oak jade    add a hammer of those parts (head, handle,
+--                            socket: stash keys like oak:gilded; the head's
+--                            material for any left out)
+--   /hammers                 add every material's own hammer
 --   /materials 20            add 20 of every material to the stash
+--   /mutated 2               add 2 of oak, iron, gold, ruby and nebula in
+--                            every mutation
 --   /coins 5000              add coins
 --   /resetdata               wipe your profile back to a new player's
 
@@ -25,6 +29,7 @@ local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Parts = require(ReplicatedStorage.Shared.Logic.Parts)
 
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
@@ -88,16 +93,27 @@ local COMMANDS: { [string]: Handler } = {
 		end
 	end,
 
+	-- /hammer ruby [oak [jade]]: a hammer of those parts (stash keys; the
+	-- head's material for any left out)
 	hammer = function(player, args)
-		local templateId = string.lower(args[1] or Config.STARTER_HAMMER)
-		if not Inventory.grantHammer(player, templateId) then
-			notice(player, `No hammer called "{templateId}"`)
+		local head = string.lower(args[1] or Config.STARTER_BUILD.head)
+		local parts = {
+			head = head,
+			handle = string.lower(args[2] or head),
+			socket = string.lower(args[3] or args[2] or head),
+		}
+		if not Inventory.grantHammer(player, parts) then
+			notice(player, `No such parts: {parts.head}, {parts.handle}, {parts.socket}`)
 		end
 	end,
 
+	-- every material's own hammer (one material in every slot)
 	hammers = function(player)
-		for _, template in Config.HAMMERS do
-			Inventory.grantHammer(player, template.id)
+		for _, material in Config.MATERIALS do
+			Inventory.grantHammer(
+				player,
+				{ head = material.id, handle = material.id, socket = material.id }
+			)
 		end
 	end,
 
@@ -110,9 +126,29 @@ local COMMANDS: { [string]: Handler } = {
 		count = math.clamp(math.floor(count), 1, 100000)
 		for _, material in Config.MATERIALS do
 			profile.materials[material.id] = (profile.materials[material.id] or 0) + count
+			profile.found[material.id] = true
 		end
 		PlayerData.pushProfile(player)
 		notice(player, `Added {count} of every material`)
+	end,
+
+	-- /mutated [n]: n of a few materials in every mutation
+	mutated = function(player, args)
+		local profile = PlayerData.get(player)
+		local count = tonumber(args[1]) or 1
+		if not profile or count ~= count then
+			return
+		end
+		count = math.clamp(math.floor(count), 1, 1000)
+		for _, id in { "oak", "iron", "gold", "ruby", "nebula" } do
+			for _, mutation in Config.MUTATIONS do
+				local key = Parts.key(id, mutation.id)
+				profile.materials[key] = (profile.materials[key] or 0) + count
+				profile.found[key] = true
+			end
+		end
+		PlayerData.pushProfile(player)
+		notice(player, `Added {count} of oak, iron, gold, ruby and nebula in every mutation`)
 	end,
 
 	material = function(player, args)

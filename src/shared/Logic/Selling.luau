@@ -1,13 +1,14 @@
 --!strict
 -- Selling hammers for coins, as pure decisions both sides share: what
--- selling a whole rarity takes, and the kinds a player has found (selling a
--- hammer never takes its kind out of the collection). The server acts on
+-- selling a whole rarity takes, and the parts a player has found (selling a
+-- hammer never takes its parts out of the collection). The server acts on
 -- these; the Hammers tab previews with the same functions. Prices are
 -- Hammers.scrapValue.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
 local Hammers = require(script.Parent.Hammers)
+local Parts = require(script.Parent.Parts)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -62,20 +63,23 @@ function Selling.removeHammers(profile: Profile, ids: { string }): number
 	return count - kept
 end
 
--- The kinds a profile has found, rebuilt from stored data of any shape:
--- known template ids only, plus the kind of every hammer on the rack.
+-- The parts (stash keys) a profile has found, rebuilt from stored data of
+-- any shape: real parts only, plus every part of every hammer on the rack.
 function Selling.cleanFound(raw: unknown, hammers: { HammerData }): { [string]: boolean }
 	local found: { [string]: boolean } = {}
 	if type(raw) == "table" then
-		for id, value in raw :: any do
-			if type(id) == "string" and value == true and Config.HAMMER_BY_ID[id] then
-				found[id] = true
+		for key, value in raw :: any do
+			if value == true and Parts.valid(key) then
+				found[key] = true
 			end
 		end
 	end
 	for _, hammer in hammers do
-		if Config.HAMMER_BY_ID[hammer.template] then
-			found[hammer.template] = true
+		for _, slot in Parts.SLOTS do
+			local key = (hammer :: any)[slot]
+			if Parts.valid(key) then
+				found[key] = true
+			end
 		end
 	end
 	return found

@@ -108,7 +108,7 @@ local function build()
 	})
 	local coins = UI.button({
 		Text = "+10,000 coins",
-		Size = UDim2.fromScale(0.3, 1),
+		Size = UDim2.fromScale(0.22, 1),
 		BackgroundColor3 = UI.Colors.orange,
 		Parent = row,
 	}, function()
@@ -117,7 +117,7 @@ local function build()
 	UI.textLimit(16).Parent = coins
 	local hammers = UI.button({
 		Text = "Every hammer",
-		Size = UDim2.fromScale(0.3, 1),
+		Size = UDim2.fromScale(0.22, 1),
 		BackgroundColor3 = UI.Colors.blue,
 		Parent = row,
 	}, function()
@@ -126,13 +126,22 @@ local function build()
 	UI.textLimit(16).Parent = hammers
 	local stash = UI.button({
 		Text = "+20 materials",
-		Size = UDim2.fromScale(0.3, 1),
+		Size = UDim2.fromScale(0.22, 1),
 		BackgroundColor3 = UI.Colors.green,
 		Parent = row,
 	}, function()
 		send("materials", "20")
 	end)
 	UI.textLimit(16).Parent = stash
+	local mutated = UI.button({
+		Text = "+mutated",
+		Size = UDim2.fromScale(0.22, 1),
+		BackgroundColor3 = UI.Colors.orange,
+		Parent = row,
+	}, function()
+		send("mutated", "2")
+	end)
+	UI.textLimit(16).Parent = mutated
 
 	local toggle = UI.button({
 		Name = "Toggle",

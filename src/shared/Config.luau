@@ -88,32 +88,115 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 7
+Config.PROFILE_VERSION = 8
 Config.AUTOSAVE_INTERVAL = 60
 Config.MAX_HAMMERS = 100
 Config.SELL_CONFIRM_ORDER = 3 -- selling a hammer of this rarity order (Rare) and up asks twice
 
 ---------------------------------------------------------------------------
--- Crafting (Logic/Crafting). Breaking a material puts it in your stash;
--- hammers are crafted from the stash, never dropped. Each list is by the
--- hammer's rarity order (Common first): what its recipe takes.
---   own      copies of the hammer's own material
---   partner  copies of one commoner material of its family (about
---            CRAFT_PARTNER_RATIO times commoner)
---   tier     materials of any kind from the rarity below it
---   hammers  lower hammers, used up: the first about CRAFT_HAMMER_RATIOS[1]
---            times commoner, the next CRAFT_HAMMER_RATIOS[2]... (its own
---            family where it can)
--- So a Common takes two of its material and nothing else, and a Mythic
--- takes its material, five of a partner, thirty from the Legendaries and
--- two lower hammers, each with its own recipe.
+-- Building hammers (Logic/Parts, Logic/Build). Breaking a material puts it
+-- in your stash; a hammer is built from three of them, one per slot:
+--   head    Power   (depth per hit, and the rarity it strikes like)
+--   handle  Control (the sweet spot's size: the timing windows)
+--   socket  Luck and Ability (the socket material's ability)
+-- Any material goes in any slot. Each specialises in one (Config.MATERIALS'
+-- `specialty`) and is at its best there; elsewhere it gives PART_OFF of
+-- what it would (of the bonus over nothing, for control and luck), and a
+-- socket that doesn't specialise in abilities works its ability at
+-- ABILITY_OFF strength. The boss materials are good everywhere ("all").
 ---------------------------------------------------------------------------
-Config.CRAFT_OWN = { 2, 2, 2, 1, 1, 1, 1, 1 }
-Config.CRAFT_PARTNER = { 0, 1, 2, 2, 3, 5, 6, 8 }
-Config.CRAFT_PARTNER_RATIO = 8
-Config.CRAFT_TIER = { 0, 4, 8, 12, 20, 30, 40, 6 } -- (Cosmic has three materials)
-Config.CRAFT_HAMMERS = { 0, 0, 1, 1, 2, 2, 3, 3 }
-Config.CRAFT_HAMMER_RATIOS = { 6, 30, 150 }
+Config.PART_OFF = 0.5
+Config.ABILITY_OFF = 0.6
+-- Mutations a material can break with (at most one; rolled rarest first, so
+-- each comes up with 1 in its chance). A mutated part's stats are
+-- multiplied: power and luck outright, control and ability on their bonus.
+-- A part's rarity is its material's chance times its mutation's.
+Config.MUTATIONS = {
+	{
+		id = "polished",
+		name = "Polished",
+		chance = 15,
+		color = "#DDEBFF",
+		power = 1.2,
+		control = 1.2,
+		luck = 1.2,
+		ability = 1.2,
+	},
+	{
+		id = "tempered",
+		name = "Tempered",
+		chance = 50,
+		color = "#FF8A3D",
+		power = 1.75,
+		control = 1,
+		luck = 1,
+		ability = 1,
+	},
+	{
+		id = "balanced",
+		name = "Balanced",
+		chance = 50,
+		color = "#5EC8FF",
+		power = 1,
+		control = 1.75,
+		luck = 1,
+		ability = 1,
+	},
+	{
+		id = "charmed",
+		name = "Charmed",
+		chance = 50,
+		color = "#7CFF6B",
+		power = 1,
+		control = 1,
+		luck = 1.75,
+		ability = 1,
+	},
+	{
+		id = "runed",
+		name = "Runed",
+		chance = 60,
+		color = "#C77DFF",
+		power = 1,
+		control = 1,
+		luck = 1,
+		ability = 1.75,
+	},
+	{
+		id = "gilded",
+		name = "Gilded",
+		chance = 200,
+		color = "#FFD34D",
+		power = 1.6,
+		control = 1.6,
+		luck = 1.6,
+		ability = 1.6,
+	},
+	{
+		id = "prismatic",
+		name = "Prismatic",
+		chance = 1000,
+		color = "#FF8AF0",
+		power = 2.25,
+		control = 2.25,
+		luck = 2.25,
+		ability = 2.25,
+	},
+	{
+		id = "celestial",
+		name = "Celestial",
+		chance = 5000,
+		color = "#B8A6FF",
+		power = 3,
+		control = 3,
+		luck = 3,
+		ability = 3,
+	},
+} :: { Types.MutationDef }
+-- A new player's hammer: the commonest power material for its head, the
+-- commonest control one for its handle and the commonest ability one for
+-- its socket (nothing that common has luck to give). Checked by the specs.
+Config.STARTER_BUILD = { head = "pine", handle = "balsa", socket = "birch" } :: Types.BuildParts
 Config.STATION_COUNT = 12
 Config.STATION_SPACING = 64
 
@@ -242,6 +325,7 @@ type MaterialSpec = {
 	effectName: string?,
 	headColor: string?,
 	handleColor: string?,
+	specialty: Types.Specialty?,
 }
 
 local function m(
@@ -2947,6 +3031,71 @@ local HANDLE_BY_FAMILY: { [string]: string } = {
 	cosmic = "#2A1E40",
 }
 
+-- What each material is best at as a hammer part, unless it says
+-- (Config.SPECIALTY_OF): its family's cycle, by its place in the family
+-- (commonest first), so every family has some of each. Boss materials are
+-- good in every slot.
+local SPECIALTY_CYCLE: { [string]: { Types.Specialty } } = {
+	wood = { "control", "power", "control", "ability", "luck" },
+	stone = { "power", "control", "power", "ability", "luck" },
+	metal = { "power", "luck", "power", "control", "ability" },
+	gem = { "luck", "control", "luck", "ability", "power" },
+	organic = { "control", "ability", "luck", "control", "power" },
+	elemental = { "ability", "power", "ability", "luck", "control" },
+	cosmic = { "luck", "ability", "power", "luck", "control" },
+}
+Config.SPECIALTY_OF = {
+	-- the ones whose name says it
+	iron = "power",
+	steel = "power",
+	titanium = "power",
+	granite = "power",
+	obsidian = "power",
+	adamantite = "power",
+	diamond = "power",
+	meteorite = "power",
+	gold = "luck",
+	silver = "luck",
+	platinum = "luck",
+	pearl = "luck",
+	jade = "luck",
+	feather = "control",
+	leather = "control",
+	bamboo = "control",
+	willow = "control",
+	slime = "control",
+	lightning = "ability",
+	stormstone = "ability",
+	thunderstone = "ability",
+} :: { [string]: Types.Specialty }
+
+-- An ability for every material without one of its own: its family's
+-- kind, stronger the rarer it is (d = decades of its chance).
+--   wood, organic  True Aim      windows 3% + 2.5% a decade wider
+--   stone          Iron Will     8% + 7% a decade less bending
+--   metal          Gilded        10% + 10% a decade more coins
+--   gem, cosmic    Lucky Strikes 2% + 1.5% a decade of luck per Perfect
+--   elemental      Double Tap    every 14 - 2 a decade seconds (at least 8)
+local function round3(x: number): number
+	return math.floor(x * 1000 + 0.5) / 1000
+end
+
+local function familyAbility(family: Types.MaterialFamily, chance: number): EffectDef
+	local d = math.log10(chance)
+	if family == "wood" or family == "organic" then
+		return fx("wideWindow", round3(0.03 + 0.025 * d))
+	elseif family == "stone" then
+		return fx("ironWill", round3(0.08 + 0.07 * d))
+	elseif family == "metal" then
+		return fx("coins", round3(0.1 + 0.1 * d))
+	elseif family == "elemental" then
+		return fx("doubleTap", 1, { every = math.max(8, math.floor(14 - 2 * d + 0.5)) })
+	end
+	return fx("luckyPerfect", round3(0.02 + 0.015 * d))
+end
+
+local familyCount: { [string]: number } = {}
+
 Config.MATERIALS = {} :: { MaterialDef }
 Config.HAMMERS = {
 	{
@@ -2965,6 +3114,12 @@ Config.HAMMERS = {
 
 for _, spec in MATERIAL_SPECS do
 	local hammerId = spec.id
+	local nth = (familyCount[spec.family] or 0) + 1
+	familyCount[spec.family] = nth
+	local cycle = SPECIALTY_CYCLE[spec.family]
+	local specialty: Types.Specialty = if spec.boss
+		then "all"
+		else spec.specialty or Config.SPECIALTY_OF[spec.id] or cycle[(nth - 1) % #cycle + 1]
 	local def: MaterialDef = {
 		id = spec.id,
 		name = spec.name,
@@ -2977,6 +3132,9 @@ for _, spec in MATERIAL_SPECS do
 		robloxMaterial = spec.robloxMaterial,
 		boss = spec.boss,
 		hammer = hammerId,
+		specialty = specialty,
+		effects = spec.effects or { familyAbility(spec.family, spec.chance) },
+		effectName = spec.effectName,
 	}
 	table.insert(Config.MATERIALS, def)
 
@@ -2999,7 +3157,7 @@ for _, spec in MATERIAL_SPECS do
 			),
 			comboGain = math.floor(Config.HAMMER_COMBO_GAIN * decades * 100 + 0.5) / 100,
 		},
-		effects = spec.effects or {},
+		effects = def.effects,
 		effectName = spec.effectName,
 		headColor = spec.headColor or spec.color,
 		handleColor = spec.handleColor or HANDLE_BY_FAMILY[spec.family] or darker(spec.color, 0.45),
@@ -3125,5 +3283,6 @@ Config.RARITY_BY_ID = index(Config.RARITIES)
 Config.MATERIAL_BY_ID = index(Config.MATERIALS)
 Config.HAMMER_BY_ID = index(Config.HAMMERS)
 Config.BOSS_BY_ID = index(Config.BOSSES)
+Config.MUTATION_BY_ID = index(Config.MUTATIONS)
 
 return deepFreeze(Config)

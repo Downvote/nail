@@ -18,7 +18,8 @@ local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Selling = require(Shared.Logic.Selling)
-local Crafting = require(Shared.Logic.Crafting)
+local Build = require(Shared.Logic.Build)
+local Parts = require(Shared.Logic.Parts)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -58,14 +59,25 @@ local function defaultProfile(): Profile
 	return {
 		version = Config.PROFILE_VERSION,
 		coins = 0,
-		hammers = { { id = "h1", template = Config.STARTER_HAMMER } },
+		hammers = {
+			{
+				id = "h1",
+				head = Config.STARTER_BUILD.head,
+				handle = Config.STARTER_BUILD.handle,
+				socket = Config.STARTER_BUILD.socket,
+			},
+		},
 		equipped = "h1",
 		favorites = {},
 		nextHammerId = 2,
 		rarest = 0,
 		totalNails = 0,
 		totalDepth = 0,
-		found = { [Config.STARTER_HAMMER] = true },
+		found = {
+			[Config.STARTER_BUILD.head] = true,
+			[Config.STARTER_BUILD.handle] = true,
+			[Config.STARTER_BUILD.socket] = true,
+		},
 		broken = {},
 		materials = {},
 	}
@@ -208,6 +220,26 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		end
 		return raw
 	end,
+	-- v8: hammers are built from three parts; crafting and its boost are
+	-- gone. A material's own hammer becomes that material in every slot,
+	-- the starter (and anything unknown) the starter build. The stash's
+	-- materials keep their counts as plain (unmutated) parts, and the
+	-- collection of found kinds becomes the parts found.
+	[7] = function(raw)
+		if type(raw.hammers) == "table" then
+			for _, h in raw.hammers do
+				if type(h) == "table" and h.head == nil then
+					local parts =
+						Build.fromTemplate(if type(h.template) == "string" then h.template else "")
+					h.head, h.handle, h.socket = parts.head, parts.handle, parts.socket
+					h.template = nil
+				end
+			end
+		end
+		raw.boost = nil
+		raw.found = nil
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
@@ -253,12 +285,17 @@ local function sanitize(raw: any): Profile
 			if
 				type(h) == "table"
 				and type(h.id) == "string"
-				and type(h.template) == "string"
-				and Config.HAMMER_BY_ID[h.template]
+				and #h.id <= 32
+				and Parts.valid(h.head)
+				and Parts.valid(h.handle)
+				and Parts.valid(h.socket)
 				and not seen[h.id]
 			then
 				seen[h.id] = true
-				table.insert(hammers, { id = h.id, template = h.template })
+				table.insert(
+					hammers,
+					{ id = h.id, head = h.head, handle = h.handle, socket = h.socket }
+				)
 			end
 		end
 		if #hammers > 0 then
@@ -285,7 +322,7 @@ local function sanitize(raw: any): Profile
 		end
 	end
 
-	-- known kinds only, plus every kind on the rack
+	-- real parts only, plus every part on the rack
 	profile.found = Selling.cleanFound(raw.found, profile.hammers)
 
 	-- stars only on hammers that are still on the rack
@@ -308,22 +345,17 @@ local function sanitize(raw: any): Profile
 		end
 	end
 
-	-- the stash: known materials only, whole positive counts
+	-- the stash: real parts only (a material, mutated or not), whole
+	-- positive counts; every part held counts as found
 	if type(raw.materials) == "table" then
-		for id, count in raw.materials do
-			if type(id) == "string" and Config.MATERIAL_BY_ID[id] then
+		for key, count in raw.materials do
+			if Parts.valid(key) then
 				local n = math.floor(nonNegative(count, 0))
 				if n > 0 then
-					profile.materials[id] = n
+					profile.materials[key] = n
+					profile.found[key] = true
 				end
 			end
-		end
-	end
-
-	-- the boosted recipe: a hammer that has one
-	if type(raw.boost) == "string" and Config.HAMMER_BY_ID[raw.boost] then
-		if Crafting.recipe(raw.boost) then
-			profile.boost = raw.boost
 		end
 	end
 

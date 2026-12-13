@@ -12,11 +12,6 @@
 -- never comes up: a draw that would land on it lands on the material just
 -- below it instead, so every other material keeps its "1 in X".
 --
--- A boost (the materials of the one recipe the player has boosted, see
--- Logic/Crafting) doubles the odds of those materials coming up: a rare one
--- comes up twice as often (one that already comes up most of the time can
--- only go so far: 2 in 3 becomes 4 in 5). Every other material gives up the
--- same share of its own chance to make room.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -68,8 +63,8 @@ function Materials.playable(): { MaterialDef }
 	return out
 end
 
--- The material a draw `u` (0, 1] gives at `luck`, with no boost.
-local function plainRoll(luck: number, u: number): MaterialDef
+-- The material a draw `u` (0, 1] gives at `luck`.
+function Materials.roll(luck: number, u: number): MaterialDef
 	local reach = math.max(luck, 1) / math.clamp(u, 1e-300, 1)
 	local picked = LIST[1]
 	for _, material in LIST do
@@ -109,85 +104,14 @@ local function band(index: number, luck: number): (number, number)
 	return math.min(lo, hi), hi
 end
 
-type Band = { lo: number, hi: number, material: MaterialDef }
-
--- The boosted materials' bands at `luck` (commonest last: lowest u first),
--- their plain chance together, and the share of draws they take boosted:
--- their odds doubled, t / (1 - t) to 2t / (1 - t).
-local function boosted(luck: number, boost: { string }): ({ Band }, number, number)
-	local bands: { Band } = {}
-	local total = 0
-	for _, id in boost do
-		local index = INDEX[id]
-		if index then
-			local lo, hi = band(index, luck)
-			if hi > lo then
-				table.insert(bands, { lo = lo, hi = hi, material = LIST[index] })
-				total += hi - lo
-			end
-		end
-	end
-	table.sort(bands, function(a, b)
-		return a.lo < b.lo
-	end)
-	total = math.min(total, 1)
-	return bands, total, 2 * total / (1 + total)
-end
-
--- The material a draw `u` (0, 1] gives at `luck`, with the materials in
--- `boost` (ids) twice as likely.
-function Materials.roll(luck: number, u: number, boost: { string }?): MaterialDef
-	if not boost or #boost == 0 then
-		return plainRoll(luck, u)
-	end
-	luck = math.max(luck, 1)
-	u = math.clamp(u, 1e-300, 1)
-	local bands, total, share = boosted(luck, boost)
-	if total <= 0 then
-		return plainRoll(luck, u)
-	elseif u <= share or total >= 1 then
-		-- the boosted share: each boosted material in proportion to its band
-		local at = u / share * total
-		for _, b in bands do
-			at -= b.hi - b.lo
-			if at <= 0 then
-				return b.material
-			end
-		end
-		return bands[#bands].material
-	end
-	-- the rest: the plain roll over every other material, its draw spread
-	-- over the draws the boosted ones don't take
-	local s = (u - share) / (1 - share) * (1 - total)
-	for _, b in bands do
-		if s > b.lo then
-			s += b.hi - b.lo
-		end
-	end
-	return plainRoll(luck, math.min(s, 1))
-end
-
--- Probability that a roll at `luck` gives this material exactly (with the
--- materials in `boost` twice as likely).
-function Materials.odds(material: MaterialDef, luck: number, boost: { string }?): number
+-- Probability that a roll at `luck` gives this material exactly.
+function Materials.odds(material: MaterialDef, luck: number): number
 	local index = INDEX[material.id]
 	if not index or LIST[index] ~= material then
 		return 0
 	end
 	local lo, hi = band(index, luck)
-	local plain = math.max(0, hi - lo)
-	if not boost or #boost == 0 then
-		return plain
-	end
-	local _, total, share = boosted(math.max(luck, 1), boost)
-	if total <= 0 then
-		return plain
-	elseif table.find(boost, material.id) then
-		return plain / total * share
-	elseif total >= 1 then
-		return 0
-	end
-	return plain / (1 - total) * (1 - share)
+	return math.max(0, hi - lo)
 end
 
 -- The rarity tier of a 1-in-`chance` thing (a material, or a hammer of 1 in

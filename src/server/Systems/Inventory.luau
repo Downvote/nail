@@ -1,10 +1,10 @@
 --!strict
--- Hammers: equipping, starring, selling (one hammer or a whole rarity),
--- crafting and the recipe boost. Every handler validates its arguments and checks the
--- server-side profile; sell values and recipes come from Config, never from
--- the client. Putting broken materials in the stash lives in Drops, which
--- Runs also uses. Players see "Sell"; the one-hammer remote is still
--- called Scrap.
+-- Hammers: equipping, starring, selling (one hammer or a whole rarity) and
+-- building them from the stash. Every handler validates its arguments and
+-- checks the server-side profile; sell values and what a build makes come
+-- from Config and the shared logic, never from the client. Putting broken
+-- materials in the stash lives in Drops, which Runs also uses. Players see
+-- "Sell"; the one-hammer remote is still called Scrap.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,7 +14,7 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Selling = require(Shared.Logic.Selling)
-local Crafting = require(Shared.Logic.Crafting)
+local Build = require(Shared.Logic.Build)
 local Format = require(Shared.Logic.Format)
 
 local ServerUtil = script.Parent.Parent.Util
@@ -28,6 +28,7 @@ local Runs = require(script.Parent.Runs)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
+type BuildParts = Types.BuildParts
 
 local Inventory = {}
 
@@ -44,9 +45,9 @@ local function findHammer(profile: Profile, hammerId: string): (HammerData?, num
 	return nil, nil
 end
 
--- QA and rewards: a hammer straight onto the rack. Returns it.
-function Inventory.grantHammer(player: Player, templateId: string): HammerData?
-	local hammer = Drops.grant(player, templateId)
+-- QA: a hammer of these parts straight onto the rack. Returns it.
+function Inventory.grantHammer(player: Player, parts: BuildParts): HammerData?
+	local hammer = Drops.grant(player, parts)
 	if hammer then
 		PlayerData.pushProfile(player)
 	end
@@ -140,65 +141,36 @@ local function onFavorite(player: Player, rawHammerId: unknown, rawOn: unknown)
 	PlayerData.pushProfile(player)
 end
 
--- Crafts a hammer from the stash (Logic/Crafting decides, from the server's
--- profile): its materials and any lower hammers are used up, never the
--- equipped one.
-local function onCraft(player: Player, rawTemplateId: unknown)
-	if not RateLimit.allow(player, "Craft", 3, 5) then
+-- Builds a hammer from three stash keys (Logic/Build decides, from the
+-- server's profile): one of each comes out of the stash and the hammer goes
+-- on the rack.
+local function onBuild(player: Player, rawHead: unknown, rawHandle: unknown, rawSocket: unknown)
+	if not RateLimit.allow(player, "Build", 2, 4) then
 		return
 	end
-	local templateId = Guard.id(rawTemplateId)
-	local template = if templateId then Config.HAMMER_BY_ID[templateId] else nil
+	local head, handle, socket =
+		Guard.id(rawHead, 64), Guard.id(rawHandle, 64), Guard.id(rawSocket, 64)
 	local profile = PlayerData.get(player)
-	if not template or not profile then
+	if not head or not handle or not socket or not profile then
 		return
 	end
-	local ok, why = Crafting.check(profile, template.id)
+	local parts: BuildParts = { head = head, handle = handle, socket = socket }
+	local ok, why = Build.check(profile, parts)
 	if not ok then
 		if why == "full" then
 			notice(player, "Your rack is full: sell a hammer to make room.")
 		elseif why == "short" then
-			notice(player, `You don't have everything the {template.name} takes yet.`)
+			notice(player, "You don't have those materials any more.")
 		end
 		return
 	end
-	if not Crafting.spend(profile, template.id) or not Drops.grant(player, template.id) then
+	local hammer = Build.make(profile, parts)
+	if not hammer then
 		return
 	end
+	profile.found = Selling.cleanFound(profile.found, profile.hammers)
 	PlayerData.pushProfile(player)
-	notice(player, `Crafted the {template.name}!`)
-end
-
--- Boosts one recipe's materials (twice as likely from the next queued nail
--- on), replacing any other boost; false takes the boost off.
-local function onBoost(player: Player, rawTemplateId: unknown)
-	if not RateLimit.allow(player, "Boost", 2, 4) then
-		return
-	end
-	local profile = PlayerData.get(player)
-	if not profile then
-		return
-	end
-	if rawTemplateId == false then
-		if profile.boost then
-			profile.boost = nil
-			Runs.refreshBoost(player)
-			PlayerData.pushProfile(player)
-			notice(player, "Boost off.")
-		end
-		return
-	end
-	local templateId = Guard.id(rawTemplateId)
-	local template = if templateId then Config.HAMMER_BY_ID[templateId] else nil
-	if not template or #Crafting.boostMaterials(template.id) == 0 then
-		return
-	end
-	if profile.boost ~= template.id then
-		profile.boost = template.id
-		Runs.refreshBoost(player)
-		PlayerData.pushProfile(player)
-		notice(player, `The {template.name}'s materials now come up twice as often.`)
-	end
+	notice(player, `Built the {Hammers.template(hammer).name}!`)
 end
 
 ---------------------------------------------------------------------------
@@ -209,8 +181,7 @@ function Inventory.init()
 	Net.event("Scrap").OnServerEvent:Connect(onScrap)
 	Net.event("SellRarity").OnServerEvent:Connect(onSellRarity)
 	Net.event("Favorite").OnServerEvent:Connect(onFavorite)
-	Net.event("Craft").OnServerEvent:Connect(onCraft)
-	Net.event("Boost").OnServerEvent:Connect(onBoost)
+	Net.event("Build").OnServerEvent:Connect(onBuild)
 
 	-- Show each player's equipped hammer on their bench once they load.
 	PlayerData.Loaded:Connect(function(player, profile)

@@ -21,7 +21,6 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
-local Hammers = require(Shared.Logic.Hammers)
 local Boss = require(Shared.Logic.Boss)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
@@ -727,9 +726,9 @@ end
 local function buildHammer(view: View)
 	local station = view.station
 	local templateId = attr(station, "HammerTemplate", Config.STARTER_HAMMER)
-	local size = Hammers.size({ id = "", template = templateId })
+	local size = HammerModel.sizeOf(templateId)
 	local mine = isMine(station)
-	local key = `{templateId}|{size}|{HammerModel.hasLibrary(templateId)}|{mine}`
+	local key = `{HammerModel.key(templateId, size)}|{mine}`
 	if key == view.hammerKey and view.hammer then
 		return
 	end

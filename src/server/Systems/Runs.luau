@@ -4,8 +4,9 @@
 -- "I struck at server time t" (and whether AUTO struck); the server bounds t
 -- by the player's latency, recomputes everything with the shared Run logic,
 -- hands out coins and puts each broken material in the player's stash
--- (hammers are crafted from it, Logic/Crafting). Every random draw comes
--- from the bench's seed (see Logic/Rng), which only the server picks.
+-- (hammers are built from it, Logic/Build). Every random draw at the bench
+-- comes from its seed (see Logic/Rng), which only the server picks; a
+-- material's mutation is drawn apart from it (Drops).
 --
 -- A bench is held (Run.pause: the hammer and a boss stand still) while its
 -- player is out in the plaza, and carries on when they're back.
@@ -23,8 +24,8 @@ local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
 local Rng = require(Shared.Logic.Rng)
 local Hammers = require(Shared.Logic.Hammers)
+local Parts = require(Shared.Logic.Parts)
 local Stats = require(Shared.Logic.Stats)
-local Crafting = require(Shared.Logic.Crafting)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -65,10 +66,6 @@ local function sendUpdate(
 	})
 end
 
-local function boostOf(profile: Profile): { string }?
-	return if profile.boost then Crafting.boostMaterials(profile.boost) else nil
-end
-
 -- The equipped hammer and the stats the bench plays it with.
 local function equippedStats(profile: Profile): (HammerData, RunStats)
 	local hammer = Hammers.equipped(profile)
@@ -88,7 +85,12 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 		session.awarded = whole
 	end
 	for _, materialId in outcome.found do
-		Drops.fromMaterial(player, materialId)
+		local key, mutation = Drops.fromMaterial(player, materialId)
+		if key and mutation then
+			Net.event("Notice")
+				:FireClient(player, `{Parts.name(key)}! A mutated material, in your stash`)
+			PlayerData.pushProfile(player)
+		end
 	end
 	profile.totalDepth += outcome.depthGained * Config.NAIL_LENGTH_MM
 	if outcome.nailsDriven > 0 then
@@ -114,7 +116,7 @@ local function ensure(player: Player): Session?
 	end)
 	local now = Workspace:GetServerTimeNow()
 	local session: Session = {
-		state = Run.new(now, stats, seed, boostOf(profile)),
+		state = Run.new(now, stats, seed),
 		hammer = hammer,
 		stats = stats,
 		awarded = 0,
@@ -234,17 +236,6 @@ function Runs.refresh(player: Player)
 	session.hammer, session.stats = equippedStats(profile)
 	Run.equip(session.state, session.stats, Workspace:GetServerTimeNow())
 	Stations.setHammer(player, session.hammer)
-	sendUpdate(player, session, nil, nil)
-end
-
--- The boosted recipe changed: the queue behind the nail is rolled with it.
-function Runs.refreshBoost(player: Player)
-	local profile = PlayerData.get(player)
-	local session = sessions[player]
-	if not profile or not session then
-		return
-	end
-	Run.setBoost(session.state, session.stats, Workspace:GetServerTimeNow(), boostOf(profile))
 	sendUpdate(player, session, nil, nil)
 end
 

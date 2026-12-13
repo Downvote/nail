@@ -7527,6 +7527,14 @@
   "file": "MeshyHammer_wyvernscale_Roughness.png",
   "sha256": "ffb3e1b6ad23dfacfb2f579fc8e8aa35a1b5eebcc42669d20d267bd5f5202950"
  },
+ "Nail Hammer Sockets": {
+  "assetId": "139098091357853",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "sockets.fbx",
+  "sha256": "ce7fea7cabf1d63ec4789ec0ee5521ecefc92d0ec41bfecf4cfef90cc9f0ae12"
+ },
  "Nail Hammers": {
   "assetId": "133226933303540",
   "creator": {
@@ -7598,5 +7606,93 @@
   },
   "file": "meshy8.fbx",
   "sha256": "b9c0feb644dbe5f449c2d5056dfdbde0b89f45f9d992544017efbf5b6546eacc"
+ },
+ "SocketFitBronze_Color": {
+  "assetId": "122074055160635",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFitBronze_Color.png",
+  "sha256": "10b6637ef431bc61ebaee824939e80d154c9370e238d4c152a2dbace3a4c5bf7"
+ },
+ "SocketFitGold_Color": {
+  "assetId": "72940165832421",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFitGold_Color.png",
+  "sha256": "fe542a3005e26953d87120c86d3a9d6d1baf02d9624eb3f1c85276de80608d44"
+ },
+ "SocketFitIron_Color": {
+  "assetId": "135381941258079",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFitIron_Color.png",
+  "sha256": "a2bc854d2cd442a2f33d09fe62dbe55b4f7ea877ac667968bfa24c2a93f629b6"
+ },
+ "SocketFitMithril_Color": {
+  "assetId": "102864509901500",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFitMithril_Color.png",
+  "sha256": "8379105e4c87e19fb6dff29dfbb14aed7ce2f71f537fed1b1f6644625d926b10"
+ },
+ "SocketFitPearlGold_Color": {
+  "assetId": "96219789798860",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFitPearlGold_Color.png",
+  "sha256": "1903c91fbacd147c5008fc70ebae884f26d635cf034b1003d4e2349ed032603d"
+ },
+ "SocketFitRoseGold_Color": {
+  "assetId": "109766912136025",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFitRoseGold_Color.png",
+  "sha256": "3e2fcbf7379ae66b15a9ea04dc493e556a408b7d3dbb068b202022ba8b045532"
+ },
+ "SocketFitSilver_Color": {
+  "assetId": "111003864723882",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFitSilver_Color.png",
+  "sha256": "db959bd5c42fc18f7c4bf76e967285087a977eb4271d4e0fe31a80b568118a3e"
+ },
+ "SocketFitStarmetal_Color": {
+  "assetId": "103557953197416",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFitStarmetal_Color.png",
+  "sha256": "438c006234f190aae6c3d417183b3dae2abea4629805c4b2d89a0619fd45d32a"
+ },
+ "SocketFit_Metalness": {
+  "assetId": "116439158129022",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFit_Metalness.png",
+  "sha256": "8e09cb3394ce176eef5256be4c9d96408d6db8d3264f6cce48e29811303caef1"
+ },
+ "SocketFit_Normal": {
+  "assetId": "101939720400964",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFit_Normal.png",
+  "sha256": "6b3d5c9962bbf9ef581aa18782897a2212a21789776d986df69605ded457f278"
+ },
+ "SocketFit_Roughness": {
+  "assetId": "134592882007921",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "SocketFit_Roughness.png",
+  "sha256": "5f6cd6d677365b51e02831deab6c0cbdf39d0c64a89ddb5217544b9b30c70b2a"
  }
 }

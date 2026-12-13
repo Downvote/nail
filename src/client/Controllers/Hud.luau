@@ -1,11 +1,11 @@
 --!strict
 -- The bench screen ("Work"), laid out like the mockup's strike screen:
--- STRIKE (bottom centre, shaking and wobbling with every strike) with AUTO
--- beside it, in the mockup's dark plum glass, and the last hit's judgement
--- bouncing in at the top centre. The slanted combo count sits top right,
--- under the coin pill; top left, above the sidebar, the bench's luck (a
--- clover and x2.4) and, with a recipe boosted, the materials it makes twice
--- as likely. There is no timing indicator: you read the swing off the
+-- STRIKE (bottom centre, shaking and wobbling with every strike: a dark
+-- brown pill with a gold rim, a mouse, a rule and the word) with the yellow
+-- AUTO beside it, and the last hit's judgement bouncing in at the top
+-- centre. The slanted combo count sits top right, under the coin pill; top
+-- left, above the sidebar, the bench's luck in a pill like STRIKE's (a
+-- clover and "LUCK x2.4"). There is no timing indicator: you read the swing off the
 -- hammer itself. There are no runs: the bench is always there, and you can
 -- strike whenever you like.
 -- Plaza (bottom right) walks you out into the plaza; out there, Workshop
@@ -55,11 +55,6 @@ local JUDGE_RATE = 3.2 -- bounces a second
 local JUDGE_SETTLE = 0.12 -- each bounce dies to about a third every this many seconds
 local JUDGE_LIFE = 0.75 -- then it sits still
 
--- The mockup's HUD pieces: dark plum glass with a faint lighter rim.
-local GLASS = Color3.fromHex("#2D2029")
-local GLASS_ALPHA = 0.16
-local GLASS_EDGE = Color3.fromHex("#7D6674")
-
 -- Where the bottom row sits.
 local BOTTOM = 0.987
 -- The STRIKE button sits a touch higher than the corners, mid screen.
@@ -72,7 +67,11 @@ local AUTO_ON = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FCC432")),
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#E68E0F")),
 })
-local AUTO_WAIT = Color3.fromHex("#FFB25A") -- its caption on a nail it leaves to you
+local AUTO_OFF = ColorSequence.new(Color3.fromHex("#E9CC72"), Color3.fromHex("#C9A043"))
+local AUTO_WAIT = Color3.fromHex("#A0301A") -- its caption on a nail it leaves to you
+-- The newer references' bench pieces: dark brown with a thin gold rim.
+local PILL_FILL = ColorSequence.new(Color3.fromHex("#4A2D29"), Color3.fromHex("#2C1B1B"))
+local PILL_RIM = Color3.fromHex("#D9A645")
 -- Every strike shakes STRIKE and sets it wobbling: it jolts about for a
 -- moment while it rocks side to side, each swing smaller, and settles. The
 -- first swing goes the other way from the last strike's.
@@ -113,7 +112,6 @@ local lastText: { [TextLabel]: string } = {}
 local popupToken = 0
 local shownFill = 0
 local shownCount = 0
-local shownBoost: string? = nil -- the boosted materials on the boost line
 local chevrons: { Chevron } = {} -- bottom to top
 local comboUpStart = 0 -- os.clock() the chevrons last popped (0: hidden)
 local strikeHome = UDim2.new() -- where STRIKE sits when still
@@ -137,13 +135,17 @@ local function aspect(object: GuiObject, ratio: number)
 	UI.new("UIAspectRatioConstraint", { AspectRatio = ratio, Parent = object })
 end
 
--- A piece of the mockup's HUD glass. `className` is Frame unless given.
-local function glass(props: { [string]: any }, corner: UICorner, className: string?): GuiObject
+-- A piece in the newer references' style: dark brown, a thin gold rim.
+local function brownPill(props: { [string]: any }, className: string?): GuiObject
 	local frame = UI.new(className or "Frame", {
-		BackgroundColor3 = GLASS,
-		BackgroundTransparency = GLASS_ALPHA,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.02,
 		BorderSizePixel = 0,
-	}, { corner, UI.stroke(GLASS_EDGE, 1.5, 0.55) })
+	}, {
+		UI.corner(0.5),
+		UI.new("UIGradient", { Name = "Fill", Color = PILL_FILL, Rotation = 90 }),
+		UI.stroke(PILL_RIM, 2.5, 0),
+	})
 	for key, value in props do
 		if key ~= "Parent" then
 			(frame :: any)[key] = value
@@ -151,6 +153,11 @@ local function glass(props: { [string]: any }, corner: UICorner, className: stri
 	end
 	frame.Parent = props.Parent
 	return frame
+end
+
+-- "x3.5" -> "×3.5"
+local function times(x: number): string
+	return (string.gsub(Format.times(x), "^x", "×"))
 end
 
 ---------------------------------------------------------------------------
@@ -209,63 +216,38 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The bench's luck, top left above the sidebar: a clover and x2.4
-	-- in the display type, straight on the scene with no panel behind it.
-	-- The clover has a dark copy dropped behind it, like the type's hard
-	-- shadow, so it reads on the bright sky.
-	local luck = UI.new("Frame", {
+	-- The bench's luck, top left above the sidebar, after its reference: a
+	-- dark brown pill with a gold rim, a gold clover and "LUCK x2.4".
+	local luck = brownPill({
 		Name = "Luck",
 		Position = UDim2.fromScale(0.022, 0.1),
-		Size = UDim2.fromScale(0.12, 0.05),
-		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(0.16, 0.06),
 		Visible = false,
 		Parent = gui,
-	}, {
-		UI.new("UIAspectRatioConstraint", { AspectRatio = 2.4 }),
 	})
-	sizeLimit(176, 74).Parent = luck
-	for _, shadow in { true, false } do
-		Forge.icon("clover", {
-			Name = if shadow then "CloverShadow" else "Clover",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0, 0.5)
-				+ (if shadow then UDim2.fromOffset(2, 3) else UDim2.new()),
-			Size = UDim2.fromScale(0.9, 0.9),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Color = if shadow then C.ink else Color3.fromHex("#8EE06A"),
-			Accent = if shadow then C.ink else Color3.fromHex("#D8FFB0"),
-			Weight = 1.1,
-			ZIndex = if shadow then 1 else 2,
-			Parent = luck,
-		})
-	end
-	local luckValue = Forge.fancyText({
-		Position = UDim2.fromScale(0.44, 0.04),
-		Size = UDim2.fromScale(0.56, 0.92),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "x1",
+	aspect(luck, 3.7)
+	sizeLimit(250, 68).Parent = luck
+	Forge.icon("clover", {
+		Name = "Clover",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.07, 0.5),
+		Size = UDim2.fromScale(0.68, 0.68),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = Color3.fromHex("#FFC93A"),
+		Accent = Color3.fromHex("#E39A1A"),
 		ZIndex = 2,
 		Parent = luck,
-	}, {
-		fill = Forge.fancyFill(Color3.fromHex("#B6F08A")),
-		outline = Forge.FANCY_INK,
-		shadow = Forge.FANCY_SHADE,
-		outlineScale = 0.08,
 	})
-
-	-- the boosted recipe's materials under the luck: "x2 Topaz, Jade"
-	local boostLine = Forge.text({
-		Name = "Boost",
-		Position = UDim2.fromScale(0.022, 0.153),
-		Size = UDim2.fromScale(0.2, 0.03),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		FontFace = Forge.Fonts.title,
-		TextColor3 = Color3.fromHex("#FFD650"),
-		TextStrokeTransparency = 0.2,
-		Text = "",
-		Visible = false,
-		Parent = gui,
-	})
+	local luckValue = Forge.label({
+		Name = "Value",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.29, 0.5),
+		Size = UDim2.fromScale(0.65, 0.5),
+		TextColor3 = Color3.fromHex("#FFFFFF"),
+		Text = "LUCK ×1.0",
+		ZIndex = 2,
+		Parent = luck,
+	}, 2)
 
 	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
 	-- gold count, each with a dark outline and a hard shadow; a thin bar
@@ -354,20 +336,19 @@ local function build()
 	-- STRIKE: strikes, on press rather than release, so the timing is yours. The mockup's dark glass pill with
 	-- a soft shadow, a mouse beside the word (a tapping hand on touch
 	-- screens).
-	local strike = glass({
+	local strike = brownPill({
 		Name = "Strike",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(STRIKE_X, BOTTOM - STRIKE_LIFT),
-		Size = UDim2.fromScale(0.24, 0.126),
+		Size = UDim2.fromScale(0.26, 0.11),
 		AutoButtonColor = false,
-		BackgroundTransparency = 0.08,
 		Text = "",
 		ZIndex = 2,
 		Parent = gui,
-	}, UI.corner(0.23), "TextButton") :: TextButton
+	}, "TextButton") :: TextButton
 	UI.new("UIScale", { Parent = strike })
-	aspect(strike, 3.35)
-	sizeLimit(450, 132).Parent = strike
+	aspect(strike, 4.2)
+	sizeLimit(480, 116).Parent = strike
 	local strikeShadow = UI.new("Frame", {
 		Name = "StrikeShadow",
 		AnchorPoint = strike.AnchorPoint,
@@ -388,25 +369,39 @@ local function build()
 	strike:GetPropertyChangedSignal("Visible"):Connect(followStrike)
 	followStrike()
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
-	Forge.icon(if touchOnly then "tap" else "mouse", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.135, 0.5),
-		Size = UDim2.fromScale(0.74, 0.74),
+	-- after its reference: a cream mouse (no click strokes), a thin rule,
+	-- then the word
+	Forge.icon(if touchOnly then "tap" else "mouseLine", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.15, 0.5),
+		Size = UDim2.fromScale(0.66, 0.66),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Color = C.cream,
-		Weight = 0.8,
+		Color = Color3.fromHex("#F6E6C8"),
+		Accent = Color3.fromHex("#F6E6C8"),
 		ZIndex = 3,
 		Parent = strike,
 	})
-	Forge.text({
+	UI.new("Frame", {
+		Name = "Rule",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.28, 0.5),
+		Size = UDim2.new(0, 2, 0.5, 0),
+		BackgroundColor3 = Color3.fromHex("#B89878"),
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = strike,
+	})
+	Forge.label({
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.415, 0.5),
-		Size = UDim2.fromScale(0.5, 0.51),
-		TextStrokeTransparency = 1,
+		Position = UDim2.fromScale(0.34, 0.5),
+		Size = UDim2.fromScale(0.58, 0.52),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Color3.fromHex("#F6E6C8"),
 		Text = "STRIKE",
 		ZIndex = 3,
 		Parent = strike,
-	})
+	}, 0)
 	strike.InputBegan:Connect(function(input: InputObject)
 		local kind = input.UserInputType
 		if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
@@ -423,23 +418,26 @@ local function build()
 	-- (Run.autoCap: the commonest nine in ten of what it finds), and leaves
 	-- the combo as it is. A rarer nail waits for you. Gold while it's on;
 	-- under the word, how rare a nail it takes.
-	local auto = glass({
+	-- After its reference: a yellow rounded button with dark lettering, a
+	-- bright rim round it while it's on.
+	local auto = UI.new("TextButton", {
 		Name = "Auto",
 		AnchorPoint = Vector2.new(0, 1),
-		Size = UDim2.fromScale(0.13, 0.126),
+		Size = UDim2.fromScale(0.12, 0.11),
 		AutoButtonColor = false,
-		BackgroundTransparency = 0.08,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
 		Text = "",
 		ZIndex = 2,
 		Parent = gui,
-	}, UI.corner(0.23), "TextButton") :: TextButton
+	}, {
+		UI.corner(0.28),
+		UI.new("UIGradient", { Name = "OnFill", Color = AUTO_OFF, Rotation = 90 }),
+		UI.stroke(Color3.fromHex("#FFF2B0"), 3, 1),
+	}) :: TextButton
 	UI.new("UIScale", { Parent = auto })
-	aspect(auto, 1.75)
-	sizeLimit(232, 132).Parent = auto
-	UI.new(
-		"UIGradient",
-		{ Name = "OnFill", Color = AUTO_ON, Rotation = 90, Enabled = false, Parent = auto }
-	)
+	aspect(auto, 1.65)
+	sizeLimit(200, 116).Parent = auto
 	local autoWord = Forge.text({
 		Name = "Word",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -447,6 +445,7 @@ local function build()
 		Size = UDim2.fromScale(0.8, 0.44),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextStrokeTransparency = 1,
+		TextColor3 = Color3.fromHex("#3A2208"),
 		Text = "AUTO",
 		ZIndex = 3,
 		Parent = auto,
@@ -485,15 +484,14 @@ local function build()
 		word: string,
 		props: { [string]: any }
 	): TextButton
-		local button = glass({
+		local button = brownPill({
 			Name = name,
 			AutoButtonColor = false,
-			BackgroundTransparency = 0.08,
 			Text = "",
 			Visible = false,
 			ZIndex = 2,
 			Parent = gui,
-		}, UI.corner(0.23), "TextButton") :: TextButton
+		}, "TextButton") :: TextButton
 		for key, value in props do
 			(button :: any)[key] = value
 		end
@@ -618,7 +616,6 @@ local function build()
 		judgementWord = judgementWord,
 		luck = luck,
 		luckValue = luckValue,
-		boostLine = boostLine,
 		combo = combo,
 		comboCount = comboCount,
 		comboUp = comboUp,
@@ -695,17 +692,20 @@ end
 ---------------------------------------------------------------------------
 -- Updates
 ---------------------------------------------------------------------------
--- AUTO's look: gold while it's on, plum glass while it's off.
+-- AUTO's look: bright yellow in a pale rim while it's on, a duller yellow
+-- while it's off; dark lettering either way.
 local function styleAuto()
 	local on = State.auto
 	local auto: TextButton = refs.auto
-	auto.BackgroundColor3 = if on then Color3.new(1, 1, 1) else GLASS
-	auto.BackgroundTransparency = if on then 0.02 else 0.08
 	local fill = auto:FindFirstChild("OnFill")
 	if fill and fill:IsA("UIGradient") then
-		fill.Enabled = on
+		fill.Color = if on then AUTO_ON else AUTO_OFF
 	end
-	refs.autoWord.TextColor3 = if on then Color3.fromHex("#3A2208") else C.cream
+	local rim = auto:FindFirstChildOfClass("UIStroke")
+	if rim then
+		rim.Transparency = if on then 0 else 1
+	end
+	refs.autoWord.TextColor3 = Color3.fromHex("#3A2208")
 end
 
 -- Lays out the bench screen: shown on the Work tab, at the bench or (just
@@ -718,7 +718,6 @@ local function layout()
 	refs.strike.Visible = not outside
 	refs.auto.Visible = not outside
 	refs.luck.Visible = not outside
-	refs.boostLine.Visible = not outside and refs.boostLine.Text ~= ""
 	refs.plazaButton.Visible = not outside
 	refs.homeButton.Visible = outside
 	if outside then
@@ -854,22 +853,7 @@ local function onFrame(dt: number)
 
 	-- The bench's luck: the hammer's own, a lucky perfect's on top and a
 	-- frenzy's
-	setText(refs.luckValue, Format.times(Run.luck(run, stats, now)))
-
-	-- The boost line, when the boost changes
-	local boost = table.concat(run.boost or {}, ",")
-	if boost ~= shownBoost then
-		shownBoost = boost
-		local names: { string } = {}
-		for _, id in run.boost or {} do
-			local material = Config.MATERIAL_BY_ID[id]
-			if material then
-				table.insert(names, material.name)
-			end
-		end
-		setText(refs.boostLine, if #names > 0 then `x2 {table.concat(names, ", ")}` else "")
-		refs.boostLine.Visible = #names > 0
-	end
+	setText(refs.luckValue, `LUCK {times(Run.luck(run, stats, now))}`)
 
 	-- AUTO's caption: how rare a nail it takes, or that this one is yours
 	local waiting = State.auto and not Run.canAuto(run, stats)
@@ -881,7 +865,7 @@ local function onFrame(dt: number)
 	caption.TextColor3 = if waiting
 		then AUTO_WAIT
 		elseif State.auto then Color3.fromHex("#5A3410")
-		else C.muted
+		else Color3.fromHex("#6A4A20")
 end
 
 -- The judgement: the hit's word in its colour. It bounces in on every

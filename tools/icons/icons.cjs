@@ -266,6 +266,30 @@ const ICONS = {
 		}
 		return { main, accent, top };
 	})(),
+	// the hammer screen's part slots (silhouettes) and stat rows
+	partHead: {
+		main: [R(2.6, 6.4, 18.8, 9.2, 2.6), R(9.2, 14.4, 5.6, 4.2, 1.2)],
+		top: [{ raw: `<rect x="2.6" y="6.4" width="4" height="9.2" rx="1.6" fill="#000000" opacity="0.14"/>` },
+			{ raw: `<rect x="17.4" y="6.4" width="4" height="9.2" rx="1.6" fill="#000000" opacity="0.14"/>` }],
+	},
+	partHandle: {
+		main: [R(-10, -1.9, 20, 3.8, 1.9, "translate(12 12) rotate(-55)")],
+		accent: [R(-2.2, -2.5, 4.4, 5, 1.1, "translate(17.2 4.6) rotate(-55)")],
+	},
+	partSocket: {
+		main: [P("M 3.4 9.4 V 14.6 C 3.4 17.2 7.3 19.2 12 19.2 C 16.7 19.2 20.6 17.2 20.6 14.6 V 9.4 Z")],
+		accent: [P("M 3.4 9.4 C 3.4 6.8 7.3 4.8 12 4.8 C 16.7 4.8 20.6 6.8 20.6 9.4 C 20.6 12 16.7 14 12 14 C 7.3 14 3.4 12 3.4 9.4 Z")],
+		top: [D(`<ellipse cx="12" cy="9.4" rx="4.4" ry="2.1"/>`, "#3A2A20")],
+	},
+	crosshair: {
+		main: [L("M 12 5 A 7 7 0 1 1 11.99 5", 2.4), L("M 12 1.8 V 6.2 M 12 17.8 V 22.2 M 1.8 12 H 6.2 M 17.8 12 H 22.2", 2.4)],
+		top: [D(`<circle cx="12" cy="12" r="2"/>`, "#FFFFFF")],
+	},
+	spark4: { main: [P(sparkle(12, 12, 10.4))] },
+	mouseLine: {
+		main: [L("M 12 2.8 C 15.1 2.8 17.6 5.3 17.6 8.4 V 15.6 C 17.6 18.7 15.1 21.2 12 21.2 C 8.9 21.2 6.4 18.7 6.4 15.6 V 8.4 C 6.4 5.3 8.9 2.8 12 2.8 Z", 2.2), L("M 12 3.4 V 9.2", 2.2)],
+	},
+	arrowBack: { main: [L("M 19.4 12 H 5.6 M 11.6 5.4 L 5 12 L 11.6 18.6", 3.8)] },
 	arrowdown: { main: [L("M 12 3.8 V 17.4 M 5.8 12.6 L 12 18.8 L 18.2 12.6", 3.6)] },
 	material: null,
 };

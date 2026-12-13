@@ -1207,7 +1207,7 @@ end
 export type Shown = { key: string, viewport: ViewportFrame, preview: HammerModel.Preview }
 
 local function shownKey(hammer: HammerData): string
-	return hammer.id .. "#" .. HammerModel.key(hammer.template, Hammers.size(hammer))
+	return hammer.id .. "#" .. HammerModel.key(Hammers.template(hammer).id, Hammers.size(hammer))
 end
 
 -- A ViewportFrame showing `hammer`, held to `aspect` (width / height).
@@ -1831,7 +1831,7 @@ function Forge.inset(
 end
 
 -- The references' buttons and tabs.
-export type PillStyle = "gold" | "dark" | "grey" | "green" | "tab"
+export type PillStyle = "gold" | "dark" | "grey" | "green" | "tab" | "yolk" | "beige"
 type PillLook = {
 	top: Color3,
 	mid: Color3?,
@@ -1873,6 +1873,26 @@ local PILLS: { [string]: PillLook } = {
 		rimWidth = 2,
 		text = Color3.fromHex("#FFF6EA"),
 		outline = RC.outline,
+	},
+	-- the newer references' open tab and ready button: flat yellow, dark
+	-- lettering with no outline to speak of
+	yolk = {
+		top = Color3.fromHex("#FFDA5A"),
+		mid = Color3.fromHex("#FFC93A"),
+		bottom = Color3.fromHex("#F2AE22"),
+		rim = ColorSequence.new({ kp(0, "#FFF0A8"), kp(0.5, "#FFD24A"), kp(1, "#E89A18") }),
+		rimWidth = 2,
+		text = Color3.fromHex("#3A2208"),
+		outline = Color3.fromHex("#FFD24A"),
+	},
+	-- a button not ready yet (the references' Combine before its parts)
+	beige = {
+		top = Color3.fromHex("#B49C88"),
+		bottom = Color3.fromHex("#9C8472"),
+		rim = seq("#D6C2AE", "#A8907C"),
+		rimWidth = 2,
+		text = Color3.fromHex("#F6EADC"),
+		outline = Color3.fromHex("#9C8472"),
 	},
 	grey = {
 		top = Color3.fromHex("#76625D"),

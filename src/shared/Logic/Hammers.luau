@@ -1,9 +1,11 @@
 --!strict
--- Hammer lookups and stat math. Stats always come from the template, so a
--- balance change in Config applies to hammers players already own.
+-- Hammer lookups and stat math. A hammer is built from three parts (Logic/
+-- Build); its stats always come from them, so a balance change in Config
+-- applies to hammers players already own.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
+local Build = require(script.Parent.Build)
 
 type HammerData = Types.HammerData
 type HammerStats = Types.HammerStats
@@ -21,15 +23,16 @@ function Hammers.equipped(profile: Types.Profile): HammerData
 	return profile.hammers[1]
 end
 
+-- What the hammer is, as a template (Build.template).
 function Hammers.template(data: HammerData): HammerTemplate
-	return Config.HAMMER_BY_ID[data.template] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
+	return Build.template(Build.of(data))
 end
 
 function Hammers.stats(data: HammerData): HammerStats
 	return Hammers.template(data).stats
 end
 
--- Its power (its template's: hammers have no levels).
+-- Its power (its head's).
 function Hammers.power(data: HammerData): number
 	return Hammers.stats(data).power
 end
@@ -58,7 +61,10 @@ end
 -- Rough single number for sorting and "is this better?" hints.
 function Hammers.rating(data: HammerData): number
 	local s = Hammers.stats(data)
-	return math.log10(1 + Hammers.power(data)) + 2 * math.log10(s.luck) + s.comboGain * 0.5
+	return math.log10(1 + Hammers.power(data))
+		+ 4 * ((s.control or 1) - 1)
+		+ 2 * math.log10(s.luck)
+		+ s.comboGain * 0.5
 end
 
 -- Best first: rarest material, then rating.
@@ -74,7 +80,8 @@ function Hammers.compare(a: HammerData, b: HammerData): boolean
 	return a.id < b.id
 end
 
--- The template a material gives.
+-- The material's own hammer (the design its head and handle are drawn
+-- from).
 function Hammers.forMaterial(materialId: string): HammerTemplate?
 	local material = Config.MATERIAL_BY_ID[materialId]
 	return if material then Config.HAMMER_BY_ID[material.hammer] else nil

@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Format = require(Shared.Logic.Format)
+local Materials = require(Shared.Logic.Materials)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -204,10 +205,16 @@ function ProfileCard.refresh()
 	if not profile or not values.depth then
 		return
 	end
-	-- every kind ever found: selling a hammer doesn't take it out
+	-- every material ever broken: using it in a build doesn't take it out
+	-- (a mutated find, "oak:gilded", counts for oak)
+	local seen: { [string]: boolean } = {}
+	for key in profile.found do
+		seen[(string.match(key, "^[^:]+") or key)] = true
+	end
+	local playable = Materials.playable()
 	local found = 0
-	for _, template in Config.HAMMERS do
-		if profile.found[template.id] then
+	for _, material in playable do
+		if seen[material.id] then
 			found += 1
 		end
 	end
@@ -215,7 +222,7 @@ function ProfileCard.refresh()
 	values.nails.Text = Format.number(profile.totalNails)
 	values.rarest.Text = if profile.rarest > 0 then Format.chance(profile.rarest) else "-"
 	values.hammers.Text = `{#profile.hammers} / {Config.MAX_HAMMERS}`
-	values.collection.Text = `{found} / {#Config.HAMMERS}`
+	values.collection.Text = `{found} / {#playable}`
 	values.coins.Text = Format.number(State.coins)
 end
 

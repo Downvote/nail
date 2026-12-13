@@ -1167,6 +1167,106 @@ with their sheet in `tools/catalogue.py`.
 - UI after the mockups: Hammer Inventory (no Upgrade or Skin buttons, no
   level bar), Run Complete, Training, and the bottom tab bar.
 
+## Building hammers
+
+Five requests, in order:
+
+1. "remove the crafting system. instead, make it a system as such: Players
+   can make a hammer with 3 materials: Head Power (depth per hit) / Handle
+   Control (sweet spot size) / Socket Luck and Ability. Using the models
+   you already have, make a way for hammers to be procedurally created
+   based off mix and matching materials. also, add an auto add option to
+   auto add the best materials into the hammer. Also, add mutations to
+   materials. Usually, each material should specialize in one stat.
+   Abilities should also be much more common across materials"
+2. "you are allowed to modify/create models for different types of
+   handles, heads and sockets, and more textures. remember to texture them
+   well"
+3. "make the ui like this. make icons that match it. for strike, no need
+   to add the 3 strokes" (a luck pill, the sidebar tiles, the coin pill,
+   STRIKE and AUTO)
+4. "redo the hammer ui to look like this" (the Hammers screen: a list on
+   the left, the hammer in the middle, Build/Materials on the right)
+5. "this ui is good, but remove the outermost border for the leftmost tab
+   and the rightmost tab"
+
+### The rules
+
+- Breaking a material puts it in your stash (`profile.materials`, keyed
+  `oak`, or `oak:gilded` when mutated). Crafting, its recipes and the
+  recipe boost are gone. *call*: the boost had nothing left to boost, so
+  it went with crafting; saved boosts are dropped by the v8 migration.
+- A hammer is three stash entries, one per slot: head (Power: depth per
+  hit), handle (Control: the sweet spot's size) and socket (Luck, plus the
+  socket material's ability). Building uses them up. Any material fits
+  any slot.
+- Each material specialises in one of power, control, luck or ability.
+  It is at full strength in its own slot and gives half
+  (`Config.PART_OFF`) elsewhere. *call*: specialties go round a cycle per
+  family (`SPECIALTY_CYCLE`), so every family has some of each, unless
+  the name says otherwise (`SPECIALTY_OF`: iron is power, gold is luck).
+  Boss materials are good everywhere.
+- Every material now carries an ability, its family's (`familyAbility`),
+  for "much more common". A socket that doesn't specialise in abilities
+  works its ability at 60% (`Config.ABILITY_OFF`).
+- Mutations: a broken material can come out Polished, Tempered,
+  Balanced, Charmed, Runed, Gilded (and rarer), rolled rarest first.
+  Each multiplies stats: Tempered power, Balanced control, Charmed luck,
+  Runed ability, Polished and Gilded all four.
+- Auto Add (`Build.autoAdd`) tries the six slot orders and keeps the
+  best-scoring trio the stash can cover.
+
+### The models
+
+- A built hammer is composed on the client from the meshes it already
+  had: the head material's hammer head, the handle material's hammer
+  handle, moved to sit under that head (or a trimmed handle,
+  `HammerTrim_<id>`, when the original's top would poke through), and a
+  new socket where they meet.
+- Sockets are new models (`tools/hammers/sockets.py`, uploaded as "Nail
+  Hammer Sockets"): one shape per material family, each in three pieces.
+  The metal fitting is textured in eight metals by the socket material's
+  rarity (iron, bronze, silver, gold, rose gold, mithril, starmetal,
+  pearl gold). The core wears the socket material's own slab textures.
+  Only round pieces glow.
+- Mutated parts are tinted with the mutation's colour, and the socket
+  gets a few round, camera-facing sparkles.
+
+### The screens
+
+- Hammers screen, after the reference: a back button and a "Hammers"
+  banner, the coin pill top right.
+  - Left: Owned/All tabs and a scrolling list of hammers with 3D
+    thumbnails and stars.
+  - Centre: the picked hammer large in a frame, with Power, Control,
+    Luck and its Ability.
+  - Right: Build/Materials tabs, the Head + Handle + Socket slots, and
+    Combine.
+  - Tapping a slot opens Materials sorted for that slot; tapping a
+    material fills the slot.
+  - Once all three slots are filled, the centre shows the hammer you
+    would get.
+- *call*: Equip and Sell sit on the picked row of the Owned list, as the
+  reference has no other place for them.
+- *call*: Owned ends with a locked "???" row, as in the reference.
+- *call*: All lists every material's own hammer (head, handle and socket
+  of one material), shown once you have broken that material, and
+  locked before then.
+- *call*: Auto Add is a pill under Combine.
+- *call*: the bulk sell-by-rarity bar and the favourite stars are gone
+  from this screen. Auto-selling duplicate hammers still works as before.
+- The left and right panels have no outer rim; only the centre keeps
+  its peach rim (request 5).
+- HUD: the luck readout is a dark brown, gold-rimmed pill with a clover
+  and "LUCK ×N". STRIKE is the same pill with a mouse outline (a finger
+  on touch screens), a thin rule and the word, without the three strokes.
+  AUTO is a yellow button with dark text. *call*: AUTO goes darker
+  yellow with a pale rim while on.
+- Sidebar: icon-over-label tiles. The open tile is yellow with a dark
+  icon and label; the others are dark with cream ones.
+- New icons in the atlas: the head, handle and socket silhouettes, a
+  crosshair, a four-point star, a back arrow and the mouse outline.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1206,3 +1306,16 @@ with their sheet in `tools/catalogue.py`.
   nail, the sidebar and stage sizes on a phone, and the AUTO button beside
   STRIKE on narrow screens. There is no Luau type checker here, so type
   errors that only Studio's analyzer would catch may remain.
+- Building hammers has only been checked by the specs and the lint.
+  Untried in Studio:
+  - how the composed hammers sit (the socket import fit, the moved
+    handles, the trimmed handles);
+  - whether `SurfaceAppearance.Color` tints mutated parts on the current
+    engine (it is set under `pcall`; the part colour is tinted as well);
+  - the new Hammers screen, sidebar and HUD layout on real screens,
+    phones included;
+  - the v8 profile migration on real saves.
+
+  The icon atlas and the socket textures were still in Roblox's
+  moderation review when uploaded. Until they pass, the new icons and
+  the socket metals show blank.

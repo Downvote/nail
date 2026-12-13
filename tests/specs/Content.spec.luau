@@ -1,6 +1,12 @@
 -- Config integrity: catches typos in content tables before they reach Studio.
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
+	local Build = T.requireSrc("shared/Logic/Build")
+	-- A hammer of one material in every slot ("rusty": the starter build).
+	local function one(id: string, template: string)
+		local parts = Build.fromTemplate(template)
+		return { id = id, head = parts.head, handle = parts.handle, socket = parts.socket }
+	end
 	local Config = T.requireSrc("shared/Config")
 	local Hammers = T.requireSrc("shared/Logic/Hammers")
 	local Format = T.requireSrc("shared/Logic/Format")
@@ -76,18 +82,13 @@ return function(T)
 			expect(#starter.effects).toBe(0)
 		end)
 
-		it("unknown templates fall back to the starter", function()
-			expect(Hammers.template({ id = "x", template = "missing" }).id).toBe(
-				Config.STARTER_HAMMER
-			)
+		it("a hammer of unknown parts is the starter build", function()
+			local broken = { id = "x", head = "missing", handle = "oak", socket = "oak" }
+			expect(Hammers.template(broken).id).toBe("b:" .. Build.key(Config.STARTER_BUILD))
 		end)
 
 		it("sorts rarer hammers first and sells them for more", function()
-			local list = {
-				{ id = "a", template = "rusty" },
-				{ id = "b", template = "void" },
-				{ id = "c", template = "oak" },
-			}
+			local list = { one("a", "rusty"), one("b", "void"), one("c", "oak") }
 			table.sort(list, Hammers.compare)
 			expect(list[1].id).toBe("b")
 			expect(list[2].id).toBe("c")
@@ -96,11 +97,9 @@ return function(T)
 		end)
 
 		it("draws rarer hammers a little bigger, never past 1.35", function()
-			expect(Hammers.size({ id = "a", template = "rusty" })).toBe(1)
-			expect(Hammers.size({ id = "b", template = "titanobsidian" })).toBeNear(1.35)
-			expect(Hammers.size({ id = "c", template = "void" })).toBeGreaterThan(
-				Hammers.size({ id = "d", template = "oak" })
-			)
+			expect(Hammers.size(one("a", "rusty"))).toBe(1)
+			expect(Hammers.size(one("b", "titanobsidian"))).toBeNear(1.35)
+			expect(Hammers.size(one("c", "void"))).toBeGreaterThan(Hammers.size(one("d", "oak")))
 		end)
 
 		it("every effect reads as a sentence", function()

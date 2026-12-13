@@ -1,9 +1,10 @@
 --!strict
--- Power, the one stat. A hammer's power (its template's: hammers have no
--- levels) makes every strike drive further AND widens the timing windows,
--- both with diminishing returns. Pure: the server builds bench stats with
--- these, and the client shows the same numbers and predicts strikes with
--- the same stats.
+-- What the bench plays with. A built hammer's power (its head's) makes every
+-- strike drive further, and its control (its handle's) widens the timing
+-- windows; a material's own hammer has no control of its own, and its power
+-- widens them instead, with diminishing returns. Pure: the server builds
+-- bench stats with these, and the client shows the same numbers and
+-- predicts strikes with the same stats.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -54,9 +55,9 @@ function Stats.withPower(template: HammerTemplate, power: number): RunStats
 	local flat = Effects.flatten(template.effects)
 	return {
 		strike = Stats.multiplier(total),
-		window = Stats.window(total),
+		window = if stats.control then math.max(1, stats.control) else Stats.window(total),
 		luck = math.max(1, stats.luck),
-		rank = math.max(1, template.chance),
+		rank = math.max(1, template.rank or template.chance),
 		comboGain = math.max(0, stats.comboGain),
 		revives = flat.revives,
 		reviveKeep = flat.reviveKeep,

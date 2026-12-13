@@ -7,9 +7,33 @@ export type Quality = "Perfect" | "Good" | "Off" | "Miss"
 
 -- A hammer's own stats, as its template gives them.
 export type HammerStats = {
-	power: number, -- drives strikes and widens windows (Logic/Stats)
+	power: number, -- depth per hit (Logic/Stats); a built hammer's comes from its head
+	-- the timing windows' multiplier (1 = none); a built hammer's comes from
+	-- its handle. Nil: from power, as the materials' own hammers have it
+	control: number?,
 	luck: number, -- 1 = no bonus; the bench's luck on every nail while this hammer is equipped
 	comboGain: number, -- fraction: each hit fills the bar this much more
+}
+
+-- What a material is best at as a hammer part (Logic/Parts): the slot it
+-- belongs in. "all" (the boss materials) is good everywhere.
+export type Specialty = "power" | "control" | "luck" | "ability" | "all"
+
+-- A built hammer's three parts: head (power), handle (control) and socket
+-- (luck and ability).
+export type Slot = "head" | "handle" | "socket"
+
+-- A mutation a material can come with when it breaks (Logic/Parts): it
+-- multiplies that part's stats in whichever slot it goes.
+export type MutationDef = {
+	id: string,
+	name: string,
+	chance: number, -- 1 in chance per material broken
+	color: string, -- hex: its tint and sparkles
+	power: number,
+	control: number,
+	luck: number,
+	ability: number,
 }
 
 export type EffectKind =
@@ -78,7 +102,10 @@ export type MaterialDef = {
 	impact: ImpactKind, -- what a stray blow knocks off it
 	robloxMaterial: string, -- Enum.Material name, the fallback when no slab texture shows
 	boss: string?, -- BossDef id: this material is fought for
-	hammer: string, -- the HammerTemplate it gives
+	hammer: string, -- the HammerTemplate drawn for it (its head and handle are the parts' models)
+	specialty: Specialty, -- the slot it is best in (Logic/Parts)
+	effects: { EffectDef }, -- its ability, worked by a socket of it
+	effectName: string?, -- the ability's name in menus (otherwise named after the kind)
 }
 
 -- The nail being driven: how hard it is comes from its material alone.
@@ -115,25 +142,27 @@ export type HammerTemplate = {
 	effectName: string?, -- the effects' name in menus (otherwise named after the kind)
 	headColor: string,
 	handleColor: string,
+	-- a built hammer's (Logic/Build): its parts' stash keys, and the rarity
+	-- (1 in rank) its head strikes like
+	parts: BuildParts?,
+	rank: number?,
 }
 
--- One owned hammer. Stats come from its template, never stored.
+-- A built hammer's parts, each a stash key: a material id, or
+-- "<material>:<mutation>" for a mutated one (Logic/Parts).
+export type BuildParts = {
+	head: string,
+	handle: string,
+	socket: string,
+}
+
+-- One owned hammer: built from three parts. Stats come from the parts,
+-- never stored.
 export type HammerData = {
 	id: string,
-	template: string,
-}
-
--- One thing a recipe takes (Logic/Crafting): copies of a material, or
--- lower hammers (used up).
-export type CraftNeed = {
-	kind: "material" | "tier" | "hammer",
-	id: string, -- a material id, a rarity id or a hammer template id
-	count: number,
-}
-
-export type Recipe = {
-	hammer: string, -- the template it makes
-	needs: { CraftNeed },
+	head: string,
+	handle: string,
+	socket: string,
 }
 
 export type Profile = {
@@ -146,12 +175,9 @@ export type Profile = {
 	rarest: number, -- the rarest material broken, as its chance
 	totalNails: number, -- nails driven home, ever
 	totalDepth: number, -- mm driven, ever
-	found: { [string]: boolean }, -- every template id ever obtained; selling never shrinks it
+	found: { [string]: boolean }, -- every stash key ever held (material, or material:mutation)
 	broken: { [string]: number }, -- material id -> times broken
-	materials: { [string]: number }, -- material id -> copies in the stash, spent on crafting
-	-- the one recipe (template id) whose materials the bench makes twice as
-	-- likely (Crafting.boostMaterials); nil for none
-	boost: string?,
+	materials: { [string]: number }, -- stash key -> copies in the stash, spent on building hammers
 }
 
 export type BossNail = {
@@ -206,7 +232,6 @@ export type RunState = {
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
-	boost: { string }, -- materials the rolls make twice as likely (the boosted recipe's)
 }
 
 export type StrikeOutcome = {

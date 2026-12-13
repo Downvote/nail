@@ -12,8 +12,7 @@ export type EventName =
 	| "Scrap" -- (hammerId: string) sell one hammer
 	| "SellRarity" -- (rarityId: string) sell every unstarred, unequipped hammer of a rarity
 	| "Favorite" -- (hammerId: string, on: boolean) star or unstar a hammer
-	| "Craft" -- (templateId: string) craft a hammer from the stash (Logic/Crafting)
-	| "Boost" -- (templateId: string | false) boost one recipe's materials, or none
+	| "Build" -- (head: string, handle: string, socket: string) build a hammer from three stash keys (Logic/Build)
 	| "RequestSync" -- ()
 	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
 	| "Cheat" -- (command: string, arg: string) Studio QA panel (Server.Systems.Cheats)
@@ -29,8 +28,7 @@ local NAMES: { EventName } = {
 	"Scrap",
 	"SellRarity",
 	"Favorite",
-	"Craft",
-	"Boost",
+	"Build",
 	"RequestSync",
 	"Travel",
 	"Cheat",

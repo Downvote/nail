@@ -2,8 +2,8 @@
 -- Everything outside the strike itself: the sidebar down the left edge
 -- (Work, Hammers, Profile), the coin pill, the screens behind each tab, and
 -- notices. Every tab but Work blurs the yard behind its panels, as the
--- references do. A red "!" on the Hammers tab marks kinds found, or newly
--- craftable, since you last looked.
+-- references do. A red "!" on the Hammers tab marks parts found since you
+-- last looked.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +13,6 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
-local Crafting = require(Shared.Logic.Crafting)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -26,25 +25,29 @@ local Inventory = require(Screens.Inventory)
 local ProfileCard = require(Screens.ProfileCard)
 
 type Tab = State.Tab
-type TabButton = { button: TextButton, label: TextLabel }
+type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 
--- words only: the sidebar has no icons
-local TABS: { { id: Tab, label: string } } = {
-	{ id = "work", label = "Work" },
-	{ id = "hammers", label = "Hammers" },
-	{ id = "profile", label = "Profile" },
+-- each tab a tile: its icon over its word
+local TABS: { { id: Tab, label: string, icon: string } } = {
+	{ id = "work", label = "Work", icon = "hammer" },
+	{ id = "hammers", label = "Hammers", icon = "hammers" },
+	{ id = "profile", label = "Profile", icon = "profile" },
 }
 local BLUR_SIZE = 18
--- The sidebar, in the references' tab bar's style: a dark panel with a
--- gold rim down the left edge, the tabs stacked in it as white lettering
--- with a dark outline, the open one a gold pill. In reference pixels on a
--- screen 941 high; it stands at the middle of the left edge, clear of the
--- top bar's corner and a touch screen's thumbstick.
+-- The sidebar, after its reference: a dark panel with a gold rim down the
+-- left edge, the tabs stacked in it as rounded tiles, each an icon over its
+-- word; the open tile yellow with a dark icon and word, the rest dark with
+-- white ones. In reference pixels on a screen 941 high; it stands at the
+-- middle of the left edge, clear of the top bar's corner and a touch
+-- screen's thumbstick.
 local REF = Forge.SCREEN
-local TAB_HEIGHT = 66
+local TAB_HEIGHT = 112
 local TAB_GAP = 12
 local NAV_PAD = 12
-local TAB_TEXT = 30 -- the lettering's height
+local TAB_TEXT = 26 -- the lettering's height
+local TAB_ICON = 56 -- the icon's size
+local OPEN_INK = Color3.fromHex("#3A2208")
+local TILE_FILL = ColorSequence.new(Color3.fromHex("#3A2729"), Color3.fromHex("#2A1B1D"))
 local NAV_HEIGHT = 2 * NAV_PAD + #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
 -- The pages' content stops above where the references' tab bar was (this
 -- far down the reference): that part of the stage is centred on screen.
@@ -54,7 +57,7 @@ local CONTENT_BOTTOM = 834
 local COINS: { [string]: { box: { number }, hot: boolean } } = {
 	work = { box = { 1433, 34, 1647, 88 }, hot = true },
 	profile = { box = { 1414, 37, 1643, 92 }, hot = true },
-	hammers = { box = { 1473, 39, 1647, 82 }, hot = false },
+	hammers = { box = { 1400, 22, 1660, 88 }, hot = false },
 	collection = { box = { 1470, 39, 1648, 83 }, hot = false },
 	missing = { box = { 1470, 39, 1648, 83 }, hot = false },
 	materials = { box = { 1467, 40, 1648, 84 }, hot = false },
@@ -76,7 +79,6 @@ local seenKinds: { [string]: boolean }? = nil -- marks() when the Hammers tab la
 local blur: BlurEffect
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
-local dividers: { Frame } = {}
 local shownCoins = -1 -- -1 until the profile's coins arrive (no pop on join)
 local noticeToken = 0
 local libraryPending = false
@@ -103,22 +105,6 @@ local function buildNav()
 	local function box(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
 		return Forge.at(Forge.rect(0, 0, width, NAV_HEIGHT), x0, y0, x1, y1)
 	end
-	-- a short rule between two tabs, hidden beside the open one
-	for i = 1, #TABS - 1 do
-		local y = NAV_PAD + i * TAB_HEIGHT + (i - 0.5) * TAB_GAP
-		local position, size = box(width * 0.3, y - 1.5, width * 0.7, y + 1.5)
-		table.insert(
-			dividers,
-			UI.new("Frame", {
-				Name = "Divider",
-				Position = position,
-				Size = size,
-				BackgroundColor3 = Color3.fromHex("#8E7C78"),
-				BorderSizePixel = 0,
-				Parent = nav,
-			}, { UI.corner(1) }) :: Frame
-		)
-	end
 	for i, tab in TABS do
 		local y0 = NAV_PAD + (i - 1) * (TAB_HEIGHT + TAB_GAP)
 		local position, size = box(NAV_PAD, y0, width - NAV_PAD, y0 + TAB_HEIGHT)
@@ -130,25 +116,36 @@ local function buildNav()
 			Size = size,
 			AutoButtonColor = false,
 			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 1,
+			BackgroundTransparency = 0,
 			Text = "",
 			ZIndex = 2,
 			Parent = nav,
 		}, { scale }) :: TextButton
 		UI.new("UIGradient", { Name = "Fill", Rotation = 90, Parent = button })
-		Forge.corner(button, 14)
-		Forge.goldRim(button, Forge.RIM_BRIGHT, 2.5).Enabled = false
+		Forge.corner(button, 18)
+		Forge.goldRim(button, Forge.RIM_BRIGHT, 2.5)
+		local glyph = Forge.icon(tab.icon, {
+			Name = "Icon",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.4),
+			Size = UDim2.fromScale(TAB_ICON / TAB_HEIGHT, TAB_ICON / TAB_HEIGHT),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			Color = Forge.REF_C.cream,
+			Accent = Forge.REF_C.cream,
+			ZIndex = 3,
+			Parent = button,
+		})
 		local label = Forge.label({
 			Name = "Label",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.9, TAB_TEXT / TAB_HEIGHT),
+			Position = UDim2.fromScale(0.5, 0.8),
+			Size = UDim2.fromScale(0.92, TAB_TEXT / TAB_HEIGHT),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = Forge.REF_C.cream,
 			Text = tab.label,
 			ZIndex = 3,
 			Parent = button,
-		}, 2.5)
+		}, 2)
 		button.MouseButton1Down:Connect(function()
 			TweenService:Create(scale, UI.Tweens.fast, { Scale = 0.94 }):Play()
 		end)
@@ -164,14 +161,14 @@ local function buildNav()
 				State.setTab(tab.id)
 			end
 		end)
-		tabButtons[tab.id] = { button = button, label = label }
+		tabButtons[tab.id] = { button = button, label = label, icon = glyph }
 	end
 
 	-- kinds found, or newly craftable, since the Hammers tab last opened
 	newBadge = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.94, 0.12),
-		Size = UDim2.fromScale(0.42, 0.42),
+		Position = UDim2.fromScale(0.9, 0.1),
+		Size = UDim2.fromScale(0.26, 0.26),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = Color3.fromHex("#E23B3B"),
 		Visible = false,
@@ -313,13 +310,9 @@ end
 ---------------------------------------------------------------------------
 -- State
 ---------------------------------------------------------------------------
--- What the "!" compares: every kind found, and every kind craftable now.
+-- What the "!" compares: every part (stash key) ever found.
 local function marks(profile: Types.Profile): { [string]: boolean }
-	local set = table.clone(profile.found)
-	for id in Crafting.craftable(profile) do
-		set[`craft:{id}`] = true
-	end
-	return set
+	return table.clone(profile.found)
 end
 
 local function opened(tab: string)
@@ -342,31 +335,24 @@ local ACTIVE_FILL = ColorSequence.new({
 })
 
 local function styleTabs()
-	local open = 0
-	for i, tab in TABS do
-		if tab.id == State.tab then
-			open = i
-		end
-	end
-	for i, divider in dividers do
-		divider.Visible = i ~= open and i + 1 ~= open
-	end
 	for id, tab in tabButtons do
 		local active = id == State.tab
-		-- only the open tab is a pill; the rest are just a word
-		tab.button.BackgroundTransparency = if active then 0 else 1
+		-- the open tile yellow with dark ink; the rest dark with white
 		local fill = tab.button:FindFirstChild("Fill")
 		if fill and fill:IsA("UIGradient") then
-			fill.Color = ACTIVE_FILL
+			fill.Color = if active then ACTIVE_FILL else TILE_FILL
 		end
 		local rim = tab.button:FindFirstChild("Rim")
 		if rim and rim:IsA("UIStroke") then
 			rim.Enabled = active
 		end
+		local ink = if active then OPEN_INK else Forge.REF_C.cream
+		tab.label.TextColor3 = ink
 		local stroke = tab.label:FindFirstChildOfClass("UIStroke")
 		if stroke then
-			stroke.Color = if active then Color3.fromHex("#3A2208") else Forge.REF_C.outline
+			stroke.Color = if active then Color3.fromHex("#FFD24A") else Forge.REF_C.outline
 		end
+		Forge.recolorIcon(tab.icon, ink, ink)
 	end
 	if coinPill then
 		placeCoins()

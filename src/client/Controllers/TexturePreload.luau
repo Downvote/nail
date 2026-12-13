@@ -29,6 +29,7 @@ local Config = require(Shared.Config)
 local HammerMesh = require(Shared.HammerMesh)
 local LookMaps = require(Shared.LookMaps)
 local SlabSkin = require(Shared.SlabSkin)
+local Parts = require(Shared.Logic.Parts)
 local Hammers = require(Shared.Logic.Hammers)
 local Materials = require(Shared.Logic.Materials)
 local State = require(script.Parent.Parent.State)
@@ -287,9 +288,18 @@ local function refresh()
 	end
 	local profile = State.profile
 	if profile then
-		local template = Hammers.equipped(profile).template
-		fetch(hammerMaps(template))
-		wearHammer(template)
+		local equipped = Hammers.equipped(profile)
+		for _, slot in { equipped.head, equipped.handle } do
+			local mat = Parts.parse(slot)
+			if mat then
+				fetch(hammerMaps(mat.hammer))
+				wearHammer(mat.hammer)
+			end
+		end
+		local socket = Parts.parse(equipped.socket)
+		if socket then
+			fetch(slabMaps(socket.id))
+		end
 	end
 	for n, id in openingList do
 		fetch(slabMaps(id))

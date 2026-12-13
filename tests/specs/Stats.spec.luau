@@ -3,6 +3,7 @@ return function(T)
 	local Config = T.requireSrc("shared/Config")
 	local Stats = T.requireSrc("shared/Logic/Stats")
 	local Hammers = T.requireSrc("shared/Logic/Hammers")
+	local Parts = T.requireSrc("shared/Logic/Parts")
 
 	local rusty = Config.HAMMER_BY_ID.rusty
 
@@ -30,12 +31,13 @@ return function(T)
 			end
 		)
 
-		it("plays an owned hammer at its template's power: there are no levels", function()
-			local oak = Config.HAMMER_BY_ID.oak
-			local owned = { id = "h1", template = "oak" }
-			expect(Stats.forHammer(owned).strike).toBeNear(Stats.multiplier(oak.stats.power))
-			expect(Hammers.power(owned)).toBe(oak.stats.power)
-			expect(Hammers.power({ id = "x", template = "rusty" })).toBe(0)
+		it("plays a built hammer at its head's power and its handle's control", function()
+			local owned = { id = "h1", head = "iron", handle = "bamboo", socket = "oak" }
+			local stats = Stats.forHammer(owned)
+			expect(stats.strike).toBeNear(Stats.multiplier(Parts.power("iron")))
+			expect(stats.window).toBeNear(Parts.control("bamboo"))
+			expect(stats.luck).toBe(Parts.luck("oak"))
+			expect(Hammers.power(owned)).toBe(Parts.power("iron"))
 			expect((Hammers :: any).level).toBe(nil)
 		end)
 

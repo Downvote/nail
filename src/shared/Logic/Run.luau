@@ -57,10 +57,10 @@ function Run.luck(state: RunState, stats: RunStats, t: number): number
 end
 
 -- The material of the nail at `level`, rolled at t with the luck the bench
--- has then (and the boosted recipe's materials twice as likely).
+-- has then.
 local function rollAt(state: RunState, stats: RunStats, t: number, level: number): string
 	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
-	return Materials.roll(Run.luck(state, stats, t), u, state.boost).id
+	return Materials.roll(Run.luck(state, stats, t), u).id
 end
 
 -- The material the nail at the state's current level is made of.
@@ -311,9 +311,8 @@ local function setUpNail(state: RunState, at: number)
 	state.boss = if material.boss then Boss.new(material.boss, bossSeed(state), at) else nil
 end
 
--- A fresh bench starting now, its first nail rolled from `seed`; `boost`
--- is the materials its rolls make twice as likely (the boosted recipe's).
-function Run.new(now: number, stats: RunStats, seed: number, boost: { string }?): RunState
+-- A fresh bench starting now, its first nail rolled from `seed`.
+function Run.new(now: number, stats: RunStats, seed: number): RunState
 	local state: RunState = {
 		active = true,
 		seed = seed,
@@ -340,7 +339,6 @@ function Run.new(now: number, stats: RunStats, seed: number, boost: { string }?)
 		boss = nil,
 		seq = 0,
 		upcoming = {},
-		boost = if boost then table.clone(boost) else {},
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)
@@ -368,7 +366,7 @@ function Run.clone(state: RunState): RunState
 end
 
 -- Rolls the queue behind the current nail again, from the same draws, with
--- the luck and boost the bench has now (after an equip or a new boost).
+-- the luck the bench has now (after an equip).
 local function reroll(state: RunState, stats: RunStats, t: number)
 	table.clear(state.upcoming)
 	fillQueue(state, stats, t)
@@ -382,13 +380,6 @@ function Run.equip(state: RunState, stats: RunStats, t: number)
 	if stats.doubleTap > 0 and state.doubleTapAt <= 0 then
 		state.doubleTapAt = t
 	end
-	reroll(state, stats, t)
-end
-
--- A new boosted recipe (or none): its materials are twice as likely from
--- the next queued nail on.
-function Run.setBoost(state: RunState, stats: RunStats, t: number, boost: { string }?)
-	state.boost = if boost then table.clone(boost) else {}
 	reroll(state, stats, t)
 end
 

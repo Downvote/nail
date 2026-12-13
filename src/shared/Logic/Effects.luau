@@ -88,6 +88,49 @@ local function percent(x: number): string
 	return `{math.floor(x * 100 + 0.5)}%`
 end
 
+local function round3(x: number): number
+	return math.floor(x * 1000 + 0.5) / 1000
+end
+
+-- An effect at `strength` times its own (a hammer part's ability, Logic/
+-- Parts): amounts scale, a frenzy's bonuses scale and it comes sooner or
+-- later, a double tap comes sooner or later, and a revive keeps more or
+-- less of the combo (and at three times or more, comes twice).
+function Effects.scale(effect: EffectDef, strength: number): EffectDef
+	local f = math.max(0, strength)
+	local kind, value = effect.kind, effect.value
+	local out: EffectDef = table.clone(effect)
+	if kind == "revive" then
+		out.value = math.clamp(math.floor(value * (if f >= 3 then 2 else 1)), 1, 3)
+		if effect.keep then
+			out.keep = math.clamp(round3(effect.keep * f), 0, 1)
+		end
+	elseif kind == "doubleTap" then
+		out.every =
+			math.max(2, math.floor((effect.every or 10) / math.max(f, 0.05) * 10 + 0.5) / 10)
+	elseif kind == "frenzy" then
+		out.value = round3(1 + (value - 1) * f)
+		out.luck = round3(1 + ((effect.luck or 1) - 1) * f)
+		out.every = math.max(5, math.floor((effect.every or 30) / math.max(f, 0.05) + 0.5))
+	elseif kind == "ironWill" then
+		out.value = math.min(0.9, round3(value * f))
+	elseif kind == "wideWindow" then
+		out.value = math.min(1, round3(value * f))
+	else
+		out.value = round3(value * f)
+	end
+	return out
+end
+
+-- Every effect at `strength` (see Effects.scale).
+function Effects.scaleAll(effects: { EffectDef }, strength: number): { EffectDef }
+	local out: { EffectDef } = {}
+	for i, effect in effects do
+		out[i] = Effects.scale(effect, strength)
+	end
+	return out
+end
+
 -- One effect in a sentence.
 function Effects.describe(effect: EffectDef): string
 	local kind, value = effect.kind, effect.value
@@ -98,7 +141,7 @@ function Effects.describe(effect: EffectDef): string
 			then ", combo intact"
 			elseif keep > 0 then `, keeping {percent(keep)} of your combo`
 			else ""
-		return `Revive {times} per run{kept}.`
+		return `Revive {times} per nail{kept}.`
 	elseif kind == "doubleTap" then
 		return `Every {effect.every or 10}s, your next hit lands twice.`
 	elseif kind == "frenzy" then
