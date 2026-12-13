@@ -1370,6 +1370,15 @@ back button and its own banner (hammer, anvil, cubes).
   slot (any empty one for an all-rounder) and opens Build. It is greyed
   out when all your copies are already in the slots.
 - *call*: your picks stay put when you switch tabs.
+- Later request: "add a button to equip hammer in the build tab too right
+  after they build a hammer". After Combine, Build's middle card shows the
+  hammer just built, tagged "Just built!", with an Equip button over the
+  foot of its preview. Once equipped, it reads "Equipped" and greys out.
+  - *call*: the card spots the new hammer itself: the server only pushes
+    the profile, so the client keeps the rack as it was before Combine
+    and the parts it sent, and picks the one new hammer made of them.
+  - *call*: the hammer and its Equip stay until the next part goes in a
+    slot, or until you leave Build.
 
 The step past your hammer (request 2). A nail rarer than the hammer was
 harder at once: one decade past it already halved the timing windows,

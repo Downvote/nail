@@ -109,6 +109,8 @@ type Detail = {
 	statValues: { TextLabel },
 	abilityValue: TextLabel,
 	shown: Forge.Shown?,
+	equip: TextButton?, -- Build's card: equips the hammer just built
+	setEquip: ((boolean) -> ())?,
 }
 type SlotView = {
 	button: TextButton,
@@ -188,6 +190,11 @@ local picks: Build.Picks = {}
 local activeSlot: Slot? = nil -- the slot the picker is choosing for
 local sellArmed: string? = nil
 local matSelected: string? = nil -- a stash key
+-- The hammer Combine just made: Build's card shows it, with Equip, until
+-- the next part goes in a slot. Until the server's profile has it, the
+-- rack as it was and the parts sent (to tell the new hammer apart).
+local justBuilt: string? = nil
+local pendingBuild: { before: { [string]: boolean }, parts: Types.BuildParts }? = nil
 
 local roots: { [Page]: Frame } = {}
 local refs: { [string]: any } = {}
@@ -543,7 +550,7 @@ local STAT_ROWS: { { icon: string, label: string, y0: number } } = {
 	{ icon = "clover", label = "Luck", y0 = 708 },
 }
 
-local function buildDetail(root: Frame, at: Rect, tagText: string): Detail
+local function buildDetail(root: Frame, at: Rect, tagText: string, withEquip: boolean?): Detail
 	local centre = panel(root, CENTRE, "Card", 34)
 	local name = Forge.title(
 		Forge.box(CENTRE, 492, 138, 934, 196, {
@@ -590,6 +597,29 @@ local function buildDetail(root: Frame, at: Rect, tagText: string): Detail
 		Visible = false,
 		ZIndex = 4,
 	}, 1.5)
+	-- Build's card: Equip, over the foot of the preview, for the hammer
+	-- just built
+	local equip: TextButton?, setEquip: ((boolean) -> ())? = nil, nil
+	if withEquip then
+		equip, setEquip = Forge.pill(
+			Forge.box(frameRect, 603, 512, 823, 566, {
+				Name = "Equip",
+				Text = "Equip",
+				ZIndex = 6,
+				Visible = false,
+				Parent = frame,
+			}),
+			"yolk",
+			function()
+				local id = justBuilt
+				local profile = State.profile
+				if id and profile and profile.equipped ~= id then
+					Actions.equip(id)
+				end
+			end,
+			16
+		)
+	end
 
 	local statsRect = Forge.rect(503, 585, 920, 768)
 	local stats = inset(centre, CENTRE, statsRect, "Stats", 22)
@@ -631,6 +661,8 @@ local function buildDetail(root: Frame, at: Rect, tagText: string): Detail
 		hint = hint,
 		statValues = statValues,
 		abilityValue = abilityValue,
+		equip = equip,
+		setEquip = setEquip,
 	}
 end
 
@@ -1179,6 +1211,15 @@ local function buildSlots(root: Frame)
 			)
 			if ok then
 				Sounds.play("click", 1.2)
+				local before = {}
+				for _, hammer in profile.hammers do
+					before[hammer.id] = true
+				end
+				pendingBuild = {
+					before = before,
+					parts = { head = parts.head, handle = parts.handle, socket = parts.socket },
+				}
+				justBuilt = nil
 				Actions.build(parts.head, parts.handle, parts.socket)
 				picks = {}
 				activeSlot = "head"
@@ -1421,7 +1462,7 @@ function Inventory.build(pages: { [Page]: Frame })
 
 	buildTop(pages.build, "Build", "anvil")
 	buildSlots(pages.build)
-	details.draft = buildDetail(pages.build, DRAFT_PANEL, "Combine to make")
+	details.draft = buildDetail(pages.build, DRAFT_PANEL, "Combine to make", true)
 	buildPicker(pages.build)
 
 	buildTop(pages.materials, "Materials", "cubes")
@@ -1565,13 +1606,31 @@ local function refreshHammers(profile: Profile)
 end
 
 -- The Build page's card: the hammer the picks make, or what each chosen
--- part gives until all three are in.
-local function refreshDraft()
+-- part gives until all three are in; with no picks, right after Combine,
+-- the hammer just built and a button to equip it.
+local function refreshDraft(profile: Profile)
 	local detail = details.draft
 	local planned = draft()
-	detail.tag.Visible = planned ~= nil
+	local built = if planned then nil else profileHammer(profile, justBuilt)
+	local equip, setEquip = detail.equip, detail.setEquip
+	if equip then
+		equip.Visible = built ~= nil
+	end
+	detail.tag.Visible = planned ~= nil or built ~= nil
 	if planned then
+		detail.tag.Text = "Combine to make"
 		showOnCard(detail, planned)
+		return
+	end
+	if built then
+		detail.tag.Text = "Just built!"
+		showOnCard(detail, built)
+		if equip and setEquip then
+			local on = profile.equipped == built.id
+			equip.Text = if on then "Equipped" else "Equip"
+			Forge.stylePill(equip, if on then "beige" else "yolk")
+			setEquip(not on)
+		end
 		return
 	end
 	detail.name.Text = "Your new hammer"
@@ -1589,6 +1648,24 @@ local function refreshDraft()
 end
 
 local function refreshBuild(profile: Profile)
+	-- the server's profile has the hammer Combine asked for: it is the new
+	-- one made of the parts sent
+	local pending = pendingBuild
+	if pending then
+		for _, hammer in profile.hammers do
+			local p = pending.parts
+			if
+				not pending.before[hammer.id]
+				and hammer.head == p.head
+				and hammer.handle == p.handle
+				and hammer.socket == p.socket
+			then
+				justBuilt = hammer.id
+				pendingBuild = nil
+				break
+			end
+		end
+	end
 	for _, spec in SLOTS do
 		local view = slotViews[spec.slot]
 		local key = (picks :: any)[spec.slot] :: string?
@@ -1641,7 +1718,11 @@ local function refreshBuild(profile: Profile)
 		elseif why == "full" then "Hammers full"
 		elseif why == "short" then "Not enough"
 		else "Combine"
-	refreshDraft()
+	-- a new hammer started: the one just built steps aside
+	if picks.head or picks.handle or picks.socket then
+		justBuilt = nil
+	end
+	refreshDraft(profile)
 
 	local picker = grids.picker
 	picker.keys = Parts.sorted(profile.materials or {}, activeSlot)
@@ -1748,6 +1829,11 @@ end
 function Inventory.opened(page: Page)
 	current = page
 	sellArmed = nil
+	-- the just-built hammer's Equip is for right after Combine: leaving
+	-- Build puts it away
+	if page ~= "build" then
+		justBuilt = nil
+	end
 	if page == "build" then
 		activeSlot = activeSlot or nextEmpty("socket")
 		grids.picker.scroll.CanvasPosition = Vector2.zero
