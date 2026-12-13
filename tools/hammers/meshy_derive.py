@@ -22,11 +22,11 @@ other material's hammer is one of those, its base, changed to fit it:
            material's colour; on a base without any, a round gem set in
            the middle of each striking face. Nothing else glows.
 
-Every hammer's colour map, Meshy's own and the derived, is painted in the
-workspace's style (tools/maps/style.py: grain calmed, lighter and more
-colourful, light painted on from its shape) and has its blacks lifted
-(tools/maps/levels.py `lift`) before it is written or drawn: no hammer
-has a part that reads as black, or a grainy one.
+Every hammer's colour map, Meshy's own and the derived, is made lighter
+and a little calmer (tools/maps/style.py `lighten`) and has its blacks
+lifted (tools/maps/levels.py `lift`) before it is written or drawn: no
+hammer has a part that reads as black. Its other maps are left as they
+are.
 
 It writes every hammer, Meshy's own and the derived, as meshy_import.py
 does (out/meshy<k>.fbx, out/meshy.json, assets/maps/hammers/), and review
@@ -694,22 +694,16 @@ def derive(hid: str, base_id: str, b: dict, make: str) -> dict:
 # ---------------------------------------------------------------- review
 
 
-def painted(b: dict) -> dict:
-    """The hammer with its colour map in the workspace's painted style
-    (tools/maps/style.py: calmed, graded, banded, its light painted on from
-    its shape and its normal map's edges) and its blacks lifted. A copy:
-    the base hammers' maps, which derived ones share, are left as they are."""
+def lightened(b: dict) -> dict:
+    """The hammer with its colour map lighter and a little calmer
+    (tools/maps/style.py) and its blacks lifted. A copy: the base hammers'
+    maps, which derived ones share, are left as they are."""
     import style  # tools/maps, on the path through meshy_import
     from levels import lift
-    from uvbake import bake
 
-    s = bake(b["p"], b["uv"], mi.SIZE, None, b["vn"])
-    light = s.image(style.shape_light(_unit(s.n), s.edge, s.crease, s.texel))
     m = b["maps"]
     glow = np.clip(m["Emissive"] * 4, 0, 1) if "Emissive" in m else None
-    col = style.style_hammer(m["Color"], m.get("Normal"), light, glow)
-    col = np.where(s.near[..., None], col, m["Color"])  # off the islands: as it was
-    return {**b, "maps": {**m, "Color": lift(col).astype(np.float32)}}
+    return {**b, "maps": {**m, "Color": lift(style.lighten(m["Color"], glow)).astype(np.float32)}}
 
 
 def contact(built: list[dict], path: Path, per_row: int = 8) -> None:
@@ -751,10 +745,10 @@ def main() -> None:
         want = args.sheet or targets
         built = [derive(t, plan[t], bases[plan[t]], make[t]) for t in want if t in plan]
         built += [bases[t] for t in want if t in bases]
-        contact([painted(b) for b in built], mi.OUT / "derive_sheet.png")
+        contact([lightened(b) for b in built], mi.OUT / "derive_sheet.png")
         return
     built = [bases[i] for i in ids] + [derive(t, plan[t], bases[plan[t]], make[t]) for t in targets]
-    built = [painted(b) for b in built]
+    built = [lightened(b) for b in built]
     for k in range(0, len(built), 48):
         contact(built[k:k + 48], mi.OUT / f"derive_sheet{k // 48 + 1}.png")
     mi.write(built)

@@ -15,7 +15,6 @@ export type EventName =
 	| "Build" -- (head: string, handle: string, socket: string) build a hammer from three stash keys (Logic/Build)
 	| "RequestSync" -- ()
 	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
-	| "Cheat" -- (command: string, arg: string) Studio QA panel (Server.Systems.Cheats)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "Coins" -- (number)
@@ -31,7 +30,6 @@ local NAMES: { EventName } = {
 	"Build",
 	"RequestSync",
 	"Travel",
-	"Cheat",
 	"Profile",
 	"Coins",
 	"RunUpdate",

@@ -8,10 +8,9 @@
 Writes assets/maps/slabs/Slab<Name>_<Map>.png (Color, Normal, Roughness,
 Metalness and, for glowing stuff, Emissive, without glitter; the colour
 levelled by tools/maps/levels.py so dark and pale materials both read,
-painted in the workspace's style by tools/maps/style.py, and its blacks
+made lighter and a little calmer by tools/maps/style.py, and its blacks
 lifted; the colour as painted, before that, to painted/ for the hammers)
-and slabs.json: which maps
-each material has and its glow colour and strength. The maps are made
+and slabs.json: which maps each material has and its glow colour and strength. The maps are made
 from code and seeds, so they are not kept in git; run this again to get
 them back.
 """
@@ -39,7 +38,7 @@ from materials import RECIPES  # noqa: E402
 from noise import Noise  # noqa: E402
 from paint import finish, lit, save  # noqa: E402
 from levels import level, lift  # noqa: E402
-from style import deglitter, style_slab  # noqa: E402
+from style import deglitter, lighten  # noqa: E402
 
 OUT = ROOT / "assets" / "maps" / "slabs"
 # each colour map as painted, before levels.py: what tools/hammers/
@@ -95,8 +94,8 @@ def _paint(name: str):
         maps["Emissive"] = deglitter(maps["Emissive"])
         glow = np.clip(maps["Emissive"] * 4, 0, 1)
     # dark and pale recipes into a range the light can show (levels.py),
-    # painted in the workspace's style (style.py), and no black left
-    maps["Color"] = lift(style_slab(level(painted), maps["Normal"], glow))
+    # lighter and a little calmer (style.py), and no black left
+    maps["Color"] = lift(lighten(level(painted), glow))
     files = {} if _DRY else save(maps, OUT, stem(name))
     if not _DRY:
         save({"Color": painted}, PAINTED, stem(name))

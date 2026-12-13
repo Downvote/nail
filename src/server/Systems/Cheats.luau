@@ -3,11 +3,9 @@
 -- the UserIds below. The gate is checked server-side on every request. Each
 -- command goes through the same system APIs real gameplay uses.
 --
--- Three ways in, all through `dispatch`:
+-- Two ways in, both through `dispatch` (there are no QA buttons on screen):
 --   * chat, with TextChatService (TextChatCommands, parented to the service)
 --   * chat, with the legacy chat (Player.Chatted), should a place still use it
---   * the QA panel's buttons (Client.Controllers.QaPanel, the "Cheat" remote),
---     shown to players this server marks with the QA attribute
 --
 --   /boss dragon             fight a boss now (treant, golem, guardian,
 --                            serpent, dragon, titan)
@@ -34,7 +32,6 @@ local Parts = require(ReplicatedStorage.Shared.Logic.Parts)
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
 local Runs = require(script.Parent.Runs)
-local RateLimit = require(script.Parent.Parent.Util.RateLimit)
 
 -- Add your own UserId here to use the commands in a live server.
 local DEV_USER_IDS: { [number]: true } = {}
@@ -211,10 +208,7 @@ local function onChatted(player: Player, text: string)
 	end
 end
 
-local function mark(player: Player)
-	if authorized(player) then
-		player:SetAttribute("QA", true)
-	end
+local function listen(player: Player)
 	player.Chatted:Connect(function(text: string)
 		onChatted(player, text)
 	end)
@@ -239,26 +233,12 @@ function Cheats.init()
 		end)
 	end
 
-	Players.PlayerAdded:Connect(mark)
+	Players.PlayerAdded:Connect(listen)
 	for _, player in Players:GetPlayers() do
-		mark(player)
+		listen(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		recent[player] = nil
-	end)
-
-	Net.event("Cheat").OnServerEvent:Connect(function(player: Player, name: unknown, arg: unknown)
-		if not RateLimit.allow(player, "Cheat", 2, 4) then
-			return
-		end
-		if typeof(name) ~= "string" or #name > 16 or not string.match(name, "^%w+$") then
-			return
-		end
-		local args = {}
-		if typeof(arg) == "string" and #arg <= 32 and string.match(arg, "^[%w%.%-]+$") then
-			table.insert(args, string.lower(arg))
-		end
-		dispatch(player, string.lower(name), args)
 	end)
 end
 

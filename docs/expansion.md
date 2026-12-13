@@ -1503,14 +1503,19 @@ What changed:
   reading the levelled slabs instead changed 77 hammers' meshes in a
   trial; from `painted/`, every mesh and `out/meshy.json` comes out byte
   for byte as before, and only the colour maps change. The lift (and the
-  restyle below) is then applied to each finished hammer's colour map.
+  lighter, calmer step below) is then applied to each finished hammer's
+  colour map.
 - *call*: the plaza, courtyard and arena textures are left as they are
   (at most 0.1% of each is near black), as are the bosses (switched off)
   and the UI icons (not textures on anything in the world).
-- Slabs, hammers and sockets were repainted with the restyle below, in
-  the same pass, and uploaded once.
+- Slabs, hammers and sockets were repainted with the restyle below in
+  the same pass and uploaded once; that restyle was then replaced by the
+  section after it.
 
 ### Painted like the workspace, and calmer
+
+*Replaced by the next section: the old textures were preferred. Kept
+here as what was tried.*
 
 Requests: "could you make all the textures match the overall style of the
 game more? do them like you you did the texture style of the workspace
@@ -1619,6 +1624,87 @@ fitting colour map, before the blacks are lifted):
   were rewritten; each look now preloads two or three images instead of
   four or five.
 
+### The old textures back, lighter and a little calmer
+
+Request: "the old textures were better, but still make them lighter like
+now and slightly less noisy".
+
+- The slabs, hammers and sockets wear their full looks again: colour,
+  normal, roughness, metal and glow maps, as before the painted restyle.
+  The normal, roughness, metal and glow maps are the old ones, unchanged
+  and not sent again. `tests/specs/Looks.spec.luau` (was
+  `PaintedLooks.spec.luau`) asks for a colour, a normal and a roughness
+  map on every look again, and for each slab to have its own roughness.
+- Only the colour maps change, in three steps (`tools/maps/style.py`):
+  1. a mild smoothing (total-variation denoise), the weakest of a ladder
+     of strengths that leaves at most half the map's fine grain, at full
+     and half size. *call*: half, for "slightly"; and never smoother than
+     the workspace's own grain, which is where the painted restyle went.
+  2. a grade: the median lightness pulled 70% of the way up to L* 62 (20%
+     of the way down for pale maps, so marble stays white), the spread
+     around it kept at 0.9, the brightest values eased under a shoulder,
+     and colour 1.1 times as strong (eased under a cap);
+  3. the black lift from "No black parts" above.
+
+  Texels that glow keep their colour.
+- Measured on the 200 slab tops (colour maps as uploaded, against the
+  old ones):
+  - fine grain at full size, median 0.29 to 0.13;
+  - at half size (about how big a slab shows on screen), 0.44 to 0.28;
+  - granite, the grainiest, 4.2 to 0.8;
+  - median lightness L* 52 to 59, with the darkest 2% of every slab at
+    L* 34 or above.
+- Uploaded: 200 slab, 201 hammer and 8 socket colour maps. Every look
+  file, `SlabAsset`, `HammerMesh`, `SocketMesh` and `LookMaps` were
+  rewritten; the meshes are unchanged.
+
+### AUTO's rim and shadow, the luck pill, no QA buttons
+
+Request: "make the auto border light yellow, and add a shadow like the
+strike for the auto button. move the luck tab up, such that it dosent
+intersect with the side bar, and is right below the roblox buttons.
+remove the qa buttons".
+
+- AUTO's rim is light yellow (#FFE88C, 2 px). It has a drop shadow made
+  the same way as STRIKE's (one `dropShadow` helper in `Hud` now draws
+  both), which follows the button's size, place, turn and visibility.
+- The luck pill sits 8 px under the top bar, at the left, right below
+  Roblox's buttons. The sidebar starts lower down, so they no longer
+  meet.
+- The QA panel is gone (`Client.Controllers.QaPanel` deleted), and so is
+  the "Cheat" remote it used. The chat commands are kept for testing in
+  Studio (`Systems.Cheats`).
+
+### No slab through the hammer
+
+Request: "also, it seems like a slab is in the hammer in certain cores",
+with a screenshot of a grey block where the hammer's head should be.
+
+- Cause, as read from the screenshot (*call*: assumed, not reproduced in
+  Studio): when a nail is finished, the plank bursts into two halves and
+  the next plank drops from 6 studs straight above the nail. The hammer
+  rests 1.25 studs above the nail head, in that path. The new plank and
+  nail fall through the head and handle, and the halves' broken ends tip
+  up into the head.
+- Ruled out first:
+  - the socket cores' texture: every core's mapping stays inside the
+    slab texture's top face;
+  - handle meshes carrying bits of a head: the wide handles draw fine,
+    and three (golemstone, stardust, basalt) have only tiny slivers;
+  - the texture preloader's specks: tiny, and in a corner;
+  - the plaza's carried hammer.
+- *call*: keep the burst and the drop as they are, and move the hammer
+  instead. From just before the burst (0.15 s) until it lands, the
+  hammer is drawn back toward the camera until its back is 0.8 studs in
+  front of the plank's front edge. That is 2.6 to 4.0 studs, depending
+  on the hammer, 3.2 for the typical one. It also sinks 0.2 studs for
+  each stud it comes back, so the head stays in view. It eases out
+  (rate 12/s) and back (7/s); a strike while it is away brings it back
+  four times as fast.
+- *call*: the halves fly toward the camera at no more than 2 (it was 3),
+  so they stay behind the drawn-back hammer.
+- Picture: before and after, from the bench camera, an offline render.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1686,11 +1772,13 @@ fitting colour map, before the blacks are lifted):
   new dimming, and in the Materials and Build menus. The 200 new colour
   maps may still be in moderation review; until they pass, those slabs
   may show without their colour.
-- The painted slabs, hammers and sockets have only been seen in offline
-  renders, drawn matte the way the looks are now worn. Untried in Studio:
-  how they look under the bench light and in the menus without normal or
-  metal maps, whether the hammers' painted light (from above the head, in
-  the hammer's own frame) reads well as it swings, and whether the bench
-  dimming still suits the lighter paint. The new images may still be in
-  moderation review when uploaded; until they pass, those looks may show
-  without their colour.
+- The lighter, calmer slabs, hammers and sockets have only been seen in
+  offline renders. Untried in Studio: how they look under the bench light
+  and in the menus, and whether the bench dimming suits the lighter
+  colour. The new colour maps may still be in moderation review when
+  uploaded; until they pass, those looks may show without their colour.
+- The AUTO rim and shadow, the luck pill's new place and the hammer
+  drawn back for the drop have not been tried in Studio. Untried: whether
+  the drawn-back hammer clears the plank on every screen shape, and how
+  the move reads while playing fast; the cause of the slab in the hammer
+  is read from the screenshot and has not been reproduced.

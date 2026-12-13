@@ -51,6 +51,27 @@ local REST_PHI = math.asin(HOVER / HANDLE_LENGTH)
 local REST_TILT = math.rad(34)
 local TO_HEAD = Vector3.new(-math.sin(HANDLE_YAW), 0, -math.cos(HANDLE_YAW)) -- level, grip to head
 local HAMMER_SIDE = Vector3.new(TO_HEAD.Z, 0, -TO_HEAD.X)
+-- The hammer's turn with its head tipped `tilt` toward the nail. Hammer
+-- space: X from the face to the back of the head, Y across it, Z down the
+-- handle toward the grip.
+local function hammerTurn(tilt: number): CFrame
+	local c, s = math.cos(tilt), math.sin(tilt)
+	return CFrame.fromMatrix(
+		Vector3.zero,
+		Vector3.new(-TO_HEAD.X * s, c, -TO_HEAD.Z * s),
+		HAMMER_SIDE
+	)
+end
+-- Out of the way of the slabs: from just before a finished block bursts
+-- until the next one has landed, the hammer is drawn back toward the camera,
+-- clear of the plank's front by CLEAR_MARGIN, so neither the halves (which
+-- drift toward the camera as they fly) nor the block dropping in pass
+-- through it, and lowered a little (CLEAR_SINK as far as it comes back) so
+-- it stays about where it was on screen. Then it goes back over the new nail.
+local CLEAR_LEAD = 0.15 -- seconds before the burst it starts back
+local CLEAR_MARGIN = 0.8 -- studs between the plank's front and the hammer's back
+local CLEAR_SINK = 0.2 -- studs down per stud drawn back
+local CLEAR_IN, CLEAR_OUT = 12, 7 -- easing rates (1/s) out of the way and back
 -- A short, chunky steel nail, as on the sheet: a faceted octagonal head (a
 -- flat top facet, a bright bevelled rim, upright sides and an underside
 -- tapering in to the shank) on a square shank turned corner-on to the camera
@@ -104,7 +125,7 @@ local SPLIT_FADE_TIME = 0.45 -- the last of which they fade over
 local SPLIT_GRAVITY = 0.55 -- the share of the world's gravity the halves feel, so they arc rather than drop
 local SPLIT_OUT = { 9, 13 } -- studs/s each half flies out along the plank
 local SPLIT_UP = { 13, 18 } -- and up
-local SPLIT_TOWARD = { -1, 3 } -- and toward the camera
+local SPLIT_TOWARD = { -1, 2 } -- and toward the camera (no faster, so they stay behind the drawn-back hammer, CLEAR_MARGIN)
 local SPLIT_SPIN = { 7, 12 } -- rad/s it tips over, broken end up
 local NEXT_BLOCK_DELAY = 0.3 -- after the split
 local DROP_HEIGHT = 6
@@ -375,6 +396,13 @@ type View = {
 	-- the hammer's pivot height follows the nail head (negative until the first frame)
 	gripY: number,
 	lastNow: number,
+	-- drawn back out of the slabs' way (CLEAR_*): how far its parts reach
+	-- back from the head's centre at rest, how far drawn back it is (0..1),
+	-- since when, and the offset that makes
+	hammerReach: number,
+	clear: number,
+	clearSince: number,
+	clearOffset: Vector3,
 }
 
 local StationRenderer = {}
@@ -665,6 +693,25 @@ local function nailHeadPosition(view: View): Vector3
 	return frame * Vector3.new(0, HEAD_CENTER, 0)
 end
 
+-- How far `built` reaches back (away from the camera, -Z) from its head's
+-- centre as it rests: what drawing it back out of the slabs' way must clear.
+local function restReach(built: HammerModel.Built): number
+	local rest = hammerTurn(REST_TILT)
+	local reach = 0
+	for i, part in built.parts do
+		if part.Transparency < 0.95 then
+			local cf = rest * built.offsets[i]
+			local h = part.Size / 2
+			local back = math.abs(cf.XVector.Z) * h.X
+				+ math.abs(cf.YVector.Z) * h.Y
+				+ math.abs(cf.ZVector.Z) * h.Z
+				- cf.Position.Z
+			reach = math.max(reach, back)
+		end
+	end
+	return reach
+end
+
 -- The smear copies for `built`: a block the size of its head and a thin
 -- one down its handle, per copy, all hidden until a swing.
 local function buildSmear(view: View, built: HammerModel.Built)
@@ -779,6 +826,7 @@ local function buildHammer(view: View)
 	built.model.Parent = view.folder
 	view.hammer = built
 	view.faceOffset = built.faceOffset
+	view.hammerReach = restReach(built)
 	buildSmear(view, built)
 end
 
@@ -1085,6 +1133,10 @@ local function addStation(station: Instance)
 		lastX = 0,
 		gripY = -1,
 		lastNow = 0,
+		hammerReach = 0,
+		clear = 0,
+		clearSince = 0,
+		clearOffset = Vector3.zero,
 		smear = nil,
 		blockShown = true,
 		debris = nil,
@@ -2370,13 +2422,8 @@ end
 -- line (z = 0) instead of landing in front of or behind the nail.
 local function hammerFrame(view: View, xStuds: number, phi: number): CFrame
 	local lift = view.gripY + HANDLE_LENGTH * math.sin(phi)
-	local head = view.nailPoint.Position + Vector3.new(xStuds, lift, 0)
-	-- hammer space: X from the face to the back of the head, Y across it,
-	-- Z down the handle toward the grip
-	local tilt = headTilt(phi)
-	local c, s = math.cos(tilt), math.sin(tilt)
-	local headAxis = Vector3.new(-TO_HEAD.X * s, c, -TO_HEAD.Z * s)
-	return CFrame.fromMatrix(head, headAxis, HAMMER_SIDE)
+	local head = view.nailPoint.Position + Vector3.new(xStuds, lift, 0) + view.clearOffset
+	return CFrame.new(head) * hammerTurn(headTilt(phi))
 end
 
 local function poseHammer(view: View, xStuds: number, phi: number, t: number)
@@ -2804,6 +2851,7 @@ local function updateView(view: View, now: number, serverNow: number)
 			view.lostHold = lost
 			view.splitAt = math.max(now, view.holdUntil) + (if lost then LOST_HOLD else FLUSH_TIME)
 			view.flushUntil = view.splitAt
+			view.clearSince = now
 			view.dropStart = view.splitAt + NEXT_BLOCK_DELAY
 			view.dropGo = false
 			view.dropLanded = false
@@ -2916,6 +2964,29 @@ local function updateView(view: View, now: number, serverNow: number)
 		view.flash.Brightness = view.flashPower * flashLeft
 	elseif view.flash.Enabled then
 		view.flash.Enabled = false
+	end
+
+	-- Out of the slabs' way: from just before the burst until the next block
+	-- has landed (a swing started since comes straight back for the nail).
+	local clearing = if view.splitAt > 0
+		then now >= view.splitAt - CLEAR_LEAD
+		else view.dropStart > 0
+	local struckSince = slam ~= nil and slam.start > view.clearSince
+	if struckSince then
+		clearing = false
+	end
+	local rate = if clearing then CLEAR_IN elseif struckSince then 4 * CLEAR_IN else CLEAR_OUT
+	view.clear += ((if clearing then 1 else 0) - view.clear) * (1 - math.exp(-dt * rate))
+	if view.clear < 0.001 and not clearing then
+		view.clear = 0
+		view.clearOffset = Vector3.zero
+	else
+		local block = view.block
+		local front = if block
+			then block.Position.Z + blockShape(block).Z / 2 - view.nailPoint.Position.Z
+			else 0
+		local pull = math.max(0, front + CLEAR_MARGIN + view.hammerReach)
+		view.clearOffset = Vector3.new(0, -CLEAR_SINK * pull, pull) * smooth(view.clear)
 	end
 
 	local phiReady = REST_PHI

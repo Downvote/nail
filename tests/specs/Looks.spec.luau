@@ -1,7 +1,8 @@
--- Slabs, hammers and socket fittings wear their light painted into their
--- colour, as the workspace's parts do (tools/maps/style.py): each look is a
--- colour map (and a glow mask, where it glows) with one shared, plain matte
--- roughness image, and no normal or metal map.
+-- Slabs, hammers and socket fittings wear every map they were painted with:
+-- colour, normal and roughness (metal where any of it is metal, a glow mask
+-- where it glows). Only the colour maps were made lighter and calmer
+-- (tools/maps/style.py); for a while the looks wore their colour alone, with
+-- one shared matte roughness image, and that was undone.
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
@@ -25,7 +26,7 @@ return function(T)
 		return out
 	end
 
-	describe("painted looks", function()
+	describe("looks", function()
 		it("are found in every folder", function()
 			local seen = {}
 			for _, look in looks() do
@@ -36,22 +37,27 @@ return function(T)
 			end
 		end)
 
-		it("wear a colour map and no normal or metal map", function()
+		it("wear a colour, a normal and a roughness map", function()
 			for _, look in looks() do
 				expect(type(look.props.ColorMap)).toBe("string")
-				expect(look.props.NormalMap).toBe(nil)
-				expect(look.props.MetalnessMap).toBe(nil)
+				expect(type(look.props.NormalMap)).toBe("string")
+				expect(type(look.props.RoughnessMap)).toBe("string")
 			end
 		end)
 
-		it("all share one matte roughness image", function()
-			local matte: string? = nil
+		it("give each slab its own roughness, not one shared image", function()
+			local seen, slabs, distinct = {}, 0, 0
 			for _, look in looks() do
-				local rough = look.props.RoughnessMap
-				expect(type(rough)).toBe("string")
-				matte = matte or rough
-				expect(rough).toBe(matte)
+				if look.file:match("^assets/slabs/") then
+					slabs += 1
+					if not seen[look.props.RoughnessMap] then
+						seen[look.props.RoughnessMap] = true
+						distinct += 1
+					end
+				end
 			end
+			expect(slabs > 0).toBe(true)
+			expect(distinct).toBe(slabs)
 		end)
 
 		it("glow only with a mask, a tint and a strength together", function()

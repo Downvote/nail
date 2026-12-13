@@ -60,6 +60,8 @@ local JUDGE_LIFE = 0.75 -- then it sits still
 local GLASS = Color3.fromHex("#2D2029")
 local GLASS_ALPHA = 0.16
 local GLASS_EDGE = Color3.fromHex("#7D6674")
+-- AUTO's rim: light yellow, on or off
+local AUTO_RIM = Color3.fromHex("#FFE88C")
 
 -- Where the bottom row sits.
 local BOTTOM = 0.987
@@ -156,6 +158,33 @@ local function glass(props: { [string]: any }, corner: UICorner, className: stri
 	return frame
 end
 
+-- A soft shadow under a button, as STRIKE has in the mockup: a dark rounded
+-- slab a little bigger than the button and 4 px lower, behind it, keeping
+-- to its size, place, turn and visibility.
+local function dropShadow(button: GuiObject, name: string): Frame
+	local shadow = UI.new("Frame", {
+		Name = name,
+		AnchorPoint = button.AnchorPoint,
+		BackgroundColor3 = C.ink,
+		BackgroundTransparency = 0.7,
+		ZIndex = 1,
+		Parent = button.Parent,
+	}, { UI.corner(0.3) }) :: Frame
+	-- the 6 px it's wider shared out evenly, whatever the anchor
+	local across = 6 * (button.AnchorPoint.X - 0.5)
+	local function follow()
+		shadow.Size = UDim2.fromOffset(button.AbsoluteSize.X + 6, button.AbsoluteSize.Y + 4)
+		shadow.Position = button.Position + UDim2.fromOffset(across, 4)
+		shadow.Rotation = button.Rotation
+		shadow.Visible = button.Visible
+	end
+	for _, property in { "AbsoluteSize", "Position", "Rotation", "Visible" } do
+		button:GetPropertyChangedSignal(property):Connect(follow)
+	end
+	follow()
+	return shadow
+end
+
 -- The luck pill, after its reference: dark brown, a thin gold rim.
 local function brownPill(props: { [string]: any }, className: string?): GuiObject
 	local frame = UI.new(className or "Frame", {
@@ -237,11 +266,13 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The bench's luck, top left above the sidebar, after its reference: a
-	-- dark brown pill with a gold rim, a gold clover and "LUCK x2.4".
+	-- The bench's luck, after its reference: a dark brown pill with a gold
+	-- rim, a gold clover and "LUCK x2.4". Top left, just under Roblox's own
+	-- buttons (this screen starts below them), well above the sidebar (Menu's,
+	-- whose screen runs the full height): clear of it on any screen.
 	local luck = brownPill({
 		Name = "Luck",
-		Position = UDim2.fromScale(0.022, 0.1),
+		Position = UDim2.fromOffset(12, 8),
 		Size = UDim2.fromScale(0.16, 0.06),
 		Visible = false,
 		Parent = gui,
@@ -370,25 +401,7 @@ local function build()
 	UI.new("UIScale", { Parent = strike })
 	aspect(strike, 3.35)
 	sizeLimit(450, 132).Parent = strike
-	local strikeShadow = UI.new("Frame", {
-		Name = "StrikeShadow",
-		AnchorPoint = strike.AnchorPoint,
-		BackgroundColor3 = C.ink,
-		BackgroundTransparency = 0.7,
-		ZIndex = 1,
-		Parent = gui,
-	}, { UI.corner(0.3) }) :: Frame
-	local function followStrike()
-		strikeShadow.Size = UDim2.fromOffset(strike.AbsoluteSize.X + 6, strike.AbsoluteSize.Y + 4)
-		strikeShadow.Position = strike.Position + UDim2.fromOffset(0, 4)
-		strikeShadow.Rotation = strike.Rotation
-		strikeShadow.Visible = strike.Visible
-	end
-	strike:GetPropertyChangedSignal("AbsoluteSize"):Connect(followStrike)
-	strike:GetPropertyChangedSignal("Position"):Connect(followStrike)
-	strike:GetPropertyChangedSignal("Rotation"):Connect(followStrike)
-	strike:GetPropertyChangedSignal("Visible"):Connect(followStrike)
-	followStrike()
+	dropShadow(strike, "StrikeShadow")
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	Forge.icon(if touchOnly then "tap" else "mouse", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -425,6 +438,7 @@ local function build()
 	-- (Run.autoCap: the commonest nine in ten of what it finds), and leaves
 	-- the combo as it is. A rarer nail waits for you. Yellow while it's on;
 	-- while it's off, the same dark glass and cream lettering as STRIKE.
+	-- Either way a light yellow rim, and STRIKE's soft shadow under it.
 	-- Under the word, how rare a nail it takes.
 	local auto = glass({
 		Name = "Auto",
@@ -439,6 +453,12 @@ local function build()
 	UI.new("UIScale", { Parent = auto })
 	aspect(auto, 1.75)
 	sizeLimit(232, 132).Parent = auto
+	local autoRim = auto:FindFirstChildOfClass("UIStroke")
+	if autoRim then
+		autoRim.Color = AUTO_RIM
+		autoRim.Thickness = 2
+		autoRim.Transparency = 0
+	end
 	UI.new(
 		"UIGradient",
 		{ Name = "OnFill", Color = AUTO_ON, Rotation = 90, Enabled = false, Parent = auto }
@@ -474,6 +494,7 @@ local function build()
 	end
 	strike:GetPropertyChangedSignal("AbsoluteSize"):Connect(followAuto)
 	followAuto()
+	dropShadow(auto, "AutoShadow")
 	auto.Activated:Connect(function()
 		Sounds.play("click", if State.auto then 0.95 else 1.2)
 		UI.pop(auto, 0.93)
