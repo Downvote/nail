@@ -8,9 +8,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
-local Config = require(Shared.Config)
 local Format = require(Shared.Logic.Format)
 local Materials = require(Shared.Logic.Materials)
+local Hammers = require(Shared.Logic.Hammers)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -26,7 +26,7 @@ local STATS: { Stat } = {
 	{ key = "depth", icon = "arrowDown", label = "Total Depth" },
 	{ key = "nails", icon = "starBig", label = "Nails Driven" },
 	{ key = "rarest", icon = "sparkleGold", label = "Rarest Find" },
-	{ key = "hammers", icon = "hammerGold", label = "Hammer Rack" },
+	{ key = "hammer", icon = "hammerGold", label = "Hammer Rarity" },
 	{ key = "collection", icon = "chestGold", label = "Collection" },
 	{ key = "coins", icon = Forge.COIN, label = "Coins" },
 }
@@ -205,7 +205,7 @@ function ProfileCard.refresh()
 	if not profile or not values.depth then
 		return
 	end
-	-- every material ever broken: using it in a build doesn't take it out
+	-- every material ever broken: putting it in the hammer doesn't take it out
 	-- (a mutated find, "oak:gilded", counts for oak)
 	local seen: { [string]: boolean } = {}
 	for key in profile.found do
@@ -221,7 +221,7 @@ function ProfileCard.refresh()
 	values.depth.Text = Format.depth(profile.totalDepth)
 	values.nails.Text = Format.number(profile.totalNails)
 	values.rarest.Text = if profile.rarest > 0 then Format.chance(profile.rarest) else "-"
-	values.hammers.Text = `{#profile.hammers} / {Config.MAX_HAMMERS}`
+	values.hammer.Text = Hammers.template(Hammers.equipped(profile)).rarity
 	values.collection.Text = `{found} / {#playable}`
 	values.coins.Text = Format.number(State.coins)
 end

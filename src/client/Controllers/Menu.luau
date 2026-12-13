@@ -1,6 +1,6 @@
 --!strict
 -- Everything outside the strike itself: the sidebar down the left edge
--- (Work, Hammers, Build, Materials, Profile), the coin pill, the screens
+-- (Work, Hammer, Materials, Profile), the coin pill, the screens
 -- behind each tab, and notices. Every tab but Work blurs the yard behind its
 -- panels, as the references do. A red "!" on the Materials tab marks parts
 -- found since you last looked.
@@ -30,8 +30,7 @@ type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 -- each tab a tile: its icon over its word
 local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "nail" },
-	{ id = "hammers", label = "Hammers", icon = "hammer" },
-	{ id = "build", label = "Build", icon = "anvil" },
+	{ id = "hammer", label = "Hammer", icon = "hammer" },
 	{ id = "materials", label = "Materials", icon = "cubes" },
 	{ id = "profile", label = "Profile", icon = "profile" },
 }
@@ -41,8 +40,7 @@ local BLUR_SIZE = 18
 -- word; the open tile yellow with a dark icon and word, the rest dark with
 -- white ones. In reference pixels on a screen 941 high; it stands at the
 -- middle of the left edge, clear of the top bar's corner and a touch
--- screen's thumbstick. Five tiles a little smaller than the three were, so
--- the column still clears the luck pill above it.
+-- screen's thumbstick, and of the luck pill above it.
 local REF = Forge.SCREEN
 local TAB_HEIGHT = 96
 local TAB_GAP = 9
@@ -60,8 +58,7 @@ local CONTENT_BOTTOM = 834
 local COINS: { [string]: { box: { number }, hot: boolean } } = {
 	work = { box = { 1433, 34, 1647, 88 }, hot = true },
 	profile = { box = { 1414, 37, 1643, 92 }, hot = true },
-	hammers = { box = { 1400, 22, 1660, 88 }, hot = false },
-	build = { box = { 1400, 22, 1660, 88 }, hot = false },
+	hammer = { box = { 1400, 22, 1660, 88 }, hot = false },
 	collection = { box = { 1470, 39, 1648, 83 }, hot = false },
 	missing = { box = { 1470, 39, 1648, 83 }, hot = false },
 	materials = { box = { 1467, 40, 1648, 84 }, hot = false },
@@ -305,7 +302,7 @@ local function buildPages()
 			})
 		end
 	end
-	Inventory.build({ hammers = pages.hammers, build = pages.build, materials = pages.materials })
+	Inventory.build({ hammer = pages.hammer, materials = pages.materials })
 	ProfileCard.build(pages.profile)
 end
 
@@ -325,7 +322,7 @@ local function opened(tab: string)
 		end
 		newBadge.Visible = false
 	end
-	if tab == "hammers" or tab == "build" or tab == "materials" then
+	if tab == "hammer" or tab == "materials" then
 		Inventory.opened(tab :: Inventory.Page)
 	elseif tab == "profile" then
 		ProfileCard.opened()

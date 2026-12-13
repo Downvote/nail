@@ -1,11 +1,13 @@
 --!strict
--- Building hammers from the stash: three parts (Logic/Parts), one each for
--- the head (power), the handle (control) and the socket (luck and
--- ability). Everything about a built hammer comes from its parts: its
--- stats, name, rarity and look (Client.HammerModel draws the head of the
--- head material's hammer, the handle of the handle material's and a socket
--- of the socket material). Pure: the server builds with it, the forge
--- screen previews with the same functions.
+-- The player's one hammer, built from three parts (Logic/Parts), one each
+-- for the head (power), the handle (control) and the socket (luck and
+-- ability). Everything about a hammer comes from its parts: its stats,
+-- name, rarity and look (Client.HammerModel draws the head of the head
+-- material's hammer, the handle of the handle material's and a socket of
+-- the socket material). A part goes into the hammer out of the stash and
+-- back into the stash when it comes out (`fit`); an empty slot works as
+-- the starter build's part. Pure: the server fits parts with it, the
+-- Hammer page previews with the same functions.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -17,9 +19,10 @@ type HammerTemplate = Types.HammerTemplate
 type HammerData = Types.HammerData
 type Profile = Types.Profile
 type Slot = Types.Slot
+type Loadout = Types.Loadout
 
--- Why a build can't be made.
-export type Blocker = "invalid" | "full" | "short" | nil
+-- Why a part can't go in (or come out).
+export type FitBlocker = "invalid" | "short" | "same" | "empty" | nil
 
 -- Auto Add's picks: a part for each slot it could fill.
 export type Picks = { head: string?, handle: string?, socket: string? }
@@ -157,52 +160,180 @@ function Build.template(parts: BuildParts): HammerTemplate
 	return template
 end
 
--- How many of each key the parts take.
-local function needs(parts: BuildParts): { [string]: number }
-	local out: { [string]: number } = {}
+-- The id the player's hammer goes by.
+Build.MAIN_ID = "main"
+
+-- The hammer's parts: each slot's, or the starter build's where it is empty
+-- (or holds something that is no part).
+function Build.parts(loadout: Loadout): BuildParts
+	local out = table.clone(Config.STARTER_BUILD)
 	for _, slot in Parts.SLOTS do
-		local key: string = (parts :: any)[slot]
-		out[key] = (out[key] or 0) + 1
+		local key = (loadout :: any)[slot]
+		if Parts.valid(key) then
+			(out :: any)[slot] = key
+		end
 	end
 	return out
 end
 
--- Whether the profile can build this: true, or false and why.
-function Build.check(profile: Profile, parts: BuildParts): (boolean, Blocker)
-	if not Build.valid(parts) then
+-- The player's hammer, to draw and swing.
+function Build.main(profile: Profile): HammerData
+	local parts = Build.parts(profile.hammer)
+	return { id = Build.MAIN_ID, head = parts.head, handle = parts.handle, socket = parts.socket }
+end
+
+-- Whether `key` can go in `slot` (nil: whether the slot's part can come
+-- out): true, or false and why.
+function Build.canFit(profile: Profile, slot: Slot, key: string?): (boolean, FitBlocker)
+	if not table.find(Parts.SLOTS, slot) then
 		return false, "invalid"
 	end
-	if #profile.hammers >= Config.MAX_HAMMERS then
-		return false, "full"
+	local current = (profile.hammer :: any)[slot] :: string?
+	if key == nil then
+		return current ~= nil, if current ~= nil then nil else "empty"
 	end
-	local stash = profile.materials or {}
-	for key, count in needs(parts) do
-		if (stash[key] or 0) < count then
-			return false, "short"
-		end
+	if not Parts.valid(key) then
+		return false, "invalid"
+	end
+	if key == current then
+		return false, "same"
+	end
+	if ((profile.materials or {})[key] or 0) < 1 then
+		return false, "short"
 	end
 	return true, nil
 end
 
--- Builds it: the parts come out of the stash and the hammer goes on the
--- rack. The new hammer, or nil (and nothing spent) if it can't be built.
-function Build.make(profile: Profile, parts: BuildParts): HammerData?
-	if not Build.check(profile, parts) then
-		return nil
+local function toStash(profile: Profile, key: string)
+	profile.materials[key] = (profile.materials[key] or 0) + 1
+end
+
+local function fromStash(profile: Profile, key: string)
+	local left = profile.materials[key] - 1
+	profile.materials[key] = if left > 0 then left else nil
+end
+
+-- Puts `key` from the stash into `slot`, the part that was there going
+-- back to the stash; or, with no key, takes the slot's part out into the
+-- stash. False (and nothing changed) when it can't.
+function Build.fit(profile: Profile, slot: Slot, key: string?): boolean
+	if not Build.canFit(profile, slot, key) then
+		return false
 	end
-	for key, count in needs(parts) do
-		local left = profile.materials[key] - count
-		profile.materials[key] = if left > 0 then left else nil
+	local hammer = profile.hammer :: any
+	local current = hammer[slot] :: string?
+	if current then
+		toStash(profile, current)
 	end
-	local hammer: HammerData = {
-		id = `h{profile.nextHammerId}`,
-		head = parts.head,
-		handle = parts.handle,
-		socket = parts.socket,
-	}
-	profile.nextHammerId += 1
-	table.insert(profile.hammers, hammer)
-	return hammer
+	if key then
+		fromStash(profile, key)
+	end
+	hammer[slot] = key
+	return true
+end
+
+-- What Auto Add would put in each slot: the best of the stash and the parts
+-- already in (Build.autoAdd over both), leaving a slot empty where nothing
+-- beats the starter's part there.
+function Build.autoPicks(profile: Profile): Picks
+	local pool = table.clone(profile.materials or {})
+	for _, slot in Parts.SLOTS do
+		local key = (profile.hammer :: any)[slot]
+		if Parts.valid(key) then
+			pool[key] = (pool[key] or 0) + 1
+		end
+	end
+	local picks = Build.autoAdd(pool)
+	for _, slot in Parts.SLOTS do
+		local key = (picks :: any)[slot]
+		local bare = (Config.STARTER_BUILD :: any)[slot]
+		if key and Parts.score(key, slot) <= Parts.score(bare, slot) then
+			(picks :: any)[slot] = nil
+		end
+	end
+	return picks
+end
+
+-- Auto Add: the hammer gets Build.autoPicks, the parts it had going back
+-- to the stash first. Whether anything changed.
+function Build.autoFit(profile: Profile): boolean
+	local picks = Build.autoPicks(profile)
+	local hammer = profile.hammer :: any
+	local changed = false
+	for _, slot in Parts.SLOTS do
+		if hammer[slot] ~= (picks :: any)[slot] then
+			changed = true
+		end
+	end
+	if not changed then
+		return false
+	end
+	for _, slot in Parts.SLOTS do
+		local key = hammer[slot]
+		if Parts.valid(key) then
+			toStash(profile, key)
+		end
+		hammer[slot] = nil
+	end
+	for _, slot in Parts.SLOTS do
+		local key = (picks :: any)[slot]
+		if key then
+			fromStash(profile, key)
+			hammer[slot] = key
+		end
+	end
+	return true
+end
+
+-- From the days of a rack of hammers (profile v8): the equipped one
+-- (else the first) becomes the player's hammer, and every other hammer
+-- comes apart, its parts going into the stash. Only real parts count.
+function Build.unrack(
+	hammers: { HammerData },
+	equipped: string?,
+	stash: { [string]: number }
+): Loadout
+	local keep = hammers[1]
+	for _, hammer in hammers do
+		if hammer.id == equipped then
+			keep = hammer
+			break
+		end
+	end
+	local loadout: Loadout = {}
+	for _, hammer in hammers do
+		for _, slot in Parts.SLOTS do
+			local key = (hammer :: any)[slot]
+			if Parts.valid(key) then
+				if hammer == keep then
+					(loadout :: any)[slot] = key
+				else
+					stash[key] = (stash[key] or 0) + 1
+				end
+			end
+		end
+	end
+	return loadout
+end
+
+-- The parts (stash keys) a profile has found, rebuilt from stored data of
+-- any shape: real parts only, plus every part in the hammer.
+function Build.cleanFound(raw: unknown, loadout: Loadout): { [string]: boolean }
+	local found: { [string]: boolean } = {}
+	if type(raw) == "table" then
+		for key, value in raw :: any do
+			if value == true and Parts.valid(key) then
+				found[key] = true
+			end
+		end
+	end
+	for _, slot in Parts.SLOTS do
+		local key = (loadout :: any)[slot]
+		if Parts.valid(key) then
+			found[key] = true
+		end
+	end
+	return found
 end
 
 -- A part into the stash (a material broken).
@@ -222,7 +353,7 @@ local ORDERS: { { Slot } } = {
 	{ "socket", "handle", "head" },
 }
 
--- Auto Add: the best parts in the stash for each slot, each slot getting
+-- The best parts in a stash for each slot, each slot getting
 -- the best left for it. A part that is best in two slots goes where it
 -- matters more: every order of filling the slots is tried, and the one
 -- whose picks come nearest each slot's best wins (the first order, head

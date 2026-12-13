@@ -17,7 +17,6 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
-local Selling = require(Shared.Logic.Selling)
 local Build = require(Shared.Logic.Build)
 local Parts = require(Shared.Logic.Parts)
 
@@ -59,17 +58,8 @@ local function defaultProfile(): Profile
 	return {
 		version = Config.PROFILE_VERSION,
 		coins = 0,
-		hammers = {
-			{
-				id = "h1",
-				head = Config.STARTER_BUILD.head,
-				handle = Config.STARTER_BUILD.handle,
-				socket = Config.STARTER_BUILD.socket,
-			},
-		},
-		equipped = "h1",
-		favorites = {},
-		nextHammerId = 2,
+		-- empty slots: the starter build's parts (Build.parts)
+		hammer = {},
 		rarest = 0,
 		totalNails = 0,
 		totalDepth = 0,
@@ -240,6 +230,41 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.found = nil
 		return raw
 	end,
+	-- v9: one hammer. The equipped hammer is it; every other hammer comes
+	-- apart, its parts going into the stash (Build.unrack). Stars and
+	-- hammer ids go with the rack.
+	[8] = function(raw)
+		local hammers: { HammerData } = {}
+		if type(raw.hammers) == "table" then
+			for _, h in raw.hammers do
+				if type(h) == "table" and type(h.id) == "string" then
+					table.insert(
+						hammers,
+						{ id = h.id, head = h.head, handle = h.handle, socket = h.socket }
+					)
+				end
+			end
+		end
+		local stash: { [string]: number } = {}
+		if type(raw.materials) == "table" then
+			for key, count in raw.materials do
+				if type(key) == "string" and type(count) == "number" and count == count then
+					stash[key] = count
+				end
+			end
+		end
+		raw.hammer = Build.unrack(
+			hammers,
+			if type(raw.equipped) == "string" then raw.equipped else nil,
+			stash
+		)
+		raw.materials = stash
+		raw.hammers = nil
+		raw.equipped = nil
+		raw.favorites = nil
+		raw.nextHammerId = nil
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
@@ -278,61 +303,18 @@ local function sanitize(raw: any): Profile
 	profile.totalNails = math.floor(nonNegative(raw.totalNails, 0))
 	profile.totalDepth = nonNegative(raw.totalDepth, 0)
 
-	if type(raw.hammers) == "table" then
-		local hammers: { HammerData } = {}
-		local seen: { [string]: boolean } = {}
-		for _, h in raw.hammers do
-			if
-				type(h) == "table"
-				and type(h.id) == "string"
-				and #h.id <= 32
-				and Parts.valid(h.head)
-				and Parts.valid(h.handle)
-				and Parts.valid(h.socket)
-				and not seen[h.id]
-			then
-				seen[h.id] = true
-				table.insert(
-					hammers,
-					{ id = h.id, head = h.head, handle = h.handle, socket = h.socket }
-				)
-			end
-		end
-		if #hammers > 0 then
-			profile.hammers = hammers
-		end
-	end
-
-	-- Hammer ids must stay unique: never hand out an id that's already used.
-	local nextId = math.floor(nonNegative(raw.nextHammerId, 2))
-	for _, h in profile.hammers do
-		local n = tonumber(h.id:match("^h(%d+)$"))
-		if n and n >= nextId then
-			nextId = n + 1
-		end
-	end
-	profile.nextHammerId = nextId
-
-	profile.equipped = profile.hammers[1].id
-	if type(raw.equipped) == "string" then
-		for _, h in profile.hammers do
-			if h.id == raw.equipped then
-				profile.equipped = h.id
+	-- the hammer: a real part or nothing in each slot
+	if type(raw.hammer) == "table" then
+		for _, slot in Parts.SLOTS do
+			local key = raw.hammer[slot]
+			if Parts.valid(key) then
+				(profile.hammer :: any)[slot] = key
 			end
 		end
 	end
 
-	-- real parts only, plus every part on the rack
-	profile.found = Selling.cleanFound(raw.found, profile.hammers)
-
-	-- stars only on hammers that are still on the rack
-	if type(raw.favorites) == "table" then
-		for _, h in profile.hammers do
-			if raw.favorites[h.id] == true then
-				profile.favorites[h.id] = true
-			end
-		end
-	end
+	-- real parts only, plus every part in the hammer
+	profile.found = Build.cleanFound(raw.found, profile.hammer)
 
 	if type(raw.broken) == "table" then
 		for id, count in raw.broken do

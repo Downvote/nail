@@ -1,9 +1,8 @@
 --!strict
 -- What breaking a material gives: the material itself, into the stash
--- (Profile.materials), to build hammers from (Logic/Build), sometimes with
+-- (Profile.materials), to put in the hammer (Logic/Build), sometimes with
 -- a mutation (Logic/Parts, Config.MUTATIONS); and a count in the
--- collection. Hammers never drop: `grant` puts a built one on the rack for
--- QA.
+-- collection. Hammers never drop: `grant` sets the hammer's parts for QA.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,11 +11,9 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Build = require(Shared.Logic.Build)
 local Parts = require(Shared.Logic.Parts)
-local Selling = require(Shared.Logic.Selling)
 
 local PlayerData = require(script.Parent.PlayerData)
 
-type HammerData = Types.HammerData
 type BuildParts = Types.BuildParts
 type MutationDef = Types.MutationDef
 
@@ -26,23 +23,16 @@ local Drops = {}
 -- client predicts them.
 local mutationDraws = Random.new()
 
--- Puts a hammer of these parts on the rack (no room check, nothing spent).
--- Nil for unknown parts or a player without a profile.
-function Drops.grant(player: Player, parts: BuildParts): HammerData?
+-- QA: the hammer gets these parts outright (nothing spent; the parts it had
+-- are not returned). False for unknown parts or a player without a profile.
+function Drops.grant(player: Player, parts: BuildParts): boolean
 	local profile = PlayerData.get(player)
 	if not profile or not Build.valid(parts) then
-		return nil
+		return false
 	end
-	local hammer: HammerData = {
-		id = `h{profile.nextHammerId}`,
-		head = parts.head,
-		handle = parts.handle,
-		socket = parts.socket,
-	}
-	profile.nextHammerId += 1
-	table.insert(profile.hammers, hammer)
-	profile.found = Selling.cleanFound(profile.found, profile.hammers)
-	return hammer
+	profile.hammer = { head = parts.head, handle = parts.handle, socket = parts.socket }
+	profile.found = Build.cleanFound(profile.found, profile.hammer)
+	return true
 end
 
 -- A material was broken: count it and put it in the stash, mutated if the

@@ -1705,6 +1705,53 @@ with a screenshot of a grey block where the hammer's head should be.
   so they stay behind the drawn-back hammer.
 - Picture: before and after, from the bench camera, an offline render.
 
+### One hammer
+
+Request: "make it such that the player only has one main hammer. remove
+the hammers tab, and rename the build tab to Hammer with the hammer
+icon. Players can add and remove materials into their hammer, which go
+back to their inventory when removed. also, show the description of what
+abilities do in materials and in the hammer tab".
+
+- The player has one hammer (`profile.hammer`, a head, a handle and a
+  socket). The hammer list, the equipped id, favourites and the Hammers
+  tab are gone. The sidebar is now Work, Hammer (the hammer icon; it was
+  Build), Materials and Profile.
+- Putting a material into a slot takes one out of the stash. Taking it
+  out ("Remove Head", "Remove Handle", "Remove Socket") puts it back.
+  Putting a different material into a filled slot swaps them: the old
+  one goes back to the stash. The server checks every change (`Fit`
+  remote, rate-limited), as before.
+- *call*: an empty slot works as the starter part for that slot (pine
+  head, balsa handle, birch socket), so a hammer with nothing in it is
+  the starter hammer and a player can never be left without one. The
+  empty slot says what it gives: "Empty: …".
+- *call*: Auto Add is kept. It pools the stash with what is in the
+  hammer and fits the best part for each slot (`Build.autoFit`). It
+  leaves a slot empty when nothing beats the starter part there, and says
+  so when nothing would change.
+- *call*: picking a material in the Hammer tab's list fits it into the
+  selected slot, then moves on to the next empty slot. The list marks
+  each stat that beats the part in the slot in green.
+- Ability descriptions: the hammer card shows the socket's ability name
+  and what it does in a line under it ("None" and a hint when the socket
+  has none). The Materials card shows "Socket ability: …" and the same
+  description for any material that has one.
+- *call*: the Materials card's button is "Put in Head" (or Handle or
+  Socket, by the material's specialty). It fits the material and opens
+  the Hammer tab. When it is already in the hammer it reads "In your
+  Head", and the count line shows "(+N in your hammer)".
+- *call*: old saves (profile v8 to v9): the equipped hammer (else the
+  first one) becomes the hammer. Every other hammer is taken apart and
+  its parts go back into the stash, so nothing is lost.
+- *call*: hammer selling is gone with the hammer list (`Logic.Selling`,
+  scrap values, sell-by-rarity and the confirm order). Coins come only
+  from nails.
+- *call*: the profile tile shows "Hammer Rarity", the rarity of your
+  hammer.
+- *call*: the `/hammers` chat command is gone; `/hammer` now sets your
+  hammer's parts outright.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1782,3 +1829,7 @@ with a screenshot of a grey block where the hammer's head should be.
   the drawn-back hammer clears the plank on every screen shape, and how
   the move reads while playing fast; the cause of the slab in the hammer
   is read from the screenshot and has not been reproduced.
+- The one-hammer Hammer and Materials tabs have only been checked by the
+  specs, the lint and a build. Untried in Studio: the new card layouts
+  and the wrapped ability text on real screens and phones, the remove and
+  swap flow, and the v9 migration on real saves.

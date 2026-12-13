@@ -84,7 +84,6 @@ export type RarityDef = {
 	order: number,
 	color: string,
 	below: number, -- materials rarer than 1 in this are the next rarity up
-	scrapValue: number,
 }
 
 export type ImpactKind = "wood" | "stone" | "metal" | "crystal"
@@ -156,8 +155,8 @@ export type BuildParts = {
 	socket: string,
 }
 
--- One owned hammer: built from three parts. Stats come from the parts,
--- never stored.
+-- A hammer to draw or swing: three parts. Stats come from the parts,
+-- never stored. The player's own is Build.main of their Loadout.
 export type HammerData = {
 	id: string,
 	head: string,
@@ -165,19 +164,25 @@ export type HammerData = {
 	socket: string,
 }
 
+-- The player's one hammer, as saved: a stash key in each slot, or nil for
+-- an empty slot (which works as the starter build's part, Build.parts).
+-- A part in a slot is out of the stash; taken out, it goes back.
+export type Loadout = {
+	head: string?,
+	handle: string?,
+	socket: string?,
+}
+
 export type Profile = {
 	version: number,
 	coins: number,
-	hammers: { HammerData },
-	equipped: string,
-	favorites: { [string]: boolean }, -- hammer ids starred in the inventory
-	nextHammerId: number,
+	hammer: Loadout,
 	rarest: number, -- the rarest material broken, as its chance
 	totalNails: number, -- nails driven home, ever
 	totalDepth: number, -- mm driven, ever
 	found: { [string]: boolean }, -- every stash key ever held (material, or material:mutation)
 	broken: { [string]: number }, -- material id -> times broken
-	materials: { [string]: number }, -- stash key -> copies in the stash, spent on building hammers
+	materials: { [string]: number }, -- stash key -> copies in the stash (the hammer's parts are not in it)
 }
 
 export type BossNail = {

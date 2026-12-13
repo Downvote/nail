@@ -10,10 +10,9 @@
 --   /boss dragon             fight a boss now (treant, golem, guardian,
 --                            serpent, dragon, titan)
 --   /material ruby           make the current nail ruby (a material id)
---   /hammer ruby oak jade    add a hammer of those parts (head, handle,
---                            socket: stash keys like oak:gilded; the head's
---                            material for any left out)
---   /hammers                 add every material's own hammer
+--   /hammer ruby oak jade    give your hammer those parts outright (head,
+--                            handle, socket: stash keys like oak:gilded;
+--                            the head's material for any left out)
 --   /materials 20            add 20 of every material to the stash
 --   /mutated 2               add 2 of oak, iron, gold, ruby and nebula in
 --                            every mutation
@@ -101,16 +100,6 @@ local COMMANDS: { [string]: Handler } = {
 		}
 		if not Inventory.grantHammer(player, parts) then
 			notice(player, `No such parts: {parts.head}, {parts.handle}, {parts.socket}`)
-		end
-	end,
-
-	-- every material's own hammer (one material in every slot)
-	hammers = function(player)
-		for _, material in Config.MATERIALS do
-			Inventory.grantHammer(
-				player,
-				{ head = material.id, handle = material.id, socket = material.id }
-			)
 		end
 	end,
 

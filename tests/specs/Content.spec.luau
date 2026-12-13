@@ -87,15 +87,6 @@ return function(T)
 			expect(Hammers.template(broken).id).toBe("b:" .. Build.key(Config.STARTER_BUILD))
 		end)
 
-		it("sorts rarer hammers first and sells them for more", function()
-			local list = { one("a", "rusty"), one("b", "void"), one("c", "oak") }
-			table.sort(list, Hammers.compare)
-			expect(list[1].id).toBe("b")
-			expect(list[2].id).toBe("c")
-			expect(list[3].id).toBe("a")
-			expect(Hammers.scrapValue(list[1])).toBeGreaterThan(Hammers.scrapValue(list[2]))
-		end)
-
 		it("draws rarer hammers a little bigger, never past 1.35", function()
 			expect(Hammers.size(one("a", "rusty"))).toBe(1)
 			expect(Hammers.size(one("b", "titanobsidian"))).toBeNear(1.35)

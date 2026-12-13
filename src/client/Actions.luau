@@ -58,34 +58,16 @@ function Actions.goHome(after: (() -> ())?)
 	end)
 end
 
--- Star or unstar a hammer (starred ones never sell in bulk).
-function Actions.favorite(hammerId: string, on: boolean)
-	local profile = State.profile
-	if profile then
-		profile.favorites[hammerId] = if on then true else nil
-		State.ProfileChanged:Fire(profile)
-	end
-	Net.event("Favorite"):FireServer(hammerId, on)
+-- Put a stash key in a slot of the hammer (the part that was there goes
+-- back to the stash), or with no key take the slot's part out. The server
+-- checks it (Logic/Build); the hammer changes when its profile arrives.
+function Actions.fit(slot: string, key: string?)
+	Net.event("Fit"):FireServer(slot, key or "")
 end
 
-function Actions.equip(hammerId: string)
-	Net.event("Equip"):FireServer(hammerId)
-end
-
--- Sell one hammer (the remote is still called Scrap).
-function Actions.scrap(hammerId: string)
-	Net.event("Scrap"):FireServer(hammerId)
-end
-
--- Sell every plain, unequipped hammer of a rarity.
-function Actions.sellRarity(rarityId: string)
-	Net.event("SellRarity"):FireServer(rarityId)
-end
-
--- Build a hammer from three stash keys (Logic/Build). The server checks
--- them; the new hammer shows when its copy of the profile arrives.
-function Actions.build(head: string, handle: string, socket: string)
-	Net.event("Build"):FireServer(head, handle, socket)
+-- Auto Add: the best parts there are, in every slot (Build.autoFit).
+function Actions.autoFit()
+	Net.event("AutoFit"):FireServer()
 end
 
 -- AUTO on or off. The hammer strikes by itself (RunController) on nails

@@ -1,5 +1,6 @@
--- Building hammers: a build's stats, name and rarity from its parts;
--- checking, spending and Auto Add.
+-- The player's one hammer: a build's stats, name and rarity from its
+-- parts; putting parts in and taking them out, Auto Add, and taking apart
+-- an old rack of hammers.
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Config = T.requireSrc("shared/Config")
@@ -8,14 +9,11 @@ return function(T)
 	local Stats = T.requireSrc("shared/Logic/Stats")
 	local Hammers = T.requireSrc("shared/Logic/Hammers")
 
-	local function profile(stash: { [string]: number }?): any
+	local function profile(stash: { [string]: number }?, hammer: any?): any
 		return {
-			hammers = { { id = "h1", head = "pine", handle = "balsa", socket = "birch" } },
-			equipped = "h1",
-			nextHammerId = 2,
+			hammer = hammer or {},
 			materials = stash or {},
 			found = {},
-			favorites = {},
 		}
 	end
 
@@ -127,46 +125,72 @@ return function(T)
 		end)
 	end)
 
-	describe("building", function()
-		it("needs every part in the stash, twice for a part used twice", function()
-			local p = profile({ oak = 1, iron = 1 })
-			local ok, why = Build.check(p, { head = "iron", handle = "oak", socket = "oak" })
-			expect(ok).toBe(false)
-			expect(why).toBe("short")
-			p.materials.oak = 2
-			expect((Build.check(p, { head = "iron", handle = "oak", socket = "oak" }))).toBe(true)
-			local _, bad = Build.check(p, { head = "iron", handle = "oak", socket = "oak:nope" })
-			expect(bad).toBe("invalid")
+	describe("the hammer", function()
+		it("works as the starter build where a slot is empty", function()
+			local p = profile(nil, { head = "iron" })
+			local main = Build.main(p)
+			expect(main.id).toBe(Build.MAIN_ID)
+			expect(main.head).toBe("iron")
+			expect(main.handle).toBe(Config.STARTER_BUILD.handle)
+			expect(main.socket).toBe(Config.STARTER_BUILD.socket)
+			expect(Hammers.equipped(p).head).toBe("iron")
+			-- something that is no part counts as empty
+			expect(Build.parts({ head = "nope" }).head).toBe(Config.STARTER_BUILD.head)
 		end)
 
-		it("won't build onto a full rack", function()
-			local p = profile({ oak = 3 })
-			for i = 2, Config.MAX_HAMMERS do
-				table.insert(
-					p.hammers,
-					{ id = `h{i}`, head = "oak", handle = "oak", socket = "oak" }
-				)
+		it("takes a part out of the stash into a slot", function()
+			local p = profile({ iron = 2 })
+			expect(Build.fit(p, "head", "iron")).toBe(true)
+			expect(p.hammer.head).toBe("iron")
+			expect(p.materials.iron).toBe(1)
+			expect(Hammers.template(Build.main(p)).stats.power).toBe(Parts.power("iron"))
+		end)
+
+		it("puts the part a slot had back when another goes in", function()
+			local p = profile({ oak = 1 }, { head = "iron" })
+			expect(Build.fit(p, "head", "oak")).toBe(true)
+			expect(p.hammer.head).toBe("oak")
+			expect(p.materials.oak).toBe(nil)
+			expect(p.materials.iron).toBe(1)
+		end)
+
+		it("puts a part back in the stash when it comes out", function()
+			local p = profile({ ["gold:charmed"] = 1 }, { socket = "gold:charmed" })
+			expect(Build.fit(p, "socket", nil)).toBe(true)
+			expect(p.hammer.socket).toBe(nil)
+			expect(p.materials["gold:charmed"]).toBe(2)
+			-- nothing to take out of an empty slot
+			local ok, why = Build.canFit(p, "socket", nil)
+			expect(ok).toBe(false)
+			expect(why).toBe("empty")
+			expect(Build.fit(p, "socket", nil)).toBe(false)
+		end)
+
+		it(
+			"won't fit what the stash hasn't got, a non-part, the same part or a bad slot",
+			function()
+				local p = profile({ oak = 1 }, { head = "oak" })
+				local _, short = Build.canFit(p, "handle", "iron")
+				expect(short).toBe("short")
+				local _, bad = Build.canFit(p, "handle", "oak:nope")
+				expect(bad).toBe("invalid")
+				local _, same = Build.canFit(p, "head", "oak")
+				expect(same).toBe("same")
+				local _, slot = Build.canFit(p, "blade" :: any, "oak")
+				expect(slot).toBe("invalid")
+				-- nothing changes when it can't
+				expect(Build.fit(p, "handle", "iron")).toBe(false)
+				expect(p.materials.oak).toBe(1)
+				expect(p.hammer.handle).toBe(nil)
 			end
-			local ok, why = Build.check(p, { head = "oak", handle = "oak", socket = "oak" })
-			expect(ok).toBe(false)
-			expect(why).toBe("full")
-		end)
+		)
 
-		it("spends the parts and racks the hammer", function()
-			local p = profile({ oak = 2, iron = 1, ["gold:charmed"] = 2 })
-			local hammer = Build.make(p, { head = "iron", handle = "oak", socket = "gold:charmed" })
-			expect(hammer.id).toBe("h2")
-			expect(hammer.head).toBe("iron")
-			expect(hammer.socket).toBe("gold:charmed")
-			expect(p.nextHammerId).toBe(3)
-			expect(#p.hammers).toBe(2)
-			expect(p.materials.iron).toBe(nil)
-			expect(p.materials.oak).toBe(1)
-			expect(p.materials["gold:charmed"]).toBe(1)
-			expect(Hammers.template(hammer).stats.luck).toBe(Parts.luck("gold:charmed"))
-			-- nothing spent when it can't be built
-			expect(Build.make(p, { head = "iron", handle = "oak", socket = "oak" })).toBe(nil)
-			expect(p.materials.oak).toBe(1)
+		it("can hold one material in two slots, each copy out of the stash", function()
+			local p = profile({ nebula = 2 })
+			Build.fit(p, "head", "nebula")
+			Build.fit(p, "socket", "nebula")
+			expect(p.materials.nebula).toBe(nil)
+			expect((Build.canFit(p, "handle", "nebula"))).toBe(false)
 		end)
 
 		it("gathers broken materials into the stash", function()
@@ -182,7 +206,122 @@ return function(T)
 		end)
 	end)
 
-	describe("Auto Add", function()
+	describe("Auto Fit", function()
+		it("fills the hammer with the best of the stash", function()
+			local p = profile({ oak = 3, iron = 1, bamboo = 1, gold = 1 })
+			expect(Build.autoFit(p)).toBe(true)
+			expect(p.hammer.head).toBe("iron")
+			expect(p.hammer.handle).toBe("bamboo")
+			expect(p.hammer.socket).toBe("gold")
+			expect(p.materials.iron).toBe(nil)
+			expect(p.materials.oak).toBe(3)
+		end)
+
+		it("swaps a better part in and the old one back to the stash", function()
+			local p = profile({ ruby = 1 }, { head = "iron" })
+			Build.autoFit(p)
+			expect(p.hammer.head).toBe("ruby")
+			expect(p.materials.iron).toBe(1)
+			expect(p.materials.ruby).toBe(nil)
+		end)
+
+		it("keeps the parts in when nothing beats them, and says so", function()
+			local p = profile(
+				{ oak = 1 },
+				{ head = "nebula", handle = "nebula", socket = "nebula" }
+			)
+			expect(Build.autoFit(p)).toBe(false)
+			expect(p.hammer.head).toBe("nebula")
+			expect(p.materials.oak).toBe(1)
+		end)
+
+		it(
+			"leaves a slot empty rather than fill it with nothing better than the starter's part",
+			function()
+				local p = profile({ [Config.STARTER_BUILD.head] = 1 })
+				Build.autoFit(p)
+				expect(p.hammer.head).toBe(nil)
+				expect(p.materials[Config.STARTER_BUILD.head]).toBe(1)
+			end
+		)
+
+		it("never loses or makes a part", function()
+			local p = profile(
+				{ oak = 2, iron = 1, void = 1, ["gold:charmed"] = 1 },
+				{ head = "ruby", socket = "jade" }
+			)
+			local function total(): number
+				local n = 0
+				for _, count in p.materials do
+					n += count
+				end
+				for _, slot in Parts.SLOTS do
+					if p.hammer[slot] then
+						n += 1
+					end
+				end
+				return n
+			end
+			local before = total()
+			Build.autoFit(p)
+			expect(total()).toBe(before)
+		end)
+	end)
+
+	describe("an old rack", function()
+		it("keeps the equipped hammer and takes the others apart into the stash", function()
+			local stash = { oak = 1 }
+			local hammer = Build.unrack({
+				{ id = "h1", head = "pine", handle = "balsa", socket = "birch" },
+				{ id = "h2", head = "iron", handle = "oak", socket = "gold:charmed" },
+				{ id = "h3", head = "nope", handle = "oak", socket = "oak" },
+			}, "h2", stash)
+			expect(hammer.head).toBe("iron")
+			expect(hammer.handle).toBe("oak")
+			expect(hammer.socket).toBe("gold:charmed")
+			expect(stash.pine).toBe(1)
+			expect(stash.balsa).toBe(1)
+			expect(stash.birch).toBe(1)
+			expect(stash.oak).toBe(3)
+			expect(stash.nope).toBe(nil)
+			expect(stash.iron).toBe(nil)
+		end)
+
+		it("keeps the first hammer when the equipped one is gone", function()
+			local stash = {}
+			local hammer = Build.unrack({
+				{ id = "h4", head = "ruby", handle = "ruby", socket = "ruby" },
+				{ id = "h5", head = "jade", handle = "jade", socket = "jade" },
+			}, "h9", stash)
+			expect(hammer.head).toBe("ruby")
+			expect(stash.jade).toBe(3)
+			expect(Build.unrack({}, nil, stash).head).toBe(nil)
+		end)
+	end)
+
+	describe("cleanFound", function()
+		it("keeps real parts and adds every part in the hammer", function()
+			local found = Build.cleanFound(
+				{ oak = true, ["iron:gilded"] = true, nope = true, ruby = false },
+				{ head = "jade", socket = "gold:charmed" }
+			)
+			expect(found.oak).toBe(true)
+			expect(found["iron:gilded"]).toBe(true)
+			expect(found.nope).toBe(nil)
+			expect(found.ruby).toBe(nil)
+			expect(found.jade).toBe(true)
+			expect(found["gold:charmed"]).toBe(true)
+		end)
+
+		it("rebuilds from the hammer when the stored set is missing or malformed", function()
+			for _, raw in { nil, 5, "x" } do
+				local found = Build.cleanFound(raw, { head = "oak" })
+				expect(found.oak).toBe(true)
+			end
+		end)
+	end)
+
+	describe("Auto Add's picks", function()
 		it("puts the best part for each slot in it", function()
 			local picks = Build.autoAdd({ oak = 3, iron = 1, bamboo = 1, gold = 1, birch = 1 })
 			expect(picks.head).toBe("iron")

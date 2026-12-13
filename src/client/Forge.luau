@@ -1454,6 +1454,7 @@ local scaledStrokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" })
 local scaledCorners: { [UICorner]: number } = setmetatable({}, { __mode = "k" }) :: any
 local scaledRings: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
 local scaledShifts: { [GuiObject]: Vector2 } = setmetatable({}, { __mode = "k" }) :: any
+local scaledCaps: { [UITextSizeConstraint]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local function ringSize(frame: GuiObject, gap: number)
 	local px = 2 * gap * Forge.k
@@ -1478,6 +1479,21 @@ function Forge.setScale(k: number)
 	for gui, shift in scaledShifts do
 		gui.Position = UDim2.fromOffset(shift.X * k, shift.Y * k)
 	end
+	for cap, size in scaledCaps do
+		cap.MaxTextSize = math.max(1, math.floor(size * k))
+	end
+end
+
+-- Caps a scaled label's lettering at `size` reference pixels, so a short
+-- line in a box made for several reads at the size the longer ones do.
+function Forge.textCap(label: TextLabel, size: number): UITextSizeConstraint
+	local cap = UI.new("UITextSizeConstraint", {
+		MaxTextSize = math.max(1, math.floor(size * Forge.k)),
+		MinTextSize = 1,
+		Parent = label,
+	}) :: UITextSizeConstraint
+	scaledCaps[cap] = size
+	return cap
 end
 
 -- Sets a scaled stroke's thickness, in reference pixels.

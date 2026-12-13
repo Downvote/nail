@@ -8,11 +8,8 @@ local RunService = game:GetService("RunService")
 export type EventName =
 	-- client -> server
 	"Strike" -- (serverTime: number, clientSeq: number, auto: boolean) auto: an AUTO strike (Run.canAuto)
-	| "Equip" -- (hammerId: string)
-	| "Scrap" -- (hammerId: string) sell one hammer
-	| "SellRarity" -- (rarityId: string) sell every unstarred, unequipped hammer of a rarity
-	| "Favorite" -- (hammerId: string, on: boolean) star or unstar a hammer
-	| "Build" -- (head: string, handle: string, socket: string) build a hammer from three stash keys (Logic/Build)
+	| "Fit" -- (slot: string, key: string) put a stash key in a slot of the hammer; key "" takes the slot's part out (Logic/Build)
+	| "AutoFit" -- () the best parts there are in every slot (Build.autoFit)
 	| "RequestSync" -- ()
 	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
 	-- server -> client
@@ -23,11 +20,8 @@ export type EventName =
 
 local NAMES: { EventName } = {
 	"Strike",
-	"Equip",
-	"Scrap",
-	"SellRarity",
-	"Favorite",
-	"Build",
+	"Fit",
+	"AutoFit",
 	"RequestSync",
 	"Travel",
 	"Profile",

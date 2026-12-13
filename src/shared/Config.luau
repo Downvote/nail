@@ -88,10 +88,8 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 8
+Config.PROFILE_VERSION = 9
 Config.AUTOSAVE_INTERVAL = 60
-Config.MAX_HAMMERS = 100
-Config.SELL_CONFIRM_ORDER = 3 -- selling a hammer of this rarity order (Rare) and up asks twice
 
 ---------------------------------------------------------------------------
 -- Building hammers (Logic/Parts, Logic/Build). Breaking a material puts it
@@ -291,14 +289,14 @@ Config.REVEAL_EXTRA = { 0, 0, 0.3, 0.6, 1.0, 1.4, 1.8, 2.2 }
 -- chance is under. A hammer has its material's rarity.
 ---------------------------------------------------------------------------
 Config.RARITIES = {
-	{ id = "Common", order = 1, color = "#B6A6AA", below = 10, scrapValue = 5 },
-	{ id = "Uncommon", order = 2, color = "#86CC5E", below = 100, scrapValue = 20 },
-	{ id = "Rare", order = 3, color = "#5AA8FF", below = 1000, scrapValue = 80 },
-	{ id = "Epic", order = 4, color = "#C77DFF", below = 10000, scrapValue = 300 },
-	{ id = "Legendary", order = 5, color = "#FFB347", below = 100000, scrapValue = 1200 },
-	{ id = "Mythic", order = 6, color = "#FF4D6D", below = 1000000, scrapValue = 5000 },
-	{ id = "Cosmic", order = 7, color = "#A66BFF", below = 10000000, scrapValue = 20000 },
-	{ id = "Transcendent", order = 8, color = "#FFB8F4", below = math.huge, scrapValue = 100000 },
+	{ id = "Common", order = 1, color = "#B6A6AA", below = 10 },
+	{ id = "Uncommon", order = 2, color = "#86CC5E", below = 100 },
+	{ id = "Rare", order = 3, color = "#5AA8FF", below = 1000 },
+	{ id = "Epic", order = 4, color = "#C77DFF", below = 10000 },
+	{ id = "Legendary", order = 5, color = "#FFB347", below = 100000 },
+	{ id = "Mythic", order = 6, color = "#FF4D6D", below = 1000000 },
+	{ id = "Cosmic", order = 7, color = "#A66BFF", below = 10000000 },
+	{ id = "Transcendent", order = 8, color = "#FFB8F4", below = math.huge },
 } :: { RarityDef }
 
 local function rarityOf(chance: number): string
