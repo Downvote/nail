@@ -438,6 +438,47 @@ const ICONS = {
 			apart(1.0, [fill(sparkle(18.8, 5.2, 4.3))]),
 		],
 	},
+	// the Materials kinds pill: three slabs stacked, each lower one a shade
+	// deeper and set off from the one above by a gap
+	layers: (() => {
+		const slab = (dy) => poly([[12, 2.6 + dy], [21.4, 7.6 + dy], [12, 12.6 + dy], [2.6, 7.6 + dy]], 1.3);
+		return {
+			groups: [
+				[fill(slab(9)), shade(slab(9), 0.26)],
+				apart(0.9, [fill(slab(4.5)), shade(slab(4.5), 0.13)]),
+				apart(0.9, [fill(slab(0))]),
+			],
+			fit: 21.5,
+		};
+	})(),
+	// the Materials title's sprig: a curved stem with three leaves
+	sprig: (() => {
+		// an almond leaf from base (x0, y0) to tip (x1, y1), `w` wide
+		const leaf = (x0, y0, x1, y1, w) => {
+			const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+			const nx = (-dy / len) * w, ny = (dx / len) * w;
+			const a = [x0 + dx * 0.3, y0 + dy * 0.3], b = [x0 + dx * 0.7, y0 + dy * 0.7];
+			return svgPath(`M ${x0} ${y0} C ${a[0] + nx} ${a[1] + ny} ${b[0] + nx} ${b[1] + ny} ${x1} ${y1} ` +
+				`C ${b[0] - nx} ${b[1] - ny} ${a[0] - nx} ${a[1] - ny} ${x0} ${y0} Z`);
+		};
+		const leaves = [leaf(9.4, 15.4, 3.2, 9.6, 3.0), leaf(12.6, 11.6, 13.4, 3.0, 3.0), leaf(14.2, 15.8, 21.2, 12.6, 2.8)];
+		return {
+			groups: [[
+				band(svgPath("M 5 21.6 C 8.6 18.2 11.6 14.4 13 9.6"), 1.8),
+				...leaves.map((cmds) => fill(cmds)),
+				shade(leaves[0], 0.14),
+				shade(leaves[2], 0.22),
+			]],
+			fit: 21.5,
+		};
+	})(),
+	// the Materials search box's magnifier
+	search: {
+		groups: [[
+			band(circle(10.2, 10.2, 6.2).slice(0, 4), 2.6),
+			band(svgPath("M 14.9 14.9 L 20.6 20.6"), 3.4),
+		]],
+	},
 };
 
 // ---------------------------------------------------------------------------

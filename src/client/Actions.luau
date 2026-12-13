@@ -58,16 +58,11 @@ function Actions.goHome(after: (() -> ())?)
 	end)
 end
 
--- Put a stash key in a slot of the hammer (the part that was there goes
--- back to the stash), or with no key take the slot's part out. The server
--- checks it (Logic/Build); the hammer changes when its profile arrives.
-function Actions.fit(slot: string, key: string?)
-	Net.event("Fit"):FireServer(slot, key or "")
-end
-
--- Auto Add: the best parts there are, in every slot (Build.autoFit).
-function Actions.autoFit()
-	Net.event("AutoFit"):FireServer()
+-- Combine: the hammer's parts become `picks` (a slot without one empty),
+-- its old parts going back to the stash. The server checks it
+-- (Build.canSet); the hammer changes when its profile arrives.
+function Actions.combine(picks: { head: string?, handle: string?, socket: string? })
+	Net.event("Combine"):FireServer(picks.head or "", picks.handle or "", picks.socket or "")
 end
 
 -- AUTO on or off. The hammer strikes by itself (RunController) on nails

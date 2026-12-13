@@ -1851,7 +1851,7 @@ function Forge.inset(
 end
 
 -- The references' buttons and tabs.
-export type PillStyle = "gold" | "dark" | "grey" | "green" | "tab" | "yolk" | "beige"
+export type PillStyle = "gold" | "dark" | "grey" | "green" | "tab" | "yolk" | "beige" | "chip"
 type PillLook = {
 	top: Color3,
 	mid: Color3?,
@@ -1904,6 +1904,16 @@ local PILLS: { [string]: PillLook } = {
 		rimWidth = 2,
 		text = Color3.fromHex("#3A2208"),
 		outline = Color3.fromHex("#FFD24A"),
+	},
+	-- the Materials reference's filter pills and the Build reference's Auto
+	-- Add: warm brown, a lighter rim, cream lettering
+	chip = {
+		top = Color3.fromHex("#53322C"),
+		bottom = Color3.fromHex("#472824"),
+		rim = seq("#80574D", "#5E3A33"),
+		rimWidth = 2,
+		text = Color3.fromHex("#FFF6EA"),
+		outline = RC.outline,
 	},
 	-- a button not ready yet (the references' Combine before its parts)
 	beige = {

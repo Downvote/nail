@@ -5,9 +5,11 @@
 -- name, rarity and look (Client.HammerModel draws the head of the head
 -- material's hammer, the handle of the handle material's and a socket of
 -- the socket material). A part goes into the hammer out of the stash and
--- back into the stash when it comes out (`fit`); an empty slot works as
--- the starter build's part. Pure: the server fits parts with it, the
--- Hammer page previews with the same functions.
+-- back into the stash when it comes out; an empty slot works as the
+-- starter build's part. The Hammer page drafts a set of parts and
+-- Combine makes the hammer those (`set`): its old parts go back into the
+-- stash and the new ones come out. Pure: the server sets parts with it,
+-- the Hammer page previews with the same functions.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -21,10 +23,11 @@ type Profile = Types.Profile
 type Slot = Types.Slot
 type Loadout = Types.Loadout
 
--- Why a part can't go in (or come out).
-export type FitBlocker = "invalid" | "short" | "same" | "empty" | nil
+-- Why the hammer can't become a set of picks (Build.canSet).
+export type SetBlocker = "invalid" | "short" | "same" | nil
 
--- Auto Add's picks: a part for each slot it could fill.
+-- A part for each slot (Auto Add's, or the Hammer page's draft); a slot
+-- without one is empty.
 export type Picks = { head: string?, handle: string?, socket: string? }
 
 local Build = {}
@@ -182,28 +185,6 @@ function Build.main(profile: Profile): HammerData
 	return { id = Build.MAIN_ID, head = parts.head, handle = parts.handle, socket = parts.socket }
 end
 
--- Whether `key` can go in `slot` (nil: whether the slot's part can come
--- out): true, or false and why.
-function Build.canFit(profile: Profile, slot: Slot, key: string?): (boolean, FitBlocker)
-	if not table.find(Parts.SLOTS, slot) then
-		return false, "invalid"
-	end
-	local current = (profile.hammer :: any)[slot] :: string?
-	if key == nil then
-		return current ~= nil, if current ~= nil then nil else "empty"
-	end
-	if not Parts.valid(key) then
-		return false, "invalid"
-	end
-	if key == current then
-		return false, "same"
-	end
-	if ((profile.materials or {})[key] or 0) < 1 then
-		return false, "short"
-	end
-	return true, nil
-end
-
 local function toStash(profile: Profile, key: string)
 	profile.materials[key] = (profile.materials[key] or 0) + 1
 end
@@ -213,29 +194,8 @@ local function fromStash(profile: Profile, key: string)
 	profile.materials[key] = if left > 0 then left else nil
 end
 
--- Puts `key` from the stash into `slot`, the part that was there going
--- back to the stash; or, with no key, takes the slot's part out into the
--- stash. False (and nothing changed) when it can't.
-function Build.fit(profile: Profile, slot: Slot, key: string?): boolean
-	if not Build.canFit(profile, slot, key) then
-		return false
-	end
-	local hammer = profile.hammer :: any
-	local current = hammer[slot] :: string?
-	if current then
-		toStash(profile, current)
-	end
-	if key then
-		fromStash(profile, key)
-	end
-	hammer[slot] = key
-	return true
-end
-
--- What Auto Add would put in each slot: the best of the stash and the parts
--- already in (Build.autoAdd over both), leaving a slot empty where nothing
--- beats the starter's part there.
-function Build.autoPicks(profile: Profile): Picks
+-- Every part the player has: the stash's and the hammer's own, by key.
+function Build.pool(profile: Profile): { [string]: number }
 	local pool = table.clone(profile.materials or {})
 	for _, slot in Parts.SLOTS do
 		local key = (profile.hammer :: any)[slot]
@@ -243,31 +203,49 @@ function Build.autoPicks(profile: Profile): Picks
 			pool[key] = (pool[key] or 0) + 1
 		end
 	end
-	local picks = Build.autoAdd(pool)
-	for _, slot in Parts.SLOTS do
-		local key = (picks :: any)[slot]
-		local bare = (Config.STARTER_BUILD :: any)[slot]
-		if key and Parts.score(key, slot) <= Parts.score(bare, slot) then
-			(picks :: any)[slot] = nil
-		end
-	end
-	return picks
+	return pool
 end
 
--- Auto Add: the hammer gets Build.autoPicks, the parts it had going back
--- to the stash first. Whether anything changed.
-function Build.autoFit(profile: Profile): boolean
-	local picks = Build.autoPicks(profile)
-	local hammer = profile.hammer :: any
-	local changed = false
+-- Whether the hammer can become `picks` (a slot without a pick empty): true,
+-- or false and why. A pick that is no part is "invalid"; more of a part
+-- than the stash and the hammer hold between them is "short"; picks the
+-- hammer already has are "same".
+function Build.canSet(profile: Profile, picks: Picks): (boolean, SetBlocker)
+	local need: { [string]: number } = {}
+	local same = true
 	for _, slot in Parts.SLOTS do
-		if hammer[slot] ~= (picks :: any)[slot] then
-			changed = true
+		local key = (picks :: any)[slot]
+		if key ~= nil then
+			if not Parts.valid(key) then
+				return false, "invalid"
+			end
+			need[key] = (need[key] or 0) + 1
+		end
+		local current = (profile.hammer :: any)[slot]
+		if (if Parts.valid(current) then current else nil) ~= key then
+			same = false
 		end
 	end
-	if not changed then
+	local pool = Build.pool(profile)
+	for key, count in need do
+		if (pool[key] or 0) < count then
+			return false, "short"
+		end
+	end
+	if same then
+		return false, "same"
+	end
+	return true, nil
+end
+
+-- The hammer becomes `picks` (the Hammer page's Combine): its parts go back
+-- into the stash, then each pick comes out of it. False (and nothing
+-- changed) when it can't (Build.canSet).
+function Build.set(profile: Profile, picks: Picks): boolean
+	if not Build.canSet(profile, picks) then
 		return false
 	end
+	local hammer = profile.hammer :: any
 	for _, slot in Parts.SLOTS do
 		local key = hammer[slot]
 		if Parts.valid(key) then
@@ -283,6 +261,21 @@ function Build.autoFit(profile: Profile): boolean
 		end
 	end
 	return true
+end
+
+-- What Auto Add would put in each slot: the best of the stash and the parts
+-- already in (Build.autoAdd over both), leaving a slot empty where nothing
+-- beats the starter's part there.
+function Build.autoPicks(profile: Profile): Picks
+	local picks = Build.autoAdd(Build.pool(profile))
+	for _, slot in Parts.SLOTS do
+		local key = (picks :: any)[slot]
+		local bare = (Config.STARTER_BUILD :: any)[slot]
+		if key and Parts.score(key, slot) <= Parts.score(bare, slot) then
+			(picks :: any)[slot] = nil
+		end
+	end
+	return picks
 end
 
 -- From the days of a rack of hammers (profile v8): the equipped one

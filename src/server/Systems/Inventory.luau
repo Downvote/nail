@@ -1,6 +1,7 @@
 --!strict
--- The player's one hammer: putting parts from the stash into its slots and
--- taking them out again (back into the stash), and Auto Add. Every handler
+-- The player's one hammer: Combine makes its parts the ones the Hammer
+-- page drafted (from the stash and the hammer's own), the old ones going
+-- back into the stash. Every handler
 -- validates its arguments and checks the server-side profile; what goes in
 -- and what comes out is decided by the shared logic (Logic/Build), never
 -- by the client. Putting broken materials in the stash lives in Drops,
@@ -13,7 +14,6 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Build = require(Shared.Logic.Build)
-local Parts = require(Shared.Logic.Parts)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -25,7 +25,6 @@ local Stations = require(script.Parent.Stations)
 local Runs = require(script.Parent.Runs)
 
 type BuildParts = Types.BuildParts
-type Slot = Types.Slot
 
 local Inventory = {}
 
@@ -54,59 +53,50 @@ function Inventory.grantHammer(player: Player, parts: BuildParts): boolean
 	return ok
 end
 
--- (slot, key): key from the stash into the slot, the part that was there
--- back into the stash; (slot, nil or ""): the slot's part back into the
--- stash.
-local function onFit(player: Player, rawSlot: unknown, rawKey: unknown)
-	if not RateLimit.allow(player, "Fit", 6, 10) then
-		return
+-- A remote's part: "" for an empty slot, else a stash key; nil when it
+-- is neither.
+local function pick(raw: unknown): (boolean, string?)
+	if raw == "" then
+		return true, nil
 	end
-	local slotName = Guard.id(rawSlot, 16)
-	local profile = PlayerData.get(player)
-	if not slotName or not profile or not table.find(Parts.SLOTS, slotName :: any) then
-		return
-	end
-	local slot = slotName :: Slot
-	local key: string? = nil
-	if rawKey ~= nil and rawKey ~= "" then
-		key = Guard.id(rawKey, 64)
-		if not key then
-			return
-		end
-	end
-	local ok, why = Build.canFit(profile, slot, key)
-	if not ok then
-		if why == "short" then
-			notice(player, "You don't have that material any more.")
-		end
-		return
-	end
-	Build.fit(profile, slot, key)
-	changed(player)
+	local key = Guard.id(raw, 64)
+	return key ~= nil, key
 end
 
--- Auto Add: the best of the stash and the hammer's own parts in each slot.
-local function onAutoFit(player: Player)
-	if not RateLimit.allow(player, "AutoFit", 2, 4) then
+-- Combine (head, handle, socket): the hammer's parts become these, its old
+-- parts going back into the stash first.
+local function onCombine(player: Player, rawHead: unknown, rawHandle: unknown, rawSocket: unknown)
+	if not RateLimit.allow(player, "Combine", 3, 6) then
 		return
 	end
 	local profile = PlayerData.get(player)
 	if not profile then
 		return
 	end
-	if Build.autoFit(profile) then
-		changed(player)
-	else
-		notice(player, "Your hammer already has your best parts.")
+	local okHead, head = pick(rawHead)
+	local okHandle, handle = pick(rawHandle)
+	local okSocket, socket = pick(rawSocket)
+	if not (okHead and okHandle and okSocket) then
+		return
 	end
+	local picks: Build.Picks = { head = head, handle = handle, socket = socket }
+	local ok, why = Build.canSet(profile, picks)
+	if not ok then
+		if why == "short" then
+			notice(player, "You don't have those materials any more.")
+			PlayerData.pushProfile(player)
+		end
+		return
+	end
+	Build.set(profile, picks)
+	changed(player)
 end
 
 ---------------------------------------------------------------------------
 -- Lifecycle
 ---------------------------------------------------------------------------
 function Inventory.init()
-	Net.event("Fit").OnServerEvent:Connect(onFit)
-	Net.event("AutoFit").OnServerEvent:Connect(onAutoFit)
+	Net.event("Combine").OnServerEvent:Connect(onCombine)
 
 	-- Show each player's hammer on their bench once they load.
 	PlayerData.Loaded:Connect(function(player, profile)

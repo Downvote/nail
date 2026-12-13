@@ -594,6 +594,8 @@ IconData.NAMES = {
 	"cube",
 	"cubes",
 	"arrowdown",
+	"layers",
+	"sprig",
 }
 
 DEFS.coin = {
@@ -945,6 +947,29 @@ DEFS.flag = {
 			end
 		end
 		return move(-0.5, -0.5, (join(items, S(rrect(5, 3.5, 15, 10, 1)), S("M 5 3.5 V 21.5"))))
+	end,
+}
+
+-- three slabs stacked (the Materials kinds pill)
+DEFS.layers = {
+	build = function()
+		return join(
+			S("M 12 3.5 L 20.5 8 L 12 12.5 L 3.5 8 Z", 2),
+			S("M 3.5 12 L 12 16.5 L 20.5 12", 2),
+			S("M 3.5 16 L 12 20.5 L 20.5 16", 2)
+		)
+	end,
+}
+
+-- a stem with three leaves (beside the Materials title)
+DEFS.sprig = {
+	build = function()
+		return join(
+			S("M 5 21.5 C 8.5 18 11.5 14.5 13 9.5", 1.75),
+			F(box(6.5, 12.5, 7.5, 3.6, 43, 1.8)),
+			F(box(13, 7, 7.5, 3.6, -84, 1.8)),
+			F(box(17.6, 14.2, 7, 3.4, -24, 1.7))
+		)
 	end,
 }
 

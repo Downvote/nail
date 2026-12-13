@@ -1784,6 +1784,56 @@ should also be removed".
 - The bar under the combo count is gone; the count still fades out as
   before.
 
+### The Materials and Hammer tabs, restyled after the references
+
+Requests: "make the material tab look like this. follow extremely
+closely, especially the way the background and each box looks" (with a
+Materials picture and a "Build a Hammer" picture); "no need for the
+hammers/build tab on top of build a hammer"; and a "Select Head
+Material" picture, sent twice without words.
+
+- Both tabs are rebuilt on one shared look (`Screens/Kit`): a dark
+  brown sheet with a peach rim and a thin dark inner line, raised cards
+  with a lighter top, a gold edge and a drop shadow, and sunk wells for
+  stat boxes. Pages are laid out in the reference's own pixels and
+  scaled to the screen.
+- Materials: the header ("Materials", the subtitle and a "N kinds"
+  pill), the All / Head / Handle / Socket filters, a search box, a grid
+  of four cards a row, and a detail panel on the right. Each card has
+  the material, its name, its chance in the rarity colour and its main
+  stat. The detail panel has the material on a diamond in its rarity
+  colour, the rarity and chance, its slot and specialty tags, its stat,
+  its ability with what it does, and what it would give in the other two
+  slots.
+- Hammer: the "Build a Hammer" panel with no Hammers / Build tabs on
+  top. Three slot cards (Head + Handle + Socket) with what each gives,
+  a Combine button and Auto Add, and on the right the hammer's name,
+  stars, the turning hammer, Power / Control / Luck and the ability with
+  what it does.
+- Tapping a slot opens the "Select Head Material" popup (or Handle or
+  Socket): a grid of what you have for that slot, and a side panel with
+  the focused material, its stat in that slot, a line on what it does,
+  and Select. Tapping outside or the close button shuts it.
+- *call*: the slots are now a draft. Picking materials changes the cards
+  and the preview only; Combine makes them your hammer, as one checked
+  server request (`Combine`, which replaces `Fit` and `AutoFit`). Auto
+  Add fills the draft with the best parts and doesn't build until you
+  press Combine. When your hammer changes, or your stash no longer has
+  what the draft needs, the draft goes back to your hammer.
+- *call*: Select reads "Remove" when the material is already in that
+  slot of the draft (the slot goes back to empty, the starter part), and
+  "None Left" when the other slots use all you have.
+- *call*: cards show how many you have ("×N"); the reference has no
+  count, and without it two of the same material look alike.
+- *call*: the reference's "More Examples" box became "In Other Slots":
+  what the material would give as each of the other two parts.
+- *call*: subtitles are our own words where the reference's didn't
+  fit ("Collected materials used to build your hammer.", "Combine 3
+  materials to make your hammer."), and the popup's subtitle says what
+  the slot's stat does.
+- New icons drawn for the atlas: stacked slabs (the kinds pill), a sprig
+  (the header) and a magnifier (search). The atlas was uploaded again.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1869,3 +1919,8 @@ should also be removed".
   been checked by the specs, the lint and a build. Untried in Studio: the
   luck pill against the bottom row on narrow screens, and Gilded's doubles
   at the bench.
+- The restyled Materials and Hammer tabs and the material popup have
+  only been checked by the specs, the lint and a build; no part of them
+  has run in Studio yet, so layout slips, overlaps on small screens and
+  runtime errors in the new screens are possible. The new icon atlas
+  was still waiting on Roblox moderation when uploaded.
