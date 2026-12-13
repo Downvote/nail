@@ -1,0 +1,20 @@
+Balsa|Pine|Oak|Brick|Concrete|Stone|Granite|Birch|Steel|Bamboo
+Titanium|Iron|Copper|Obsidian|Sandstone|Limestone|Slate|Basalt|Adamantite|Bronze
+Cherrywood|Willow|Brass|Marble|Bone|Shell|Silver|Leather|Palm Wood|Moss Stone
+Rusty Iron|Quartz|Ebonywood|Hide|Feather|Coral|Fur|Autumnwood|Gold|Platinum
+Iron Plating|Dune Stone|Amethyst|Pearl|Vinewood|Mosswood|Fossil Stone|Aquamarine|Rose Quartz|Ice
+Jade|Chitin|Emerald|Amber|Slime|Geode|Runstone|Runestone|Petrified Wood|Blossomwood
+Thornwood|Funguswood|Sapphire|Mushroomwood|Rootwood|Twisted Vine|Ruby|Flowerstone|Gearplate|Carbon Fiber
+Machine Alloy|Damascus|Crystal|Froststone|Ocean Stone|Enchanted Bark|Windstone|Volcanic Rock|Earthcore|Earthstone
+Coral Scale|Shellplate|Magma Rock|Amberwood|Verdant Stone|Crystalstone|Ancient Wood|Topaz|Diamond|Black Opal
+Water Crystal|Frostbite Crystal|Moonwood|Flame Crystal|Blazestone|Emberstone|Lava Stone|Meteorite Iron|Stormstone|Thunderstone
+Wind Crystal|Aqualite|Crystal Cluster|Wyvern Scale|Serpent Scale|Basilisk Hide|Chimera Plate|Spiritwood|Crystal Bark|Living Rock
+Lightning Crystal|Circuit Alloy|Lightstone|Shadowstone|Lunar Crystal|Cursed Stone|Spiritstone|Enchanted Stone|Glyphstone|Asteroid Iron
+Mithril|Moonrock|Storm Ore|Stormrock|Lightning Ore|Opal|Leviathan Scale|Phoenix Plume|Abyssal Scale|Lava Crystal
+Living Wood|Spirit Glass|Mana Crystal|Holy Crystal|Arcane Crystal|Arcane Stone|Enchanted Ore|Soulstone|Sealstone|Orichalcum
+Spellwood|Witchwood|Dreamroot|Dreamstone|Timeworn Relic|Illusion Stone|Aurum Alloy|Frostheart|Astral Alloy|Obsidian Metal
+Luminite|Prism Crystal|Sunstone|Moonstone|Starstone|Starlite|Comet Ore|Molten Metal|Meteor|Abyssal Stone
+Goldenwood|Celestial Crystal|Soulsteel|Dream Crystal|Chaos Crystal|Time Crystal|Astral Sigil|Aether Crystal|Voidwood|Voidstone
+Cosmic Alloy|Stardust Ore|Comet Crystal|Nebula Crystal|Celestial Ore|Nebula Ore|Galaxy Crystal|Aurora Stone|Eclipse Stone|Constellation
+Planetary Core|Void Crystal|Black Hole Ore|Antimatter|Supernova|Aetherium|Starlight Ore|Reality Shard|Origin Crystal|Genesis Stone
+Nebula|Solarite|Astral Stone|Abyssal Core|Heartwood|Golem Stone|Guardian Iron|Serpent Crystal|Dragonscale|Titan Obsidian

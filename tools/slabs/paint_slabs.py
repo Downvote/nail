@@ -4,6 +4,8 @@
     python3 tools/slabs/paint_slabs.py oak granite  # some
     python3 tools/slabs/paint_slabs.py --sheet      # also a review sheet
     python3 tools/slabs/paint_slabs.py --dry --sheet=/tmp/x.png ice  # only a review
+    python3 tools/slabs/paint_slabs.py --procedural # the old procedural recipes
+                                                    # instead of the slab sheet
     python3 tools/slabs/paint_slabs.py --recolour   # only the colour maps again,
                                                     # from painted/ (after a change
                                                     # to levels.py or style.py)
@@ -37,7 +39,9 @@ sys.path.insert(0, str(HERE.parent / "maps"))
 import block  # noqa: E402
 from uvbake import bake  # noqa: E402
 import more  # noqa: E402,F401  (registers the rest of the recipes)
+import derived  # noqa: E402,F401  (and the 500 added after the first 200, tools/catalogue2.py)
 from materials import RECIPES  # noqa: E402
+import sheetpaint  # noqa: E402  (tops from the user's slab sheet, sheet_cut.py)
 from noise import Noise  # noqa: E402
 from paint import finish, lit, save  # noqa: E402
 from levels import level, lift  # noqa: E402
@@ -105,13 +109,16 @@ def review(maps, o, cs) -> Image.Image:
 
 _BAKED = None
 _DRY = False
+_PROCEDURAL = "--procedural" in sys.argv  # the old procedural recipes, not the slab sheet
 
 
 def _paint(name: str):
     cs, s = _BAKED
     t1 = time.time()
     N = Noise(zlib.crc32(name.encode()))
-    o = RECIPES[name](unfold(s), N)
+    sheet = not _PROCEDURAL and sheetpaint.drawn(name)
+    recipe = sheetpaint.make(name, RECIPES[name]) if sheet else RECIPES[name]
+    o = recipe(unfold(s), N)
     maps = finish(s, o)
     painted = maps["Color"]
     glow = None
@@ -119,10 +126,7 @@ def _paint(name: str):
         # no glitter: glowing specks a texel or two across go (style.py)
         maps["Emissive"] = deglitter(maps["Emissive"])
         glow = np.clip(maps["Emissive"] * 4, 0, 1)
-    # dark and pale recipes into a range the light can show (levels.py),
-    # lighter and a little calmer, off-colour spots and green growth calmed
-    # (style.py), and no black left
-    maps["Color"] = lift(natural(lighten(level(painted), glow), glow))
+    maps["Color"] = finish_colour(painted, glow, sheet)
     files = {} if _DRY else save(maps, OUT, stem(name))
     if not _DRY:
         save({"Color": painted}, PAINTED, stem(name))
@@ -133,6 +137,18 @@ def _paint(name: str):
     }
     print(f"{name}: {time.time() - t1:.1f}s", flush=True)
     return name, entry, review(maps, o, cs)
+
+
+def finish_colour(painted: np.ndarray, glow, sheet: bool) -> np.ndarray:
+    """The colour map from the colour as painted. A procedural recipe's dark
+    and pale colours are brought into a range the light can show
+    (levels.py), lightened and calmed, its off-colour spots and green
+    growth calmed (style.py), and no black left. A top painted from the
+    slab sheet is already in the sheet's colours, which are the look asked
+    for: only its blacks are lifted."""
+    if sheet:
+        return lift(painted)
+    return lift(natural(lighten(level(painted), glow), glow))
 
 
 def _recolour(name: str) -> str:
@@ -148,7 +164,7 @@ def _recolour(name: str) -> str:
     glow = None
     if e.exists():
         glow = np.clip(np.asarray(Image.open(e).convert("L"), np.float32) / 255.0 * 4, 0, 1)
-    save({"Color": lift(natural(lighten(level(painted), glow), glow))}, OUT, stem(name))
+    save({"Color": finish_colour(painted, glow, not _PROCEDURAL and sheetpaint.drawn(name))}, OUT, stem(name))
     return name
 
 
