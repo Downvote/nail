@@ -9,9 +9,9 @@
 --       writes the lettering it needs measured
 --   lune run tools/uipreview/banner html WIDTHS.json OUT.html
 --       builds every rarity's banner with those widths, writes the page
---       (its images point at ATLAS_URL, filled in by shoot.cjs)
--- State, Forge (its slab view, font and falloff) and Sounds are stand-ins;
--- UI, the shared logic, the texture ids and BannerAtlas are the real ones.
+-- State, Forge (its slab view, icon, font and falloff) and Sounds are
+-- stand-ins (the icon is drawn as a plain four-point star); UI, the shared
+-- logic and BannerStyles are the real ones.
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -219,10 +219,15 @@ stubs["src/client/Forge"] = {
 		view.Parent = props.Parent
 		return view
 	end,
-	icon = function(_name, props)
+	icon = function(name, props)
 		local box = Instance.new("Frame")
-		box.Name = "Icon"
-		box.Position, box.Size, box.Parent = props.Position, props.Size, props.Parent
+		box.Name = props.Name or "Icon"
+		box.BackgroundTransparency = 1
+		box.ZIndex = props.ZIndex or 1
+		box.Position, box.Size = props.Position, props.Size
+		box:SetAttribute("Icon", name)
+		box:SetAttribute("IconColor", props.Color)
+		box.Parent = props.Parent
 		return box
 	end,
 	softFalloff = function(peak)
@@ -248,7 +253,7 @@ end
 
 if mode == "strings" then
 	local list = {}
-	local layout = fakeRequire(makeInstance("src/client/BannerAtlas")).LAYOUT
+	local layout = fakeRequire(makeInstance("src/client/BannerStyles")).LAYOUT
 	for _, material in picks do
 		table.insert(list, { material.name, layout.nameSize })
 		table.insert(list, { Format.chance(material.chance), layout.chanceSize })
@@ -258,7 +263,6 @@ if mode == "strings" then
 end
 
 widths = serde.decode("json", fs.readFile(process.args[2]))
-local atlasUrl = "ATLAS_URL"
 
 ---------------------------------------------------------------------------
 -- Drawing the instance tree as HTML
@@ -387,18 +391,11 @@ local function draw(object: any, parentSize: any): string
 			`box-shadow:0 0 0 {stroke.Thickness}px {rgba(stroke.Color, stroke.Transparency)}`
 		)
 	end
-	if object:IsA("ImageLabel") then
-		local rect, rectSize = object.ImageRectOffset, object.ImageRectSize
-		local sx, sy = size.X / rectSize.X, size.Y / rectSize.Y
-		local bg =
-			`url({atlasUrl}) -{rect.X * sx}px -{rect.Y * sy}px / {1024 * sx}px {1024 * sy}px no-repeat`
-		local tint = object.ImageColor3
-		if tint.R < 1 or tint.G < 1 or tint.B < 1 then
-			inner = `<div style="position:absolute;inset:0;background:{bg}"></div>`
-				.. `<div style="position:absolute;inset:0;background:{rgba(tint, 0)};mix-blend-mode:multiply;-webkit-mask:{bg}"></div>`
-		else
-			table.insert(style, `background:{bg}`)
-		end
+	if object:GetAttribute("Icon") then
+		-- the menus' four-point star, filled with the icon's colour
+		local tint = object:GetAttribute("IconColor") or Color3.new(1, 1, 1)
+		inner = `<svg width="100%" height="100%" viewBox="0 0 24 24"><path fill="{rgba(tint, 0)}" `
+			.. `d="M12 1.6 C12.9 8.2 15.8 11.1 22.4 12 C15.8 12.9 12.9 15.8 12 22.4 C11.1 15.8 8.2 12.9 1.6 12 C8.2 11.1 11.1 8.2 12 1.6Z"/></svg>`
 	end
 	if object:IsA("ViewportFrame") then
 		inner = `<svg width="100%" height="100%" viewBox="0 0 54 38"><g stroke="#5A2C0E" stroke-width="1.2" stroke-linejoin="round">`

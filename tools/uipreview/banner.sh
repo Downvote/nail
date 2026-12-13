@@ -9,5 +9,5 @@ work="$(mktemp -d)"
 lune run tools/uipreview/banner strings "$work/strings.json"
 node tools/uipreview/shoot.cjs measure "$work/strings.json" "$work/widths.json" "$font"
 lune run tools/uipreview/banner html "$work/widths.json" "$work/page.html"
-node tools/uipreview/shoot.cjs shoot "$work/page.html" "$out" "$font" assets/textures/BannerAtlas.png
+node tools/uipreview/shoot.cjs shoot "$work/page.html" "$out" "$font"
 rm -rf "$work"

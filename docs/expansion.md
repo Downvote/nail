@@ -1884,6 +1884,30 @@ the "Rarity Banner Designs" picture).
   one banner per rarity, and checks that a repeat keeps its banner and a
   boss takes it away.
 
+### The material banner without its ornaments
+
+Request: "you can remove the extra deoration on the rarity bars, just the
+bars is enough".
+
+- The banner is now just the bar for every rarity: its rim, fill, the
+  faint inner line, the slab, the name, the divider and the odds on their
+  darker pill, each in the rarity's colours as before. The leaves,
+  crystals, gems, laurels, wings, stars, planet and halo are gone, and so
+  is the top ornament's bob.
+- The ornament image (`BannerAtlas`), its drawing tool
+  (`tools/banner/banner.cjs`) and its entries in the texture lists are
+  removed. The colours and layout numbers now live in a plain module,
+  `src/client/BannerStyles.luau`, with the same values.
+- *call*: the little sparkle before the odds stays, now the menus' own
+  four-point star (`spark4` from the icon atlas) in the rarity's colour,
+  since the ornament image it came from is gone. It still breathes gently
+  on Uncommon and rarer.
+- *call*: the drop-in, the pop on a repeat, the sounds and the soft round
+  glow behind Epic and rarer as they land are kept: they're motion, not
+  decoration on the bar. Say if the glow should go too.
+- Checked with the offline preview (`tools/uipreview/banner.sh`), which
+  now draws the star as a plain shape.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1980,3 +2004,7 @@ the "Rarity Banner Designs" picture).
   measures them; the preview used a close web font), the drop-in and glow
   on a live screen, and its fit beside the top bar's buttons on phones.
   The ornament image was still waiting on Roblox moderation when uploaded.
+- The bars-only banner has run only in the offline preview, not in
+  Studio; the same untried points as the banner above apply, apart from
+  the ornament image, which the game no longer loads (the uploaded copy
+  stays on Roblox, unused).

@@ -1,11 +1,8 @@
 --!strict
 -- The material on the block, shown at the top of the bench after the
 -- "Rarity Banner Designs" reference: a pill holding the slab, the
--- material's name and its odds ("✦ 1 in 2,500"), dressed by its rarity.
--- Common has a plain tan rim; the rarer ones add leaves, crystals, gems,
--- laurels, wings, stars and haloes (BannerAtlas, drawn by
--- tools/banner/banner.cjs, which also writes the pill's layout and each
--- rarity's colours).
+-- material's name and its odds ("✦ 1 in 2,500"), coloured by its rarity:
+-- just the bar, its rim, fill and lettering (BannerStyles), no ornaments.
 --
 -- When the next nail brings a new material, the banner drops in from above;
 -- the same material again only gives a small pop. A rarer find (Epic and up)
@@ -23,20 +20,19 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Materials = require(Shared.Logic.Materials)
 local Format = require(Shared.Logic.Format)
-local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
-local BannerAtlas = require(Client.BannerAtlas)
+local BannerStyles = require(Client.BannerStyles)
 
 type RunState = Types.RunState
 type MaterialDef = Types.MaterialDef
-type Style = BannerAtlas.Style
+type Style = BannerStyles.Style
 
-local L = BannerAtlas.LAYOUT
+local L = BannerStyles.LAYOUT
 local FONT = Forge.Fonts.round
 -- The banner is drawn at 1 banner pixel per screen pixel on a screen this
 -- tall, and scaled with the screen's height (within limits).
@@ -62,9 +58,7 @@ type Shown = {
 	order: number,
 	offset: NumberValue, -- banner pixels above where it rests
 	pop: NumberValue, -- a size on top of the screen's, for a pop
-	spark: GuiObject?,
-	top: GuiObject?,
-	topHome: UDim2?,
+	spark: GuiObject,
 }
 
 local RarityBanner = {}
@@ -175,38 +169,10 @@ local function letters(
 	label("Text", 0, color, 0, 9)
 end
 
--- An ornament from the atlas hung from its anchor.
-local function ornament(
-	parent: GuiObject,
-	key: string,
-	ax: number,
-	ay: number,
-	z: number
-): ImageLabel?
-	local image = (TextureIds :: any).BannerAtlas
-	local picture = BannerAtlas.pictures[key]
-	if not image or not picture then
-		return nil
-	end
-	local box = picture.box
-	return UI.new("ImageLabel", {
-		Name = key,
-		Position = UDim2.fromOffset(ax + box[1], ay + box[2]),
-		Size = UDim2.fromOffset(box[3] - box[1], box[4] - box[2]),
-		BackgroundTransparency = 1,
-		Image = image,
-		ImageRectOffset = Vector2.new(picture.x, picture.y),
-		ImageRectSize = Vector2.new(picture.w, picture.h),
-		ZIndex = z,
-		Parent = parent,
-	})
-end
-
--- Builds the banner for `material` (its layout is BannerAtlas.LAYOUT, the
--- same sums the check sheet in tools/banner/banner.cjs makes).
+-- Builds the banner for `material` (its layout is BannerStyles.LAYOUT).
 local function build(material: MaterialDef): Shown
 	local rarity = Materials.rarity(material)
-	local style: Style = BannerAtlas.styles[rarity.id] or BannerAtlas.styles.Common
+	local style: Style = BannerStyles.styles[rarity.id] or BannerStyles.styles.Common
 	local chanceText = Format.chance(material.chance)
 	local nameW = measure(material.name, L.nameSize)
 	local chanceW = measure(chanceText, L.chanceSize)
@@ -304,22 +270,16 @@ local function build(material: MaterialDef): Shown
 		})
 	end
 	local sparkX, sparkY = x + L.chancePadLeft, (H - L.sparkSize) / 2
-	local spark: GuiObject? =
-		ornament(root, "spark", sparkX + L.sparkSize / 2, sparkY + L.sparkSize / 2, 8)
-	if spark then
-		(spark :: ImageLabel).ImageColor3 = hex(style.spark)
-	else
-		spark = Forge.icon("sparkle", {
-			Position = UDim2.fromOffset(sparkX, sparkY),
-			Size = UDim2.fromOffset(L.sparkSize, L.sparkSize),
-			Color = hex(style.spark),
-			ZIndex = 8,
-			Parent = root,
-		})
-	end
-	if spark then
-		UI.new("UIScale", { Parent = spark })
-	end
+	-- the menus' four-point star, in the rarity's colour
+	local spark = Forge.icon("spark4", {
+		Name = "Spark",
+		Position = UDim2.fromOffset(sparkX, sparkY),
+		Size = UDim2.fromOffset(L.sparkSize, L.sparkSize),
+		Color = hex(style.spark),
+		ZIndex = 8,
+		Parent = root,
+	})
+	UI.new("UIScale", { Parent = spark })
 	letters(
 		root,
 		chanceText,
@@ -328,17 +288,6 @@ local function build(material: MaterialDef): Shown
 		sparkX + L.sparkSize + L.sparkGap,
 		chanceW
 	)
-
-	-- the ornaments: behind the pill or in front of it
-	local top: GuiObject? = nil
-	for _, piece in style.pieces do
-		local ax = if piece.at == "left" then 0 elseif piece.at == "right" then W else W / 2
-		local ay = if piece.at == "top" then 0 elseif piece.at == "bottom" then H else H / 2
-		local image = ornament(root, piece.key, ax, ay, if piece.front then 10 else 1)
-		if image and piece.at == "top" then
-			top = image
-		end
-	end
 
 	local offset = Instance.new("NumberValue")
 	offset.Value = OFF
@@ -352,8 +301,6 @@ local function build(material: MaterialDef): Shown
 		offset = offset,
 		pop = pop,
 		spark = spark,
-		top = top,
-		topHome = if top then top.Position else nil,
 	}
 end
 
@@ -484,8 +431,8 @@ local function onRunChanged(run: RunState?)
 	end
 end
 
--- Each frame: keep it placed and sized, the sparkle breathing and the top
--- ornament bobbing on the rarer ones.
+-- Each frame: keep it placed and sized, and the sparkle breathing on the
+-- rarer ones.
 local function onFrame()
 	local banner = shown
 	if not banner or not gui.Enabled then
@@ -494,16 +441,12 @@ local function onFrame()
 	place(banner, scaleNow())
 	local t = os.clock()
 	local spark = banner.spark
-	if spark and banner.order >= 2 then
+	if banner.order >= 2 then
 		local sparkScale = spark:FindFirstChildOfClass("UIScale")
 		if sparkScale then
 			sparkScale.Scale = 1 + 0.08 * math.sin(t * 3)
 		end
 		spark.Rotation = 6 * math.sin(t * 1.5)
-	end
-	local top, home = banner.top, banner.topHome
-	if top and home then
-		top.Position = home + UDim2.fromOffset(0, 1.5 * math.sin(t * 2.2))
 	end
 end
 

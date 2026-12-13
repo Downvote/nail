@@ -2,15 +2,14 @@
 // Helpers for the Lune UI previews (tools/uipreview):
 //   node tools/uipreview/shoot.cjs measure STRINGS.json WIDTHS.json FONT.ttf
 //       measures each [text, size] in the font, writes {"size|text": width}
-//   node tools/uipreview/shoot.cjs shoot PAGE.html OUT.png FONT.ttf ATLAS.png
-//       screenshots the page, the font filled in for BANNER_FONT and the
-//       image for ATLAS_URL
+//   node tools/uipreview/shoot.cjs shoot PAGE.html OUT.png FONT.ttf
+//       screenshots the page, the font filled in for BANNER_FONT
 // Needs Playwright with Chromium (require('playwright')).
 
 const fs = require("fs");
 const { chromium } = require("playwright");
 
-const [mode, input, output, fontFile, atlasFile] = process.argv.slice(2);
+const [mode, input, output, fontFile] = process.argv.slice(2);
 const face = fontFile && fs.existsSync(fontFile)
 	? `@font-face{font-family:BannerFont;src:url(data:font/ttf;base64,${fs.readFileSync(fontFile).toString("base64")})} *{font-variation-settings:"wght" 600}`
 	: "";
@@ -36,8 +35,7 @@ async function main() {
 		}, list);
 		fs.writeFileSync(output, JSON.stringify(widths));
 	} else if (mode === "shoot") {
-		const atlas = atlasFile ? `data:image/png;base64,${fs.readFileSync(atlasFile).toString("base64")}` : "";
-		const html = fs.readFileSync(input, "utf8").replace("BANNER_FONT", face).replaceAll("ATLAS_URL", atlas);
+		const html = fs.readFileSync(input, "utf8").replace("BANNER_FONT", face);
 		await page.setContent(html);
 		await page.evaluate(() => document.fonts.ready);
 		await page.waitForTimeout(200);
