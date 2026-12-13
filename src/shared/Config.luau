@@ -250,14 +250,17 @@ Config.BEND_PER_GAP = 1.4
 -- (SurfaceAppearance.Color, Client.Controllers.BenchTone) so that the
 -- bright end of its colour map (Shared.LookTone) lands at `target`:
 --   dim = clamp(target / (gain * brightEnd), least, most)   (linear light)
--- `most` dims every look a little; `least` keeps the brightest readable.
+-- A dark look is never dimmed (`most` is 1): only those bright enough to
+-- wash out are. `least` keeps the brightest readable. Every slab and hammer
+-- is measured (tools/tone.py), and the slabs' colour maps are levelled when
+-- painted (tools/maps/levels.py), so none is near black or near white.
 -- `gain` is an estimate made outside Studio: raise it if the bench still
 -- looks washed out, lower it if it looks too dark.
 ---------------------------------------------------------------------------
 Config.BENCH_TONE = {
 	gain = 2.6,
 	target = 0.55,
-	most = 0.75,
+	most = 1,
 	least = 0.25,
 	-- a look with no measurement (not painted yet) counts as this bright
 	unknown = 0.45,

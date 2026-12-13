@@ -6,7 +6,8 @@
     python3 tools/slabs/paint_slabs.py --dry --sheet=/tmp/x.png ice  # only a review
 
 Writes assets/maps/slabs/Slab<Name>_<Map>.png (Color, Normal, Roughness,
-Metalness and, for glowing stuff, Emissive) and slabs.json: which maps
+Metalness and, for glowing stuff, Emissive; the colour levelled by
+tools/maps/levels.py so dark and pale materials both read) and slabs.json: which maps
 each material has and its glow colour and strength. The maps are made
 from code and seeds, so they are not kept in git; run this again to get
 them back.
@@ -34,6 +35,7 @@ import more  # noqa: E402,F401  (registers the rest of the recipes)
 from materials import RECIPES  # noqa: E402
 from noise import Noise  # noqa: E402
 from paint import finish, lit, save  # noqa: E402
+from levels import level  # noqa: E402
 
 OUT = ROOT / "assets" / "maps" / "slabs"
 SHEET = HERE / "out" / "sheet.png"
@@ -78,6 +80,8 @@ def _paint(name: str):
     N = Noise(zlib.crc32(name.encode()))
     o = RECIPES[name](s, N)
     maps = finish(s, o)
+    # dark and pale recipes into a range the light can show (levels.py)
+    maps["Color"] = level(maps["Color"])
     files = {} if _DRY else save(maps, OUT, stem(name))
     entry = {
         "maps": sorted(files),
