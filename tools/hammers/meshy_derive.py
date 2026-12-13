@@ -1,26 +1,37 @@
 #!/usr/bin/env python3
-"""Hammers for the materials Meshy did not make, from the ones it did.
+"""Every material's hammer, made from the reference-sheet hammers.
 
-Meshy made one hammer for each of some of the materials (meshy_prompts.json;
-meshy_import.py puts each in hammer space, simplified and re-baked). Every
-other material's hammer is one of those, its base, changed to fit it:
+Meshy made one hammer for each hammer on the top rows of the two reference
+sheets ("Modular Fantasy Hammers - Theme Lineup" and "Modular Hammer Asset
+Reference - Expanded Themes"): 39 of them, tools/hammers/meshy_sheet/<id>,
+their prompts meshy_prompts.json `_sheet` (request: "Send meshy the
+hammers on the top of the reference sheets, one prompt for each hammer.
+Then, modify them to fit other materials. All hammer models should use
+this instead"). meshy_import.py puts each in hammer space, simplified and
+re-baked; `fix` sets it right for the game. Every material's hammer is one
+of them, its base, changed to fit it:
 
-  base     a Meshy hammer of the same kind (wood, stone, metal, organic,
-           gem, elemental, cosmic), one that glows if the material glows,
-           with its slab's colour near the material's; each base serves
-           as few materials as can be;
+  base     a sheet hammer whose theme suits the material (THEMES: the
+           families it serves and the words that call for it, found in
+           the material's id or name), its head's colour near the
+           material's slab; each base serves as few materials as can be;
   shape    the head lengthened or shortened to the painted hammer's head
            (hammers.py), made taller or flatter, deeper or thinner, bellied
            or flared toward its faces, and the handle thicker or thinner:
            amounts drawn from the material's id;
-  texture  the head's main material (the colours nearest the base's own
-           slab) repainted with the material's slab (its top face, seen
+  texture  the head's main material (its biggest colour, the base's own
+           paint) repainted with the material's slab (its top face, seen
            from three sides), keeping Meshy's shading, edges and scratches;
            roughness and metalness from the slab too; trim (bands, caps,
            rivets) and the handle kept;
-  glow     where the material glows: the base's own glowing spots, in the
-           material's colour; on a base without any, a round gem set in
-           the middle of each striking face. Nothing else glows.
+  socket   the sheet's gem cup under the head drawn in to a collar round
+           the handle: the game seats a socket of its own there
+           (sockets.py), so a built hammer has one, not two;
+  glow     the sheet hammers' round gems (`gems`): lit in the material's
+           glow colour where the material glows, otherwise gems of the
+           material's own colour, unlit. On a base without gems, a glowing
+           material gets a round gem set in the middle of each striking
+           face. Nothing else glows.
 
 Every hammer's colour map, Meshy's own and the derived, is made lighter
 and a little calmer (tools/maps/style.py `lighten`), has its green growth
@@ -36,12 +47,12 @@ sheets, out/derive_sheet<k>.png.
 
     python3 tools/hammers/meshy_derive.py                 # every hammer
     python3 tools/hammers/meshy_derive.py --sheet ash elm # review renders of some only
+    python3 tools/hammers/meshy_derive.py --bases         # review renders of the bases, as fixed
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import pickle
 import re
 import sys

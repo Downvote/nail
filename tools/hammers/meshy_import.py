@@ -74,6 +74,7 @@ HEAD_LENGTH = 2.5
 SPACING = 12.0
 PREFIX = "MeshyHammer"
 PER_MODEL = 26  # hammers in each FBX (and each uploaded model)
+FRONT = np.array([0.0, 0.0, 1.0])  # Meshy's front (glTF +Z): the hammer's +Y, the side the game shows
 
 
 def _unit(v):
@@ -169,9 +170,14 @@ def frame(p):
     return centre, _unit(across), down, cut * length, length
 
 
-def to_hammer_space(p, vn, hid: str):
-    """Meshy's hammer (T, 3, 3) in hammer space: (p, vn, head_bottom)."""
+def to_hammer_space(p, vn, hid: str, uv=None):
+    """Meshy's hammer (T, 3, 3) in hammer space: (p, vn, head_bottom, scale,
+    end, uv). A stout hammer (its handle short for its head: the reference
+    sheet's) is lengthened by `lengthen`, which changes its triangles, so
+    give its uv; any other is stretched below the head."""
     centre, X, Z, head_len_axial, length = frame(p)
+    if np.dot(np.cross(Z, X), FRONT) < 0:
+        X = -X  # Meshy's front (glTF +Z, the side seen in the image) to +Y
     Y = np.cross(Z, X)
     R = np.stack([X, Y, Z])  # rows: hammer axes in Meshy's space
     q = (p - centre) @ R.T
@@ -187,6 +193,10 @@ def to_hammer_space(p, vn, hid: str):
     q[..., 0] -= mid_x
     bottom = 0.5 * head_len_axial * k
     end = flat[:, 2].max()
+    if uv is not None and (GRIP_END - bottom) / max(end - bottom, 1e-6) > TILE_FROM:
+        q, uv, n, how = lengthen(q, uv, n, bottom, end)
+        print(f"{hid}: {how}")
+        return q, n, bottom, k, end, uv
     # below the head, stretched or squeezed so the grip ends at GRIP_END
     z = q[..., 2]
     if end > bottom + 1e-6:
@@ -198,7 +208,202 @@ def to_hammer_space(p, vn, hid: str):
             # normals under a stretch along Z: scale their Z by 1/stretch
             n = np.where(below[..., None], n * np.array([1.0, 1.0, 1.0 / stretch]), n)
             n = _unit(n)
-    return q, n, bottom, k, end
+    return q, n, bottom, k, end, uv
+
+
+# ---------------------------------------------------------------- lengthening
+
+# The reference-sheet hammers (image-to-3d from the sheet's crops) are stout:
+# their handles about as long as their heads are wide. One whose handle must
+# grow more than TILE_FROM times is lengthened by repeating its shaft (the
+# plain run between the cup under the head and the pommel, no wider than
+# SHAFT_KNEE x the grip), not by stretching it: a wrapped, latticed or
+# vine-bound shaft keeps its pattern and its detail at their own size. The
+# repeat is the stretch of shaft whose ends match best in section (allowing
+# for a twist, which is taken out along it), at least TILE_MIN long and
+# matching within TILE_FIT; a shaft that repeats nowhere is stretched
+# instead, only the shaft. The gem cup under the head is then drawn in to a
+# collar no wider than CUP x the grip: the game seats a socket of its own
+# there (sockets.py), so a built hammer has one socket, not two.
+TILE_FROM = 1.5
+TILE_MIN = 0.3
+TILE_FIT = 0.02  # studs: the ends of a repeat differ by at most this, round the handle on average
+SHAFT_KNEE = 1.25
+CUP = 1.3
+HEAD_KNEE = 2.0  # the head's underside: where the section grows past this x the grip
+BINS = 72  # angles round the handle a section is measured at
+
+
+def _cut(p, uv, vn, z0):
+    """The triangles cut where they cross the plane z = z0, so none does."""
+    d = p[:, :, 2] - z0
+    below = d > 0
+    n = below.sum(1)
+    cross = (n == 1) | (n == 2)
+    keep = ~cross
+    out = [[p[keep]], [uv[keep]], [vn[keep]]]
+    t = np.flatnonzero(cross)
+    if len(t):
+        r = np.arange(len(t))
+        lone = np.where(n[t] == 1, np.argmax(below[t], 1), np.argmin(below[t], 1))
+        i, j, k = lone, (lone + 1) % 3, (lone + 2) % 3
+        D = d[t]
+        tj = (D[r, i] / (D[r, i] - D[r, j]))[:, None]
+        tk = (D[r, i] / (D[r, i] - D[r, k]))[:, None]
+        for o, A in zip(out, (p[t], uv[t], vn[t])):
+            Ai, Aj, Ak = A[r, i], A[r, j], A[r, k]
+            B, C = Ai + tj * (Aj - Ai), Ai + tk * (Ak - Ai)
+            o += [np.stack([Ai, B, C], 1), np.stack([B, Aj, Ak], 1), np.stack([B, Ak, C], 1)]
+    p2, uv2, vn2 = (np.concatenate(o) for o in out)
+    area = np.linalg.norm(np.cross(p2[:, 1] - p2[:, 0], p2[:, 2] - p2[:, 0]), axis=1)
+    ok = area > 1e-10
+    return p2[ok], uv2[ok], _unit(vn2[ok])
+
+
+def _section(p, z0, c):
+    """The handle's outline where z = z0 cuts it: its furthest reach from the
+    axis c at each of BINS angles."""
+    pts = np.full((len(p), 3, 2), np.nan)
+    for e, (a, b) in enumerate(((0, 1), (1, 2), (2, 0))):
+        za, zb = p[:, a, 2], p[:, b, 2]
+        m = (za - z0) * (zb - z0) < 0
+        t = ((z0 - za[m]) / (zb[m] - za[m]))[:, None]
+        pts[m, e] = p[m, a, :2] + t * (p[m, b, :2] - p[m, a, :2])
+    ok = np.isfinite(pts[..., 0]).sum(1) == 2
+    q = pts[ok]
+    if not len(q):
+        return np.zeros(BINS)
+    order = np.argsort(~np.isfinite(q[..., 0]), axis=1, kind="stable")[:, :2]
+    rr = np.arange(len(q))
+    a, b = q[rr, order[:, 0]], q[rr, order[:, 1]]
+    s = np.linspace(0.0, 1.0, 9)
+    seg = (a[:, None] + s[None, :, None] * (b - a)[:, None]).reshape(-1, 2) - c
+    ang = (np.floor((np.arctan2(seg[:, 1], seg[:, 0]) / (2 * np.pi) % 1.0) * BINS).astype(int)) % BINS
+    prof = np.zeros(BINS)
+    np.maximum.at(prof, ang, np.hypot(seg[:, 0], seg[:, 1]))
+    have = np.flatnonzero(prof > 0)
+    if 0 < len(have) < BINS:
+        prof = np.interp(np.arange(BINS), have, prof[have], period=BINS)
+    return prof
+
+
+def _match(a, b):
+    """How far outline b is from a when turned to fit it best, and the turn
+    (in bins: b[i + s] ~ a[i])."""
+    errs = [float(np.mean(np.abs(a - np.roll(b, -s)))) for s in range(BINS)]
+    s = int(np.argmin(errs))
+    return errs[s], (s if s <= BINS // 2 else s - BINS)
+
+
+def _twist(p, n, c, zfrom, per, ang):
+    """Points turned round the axis c by ang x (z - zfrom) / per (clamped to
+    [0, 1]: all of ang past zfrom + per)."""
+    t = np.clip((p[..., 2] - zfrom) / per, 0.0, 1.0) * ang
+    cs, sn = np.cos(t), np.sin(t)
+    out, nn = p.copy(), n.copy()
+    x, y = p[..., 0] - c[0], p[..., 1] - c[1]
+    out[..., 0], out[..., 1] = c[0] + cs * x - sn * y, c[1] + sn * x + cs * y
+    out_n = n[..., 0] * cs - n[..., 1] * sn, n[..., 0] * sn + n[..., 1] * cs
+    nn[..., 0], nn[..., 1] = out_n
+    return out, nn
+
+
+def shaft(p, bottom: float, end: float):
+    """The handle's axis (x, y), its grip's radius, where its shaft starts
+    and ends (the longest run below the head no wider than SHAFT_KNEE x the
+    grip) and where the head's underside is."""
+    v, f = meshy_bake.weld(p.reshape(-1, 3) if p.ndim == 3 else p)
+    pts = meshy_bake._sample(v, f, 80000)
+    under = pts[pts[:, 2] > bottom]
+    c = np.median(under[:, :2], 0)
+    step = 0.04
+    zs = np.arange(bottom - 0.6, end, step)
+    r = np.hypot(pts[:, 0] - c[0], pts[:, 1] - c[1])
+    width = np.array([np.percentile(r[m], 95) if (m := np.abs(pts[:, 2] - z - step / 2) < step / 2).sum() > 8 else 0.0
+                      for z in zs])
+    mid = (zs > bottom + 0.4 * (end - bottom)) & (zs < bottom + 0.8 * (end - bottom)) & (width > 0)
+    g = float(np.median(width[mid])) if mid.any() else 0.25
+    ok = (width <= SHAFT_KNEE * g) & (width > 0) & (zs > bottom)
+    best, run = (0, 0), None
+    for k, o in enumerate(ok):
+        if o and run is None:
+            run = k
+        if (not o or k == len(ok) - 1) and run is not None:
+            stop = k if not o else k + 1
+            if stop - run > best[1] - best[0]:
+                best = (run, stop)
+            run = None
+    top, foot = zs[best[0]] + step, zs[best[1] - 1]
+    # the head's underside: going up from the shaft, where it widens past HEAD_KNEE x the grip
+    up = np.flatnonzero((zs < top) & (width > HEAD_KNEE * g))
+    head = float(zs[up[-1]] + step) if len(up) else bottom
+    return c, g, float(top), float(foot), head
+
+
+def lengthen(q, uv, n, bottom: float, end: float):
+    """The stout hammer's handle grown to GRIP_END (see TILE_FROM) and its cup
+    drawn in: (q, uv, n, what was done)."""
+    c, g, za, zb, under = shaft(q, bottom, end)
+    want = GRIP_END - end
+    prof_a = _section(q, za, c)
+    best = None
+    for zc in np.arange(za + TILE_MIN, zb + 1e-9, 0.02):
+        err, s = _match(prof_a, _section(q, zc, c))
+        if best is None or err < best[0]:
+            best = (err, s, zc)
+    fits = []
+    if best is not None:
+        for zc in np.arange(za + TILE_MIN, zb + 1e-9, 0.02):
+            err, s = _match(prof_a, _section(q, zc, c))
+            if err <= min(TILE_FIT, max(1.25 * best[0], best[0] + 0.004)):
+                fits.append((zc, err, s))
+    if fits:
+        zc, err, s = max(fits)  # the longest repeat that fits
+        per = zc - za
+        ang = -2 * np.pi * s / BINS  # untwist: the repeat's foot turned back to its top
+        q, uv, n = _cut(q, uv, n, za)
+        q, uv, n = _cut(q, uv, n, zc)
+        zm = q[:, :, 2].mean(1)
+        top_, tile, tail = zm < za, (zm >= za) & (zm < zc), zm >= zc
+        tp, tn = _twist(q[tile], n[tile], c, za, per, ang)
+        lp, ln = _twist(q[tail], n[tail], c, za, per, ang)
+        copies = max(1, int(round(want / per)))
+        ps, uvs, ns = [q[top_]], [uv[top_]], [n[top_]]
+        for k in range(copies + 1):
+            ps.append(tp + np.array([0.0, 0.0, k * per]))
+            uvs.append(uv[tile])
+            ns.append(tn)
+        ps.append(lp + np.array([0.0, 0.0, copies * per]))
+        uvs.append(uv[tail])
+        ns.append(ln)
+        q, uv, n = np.concatenate(ps), np.concatenate(uvs), np.concatenate(ns)
+        block = (copies + 1) * per
+        f = (block + want - copies * per) / block  # the repeats eased to end the grip at GRIP_END
+        how = (f"shaft {za:.2f}..{zb:.2f} (grip {g:.2f}): a {per:.2f} repeat (ends within {err:.3f}, "
+               f"twist {np.degrees(ang):+.0f} deg) x{copies + 1}, eased x{f:.2f}")
+        z1 = za + block
+    else:
+        f = (zb - za + want) / (zb - za)
+        block = zb - za
+        z1 = zb
+        how = f"shaft {za:.2f}..{zb:.2f} (grip {g:.2f}): repeats nowhere (best {best[0] if best else 0:.3f}), stretched x{f:.2f}"
+    z = q[..., 2]
+    inside = (z > za) & (z < z1)
+    q[..., 2] = np.where(z <= za, z, np.where(inside, za + (z - za) * f, z + block * (f - 1)))
+    if abs(f - 1) > 1e-3:
+        n = np.where(inside[..., None], _unit(n * np.array([1.0, 1.0, 1.0 / f])), n)
+    # the cup under the head drawn in to a collar
+    zz = q[..., 2]
+    w = np.clip((zz - under) / 0.06, 0, 1) * np.clip((za - zz) / 0.05, 0, 1)
+    dx, dy = q[..., 0] - c[0], q[..., 1] - c[1]
+    r = np.hypot(dx, dy)
+    knee, top = g, CUP * g
+    eased = np.where(r > knee, knee + (top - knee) * np.tanh((r - knee) / (top - knee)), r)
+    k = 1.0 + w * (eased / np.maximum(r, 1e-9) - 1.0)
+    q[..., 0], q[..., 1] = c[0] + dx * k, c[1] + dy * k
+    cup = float(r[w > 0.5].max() / g) if (w > 0.5).any() else 0.0
+    how += f"; cup {under:.2f}..{za:.2f} x{cup:.2f} the grip -> at most x{CUP:g}"
+    return q, uv, n, how
 
 
 # ---------------------------------------------------------------- splitting
@@ -294,7 +499,7 @@ def build(hid: str) -> dict:
     from uvbake import bake
 
     hp, huv, hvn, path = source_of(hid)
-    hp, hvn, bottom, scale, end = to_hammer_space(hp, hvn, hid)
+    hp, hvn, bottom, scale, end, huv = to_hammer_space(hp, hvn, hid, huv)
     src = meshy_bake.source(hp, huv, hvn, path)
     import fast_simplification as fs
 
