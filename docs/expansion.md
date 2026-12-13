@@ -1411,6 +1411,55 @@ shoulders with a see-through gap, instead of a deep-toned crescent.
 falls into the gap under the head (a new `shadowFrom` option in
 `tools/icons/icons.cjs`).
 
+### Materials too bright or too dark
+
+Request: "some materials are either too bright or too dark, some textures
+cant be seen properly".
+
+What was wrong:
+
+- The slab recipes span about 150 times in brightness. Measured as the
+  bright end of each colour map (the 90th percentile of linear
+  luminance), void is 0.006 and prism 0.9. Under one light, the darkest
+  showed no texture and the palest washed out.
+- The bench dims each look by its measured brightness
+  (`Config.BENCH_TONE`), but only 50 of the 200 slabs and 51 of the 201
+  hammers had been measured. The rest got one guessed value, so pale new
+  materials were dimmed too little and dark ones too much. Dark looks
+  were also always dimmed a little more.
+- Menus show the paint as painted, with nothing to correct it.
+
+What changed:
+
+- Each slab's colour map is levelled when painted (`tools/maps/levels.py`,
+  called from `tools/slabs/paint_slabs.py`), keeping its hue and pattern:
+  - The bright end moves toward 0.3 in log terms. A dark map keeps 0.4 of
+    its distance below, a pale one 0.7 of its distance above. So void goes
+    from 0.006 to about 0.06, obsidian 0.023 to 0.1, marble 0.84 to 0.63,
+    and prism 0.9 to 0.65. Dark still reads darker than pale, but every
+    slab now sits between 0.06 and 0.67 (11 times apart, not 150).
+  - A pattern too faint to see (bright end under 1.5 times the dark end:
+    silver, platinum, quartz, ice, pearl and others) is stretched about
+    its middle.
+  - Anything that would pass 0.85 rolls off instead of clipping, by the
+    brightest channel, so hues hold.
+- All 200 slabs are repainted. Only their colour maps changed (the
+  normal, roughness, metalness and emissive maps came out byte for byte
+  the same), so only the 200 colour maps are re-uploaded.
+  Measured afterwards, the slabs run from 0.061 (blackhole) to 0.668
+  (origincrystal).
+- `Shared.LookMaps` (`tools/lookmaps.py`) is regenerated with the new
+  colour map ids, so the preloader fetches the new paint, not the old.
+- `tools/tone.py` now measures all 200 slabs and 201 hammers
+  (`Shared.LookTone`). No look falls back to the guess.
+- *call*: the bench never dims a dark look (`BENCH_TONE.most` 1, was
+  0.75). Only looks bright enough to wash out are dimmed.
+- *call*: the hammers' paint is not levelled. Its range is much narrower
+  (0.05 to 0.88), and the bench now dims each hammer by its own
+  measurement. In menus, the palest hammers show as painted.
+- Pictures: before and after under the painter's quick-look light
+  (`paint.lit`), an offline approximation, not Roblox's lighting.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1473,3 +1522,8 @@ falls into the gap under the head (a new `shadowFrom` option in
   step past the hammer is checked by the specs and has not been played.
   The new atlas (anvil, profile; 135056229540215) was in moderation
   review when uploaded; until it passes, the icons show blank.
+- The levelled slabs have only been seen under the painter's offline
+  light. Untried in Studio: how they look under the bench light with the
+  new dimming, and in the Materials and Build menus. The 200 new colour
+  maps may still be in moderation review; until they pass, those slabs
+  may show without their colour.

@@ -1,6 +1,8 @@
 -- Dimming the bench under the courtyard's even light: nothing changes
--- without it, every painted look is dimmed at least a little, brighter
--- looks more, and the brightest stays above the floor.
+-- without it, dark looks are left alone, brighter looks are dimmed more,
+-- and the brightest stays above the floor. Every material's slab and
+-- every hammer is measured, and the levelled slabs sit in a band the
+-- light can show (tools/maps/levels.py).
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Tone = T.requireSrc("shared/Logic/Tone")
@@ -39,6 +41,33 @@ return function(T)
 					expect(bright >= 0 and bright <= 1).toBe(true)
 				end
 			end
+		end)
+
+		it("never dims a dark look", function()
+			expect(Tone.dim(tone.gain, 0.05)).toBe(1)
+			expect(tone.most).toBe(1)
+		end)
+
+		it("has a measurement for every material's slab and every hammer", function()
+			for _, material in Config.MATERIALS do
+				if not material.boss then
+					expect(LookTone.slabs[material.id] ~= nil).toBe(true)
+				end
+			end
+			for _, hammer in Config.HAMMERS do
+				expect(LookTone.hammers[hammer.id] ~= nil).toBe(true)
+			end
+		end)
+
+		it("keeps every levelled slab between near black and near white", function()
+			local low, high = math.huge, 0
+			for _, bright in LookTone.slabs do
+				low, high = math.min(low, bright), math.max(high, bright)
+			end
+			expect(low >= 0.04).toBe(true)
+			expect(high <= 0.72).toBe(true)
+			-- dark still reads darker than pale
+			expect(high / low > 5).toBe(true)
 		end)
 
 		it("reads endless levels as their base material", function()
