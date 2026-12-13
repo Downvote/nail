@@ -242,7 +242,7 @@ local function icon(
 ): Frame
 	return Forge.refIcon(name, rect, x0, y0, x1, y1, {
 		Color = color,
-		Accent = accent or color,
+		Accent = accent,
 		ZIndex = parent.ZIndex + 1,
 		Parent = parent,
 	})
@@ -293,7 +293,6 @@ local function iconPill(
 		Size = UDim2.fromScale(0.82, 0.82),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		Color = CREAM,
-		Accent = CREAM,
 		ZIndex = button.ZIndex + 1,
 		Parent = button,
 	})
@@ -308,8 +307,7 @@ end
 local function stylePill(button: TextButton, glyph: Frame?, style: Forge.PillStyle)
 	Forge.stylePill(button, style)
 	if glyph then
-		local ink = inkFor(style)
-		Forge.recolorIcon(glyph, ink, ink)
+		Forge.recolorIcon(glyph, inkFor(style))
 	end
 end
 
@@ -338,8 +336,7 @@ local function makeStars(parent: GuiObject, rect: Rect, z: number): { Frame }
 		stars[i] = Forge.icon("star", {
 			Name = `Star{i}`,
 			Position = Forge.at(rect, rect.x0, rect.y0, rect.x0 + 1, rect.y0 + 1),
-			Color = GOLD_TEXT,
-			Accent = GOLD_TEXT,
+			Color = Forge.ICON_GOLD,
 			ZIndex = z,
 			Visible = false,
 			Parent = parent,
@@ -496,7 +493,6 @@ local function makeRow(list: ScrollingFrame, index: number): Row
 	local stars = makeStars(frame, ROW, 2)
 	local lock = Forge.refIcon("lock", ROW, 76, 26, 144, 94, {
 		Color = Color3.fromHex("#8A7A76"),
-		Accent = Color3.fromHex("#8A7A76"),
 		ZIndex = 2,
 		Visible = false,
 		Parent = frame,
@@ -744,7 +740,7 @@ local function buildCentre(root: Frame)
 		22,
 		2
 	)
-	icon("spark4", ability, abilityRect, 536, 801, 580, 845, GOLD_TEXT)
+	icon("spark4", ability, abilityRect, 536, 801, 580, 845, Forge.ICON_GOLD)
 	word(ability, abilityRect, 598, 806, 700, 840, { Text = "Ability", ZIndex = 3 }, 2)
 	refs.abilityValue = word(ability, abilityRect, 690, 806, 900, 840, {
 		Text = "–",
@@ -1033,7 +1029,7 @@ local function buildRight(root: Frame)
 		end
 	)
 	auto.Position, auto.Size = Forge.at(RIGHT, 1045, 797, 1592, 853)
-	Forge.recolorIcon(autoIcon, GOLD_TEXT, GOLD_TEXT)
+	Forge.recolorIcon(autoIcon, Forge.ICON_GOLD)
 	refs.auto = auto
 
 	-- Materials: what the stash holds, best for the slot being chosen

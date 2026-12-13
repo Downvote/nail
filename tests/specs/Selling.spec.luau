@@ -119,17 +119,14 @@ return function(T)
 
 	describe("cleanFound", function()
 		it("keeps real parts and adds every part of every owned hammer", function()
-			local found = Selling.cleanFound(
-				{
-					fossil = true,
-					["oak:gilded"] = true,
-					nope = true,
-					["oak:nope"] = true,
-					void = false,
-					[3] = true,
-				},
-				{ hammer("h1", "rusty"), hammer("h2", "dragonscale") }
-			)
+			local found = Selling.cleanFound({
+				fossil = true,
+				["oak:gilded"] = true,
+				nope = true,
+				["oak:nope"] = true,
+				void = false,
+				[3] = true,
+			}, { hammer("h1", "rusty"), hammer("h2", "dragonscale") })
 			expect(found.fossil).toBe(true)
 			expect(found["oak:gilded"]).toBe(true)
 			expect(found.dragonscale).toBe(true)

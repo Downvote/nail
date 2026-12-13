@@ -29,7 +29,7 @@ type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 
 -- each tab a tile: its icon over its word
 local TABS: { { id: Tab, label: string, icon: string } } = {
-	{ id = "work", label = "Work", icon = "hammer" },
+	{ id = "work", label = "Work", icon = "nail" },
 	{ id = "hammers", label = "Hammers", icon = "hammers" },
 	{ id = "profile", label = "Profile", icon = "profile" },
 }
@@ -131,7 +131,6 @@ local function buildNav()
 			Size = UDim2.fromScale(TAB_ICON / TAB_HEIGHT, TAB_ICON / TAB_HEIGHT),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			Color = Forge.REF_C.cream,
-			Accent = Forge.REF_C.cream,
 			ZIndex = 3,
 			Parent = button,
 		})
@@ -352,7 +351,7 @@ local function styleTabs()
 		if stroke then
 			stroke.Color = if active then Color3.fromHex("#FFD24A") else Forge.REF_C.outline
 		end
-		Forge.recolorIcon(tab.icon, ink, ink)
+		Forge.recolorIcon(tab.icon, ink)
 	end
 	if coinPill then
 		placeCoins()

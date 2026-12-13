@@ -202,6 +202,10 @@ end
 ---------------------------------------------------------------------------
 -- Icons
 ---------------------------------------------------------------------------
+-- The icons' gold (stars, luck, abilities): bright yellow at the top
+-- fading to orange, with a pale rim, like the reference star.
+Forge.ICON_GOLD = Color3.fromHex("#FFB52E")
+
 -- Props that style the drawing rather than place the box.
 local ICON_STYLE = { Color = true, Accent = true, Weight = true }
 
@@ -375,11 +379,12 @@ function Forge.textIcon(label: TextLabel, name: string?, opts: TextIconOptions?)
 	placeTextIcon(label, padding)
 end
 
--- Icon colours that read on the bright buttons (light lines and fills
--- wash out on gold); dark buttons' icons take the text's cream.
-local BUTTON_ICON: { [string]: { Color: Color3, Accent: Color3 } } = {
-	gold = { Color = Color3.fromHex("#FFF8EC"), Accent = Color3.fromHex("#8A4E16") },
-	green = { Color = Color3.new(1, 1, 1), Accent = Color3.fromHex("#2C6A1C") },
+-- Icon colours on the bright buttons, matching their lettering (the icon's
+-- soft shadow keeps it apart from the gold); dark buttons' icons take the
+-- text's cream.
+local BUTTON_ICON: { [string]: { Color: Color3 } } = {
+	gold = { Color = Color3.fromHex("#FFF8EC") },
+	green = { Color = Color3.new(1, 1, 1) },
 }
 
 -- Forge.textIcon for a Forge.button (its text is drawn by a child label).
@@ -393,7 +398,6 @@ function Forge.buttonIcon(button: TextButton, name: string?, opts: TextIconOptio
 		Forge.textIcon(label, name, {
 			side = opts and opts.side,
 			Color = look.Color,
-			Accent = look.Accent,
 		})
 	else
 		Forge.textIcon(label, name, opts)

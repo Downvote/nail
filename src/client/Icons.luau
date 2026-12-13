@@ -3,7 +3,7 @@
 -- IconData (a 24x24 grid). No images and no emoji.
 --
 --   local icon = Icons.new("coin", { Size = UDim2.fromScale(1, 1), Parent = pill })
---   Icons.recolor(icon, Forge.C.cream, Forge.C.gold)
+--   Icons.recolor(icon, Forge.C.cream)
 --
 -- Icons.new returns a transparent Frame, kept square by a UIAspectRatioConstraint,
 -- holding the icon's Path2Ds and fills. props may set any Frame property (Name,
@@ -16,13 +16,16 @@
 -- Color such as #5A3208, since cream on gold is low contrast.
 --
 -- Once the icon atlas (tools/icons/icons.cjs) is uploaded, an icon in it is
--- drawn from it instead, in the mockups' filled style: a base image tinted
--- with Color and, for two-colour icons, an accent image over it tinted with
--- Accent. Icons not in the atlas stay vectors. The atlas also holds icons
--- cut out of the UI references (the coin, tab and header badges, stat
--- icons...): pictures shown in their own colours (a few, like "hammerFind",
--- are tinted with Color). Until the atlas is uploaded those draw their
--- fallback vector instead.
+-- drawn from it instead, in the style of the reference star: one colour,
+-- deeper toward the bottom, with a pale rim round the outside and a soft
+-- light across the top. The base image is tinted Color; the rim and light
+-- image over it is tinted a lighter shade of Color (Icons.rimOf), worked
+-- out here because a tint can only darken. An Accent other than Color
+-- tints the rim instead. Icons not in the atlas stay vectors. The atlas
+-- also holds icons cut out of the UI references (the coin, tab and header
+-- badges, stat icons...): pictures shown in their own colours (a few, like
+-- "hammerFind", are tinted with Color). Until the atlas is uploaded those
+-- draw their fallback vector instead.
 --
 -- Path2D draws butt caps and bevel joins, so round caps and joins are small
 -- circle Frames, and strokes are sized in pixels: every Path2D's Thickness
@@ -93,6 +96,23 @@ local function getBuilt(name: string): Built?
 	return entry
 end
 
+-- The rim of an atlas glyph: its colour lifted toward white, more for a
+-- light colour (a pale cream rim on cream, pale yellow on gold, a soft
+-- lighter brown on dark brown).
+function Icons.rimOf(color: Color3): Color3
+	local lum = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
+	return color:Lerp(WHITE, 0.15 + 0.5 * lum)
+end
+
+-- A glyph's rim colour: the accent when one is given that differs from the
+-- colour, else the colour's own rim.
+local function glyphRim(color: Color3, accent: Color3?): Color3
+	if accent and accent ~= color then
+		return accent
+	end
+	return Icons.rimOf(color)
+end
+
 local function roleColor(role: IconData.Role, line: Color3, accent: Color3): Color3
 	if role == "line" then
 		return line
@@ -159,9 +179,12 @@ function Icons.new(name: string, props: { [string]: any }?): Frame
 		local line = color or (if cell.glyph then nil else WHITE)
 		local entry = if line then nil else getBuilt(name)
 		local tint: Color3 = line or (if entry then entry.line else WHITE)
-		local acc: Color3 = accent or (if entry then entry.accent else tint)
+		local acc: Color3 = if cell.glyph
+			then glyphRim(tint, accent)
+			else accent or (if entry then entry.accent else tint)
 		frame:SetAttribute("IconColor", tint)
 		frame:SetAttribute("IconAccent", acc)
+		frame:SetAttribute("IconGlyph", cell.glyph == true)
 		local scale = if cell.glyph then IconAtlas.GLYPH_SCALE else 1
 		local function layer(rect: IconAtlas.Rect, role: string, shade: Color3, z: number)
 			local label = Instance.new("ImageLabel")
@@ -322,10 +345,14 @@ function Icons.new(name: string, props: { [string]: any }?): Frame
 	return frame
 end
 
--- Restyles an icon made by Icons.new. Without an accent, the current one stays.
+-- Restyles an icon made by Icons.new. An atlas glyph's rim follows the new
+-- colour (or a differing accent); otherwise, without an accent, the current
+-- one stays.
 function Icons.recolor(icon: Frame, color: Color3, accent: Color3?)
 	local stored = icon:GetAttribute("IconAccent")
-	local acc: Color3 = accent or (if typeof(stored) == "Color3" then stored else color)
+	local acc: Color3 = if icon:GetAttribute("IconGlyph") == true
+		then glyphRim(color, accent)
+		else accent or (if typeof(stored) == "Color3" then stored else color)
 	icon:SetAttribute("IconColor", color)
 	icon:SetAttribute("IconAccent", acc)
 	for _, child in icon:GetChildren() do

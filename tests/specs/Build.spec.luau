@@ -74,13 +74,11 @@ return function(T)
 				expect(Build.name({ head = "ruby:gilded", handle = "oak", socket = "jade" })).toBe(
 					"Gilded Ruby Hammer"
 				)
-				expect(
-					Build.name({
-						head = "titanobsidian",
-						handle = "titanobsidian",
-						socket = "titanobsidian",
-					})
-				).toBe(Config.HAMMER_BY_ID.titanobsidian.name)
+				expect(Build.name({
+					head = "titanobsidian",
+					handle = "titanobsidian",
+					socket = "titanobsidian",
+				})).toBe(Config.HAMMER_BY_ID.titanobsidian.name)
 				expect(Build.describe({ head = "ruby", handle = "oak:polished", socket = "jade" })).toBe(
 					"Ruby head, Polished Oak handle, Jade socket."
 				)

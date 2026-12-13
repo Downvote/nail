@@ -1267,6 +1267,61 @@ Five requests, in order:
 - New icons in the atlas: the head, handle and socket silhouettes, a
   crosshair, a four-point star, a back arrow and the mouse outline.
 
+### STRIKE, AUTO and the icons, again
+
+Requests:
+
+1. "the old strike button was better. also, make much better icons, the
+   current icons look weird, like the hammers icon. make the work icon a
+   nail"
+2. "when auto isnt highlighted, make it have the same background and
+   font/color as the strike button"
+3. "use the same vector style with one color, and no outlines inside the
+   shape"
+4. "this is a reference on how they should look like for all icons" (two
+   gold stars: rounded, yellow at the top fading to orange, a pale rim
+   round the outside, a soft light across the top, no dark outline)
+5. "avoid inside outlines" (with a picture of the stacked cubes icon)
+
+What changed:
+
+- STRIKE is back to the earlier dark plum glass button with the mouse
+  icon and the word (request 1). *call*: the plaza travel button goes
+  back to the same glass.
+- AUTO while off is the same glass with cream lettering as STRIKE; while
+  on it is the gold gradient with dark lettering (request 2). The luck
+  readout keeps its brown, gold-rimmed pill.
+- The Work tile's icon is a nail (request 1).
+- Every drawn icon follows the star reference (requests 3 and 4): one
+  colour, a little deeper toward the bottom, a pale rim round the outside
+  only, a soft light across the top and a soft shadow under it. Nothing
+  is drawn inside a shape (request 5):
+  - Parts an icon is built from (a hammer's head and handle, the stacked
+    cubes, the clover's leaves) make one silhouette. The rim is worked out
+    from that silhouette, so no seam between parts shows.
+  - Where parts need telling apart, they differ by tone, not by a line or
+    a gap: the cubes' faces are light, mid and deep; the clover's side
+    leaves and the crossed hammers' back hammer are a shade deeper; the
+    target's rings alternate.
+  - Cut-outs (the keyhole, the door, the socket's hole) show the
+    background, with no rim round them.
+  - Only separate objects stand apart with a clear gap: the head above
+    the shoulders, the small sparkle.
+- How it works: each atlas glyph has two cells. The base cell (fill and
+  shadow) is tinted the icon's colour. The rim-and-light cell is tinted a
+  lighter shade of it (`Icons.rimOf`), because a tint can only darken.
+  So callers pass just the colour.
+- The crossed hammers have smaller heads and longer handles, at ±40°, so
+  they read as an X.
+- *call*: icons on gold and green buttons take the light lettering colour
+  with the derived pale rim (the soft shadow keeps them clear of the
+  gold). The old dark accents would have darkened the top light.
+- *call*: the stars, the luck clover, the Ability spark and the AUTO
+  icon use one icon gold, `Forge.ICON_GOLD` (#FFB52E).
+- *call*: glyphs nothing uses (train, power, bolt, shield and others)
+  and the unused cut-outs are left out of the atlas. They stay in
+  `assets/icons`, and the vector icons are still in `IconData`.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1319,3 +1374,8 @@ Five requests, in order:
   The icon atlas and the socket textures were still in Roblox's
   moderation review when uploaded. Until they pass, the new icons and
   the socket metals show blank.
+- The star-style icons have only been seen in offline renders of the
+  atlas, tinted the way the game tints them. They have not been seen in
+  Studio; the restored STRIKE/AUTO buttons haven't either. The new atlas
+  (127540684859965) was in moderation review when uploaded; until it
+  passes, the icons show blank.
