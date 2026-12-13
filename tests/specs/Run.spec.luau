@@ -390,7 +390,6 @@ return function(T)
 				expect(later.swayPeriod).toBe(first.swayPeriod)
 				expect(later.windowMult).toBe(first.windowMult)
 				expect(later.bendFactor).toBe(first.bendFactor)
-				expect(later.coinsPerMm).toBe(first.coinsPerMm)
 				s.material = "gold"
 				expect(Run.nail(s).hardness).toBeGreaterThan(first.hardness)
 			end

@@ -42,7 +42,7 @@ export type EffectKind =
 	| "frenzy"
 	| "luckyPerfect"
 	| "wideWindow"
-	| "coins"
+	| "doubleFind"
 	| "ironWill"
 
 -- A hammer's special effect. What `value` means depends on the kind (see
@@ -75,7 +75,7 @@ export type RunStats = {
 	frenzyLuck: number, -- luck multiplier in a frenzy
 	luckyPerfect: number, -- luck each Perfect adds, times the hammer's luck
 	wideWindow: number, -- fraction added to the timing windows
-	coinBonus: number, -- fraction added to coins
+	doubleFind: number, -- chance (0..1) that a break's material comes twice
 	ironWill: number, -- 0..1 of bending taken away
 }
 
@@ -114,7 +114,6 @@ export type NailDef = {
 	swayPeriod: number, -- seconds for a full left-right-left sway
 	windowMult: number, -- the material's narrowing of the perfect / good windows (lower = harder; Run.windowMult adds the hammer's)
 	bendFactor: number, -- scales bending from misaligned strikes
-	coinsPerMm: number,
 }
 
 export type BossPhase = "target" | "rising" | "pattern"
@@ -175,7 +174,6 @@ export type Loadout = {
 
 export type Profile = {
 	version: number,
-	coins: number,
 	hammer: Loadout,
 	rarest: number, -- the rarest material broken, as its chance
 	totalNails: number, -- nails driven home, ever
@@ -229,7 +227,6 @@ export type RunState = {
 	nailOffs: number, -- off-centre hits on the current nail (Config.OFF_SNAP of them snap it)
 	totalDepth: number, -- mm driven at this bench since joining
 	nailsDriven: number, -- nails driven home since joining
-	coinsEarned: number, -- fractional; profile gets the whole part
 	revives: number, -- revives left for the current nail
 	lost: number, -- the level of the last nail lost (snapped or torn out), 0 if none yet
 	doubleTapAt: number, -- the next double tap is ready from here (0: none)
@@ -246,7 +243,6 @@ export type StrikeOutcome = {
 	strength: number,
 	depthGained: number,
 	bendDelta: number,
-	coins: number,
 	nail: number, -- the nail struck (1..3 in a boss fight, else 1)
 	wrongNail: boolean, -- a boss fight's nail that wasn't asked for
 	doubleTap: boolean, -- this strike landed twice

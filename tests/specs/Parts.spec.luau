@@ -171,7 +171,20 @@ return function(T)
 			expect(Effects.scale(revive, 3).value).toBe(2)
 			expect(Effects.scale(revive, 3).keep).toBe(1)
 			expect(Effects.scale({ kind = "ironWill", value = 0.5 }, 3).value).toBe(0.9)
-			expect(Effects.scale({ kind = "coins", value = 0.5 }, 1).value).toBe(0.5)
+			expect(Effects.scale({ kind = "doubleFind", value = 0.5 }, 1).value).toBe(0.5)
+			expect(Effects.scale({ kind = "doubleFind", value = 0.4 }, 3).value).toBe(1)
+		end)
+
+		it("Gilded is a chance to double a break's materials, never past certain", function()
+			expect(Effects.NAMES.doubleFind).toBe("Gilded")
+			local flat = Effects.flatten({
+				{ kind = "doubleFind", value = 0.6 },
+				{ kind = "doubleFind", value = 0.7 },
+			})
+			expect(flat.doubleFind).toBe(1)
+			expect(Effects.describe({ kind = "doubleFind", value = 0.1 })).toBe(
+				"10% chance to double the materials earned from a break."
+			)
 		end)
 	end)
 

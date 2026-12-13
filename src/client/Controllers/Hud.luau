@@ -3,13 +3,14 @@
 -- STRIKE (bottom centre, shaking and wobbling with every strike) in the
 -- mockup's dark plum glass, with AUTO beside it (the same glass while off,
 -- yellow while on), and the last hit's judgement bouncing in at the top
--- centre. The slanted combo count sits top right, under the coin pill; top
--- left, above the sidebar, the bench's luck in a dark brown, gold-rimmed pill (a
--- clover and "LUCK x2.4"). There is no timing indicator: you read the swing off the
+-- centre. The slanted combo count sits top right; bottom left, below the
+-- sidebar, the bench's luck in a dark brown, gold-rimmed pill (a clover and
+-- "LUCK x2.4"). There is no timing indicator: you read the swing off the
 -- hammer itself. There are no runs: the bench is always there, and you can
 -- strike whenever you like.
--- Plaza (bottom right) walks you out into the plaza; out there, Workshop
--- takes STRIKE's place and brings you back.
+-- There is no way out to the plaza from here any more (its button is gone;
+-- the plaza's code is kept). Should you be out there, Workshop takes
+-- STRIKE's place and brings you back.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -56,7 +57,7 @@ local JUDGE_SETTLE = 0.12 -- each bounce dies to about a third every this many s
 local JUDGE_LIFE = 0.75 -- then it sits still
 
 -- The mockup's HUD pieces: dark plum glass with a faint lighter rim. STRIKE,
--- AUTO while it's off, and the plaza buttons.
+-- AUTO while it's off, and the way back from the plaza.
 local GLASS = Color3.fromHex("#2D2029")
 local GLASS_ALPHA = 0.16
 local GLASS_EDGE = Color3.fromHex("#7D6674")
@@ -267,12 +268,13 @@ local function build()
 	gui = UI.screen("Hud", 5)
 
 	-- The bench's luck, after its reference: a dark brown pill with a gold
-	-- rim, a gold clover and "LUCK x2.4". Top left, just under Roblox's own
-	-- buttons (this screen starts below them), well above the sidebar (Menu's,
-	-- whose screen runs the full height): clear of it on any screen.
+	-- rim, a gold clover and "LUCK x2.4". Bottom left, level with the
+	-- corners of the bottom row, well below the sidebar (Menu's, which
+	-- stands at the middle of the left edge): clear of it on any screen.
 	local luck = brownPill({
 		Name = "Luck",
-		Position = UDim2.fromOffset(12, 8),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, BOTTOM, 0),
 		Size = UDim2.fromScale(0.16, 0.06),
 		Visible = false,
 		Parent = gui,
@@ -301,9 +303,8 @@ local function build()
 	}, 2)
 
 	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
-	-- gold count, each with a dark outline and a hard shadow; a thin bar
-	-- under it shows how strong the combo makes your strikes. It has no
-	-- timer: only a miss or a lost nail ends it. Top right, under the coins.
+	-- gold count, each with a dark outline and a hard shadow (no bar under
+	-- it). It has no timer: only a miss or a lost nail ends it. Top right.
 	local combo = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(0.975, 0.1),
@@ -367,22 +368,6 @@ local function build()
 	for i, color in CHEVRON_COLORS do
 		table.insert(chevrons, buildChevron(comboUp, 0.9 - 0.3 * (i - 1), color))
 	end
-	local barBack = UI.new("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.94, 0.9),
-		Size = UDim2.fromScale(0.66, 0.05),
-		BackgroundColor3 = C.ink,
-		BackgroundTransparency = 0.35,
-		Parent = combo,
-	}, { UI.corner(1), UI.stroke(C.line, 1.5, 0.3) })
-	local barFill = UI.new("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Parent = barBack,
-	}, {
-		UI.corner(1),
-		UI.new("UIGradient", { Color = ColorSequence.new(C.goldText, Color3.fromHex("#FF8A2A")) }),
-	})
 
 	-- STRIKE: strikes, on press rather than release, so the timing is yours. The mockup's dark glass pill with
 	-- a soft shadow, a mouse beside the word (a tapping hand on touch
@@ -501,8 +486,8 @@ local function build()
 		Actions.setAuto(not State.auto)
 	end)
 
-	-- Going out to the plaza (bottom right, at the bench) and back in (where
-	-- STRIKE sits, while outside): the same dark glass, an icon and a word.
+	-- Back in from the plaza (where STRIKE sits, while outside): the same
+	-- dark glass, an icon and a word.
 	local function travelButton(
 		name: string,
 		icon: string,
@@ -544,18 +529,6 @@ local function build()
 		})
 		return button
 	end
-	local plazaButton = travelButton("Plaza", "flag", "Plaza", {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.fromScale(0.982, BOTTOM - STRIKE_LIFT),
-		Size = UDim2.fromScale(0.16, 0.09),
-	})
-	aspect(plazaButton, 2.9)
-	sizeLimit(270, 93).Parent = plazaButton
-	plazaButton.Activated:Connect(function()
-		Sounds.play("click", 1.1)
-		UI.pop(plazaButton, 0.93)
-		Actions.goOutside()
-	end)
 	local homeButton = travelButton("Workshop", "home", "Workshop", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(STRIKE_X, BOTTOM - STRIKE_LIFT),
@@ -645,12 +618,10 @@ local function build()
 		combo = combo,
 		comboCount = comboCount,
 		comboUp = comboUp,
-		barFill = barFill,
 		strike = strike,
 		auto = auto,
 		autoWord = autoWord,
 		autoCaption = autoCaption,
-		plazaButton = plazaButton,
 		homeButton = homeButton,
 		popup = popup,
 		popupSub = popupSub,
@@ -741,7 +712,6 @@ local function layout()
 	refs.strike.Visible = not outside
 	refs.auto.Visible = not outside
 	refs.luck.Visible = not outside
-	refs.plazaButton.Visible = not outside
 	refs.homeButton.Visible = outside
 	if outside then
 		refs.judgement.Visible = false
@@ -872,7 +842,6 @@ local function onFrame(dt: number)
 	end
 	shownCount = count
 	updateComboUp(os.clock())
-	refs.barFill.Size = UDim2.fromScale(math.clamp(shownFill, 0, 1), 1)
 
 	-- The bench's luck: the hammer's own, a lucky perfect's on top and a
 	-- frenzy's

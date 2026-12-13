@@ -68,7 +68,7 @@ function Stats.withPower(template: HammerTemplate, power: number): RunStats
 		frenzyLuck = flat.frenzyLuck,
 		luckyPerfect = flat.luckyPerfect,
 		wideWindow = flat.wideWindow,
-		coinBonus = flat.coinBonus,
+		doubleFind = flat.doubleFind,
 		ironWill = flat.ironWill,
 	}
 end

@@ -288,7 +288,6 @@ local function blankOutcome(quality: Quality, hammerX: number): StrikeOutcome
 		strength = 1,
 		depthGained = 0,
 		bendDelta = 0,
-		coins = 0,
 		nail = 1,
 		wrongNail = false,
 		doubleTap = false,
@@ -342,7 +341,6 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		nailOffs = 0,
 		totalDepth = 0,
 		nailsDriven = 0,
-		coinsEarned = 0,
 		lost = 0,
 		revives = stats.revives,
 		doubleTapAt = if stats.doubleTap > 0 then now else 0,
@@ -486,7 +484,7 @@ local function advance(state: RunState, stats: RunStats, t: number)
 end
 
 -- The current nail is done: its material is found and the next one comes.
--- (Coins and depth are the caller's.)
+-- (Depth is the caller's.)
 local function breakNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	table.insert(outcome.found, state.material)
 	outcome.nailCompleted = true
@@ -664,12 +662,8 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 		Run.retimeSway(state, t, phase)
 	end
 
-	local coinRate = Config.NAIL_LENGTH_MM * (1 + stats.coinBonus)
-	local coins = depthGained * coinRate * nail.coinsPerMm
-	state.coinsEarned += coins
 	state.totalDepth += depthGained * Config.NAIL_LENGTH_MM
 	outcome.depthGained = depthGained
-	outcome.coins = coins
 
 	if snapping then
 		loseNail(state, stats, t, outcome)
@@ -815,12 +809,8 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats, auto: boo
 		boss.riseAt = math.max(c, boss.riseStart)
 	end
 
-	local coinRate = Config.NAIL_LENGTH_MM * (1 + stats.coinBonus)
-	local coins = depthGained * coinRate * nail.coinsPerMm
-	state.coinsEarned += coins
 	state.totalDepth += depthGained * Config.NAIL_LENGTH_MM
 	outcome.depthGained = depthGained
-	outcome.coins = coins
 
 	-- Won: any nail home. The boss falls and the run goes on.
 	if target.depth >= 1 - EPSILON then

@@ -26,7 +26,6 @@ export type Tab = "work" | "hammer" | "materials" | "profile"
 
 local State = {
 	profile = nil :: Profile?,
-	coins = 0,
 	tab = "work" :: Tab,
 	run = nil :: RunState?, -- predicted; replaced by server state on reconcile
 	runStats = nil :: RunStats?, -- what the bench plays with: the equipped hammer
@@ -41,7 +40,6 @@ local State = {
 	travelling = false, -- fading between the bench and the plaza
 
 	ProfileChanged = Signal.new() :: Signal.Signal<Profile>,
-	CoinsChanged = Signal.new() :: Signal.Signal<number>,
 	TabChanged = Signal.new() :: Signal.Signal<Tab>,
 	OutsideChanged = Signal.new() :: Signal.Signal<boolean>,
 	AutoChanged = Signal.new() :: Signal.Signal<boolean>,

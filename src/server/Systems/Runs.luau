@@ -3,8 +3,8 @@
 -- their profile loads and is always there to strike. The client sends only
 -- "I struck at server time t" (and whether AUTO struck); the server bounds t
 -- by the player's latency, recomputes everything with the shared Run logic,
--- hands out coins and puts each broken material in the player's stash
--- (hammers are built from it, Logic/Build). Every random draw at the bench
+-- puts each broken material in the player's stash (hammers are built from
+-- it, Logic/Build), twice when Gilded comes up. Every random draw at the bench
 -- comes from its seed (see Logic/Rng), which only the server picks; a
 -- material's mutation is drawn apart from it (Drops).
 --
@@ -45,7 +45,6 @@ type Session = {
 	state: RunState,
 	hammer: HammerData,
 	stats: RunStats,
-	awarded: number, -- whole coins already paid out from this bench
 }
 
 local Runs = {}
@@ -72,23 +71,26 @@ local function equippedStats(profile: Profile): (HammerData, RunStats)
 	return hammer, Stats.forHammer(hammer)
 end
 
--- Coins, materials and totals for what a strike (or a boss's pull) did.
+-- Materials and totals for what a strike (or a boss's pull) did.
 local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	local profile = PlayerData.get(player)
 	if not profile then
 		return
-	end
-	local state = session.state
-	local whole = math.floor(state.coinsEarned)
-	if whole > session.awarded then
-		PlayerData.addCoins(player, whole - session.awarded)
-		session.awarded = whole
 	end
 	for _, materialId in outcome.found do
 		local key, mutation = Drops.fromMaterial(player, materialId)
 		if key and mutation then
 			Net.event("Notice")
 				:FireClient(player, `{Parts.name(key)}! A mutated material, in your stash`)
+			PlayerData.pushProfile(player)
+		end
+		-- Gilded: sometimes the material comes twice
+		if key and Drops.doubles(session.stats.doubleFind) then
+			local again, mutated = Drops.again(player, materialId)
+			if again and mutated then
+				Net.event("Notice")
+					:FireClient(player, `{Parts.name(again)}! A mutated material, in your stash`)
+			end
 			PlayerData.pushProfile(player)
 		end
 	end
@@ -119,7 +121,6 @@ local function ensure(player: Player): Session?
 		state = Run.new(now, stats, seed),
 		hammer = hammer,
 		stats = stats,
-		awarded = 0,
 	}
 	sessions[player] = session
 	if player:GetAttribute("Where") == "plaza" then
@@ -196,7 +197,6 @@ local function onRequestSync(player: Player)
 	local profile = PlayerData.get(player)
 	if profile then
 		PlayerData.pushProfile(player)
-		Net.event("Coins"):FireClient(player, profile.coins)
 	end
 	local existing = sessions[player]
 	if existing then

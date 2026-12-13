@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage.Shared
 local Format = require(Shared.Logic.Format)
 local Materials = require(Shared.Logic.Materials)
 local Hammers = require(Shared.Logic.Hammers)
+local Parts = require(Shared.Logic.Parts)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -21,14 +22,14 @@ local SCREEN = Forge.SCREEN
 local CARD = Forge.rect(423, 75, 1248, 768)
 
 -- the six tiles: what each shows and its icon, two to a row
-type Stat = { key: string, icon: string, label: string }
+type Stat = { key: string, icon: string, label: string, color: Color3? }
 local STATS: { Stat } = {
 	{ key = "depth", icon = "arrowDown", label = "Total Depth" },
 	{ key = "nails", icon = "starBig", label = "Nails Driven" },
 	{ key = "rarest", icon = "sparkleGold", label = "Rarest Find" },
 	{ key = "hammer", icon = "hammerGold", label = "Hammer Rarity" },
 	{ key = "collection", icon = "chestGold", label = "Collection" },
-	{ key = "coins", icon = Forge.COIN, label = "Coins" },
+	{ key = "held", icon = "cubes", label = "Materials Held", color = Forge.ICON_GOLD },
 }
 local COLUMNS = { 453, 847 }
 local TILE_W = 375
@@ -75,7 +76,15 @@ local function tile(card: Frame, index: number, stat: Stat)
 		16,
 		TILE_LOOK
 	)
-	Forge.refIcon(stat.icon, box, x0 + 25, y0 + 18, x0 + 93, y0 + 86, { Parent = frame })
+	Forge.refIcon(
+		stat.icon,
+		box,
+		x0 + 25,
+		y0 + 18,
+		x0 + 93,
+		y0 + 86,
+		{ Color = stat.color, Parent = frame }
+	)
 	UI.new(
 		"Frame",
 		Forge.box(box, x0 + 111, y0 + 15, x0 + 113, y0 + 89, {
@@ -223,7 +232,17 @@ function ProfileCard.refresh()
 	values.rarest.Text = if profile.rarest > 0 then Format.chance(profile.rarest) else "-"
 	values.hammer.Text = Hammers.template(Hammers.equipped(profile)).rarity
 	values.collection.Text = `{found} / {#playable}`
-	values.coins.Text = Format.number(State.coins)
+	-- every material you have: the stash and the hammer's own parts
+	local held = 0
+	for _, count in profile.materials or {} do
+		held += count
+	end
+	for _, slot in Parts.SLOTS do
+		if Parts.valid((profile.hammer :: any)[slot]) then
+			held += 1
+		end
+	end
+	values.held.Text = Format.number(held)
 end
 
 function ProfileCard.opened()

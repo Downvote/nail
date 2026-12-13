@@ -1,7 +1,7 @@
 --!strict
 -- The two sidebar pages for the player's one hammer and its parts, in the
 -- look of the old Hammers screen's reference: a back button and a banner
--- along the top (the menu draws the coin pill), dark brown panels below.
+-- along the top, dark brown panels below.
 --
 --   Hammer     Head (Power) + Handle (Control) + Socket (Luck & Ability)
 --              on the left, with Remove (the picked slot's part back into

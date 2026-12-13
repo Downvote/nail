@@ -16,7 +16,6 @@
 --   /materials 20            add 20 of every material to the stash
 --   /mutated 2               add 2 of oak, iron, gold, ruby and nebula in
 --                            every mutation
---   /coins 5000              add coins
 --   /resetdata               wipe your profile back to a new player's
 
 local Players = game:GetService("Players")
@@ -52,11 +51,6 @@ end
 type Handler = (player: Player, args: { string }) -> ()
 
 local COMMANDS: { [string]: Handler } = {
-	coins = function(player, args)
-		local amount = tonumber(args[1]) or 10000
-		PlayerData.addCoins(player, math.clamp(math.floor(amount), -1e12, 1e12))
-	end,
-
 	boss = function(player, args)
 		if not Config.BOSSES_ENABLED then
 			notice(player, "Bosses are switched off for now (Config.BOSSES_ENABLED)")

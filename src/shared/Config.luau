@@ -201,18 +201,16 @@ Config.STATION_SPACING = 64
 ---------------------------------------------------------------------------
 -- The nail: how hard it is depends only on its material, never on how far
 -- into the run it is. Every nail sways and bends the same; a rarer
--- material is harder, has tighter timing windows and pays more (and a nail
--- rarer than the hammer is harder again, easing in, below):
+-- material is harder and has tighter timing windows (and a nail rarer
+-- than the hammer is harder again, easing in, below):
 --   hardness = strike(chance) / strike(1)
---   coins    = NAIL.coinsPerMm * chance ^ MATERIAL_COINS (per mm)
 -- where strike(c) = 1 + POWER_MULT_SCALE * sqrt(HAMMER_POWER * c ^
 -- HAMMER_POWER_EXP), the strike of a fresh hammer from that material. So a
 -- fresh hammer drives a nail of its own material in the same number of
 -- perfect hits whatever its rarity (about 12 with no combo), rarer ones in
 -- more and commoner ones in fewer (never fewer than EASE_MIN_STRIKES).
 ---------------------------------------------------------------------------
-Config.NAIL = { swayPeriod = 2.6, windowMult = 1, bendFactor = 0.7, coinsPerMm = 1 }
-Config.MATERIAL_COINS = 0.35
+Config.NAIL = { swayPeriod = 2.6, windowMult = 1, bendFactor = 0.7 }
 
 -- Timing windows (perfect and good): a rarer material's are tighter,
 -- WINDOW_PER_DECADE for each decade of its rarity (1 in 10: x0.88, 1 in
@@ -1293,7 +1291,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"Golden gem that brings fortune.",
 		{
-			effects = { fx("coins", 0.5) },
+			effects = { fx("doubleFind", 0.1) },
 		}
 	),
 	m(
@@ -1625,7 +1623,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Somebody built a computer into it.",
 		{
 			accent = "#3AE8FF",
-			effects = { fx("coins", 0.527) },
+			effects = { fx("doubleFind", 0.105) },
 		}
 	),
 	m(
@@ -1737,7 +1735,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fell from the sky last Tuesday.",
 		{
 			accent = "#FF8A3A",
-			effects = { fx("coins", 0.573) },
+			effects = { fx("doubleFind", 0.115) },
 		}
 	),
 	m(
@@ -1973,7 +1971,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ore mined from a wizard's cellar.",
 		{
 			accent = "#E06AFF",
-			effects = { fx("coins", 0.92) },
+			effects = { fx("doubleFind", 0.184) },
 		}
 	),
 	m(
@@ -2014,7 +2012,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Foil",
 		"The lost city's red-gold metal.",
 		{
-			effects = { fx("coins", 1) },
+			effects = { fx("doubleFind", 0.2) },
 		}
 	),
 	m(
@@ -2102,7 +2100,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Gold, made hard enough to work with.",
 		{
 			accent = "#FFE88A",
-			effects = { fx("coins", 1.04) },
+			effects = { fx("doubleFind", 0.208) },
 		}
 	),
 	m(
@@ -2130,7 +2128,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Forged under starlight.",
 		{
 			accent = "#C8C8FF",
-			effects = { fx("coins", 1.053) },
+			effects = { fx("doubleFind", 0.211) },
 		}
 	),
 	m(
@@ -2144,7 +2142,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Volcanic glass, folded like steel.",
 		{
 			accent = "#C86AFF",
-			effects = { fx("coins", 1.067) },
+			effects = { fx("doubleFind", 0.213) },
 		}
 	),
 	m(
@@ -2465,7 +2463,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E06AFF",
 			effects = {
-				fx("coins", 1.496),
+				fx("doubleFind", 0.299),
 				fx("doubleTap", 1, { every = 7 }),
 			},
 			effectName = "Starforged",
@@ -3078,7 +3076,7 @@ Config.SPECIALTY_OF = {
 -- kind, stronger the rarer it is (d = decades of its chance).
 --   wood, organic  True Aim      windows 3% + 2.5% a decade wider
 --   stone          Iron Will     8% + 7% a decade less bending
---   metal          Gilded        10% + 10% a decade more coins
+--   metal          Gilded        a 2% + 2% a decade chance a break's material comes twice
 --   gem, cosmic    Lucky Strikes 2% + 1.5% a decade of luck per Perfect
 --   elemental      Double Tap    every 14 - 2 a decade seconds (at least 8)
 local function round3(x: number): number
@@ -3092,7 +3090,7 @@ local function familyAbility(family: Types.MaterialFamily, chance: number): Effe
 	elseif family == "stone" then
 		return fx("ironWill", round3(0.08 + 0.07 * d))
 	elseif family == "metal" then
-		return fx("coins", round3(0.1 + 0.1 * d))
+		return fx("doubleFind", round3(0.02 + 0.02 * d))
 	elseif family == "elemental" then
 		return fx("doubleTap", 1, { every = math.max(8, math.floor(14 - 2 * d + 0.5)) })
 	end

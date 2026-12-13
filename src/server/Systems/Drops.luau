@@ -2,7 +2,9 @@
 -- What breaking a material gives: the material itself, into the stash
 -- (Profile.materials), to put in the hammer (Logic/Build), sometimes with
 -- a mutation (Logic/Parts, Config.MUTATIONS); and a count in the
--- collection. Hammers never drop: `grant` sets the hammer's parts for QA.
+-- collection. A Gilded hammer sometimes gives a break's material twice
+-- (`doubles`, `again`). Hammers never drop: `grant` sets the hammer's parts
+-- for QA.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,6 +24,8 @@ local Drops = {}
 -- Mutations are drawn here, not from the bench's seed: nothing on the
 -- client predicts them.
 local mutationDraws = Random.new()
+-- Gilded's draws, likewise
+local doubleDraws = Random.new()
 
 -- QA: the hammer gets these parts outright (nothing spent; the parts it had
 -- are not returned). False for unknown parts or a player without a profile.
@@ -46,6 +50,25 @@ function Drops.fromMaterial(player: Player, materialId: string): (string?, Mutat
 	end
 	profile.broken[materialId] = (profile.broken[materialId] or 0) + 1
 	profile.rarest = math.max(profile.rarest, material.chance)
+	local mutation = Parts.rollMutation(mutationDraws:NextNumber())
+	local key = Parts.key(material.id, if mutation then mutation.id else nil)
+	Build.gather(profile, key)
+	return key, mutation
+end
+
+-- Whether Gilded gives this break's material twice (`chance` 0..1).
+function Drops.doubles(chance: number): boolean
+	return chance > 0 and doubleDraws:NextNumber() < chance
+end
+
+-- Gilded's second one: into the stash, with its own mutation draw, but not
+-- counted as another break.
+function Drops.again(player: Player, materialId: string): (string?, MutationDef?)
+	local profile = PlayerData.get(player)
+	local material = Config.MATERIAL_BY_ID[materialId]
+	if not profile or not material then
+		return nil, nil
+	end
 	local mutation = Parts.rollMutation(mutationDraws:NextNumber())
 	local key = Parts.key(material.id, if mutation then mutation.id else nil)
 	Build.gather(profile, key)

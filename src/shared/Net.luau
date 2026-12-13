@@ -14,7 +14,6 @@ export type EventName =
 	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
 	-- server -> client
 	| "Profile" -- (Profile)
-	| "Coins" -- (number)
 	| "RunUpdate" -- (RunUpdate)
 	| "Notice" -- (message: string)
 
@@ -25,7 +24,6 @@ local NAMES: { EventName } = {
 	"RequestSync",
 	"Travel",
 	"Profile",
-	"Coins",
 	"RunUpdate",
 	"Notice",
 }

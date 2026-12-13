@@ -2,8 +2,8 @@
 -- Player profiles: session-locked DataStore persistence.
 --
 -- Gameplay code never touches DataStores. It reads and mutates the in-memory
--- profile from PlayerData.get(), then calls pushProfile/addCoins so the client
--- sees the change. This module owns loading, autosaving, releasing and the
+-- profile from PlayerData.get(), then calls pushProfile so the client sees
+-- the change. This module owns loading, autosaving, releasing and the
 -- session lock that stops two servers from writing one player's data.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -37,7 +37,6 @@ type Session = {
 	releasing: boolean, -- set when the final save starts; no more changes accepted
 	releaseDone: boolean,
 	nextAutosave: number,
-	coinsValue: IntValue,
 	nailsValue: IntValue,
 }
 
@@ -57,7 +56,6 @@ local closing = false
 local function defaultProfile(): Profile
 	return {
 		version = Config.PROFILE_VERSION,
-		coins = 0,
 		-- empty slots: the starter build's parts (Build.parts)
 		hammer = {},
 		rarest = 0,
@@ -298,7 +296,6 @@ local function sanitize(raw: any): Profile
 		return profile
 	end
 
-	profile.coins = math.floor(nonNegative(raw.coins, 0))
 	profile.rarest = nonNegative(raw.rarest, 0)
 	profile.totalNails = math.floor(nonNegative(raw.totalNails, 0))
 	profile.totalDepth = nonNegative(raw.totalDepth, 0)
@@ -506,22 +503,18 @@ end
 ---------------------------------------------------------------------------
 -- Sessions
 ---------------------------------------------------------------------------
-local function makeLeaderstats(player: Player): (IntValue, IntValue)
+local function makeLeaderstats(player: Player): IntValue
 	local folder = Instance.new("Folder")
 	folder.Name = "leaderstats"
-	local coins = Instance.new("IntValue")
-	coins.Name = "Coins"
-	coins.Parent = folder
 	local nails = Instance.new("IntValue")
 	nails.Name = "Nails"
 	nails.Parent = folder
 	folder.Parent = player
-	return coins, nails
+	return nails
 end
 
 local function startSession(player: Player, profile: Profile, lockId: string, persistent: boolean)
-	local coinsValue, nailsValue = makeLeaderstats(player)
-	coinsValue.Value = profile.coins
+	local nailsValue = makeLeaderstats(player)
 	nailsValue.Value = profile.totalNails
 	local session: Session = {
 		profile = profile,
@@ -533,7 +526,6 @@ local function startSession(player: Player, profile: Profile, lockId: string, pe
 		-- first autosave lands somewhere in the first interval, spreading players out
 		nextAutosave = os.clock()
 			+ Config.AUTOSAVE_INTERVAL * (0.3 + 0.7 * (player.UserId % 97) / 97),
-		coinsValue = coinsValue,
 		nailsValue = nailsValue,
 	}
 	sessions[player] = session
@@ -610,21 +602,9 @@ function PlayerData.pushProfile(player: Player)
 	end
 end
 
-function PlayerData.addCoins(player: Player, amount: number)
-	local session = sessions[player]
-	if not session or session.releasing then
-		return
-	end
-	local profile = session.profile
-	profile.coins = math.max(0, math.floor(profile.coins + amount))
-	session.coinsValue.Value = profile.coins
-	Net.event("Coins"):FireClient(player, profile.coins)
-end
-
 function PlayerData.refreshLeaderstats(player: Player)
 	local session = sessions[player]
 	if session then
-		session.coinsValue.Value = session.profile.coins
 		session.nailsValue.Value = session.profile.totalNails
 	end
 end
@@ -636,7 +616,6 @@ function PlayerData.reset(player: Player)
 		session.profile = defaultProfile()
 		PlayerData.refreshLeaderstats(player)
 		Net.event("Profile"):FireClient(player, session.profile)
-		Net.event("Coins"):FireClient(player, session.profile.coins)
 	end
 end
 

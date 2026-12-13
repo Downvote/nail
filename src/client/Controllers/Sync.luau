@@ -13,16 +13,9 @@ local Sync = {}
 function Sync.init()
 	Net.event("Profile").OnClientEvent:Connect(function(profile: Types.Profile)
 		State.profile = profile
-		State.coins = profile.coins
 		-- the bench swings whatever is equipped (the server does the same)
 		State.runStats = State.currentRunStats()
 		State.ProfileChanged:Fire(profile)
-		State.CoinsChanged:Fire(profile.coins)
-	end)
-
-	Net.event("Coins").OnClientEvent:Connect(function(coins: number)
-		State.coins = coins
-		State.CoinsChanged:Fire(coins)
 	end)
 
 	Net.event("RunUpdate").OnClientEvent:Connect(function(update: Types.RunUpdate)

@@ -1752,6 +1752,38 @@ abilities do in materials and in the hammer tab".
 - *call*: the `/hammers` chat command is gone; `/hammer` now sets your
   hammer's parts outright.
 
+### No coins, no plaza button, luck bottom left, no combo bar
+
+Requests: "also, remove the plaza button"; "remove coins as well, and the
+coin tabs"; "move the luck tab to the bottom left too"; "the combo's bar
+should also be removed".
+
+- The Plaza button at the bench is gone. It was the only way out, so the
+  plaza can't be reached now. *call*: its code is kept, switched off by
+  having no button, the way the bosses were; the Workshop button still
+  shows if a player is somehow out there.
+- Coins are gone:
+  - nails no longer pay (`Run`, `Materials.nail`, `Config.NAIL`);
+  - the profile no longer has `coins`; old saves drop it when they load,
+    so no new migration is needed;
+  - the "Coins" remote, the leaderboard's Coins column (Nails stays),
+    `PlayerData.addCoins` and the `/coins` command are removed;
+  - the coin pill shown on every tab is removed.
+- *call*: Gilded, the ability that gave more coins, now does what the
+  Materials reference says Gilded does: "10% chance to double the
+  materials earned from a break". Each old bonus is scaled by 0.2, so the
+  commonest Gilded material gives the reference's 10%. Materials whose
+  family gives them Gilded get 2% plus 2% per tenfold rarity. The second
+  material gets its own mutation roll and doesn't count as another break
+  (`Drops.doubles`, `Drops.again`). Two Gilded abilities add up, to at
+  most a certain double.
+- *call*: the profile card's Coins tile is now "Materials Held": every
+  material in your stash plus the parts in your hammer.
+- The luck pill sits in the bottom-left corner, level with the bottom row
+  and well below the sidebar.
+- The bar under the combo count is gone; the count still fades out as
+  before.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -1833,3 +1865,7 @@ abilities do in materials and in the hammer tab".
   specs, the lint and a build. Untried in Studio: the new card layouts
   and the wrapped ability text on real screens and phones, the remove and
   swap flow, and the v9 migration on real saves.
+- No coins, the luck pill's new corner and the barless combo have only
+  been checked by the specs, the lint and a build. Untried in Studio: the
+  luck pill against the bottom row on narrow screens, and Gilded's doubles
+  at the bench.

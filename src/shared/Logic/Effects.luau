@@ -10,7 +10,7 @@
 --                timing windows stay as they are)
 --   luckyPerfect each Perfect adds value times the hammer's luck to the run's luck
 --   wideWindow   timing windows value wider (fraction)
---   coins        value more coins (fraction)
+--   doubleFind   a value (0..1) chance that a break's material comes twice
 --   ironWill     value (0..1) less bending
 
 local Types = require(script.Parent.Parent.Types)
@@ -25,7 +25,7 @@ Effects.NAMES = table.freeze({
 	frenzy = "Frenzy",
 	luckyPerfect = "Lucky Strikes",
 	wideWindow = "True Aim",
-	coins = "Gilded",
+	doubleFind = "Gilded",
 	ironWill = "Iron Will",
 })
 
@@ -39,7 +39,7 @@ export type Flat = {
 	frenzyLuck: number,
 	luckyPerfect: number,
 	wideWindow: number,
-	coinBonus: number,
+	doubleFind: number,
 	ironWill: number,
 }
 
@@ -55,7 +55,7 @@ function Effects.flatten(effects: { EffectDef }): Flat
 		frenzyLuck = 1,
 		luckyPerfect = 0,
 		wideWindow = 0,
-		coinBonus = 0,
+		doubleFind = 0,
 		ironWill = 0,
 	}
 	for _, effect in effects do
@@ -75,8 +75,8 @@ function Effects.flatten(effects: { EffectDef }): Flat
 			flat.luckyPerfect += value
 		elseif kind == "wideWindow" then
 			flat.wideWindow += value
-		elseif kind == "coins" then
-			flat.coinBonus += value
+		elseif kind == "doubleFind" then
+			flat.doubleFind = math.clamp(flat.doubleFind + value, 0, 1)
 		elseif kind == "ironWill" then
 			flat.ironWill = math.clamp(flat.ironWill + value, 0, 0.9)
 		end
@@ -114,7 +114,7 @@ function Effects.scale(effect: EffectDef, strength: number): EffectDef
 		out.every = math.max(5, math.floor((effect.every or 30) / math.max(f, 0.05) + 0.5))
 	elseif kind == "ironWill" then
 		out.value = math.min(0.9, round3(value * f))
-	elseif kind == "wideWindow" then
+	elseif kind == "wideWindow" or kind == "doubleFind" then
 		out.value = math.min(1, round3(value * f))
 	else
 		out.value = round3(value * f)
@@ -150,8 +150,8 @@ function Effects.describe(effect: EffectDef): string
 		return `Each Perfect adds {percent(value)} of this hammer's luck to the run.`
 	elseif kind == "wideWindow" then
 		return `Timing windows {percent(value)} wider.`
-	elseif kind == "coins" then
-		return `+{percent(value)} coins.`
+	elseif kind == "doubleFind" then
+		return `{percent(value)} chance to double the materials earned from a break.`
 	elseif kind == "ironWill" then
 		return `Nails bend {percent(value)} less.`
 	end

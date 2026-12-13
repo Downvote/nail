@@ -1,7 +1,7 @@
 --!strict
 -- Everything outside the strike itself: the sidebar down the left edge
--- (Work, Hammer, Materials, Profile), the coin pill, the screens
--- behind each tab, and notices. Every tab but Work blurs the yard behind its
+-- (Work, Hammer, Materials, Profile), the screens behind each tab, and
+-- notices. Every tab but Work blurs the yard behind its
 -- panels, as the references do. A red "!" on the Materials tab marks parts
 -- found since you last looked.
 
@@ -12,7 +12,6 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
-local Format = require(Shared.Logic.Format)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -53,16 +52,6 @@ local NAV_HEIGHT = 2 * NAV_PAD + #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
 -- The pages' content stops above where the references' tab bar was (this
 -- far down the reference): that part of the stage is centred on screen.
 local CONTENT_BOTTOM = 834
--- the coin pill as each reference has it (x0, y0, x1, y1), and whether its
--- rim is the bright gold of Profile
-local COINS: { [string]: { box: { number }, hot: boolean } } = {
-	work = { box = { 1433, 34, 1647, 88 }, hot = true },
-	profile = { box = { 1414, 37, 1643, 92 }, hot = true },
-	hammer = { box = { 1400, 22, 1660, 88 }, hot = false },
-	collection = { box = { 1470, 39, 1648, 83 }, hot = false },
-	missing = { box = { 1470, 39, 1648, 83 }, hot = false },
-	materials = { box = { 1467, 40, 1648, 84 }, hot = false },
-}
 
 local Menu = {}
 
@@ -71,16 +60,12 @@ local menuGui: ScreenGui
 local stageArea: Frame
 local stage: Frame
 local nav: Frame
-local coinPill: Frame
-local coinLabel: TextLabel
-local coinIcon: Frame
 local notice: TextLabel
 local newBadge: Frame
 local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
-local shownCoins = -1 -- -1 until the profile's coins arrive (no pop on join)
 local noticeToken = 0
 local libraryPending = false
 
@@ -196,38 +181,7 @@ local function placeNav()
 	stageArea.Size = UDim2.new(1, -right, 1, 0)
 end
 
-local coinRim: UIGradient? = nil
-
-local function buildCoins()
-	-- a dark pill with a thin gold rim, the coin and the count in pale gold
-	coinPill = UI.new("Frame", {
-		Name = "Coins",
-		AnchorPoint = Vector2.new(1, 0),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.04,
-		BorderSizePixel = 0,
-		Parent = menuGui,
-	}) :: Frame
-	UI.new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromHex("#4A2B28"), Color3.fromHex("#2A1A1A")),
-		Rotation = 90,
-		Parent = coinPill,
-	})
-	Forge.corner(coinPill, 14)
-	coinRim = Forge.goldRim(coinPill, Forge.RIM_HOT, 2.5):FindFirstChildOfClass("UIGradient")
-	UI.new("UIScale", { Parent = coinPill })
-	coinIcon = Forge.icon(Forge.COIN, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = coinPill,
-	})
-	coinLabel = Forge.label({
-		AnchorPoint = Vector2.new(1, 0.5),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = Forge.REF_C.coinText,
-		Text = "0",
-		Parent = coinPill,
-	}, 2)
-
+local function buildNotice()
 	notice = Forge.text({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0.08),
@@ -239,24 +193,6 @@ local function buildCoins()
 		ZIndex = 30,
 		Parent = gui,
 	})
-end
-
--- Puts the coin pill where the open screen's reference has it: measured
--- from the screen's top right, in reference pixels.
-local function placeCoins()
-	local look = COINS[State.tab] or COINS.work
-	local b = look.box
-	local k = Forge.k
-	local w, h = (b[3] - b[1]) * k, (b[4] - b[2]) * k
-	coinPill.Position = UDim2.new(1, -(REF.x1 - b[3]) * k, 0, b[2] * k)
-	coinPill.Size = UDim2.fromOffset(w, h)
-	coinIcon.Position = UDim2.fromOffset(0.575 * h, h / 2)
-	coinIcon.Size = UDim2.fromOffset(0.58 * h, 0.58 * h)
-	coinLabel.Position = UDim2.new(1, -0.28 * h, 0.5, 0)
-	coinLabel.Size = UDim2.new(1, -1.3 * h, 0.68, 0)
-	if coinRim then
-		coinRim.Color = if look.hot then Forge.RIM_HOT else Forge.RIM_PANEL
-	end
 end
 
 -- The pages sit on a stage of the references' shape, as big as fits right
@@ -284,9 +220,6 @@ local function buildPages()
 		local h = stage.AbsoluteSize.Y
 		if h > 0 then
 			Forge.setScale(h / REF.y1)
-		end
-		if coinPill then
-			placeCoins()
 		end
 	end
 	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
@@ -355,9 +288,6 @@ local function styleTabs()
 		end
 		Forge.recolorIcon(tab.icon, ink)
 	end
-	if coinPill then
-		placeCoins()
-	end
 end
 
 local function updateBlur()
@@ -377,18 +307,6 @@ local function layout()
 	end
 	styleTabs()
 	updateBlur()
-end
-
-local function refreshCoins()
-	local coins = State.coins
-	if shownCoins >= 0 and coins > shownCoins then
-		UI.pop(coinPill, 1.12)
-	end
-	if State.profile then
-		shownCoins = coins
-	end
-	coinLabel.Text = Format.number(coins)
-	ProfileCard.refresh()
 end
 
 local function onProfileChanged()
@@ -435,7 +353,7 @@ end
 
 function Menu.init()
 	gui = UI.screen("Menu", 10)
-	-- the tabs, the coin pill and the pages lie out as in the references,
+	-- the tabs and the pages lie out as in the references,
 	-- over the whole screen (the corners the top bar uses stay clear)
 	menuGui = UI.screen("Menus", 9)
 	menuGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
@@ -445,14 +363,13 @@ function Menu.init()
 		else UI.new("BlurEffect", { Name = "MenuBlur", Size = 0, Parent = Lighting })
 	buildPages()
 	buildNav()
-	buildCoins()
+	buildNotice()
 	Forge.flatten(gui) -- no borders inside borders
 	menuGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNav)
 	placeNav()
 
 	State.TabChanged:Connect(layout)
 	State.ProfileChanged:Connect(onProfileChanged)
-	State.CoinsChanged:Connect(refreshCoins)
 	State.Notice:Connect(onNotice)
 	-- A hammer's Creator Store model has arrived: redraw the previews. They
 	-- arrive one by one on join, so redraw once for a burst of them.
@@ -472,7 +389,6 @@ end
 
 function Menu.start()
 	layout()
-	refreshCoins()
 	if State.profile then
 		onProfileChanged()
 	end

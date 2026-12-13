@@ -154,7 +154,6 @@ function Materials.nail(materialId: string): NailDef
 				math.max(material.chance, 1)
 			),
 		bendFactor = Config.NAIL.bendFactor,
-		coinsPerMm = Config.NAIL.coinsPerMm * material.chance ^ Config.MATERIAL_COINS,
 	}
 end
 
