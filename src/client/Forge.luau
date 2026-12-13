@@ -2060,9 +2060,9 @@ end
 
 -- The gold rule under a heading: a line from x0 to x1 at y (reference
 -- pixels, in `parent`) fading out at its far ends, broken in the middle by
--- the crossed hammers at `mid`. `look` sizes it as each reference draws
--- it: the hammers' width, the gap either side of their centre and the
--- line's thickness.
+-- a gold hammer at `mid`. `look` sizes it as each reference draws it: the
+-- hammer's width, the gap either side of its centre and the line's
+-- thickness.
 export type RuleLook = { icon: number?, gap: number?, thick: number? }
 
 function Forge.rule(
@@ -2102,7 +2102,15 @@ function Forge.rule(
 		segment(x0, mid - gap, true, false)
 		segment(mid + gap, x1, false, true)
 		local r = icon / 2
-		Forge.refIcon("crossedHammers", box, mid - r, y - r, mid + r, y + r, { Parent = parent })
+		Forge.refIcon(
+			"hammer",
+			box,
+			mid - r,
+			y - r,
+			mid + r,
+			y + r,
+			{ Color = Forge.ICON_GOLD, Parent = parent }
+		)
 	else
 		segment(x0, x1, true, true)
 	end

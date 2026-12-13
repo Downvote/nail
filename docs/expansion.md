@@ -1282,6 +1282,8 @@ Requests:
    gold stars: rounded, yellow at the top fading to orange, a pale rim
    round the outside, a soft light across the top, no dark outline)
 5. "avoid inside outlines" (with a picture of the stacked cubes icon)
+6. "make the black parts lighter. also, replace the hammers icon with the
+   normal hammer icon" (with a picture of the profile and lock icons)
 
 What changed:
 
@@ -1303,16 +1305,21 @@ What changed:
     a gap: the cubes' faces are light, mid and deep; the clover's side
     leaves and the crossed hammers' back hammer are a shade deeper; the
     target's rings alternate.
-  - Cut-outs (the keyhole, the door, the socket's hole) show the
-    background, with no rim round them.
-  - Only separate objects stand apart with a clear gap: the head above
-    the shoulders, the small sparkle.
+  - Holes (the keyhole, the door, the mouse wheel, the socket's hole) are
+    a deeper tone of the icon's own colour, never the background
+    (request 6), with no rim round them.
+  - The gap under the profile's head is the same deeper tone: the
+    shoulders rise behind the head, so head and shoulders make one
+    silhouette with a deep crescent between them (request 6).
 - How it works: each atlas glyph has two cells. The base cell (fill and
   shadow) is tinted the icon's colour. The rim-and-light cell is tinted a
   lighter shade of it (`Icons.rimOf`), because a tint can only darken.
   So callers pass just the colour.
-- The crossed hammers have smaller heads and longer handles, at ±40°, so
-  they read as an X.
+- The Hammers tile shows the single hammer, not the crossed pair
+  (request 6). *call*: the gold rule under the screen headings has the
+  same single hammer in its middle, in the icon gold, instead of the
+  crossed-hammers picture. The crossed-hammers glyph and picture are
+  left out of the atlas.
 - *call*: icons on gold and green buttons take the light lettering colour
   with the derived pale rim (the soft shadow keeps them clear of the
   gold). The old dark accents would have darkened the top light.
@@ -1377,5 +1384,5 @@ What changed:
 - The star-style icons have only been seen in offline renders of the
   atlas, tinted the way the game tints them. They have not been seen in
   Studio; the restored STRIKE/AUTO buttons haven't either. The new atlas
-  (127540684859965) was in moderation review when uploaded; until it
+  (129448904352878) was in moderation review when uploaded; until it
   passes, the icons show blank.

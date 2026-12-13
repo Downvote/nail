@@ -7,10 +7,10 @@
 //       outside, a soft light across the top and a soft shadow, in cells of
 //       112 px. Each has a base cell (shadow and fill, which the game tints
 //       the icon's colour through ImageColor3) and an accent cell (the rim
-//       and the light, tinted a lighter shade of it). Nothing is drawn
-//       inside a shape: where parts overlap (crossed hammers, stacked cubes)
-//       or need a hole (a keyhole), the shape is cut away so the background
-//       shows through.
+//       and the light, tinted a lighter shade of it). No line is drawn
+//       inside a shape: parts (stacked cubes, a clover's leaves) differ by
+//       tone, and holes (a keyhole) and the gaps between separate parts
+//       are a deeper tone of the same colour, never the background.
 //     - icons cut out of the UI references (tools/icons/crop_refs.py writes
 //       them to assets/icons/<name>.png): fixed-colour pictures the game
 //       shows as they are, or, for the few marked "tint", white-ish ones it
@@ -93,11 +93,14 @@ const FALLBACK = {
 	chestWhite: ["chest", "#FFF8EC", "#F0AC4C"],
 };
 const RIM = 0.78; // half the rim's width (grid units, 24 to the icon): it runs this far out and in
+// how much deeper than the fill holes and the gaps between separate parts
+// are (a deeper tone of the icon's colour, never the background)
+const DEEP = 0.4;
 const FIT = 21.5; // a fitted icon's longer side (grid units)
 // The cut-out icons the game still shows; the rest stay in assets/icons but
 // out of the atlas, leaving room for bigger glyph cells.
 const CROPS_USED = new Set([
-	"arrowDown", "badgeProfile", "checkGreen", "chestGold", "coin", "crossedHammers",
+	"arrowDown", "badgeProfile", "checkGreen", "chestGold", "coin",
 	"hammerFind", "hammerGold", "sparkleGold", "starBig",
 ]);
 
@@ -187,8 +190,8 @@ function sparkle(cx, cy, r) {
 }
 
 // Items: a filled shape, a stroked band (both in the icon's one colour), and
-// cut-outs: a `hole` or a `slit` (a stroked cut) that leaves the background
-// showing through, with no outline round it.
+// a `hole` or a `slit` (a stroked hole), drawn in the deep tone (DEEP) with
+// no rim round it.
 const fill = (cmds) => ({ kind: "fill", cmds, T: ID });
 const band = (cmds, w) => ({ kind: "line", cmds, w, T: ID });
 const hole = (cmds) => ({ kind: "hole", cmds, T: ID });
@@ -198,8 +201,8 @@ const shade = (cmds, amount) => ({ kind: "shade", cmds, amount, T: ID });
 const glint = (cmds, amount) => ({ kind: "glint", cmds, amount, T: ID });
 // A group is a list of items. Every group is one colour and the rim only
 // runs round the outside of the whole icon: never a line inside it. A group
-// made with `apart(gap, items)` is a separate object, cut free of the groups
-// before it by a clear gap (a head above the shoulders, a small sparkle). A
+// made with `apart(gap, items)` is a separate object, set off from the groups
+// before it by a gap in the deep tone (a head above the shoulders). A
 // group made with `layer(items)` lies on the groups before it as part of
 // the same silhouette, told apart only by its tones (the front hammer of a
 // crossed pair, the rings of a target).
@@ -269,15 +272,6 @@ function sledge(half = 9.6, end = 25) {
 
 const ICONS = {
 	hammer: { groups: turn(rot(45), [sledge()]), fit: 22.5 },
-	// two hammers crossed at the middle of their handles, heads up and apart:
-	// one silhouette, the one behind a shade deeper
-	hammers: {
-		groups: [
-			...turn(chain(move(0, -7), rot(-40)), [[...sledge(6.6, 30), ...sledge(6.6, 30).map((it) => shade(it.cmds, 0.2))]]),
-			...turn(chain(move(0, -7), rot(40)), [layer(sledge(6.6, 30))]),
-		],
-		fit: 23,
-	},
 	nail: {
 		groups: turn(rot(22), [[
 			fill(poly([[10.2, 5.4], [13.8, 5.4], [13.8, 19], [12, 25.4], [10.2, 19]], [0, 0, 0.6, 0.35, 0.6])),
@@ -287,7 +281,9 @@ const ICONS = {
 	},
 	profile: {
 		groups: [
-			[fill(svgPath("M 3.4 21.2 C 3.4 16.2 7.2 13 12 13 C 16.8 13 20.6 16.2 20.6 21.2 Q 20.6 22.4 19.4 22.4 H 4.6 Q 3.4 22.4 3.4 21.2 Z"))],
+			// the shoulders rise behind the head, so the gap under it is a
+			// deep-toned crescent inside one silhouette
+			[fill(svgPath("M 3.4 21.2 C 3.4 15.4 7.2 11.4 12 11.4 C 16.8 11.4 20.6 15.4 20.6 21.2 Q 20.6 22.4 19.4 22.4 H 4.6 Q 3.4 22.4 3.4 21.2 Z"))],
 			apart(1.2, [fill(circle(12, 7.4, 4.8))]),
 		],
 		fit: 21,
@@ -441,10 +437,10 @@ const ICONS = {
 // top and a soft shadow under it; nothing drawn inside the shape. Two cells:
 //   base    the shadow and the fill (the game tints it the icon's colour)
 //   accent  the rim and the top light (tinted a lighter shade of it)
-// Both go through one mask that clears the cut-outs and the gaps. The rim
-// is worked out from the finished silhouette (how far each pixel is from
-// its outside edge), so it follows only the outside: never the seams
-// between the parts an icon is built from, nor the edges of its cut-outs.
+// Holes and gaps are a deeper tone of the fill. The rim is worked out from
+// the finished silhouette (how far each pixel is from its outside edge), so
+// it follows only the outside: never the seams between the parts an icon
+// is built from, nor the edges of its holes.
 // ---------------------------------------------------------------------------
 const DEFS = `
 <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.6"/></filter>
@@ -482,45 +478,41 @@ function iconSvgs(icon) {
 	const all = groups.flatMap(shapes);
 	const n = (iconSvgs.n = (iconSvgs.n || 0) + 1);
 	const masks = [];
-	// what shows (white) and what is cut away (black)
-	const keep = [`<rect ${FULL} fill="#FFFFFF"/>`];
-	groups.forEach((g, i) => {
-		if (g.gap && i > 0) {
-			// the gap round this group, where it lies over the groups before it
-			const under = `u${n}_${i}`;
+	// the gap round a group made with `apart`, where it lies over the groups
+	// before it
+	const gapSvg = (g, i, paint) => {
+		if (!g.gap || i === 0) return "";
+		const under = `u${n}_${i}`;
+		if (!masks.some((m) => m.startsWith(`<mask id="${under}"`))) {
 			masks.push(`<mask id="${under}" maskUnits="userSpaceOnUse" ${FULL}>` +
 				groups.slice(0, i).flatMap(shapes).map((it) => shapeSvg(it, "#FFFFFF", 2 * RIM)).join("") + `</mask>`);
-			keep.push(`<g mask="url(#${under})">${shapes(g).map((it) => edgeSvg({ ...it, kind: it.kind === "line" ? "line" : "fill" }, 2 * (g.gap + RIM), "#000000")).join("")}</g>`);
 		}
-		keep.push(shapes(g).map((it) => shapeSvg(it, "#FFFFFF", 2 * RIM)).join(""));
-		keep.push(cuts(g).map((it) => shapeSvg(it, "#000000")).join(""));
-	});
-	masks.push(`<mask id="k${n}" maskUnits="userSpaceOnUse" ${FULL}>${keep.join("")}</mask>`);
+		return `<g mask="url(#${under})">${shapes(g).map((it) => edgeSvg({ ...it, kind: it.kind === "line" ? "line" : "fill" }, 2 * (g.gap + RIM), paint)).join("")}</g>`;
+	};
 
-	// the silhouette the rim is worked out from: the shapes, grown to the
-	// rim's outer edge, less the gaps but with the cut-outs filled in
-	const hull = [];
-	groups.forEach((g, i) => {
-		if (g.gap && i > 0) {
-			hull.push(`<g mask="url(#u${n}_${i})">${shapes(g).map((it) => edgeSvg({ ...it, kind: it.kind === "line" ? "line" : "fill" }, 2 * (g.gap + RIM), "#000000")).join("")}</g>`);
-		}
-		hull.push(shapes(g).map((it) => shapeSvg(it, "#FFFFFF", 2 * RIM)).join(""));
-	});
-	masks.push(`<mask id="h${n}" maskUnits="userSpaceOnUse" ${FULL}><rect ${FULL} fill="#000000"/>${hull.join("")}</mask>`);
-	// the top light, over the fill
+	// the silhouette the rim is worked out from: every shape, grown to the
+	// rim's outer edge (gaps and holes are inside it, so they get no rim)
+	masks.push(`<mask id="h${n}" maskUnits="userSpaceOnUse" ${FULL}><rect ${FULL} fill="#000000"/>${all.map((it) => shapeSvg(it, "#FFFFFF", 2 * RIM)).join("")}</mask>`);
+	// where the top light falls: the shapes, less the deep gaps and holes
 	const sil = `s${n}`;
-	masks.push(`<mask id="${sil}" maskUnits="userSpaceOnUse" ${FULL}>${all.map((it) => shapeSvg(it, "#FFFFFF")).join("")}</mask>`);
+	masks.push(`<mask id="${sil}" maskUnits="userSpaceOnUse" ${FULL}>${all.map((it) => shapeSvg(it, "#FFFFFF")).join("")}` +
+		groups.map((g, i) => gapSvg(g, i, "#000000") + cuts(g).map((it) => shapeSvg(it, "#000000")).join("")).join("") + `</mask>`);
 
-	const wrap = (inner, px = ICON_CELL, mask = `k${n}`) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28" width="${px}" height="${px}" style="display:block">` +
-		`<defs>${DEFS}${masks.join("")}</defs><g mask="url(#${mask})">${inner}</g></svg>`;
+	const wrap = (inner, px = ICON_CELL, mask = null) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28" width="${px}" height="${px}" style="display:block">` +
+		`<defs>${DEFS}${masks.join("")}</defs>${mask ? `<g mask="url(#${mask})">${inner}</g>` : inner}</svg>`;
 	const tones = (g, kind, paint) => g.filter((it) => it.kind === kind)
 		.map((it) => `<path d="${pathD(it.cmds, it.T)}" fill="${paint}" fill-opacity="${it.amount}"/>`).join("");
-	// each group painted over the ones before it: its fill (out to the rim,
-	// so no seam shows between parts; a layer only just past its own edge,
-	// so it keeps the tones under it), then its shades
+	const deep = (inner) => (inner ? `<g opacity="${DEEP}">${inner}</g>` : "");
+	// each group painted over the ones before it: the gap round it in the
+	// deep tone, its fill (out to the rim, so no seam shows between parts; a
+	// layer only just past its own edge, so it keeps the tones under it),
+	// its shades, then its holes in the deep tone
 	const base = wrap(
 		`<g transform="translate(0 1.1)" opacity="0.45" filter="url(#soft)">${all.map((it) => shapeSvg(it, "#0E0604", 2 * RIM + 0.4)).join("")}</g>` +
-		groups.map((g) => shapes(g).map((it) => shapeSvg(it, "url(#deep)", g.joined ? 0.2 : 2 * RIM)).join("") + tones(g, "shade", "#000000")).join(""),
+		groups.map((g, i) => deep(gapSvg(g, i, "#000000")) +
+			shapes(g).map((it) => shapeSvg(it, "url(#deep)", g.joined ? 0.2 : 2 * RIM)).join("") +
+			tones(g, "shade", "#000000") +
+			deep(cuts(g).map((it) => shapeSvg(it, "#000000")).join(""))).join(""),
 	);
 	// the accent cell, given the rim as a picture (see rimPictures)
 	const accent = (rim) => wrap(groups.map((g) => tones(g, "glint", "#FFFFFF")).join("") +

@@ -30,7 +30,7 @@ type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 -- each tab a tile: its icon over its word
 local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "nail" },
-	{ id = "hammers", label = "Hammers", icon = "hammers" },
+	{ id = "hammers", label = "Hammers", icon = "hammer" },
 	{ id = "profile", label = "Profile", icon = "profile" },
 }
 local BLUR_SIZE = 18

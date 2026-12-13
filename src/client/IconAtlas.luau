@@ -30,179 +30,167 @@ local IconAtlas = {
 			accent = { x = 244, y = 0, size = 112 },
 			glyph = true,
 		},
-		hammers = {
+		nail = {
 			base = { x = 358, y = 0, size = 112 },
 			accent = { x = 472, y = 0, size = 112 },
 			glyph = true,
 		},
-		nail = {
+		profile = {
 			base = { x = 586, y = 0, size = 112 },
 			accent = { x = 700, y = 0, size = 112 },
 			glyph = true,
 		},
-		profile = {
+		clover = {
 			base = { x = 814, y = 0, size = 112 },
 			accent = { x = 0, y = 130, size = 112 },
 			glyph = true,
 		},
-		clover = {
+		cubes = {
 			base = { x = 114, y = 130, size = 112 },
 			accent = { x = 228, y = 130, size = 112 },
 			glyph = true,
 		},
-		cubes = {
+		partHead = {
 			base = { x = 342, y = 130, size = 112 },
 			accent = { x = 456, y = 130, size = 112 },
 			glyph = true,
 		},
-		partHead = {
+		partHandle = {
 			base = { x = 570, y = 130, size = 112 },
 			accent = { x = 684, y = 130, size = 112 },
 			glyph = true,
 		},
-		partHandle = {
+		partSocket = {
 			base = { x = 798, y = 130, size = 112 },
 			accent = { x = 912, y = 130, size = 112 },
 			glyph = true,
 		},
-		partSocket = {
+		crosshair = {
 			base = { x = 0, y = 244, size = 112 },
 			accent = { x = 114, y = 244, size = 112 },
 			glyph = true,
 		},
-		crosshair = {
+		spark4 = {
 			base = { x = 228, y = 244, size = 112 },
 			accent = { x = 342, y = 244, size = 112 },
 			glyph = true,
 		},
-		spark4 = {
+		star = {
 			base = { x = 456, y = 244, size = 112 },
 			accent = { x = 570, y = 244, size = 112 },
 			glyph = true,
 		},
-		star = {
+		lock = {
 			base = { x = 684, y = 244, size = 112 },
 			accent = { x = 798, y = 244, size = 112 },
 			glyph = true,
 		},
-		lock = {
+		close = {
 			base = { x = 912, y = 244, size = 112 },
 			accent = { x = 0, y = 358, size = 112 },
 			glyph = true,
 		},
-		close = {
+		back = {
 			base = { x = 114, y = 358, size = 112 },
 			accent = { x = 228, y = 358, size = 112 },
 			glyph = true,
 		},
-		back = {
+		down = {
 			base = { x = 342, y = 358, size = 112 },
 			accent = { x = 456, y = 358, size = 112 },
 			glyph = true,
 		},
-		down = {
+		plus = {
 			base = { x = 570, y = 358, size = 112 },
 			accent = { x = 684, y = 358, size = 112 },
 			glyph = true,
 		},
-		plus = {
+		arrowBack = {
 			base = { x = 798, y = 358, size = 112 },
 			accent = { x = 912, y = 358, size = 112 },
 			glyph = true,
 		},
-		arrowBack = {
+		mouse = {
 			base = { x = 0, y = 472, size = 112 },
 			accent = { x = 114, y = 472, size = 112 },
 			glyph = true,
 		},
-		mouse = {
+		tap = {
 			base = { x = 228, y = 472, size = 112 },
 			accent = { x = 342, y = 472, size = 112 },
 			glyph = true,
 		},
-		tap = {
+		flag = {
 			base = { x = 456, y = 472, size = 112 },
 			accent = { x = 570, y = 472, size = 112 },
 			glyph = true,
 		},
-		flag = {
+		home = {
 			base = { x = 684, y = 472, size = 112 },
 			accent = { x = 798, y = 472, size = 112 },
 			glyph = true,
 		},
-		home = {
+		impact = {
 			base = { x = 912, y = 472, size = 112 },
 			accent = { x = 0, y = 586, size = 112 },
 			glyph = true,
 		},
-		impact = {
+		target = {
 			base = { x = 114, y = 586, size = 112 },
 			accent = { x = 228, y = 586, size = 112 },
 			glyph = true,
 		},
-		target = {
+		sparkle = {
 			base = { x = 342, y = 586, size = 112 },
 			accent = { x = 456, y = 586, size = 112 },
 			glyph = true,
 		},
-		sparkle = {
-			base = { x = 570, y = 586, size = 112 },
-			accent = { x = 684, y = 586, size = 112 },
-			glyph = true,
-		},
 		arrowDown = {
-			base = { x = 798, y = 586, size = 112 },
+			base = { x = 570, y = 586, size = 112 },
 			fixed = true,
 			fallback = "arrowdown",
 			color = "#F5B93F",
 			accentColor = "#F5B93F",
 		},
 		badgeProfile = {
-			base = { x = 912, y = 586, size = 112 },
+			base = { x = 684, y = 586, size = 112 },
 			fixed = true,
 			fallback = "profile",
 			color = "#FFE2A0",
 			accentColor = "#F5B93F",
 		},
 		checkGreen = {
-			base = { x = 570, y = 700, size = 80 },
+			base = { x = 228, y = 700, size = 80 },
 			fixed = true,
 			fallback = "check",
 			color = "#6CCB3A",
 			accentColor = "#6CCB3A",
 		},
 		chestGold = {
-			base = { x = 0, y = 700, size = 112 },
+			base = { x = 798, y = 586, size = 112 },
 			fixed = true,
 			fallback = "chest",
 			color = "#FFE2A0",
 			accentColor = "#F0AC4C",
 		},
 		coin = { base = { x = 0, y = 0, size = 128 }, fixed = true, fallback = "coin" },
-		crossedHammers = {
-			base = { x = 114, y = 700, size = 112 },
-			fixed = true,
-			fallback = "hammers",
-			color = "#FFF0C8",
-			accentColor = "#F5B93F",
-		},
-		hammerFind = { base = { x = 652, y = 700, size = 80 }, fallback = "hammer" },
+		hammerFind = { base = { x = 310, y = 700, size = 80 }, fallback = "hammer" },
 		hammerGold = {
-			base = { x = 228, y = 700, size = 112 },
+			base = { x = 912, y = 586, size = 112 },
 			fixed = true,
 			fallback = "hammer",
 			color = "#FFE2A0",
 			accentColor = "#F5B93F",
 		},
 		sparkleGold = {
-			base = { x = 342, y = 700, size = 112 },
+			base = { x = 0, y = 700, size = 112 },
 			fixed = true,
 			fallback = "sparkle",
 			color = "#F5C93F",
 			accentColor = "#FFF0A0",
 		},
 		starBig = {
-			base = { x = 456, y = 700, size = 112 },
+			base = { x = 114, y = 700, size = 112 },
 			fixed = true,
 			fallback = "star",
 			color = "#F5B93F",
