@@ -8,9 +8,15 @@ hammer models should use this instead", and then "Uss the basic hammer you
 make as a reference as to how the meshy hammer models should be remodelled
 to be simpler and without artifacts, while still keeping the details."
 
-Each of the 39 is a sheet hammer drawn again as clean low-poly parts
-(hammerkit.py, after basic.py). Every material's hammer is one of them, its
-base, changed to fit it:
+and "You can use the meshy models, but just fix the certain strange parts
+like gears not looking like gears, and broken details etc, then repaint
+them", "You can use the socket and handle made by meshy too".
+
+Each of the 39 is its Meshy model cleaned up and repainted
+(sheet_remesh.py: mirrored, pressed flat, broken details cut away and made
+again as kit parts, Meshy's colours read into the sheet's regions and
+painted as hammerkit.py paints, after basic.py), on Meshy's handle. Every
+material's hammer is one of them, its base, changed to fit it:
 
   base     the sheet hammer whose theme suits the material: words in its
            id or name (THEMES), its kind (Shared.Config), its colour near
@@ -21,18 +27,15 @@ base, changed to fit it:
            base's crystals or shards in the material's colour too, where
            they are the material (CRYSTAL); flowers, leaves, mushrooms,
            water and gold trim as the sheet has them;
-  shape    the block head a little longer or shorter, taller, deeper,
-           with bigger or smaller ends and bevels (drawn from the id), so
-           no two hammers off one base are alike;
+  scale    the head a little longer or shorter, deeper, taller (drawn
+           from the id), so no two hammers off one base are alike;
   glow     the base's round gems lit in the material's glow colour where
            the material glows (its slab, assets/maps/slabs/slabs.json),
-           otherwise gems of its own colour, unlit; a glowing material on a
-           base without gems gets a round gem on each striking face.
-           Nothing else glows.
+           otherwise gems of its own colour, unlit. Nothing else glows.
 
-No socket: the game seats one of its own where the handle comes out of
-the head (sockets.py measure finds it). The handle runs on up into the
-head.
+No socket: the game seats one where the handle comes out of the head,
+Meshy's socket of the socket material's base (sockets.py). The handle runs
+a little way up into the head.
 
 It writes the hammers as meshy_import.py does (out/meshy<k>.fbx,
 out/meshy.json, assets/maps/hammers/MeshyHammer_<id>_*.png: the names stay
@@ -59,7 +62,8 @@ from PIL import Image, ImageDraw
 import meshy_import as mi  # noqa: E402  (puts tools/maps on the path)
 import sheet_hammers as sh  # noqa: E402
 import hammerkit as kit  # noqa: E402
-from hammerkit import ACCENT, END, GEM2, HEAD, SHAFT, TRIM, Block, Paint  # noqa: E402
+import sheet_remesh as sr  # noqa: E402
+from hammerkit import ACCENT, END, GEM, GEM2, HEAD, SHAFT, Paint  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
@@ -92,21 +96,16 @@ THEMES = {
                                           "lotus", "lily")),
     "thornhammer": (("wood", "organic"), ("thorn", "bramble", "briar", "root", "bark", "hex", "witch", "haunt",
                                           "spine", "ebon", "thicket") + TREES),
-    "runichammer": (("stone", "gem", "metal"), ("rune", "glyph", "sigil", "arcane", "enchant", "spell", "mystic",
-                                                "magic", "ward", "axiom", "lore")),
-    "astralhammer": (("cosmic",), ("astral", "planet", "orbit", "cosmic", "galaxy", "nebula", "universe", "world",
-                                   "aether")),
+    "runichammer": (("stone", "gem", "metal"), ("rune", "sigil", "arcane", "ward", "axiom", "lore")),
     "voidhammer": (("cosmic",), ("void", "null", "rift", "antimatter", "blackhole", "nothing", "entropy",
                                  "singular", "seam")),
-    "gearhammer": (("metal",), ("gear", "cog", "iron", "steel", "mech", "alloy")),
-    "steamhammer": (("metal",), ("steam", "boiler", "kettle", "pressure", "smog")),
     "corehammer": (("elemental", "cosmic", "metal"), ("core", "reactor", "energy", "plasma", "heart", "pulse")),
-    "knighthammer": (("metal",), ("knight", "guard", "oath", "shield", "silver", "valor", "templar", "paladin",
+    "knighthammer": (("metal",), ("knight", "guard", "oath", "shield", "valor", "templar", "paladin",
                                   "honor")),
     "palacehammer": (("stone", "gem"), ("palace", "marble", "alabaster", "pearl", "rose", "shrine", "pillar",
                                         "ivory", "porcelain")),
-    "sovereignhammer": (("metal", "gem"), ("gold", "royal", "crown", "king", "queen", "regal", "imperial",
-                                           "emperor", "sovereign", "aurum", "gilded")),
+    "sovereignhammer": (("metal", "gem"), ("royal", "crown", "king", "queen", "regal", "imperial",
+                                           "emperor", "sovereign")),
     "stellarhammer": (("cosmic",), ("star", "stellar", "nova", "comet", "meteor", "constellation", "quasar")),
     "lunarhammer": (("cosmic", "stone"), ("moon", "lunar", "night", "crescent", "tidal")),
     "solarhammer": (("cosmic", "elemental"), ("sun", "solar", "dawn", "day", "light", "radiant", "noon",
@@ -129,23 +128,80 @@ THEMES = {
     "shadowvoidhammer": (("cosmic", "elemental"), ("nightmare", "curse", "wraith", "dread", "phantom", "ghost",
                                                    "soul", "spirit", "wisp", "omen")),
     "eclipsehammer": (("cosmic",), ("eclipse", "oblivion", "doom", "end", "chaos", "last")),
-    "brasshammer": (("metal",), ("brass", "copper", "bronze", "tin", "pewter", "nickel", "zinc")),
+    "brasshammer": (("metal",), ("brass", "tin", "pewter", "nickel", "zinc")),
     "clockworkhammer": (("metal",), ("clock", "time", "chrono", "pendulum", "hour", "now", "moment", "aeon")),
-    "industrialhammer": (("metal", "stone"), ("industrial", "factory", "rust", "scrap", "machine", "concrete",
-                                              "anvil", "lead")),
     "myceliumhammer": (("organic", "wood"), ("mycelium", "fungus", "fungal", "shroom", "mushroom", "truffle")),
-    "sporehammer": (("organic",), ("spore", "mold", "glowcap", "puff", "slime")),
+    "sporehammer": (("organic",), ("spore", "mold", "glowcap", "puff")),
     "grovehammer": (("wood", "organic"), ("grove", "forest", "tree", "leaf", "elder", "sap", "living", "bonsai",
                                           "druid")),
-    "sandstonehammer": (("stone",), ("sand", "desert", "dune", "clay", "terracotta", "brick", "sphinx",
-                                     "adobe", "ochre", "loam")),
-    "relichammer": (("stone", "metal", "gem"), ("relic", "ancient", "temple", "ruin", "artifact", "fossil",
-                                                "bone", "tomb", "idol", "tusk")),
+    "relichammer": (("stone", "metal", "gem"), ("relic", "artifact", "tomb", "idol")),
     "oasishammer": (("stone", "organic"), ("oasis", "palm", "mirage", "honey", "amber", "silk", "leather", "hide", "fur")),
+    # the generic themes (reference/generic_themes.png); the dropped bases' words went to them
+    "classichammer": (("stone", "metal"), ("classic", "plain", "basic", "common", "granite", "cobble", "pebble",
+                                           "boulder")),
+    "ruggedhammer": (("stone", "wood"), ("rugged", "crag", "canyon", "cliff", "mesa", "clay", "terracotta", "brick",
+                                         "ochre", "loam", "bedrock")),
+    "rivethammer": (("metal", "stone"), ("rivet", "industrial", "factory", "rust", "scrap", "machine", "concrete",
+                                         "gear", "cog", "mech", "bolt", "girder")),
+    "tribalhammer": (("wood", "organic"), ("tribal", "totem", "tiki", "savanna", "shaman", "hunter", "spear", "drum")),
+    "nomadhammer": (("organic", "stone"), ("nomad", "sand", "desert", "dune", "caravan", "sphinx", "adobe",
+                                           "wander", "camel", "carpet")),
+    "coastalhammer": (("elemental", "stone", "organic"), ("coast", "shore", "beach", "harbor", "harbour", "pier",
+                                                          "sailor", "gull", "driftwood", "salt", "seaglass")),
+    "arctichammer": (("elemental", "gem"), ("arctic", "polar", "tundra", "permafrost", "yeti", "icicle", "blizzard",
+                                            "floe")),
+    "toxichammer": (("organic", "elemental"), ("toxic", "poison", "venom", "acid", "sludge", "ooze", "slime", "bile",
+                                               "plague", "waste")),
+    "magichammer": (("gem", "cosmic"), ("magic", "spell", "wand", "wizard", "enchant", "mana", "charm")),
+    "mystichammer": (("cosmic", "gem"), ("mystic", "astral", "planet", "orbit", "cosmic", "galaxy", "nebula",
+                                         "universe", "aether", "dream", "fate")),
+    "divinehammer": (("gem", "cosmic", "metal"), ("divine", "holy", "angel", "heaven", "celestial", "seraph",
+                                                  "saint", "grace", "bless", "halo", "ethereal")),
+    "darkhammer": (("stone", "metal", "cosmic"), ("dark", "grim", "raven", "crow", "bat", "sinister", "murk")),
+    "bonehammer": (("organic", "stone"), ("bone", "skull", "fossil", "tusk", "skeleton", "marrow", "horn", "fang",
+                                          "claw", "dino")),
+    "glyphhammer": (("stone", "gem"), ("glyph", "cipher", "script", "letter", "ink", "codex", "scroll", "tablet")),
+    "gildedhammer": (("metal",), ("gilded", "gilt", "treasure", "coin", "fortune", "luxury", "midas", "bullion",
+                                  "electrum")),
+    "ancienthammer": (("stone",), ("ancient", "ruin", "temple", "maze", "labyrinth", "pyramid", "primeval",
+                                   "petrified")),
+    "civichammer": (("stone", "metal"), ("civic", "city", "town", "market", "guild", "merchant", "banner", "plaza",
+                                         "street")),
+    "outlawhammer": (("wood", "metal"), ("outlaw", "bandit", "rogue", "pirate", "thief", "frontier", "barbed",
+                                         "spiked")),
+    "militaryhammer": (("metal",), ("military", "soldier", "army", "legion", "war", "battle", "tank", "command",
+                                    "captain")),
+    "forgedhammer": (("metal", "elemental"), ("forge", "smith", "furnace", "kiln", "slag", "steam", "boiler",
+                                              "kettle", "pressure", "smog", "anvil")),
+    # the material themes (reference/material_themes.png)
+    "woodhammer": (("wood",), ("wood", "plank", "lumber", "board", "log")),
+    "stonehammer": (("stone",), ("stone", "rock", "gravel")),
+    "metalhammer": (("metal",), ("metal", "steel", "alloy", "chrome")),
+    "bronzehammer": (("metal",), ("bronze", "copper")),
+    "ironhammer": (("metal",), ("iron", "cast", "wrought", "lead")),
+    "silverhammer": (("metal",), ("silver", "platinum", "mithril", "mercury")),
+    "goldhammer": (("metal",), ("gold", "aurum")),
+    "crystalhammer": (("gem",), ("crystal", "shard", "amethyst")),
+    "icehammer": (("elemental", "gem"), ("ice", "frozen", "glacier")),
+    "firehammer": (("elemental",), ("fire", "blaze", "burn")),
+    "naturehammer": (("organic", "wood"), ("nature", "moss", "fern", "herb", "wild")),
+    "hornhammer": (("organic",), ("horn", "antler", "ivory")),
+    "onyxhammer": (("stone", "gem"), ("onyx", "obsidian", "jet")),
+    "aetherhammer": (("cosmic", "gem"), ("aether", "ether", "breeze")),
+    "shadowhammer": (("cosmic",), ("shadow", "shade", "gloom")),
+    "lighthammer": (("cosmic", "elemental"), ("light", "radiant", "holy", "white")),
+    "arcanehammer": (("gem", "cosmic"), ("arcane", "sorcer", "mana")),
+    "rimehammer": (("elemental", "gem"), ("rime", "frost", "hoar", "snow")),
+    "sandhammer": (("stone",), ("sandstone", "sand")),
+    "lavahammer": (("elemental", "stone"), ("lava", "magma", "molten")),
+    "trenchhammer": (("elemental", "organic"), ("abyssal", "trench", "deep")),
+    "celestialhammer": (("cosmic",), ("celestial", "star", "cosmos", "constellation")),
+    "nullhammer": (("cosmic",), ("void", "null", "hole")),
+    "runestonehammer": (("stone", "gem"), ("runestone", "rune", "runic")),
 }
 # bases whose crystals or shards are the material itself
 CRYSTAL = {"frosthammer", "quartzhammer", "prismhammer", "geodehammer", "obsidianhammer", "emberhammer",
-           "stormhammer"}
+           "stormhammer", "rimehammer"}
 FINISH = {  # a kind's roughness and metalness
     "metal": (0.36, 0.78), "gem": (0.22, 0.0), "wood": (0.72, 0.0), "organic": (0.66, 0.0),
     "stone": (0.62, 0.0), "cosmic": (0.42, 0.1), "elemental": (0.48, 0.05),
@@ -225,22 +281,11 @@ def ramp(hexc: str, kind: str, lift: float = 0.0, sat: float = 1.0, glow: float 
                  _hex((max(L * 0.4, 12), a * 0.9, b * 0.9 - 6)), rough, metal, glow)
 
 
-def shape_of(hid: str) -> dict:
-    """The block head's make, drawn from the id."""
-    r = np.random.default_rng(zlib.crc32(hid.encode()))
-    return {"length": float(r.uniform(2.3, 2.5)), "h": float(r.uniform(0.72, 0.8)),
-            "depth": float(r.uniform(0.9, 1.02)), "end": float(r.uniform(0.5, 0.64)),
-            "end_c": float(r.uniform(0.14, 0.22)), "face_bevel": float(r.uniform(0.12, 0.2))}
-
-
-def _shaped(shape: dict):
-    """Set the sheet module's block heads to this make (the designs read
-    them when they build)."""
-    sh.B = Block(**shape)
-    sh.B1 = Block(band=TRIM, **shape)
-    sh.T1 = Block(ends=END, band=TRIM, **shape)
-    sh.STONE_END = Block(ends=END, band=TRIM, sides=(-1,), body=False, **shape)
-    sh.BODY_X0 = -(sh.STONE_END.length / 2 - sh.STONE_END.end) + 0.04
+def scale_of(hid: str) -> tuple[float, float, float]:
+    """The head's make, drawn from the id: a little longer or shorter,
+    deeper or shallower, taller or lower than its base's (x, y, z)."""
+    r = np.random.default_rng(zlib.crc32(("scale:" + hid).encode()))
+    return (float(r.uniform(0.95, 1.05)), float(r.uniform(0.92, 1.06)), float(r.uniform(0.94, 1.06)))
 
 
 def design_for(hid: str, info: dict, base_id: str) -> kit.Design:
@@ -259,43 +304,21 @@ def design_for(hid: str, info: dict, base_id: str) -> kit.Design:
     if base_id in CRYSTAL and ACCENT in pal:
         pal[ACCENT] = ramp(info["hex"], "gem", lift=14, sat=1.1)
     if lit:
-        pal[GEM2] = ramp(_hex(_lab(tint) * [0, 1, 1] + [72, 0, 0]), "gem", glow=1.0)
+        # its round gems lit in its glow (the base's own gems, where it has
+        # no second kind)
+        pal[GEM2 if GEM2 in pal else GEM] = ramp(_hex(_lab(tint) * [0, 1, 1] + [72, 0, 0]), "gem", glow=1.0)
     elif GEM2 in pal:
         pal[GEM2] = ramp(info["hex"], "gem", lift=12, sat=1.2)
     d.palette = pal
     d.tint, d.strength = (tuple(float(c) for c in tint), max(float(strength), 1.0)) if lit else ((1.0, 1.0, 1.0), 0.0)
     d.warm = kit.WARM
-    build = base.build
-    shape = shape_of(hid)
-    has_gem = GEM2 in base.palette
-
-    def built(m, dd):
-        _shaped(shape)
-        out = build(m, dd)
-        if lit and not has_gem and out.get("kind") in ("block", "rock", "log", "barrel"):
-            # a round glowing gem inlaid flush in the end (the striking face
-            # stays flat): both ends of a plain block, else the back end,
-            # the one end whose place the head reports
-            half = float(out.get("half", 1.2))
-            r = 0.3 * min(out["h"], out["d"])
-            ends = (-1, 1) if out["kind"] == "block" else (1,)
-            for s in ends:
-                kit.disc(m, (s * (half - 0.03), 0, 0), (s, 0, 0), r, 0.04, TRIM, sides=14)
-                kit.disc(m, (s * (half + 0.005), 0, 0), (s, 0, 0), r * 0.72, 0.0, GEM2, sides=14, dome=r * 0.1)
-        return out
-
-    d.build = built
-    d.notes = {"base": base_id, "shape": shape}
+    d.notes = {"base": base_id, "scale": scale_of(hid)}
     return d
 
 
 def make(hid: str, info: dict, base_id: str) -> dict:
     d = design_for(hid, info, base_id)
-    sh.VARY = np.random.default_rng(zlib.crc32(("vary:" + hid).encode()))  # its own leaves, log, flower
-    try:
-        b = kit.make(d, preview=False)
-    finally:
-        sh.VARY = None
+    b = sr.make(d, base_id, preview=False, scale=d.notes["scale"])
     head = (np.asarray(b["tags"]) & kit.HANDLE) == 0
     p = b["p"]
     out = {"id": hid, "p": p, "uv": b["uv"], "vn": b["vn"], "head": head, "maps": b["maps"],
@@ -347,6 +370,8 @@ def main() -> None:
         return
     ids = args.sheet if args.sheet else sorted(cat)
     jobs = [(h, cat[h], plan[h]) for h in ids]
+    for b in sorted({j[2] for j in jobs}):  # each base's head and layout made once, before the workers share them
+        sr.layout(b, False)
     with ProcessPoolExecutor(max(1, args.jobs)) as pool:
         built = list(pool.map(_job, jobs, chunksize=4))
     OUT.mkdir(exist_ok=True)

@@ -4,17 +4,20 @@ hammer on the handle of another.
 
 A built hammer (src/shared/Logic/Build.luau) is drawn from three parts:
 the head of its head material's hammer, the handle of its handle
-material's hammer, and a socket where they meet, chosen by the socket
-material's family and wearing that material. This tool:
+material's hammer, and a socket where they meet: the socket on the Meshy
+model of the sheet hammer the socket material's hammer was made from
+(sheet_derive.py), wearing that material. This tool:
 
   measure   finds, for every hammer (out/meshy.json, out/meshy<k>.fbx),
             where its handle comes out of its head (the "seat"), the
             handle's axis and thickness there, and how far the handle
             reaches up inside its own head. Handles that reach far up get a
             trimmed copy, so they don't poke out of a smaller head.
-  build     models the seven socket types (a core in the socket material,
-            which wears that material's slab look, and a metal fitting),
-            UV-maps them, bakes ambient occlusion and edge wear into the
+  build     takes the 39 sheet hammers' sockets from their Meshy models
+            (sheet_remesh.socket_parts: where Meshy painted gold or dark, a
+            metal fitting; where it painted the handle's colours, a core,
+            which wears the socket material's slab look; its round gems,
+            lit in it), UV-maps them, bakes ambient occlusion and edge wear into the
             fitting's maps (a colour map per metal tier, made lighter and a
             little calmer and its blacks lifted, tools/maps/style.py,
             levels.py; shared normal, roughness and metalness), writes out/sockets.fbx and
@@ -27,9 +30,9 @@ material's family and wearing that material. This tool:
 
 Hammer space as in Client.HammerModel: the origin is the middle of the
 head, +X from the striking face to the back, +Z down the handle, +Y
-sideways. A socket is modelled for a handle of radius NECK at the origin,
-its top at z = 0 and running down to z = HEIGHT; the game scales it to the
-handle it goes round.
+sideways. A socket is scaled to go round a handle C0 / SCALE_GROW across at
+the origin, its top at z = -TUCK; the game scales it to the handle it goes
+round.
 
     python3 tools/hammers/sockets.py measure
     python3 tools/hammers/sockets.py build
@@ -185,7 +188,9 @@ def measure_one(h: dict, meshes: dict) -> dict:
 
 def measure() -> list[dict]:
     man, meshes = load_meshes()
-    rows = [measure_one(h, meshes) for h in man["hammers"]]
+    # the sheet hammer each was made from (sheet_derive.py): whose socket it wears
+    made = json.loads((OUT / "derive_kit.json").read_text())
+    rows = [{**measure_one(h, meshes), "base": made.get(h["id"], h["id"])} for h in man["hammers"]]
     MEASURE.write_text(json.dumps(rows, indent=1) + "\n")
     necks = np.array([r["collar"] for r in rows])
     inside = np.array([r["seat"] - r["top"] for r in rows])
@@ -199,13 +204,11 @@ def measure() -> list[dict]:
 # Modelling the sockets
 # ---------------------------------------------------------------------------
 C0 = 0.25  # the collar radius a socket is modelled round (the game scales it)
-HEIGHT = 0.36  # how far down the handle it runs
-SCALE_MIN, SCALE_MAX = 0.95, 1.7  # how far the game scales one
+HEIGHT = 0.36  # about how far down the handle one runs
+SCALE_MIN, SCALE_MAX = 0.6, 1.7  # how far the game scales one
 SCALE_GROW = 1.1  # a socket is this much wider than the collar it goes round
 TUCK = 0.02  # how far up into the head its top goes, so no seam shows
-R_IN = 0.06  # its top and bottom close in to this radius round the handle
 TAU = 2 * math.pi
-TYPES = ["wood", "stone", "metal", "gem", "elemental", "organic", "cosmic"]
 
 
 class Piece:
@@ -222,27 +225,10 @@ class Piece:
         p[flip], vn[flip], a[flip] = p[flip][:, ::-1], vn[flip][:, ::-1], a[flip][:, ::-1]
         self.p, self.vn, self.a = p, vn, a
 
-    def moved(self, M: np.ndarray, t) -> "Piece":
-        return Piece(self.p @ M.T + np.asarray(t, float), self.vn @ M.T, self.a)
-
 
 def join(pieces: list[Piece]) -> Piece:
     return Piece(np.concatenate([q.p for q in pieces]), np.concatenate([q.vn for q in pieces]),
                  np.concatenate([q.a for q in pieces]))
-
-
-def align(z: np.ndarray) -> np.ndarray:
-    """A rotation taking +Z to direction z."""
-    z = np.asarray(z, float)
-    z = z / np.linalg.norm(z)
-    x = np.cross([0.0, 0.0, 1.0] if abs(z[2]) < 0.9 else [1.0, 0.0, 0.0], z)
-    x /= np.linalg.norm(x)
-    return np.column_stack([x, np.cross(z, x), z])
-
-
-def rot_x(deg: float) -> np.ndarray:
-    c, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    return np.array([[1, 0, 0], [0, c, -s_], [0, s_, c]], float)
 
 
 def lathe(profile, seg: int = 48, flat: bool = False, th0: float = 0.0, th1: float = TAU,
@@ -303,274 +289,69 @@ def lathe(profile, seg: int = 48, flat: bool = False, th0: float = 0.0, th1: flo
     return Piece(np.concatenate(P), np.concatenate(N), np.concatenate(A))
 
 
-def arc(r0: float, z0: float, rad_r: float, rad_z: float, a0: float, a1: float, n: int, sharp_ends=True):
-    """Profile points round an ellipse centred (r0, z0): angle 0 points
-    out (+r), angles grow toward +z (down)."""
-    out = []
-    for k, a in enumerate(np.linspace(a0, a1, n)):
-        s_ = sharp_ends and k in (0, n - 1)
-        out.append((r0 + rad_r * math.cos(a), z0 + rad_z * math.sin(a), s_))
+def chart(p: np.ndarray, vn: np.ndarray) -> np.ndarray:
+    """Chart coordinates (studs) for a socket's core: round the handle's
+    line, the distance round at the core's middle radius and down (the
+    seam at the back, -Y, the side the game hides), and laid flat from
+    above where the surface faces up or down."""
+    r = float(np.median(np.hypot(p[..., 0], p[..., 1])))
+    th = np.arctan2(p[..., 0], p[..., 1])
+    wrap = (th.max(1) - th.min(1)) > math.pi  # a triangle across the seam
+    th[wrap] = np.where(th[wrap] < 0, th[wrap] + TAU, th[wrap])
+    a = np.stack([th * r, p[..., 2]], -1)
+    n = vn.mean(1)
+    flat = np.abs(n[:, 2]) > 0.7 * np.linalg.norm(n, axis=1)
+    a[flat] = p[flat][..., :2] + np.array([TAU * r, 0.0])  # beside the band, not over it
+    return a
+
+
+def meshy_socket(base: str) -> dict[str, list[Piece]]:
+    """Base `base`'s socket from its Meshy model (sheet_remesh.socket_parts),
+    scaled to go round a handle C0 / SCALE_GROW across at the collar (the
+    game scales it to the handle it goes round), its top TUCK up inside the
+    head: the fitting (charted by xatlas, packed whole), the core and the
+    round gems (charted round the handle)."""
+    import meshy_import as mi
+    import sheet_remesh as sr
+
+    s = sr.socket_parts(base)
+    f = (C0 / SCALE_GROW) / s["hr"]
+    p = s["p"] * f - np.array([0.0, 0.0, TUCK])
+    out: dict[str, list[Piece]] = {}
+    for k, group in ((sr.FIT, "fit"), (sr.CORE, "core"), (sr.GLOW, "glow")):
+        sel = s["part"] == k
+        if not sel.any():
+            continue
+        q, vn = p[sel], s["vn"][sel]
+        if group == "fit":
+            uv = mi.meshy_bake.unwrap(q, 512, padding=3)
+            area3 = 0.5 * np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1).sum()
+            e1, e2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
+            area2 = 0.5 * np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum()
+            a = uv * math.sqrt(area3 / max(area2, 1e-12))
+        else:
+            a = chart(q, vn)
+        piece = Piece(q, vn, a)
+        piece.whole = group == "fit"  # packed as xatlas laid it out
+        out[group] = [piece]
     return out
 
 
-def torus(R: float, r: float, seg: int = 48, segr: int = 8) -> Piece:
-    prof = [(R + r * math.cos(a), r * math.sin(a)) for a in np.linspace(-math.pi / 2, 1.5 * math.pi, segr + 1)]
-    return lathe(prof, seg)
+def bases() -> list[str]:
+    """The sheet hammers, whose sockets the game's are."""
+    import sheet_hammers as sh
 
+    return list(sh.DESIGNS)
 
-def sphere(r: float, seg: int = 16, rows: int = 8, mirror: float | None = 0.0) -> Piece:
-    prof = [(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(0, math.pi, rows + 1)]
-    return lathe(prof, seg, mirror=mirror)
-
-
-def dome(r: float, h: float, seg: int = 10, rows: int = 3) -> Piece:
-    """A rivet head: a dome on its base (z = 0), bulging toward -Z."""
-    prof = [(r * math.sin(a), -h * math.cos(a)) for a in np.linspace(0, math.pi / 2, rows + 1)]
-    prof[-1] = (prof[-1][0], prof[-1][1], True)
-    return lathe(prof + [(r * 0.98, 0.004, True)], seg, mirror=0.0)
-
-
-def stud(half: float, h: float) -> Piece:
-    """A square pyramid stud, flat-faced, on its base (z = 0), pointing -Z."""
-    r = half * math.sqrt(2)
-    prof = [(0.0, -h, True), (r * 0.35, -h * 0.75, True), (r, -h * 0.15, True), (r, 0.004, True)]
-    return lathe(prof, 4, flat=True, th0=math.pi / 4, th1=math.pi / 4 + TAU)
-
-
-def on_surface(q: Piece, pos, normal) -> Piece:
-    """A rivet or stud (made bulging toward -Z) set on a surface at pos,
-    bulging out along normal."""
-    return q.moved(align(-np.asarray(normal, float)), pos)
-
-
-def tube(path: np.ndarray, r: float, segr: int = 8) -> Piece:
-    """A round tube along a path (K x 3), with rounded ends."""
-    K = len(path)
-    T = np.gradient(path, axis=0)
-    T /= np.linalg.norm(T, axis=1, keepdims=True)
-    Nv = np.zeros_like(path)
-    ref = np.array([0.0, 0.0, 1.0]) if abs(T[0, 2]) < 0.9 else np.array([1.0, 0.0, 0.0])
-    Nv[0] = np.cross(T[0], ref)
-    Nv[0] /= np.linalg.norm(Nv[0])
-    for k in range(1, K):
-        v = Nv[k - 1] - T[k] * np.dot(Nv[k - 1], T[k])
-        Nv[k] = v / np.linalg.norm(v)
-    Bv = np.cross(T, Nv)
-    s_ = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
-    phi = np.linspace(0, TAU, segr + 1)
-    ring_n = np.cos(phi)[None, :, None] * Nv[:, None] + np.sin(phi)[None, :, None] * Bv[:, None]
-    ring_p = path[:, None] + r * ring_n
-    ring_a = np.stack([np.repeat(s_[:, None], segr + 1, 1), np.repeat(phi[None] * r, K, 0)], 2)
-    P, N, A = [], [], []
-    for k in range(K - 1):
-        for j in range(segr):
-            q = [(k, j), (k, j + 1), (k + 1, j + 1), (k + 1, j)]
-            for tri in ((0, 1, 2), (0, 2, 3)):
-                P.append([ring_p[q[t]] for t in tri])
-                N.append([ring_n[q[t]] for t in tri])
-                A.append([ring_a[q[t]] for t in tri])
-    body = Piece(np.array(P), np.array(N), np.array(A))
-    caps = []
-    for k, sign in ((0, -1.0), (K - 1, 1.0)):
-        cap = sphere(r, 8, 4, mirror=None)
-        caps.append(cap.moved(np.eye(3), path[k]))
-    return join([body] + caps)
-
-
-def strap(profile, th_c: float, width: float, thick: float) -> Piece:
-    """A metal strap lying on a lathed surface along its profile [(r, z)]
-    at angle th_c: its face, raised `thick`, and its two sides."""
-    pr = np.array([(x[0], x[1]) for x in profile], float)
-    rm = pr[:, 0].mean()
-    dt = width / (rm + thick) / 2
-    face = lathe([(r + thick, z) for r, z in pr], 4, th0=th_c - dt, th1=th_c + dt)
-    sides = []
-    for t, sgn in ((th_c - dt, -1.0), (th_c + dt, 1.0)):
-        side_n = sgn * np.array([-math.sin(t), math.cos(t), 0.0])
-        P, N, A = [], [], []
-        b = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))])
-        for i in range(len(pr) - 1):
-            q = []
-            for k, off in ((i, 0.0), (i, thick), (i + 1, thick), (i + 1, 0.0)):
-                r, z = pr[k]
-                q.append((np.array([(r + off) * math.cos(t), (r + off) * math.sin(t), z]), np.array([off, b[k]])))
-            for tri in ((0, 1, 2), (0, 2, 3)):
-                P.append([q[x][0] for x in tri])
-                N.append([side_n] * 3)
-                A.append([q[x][1] for x in tri])
-        sides.append(Piece(np.array(P), np.array(N), np.array(A)))
-    return join([face] + sides)
-
-
-def ring_of(q: Piece, count: int, radius: float, z: float, phase: float = 0.0, lean=None) -> list[Piece]:
-    """`count` copies of a rivet or stud round a band of `radius` at z
-    (`lean` turns each one's normal up or down, for sloped bands)."""
-    out = []
-    for k in range(count):
-        t = phase + TAU * k / count
-        n = np.array([math.cos(t), math.sin(t), 0.0 if lean is None else lean])
-        out.append(on_surface(q, [radius * math.cos(t), radius * math.sin(t), z], n))
-    return out
-
-
-def band(top: float, bottom: float, r: float, lip: float = 0.016, inner: float | None = None,
-         close_top: bool = False, close_bottom: bool = False, seg: int = 40) -> Piece:
-    """A metal band with rounded edges, from z = top to bottom at radius r;
-    it closes in to R_IN at a closed end, else tucks in to `inner`."""
-    ins = inner if inner is not None else r - 0.03
-    prof = [(R_IN if close_top else ins, top, True), (r - lip, top, True)]
-    prof += arc(r - lip, top + lip, lip, lip, -math.pi / 2, 0.0, 5, sharp_ends=False)[1:]
-    prof += arc(r - lip, bottom - lip, lip, lip, 0.0, math.pi / 2, 5, sharp_ends=False)
-    prof += [(R_IN if close_bottom else ins, bottom, True)]
-    prof[-2] = (prof[-2][0], prof[-2][1], True)
-    return lathe(prof, seg)
-
-
-def socket_wood() -> dict[str, list[Piece]]:
-    """Iron-banded turned collar: a bulging ring of the material between
-    two riveted bands, held by four straps."""
-    core_prof = [(R_IN, 0.05, True), (0.29, 0.05, True), (0.300, 0.08), (0.308, 0.13), (0.308, 0.20),
-                 (0.298, 0.26), (0.285, 0.30, True), (R_IN, 0.30, True)]
-    core = lathe(core_prof, 36, mirror=0.0)
-    fit = [band(-TUCK, 0.072, 0.322, close_top=True, inner=0.28),
-           band(0.285, HEIGHT, 0.316, close_bottom=True, inner=0.27)]
-    rivet = dome(0.017, 0.011)
-    fit += ring_of(rivet, 6, 0.322, 0.026, phase=math.pi / 6)
-    fit += ring_of(rivet, 6, 0.316, 0.322, phase=math.pi / 6)
-    along = [(0.300, 0.075), (0.304, 0.10), (0.308, 0.13), (0.308, 0.20), (0.302, 0.24), (0.293, 0.28)]
-    for k in range(4):
-        t = math.pi / 4 + k * math.pi / 2
-        fit.append(strap(along, t, 0.05, 0.011))
-        fit.append(on_surface(dome(0.013, 0.009), [0.319 * math.cos(t), 0.319 * math.sin(t), 0.165],
-                              [math.cos(t), math.sin(t), 0.0]))
-    return {"core": [core], "fit": fit}
-
-
-def socket_stone() -> dict[str, list[Piece]]:
-    """Bound octagonal block: a faceted block of the material under a
-    thick plate, girt by a studded band, on a foot."""
-    ph = math.pi / 8
-    core = lathe([(R_IN, 0.03, True), (0.272, 0.03, True), (0.300, 0.058, True), (0.300, 0.300, True),
-                  (0.276, 0.330, True), (R_IN, 0.330, True)], 8, flat=True, th0=ph, th1=ph + TAU)
-    fit = [lathe([(R_IN, -TUCK, True), (0.320, -TUCK, True), (0.320, 0.028, True), (0.296, 0.046, True),
-                  (0.27, 0.046, True)], 8, flat=True, th0=ph, th1=ph + TAU),
-           lathe([(0.29, 0.150, True), (0.314, 0.152, True), (0.314, 0.208, True), (0.29, 0.210, True)], 8,
-                 flat=True, th0=ph, th1=ph + TAU),
-           lathe([(0.27, 0.318, True), (0.306, 0.320, True), (0.314, 0.334, True), (0.314, HEIGHT, True),
-                  (R_IN, HEIGHT, True)], 8, flat=True, th0=ph, th1=ph + TAU)]
-    apothem = 0.314 * math.cos(math.pi / 8)
-    fit += ring_of(stud(0.019, 0.016), 8, apothem, 0.180)
-    return {"core": [core], "fit": fit}
-
-
-def socket_metal() -> dict[str, list[Piece]]:
-    """Riveted ferrule: a band of the material between flared lips, with a
-    riveted ring round its middle."""
-    core = lathe([(R_IN, 0.05, True), (0.292, 0.05, True), (0.296, 0.09), (0.298, 0.18), (0.296, 0.27),
-                  (0.292, 0.31, True), (R_IN, 0.31, True)], 36, mirror=0.0)
-    top = [(R_IN, -TUCK, True), (0.318, -TUCK, True)] + arc(0.318, -0.002, 0.020, 0.018, -math.pi / 2,
-                                                             math.pi / 2, 7, sharp_ends=False)[1:]
-    top += [(0.304, 0.050), (0.296, 0.072, True), (0.28, 0.072, True)]
-    bottom = [(0.28, 0.288, True), (0.296, 0.288, True), (0.304, 0.310)]
-    bottom += arc(0.318, 0.352, 0.020, 0.018, -math.pi / 2, math.pi / 2, 7, sharp_ends=False)
-    bottom += [(0.318, HEIGHT + 0.012, True), (R_IN, HEIGHT + 0.012, True)]
-    fit = [lathe(top, 40), lathe(bottom, 40), band(0.150, 0.210, 0.316, lip=0.012, inner=0.29)]
-    fit += ring_of(dome(0.015, 0.010), 8, 0.316, 0.180, phase=math.pi / 8)
-    return {"core": [core], "fit": fit}
-
-
-def socket_gem() -> dict[str, list[Piece]]:
-    """Crown setting: a waisted metal cup set with four domed stones of
-    the material in bezels, beaded round its rim."""
-    cup = [(R_IN, -TUCK, True), (0.318, -TUCK, True), (0.328, -0.004), (0.326, 0.022), (0.316, 0.040, True),
-           (0.292, 0.064), (0.276, 0.12), (0.272, 0.18), (0.276, 0.24), (0.290, 0.30), (0.306, 0.330, True),
-           (0.314, 0.345), (0.306, 0.362, True), (R_IN, 0.362, True)]
-    fit = [lathe(cup, 40)]
-    fit += ring_of(dome(0.011, 0.008), 12, 0.327, 0.010, phase=math.pi / 12)
-    glow = []
-    for k in range(4):
-        t = k * math.pi / 2
-        n = np.array([math.cos(t), math.sin(t), 0.0])
-        at = 0.272 * n + np.array([0, 0, 0.18])
-        bezel = torus(0.060, 0.011, 20, 6).moved(align(n), at + 0.006 * n)
-        fit.append(bezel)
-        gem = lathe([(r_, -h_) for r_, h_ in
-                     [(0.0, 0.040), (0.020, 0.036), (0.036, 0.027), (0.047, 0.015), (0.053, 0.004)]]
-                    + [(0.053, 0.010, True)], 16, mirror=0.0)
-        glow.append(gem.moved(align(-n), at + 0.004 * n))
-    return {"fit": fit, "glow": glow}
-
-
-def socket_elemental() -> dict[str, list[Piece]]:
-    """Orb cage: a round bulb of the material caged by six curved bars and
-    a ring, between two collars."""
-    phi = np.linspace(0.2, math.pi - 0.2, 16)
-    bulb = lathe([(0.30 * math.sin(a), 0.18 - 0.19 * math.cos(a)) for a in phi], 36, mirror=0.0)
-    fit = [band(-TUCK, 0.045, 0.228, close_top=True, inner=0.17),
-           band(0.315, HEIGHT + 0.01, 0.228, close_bottom=True, inner=0.17)]
-    fit.append(torus(0.322, 0.013).moved(np.eye(3), [0, 0, 0.18]))
-    for k in range(6):
-        t = math.pi / 6 + k * math.pi / 3
-        a = np.linspace(0.62, math.pi - 0.62, 12)
-        rr = 0.30 * np.sin(a) + 0.018
-        path = np.stack([rr * math.cos(t), rr * math.sin(t), 0.18 - 0.19 * np.cos(a)], 1)
-        fit.append(tube(path, 0.012, 6))
-    return {"fit": fit, "glow": [bulb]}
-
-
-def socket_organic() -> dict[str, list[Piece]]:
-    """Lashed wrap: a cord of the material wound round a sleeve of it,
-    between two studded rings."""
-    sleeve = lathe([(R_IN, 0.04, True), (0.255, 0.04, True), (0.258, 0.06), (0.258, 0.30), (0.255, 0.32, True),
-                    (R_IN, 0.32, True)], 36, mirror=0.0)
-    turns = (0.292 - 0.068) / 0.060
-    u = np.linspace(0, 1, int(turns * 24))
-    t = u * turns * TAU
-    path = np.stack([0.284 * np.cos(t), 0.284 * np.sin(t), 0.068 + u * (0.292 - 0.068)], 1)
-    cord = tube(path, 0.029, 8)
-    fit = [band(-TUCK, 0.068, 0.326, lip=0.02, close_top=True, inner=0.255),
-           band(0.290, HEIGHT + 0.012, 0.326, lip=0.02, close_bottom=True, inner=0.255)]
-    fit += ring_of(dome(0.014, 0.010), 6, 0.326, 0.025, phase=0.0)
-    fit += ring_of(dome(0.014, 0.010), 6, 0.326, 0.331, phase=math.pi / 6)
-    return {"core": [sleeve, cord], "fit": fit}
-
-
-def socket_cosmic() -> dict[str, list[Piece]]:
-    """Orbit ring: a barrel of the material between two collars, ringed by
-    a tilted orbit carrying two round stones of it."""
-    core = lathe([(R_IN, 0.045, True), (0.268, 0.045, True), (0.282, 0.08), (0.290, 0.18), (0.282, 0.28),
-                  (0.268, 0.315, True), (R_IN, 0.315, True)], 36, mirror=0.0)
-    fit = [band(-TUCK, 0.065, 0.314, close_top=True, inner=0.26),
-           band(0.295, HEIGHT + 0.015, 0.314, close_bottom=True, inner=0.26)]
-    tilt = rot_x(18.0)
-    fit.append(torus(0.37, 0.016, 56, 8).moved(tilt, [0, 0, 0.18]))
-    for sgn in (-1.0, 1.0):
-        path = np.array([[sgn * x, 0.0, 0.18] for x in np.linspace(0.28, 0.37, 6)])
-        fit.append(tube(path, 0.011, 6))
-    glow = []
-    for sgn in (-1.0, 1.0):
-        at = tilt @ np.array([0.0, sgn * 0.37, 0.0]) + np.array([0, 0, 0.18])
-        glow.append(sphere(0.045).moved(np.eye(3), at))
-    return {"core": [core], "fit": fit, "glow": glow}
-
-
-DESIGNS = {
-    "wood": socket_wood,
-    "stone": socket_stone,
-    "metal": socket_metal,
-    "gem": socket_gem,
-    "elemental": socket_elemental,
-    "organic": socket_organic,
-    "cosmic": socket_cosmic,
-}
 
 # ---------------------------------------------------------------------------
 # UVs, baking and painting
 # ---------------------------------------------------------------------------
-ATLAS = 1024  # the fittings' maps
+ATLAS = 2048  # the fittings' maps
 GUTTER = 6  # texels between charts
 # a core wears its material's slab look (tools/slabs/block.py): its UVs land
-# in the slab texture's top face, whose texels are ATLAS-sized too
+# in the slab texture's (SLAB texels square) top face
+SLAB = 1024
 SLAB_TOP = (6, 6, 1012, 411)
 SLAB_RHO = 129.6  # the slab's texels per stud
 CORE_ZOOM = 1.4  # a socket stud shows this many studs of the slab
@@ -646,11 +427,11 @@ def pack(boxes: list[tuple[float, float]], size: int) -> tuple[float, list[tuple
 def unwrap(sockets: dict[str, dict[str, list[Piece]]]) -> float:
     """UVs for every piece: fittings packed into one atlas, cores and glows
     into the slab texture's top face. Sets each piece's .uv (T x 3 x 2)."""
-    fits = [(t, q) for t in TYPES for q in sockets[t]["fit"]]
+    fits = [(t, q) for t in sockets for q in sockets[t].get("fit", [])]
     items = []
     for t, q in fits:
         q.uv = np.zeros_like(q.a)
-        for tri in charts_of(q):
+        for tri in ([np.arange(len(q.a))] if getattr(q, "whole", False) else charts_of(q)):
             a = q.a[tri]
             lo = a.reshape(-1, 2).min(0)
             hi = a.reshape(-1, 2).max(0)
@@ -662,7 +443,7 @@ def unwrap(sockets: dict[str, dict[str, list[Piece]]]) -> float:
     # cores: each type's pieces at a place of their own in the top face
     x0, y0, w, h = SLAB_TOP
     crho = SLAB_RHO / CORE_ZOOM
-    for k, t in enumerate(TYPES):
+    for k, t in enumerate(sockets):
         for j, q in enumerate(sockets[t].get("core", []) + sockets[t].get("glow", [])):
             a = q.a - q.a.reshape(-1, 2).min(0)
             ext = a.reshape(-1, 2).max(0) * crho
@@ -670,7 +451,7 @@ def unwrap(sockets: dict[str, dict[str, list[Piece]]]) -> float:
             frac = np.array([(0.13 + 0.37 * k + 0.21 * j) % 1.0, (0.29 + 0.53 * k + 0.31 * j) % 1.0])
             off = np.array([x0 + 24, y0 + 24]) + np.maximum(room, 0) * frac
             xy = a * crho + off
-            q.uv = np.stack([xy[..., 0] / ATLAS, 1 - xy[..., 1] / ATLAS], -1)
+            q.uv = np.stack([xy[..., 0] / SLAB, 1 - xy[..., 1] / SLAB], -1)
     return rho
 
 
@@ -772,7 +553,7 @@ def hemisphere(n: int, seed: int = 3) -> np.ndarray:
 def context(t: str) -> Piece:
     """What sits round every socket: the handle through it and the
     underside of the head above it (for the occlusion bake)."""
-    shaft = lathe([(0.16, -0.05), (0.16, 1.2)], 24)
+    shaft = lathe([(C0 / SCALE_GROW - 0.01, -0.05), (C0 / SCALE_GROW - 0.01, 1.2)], 24)
     head = lathe([(0.0, -TUCK - 0.002), (0.7, -TUCK - 0.002)], 24)
     return join([shaft, head])
 
@@ -879,7 +660,7 @@ def bake(sockets: dict[str, dict[str, list[Piece]]], rho: float, ao_res: int = 3
     the handle and the head), edge wear, hammer-peen dents and grime,
     painted into a colour map per tier and shared normal, roughness and
     metalness maps."""
-    fits = [(k, q) for k, t in enumerate(TYPES) for q in sockets[t]["fit"]]
+    fits = [(k, q) for k, t in enumerate(sockets) for q in sockets[t].get("fit", [])]
     P = np.concatenate([q.p for _, q in fits])
     VN = np.concatenate([q.vn for _, q in fits])
     UV = np.concatenate([q.uv for _, q in fits])
@@ -888,14 +669,14 @@ def bake(sockets: dict[str, dict[str, list[Piece]]], rho: float, ao_res: int = 3
     # occluders: every piece of each type, and the handle and head, which
     # every type has round it (moved apart per type, so a group sees its own)
     occ, ogrp = [], []
-    for k, t in enumerate(TYPES):
-        for q in sockets[t]["fit"] + sockets[t].get("core", []) + sockets[t].get("glow", []) + [context(t)]:
+    for k, t in enumerate(sockets):
+        for q in sockets[t].get("fit", []) + sockets[t].get("core", []) + sockets[t].get("glow", []) + [context(t)]:
             occ.append(q.p)
             ogrp.append(np.full(len(q.p), k))
     occ = np.concatenate(occ)
     ogrp = np.concatenate(ogrp)
-    gstart = np.searchsorted(ogrp, np.arange(len(TYPES)), "left")
-    gend = np.searchsorted(ogrp, np.arange(len(TYPES)), "right")
+    gstart = np.searchsorted(ogrp, np.arange(len(sockets)), "left")
+    gend = np.searchsorted(ogrp, np.arange(len(sockets)), "right")
     cen = occ.mean(1)
     rad = np.linalg.norm(occ - cen[:, None], axis=2).max(1)
 
@@ -1037,7 +818,7 @@ def save_map(a: np.ndarray, path: Path) -> None:
 
 
 def build_all() -> tuple[dict, dict]:
-    sockets = {t: DESIGNS[t]() for t in TYPES}
+    sockets = {t: meshy_socket(t) for t in bases()}
     rho = unwrap(sockets)
     return sockets, {"rho": rho}
 
@@ -1068,8 +849,8 @@ def build(previews: bool = True) -> None:
         parts.append({"name": name, "triangles": len(rec), "min": q.min(0).tolist(), "max": q.max(0).tolist(),
                       "offset": [float(x) for x in offset]})
 
-    for k, t in enumerate(TYPES):
-        at = np.array([k * SPACING, 0.0, 0.0])
+    for k, t in enumerate(sockets):
+        at = np.array([(k % 10) * SPACING, 0.0, -(k // 10 + 1) * SPACING])
         for group in ("fit", "core", "glow"):
             pieces = sockets[t].get(group, [])
             if pieces:
@@ -1090,7 +871,7 @@ def build(previews: bool = True) -> None:
         "file": FBX.name,
         "triangles": sum(len(r) for _, r in recs),
         "parts": parts,
-        "types": TYPES,
+        "types": list(sockets),
         "tiers": [n for n, _ in TIERS],
         "maps": {"colours": {n: f"SocketFit{n}_Color.png" for n, _ in TIERS},
                  "Normal": "SocketFit_Normal.png", "Roughness": "SocketFit_Roughness.png",
@@ -1208,17 +989,15 @@ def preview(sockets, maps, man, meshes, rows) -> None:
     from PIL import Image, ImageDraw
 
     byid = {r["id"]: r for r in rows}
-    shots = [
-        # head, handle, socket type, tier, socket material, size
-        ("pine", "balsa", "wood", 0, "birch", 1.0),
-        ("granite", "oak", "stone", 1, "marble", 1.05),
-        ("iron", "willow", "metal", 2, "silver", 1.1),
-        ("ruby", "bamboo", "gem", 3, "jade", 1.15),
-        ("obsidian", "leather", "elemental", 4, "lightning", 1.2),
-        ("dragonscale", "feather", "organic", 5, "slime", 1.25),
-        ("meteorite", "emberstone", "cosmic", 6, "nebula", 1.3),
-        ("diamond", "glyphstone", "gem", 7, "amethyst", 1.35),
-    ]
+    ids = sorted(byid)
+    # head, handle, socket (its base), tier, socket material, size: eight
+    # sockets from across the bases, on heads and handles of other hammers
+    shots = []
+    for k, b in enumerate(bases()[::5][:8]):
+        mat = next((i for i in ids if byid[i].get("base") == b), None)
+        if mat:
+            shots.append((ids[(37 * k + 11) % len(ids)], ids[(53 * k + 29) % len(ids)], b, k % len(TIERS), mat,
+                          1.0 + 0.05 * k))
     W, H = 300, 380
     sheet = Image.new("RGB", (W * len(shots), H * 2), (24, 22, 28))
     for i, (head, handle, t, tier, mat, size) in enumerate(shots):
@@ -1319,8 +1098,8 @@ def write_module(ledger: dict, spec: dict) -> None:
         "--!strict",
         "-- Generated by tools/hammers/sockets.py. Do not edit by hand.",
         "-- What a built hammer's parts need to fit together (Client.HammerModel):",
-        "-- the sockets, one per kind of material, made of a fitting (`Fit`, worn",
-        "-- in the metal of the socket material's rarity, SurfaceAppearance",
+        "-- the sockets, one per sheet hammer (`types`, from its Meshy model), made",
+        "-- of a fitting (`Fit`, worn in the metal of the socket material's rarity, SurfaceAppearance",
         "-- SocketFit<tier> in ReplicatedStorage.SocketLooks), a core (`Core`, worn",
         "-- in the socket material's slab look) and round glowing pieces (`Glow`),",
         "-- and the handles cut short to go under another hammer's head",
@@ -1336,10 +1115,11 @@ def write_module(ledger: dict, spec: dict) -> None:
         "-- where a socket's top goes (lower under heads that bulge down),",
         "-- `collar` the handle's radius under the head, and `trim` whether its",
         "-- handle reaches up into its own head (its HammerTrim is used under",
-        "-- other heads).",
+        "-- other heads), and `base` the sheet hammer it was made from (a socket",
+        "-- of its material is that hammer's, Socket_<base>_<part>).",
         "",
         "export type Part = { name: string, triangles: number, min: Vector3, max: Vector3, offset: Vector3 }",
-        "export type Fit = { axis: Vector2, seat: number, socket: number, collar: number, trim: boolean }",
+        "export type Fit = { axis: Vector2, seat: number, socket: number, collar: number, trim: boolean, base: string }",
         "",
         "return {",
         f"\tassetId = {int(model['assetId']) if model else 0},",
@@ -1360,7 +1140,7 @@ def write_module(ledger: dict, spec: dict) -> None:
         lines.append(
             f"\t\t{r['id']} = {{ axis = Vector2.new({_num(r['axis'][0])}, {_num(r['axis'][1])}), "
             f"seat = {_num(r['seat'])}, socket = {_num(r['socket'])}, collar = {_num(r['collar'])}, "
-            f"trim = {'true' if r['id'] in trims else 'false'} }},")
+            f"trim = {'true' if r['id'] in trims else 'false'}, base = \"{r.get('base', '')}\" }},")
     lines += ["\t} :: { [string]: Fit },", "}", ""]
     MODULE.write_text("\n".join(lines))
 

@@ -551,13 +551,19 @@ def paint(s, d: Design, grip_r: float = 0.24) -> Out:
     hh = float(info.get("h", 0.75))
     handle = (s.tag & HANDLE) > 0
     warm = hexc(d.warm)
+    # a head made from a Meshy model (sheet_remesh.py): Meshy's own light and
+    # shade within a region, and studs to the nearest other region
+    shade = getattr(s, "shade", None)
+    shade = np.zeros(K) if shade is None else shade
+    outline = getattr(s, "outline", None)
+    seam = np.zeros(K) if outline is None else np.clip(1 - outline / 0.012, 0, 1) ** 1.2
     for r, pal in d.palette.items():
         sel = reg == r
         if not sel.any():
             continue
         dk, md, lt, ed, ln = pal.rgb()
         if pal.glow > 0:  # a gem: facets lit by the light, a bright heart
-            f = np.clip(0.7 + 0.6 * lit, 0, 1)
+            f = np.clip(0.7 + 0.6 * lit + 1.5 * shade, 0, 1)
             col = _mix(dk, md, f)
             col = _mix(col, lt, np.clip(n[:, 1] - 0.85, 0, 1) / 0.15 * 0.8 + edge * 0.5)
             emit[sel] = pal.glow
@@ -568,15 +574,16 @@ def paint(s, d: Design, grip_r: float = 0.24) -> Out:
                 t = 0.35 + 0.45 * lit
             else:
                 t = 0.42 + 0.3 * np.clip(-p[:, 2] / max(hh, 0.3), -1, 1) * (~handle) + 0.35 * up - 0.3 * down
-            col = _ramp(dk, md, lt, t)
+            col = _ramp(dk, md, lt, t + shade)
             under = np.clip((p[:, 2] - 0.15) / 0.3, 0, 1) * (~handle) * (pal.metal < 0.5)
             col = _mix(col, ed, edge * 0.85 * (1 - under))
             col = _mix(col, warm, warm_e * 0.7 * under)
             col = _mix(col, ln, crease * 0.75)
+        col = _mix(col, ln, seam * 0.8)
         alb[sel] = col[sel]
         rough[sel] = pal.rough
         metal[sel] = pal.metal
-    height -= 0.003 * crease
+    height -= 0.003 * crease + 0.003 * seam
 
     hd = (reg == HEAD) & ~handle
     if d.panel and info.get("kind") == "block":

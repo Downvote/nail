@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The 39 reference-sheet hammers, remodelled by hand with the hammer kit (hammerkit.py)
+"""The reference-sheet hammers (34 of the first sheets, 20 generic themes, 24 material themes), remodelled by hand with the hammer kit (hammerkit.py)
 after the basic hammer (basic.py).
 
 Request: "Uss the basic hammer you make as a reference as to how the meshy
@@ -30,8 +30,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import hammerkit as kit  # noqa: E402
 from hammerkit import (ACCENT, ACCENT2, DARK, END, GEM, GEM2, GOLD, HEAD, LAVENDER, SHAFT, TRIM, VIOLET_GEM, Block,  # noqa: E402
-                 Design, Paint, barrel, blade, crescent_outline, crystal, disc, gear_outline, kite_gem, leaf,
-                 log, mushroom, orb, plate, ring, rock, spike, star_outline, tapered, tube)
+                 Design, Paint, blade, crescent_outline, crystal, disc, gear_outline, kite_gem, leaf,
+                 log, mushroom, plate, ring, rock, spike, star_outline, tapered, tube)
 
 OUT = HERE / "out"
 
@@ -68,6 +68,34 @@ MUSH_PINK = Paint("#9A2E76", "#E25AB4", "#FFB0E4", "#FFE6F6", "#6E1E54", 0.5, 0.
 MUSH_BLUE = Paint("#2E5EA8", "#5AA0E8", "#B6E0FF", "#EAF6FF", "#1E3E7A", 0.5, 0.0)
 MUSH_RED = Paint("#8E1E1E", "#D8403A", "#FF9A8A", "#FFE0D8", "#6A1010", 0.5, 0.0)
 STEM = Paint("#B8A88E", "#E8DCC6", "#FFF8EC", None, None, 0.6, 0.0)
+# the generic themes' (reference/generic_themes.png)
+TAN = Paint("#6E4A2C", "#AE8458", "#DEBE92", "#FFF0D8", "#4E321C", 0.65, 0.0)
+CLAY = Paint("#5A3220", "#94583A", "#C8885E", "#F0C4A0", "#3C2014", 0.62, 0.0)
+LEATHER = Paint("#2A170E", "#54301E", "#86563A", "#C08E6C", "#1C0E08", 0.7, 0.0)
+CLOTH = Paint("#5E0E14", "#B0242C", "#EE6A6E", "#FFD0D0", "#420A0E", 0.75, 0.0)
+SLIME = Paint("#3A6410", "#78C020", "#C6EE6A", "#F0FFC2", "#284808", 0.3, 0.0)
+BONE = Paint("#86704E", "#D0BA94", "#F2E4C8", "#FFF8EA", "#64523A", 0.6, 0.0)
+PALE = Paint("#77709A", "#B6AED6", "#E6E2F6", "#FFFFFF", "#565078")
+MOON = Paint("#5E7ACA", "#B4C8FF", "#EEF2FF", None, None, 0.3, 0.0)
+CHAR = Paint("#1E1416", "#3A2624", "#64443A", "#A07060", "#120A0C", 0.7, 0.0)
+# the material themes' (reference/material_themes.png)
+STONE_GREY = Paint("#46464C", "#78787F", "#B2B2BA", "#E4E4EA", "#2E2E34", 0.62, 0.0)
+STEEL = Paint("#585C68", "#9296A2", "#CED2DA", "#F4F6FA", "#3C404A", 0.35, 0.8)
+BRONZE = Paint("#683816", "#B6723E", "#E6A66E", "#FFE0C0", "#4C270E", 0.4, 0.75)
+IRON = Paint("#2C2C34", "#53535D", "#888894", "#C6C6D2", "#1C1C24", 0.45, 0.7)
+SILVER = Paint("#6E727C", "#AEB2BC", "#E2E4EA", "#FFFFFF", "#4E525C", 0.3, 0.85)
+YELLOW_GOLD = Paint("#8A5E0E", "#DEAE28", "#FFDE6E", "#FFF6C8", "#6A4608", 0.32, 0.85)
+AMETHYST = Paint("#481C98", "#8848E4", "#CAA6FF", "#F2E8FF", "#321270", 0.2, 0.0)
+FIRE_ROCK = Paint("#3C1810", "#783220", "#AE5838", "#DE8E6E", "#260E08", 0.62, 0.0)
+OBSIDIAN = Paint("#16141C", "#2C2834", "#4E4858", "#8A8296", "#0E0C12", 0.3, 0.0)
+SHADOW = Paint("#1E1628", "#382C48", "#5E4E74", "#9A88B4", "#140E1C", 0.5, 0.0)
+IVORY = Paint("#8C8474", "#D2CAB8", "#F2EEE4", "#FFFFFF", "#6C6454", 0.55, 0.0)
+FROST_STONE = Paint("#2C589C", "#5C8AD4", "#A6C6F2", "#E4EEFF", "#1E4278", 0.5, 0.0)
+SAND = Paint("#8C6E3E", "#D6B676", "#F2DEAE", "#FFF6E0", "#6C522E", 0.7, 0.0)
+LAVA_ROCK = Paint("#481410", "#88281C", "#BE4832", "#EC886E", "#2E0C08", 0.6, 0.0)
+TEAL_ROCK = Paint("#12282E", "#24464E", "#3E6E78", "#7AA8B2", "#0A1A1E", 0.55, 0.0)
+NAVY = Paint("#1C1C58", "#32328C", "#5858BE", "#9E9EEE", "#12123C", 0.45, 0.0)
+RUNE = Paint("#2A88A6", "#68D8EE", "#C6F4FF", None, None, 0.3, 0.0)
 
 # handle wraps
 H_LAV = LAVENDER
@@ -77,11 +105,19 @@ H_PURPLE = Paint("#3E2678", "#6A48B8", "#AE96EE", "#E8DEFF", "#2A1858")
 H_RED = Paint("#6E1A2C", "#B23A54", "#EE8CA2", "#FFE0E8", "#4E1020")
 H_TEAL = Paint("#1E4E7E", "#3A7EB8", "#8EC6EE", "#E0F4FF", "#143658")
 H_DARK = Paint("#2A2238", "#4A3E62", "#857AA6", "#CFC6EA", "#1C1626")
+H_BROWN = Paint("#38220F", "#664430", "#9C7254", "#DCB690", "#24160A")
+H_SKY = Paint("#40589E", "#7A98D8", "#C2D4F8", "#EEF4FF", "#2E4078")
+H_IRON = Paint("#28282E", "#48484F", "#7C7C88", "#C2C2CC", "#1A1A20")
+H_STEEL = Paint("#4C4E56", "#888A94", "#C4C6CE", "#F0F0F4", "#34363C")
+H_ICE = Paint("#386CAE", "#78ACE6", "#C2E0FF", "#F0F8FF", "#264E88")
+H_CREAM = Paint("#887E6E", "#CAC0AC", "#EEE8DA", "#FFFFFF", "#686050")
+H_NAVY = Paint("#18183E", "#2C2C64", "#545498", "#9E9ED6", "#0E0E2A")
 
 GEM_BLUE = Paint("#1E4EA8", "#3E9CF0", "#D8F0FF", "#F4FBFF", None, 0.12, 0.0, 1.0)
 GEM_ORANGE = Paint("#A0400C", "#FF8A1E", "#FFE6A0", "#FFF6DA", None, 0.12, 0.0, 1.0)
 GEM_RED = Paint("#7A0E1E", "#E02A40", "#FFC0C8", "#FFF0F2", None, 0.12, 0.0, 1.0)
 GEM_VOID = Paint("#05020A", "#120822", "#5A2E9A", None, None, 0.1, 0.0, 0.0)
+GEM_PINK = Paint("#8A1470", "#E040C0", "#FFC6F0", "#FFF0FC", None, 0.12, 0.0, 1.0)
 
 
 def pal(head=STONE, shaft=H_LAV, accent=None, accent2=None, gem2=None, dark=None, trim=GOLD, end=STONE) -> dict:
@@ -314,14 +350,6 @@ def runic(m, d):
     return info
 
 
-def astral(m, d):
-    info = orb(m, r=0.74, z=-0.16)
-    ring(m, (0, 0, -0.16), (0.35, 0.25, 1.0), 1.05, 0.05, TRIM, n=28)
-    for x, z, r in ((-0.85, -0.7, 0.06), (0.9, -0.55, 0.05), (0.7, 0.25, 0.04)):
-        disc(m, (x, 0.3, z), (0, 1, 0), r, 0.02, GEM2, sides=8, dome=r)
-    return info
-
-
 def void(m, d):
     info = T1.build(m)
     for s in (1, -1):
@@ -330,26 +358,6 @@ def void(m, d):
         disc(m, (0.88, y + s * 0.08, -0.02), (0, s, 0), 0.32, 0.0, DARK, sides=18, dome=0.06)
     for x, L, c in ((-0.35, 0.45, 0.3), (0.05, 0.6, 0.4), (0.45, 0.5, 0.45)):
         blade(m, (x, 0.0, -0.6), (0, 1, 0), claw_outline(L, 0.34, c), 0.14, ACCENT, ridge=0.05)
-    return info
-
-
-def gear(m, d):
-    info = B1.build(m)
-    plate(m, (1.2, 0, 0), (1, 0, 0), gear_outline(0.62, 10, 0.12), 0.1, TRIM, xhint=(0, 1, 0))
-    disc(m, (1.3, 0, 0), (1, 0, 0), 0.24, 0.06, TRIM, dome=0.05)
-    for s in (1, -1):
-        y = s * info["bd"]
-        plate(m, (-0.05, y, 0.0), (0, s, 0), gear_outline(0.4, 10, 0.09), 0.06, TRIM, xhint=(s, 0, 0))
-        disc(m, (-0.05, y + s * 0.06, 0.0), (0, s, 0), 0.14, 0.03, TRIM, dome=0.04)
-    return info
-
-
-def steam(m, d):
-    info = barrel(m, r=0.64)
-    chimney(m, 0.35, -0.6, 0.42)
-    for s in (1, -1):
-        for x in (-0.45, 0.45):
-            disc(m, (x, s * 0.66, 0.0), (0, s, 0), 0.07, 0.03, TRIM, sides=8, dome=0.03)
     return info
 
 
@@ -572,17 +580,6 @@ def clockwork(m, d):
     return info
 
 
-def industrial(m, d):
-    info = T1.build(m)
-    for s in (1, -1):
-        y = s * (info["d"] + 0.02)
-        plate(m, (0.7, y, 0.0), (0, s, 0), gear_outline(0.68, 12, 0.14), 0.09, TRIM, xhint=(s, 0, 0))
-        disc(m, (0.7, y + s * 0.09, 0.0), (0, s, 0), 0.3, 0.04, TRIM, dome=0.04)
-        disc(m, (0.7, y + s * 0.13, 0.0), (0, s, 0), 0.15, 0.0, GEM2, sides=12, dome=0.06)
-    chimney(m, -0.25, -0.62, 0.45)
-    return info
-
-
 def mycelium(m, d):
     info = T1.build(m)
     mushroom(m, (0.3, 0.0, -0.62), 0.5, 0.5, ACCENT2, ACCENT, tilt=(0.15, 0.05))
@@ -607,16 +604,6 @@ def grove(m, d):
     return info
 
 
-def sandstone(m, d):
-    info = T1.build(m)
-    edge = tapered([(0, -0.35), (0.3, -0.1), (0.55, 0.3), (0.62, 0.85)], [0.6, 0.55, 0.38, 0.04])
-    blade(m, (1.0, 0.0, -0.1), (0, 1, 0), edge, 0.14, TRIM, ridge=0.06)
-    for s in (1, -1):
-        plate(m, (-0.1, s * info["bd"], 0.0), (0, s, 0), star_outline(0.24, 0.1, 4), 0.04, TRIM, xhint=(s, 0, 0),
-              dome=0.04)
-    return info
-
-
 def relic(m, d):
     info = T1.build(m)
     emblem_kite(m, info, GEM2, 0.44, 0.58)
@@ -638,6 +625,12 @@ def oasis(m, d):
     return info
 
 
+def plain(m, d):
+    """The generic themes (made from the sheet only by Meshy): a plain block
+    here; the game's head is Meshy's (sheet_remesh)."""
+    return T1.build(m)
+
+
 DESIGNS = {
     "flamehammer": Design("flamehammer", pal(BROWN_ROCK, H_RED, ORANGE, gem2=GEM_ORANGE), flame, (1.0, 0.5, 0.15), 1.0),
     "frosthammer": Design("frosthammer", pal(BLUE_STONE, H_BLUE, ICE), frost),
@@ -647,10 +640,7 @@ DESIGNS = {
     "thornhammer": Design("thornhammer", pal(WOOD, H_GREEN, LEAF), thorn, grain=True),
     "runichammer": Design("runichammer", pal(BLUE_STONE, H_BLUE, gem2=GEM_BLUE), runic, (0.45, 0.75, 1.0), 1.0,
                           panel=True),
-    "astralhammer": Design("astralhammer", pal(PURPLE_ROCK, H_PURPLE, gem2=VIOLET_GEM), astral, strength=1.0),
     "voidhammer": Design("voidhammer", pal(VOID, H_PURPLE, DUSK, dark=GEM_VOID), void),
-    "gearhammer": Design("gearhammer", pal(STONE, H_LAV), gear, panel=True),
-    "steamhammer": Design("steamhammer", pal(STONE, H_LAV), steam),
     "corehammer": Design("corehammer", pal(STONE, H_LAV, gem2=GEM_ORANGE), core, (1.0, 0.55, 0.15), 1.0, panel=True),
     "knighthammer": Design("knighthammer", pal(STONE, H_LAV, gem2=GEM_RED), knight, (1.0, 0.25, 0.3), 1.0, panel=True),
     "palacehammer": Design("palacehammer", pal(STONE, H_RED, PETAL, gem2=VIOLET_GEM), palace, strength=1.0),
@@ -674,18 +664,62 @@ DESIGNS = {
                             strength=1.0),
     "brasshammer": Design("brasshammer", pal(SLATE, H_LAV, trim=BRASS), brass),
     "clockworkhammer": Design("clockworkhammer", pal(SLATE, H_DARK, accent2=CREAM, trim=BRASS), clockwork),
-    "industrialhammer": Design("industrialhammer", pal(SLATE, H_LAV, gem2=GEM_ORANGE), industrial,
-                               (1.0, 0.55, 0.15), 1.0),
     "myceliumhammer": Design("myceliumhammer", pal(WOOD, H_GREEN, STEM, MUSH_PINK), mycelium, moss="#5E8A30",
                              grain=True, spots="#FFE6F6"),
     "sporehammer": Design("sporehammer", pal(WOOD, H_TEAL, STEM, MUSH_BLUE), spore, moss="#5E8A30", grain=True,
                           spots="#E8F6FF"),
     "grovehammer": Design("grovehammer", pal(WOOD, H_RED, STEM, MUSH_RED), grove, moss="#5E8A30", grain=True,
                           spots="#FFF4EE"),
-    "sandstonehammer": Design("sandstonehammer", pal(UMBER, H_LAV), sandstone),
     "relichammer": Design("relichammer", pal(PURPLE, H_LAV, gem2=GEM_BLUE), relic, (0.45, 0.75, 1.0), 1.0),
     "oasishammer": Design("oasishammer", pal(STONE, H_TEAL, gem2=GEM_BLUE), oasis, (0.45, 0.75, 1.0), 1.0,
                           panel=True),
+    # the 20 generic themes ("Make another set of hammers with these and meshy")
+    "classichammer": Design("classichammer", pal(STONE, H_BROWN), plain, panel=True),
+    "ruggedhammer": Design("ruggedhammer", pal(CLAY, H_BROWN, end=CLAY), plain),
+    "rivethammer": Design("rivethammer", pal(GREY, H_LAV, end=GREY), plain),
+    "tribalhammer": Design("tribalhammer", pal(TAN, H_BROWN, LEATHER, end=TAN), plain, grain=True),
+    "nomadhammer": Design("nomadhammer", pal(TAN, H_BROWN, CLOTH, end=TAN), plain),
+    "coastalhammer": Design("coastalhammer", pal(STONE, H_BROWN, gem2=GEM_BLUE), plain, (0.45, 0.75, 1.0), 1.0),
+    "arctichammer": Design("arctichammer", pal(STONE, H_BROWN, ICE), plain),
+    "toxichammer": Design("toxichammer", pal(STONE, H_BROWN, SLIME), plain),
+    "magichammer": Design("magichammer", pal(PURPLE, H_PURPLE, gem2=GEM_PINK, end=PURPLE), plain, (1.0, 0.4, 0.85),
+                          1.0),
+    "mystichammer": Design("mystichammer", pal(STONE, H_PURPLE, MOON), plain),
+    "divinehammer": Design("divinehammer", pal(PALE, H_SKY, gem2=GEM_PINK, end=PALE), plain, (1.0, 0.4, 0.85), 1.0),
+    "darkhammer": Design("darkhammer", pal(SLATE, H_DARK, end=SLATE), plain),
+    "bonehammer": Design("bonehammer", pal(BONE, H_BROWN, end=BONE), plain),
+    "glyphhammer": Design("glyphhammer", pal(PURPLE_ROCK, H_BROWN, MOON, end=PURPLE_ROCK), plain),
+    "gildedhammer": Design("gildedhammer", pal(GOLD_HEAD, H_BROWN, end=GOLD_HEAD), plain),
+    "ancienthammer": Design("ancienthammer", pal(GREY, H_BROWN, SLATE, end=GREY), plain),
+    "civichammer": Design("civichammer", pal(STONE, H_BROWN, UMBER), plain),
+    "outlawhammer": Design("outlawhammer", pal(CLAY, H_BROWN, LEATHER, dark=SLATE, end=CLAY), plain, grain=True),
+    "militaryhammer": Design("militaryhammer", pal(GREY, H_SKY, end=GREY), plain),
+    "forgedhammer": Design("forgedhammer", pal(CHAR, H_RED, end=CHAR), plain),
+    # the 24 material themes ("Even more sets")
+    "woodhammer": Design("woodhammer", pal(WOOD, H_BROWN, end=WOOD), plain, grain=True),
+    "stonehammer": Design("stonehammer", pal(STONE_GREY, H_IRON, end=STONE_GREY), plain),
+    "metalhammer": Design("metalhammer", pal(STEEL, H_IRON, end=STEEL), plain),
+    "bronzehammer": Design("bronzehammer", pal(BRONZE, H_BROWN, end=BRONZE), plain),
+    "ironhammer": Design("ironhammer", pal(IRON, H_IRON, end=IRON), plain),
+    "silverhammer": Design("silverhammer", pal(SILVER, H_STEEL, end=SILVER), plain),
+    "goldhammer": Design("goldhammer", pal(YELLOW_GOLD, H_BROWN, end=YELLOW_GOLD), plain),
+    "crystalhammer": Design("crystalhammer", pal(AMETHYST, H_PURPLE, end=AMETHYST), plain),
+    "icehammer": Design("icehammer", pal(ICE, H_ICE, end=ICE), plain),
+    "firehammer": Design("firehammer", pal(FIRE_ROCK, H_BROWN, end=FIRE_ROCK), plain),
+    "naturehammer": Design("naturehammer", pal(WOOD, H_BROWN, LEAF, end=WOOD), plain, grain=True),
+    "hornhammer": Design("hornhammer", pal(BONE, H_BROWN, end=BONE), plain),
+    "onyxhammer": Design("onyxhammer", pal(OBSIDIAN, H_DARK, end=OBSIDIAN), plain),
+    "aetherhammer": Design("aetherhammer", pal(LILAC, H_PURPLE, end=LILAC), plain),
+    "shadowhammer": Design("shadowhammer", pal(SHADOW, H_BROWN, end=SHADOW), plain),
+    "lighthammer": Design("lighthammer", pal(IVORY, H_CREAM, end=IVORY), plain),
+    "arcanehammer": Design("arcanehammer", pal(PURPLE, H_DARK, end=PURPLE), plain),
+    "rimehammer": Design("rimehammer", pal(FROST_STONE, H_BLUE, ICE, end=FROST_STONE), plain),
+    "sandhammer": Design("sandhammer", pal(SAND, H_BROWN, end=SAND), plain),
+    "lavahammer": Design("lavahammer", pal(LAVA_ROCK, H_DARK, end=LAVA_ROCK), plain),
+    "trenchhammer": Design("trenchhammer", pal(TEAL_ROCK, H_DARK, end=TEAL_ROCK), plain),
+    "celestialhammer": Design("celestialhammer", pal(NAVY, H_NAVY, end=NAVY), plain),
+    "nullhammer": Design("nullhammer", pal(VOID, H_DARK, gem2=VIOLET_GEM, end=VOID), plain, strength=1.0),
+    "runestonehammer": Design("runestonehammer", pal(STONE_GREY, H_IRON, RUNE, end=STONE_GREY), plain),
 }
 
 
