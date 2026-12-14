@@ -3314,6 +3314,32 @@ smaller icons".
 - Review renders (offline, not Roblox's renderer): the Build page, the
   picker open on the Head slot, and the Materials tab.
 
+### Subtler wear on the nail
+
+Request: "the weathering on the nail is too bright, it should be subtle".
+
+- The nail's rubbed edges (tools/slabs/nail.py) were near-white bare steel:
+  a worn edge went 90% of the way to #B4B8C0, and was much shinier and
+  more metallic than the rest, so it caught the sky. Now a worn edge goes
+  70% of the way to #878B94, a shade over the steel (#5F636B). The worn
+  band is narrower (0.035 studs at its widest, was 0.05), and the polished
+  middle of the head's top is fainter. The edges are now only a little
+  smoother and more metallic than the steel.
+- The steel itself, the dents on the top, the grime under the head and
+  the rust spots are unchanged. A snapped shank's fresh break keeps its
+  bright colour (BREAK), because it is a break, not wear.
+- The new colour, roughness and metalness maps are uploaded and in
+  ReplicatedStorage.NailLook (assets/nail/NailLook.model.json) and
+  Shared.LookMaps. The normal map did not change, so its asset is the same.
+  The nail's meshes did not change either.
+- *call*: the nail's bench dimming (Shared.LookTone nail, 0.156) is held
+  where it was. Measured anew, the subtler edges would lower its bright end
+  to 0.133. The bench would then dim the nail less, and its steel would show
+  lighter than before. tools/tone_held.json now holds the value ("nail"),
+  and tools/tone.py keeps it.
+- Review render: the nail before and after, offline (not Roblox's
+  renderer), from the front and from above.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3517,3 +3543,6 @@ smaller icons".
   longer texts (a material's description, an ability's effect) draw
   smaller than Roblox draws them, so the space under them in the picker's
   side panel is not checked.
+- The subtler nail wear has been seen only in an offline render, not on the
+  bench in Studio. The new maps were still under Roblox's review when they
+  were uploaded.

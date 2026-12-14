@@ -18,10 +18,13 @@ paint runs on across the seams:
 
   steel     a calm mid-grey (the part-built nail's), with broad, soft light
             and dark and a faint grain, nothing that reads as a line
-  wear      its convex edges rubbed to bright bare steel, the head's top and
-            rim (where the hammer lands) most, the underside least; the band
-            widens, thins and breaks along each edge (WEAR_PX, noise), so it
-            is never an even outline
+  wear      its convex edges rubbed a little lighter than the steel, the
+            head's top and rim (where the hammer lands) most, the underside
+            least; the band widens, thins and breaks along each edge
+            (WEAR_PX, noise), so it is never an even outline. Kept subtle
+            (request: "the weathering on the nail is too bright, it should
+            be subtle"): a shade over the steel, not bright bare metal, and
+            only a touch shinier
   marks     the top facet polished at its middle and dented round by blows
   grime     dark, a little warm, where the head meets the shank, and a few
             soft round spots of rust on the underside and the shank
@@ -65,14 +68,17 @@ CAP_DROP = 0.002  # the shank's cap sits this far under the head's underside
 
 # paint
 STEEL = "#5F636B"  # a shade under the part-built nail's NAIL_COLOR: the bench light lifts it
-BARE = "#B4B8C0"  # rubbed bare
+BARE = "#878B94"  # rubbed: a shade over the steel (was a bright #B4B8C0)
+BREAK = "#B4B8C0"  # a snapped shank's fresh break
+WEAR_MIX = 0.7  # how far a fully worn texel goes toward BARE (was 0.9)
+POLISH_MIX = 0.18  # and the polished middle of the top (was 0.3)
 GRIME = "#4D4A47"
 RUST = "#7A6250"
 MOTTLE = 0.08  # of the lightness, broad
 GRAIN = 0.02  # and fine
 WEAR = {"top": 1.0, "rim": 1.0, "side": 0.75, "under": 0.35, "bottom": 0.3, "shank": 0.45,
         "point": 0.65, "cap": 0.6}
-WEAR_PX = 0.05  # studs: how far in the rubbed band reaches at its widest
+WEAR_PX = 0.035  # studs: how far in the rubbed band reaches at its widest (was 0.05)
 MARKS = 7
 RUST_SPOTS = 9
 # metalness: low, as a painted Metal part reads; a high one mirrors the
@@ -244,7 +250,7 @@ def paint() -> dict[str, np.ndarray]:
     height = np.zeros((A, A))
     rough = np.full((A, A), 0.6)
     metal = np.full((A, A), METAL)
-    steel, bare, grime_c, rust_c = (_hexlin(c) for c in (STEEL, BARE, GRIME, RUST))
+    steel, bare, broken, grime_c, rust_c = (_hexlin(c) for c in (STEEL, BARE, BREAK, GRIME, RUST))
     pad = block.GUTTER // 2
     for f, ch in zip(fs, cs):
         x0, y0, w, h = ch.rect
@@ -298,15 +304,17 @@ def paint() -> dict[str, np.ndarray]:
             spot = np.maximum(spot, _smooth(1.0, 0.35, dd) * (0.6 + 0.4 * noise(p, 25.0, 8)))
         spot *= 0.55
         if g == "cap":  # a fresh break: bright, rough, no grime
-            c = bare[None, :] * (0.92 + 0.06 * noise(p, 50.0, 9))[:, None]
+            c = broken[None, :] * (0.92 + 0.06 * noise(p, 50.0, 9))[:, None]
             grime, spot = grime * 0, spot * 0
             hh = hh + 0.002 * (noise(p, 80.0, 10) - 0.5)
         # mix
-        c = c + (bare - c) * (0.9 * wear + 0.3 * polish)[:, None]
+        c = c + (bare - c) * (WEAR_MIX * wear + POLISH_MIX * polish)[:, None]
         c = c + (grime_c - c) * (0.55 * grime)[:, None]
         c = c + (rust_c - c) * spot[:, None]
-        rg = 0.6 + 0.04 * (fbm(p, 5.0, 11) - 0.5) - 0.22 * wear - 0.16 * polish + 0.12 * grime + 0.15 * spot
-        mt = METAL + 0.35 * wear + 0.2 * polish - 0.15 * grime - 0.2 * spot
+        # rubbed steel only a touch smoother and shinier (it was 0.22 / 0.16
+        # smoother and 0.35 / 0.2 more metal, which caught the sky brightly)
+        rg = 0.6 + 0.04 * (fbm(p, 5.0, 11) - 0.5) - 0.1 * wear - 0.08 * polish + 0.12 * grime + 0.15 * spot
+        mt = METAL + 0.12 * wear + 0.08 * polish - 0.15 * grime - 0.2 * spot
         sl = (Y.ravel(), X.ravel())
         colour[sl] = np.clip(c, 0, 1)
         height[sl] = hh

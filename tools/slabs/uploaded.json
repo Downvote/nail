@@ -201,20 +201,20 @@
   ]
  },
  "Nail_Color": {
-  "assetId": "72703382096722",
+  "assetId": "118298580016041",
   "creator": {
    "userId": "1318912878"
   },
   "file": "Nail_Color.png",
-  "sha256": "39d77ff4647abeb961d0b4b03f9b82ab6a3a2ba80fd1f5ae67529849ff398cdf"
+  "sha256": "52f827597798c0090763e9771579521e0ffe7e55953776e434cccaff031269b0"
  },
  "Nail_Metalness": {
-  "assetId": "81416115283120",
+  "assetId": "96279366952730",
   "creator": {
    "userId": "1318912878"
   },
   "file": "Nail_Metalness.png",
-  "sha256": "bb69ab91feb3733f94b24896ecba2cd933daf008c9323c5661abbce1b3cacc69"
+  "sha256": "66711b3cceb6034eaad73fb8dc337100baf476859cf62379e5251a3545229cd3"
  },
  "Nail_Normal": {
   "assetId": "108881854842924",
@@ -225,12 +225,12 @@
   "sha256": "09ebe8b05647d92764c894dcc0c13f0043a0e81a5f9f532833c68cd8d565ef1e"
  },
  "Nail_Roughness": {
-  "assetId": "120600431124632",
+  "assetId": "124202289306208",
   "creator": {
    "userId": "1318912878"
   },
   "file": "Nail_Roughness.png",
-  "sha256": "23056568eaf668fdd30d4f6ff5f5b739d32f14c277f81b42ac63a7de0a09823c"
+  "sha256": "b2fdccf13596598eeaf82555b1150e16245fdb66388408ca2f29053f3a9e30a0"
  },
  "SlabAbsolutezero_Color": {
   "assetId": "104628854541923",

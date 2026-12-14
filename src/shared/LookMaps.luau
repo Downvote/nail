@@ -8468,10 +8468,10 @@ return {
 	cubes = {} :: Maps,
 	nail = {
 		NailLook = {
-			"rbxassetid://72703382096722",
+			"rbxassetid://118298580016041",
 			"rbxassetid://108881854842924",
-			"rbxassetid://120600431124632",
-			"rbxassetid://81416115283120",
+			"rbxassetid://124202289306208",
+			"rbxassetid://96279366952730",
 		},
 	} :: Maps,
 }
