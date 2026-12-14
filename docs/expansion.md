@@ -2599,6 +2599,11 @@ Height (displacement) and normal maps (request 4):
   The set was sent to the user as a zip.
 - True geometric displacement on the slab would need a mesh per
   material, which is the separate per-material slab models item.
+- The 111 slabs were repainted and uploaded, and the hammers derived and
+  uploaded again from them. The hammer upload also retried the model set
+  that failed last time ("Nail Meshy Hammers 10"), and its write step
+  now gives all 701 hammers a SurfaceAppearance in `assets/hammers` (500
+  of them new to the repository).
 
 The research (request 2), shelved by request 3:
 

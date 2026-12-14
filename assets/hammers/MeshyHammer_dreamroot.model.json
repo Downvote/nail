@@ -1,11 +1,11 @@
 {
   "className": "SurfaceAppearance",
   "properties": {
-    "ColorMap": "rbxassetid://129432125048011",
-    "NormalMap": "rbxassetid://113195437965107",
-    "RoughnessMap": "rbxassetid://90193969734779",
-    "MetalnessMap": "rbxassetid://116464712045098",
-    "EmissiveMaskContent": "rbxassetid://114836589384329",
+    "ColorMap": "rbxassetid://89613465040304",
+    "NormalMap": "rbxassetid://106440238123836",
+    "RoughnessMap": "rbxassetid://129694000224014",
+    "MetalnessMap": "rbxassetid://93704569235356",
+    "EmissiveMaskContent": "rbxassetid://108986510273483",
     "EmissiveStrength": 1.0,
     "EmissiveTint": [
       0.8,

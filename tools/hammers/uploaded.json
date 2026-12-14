@@ -624,36 +624,36 @@
   "sha256": "f15c051b56af5d60faf3b63c5e87c42e3e649e31b47a5fb1135e8c9dfe7cddef"
  },
  "MeshyHammer_adamantite_Color": {
-  "assetId": "92233592270953",
+  "assetId": "99253375297174",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_adamantite_Color.png",
-  "sha256": "1f771e38a76e9e54cc7ba56791d14f18f35f79aaee6d59dcfb3cbcc76c3f435b"
+  "sha256": "9aa63603fb9b40bfaadf55a0544e11e96b25528392ff7f3803dcbc326a8edf16"
  },
  "MeshyHammer_adamantite_Metalness": {
-  "assetId": "98275311184327",
+  "assetId": "90504052262450",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_adamantite_Metalness.png",
-  "sha256": "1e68087059c3ff2660a4eaab2193e491cd00375fdd7cf2340254b170fcae56f2"
+  "sha256": "e756b1d13c0a8a6b2c691d804abfdb109238ce0c1b974cf4df4aa0a6ad96aa7a"
  },
  "MeshyHammer_adamantite_Normal": {
-  "assetId": "111446362638450",
+  "assetId": "100244014513892",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_adamantite_Normal.png",
-  "sha256": "f6b91d3ee40320abed50ee97f9fbb333f4509e47cf954d0bd35fb42ac1d323c4"
+  "sha256": "066af513e4005599406319d166c2d1fdba6593d733d48c4ce5709133a5696d8c"
  },
  "MeshyHammer_adamantite_Roughness": {
-  "assetId": "76008369984420",
+  "assetId": "74160120144799",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_adamantite_Roughness.png",
-  "sha256": "0900d61524704055834b15b59d343d069fa94ef701d4a246fb63f448451dc084"
+  "sha256": "dd7a57da79f9bd70a8e0be8dad85a09a7ff2a6b208211862ce2d030cabe07bd1"
  },
  "MeshyHammer_aegisplate_Color": {
   "assetId": "104651952874907",
@@ -840,12 +840,12 @@
   "sha256": "7c4f2bf5cfc037f5c5b5a4fcde36a88e21babf98ac3112b944f1cd6b96556ea5"
  },
  "MeshyHammer_aetherium_Color": {
-  "assetId": "83000355655043",
+  "assetId": "111717743040565",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_aetherium_Color.png",
-  "sha256": "891ebcae04b6f1517169c7cd3e1e4d6997995f084e95943a9525c277b10411d3"
+  "sha256": "23602ab2711830a1271bb5e9fc2c78a08a9231e65fae28d2077965052d7033a7"
  },
  "MeshyHammer_aetherium_Emissive": {
   "assetId": "88173431734101",
@@ -864,20 +864,20 @@
   "sha256": "73271a0b4a3d99247590effcaf2fa5e48157cf0c61c56cbc1c566625fffe0de2"
  },
  "MeshyHammer_aetherium_Normal": {
-  "assetId": "98803692050191",
+  "assetId": "112998579402317",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_aetherium_Normal.png",
-  "sha256": "94b8087e203fb76464e2ba2cb412f80ca3753ebe270fd044c02e496cef001d0b"
+  "sha256": "72c40e0a8107231fb49288ce4b1e2d1830653a15157d0d47790e2adc78bbdcaf"
  },
  "MeshyHammer_aetherium_Roughness": {
-  "assetId": "138151789559050",
+  "assetId": "140656521092718",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_aetherium_Roughness.png",
-  "sha256": "0e9c85e79706751702bf36f82a04ef40cd6b851cf74510d0c4cf9b809baee267"
+  "sha256": "53ee816d7039c1ccb0642f8f7ffa437f21094e1a7356b3672b803f053cce84f0"
  },
  "MeshyHammer_afterglow_Color": {
   "assetId": "134276631190131",
@@ -1032,12 +1032,12 @@
   "sha256": "ec3ef8923a67913318332edb3af009b00982abc80809ead45ba1ac2387398ff1"
  },
  "MeshyHammer_amber_Color": {
-  "assetId": "86122507783312",
+  "assetId": "106506551885955",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amber_Color.png",
-  "sha256": "61552d2d87bb012cc824b68916fdc93206c06d664286b255087e093bdb3d7138"
+  "sha256": "bc572c9ec2ea398bb8366895f52a26b85054c11ce5a20147084596d3673905ac"
  },
  "MeshyHammer_amber_Emissive": {
   "assetId": "119504513548342",
@@ -1056,28 +1056,28 @@
   "sha256": "79c8d3b90ebe00bdd2a6bc3f39f1be97751c5c6c455527f209e845d601c0ba85"
  },
  "MeshyHammer_amber_Normal": {
-  "assetId": "82541386066524",
+  "assetId": "81427051933578",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amber_Normal.png",
-  "sha256": "cddb8a8d5d5fdff3b966bde1f48e66ae981b68b0caac850f0237c561f0dcfb54"
+  "sha256": "4ea09f10aa8ee1dfc8ad12fd5c6467d48f38923d487792138c7e07f5b1397084"
  },
  "MeshyHammer_amber_Roughness": {
-  "assetId": "76349216447298",
+  "assetId": "111305178548049",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amber_Roughness.png",
-  "sha256": "aca59f32089d407ece5047d7403c6a6de991c76b5d6542d62cd1a983c3a0856d"
+  "sha256": "f75b45747b95c4873ea4b2bda51d13fb376bdc34afabaf9e66dffea12f0233ec"
  },
  "MeshyHammer_amberwood_Color": {
-  "assetId": "124720738359424",
+  "assetId": "107641475673507",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amberwood_Color.png",
-  "sha256": "c1d0bcbcf5a7b354e7b2a3a2957dd96a59a436280632feca7d5461533bdc0612"
+  "sha256": "97aedbb14ed4bfbf3c7e1543fac1e8bb86086d74b371c474b29bd0db10ec9c2c"
  },
  "MeshyHammer_amberwood_Emissive": {
   "assetId": "111690129346482",
@@ -1096,20 +1096,20 @@
   "sha256": "45a5e7596785a1e545b5d54d8c664a8a3578ad8b79539abc8932e3cfb0498620"
  },
  "MeshyHammer_amberwood_Normal": {
-  "assetId": "111748139984415",
+  "assetId": "100789051781141",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amberwood_Normal.png",
-  "sha256": "8cc2f99d722cdc672babe3ec25b81f145ebce3abd2242efbc7f618b0235513dd"
+  "sha256": "935a57a45ac1feab5fc88aba11d25cf3f899a45585546086c7f54abb3e0847aa"
  },
  "MeshyHammer_amberwood_Roughness": {
-  "assetId": "92453243662150",
+  "assetId": "114768353131034",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amberwood_Roughness.png",
-  "sha256": "c19b5f2430c77357ce575874d9af59bb19ab465bd11e9377cbb239e6543f9277"
+  "sha256": "3195e7a5fb9321a3ad6b602a16e3f47b15cd4bb0b19946b1557f14c04474d18a"
  },
  "MeshyHammer_ambrosiacomb_Color": {
   "assetId": "88786201306462",
@@ -1152,12 +1152,12 @@
   "sha256": "99c4f987b40d1918f0e5bc8b04d37a994d4d902a157a804403ed33cf18ac8a9e"
  },
  "MeshyHammer_amethyst_Color": {
-  "assetId": "71704598540448",
+  "assetId": "124342624947912",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amethyst_Color.png",
-  "sha256": "2cb498790f85d91a2bd057388a7dad806652245a248ba79e1e139e0893aa1629"
+  "sha256": "2b08717d5664696be4d014688f40b34a4a1b734ab55f2ca92ce6cc0540ae7809"
  },
  "MeshyHammer_amethyst_Metalness": {
   "assetId": "106916360546365",
@@ -1168,28 +1168,28 @@
   "sha256": "edbbc9b6e28eae83f110fdb4529f891ef301868aa43baf532c34d32a48cd3e17"
  },
  "MeshyHammer_amethyst_Normal": {
-  "assetId": "116735300979492",
+  "assetId": "91978788422850",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amethyst_Normal.png",
-  "sha256": "0f7ad54ea29f8a349969328db3b51dfae4c28669c5cc66a910f9860e10ec902b"
+  "sha256": "af4d59fe36e292f13a37e3214096a37634bffbd129a547f01f8df597fc13ba6d"
  },
  "MeshyHammer_amethyst_Roughness": {
-  "assetId": "122097478564830",
+  "assetId": "93472851033396",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_amethyst_Roughness.png",
-  "sha256": "2c0b4573f49e84e6064ef9265855a66bd9e24599a096e992416dbe9286aa2498"
+  "sha256": "a660ce99d8b630ff9113600de34e5b2ee44c9ed26e4bcabe0cac5f253f282a5a"
  },
  "MeshyHammer_ancientwood_Color": {
-  "assetId": "123873556754934",
+  "assetId": "84940240024426",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ancientwood_Color.png",
-  "sha256": "ada1c0a1cb564aa2fe220f4b1a220beae2e67561398a5d2219b1749c8477b300"
+  "sha256": "d1de4f948c3f8af08a0f132c6ad5c4b49c8cbfa1cc23e37f31f8a2ea3a5eb02d"
  },
  "MeshyHammer_ancientwood_Metalness": {
   "assetId": "73384410713019",
@@ -1200,20 +1200,20 @@
   "sha256": "45a5e7596785a1e545b5d54d8c664a8a3578ad8b79539abc8932e3cfb0498620"
  },
  "MeshyHammer_ancientwood_Normal": {
-  "assetId": "83047006740163",
+  "assetId": "134988997644613",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ancientwood_Normal.png",
-  "sha256": "437b0b981f48a323d8c49853a025e0b793c6ffee1c1cd13bb473398aa0d4a28a"
+  "sha256": "020a97e397fdd724f15032f5f6f1757d64243800dda8befec8f8b7bab17a05a6"
  },
  "MeshyHammer_ancientwood_Roughness": {
-  "assetId": "133620982821461",
+  "assetId": "94424590097464",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ancientwood_Roughness.png",
-  "sha256": "e60ed50cebbade363050578124dbae850af3bacb9b967e629a7dc3a846a01f6a"
+  "sha256": "463902bf3a8a72ee5dfc7f7025fd695dabdc0a6a79f3248e3262f4f04babc57c"
  },
  "MeshyHammer_angelhair_Color": {
   "assetId": "80359946801195",
@@ -1480,12 +1480,12 @@
   "sha256": "cc9cd3fb6ff2a56c1ed3cadaf837436473584cbc418912c1f2c77e5fc3fea70b"
  },
  "MeshyHammer_aquamarine_Color": {
-  "assetId": "84726625074486",
+  "assetId": "136606122285305",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_aquamarine_Color.png",
-  "sha256": "14c9479731bfc24b03f169f66b5d4983dd9fc06e1ce290dd88e53f3711028ffe"
+  "sha256": "74a4db0271393118c37e92bb480507d22890744ade30baecc7346e1b0c0c808c"
  },
  "MeshyHammer_aquamarine_Metalness": {
   "assetId": "116883580467397",
@@ -1496,20 +1496,20 @@
   "sha256": "63c14d0ab02cad117e77dd00230b5ca8d9db874b742f0d8fa3876e54a79c3e46"
  },
  "MeshyHammer_aquamarine_Normal": {
-  "assetId": "98984259438879",
+  "assetId": "140194628910704",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_aquamarine_Normal.png",
-  "sha256": "b6a0ec5f756bee953aa740fd5522248fbd05da95fdf9e26ba9a9ec27bd2ecbb6"
+  "sha256": "69857a6bd2bb7798e170d245646cebfb196f4af845cca929457f3b34667bb23a"
  },
  "MeshyHammer_aquamarine_Roughness": {
-  "assetId": "95407801314327",
+  "assetId": "126942964168592",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_aquamarine_Roughness.png",
-  "sha256": "f50130f23bf3f67b890ab07b24943ab2417a9d817e3362b1e0ed90a5467a0fd4"
+  "sha256": "e27a7fcb51561b74efeddde826e390cf6e4ad77ab2d2979f4bf251a143677e25"
  },
  "MeshyHammer_arcanecrystal_Color": {
   "assetId": "81775709584972",
@@ -2056,12 +2056,12 @@
   "sha256": "b59d57c2e42d5ab6878301c69d567b24e592a9c853b6bdc1879257e81941d304"
  },
  "MeshyHammer_autumnwood_Color": {
-  "assetId": "131742303566948",
+  "assetId": "99398136656456",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_autumnwood_Color.png",
-  "sha256": "8fc1552e4031cf060f14733b568bc5d0bac70cfa5baa474263e1554d92ebc36e"
+  "sha256": "fc09ad4f6e7de79bacaf56d4f578f5da4b8757a95514a9d39147a14123fc40ac"
  },
  "MeshyHammer_autumnwood_Metalness": {
   "assetId": "73339509741535",
@@ -2072,20 +2072,20 @@
   "sha256": "b2bd8ad620bb7e8fb159164fd8193643e6991779f8f54730891bfaaa6a4d8735"
  },
  "MeshyHammer_autumnwood_Normal": {
-  "assetId": "96687696662552",
+  "assetId": "88012138276816",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_autumnwood_Normal.png",
-  "sha256": "1a08339bb61d8665f82b48eb79bdde3343e42b92aa4f65fd476fdae6076a6f25"
+  "sha256": "3724f5b5b59e6559e7de6e6ff50eaa93fccce4e810c905b818adf5f410bc0a6c"
  },
  "MeshyHammer_autumnwood_Roughness": {
-  "assetId": "140506656743533",
+  "assetId": "83261537962526",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_autumnwood_Roughness.png",
-  "sha256": "885c7254e729a372f31e4bc9af9287358d806a5cc4b8949d78983824d0f6d961"
+  "sha256": "4687d643c8c8b9f36e3f0a00d971bb92cb6151a572528510278bb20cf791df9b"
  },
  "MeshyHammer_axiomstone_Color": {
   "assetId": "118977095276805",
@@ -2160,12 +2160,12 @@
   "sha256": "2be0dbfe4d9b0690f1bee1249c2cea5702f2bf19e183d4d65e9d61c83073e2f9"
  },
  "MeshyHammer_balsa_Color": {
-  "assetId": "79544945413801",
+  "assetId": "102813917086599",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_balsa_Color.png",
-  "sha256": "b97f5ce5269ff2ad27b20fcb238f0be7b99ed4f48d01d6230e204b2b96fb0bc4"
+  "sha256": "53628034948697e98279d724be3817375b5f2a78be65988b7b030ef9f511713b"
  },
  "MeshyHammer_balsa_Metalness": {
   "assetId": "90321825196393",
@@ -2176,28 +2176,28 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_balsa_Normal": {
-  "assetId": "99912877426381",
+  "assetId": "104221177106506",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_balsa_Normal.png",
-  "sha256": "5a87f4514f5961b8565737bf5a5f85962fe992bdcaf71023c4b79890800db442"
+  "sha256": "7db55c716b68b2b2c8c21aa4549e5fd7994c89f58ec6b5cc966a2900b1b36f3c"
  },
  "MeshyHammer_balsa_Roughness": {
-  "assetId": "137575173640637",
+  "assetId": "112724305639767",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_balsa_Roughness.png",
-  "sha256": "d0c3e9657eaed5952b9a150cb6d74b58022b790412ae172368f8c611a363370a"
+  "sha256": "b69ec8eae0ee6bb2a5551b06682400f42d5bb4b46f3df03ac63d99d9caa3ea08"
  },
  "MeshyHammer_bamboo_Color": {
-  "assetId": "118453715279616",
+  "assetId": "112810277640857",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bamboo_Color.png",
-  "sha256": "c8ffdbfe06d128df5a8cc1aba5fac712298c713ba3773b3e30babb1123fba62a"
+  "sha256": "3b5ae86a2cfdf11848125cd673b1bdf219ee7d51da6cca1e5cd3898170a2a3f4"
  },
  "MeshyHammer_bamboo_Metalness": {
   "assetId": "89243753006207",
@@ -2208,20 +2208,20 @@
   "sha256": "b2bd8ad620bb7e8fb159164fd8193643e6991779f8f54730891bfaaa6a4d8735"
  },
  "MeshyHammer_bamboo_Normal": {
-  "assetId": "134978764137017",
+  "assetId": "100332358112657",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bamboo_Normal.png",
-  "sha256": "4d9c37ef11c099042f64d6db8a0464902a2483dcf07d217f66b80c787dd9fb22"
+  "sha256": "2a6fd7b0b549ec1b7bf6d3dc3e2ce82354a21e91e982adaa7c97ac0df8ca895a"
  },
  "MeshyHammer_bamboo_Roughness": {
-  "assetId": "111149608352792",
+  "assetId": "81263049028804",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bamboo_Roughness.png",
-  "sha256": "0a41debc50d170f8982be3f011b76e9b2084277eefa17be59fd53f04886eb343"
+  "sha256": "362fc6436c79f89713826c9671fe2084fe7a7e13a2414f7c3cfec32145b585b5"
  },
  "MeshyHammer_bansheegale_Color": {
   "assetId": "101871984348128",
@@ -2264,12 +2264,12 @@
   "sha256": "3f30f999740b75263790e822b95b8d12435308af4b0628026c21e722a86ba396"
  },
  "MeshyHammer_basalt_Color": {
-  "assetId": "116380983247021",
+  "assetId": "98552880759179",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_basalt_Color.png",
-  "sha256": "62120657368ab73ad5fd025336264ebfaac17b13cab519b81a0e6ace0e83de58"
+  "sha256": "33f333ed0ff659a2c7cc545eebc8ec24aef6c7bd0286adea301c171757226781"
  },
  "MeshyHammer_basalt_Metalness": {
   "assetId": "97429310184111",
@@ -2280,20 +2280,20 @@
   "sha256": "74d60379e7d4fde5f93321eecf93dd728039c39638f90bba855d186c719e4b65"
  },
  "MeshyHammer_basalt_Normal": {
-  "assetId": "121731293476075",
+  "assetId": "121774277386724",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_basalt_Normal.png",
-  "sha256": "5d100d0ee1150ecf015a1564294d85694dd1741b1fe6195c0942ba35e8874666"
+  "sha256": "2aec7ef96c575a91c50f5d212aaa52c162a45b3dfbd61f33bdb1dff6e0408cb7"
  },
  "MeshyHammer_basalt_Roughness": {
-  "assetId": "133765018889997",
+  "assetId": "120865841428435",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_basalt_Roughness.png",
-  "sha256": "b7db52df4daf7a2e042646b3dbd600b8a78337f037a4c622f4d2645e220011f7"
+  "sha256": "cf16b5837096b152b4daba034e187d1609ec32abb1f8ca357fb1d2ab14aa2e30"
  },
  "MeshyHammer_basiliskhide_Color": {
   "assetId": "90495371258027",
@@ -2472,12 +2472,12 @@
   "sha256": "a36d3a9dfca6649fbd89763cf8aaee1bf9919aec9fd709983bf11fced5f5673a"
  },
  "MeshyHammer_birch_Color": {
-  "assetId": "107814586442147",
+  "assetId": "126232027502059",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_birch_Color.png",
-  "sha256": "a423d1723709fb922a3232962e8f52d133e4f8b9d2614464b7e3904f9a4006be"
+  "sha256": "a37b0ced5a7ef457291b45f43f86f2ad47d7db150388f888457f52f3de640965"
  },
  "MeshyHammer_birch_Metalness": {
   "assetId": "99745762497663",
@@ -2488,28 +2488,28 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_birch_Normal": {
-  "assetId": "109190280230149",
+  "assetId": "76333500633569",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_birch_Normal.png",
-  "sha256": "eec9978501f5fe154397dea0454587bb62afef0e5f101e1f305c622224b8e4e9"
+  "sha256": "9b192959c94dc900284eae3ea0702dd3900abc0ab8d94a466f538e4af390f394"
  },
  "MeshyHammer_birch_Roughness": {
-  "assetId": "111155984060940",
+  "assetId": "87505790524763",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_birch_Roughness.png",
-  "sha256": "b4d5acc0f87c94e9b9a354cc2fb2af2bf552211871db51a2603f924d9cf582d0"
+  "sha256": "fe4761697e793ac46b530c9a2ec75f2d6624daf32dd5afa45cc153c6b86ab75e"
  },
  "MeshyHammer_bismuth_Color": {
-  "assetId": "72793196013037",
+  "assetId": "136427779648211",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bismuth_Color.png",
-  "sha256": "13b7751e641982a5e873a390e0448633f657fce91580d8e4c0bb916f8e30f853"
+  "sha256": "caadc84295b607c8421d67e1798d2e348e6834489916f58a5bfd725552054f9a"
  },
  "MeshyHammer_bismuth_Metalness": {
   "assetId": "87804988011463",
@@ -2520,20 +2520,20 @@
   "sha256": "cce70290843447c9ac013d7f3a3ff7b17a505c99e52bc4c8c0f7290b095df8e1"
  },
  "MeshyHammer_bismuth_Normal": {
-  "assetId": "76238235768574",
+  "assetId": "98457110460491",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bismuth_Normal.png",
-  "sha256": "ecc13d592dda9e00538a323230334f503dff3734b64dac23e7905b1d7de4fe1f"
+  "sha256": "b2f17aa6cd4103917feeec4c3065e100300b1cfb8c008648b3dfb189169bbdd4"
  },
  "MeshyHammer_bismuth_Roughness": {
-  "assetId": "119711303273481",
+  "assetId": "123092963903709",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bismuth_Roughness.png",
-  "sha256": "92aa6a489b93eadf9711a4e695f7ebda7f56103c9ce1d5e48ea9731e27a09bf0"
+  "sha256": "1f9dcb0e509c0c1b35b54670b71a5b9b34713d835c209959b46de317f15deef7"
  },
  "MeshyHammer_blackhole_Color": {
   "assetId": "110013199074141",
@@ -2576,12 +2576,12 @@
   "sha256": "5008ccef9c763a162af2a8a84dc5bb06b0a41765c27836ae5669cf1965dbad81"
  },
  "MeshyHammer_blackopal_Color": {
-  "assetId": "131651238968825",
+  "assetId": "133707059152683",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_blackopal_Color.png",
-  "sha256": "3a78bc5a9a8ce6ba948e3591d23e4a3a53667315b7d1133a7c9e4f080ffd4a16"
+  "sha256": "bcd9d6b525d0eab92f3bc19726c6e98f2f1d3d5f11afb0e01e52d1c521f0cc53"
  },
  "MeshyHammer_blackopal_Emissive": {
   "assetId": "95264306291385",
@@ -2600,20 +2600,20 @@
   "sha256": "d29abbd820b6d8efdc5b18b109f2a7bbcd7e220f69a09f72291cd45fec9e3251"
  },
  "MeshyHammer_blackopal_Normal": {
-  "assetId": "90074167650313",
+  "assetId": "119275118136306",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_blackopal_Normal.png",
-  "sha256": "8a6336d6ea07f1f2f06c573783abbf686cb524c65b0f70b217603f774d319205"
+  "sha256": "1dc3c5dc3150a51a6e829107265621fa83890c5828fc76e030fcbaf20a530333"
  },
  "MeshyHammer_blackopal_Roughness": {
-  "assetId": "110367403409220",
+  "assetId": "115782756856032",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_blackopal_Roughness.png",
-  "sha256": "deb22086773c5f4be014880a10e3ead578d17ffc9d072de9b9253a40a7ab1424"
+  "sha256": "abcfb175f21845ddd2ff79de8b0953f892b487660cfce0bd2f7aab6a1447edf9"
  },
  "MeshyHammer_blankslate_Color": {
   "assetId": "83099231528275",
@@ -2920,12 +2920,12 @@
   "sha256": "9f1068a2e778244abc9ea018df9ae6410f8a22427195a893e0dc2f9d2dc1d339"
  },
  "MeshyHammer_bone_Color": {
-  "assetId": "81601524961278",
+  "assetId": "80435887424009",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bone_Color.png",
-  "sha256": "d26e1c6483932063b8dc7a1417083b01c6226498bf6859539061de7a308af367"
+  "sha256": "62942f919371ec4c335eff4512ba4aaaa9850618df25c14a82adb69dd4ca0fbe"
  },
  "MeshyHammer_bone_Metalness": {
   "assetId": "127680170041215",
@@ -2936,20 +2936,20 @@
   "sha256": "ab221f2f7408ef662882924194fb8b320b51f5b958a138476e56cdad525bc327"
  },
  "MeshyHammer_bone_Normal": {
-  "assetId": "102862118858236",
+  "assetId": "86368915338074",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bone_Normal.png",
-  "sha256": "996bad620a9184af59a51672d8606b1b57655350e753012ea35926b82da6f7bd"
+  "sha256": "24d15b78a249aaf307b2cd941be85095e771c0f81fbe2ede05fbf87f9dd0473f"
  },
  "MeshyHammer_bone_Roughness": {
-  "assetId": "72713761409971",
+  "assetId": "83265077297821",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bone_Roughness.png",
-  "sha256": "ca7b0c5adc0902ed24cfa89edb03b1727f771f6af56879efbe8241fed71349d8"
+  "sha256": "df18c3484ef49c8695f93c7a9c495b96a2fca81318c3157d7532f28fe232e2fc"
  },
  "MeshyHammer_borealbronze_Color": {
   "assetId": "103429456558573",
@@ -3072,44 +3072,44 @@
   "sha256": "a32fe8c495d846854b09d2b0c806fb1e43ca66326abd88c3872912ca096df35e"
  },
  "MeshyHammer_brass_Color": {
-  "assetId": "105413662143568",
+  "assetId": "135002405615672",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brass_Color.png",
-  "sha256": "b65d00a5eeb308a06ed7267ac7811336fa9e6c317a84e893baaeb93f80e650a9"
+  "sha256": "b66fd9bf4402871a2328a0f75de3d71973d86a5ca7b43ceafab418e863a78378"
  },
  "MeshyHammer_brass_Metalness": {
-  "assetId": "101225837423069",
+  "assetId": "129628310764454",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brass_Metalness.png",
-  "sha256": "6b5b4a12d45f5e4bec1d2a0e78b944b427d08c1e133c1bc1faada9de7cb7068e"
+  "sha256": "63388123a6ee40803e690941224102a5d80a28f8b5ddc8f21c690e6e62a34cd5"
  },
  "MeshyHammer_brass_Normal": {
-  "assetId": "127469928057312",
+  "assetId": "104584576931063",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brass_Normal.png",
-  "sha256": "e9b4ec9ddc02fe6039323f161df6afc668d09ad6a662ccbfc77cee77d36addbd"
+  "sha256": "c10a15ae0e24bea6ee512999c3c93f637df862adff202edfb9f00c4904d006f6"
  },
  "MeshyHammer_brass_Roughness": {
-  "assetId": "101134058220900",
+  "assetId": "134581009527701",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brass_Roughness.png",
-  "sha256": "ddfc6cb4cae3f9ad98588f61ee6bb12b11f52dd6b92c2214a2171174dcb2db8a"
+  "sha256": "b4fd338de8d1eaf1d0d6f9fc58264a55c8852624a3f35b1265fe8537ebded953"
  },
  "MeshyHammer_brick_Color": {
-  "assetId": "80045720839017",
+  "assetId": "81462960300210",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brick_Color.png",
-  "sha256": "c8f534db596ab3647dadb1e5230bb8562a60be0fe90c9023749bf5cf9413084d"
+  "sha256": "b177f11612ff74f8aad9364ca4a63cd3e5283aa3f971f0ea91f5fc613b9d4b6b"
  },
  "MeshyHammer_brick_Metalness": {
   "assetId": "133413611334501",
@@ -3120,28 +3120,28 @@
   "sha256": "12e2db5f9099868c06c203a1e9f5192faddaccdf501b98fe02c85e2306b55d9d"
  },
  "MeshyHammer_brick_Normal": {
-  "assetId": "75565152266333",
+  "assetId": "133873805424038",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brick_Normal.png",
-  "sha256": "db2bd2c338d346e4a8118e18992c7be4bec14e3fbe90515ad233d823a74b4a83"
+  "sha256": "c174fc635caeac6a790a36c38e15fdd42b0e389a679f8c0ed472bbdae8d0f823"
  },
  "MeshyHammer_brick_Roughness": {
-  "assetId": "99163600461216",
+  "assetId": "102011001992181",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brick_Roughness.png",
-  "sha256": "1cbb3ce102270ad23123bce193edca53ec4591a8d03a34b2aae6b714282f8951"
+  "sha256": "67f0e59ff247276b082308bb19a9b4c5057c0435725f8fff8022ef71bc040666"
  },
  "MeshyHammer_brimstone_Color": {
-  "assetId": "101726001125260",
+  "assetId": "92426840194912",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brimstone_Color.png",
-  "sha256": "12c2f31dd383ec484cf7a8fdab0a7a108a3ec9e71ec2a1522523d4439742dabe"
+  "sha256": "ddacc48caa68382b20d5a8bdbee386080e3c2b6c27048cd41b1b921ca9918d63"
  },
  "MeshyHammer_brimstone_Emissive": {
   "assetId": "93417183522643",
@@ -3160,60 +3160,60 @@
   "sha256": "74d60379e7d4fde5f93321eecf93dd728039c39638f90bba855d186c719e4b65"
  },
  "MeshyHammer_brimstone_Normal": {
-  "assetId": "104019682446680",
+  "assetId": "121164068542390",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brimstone_Normal.png",
-  "sha256": "d059de21496eefcb7ffd6a1867bc568b7dcad13ee07854a355dab2ef99bcc524"
+  "sha256": "7a4f838921467193ff9f7ca56c6a6de01c35b0e8d441eee893324e9842f0a728"
  },
  "MeshyHammer_brimstone_Roughness": {
-  "assetId": "93672785096423",
+  "assetId": "112643534413826",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_brimstone_Roughness.png",
-  "sha256": "e4567591017789ffab4fdecde60052cf6613f6ca200b290336ec5ad32ca46960"
+  "sha256": "96c6e1cda15372fa8a9e4374642c3d840f8b4b20fc63250f878be3262b244969"
  },
  "MeshyHammer_bronze_Color": {
-  "assetId": "83380391711550",
+  "assetId": "131574280414108",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bronze_Color.png",
-  "sha256": "f7beb6090cb3b1df7df6cd96332743a7e0561de4742198685ce8028bbd84e23f"
+  "sha256": "e69454396d30002826237212cbcd75f53eaa6ef757beb82b43e11271227c8e42"
  },
  "MeshyHammer_bronze_Metalness": {
-  "assetId": "134461241115116",
+  "assetId": "122463664222520",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bronze_Metalness.png",
-  "sha256": "6369ed9e5cc6d99a9239d63e51490a98e41bd8da383bcb877c6190ab539a19dd"
+  "sha256": "73cb5ef58f3bfd414e693f02b647fd1b80b6b71944611a223a1bd8b03f6d246e"
  },
  "MeshyHammer_bronze_Normal": {
-  "assetId": "71889018280167",
+  "assetId": "136763846327081",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bronze_Normal.png",
-  "sha256": "2bf6724f513246c9fee7d6e0aa3b7ff28e24a1cba52878cc17baeb85ed0343d3"
+  "sha256": "4388d8c668653b02b68eed724ba4743ba204217b68180f0bfaf8957a42bad182"
  },
  "MeshyHammer_bronze_Roughness": {
-  "assetId": "100215197705923",
+  "assetId": "102080275835092",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_bronze_Roughness.png",
-  "sha256": "40988a0a89fa32373c8ff5e5f71a44d406c11d8b136947c568ecafc82b50a33c"
+  "sha256": "f07c65b3f6c3dde6d88238a04c3888352d8c9b664161369b23070ff1cf419845"
  },
  "MeshyHammer_campfirecoal_Color": {
-  "assetId": "104647260882498",
+  "assetId": "71351595862503",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_campfirecoal_Color.png",
-  "sha256": "bd0a15997721e9d0db07d9c3e890b2481d3e927b8673cb79269078e640359740"
+  "sha256": "571d170a18af36c85bc99dda81ccc8d59c9e0fa222e44c96cf4cab128454e11b"
  },
  "MeshyHammer_campfirecoal_Emissive": {
   "assetId": "126228875475164",
@@ -3232,20 +3232,20 @@
   "sha256": "8c69c451764e35fcb14cf408802f28b04a7b0fe23da469e2733eaa00168efa18"
  },
  "MeshyHammer_campfirecoal_Normal": {
-  "assetId": "76777036846363",
+  "assetId": "111461392015440",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_campfirecoal_Normal.png",
-  "sha256": "0ad59e7d1bf0205aafd8c62b838717d3a3cc4ef796a8ea0932e66f2b19b5328b"
+  "sha256": "961a72fb367139ccc28c09298e897f5243da95e247b0813363d627a974f86028"
  },
  "MeshyHammer_campfirecoal_Roughness": {
-  "assetId": "130276831353706",
+  "assetId": "74909254828655",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_campfirecoal_Roughness.png",
-  "sha256": "8502a061e51eac4c39b52e172101c978bdc0d349bc454135d75416595769e7c2"
+  "sha256": "a4a65e77298985ad4b3c9897090100af907258c21a754b33feb7869173d5f87f"
  },
  "MeshyHammer_candlestone_Color": {
   "assetId": "76184020761840",
@@ -3320,36 +3320,36 @@
   "sha256": "3108c77b35bf9600773c4572d73982ffd94f4ae4d53a1af4f7c139fad2166077"
  },
  "MeshyHammer_castiron_Color": {
-  "assetId": "72974064690379",
+  "assetId": "119215090655608",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_castiron_Color.png",
-  "sha256": "284e522914960cb10c2a855ea246006d06c9a3cb39a54da9ec94656c8698450f"
+  "sha256": "12ba6474ed2298fea45447111d7ef969f6dfa208c77baf25fc6febb8f6203eaf"
  },
  "MeshyHammer_castiron_Metalness": {
-  "assetId": "83957341161603",
+  "assetId": "85317440784209",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_castiron_Metalness.png",
-  "sha256": "defa66d551467558fa6b2f99fa75d6fc4afd6d5d193abb480b14e2b494c153b2"
+  "sha256": "9bcc95725d4461d2e27e11f50ae154a61b61ae5362fd7f639d38cfa30a1fd665"
  },
  "MeshyHammer_castiron_Normal": {
-  "assetId": "73686011742928",
+  "assetId": "99239773503666",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_castiron_Normal.png",
-  "sha256": "3e659313c515196e997df3d092708821a537dec162393e03c9bb10d466134699"
+  "sha256": "8caba935c8131ae845e690dfe7a4e7064306adcbddb280da29403e6828b23ab5"
  },
  "MeshyHammer_castiron_Roughness": {
-  "assetId": "77630748762327",
+  "assetId": "79813454936449",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_castiron_Roughness.png",
-  "sha256": "c08a01b8995df9df0d6f13f4e45d5f4e0137497f3c8011a0428854a510eb61c4"
+  "sha256": "44ac4388f343c1bf829b1b53f0262b31ce1d29256cd0b8aa2ee6a20c25ae85d3"
  },
  "MeshyHammer_catseyenebula_Color": {
   "assetId": "108394384527882",
@@ -3616,12 +3616,12 @@
   "sha256": "9e6f5faf556ef98b3cd56f827740ab46402a8ea680f10c59de30b021d86ab2a1"
  },
  "MeshyHammer_cherrywood_Color": {
-  "assetId": "79797937806046",
+  "assetId": "131377997363443",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_cherrywood_Color.png",
-  "sha256": "3e13830ebc36b1f32e48a970b49bda92ac7541deca0ae5a4589b8dec893c7c4e"
+  "sha256": "3622701eb94f6d8441e65c4e38c24524421a985eabb44e22b4d156cc85c96513"
  },
  "MeshyHammer_cherrywood_Metalness": {
   "assetId": "85079401381461",
@@ -3632,20 +3632,20 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_cherrywood_Normal": {
-  "assetId": "102613155071135",
+  "assetId": "119730587727650",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_cherrywood_Normal.png",
-  "sha256": "26082de558171e0de6db494af3db84682086fd053f23163e0c80bce1ffd36af7"
+  "sha256": "52dcffef1b7bdf6bfaffc6304599fa159eaef8283442864b3dbd1bc609e1e06c"
  },
  "MeshyHammer_cherrywood_Roughness": {
-  "assetId": "131063633049009",
+  "assetId": "80962708371375",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_cherrywood_Roughness.png",
-  "sha256": "e35eb9b56f8ab92e25592c5cf8e2c8d3eb73d60878e0a0df1d40f01e3274b5f9"
+  "sha256": "7c2d18d99ff0cf7bd3ca9072b2e87e7ac992759e337ca1e97c11dc355e74f092"
  },
  "MeshyHammer_cherubquartz_Color": {
   "assetId": "124262889458282",
@@ -3784,12 +3784,12 @@
   "sha256": "470a931234eae8a2f5f7ac259861434af1c444b5218e63e89a29648963943676"
  },
  "MeshyHammer_chitin_Color": {
-  "assetId": "111755491339887",
+  "assetId": "130849019383680",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_chitin_Color.png",
-  "sha256": "064e776902c25029cc59e14ba79b5fcdea5d247d4cece507f1e11a4dbe1b5e62"
+  "sha256": "b7102ed9f509dcc1173213ef0f9fbfe04f99f4dea6c455bd88cfbe33f7a7e2f0"
  },
  "MeshyHammer_chitin_Metalness": {
   "assetId": "70680305711759",
@@ -3800,20 +3800,20 @@
   "sha256": "39fffb9493219c5cc664261ebd9be94002558d04a532560b0f1abad6f022669a"
  },
  "MeshyHammer_chitin_Normal": {
-  "assetId": "95631047360525",
+  "assetId": "89088751847732",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_chitin_Normal.png",
-  "sha256": "390d834d3825da7a0014fd6ae29bfdc7888abcca906447d20cb7991a9c48116e"
+  "sha256": "e3314013b4206a2e1b0d9ab805e8746258620d1e6264d8e9d184cf3466a870a7"
  },
  "MeshyHammer_chitin_Roughness": {
-  "assetId": "94881290120992",
+  "assetId": "77648274530045",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_chitin_Roughness.png",
-  "sha256": "56a1b8aac6b7e9b51d941fd3d712c1666dd5ce141347cfa15ed1d69dbca652b4"
+  "sha256": "0c41ff09e0d2ee2edd89f3e4a67379c99a0a9c78aeeaf1ee7e655324af890818"
  },
  "MeshyHammer_choirnebula_Color": {
   "assetId": "127734777667866",
@@ -3856,12 +3856,12 @@
   "sha256": "ebcd4eed1d27a7d525d9b5d058168e6cb2691dc0fb63486f5ba504bdffe8df9f"
  },
  "MeshyHammer_chondrite_Color": {
-  "assetId": "137490569744004",
+  "assetId": "139790688589867",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_chondrite_Color.png",
-  "sha256": "31e4c57311b46c8b66fbbd772535b5859766467d71cd26b50c98f676b2990597"
+  "sha256": "46fcdf8c65f3d99f2d254ef3a45c86e84ae86846aa7b31fa046537ed80b4be98"
  },
  "MeshyHammer_chondrite_Emissive": {
   "assetId": "79067725680072",
@@ -3880,20 +3880,20 @@
   "sha256": "e8d584bcd80d8f1f46c6a117e97b81212af348367ff008d1faa5044d70f17b3a"
  },
  "MeshyHammer_chondrite_Normal": {
-  "assetId": "90649555057110",
+  "assetId": "114375626297662",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_chondrite_Normal.png",
-  "sha256": "4684885bf424f0edd2a772567e766fdbdbd3e7a983b14f77f4054af48e240de5"
+  "sha256": "89f800f1e2688b71894c2e0aa9580206cd3579e319fce1acfa98132cf6c46060"
  },
  "MeshyHammer_chondrite_Roughness": {
-  "assetId": "128180968189327",
+  "assetId": "114833125453312",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_chondrite_Roughness.png",
-  "sha256": "33c10894c2a3b968bae2db50f70e4368d7500c5ef048dae84db69e73011a057b"
+  "sha256": "7cca1f331b5f70b067806a2e28f984b7c5b23ff8c55dd7d544a6e8af3581004f"
  },
  "MeshyHammer_chronomothwing_Color": {
   "assetId": "75724741824462",
@@ -4048,36 +4048,36 @@
   "sha256": "eeb607b155b693289ffe1f7865421211fec527252b591eaaeb026ce487741f24"
  },
  "MeshyHammer_clockbrass_Color": {
-  "assetId": "87347045667776",
+  "assetId": "110856181853633",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_clockbrass_Color.png",
-  "sha256": "1ccfb7a3f214c21cee3c0e9ad62b2690c4eee2a8f8713ef3b9461b4e2f1b7512"
+  "sha256": "4e08baabfe8bd071125b3a5f133d11fe047886e6d2f11f74c5f66758cdeb7296"
  },
  "MeshyHammer_clockbrass_Metalness": {
-  "assetId": "84729392992236",
+  "assetId": "132255249896066",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_clockbrass_Metalness.png",
-  "sha256": "56eb0c962fc47caf37a4acb9d8bb7490fc5e3c53ae36bb029d50e33a492a19c3"
+  "sha256": "5b07914a7af939976003e2653ab3dcbe8cc0fd9c9e7c1d6d93383e21423c51d3"
  },
  "MeshyHammer_clockbrass_Normal": {
-  "assetId": "111195983323916",
+  "assetId": "108159662706317",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_clockbrass_Normal.png",
-  "sha256": "ab55e7a7977a04b9c4026f6a2bb64a094b9b48710be7a5594174f92afd8f82a3"
+  "sha256": "dd3740f967bd964e5176ef1a3001275098e4d86988c09c2e3c45ff7b31cca0c1"
  },
  "MeshyHammer_clockbrass_Roughness": {
-  "assetId": "85820107820166",
+  "assetId": "86210145493348",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_clockbrass_Roughness.png",
-  "sha256": "5cb0c04ea1e64411cba5d2fa734f0ceb3ab2e1554181f8a0a35dac5ba86e2cf0"
+  "sha256": "4cea482b29f596a91911b430d9907a5b4f741b9195cc8ac73b17c0b26dd723b8"
  },
  "MeshyHammer_clockheartgold_Color": {
   "assetId": "106006105333251",
@@ -4648,12 +4648,12 @@
   "sha256": "6626ebf755a508ae23aa3533d19e69d301da8c83d9e9926f047d5eb3add66217"
  },
  "MeshyHammer_concrete_Color": {
-  "assetId": "77792331014925",
+  "assetId": "120256989734794",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_concrete_Color.png",
-  "sha256": "e9b992a36473fd4d058b06df74a84ca944cc9559eb202bc862cc36723a47c835"
+  "sha256": "5595b2a3752f8c4c1e9fe75183ef22712274e9850d74daaf7de2688902aa21c0"
  },
  "MeshyHammer_concrete_Metalness": {
   "assetId": "98652621755562",
@@ -4664,20 +4664,20 @@
   "sha256": "65987bd51ea350eae38979d6560e38a018dd8594425648fc148357be9968630d"
  },
  "MeshyHammer_concrete_Normal": {
-  "assetId": "121070310616131",
+  "assetId": "125014842125075",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_concrete_Normal.png",
-  "sha256": "c4421720c2434a0e5a89eab1abbf5813d9327ee825c386300fec0bf3331e925e"
+  "sha256": "4f1c61f9d752db3caa02ce34724531663278f4546507989867dbd19451787672"
  },
  "MeshyHammer_concrete_Roughness": {
-  "assetId": "75493280848528",
+  "assetId": "125782794284776",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_concrete_Roughness.png",
-  "sha256": "f0ff98b4cb6edf64488c8ef7fbf5c5f544fbad1662c573ee473a3c0d1a73d9ec"
+  "sha256": "5cf9344150700785156dc1f2f767b10f8e33f01ca86bec2dae1d5c3f51e8e042"
  },
  "MeshyHammer_constantalloy_Color": {
   "assetId": "101964004673584",
@@ -4752,44 +4752,44 @@
   "sha256": "65c7eb9bcc16856d45547595466cdb1ef513339cca274a9ba0bdedf176c338f5"
  },
  "MeshyHammer_copper_Color": {
-  "assetId": "116110455279122",
+  "assetId": "121178511646043",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_copper_Color.png",
-  "sha256": "99d36776aec9f0830d9f5c8c697ef4c69f484eac1a38eecda581a45f0f5e9910"
+  "sha256": "a210a58812a417881845fdbd49520981e389b5a579e4a850c3fd3eda3e205f08"
  },
  "MeshyHammer_copper_Metalness": {
-  "assetId": "111485478331960",
+  "assetId": "114277199960430",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_copper_Metalness.png",
-  "sha256": "2d8ee7674dac946a9e3ca6de8c9817834ac17cf0a961ebf19e9fb1e80be3c615"
+  "sha256": "7cbc34e28be4f10107e26ab718a0e3ed414d69680a3bcae8577be92903468b5f"
  },
  "MeshyHammer_copper_Normal": {
-  "assetId": "91024514802341",
+  "assetId": "71704404345582",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_copper_Normal.png",
-  "sha256": "7bc6bc4243f15209c9817c6eedfb506ed4dc60803e2c92495b137c2e239b3d34"
+  "sha256": "d7a35d6e1141bb4cbd35d268f91a8d0269f347d669c67748bbfedbca6f078232"
  },
  "MeshyHammer_copper_Roughness": {
-  "assetId": "128867554717538",
+  "assetId": "84861921265686",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_copper_Roughness.png",
-  "sha256": "521fe597d65a7e5124cda86ebc74506aa8ace91faca56fa58430ada1b0fac179"
+  "sha256": "f9963f94ee3bef5005fa5ef5717de905aacbf634695f591e4ab8e19a56d2a9d5"
  },
  "MeshyHammer_coral_Color": {
-  "assetId": "101079890217122",
+  "assetId": "137729614774025",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_coral_Color.png",
-  "sha256": "9c55b78b20a92dcc102f4c3b5b6a42f1cdb009c700f8344fcd943e1c159a18ef"
+  "sha256": "00cf15e46ac251f01d381e16184b88d3fc97ffa9667a1df2b1581445869b8ca0"
  },
  "MeshyHammer_coral_Metalness": {
   "assetId": "132075790812051",
@@ -4800,28 +4800,28 @@
   "sha256": "12f384b7cd62598be4560807ce8c680f21b1622bcf38cafd6ceca7b1f94780a5"
  },
  "MeshyHammer_coral_Normal": {
-  "assetId": "81299069286128",
+  "assetId": "100784597955768",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_coral_Normal.png",
-  "sha256": "edcb6b73099d3a62d877237878e085802d8e67d30659f75513b5e7ce79c14c4a"
+  "sha256": "263d16ea5fa3d694a25b720f0e143dde48f5ce6c28be6d7ba5a66118bbacbd46"
  },
  "MeshyHammer_coral_Roughness": {
-  "assetId": "97975888121489",
+  "assetId": "114183587109646",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_coral_Roughness.png",
-  "sha256": "e6958384c6227eb24da17952b74866251970f67f398e9611eee14ac7390d8df5"
+  "sha256": "ba49472969c45b84e9c658326fea3bd336a78765aaa15f7c1da0875c6e4ed010"
  },
  "MeshyHammer_coralscale_Color": {
-  "assetId": "93801579407410",
+  "assetId": "71595234592225",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_coralscale_Color.png",
-  "sha256": "27dd2fbc786f35342da6f399adef86df199f119fd77ef4783610418421734a38"
+  "sha256": "f13f7f76a7005b62f9e4df8cc1afbcf2052649aa9a3b3500ab3d26948eed9c7e"
  },
  "MeshyHammer_coralscale_Metalness": {
   "assetId": "116916843498830",
@@ -4832,20 +4832,20 @@
   "sha256": "fc1a23eb1b4a29882d0594431983d0e48a4e50f8fb79979af1dcdd85bfddfc55"
  },
  "MeshyHammer_coralscale_Normal": {
-  "assetId": "95230355852609",
+  "assetId": "103813598472635",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_coralscale_Normal.png",
-  "sha256": "30b5e39ce2861df7cfe42ac542433b82f29d8b93e31953dad73c11571a0d40d2"
+  "sha256": "c003cdcb0473e8a897fbd35f1d75982cf2207e5f61e1bab600eb13b34a8e7b10"
  },
  "MeshyHammer_coralscale_Roughness": {
-  "assetId": "72456015221483",
+  "assetId": "120646975700026",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_coralscale_Roughness.png",
-  "sha256": "0878322e041391c7b0ce1756203efa5fd49b9ce543791f32bc6ff08ba468ec4f"
+  "sha256": "904849cd4177681c80a3989bb4d97f870c7444529106fd5c1006a708e39f0f1f"
  },
  "MeshyHammer_cosmicalloy_Color": {
   "assetId": "97003927210011",
@@ -5296,12 +5296,12 @@
   "sha256": "5c14b892353775d7e0522fd57e4fdbf8463a95214f8930e726cd1ba42807dbd4"
  },
  "MeshyHammer_crystalstone_Color": {
-  "assetId": "82780278881917",
+  "assetId": "133762278348548",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_crystalstone_Color.png",
-  "sha256": "087520ed477c2420995ebc1588edab1e16cc16c738cd8fbcdc9c50b6de2f4437"
+  "sha256": "3edf09e96e53d761d27e7f99093e64a477c4d5ba547736c55c655039ece81bc6"
  },
  "MeshyHammer_crystalstone_Emissive": {
   "assetId": "94390859971518",
@@ -5320,20 +5320,20 @@
   "sha256": "6c3546ecfa1633c8c3bd8120a6a16e1eaf66a6f7d52ddc0dcdd2fc1977c1ffb0"
  },
  "MeshyHammer_crystalstone_Normal": {
-  "assetId": "91888612670963",
+  "assetId": "90199044230761",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_crystalstone_Normal.png",
-  "sha256": "28defbe3c38a24de312b47bdc44306db432375972490170e235c6c429126a48d"
+  "sha256": "26f79cf2ac06e765f62d2bd02b92cd128ac81160b76716c78e55c5574b298fb4"
  },
  "MeshyHammer_crystalstone_Roughness": {
-  "assetId": "99327308667522",
+  "assetId": "131184304201565",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_crystalstone_Roughness.png",
-  "sha256": "dcff2dbafe17dae7636ef5cb1a1ac746a1f4036aa561300a6279cde931ba5b43"
+  "sha256": "d5dd33c82a87c4d1f506be05dae3deb28693ed8905e687934ac82b7bcd0ee94e"
  },
  "MeshyHammer_cursedstone_Color": {
   "assetId": "127793829726874",
@@ -5840,12 +5840,12 @@
   "sha256": "f5a8cfba6f39e33a3b8c4a79bebed159ccdda926f76366b3ed9faa0af0e60f43"
  },
  "MeshyHammer_diamond_Color": {
-  "assetId": "139887117011038",
+  "assetId": "117025885576243",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_diamond_Color.png",
-  "sha256": "c022c6856841074e0f527ffd5ac304d1ebf41213a3dc4ad28a16c9dadf057287"
+  "sha256": "e7f0ec74bb9627cce95f717a2b3587ab9becce3c0de8aa4e592a29baa752475d"
  },
  "MeshyHammer_diamond_Emissive": {
   "assetId": "101803415728819",
@@ -5864,20 +5864,20 @@
   "sha256": "4c81880f85f33058b3cdc944efb790439d65323241c1f8033b3f5bddd2136d0b"
  },
  "MeshyHammer_diamond_Normal": {
-  "assetId": "79073309602083",
+  "assetId": "137065477211305",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_diamond_Normal.png",
-  "sha256": "fb21eb76697deabd1c420fc7221985e30df84481e298642ce24040cd5478816f"
+  "sha256": "050b4af7d1818c2ea684549c67c3053dd31c505ee5f355f84dd47569adb0fce8"
  },
  "MeshyHammer_diamond_Roughness": {
-  "assetId": "108903527128471",
+  "assetId": "132900915184806",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_diamond_Roughness.png",
-  "sha256": "4c717a981296665b2d06bdb8e1165eb6cd09cfd849a55648bc39781bb7fa25e6"
+  "sha256": "f164c2c0c24ec607d16504093f4356c7f5629e9e6578c1f845ba4c33e05be697"
  },
  "MeshyHammer_diamondplanet_Color": {
   "assetId": "113838353948283",
@@ -6432,12 +6432,12 @@
   "sha256": "633a7dd6ce9b15897c8f01bf9b4eb893c35c2eb6fdf9a89d31c21bf89a7880db"
  },
  "MeshyHammer_driftwood_Color": {
-  "assetId": "83774109646285",
+  "assetId": "137307248380821",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_driftwood_Color.png",
-  "sha256": "941677871e8e59fb3db6657def53866ed19f4665dc185bdf9fb76a9407cf458d"
+  "sha256": "2914b01d3c74641a529cecab9854c0860ff54258e5fde2f8f9309d3e05bff6aa"
  },
  "MeshyHammer_driftwood_Metalness": {
   "assetId": "117777103981548",
@@ -6448,20 +6448,20 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_driftwood_Normal": {
-  "assetId": "113320320805609",
+  "assetId": "91895036651680",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_driftwood_Normal.png",
-  "sha256": "84b6a62e8e80b2e6d817e1f218b3689a148afb98739c6300859639941576d006"
+  "sha256": "2470c9c8f9cd75316fc64a382004b9cd969efd4d3dd438f8071fa877682b6136"
  },
  "MeshyHammer_driftwood_Roughness": {
-  "assetId": "88335578989378",
+  "assetId": "105062908536617",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_driftwood_Roughness.png",
-  "sha256": "ab1c76dcf8c5b1e4479cb99f7dbe18a90905ce983a4deb10525d31329a40b6c4"
+  "sha256": "68e64ea3773fd7de686f4aa702bb08a3914697b4a2aefbc91578ac3937592d5a"
  },
  "MeshyHammer_druidstone_Color": {
   "assetId": "92463475768321",
@@ -6528,12 +6528,12 @@
   "sha256": "53ca2f7c3f619823510c4d5d2489773fd9cca0fff056ad64c7ef1cc1a562d313"
  },
  "MeshyHammer_dunestone_Color": {
-  "assetId": "127243159263150",
+  "assetId": "94709265083614",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_dunestone_Color.png",
-  "sha256": "1250f0f4ebfca619773d52578d58426e80bbfa2d215f640490216f03f2d51eee"
+  "sha256": "87c033bfa3f482a432570e89e50b66ac7ea8e6a95abf4aa340f0da9486278542"
  },
  "MeshyHammer_dunestone_Metalness": {
   "assetId": "103665583362503",
@@ -6544,28 +6544,28 @@
   "sha256": "0db4a8f0bb1815fa4a4c5841c4f3463908d7bcbd8cd8e5578e68c152bed1c0c7"
  },
  "MeshyHammer_dunestone_Normal": {
-  "assetId": "93975890216221",
+  "assetId": "136201176941597",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_dunestone_Normal.png",
-  "sha256": "e843d5ff48eb1be2fe7fa757365aa185fae952ea061d9e2762a77ab8054b28ec"
+  "sha256": "643528a966b9a8414f373120e3e157dd9875a09a68565fd191187975d960c272"
  },
  "MeshyHammer_dunestone_Roughness": {
-  "assetId": "101557682551451",
+  "assetId": "75362429568849",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_dunestone_Roughness.png",
-  "sha256": "fd15b852bdf9aa8bb898aeb1f0ee22126dc3f90924317e7c01c2cf028009f259"
+  "sha256": "4f5d3ecb6ba87fd753f5abb82a4c7d97a5ed138a4107694a181a37ee98088873"
  },
  "MeshyHammer_earthcore_Color": {
-  "assetId": "87950701768776",
+  "assetId": "78570257966418",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_earthcore_Color.png",
-  "sha256": "81faa089c444ee6dc91a850b3ab00698ca90ecae24b67fdcac4556a7af403cb2"
+  "sha256": "faad42c3ca8f28da0f7348f150efcda2657010245dc827d6b526e6bc4f859423"
  },
  "MeshyHammer_earthcore_Metalness": {
   "assetId": "87546897566930",
@@ -6576,28 +6576,28 @@
   "sha256": "74d60379e7d4fde5f93321eecf93dd728039c39638f90bba855d186c719e4b65"
  },
  "MeshyHammer_earthcore_Normal": {
-  "assetId": "70411779125373",
+  "assetId": "139872206099792",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_earthcore_Normal.png",
-  "sha256": "e5a5235c4372fb436e77f2d106198bba927e3f9fc1a55ecf394b8ab96bf3f58f"
+  "sha256": "4a67bab6266fab3f621376fd5be9e966c032c931702ac53f1bffc41bb58596b5"
  },
  "MeshyHammer_earthcore_Roughness": {
-  "assetId": "116578195128075",
+  "assetId": "92489738921727",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_earthcore_Roughness.png",
-  "sha256": "0cc56c29fd3c1dc3b2f36aadf2e3943a11499e471ff5f259636a1e7a3e809adb"
+  "sha256": "b18ce244bcaaec266a3a60c834a7ce39920101128c74a91aa732dc9eea10a1e0"
  },
  "MeshyHammer_earthstone_Color": {
-  "assetId": "138468088082835",
+  "assetId": "114897593364985",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_earthstone_Color.png",
-  "sha256": "7dd9f46e6570047ff77b16d12bb25679b352842d0dfba2796a675331f1579ec4"
+  "sha256": "eb0df43f35518bbbb336e285ad0c82489cad4d7a95891097f189f4b19ccad204"
  },
  "MeshyHammer_earthstone_Metalness": {
   "assetId": "123581763330282",
@@ -6608,28 +6608,28 @@
   "sha256": "74d60379e7d4fde5f93321eecf93dd728039c39638f90bba855d186c719e4b65"
  },
  "MeshyHammer_earthstone_Normal": {
-  "assetId": "115304015366508",
+  "assetId": "83532798959303",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_earthstone_Normal.png",
-  "sha256": "e8b6be606ff2d1aebb67115eb491aa6c5bf2a572f26e05c7be351dd4eee7cd92"
+  "sha256": "22d957ccf8621109a9711f10302e5edb3d4f4e2fe5b0bd7d751ace7e6e184454"
  },
  "MeshyHammer_earthstone_Roughness": {
-  "assetId": "130791467190942",
+  "assetId": "133977334628871",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_earthstone_Roughness.png",
-  "sha256": "aadfe47ee32d9e27b163c91e833334c7767a9ac851934f38b80633403e23907e"
+  "sha256": "54b01a8e42db7482746933cf6de9971e62519dab1b0d221753ecf7385f91c9b1"
  },
  "MeshyHammer_ebonwood_Color": {
-  "assetId": "92404188459802",
+  "assetId": "121458291453166",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ebonwood_Color.png",
-  "sha256": "2f044c80fa38f3dbbe01cfa72519fb1792dceb08bc0d9478e3086e99717a2394"
+  "sha256": "34d70205fdefbbe4426d68393063181bfc566fdffa2b2ae3ff2ee05af1c9d4bb"
  },
  "MeshyHammer_ebonwood_Metalness": {
   "assetId": "73049096000001",
@@ -6640,20 +6640,20 @@
   "sha256": "b2bd8ad620bb7e8fb159164fd8193643e6991779f8f54730891bfaaa6a4d8735"
  },
  "MeshyHammer_ebonwood_Normal": {
-  "assetId": "128452507037120",
+  "assetId": "134875529466750",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ebonwood_Normal.png",
-  "sha256": "e9004975047d5d104707c8d7a2ab4ec2bb28de1efe4dd4b5ecf8acee11f8bd09"
+  "sha256": "9fb40e9bc8044c71a821c3e21fd453e52238c5361245c0c99b82e79097e7e425"
  },
  "MeshyHammer_ebonwood_Roughness": {
-  "assetId": "94408915980893",
+  "assetId": "103582177734216",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ebonwood_Roughness.png",
-  "sha256": "7e13819ffa9c110028734618db331eca169972ec48754b3a503edddbcd89f2b7"
+  "sha256": "81dde90b4d42979ce4804e878d33447a2a267230165abf3bfe5a2eefeb29252b"
  },
  "MeshyHammer_echogranite_Color": {
   "assetId": "138231277784932",
@@ -6920,12 +6920,12 @@
   "sha256": "c510f7e9b37b7924e58e8b8dafd9c108c1ea33606015bc430661cf62438edb65"
  },
  "MeshyHammer_eggshell_Color": {
-  "assetId": "131248740497980",
+  "assetId": "72171778937326",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_eggshell_Color.png",
-  "sha256": "941e849f7b4c23143eba888003db7e7f2c51ed8d39ab5dd2eb00c3c6600536da"
+  "sha256": "01ff672867ab68d565466e10baf2c89062ee0014974aa4f27579e9d966e06ef1"
  },
  "MeshyHammer_eggshell_Metalness": {
   "assetId": "118811883875228",
@@ -6936,20 +6936,20 @@
   "sha256": "fc1a23eb1b4a29882d0594431983d0e48a4e50f8fb79979af1dcdd85bfddfc55"
  },
  "MeshyHammer_eggshell_Normal": {
-  "assetId": "133243749815126",
+  "assetId": "76370765272312",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_eggshell_Normal.png",
-  "sha256": "33af71c9b0d4ce7c3609b5d89d755f687b9358c93a5ba66f20bb9ff6be6fcfc8"
+  "sha256": "0504b2a056c6aa0a42f89e5f2bb56f1c5d91f61a2fc35d3acbb9ebffbac12464"
  },
  "MeshyHammer_eggshell_Roughness": {
-  "assetId": "134404633130858",
+  "assetId": "107641282005302",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_eggshell_Roughness.png",
-  "sha256": "2b7f8c5cd471a720b3003545e809c4de15742996e0a47c97131d524354390816"
+  "sha256": "762648ffd67837be49ed410950452568fc3d8a5d9fb80e944f9d64be77ffee66"
  },
  "MeshyHammer_elysiumdust_Color": {
   "assetId": "78859862295815",
@@ -7072,12 +7072,12 @@
   "sha256": "d4f688b4d0d94bc3cc908046fa92fe589c42765d22bb2c28fe6cced8cf1abe23"
  },
  "MeshyHammer_emerald_Color": {
-  "assetId": "133391401807241",
+  "assetId": "138107791891360",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_emerald_Color.png",
-  "sha256": "dd95f1a64c64f25b445f6976c026424077119ea29e5ee87ef23816cacbdbc18c"
+  "sha256": "edfcce51d05eba10ea8d80876a0338ff6067a33e188b8591211e27d274eebe96"
  },
  "MeshyHammer_emerald_Metalness": {
   "assetId": "77349664394829",
@@ -7088,20 +7088,20 @@
   "sha256": "edbbc9b6e28eae83f110fdb4529f891ef301868aa43baf532c34d32a48cd3e17"
  },
  "MeshyHammer_emerald_Normal": {
-  "assetId": "107675185499356",
+  "assetId": "95136337932494",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_emerald_Normal.png",
-  "sha256": "af44485dea724f272ccd6d7a51113191a7886f8ed3a4c8b80507cab9876f395b"
+  "sha256": "23044b9895c380038902181e8c806cfe6269a311e20e6ce85afa35e440139ee6"
  },
  "MeshyHammer_emerald_Roughness": {
-  "assetId": "115553269753525",
+  "assetId": "118110950799069",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_emerald_Roughness.png",
-  "sha256": "bde9ce8bb8e4531d2529905f447ffb91cd1f0ae01863e67a9ad8c0c653dab739"
+  "sha256": "ad157256a20d9f44cc3b0507f27e7c937078ac5ceb3ebd46bbca5561711dc836"
  },
  "MeshyHammer_empyreanore_Color": {
   "assetId": "132960603253313",
@@ -7144,12 +7144,12 @@
   "sha256": "8cb05883babb6ec4b2310e535eba165acc2ae6e7baddf6e8520b0ef49eccfd1f"
  },
  "MeshyHammer_enchantedbark_Color": {
-  "assetId": "126493514366471",
+  "assetId": "73093759529806",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_enchantedbark_Color.png",
-  "sha256": "2a3ffed4f6e26ff4850ba424a929cb9c0286705f1c0c39c2c48e9f7ed80561d1"
+  "sha256": "7364d85ad57e2f898b9d659507a17429e6ad00efb8f01f190abdd132dd0777dd"
  },
  "MeshyHammer_enchantedbark_Emissive": {
   "assetId": "87921000514071",
@@ -7168,20 +7168,20 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_enchantedbark_Normal": {
-  "assetId": "78705103908006",
+  "assetId": "108159515730679",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_enchantedbark_Normal.png",
-  "sha256": "b9dc92697af1c5e948a259a989a22f0db353338b8f67777bcc4117f387084be2"
+  "sha256": "87404f5d96c00e7a135f0ede398916e322f454c77066b321a7729491fa578f40"
  },
  "MeshyHammer_enchantedbark_Roughness": {
-  "assetId": "97272849433264",
+  "assetId": "93356499353038",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_enchantedbark_Roughness.png",
-  "sha256": "735ddbf3393533f16efca63abfea3aa6be6aead3845411b5e82a7560051e4ad0"
+  "sha256": "4ee9773f2c0b3e012309e60505119ac1d675e44de29dc4036f71b04eba1bbab3"
  },
  "MeshyHammer_enchantedore_Color": {
   "assetId": "135074368168750",
@@ -7888,12 +7888,12 @@
   "sha256": "d87aba0bcbe29f1ca741a6918f6e4f7eb3ee1944ece0bc5dcc059e0894f5705e"
  },
  "MeshyHammer_feather_Color": {
-  "assetId": "92785294782747",
+  "assetId": "92213718432332",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_feather_Color.png",
-  "sha256": "7ad018fd8c2d23cdcdb716e8d36f5213651494434129c1999119648bc7ac1111"
+  "sha256": "78c3374ea0657c743a1fea3c214309c91843d73fc56c2816944f931e83bf0388"
  },
  "MeshyHammer_feather_Metalness": {
   "assetId": "102102530775456",
@@ -7904,20 +7904,20 @@
   "sha256": "ab221f2f7408ef662882924194fb8b320b51f5b958a138476e56cdad525bc327"
  },
  "MeshyHammer_feather_Normal": {
-  "assetId": "125862007660309",
+  "assetId": "135193464369446",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_feather_Normal.png",
-  "sha256": "1840bff374ade95f5153134b58dd07b570379de6b145b71a3f27189cc60f1461"
+  "sha256": "d9e5937ac3db9242b24f4420799569438a5533d982fe8c3a6d69dbcfb596b011"
  },
  "MeshyHammer_feather_Roughness": {
-  "assetId": "79347491412255",
+  "assetId": "129044748304090",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_feather_Roughness.png",
-  "sha256": "eae87ca571e23e844f4b5bc946de1c4e92e66c4a4eed89e54bd545cf7f9d4b67"
+  "sha256": "7c9a3be07b1a8e573f6f73fc92367a0eb5c16963e76268dc35e5afd95bd58416"
  },
  "MeshyHammer_fireflyamber_Color": {
   "assetId": "115064007713810",
@@ -7960,12 +7960,12 @@
   "sha256": "5af7a5d403241bdafd44cd3a2c745e6d2e34bd0ec920f85cf8cac8dcbc2ca64e"
  },
  "MeshyHammer_fireflybark_Color": {
-  "assetId": "78147667295324",
+  "assetId": "106250564444663",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fireflybark_Color.png",
-  "sha256": "5c08b927645ff3b53dab26403b4f309a7d2c4736c9f28495557c5f4712559949"
+  "sha256": "d718e418a6acd648f6d60bcdb549ed5dfbe1b8b5e296b9843c96b061f9363bb3"
  },
  "MeshyHammer_fireflybark_Emissive": {
   "assetId": "84387177933638",
@@ -7976,28 +7976,28 @@
   "sha256": "f5df0628643ba99754cee39c30291c6fca5a9fe242838fbbb57dc7926aec76de"
  },
  "MeshyHammer_fireflybark_Metalness": {
-  "assetId": "101327245446320",
+  "assetId": "131858298909102",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fireflybark_Metalness.png",
-  "sha256": "26f4900860e62fb4f635ddc346372487f6d85df5a038f6eace186a98acb6de78"
+  "sha256": "c19a10060ee2060a410092e9b328cb6b57c0f7dab4e4849f6e9461b292927a32"
  },
  "MeshyHammer_fireflybark_Normal": {
-  "assetId": "113875704336923",
+  "assetId": "74005553451701",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fireflybark_Normal.png",
-  "sha256": "abf6e23020fb1d57954c605bafab74e316cb91559f72659651cf5bd52ed07ace"
+  "sha256": "12b6f7d18b2d56be07fb23910bae52cba6adef219245738d04fd94a8f8a7872c"
  },
  "MeshyHammer_fireflybark_Roughness": {
-  "assetId": "76510436229128",
+  "assetId": "110114286762384",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fireflybark_Roughness.png",
-  "sha256": "c6c8b006516fc1561a7481aa871eef9e39b0d10faeb97462a0625ec40ad189e0"
+  "sha256": "93df0b4e7b9d88e9c3f104a89c35b952d64eb92f4f5ab8a19bd8af6fc5dab703"
  },
  "MeshyHammer_fireopal_Color": {
   "assetId": "116900748763764",
@@ -8408,12 +8408,12 @@
   "sha256": "a2178e64dff40f3ae5979c911a095b0aa290cad0403412bc65dd09f24eefb8c0"
  },
  "MeshyHammer_fossil_Color": {
-  "assetId": "131807311407158",
+  "assetId": "108350237283439",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fossil_Color.png",
-  "sha256": "28b0b4becfbb28187f9d936586710267def8f11283396290cf20e2941a3dcd04"
+  "sha256": "ac7b504d7a281bddf096c3091388096a7bc58c99168344df6c9a01105c6a7728"
  },
  "MeshyHammer_fossil_Metalness": {
   "assetId": "98504562869701",
@@ -8424,20 +8424,20 @@
   "sha256": "ab221f2f7408ef662882924194fb8b320b51f5b958a138476e56cdad525bc327"
  },
  "MeshyHammer_fossil_Normal": {
-  "assetId": "93602371695536",
+  "assetId": "102739229856391",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fossil_Normal.png",
-  "sha256": "d63309b49d5bf9e3623d4a5ce278afbda0107750f4b639618531b5aba0d7c63e"
+  "sha256": "93307a6af756405f66ea8456a0694fb25c21cafb5fb0321ce0f8dfba0b32906e"
  },
  "MeshyHammer_fossil_Roughness": {
-  "assetId": "99987289637449",
+  "assetId": "129789030684906",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fossil_Roughness.png",
-  "sha256": "bd3987f382fe8fd6c93d5cc4897b54f4310fec556dbd722bfb039dd129d8aa47"
+  "sha256": "c08d200bd6ebf900a9bc606d2ec3fa448d2505d072c0dc237c52cbaf9f5f805e"
  },
  "MeshyHammer_fountainberyl_Color": {
   "assetId": "71637657697972",
@@ -8624,12 +8624,12 @@
   "sha256": "41c7d0b11af9be05b53191bf07e28d2752e0cf96f6c5a419276d768923d685dd"
  },
  "MeshyHammer_frostcrystal_Color": {
-  "assetId": "90722757585417",
+  "assetId": "77427332814886",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_frostcrystal_Color.png",
-  "sha256": "c08a9240e5c4b2e224d09eefb82a4270f7908d460c808144d8cb7d2268d76955"
+  "sha256": "4c00203964d085b9a4ab8dc63a747d9c65ae7380db8c8ec10c150faf09768164"
  },
  "MeshyHammer_frostcrystal_Emissive": {
   "assetId": "115902804889530",
@@ -8648,20 +8648,20 @@
   "sha256": "4f9d5006a439e8239942cde18a651fa3f6b86b63406b07eb552e576ea9747718"
  },
  "MeshyHammer_frostcrystal_Normal": {
-  "assetId": "119980439396446",
+  "assetId": "138977417302387",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_frostcrystal_Normal.png",
-  "sha256": "57eeeda3949489959729679999aa2858fcb8ea3c4b27421604dca6cf9dcf0660"
+  "sha256": "c3a538c60149daba5c42c9d24658d34c7b9fd6a987a84b8d24f42cc0cd47941d"
  },
  "MeshyHammer_frostcrystal_Roughness": {
-  "assetId": "110450460586435",
+  "assetId": "113103351041139",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_frostcrystal_Roughness.png",
-  "sha256": "89ffdd10c61e2fc4da0e778baa459ba7d5d3ce1d9d0338d7bae15f47f464574d"
+  "sha256": "152cc005bd5f783051a6fca13acdd66ea1f00470c3fd7e893f2dd312b953597a"
  },
  "MeshyHammer_frostheart_Color": {
   "assetId": "127274899886006",
@@ -8848,12 +8848,12 @@
   "sha256": "a9bc1f0009f21a183a0bdd93190a75718e2fab523f367ea6a3f12279ad3ac77d"
  },
  "MeshyHammer_fur_Color": {
-  "assetId": "107368430456759",
+  "assetId": "81560812030565",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fur_Color.png",
-  "sha256": "96edd813e1ffefed433b9f7c710abe6f6fd1c667975f3c16f8ca2c41ee1fc425"
+  "sha256": "df886d7bd565a5a5bbbe356940a73b315d0a99dfce9c26d19a807f3fc0c16340"
  },
  "MeshyHammer_fur_Metalness": {
   "assetId": "129938649705067",
@@ -8864,20 +8864,20 @@
   "sha256": "79c8d3b90ebe00bdd2a6bc3f39f1be97751c5c6c455527f209e845d601c0ba85"
  },
  "MeshyHammer_fur_Normal": {
-  "assetId": "135815406536504",
+  "assetId": "86200996926369",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fur_Normal.png",
-  "sha256": "23807ef72d891dc216e0ab70f35fe90146216c5ec1259752049ab0bfe2ee5c22"
+  "sha256": "4b4333b59e3e27c694123ae3575e6d2d2f077a14cf0af7bee428f46c30189df5"
  },
  "MeshyHammer_fur_Roughness": {
-  "assetId": "112943046642823",
+  "assetId": "113378390936785",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_fur_Roughness.png",
-  "sha256": "3f9e0d0b6f4ee43a906a461d3d2ef9fe7b395e69c6c152508b25239909408f6f"
+  "sha256": "333893b7faa46612904f461f76f4cbaabf01a4e71e22e490203e3d99bfae41db"
  },
  "MeshyHammer_futurefossil_Color": {
   "assetId": "104521657595717",
@@ -9816,12 +9816,12 @@
   "sha256": "5c06f5c8b7e835bf83ccf5a6d14f759038c179def60129a219cb5c2b404e2b89"
  },
  "MeshyHammer_glowwormsilk_Color": {
-  "assetId": "81126653466715",
+  "assetId": "92815336255267",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_glowwormsilk_Color.png",
-  "sha256": "e9f95e44b88362f1a4cc2eaeb233ab0447e754447e349583f3ca3badc181e680"
+  "sha256": "f40a7dfc9275c1b60743d60eb34fbf35cc74a9f73c4e6fa1cfaca3f45c6e1ea5"
  },
  "MeshyHammer_glowwormsilk_Emissive": {
   "assetId": "139463151275008",
@@ -9840,20 +9840,20 @@
   "sha256": "79c8d3b90ebe00bdd2a6bc3f39f1be97751c5c6c455527f209e845d601c0ba85"
  },
  "MeshyHammer_glowwormsilk_Normal": {
-  "assetId": "137897244791922",
+  "assetId": "94564875152977",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_glowwormsilk_Normal.png",
-  "sha256": "311df199742177e0d4b50ebf477546c5469e0098ee53078dc6329678aaf5f84f"
+  "sha256": "4564ed586aa800b52b8ccd1f0f3022eadf45494956b960b4608720e7ace86fa6"
  },
  "MeshyHammer_glowwormsilk_Roughness": {
-  "assetId": "123829487944317",
+  "assetId": "117015734871983",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_glowwormsilk_Roughness.png",
-  "sha256": "b7d48ceb0f4cf12d54d04e6216ce907159992462c3fc0274be0521307e4eb7d0"
+  "sha256": "e9d658d2faa18d78e209f5b612d342f55e63a10518e044ba8464fd6a19e7118d"
  },
  "MeshyHammer_glyphstone_Color": {
   "assetId": "71605514829931",
@@ -10016,36 +10016,36 @@
   "sha256": "3115fded6572218131da1fe0b4fb4736ecaaafff1c51d9edc927ed57fc4497b8"
  },
  "MeshyHammer_gold_Color": {
-  "assetId": "102212475601610",
+  "assetId": "124545679439348",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_gold_Color.png",
-  "sha256": "df53f1df1281298c333471f0a8f53d172bf50eb26387daa8f745b3d5ffb7c8cb"
+  "sha256": "d5067ebf70f9526bd0f004799d7e9bc19c023585423be79cf4cdf202bee78f2b"
  },
  "MeshyHammer_gold_Metalness": {
-  "assetId": "124261473948337",
+  "assetId": "72730126722187",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_gold_Metalness.png",
-  "sha256": "8175522fb445e8632a1ed5371c0fa10018e51c5f9b13a9f0f1248daac89dadb7"
+  "sha256": "7166f81bef02bb825715187aa972f517549b486ffd1d59845ffd806a6e63b9a4"
  },
  "MeshyHammer_gold_Normal": {
-  "assetId": "140667838071594",
+  "assetId": "113342458749233",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_gold_Normal.png",
-  "sha256": "0a568d0bdd38ba08eba5ec69ca0900f66cb8331c1ea165f49fd1e9a55c321bcf"
+  "sha256": "f6f05d5bbc74b919e6ca6a0d230e79f9552550e02aa31d40a437cdcc2b1f16c3"
  },
  "MeshyHammer_gold_Roughness": {
-  "assetId": "119383361681249",
+  "assetId": "94504773828172",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_gold_Roughness.png",
-  "sha256": "285da2bc9057249d2ad49186f0e23824bd7f7cc86bf66d4dc20df8fa45bec4a6"
+  "sha256": "b20a58e81d97e9841459e7b31a8601e3fbce2dc47d8f9bd7a2c87b21ad866496"
  },
  "MeshyHammer_goldenbough_Color": {
   "assetId": "132578023359126",
@@ -10264,12 +10264,12 @@
   "sha256": "db19efa5b0164dc71d4f4e49cb71a981b0b2995962227ca81f1ea26e381df21b"
  },
  "MeshyHammer_granite_Color": {
-  "assetId": "139332368957377",
+  "assetId": "95157060261358",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_granite_Color.png",
-  "sha256": "d78a6f7a34ed66bcdd154c0756c88cf2948ff49b28ca10d74a836742818466d9"
+  "sha256": "1045d13f2a52f5baf15e2ceeb95e1b3bb27203c8a921fb5955e79a04ca56108c"
  },
  "MeshyHammer_granite_Metalness": {
   "assetId": "130160427971229",
@@ -10280,20 +10280,20 @@
   "sha256": "19107329fc92b63ae2e2177ac2f72c1575b1c01cc10b418458e277aac58c3c6e"
  },
  "MeshyHammer_granite_Normal": {
-  "assetId": "133388308301030",
+  "assetId": "70961296041535",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_granite_Normal.png",
-  "sha256": "ceeb539b3b459a051d4e179ccc276d8e81ce14203913be72214dfce4105d5572"
+  "sha256": "988adfb3be3ddc1e2b4ed6522cbc1d72b6d501c2ae11e3317deb3e3b1ef7d11a"
  },
  "MeshyHammer_granite_Roughness": {
-  "assetId": "103859471221006",
+  "assetId": "107969852725876",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_granite_Roughness.png",
-  "sha256": "c0810a562a8487b8695aee5a6f5f81214123a683e5ac4fd738b10e485b9e49fe"
+  "sha256": "ce1e1f6b2c892faaaf3206c4958fbc88298f7993f10258e63b7a080b9e5de090"
  },
  "MeshyHammer_gravitystone_Color": {
   "assetId": "104360279326340",
@@ -10392,12 +10392,12 @@
   "sha256": "eac86a90397284797403505d5c708210c3abaf7e5273d9f6a02c5f8e6bd7992d"
  },
  "MeshyHammer_hagstone_Color": {
-  "assetId": "109364031267015",
+  "assetId": "111926920212900",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hagstone_Color.png",
-  "sha256": "ae4e59b4092e8e9b843a881de1700ea9e7af1fb83d63d270f2e35fd37a2de2f7"
+  "sha256": "6c859b3a45b990a73cbcb45e5de9443b31ed31e5ca0eef8ce5da4dcf09c76f86"
  },
  "MeshyHammer_hagstone_Metalness": {
   "assetId": "132136836085377",
@@ -10408,28 +10408,28 @@
   "sha256": "6c3546ecfa1633c8c3bd8120a6a16e1eaf66a6f7d52ddc0dcdd2fc1977c1ffb0"
  },
  "MeshyHammer_hagstone_Normal": {
-  "assetId": "100497201923781",
+  "assetId": "81907223735370",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hagstone_Normal.png",
-  "sha256": "6c7ea6f52484c7bb3c44ec314381449290158131cd18162682e4ee276ec220ca"
+  "sha256": "3df444e975aa907feccae48d021edf8d737b351de9d7972512db035ade2e8b06"
  },
  "MeshyHammer_hagstone_Roughness": {
-  "assetId": "124558579155489",
+  "assetId": "79253933234229",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hagstone_Roughness.png",
-  "sha256": "627ab4122e62e8f56de8c89b269dfe5ca687ba81b33e1437c0bb8f85b12c2b03"
+  "sha256": "3e67a49042f9238704d9d55a5c8e188d595a0b702b96bb6aefcde567562cf3ad"
  },
  "MeshyHammer_hailstone_Color": {
-  "assetId": "109320185117663",
+  "assetId": "114796332968555",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hailstone_Color.png",
-  "sha256": "f40fc2bfa01119582628c55c767c7fc4ff12bddfe6f9a84843403cc2daeae646"
+  "sha256": "712ac9fcef3dae4103cc819f7f9b383d21abd080a24283f6a05b9fa27a75263e"
  },
  "MeshyHammer_hailstone_Metalness": {
   "assetId": "89766307702602",
@@ -10440,20 +10440,20 @@
   "sha256": "5b971e233d3f561dcde251fcb87c5ed10400b0befcf3de42333021d3e87df9cf"
  },
  "MeshyHammer_hailstone_Normal": {
-  "assetId": "93820820450498",
+  "assetId": "85079414448067",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hailstone_Normal.png",
-  "sha256": "4b69671c6bb4aac35bb21d2f6fee41a349ef023be3b0b315cb6cb936e1273897"
+  "sha256": "326981b39125596d999cdc27c0ea06f9ba4658c7adaeeee919695110df0ff6d6"
  },
  "MeshyHammer_hailstone_Roughness": {
-  "assetId": "109855169366786",
+  "assetId": "117023883451409",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hailstone_Roughness.png",
-  "sha256": "d7dc83eb58d891db2a58fb02691c468b2665d0a049f7c25142c3f12fb8f7fb2a"
+  "sha256": "04bf3c43485847ffb628e72cb00b4d0d31e8533ca72109c38e3fd9bce6d704ef"
  },
  "MeshyHammer_haloash_Color": {
   "assetId": "101522428087270",
@@ -10872,12 +10872,12 @@
   "sha256": "d6ae1a7676361903a74704ca5555e96ef1e05ec3a6c9ba00d536d660ba686333"
  },
  "MeshyHammer_hide_Color": {
-  "assetId": "98577003378189",
+  "assetId": "88935355176383",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hide_Color.png",
-  "sha256": "1d9587c769c283b1c5b40b4ec709dd767b45fb582dcd79a3b2bbc73bab60af27"
+  "sha256": "6f248a9aeb4baf4e7c5038c39a0c6e535cda8b4d5b55f317708533f83a768eea"
  },
  "MeshyHammer_hide_Metalness": {
   "assetId": "116576991499070",
@@ -10888,20 +10888,20 @@
   "sha256": "79c8d3b90ebe00bdd2a6bc3f39f1be97751c5c6c455527f209e845d601c0ba85"
  },
  "MeshyHammer_hide_Normal": {
-  "assetId": "83303258466324",
+  "assetId": "90710821532742",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hide_Normal.png",
-  "sha256": "14aa932083eab8287c75d7e542a6836fa661c54f3cc4d95aec644d0084552373"
+  "sha256": "6e14a459253756a157f2dfd6e383dc305d81f2fd4bf91ab92d870abb65b75609"
  },
  "MeshyHammer_hide_Roughness": {
-  "assetId": "76680775977747",
+  "assetId": "113100614366433",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_hide_Roughness.png",
-  "sha256": "165a216f2274f8db50401b5ae8d4dbd823a3b05ac651a26889f13de88b3c639b"
+  "sha256": "da8f1cd7a42df17735800176a46294f98ad2894005f701a0e0ee7c6bbd0e2d4d"
  },
  "MeshyHammer_hindsightquartz_Color": {
   "assetId": "111256015027501",
@@ -11400,12 +11400,12 @@
   "sha256": "56fee419f46090ce567e5d780353ed0b3fb8ebeea1bb7cf6ce2f0cec5f86abb7"
  },
  "MeshyHammer_ice_Color": {
-  "assetId": "137365927782364",
+  "assetId": "121182464594799",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ice_Color.png",
-  "sha256": "4f49eb1c5c1e8d10b69780a849f80c7b8cc4e2ae4b0dd52915cc20ee58b68558"
+  "sha256": "f44ad7b9b8819f01a3f8bd540e368e9bf4963c557aa016674d4751ab6b03a522"
  },
  "MeshyHammer_ice_Metalness": {
   "assetId": "75751013595957",
@@ -11416,20 +11416,20 @@
   "sha256": "97f1c707bb30c183f9841bef6b7314cc938d10674c4bfbfdebdd6d6bee4bee11"
  },
  "MeshyHammer_ice_Normal": {
-  "assetId": "99115372347929",
+  "assetId": "115372915313053",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ice_Normal.png",
-  "sha256": "affd66bf4bc959e69d4256c757bd19e8565208d5aa8a7fd43ef7df209f716cc0"
+  "sha256": "10fcb6eb5ff053bc13e3a16d31a4dabea4e9fd27c9aa9cff50ebf34d65ccde8b"
  },
  "MeshyHammer_ice_Roughness": {
-  "assetId": "105514538683046",
+  "assetId": "133209643413874",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_ice_Roughness.png",
-  "sha256": "b0c31da3aa82cceb4d48a5db1ec74fe87b9d6702c36aeb2cfe9053f8f97fd4e0"
+  "sha256": "833bd5db7980069c1d1ab47ba5becaed4a88efd34b3d500b95f706bece44ac35"
  },
  "MeshyHammer_icegiantzircon_Color": {
   "assetId": "84102722688629",
@@ -11840,44 +11840,44 @@
   "sha256": "45fcee6d1551cb12ebe68adfa8769a54b6905c709c2a0a261051b8a4e3d26152"
  },
  "MeshyHammer_iron_Color": {
-  "assetId": "80543859484055",
+  "assetId": "114926195614730",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_iron_Color.png",
-  "sha256": "0fe17640dd0a7c14058282f268b357558a1159d97d09164b6e6f564d0c970583"
+  "sha256": "af3e35708a84af00c448f48c4a01cfac022555cff62e0acfe9899171f34ce6c4"
  },
  "MeshyHammer_iron_Metalness": {
-  "assetId": "75974570302270",
+  "assetId": "127662714303475",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_iron_Metalness.png",
-  "sha256": "01103eb65f7aa0e649aaf3b16c549a4aa76ea9c5622df481f500fc52e39de51d"
+  "sha256": "8a378b570bcb066f37b2885c4e7fef52439226ef00946d3f11f8b0ea982c787a"
  },
  "MeshyHammer_iron_Normal": {
-  "assetId": "127879593225000",
+  "assetId": "118980931933777",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_iron_Normal.png",
-  "sha256": "b66da6325688cd6ab01effbec5ba8b01f2c30c43278f1d1b813f1efa16284726"
+  "sha256": "2e990001b2a9709851703864a085fc4ef21b487eb023aaa3330895b3b30642fb"
  },
  "MeshyHammer_iron_Roughness": {
-  "assetId": "118384374770180",
+  "assetId": "84882923154046",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_iron_Roughness.png",
-  "sha256": "a047d6673cdd660c749ae963df416628e64f95ef00e4b95c14f3d67749f33b79"
+  "sha256": "e5eec5453adae78a96cee314b7968e39436978f3e327f8f2e9d6634494861a6d"
  },
  "MeshyHammer_jade_Color": {
-  "assetId": "103384770874363",
+  "assetId": "116352781560713",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_jade_Color.png",
-  "sha256": "0ef82d7a2872edf17b5929c55e6e1d4dc1bbe3498f55f66541a5c0b8386054ee"
+  "sha256": "d4ad3d32d64c5cc054b807fed7dc126ca95c89afc0252d1cb60d1dcb92379a29"
  },
  "MeshyHammer_jade_Metalness": {
   "assetId": "73781594269484",
@@ -11888,20 +11888,20 @@
   "sha256": "edbbc9b6e28eae83f110fdb4529f891ef301868aa43baf532c34d32a48cd3e17"
  },
  "MeshyHammer_jade_Normal": {
-  "assetId": "139156873438390",
+  "assetId": "116008250478273",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_jade_Normal.png",
-  "sha256": "2281765179d875c3c06bcfae01781abb22772b08dfe044818b11191fdb1dc376"
+  "sha256": "9aac45b37fb0babaa37afecb4e2af70d8fd423d7101f0899c95377fafb49c77f"
  },
  "MeshyHammer_jade_Roughness": {
-  "assetId": "97938853814663",
+  "assetId": "89475418907845",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_jade_Roughness.png",
-  "sha256": "cfae5ade9fd163b885b0e72622e5c0e03d5e317aead792d00b83d7e2a76b88c0"
+  "sha256": "0ab32b4d7b0a75ff1026e2658b1489e4a8f373acd6665df59f380722ddf052f4"
  },
  "MeshyHammer_jovianagate_Color": {
   "assetId": "102964534367815",
@@ -12160,12 +12160,12 @@
   "sha256": "2db42d68ebed1c686ea66f918737352e587929e529881a931b7065a095e92c84"
  },
  "MeshyHammer_lapislazuli_Color": {
-  "assetId": "82059875822725",
+  "assetId": "133185895129892",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_lapislazuli_Color.png",
-  "sha256": "a558c441006088bc5b43f3ec7ceab169e92e42b3716abe0c5b3a8c036262eda2"
+  "sha256": "cdf0dcb3873fd88c0a38ad21ef5929955658ed011f87b7eeb2115e940f2ff630"
  },
  "MeshyHammer_lapislazuli_Emissive": {
   "assetId": "117454724310578",
@@ -12176,28 +12176,28 @@
   "sha256": "f5df0628643ba99754cee39c30291c6fca5a9fe242838fbbb57dc7926aec76de"
  },
  "MeshyHammer_lapislazuli_Metalness": {
-  "assetId": "124205797162751",
+  "assetId": "114941751081185",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_lapislazuli_Metalness.png",
-  "sha256": "fb6fac9240c37bfa8587b1a7e98f94a29e58f9a4ac6ddb19316f5c8b8ca87626"
+  "sha256": "f264c919b7ed615a6f6879226ddc541de7d21ad9a8d4591137bcc5bb6a09b6a8"
  },
  "MeshyHammer_lapislazuli_Normal": {
-  "assetId": "95993736093229",
+  "assetId": "84273618176322",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_lapislazuli_Normal.png",
-  "sha256": "8249a3b117a3793e9be7370a6bb7a35580e99d98fc191cd6a5570d9468b3c42b"
+  "sha256": "a948806ca25fcd2bf4cd39ced38e83624c8059712430900244f1a6221fd75e52"
  },
  "MeshyHammer_lapislazuli_Roughness": {
-  "assetId": "135785771331573",
+  "assetId": "121678467197639",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_lapislazuli_Roughness.png",
-  "sha256": "fa7de2e1ae11e9f1fcec3824f5d00cf6766a41b01f0427cd12418a72d7dec5ef"
+  "sha256": "f258bc498ca30228043c03c938fce4f94099bbd9567447a56b8b4bc6833d7eea"
  },
  "MeshyHammer_lastsundial_Color": {
   "assetId": "91643306237595",
@@ -12360,12 +12360,12 @@
   "sha256": "4778051b5598597008724f955afbc886ca443e7edc3e1e3d98577c8a67d531e3"
  },
  "MeshyHammer_leather_Color": {
-  "assetId": "118990468236040",
+  "assetId": "124372581363551",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_leather_Color.png",
-  "sha256": "f26161c198cae3ecb636a22d7bee987143f1d49c7319baf84282ff88bec02306"
+  "sha256": "18b0954b37c7c5681684f715812a3b5e248eeb1ecd2dcccc4045572ddc828185"
  },
  "MeshyHammer_leather_Metalness": {
   "assetId": "124607257771496",
@@ -12376,20 +12376,20 @@
   "sha256": "79c8d3b90ebe00bdd2a6bc3f39f1be97751c5c6c455527f209e845d601c0ba85"
  },
  "MeshyHammer_leather_Normal": {
-  "assetId": "122103001739017",
+  "assetId": "77661819106595",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_leather_Normal.png",
-  "sha256": "fd955fec7fecd8dc783d44e4723c18bb35fbc1d2b20a4ae575f3b01793a9cc52"
+  "sha256": "af3fa2d15764cfefb974535ce79dd70b59a641c801d40577e56aa207bc26be2a"
  },
  "MeshyHammer_leather_Roughness": {
-  "assetId": "113714006200076",
+  "assetId": "124193909031352",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_leather_Roughness.png",
-  "sha256": "4769295f2994720f09834a0cf9ebd186a5b0a90c18c180e1c9452b8bb2d87fe2"
+  "sha256": "f8b025fcac010836a93bf2c9bcca7ec98dd9c34deeaf4e99a5d5c15180ffcb8d"
  },
  "MeshyHammer_leviathanscale_Color": {
   "assetId": "103922989015626",
@@ -12624,12 +12624,12 @@
   "sha256": "f98ff73438427a38f17e79154650f2f9c6aed14a8b5a5930c1a10103937684c4"
  },
  "MeshyHammer_limestone_Color": {
-  "assetId": "103304463693483",
+  "assetId": "103308119655854",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_limestone_Color.png",
-  "sha256": "dd7f1ea8ac94ea996b742a9bfa659acf8b0ea2933d067fb6dfec195a7ee7c93c"
+  "sha256": "a1787aef8471dad0ba635d36d6546ac74d8b1c3c9b822fb5d8c48bb89bfd800a"
  },
  "MeshyHammer_limestone_Metalness": {
   "assetId": "91723118243979",
@@ -12640,20 +12640,20 @@
   "sha256": "6c3546ecfa1633c8c3bd8120a6a16e1eaf66a6f7d52ddc0dcdd2fc1977c1ffb0"
  },
  "MeshyHammer_limestone_Normal": {
-  "assetId": "85301646688648",
+  "assetId": "81448631940967",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_limestone_Normal.png",
-  "sha256": "bad5758cc86e01598d568a186e2f89705f7e24b1676ff0311705c7dbe6aaf63b"
+  "sha256": "5bc4ed52a52c5ea92bf49b6241659dbae4fa32ff988912df022154fd71824970"
  },
  "MeshyHammer_limestone_Roughness": {
-  "assetId": "84952621427916",
+  "assetId": "129036822122716",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_limestone_Roughness.png",
-  "sha256": "4773c2bc3ce96d5c92c4a29826c2540540f01f4d75721ca102548cbf7f6d4f00"
+  "sha256": "843303d51490c1cc41f1201674cdea7d0ef9b432bc481b918a481e6e9d2a5a0c"
  },
  "MeshyHammer_livingrock_Color": {
   "assetId": "95993919560748",
@@ -13200,12 +13200,12 @@
   "sha256": "65439c4528b23166c6e13aa85b90f22b9543c2b09ed02817d810934f1e3de256"
  },
  "MeshyHammer_magma_Color": {
-  "assetId": "134557004707181",
+  "assetId": "117899289848971",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_magma_Color.png",
-  "sha256": "f88ee6efe184778d4bc90ae8394cfc78b2a3b81bb820d910b52bdf0000b1607a"
+  "sha256": "fd78afc1714f9601180b95a83352d33720e7cd407f31914e23c2abebfaf91559"
  },
  "MeshyHammer_magma_Emissive": {
   "assetId": "103510640157012",
@@ -13224,20 +13224,20 @@
   "sha256": "74d60379e7d4fde5f93321eecf93dd728039c39638f90bba855d186c719e4b65"
  },
  "MeshyHammer_magma_Normal": {
-  "assetId": "101841870903165",
+  "assetId": "73616070439116",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_magma_Normal.png",
-  "sha256": "9b114d553508446098450609de12b981fc030372afcb66319b919bd9fbf78460"
+  "sha256": "57db5b4ea83710c528599d6a805923299baa8bfe3ea4f097bfe87afec01c03b9"
  },
  "MeshyHammer_magma_Roughness": {
-  "assetId": "118858715193373",
+  "assetId": "95799607038418",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_magma_Roughness.png",
-  "sha256": "8679146b90bd704cc852e7fb1a492b754073b7db0e0bcd4a4d624d0cb221561f"
+  "sha256": "8b99064896f0ae4680c5b670008c49e25dddd60d352700ee24e030467553e815"
  },
  "MeshyHammer_magnetar_Color": {
   "assetId": "88503738643405",
@@ -13320,12 +13320,12 @@
   "sha256": "2d15c68df57f032420118cf4a9d78c5a64819a782e08742e9c88c1bcee971b0a"
  },
  "MeshyHammer_malachite_Color": {
-  "assetId": "125592833435716",
+  "assetId": "101521520613031",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_malachite_Color.png",
-  "sha256": "b13c953fe8c8a0da617a555103b1cbc0973d8968681d65b8d70e1e002465811c"
+  "sha256": "ac951d29229024de03061db92799a40c8f8b582d204e555f011685e895a9fac4"
  },
  "MeshyHammer_malachite_Metalness": {
   "assetId": "73387931689177",
@@ -13336,28 +13336,28 @@
   "sha256": "52f197b51a89d00fdd9c735eaf90f8267f03306c8074bf4e35f83b23c8af95d2"
  },
  "MeshyHammer_malachite_Normal": {
-  "assetId": "136925801908371",
+  "assetId": "125530126841029",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_malachite_Normal.png",
-  "sha256": "1568480a6082e1a397260f37729e6656f2cd3ff7b8fa78c4ebe85be1d0347eef"
+  "sha256": "aeec7c9ceddf4b182ad7956c1d4d55d1ba5ce97bef0b8426e8e9856194b6deb6"
  },
  "MeshyHammer_malachite_Roughness": {
-  "assetId": "128904428454228",
+  "assetId": "76987108260786",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_malachite_Roughness.png",
-  "sha256": "a48aca7ff83e6d5388bbe193714efd36c6e5226204c1307b8d5c4a49d1b49bd6"
+  "sha256": "50ae23cc52a4819fa84a165e1bd9fe307667399174393d3fa15ef76db38650b2"
  },
  "MeshyHammer_mammothtusk_Color": {
-  "assetId": "76731341349783",
+  "assetId": "81985540642281",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mammothtusk_Color.png",
-  "sha256": "8db47368d7792d723174572bee794cfbdb5e45c74646422d33a9538a8b4d3705"
+  "sha256": "4d92e0a8ac450c31b80125e6f6f70cf7302e94542a95714025eae595341a4393"
  },
  "MeshyHammer_mammothtusk_Metalness": {
   "assetId": "98020888776969",
@@ -13368,20 +13368,20 @@
   "sha256": "ab221f2f7408ef662882924194fb8b320b51f5b958a138476e56cdad525bc327"
  },
  "MeshyHammer_mammothtusk_Normal": {
-  "assetId": "130570164997324",
+  "assetId": "138259849165370",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mammothtusk_Normal.png",
-  "sha256": "c41dd3f939d95223ea53de6e810151308118c2881aec04ca4cdc2300ab435fb2"
+  "sha256": "4636670ebe9dfc61efaa481b8de0437d2b13a387626d60919cb94fc8df13cc3b"
  },
  "MeshyHammer_mammothtusk_Roughness": {
-  "assetId": "78105752043707",
+  "assetId": "98435001643289",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mammothtusk_Roughness.png",
-  "sha256": "f21b4fb9b60e6f7430dfeb84b9756735c1bcb130b7f039040f0b6fdf3bd57114"
+  "sha256": "4422220614fe76280c71c2f9a2c9b1632d641b0498751d43b5e5c6f0fae4d461"
  },
  "MeshyHammer_manacrystal_Color": {
   "assetId": "71215933136520",
@@ -13520,12 +13520,12 @@
   "sha256": "2ad734220a7bed526b9b02023e226d0e83ea42b1e315856b507e5d14431a2de1"
  },
  "MeshyHammer_marble_Color": {
-  "assetId": "127975943269018",
+  "assetId": "100831658304728",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_marble_Color.png",
-  "sha256": "936b204d88dade574c860897a6378caf10cfc79467ac8773949a9ff12c82dfd0"
+  "sha256": "2c30e4bfa5ba03ed4ec84226ccf7a8ebdc8049d61b6cb94963f6745f1273818a"
  },
  "MeshyHammer_marble_Metalness": {
   "assetId": "82706362781548",
@@ -13536,20 +13536,20 @@
   "sha256": "3c2987256565c697534b4ae9f6f722defef50ebbb92cf00906219675e61a307f"
  },
  "MeshyHammer_marble_Normal": {
-  "assetId": "125533862688867",
+  "assetId": "90091383871470",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_marble_Normal.png",
-  "sha256": "1fae4fca76194107ef0bfbc06f6f3c061699cfa1f2c905de4d2f4d96762f12f4"
+  "sha256": "86f1984f7aca1da0020a7d6a08657e51896f5852679b94681fbf01070eeae859"
  },
  "MeshyHammer_marble_Roughness": {
-  "assetId": "107120276731970",
+  "assetId": "140356734923590",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_marble_Roughness.png",
-  "sha256": "f462520003ef792755fba5ceba1484a948b10fb7d7b0075de14577a29b191594"
+  "sha256": "e7acd8af917e99f1bcc3e7e8b7f5ed1d590b630dd813a9f66e9e5d8ed31a2c40"
  },
  "MeshyHammer_marebasalt_Color": {
   "assetId": "130843824113349",
@@ -14264,36 +14264,36 @@
   "sha256": "6cf94bf4a3232cf312649e9cfff504047b28aed34be6e627dd6a2af7eabcde38"
  },
  "MeshyHammer_mithril_Color": {
-  "assetId": "95965074009887",
+  "assetId": "75516524231260",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mithril_Color.png",
-  "sha256": "746e6ecc9e8c0ca8cfd655afc5a8551aeab87af76dfd65683b27afd34f0a5468"
+  "sha256": "43185ebe64f7bc664b90f7687788922e527c42a92620ece308f540f41c383975"
  },
  "MeshyHammer_mithril_Metalness": {
-  "assetId": "137680712554998",
+  "assetId": "119406756250212",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mithril_Metalness.png",
-  "sha256": "c8981863a6ee08e52ab75880372e694ca0b39187bf65cd96e7187eb4d4f91905"
+  "sha256": "0b50194998dd900e94f84eaab9fbe0ddf713c508cf375cd0fc374632aac8bc91"
  },
  "MeshyHammer_mithril_Normal": {
-  "assetId": "117546013048823",
+  "assetId": "133488640411621",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mithril_Normal.png",
-  "sha256": "22dcf7f66aa1046313b0e8890f3b64cd55a556fa9f27ab1769e2e6782165ca1f"
+  "sha256": "de846c1c9f515359889f84f69bc98bd4f1fe4c0b0035f25490a2ef12b61055b4"
  },
  "MeshyHammer_mithril_Roughness": {
-  "assetId": "89123784266506",
+  "assetId": "91471802322189",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mithril_Roughness.png",
-  "sha256": "1a788ddd54a4e90a58ff3d03799b5b76466c16cff5279d26c6539f885125bc32"
+  "sha256": "30abbd76845c19fce20a211b21c8716b44b1763cedad1f9e3246bdfeae9272b4"
  },
  "MeshyHammer_mobiussteel_Color": {
   "assetId": "94718510845233",
@@ -14776,12 +14776,12 @@
   "sha256": "826a546d918d7c2389a3a3ed98edfe456fd9d7606bcbdc8cfdb414393c774189"
  },
  "MeshyHammer_moonstone_Color": {
-  "assetId": "91601880528266",
+  "assetId": "107138521537835",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_moonstone_Color.png",
-  "sha256": "c9cedf0a6fa598fff42250c8d22a9c20ffc3be2bf3300b2b537c885df45a8dcb"
+  "sha256": "8afc75fc0e2ded2b7b5b7f357b6d9703c538e7e356a6fa5e673aab772a342664"
  },
  "MeshyHammer_moonstone_Emissive": {
   "assetId": "137321303521159",
@@ -14800,20 +14800,20 @@
   "sha256": "1ed59ca8df899bc62f42e3932c91d966ad9d1258b43fe62b26649356f6d13cff"
  },
  "MeshyHammer_moonstone_Normal": {
-  "assetId": "116219057819071",
+  "assetId": "83935946503366",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_moonstone_Normal.png",
-  "sha256": "d6841abd049ed1fd7f7368860a39d77b13b692a657e776608fd6811b9b035b79"
+  "sha256": "ed5f5d8d9a3c91dc26fca17533419e84fe502a73eb52e10611722f733b570ab7"
  },
  "MeshyHammer_moonstone_Roughness": {
-  "assetId": "75719501208288",
+  "assetId": "111755550712863",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_moonstone_Roughness.png",
-  "sha256": "7d250dfd349efffbc2b872544ee08731f73381d4dcc5f8d81e98e6e4ed92f863"
+  "sha256": "d325ec12a7bbe3abef4bd7788138115ab7b9fb5a1dd8b8ab315a577e93ba693a"
  },
  "MeshyHammer_moontide_Color": {
   "assetId": "139106171664831",
@@ -14896,12 +14896,12 @@
   "sha256": "572641f30e20899a16f64fa72d4cbe8dd753a00d35b9f3ee2dd6a08757ebfc53"
  },
  "MeshyHammer_moonwood_Color": {
-  "assetId": "103386405173295",
+  "assetId": "121949747289192",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_moonwood_Color.png",
-  "sha256": "8153edd1a4de2bbd2b9ed59e1c8509afdac2e1c22b1864c30dce7215a14bad75"
+  "sha256": "d5b842982d925ebf605910db8119830e460c7de8763fcdf99b55bf4faef1e41e"
  },
  "MeshyHammer_moonwood_Metalness": {
   "assetId": "82222302406760",
@@ -14912,28 +14912,28 @@
   "sha256": "45a5e7596785a1e545b5d54d8c664a8a3578ad8b79539abc8932e3cfb0498620"
  },
  "MeshyHammer_moonwood_Normal": {
-  "assetId": "99066443465195",
+  "assetId": "71606098649620",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_moonwood_Normal.png",
-  "sha256": "dc3c895e1cb66d18fdb9adadd72bd51e91a07e02ec39123a007e8b2d51d3e166"
+  "sha256": "c82c3d47f625a49d4f03861b8d4702e42b694bf774669dd1656f76ed3028bee1"
  },
  "MeshyHammer_moonwood_Roughness": {
-  "assetId": "92745921117036",
+  "assetId": "133194170430546",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_moonwood_Roughness.png",
-  "sha256": "24e0dd1ba7a15492f6b35e7b65d8069c406c4fbd17fd2da4b8aaa62df9c409d4"
+  "sha256": "25104fbb42369f2e0ca5fd5d477e4aa5d264855dc942ff224c34a974c00439ba"
  },
  "MeshyHammer_mossstone_Color": {
-  "assetId": "124145854739937",
+  "assetId": "107110153642308",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mossstone_Color.png",
-  "sha256": "c61c09802040da1acb5bf7a7e52416c25ebaa4c1ae38783377c8e426a458dc3b"
+  "sha256": "d26ac96c5a473a2a6fe8b509166efb96144b936d6083beeca7e65f22b2e1294a"
  },
  "MeshyHammer_mossstone_Metalness": {
   "assetId": "130624786558821",
@@ -14944,28 +14944,28 @@
   "sha256": "6c3546ecfa1633c8c3bd8120a6a16e1eaf66a6f7d52ddc0dcdd2fc1977c1ffb0"
  },
  "MeshyHammer_mossstone_Normal": {
-  "assetId": "131841944439841",
+  "assetId": "128184970340710",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mossstone_Normal.png",
-  "sha256": "6a12b6b38742efe2a878d06faea706c10e8728c2a7b734760fa6be71d33d4fe3"
+  "sha256": "d8d64a755d1257a7629458445fb30faa88a300c7c22f2eaea1504d86e896b242"
  },
  "MeshyHammer_mossstone_Roughness": {
-  "assetId": "97613827886572",
+  "assetId": "129320524108697",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mossstone_Roughness.png",
-  "sha256": "96f444b6431e74239f1b87f7b75e406e28bb0a19e0fe13ce9cbdc0fb49ee5bee"
+  "sha256": "e054a0186d9f55c022ea3cc93501b7015c46f97d1c6790595a5a1b69903f1ef3"
  },
  "MeshyHammer_mosswood_Color": {
-  "assetId": "118014956900191",
+  "assetId": "97627950887890",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mosswood_Color.png",
-  "sha256": "8aafac9ce98ca86d94336364e5e001554780e3a17243b52163a4ebb603fa8f7e"
+  "sha256": "875def24fd2030a1acae03ca024a0fa0b9291578cde904173801153ecf23567c"
  },
  "MeshyHammer_mosswood_Metalness": {
   "assetId": "96240710941052",
@@ -14976,20 +14976,20 @@
   "sha256": "b67c0e95360cbca4dea20526eb9400b6a240ff7acca91495de98b0240ebfa3df"
  },
  "MeshyHammer_mosswood_Normal": {
-  "assetId": "106670380213950",
+  "assetId": "107504965023706",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mosswood_Normal.png",
-  "sha256": "528e6721fe10811ebc73f0b75d52d72c1082834dc1abbe5051ccb5cbecf29660"
+  "sha256": "10e331421943dd864922fcb081415d0b056ff11e5cade2d2c3bc50d459fc60bb"
  },
  "MeshyHammer_mosswood_Roughness": {
-  "assetId": "96657113180867",
+  "assetId": "74418335711401",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_mosswood_Roughness.png",
-  "sha256": "2ea8578fc3d89a76d50c545b37c260a3c235eb0ef1e57f561d9b1614a124138f"
+  "sha256": "8ca2f2201215b559396ff8c31204d9489c3020d975773004bdc44950eca67275"
  },
  "MeshyHammer_multiversealloy_Color": {
   "assetId": "119875931196415",
@@ -15448,36 +15448,36 @@
   "sha256": "ce3c6c7108a339338509d06403ce053096c32484e9080fa5c0f24146504a332a"
  },
  "MeshyHammer_nickelsilver_Color": {
-  "assetId": "89351148486929",
+  "assetId": "126096944504439",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_nickelsilver_Color.png",
-  "sha256": "b4316b384836fbb3a696e57a534bfc4586a6684e2ac64eef3ce34c8841d4d6b7"
+  "sha256": "33c93da41ff48a9ad37a10a281bc646b87e36fc68ef9956e81738fbf16573700"
  },
  "MeshyHammer_nickelsilver_Metalness": {
-  "assetId": "133583223723999",
+  "assetId": "73054922107205",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_nickelsilver_Metalness.png",
-  "sha256": "2745f401263b57f0ee83ba61b3f9c206514d09208a93ba7cedaff07ce3d65803"
+  "sha256": "8f07bfcf03cfc7cc956e5a876401b19a070b45908dd7f25cfd4030a039861e17"
  },
  "MeshyHammer_nickelsilver_Normal": {
-  "assetId": "123756877139877",
+  "assetId": "132981303523777",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_nickelsilver_Normal.png",
-  "sha256": "ffc7db17402f16ca8d8e63cee01c181bb149eee2efb8065af2385a48811015a9"
+  "sha256": "e614fa4e9c7698c6307f4a7dab76e07bd2802f6b397d0fbb6e6804ea8c81e034"
  },
  "MeshyHammer_nickelsilver_Roughness": {
-  "assetId": "137585453181862",
+  "assetId": "102675425551093",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_nickelsilver_Roughness.png",
-  "sha256": "f45bfe0c653f41981a75b18a1272a5beafe2885590f885617e7208993ae6410e"
+  "sha256": "9372430aa78125ed7b507a4222d07ad5d6624a43b139bb74eb501a70768e9752"
  },
  "MeshyHammer_nightmarehide_Color": {
   "assetId": "118380976871469",
@@ -15672,12 +15672,12 @@
   "sha256": "fd604d324a9b70a1b056baa5bb8a91c7f332358b937184c05406c728af9b91a0"
  },
  "MeshyHammer_oak_Color": {
-  "assetId": "96809620803282",
+  "assetId": "92489580155787",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_oak_Color.png",
-  "sha256": "80915d5aedac0c6401222b6c8c57239b76ca55fa36e45881d7d9a9ba42a8e9f9"
+  "sha256": "a6f858ad21f4120cc4e1bf541a6ad61cb29e2c57da3a7157772474b6bcff3a9f"
  },
  "MeshyHammer_oak_Metalness": {
   "assetId": "91571150244470",
@@ -15688,20 +15688,20 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_oak_Normal": {
-  "assetId": "134664289478000",
+  "assetId": "116224678068395",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_oak_Normal.png",
-  "sha256": "c3771446d1c7c4e058540ce237489d6363a259261b1fc760e5fa1b24f1df4540"
+  "sha256": "ed12ca41d2ac0f8b9fc83cbbd2a1441bb8710d1eaf6344e776a0c8c2a06bc2fe"
  },
  "MeshyHammer_oak_Roughness": {
-  "assetId": "108342864735976",
+  "assetId": "84323210734893",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_oak_Roughness.png",
-  "sha256": "1ca855a2e43cbaae0ac17b9c3cc1c3c7a4161a1bdf6c18c49d5c2da4ee19c94d"
+  "sha256": "81280620abbb43ed0d64e798bb2c83a003be4d4034a70bab00ae30e6a53485e2"
  },
  "MeshyHammer_oasispalm_Color": {
   "assetId": "102191405281471",
@@ -15768,12 +15768,12 @@
   "sha256": "38e00fd8f7e48fc12a6ec4058fb9a849405ed8f5366795af5b000b657c6f70f1"
  },
  "MeshyHammer_obsidian_Color": {
-  "assetId": "126406407177280",
+  "assetId": "130449769309092",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_obsidian_Color.png",
-  "sha256": "fe1318b7cda18aba3df78c3aa1c77c4a4b6cf7f148da9c77e423104029ebd70e"
+  "sha256": "a98ce57711fedab3ea6f09ec641323aad5a0bc75f5520428b691b00067a360ae"
  },
  "MeshyHammer_obsidian_Metalness": {
   "assetId": "107509425147454",
@@ -15784,20 +15784,20 @@
   "sha256": "9b03a84db66fa9a0c1f734172fbd81562fc4344a582acaa5bb81d9c749b01274"
  },
  "MeshyHammer_obsidian_Normal": {
-  "assetId": "138974732030556",
+  "assetId": "109816843334074",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_obsidian_Normal.png",
-  "sha256": "363b580ace5c3be10ed1ea2517cce0bab7ca5dd2e9c4f3f4dd33c3cb4b7f6d36"
+  "sha256": "d04fe8aaddcbbeea0cd9a0ef6441473c5e0506cd4c443d59dbf5d5c85422274c"
  },
  "MeshyHammer_obsidian_Roughness": {
-  "assetId": "81634153232737",
+  "assetId": "133193966351159",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_obsidian_Roughness.png",
-  "sha256": "577e088f405ee6fdb348bd403ff9fdc34126fe5c299fdf48f7cc04d07ab638dc"
+  "sha256": "50c3886cbaebf6acd9480a3dd9c9574901554ecc2a61018cdce1803cdbf4df76"
  },
  "MeshyHammer_obsidianmetal_Color": {
   "assetId": "131188668056697",
@@ -16072,12 +16072,12 @@
   "sha256": "de74a81aa99c2ef69c6a6c4f5bf97f2a8646b5ede79f6afb39691a6f02c8d2d0"
  },
  "MeshyHammer_opal_Color": {
-  "assetId": "132808228737937",
+  "assetId": "79586299485785",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_opal_Color.png",
-  "sha256": "6dc235809e73974caf20206a953b0d24d1580e2610b123113534770341541b23"
+  "sha256": "281a295df48064c6d169adf26f1c5421792f752d1320a3a8a926acb9b8647458"
  },
  "MeshyHammer_opal_Emissive": {
   "assetId": "79815747641057",
@@ -16096,20 +16096,20 @@
   "sha256": "cce70290843447c9ac013d7f3a3ff7b17a505c99e52bc4c8c0f7290b095df8e1"
  },
  "MeshyHammer_opal_Normal": {
-  "assetId": "82855159393995",
+  "assetId": "129078446500594",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_opal_Normal.png",
-  "sha256": "446b1d9679576a602b6a3b4139658dde2bcce6709db1b04a68949fe81ed78589"
+  "sha256": "013c778f1921df0f58d511e3db60feb9c22ab2f5fc962241b268a88149ebd64a"
  },
  "MeshyHammer_opal_Roughness": {
-  "assetId": "105742511709047",
+  "assetId": "121152678297443",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_opal_Roughness.png",
-  "sha256": "873f3132c75419033f7075eae2548ebccf8b488ce8cf0476b191e68ad74a2bbb"
+  "sha256": "660e7644b27019774f1962ad9f52f7388079c129c91125230ef1ea0d069bd64e"
  },
  "MeshyHammer_oracleopal_Color": {
   "assetId": "90583219491216",
@@ -16224,36 +16224,36 @@
   "sha256": "07a827ac7045cbcd4655abded525d007fcfc698bc6cb255cfe5a4dc489d50095"
  },
  "MeshyHammer_orichalcum_Color": {
-  "assetId": "129055810022226",
+  "assetId": "80563112607232",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_orichalcum_Color.png",
-  "sha256": "e734c0139b6da63f1ceef173d99b50d7c77a28e2e46f2a1ecaf7d78054bcf8a0"
+  "sha256": "e5ac41568dc1b24f2c77bd537044300050f4cdd32768b9fa5311080d282634c3"
  },
  "MeshyHammer_orichalcum_Metalness": {
-  "assetId": "84937925703751",
+  "assetId": "95678956464471",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_orichalcum_Metalness.png",
-  "sha256": "db546f4c31ae9b4a5a7553374752be9cc8017cc980edc7a05b5f3c85e525c343"
+  "sha256": "4cf76814da101a2b2215c47ec5fa0710c9635b7ce40d69b9c08f5314ae7bd266"
  },
  "MeshyHammer_orichalcum_Normal": {
-  "assetId": "88378756550748",
+  "assetId": "112114936187776",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_orichalcum_Normal.png",
-  "sha256": "a64cfd14f4ae79620b17c14dbb37b516ce3b1c4c97590e306ca6a5fa6c1b1625"
+  "sha256": "c0fa5f1c2aae1a9063f02a5207ea21465e7d194888cc60eb78513ac0b8af3379"
  },
  "MeshyHammer_orichalcum_Roughness": {
-  "assetId": "113509467976792",
+  "assetId": "81085529878339",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_orichalcum_Roughness.png",
-  "sha256": "a40761cb538009852ca443426e384d0d793f055aefc85023e36b91fb605bc4bb"
+  "sha256": "df5a2d0a3a5d8a03b0079ff7a525c87f05dc22d7ecf070ed676a236ade13fe13"
  },
  "MeshyHammer_origincrystal_Color": {
   "assetId": "94679127076938",
@@ -16488,12 +16488,12 @@
   "sha256": "8b064ffedb223a30b3e48aa432e8ab14edb9d5e381ef66077ea506d765a52b0e"
  },
  "MeshyHammer_palmwood_Color": {
-  "assetId": "137478113139322",
+  "assetId": "86756226450085",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_palmwood_Color.png",
-  "sha256": "ba04979f4f6b652b317e8bf521f4bf4de83eaa4d063f455e898ca3564fb261dc"
+  "sha256": "4bfd5ce9e0d940faea2825c71685c1fecea5f273a46db88ed2f7a1a54c15f437"
  },
  "MeshyHammer_palmwood_Metalness": {
   "assetId": "128249393475547",
@@ -16504,20 +16504,20 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_palmwood_Normal": {
-  "assetId": "113467622905006",
+  "assetId": "105922239080094",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_palmwood_Normal.png",
-  "sha256": "3089eb09cf0df2a8367646896c3abb102d3541cb1024a46a628e950163d3bc84"
+  "sha256": "21e45a279975fa8207a5993fe07c10cae26a2a7321301055fb601e071b844231"
  },
  "MeshyHammer_palmwood_Roughness": {
-  "assetId": "88624386067465",
+  "assetId": "84334349565894",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_palmwood_Roughness.png",
-  "sha256": "f9bad3f3a70f738f622f86bd5384afc22e86fd67adb6d40f7596ea57631e7da9"
+  "sha256": "2778b9f01033036e2163590e0fcadfcb8ba8c4d3ab71d885fb4a458aea60806c"
  },
  "MeshyHammer_paradiseplume_Color": {
   "assetId": "100780115849302",
@@ -16776,12 +16776,12 @@
   "sha256": "cd89277f457b42b3910ea70304f8feccc0795cbd68a280f086ed2ad0f4504b82"
  },
  "MeshyHammer_pearl_Color": {
-  "assetId": "93119252595807",
+  "assetId": "89610370196586",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pearl_Color.png",
-  "sha256": "e22d6697b0317b7e4a1c64ad895973b79f6c0563c66321fcb6ee62de216faf61"
+  "sha256": "7c3d9f128b53505e203567f276359583cba93eeaa18a6a1fbdfd8c7dff944692"
  },
  "MeshyHammer_pearl_Metalness": {
   "assetId": "117494807072831",
@@ -16792,20 +16792,20 @@
   "sha256": "3c2987256565c697534b4ae9f6f722defef50ebbb92cf00906219675e61a307f"
  },
  "MeshyHammer_pearl_Normal": {
-  "assetId": "104247423902389",
+  "assetId": "100664999131317",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pearl_Normal.png",
-  "sha256": "5c6efe3cd24f2b8b62d319c285b6b10d3bff2fc2dc9d266b88417b6675d6a5a6"
+  "sha256": "9ee632c6f06feb7eb0ddf4de43acb03a8e72c5c43e259dbc6d5758a9e17316f1"
  },
  "MeshyHammer_pearl_Roughness": {
-  "assetId": "130368575985002",
+  "assetId": "101470230400270",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pearl_Roughness.png",
-  "sha256": "1f1478d2185a01cc2fa553de53e695497db61c3a068e21564d59ca8c628204cb"
+  "sha256": "6f927ab7670fa6a8bf3c8f54d917dd500e1067fcd8fb7a83102b968bd77e31f0"
  },
  "MeshyHammer_pearlgate_Color": {
   "assetId": "113024324652109",
@@ -16912,12 +16912,12 @@
   "sha256": "f266c9ad55f0d99555eead1179e4b00fafe29cc60a9444f21e498a8fb3089e6a"
  },
  "MeshyHammer_permafrost_Color": {
-  "assetId": "137079670759414",
+  "assetId": "111324340316643",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_permafrost_Color.png",
-  "sha256": "51511e748be1529b1f1c04424d80c70be7ef9a68ff83765733b4785c33c32545"
+  "sha256": "6be1ee7070afc2cecb11dd417adbc4a664f788e5e02caf287708852ae660d524"
  },
  "MeshyHammer_permafrost_Metalness": {
   "assetId": "83761525551069",
@@ -16928,20 +16928,20 @@
   "sha256": "f5c50a9a67464b2db2bd3affb097848d653df6970a8ff9d0b0de34aa1174a311"
  },
  "MeshyHammer_permafrost_Normal": {
-  "assetId": "106058919471039",
+  "assetId": "119452361106811",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_permafrost_Normal.png",
-  "sha256": "2febc8dcb54de8eac9ddb35f0b06dc3c167a991803c3198c2c57effce1ddab24"
+  "sha256": "9f81482c7a840b48e7f96032d38785220084d931a2a69882847af1a14ad95976"
  },
  "MeshyHammer_permafrost_Roughness": {
-  "assetId": "98155639479414",
+  "assetId": "79187437066133",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_permafrost_Roughness.png",
-  "sha256": "70801da242ea77d2d35d4fd146529b3e77b1978b395fd9a585182e6dfd039f4e"
+  "sha256": "350f144032090a64c643b0477eabb4e3fe236d0aabae47f8571b05a2219ca9c9"
  },
  "MeshyHammer_petrifiedwood_Color": {
   "assetId": "98368546539370",
@@ -16976,36 +16976,36 @@
   "sha256": "99fb90c5b00801b4cc49e5b24c1eb43025b43ffd677fc5602165c271384c0077"
  },
  "MeshyHammer_pewter_Color": {
-  "assetId": "130949588314444",
+  "assetId": "90141525952444",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pewter_Color.png",
-  "sha256": "fe1e450214e6eaed0f30adc92d51a3f2bb4a03de90cd62e2cd48fde33d35bd02"
+  "sha256": "aa01c9d86c3906ff47248987faabe7556dfd478e132d326040b410771e343a7b"
  },
  "MeshyHammer_pewter_Metalness": {
-  "assetId": "102819321821399",
+  "assetId": "84342947416294",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pewter_Metalness.png",
-  "sha256": "75cadf4e0a366fdafdb316b5519849f656f95558fc5d143bbb6992aa03aebe2f"
+  "sha256": "01f37a31a70177d18ffbe559acbf266101183492e5c7a54de27ec121cfdaa436"
  },
  "MeshyHammer_pewter_Normal": {
-  "assetId": "108275026386412",
+  "assetId": "109865659501263",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pewter_Normal.png",
-  "sha256": "e089a0306271fdcce58ed2059e8abbb0b69840fd36030cfc64c818a8d7f30f4b"
+  "sha256": "952b4a32aa14c481abe837e3a4b1024c8b513951f5c06b887ee6cc9b076a8463"
  },
  "MeshyHammer_pewter_Roughness": {
-  "assetId": "128907175716813",
+  "assetId": "140690836769300",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pewter_Roughness.png",
-  "sha256": "dd6e4c6613e29fc3ba35801353854ae79604273f6f33798c9251f2cb1fc04274"
+  "sha256": "7224c302d84e7067c9459c91003a6ffc1d7faa503919640302992287f855f12e"
  },
  "MeshyHammer_phantomberyl_Color": {
   "assetId": "122500136484542",
@@ -17144,12 +17144,12 @@
   "sha256": "a09bb6d35770b9ae310a53052654efb41398d32e5ca44c551bc14ccb061726e8"
  },
  "MeshyHammer_pine_Color": {
-  "assetId": "76865182527560",
+  "assetId": "103206455718911",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pine_Color.png",
-  "sha256": "67a14829235e52cc62bc9ff26078bb640692c0d116482fdfe255e272457aadda"
+  "sha256": "c90333f6c1e151716b641ee2db05be2b3f79166b31ae0a7b458e65cbcbfef1aa"
  },
  "MeshyHammer_pine_Metalness": {
   "assetId": "82681739102958",
@@ -17160,52 +17160,52 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_pine_Normal": {
-  "assetId": "108687918739456",
+  "assetId": "109090460724778",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pine_Normal.png",
-  "sha256": "8d3fd45be4b44d9b670cadd01772fdbe3f7bdbb89284ae1f6bec1a4656c6f363"
+  "sha256": "36f1151504d0a9ecb5749623ce3c70f21b5d373b5538b74ce21d51d538d31eed"
  },
  "MeshyHammer_pine_Roughness": {
-  "assetId": "73489689888862",
+  "assetId": "79538061409578",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pine_Roughness.png",
-  "sha256": "854a5ffb80c5dc2101e88bfa0c26c5fe3916cab2ab0fa1a9df9715b20f6b00bb"
+  "sha256": "535a586a1ba1ea2e556c786351ceaeec96eacc1470cf2e188aa93bab5f91ce06"
  },
  "MeshyHammer_pinecone_Color": {
-  "assetId": "116357972112371",
+  "assetId": "99667247742030",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pinecone_Color.png",
-  "sha256": "7525f61d2ff049834951143b1b7cc3a48cb62f06f70db4f86db634ec488af358"
+  "sha256": "aed522d102f4fe321787c01e68029776d1bc78a66f1c7667f8b6c31b5b29e066"
  },
  "MeshyHammer_pinecone_Metalness": {
-  "assetId": "75450186053322",
+  "assetId": "103779084110525",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pinecone_Metalness.png",
-  "sha256": "21d436c64d9b301a3b1e91cb941623d545dc69a02895c45da27689461cde951b"
+  "sha256": "22d9a254a705c4aa2f23790e1c57b6655fe161d9646f73d4fd0ca1f6abe4e360"
  },
  "MeshyHammer_pinecone_Normal": {
-  "assetId": "81368119475590",
+  "assetId": "112610081345687",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pinecone_Normal.png",
-  "sha256": "51a8bd9bc1683e7e3a82715b2ff39b81e2356d84234304b55cd64ad489eaaf1f"
+  "sha256": "53bbc78b1a6692d0a20740ffe8b1227b94c1bb4592cbe529de461488c25301af"
  },
  "MeshyHammer_pinecone_Roughness": {
-  "assetId": "125891431350633",
+  "assetId": "133009765454701",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pinecone_Roughness.png",
-  "sha256": "3e8d9fb663c664caeec056c74137591240dde965b27ff59024c78ae75ed31fa5"
+  "sha256": "b796ecad6f3085ce2a09afdba1be62a166c5f8a6efea0a1383ece024c38d0fda"
  },
  "MeshyHammer_pixieglass_Color": {
   "assetId": "117177263916870",
@@ -17288,68 +17288,68 @@
   "sha256": "009a482da08ecb8794268d21b7d3f3ae4764a7213551cdc815d9768434e7f329"
  },
  "MeshyHammer_plating_Color": {
-  "assetId": "113870089377811",
+  "assetId": "131160541031423",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_plating_Color.png",
-  "sha256": "4f307790654442286c65dbde09d8e4c2b3b1ff7920c2ea3d83cec79f304face1"
+  "sha256": "21260ff725fb74d1499899a4d838dc23aca0c2102f048b548690be5e7ea6e731"
  },
  "MeshyHammer_plating_Metalness": {
-  "assetId": "75350206338275",
+  "assetId": "122244139601047",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_plating_Metalness.png",
-  "sha256": "2135b715ec84b026070298538e661458005f9fd9f6034a0fbe5ac470a0af177c"
+  "sha256": "1e08b1f68ec11cf4bef24860c3f670b7707fb2d26acb916574046b6a809e6716"
  },
  "MeshyHammer_plating_Normal": {
-  "assetId": "134711212932380",
+  "assetId": "82881747842073",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_plating_Normal.png",
-  "sha256": "8a2be0dafbe05505d605e70a0a93493e3948d2136b2380c6477fe2f4832648ad"
+  "sha256": "51e724e4bb2877aea1f754370733f8605009994675909318e461d04fa5f3d5a0"
  },
  "MeshyHammer_plating_Roughness": {
-  "assetId": "95394040599654",
+  "assetId": "125920027324854",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_plating_Roughness.png",
-  "sha256": "33a3073eccde016b2cfe3fc6266ee8b931dc0ced7236c7c9356e52b81d44c599"
+  "sha256": "695c4aff235a8241066742db678a8140cea0eec780706c67999e81a4378af333"
  },
  "MeshyHammer_platinum_Color": {
-  "assetId": "106142960274885",
+  "assetId": "102626075820559",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_platinum_Color.png",
-  "sha256": "fae54d14d5cee719623e878d8efeab30e0e74e189902134c866e93324b8ada04"
+  "sha256": "85614c47919b4d843b8cc92b154a8274bb9680e0b25aa1b7ed28a935962075bd"
  },
  "MeshyHammer_platinum_Metalness": {
-  "assetId": "123106083411749",
+  "assetId": "118064546684564",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_platinum_Metalness.png",
-  "sha256": "c57739af58beb22263165e3d6319615382729921977e05991620a8617e8c4f96"
+  "sha256": "c70f6afdd1860a3c065fd5c36957bff90c3c23b06ecbe7dd6f6668884592439b"
  },
  "MeshyHammer_platinum_Normal": {
-  "assetId": "118680577143616",
+  "assetId": "101641966793359",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_platinum_Normal.png",
-  "sha256": "73c1c847c1795520af7562c2a71cd8fe0297fb8629f765f92b3699d0f5fb676f"
+  "sha256": "cbe8dccf9d4109765b8992769ff2cde190898cfd972988b94cc88b6ebb18c415"
  },
  "MeshyHammer_platinum_Roughness": {
-  "assetId": "102117781899205",
+  "assetId": "102962504260745",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_platinum_Roughness.png",
-  "sha256": "55a983f12ed1412632e933029717523fa944bd837e14d3020a8aab05b37f399b"
+  "sha256": "ef1c13084204f26dcab408f492d5584e92031a625042a7c070f735387e4114a8"
  },
  "MeshyHammer_pocketmoon_Color": {
   "assetId": "119221146356346",
@@ -17928,12 +17928,12 @@
   "sha256": "0aa658a8653a6c051528aa1c71df122466eeb32a3dddc9e4c296d519e56566df"
  },
  "MeshyHammer_pumice_Color": {
-  "assetId": "112008204651509",
+  "assetId": "120440311386216",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pumice_Color.png",
-  "sha256": "fd53ef2c2606ec915333123665d456a3694887110d7441769fc808856c27a319"
+  "sha256": "642a7d30ec9d53ead323d2671cac48d963021890b63da3ad27762e212acba695"
  },
  "MeshyHammer_pumice_Metalness": {
   "assetId": "70523312663457",
@@ -17944,20 +17944,20 @@
   "sha256": "74d60379e7d4fde5f93321eecf93dd728039c39638f90bba855d186c719e4b65"
  },
  "MeshyHammer_pumice_Normal": {
-  "assetId": "93608822067828",
+  "assetId": "73350461267708",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pumice_Normal.png",
-  "sha256": "00caed1530fc9bbc5fd05b2a5d0d134b7db056935d139dda97f4f8780a246b7e"
+  "sha256": "9ec785c79d0b7fbd714fb1c2a1e6cb5365775eda06adda440f4477a29954a88c"
  },
  "MeshyHammer_pumice_Roughness": {
-  "assetId": "118737334767713",
+  "assetId": "90820470537976",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_pumice_Roughness.png",
-  "sha256": "578bf8eb2ac13118be76f332d2b0539cbaa12364b81a171b8bbd0504b5d308b0"
+  "sha256": "88166d1d1204083564ac20c7b1958a035d407ce493bcab04328806174fd9b911"
  },
  "MeshyHammer_pureluck_Color": {
   "assetId": "123031495167619",
@@ -18144,12 +18144,12 @@
   "sha256": "709f30d249b3ea01b01a7e59ca19950f4125f793544e8c3f301545371586e294"
  },
  "MeshyHammer_quartz_Color": {
-  "assetId": "80494016409381",
+  "assetId": "102547604109433",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_quartz_Color.png",
-  "sha256": "17de7488399ae0d6c9ffa187cbc3ecae1f1c6b86b3a15a98cea28abc380a1ff9"
+  "sha256": "efed220da9bd1cb8077948e6bba6800ad5b7c5da1a0134ce3744c5f2797f1bfb"
  },
  "MeshyHammer_quartz_Metalness": {
   "assetId": "113902714862232",
@@ -18160,20 +18160,20 @@
   "sha256": "4c81880f85f33058b3cdc944efb790439d65323241c1f8033b3f5bddd2136d0b"
  },
  "MeshyHammer_quartz_Normal": {
-  "assetId": "132903438666013",
+  "assetId": "105334747906750",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_quartz_Normal.png",
-  "sha256": "1d75a535d6b4cb210e72fb142de5b37dd03cfd7c102100b88299b0a6a10a54ba"
+  "sha256": "cd2671d4b4fff0fc54738cd7f4bb5819dc74f3f766dcb3a5e29149afe18bb73a"
  },
  "MeshyHammer_quartz_Roughness": {
-  "assetId": "71732406273030",
+  "assetId": "76786664056431",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_quartz_Roughness.png",
-  "sha256": "60b0318eaf1c3ebd760377014a4db5aa4e5fbf442c5ac4e090c8f08deeb4da98"
+  "sha256": "6e3fdbc833eb200898f892a412334d8cbc20ed058201a12a120ed0f35ab865f9"
  },
  "MeshyHammer_quasar_Color": {
   "assetId": "89531930762309",
@@ -18688,12 +18688,12 @@
   "sha256": "02a8e6212a4c19b6027dba0067863ef8826bd3db7d09a18f3925288fc004aeba"
  },
  "MeshyHammer_rosequartz_Color": {
-  "assetId": "97311268233311",
+  "assetId": "95812119310082",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rosequartz_Color.png",
-  "sha256": "98417b5664c83dce1fca1cdaba45841aafd929d59a45623454b20e19200ea0ab"
+  "sha256": "f4753a571609058fd2cf3fea3bfe0db80b86c226448e683a22afba0f0ad29817"
  },
  "MeshyHammer_rosequartz_Metalness": {
   "assetId": "115265286456902",
@@ -18704,28 +18704,28 @@
   "sha256": "3c2987256565c697534b4ae9f6f722defef50ebbb92cf00906219675e61a307f"
  },
  "MeshyHammer_rosequartz_Normal": {
-  "assetId": "94778952237792",
+  "assetId": "122693702791887",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rosequartz_Normal.png",
-  "sha256": "8af9fcd6174a6e88950ae3a069e1e3760599d5e30bd5bef84cd43b2b4db3498c"
+  "sha256": "5fd74689e0929fe433192fbdb40df5558ea01cadd2fe44e0eadd3fd8ab7368e0"
  },
  "MeshyHammer_rosequartz_Roughness": {
-  "assetId": "82810220286606",
+  "assetId": "111520225118268",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rosequartz_Roughness.png",
-  "sha256": "e8b90167d9cbae2620f1a7507afeed0badf4d7bea653f981436d70f49e094073"
+  "sha256": "498246f504fe247ff30c91bc13cce92420af465af52085b511d79aedd4c0b782"
  },
  "MeshyHammer_rowanwood_Color": {
-  "assetId": "116846771335729",
+  "assetId": "83343616125154",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rowanwood_Color.png",
-  "sha256": "a08b38916aaeb6dccf127bf70e590f0a90b1a09f087c42c2f1df5a7085f8fc25"
+  "sha256": "fe02e7ebc48870aa2ed1382627209ee9a57c18bf2ede68685fd8a8ac8674829e"
  },
  "MeshyHammer_rowanwood_Emissive": {
   "assetId": "90676410105770",
@@ -18744,20 +18744,20 @@
   "sha256": "45a5e7596785a1e545b5d54d8c664a8a3578ad8b79539abc8932e3cfb0498620"
  },
  "MeshyHammer_rowanwood_Normal": {
-  "assetId": "121258351599588",
+  "assetId": "99348373743298",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rowanwood_Normal.png",
-  "sha256": "c153684b3be4ed7bc10365e991d9938724d489bd3e39e9c4de0983c99b6ca3bb"
+  "sha256": "2eeef4b18a6aa79d7f50244aec9cff715283ed52774f26a489ed8489f87a94aa"
  },
  "MeshyHammer_rowanwood_Roughness": {
-  "assetId": "130051562181166",
+  "assetId": "133296665149552",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rowanwood_Roughness.png",
-  "sha256": "2f20f1936f137778ca0ea0bc06c86022a0b202ecdc137f4c0bb6e63fe888f3da"
+  "sha256": "fceb1744582935b382887b39150a5e8c0fe98feb262b971a63f834e195a30e83"
  },
  "MeshyHammer_ruby_Color": {
   "assetId": "105862817361624",
@@ -18856,12 +18856,12 @@
   "sha256": "4ea7c950e9d3f38c482c99cb3c5d50d48b7de4e6648fbb33322244ba92247d3d"
  },
  "MeshyHammer_runestone_Color": {
-  "assetId": "76819719228433",
+  "assetId": "91440877606051",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_runestone_Color.png",
-  "sha256": "261960432edc7a172213a82a33678b2174896334ae169fc2f9d7ec3344564469"
+  "sha256": "b9aacf5d8772da345806da59222eed8c0eeb3c9125c7c9c7abba9fdfb84bb867"
  },
  "MeshyHammer_runestone_Emissive": {
   "assetId": "104542386426497",
@@ -18880,84 +18880,84 @@
   "sha256": "52f197b51a89d00fdd9c735eaf90f8267f03306c8074bf4e35f83b23c8af95d2"
  },
  "MeshyHammer_runestone_Normal": {
-  "assetId": "125739858913343",
+  "assetId": "101740633496934",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_runestone_Normal.png",
-  "sha256": "771dd1e8b39b593ea34436bf710e63c484218b0e621e5cd10b31d0023017d781"
+  "sha256": "2e88378bea6321b3e2465eff0b8181900fa57f67a21b176055acc4e9c2036ec6"
  },
  "MeshyHammer_runestone_Roughness": {
-  "assetId": "111279849008691",
+  "assetId": "112438154207770",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_runestone_Roughness.png",
-  "sha256": "65db9ee91a1a38051cb01282beff0a2757d2f1fd71adf7ee332c4f42cbdb689a"
+  "sha256": "828ef24d9076c3e93f8b196f03f9ef3a67c0e69dbb7472df1b8636ec497b2a2c"
  },
  "MeshyHammer_rusty_Color": {
-  "assetId": "92150902303876",
+  "assetId": "73121466168093",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rusty_Color.png",
-  "sha256": "5e9f84e10357611a1af398a234e70bc71a0991d8556fab8f127813d03477ace9"
+  "sha256": "d67e01accb5475549c9818a6240c8ad1a49c8bd6f7d0cf78cb811cda56a35c5c"
  },
  "MeshyHammer_rusty_Metalness": {
-  "assetId": "72375222975328",
+  "assetId": "121111039551334",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rusty_Metalness.png",
-  "sha256": "58c8c4243841840bd21eff86a4dc7bf4864a258d697cdc6487f67e77b4db2944"
+  "sha256": "da76867740488a886e6ea401f50249660f0babaf77ae2e8f9df4c600162d4c08"
  },
  "MeshyHammer_rusty_Normal": {
-  "assetId": "116682974739894",
+  "assetId": "92534257982395",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rusty_Normal.png",
-  "sha256": "04f00851a4dd7d6a3c784ca7688ba5e7cc984d65d19e22db1fa076bc43f456e9"
+  "sha256": "0a7ba7beb9cd476f7422d814f2f07f1a48e9e6e204afdcd6bd59c900c5b85e86"
  },
  "MeshyHammer_rusty_Roughness": {
-  "assetId": "111980205185675",
+  "assetId": "73607455043544",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rusty_Roughness.png",
-  "sha256": "3917b98bfe9e1edc92a5cde52b7d1c68ba9accffb3b075d14b8d0b85bd08774e"
+  "sha256": "87da4f556db9648acecd54c8c749ed434f05795709a1e9014659e94f07578244"
  },
  "MeshyHammer_rustyiron_Color": {
-  "assetId": "93969771966017",
+  "assetId": "85782961131481",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rustyiron_Color.png",
-  "sha256": "e99ac8581e6c21e037167bc8f41ff7f6958967588589d17ec16b8ca70ae5aeb1"
+  "sha256": "3012d2dbb6f652631a88e8a904ac9fbd6de8a30cf4ffc9cec7e2cc2d91e01f52"
  },
  "MeshyHammer_rustyiron_Metalness": {
-  "assetId": "120982486137044",
+  "assetId": "96602915624816",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rustyiron_Metalness.png",
-  "sha256": "518b6ec46c46cb55663d036ff3ff535a987489d623b3539dd9ed3acfa9876b54"
+  "sha256": "d997f2ec12eb2e1d5ea1e8d0028b795d1d371fdb4af28edc360bf51c2dddceaf"
  },
  "MeshyHammer_rustyiron_Normal": {
-  "assetId": "93332487679179",
+  "assetId": "115865787414823",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rustyiron_Normal.png",
-  "sha256": "42f204ae89ed869b69730c54a84fb4b6bd88c66ea8eaac815335991c2f626c41"
+  "sha256": "fe456ac8c6df4f7e3970a54f4bed323651b874f72aa521d041526a763f980c72"
  },
  "MeshyHammer_rustyiron_Roughness": {
-  "assetId": "74264950691779",
+  "assetId": "126386949124215",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_rustyiron_Roughness.png",
-  "sha256": "cec3c1331890969def768f0ffde893a086ffe60798f8fb0e9bdd3cc2fd951d9b"
+  "sha256": "b64a47905beb16582203bfb6afd9be4a8c29ca13bc9b6f518d6ae65d66f563b0"
  },
  "MeshyHammer_sacredolive_Color": {
   "assetId": "127709736929030",
@@ -19040,12 +19040,12 @@
   "sha256": "4b0d0d966b652bc8830b805b4c36487e25c1497bf3c59c5ee51bb1800e7b46fd"
  },
  "MeshyHammer_sandstone_Color": {
-  "assetId": "128062798122356",
+  "assetId": "109542649590392",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_sandstone_Color.png",
-  "sha256": "6ba1baaa5df454442bc56331ffb7c0e8e9eb69ac552ce4deb99d5c9891c1f428"
+  "sha256": "2304e080db7c6acba038578375ed8c25cdaedd083d084aec4b0d0778aa07362a"
  },
  "MeshyHammer_sandstone_Metalness": {
   "assetId": "132864752975416",
@@ -19056,20 +19056,20 @@
   "sha256": "7137c4c2baa051880a29613c96dbb6a9da720ea0530f92f5de5a7094e71b9db9"
  },
  "MeshyHammer_sandstone_Normal": {
-  "assetId": "129212493849468",
+  "assetId": "78829882866050",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_sandstone_Normal.png",
-  "sha256": "e254dedfe58895cf21733865ba4ae643f55cc6c9e611ce054de9b09711b651ac"
+  "sha256": "a402185287e0afda4312c6c732719df812b9840bd7ab106438fc43d2df280920"
  },
  "MeshyHammer_sandstone_Roughness": {
-  "assetId": "77221282242703",
+  "assetId": "101606103871384",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_sandstone_Roughness.png",
-  "sha256": "b94d9083df6ca2f6ac361fb59dbfef96f63da7fe86046c0c4c33ea149d946a2f"
+  "sha256": "118600f613dfbc7bad2018af3ca639d6829e8c06d7a037997c29dd300634ba6a"
  },
  "MeshyHammer_sapphire_Color": {
   "assetId": "89602548487047",
@@ -19176,12 +19176,12 @@
   "sha256": "5937f2a425ce8662c27f53c1c3c2e96e15759937b77cd5c8d5e03e9199026772"
  },
  "MeshyHammer_seaglass_Color": {
-  "assetId": "136113715395066",
+  "assetId": "95642624944905",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_seaglass_Color.png",
-  "sha256": "0af87e004186afd2e9f394d604f812350806c4d6a679d9ff20f17464d1be37b2"
+  "sha256": "6ee185d9872c11a45fb53ddc59714ba9e4dc6fafb3aeac62304a7f58506bfb38"
  },
  "MeshyHammer_seaglass_Metalness": {
   "assetId": "108026980946463",
@@ -19192,20 +19192,20 @@
   "sha256": "d29abbd820b6d8efdc5b18b109f2a7bbcd7e220f69a09f72291cd45fec9e3251"
  },
  "MeshyHammer_seaglass_Normal": {
-  "assetId": "132409431638590",
+  "assetId": "113105484326555",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_seaglass_Normal.png",
-  "sha256": "cf7c82a4b1f0b4f75253a31fa0c4c21ca52f68d0d46fbcc8e22cf8494fbd519c"
+  "sha256": "d4e4f4c26efc58929158070f3446aeffc78fa20dc058b3b8438d8681edc6037f"
  },
  "MeshyHammer_seaglass_Roughness": {
-  "assetId": "138973094137109",
+  "assetId": "88585179741704",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_seaglass_Roughness.png",
-  "sha256": "1d16b393706b1ecc7445a0a4c01d32d6228a0213aac62195c6c18ff411c30a07"
+  "sha256": "d0729300e2e03f554730a16f00dca8127974f211a5719da4dabffd4caa2891b3"
  },
  "MeshyHammer_sealstone_Color": {
   "assetId": "114538487693072",
@@ -19288,12 +19288,12 @@
   "sha256": "513c4fdfa7984fd8af0789a59334c572a923b60ec981cd87072a58471aab1fcc"
  },
  "MeshyHammer_septarian_Color": {
-  "assetId": "81860582026755",
+  "assetId": "85728654695319",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_septarian_Color.png",
-  "sha256": "d15b7e104a9869cfe1b9136f65f6631fcc67ac954cd612e44ad0536b8ef7c127"
+  "sha256": "34851cb2d6ae0867df96f07cc3394b1d00dcd0745e3f91aaeb61624b45c40322"
  },
  "MeshyHammer_septarian_Metalness": {
   "assetId": "124506389421402",
@@ -19304,20 +19304,20 @@
   "sha256": "0db4a8f0bb1815fa4a4c5841c4f3463908d7bcbd8cd8e5578e68c152bed1c0c7"
  },
  "MeshyHammer_septarian_Normal": {
-  "assetId": "86210609308725",
+  "assetId": "78003785526855",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_septarian_Normal.png",
-  "sha256": "e2c0080d4f0a9ab5cf63666de322cc9d39fff07559363daca57801fdc7abc8e2"
+  "sha256": "a3bd60d601fcd6d17a97b8818bb89602f107e441f8a33c11a61b4a5b463b3e0d"
  },
  "MeshyHammer_septarian_Roughness": {
-  "assetId": "107148871639738",
+  "assetId": "99898982495314",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_septarian_Roughness.png",
-  "sha256": "a9c146ca5d5692e5cc7c32589a68b9077616a8791a8f72e0ff572c767171d82f"
+  "sha256": "dc91265b1ee1a9cfa69c3e3bb10949c971c37cd3b4aa62a990a3aeca361dd7be"
  },
  "MeshyHammer_seraphflame_Color": {
   "assetId": "132309516076441",
@@ -19576,12 +19576,12 @@
   "sha256": "dce200b97aa55bf24f740933b1ef67f99a5ad2436c3d236b7ab824366f218bf1"
  },
  "MeshyHammer_shell_Color": {
-  "assetId": "75176859494417",
+  "assetId": "93085752510340",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_shell_Color.png",
-  "sha256": "d709aa362a30e6be2cb067b28063a48db0dbfb5e3aacf0a1c13fc8d161b51d3c"
+  "sha256": "f4dd2faf0cebb88ee29bf9f38442c662747f7fb6fb7ce52605739340b0cbd021"
  },
  "MeshyHammer_shell_Metalness": {
   "assetId": "132676613394037",
@@ -19592,28 +19592,28 @@
   "sha256": "fc1a23eb1b4a29882d0594431983d0e48a4e50f8fb79979af1dcdd85bfddfc55"
  },
  "MeshyHammer_shell_Normal": {
-  "assetId": "87997998898751",
+  "assetId": "103971631239169",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_shell_Normal.png",
-  "sha256": "25e0ebd736ad5c646675176eac2a08de538131d363be06086d84eb273377cd5d"
+  "sha256": "afb6e1e69923b80d8099456a53df3ed286a7e4d2c311d9b319bbc1c3146dfd0e"
  },
  "MeshyHammer_shell_Roughness": {
-  "assetId": "111428017869031",
+  "assetId": "81247268543190",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_shell_Roughness.png",
-  "sha256": "3a2cb19c303fa8dee68f61fa707cdad31a6ed6dad5e679fac4d55bfd98ac4b11"
+  "sha256": "85316b8ba3e02b9c87478a47a352269556fbf4b49233b46755f55abf7230ae55"
  },
  "MeshyHammer_shellplate_Color": {
-  "assetId": "107033978343602",
+  "assetId": "113378403820057",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_shellplate_Color.png",
-  "sha256": "cc38ce0d159e2b307544de8f49becfa192d2f8cdda3548d762b74682858c9732"
+  "sha256": "91777f724dbba7587352620663349839144e076b9a864ce6828b1e848d173eaf"
  },
  "MeshyHammer_shellplate_Metalness": {
   "assetId": "129588378047975",
@@ -19624,20 +19624,20 @@
   "sha256": "fc1a23eb1b4a29882d0594431983d0e48a4e50f8fb79979af1dcdd85bfddfc55"
  },
  "MeshyHammer_shellplate_Normal": {
-  "assetId": "73312277630312",
+  "assetId": "130931920025337",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_shellplate_Normal.png",
-  "sha256": "77587b082387b9bf0cc2b75548671c3e7e7b4c5caae2af0137d2f39425ddc83a"
+  "sha256": "1d917bc35136524d2b9511d0917da3f10e1acb136f0f631572f67fb49d74f668"
  },
  "MeshyHammer_shellplate_Roughness": {
-  "assetId": "75936592398611",
+  "assetId": "139288406254472",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_shellplate_Roughness.png",
-  "sha256": "0377954397648b833ca6364b6afae5a3f2bcb3e8faa0f745143926a5635270d4"
+  "sha256": "e106e7609fd4671470db9377fe92de9e17013955fd0a5536dbe08acc588b3549"
  },
  "MeshyHammer_shootingstarfish_Color": {
   "assetId": "124500774643210",
@@ -19792,36 +19792,36 @@
   "sha256": "682d7d94257e00e20bce37b538c1a6b63c577d7e7159db5506618e2b27b06090"
  },
  "MeshyHammer_silver_Color": {
-  "assetId": "86523122751410",
+  "assetId": "121766250256669",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_silver_Color.png",
-  "sha256": "c4b4a35846c38efcacaf444a535f146660976c62a8ccc23a5a07ca80f1e72c5f"
+  "sha256": "c746e138d16984b37a4dc7ec339474495eba0ca6646100e0423e1f9e5bcca3fe"
  },
  "MeshyHammer_silver_Metalness": {
-  "assetId": "133065037205064",
+  "assetId": "134395226933533",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_silver_Metalness.png",
-  "sha256": "77653d5eccddf2855cd6322d2ca921e87dbbe83bdc7ed7ea0d670cad39edfa11"
+  "sha256": "96f9518071bbf7a44e36c3e664bcd9776a53471b21e2d094d03872d2f39eed1f"
  },
  "MeshyHammer_silver_Normal": {
-  "assetId": "82217475409141",
+  "assetId": "140443189255950",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_silver_Normal.png",
-  "sha256": "43e20872b4ae3b903c3b118a476d9ece403e97327a9d8e200190c2d27853c021"
+  "sha256": "49d1f32941ff3c6450e1cc879e05eba004aa9dccb9cf466987f5a10a40eb0ae7"
  },
  "MeshyHammer_silver_Roughness": {
-  "assetId": "101258034906819",
+  "assetId": "86048417695958",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_silver_Roughness.png",
-  "sha256": "54484ccaba01874247575b095ece18dba25d1916ef49f29f7321a88f408e229d"
+  "sha256": "d08f501f097af67302da97f4c61ccc49457b1264c4fde6fb7d72ee188e046c73"
  },
  "MeshyHammer_singularityseed_Color": {
   "assetId": "71223788528716",
@@ -19904,12 +19904,12 @@
   "sha256": "1c25f7c33c9f40dbc872553fdd00c45ec61f9b760afd9ea67c841fd7d3a4bbd7"
  },
  "MeshyHammer_skyfallpebble_Color": {
-  "assetId": "104469673505182",
+  "assetId": "104419488941020",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_skyfallpebble_Color.png",
-  "sha256": "6ffcdab0a907bb22c0c0c9ead6d20d0fa997b3b5d0ff365e7c2c294f7e816004"
+  "sha256": "6f525695c5570e6c5c920c4d0cd37012494b97bb711b95d97d4ab7ddc425032e"
  },
  "MeshyHammer_skyfallpebble_Emissive": {
   "assetId": "78537222588198",
@@ -19920,28 +19920,28 @@
   "sha256": "f5df0628643ba99754cee39c30291c6fca5a9fe242838fbbb57dc7926aec76de"
  },
  "MeshyHammer_skyfallpebble_Metalness": {
-  "assetId": "92380003371977",
+  "assetId": "86019061598524",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_skyfallpebble_Metalness.png",
-  "sha256": "8751d33ab8f0d7cf0ec7bfd0129b3e73381e03bf1ce2ae7d45a0a0ac4eef761e"
+  "sha256": "00b7403d93417851588ebc86b7061fafcf041290c624ffe9e749af2e520ed64b"
  },
  "MeshyHammer_skyfallpebble_Normal": {
-  "assetId": "80074589120617",
+  "assetId": "93735299862049",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_skyfallpebble_Normal.png",
-  "sha256": "be3fb1f23ee7d806310669fd7a67273b12e3a1b9d711879a58d19db488d08607"
+  "sha256": "d83c9f7bf7e61c359f1b965c9d4b09e554f874a6bf9fb818bb2cddb519c00aca"
  },
  "MeshyHammer_skyfallpebble_Roughness": {
-  "assetId": "102182054777974",
+  "assetId": "81389131124925",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_skyfallpebble_Roughness.png",
-  "sha256": "1bec1f7ba553fc8fb8b9261da49f42926f8554f1796434fddd9a8ce663709497"
+  "sha256": "f41e158e1f6777bcfe0afd585a85110a4ed7e88ca37cbde2006ff9f888956108"
  },
  "MeshyHammer_skyglass_Color": {
   "assetId": "101007199503231",
@@ -20152,12 +20152,12 @@
   "sha256": "099bd106dc68413470ecf8b0ec2c4623cc23441df1450dfc8e297bbe9b635ee4"
  },
  "MeshyHammer_slate_Color": {
-  "assetId": "109742111209134",
+  "assetId": "119651878793292",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_slate_Color.png",
-  "sha256": "40438b3c501fe0fe90f31ee121b0f111bd6d5170c8860e1e82e5356e4025b714"
+  "sha256": "438a6bbf8c5690615368167163b69718f0af1225c94947f3b116dde96206c835"
  },
  "MeshyHammer_slate_Metalness": {
   "assetId": "114450263140561",
@@ -20168,20 +20168,20 @@
   "sha256": "d29abbd820b6d8efdc5b18b109f2a7bbcd7e220f69a09f72291cd45fec9e3251"
  },
  "MeshyHammer_slate_Normal": {
-  "assetId": "117190644231149",
+  "assetId": "94719692677128",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_slate_Normal.png",
-  "sha256": "3b42d8639f9d5419870b1570545cb562d193e10805be5904e85752eed82b8d57"
+  "sha256": "55466ccc67b823c399507818ac36da672d271b329017e5a08c40be0b2803e2f4"
  },
  "MeshyHammer_slate_Roughness": {
-  "assetId": "129283228256839",
+  "assetId": "99886739238806",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_slate_Roughness.png",
-  "sha256": "7d93abe1db1d2bc2b196c9842a35bd36b4631600f70fc00cbe78ac0d17068160"
+  "sha256": "ccaf99091fc07e775b4b052f5ff4ea16e06a524df8eab5c8a66d51bb5df8c9a0"
  },
  "MeshyHammer_slime_Color": {
   "assetId": "134740900995365",
@@ -20376,12 +20376,12 @@
   "sha256": "b6b4629ecacfee204271b73f85d41060ff688028e5b4df043183c23f1a8c2a0c"
  },
  "MeshyHammer_soapstone_Color": {
-  "assetId": "134978696008019",
+  "assetId": "132156432925308",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_soapstone_Color.png",
-  "sha256": "3dbfa51ef1b3573479341eb897cefdd0b24f9f6f68330b103d0f0adf2a774743"
+  "sha256": "c98c87bab9a5f8ef0010f17259d1c73cdc0cf30cae06d1199df847adee908e4d"
  },
  "MeshyHammer_soapstone_Metalness": {
   "assetId": "128436517785075",
@@ -20392,20 +20392,20 @@
   "sha256": "6c3546ecfa1633c8c3bd8120a6a16e1eaf66a6f7d52ddc0dcdd2fc1977c1ffb0"
  },
  "MeshyHammer_soapstone_Normal": {
-  "assetId": "82742999611018",
+  "assetId": "111274089489932",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_soapstone_Normal.png",
-  "sha256": "5ad5b39436f1a211320814ae3cdce58a76ecf732f16de371c5d7237b4de48d26"
+  "sha256": "07c151018ead1af178a722cccccd633bb5d62b2ce26bf63c3f778d5e1b48421d"
  },
  "MeshyHammer_soapstone_Roughness": {
-  "assetId": "87741039062341",
+  "assetId": "117812873355485",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_soapstone_Roughness.png",
-  "sha256": "4d364628efa7336ca0e4c7a8ffba026d336af420aa535636f93570f622327b53"
+  "sha256": "193fe00763d9b41f7c28927af0c1eab6cccc55e175f31a6b6ac4663a08fd325e"
  },
  "MeshyHammer_solarite_Color": {
   "assetId": "82028304424086",
@@ -20568,12 +20568,12 @@
   "sha256": "71584dfcf3d5e1b80f4734f8c9c5b2fd211370012760a6a1c9bbdb5d085c471f"
  },
  "MeshyHammer_songwood_Color": {
-  "assetId": "79283783467728",
+  "assetId": "85545834927409",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_songwood_Color.png",
-  "sha256": "212aa2de06d83cf2676aecb4c03fa183dc28a31016db23831272c069d91bb0bb"
+  "sha256": "7439e8d19ce680d0bd7d6261c017914c2d801179264a15888f86136b758c74ad"
  },
  "MeshyHammer_songwood_Metalness": {
   "assetId": "126920951725716",
@@ -20584,20 +20584,20 @@
   "sha256": "45a5e7596785a1e545b5d54d8c664a8a3578ad8b79539abc8932e3cfb0498620"
  },
  "MeshyHammer_songwood_Normal": {
-  "assetId": "78613418201908",
+  "assetId": "102686325801419",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_songwood_Normal.png",
-  "sha256": "19f9a72b515386f25fbee2352f530bd19b48c1883ece06749965b449a028476b"
+  "sha256": "c3f28a7929f81c679ab6f87f5226058579e32b512824bc3c5dbc97d0c9787b99"
  },
  "MeshyHammer_songwood_Roughness": {
-  "assetId": "91515830168133",
+  "assetId": "134111305324103",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_songwood_Roughness.png",
-  "sha256": "dee5fa517bccc3b5749780a7ab5b119b1924745279150fb77ef0bc1b5b34537f"
+  "sha256": "a52330778b6ce81b11b76ccb82be56a74f31d29a2529d64e62a78e9cc5004b95"
  },
  "MeshyHammer_soulfireopal_Color": {
   "assetId": "81612857616242",
@@ -21920,12 +21920,12 @@
   "sha256": "7b4607f5abf92cbfe61e45ccff6f93edfef4446dde9b2a849771fada89d88d2b"
  },
  "MeshyHammer_starstone_Color": {
-  "assetId": "122510683497731",
+  "assetId": "130428780018468",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_starstone_Color.png",
-  "sha256": "66ab041744f6e9585d79f563e75f5a902e76134f179e9edddf0815bdf59e507d"
+  "sha256": "383a145d0f8dc306b30e8233c184ad8932042a6304bbcc6b0f0a25aeac87a323"
  },
  "MeshyHammer_starstone_Emissive": {
   "assetId": "70654059612950",
@@ -21936,28 +21936,28 @@
   "sha256": "f5df0628643ba99754cee39c30291c6fca5a9fe242838fbbb57dc7926aec76de"
  },
  "MeshyHammer_starstone_Metalness": {
-  "assetId": "72102796181896",
+  "assetId": "81743371836546",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_starstone_Metalness.png",
-  "sha256": "54b52aa7634baf07713b5ec2a17c822772a88ccc66081bb89bebbf6b77dd8c45"
+  "sha256": "235925af79ee5036ba9c82b713d515a1949b37ed404c711fc0eb80cb3d767f34"
  },
  "MeshyHammer_starstone_Normal": {
-  "assetId": "92118527551901",
+  "assetId": "91520577343627",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_starstone_Normal.png",
-  "sha256": "138e01ee9b3be9997644ea7f390f27f1938d6d4d62ced775fdd621389dae815e"
+  "sha256": "63446b1a61c73c9e86dd2bf56788872020f32a74bc0a1283b4fc84512cf5f958"
  },
  "MeshyHammer_starstone_Roughness": {
-  "assetId": "128268834986743",
+  "assetId": "131387325801153",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_starstone_Roughness.png",
-  "sha256": "8d2fdcfa51ad03c91f39a3312b45fcf8b71df176656fadb7a5647d9586f6b574"
+  "sha256": "74df7be2a068c362c5982380d289e576c37e6f8712dc1ab2b4df565c78b9ce68"
  },
  "MeshyHammer_starwell_Color": {
   "assetId": "74573108159800",
@@ -22080,36 +22080,36 @@
   "sha256": "157b6cef39afb2f4c5d669a8995419f5149e4a9486da8c47842abafdaadc69e6"
  },
  "MeshyHammer_steel_Color": {
-  "assetId": "113735784341693",
+  "assetId": "71980500382452",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_steel_Color.png",
-  "sha256": "46af7ebc65eac29149638917eb9d22818ced02522a9f47264366f93c0028ec51"
+  "sha256": "2aa6ff9ea02c9960ee98040a6d49e9d44cedb3fa1368640ce2fa705b939f1be2"
  },
  "MeshyHammer_steel_Metalness": {
-  "assetId": "83304780625993",
+  "assetId": "72057066313585",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_steel_Metalness.png",
-  "sha256": "08e693613653269eaaf38608738a9daca7fb41cfd1ece8e725df61cacd985f7e"
+  "sha256": "bac1b0feba138a6f0460245bc115f921584821e8f0dc96901d7bdd8a5062aec3"
  },
  "MeshyHammer_steel_Normal": {
-  "assetId": "107962007938262",
+  "assetId": "108435109119408",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_steel_Normal.png",
-  "sha256": "4be3faf6ae9df557493784a62889f4997dc55d9cf94b8810173105029129816d"
+  "sha256": "f2f9a00203bb6505c07436159828d393f57a4c44ba47f9e2f9543561a5aff3b7"
  },
  "MeshyHammer_steel_Roughness": {
-  "assetId": "89137318207934",
+  "assetId": "94714184911347",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_steel_Roughness.png",
-  "sha256": "61f011f8ab220ddce574207b0585b3fd2eb28ee33de65018987918893d40493e"
+  "sha256": "79e5ed2c5548fb730369f816d3aa484b0b6af0a944d80135b0e5419011e35370"
  },
  "MeshyHammer_stillfire_Color": {
   "assetId": "90153271211280",
@@ -22152,12 +22152,12 @@
   "sha256": "232aa7821f2c0363773bdd2fcdc8478de9e886c4225c81e15c1815feb1a98913"
  },
  "MeshyHammer_stone_Color": {
-  "assetId": "116254666168879",
+  "assetId": "115272694422778",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stone_Color.png",
-  "sha256": "6a7f087ccf973da469125fd93eeb12557683e5b63bafab28da2261ef11e929cb"
+  "sha256": "8f78189a2b3f5707709fdf893feb41ddb7f0e2779f888080ca6cec381441ad48"
  },
  "MeshyHammer_stone_Metalness": {
   "assetId": "106955397430090",
@@ -22168,20 +22168,20 @@
   "sha256": "6c3546ecfa1633c8c3bd8120a6a16e1eaf66a6f7d52ddc0dcdd2fc1977c1ffb0"
  },
  "MeshyHammer_stone_Normal": {
-  "assetId": "108308075824666",
+  "assetId": "128005667150902",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stone_Normal.png",
-  "sha256": "697ddbc627a7dafa41e82af232e718f3f07d2ffc7a953eafd8c17706abe0d249"
+  "sha256": "a16b5b2fbb3c0c7d33fa6a4f1fa209401c627f9ae3e625181f49d05c6e8c0846"
  },
  "MeshyHammer_stone_Roughness": {
-  "assetId": "103982347868516",
+  "assetId": "131789211407135",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stone_Roughness.png",
-  "sha256": "e3b3cdbe02fedefa2123e55fb5d4d339615fd91780c3dfa4ce5d203a38b85c42"
+  "sha256": "50fdc6792310aa39211f0bdefad529603772e72d701cda9bde35d533b64ab4d2"
  },
  "MeshyHammer_stormore_Color": {
   "assetId": "108039022429662",
@@ -22224,12 +22224,12 @@
   "sha256": "d944b757576d8f7a84c1030df45607f0859cc5402268973e1d6ec991065f5488"
  },
  "MeshyHammer_stormrock_Color": {
-  "assetId": "134256295116901",
+  "assetId": "123379520854569",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stormrock_Color.png",
-  "sha256": "b41ed1df85ab8055036ce7ef8f99913f6788a49ee49b9ade691c1e6a4c01c9de"
+  "sha256": "01743aa56eb901616c90d35b872326a77c8baa274fc45b69756e908a989bb002"
  },
  "MeshyHammer_stormrock_Emissive": {
   "assetId": "95236775099794",
@@ -22248,20 +22248,20 @@
   "sha256": "4c4d768a58a12a4cf34a479740d6d864a63281b80494f5c4b1f80dc8728a0ef4"
  },
  "MeshyHammer_stormrock_Normal": {
-  "assetId": "116501362611212",
+  "assetId": "105513535100270",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stormrock_Normal.png",
-  "sha256": "312f42450bcd665f27ad4bc4b15ce7bf3540d11686f1b5c6a3988e33adc56fce"
+  "sha256": "c1fbce0ea3281dc843150c7b37595c88825142dad7f5909b6156599d4228a619"
  },
  "MeshyHammer_stormrock_Roughness": {
-  "assetId": "134567125694021",
+  "assetId": "95541336826231",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stormrock_Roughness.png",
-  "sha256": "977913ee0bd23c6f559ebec1a0c25a8ca52aaf5f880ca7a38aa1533360bb2630"
+  "sha256": "88076ed53a5525cf972b7f563995ca8a3a2ebfd843f6a51b62262c9068477f8f"
  },
  "MeshyHammer_stormstone_Color": {
   "assetId": "85931567837865",
@@ -22728,12 +22728,12 @@
   "sha256": "0a45eb8454b68fae2fd072b7d444921aeb1bd01e4b0c05ea62678b0d5c03fdd4"
  },
  "MeshyHammer_sunstone_Color": {
-  "assetId": "137238264033471",
+  "assetId": "91222381565457",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_sunstone_Color.png",
-  "sha256": "6b129a3fef6d522e54deeafdcaacefaa7c0352de5415ca34610e93adf333834e"
+  "sha256": "987b7dfbf4a1170a782145957acc46fd4ca3bf891278b559347e09751aefb649"
  },
  "MeshyHammer_sunstone_Emissive": {
   "assetId": "135763789652636",
@@ -22752,20 +22752,20 @@
   "sha256": "7224366230c0ac3e63ce4d3ed2ccbfe8d6c689b229181f749924444ed31ce9e5"
  },
  "MeshyHammer_sunstone_Normal": {
-  "assetId": "91799031228222",
+  "assetId": "121265607834283",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_sunstone_Normal.png",
-  "sha256": "7360eae644cb87e90e86da412b8c85682aa687b450339ecd9cbae72e11a8eb7f"
+  "sha256": "209d43ab9165b4767e839d5c6277ab6f25b5a16f11e27db9722ba7ca4c419e13"
  },
  "MeshyHammer_sunstone_Roughness": {
-  "assetId": "133743967199204",
+  "assetId": "138681612628195",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_sunstone_Roughness.png",
-  "sha256": "85cd9dcd895eb88e69c702ad0e4078720cb04629d0d8e18737b224492c66adb1"
+  "sha256": "39e745fb447d06f21cc87a0170dde9adf7a0b8bee9b265ae104bd3ee2e3814ea"
  },
  "MeshyHammer_sunwheelbeetle_Color": {
   "assetId": "101415117175584",
@@ -23112,12 +23112,12 @@
   "sha256": "700c6d477771edaa72fdf2f2ca599cb6942e347264850015af30991df264e1f6"
  },
  "MeshyHammer_terracotta_Color": {
-  "assetId": "111280415156435",
+  "assetId": "104301948326156",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_terracotta_Color.png",
-  "sha256": "b04cc695f73c001494744e4fcec8bdcbc6322af16ac37f2996b25ed7e5c41748"
+  "sha256": "115bfd6f85330c6d5b029eac8dad4f51e58d910730d0dea425035e5585a92a04"
  },
  "MeshyHammer_terracotta_Metalness": {
   "assetId": "135273050007618",
@@ -23128,20 +23128,20 @@
   "sha256": "12e2db5f9099868c06c203a1e9f5192faddaccdf501b98fe02c85e2306b55d9d"
  },
  "MeshyHammer_terracotta_Normal": {
-  "assetId": "85429802118077",
+  "assetId": "99759318424603",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_terracotta_Normal.png",
-  "sha256": "9ccd05f3451f3d473e503ab7831647b0a9da658e3c23e00398706948b067fc11"
+  "sha256": "ae215659652dad57ea72990326a51b8a11b8af51364dababc6cfd81162672e11"
  },
  "MeshyHammer_terracotta_Roughness": {
-  "assetId": "119559886338361",
+  "assetId": "137248553701911",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_terracotta_Roughness.png",
-  "sha256": "7ec1e22fae38f36a049fc1485c80b8d10e7113897c9f4c01ffff9c672725c2d4"
+  "sha256": "3a85e5a32cd3e18714a8e38458437ffb25b3bcf07f5a3e2f8f6679cd17aa64dc"
  },
  "MeshyHammer_thornwood_Color": {
   "assetId": "103364574223063",
@@ -23704,36 +23704,36 @@
   "sha256": "97cba66b1e077220334029a7be77cf79678acc5f9b6dfc40bca97cc42dcb6f91"
  },
  "MeshyHammer_titanium_Color": {
-  "assetId": "90564719793908",
+  "assetId": "131388678699582",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_titanium_Color.png",
-  "sha256": "0ed0e21b481aa16cc6270d3d6e711aee4ca6eb0291a99ceacc25cec378d6f5df"
+  "sha256": "4c3e9b73ae854cf985b4c71941645e428d4d2b6f2eb2a44eed3daed0d0c04a0e"
  },
  "MeshyHammer_titanium_Metalness": {
-  "assetId": "107433580398068",
+  "assetId": "80174394425046",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_titanium_Metalness.png",
-  "sha256": "96e4d768e52bdf6f8f523eddf8d2f33d62f7fe171d9398d7f3bb9b729d6c9274"
+  "sha256": "6ebd9dc8183ee9c678ad44535e4f2fd8da457b28388dd665d03f489a47e4d9b2"
  },
  "MeshyHammer_titanium_Normal": {
-  "assetId": "120696113937280",
+  "assetId": "86979351837057",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_titanium_Normal.png",
-  "sha256": "8cedbf6522a3714589e4f9c0b95d93607bde66cbef23579f7cc2ced4134957c7"
+  "sha256": "59be396fd3b8f76054d5aa202bdcb5aa851a82159dcfaa8e3848556ab0abde50"
  },
  "MeshyHammer_titanium_Roughness": {
-  "assetId": "114821143709925",
+  "assetId": "114752891654451",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_titanium_Roughness.png",
-  "sha256": "6382ef09cc5214910278b9561f670d07a3b1e13f1e93f15532591d32cf1e8244"
+  "sha256": "98f0e3cf7507d40028fe282acbeb5c551517fe669ba1e6303f6ae709e1cbe341"
  },
  "MeshyHammer_titanobsidian_Color": {
   "assetId": "107797838399053",
@@ -23776,12 +23776,12 @@
   "sha256": "0925770e8def1648d68a83e7611c73243167abf6b27716460e45ad6a4a22946a"
  },
  "MeshyHammer_topaz_Color": {
-  "assetId": "96202442315129",
+  "assetId": "119438260173985",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_topaz_Color.png",
-  "sha256": "e7c6eecea7ad1640b37870a90427a2cb1fe990de5075dc8e61d7073ead690bc0"
+  "sha256": "b42bf01a0056f86276ca1e7025ad152ba7d4a0ce1a1a0f407360ba710936c8b4"
  },
  "MeshyHammer_topaz_Metalness": {
   "assetId": "121800825093608",
@@ -23792,28 +23792,28 @@
   "sha256": "edbbc9b6e28eae83f110fdb4529f891ef301868aa43baf532c34d32a48cd3e17"
  },
  "MeshyHammer_topaz_Normal": {
-  "assetId": "138392970327029",
+  "assetId": "83040502701144",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_topaz_Normal.png",
-  "sha256": "f49e584056b132d6895caa98e54218072912ee98a96e14521e04122561a3f25b"
+  "sha256": "3e4ba9e274f9f80098c9e50191054c4bd382adb1f81ca129ef23a770efbf43c8"
  },
  "MeshyHammer_topaz_Roughness": {
-  "assetId": "100519729450821",
+  "assetId": "112280112173333",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_topaz_Roughness.png",
-  "sha256": "594f50db7648a6dc3aec8d213bc3d5e4de47e4b8bef8ac0ca82bbb3204ad0a1d"
+  "sha256": "a59f28a4b09e536a993784656387d64278758f82ba66f7ff29e3accfeab05fb0"
  },
  "MeshyHammer_tortoiseshell_Color": {
-  "assetId": "76919850600780",
+  "assetId": "99447548378860",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_tortoiseshell_Color.png",
-  "sha256": "8022d14549c0824bbe4f45dfbb191e4d29797b59e795e35c6ad17a1121b320cd"
+  "sha256": "b314c4b4cf19632523467df6656ef949cfb3c576064b77bf92f1e749feab365e"
  },
  "MeshyHammer_tortoiseshell_Metalness": {
   "assetId": "99974273187516",
@@ -23824,20 +23824,20 @@
   "sha256": "fc1a23eb1b4a29882d0594431983d0e48a4e50f8fb79979af1dcdd85bfddfc55"
  },
  "MeshyHammer_tortoiseshell_Normal": {
-  "assetId": "99055316228863",
+  "assetId": "78454517237879",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_tortoiseshell_Normal.png",
-  "sha256": "eb97b05bf2b71196707a820eadcef95fd50f54793bba8d328012cc57e67918f8"
+  "sha256": "a4d502caafe65809e07d0dc8c1549641ee4dc22d5f97a168cc3968ec11198647"
  },
  "MeshyHammer_tortoiseshell_Roughness": {
-  "assetId": "119267055494298",
+  "assetId": "130143847418439",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_tortoiseshell_Roughness.png",
-  "sha256": "02f9d31c78175d0e0c9cdd8d76451f1461437489eab35418f9ad2bae84351091"
+  "sha256": "38cc403df61efc0d42161f5f4dfadf952655839ccd8ed257c873c0dc2711a7f0"
  },
  "MeshyHammer_tourmaline_Color": {
   "assetId": "76361902194269",
@@ -24248,12 +24248,12 @@
   "sha256": "7e27d8900e6a2eb375832953a89c1a945acfb308d1d768cfb8bc4c7c4ab28c72"
  },
  "MeshyHammer_verdant_Color": {
-  "assetId": "74744393651703",
+  "assetId": "90212406034921",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_verdant_Color.png",
-  "sha256": "8468636c86d55abb3d6bd68e199b142f38f3ea520bc80b3f1dc80a4b1d39720b"
+  "sha256": "3dc0fbf54fff19f21a32fbec5a333d9ede2ed2fe4fbf46f74423758d7fe222cb"
  },
  "MeshyHammer_verdant_Metalness": {
   "assetId": "113522542626263",
@@ -24264,20 +24264,20 @@
   "sha256": "6c3546ecfa1633c8c3bd8120a6a16e1eaf66a6f7d52ddc0dcdd2fc1977c1ffb0"
  },
  "MeshyHammer_verdant_Normal": {
-  "assetId": "120882558125835",
+  "assetId": "73147438364154",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_verdant_Normal.png",
-  "sha256": "f4f251271cd8aff4616b766befe5ec23b240a4fc4e4b8dbed18434b463dd7c31"
+  "sha256": "bf6c4329d53e11c580e986d6757b4bac59278ecab6d4e721197e89243b889a94"
  },
  "MeshyHammer_verdant_Roughness": {
-  "assetId": "132684195226336",
+  "assetId": "115318042209818",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_verdant_Roughness.png",
-  "sha256": "a9a9d86b086887cf1b0bcb8aba2e32ac870df38705ff747d0b035c92e756a715"
+  "sha256": "73e9374ab1cbe12f07ba611d516949683861606cacee493f079312fe5a364274"
  },
  "MeshyHammer_vesperamethyst_Color": {
   "assetId": "138133334074182",
@@ -24320,12 +24320,12 @@
   "sha256": "e230297041d519f5c3b590a4488d26b10557b2991fc90d3cdd8fe34a8f139630"
  },
  "MeshyHammer_vinewood_Color": {
-  "assetId": "135958239830348",
+  "assetId": "84111288131725",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_vinewood_Color.png",
-  "sha256": "404105fd565d441be6543e47b28b94befb1a997b0f66c052fe95bf5babf0fc06"
+  "sha256": "23134925cbd0d2da30bdbba2c4c52ab0ba4bd2343c54a290df195a9276d773c3"
  },
  "MeshyHammer_vinewood_Metalness": {
   "assetId": "73574100439023",
@@ -24336,20 +24336,20 @@
   "sha256": "b2bd8ad620bb7e8fb159164fd8193643e6991779f8f54730891bfaaa6a4d8735"
  },
  "MeshyHammer_vinewood_Normal": {
-  "assetId": "109680844343860",
+  "assetId": "84611510054172",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_vinewood_Normal.png",
-  "sha256": "5bd2548c0c232d762857306ebe9f3a044a251f71e058c2087cfe5abd09611b35"
+  "sha256": "d1371d0fe38712392baa17014e63bd5cd6ba947713371b5771b1cadcb123c3b7"
  },
  "MeshyHammer_vinewood_Roughness": {
-  "assetId": "132614968330114",
+  "assetId": "80470652399636",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_vinewood_Roughness.png",
-  "sha256": "70a8344b1fd6f41d73542d2c4db9d47950c0f999cf68846d280e0966d7d919a5"
+  "sha256": "fde7091c846ef00e60f870069e1ab02c310114ee41fb6a5e17b9b6478a7ec4ca"
  },
  "MeshyHammer_void_Color": {
   "assetId": "119669201567094",
@@ -24392,12 +24392,12 @@
   "sha256": "e0c6b87ce101fadce153175daf4821b232456b990f68f0ebb8cedbe2b86a792d"
  },
  "MeshyHammer_voidstone_Color": {
-  "assetId": "132876551150584",
+  "assetId": "103239842109454",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_voidstone_Color.png",
-  "sha256": "a1e40ab1b3508b0eebd69f1e39a61fd3d77b04f17e2213fa2baea6207ecee6af"
+  "sha256": "4248ac6da28449f3aec3fbbc833ebb68493c0cf66e39a51437126fcbbb0a6ef9"
  },
  "MeshyHammer_voidstone_Emissive": {
   "assetId": "77551295605352",
@@ -24416,20 +24416,20 @@
   "sha256": "852d7fcb7a0308f8022f9bfd40d1735a53a2a97f0e184c3c171290ffcb80b1c8"
  },
  "MeshyHammer_voidstone_Normal": {
-  "assetId": "133222210159358",
+  "assetId": "108020171575850",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_voidstone_Normal.png",
-  "sha256": "ebf6402c9c251b99b7407358c0714fdbcd3bd35f5b7ddd800808b80430a1da44"
+  "sha256": "2a647ef31ef654a4aafad0eb1311ec1cf23f4ee1368a80c7c960543cbc661281"
  },
  "MeshyHammer_voidstone_Roughness": {
-  "assetId": "92814708061425",
+  "assetId": "96250144699278",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_voidstone_Roughness.png",
-  "sha256": "4874ca6c12fca378258f55caeac89326a3d04e666fdc5373c9e2b99ea98c940d"
+  "sha256": "d7f34adc30ccc8a64a77d17d8528cb2cc1d00b47f764ea218e869dee55703dc1"
  },
  "MeshyHammer_voidwood_Color": {
   "assetId": "119453703701498",
@@ -24472,12 +24472,12 @@
   "sha256": "7b5220ca67e526c9eaf14237a364237e4646d28f11d91766ed00c6760bbc404a"
  },
  "MeshyHammer_volcanicrock_Color": {
-  "assetId": "121654732328397",
+  "assetId": "91008638360225",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_volcanicrock_Color.png",
-  "sha256": "2b7af050b3a006455fc0816a2edb36f1aa2e022b4dd60befc4e054e8cae93d26"
+  "sha256": "b97058f4633fdd414159172b9d13e237788a9935c4ce868494379d6417d9aaaf"
  },
  "MeshyHammer_volcanicrock_Emissive": {
   "assetId": "128720325315106",
@@ -24496,20 +24496,20 @@
   "sha256": "74d60379e7d4fde5f93321eecf93dd728039c39638f90bba855d186c719e4b65"
  },
  "MeshyHammer_volcanicrock_Normal": {
-  "assetId": "108864560204405",
+  "assetId": "77246800440166",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_volcanicrock_Normal.png",
-  "sha256": "ee79495bf1b66d770b6bdef3d8c928f58c4570aa2ba6665d27eebfb41d323f26"
+  "sha256": "5a0163d9ad85b3b9107c71e2c9947cfa9bac18682e0a9222543c159602a0ada7"
  },
  "MeshyHammer_volcanicrock_Roughness": {
-  "assetId": "138556247291442",
+  "assetId": "106647511500971",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_volcanicrock_Roughness.png",
-  "sha256": "7294b8dd9ac19e6bd55505c95fc5165bc29ed2bbd0563a4f08c890e8d2b78bfe"
+  "sha256": "c0293bf85c24a6758b722821c3abc0e84ace9386e776097996845bbf72fd4b05"
  },
  "MeshyHammer_votivestone_Color": {
   "assetId": "132030037470328",
@@ -24624,12 +24624,12 @@
   "sha256": "b61d23133aa43457a9f65f9ad6ef29749750232fad32f68c70b339abaa330321"
  },
  "MeshyHammer_watercrystal_Color": {
-  "assetId": "108404815946273",
+  "assetId": "87452307752491",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_watercrystal_Color.png",
-  "sha256": "7b67598aac8a460ca3db4fed945360ad31fc97a60bd94e4200efc77ef33776e5"
+  "sha256": "6f5593697aaa8e2ca1ebb09601b8c106fd1f0b1434a3ddcd740fe4e64a2fd035"
  },
  "MeshyHammer_watercrystal_Emissive": {
   "assetId": "77401777135799",
@@ -24648,20 +24648,20 @@
   "sha256": "63c14d0ab02cad117e77dd00230b5ca8d9db874b742f0d8fa3876e54a79c3e46"
  },
  "MeshyHammer_watercrystal_Normal": {
-  "assetId": "83679184656425",
+  "assetId": "98504073697229",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_watercrystal_Normal.png",
-  "sha256": "f2123580e172177a145acdc8f07707c7e7f0d924675b89c8c5e4efcf3d07ea67"
+  "sha256": "e2863b0ade7c7f3ac401a9fd06c06163aa0380236f161347e88b318923e39820"
  },
  "MeshyHammer_watercrystal_Roughness": {
-  "assetId": "136861698209967",
+  "assetId": "121110883308371",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_watercrystal_Roughness.png",
-  "sha256": "85e8b46a464139c70080199ab4f8ca8b25e2bbac71a3d9b7602be81c79522ea6"
+  "sha256": "2b258b502733bdbbf19be937086f88f033b12c4a399b7395be5d6fef671ecea2"
  },
  "MeshyHammer_whirlpoolstone_Color": {
   "assetId": "117510429057945",
@@ -24800,12 +24800,12 @@
   "sha256": "e4a8746532adb5ace844bf62f36b4ff900b15b35ad83b62c6195563570e067f8"
  },
  "MeshyHammer_willow_Color": {
-  "assetId": "126350313902777",
+  "assetId": "90629431079209",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_willow_Color.png",
-  "sha256": "01fe9dd0775fdce98a1b19dc4cdfed3656040929fdb127d52b11dbd6a45bb5d5"
+  "sha256": "3dffbffd30662f937d09d42fcbfc3b37421dc6b12d8ea609479e5fb7bff5f769"
  },
  "MeshyHammer_willow_Metalness": {
   "assetId": "113092992390600",
@@ -24816,20 +24816,20 @@
   "sha256": "3032aa929c5a413520e771d83576cc5d9da204307dc0c3c4b7fe91fd3fb066df"
  },
  "MeshyHammer_willow_Normal": {
-  "assetId": "95534961678006",
+  "assetId": "98002242395030",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_willow_Normal.png",
-  "sha256": "79af6c2d1a9139cd45f7fdb7dfec61d0d34797cbdf1d8b3011d844b1287282f9"
+  "sha256": "30b04a7238abbf540f6a91aff31306c7f2fa157f84c935e3d35534189055ef8d"
  },
  "MeshyHammer_willow_Roughness": {
-  "assetId": "80169839339829",
+  "assetId": "135531914004428",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_willow_Roughness.png",
-  "sha256": "bd02963100017c7bce8f9356132f03e291a4d373bae0fc1507e95b1e451c2dac"
+  "sha256": "e52cb4bdcb460fe5d12fc96b7e97113412fb6f94ea115c7dfa8cae45ef0f6ec6"
  },
  "MeshyHammer_windcrystal_Color": {
   "assetId": "137690887336165",
@@ -24872,12 +24872,12 @@
   "sha256": "7c7ba3bdcf537217a8d02fc0226c6cf0174e6701b156207a8d1bdbd829ea47f7"
  },
  "MeshyHammer_windstone_Color": {
-  "assetId": "98206538917058",
+  "assetId": "82865677480477",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_windstone_Color.png",
-  "sha256": "8f59bbf3b15a4f94fbf83f5a8ef3a0aba0bfd491d29c8a82632df2dcc0805349"
+  "sha256": "dfd1316213a69e47cb466ab128d9c00eb7009660fd43f959965071a9db60044b"
  },
  "MeshyHammer_windstone_Metalness": {
   "assetId": "130877002703883",
@@ -24888,20 +24888,20 @@
   "sha256": "4c4d768a58a12a4cf34a479740d6d864a63281b80494f5c4b1f80dc8728a0ef4"
  },
  "MeshyHammer_windstone_Normal": {
-  "assetId": "122342349014921",
+  "assetId": "102665016459269",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_windstone_Normal.png",
-  "sha256": "ff502d0a62345c01a88349b3168b144f256aca275baeaeb8486d451f54ee15f0"
+  "sha256": "d38a28e7f06e99efa59c35b4f4866fa2d45258fadb4b7ac80124a4226b33464a"
  },
  "MeshyHammer_windstone_Roughness": {
-  "assetId": "108164079335432",
+  "assetId": "112533885148623",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_windstone_Roughness.png",
-  "sha256": "f15420f62e23443264bf7ac52e2f5d774cf3addf3382aff5e238e35995855602"
+  "sha256": "bfe3574a9b70a597119503e96d466b72da77dc7acd7dd59ee0264c9f8578af77"
  },
  "MeshyHammer_wingwood_Color": {
   "assetId": "96525323702307",
@@ -26016,12 +26016,12 @@
   "sha256": "ac16636d111c2973ba403f19595c7034b705aa7e6cdf95afb227f72fa6485f6d"
  },
  "MeshyHammer_zebrawood_Color": {
-  "assetId": "110359022172769",
+  "assetId": "81845187414994",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_zebrawood_Color.png",
-  "sha256": "b0e2078bf8254349b6324157e6fcd3e2d2ec907b79c4cf529c6910bb6c92b7df"
+  "sha256": "f48c20ff9afa847f105ef0293bfcfa7a2c211a3ac90390a59cc06854fda189db"
  },
  "MeshyHammer_zebrawood_Metalness": {
   "assetId": "80962127063854",
@@ -26032,20 +26032,20 @@
   "sha256": "b2bd8ad620bb7e8fb159164fd8193643e6991779f8f54730891bfaaa6a4d8735"
  },
  "MeshyHammer_zebrawood_Normal": {
-  "assetId": "117660420212927",
+  "assetId": "82854545645495",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_zebrawood_Normal.png",
-  "sha256": "02b97eddf6bdb0aa203281268b5cf6137f3e0d67e874b1d09657299cb9273d6b"
+  "sha256": "aa4222b934cc174a272c23b542dae20f8565e746697713d497987d4926a45153"
  },
  "MeshyHammer_zebrawood_Roughness": {
-  "assetId": "112789337974833",
+  "assetId": "126434761275053",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_zebrawood_Roughness.png",
-  "sha256": "bff9b4e80ac76fe6dc78124166b25b844de52dd8e51c79ec1123e6417dc2dd58"
+  "sha256": "72a14941bf51735df15440489f1d96c9be6cd03c8f5eff6658f236a5918ac4ae"
  },
  "MeshyHammer_zenithglass_Color": {
   "assetId": "90785234107272",
@@ -26263,6 +26263,14 @@
   "file": "meshy1.fbx",
   "sha256": "0d82e1c25729f6a7b96b5e7230666a07295d47d3473d1909423c7eef2b59e119"
  },
+ "Nail Meshy Hammers 10": {
+  "assetId": "130400551680423",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy10.fbx",
+  "sha256": "9bf9b9775dc35686c8f355899f7ebadc95a648334f80cf3ddfb49a6cfb85f8b8"
+ },
  "Nail Meshy Hammers 11": {
   "assetId": "130014871099702",
   "creator": {
@@ -26270,6 +26278,14 @@
   },
   "file": "meshy11.fbx",
   "sha256": "33172471b79ef0c0bcb3d433ab3ad5e4e01dd3f011523f0967520471e0e83184"
+ },
+ "Nail Meshy Hammers 12": {
+  "assetId": "106226987382687",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy12.fbx",
+  "sha256": "40b4840a964190bff3f9148a0be67f844898a1cff8d3c5c3c24054ef22599804"
  },
  "Nail Meshy Hammers 13": {
   "assetId": "89499678608180",
@@ -26287,6 +26303,46 @@
   "file": "meshy14.fbx",
   "sha256": "86fd54a7810c02afbe67bac18445654736538e913c629ed62a326ad5bb1256c8"
  },
+ "Nail Meshy Hammers 15": {
+  "assetId": "124072709634217",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy15.fbx",
+  "sha256": "8c027e2d8f2ea0f629ae9d870ba4a374ef1ff9da18c420c0d73f09284ece5e4a"
+ },
+ "Nail Meshy Hammers 16": {
+  "assetId": "132286738536201",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy16.fbx",
+  "sha256": "56ab584675c483052c2827c49ddde3931d1158fbb408573a2aeecff5e7fb81cc"
+ },
+ "Nail Meshy Hammers 17": {
+  "assetId": "132789210672198",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy17.fbx",
+  "sha256": "45334e14b74a720eb3954f3b3e657b41495513931ce09370b6d528b5a34f4bb0"
+ },
+ "Nail Meshy Hammers 18": {
+  "assetId": "82926117044248",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy18.fbx",
+  "sha256": "dfc5fc44fcbfcc923d5afc06aaca5dd06d5ed2ee1880cabad3016bd7a00415b5"
+ },
+ "Nail Meshy Hammers 19": {
+  "assetId": "97904209056258",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy19.fbx",
+  "sha256": "85fe870d461d001b1a04de5ddd55dac930f69dead67291d94f5c23f22101cd16"
+ },
  "Nail Meshy Hammers 2": {
   "assetId": "104535644970750",
   "creator": {
@@ -26294,6 +26350,70 @@
   },
   "file": "meshy2.fbx",
   "sha256": "2033aacf843ed32c0c4608c854f7640f168cc18dc2cf0956e8285bb2b991e708"
+ },
+ "Nail Meshy Hammers 20": {
+  "assetId": "110207985326003",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy20.fbx",
+  "sha256": "3850b1638dfaa224396f23714dd3348e219eeef8951135b2cc380eb6406bb2e1"
+ },
+ "Nail Meshy Hammers 21": {
+  "assetId": "137734828784405",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy21.fbx",
+  "sha256": "192daecdd8a09df0e397f6daa7ff22c5cbc09f082252d4cd24bccdce1b5e2d03"
+ },
+ "Nail Meshy Hammers 22": {
+  "assetId": "100712809443836",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy22.fbx",
+  "sha256": "a1eecf4699610d2e24029e297c4320204e2db351216873922b60e93fd27e0a0a"
+ },
+ "Nail Meshy Hammers 23": {
+  "assetId": "135288273129439",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy23.fbx",
+  "sha256": "32b233c9a7977ff676530d9e2ab598ac012cc42f6c66b7c0d857636dbaebb00c"
+ },
+ "Nail Meshy Hammers 24": {
+  "assetId": "139605168436002",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy24.fbx",
+  "sha256": "62e4296f9d64d2f9704c456f9ebd7f9b582e92ca5ea57f7fe725fd866e16b766"
+ },
+ "Nail Meshy Hammers 25": {
+  "assetId": "82455708109425",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy25.fbx",
+  "sha256": "5fe6d09ee11734234bb2ef3072b548d008fea5d351362323988fd04cb13ea854"
+ },
+ "Nail Meshy Hammers 26": {
+  "assetId": "99908364826900",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy26.fbx",
+  "sha256": "941a4e986927d41dbdf8f517e8d14553ab4b63171a675626dcc4d9754995aab9"
+ },
+ "Nail Meshy Hammers 27": {
+  "assetId": "121236029855014",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "meshy27.fbx",
+  "sha256": "c1e358c76b612c0dc201ffae88c9dce57fdac30d871bb84c22f846a8aff756fb"
  },
  "Nail Meshy Hammers 3": {
   "assetId": "71500222484110",
