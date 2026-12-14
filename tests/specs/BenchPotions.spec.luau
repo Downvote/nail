@@ -26,6 +26,35 @@ return function(T)
 	local function centre(state, from: number): number
 		return Run.nextCentre(state, from) :: number
 	end
+	-- off-centre hits on the nail on the bench until it snaps (true) or is
+	-- driven home (false)
+	local function snap(s: any): boolean
+		local _, good, contact = Run.windows(plain, Run.nail(s))
+		local off = (good + contact) / 2
+		local level = s.level
+		local t = s.swayStart
+		for _ = 1, 40 do
+			local target = Run.headOffset(s.depth, s.bend) + off
+			local from = math.max(t, s.lastStrike + Config.MIN_STRIKE_GAP) + 0.001
+			local at = from
+			for k = 0, 4000 do
+				local c = from + k * 0.001
+				if math.abs(Run.swayOffset(s, c) - target) < 0.004 then
+					at = c
+					break
+				end
+			end
+			local outcome = Run.strike(s, at, plain)
+			t = at
+			if outcome.snapped then
+				return true
+			end
+			if s.level ~= level then
+				return false
+			end
+		end
+		return false
+	end
 
 	describe("Fortune", function()
 		it("rolls the next nails with its luck and leaves the rest alone", function()
@@ -62,12 +91,79 @@ return function(T)
 			expect(Run.fortuneLeft(s)).toBe(0)
 			Run.fortune(s, plain, NOW, 1e6, 3)
 			expect(Run.fortuneLeft(s)).toBe(3) -- the bench's nail isn't one
-			s.level += 1 -- the first Fortune nail on the bench
+			Run.driveNow(s, NOW + 1, plain) -- the first Fortune nail on the bench
 			expect(Run.fortuneLeft(s)).toBe(3)
-			s.level += 1
+			Run.driveNow(s, NOW + 2, plain)
 			expect(Run.fortuneLeft(s)).toBe(2)
-			s.level += 2 -- past the last
+			Run.driveNow(s, NOW + 3, plain)
+			Run.driveNow(s, NOW + 4, plain) -- past the last
 			expect(Run.fortuneLeft(s)).toBe(0)
+			expect(Run.fortune(s, plain, NOW + 5, 1e6, 1)).toBe(true)
+		end)
+
+		it("comes back as it was on a new bench, not rolled again", function()
+			local s = fresh(plain, 7)
+			Run.fortune(s, plain, NOW, 1e6, 3)
+			Run.driveNow(s, NOW + 1, plain) -- one on the bench, two queued
+			local drawn = Run.fortuneDrawn(s)
+			expect(#drawn).toBe(3)
+			expect(drawn[1]).toBe(s.material)
+			expect(drawn[2]).toBe(s.upcoming[1])
+			expect(drawn[3]).toBe(s.upcoming[2])
+			for seed = 100, 140 do
+				local again = fresh(plain, seed)
+				local first = again.material
+				expect(Run.fortune(again, plain, NOW, 1e6, Run.fortuneLeft(s), drawn)).toBe(true)
+				expect(again.material).toBe(first)
+				for i = 1, 3 do
+					expect(again.upcoming[i]).toBe(drawn[i])
+				end
+				expect(Run.fortuneLeft(again)).toBe(3)
+				-- nor by a change of hammer
+				Run.equip(again, plain, NOW + 1)
+				for i = 1, 3 do
+					expect(again.upcoming[i]).toBe(drawn[i])
+				end
+				expect(#again.upcoming).toBe(Config.MATERIAL_QUEUE)
+			end
+		end)
+
+		it("rolls the nails it owes that hadn't come up yet", function()
+			local s = fresh(plain, 11)
+			local socket = Config.MATERIAL_BY_ID[Config.STARTER_BUILD.socket]
+			local commonest = Config.MATERIALS[1].id
+			expect(Run.fortune(s, plain, NOW, 1e9, 3, { commonest })).toBe(true)
+			expect(s.upcoming[1]).toBe(commonest)
+			expect(Materials.get(s.upcoming[2]).chance > socket.chance).toBe(true)
+			expect(Materials.get(s.upcoming[3]).chance > socket.chance).toBe(true)
+			expect(Run.fortuneLeft(s)).toBe(3)
+			expect(#Run.fortuneDrawn(s)).toBe(3)
+		end)
+
+		it("counts a Fortune nail lost and bought back", function()
+			local tried = 0
+			for seed = 1, 60 do
+				local s = fresh(plain, seed)
+				Run.fortune(s, plain, NOW, 1e6, 3)
+				Run.driveNow(s, NOW + 1, plain)
+				local lucky = s.material
+				local queued = { s.upcoming[1], s.upcoming[2] }
+				if snap(s) then
+					tried += 1
+					expect(s.lostMaterial).toBe(lucky)
+					expect(Run.fortuneLeft(s)).toBe(2)
+					expect(Run.retry(s, s.swayStart, lucky)).toBe(true)
+					expect(Run.fortuneLeft(s)).toBe(3)
+					local drawn = Run.fortuneDrawn(s)
+					expect(drawn[1]).toBe(lucky)
+					expect(drawn[2]).toBe(queued[1])
+					expect(drawn[3]).toBe(queued[2])
+					if tried >= 3 then
+						break
+					end
+				end
+			end
+			expect(tried > 0).toBe(true)
 		end)
 	end)
 

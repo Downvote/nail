@@ -50,6 +50,9 @@ type Session = {
 	-- the last nail lost, while it can still be retried (Runs.retry)
 	-- the nail lost last (`heldAt`: while a Robux prompt for its retry is open)
 	lost: { material: string, at: number, heldAt: number? }?,
+	-- Fortune nails owed by an earlier session that couldn't start yet (a
+	-- boss on the bench): they start once it's gone
+	owedFortune: { luck: number, nails: number, drawn: { string }? }?,
 }
 
 local Runs = {}
@@ -63,13 +66,34 @@ local function sendUpdate(
 	outcome: StrikeOutcome?,
 	clientSeq: number?
 )
-	-- the Fortune nails still owed go in the profile, so a session that
-	-- ends before them hands them on to the next
+	-- the Fortune nails still owed go in the profile, with what those already
+	-- rolled came out as, so a session that ends before them hands them on
+	-- to the next as they are (leaving can't roll them again)
 	local profile = PlayerData.get(player)
 	if profile then
+		local owed = session.owedFortune
+		if
+			owed
+			and Run.fortune(
+				session.state,
+				session.stats,
+				Workspace:GetServerTimeNow(),
+				owed.luck,
+				owed.nails,
+				owed.drawn
+			)
+		then
+			session.owedFortune = nil
+			owed = nil
+		end
 		local left = Run.fortuneLeft(session.state)
-		profile.fortune = if left > 0
-			then { luck = session.state.fortuneLuck or 0, nails = left }
+		profile.fortune = if owed
+			then owed
+			elseif left > 0 then {
+				luck = session.state.fortuneLuck or 0,
+				nails = left,
+				drawn = Run.fortuneDrawn(session.state),
+			}
 			else nil
 	end
 	Net.event("RunUpdate"):FireClient(player, {
@@ -159,11 +183,9 @@ local function ensure(player: Player): Session?
 		stats = stats,
 	}
 	sessions[player] = session
-	-- Fortune nails a past session didn't get to come next
-	local owed = profile.fortune
-	if owed then
-		Run.fortune(session.state, stats, now, owed.luck, owed.nails)
-	end
+	-- Fortune nails a past session didn't get to come next (sendUpdate
+	-- starts them, now or once a boss on the bench is gone)
+	session.owedFortune = profile.fortune
 	if player:GetAttribute("Where") == "plaza" then
 		Run.pause(session.state, now)
 	end
@@ -294,6 +316,9 @@ function Runs.fortune(player: Player, share: number, count: number): (boolean, s
 	local session = ensure(player)
 	if not profile or not session then
 		return false, "bench"
+	end
+	if session.owedFortune then
+		return false, "pending"
 	end
 	local socket = Parts.parse(Hammers.equipped(profile).socket)
 	local luck = Potions.fortuneLuck(if socket then socket.chance else 1, share)

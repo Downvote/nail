@@ -410,7 +410,18 @@ local function sanitize(raw: any): Profile
 		and fortune.nails >= 1
 		and fortune.nails <= 10
 	then
-		profile.fortune = { luck = fortune.luck, nails = fortune.nails }
+		-- what its nails already came out as: known materials, no more than it owes
+		local drawn = {}
+		if type(fortune.drawn) == "table" then
+			for i = 1, fortune.nails do
+				local id = fortune.drawn[i]
+				if type(id) ~= "string" or not Config.MATERIAL_BY_ID[id] then
+					break
+				end
+				table.insert(drawn, id)
+			end
+		end
+		profile.fortune = { luck = fortune.luck, nails = fortune.nails, drawn = drawn }
 	end
 
 	-- potions working: a timed potion that exists, ending at a real time

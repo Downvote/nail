@@ -192,7 +192,7 @@ export type Profile = {
 	lastSeen: number, -- server time the profile was last live (potions only run while you play)
 	-- the Fortune nails still to come and their luck, kept for the next
 	-- session if this one ends first (Systems/Runs)
-	fortune: { luck: number, nails: number }?,
+	fortune: { luck: number, nails: number, drawn: { string }? }?,
 	market: MarketPurchases,
 	starters: { [string]: boolean }, -- starter packs bought
 	passes: { [string]: boolean }, -- game passes owned (checked again at every join)
@@ -356,11 +356,15 @@ export type RunState = {
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
 	lostMaterial: string?, -- the material of the last nail lost
 	swayMult: number?, -- the sway's speed from potions (Run.equip; nil: 1)
-	-- Fortune: the nails at levels fortuneFrom..fortuneTo are rolled with
-	-- at least fortuneLuck (0: none)
-	fortuneFrom: number?,
-	fortuneTo: number?,
+	-- Fortune: its nails are rolled with at least fortuneLuck. fortuneOwed:
+	-- how many are still to be rolled; fortuneQueue[i]: whether upcoming[i]
+	-- is one; fortuneHere: whether the nail on the bench is one; lostFortune:
+	-- whether the last nail lost was one (Run.retry)
 	fortuneLuck: number?,
+	fortuneOwed: number?,
+	fortuneQueue: { boolean }?,
+	fortuneHere: boolean?,
+	lostFortune: boolean?,
 }
 
 export type StrikeOutcome = {

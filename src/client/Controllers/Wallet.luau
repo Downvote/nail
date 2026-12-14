@@ -21,6 +21,7 @@ local Format = require(Shared.Logic.Format)
 local Market = require(Shared.Logic.Market)
 local Materials = require(Shared.Logic.Materials)
 local Potions = require(Shared.Logic.Potions)
+local Run = require(Shared.Logic.Run)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -388,7 +389,7 @@ local function onFrame()
 		seen[w.kind] = true
 	end
 	local run = State.run
-	local fortuneLeft = if run then (run.fortuneTo or 0) - run.level else 0
+	local fortuneLeft = if run then Run.fortuneLeft(run) else 0
 	if fortuneLeft > 0 then
 		local chip = chipFor("fortune")
 		order += 1

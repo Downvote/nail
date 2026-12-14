@@ -3513,8 +3513,11 @@ Potions (Config.POTION_KINDS, POTION_TIERS; Logic/Potions)
     of the time.
   - Instant Drive: the nail on the bench (Legendary) or the next 3
     (Mythic) are driven home at once, with their finds and coins.
-- Fortune nails not yet reached are kept in the profile and come next
-  time if you leave first.
+- Fortune nails not yet driven are kept in the profile and come next
+  time if you leave first. The ones already rolled are kept as the
+  materials they came out as, so leaving and rejoining can't roll them
+  again. Changing hammer doesn't reroll them either. A Fortune nail
+  that's lost and bought back with a retry still counts as one.
 - *call*: "the current socket's rarity" is read as the hammer's socket
   part. Fortune's luck is that share times the chance of the next rarer
   material in play (Potions.fortuneLuck). The nail already on the bench
