@@ -2636,6 +2636,239 @@ The research (request 2), shelved by request 3:
 - `REFINE = False` since request 3. Set it to True and run
   `tools/slabs/paint_slabs.py` on the sheet slabs to use it.
 
+### Sheets 14 to 25, and the hammer parts that follow
+
+Requests, in order:
+
+1. "Yes, and update hammer parts that use materials that have changed
+   textured".
+2. "More textures", sent with sheets 14 to 20 (materials 131 to 200).
+3. Sheets 21 to 25 (materials 201 to 250), sent on their own.
+
+What changed:
+
+- Sheets 14 to 25 follow the game's order, so they draw its 131st to
+  250th materials. With them, 224 materials are drawn: 220 by their
+  number and 4 by their label (Malachite, Voidstone, Runestone and
+  Aetherium).
+- *call*: a material drawn at its own number wins over a swatch from
+  sheets 08 to 10 that only carries its name. So Moonstone, Starstone and
+  Sunstone now come from sheet 24, Stormrock and Opal from sheet 19,
+  Mythril from sheet 18 and Orichalcum from sheet 22. Their labelled
+  swatches are no longer used.
+- The same marks as before, for the new sheets (`tools/slabs/sheet70.py`):
+  - Decorations kept out of the quilted ends (`DECOR`), 14 of them: frost
+    birch's blue leaves, wisteria's flowers and leaves, lantern wood's
+    lanterns and pale leaves, druid stone's and enchanted stone's white
+    flowers, spell wood's pale flowers, fairy wood's butterflies, the green
+    growth on crystal bark, living rock and mandrake root (by colour), and
+    the pieces boxed by hand on spirit wood, thunder oak, living wood and
+    spirit glass.
+  - Features drawn once (`ONCE`), 29 of them: whirlpool stone's swirl,
+    lunar's crescent, the sigils and rune rings (cursed stone,
+    enchanted stone, glyph stone, henge stone, ward iron, rune steel,
+    druid stone, arcane crystal, arcane stone, seal stone, oracle stone,
+    zodiac stone), ball lightning's ball, star garnet's star, frost
+    birch's knot, holy crystal's emblem, the sphinx, the crown on crown
+    ruby, time-worn relic's clock, the maelstrom, astral alloy's star and
+    moon, the dragon on drake fire, the suns (sunstone, solstice stone,
+    starlite), the pearl on wyrm pearl and the comet on comet ore.
+    Starstone's mark moved with its swatch: its star in a ring, on
+    sheet 24.
+  - Glowing cracks sunk in the height map (`LOW`): blaze stone, ember
+    stone, lava stone, asteroid iron, quake stone and molten, the
+    lightning of storm stone, storm ore, lightning ore and thunder stone,
+    and cursed stone's red veins.
+  - Circuit alloy's, ward iron's and rune steel's bright traces and trims
+    are their pattern, not glare, so they stay in the quilt
+    (`GLARE_KEPT`). Circuit alloy and manticore spine are quilted in
+    full-depth patches, so their traces and spines stay whole.
+- *call*: from sheet 14 on, the quilt eases a patch's tone toward what it
+  overlaps by at most 0.12 (RGB distance; `TONE_MOST`). Unlimited, lava's
+  orange carried into a patch of rock and crystal and made greens and
+  purples that are in neither. Sheets 01 to 13 keep the old easing: any
+  change to a patch changes every seam and pick after it, so limiting it
+  there would re-roll tops already uploaded.
+- The new tops were painted, given height and normal maps, and uploaded
+  as before (sheets 14 to 20 first, then 21 to 25).
+- *call*: a material that glows but now wears a sheet top has no glow
+  mask (a sheet top glows only as drawn). The slab upload now writes each
+  such material's glow tint to `SlabAsset.glows`, and a socket's round
+  Glow pieces glow in that tint (`Client.HammerModel`). Without it, those
+  pieces wore the plain top and didn't glow at all.
+- Request 1: the hammers wear their material's top
+  (`tools/hammers/material_look.py`), so every hammer whose head, handle
+  or socket material changed look is derived and uploaded again from the
+  new tops.
+- `derived.py`'s recolour moved to `tools/maps/recolour.py`, so the
+  variants below can use it without the rest of the derived painter.
+
+### Tops for the other materials: variations, recolours and blends
+
+Request: "For the rest of the materials that dont have updated textures,
+make them variation/recolors/combinations of the 250 i sent".
+
+- The 476 materials no sheet draws get a top made from the drawn ones
+  (`tools/slabs/variants.py`). The plan is kept in
+  `tools/slabs/variants.json`: 296 recolours, 111 variations and 69
+  blends.
+- How a material picks its drawn top (`choose`, `_score`):
+  - what its name says. Its words map to themes (`THEMES`: fire, sun,
+    ice, storm, sky, water, moon, star, void, spirit, rune, bone, gold
+    and others), and a shared theme counts 3. The stuff itself (Star
+    Sapphire and sapphire) counts 5;
+  - the same impact kind counts 4 (a metal's top looks metal), the same
+    family 1;
+  - the colour: minus 1 per 22 units of Lab distance;
+  - *call*: each use of a top so far costs 2, and no top is used more
+    than 5 times. A top with an emblem (a `ONCE` mark: a sigil, a crest, a
+    clock) costs 1.5 more and is used at most twice, so no picture turns
+    up again and again.
+- What it becomes:
+  - variation, when the colour is already close (under 16 Lab units):
+    the top flipped and framed afresh (82% to 100% of it, at a new
+    place), and its colour moved 45% of the way to the material's;
+  - recolour: the same framing, then recoloured onto the material's
+    colour. Its light and dark are kept, and its other colours turn with
+    it;
+  - blend, for a name with two themes that no one top has (Frozen Flame:
+    frost and fire): two plain tops (no emblems) mixed in broad,
+    soft-edged patches. The first is recoloured; the second keeps its
+    own colours, moved a quarter of the way to the material's. The
+    patches follow the first top's hollows.
+- *call*: a recolour turns the picture's hues about their
+  chroma-weighted mean, not their median, and keeps them within 22
+  degrees of the new colour (`SPREAD`, squeezed softly by tanh). Its
+  strength is measured the same way, at most 1.6 times, and its chroma is
+  capped. Before this, Sulfur Lava and Methane Lake came out lime green:
+  the median of a dark rock with bright lava is the rock's, so the lava
+  was stretched to the cap, and its yellow turned past the new colour.
+- Each variant's height map is its source's, framed and mixed the same
+  way, so the relief stays the drawn material's even where the colour is
+  new.
+- `variants.py --plan` only adds the materials it lacks and drops the
+  ones a sheet now draws. If more sheets come, the materials they draw
+  change; the rest keep their look.
+- The 476 were painted like the sheet slabs (`tools/maps/sheetpaint.py`
+  treats a variant as a sheet top: no emissive, no cavity darkening,
+  half the displacement) and uploaded. Review sheets are
+  `tools/slabs/out/var_review<N>.png`.
+
+### Material cubes in the hammer and material tabs
+
+Request: "For materials in uis like hammer and material tabs, show them
+as bevelled cubes instead of slabs. Make texture variations for uv maps of
+these cubes, with proper edge weathering/detail and centered details".
+
+- The cube (`tools/slabs/cube.py`): 2 studs a side, its edges rounded with
+  a 0.17 stud radius in 3 segments, 588 triangles with smooth normals.
+  - *call*: each face has its own square of the atlas (1024 texels). The
+    three faces the UI shows (front, top, right) get 512 texels each, and
+    the three hidden ones 256.
+  - The bevel belongs to the faces it joins: each face's square runs out
+    to the 45 degree line along its rounded edges, so a face's picture
+    wraps over its edges and meets the next face's there. The texture is
+    spread evenly along the curve.
+  - *call*: the cube rides in the block model's FBX (`tools/slabs/block.py`)
+    as a fourth MeshPart, "Cube", beside Block, BlockLeft and BlockRight.
+    The server's import fit takes the model's turn from the parts' layout,
+    and a lone cube can't fix it.
+- The cube's textures (`tools/slabs/cubepaint.py`), from each material's
+  painted slab top (its colour, normal, roughness and metalness):
+  - Each face takes its own square from the top, so the faces differ.
+  - *call*: the details are centred. A material with a drawn-once
+    feature has it in the middle of the front face. That is a `ONCE`
+    mark, or for a variant its source's, through the variant's flip and
+    crop: 93 materials in all.
+    - The feature's place is its box's middle. Eight boxes were drawn
+      wide (to keep the feature out of the quilt) and miss it, so their
+      places are set by hand (`FOCUS_AT`): amber's insect, arcane stone's
+      sigil, comet ore's comet, oracle stone's eye, solstice stone's sun,
+      the sphinx, starstone's star and the relic's clock.
+    - The other faces never show the feature's middle, and show as little
+      of its box as they can.
+    - The swatch fills the top's depth, so a square can move only a
+      little up or down. A feature near the swatch's top or bottom edge
+      (the crown on crown ruby) stays near the face's edge.
+  - Without such a feature, each seen face's square goes where the top
+    is busiest: fine detail, colour away from the top's usual colour,
+    and rare colours. It keeps apart from the squares already placed.
+  - *call*: a face whose square still shares most of another seen
+    face's is turned half round, so neighbouring faces don't match. The
+    hidden faces take mirrored squares.
+  - Edge wear, along the edges and stronger at the corners, set per
+    impact kind: lighter and paler (stone most, wood least), rougher on
+    stone and crystal, smoother and more metallic on metal, and chipped.
+    The chips come from 3D noise over the cube's surface, so they run
+    over the edges unbroken, with darker rims and a shallow dip in the
+    normal map. Grime gathers just inside the worn band.
+  - *call*: at the seams between faces, every map is blended over a
+    narrow band to the cube's own worn colour, so the faces join without
+    a visible line.
+  - Output: `assets/maps/cubes/Cube<Id>_<Map>.png` and `cubes.json`.
+    Metalness is written only for metals; emissive only where the slab
+    glows.
+- Uploads: `tools/slabs/upload.py` uploads the cube maps with the slabs.
+  It writes their SurfaceAppearance looks to `assets/cubes` (synced as
+  `ReplicatedStorage.CubeLooks`) and the colour map ids to
+  `Shared.CubeAsset`.
+- In the game:
+  - `Shared.CubeSkin` makes a material's cube from the uploaded "Cube"
+    part and its look.
+  - `Forge.showCube` puts it in a view, turned 38 degrees and tipped 30
+    to show its front, top and right faces. It replaced the slab in the
+    Materials tab, the Hammer tab's slots and the picker (`Screens.Kit`).
+  - Until the meshes load, the view shows a plain cube in the material's
+    colour.
+  - *call*: the rarity banner shows the cube too (`RarityBanner`), in a
+    holder resized to fit a cube (`BannerStyles`).
+  - `TexturePreload` fetches the cube maps of the equipped head, handle
+    and socket.
+
+### Stone with its flaws mended (pilot)
+
+Requests: "As a pilot, could you try making a material look more
+natural? For example, a lot of them have strange regular
+cracks/lines/holes, details that are warped and unreadable. Try fixing
+one texture", then "Dont redo the whole texture, just fix flaws in it.
+For example, there are these strange lines that span across the whole
+texture".
+
+- A first try rebuilt stone's top from scratch, as procedural rock. It
+  was dropped after the second request and is not in the game.
+- `tools/slabs/mend.py` now takes the drawn top (`sheet70.top`), keeps
+  it, and puts right only the flaws. Stone was picked as the pilot
+  because it is one of the commonest materials.
+- What was wrong with stone, and how each flaw is fixed:
+  - **The lines across the whole texture.** The swatch is drawn with
+    fine parallel brush lines over every plate, all running the same
+    way. The height map reads each line as a groove, so the normal map
+    made them show on the slab. The finest detail is smoothed across the
+    way the lines run, but only where that detail runs one way. The
+    plates' edges and rims (the strongest edges) are left as drawn.
+    *call*: as much fine grain as was taken out is put back with no
+    direction (60%), so the stone stays about as crisp as drawn.
+  - **Pinholes.** These are small round black holes with a white rim.
+    Each is filled in from the stone around it, with the stone's grain
+    laid over the fill. Only a dark core with lighter stone all the way
+    round it counts as a pinhole, so cracks, edges and shadows are left
+    alone.
+  - **Orange-gold flecks.** These are the specks and thin gold lines in
+    the cracks, which read as glowing. They are made the stone's own
+    grey, at the lightness of their neighbourhood, so a crack reads as a
+    plain crack.
+    *call*: broad warm patches (the drawing's light under the plates)
+    are kept. Only small or thin warm bits, or strongly gold ones, are
+    changed.
+- The slab painter (`sheetpaint._picture70`) uses the mended top for a
+  mended material. It takes the height map from the mended top too, so
+  the flaws are gone from the normal map as well.
+- The stone hammer parts and the stone cube follow, since both are made
+  from the slab's maps.
+- `python3 tools/slabs/mend.py` writes `tools/slabs/out/mend_stone.png`,
+  with four rows: before, after, and the relief before and after lit
+  from low on the right.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -2784,5 +3017,25 @@ The research (request 2), shelved by request 3:
   100th mostly have none, because sheets 08 to 10 draw other materials,
   and 16 of their swatches have no game material. All the others keep the
   earlier slab sheet's look, and its normal maps.
-- The thirteen sheet PNGs (about 32 MB) are in the repository, since the
-  slabs are cut from them.
+- The twenty-five sheet PNGs (about 60 MB) are in the repository, since
+  the slabs are cut from them.
+- The 120 slabs from sheets 14 to 25, and the 476 variants, have been
+  judged only in offline renders and review sheets, not in Studio.
+  - A variant is made from a drawn top, so the same picture, flipped,
+    framed and recoloured, can be recognised on up to 5 materials (2 for
+    one with an emblem).
+  - If sheets 26 to 70 come, the materials they draw replace their
+    variants, and the variant maps already uploaded for those go unused.
+- The material cubes have been judged only in offline renders
+  (`python3 tools/slabs/cubepaint.py` review pictures), not in Studio.
+  Untried: the cube as the import fit places it (the fourth part of the
+  block model), its turn and framing in the views on real screens and
+  phones, and the edge wear under the bench's light.
+  - Only the equipped head's, handle's and socket's cube maps are fetched
+    ahead. Any other material's cube may show its plain colour for a
+    moment, the first time it is seen, until its look loads.
+- The stone mend is a pilot on one material, judged only in offline
+  pictures.
+  - Candlestone, a variant made from stone's top, still uses the
+    unmended stone.
+  - The other materials' flaws are not mended.

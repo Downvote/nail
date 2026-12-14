@@ -9,8 +9,12 @@ the top's details sit in the middle of the face rather than being cut by
 its edges: the top's busy parts (contrast at a feature's size, colours
 away from the top's own) are scored by how much of them a square holds in
 its middle against how much its border cuts, and the top, front and right
-faces take the three best squares that don't overlap much. The three
-faces nobody sees take the rest, mirrored.
+faces take the three best squares that don't overlap much. A material
+with a feature drawn once (a sigil, a crest, a clock: sheet70.ONCE, or
+for a variant its source's) has it in the middle of the front face, and
+the other faces keep off it. A seen face still sharing most of its square
+with another is turned half round. The three faces nobody sees take the
+rest, mirrored.
 
 Then the cube is worn as a handled block would be, by kind: its edges
 (the rounded parts, reaching irregularly onto the faces, more at the
@@ -55,7 +59,16 @@ MIDDLE = 0.2  # the middle a face's detail is wanted in, as a share of its squar
 BORDER = 0.1  # the border band a square should not cut details with, as a share of it
 CUT_WEIGHT = 0.7  # how much cutting details at the border counts against a square
 OVERLAP = 1.6  # how much two faces showing the same part of the top counts against them
-FOCUS_CLEAR = 0.6  # how far (in sides) other faces' squares stay from the one with the feature drawn once
+FOCUS_CLEAR = 0.55  # how far (in sides) other faces' centres stay from a feature drawn once: its middle shows once
+TWIN = 0.5  # (in sides) two seen faces' squares nearer than this: the later one is turned half round
+FEATURE_AVOID = 2.0  # how much showing the box of the feature drawn once counts against another face
+# where a feature drawn once is on its top (fractions: x right, y down),
+# for those whose box (drawn wide, to keep it out of the quilt) is not
+# centred on it: amber's insect, the sigil, the comet, the eye, the sun,
+# the sphinx, the star and the clock
+FOCUS_AT = {"amber": (0.55, 0.45), "arcanestone": (0.6, 0.5), "cometore": (0.45, 0.58),
+            "oraclestone": (0.57, 0.52), "solsticestone": (0.48, 0.42), "sphinxstone": (0.53, 0.5),
+            "starstone": (0.55, 0.42), "timewornrelic": (0.64, 0.6)}
 SEAM = 0.025  # studs: the band either side of the line where faces meet that goes to the cube's own colour
 
 # by kind: how far the wear reaches (studs, before noise), how much lighter
@@ -141,11 +154,23 @@ def scores(s: np.ndarray, side: int) -> np.ndarray:
     return out
 
 
-def squares(colour: np.ndarray, seed: int, focus: tuple[float, float] | None = None
+def _box_mask(shape: tuple[int, int], box: tuple[float, float, float, float]) -> np.ndarray:
+    """1 inside `box` (texels: x0, y0, x1, y1), 0 outside."""
+    h, w = shape
+    x0, y0 = int(np.clip(np.floor(box[0]), 0, w - 1)), int(np.clip(np.floor(box[1]), 0, h - 1))
+    x1, y1 = int(np.clip(np.ceil(box[2]), x0 + 1, w)), int(np.clip(np.ceil(box[3]), y0 + 1, h))
+    m = np.zeros(shape, np.float32)
+    m[y0:y1, x0:x1] = 1.0
+    return m
+
+
+def squares(colour: np.ndarray, seed: int, focus: tuple[float, ...] | None = None
             ) -> dict[str, tuple[float, float, int, bool, bool]]:
     """Per face: its square's centre (x, y texels of the top), side, and
     whether it is mirrored across (x) and up and down (y). `focus`: where
-    the top's one drawn feature is (texels), which the top face is centred on."""
+    the top's one drawn feature is and the box it is in (texels: x, y, x0,
+    y0, x1, y1). The front face is centred on it, and the other faces show
+    as little of its box as they can."""
     h, w = colour.shape[:2]
     s = busy(colour)
     side = int(round(SQUARE * h))
@@ -157,23 +182,33 @@ def squares(colour: np.ndarray, seed: int, focus: tuple[float, float] | None = N
     xs = np.arange(w)[None, :]
     span = float(np.nanmax(np.where(np.isfinite(sc), sc, np.nan)) - np.nanmin(np.where(np.isfinite(sc), sc, np.nan)))
     seen = list(cube.SEEN)
+    shown = None  # per centre: how much of the feature drawn once a square there shows (0..1)
     if focus is not None:
         a = side / 2
         fx_, fy_ = float(np.clip(focus[0], a, w - a)), float(np.clip(focus[1], a, h - a))
         out[seen.pop(0)] = (fx_, fy_, side, False, False)
         taken.append((fx_, side))
+        f = _box_mask((h, w), focus[2:])
+        k = np.ones((side, side), np.float32)
+        shown = cv2.filter2D(f, -1, k, borderType=cv2.BORDER_CONSTANT) / max(float(f.sum()), 1e-6)
     for face in seen:
         pen = np.zeros((1, w), np.float32)
         for cx, sd in taken:
             pen = pen + np.clip(1 - np.abs(xs - cx) / sd, 0, 1)
         c = sc - OVERLAP * max(span, 1e-6) * pen
+        if shown is not None:
+            c = c - FEATURE_AVOID * max(span, 1e-6) * shown
         if focus is not None:
-            # the feature drawn once is the front's: the others keep well clear of it
-            c = np.where(np.abs(xs - out[cube.SEEN[0]][0]) < FOCUS_CLEAR * side, -np.inf, c)
+            # the feature drawn once is the front's: no other face shows its middle
+            c = np.where(np.abs(xs - focus[0]) < FOCUS_CLEAR * side, -np.inf, c)
             if not np.isfinite(c).any():
-                c = sc - OVERLAP * max(span, 1e-6) * pen
+                c = sc - OVERLAP * max(span, 1e-6) * pen - FEATURE_AVOID * max(span, 1e-6) * shown
         y, x = np.unravel_index(int(np.argmax(c)), c.shape)
-        out[face] = (float(x), float(y), side, False, False)
+        # where the top leaves no room (a feature taking most of it), a face
+        # sharing most of its square with one already placed is turned half
+        # round, so neighbouring faces do not match
+        twin = any(abs(x - cx) < TWIN * sd for cx, sd in taken)
+        out[face] = (float(x), float(y), side, twin, twin)
         taken.append((float(x), side))
     rng = np.random.default_rng(seed)
     hs = int(round(HIDDEN_SQUARE * h))
@@ -183,10 +218,10 @@ def squares(colour: np.ndarray, seed: int, focus: tuple[float, float] | None = N
     return out
 
 
-def _once_centre(mid: str) -> tuple[float, float] | None:
-    """Where a drawn material's feature drawn once (sheet70.ONCE: its
-    biggest box) sits on its top, as fractions of the top (x right, y the
-    top's depth, +z down)."""
+def _once_box(mid: str) -> tuple[float, ...] | None:
+    """Where a drawn material's feature drawn once is on its top, and the
+    box it is in (sheet70.ONCE: its biggest), as fractions of the top (x, y,
+    x0, y0, x1, y1; x right, y the top's depth, +z down)."""
     import sheet70
 
     boxes = sheet70.ONCE.get(mid)
@@ -196,34 +231,40 @@ def _once_centre(mid: str) -> tuple[float, float] | None:
     path, j = sheet70.drawn()[mid]
     hh, ww = sheet70.face(path, j).shape[:2]
     W = int(round(sheet70.ASPECT * hh))
-    cx = (x0 + x1) / 2 * ww
-    cx = cx + (W - ww) // 2 if W > ww else cx - (ww - W) // 2
-    return cx / W, (y0 + y1) / 2
+    shift = (W - ww) // 2 if W > ww else -((ww - W) // 2)  # the swatch in the middle of the top (sheet70.fit)
+    box = ((x0 * ww + shift) / W, y0, (x1 * ww + shift) / W, y1)
+    cx, cy = FOCUS_AT.get(mid, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2))
+    return (cx, cy) + box
 
 
-def focus(mid: str) -> tuple[float, float] | None:
-    """Where on the slab's top chart (texels) its feature drawn once is: a
-    drawn material's own, or the one a variant shows of the top it is made
-    from (through its flip and crop)."""
+def focus(mid: str) -> tuple[float, ...] | None:
+    """Where on the slab's top chart (texels) its feature drawn once is, and
+    the box it is in (x, y, x0, y0, x1, y1): a drawn material's own, or the
+    one a variant shows of the top it is made from (through its flip and
+    crop)."""
     import variants
 
-    f = _once_centre(mid)
+    f = _once_box(mid)
     if f is None and variants.planned(mid):
         p = variants.plan()[mid]
-        g = _once_centre(p["sources"][0])
+        g = _once_box(p["sources"][0])
         if g is not None:
-            v = p["view"]
-            x, y = (1 - g[0] if v["flip_x"] else g[0]), (1 - g[1] if v["flip_z"] else g[1])
-            z = v["zoom"]
-            x, y = (x - (1 - z) * v["u"]) / z, (y - (1 - z) * v["v"]) / z
-            if 0.05 < x < 0.95 and 0.05 < y < 0.95:
-                f = (x, y)
+            v, z = p["view"], p["view"]["zoom"]
+
+            def at(x: float, y: float) -> tuple[float, float]:
+                x, y = (1 - x if v["flip_x"] else x), (1 - y if v["flip_z"] else y)
+                return (x - (1 - z) * v["u"]) / z, (y - (1 - z) * v["v"]) / z
+
+            (cx, cy), (ax, ay), (bx, by) = at(g[0], g[1]), at(g[2], g[3]), at(g[4], g[5])
+            if 0.05 < cx < 0.95 and 0.05 < cy < 0.95:
+                f = (cx, cy, max(min(ax, bx), 0.0), max(min(ay, by), 0.0), min(max(ax, bx), 1.0), min(max(ay, by), 1.0))
     if f is None:
         return None
     _, _, w, h = TOP
     # the chart is the flat top, inside the chamfers (sheetpaint lays the top over the whole block)
     L, D, c = 7.92, 3.28, 0.06
-    return (f[0] * L - c) / (L - 2 * c) * w, (f[1] * D - c) / (D - 2 * c) * h
+    return tuple((f[i] * L - c) / (L - 2 * c) * w if i % 2 == 0 else (f[i] * D - c) / (D - 2 * c) * h
+                 for i in range(6))
 
 
 # ----------------------------------------------------------------------- noise

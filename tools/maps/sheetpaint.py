@@ -40,6 +40,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "slabs"))
 
+import mend  # noqa: E402
 import sheet70  # noqa: E402
 import sheet_cut  # noqa: E402
 import variants  # noqa: E402
@@ -98,7 +99,12 @@ def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
     the swatch as drawn, fitted to the slab) as colour, and its relief
     (-1..1) from sheet70's height map, which the slab's normal map is
     baked from. (With sheet70.REFINE on, the colour has the painted light
-    on its relief mostly taken out, since the normal map lights it.)"""
+    on its relief mostly taken out, since the normal map lights it.) A
+    material with flaws mended (tools/slabs/mend.py) has its mended top,
+    and the height taken from that, so a flaw is in neither."""
+    if mend.has(name):
+        img = mend.top(name)
+        return img, (2.0 * sheet70.height(name, img) - 1.0).astype(np.float32)
     if name not in sheet70.drawn():
         # a variant: its top and height made from drawn ones'
         img = variants.top(name).astype(np.float32)
