@@ -3340,6 +3340,33 @@ Request: "the weathering on the nail is too bright, it should be subtle".
 - Review render: the nail before and after, offline (not Roblox's
   renderer), from the front and from above.
 
+### Fix: the bench kept the old hammer
+
+Report: "the hammer isnt loading in game even though it does show in the
+hammer tab" (screenshot: the bench showing the old part-built design, a
+block head over round discs on a long plain handle).
+
+- Cause: the bench builds its hammer when the station appears, and again
+  when Client.HammerModel's LibraryChanged fires. For the slab meshes
+  (which bring the basic hammer's five parts), that fired once, when the
+  folder itself reached the client. The server parents the folder only
+  once it is full, but on a client a folder's parts can replicate a moment
+  after the folder. The hammer's five parts are the last in it. If they
+  weren't there yet, the bench built the fallback design and nothing told
+  it to try again. The Hammer tab builds its preview each time it opens,
+  by when the parts had arrived, so it showed the basic hammer.
+- *call*: this is worked out from the code and the screenshot. The
+  replication timing can't be reproduced offline. Two things back it:
+  the tab and the bench build with the same code and the same hammer id,
+  and the nail's meshes, earlier in the same folder, did load.
+- Fix: the slab-mesh and socket-mesh folders now redraw the hammers when
+  they arrive, and again for every part that arrives after them (once per
+  frame, however many come). A folder that is already there when
+  HammerModel loads is watched as well. A bench whose hammer is already
+  right doesn't rebuild, because its key hasn't changed.
+- The nail on the bench had the same weakness: it waited for the folder,
+  not for its two meshes. It now waits for NailHead and NailShank too.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3546,3 +3573,6 @@ Request: "the weathering on the nail is too bright, it should be subtle".
 - The subtler nail wear has been seen only in an offline render, not on the
   bench in Studio. The new maps were still under Roblox's review when they
   were uploaded.
+- The fix for the bench keeping the old hammer is untested in Studio: the
+  timing it guards against can't be reproduced offline. If the bench still
+  shows the old design after the meshes load, the cause is something else.

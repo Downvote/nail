@@ -1209,8 +1209,16 @@ local function addStation(station: Instance)
 	buildHammer(view)
 	if not wearNailMeshes(view) then
 		task.spawn(function()
-			-- the server loads the meshes once, a moment after it starts
-			if ReplicatedStorage:WaitForChild(SlabSkin.MESHES, 120) and views[station] == view then
+			-- the server loads the meshes once, a moment after it starts; the
+			-- folder's parts can reach this client a moment after the folder
+			local meshes = ReplicatedStorage:WaitForChild(SlabSkin.MESHES, 120)
+			if not meshes then
+				return
+			end
+			for _, spec in NAIL_MESHES do
+				meshes:WaitForChild(spec.name, 30)
+			end
+			if views[station] == view then
 				wearNailMeshes(view)
 			end
 		end)

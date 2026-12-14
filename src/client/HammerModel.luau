@@ -235,15 +235,44 @@ local function watchMeshes(folder: Instance)
 	end)
 end
 
+-- The socket meshes and the slab meshes (which bring the basic hammer's)
+-- are parented once filled on the server (Server.SocketMeshes, Server.
+-- SlabMeshes), but on a client a folder's parts can replicate a moment
+-- after the folder itself. So the folder arriving redraws, and so does
+-- every part that arrives after it (once per burst): a bench built while
+-- the basic hammer's meshes were still on their way kept the old design
+-- until something else redrew it.
+local redrawQueued = false
+local function redrawSoon()
+	if redrawQueued then
+		return
+	end
+	redrawQueued = true
+	task.defer(function()
+		redrawQueued = false
+		HammerModel.LibraryChanged:Fire("*")
+	end)
+end
+
+local function watchWhole(folder: Instance)
+	folder.ChildAdded:Connect(redrawSoon)
+	redrawSoon()
+end
+
 ReplicatedStorage.ChildAdded:Connect(function(child)
 	if child.Name == MESH_FOLDER then
 		watchMeshes(child)
 	elseif child.Name == SOCKET_FOLDER or child.Name == SlabSkin.MESHES then
-		-- arrives whole (Server.SocketMeshes and Server.SlabMeshes parent it
-		-- once filled); the slab meshes bring the basic hammer's
-		HammerModel.LibraryChanged:Fire("*")
+		watchWhole(child)
 	end
 end)
+-- already here (in part, perhaps) before this module was
+for _, name in { SOCKET_FOLDER, SlabSkin.MESHES } do
+	local folder = ReplicatedStorage:FindFirstChild(name)
+	if folder then
+		watchWhole(folder)
+	end
+end
 
 -- The Creator Store model a template is drawn with, if any.
 local function librarySource(templateId: string): Model?
