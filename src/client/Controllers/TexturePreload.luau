@@ -13,7 +13,8 @@
 -- (WARM_KEEP) before its speck goes.
 --
 -- The images are also fetched by content id (Shared.LookMaps), the slab on
--- the bench first and then the queue in order.
+-- the bench first and then the queue in order, and the equipped hammer's
+-- materials' cubes for the Hammer tab.
 --
 -- StationRenderer asks `ready` before the next slab drops in, and holds it
 -- back (as long as it can still land before the hammer swings) until its
@@ -89,6 +90,11 @@ end
 
 local function slabMaps(materialId: string): { string }?
 	return LookMaps.slabs[baseId(materialId)]
+end
+
+-- a material's cube in the menus (Shared.CubeSkin)
+local function cubeMaps(materialId: string): { string }?
+	return LookMaps.cubes[baseId(materialId)]
 end
 
 -- Whether all of a list of images has come in (or failed for good).
@@ -294,11 +300,13 @@ local function refresh()
 			if mat then
 				fetch(hammerMaps(mat.hammer))
 				wearHammer(mat.hammer)
+				fetch(cubeMaps(mat.id)) -- its cube in the Hammer tab
 			end
 		end
 		local socket = Parts.parse(equipped.socket)
 		if socket then
 			fetch(slabMaps(socket.id))
+			fetch(cubeMaps(socket.id))
 		end
 	end
 	for n, id in openingList do

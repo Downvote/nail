@@ -25,8 +25,9 @@ local BannerStyles = {
 		height = 64,
 		edge = 1.5,
 		padLeft = 24,
-		slabW = 54,
-		slabH = 38,
+		-- the found material's cube (Client.Forge.showCube), about as wide as high
+		slabW = 44,
+		slabH = 42,
 		slabGap = 12,
 		nameSize = 27,
 		nameGap = 16,

@@ -120,6 +120,23 @@ DECOR = {
     "rowanwood": (None, ((0.0, 0.0, 0.42, 0.47), (0.66, 0.45, 1.0, 1.0), (0.42, 0.82, 0.7, 1.0))),
     # its purple leaves
     "moonwood": (lambda L, a, b, h, C: (C > 35) & (L > 40) & (b < -20), ()),
+    # sheets 14 to 20: leaves, flowers, butterflies and lanterns on the material
+    "frostbirch": (lambda L, a, b, h, C: (b < -22) & (C > 26), ()),  # its blue leaves (not the snow's shade)
+    "wisteriabough": (lambda L, a, b, h, C: ((C > 28) & (h > 280) & (h < 345)) | (a < -8), ()),
+    "spiritwood": (None, ((0.03, 0.15, 0.25, 0.5), (0.83, 0.0, 1.0, 0.22), (0.6, 0.4, 0.86, 0.7),
+                          (0.0, 0.66, 0.13, 0.93))),
+    "crystalbark": (lambda L, a, b, h, C: (a < -6) & (L > 45), ()),
+    "livingrock": (lambda L, a, b, h, C: (L > 58) & (a < -18) & (b > 35), ()),
+    "lanternwood": (lambda L, a, b, h, C: L > 66, ()),  # its lanterns and pale leaves
+    "mandrakeroot": (lambda L, a, b, h, C: ((L > 80) & (C < 20)) | ((a < -15) & (L > 35)), ()),
+    "thunderoak": (None, ((0.08, 0.0, 0.35, 0.3), (0.68, 0.62, 1.0, 1.0), (0.88, 0.0, 1.0, 0.25))),
+    "livingwood": (None, ((0.0, 0.0, 0.15, 0.2), (0.88, 0.05, 1.0, 0.3), (0.75, 0.68, 1.0, 1.0))),
+    "spiritglass": (None, ((0.15, 0.0, 0.32, 0.25), (0.65, 0.18, 0.86, 0.5))),
+    "druidstone": (lambda L, a, b, h, C: (L > 82) & (C < 22), ()),  # its white flowers
+    "enchantedstone": (lambda L, a, b, h, C: (L > 85) & (C < 12), ()),
+    # sheets 21 to 25
+    "spellwood": (lambda L, a, b, h, C: (L > 72) & (b < -2), ()),  # its pale flowers (the bark is warm)
+    "fairywood": (lambda L, a, b, h, C: (L > 86) & (C < 20), ()),  # its butterflies
 }
 # round glows put back on the finished top, each its own size and
 # brightness (the sheet's were copies of one starburst): material -> count
@@ -134,8 +151,40 @@ ONCE = {
     "voidstone": ((0.15, 0.1, 0.9, 0.95),),  # the swirl
     "aetherium": ((0.22, 0.18, 0.82, 0.85),),
     "runestone": ((0.08, 0.0, 0.92, 1.0),),  # the rune in its ring
-    "starstone": ((0.66, 0.12, 0.88, 0.38), (0.38, 0.52, 0.58, 0.78)),  # the two big sparkles
+    "starstone": ((0.22, 0.05, 0.82, 0.88),),  # its star in its ring (sheet 24)
     "moonwood": ((0.25, 0.7, 0.48, 1.0),),  # the crescent
+    # sheets 14 to 20: the swirl, crescent, sigils, rune rings, ball and stars
+    "whirlpoolstone": ((0.3, 0.2, 0.8, 0.8),),
+    "lunar": ((0.28, 0.08, 0.6, 0.48),),
+    "cursedstone": ((0.38, 0.25, 0.72, 0.78),),
+    "enchantedstone": ((0.22, 0.05, 0.85, 0.95),),
+    "glyphstone": ((0.3, 0.05, 1.0, 1.0),),
+    "balllightning": ((0.28, 0.12, 0.75, 0.88),),
+    "stargarnet": ((0.42, 0.22, 0.78, 0.68),),
+    "hengestone": ((0.15, 0.0, 0.78, 0.85),),
+    "wardiron": ((0.32, 0.32, 0.68, 0.78),),
+    "runesteel": ((0.35, 0.38, 0.75, 0.95),),
+    "druidstone": ((0.36, 0.18, 0.78, 0.85),),
+    "frostbirch": ((0.64, 0.22, 0.9, 0.52),),  # the knot
+    "holycrystal": ((0.22, 0.0, 0.85, 0.75),),
+    # sheets 21 to 25: sigils, crests, the sphinx, the crown, the clock, suns,
+    # the dragon, the comet and the pearl
+    "arcanecrystal": ((0.22, 0.08, 0.82, 0.88),),
+    "arcanestone": ((0.3, 0.12, 0.85, 0.9),),
+    "sealstone": ((0.18, 0.05, 0.88, 0.95),),
+    "sphinxstone": ((0.38, 0.12, 1.0, 1.0),),
+    "crownruby": ((0.0, 0.35, 1.0, 1.0),),
+    "timewornrelic": ((0.0, 0.3, 1.0, 1.0),),
+    "maelstrom": ((0.22, 0.08, 0.88, 0.92),),
+    "astralalloy": ((0.35, 0.0, 0.95, 0.75), (0.05, 0.5, 0.4, 0.9)),
+    "drakefire": ((0.1, 0.08, 1.0, 0.95),),
+    "sunstone": ((0.25, 0.08, 0.88, 0.88),),
+    "oraclestone": ((0.2, 0.15, 0.8, 0.88),),
+    "zodiacstone": ((0.15, 0.0, 1.0, 1.0),),
+    "starlite": ((0.28, 0.0, 0.78, 0.72),),
+    "wyrmpearl": ((0.3, 0.08, 0.82, 0.88),),
+    "cometore": ((0.18, 0.12, 0.72, 0.78),),
+    "solsticestone": ((0.12, 0.0, 1.0, 0.9),),
 }
 # on metal, the broad glare (the brightest GLARE of the face, broadly) is
 # left out of the quilt as well: dividing it out leaves a pale stripe
@@ -143,7 +192,7 @@ ONCE = {
 GLARE = 0.18
 # metals whose bright is the pattern, not glare: plating's runs across its
 # plates (cut out, the plates fall apart), clockbrass's is its gears
-GLARE_KEPT = ("plating", "clockbrass")
+GLARE_KEPT = ("plating", "clockbrass", "circuitalloy", "wardiron", "runesteel")  # and their traces and trims
 # features drawn at the swatch's corners (cast iron's bolts) that belong at
 # the slab's: the plate quilted plain, then each put back at its corner
 CORNERS = ("castiron",)
@@ -151,7 +200,8 @@ DECOR_GROW = 9  # px: a decoration's mask grown to take its drop shadow too
 INSET = {"leather": 0.05}
 # patches the full depth for materials in rows or columns that must stay
 # whole: bamboo's stalks, brick's courses (seams only run across them)
-PATCH_OF = {"bamboo": 1.0, "brick": 1.0, "plating": 1.0, "clockbrass": 1.0}  # more cut off each side: leather's stitched border
+PATCH_OF = {"bamboo": 1.0, "brick": 1.0, "plating": 1.0, "clockbrass": 1.0, "circuitalloy": 1.0,
+            "manticorespine": 1.0}  # more cut off each side: leather's stitched border
 CALM = 4.0  # non-local means strength (0..255 scale)
 PATCH = 0.42  # of the top's depth: a quilting patch (smaller when decorations leave no room)
 OVERLAP = 0.35  # of a patch: how much it overlaps those laid before it
@@ -160,6 +210,13 @@ REUSE = 1.2  # cost (in median fits) of a patch sharing all its picture with one
 FEATHER = 2.0  # px: seams blended across this much, so no seam is a hard line
 SEAM_EDGE = 0.25  # of the overlap: a seam kept off its edges (there it would run straight along the patch)
 TONE = 0.33  # of a patch: how far into it its broad tone is eased to what it overlaps
+# the most (RGB distance) that easing moves a colour: a broad shift of light,
+# not one colour pushed onto another (lava's orange added to a patch of rock
+# and crystal made greens and purples that are in neither). From sheet 14 on:
+# any change to a patch changes every seam and pick after it, so limiting it
+# on sheets 01 to 13 would re-roll the tops already uploaded
+TONE_MOST = 0.12
+TONE_MOST_FROM = 14
 # the finish after widening, from what the research found makes a picture
 # read as generated: (chroma kept, of shadows' chroma kept, mottling,
 # grain) per impact kind
@@ -477,11 +534,11 @@ def _patch_size(deco: np.ndarray, h: int, share: float) -> int:
 
 def _fill(out: np.ndarray, have: np.ndarray, src: np.ndarray, deco: np.ndarray, xs, ys, P: int, O: int,
           rng: np.random.Generator, used: np.ndarray, once: tuple[np.ndarray, ...] = (),
-          hold: np.ndarray | None = None) -> None:
+          hold: np.ndarray | None = None, most: float | None = None) -> None:
     """Patches of src laid at xs x ys (their top left corners) into out
     where have is not yet set, by image quilting (see quilt), `used`
     counting what of src was taken. A patch's tone is not eased toward
-    what `hold` (on out, 0..1) marks."""
+    what `hold` (on out, 0..1) marks, nor by more than `most` (if given)."""
     held = cv2.matchTemplate(deco, np.ones((P, P), np.float32), cv2.TM_CCORR)
     rows, cols = np.mgrid[0:P, 0:P]
     for y in ys:
@@ -507,6 +564,8 @@ def _fill(out: np.ndarray, have: np.ndarray, src: np.ndarray, deco: np.ndarray, 
                 sg = max(2.0, O / 2)
                 diff = cv2.GaussianBlur((tgt - patch) * k[..., None], (0, 0), sg)
                 diff /= np.maximum(cv2.GaussianBlur(k, (0, 0), sg), 1e-3)[..., None]
+                if most is not None:
+                    diff *= np.minimum(1.0, most / np.maximum(np.linalg.norm(diff, axis=-1), 1e-6))[..., None]
                 far = cv2.distanceTransform((1 - known).astype(np.uint8), cv2.DIST_L2, 3)
                 patch = patch + diff * np.exp(-far / (TONE * P))[..., None]
             err = ((patch - tgt) ** 2).sum(-1)
@@ -561,13 +620,14 @@ def quilt(src: np.ndarray, deco: np.ndarray, width: int, seed: int, share: float
     return out
 
 
-def fit(src: np.ndarray, deco: np.ndarray, width: int, seed: int, share: float = PATCH) -> np.ndarray:
+def fit(src: np.ndarray, deco: np.ndarray, width: int, seed: int, share: float = PATCH,
+        most: float | None = None) -> np.ndarray:
     """The swatch src (h, w, 3) fitted to a slab top `width` long: the
     whole swatch, as drawn, in the middle, and both ends carried on from
     it by quilting (as quilt: patches of the swatch that fit what they
     join, along the least visible seams), none holding a feature drawn
     once (deco > 0), so nothing is stretched or mirrored and nothing drawn
-    once shows twice."""
+    once shows twice. A patch's tone is eased by at most `most`, if given."""
     h, w = src.shape[:2]
     if width <= w:
         x0 = (w - width) // 2
@@ -592,7 +652,7 @@ def fit(src: np.ndarray, deco: np.ndarray, width: int, seed: int, share: float =
         """The columns from `start` on (to the right) filled."""
         first, last = start - O, width - P
         xs = np.linspace(first, last, max(1, int(np.ceil((last - first) / (P - O))) + 1)).round().astype(int)
-        _fill(out, have, src, deco, xs, ys, P, O, rng, used, hold=hold)
+        _fill(out, have, src, deco, xs, ys, P, O, rng, used, hold=hold, most=most)
 
     onward(out, have, src, deco, c0 + w, used, hold)
     # the left end: the same, in the picture seen in a mirror, then turned
@@ -738,7 +798,7 @@ def refine(mid: str) -> dict[str, np.ndarray]:
         if mid in CORNERS:
             wide = corners(quilt(f, deco, W, _seed(mid), share), f, st["deco"])
         else:
-            wide = fit(f, deco, W, _seed(mid), share)
+            wide = fit(f, deco, W, _seed(mid), share, TONE_MOST if number(path) >= TONE_MOST_FROM else None)
         big = cv2.resize(wide, (int(round(ASPECT * DEPTH_PX)), DEPTH_PX), interpolation=cv2.INTER_LANCZOS4)
         st["top"] = np.clip(big, 0, 1)
         return st
@@ -795,6 +855,17 @@ LOW = {
     "septarian": (lambda L, a, b, h, C: (C > 45) & (L > 60) & (b > 40), 0.3),
     "stormrock": (lambda L, a, b, h, C: (b < -12) & (L > 55), 0.35),
     "runestone": (lambda L, a, b, h, C: (b < -12) & (L > 55), 0.35),
+    "blazestone": _GLOW_CRACK,
+    "emberstone": _GLOW_CRACK,
+    "lavastone": _GLOW_CRACK,
+    "asteroidiron": _GLOW_CRACK,
+    "stormstone": (lambda L, a, b, h, C: (b < -12) & (L > 55), 0.35),
+    "stormore": (lambda L, a, b, h, C: (b < -12) & (L > 55), 0.35),
+    "lightningore": (lambda L, a, b, h, C: (b < -12) & (L > 55), 0.35),
+    "thunderstone": (lambda L, a, b, h, C: (b > 35) & (L > 60), 0.35),
+    "cursedstone": (lambda L, a, b, h, C: (a > 35) & (L > 45), 0.35),
+    "quakestone": _GLOW_CRACK,
+    "molten": _GLOW_CRACK,
 }
 # studs: the height's full range on a slab (its normal map's strength); a
 # brick's mortar is about this deep at the slab's scale (five bricks along it)

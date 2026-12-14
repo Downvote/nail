@@ -1,0 +1,463 @@
+"""Each material's maps for its cube (tools/slabs/cube.py), from its painted
+slab (request: "Make texture variations for uv maps of these cubes, with
+proper edge weathering/detail and centered details").
+
+Every face of a material's cube shows its own square of the slab's top,
+painted as the slab is (its colour, normal, roughness, metal and glow
+maps, so a cube is the same material as its slab), each square chosen so
+the top's details sit in the middle of the face rather than being cut by
+its edges: the top's busy parts (contrast at a feature's size, colours
+away from the top's own) are scored by how much of them a square holds in
+its middle against how much its border cuts, and the top, front and right
+faces take the three best squares that don't overlap much. The three
+faces nobody sees take the rest, mirrored.
+
+Then the cube is worn as a handled block would be, by kind: its edges
+(the rounded parts, reaching irregularly onto the faces, more at the
+corners) lighter and paler where rubbed (polished on metal, frosted on
+crystal, dusty on stone, bare on wood), with chips knocked out of them
+(stone and crystal most, metal least), a faint darkening just inside the
+wear, and the picture's own relief rubbed flatter there. The wear and the
+chips are 3D noise over the cube, so they run on unbroken where one face's
+square meets the next; on the very line where faces meet, every map goes
+to the cube's own worn colour (and a flat normal) so the faces' different
+squares join without a step.
+
+    python3 tools/slabs/cubepaint.py --jobs=4 [ids]   # assets/maps/cubes/Cube<Id>_<Map>.png + cubes.json
+    python3 tools/slabs/cubepaint.py --review ids     # tools/slabs/out/cube_review.png (rendered cubes)
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import zlib
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import block  # noqa: E402
+import cube  # noqa: E402
+
+ROOT = HERE.parents[1]
+SLABS = ROOT / "assets" / "maps" / "slabs"
+OUT = ROOT / "assets" / "maps" / "cubes"
+LEDGER = OUT / "cubes.json"
+KINDS = ("stone", "wood", "metal", "crystal")
+
+SQUARE = 0.94  # a seen face's square, as a share of the top's depth (room to centre it up and down)
+HIDDEN_SQUARE = 0.8
+MIDDLE = 0.2  # the middle a face's detail is wanted in, as a share of its square (Gaussian sigma)
+BORDER = 0.1  # the border band a square should not cut details with, as a share of it
+CUT_WEIGHT = 0.7  # how much cutting details at the border counts against a square
+OVERLAP = 1.6  # how much two faces showing the same part of the top counts against them
+FOCUS_CLEAR = 0.6  # how far (in sides) other faces' squares stay from the one with the feature drawn once
+SEAM = 0.025  # studs: the band either side of the line where faces meet that goes to the cube's own colour
+
+# by kind: how far the wear reaches (studs, before noise), how much lighter
+# and paler worn parts get, their roughness and metal change, how many chips,
+# how deep (studs), and how dark the band inside the wear goes
+WEAR = {
+    "stone": dict(reach=0.12, light=0.26, pale=0.4, rough=0.10, metal=0.0, chips=1.0, depth=0.02, grime=0.16),
+    "wood": dict(reach=0.1, light=0.2, pale=0.2, rough=-0.08, metal=0.0, chips=0.5, depth=0.014, grime=0.18),
+    "metal": dict(reach=0.1, light=0.28, pale=0.3, rough=-0.25, metal=0.3, chips=0.3, depth=0.008, grime=0.14),
+    "crystal": dict(reach=0.1, light=0.24, pale=0.35, rough=0.16, metal=0.0, chips=0.85, depth=0.016, grime=0.1),
+}
+CHIP_RIM = 0.3  # how much darker a chip's broken rim is than the face round it
+
+
+def stem(mid: str) -> str:
+    return mid[0].upper() + mid[1:]
+
+
+def _top_rect() -> tuple[int, int, int, int]:
+    cs, _ = block.build()
+    return next(c.rect for c in cs if c.name == "y+")
+
+
+TOP = _top_rect()  # x, y, w, h: the slab top's chart in its atlas (+x right, +z down)
+
+
+def _read(path: Path, colour: bool) -> np.ndarray:
+    im = Image.open(path).convert("RGB" if colour else "L")
+    return np.asarray(im, np.float32) / 255
+
+
+def slab_top(mid: str) -> dict[str, np.ndarray]:
+    """The painted slab's maps, cut to its top."""
+    info = json.loads((SLABS / "slabs.json").read_text())[mid]
+    x, y, w, h = TOP
+    maps = {}
+    for m in info["maps"]:
+        a = _read(SLABS / f"Slab{stem(mid)}_{m}.png", m in ("Color", "Normal"))
+        maps[m] = a[y:y + h, x:x + w].copy()
+    return maps
+
+
+# --------------------------------------------------------------------- squares
+
+
+def busy(colour: np.ndarray) -> np.ndarray:
+    """How much of a detail each texel of the top is (0..1)."""
+    lab = cv2.cvtColor(colour, cv2.COLOR_RGB2LAB)
+    L = lab[..., 0] / 100
+    dog = np.abs(cv2.GaussianBlur(L, (0, 0), 2.5) - cv2.GaussianBlur(L, (0, 0), 12))
+    ab = lab[..., 1:]
+    away = np.linalg.norm(ab - np.median(ab.reshape(-1, 2), 0), axis=-1) / 40 + np.abs(L - np.median(L)) * 1.2
+    # colours the top holds little of: what is drawn once (a crest, a flower) rather than all over
+    bins = (np.clip(L * 10, 0, 9).astype(np.int32) * 400 + np.clip((ab[..., 0] + 100) / 10, 0, 19).astype(np.int32) * 20
+            + np.clip((ab[..., 1] + 100) / 10, 0, 19).astype(np.int32))
+    freq = np.bincount(bins.ravel(), minlength=4000).astype(np.float32) / bins.size
+    rare = -np.log(np.maximum(freq[bins], 1e-6))
+    rare = np.clip((rare - np.median(rare)) / max(float(np.quantile(rare, 0.98) - np.median(rare)), 1e-4), 0, 1)
+    s = cv2.GaussianBlur(dog / max(float(np.quantile(dog, 0.97)), 1e-4), (0, 0), 6) * 0.35 \
+        + cv2.GaussianBlur(away / max(float(np.quantile(away, 0.97)), 1e-4), (0, 0), 8) * 0.25 \
+        + cv2.GaussianBlur(rare, (0, 0), 10) * 0.4
+    s = np.clip(s, 0, 1.5) ** 2
+    return s.astype(np.float32)
+
+
+def scores(s: np.ndarray, side: int) -> np.ndarray:
+    """For a square of `side` centred on each texel: the details it holds in
+    its middle, less those its border cuts (centres too near the top's
+    edges score -inf)."""
+    r = np.arange(side) - (side - 1) / 2
+    gx, gy = np.meshgrid(r, r)
+    middle = np.exp(-(gx**2 + gy**2) / (2 * (MIDDLE * side) ** 2))
+    middle /= middle.sum()
+    m = np.maximum(np.abs(gx), np.abs(gy))
+    ring = (m > side / 2 * (1 - 2 * BORDER)).astype(np.float32)
+    ring /= ring.sum()
+    sc = cv2.filter2D(s, -1, middle.astype(np.float32), borderType=cv2.BORDER_CONSTANT) \
+        - CUT_WEIGHT * cv2.filter2D(s, -1, ring, borderType=cv2.BORDER_CONSTANT)
+    h, w = s.shape
+    out = np.full_like(sc, -np.inf)
+    a = side // 2
+    out[a:h - (side - a) + 1, a:w - (side - a) + 1] = sc[a:h - (side - a) + 1, a:w - (side - a) + 1]
+    return out
+
+
+def squares(colour: np.ndarray, seed: int, focus: tuple[float, float] | None = None
+            ) -> dict[str, tuple[float, float, int, bool, bool]]:
+    """Per face: its square's centre (x, y texels of the top), side, and
+    whether it is mirrored across (x) and up and down (y). `focus`: where
+    the top's one drawn feature is (texels), which the top face is centred on."""
+    h, w = colour.shape[:2]
+    s = busy(colour)
+    side = int(round(SQUARE * h))
+    sc = scores(s, side)
+    if not np.isfinite(sc).any():
+        sc = np.zeros_like(sc)
+    out: dict[str, tuple[float, float, int, bool, bool]] = {}
+    taken: list[tuple[float, int]] = []
+    xs = np.arange(w)[None, :]
+    span = float(np.nanmax(np.where(np.isfinite(sc), sc, np.nan)) - np.nanmin(np.where(np.isfinite(sc), sc, np.nan)))
+    seen = list(cube.SEEN)
+    if focus is not None:
+        a = side / 2
+        fx_, fy_ = float(np.clip(focus[0], a, w - a)), float(np.clip(focus[1], a, h - a))
+        out[seen.pop(0)] = (fx_, fy_, side, False, False)
+        taken.append((fx_, side))
+    for face in seen:
+        pen = np.zeros((1, w), np.float32)
+        for cx, sd in taken:
+            pen = pen + np.clip(1 - np.abs(xs - cx) / sd, 0, 1)
+        c = sc - OVERLAP * max(span, 1e-6) * pen
+        if focus is not None:
+            # the feature drawn once is the front's: the others keep well clear of it
+            c = np.where(np.abs(xs - out[cube.SEEN[0]][0]) < FOCUS_CLEAR * side, -np.inf, c)
+            if not np.isfinite(c).any():
+                c = sc - OVERLAP * max(span, 1e-6) * pen
+        y, x = np.unravel_index(int(np.argmax(c)), c.shape)
+        out[face] = (float(x), float(y), side, False, False)
+        taken.append((float(x), side))
+    rng = np.random.default_rng(seed)
+    hs = int(round(HIDDEN_SQUARE * h))
+    for i, face in enumerate(f for f in cube.FACES if f not in cube.SEEN):
+        x = hs / 2 + (w - hs) * (0.15 + 0.35 * i + 0.1 * rng.random())
+        out[face] = (float(x), h / 2, hs, bool(i % 2 == 0), bool(i == 1))
+    return out
+
+
+def _once_centre(mid: str) -> tuple[float, float] | None:
+    """Where a drawn material's feature drawn once (sheet70.ONCE: its
+    biggest box) sits on its top, as fractions of the top (x right, y the
+    top's depth, +z down)."""
+    import sheet70
+
+    boxes = sheet70.ONCE.get(mid)
+    if not boxes or mid not in sheet70.drawn():
+        return None
+    x0, y0, x1, y1 = max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    path, j = sheet70.drawn()[mid]
+    hh, ww = sheet70.face(path, j).shape[:2]
+    W = int(round(sheet70.ASPECT * hh))
+    cx = (x0 + x1) / 2 * ww
+    cx = cx + (W - ww) // 2 if W > ww else cx - (ww - W) // 2
+    return cx / W, (y0 + y1) / 2
+
+
+def focus(mid: str) -> tuple[float, float] | None:
+    """Where on the slab's top chart (texels) its feature drawn once is: a
+    drawn material's own, or the one a variant shows of the top it is made
+    from (through its flip and crop)."""
+    import variants
+
+    f = _once_centre(mid)
+    if f is None and variants.planned(mid):
+        p = variants.plan()[mid]
+        g = _once_centre(p["sources"][0])
+        if g is not None:
+            v = p["view"]
+            x, y = (1 - g[0] if v["flip_x"] else g[0]), (1 - g[1] if v["flip_z"] else g[1])
+            z = v["zoom"]
+            x, y = (x - (1 - z) * v["u"]) / z, (y - (1 - z) * v["v"]) / z
+            if 0.05 < x < 0.95 and 0.05 < y < 0.95:
+                f = (x, y)
+    if f is None:
+        return None
+    _, _, w, h = TOP
+    # the chart is the flat top, inside the chamfers (sheetpaint lays the top over the whole block)
+    L, D, c = 7.92, 3.28, 0.06
+    return (f[0] * L - c) / (L - 2 * c) * w, (f[1] * D - c) / (D - 2 * c) * h
+
+
+# ----------------------------------------------------------------------- noise
+
+
+def _hash(ix, iy, iz, seed):
+    h = (ix.astype(np.int64) * 73856093) ^ (iy.astype(np.int64) * 19349663) ^ (iz.astype(np.int64) * 83492791) \
+        ^ (seed * 2654435761)
+    h = (h ^ (h >> 13)) * 1274126177
+    h = h ^ (h >> 16)
+    return (h & 0xFFFF).astype(np.float32) / 65535.0
+
+
+def noise(p: np.ndarray, freq: float, seed: int) -> np.ndarray:
+    """Value noise (0..1) over 3D points p (studs), `freq` cells per stud."""
+    q = p * freq
+    i = np.floor(q).astype(np.int64)
+    f = q - i
+    f = f * f * (3 - 2 * f)
+    out = np.zeros(p.shape[:-1], np.float32)
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                w = (f[..., 0] if dx else 1 - f[..., 0]) * (f[..., 1] if dy else 1 - f[..., 1]) \
+                    * (f[..., 2] if dz else 1 - f[..., 2])
+                out += w * _hash(i[..., 0] + dx, i[..., 1] + dy, i[..., 2] + dz, seed)
+    return out
+
+
+def fbm(p: np.ndarray, freq: float, seed: int, octaves: int = 3) -> np.ndarray:
+    total, amp, norm = np.zeros(p.shape[:-1], np.float32), 1.0, 0.0
+    for o in range(octaves):
+        total += amp * noise(p, freq * 2**o, seed + 17 * o)
+        norm += amp
+        amp *= 0.5
+    return total / norm
+
+
+def smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# ------------------------------------------------------------------------ wear
+
+
+def _lab(rgb: np.ndarray) -> np.ndarray:
+    return cv2.cvtColor(np.clip(rgb, 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB)
+
+
+def _rgb(lab: np.ndarray) -> np.ndarray:
+    return np.clip(cv2.cvtColor(lab.astype(np.float32), cv2.COLOR_LAB2RGB), 0, 1)
+
+
+def worn(rgb: np.ndarray, w: dict) -> np.ndarray:
+    """A colour as rubbed: lighter and paler."""
+    lab = _lab(rgb)
+    lab[..., 0] = lab[..., 0] + w["light"] * (100 - lab[..., 0])
+    lab[..., 1:] *= 1 - w["pale"]
+    return _rgb(lab)
+
+
+def _cell_grid(size: int) -> tuple[np.ndarray, np.ndarray]:
+    """Each texel of a face's cell: its texture coordinates (-1..1, the
+    gutter held at the face's edge)."""
+    g = cube.gutter(size)
+    t = (np.arange(size) + 0.5 - g) / (size - 2 * g) * 2 - 1
+    t = np.clip(t, -1, 1)
+    return np.meshgrid(t, t, indexing="xy")
+
+
+def _sample(img: np.ndarray, sx: np.ndarray, sy: np.ndarray) -> np.ndarray:
+    return cv2.remap(img, sx.astype(np.float32), sy.astype(np.float32), cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_REFLECT)
+
+
+def paint(mid: str, kind: str) -> tuple[dict[str, np.ndarray], dict]:
+    """A material's cube maps (ATLAS square) and what they hold."""
+    info = json.loads((SLABS / "slabs.json").read_text())[mid]
+    top = slab_top(mid)
+    seed = zlib.crc32(mid.encode()) & 0x7FFFFFFF
+    w = WEAR.get(kind, WEAR["stone"])
+    sq = squares(top["Color"], seed, focus(mid))
+    N = cube.ATLAS
+    has_metal = "Metalness" in top
+    has_glow = "Emissive" in top and info["strength"] > 0
+    colour = np.zeros((N, N, 3), np.float32)
+    normal = np.zeros((N, N, 3), np.float32)
+    normal[..., 2] = 1
+    rough = np.ones((N, N), np.float32)
+    metal = np.zeros((N, N), np.float32)
+    glow = np.zeros((N, N), np.float32)
+    # the cube's own worn colour, roughness and metal, that every face goes to where faces meet
+    base = np.median(top["Color"].reshape(-1, 3), 0)[None, None]
+    seam_colour = worn(base, w)[0, 0]
+    seam_rough = float(np.clip(np.median(top["Roughness"]) + w["rough"], 0.05, 1))
+    seam_metal = float(np.clip(np.median(top["Metalness"]) + w["metal"], 0, 1)) if has_metal else 0.0
+    for face, (_, _, _, (x0, y0, size)) in cube.FACES.items():
+        qx, qy = _cell_grid(size)
+        cx, cy, side, fx, fy = sq[face]
+        ux = -qx if fx else qx
+        uy = -qy if fy else qy
+        sx, sy = cx + ux * side / 2, cy + uy * side / 2
+        c = _sample(top["Color"], sx, sy)
+        nm = _sample(top["Normal"], sx, sy) * 2 - 1
+        if fx:
+            nm[..., 0] = -nm[..., 0]
+        if fy:
+            nm[..., 1] = -nm[..., 1]
+        r = _sample(top["Roughness"], sx, sy)
+        m = _sample(top["Metalness"], sx, sy) if has_metal else np.zeros_like(r)
+        e = _sample(top["Emissive"], sx, sy) if has_glow else np.zeros_like(r)
+        P, _ = cube.surface(face, qx, qy)
+        g = cube.edge_distance(qx, qy)
+        # wear: reaching irregularly in from the edges, more at the corners (g is soft there)
+        reach = w["reach"] * (0.35 + 1.3 * fbm(P, 3.0, seed))
+        wear = smooth(reach, reach * 0.35, g) * (0.65 + 0.35 * fbm(P, 11.0, seed + 5))
+        # chips: knocked out near the edges
+        chip_n = fbm(P, 5.0, seed + 11, 2)
+        near = smooth(w["reach"] * 2.4, w["reach"] * 0.6, g)
+        chip = smooth(1 - 0.4 * w["chips"], 1 - 0.35 * w["chips"], chip_n) * near
+        # a faint darkening just inside the wear
+        band = smooth(reach * 0.9, reach * 1.6, g) * smooth(reach * 3.2, reach * 1.8, g)
+        grime = w["grime"] * band * (0.5 + fbm(P, 5.0, seed + 23, 2))
+        c = c * (1 - grime[..., None])
+        c = c + (worn(c, w) - c) * wear[..., None]
+        # inside a chip: the material broken fresh (lighter, rougher), a step down
+        fresh = worn(c, {"light": w["light"] * 0.6, "pale": w["pale"] * 0.5})
+        if kind == "metal":
+            fresh = c * 0.82
+        c = c + (fresh - c) * (chip * 0.8)[..., None]
+        # and its broken rim darker, so a chip reads as knocked out
+        rim = np.clip(np.hypot(*np.gradient(chip)) * 6, 0, 1)
+        c = c * (1 - CHIP_RIM * rim[..., None])
+        r = np.clip(r + w["rough"] * wear + 0.15 * chip * (0 if kind == "metal" else 1), 0.04, 1)
+        if has_metal:
+            m = np.clip(m + w["metal"] * wear * (m > 0.2), 0, 1)
+        # the picture's relief rubbed flatter where worn, the chips' steps added
+        size_px = (size - 2 * cube.gutter(size)) / cube.SIDE  # texels per stud, about
+        hgt = -w["depth"] * chip
+        gy_, gx_ = np.gradient(hgt * size_px)
+        slope_x = nm[..., 0] / np.maximum(nm[..., 2], 0.2) * (1 - 0.6 * wear) - gx_
+        slope_y = nm[..., 1] / np.maximum(nm[..., 2], 0.2) * (1 - 0.6 * wear) + gy_
+        # where faces meet: the cube's own colour, flat
+        s = smooth(SEAM, 0.0, g)
+        c = c + (seam_colour - c) * s[..., None]
+        r = r + (seam_rough - r) * s
+        m = m + (seam_metal - m) * s
+        e = e * (1 - s)
+        slope_x, slope_y = slope_x * (1 - s), slope_y * (1 - s)
+        n = np.stack([slope_x, slope_y, np.ones_like(slope_x)], -1)
+        n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        sl = np.s_[y0:y0 + size, x0:x0 + size]
+        colour[sl], normal[sl], rough[sl], metal[sl], glow[sl] = c, n, r, m, e
+    maps = {"Color": colour, "Normal": normal * 0.5 + 0.5, "Roughness": rough}
+    if has_metal and metal.max() > 0.01:
+        maps["Metalness"] = metal
+    if has_glow:
+        maps["Emissive"] = glow
+    entry = {"maps": sorted(maps), "tint": info["tint"], "strength": info["strength"] if has_glow else 0.0,
+             "squares": {f: [round(v[0], 1), round(v[1], 1), v[2], v[3], v[4]] for f, v in sq.items()}}
+    return maps, entry
+
+
+def save(mid: str, maps: dict[str, np.ndarray]) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for m, a in maps.items():
+        img = Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8))
+        img.save(OUT / f"Cube{stem(mid)}_{m}.png", optimize=False, compress_level=6)
+
+
+# ---------------------------------------------------------------------- review
+
+VIEW_YAW, VIEW_PITCH = 38.0, 30.0  # the menus' view (Client.Forge): from above the front right
+
+
+def render(maps: dict[str, np.ndarray], entry: dict, size: int = 320) -> np.ndarray:
+    import preview
+
+    p, t, vn = cube.triangles()
+    yaw, pitch = np.radians(VIEW_YAW), np.radians(VIEW_PITCH)
+    eye = np.array([np.sin(yaw) * np.cos(pitch), np.sin(pitch), np.cos(yaw) * np.cos(pitch)]) * 9.5
+    tid, bary = preview.raster(p, eye, np.zeros(3), size, size, fov=19)
+    tri_n, tri_T, tri_B = preview.frames(p, t)
+    m = {k: v.astype(np.float64) for k, v in maps.items()}
+    m.setdefault("Metalness", np.zeros(maps["Roughness"].shape))
+    return preview.shade(m, entry, p, t, tri_n, tri_T, tri_B, tid, bary, eye, vn=vn)
+
+
+def review(ids: list[str], path: Path) -> None:
+    import variants
+
+    mats = variants.materials()
+    cols, S = 4, 300
+    rows = (len(ids) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * S, rows * (S + 16)), (16, 14, 18))
+    d = ImageDraw.Draw(sheet)
+    for i, mid in enumerate(ids):
+        maps, entry = paint(mid, mats[mid]["kind"])
+        img = render(maps, entry, S)
+        x, y = (i % cols) * S, (i // cols) * (S + 16)
+        sheet.paste(Image.fromarray((img * 255).astype(np.uint8)), (x, y + 16))
+        d.text((x + 4, y + 2), f"{mats[mid]['name']} ({mats[mid]['kind']})", fill=(235, 235, 235))
+        print(mid, flush=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path)
+    print("review:", path)
+
+
+def _one(mid: str) -> tuple[str, dict]:
+    import variants
+
+    maps, entry = paint(mid, variants.materials()[mid]["kind"])
+    save(mid, maps)
+    return mid, entry
+
+
+def main() -> None:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--review" in sys.argv:
+        review(args, HERE / "out" / "cube_review.png")
+        return
+    ids = args or sorted(json.loads((SLABS / "slabs.json").read_text()))
+    jobs = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--jobs=")), 3)
+    ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
+    import multiprocessing as mp
+
+    with mp.get_context("fork").Pool(jobs) as pool:
+        for mid, entry in pool.imap_unordered(_one, ids):
+            ledger[mid] = entry
+            print(mid, "ok", flush=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(dict(sorted(ledger.items())), indent=1) + "\n")
+
+
+if __name__ == "__main__":
+    main()

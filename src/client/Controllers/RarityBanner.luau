@@ -236,7 +236,7 @@ local function build(material: MaterialDef): Shown
 
 	-- the slab, the name, the divider
 	local x = L.padLeft
-	local slab = Forge.showSlab(material, L.slabW / L.slabH, {
+	local slab = Forge.showCube(material, L.slabW / L.slabH, {
 		Position = UDim2.fromOffset(x, (H - L.slabH) / 2),
 		Size = UDim2.fromOffset(L.slabW, L.slabH),
 		ZIndex = 7,

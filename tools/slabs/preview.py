@@ -113,7 +113,8 @@ def load(name: str) -> tuple[dict[str, np.ndarray], dict]:
     return maps, info
 
 
-def shade(maps, info, p, uv, tri_n, tri_T, tri_B, tid, bary, eye) -> np.ndarray:
+def shade(maps, info, p, uv, tri_n, tri_T, tri_B, tid, bary, eye, vn=None) -> np.ndarray:
+    """vn: a normal at each corner (T, 3, 3) for smooth shading, else flat."""
     H, W = tid.shape
     out = np.zeros((H, W, 3))
     # backdrop: a dim floor-to-sky gradient
@@ -124,7 +125,15 @@ def shade(maps, info, p, uv, tri_n, tri_T, tri_B, tid, bary, eye) -> np.ndarray:
     pos = np.einsum("kj,kjc->kc", w, p[t])
     tuv = np.einsum("kj,kjc->kc", w, uv[t])
     nm = sample(maps["Normal"], tuv) * 2 - 1
-    n = nm[:, 0:1] * tri_T[t] + nm[:, 1:2] * tri_B[t] + nm[:, 2:3] * tri_n[t]
+    gn, gT, gB = tri_n[t], tri_T[t], tri_B[t]
+    if vn is not None:
+        gn = np.einsum("kj,kjc->kc", w, vn[t])
+        gn /= np.linalg.norm(gn, axis=1, keepdims=True)
+        gT = gT - gn * np.sum(gT * gn, 1, keepdims=True)
+        gT /= np.linalg.norm(gT, axis=1, keepdims=True)
+        gB = gB - gn * np.sum(gB * gn, 1, keepdims=True)
+        gB /= np.linalg.norm(gB, axis=1, keepdims=True)
+    n = nm[:, 0:1] * gT + nm[:, 1:2] * gB + nm[:, 2:3] * gn
     n /= np.linalg.norm(n, axis=1, keepdims=True)
     c = sample(maps["Color"], tuv)
     r = sample(maps["Roughness"], tuv)

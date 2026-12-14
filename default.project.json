@@ -17,6 +17,9 @@
       },
       "SocketLooks": {
         "$path": "assets/sockets"
+      },
+      "CubeLooks": {
+        "$path": "assets/cubes"
       }
     },
     "ServerScriptService": {

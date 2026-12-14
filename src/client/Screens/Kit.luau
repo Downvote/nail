@@ -497,10 +497,10 @@ function Kit.tag(
 end
 
 ---------------------------------------------------------------------------
--- Slabs
+-- Material cubes (in the holders the slabs had)
 ---------------------------------------------------------------------------
--- Shows a part's slab (Forge.showSlab) filling `holder`, unless it already
--- does; nil clears it.
+-- Shows a part's material as its cube (Forge.showCube) filling `holder`,
+-- unless it already does; nil clears it.
 function Kit.slab(holder: Frame, key: string?, aspect: number)
 	local material = if key then Parts.parse(key) else nil
 	local id = if material then material.id else ""
@@ -510,7 +510,7 @@ function Kit.slab(holder: Frame, key: string?, aspect: number)
 	holder:SetAttribute("Slab", id)
 	holder:ClearAllChildren()
 	if material then
-		Forge.showSlab(material, aspect, {
+		Forge.showCube(material, aspect, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),

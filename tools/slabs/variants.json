@@ -1,0 +1,6735 @@
+{
+ "slime": {
+  "mode": "recolour",
+  "sources": [
+   "shell"
+  ],
+  "color": "#7ACC3A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.942,
+   "u": 0.25,
+   "v": 0.646
+  }
+ },
+ "rosegold": {
+  "mode": "recolour",
+  "sources": [
+   "hoardgold"
+  ],
+  "color": "#D8988A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.991,
+   "u": 0.989,
+   "v": 0.402
+  }
+ },
+ "geode": {
+  "mode": "recolour",
+  "sources": [
+   "granite"
+  ],
+  "color": "#7A6A8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.996,
+   "u": 0.057,
+   "v": 0.732
+  }
+ },
+ "ruinstone": {
+  "mode": "recolour",
+  "sources": [
+   "timewornrelic"
+  ],
+  "color": "#A09A88",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.966,
+   "u": 0.5,
+   "v": 0.866
+  }
+ },
+ "purpleheart": {
+  "mode": "recolour",
+  "sources": [
+   "witchwood"
+  ],
+  "color": "#7A3A6A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.946,
+   "u": 0.182,
+   "v": 0.61
+  }
+ },
+ "petrifiedwood": {
+  "mode": "recolour",
+  "sources": [
+   "livingrock"
+  ],
+  "color": "#9A7A6A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.829,
+   "u": 0.625,
+   "v": 0.476
+  }
+ },
+ "tigerseye": {
+  "mode": "recolour",
+  "sources": [
+   "topaz"
+  ],
+  "color": "#B8842A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.951,
+   "u": 0.67,
+   "v": 0.805
+  }
+ },
+ "blossomwood": {
+  "mode": "recolour",
+  "sources": [
+   "wisteriabough"
+  ],
+  "color": "#F2A6B8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.882,
+   "u": 0.045,
+   "v": 0.024
+  }
+ },
+ "thornwood": {
+  "mode": "variation",
+  "sources": [
+   "mandrakeroot"
+  ],
+  "color": "#5A3A2A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.957,
+   "u": 0.0,
+   "v": 0.854
+  }
+ },
+ "funguswood": {
+  "mode": "variation",
+  "sources": [
+   "fairywood"
+  ],
+  "color": "#6A5A7A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.908,
+   "u": 0.239,
+   "v": 0.061
+  }
+ },
+ "honeycomb": {
+  "mode": "recolour",
+  "sources": [
+   "amberwood"
+  ],
+  "color": "#E8A830",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.949,
+   "u": 0.693,
+   "v": 0.829
+  }
+ },
+ "sapphire": {
+  "mode": "recolour",
+  "sources": [
+   "tanzanite"
+  ],
+  "color": "#2F62E0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.865,
+   "u": 0.795,
+   "v": 0.366
+  }
+ },
+ "mushroomwood": {
+  "mode": "recolour",
+  "sources": [
+   "goldenwood"
+  ],
+  "color": "#C04A3A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.857,
+   "u": 0.011,
+   "v": 0.561
+  }
+ },
+ "rootwood": {
+  "mode": "variation",
+  "sources": [
+   "vinewood"
+  ],
+  "color": "#6A4A2A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.921,
+   "u": 0.955,
+   "v": 0.037
+  }
+ },
+ "twistedvine": {
+  "mode": "recolour",
+  "sources": [
+   "mosswood"
+  ],
+  "color": "#5A7A3A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.846,
+   "u": 0.693,
+   "v": 0.049
+  }
+ },
+ "tektite": {
+  "mode": "recolour",
+  "sources": [
+   "malachite"
+  ],
+  "color": "#2E3A2A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.871,
+   "u": 0.784,
+   "v": 0.085
+  }
+ },
+ "ruby": {
+  "mode": "recolour",
+  "sources": [
+   "crownruby"
+  ],
+  "color": "#D8283C",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.998,
+   "u": 0.682,
+   "v": 0.146
+  }
+ },
+ "flowerstone": {
+  "mode": "recolour",
+  "sources": [
+   "mossstone"
+  ],
+  "color": "#C8B8C0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.846,
+   "u": 0.25,
+   "v": 0.902
+  }
+ },
+ "lodestone": {
+  "mode": "variation",
+  "sources": [
+   "basalt"
+  ],
+  "color": "#3A3A40",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.916,
+   "u": 0.705,
+   "v": 0.317
+  }
+ },
+ "gearplate": {
+  "mode": "variation",
+  "sources": [
+   "plating"
+  ],
+  "color": "#6A6460",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.927,
+   "u": 0.875,
+   "v": 0.402
+  }
+ },
+ "carbonfiber": {
+  "mode": "variation",
+  "sources": [
+   "obsidianmetal"
+  ],
+  "color": "#2A2C30",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.972,
+   "u": 0.25,
+   "v": 0.207
+  }
+ },
+ "machinealloy": {
+  "mode": "variation",
+  "sources": [
+   "titanium"
+  ],
+  "color": "#8A9098",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.837,
+   "u": 0.455,
+   "v": 0.5
+  }
+ },
+ "fulgurite": {
+  "mode": "recolour",
+  "sources": [
+   "tempestglass"
+  ],
+  "color": "#B8A88A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.955,
+   "u": 0.909,
+   "v": 0.183
+  }
+ },
+ "damascus": {
+  "mode": "variation",
+  "sources": [
+   "silver"
+  ],
+  "color": "#8C909B",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.987,
+   "u": 0.807,
+   "v": 0.134
+  }
+ },
+ "clearcrystal": {
+  "mode": "recolour",
+  "sources": [
+   "prism"
+  ],
+  "color": "#C8E0F8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.942,
+   "u": 0.42,
+   "v": 0.256
+  }
+ },
+ "froststone": {
+  "mode": "variation",
+  "sources": [
+   "hailstone"
+  ],
+  "color": "#9AC8E8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.908,
+   "u": 0.307,
+   "v": 0.476
+  }
+ },
+ "thunderegg": {
+  "mode": "recolour",
+  "sources": [
+   "stormrock"
+  ],
+  "color": "#9A7A68",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.829,
+   "u": 0.011,
+   "v": 0.28
+  }
+ },
+ "oceanstone": {
+  "mode": "variation",
+  "sources": [
+   "sirentear"
+  ],
+  "color": "#2A7AB8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.981,
+   "u": 0.17,
+   "v": 0.866
+  }
+ },
+ "wyrmeye": {
+  "mode": "recolour",
+  "sources": [
+   "peridot"
+  ],
+  "color": "#D89A2A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.852,
+   "u": 0.58,
+   "v": 0.915
+  }
+ },
+ "celestialcrystal": {
+  "mode": "recolour",
+  "sources": [
+   "manacrystal"
+  ],
+  "color": "#5A6AE8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.946,
+   "u": 0.398,
+   "v": 0.512
+  }
+ },
+ "starwyrmscale": {
+  "mode": "blend",
+  "sources": [
+   "serpentscale",
+   "meteor"
+  ],
+  "color": "#1E3A5E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.989,
+   "u": 0.318,
+   "v": 0.171
+  }
+ },
+ "soulsteel": {
+  "mode": "variation",
+  "sources": [
+   "oathsteel"
+  ],
+  "color": "#3A4A5A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.942,
+   "u": 0.636,
+   "v": 0.207
+  }
+ },
+ "yesterwood": {
+  "mode": "variation",
+  "sources": [
+   "ancientwood"
+  ],
+  "color": "#8A6A4E",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.936,
+   "u": 0.42,
+   "v": 0.878
+  }
+ },
+ "sundialstone": {
+  "mode": "variation",
+  "sources": [
+   "limestone"
+  ],
+  "color": "#C8B48A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.829,
+   "u": 0.0,
+   "v": 0.11
+  }
+ },
+ "dreamcrystal": {
+  "mode": "variation",
+  "sources": [
+   "prism"
+  ],
+  "color": "#E8B8F0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.848,
+   "u": 0.148,
+   "v": 0.841
+  }
+ },
+ "clockworkbrass": {
+  "mode": "recolour",
+  "sources": [
+   "clockbrass"
+  ],
+  "color": "#C89A3E",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.948,
+   "u": 0.909,
+   "v": 0.524
+  }
+ },
+ "chaoscrystal": {
+  "mode": "recolour",
+  "sources": [
+   "cluster"
+  ],
+  "color": "#C82A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.972,
+   "u": 0.909,
+   "v": 0.878
+  }
+ },
+ "echostone": {
+  "mode": "recolour",
+  "sources": [
+   "spiritstone"
+  ],
+  "color": "#8A9AA0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.511,
+   "v": 0.61
+  }
+ },
+ "hexbark": {
+  "mode": "recolour",
+  "sources": [
+   "enchantedbark"
+  ],
+  "color": "#3A4A3A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.861,
+   "u": 0.909,
+   "v": 0.232
+  }
+ },
+ "timecrystal": {
+  "mode": "recolour",
+  "sources": [
+   "holycrystal"
+  ],
+  "color": "#C8A85A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.85,
+   "u": 0.83,
+   "v": 0.622
+  }
+ },
+ "hourglasssand": {
+  "mode": "blend",
+  "sources": [
+   "sandstone",
+   "everfrost"
+  ],
+  "color": "#E8C08A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.859,
+   "u": 0.625,
+   "v": 0.366
+  }
+ },
+ "astralsigil": {
+  "mode": "blend",
+  "sources": [
+   "abyssalstone",
+   "enchantedore"
+  ],
+  "color": "#3C2A70",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.964,
+   "u": 0.568,
+   "v": 0.927
+  }
+ },
+ "pillowstone": {
+  "mode": "variation",
+  "sources": [
+   "dreamstone"
+  ],
+  "color": "#C8C0D8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.857,
+   "u": 0.443,
+   "v": 0.524
+  }
+ },
+ "aeonoak": {
+  "mode": "recolour",
+  "sources": [
+   "oak"
+  ],
+  "color": "#6E5236",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 1.0,
+   "u": 0.898,
+   "v": 0.159
+  }
+ },
+ "aether": {
+  "mode": "recolour",
+  "sources": [
+   "windcrystal"
+  ],
+  "color": "#B8F0FF",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.955,
+   "u": 0.023,
+   "v": 0.11
+  }
+ },
+ "futurefossil": {
+  "mode": "recolour",
+  "sources": [
+   "marble"
+  ],
+  "color": "#A0A88A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.865,
+   "u": 0.523,
+   "v": 0.988
+  }
+ },
+ "voidwood": {
+  "mode": "variation",
+  "sources": [
+   "ebonwood"
+  ],
+  "color": "#2A1A3A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.867,
+   "u": 0.795,
+   "v": 0.549
+  }
+ },
+ "miragecopper": {
+  "mode": "variation",
+  "sources": [
+   "copper"
+  ],
+  "color": "#D0784A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.865,
+   "u": 0.114,
+   "v": 0.878
+  }
+ },
+ "snowglobe": {
+  "mode": "recolour",
+  "sources": [
+   "ice"
+  ],
+  "color": "#A8D0E8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.878,
+   "u": 0.909,
+   "v": 0.585
+  }
+ },
+ "cosmicalloy": {
+  "mode": "recolour",
+  "sources": [
+   "astralalloy"
+  ],
+  "color": "#3A2A7A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.837,
+   "u": 0.125,
+   "v": 0.232
+  }
+ },
+ "midnightgarnet": {
+  "mode": "variation",
+  "sources": [
+   "stargarnet"
+  ],
+  "color": "#7A1A34",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.923,
+   "u": 0.807,
+   "v": 0.317
+  }
+ },
+ "stardust": {
+  "mode": "blend",
+  "sources": [
+   "moonrock",
+   "meteor"
+  ],
+  "color": "#4C3C8E",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.839,
+   "u": 0.568,
+   "v": 0.78
+  }
+ },
+ "sunscarab": {
+  "mode": "recolour",
+  "sources": [
+   "mammothtusk"
+  ],
+  "color": "#7E9A2E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.902,
+   "u": 0.5,
+   "v": 0.902
+  }
+ },
+ "wishbone": {
+  "mode": "variation",
+  "sources": [
+   "bone"
+  ],
+  "color": "#E8D6B0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.955,
+   "u": 0.432,
+   "v": 0.159
+  }
+ },
+ "cometcrystal": {
+  "mode": "variation",
+  "sources": [
+   "frostcrystal"
+  ],
+  "color": "#5A9AE8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.932,
+   "u": 0.693,
+   "v": 0.463
+  }
+ },
+ "crescentsilver": {
+  "mode": "recolour",
+  "sources": [
+   "nickelsilver"
+  ],
+  "color": "#B8C4D8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.955,
+   "u": 0.148,
+   "v": 0.939
+  }
+ },
+ "dreamsheepwool": {
+  "mode": "blend",
+  "sources": [
+   "feather",
+   "dreamroot"
+  ],
+  "color": "#C8D4F0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.82,
+   "u": 0.136,
+   "v": 0.354
+  }
+ },
+ "nebulacrystal": {
+  "mode": "variation",
+  "sources": [
+   "lightning"
+  ],
+  "color": "#6A3AA8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.829,
+   "u": 0.5,
+   "v": 0.695
+  }
+ },
+ "frozenflame": {
+  "mode": "blend",
+  "sources": [
+   "flamecrystal",
+   "cometice"
+  ],
+  "color": "#F0A070",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.946,
+   "u": 0.057,
+   "v": 0.976
+  }
+ },
+ "celestial": {
+  "mode": "recolour",
+  "sources": [
+   "cometore"
+  ],
+  "color": "#3A3A8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.846,
+   "u": 0.955,
+   "v": 0.829
+  }
+ },
+ "lullabywillow": {
+  "mode": "recolour",
+  "sources": [
+   "willow"
+  ],
+  "color": "#5E8A8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.876,
+   "u": 0.955,
+   "v": 0.049
+  }
+ },
+ "nebulaore": {
+  "mode": "variation",
+  "sources": [
+   "abyssalscale"
+  ],
+  "color": "#2A1A4A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.908,
+   "u": 0.716,
+   "v": 0.841
+  }
+ },
+ "leystone": {
+  "mode": "recolour",
+  "sources": [
+   "glyphstone"
+  ],
+  "color": "#4A6A5A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.891,
+   "u": 0.545,
+   "v": 0.634
+  }
+ },
+ "galaxycrystal": {
+  "mode": "recolour",
+  "sources": [
+   "watercrystal"
+  ],
+  "color": "#3A2A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.942,
+   "u": 0.489,
+   "v": 0.22
+  }
+ },
+ "starsilk": {
+  "mode": "blend",
+  "sources": [
+   "anglerfishhide",
+   "asteroidiron"
+  ],
+  "color": "#2E4A7A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.957,
+   "u": 0.943,
+   "v": 0.293
+  }
+ },
+ "orrerybronze": {
+  "mode": "variation",
+  "sources": [
+   "bronze"
+  ],
+  "color": "#A86E34",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.863,
+   "u": 0.557,
+   "v": 0.207
+  }
+ },
+ "aurorastone": {
+  "mode": "variation",
+  "sources": [
+   "skyfallpebble"
+  ],
+  "color": "#2A4A5A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.887,
+   "u": 0.705,
+   "v": 0.561
+  }
+ },
+ "alchemygold": {
+  "mode": "blend",
+  "sources": [
+   "gold",
+   "enchantedore"
+  ],
+  "color": "#D8B848",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.934,
+   "u": 0.568,
+   "v": 0.354
+  }
+ },
+ "eclipsestone": {
+  "mode": "recolour",
+  "sources": [
+   "voidstone"
+  ],
+  "color": "#1A1A2A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.693,
+   "v": 0.598
+  }
+ },
+ "moontide": {
+  "mode": "blend",
+  "sources": [
+   "moonstone",
+   "seaglass"
+  ],
+  "color": "#2E6AB0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.981,
+   "u": 0.375,
+   "v": 0.073
+  }
+ },
+ "eternalember": {
+  "mode": "blend",
+  "sources": [
+   "blazestone",
+   "ancientwood"
+  ],
+  "color": "#8A2A1A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.987,
+   "u": 0.852,
+   "v": 0.951
+  }
+ },
+ "constellation": {
+  "mode": "recolour",
+  "sources": [
+   "zodiacstone"
+  ],
+  "color": "#1A2A5A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.835,
+   "u": 0.636,
+   "v": 0.939
+  }
+ },
+ "scryingstone": {
+  "mode": "variation",
+  "sources": [
+   "runestone"
+  ],
+  "color": "#5A5068",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.998,
+   "u": 0.17,
+   "v": 0.122
+  }
+ },
+ "planetarycore": {
+  "mode": "variation",
+  "sources": [
+   "martiansand"
+  ],
+  "color": "#C84A2A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.951,
+   "u": 0.557,
+   "v": 1.0
+  }
+ },
+ "reverieopal": {
+  "mode": "variation",
+  "sources": [
+   "opal"
+  ],
+  "color": "#F0D8E8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.955,
+   "u": 0.068,
+   "v": 0.78
+  }
+ },
+ "void": {
+  "mode": "recolour",
+  "sources": [
+   "blackopal"
+  ],
+  "color": "#2A0A4A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.943,
+   "v": 0.598
+  }
+ },
+ "daydreamberyl": {
+  "mode": "recolour",
+  "sources": [
+   "quartz"
+  ],
+  "color": "#E8E08A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.931,
+   "u": 0.114,
+   "v": 0.512
+  }
+ },
+ "blackhole": {
+  "mode": "recolour",
+  "sources": [
+   "blackopal"
+  ],
+  "color": "#0A0A14",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.912,
+   "u": 0.432,
+   "v": 0.585
+  }
+ },
+ "wardsteel": {
+  "mode": "variation",
+  "sources": [
+   "oathsteel"
+  ],
+  "color": "#4A5E7A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.534,
+   "v": 0.683
+  }
+ },
+ "magussapphire": {
+  "mode": "recolour",
+  "sources": [
+   "arcanecrystal"
+  ],
+  "color": "#2A4AC8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.85,
+   "u": 0.568,
+   "v": 0.085
+  }
+ },
+ "antimatter": {
+  "mode": "recolour",
+  "sources": [
+   "skyglass"
+  ],
+  "color": "#E8E0FF",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.916,
+   "u": 0.33,
+   "v": 0.549
+  }
+ },
+ "moonlantern": {
+  "mode": "variation",
+  "sources": [
+   "zebrawood"
+  ],
+  "color": "#8D4A2D",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.972,
+   "u": 0.568,
+   "v": 0.098
+  }
+ },
+ "supernova": {
+  "mode": "recolour",
+  "sources": [
+   "lavacrystal"
+  ],
+  "color": "#FF7A30",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.979,
+   "u": 0.386,
+   "v": 0.866
+  }
+ },
+ "moonmothwing": {
+  "mode": "blend",
+  "sources": [
+   "fur",
+   "moonrock"
+  ],
+  "color": "#A8D8A0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.917,
+   "u": 0.773,
+   "v": 0.293
+  }
+ },
+ "nightmareonyx": {
+  "mode": "blend",
+  "sources": [
+   "illusionstone",
+   "moonstone"
+  ],
+  "color": "#2E2236",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.899,
+   "u": 0.091,
+   "v": 0.39
+  }
+ },
+ "timelessamber": {
+  "mode": "variation",
+  "sources": [
+   "amber"
+  ],
+  "color": "#E89A2A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.919,
+   "u": 0.909,
+   "v": 0.073
+  }
+ },
+ "starbirch": {
+  "mode": "recolour",
+  "sources": [
+   "birch"
+  ],
+  "color": "#DCDCE8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.906,
+   "u": 0.841,
+   "v": 0.744
+  }
+ },
+ "starlight": {
+  "mode": "recolour",
+  "sources": [
+   "wishingcopper"
+  ],
+  "color": "#FFF2C8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.839,
+   "u": 0.58,
+   "v": 0.927
+  }
+ },
+ "realityshard": {
+  "mode": "variation",
+  "sources": [
+   "frostheart"
+  ],
+  "color": "#4A8AE8",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.966,
+   "u": 0.932,
+   "v": 0.354
+  }
+ },
+ "thunderorb": {
+  "mode": "recolour",
+  "sources": [
+   "balllightning"
+  ],
+  "color": "#5A5E7A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.987,
+   "u": 0.716,
+   "v": 0.573
+  }
+ },
+ "lodestardiamond": {
+  "mode": "recolour",
+  "sources": [
+   "diamond"
+  ],
+  "color": "#D8ECFF",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.874,
+   "u": 0.977,
+   "v": 0.927
+  }
+ },
+ "origincrystal": {
+  "mode": "recolour",
+  "sources": [
+   "lunar"
+  ],
+  "color": "#F8E8F8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.983,
+   "u": 0.159,
+   "v": 0.244
+  }
+ },
+ "sunspotstone": {
+  "mode": "recolour",
+  "sources": [
+   "solsticestone"
+  ],
+  "color": "#E86A1A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.917,
+   "u": 0.102,
+   "v": 0.805
+  }
+ },
+ "genesis": {
+  "mode": "recolour",
+  "sources": [
+   "eggshell"
+  ],
+  "color": "#E8C88A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.964,
+   "u": 0.727,
+   "v": 0.171
+  }
+ },
+ "zenithstone": {
+  "mode": "recolour",
+  "sources": [
+   "faeglass"
+  ],
+  "color": "#6AB8E8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.871,
+   "u": 0.295,
+   "v": 0.768
+  }
+ },
+ "equinoxstone": {
+  "mode": "variation",
+  "sources": [
+   "dunestone"
+  ],
+  "color": "#C88A6A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.872,
+   "u": 0.864,
+   "v": 0.427
+  }
+ },
+ "nebula": {
+  "mode": "recolour",
+  "sources": [
+   "aetherium"
+  ],
+  "color": "#6A2A9A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.983,
+   "u": 0.227,
+   "v": 0.573
+  }
+ },
+ "solarite": {
+  "mode": "recolour",
+  "sources": [
+   "aurumalloy"
+  ],
+  "color": "#F8B83A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.827,
+   "u": 0.977,
+   "v": 0.549
+  }
+ },
+ "strawberrymoon": {
+  "mode": "recolour",
+  "sources": [
+   "solsticestone"
+  ],
+  "color": "#E87A8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.974,
+   "u": 0.057,
+   "v": 0.671
+  }
+ },
+ "firmamentshard": {
+  "mode": "recolour",
+  "sources": [
+   "amethyst"
+  ],
+  "color": "#1E3A7A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.979,
+   "u": 0.682,
+   "v": 1.0
+  }
+ },
+ "astralstone": {
+  "mode": "recolour",
+  "sources": [
+   "abyssalstone"
+  ],
+  "color": "#3A3E8E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.835,
+   "u": 0.875,
+   "v": 0.89
+  }
+ },
+ "starmarble": {
+  "mode": "blend",
+  "sources": [
+   "marble",
+   "cometice"
+  ],
+  "color": "#2A8A9A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.857,
+   "u": 0.25,
+   "v": 0.963
+  }
+ },
+ "abyssalcore": {
+  "mode": "recolour",
+  "sources": [
+   "tourmaline"
+  ],
+  "color": "#4A0A3A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.948,
+   "u": 0.75,
+   "v": 0.561
+  }
+ },
+ "wishingstar": {
+  "mode": "recolour",
+  "sources": [
+   "sunstone"
+  ],
+  "color": "#F8D86A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.831,
+   "u": 0.0,
+   "v": 0.695
+  }
+ },
+ "heartwood": {
+  "mode": "variation",
+  "sources": [
+   "dryadbark"
+  ],
+  "color": "#8A5A2A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.884,
+   "u": 0.057,
+   "v": 0.22
+  }
+ },
+ "moondust": {
+  "mode": "blend",
+  "sources": [
+   "slate",
+   "moonrock"
+  ],
+  "color": "#B4B0AA",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.902,
+   "u": 0.318,
+   "v": 0.817
+  }
+ },
+ "regolith": {
+  "mode": "recolour",
+  "sources": [
+   "volcanicrock"
+  ],
+  "color": "#8A7A68",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.981,
+   "u": 0.239,
+   "v": 0.951
+  }
+ },
+ "craterwood": {
+  "mode": "variation",
+  "sources": [
+   "driftwood"
+  ],
+  "color": "#A49A90",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.989,
+   "u": 0.534,
+   "v": 0.744
+  }
+ },
+ "meteornickel": {
+  "mode": "variation",
+  "sources": [
+   "nickelsilver"
+  ],
+  "color": "#8C9098",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.966,
+   "u": 0.125,
+   "v": 0.232
+  }
+ },
+ "comaice": {
+  "mode": "recolour",
+  "sources": [
+   "hailstone"
+  ],
+  "color": "#B8D4E2",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.949,
+   "u": 0.295,
+   "v": 0.341
+  }
+ },
+ "tardigrade": {
+  "mode": "recolour",
+  "sources": [
+   "hide"
+  ],
+  "color": "#C4A484",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.88,
+   "u": 0.0,
+   "v": 0.354
+  }
+ },
+ "celestite": {
+  "mode": "recolour",
+  "sources": [
+   "luminite"
+  ],
+  "color": "#8EC4EA",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.893,
+   "u": 0.307,
+   "v": 0.805
+  }
+ },
+ "marebasalt": {
+  "mode": "blend",
+  "sources": [
+   "basalt",
+   "moonrock"
+  ],
+  "color": "#3E3C46",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.857,
+   "u": 0.92,
+   "v": 0.256
+  }
+ },
+ "asteroidrubble": {
+  "mode": "blend",
+  "sources": [
+   "magma",
+   "meteor"
+  ],
+  "color": "#6E5E50",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.854,
+   "u": 0.67,
+   "v": 0.159
+  }
+ },
+ "orbitalfoil": {
+  "mode": "recolour",
+  "sources": [
+   "brass"
+  ],
+  "color": "#D8A838",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.964,
+   "u": 0.0,
+   "v": 0.049
+  }
+ },
+ "sunspotmaple": {
+  "mode": "recolour",
+  "sources": [
+   "cherrywood"
+  ],
+  "color": "#C04A28",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.97,
+   "u": 0.602,
+   "v": 0.122
+  }
+ },
+ "redplanetrock": {
+  "mode": "recolour",
+  "sources": [
+   "fossil"
+  ],
+  "color": "#B5532E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.964,
+   "u": 0.875,
+   "v": 0.073
+  }
+ },
+ "nitrogenice": {
+  "mode": "recolour",
+  "sources": [
+   "ice"
+  ],
+  "color": "#E4BEC6",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.898,
+   "v": 0.512
+  }
+ },
+ "asteroidreef": {
+  "mode": "blend",
+  "sources": [
+   "coral",
+   "meteorite"
+  ],
+  "color": "#3AA89A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.859,
+   "u": 1.0,
+   "v": 0.5
+  }
+ },
+ "jovianagate": {
+  "mode": "recolour",
+  "sources": [
+   "fireopal"
+  ],
+  "color": "#D0905A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.861,
+   "u": 0.409,
+   "v": 0.963
+  }
+ },
+ "moonlet": {
+  "mode": "variation",
+  "sources": [
+   "lightstone"
+  ],
+  "color": "#C2B8AA",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.934,
+   "u": 0.318,
+   "v": 0.866
+  }
+ },
+ "icemoonfir": {
+  "mode": "variation",
+  "sources": [
+   "frostbirch"
+  ],
+  "color": "#8EAAB8",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.955,
+   "u": 0.477,
+   "v": 0.024
+  }
+ },
+ "impactbreccia": {
+  "mode": "variation",
+  "sources": [
+   "granite"
+  ],
+  "color": "#7E6A5E",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.88,
+   "u": 0.0,
+   "v": 0.134
+  }
+ },
+ "impactglass": {
+  "mode": "recolour",
+  "sources": [
+   "obsidian"
+  ],
+  "color": "#33452E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.944,
+   "u": 0.409,
+   "v": 0.585
+  }
+ },
+ "starshiphull": {
+  "mode": "variation",
+  "sources": [
+   "platinum"
+  ],
+  "color": "#8C96A4",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.876,
+   "u": 0.193,
+   "v": 0.573
+  }
+ },
+ "gravitystone": {
+  "mode": "variation",
+  "sources": [
+   "septarian"
+  ],
+  "color": "#9A7E50",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.919,
+   "u": 0.352,
+   "v": 0.598
+  }
+ },
+ "olivinemeteor": {
+  "mode": "blend",
+  "sources": [
+   "meteorite",
+   "spellwood"
+  ],
+  "color": "#6E6862",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.908,
+   "u": 0.591,
+   "v": 0.829
+  }
+ },
+ "lunargeode": {
+  "mode": "variation",
+  "sources": [
+   "soapstone"
+  ],
+  "color": "#9AA2B4",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.874,
+   "u": 0.227,
+   "v": 0.256
+  }
+ },
+ "comettail": {
+  "mode": "recolour",
+  "sources": [
+   "starlite"
+  ],
+  "color": "#9AD4F0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.917,
+   "u": 0.943,
+   "v": 0.439
+  }
+ },
+ "moonmoth": {
+  "mode": "blend",
+  "sources": [
+   "peacockplume",
+   "moonstone"
+  ],
+  "color": "#B4D89A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.88,
+   "u": 0.682,
+   "v": 0.256
+  }
+ },
+ "cometperidot": {
+  "mode": "recolour",
+  "sources": [
+   "peridot"
+  ],
+  "color": "#7CC83A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.976,
+   "u": 0.898,
+   "v": 0.732
+  }
+ },
+ "starfallcedar": {
+  "mode": "variation",
+  "sources": [
+   "lanternwood"
+  ],
+  "color": "#6E3E2A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.949,
+   "u": 0.761,
+   "v": 0.268
+  }
+ },
+ "sulfurlava": {
+  "mode": "recolour",
+  "sources": [
+   "lavastone"
+  ],
+  "color": "#E2C02A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.839,
+   "u": 0.67,
+   "v": 1.0
+  }
+ },
+ "bluemoon": {
+  "mode": "variation",
+  "sources": [
+   "permafrost"
+  ],
+  "color": "#5A8AE0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.854,
+   "u": 0.614,
+   "v": 0.012
+  }
+ },
+ "moonsilver": {
+  "mode": "recolour",
+  "sources": [
+   "silver"
+  ],
+  "color": "#C4CCDA",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.921,
+   "u": 0.125,
+   "v": 0.22
+  }
+ },
+ "starjelly": {
+  "mode": "blend",
+  "sources": [
+   "shellplate",
+   "cometice"
+  ],
+  "color": "#7A6AE8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.908,
+   "u": 0.25,
+   "v": 0.049
+  }
+ },
+ "starsapphire": {
+  "mode": "variation",
+  "sources": [
+   "lapislazuli"
+  ],
+  "color": "#2A48B8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.867,
+   "u": 0.534,
+   "v": 0.732
+  }
+ },
+ "crescentmarble": {
+  "mode": "blend",
+  "sources": [
+   "marble",
+   "moonrock"
+  ],
+  "color": "#DEDAE6",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.944,
+   "u": 0.727,
+   "v": 0.341
+  }
+ },
+ "methanelake": {
+  "mode": "recolour",
+  "sources": [
+   "cinderglass"
+  ],
+  "color": "#C88432",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.944,
+   "u": 0.42,
+   "v": 0.793
+  }
+ },
+ "moonvine": {
+  "mode": "recolour",
+  "sources": [
+   "moonwood"
+  ],
+  "color": "#6E8C82",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.927,
+   "u": 0.08,
+   "v": 0.951
+  }
+ },
+ "bloodmoon": {
+  "mode": "recolour",
+  "sources": [
+   "earthcore"
+  ],
+  "color": "#8E1E2A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.861,
+   "u": 0.284,
+   "v": 0.866
+  }
+ },
+ "starcoreiron": {
+  "mode": "variation",
+  "sources": [
+   "rustyiron"
+  ],
+  "color": "#7D3A2D",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.848,
+   "u": 0.807,
+   "v": 0.585
+  }
+ },
+ "shootingstarfish": {
+  "mode": "recolour",
+  "sources": [
+   "coralscale"
+  ],
+  "color": "#F07E3A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.882,
+   "u": 0.284,
+   "v": 0.451
+  }
+ },
+ "starruby": {
+  "mode": "recolour",
+  "sources": [
+   "crownruby"
+  ],
+  "color": "#C42040",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.972,
+   "u": 0.955,
+   "v": 0.976
+  }
+ },
+ "protostar": {
+  "mode": "recolour",
+  "sources": [
+   "rosequartz"
+  ],
+  "color": "#B8664A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.963,
+   "u": 0.739,
+   "v": 0.366
+  }
+ },
+ "pulsarpine": {
+  "mode": "recolour",
+  "sources": [
+   "pinecone"
+  ],
+  "color": "#2E4A5E",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.959,
+   "u": 0.057,
+   "v": 0.646
+  }
+ },
+ "glassrain": {
+  "mode": "recolour",
+  "sources": [
+   "sirentear"
+  ],
+  "color": "#2A70C0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.848,
+   "u": 0.466,
+   "v": 0.878
+  }
+ },
+ "wishstone": {
+  "mode": "variation",
+  "sources": [
+   "crystalstone"
+  ],
+  "color": "#3E4E8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.891,
+   "u": 0.909,
+   "v": 0.793
+  }
+ },
+ "starlingplume": {
+  "mode": "blend",
+  "sources": [
+   "krakenhide",
+   "asteroidiron"
+  ],
+  "color": "#2C3048",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.908,
+   "u": 0.091,
+   "v": 0.598
+  }
+ },
+ "moonopal": {
+  "mode": "variation",
+  "sources": [
+   "opal"
+  ],
+  "color": "#DCE2F2",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.839,
+   "u": 0.33,
+   "v": 0.207
+  }
+ },
+ "redgiant": {
+  "mode": "variation",
+  "sources": [
+   "flamecrystal"
+  ],
+  "color": "#E0502A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.833,
+   "u": 0.875,
+   "v": 0.366
+  }
+ },
+ "orrerybrass": {
+  "mode": "recolour",
+  "sources": [
+   "brass"
+  ],
+  "color": "#C8963A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.874,
+   "u": 0.989,
+   "v": 0.049
+  }
+ },
+ "ionstorm": {
+  "mode": "recolour",
+  "sources": [
+   "stormstone"
+  ],
+  "color": "#4A4AB0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.983,
+   "u": 0.693,
+   "v": 0.098
+  }
+ },
+ "meteormangrove": {
+  "mode": "variation",
+  "sources": [
+   "songwood"
+  ],
+  "color": "#5A4632",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.835,
+   "u": 0.909,
+   "v": 0.232
+  }
+ },
+ "starwhalehide": {
+  "mode": "blend",
+  "sources": [
+   "glowwormsilk",
+   "wishingcopper"
+  ],
+  "color": "#2A3A6A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.887,
+   "u": 0.17,
+   "v": 0.707
+  }
+ },
+ "signalquartz": {
+  "mode": "recolour",
+  "sources": [
+   "rosequartz"
+  ],
+  "color": "#B8A0F0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.948,
+   "u": 0.102,
+   "v": 0.476
+  }
+ },
+ "whitedwarf": {
+  "mode": "recolour",
+  "sources": [
+   "pearl"
+  ],
+  "color": "#E4EAF4",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.917,
+   "u": 0.682,
+   "v": 0.659
+  }
+ },
+ "starspidersilk": {
+  "mode": "blend",
+  "sources": [
+   "feather",
+   "asteroidiron"
+  ],
+  "color": "#D8D0E8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.985,
+   "u": 0.091,
+   "v": 0.5
+  }
+ },
+ "neutronium": {
+  "mode": "variation",
+  "sources": [
+   "coldiron"
+  ],
+  "color": "#5A6A8E",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.97,
+   "u": 0.932,
+   "v": 0.817
+  }
+ },
+ "prominence": {
+  "mode": "recolour",
+  "sources": [
+   "lavacrystal"
+  ],
+  "color": "#E8601A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.944,
+   "u": 0.875,
+   "v": 0.939
+  }
+ },
+ "eclipseebony": {
+  "mode": "recolour",
+  "sources": [
+   "crystalbark"
+  ],
+  "color": "#2E2226",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.927,
+   "u": 0.795,
+   "v": 0.537
+  }
+ },
+ "rosenebula": {
+  "mode": "recolour",
+  "sources": [
+   "unicornhorn"
+  ],
+  "color": "#E05A8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.912,
+   "u": 0.909,
+   "v": 0.171
+  }
+ },
+ "starlitspinel": {
+  "mode": "recolour",
+  "sources": [
+   "stargarnet"
+  ],
+  "color": "#C83AB0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.891,
+   "u": 0.739,
+   "v": 0.159
+  }
+ },
+ "alienalloy": {
+  "mode": "recolour",
+  "sources": [
+   "sunkenbronze"
+  ],
+  "color": "#2E9A5E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.136,
+   "v": 0.72
+  }
+ },
+ "binarystar": {
+  "mode": "recolour",
+  "sources": [
+   "emerald"
+  ],
+  "color": "#F0C84A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.925,
+   "u": 0.841,
+   "v": 0.366
+  }
+ },
+ "cometeel": {
+  "mode": "blend",
+  "sources": [
+   "leviathanscale",
+   "meteor"
+  ],
+  "color": "#24506E",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.993,
+   "u": 0.625,
+   "v": 0.329
+  }
+ },
+ "starsignstone": {
+  "mode": "variation",
+  "sources": [
+   "shadowstone"
+  ],
+  "color": "#22305E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.829,
+   "u": 0.273,
+   "v": 0.134
+  }
+ },
+ "solarwind": {
+  "mode": "recolour",
+  "sources": [
+   "windcrystal"
+  ],
+  "color": "#F2D27A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.876,
+   "u": 1.0,
+   "v": 0.866
+  }
+ },
+ "nebulawillow": {
+  "mode": "recolour",
+  "sources": [
+   "willow"
+  ],
+  "color": "#8E4AA0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.848,
+   "u": 0.602,
+   "v": 0.122
+  }
+ },
+ "pulsar": {
+  "mode": "recolour",
+  "sources": [
+   "starlite"
+  ],
+  "color": "#3A5AD8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.97,
+   "u": 0.239,
+   "v": 0.366
+  }
+ },
+ "icegiantzircon": {
+  "mode": "variation",
+  "sources": [
+   "aquamarine"
+  ],
+  "color": "#2AB0C4",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.891,
+   "u": 1.0,
+   "v": 0.634
+  }
+ },
+ "starplasma": {
+  "mode": "blend",
+  "sources": [
+   "fireopal",
+   "cometice"
+  ],
+  "color": "#D83A9A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.951,
+   "u": 0.739,
+   "v": 0.11
+  }
+ },
+ "golemstone": {
+  "mode": "recolour",
+  "sources": [
+   "slate"
+  ],
+  "color": "#8A8A94",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.844,
+   "u": 0.716,
+   "v": 0.512
+  }
+ },
+ "catseyenebula": {
+  "mode": "recolour",
+  "sources": [
+   "imperialjade"
+  ],
+  "color": "#2E9A80",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.998,
+   "u": 0.375,
+   "v": 0.305
+  }
+ },
+ "darknebula": {
+  "mode": "recolour",
+  "sources": [
+   "blackopal"
+  ],
+  "color": "#3E2C2A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.865,
+   "u": 0.182,
+   "v": 0.829
+  }
+ },
+ "galaxybonsai": {
+  "mode": "blend",
+  "sources": [
+   "witchwood",
+   "abyssalscale"
+  ],
+  "color": "#3A2E5E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.934,
+   "u": 0.523,
+   "v": 0.256
+  }
+ },
+ "magnetar": {
+  "mode": "variation",
+  "sources": [
+   "lightning"
+  ],
+  "color": "#6A3AD8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.455,
+   "v": 0.915
+  }
+ },
+ "cosmiceggshell": {
+  "mode": "blend",
+  "sources": [
+   "shell",
+   "blackopal"
+  ],
+  "color": "#E8D8B0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.981,
+   "u": 0.818,
+   "v": 0.963
+  }
+ },
+ "kilonovagold": {
+  "mode": "blend",
+  "sources": [
+   "gold",
+   "meteorite"
+  ],
+  "color": "#F0B42A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.989,
+   "u": 0.239,
+   "v": 1.0
+  }
+ },
+ "diamondplanet": {
+  "mode": "recolour",
+  "sources": [
+   "diamond"
+  ],
+  "color": "#D4ECFA",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.948,
+   "u": 0.227,
+   "v": 0.012
+  }
+ },
+ "bluegiantflame": {
+  "mode": "recolour",
+  "sources": [
+   "tempestglass"
+  ],
+  "color": "#3A7AFF",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.895,
+   "u": 0.284,
+   "v": 0.634
+  }
+ },
+ "darkmatter": {
+  "mode": "recolour",
+  "sources": [
+   "chondrite"
+  ],
+  "color": "#2A2A40",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.978,
+   "u": 0.989,
+   "v": 0.354
+  }
+ },
+ "cosmicweb": {
+  "mode": "recolour",
+  "sources": [
+   "voidstone"
+  ],
+  "color": "#24365E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.837,
+   "u": 0.83,
+   "v": 0.122
+  }
+ },
+ "wormhole": {
+  "mode": "recolour",
+  "sources": [
+   "aetherium"
+  ],
+  "color": "#3A1A6A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.953,
+   "u": 0.875,
+   "v": 0.598
+  }
+ },
+ "quasar": {
+  "mode": "recolour",
+  "sources": [
+   "jade"
+  ],
+  "color": "#F8D070",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.942,
+   "u": 1.0,
+   "v": 0.646
+  }
+ },
+ "galacticcore": {
+  "mode": "variation",
+  "sources": [
+   "sunstone"
+  ],
+  "color": "#F0B86A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.979,
+   "u": 0.977,
+   "v": 0.671
+  }
+ },
+ "ghostbirch": {
+  "mode": "recolour",
+  "sources": [
+   "birch"
+  ],
+  "color": "#D6DCE4",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.827,
+   "u": 0.511,
+   "v": 0.268
+  }
+ },
+ "mistslate": {
+  "mode": "blend",
+  "sources": [
+   "slate",
+   "cloudstone"
+  ],
+  "color": "#5E6878",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.876,
+   "u": 0.307,
+   "v": 0.963
+  }
+ },
+ "ghostiron": {
+  "mode": "recolour",
+  "sources": [
+   "iron"
+  ],
+  "color": "#9AA2AE",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.876,
+   "u": 0.045,
+   "v": 0.317
+  }
+ },
+ "wraithbone": {
+  "mode": "blend",
+  "sources": [
+   "bone",
+   "soulstone"
+  ],
+  "color": "#D2CFC0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.856,
+   "u": 0.898,
+   "v": 0.549
+  }
+ },
+ "mistfrost": {
+  "mode": "blend",
+  "sources": [
+   "everfrost",
+   "skyglass"
+  ],
+  "color": "#B0C8D8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.953,
+   "u": 0.807,
+   "v": 0.634
+  }
+ },
+ "ghostquartz": {
+  "mode": "recolour",
+  "sources": [
+   "quartz"
+  ],
+  "color": "#E2E6F0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.927,
+   "u": 0.807,
+   "v": 0.768
+  }
+ },
+ "limbodust": {
+  "mode": "recolour",
+  "sources": [
+   "maelstrom"
+  ],
+  "color": "#8A8098",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.88,
+   "u": 0.568,
+   "v": 0.317
+  }
+ },
+ "mistwillow": {
+  "mode": "recolour",
+  "sources": [
+   "willow"
+  ],
+  "color": "#8E9E88",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.949,
+   "u": 0.114,
+   "v": 0.61
+  }
+ },
+ "mistsilver": {
+  "mode": "recolour",
+  "sources": [
+   "silver"
+  ],
+  "color": "#B8C6D0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.968,
+   "u": 0.193,
+   "v": 0.0
+  }
+ },
+ "ghostmarble": {
+  "mode": "blend",
+  "sources": [
+   "marble",
+   "soulstone"
+  ],
+  "color": "#C8D4CC",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.882,
+   "u": 0.852,
+   "v": 0.902
+  }
+ },
+ "ghostmothwing": {
+  "mode": "blend",
+  "sources": [
+   "fur",
+   "spiritstone"
+  ],
+  "color": "#B8A898",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.893,
+   "u": 0.261,
+   "v": 0.317
+  }
+ },
+ "fogbank": {
+  "mode": "variation",
+  "sources": [
+   "windstone"
+  ],
+  "color": "#9CA4AC",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.991,
+   "u": 0.659,
+   "v": 0.927
+  }
+ },
+ "phantomberyl": {
+  "mode": "recolour",
+  "sources": [
+   "spiritglass"
+  ],
+  "color": "#8AD0C0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.968,
+   "u": 0.091,
+   "v": 0.659
+  }
+ },
+ "hushstone": {
+  "mode": "variation",
+  "sources": [
+   "concrete"
+  ],
+  "color": "#A8B8AE",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.953,
+   "u": 0.398,
+   "v": 0.866
+  }
+ },
+ "phantompewter": {
+  "mode": "recolour",
+  "sources": [
+   "pewter"
+  ],
+  "color": "#8A9A92",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.932,
+   "u": 0.273,
+   "v": 0.134
+  }
+ },
+ "cloudcedar": {
+  "mode": "recolour",
+  "sources": [
+   "balsa"
+  ],
+  "color": "#B98A6A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.917,
+   "u": 0.784,
+   "v": 0.037
+  }
+ },
+ "gossamer": {
+  "mode": "recolour",
+  "sources": [
+   "phoenixplume"
+  ],
+  "color": "#DCE2EE",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.887,
+   "u": 0.409,
+   "v": 0.451
+  }
+ },
+ "hollowecho": {
+  "mode": "variation",
+  "sources": [
+   "pumice"
+  ],
+  "color": "#A89C84",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.891,
+   "u": 0.193,
+   "v": 0.707
+  }
+ },
+ "rattlechain": {
+  "mode": "variation",
+  "sources": [
+   "orichalcum"
+  ],
+  "color": "#7A6458",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.993,
+   "u": 0.068,
+   "v": 0.488
+  }
+ },
+ "dreamchalk": {
+  "mode": "blend",
+  "sources": [
+   "dreamstone",
+   "livingrock"
+  ],
+  "color": "#EACCE0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.842,
+   "u": 0.466,
+   "v": 0.134
+  }
+ },
+ "ghostcoral": {
+  "mode": "blend",
+  "sources": [
+   "coralscale",
+   "soulstone"
+  ],
+  "color": "#E8C8C4",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.948,
+   "u": 0.659,
+   "v": 0.366
+  }
+ },
+ "wraithsteel": {
+  "mode": "variation",
+  "sources": [
+   "steel"
+  ],
+  "color": "#5A6470",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.882,
+   "u": 0.17,
+   "v": 0.293
+  }
+ },
+ "soulmaple": {
+  "mode": "recolour",
+  "sources": [
+   "palmwood"
+  ],
+  "color": "#C8503A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.974,
+   "u": 0.977,
+   "v": 0.732
+  }
+ },
+ "spiritcairn": {
+  "mode": "variation",
+  "sources": [
+   "verdant"
+  ],
+  "color": "#6E8A6A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.827,
+   "u": 0.432,
+   "v": 0.146
+  }
+ },
+ "dreamfleece": {
+  "mode": "variation",
+  "sources": [
+   "griffinquill"
+  ],
+  "color": "#F0D0C8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.839,
+   "u": 0.977,
+   "v": 0.354
+  }
+ },
+ "whispersteel": {
+  "mode": "recolour",
+  "sources": [
+   "runesteel"
+  ],
+  "color": "#4E6A6E",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.906,
+   "u": 0.25,
+   "v": 0.378
+  }
+ },
+ "dewlight": {
+  "mode": "recolour",
+  "sources": [
+   "seaglass"
+  ],
+  "color": "#9CD88A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.874,
+   "u": 0.784,
+   "v": 0.11
+  }
+ },
+ "mistopal": {
+  "mode": "recolour",
+  "sources": [
+   "opal"
+  ],
+  "color": "#C8E0D0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.908,
+   "u": 0.057,
+   "v": 0.5
+  }
+ },
+ "wispwood": {
+  "mode": "recolour",
+  "sources": [
+   "spiritwood"
+  ],
+  "color": "#3A5A3A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.876,
+   "u": 0.125,
+   "v": 0.817
+  }
+ },
+ "etherglass": {
+  "mode": "recolour",
+  "sources": [
+   "aqualite"
+  ],
+  "color": "#A8D0F0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.833,
+   "u": 0.125,
+   "v": 0.817
+  }
+ },
+ "wispcap": {
+  "mode": "recolour",
+  "sources": [
+   "leather"
+  ],
+  "color": "#6A5A48",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.899,
+   "u": 0.693,
+   "v": 0.305
+  }
+ },
+ "ghostflame": {
+  "mode": "variation",
+  "sources": [
+   "aquamarine"
+  ],
+  "color": "#3AA8A0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.976,
+   "u": 0.352,
+   "v": 0.866
+  }
+ },
+ "ghosttear": {
+  "mode": "recolour",
+  "sources": [
+   "spiritglass"
+  ],
+  "color": "#A8E0F0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.97,
+   "u": 0.42,
+   "v": 0.659
+  }
+ },
+ "wispstone": {
+  "mode": "recolour",
+  "sources": [
+   "hagstone"
+  ],
+  "color": "#5A7A60",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.901,
+   "u": 0.182,
+   "v": 0.841
+  }
+ },
+ "wispcopper": {
+  "mode": "variation",
+  "sources": [
+   "copper"
+  ],
+  "color": "#D07A4A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.994,
+   "u": 0.58,
+   "v": 0.024
+  }
+ },
+ "wisplantern": {
+  "mode": "recolour",
+  "sources": [
+   "bamboo"
+  ],
+  "color": "#8A4E2A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.895,
+   "u": 0.125,
+   "v": 0.122
+  }
+ },
+ "fireflyamber": {
+  "mode": "variation",
+  "sources": [
+   "amber"
+  ],
+  "color": "#D87A20",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.957,
+   "u": 0.227,
+   "v": 0.256
+  }
+ },
+ "candlestone": {
+  "mode": "recolour",
+  "sources": [
+   "stone"
+  ],
+  "color": "#E8D0A0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.876,
+   "u": 0.011,
+   "v": 0.988
+  }
+ },
+ "guardianiron": {
+  "mode": "variation",
+  "sources": [
+   "castiron"
+  ],
+  "color": "#5A5560",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.82,
+   "u": 0.5,
+   "v": 0.073
+  }
+ },
+ "lanternbrass": {
+  "mode": "recolour",
+  "sources": [
+   "clockbrass"
+  ],
+  "color": "#C89A3A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.897,
+   "u": 1.0,
+   "v": 0.598
+  }
+ },
+ "bansheegale": {
+  "mode": "blend",
+  "sources": [
+   "windstone",
+   "spiritstone"
+  ],
+  "color": "#6A7890",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.989,
+   "u": 0.716,
+   "v": 0.22
+  }
+ },
+ "ghostjelly": {
+  "mode": "blend",
+  "sources": [
+   "shellplate",
+   "soulstone"
+  ],
+  "color": "#C0B8F0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.955,
+   "u": 0.216,
+   "v": 0.329
+  }
+ },
+ "ghostroot": {
+  "mode": "blend",
+  "sources": [
+   "wisteriabough",
+   "spiritstone"
+  ],
+  "color": "#B6B2C6",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.831,
+   "u": 0.091,
+   "v": 0.988
+  }
+ },
+ "ghostnebula": {
+  "mode": "recolour",
+  "sources": [
+   "imperialjade"
+  ],
+  "color": "#5A9A80",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.837,
+   "u": 0.977,
+   "v": 0.598
+  }
+ },
+ "hauntwood": {
+  "mode": "recolour",
+  "sources": [
+   "spiritwood"
+  ],
+  "color": "#4A3E52",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.872,
+   "u": 0.773,
+   "v": 0.695
+  }
+ },
+ "mastfire": {
+  "mode": "recolour",
+  "sources": [
+   "molten"
+  ],
+  "color": "#3A4A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.912,
+   "u": 0.807,
+   "v": 0.78
+  }
+ },
+ "soulgarnet": {
+  "mode": "recolour",
+  "sources": [
+   "tourmaline"
+  ],
+  "color": "#8A2038",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.886,
+   "u": 0.261,
+   "v": 0.183
+  }
+ },
+ "gloamstone": {
+  "mode": "recolour",
+  "sources": [
+   "labradorite"
+  ],
+  "color": "#3E3458",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.897,
+   "u": 0.33,
+   "v": 0.866
+  }
+ },
+ "gloamsteel": {
+  "mode": "recolour",
+  "sources": [
+   "steel"
+  ],
+  "color": "#4A4A7A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.897,
+   "u": 0.125,
+   "v": 0.866
+  }
+ },
+ "slumberwood": {
+  "mode": "recolour",
+  "sources": [
+   "dreamroot"
+  ],
+  "color": "#9C88C0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.966,
+   "u": 0.761,
+   "v": 0.902
+  }
+ },
+ "slumberhoney": {
+  "mode": "recolour",
+  "sources": [
+   "wyrmpearl"
+  ],
+  "color": "#F0C060",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.878,
+   "u": 0.977,
+   "v": 0.0
+  }
+ },
+ "slumbersapphire": {
+  "mode": "recolour",
+  "sources": [
+   "illusionstone"
+  ],
+  "color": "#3A4AB8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.829,
+   "u": 0.602,
+   "v": 0.915
+  }
+ },
+ "lullabystone": {
+  "mode": "variation",
+  "sources": [
+   "dreamstone"
+  ],
+  "color": "#C8A8C8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.861,
+   "u": 0.477,
+   "v": 0.646
+  }
+ },
+ "dreamsnow": {
+  "mode": "blend",
+  "sources": [
+   "frostcrystal",
+   "illusionstone"
+  ],
+  "color": "#F0D0E0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.857,
+   "u": 0.75,
+   "v": 0.829
+  }
+ },
+ "astralmist": {
+  "mode": "blend",
+  "sources": [
+   "skyglass",
+   "abyssalscale"
+  ],
+  "color": "#6A4AB0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.835,
+   "u": 0.739,
+   "v": 0.037
+  }
+ },
+ "glowwormoak": {
+  "mode": "variation",
+  "sources": [
+   "thunderoak"
+  ],
+  "color": "#4A3A2C",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.886,
+   "u": 0.739,
+   "v": 0.195
+  }
+ },
+ "ghostowlplume": {
+  "mode": "blend",
+  "sources": [
+   "hide",
+   "soulstone"
+  ],
+  "color": "#D8B890",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.923,
+   "u": 0.648,
+   "v": 0.72
+  }
+ },
+ "spiritspark": {
+  "mode": "variation",
+  "sources": [
+   "balllightning"
+  ],
+  "color": "#6A5AC8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.846,
+   "u": 0.568,
+   "v": 0.707
+  }
+ },
+ "dawnwood": {
+  "mode": "variation",
+  "sources": [
+   "balsa"
+  ],
+  "color": "#E8A890",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.936,
+   "u": 0.045,
+   "v": 0.72
+  }
+ },
+ "dawnspinel": {
+  "mode": "recolour",
+  "sources": [
+   "topaz"
+  ],
+  "color": "#F06A7A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.972,
+   "u": 0.125,
+   "v": 0.988
+  }
+ },
+ "dawnsilver": {
+  "mode": "recolour",
+  "sources": [
+   "nickelsilver"
+  ],
+  "color": "#E8C8C0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.929,
+   "u": 0.852,
+   "v": 0.866
+  }
+ },
+ "sunshower": {
+  "mode": "recolour",
+  "sources": [
+   "cinderglass"
+  ],
+  "color": "#F0D878",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.91,
+   "u": 1.0,
+   "v": 0.622
+  }
+ },
+ "sunbeamtopaz": {
+  "mode": "recolour",
+  "sources": [
+   "topaz"
+  ],
+  "color": "#F8C040",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.964,
+   "u": 0.591,
+   "v": 0.098
+  }
+ },
+ "cradlemoon": {
+  "mode": "recolour",
+  "sources": [
+   "pearl"
+  ],
+  "color": "#E8E0C0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.972,
+   "u": 0.977,
+   "v": 0.244
+  }
+ },
+ "musicboxgold": {
+  "mode": "recolour",
+  "sources": [
+   "hoardgold"
+  ],
+  "color": "#E0B050",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.844,
+   "u": 0.307,
+   "v": 0.793
+  }
+ },
+ "nightmarehide": {
+  "mode": "blend",
+  "sources": [
+   "krakenhide",
+   "dreamroot"
+  ],
+  "color": "#4A2A4A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.921,
+   "u": 0.625,
+   "v": 0.415
+  }
+ },
+ "veilscry": {
+  "mode": "variation",
+  "sources": [
+   "hydrascale"
+  ],
+  "color": "#2D4A5D",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.964,
+   "u": 0.523,
+   "v": 0.415
+  }
+ },
+ "oracleopal": {
+  "mode": "recolour",
+  "sources": [
+   "arcanecrystal"
+  ],
+  "color": "#6A4A9A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.871,
+   "u": 0.102,
+   "v": 0.451
+  }
+ },
+ "dreamcomet": {
+  "mode": "blend",
+  "sources": [
+   "prism",
+   "cometice"
+  ],
+  "color": "#E89AC0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.871,
+   "u": 0.432,
+   "v": 0.061
+  }
+ },
+ "thresholdstone": {
+  "mode": "variation",
+  "sources": [
+   "sphinxstone"
+  ],
+  "color": "#C8A890",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.837,
+   "u": 0.568,
+   "v": 0.585
+  }
+ },
+ "veilwood": {
+  "mode": "recolour",
+  "sources": [
+   "driftwood"
+  ],
+  "color": "#B0C8B8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.961,
+   "u": 0.341,
+   "v": 0.451
+  }
+ },
+ "twilighttide": {
+  "mode": "recolour",
+  "sources": [
+   "watercrystal"
+  ],
+  "color": "#2A6A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.85,
+   "u": 0.034,
+   "v": 0.585
+  }
+ },
+ "borealbronze": {
+  "mode": "variation",
+  "sources": [
+   "bronze"
+  ],
+  "color": "#9A7A4A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.837,
+   "u": 0.795,
+   "v": 0.89
+  }
+ },
+ "auroraice": {
+  "mode": "recolour",
+  "sources": [
+   "frostheart"
+  ],
+  "color": "#9AE8E0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.963,
+   "u": 0.989,
+   "v": 0.951
+  }
+ },
+ "borealite": {
+  "mode": "recolour",
+  "sources": [
+   "amethyst"
+  ],
+  "color": "#C84A7A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.889,
+   "u": 0.409,
+   "v": 0.902
+  }
+ },
+ "foxspiritfur": {
+  "mode": "blend",
+  "sources": [
+   "phoenixplume",
+   "spiritstone"
+  ],
+  "color": "#E07A3A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.893,
+   "u": 0.443,
+   "v": 0.805
+  }
+ },
+ "pixieglass": {
+  "mode": "recolour",
+  "sources": [
+   "luminite"
+  ],
+  "color": "#B8F0D0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.874,
+   "u": 0.352,
+   "v": 0.524
+  }
+ },
+ "skywhalehide": {
+  "mode": "blend",
+  "sources": [
+   "wyvernscale",
+   "cloudstone"
+  ],
+  "color": "#6A8AB8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.957,
+   "u": 0.182,
+   "v": 0.646
+  }
+ },
+ "moonbow": {
+  "mode": "blend",
+  "sources": [
+   "windcrystal",
+   "moonstone"
+  ],
+  "color": "#D8C8F0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.82,
+   "u": 0.33,
+   "v": 0.829
+  }
+ },
+ "emberwisp": {
+  "mode": "recolour",
+  "sources": [
+   "emberstone"
+  ],
+  "color": "#A83A20",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.955,
+   "u": 0.693,
+   "v": 0.354
+  }
+ },
+ "soulfireopal": {
+  "mode": "recolour",
+  "sources": [
+   "fireopal"
+  ],
+  "color": "#2D3A6D",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.921,
+   "u": 0.477,
+   "v": 0.256
+  }
+ },
+ "wishlight": {
+  "mode": "recolour",
+  "sources": [
+   "holycrystal"
+  ],
+  "color": "#F0D060",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.848,
+   "u": 0.898,
+   "v": 0.915
+  }
+ },
+ "dreamgatestone": {
+  "mode": "recolour",
+  "sources": [
+   "thunderstone"
+  ],
+  "color": "#A85A88",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.835,
+   "u": 0.227,
+   "v": 0.207
+  }
+ },
+ "luciddiamond": {
+  "mode": "recolour",
+  "sources": [
+   "diamond"
+  ],
+  "color": "#C8D8FF",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.863,
+   "u": 0.614,
+   "v": 0.5
+  }
+ },
+ "pocketmoon": {
+  "mode": "recolour",
+  "sources": [
+   "scarabshell"
+  ],
+  "color": "#7AA0E8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.822,
+   "u": 0.375,
+   "v": 0.659
+  }
+ },
+ "starwell": {
+  "mode": "recolour",
+  "sources": [
+   "starstone"
+  ],
+  "color": "#1E3A6A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.942,
+   "u": 0.307,
+   "v": 0.073
+  }
+ },
+ "twilightrift": {
+  "mode": "recolour",
+  "sources": [
+   "tanzanite"
+  ],
+  "color": "#6A3A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.948,
+   "u": 0.693,
+   "v": 0.805
+  }
+ },
+ "afterglow": {
+  "mode": "recolour",
+  "sources": [
+   "unicornhorn"
+  ],
+  "color": "#F08A5A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.934,
+   "u": 0.307,
+   "v": 0.012
+  }
+ },
+ "auroraveil": {
+  "mode": "variation",
+  "sources": [
+   "malachite"
+  ],
+  "color": "#1E5A50",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.856,
+   "u": 0.75,
+   "v": 0.012
+  }
+ },
+ "worldseam": {
+  "mode": "recolour",
+  "sources": [
+   "campfirecoal"
+  ],
+  "color": "#2A2A5A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.993,
+   "u": 0.034,
+   "v": 0.012
+  }
+ },
+ "worldtree": {
+  "mode": "variation",
+  "sources": [
+   "livingwood"
+  ],
+  "color": "#7A5A34",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.85,
+   "u": 0.67,
+   "v": 0.159
+  }
+ },
+ "serpentcrystal": {
+  "mode": "recolour",
+  "sources": [
+   "manacrystal"
+  ],
+  "color": "#8A7AFF",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.859,
+   "u": 0.375,
+   "v": 0.768
+  }
+ },
+ "templecedar": {
+  "mode": "variation",
+  "sources": [
+   "oak"
+  ],
+  "color": "#A8603E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.856,
+   "u": 0.364,
+   "v": 0.829
+  }
+ },
+ "altargranite": {
+  "mode": "blend",
+  "sources": [
+   "granite",
+   "luminite"
+  ],
+  "color": "#8C7C84",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.942,
+   "u": 0.5,
+   "v": 0.524
+  }
+ },
+ "bellbronze": {
+  "mode": "recolour",
+  "sources": [
+   "sunkenbronze"
+  ],
+  "color": "#B07A3E",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.936,
+   "u": 0.557,
+   "v": 0.744
+  }
+ },
+ "dovedown": {
+  "mode": "recolour",
+  "sources": [
+   "glowwormsilk"
+  ],
+  "color": "#D4D0DC",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.917,
+   "u": 0.625,
+   "v": 0.841
+  }
+ },
+ "sacredolive": {
+  "mode": "blend",
+  "sources": [
+   "mosswood",
+   "oathsteel"
+  ],
+  "color": "#7A8A44",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.869,
+   "u": 0.989,
+   "v": 0.854
+  }
+ },
+ "templepillar": {
+  "mode": "blend",
+  "sources": [
+   "sandstone",
+   "unicornhorn"
+  ],
+  "color": "#E2D6BE",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.852,
+   "u": 0.284,
+   "v": 0.622
+  }
+ },
+ "censerbrass": {
+  "mode": "variation",
+  "sources": [
+   "brass"
+  ],
+  "color": "#A88038",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.916,
+   "u": 0.886,
+   "v": 0.122
+  }
+ },
+ "relicbone": {
+  "mode": "variation",
+  "sources": [
+   "bone"
+  ],
+  "color": "#E0CCA0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.978,
+   "u": 0.205,
+   "v": 0.134
+  }
+ },
+ "nimbusstone": {
+  "mode": "variation",
+  "sources": [
+   "windstone"
+  ],
+  "color": "#BBC4DB",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.85,
+   "u": 0.273,
+   "v": 0.122
+  }
+ },
+ "cherubquartz": {
+  "mode": "variation",
+  "sources": [
+   "quartz"
+  ],
+  "color": "#F4C4D0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.959,
+   "u": 0.966,
+   "v": 0.817
+  }
+ },
+ "skypine": {
+  "mode": "recolour",
+  "sources": [
+   "pine"
+  ],
+  "color": "#6AA898",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.994,
+   "u": 0.534,
+   "v": 0.317
+  }
+ },
+ "covenantslate": {
+  "mode": "blend",
+  "sources": [
+   "slate",
+   "luminite"
+  ],
+  "color": "#3E6A6A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.901,
+   "u": 0.716,
+   "v": 0.415
+  }
+ },
+ "domecopper": {
+  "mode": "recolour",
+  "sources": [
+   "adamantite"
+  ],
+  "color": "#4FAE96",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.993,
+   "u": 0.068,
+   "v": 0.28
+  }
+ },
+ "heraldconch": {
+  "mode": "recolour",
+  "sources": [
+   "shellplate"
+  ],
+  "color": "#F0A4B4",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.893,
+   "u": 0.261,
+   "v": 0.439
+  }
+ },
+ "zephyrstone": {
+  "mode": "recolour",
+  "sources": [
+   "quakestone"
+  ],
+  "color": "#A8DCCC",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.878,
+   "u": 0.273,
+   "v": 0.683
+  }
+ },
+ "vesperamethyst": {
+  "mode": "variation",
+  "sources": [
+   "amethyst"
+  ],
+  "color": "#7A4AB8",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 1.0,
+   "u": 0.534,
+   "v": 0.317
+  }
+ },
+ "mannabark": {
+  "mode": "recolour",
+  "sources": [
+   "goldenwood"
+  ],
+  "color": "#C2AE84",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.887,
+   "u": 0.045,
+   "v": 0.829
+  }
+ },
+ "shrinealabaster": {
+  "mode": "recolour",
+  "sources": [
+   "sphinxstone"
+  ],
+  "color": "#EADCC6",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.842,
+   "u": 0.761,
+   "v": 0.061
+  }
+ },
+ "trumpetbrass": {
+  "mode": "recolour",
+  "sources": [
+   "clockbrass"
+  ],
+  "color": "#E0B03A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.824,
+   "u": 1.0,
+   "v": 0.512
+  }
+ },
+ "skysteedhide": {
+  "mode": "blend",
+  "sources": [
+   "peacockplume",
+   "cloudstone"
+  ],
+  "color": "#C8CCD8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.861,
+   "u": 0.636,
+   "v": 0.524
+  }
+ },
+ "holysnow": {
+  "mode": "blend",
+  "sources": [
+   "hailstone",
+   "unicornhorn"
+  ],
+  "color": "#EEF0F6",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.91,
+   "u": 0.239,
+   "v": 0.549
+  }
+ },
+ "edenjade": {
+  "mode": "recolour",
+  "sources": [
+   "jade"
+  ],
+  "color": "#319A61",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.964,
+   "u": 0.045,
+   "v": 0.085
+  }
+ },
+ "oasispalm": {
+  "mode": "recolour",
+  "sources": [
+   "palmwood"
+  ],
+  "color": "#C89858",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.824,
+   "u": 0.659,
+   "v": 0.0
+  }
+ },
+ "skystairslate": {
+  "mode": "blend",
+  "sources": [
+   "slate",
+   "cloudstone"
+  ],
+  "color": "#6E7C98",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.859,
+   "u": 0.068,
+   "v": 0.232
+  }
+ },
+ "angelsilver": {
+  "mode": "recolour",
+  "sources": [
+   "mithril"
+  ],
+  "color": "#C8D2E4",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.906,
+   "u": 0.568,
+   "v": 0.195
+  }
+ },
+ "sunwheelbeetle": {
+  "mode": "recolour",
+  "sources": [
+   "basiliskhide"
+  ],
+  "color": "#7A9A30",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.901,
+   "u": 0.966,
+   "v": 0.659
+  }
+ },
+ "heavenhail": {
+  "mode": "blend",
+  "sources": [
+   "ice",
+   "luminite"
+  ],
+  "color": "#9CC0E4",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.872,
+   "u": 0.977,
+   "v": 0.415
+  }
+ },
+ "wingwood": {
+  "mode": "variation",
+  "sources": [
+   "feather"
+  ],
+  "color": "#E0D4BC",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.91,
+   "u": 0.409,
+   "v": 0.695
+  }
+ },
+ "cloudmarble": {
+  "mode": "blend",
+  "sources": [
+   "marble",
+   "windstone"
+  ],
+  "color": "#DFE2F1",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.923,
+   "u": 0.614,
+   "v": 0.122
+  }
+ },
+ "aegisplate": {
+  "mode": "recolour",
+  "sources": [
+   "wardiron"
+  ],
+  "color": "#7A92C0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.861,
+   "u": 0.182,
+   "v": 0.22
+  }
+ },
+ "goldenfleece": {
+  "mode": "blend",
+  "sources": [
+   "goldenwood",
+   "anglerfishhide"
+  ],
+  "color": "#E4AE3E",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.859,
+   "u": 0.557,
+   "v": 0.988
+  }
+ },
+ "starriversilt": {
+  "mode": "recolour",
+  "sources": [
+   "maelstrom"
+  ],
+  "color": "#3E4A9A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.826,
+   "u": 0.284,
+   "v": 0.915
+  }
+ },
+ "lotuswood": {
+  "mode": "recolour",
+  "sources": [
+   "spellwood"
+  ],
+  "color": "#F0C0CC",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.996,
+   "u": 0.807,
+   "v": 0.622
+  }
+ },
+ "votivestone": {
+  "mode": "variation",
+  "sources": [
+   "chitin"
+  ],
+  "color": "#6A5A50",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.925,
+   "u": 0.977,
+   "v": 0.72
+  }
+ },
+ "templeelectrum": {
+  "mode": "blend",
+  "sources": [
+   "aurumalloy",
+   "oathsteel"
+  ],
+  "color": "#CEC27A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.981,
+   "u": 0.136,
+   "v": 0.293
+  }
+ },
+ "angeltear": {
+  "mode": "recolour",
+  "sources": [
+   "faeglass"
+  ],
+  "color": "#A4D4F0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.844,
+   "u": 0.625,
+   "v": 0.451
+  }
+ },
+ "edenloam": {
+  "mode": "blend",
+  "sources": [
+   "magma",
+   "oathsteel"
+  ],
+  "color": "#6A4A2E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.948,
+   "u": 0.307,
+   "v": 0.646
+  }
+ },
+ "whitehartantler": {
+  "mode": "recolour",
+  "sources": [
+   "manticorespine"
+  ],
+  "color": "#EDE0C8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.824,
+   "u": 0.034,
+   "v": 0.671
+  }
+ },
+ "omencomet": {
+  "mode": "recolour",
+  "sources": [
+   "aqualite"
+  ],
+  "color": "#4AB0D0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.848,
+   "u": 0.614,
+   "v": 0.232
+  }
+ },
+ "lyrewood": {
+  "mode": "recolour",
+  "sources": [
+   "crystalbark"
+  ],
+  "color": "#8A78B4",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.827,
+   "u": 0.92,
+   "v": 0.329
+  }
+ },
+ "pearlgate": {
+  "mode": "variation",
+  "sources": [
+   "lightstone"
+  ],
+  "color": "#EEE2E8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.826,
+   "u": 0.136,
+   "v": 0.585
+  }
+ },
+ "angelplume": {
+  "mode": "blend",
+  "sources": [
+   "fur",
+   "unicornhorn"
+  ],
+  "color": "#F2EADC",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.861,
+   "u": 0.705,
+   "v": 0.146
+  }
+ },
+ "blessedice": {
+  "mode": "recolour",
+  "sources": [
+   "everfrost"
+  ],
+  "color": "#B4E2F6",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.841,
+   "u": 0.67,
+   "v": 0.427
+  }
+ },
+ "cherubrosegold": {
+  "mode": "recolour",
+  "sources": [
+   "hoardgold"
+  ],
+  "color": "#E4A08E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.976,
+   "u": 0.034,
+   "v": 0.841
+  }
+ },
+ "psalmopal": {
+  "mode": "recolour",
+  "sources": [
+   "opal"
+  ],
+  "color": "#8ED8C8",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.897,
+   "u": 0.943,
+   "v": 0.049
+  }
+ },
+ "elysiumdust": {
+  "mode": "recolour",
+  "sources": [
+   "martiansand"
+  ],
+  "color": "#B8D890",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.951,
+   "u": 0.67,
+   "v": 0.256
+  }
+ },
+ "nectarwood": {
+  "mode": "recolour",
+  "sources": [
+   "vinewood"
+  ],
+  "color": "#DC9636",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.887,
+   "u": 0.784,
+   "v": 0.573
+  }
+ },
+ "prophetstone": {
+  "mode": "variation",
+  "sources": [
+   "enchantedstone"
+  ],
+  "color": "#4E5C7C",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.953,
+   "u": 0.989,
+   "v": 0.988
+  }
+ },
+ "angelhair": {
+  "mode": "recolour",
+  "sources": [
+   "griffinquill"
+  ],
+  "color": "#F0DA9A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.835,
+   "u": 0.477,
+   "v": 0.451
+  }
+ },
+ "skyriver": {
+  "mode": "blend",
+  "sources": [
+   "sirentear",
+   "skyglass"
+  ],
+  "color": "#3A96DC",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.874,
+   "u": 0.284,
+   "v": 0.28
+  }
+ },
+ "seraphsteel": {
+  "mode": "recolour",
+  "sources": [
+   "runesteel"
+  ],
+  "color": "#B4C0D6",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.996,
+   "u": 0.705,
+   "v": 0.744
+  }
+ },
+ "fountainberyl": {
+  "mode": "variation",
+  "sources": [
+   "seaglass"
+  ],
+  "color": "#38C4BA",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.919,
+   "u": 0.591,
+   "v": 0.524
+  }
+ },
+ "rosemoon": {
+  "mode": "recolour",
+  "sources": [
+   "lunar"
+  ],
+  "color": "#F0C0D4",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.917,
+   "u": 0.784,
+   "v": 0.39
+  }
+ },
+ "haloash": {
+  "mode": "recolour",
+  "sources": [
+   "zebrawood"
+  ],
+  "color": "#D8C8A6",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.859,
+   "u": 0.83,
+   "v": 0.268
+  }
+ },
+ "sanctumstone": {
+  "mode": "recolour",
+  "sources": [
+   "brick"
+  ],
+  "color": "#D6C49C",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.953,
+   "u": 0.034,
+   "v": 0.146
+  }
+ },
+ "ambrosiacomb": {
+  "mode": "recolour",
+  "sources": [
+   "amberwood"
+  ],
+  "color": "#EEA42E",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.884,
+   "u": 0.739,
+   "v": 0.561
+  }
+ },
+ "rainbowspan": {
+  "mode": "recolour",
+  "sources": [
+   "cluster"
+  ],
+  "color": "#B48AE0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.998,
+   "u": 0.511,
+   "v": 0.683
+  }
+ },
+ "halogold": {
+  "mode": "recolour",
+  "sources": [
+   "gold"
+  ],
+  "color": "#F0C03E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.882,
+   "u": 0.545,
+   "v": 0.085
+  }
+ },
+ "hymnalquartz": {
+  "mode": "recolour",
+  "sources": [
+   "rosequartz"
+  ],
+  "color": "#C8B8EE",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.994,
+   "u": 0.568,
+   "v": 0.293
+  }
+ },
+ "seventhheaven": {
+  "mode": "recolour",
+  "sources": [
+   "chimeraplate"
+  ],
+  "color": "#8AA6EE",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.822,
+   "u": 0.943,
+   "v": 0.695
+  }
+ },
+ "seraphmarble": {
+  "mode": "recolour",
+  "sources": [
+   "fossil"
+  ],
+  "color": "#F0EAE0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.842,
+   "u": 0.011,
+   "v": 0.89
+  }
+ },
+ "paradisesilk": {
+  "mode": "recolour",
+  "sources": [
+   "krakenhide"
+  ],
+  "color": "#E88CB8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.97,
+   "u": 0.818,
+   "v": 0.89
+  }
+ },
+ "glorycloud": {
+  "mode": "recolour",
+  "sources": [
+   "earthstone"
+  ],
+  "color": "#F2C88E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.983,
+   "u": 0.341,
+   "v": 0.927
+  }
+ },
+ "heavensapphire": {
+  "mode": "recolour",
+  "sources": [
+   "lapislazuli"
+  ],
+  "color": "#3A76E6",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.889,
+   "u": 0.989,
+   "v": 0.232
+  }
+ },
+ "dawnstar": {
+  "mode": "variation",
+  "sources": [
+   "wyrmpearl"
+  ],
+  "color": "#E8B4D4",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.857,
+   "u": 0.148,
+   "v": 0.768
+  }
+ },
+ "gloryroot": {
+  "mode": "blend",
+  "sources": [
+   "mandrakeroot",
+   "windcrystal"
+  ],
+  "color": "#7A5636",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.901,
+   "u": 0.295,
+   "v": 0.537
+  }
+ },
+ "reliquarystone": {
+  "mode": "recolour",
+  "sources": [
+   "terracotta"
+  ],
+  "color": "#8A3044",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.897,
+   "u": 0.261,
+   "v": 0.232
+  }
+ },
+ "godseyeagate": {
+  "mode": "variation",
+  "sources": [
+   "aqualite"
+  ],
+  "color": "#2E7A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.908,
+   "u": 0.864,
+   "v": 0.707
+  }
+ },
+ "grailgold": {
+  "mode": "variation",
+  "sources": [
+   "gold"
+  ],
+  "color": "#E2A43A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.88,
+   "u": 0.795,
+   "v": 0.988
+  }
+ },
+ "heavenpearl": {
+  "mode": "recolour",
+  "sources": [
+   "pearl"
+  ],
+  "color": "#F0E6F2",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.979,
+   "u": 0.523,
+   "v": 0.305
+  }
+ },
+ "zenithglass": {
+  "mode": "recolour",
+  "sources": [
+   "faeglass"
+  ],
+  "color": "#86CCEE",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.901,
+   "u": 0.398,
+   "v": 0.927
+  }
+ },
+ "miraclediamond": {
+  "mode": "recolour",
+  "sources": [
+   "diamond"
+  ],
+  "color": "#E2EEFA",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.972,
+   "u": 0.455,
+   "v": 0.134
+  }
+ },
+ "wrathcloud": {
+  "mode": "blend",
+  "sources": [
+   "stormrock",
+   "cloudstone"
+  ],
+  "color": "#5A4E9A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.989,
+   "u": 0.773,
+   "v": 0.549
+  }
+ },
+ "edenwood": {
+  "mode": "recolour",
+  "sources": [
+   "bamboo"
+  ],
+  "color": "#6E9244",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.923,
+   "u": 0.568,
+   "v": 0.293
+  }
+ },
+ "sunshrinestone": {
+  "mode": "recolour",
+  "sources": [
+   "dunestone"
+  ],
+  "color": "#E8B860",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.871,
+   "u": 0.341,
+   "v": 0.122
+  }
+ },
+ "daybreaktopaz": {
+  "mode": "variation",
+  "sources": [
+   "topaz"
+  ],
+  "color": "#F49A50",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.871,
+   "u": 0.023,
+   "v": 0.488
+  }
+ },
+ "boltforgediron": {
+  "mode": "recolour",
+  "sources": [
+   "coldiron"
+  ],
+  "color": "#4A5A8E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.916,
+   "u": 0.977,
+   "v": 0.476
+  }
+ },
+ "paradiseplume": {
+  "mode": "recolour",
+  "sources": [
+   "phoenixplume"
+  ],
+  "color": "#E84A7A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.972,
+   "u": 0.261,
+   "v": 0.707
+  }
+ },
+ "halonebula": {
+  "mode": "recolour",
+  "sources": [
+   "obsidian"
+  ],
+  "color": "#DE78AE",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.861,
+   "u": 0.932,
+   "v": 0.049
+  }
+ },
+ "dragonscale": {
+  "mode": "blend",
+  "sources": [
+   "tortoiseshell",
+   "serpentscale"
+  ],
+  "color": "#B8303A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.85,
+   "u": 0.114,
+   "v": 0.049
+  }
+ },
+ "solidsunbeam": {
+  "mode": "recolour",
+  "sources": [
+   "emerald"
+  ],
+  "color": "#FFE07A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.887,
+   "u": 0.102,
+   "v": 0.866
+  }
+ },
+ "goldenbough": {
+  "mode": "recolour",
+  "sources": [
+   "goldenwood"
+  ],
+  "color": "#C48A2C",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.844,
+   "u": 0.852,
+   "v": 0.451
+  }
+ },
+ "thronestone": {
+  "mode": "variation",
+  "sources": [
+   "arcanestone"
+  ],
+  "color": "#5A3C80",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.925,
+   "u": 0.341,
+   "v": 0.134
+  }
+ },
+ "crownemerald": {
+  "mode": "recolour",
+  "sources": [
+   "emerald"
+  ],
+  "color": "#22A862",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.931,
+   "u": 0.443,
+   "v": 0.195
+  }
+ },
+ "chariotgold": {
+  "mode": "recolour",
+  "sources": [
+   "hoardgold"
+  ],
+  "color": "#E2782E",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.835,
+   "u": 0.989,
+   "v": 0.378
+  }
+ },
+ "spheresong": {
+  "mode": "recolour",
+  "sources": [
+   "whirlpoolstone"
+  ],
+  "color": "#4A3C9E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.979,
+   "u": 0.239,
+   "v": 0.744
+  }
+ },
+ "seraphflame": {
+  "mode": "recolour",
+  "sources": [
+   "drakefire"
+  ],
+  "color": "#F0582A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.822,
+   "u": 0.091,
+   "v": 0.585
+  }
+ },
+ "throneruby": {
+  "mode": "recolour",
+  "sources": [
+   "flamecrystal"
+  ],
+  "color": "#C61E3A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.848,
+   "u": 0.102,
+   "v": 0.963
+  }
+ },
+ "godforgeiron": {
+  "mode": "variation",
+  "sources": [
+   "iron"
+  ],
+  "color": "#5E5050",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.837,
+   "u": 0.216,
+   "v": 0.89
+  }
+ },
+ "starcrown": {
+  "mode": "recolour",
+  "sources": [
+   "starstone"
+  ],
+  "color": "#2A3A80",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.884,
+   "u": 0.443,
+   "v": 0.0
+  }
+ },
+ "godhearth": {
+  "mode": "recolour",
+  "sources": [
+   "lavastone"
+  ],
+  "color": "#C4462A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.957,
+   "u": 0.5,
+   "v": 0.561
+  }
+ },
+ "ardentspinel": {
+  "mode": "recolour",
+  "sources": [
+   "cinderglass"
+  ],
+  "color": "#EE5A7C",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.904,
+   "u": 0.852,
+   "v": 0.488
+  }
+ },
+ "empyreanore": {
+  "mode": "recolour",
+  "sources": [
+   "pallasite"
+  ],
+  "color": "#D24A9A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.831,
+   "u": 0.818,
+   "v": 0.72
+  }
+ },
+ "firmamentstone": {
+  "mode": "recolour",
+  "sources": [
+   "abyssalstone"
+  ],
+  "color": "#2C50A8",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.929,
+   "u": 0.045,
+   "v": 0.659
+  }
+ },
+ "suncrown": {
+  "mode": "recolour",
+  "sources": [
+   "lavacrystal"
+  ],
+  "color": "#F89430",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.889,
+   "u": 0.523,
+   "v": 0.476
+  }
+ },
+ "choirnebula": {
+  "mode": "variation",
+  "sources": [
+   "lightning"
+  ],
+  "color": "#7448D4",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.959,
+   "u": 0.25,
+   "v": 0.402
+  }
+ },
+ "bedrockzero": {
+  "mode": "variation",
+  "sources": [
+   "volcanicrock"
+  ],
+  "color": "#5C5650",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.91,
+   "u": 0.557,
+   "v": 0.28
+  }
+ },
+ "clockringoak": {
+  "mode": "variation",
+  "sources": [
+   "oak"
+  ],
+  "color": "#A0683C",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.88,
+   "u": 0.102,
+   "v": 0.195
+  }
+ },
+ "neverruststeel": {
+  "mode": "recolour",
+  "sources": [
+   "steel"
+  ],
+  "color": "#9EA6B2",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.966,
+   "u": 0.284,
+   "v": 0.854
+  }
+ },
+ "axiomstone": {
+  "mode": "recolour",
+  "sources": [
+   "sealstone"
+  ],
+  "color": "#DBD0EB",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.88,
+   "u": 0.534,
+   "v": 0.22
+  }
+ },
+ "chickenoregg": {
+  "mode": "recolour",
+  "sources": [
+   "hide"
+  ],
+  "color": "#EAD9B5",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.861,
+   "u": 0.932,
+   "v": 0.61
+  }
+ },
+ "pausedrain": {
+  "mode": "blend",
+  "sources": [
+   "everfrost",
+   "seaglass"
+  ],
+  "color": "#5E94C8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.863,
+   "u": 0.716,
+   "v": 0.524
+  }
+ },
+ "hindsightquartz": {
+  "mode": "recolour",
+  "sources": [
+   "quartz"
+  ],
+  "color": "#C8B0E0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.963,
+   "u": 0.364,
+   "v": 0.585
+  }
+ },
+ "pendulumbronze": {
+  "mode": "variation",
+  "sources": [
+   "bronze"
+  ],
+  "color": "#A86A32",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.835,
+   "u": 0.114,
+   "v": 0.866
+  }
+ },
+ "foreverwood": {
+  "mode": "recolour",
+  "sources": [
+   "ancientwood"
+  ],
+  "color": "#B5A68C",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.844,
+   "u": 0.932,
+   "v": 0.817
+  }
+ },
+ "fateweaversilk": {
+  "mode": "recolour",
+  "sources": [
+   "peacockplume"
+  ],
+  "color": "#D88AA0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.824,
+   "u": 0.352,
+   "v": 0.622
+  }
+ },
+ "entropyash": {
+  "mode": "recolour",
+  "sources": [
+   "brimstone"
+  ],
+  "color": "#8C8890",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.869,
+   "u": 0.034,
+   "v": 0.159
+  }
+ },
+ "momentgarnet": {
+  "mode": "recolour",
+  "sources": [
+   "tourmaline"
+  ],
+  "color": "#A82A40",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.895,
+   "u": 0.295,
+   "v": 0.451
+  }
+ },
+ "blankslate": {
+  "mode": "recolour",
+  "sources": [
+   "basalt"
+  ],
+  "color": "#5E6E80",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.848,
+   "u": 0.989,
+   "v": 0.902
+  }
+ },
+ "hourglassbamboo": {
+  "mode": "recolour",
+  "sources": [
+   "bamboo"
+  ],
+  "color": "#D6BE6E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.88,
+   "u": 0.716,
+   "v": 0.561
+  }
+ },
+ "clockspringbrass": {
+  "mode": "recolour",
+  "sources": [
+   "clockbrass"
+  ],
+  "color": "#D0A040",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.889,
+   "u": 0.102,
+   "v": 0.793
+  }
+ },
+ "primevalmoss": {
+  "mode": "recolour",
+  "sources": [
+   "fairywood"
+  ],
+  "color": "#5A8A44",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.831,
+   "u": 0.33,
+   "v": 0.768
+  }
+ },
+ "strataofages": {
+  "mode": "blend",
+  "sources": [
+   "sandstone",
+   "ancientwood"
+  ],
+  "color": "#C0784A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.857,
+   "u": 0.341,
+   "v": 0.024
+  }
+ },
+ "endlesstide": {
+  "mode": "recolour",
+  "sources": [
+   "watercrystal"
+  ],
+  "color": "#2A8AA6",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.884,
+   "u": 0.091,
+   "v": 0.085
+  }
+ },
+ "fourfoldtimber": {
+  "mode": "recolour",
+  "sources": [
+   "fireflybark"
+  ],
+  "color": "#9A7AB8",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.991,
+   "u": 0.239,
+   "v": 0.317
+  }
+ },
+ "paradoxiron": {
+  "mode": "recolour",
+  "sources": [
+   "plating"
+  ],
+  "color": "#6A5A8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.921,
+   "u": 0.795,
+   "v": 0.39
+  }
+ },
+ "multiversefoam": {
+  "mode": "recolour",
+  "sources": [
+   "aquamarine"
+  ],
+  "color": "#7AB8D8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.878,
+   "u": 0.17,
+   "v": 0.927
+  }
+ },
+ "ouroborosscale": {
+  "mode": "recolour",
+  "sources": [
+   "serpentscale"
+  ],
+  "color": "#3E8A52",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.869,
+   "u": 0.693,
+   "v": 0.183
+  }
+ },
+ "paradoxpine": {
+  "mode": "recolour",
+  "sources": [
+   "pinecone"
+  ],
+  "color": "#3E7A4E",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.882,
+   "u": 0.523,
+   "v": 0.061
+  }
+ },
+ "echogranite": {
+  "mode": "variation",
+  "sources": [
+   "granite"
+  ],
+  "color": "#7E7A8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.953,
+   "u": 0.784,
+   "v": 0.841
+  }
+ },
+ "mobiussteel": {
+  "mode": "recolour",
+  "sources": [
+   "circuitalloy"
+  ],
+  "color": "#7EA2C0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.985,
+   "u": 0.216,
+   "v": 0.317
+  }
+ },
+ "hourglasstopaz": {
+  "mode": "recolour",
+  "sources": [
+   "topaz"
+  ],
+  "color": "#EE9E2E",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.925,
+   "u": 0.943,
+   "v": 0.439
+  }
+ },
+ "firstwind": {
+  "mode": "recolour",
+  "sources": [
+   "shell"
+  ],
+  "color": "#A8E4D2",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.989,
+   "u": 0.557,
+   "v": 0.451
+  }
+ },
+ "primordialsoup": {
+  "mode": "variation",
+  "sources": [
+   "peridot"
+  ],
+  "color": "#8AB044",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.996,
+   "u": 0.852,
+   "v": 0.573
+  }
+ },
+ "wormholestone": {
+  "mode": "recolour",
+  "sources": [
+   "skyfallpebble"
+  ],
+  "color": "#2E3E70",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.846,
+   "u": 0.386,
+   "v": 0.11
+  }
+ },
+ "timelessnautilus": {
+  "mode": "blend",
+  "sources": [
+   "mammothtusk",
+   "everfrost"
+  ],
+  "color": "#E6B48A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.936,
+   "u": 0.682,
+   "v": 0.646
+  }
+ },
+ "lastsundial": {
+  "mode": "recolour",
+  "sources": [
+   "septarian"
+  ],
+  "color": "#C89A4A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.865,
+   "u": 0.648,
+   "v": 0.0
+  }
+ },
+ "zeropointalloy": {
+  "mode": "recolour",
+  "sources": [
+   "bismuth"
+  ],
+  "color": "#5A8C9C",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.921,
+   "u": 0.148,
+   "v": 0.646
+  }
+ },
+ "multiversemaple": {
+  "mode": "variation",
+  "sources": [
+   "autumnwood"
+  ],
+  "color": "#C8582A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.927,
+   "u": 0.227,
+   "v": 0.134
+  }
+ },
+ "possibilityopal": {
+  "mode": "recolour",
+  "sources": [
+   "fireopal"
+  ],
+  "color": "#A6D8C8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.852,
+   "u": 0.125,
+   "v": 0.634
+  }
+ },
+ "primalspark": {
+  "mode": "recolour",
+  "sources": [
+   "thunderstone"
+  ],
+  "color": "#F0C43A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.884,
+   "u": 0.83,
+   "v": 0.939
+  }
+ },
+ "worldcornerstone": {
+  "mode": "variation",
+  "sources": [
+   "concrete"
+  ],
+  "color": "#A8A098",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.835,
+   "u": 0.307,
+   "v": 0.402
+  }
+ },
+ "chronomothwing": {
+  "mode": "blend",
+  "sources": [
+   "glowwormsilk",
+   "ancientwood"
+  ],
+  "color": "#A8D88A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.963,
+   "u": 0.511,
+   "v": 0.415
+  }
+ },
+ "infinitychain": {
+  "mode": "recolour",
+  "sources": [
+   "stormore"
+  ],
+  "color": "#6A7AA0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.878,
+   "u": 0.284,
+   "v": 0.756
+  }
+ },
+ "hypercubegem": {
+  "mode": "recolour",
+  "sources": [
+   "imperialjade"
+  ],
+  "color": "#3AA8B8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.91,
+   "u": 0.307,
+   "v": 0.488
+  }
+ },
+ "missingtexture": {
+  "mode": "recolour",
+  "sources": [
+   "cursedstone"
+  ],
+  "color": "#C43AC4",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.961,
+   "u": 0.057,
+   "v": 0.232
+  }
+ },
+ "memorywood": {
+  "mode": "recolour",
+  "sources": [
+   "songwood"
+  ],
+  "color": "#B07A8A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.925,
+   "u": 0.011,
+   "v": 0.854
+  }
+ },
+ "silencestone": {
+  "mode": "recolour",
+  "sources": [
+   "hengestone"
+  ],
+  "color": "#6A8A9C",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.884,
+   "u": 0.557,
+   "v": 0.683
+  }
+ },
+ "stillfire": {
+  "mode": "variation",
+  "sources": [
+   "flamecrystal"
+  ],
+  "color": "#E8702A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.983,
+   "u": 0.625,
+   "v": 0.073
+  }
+ },
+ "constantalloy": {
+  "mode": "variation",
+  "sources": [
+   "platinum"
+  ],
+  "color": "#B4B2C4",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.97,
+   "u": 0.057,
+   "v": 0.951
+  }
+ },
+ "memorycoral": {
+  "mode": "blend",
+  "sources": [
+   "coral",
+   "clockbrass"
+  ],
+  "color": "#E8806A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.972,
+   "u": 0.67,
+   "v": 0.402
+  }
+ },
+ "eternitysapphire": {
+  "mode": "variation",
+  "sources": [
+   "tanzanite"
+  ],
+  "color": "#2D4ACB",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.831,
+   "u": 0.386,
+   "v": 0.28
+  }
+ },
+ "eyeofthestorm": {
+  "mode": "variation",
+  "sources": [
+   "stormstone"
+  ],
+  "color": "#5A6A8C",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.902,
+   "u": 0.068,
+   "v": 0.72
+  }
+ },
+ "firsttick": {
+  "mode": "recolour",
+  "sources": [
+   "timewornrelic"
+  ],
+  "color": "#E8D49A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.968,
+   "u": 0.545,
+   "v": 0.329
+  }
+ },
+ "evermoreash": {
+  "mode": "recolour",
+  "sources": [
+   "dryadbark"
+  ],
+  "color": "#CBB89B",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.949,
+   "u": 0.125,
+   "v": 0.634
+  }
+ },
+ "fortuneemerald": {
+  "mode": "recolour",
+  "sources": [
+   "emerald"
+  ],
+  "color": "#2AB86A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.841,
+   "u": 0.341,
+   "v": 0.268
+  }
+ },
+ "truthstone": {
+  "mode": "recolour",
+  "sources": [
+   "soapstone"
+  ],
+  "color": "#CDE2EA",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.854,
+   "u": 0.761,
+   "v": 0.183
+  }
+ },
+ "bottledlightning": {
+  "mode": "recolour",
+  "sources": [
+   "tempestglass"
+  ],
+  "color": "#6070E8",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.925,
+   "u": 0.693,
+   "v": 0.793
+  }
+ },
+ "multiversealloy": {
+  "mode": "recolour",
+  "sources": [
+   "astralalloy"
+  ],
+  "color": "#B87A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.859,
+   "u": 0.761,
+   "v": 0.037
+  }
+ },
+ "everspore": {
+  "mode": "recolour",
+  "sources": [
+   "witchwood"
+  ],
+  "color": "#7A5AA0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.953,
+   "u": 0.909,
+   "v": 0.11
+  }
+ },
+ "dimensionprism": {
+  "mode": "recolour",
+  "sources": [
+   "prism"
+  ],
+  "color": "#B8C8F0",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.85,
+   "u": 0.352,
+   "v": 0.037
+  }
+ },
+ "seedofseeds": {
+  "mode": "recolour",
+  "sources": [
+   "mosswood"
+  ],
+  "color": "#6A8A3A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.916,
+   "u": 0.977,
+   "v": 0.841
+  }
+ },
+ "primordialclay": {
+  "mode": "recolour",
+  "sources": [
+   "earthstone"
+  ],
+  "color": "#B8704A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.923,
+   "u": 0.375,
+   "v": 0.159
+  }
+ },
+ "clockheartgold": {
+  "mode": "recolour",
+  "sources": [
+   "gold"
+  ],
+  "color": "#DAA840",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.983,
+   "u": 0.545,
+   "v": 0.207
+  }
+ },
+ "monolithofages": {
+  "mode": "recolour",
+  "sources": [
+   "livingrock"
+  ],
+  "color": "#3D344B",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.955,
+   "u": 0.602,
+   "v": 0.049
+  }
+ },
+ "pocketuniverse": {
+  "mode": "recolour",
+  "sources": [
+   "lightningore"
+  ],
+  "color": "#3D2A7D",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.854,
+   "u": 0.307,
+   "v": 0.244
+  }
+ },
+ "eyeofages": {
+  "mode": "recolour",
+  "sources": [
+   "hydrascale"
+  ],
+  "color": "#3A8A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.85,
+   "u": 0.489,
+   "v": 0.817
+  }
+ },
+ "timestream": {
+  "mode": "recolour",
+  "sources": [
+   "malachite"
+  ],
+  "color": "#48C8A0",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.839,
+   "u": 0.375,
+   "v": 0.134
+  }
+ },
+ "wishingdiamond": {
+  "mode": "recolour",
+  "sources": [
+   "diamond"
+  ],
+  "color": "#F8D4E4",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.983,
+   "u": 0.33,
+   "v": 0.671
+  }
+ },
+ "quantumcopper": {
+  "mode": "variation",
+  "sources": [
+   "copper"
+  ],
+  "color": "#CB6841",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.011,
+   "v": 0.598
+  }
+ },
+ "aeonsequoia": {
+  "mode": "variation",
+  "sources": [
+   "rowanwood"
+  ],
+  "color": "#A0482A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.895,
+   "u": 0.386,
+   "v": 0.744
+  }
+ },
+ "spacetimefabric": {
+  "mode": "recolour",
+  "sources": [
+   "cluster"
+  ],
+  "color": "#2A3A7A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.97,
+   "u": 0.636,
+   "v": 0.244
+  }
+ },
+ "undyingflame": {
+  "mode": "recolour",
+  "sources": [
+   "lavacrystal"
+  ],
+  "color": "#FF6A3A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.981,
+   "u": 0.761,
+   "v": 0.524
+  }
+ },
+ "aeonheart": {
+  "mode": "recolour",
+  "sources": [
+   "leather"
+  ],
+  "color": "#A83A4A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.921,
+   "u": 0.432,
+   "v": 0.561
+  }
+ },
+ "mirrorworldgem": {
+  "mode": "recolour",
+  "sources": [
+   "manacrystal"
+  ],
+  "color": "#A8B8C8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.908,
+   "u": 0.886,
+   "v": 0.085
+  }
+ },
+ "nowsilver": {
+  "mode": "recolour",
+  "sources": [
+   "silver"
+  ],
+  "color": "#C2CCD6",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.994,
+   "u": 0.932,
+   "v": 0.927
+  }
+ },
+ "destinymarble": {
+  "mode": "recolour",
+  "sources": [
+   "oraclestone"
+  ],
+  "color": "#E6C2CE",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.972,
+   "u": 0.784,
+   "v": 0.354
+  }
+ },
+ "dawnscarab": {
+  "mode": "recolour",
+  "sources": [
+   "basiliskhide"
+  ],
+  "color": "#2D8A6D",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.848,
+   "u": 0.989,
+   "v": 0.195
+  }
+ },
+ "twinworldstone": {
+  "mode": "recolour",
+  "sources": [
+   "chondrite"
+  ],
+  "color": "#4AA8A8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.929,
+   "u": 0.318,
+   "v": 0.744
+  }
+ },
+ "everbranch": {
+  "mode": "recolour",
+  "sources": [
+   "vinewood"
+  ],
+  "color": "#6AA84A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.991,
+   "u": 0.261,
+   "v": 0.427
+  }
+ },
+ "absolutezero": {
+  "mode": "recolour",
+  "sources": [
+   "frostcrystal"
+  ],
+  "color": "#A8D8F0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.859,
+   "u": 0.545,
+   "v": 0.11
+  }
+ },
+ "purethought": {
+  "mode": "recolour",
+  "sources": [
+   "rosequartz"
+  ],
+  "color": "#F0A8C8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.932,
+   "u": 0.739,
+   "v": 0.695
+  }
+ },
+ "worldturtleshell": {
+  "mode": "recolour",
+  "sources": [
+   "eggshell"
+  ],
+  "color": "#6A8A5A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.878,
+   "u": 0.216,
+   "v": 0.183
+  }
+ },
+ "fourthwall": {
+  "mode": "variation",
+  "sources": [
+   "limestone"
+  ],
+  "color": "#CABCA8",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.835,
+   "u": 0.943,
+   "v": 0.744
+  }
+ },
+ "timelineknot": {
+  "mode": "recolour",
+  "sources": [
+   "lapislazuli"
+  ],
+  "color": "#8A5AC8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.908,
+   "u": 0.193,
+   "v": 0.122
+  }
+ },
+ "crossroadsoak": {
+  "mode": "recolour",
+  "sources": [
+   "thunderoak"
+  ],
+  "color": "#906A50",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.985,
+   "u": 0.761,
+   "v": 0.244
+  }
+ },
+ "worldcoremagma": {
+  "mode": "recolour",
+  "sources": [
+   "blazestone"
+  ],
+  "color": "#E8501A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.979,
+   "u": 0.023,
+   "v": 0.622
+  }
+ },
+ "kaleidoscopegem": {
+  "mode": "recolour",
+  "sources": [
+   "illusionstone"
+  ],
+  "color": "#9A4AE0",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.963,
+   "u": 0.864,
+   "v": 0.854
+  }
+ },
+ "paradoxgeode": {
+  "mode": "variation",
+  "sources": [
+   "labradorite"
+  ],
+  "color": "#6D5A7D",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.963,
+   "u": 0.864,
+   "v": 0.61
+  }
+ },
+ "hyperspaceglass": {
+  "mode": "recolour",
+  "sources": [
+   "frostheart"
+  ],
+  "color": "#4A7AE8",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.916,
+   "u": 0.716,
+   "v": 0.89
+  }
+ },
+ "omnigem": {
+  "mode": "recolour",
+  "sources": [
+   "amethyst"
+  ],
+  "color": "#E83A8A",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.959,
+   "u": 0.625,
+   "v": 0.646
+  }
+ },
+ "infinitebanyan": {
+  "mode": "variation",
+  "sources": [
+   "mandrakeroot"
+  ],
+  "color": "#7D5A3D",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.897,
+   "u": 0.477,
+   "v": 0.622
+  }
+ },
+ "singularityseed": {
+  "mode": "recolour",
+  "sources": [
+   "obsidian"
+  ],
+  "color": "#4A1E4A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.921,
+   "u": 0.557,
+   "v": 0.085
+  }
+ },
+ "primordialruby": {
+  "mode": "recolour",
+  "sources": [
+   "brick"
+  ],
+  "color": "#E03050",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.859,
+   "u": 0.057,
+   "v": 0.683
+  }
+ },
+ "worldsedge": {
+  "mode": "variation",
+  "sources": [
+   "scarabshell"
+  ],
+  "color": "#5A7A9A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.949,
+   "u": 0.057,
+   "v": 0.341
+  }
+ },
+ "omegaplatinum": {
+  "mode": "recolour",
+  "sources": [
+   "platinum"
+  ],
+  "color": "#D8D0C0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.996,
+   "u": 0.818,
+   "v": 0.378
+  }
+ },
+ "bigbangember": {
+  "mode": "recolour",
+  "sources": [
+   "molten"
+  ],
+  "color": "#FF8A3A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.893,
+   "u": 0.455,
+   "v": 0.341
+  }
+ },
+ "tabletoflaws": {
+  "mode": "variation",
+  "sources": [
+   "hagstone"
+  ],
+  "color": "#4A6A6A",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.94,
+   "u": 0.284,
+   "v": 0.305
+  }
+ },
+ "worldegg": {
+  "mode": "recolour",
+  "sources": [
+   "shell"
+  ],
+  "color": "#F2C66A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.872,
+   "u": 0.83,
+   "v": 0.037
+  }
+ },
+ "firstgold": {
+  "mode": "recolour",
+  "sources": [
+   "hoardgold"
+  ],
+  "color": "#F0B040",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.844,
+   "u": 0.352,
+   "v": 0.756
+  }
+ },
+ "idealdiamond": {
+  "mode": "recolour",
+  "sources": [
+   "jade"
+  ],
+  "color": "#D8F0F8",
+  "view": {
+   "flip_x": true,
+   "flip_z": false,
+   "zoom": 0.872,
+   "u": 0.92,
+   "v": 0.915
+  }
+ },
+ "lasttreeleft": {
+  "mode": "recolour",
+  "sources": [
+   "enchantedbark"
+  ],
+  "color": "#4A7A5A",
+  "view": {
+   "flip_x": false,
+   "flip_z": false,
+   "zoom": 0.983,
+   "u": 0.841,
+   "v": 0.146
+  }
+ },
+ "pureluck": {
+  "mode": "recolour",
+  "sources": [
+   "peridot"
+  ],
+  "color": "#3ACB6A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.955,
+   "u": 0.739,
+   "v": 0.146
+  }
+ },
+ "everythingstone": {
+  "mode": "recolour",
+  "sources": [
+   "crystalstone"
+  ],
+  "color": "#6A5AE0",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.874,
+   "u": 0.727,
+   "v": 0.024
+  }
+ },
+ "infinitum": {
+  "mode": "recolour",
+  "sources": [
+   "faeglass"
+  ],
+  "color": "#E8A8E8",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.981,
+   "u": 0.966,
+   "v": 0.988
+  }
+ },
+ "omniverseheart": {
+  "mode": "recolour",
+  "sources": [
+   "cinderglass"
+  ],
+  "color": "#E04A7A",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.974,
+   "u": 0.193,
+   "v": 0.451
+  }
+ },
+ "originpoint": {
+  "mode": "recolour",
+  "sources": [
+   "shellplate"
+  ],
+  "color": "#F8D890",
+  "view": {
+   "flip_x": true,
+   "flip_z": true,
+   "zoom": 0.88,
+   "u": 0.511,
+   "v": 0.451
+  }
+ },
+ "titanobsidian": {
+  "mode": "variation",
+  "sources": [
+   "obsidian"
+  ],
+  "color": "#1A1020",
+  "view": {
+   "flip_x": false,
+   "flip_z": true,
+   "zoom": 0.872,
+   "u": 0.852,
+   "v": 0.659
+  }
+ }
+}

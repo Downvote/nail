@@ -11,9 +11,8 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
-local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
-local SlabSkin = require(Shared.SlabSkin)
+local CubeSkin = require(Shared.CubeSkin)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -1254,58 +1253,49 @@ function Forge.turn(shown: Shown?, visible: boolean, t: number, rate: number, sw
 end
 
 ---------------------------------------------------------------------------
--- Material slabs
+-- Material cubes
 ---------------------------------------------------------------------------
--- The block the nail goes into, built as Stations builds it (the same size
--- and chamfer, dressed by BlockLooks), seen from above its front right
--- corner: the menus show each material as the real slab, not an icon.
-local SLAB_CHAMFER = Bevel.chamfer(BlockLooks.SIZE, "X", 0.13, 0.03, 0.28)
-local SLAB_VIEW = CFrame.Angles(0, math.rad(24), 0) * CFrame.Angles(math.rad(-34), 0, 0)
-local SLAB_FOV = 24
+-- Each material as a rounded cube in its own cube maps (Shared.CubeSkin:
+-- each face its own square of the material's slab, the details centred, the
+-- edges worn), seen from above its front right corner (request: "For
+-- materials in uis like hammer and material tabs, show them as bevelled
+-- cubes instead of slabs").
+local CUBE_SIDE = 2
+local CUBE_VIEW = CFrame.Angles(0, math.rad(38), 0) * CFrame.Angles(math.rad(-30), 0, 0)
+local CUBE_FOV = 22
 
-local function slabModel(material: Types.MaterialDef): Model
+local function cubeModel(material: Types.MaterialDef): Model
 	local model = Instance.new("Model")
-	model.Name = "Slab"
-	-- the painted mesh (Shared.SlabSkin) where it's loaded
-	local skin, offset = SlabSkin.make("Block", material.id, BlockLooks.SIZE)
+	model.Name = "Cube"
+	-- the painted mesh where it's loaded
+	local skin, offset = CubeSkin.make(material.id, CUBE_SIDE)
 	if skin then
 		skin.CFrame = offset
 		skin.Parent = model
 		return model
 	end
+	-- else a plain cube in the material's colour and Roblox material
 	local look = BlockLooks.look(material)
-	local faceMaterial = BlockLooks.materialEnum(look.material)
-	local edgeMaterial = BlockLooks.materialEnum(look.edgeMaterial)
-	for _, piece in Bevel.pieces(BlockLooks.SIZE, "X", SLAB_CHAMFER) do
-		local part: BasePart = if piece.className == "WedgePart"
-			then Instance.new("WedgePart")
-			else Instance.new("Part")
-		local edge = piece.kind == "edge"
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.TopSurface = Enum.SurfaceType.Smooth
-		part.BottomSurface = Enum.SurfaceType.Smooth
-		part.Size = piece.size
-		part.CFrame = piece.offset
-		part.Material = if edge then edgeMaterial else faceMaterial
-		part.Color = if edge then look.edge else look.color
-		part.Reflectance = look.reflectance
-		part.Parent = model
-	end
-	for _, detail in BlockLooks.details(material, BlockLooks.SIZE, SLAB_CHAMFER) do
-		local part = BlockLooks.newPart(detail)
-		part.CFrame = detail.offset
-		part.Parent = model
-	end
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Size = Vector3.one * CUBE_SIDE
+	part.CFrame = CFrame.identity
+	part.Material = BlockLooks.materialEnum(look.material)
+	part.Color = look.color
+	part.Reflectance = look.reflectance
+	part.Parent = model
 	return model
 end
 
--- Points `camera` along SLAB_VIEW at a box of `size` round the origin, close
+-- Points `camera` along CUBE_VIEW at a box of `size` round the origin, close
 -- enough that the box fills a frame of `aspect` (width / height).
-local function frameSlab(camera: Camera, size: Vector3, aspect: number)
-	local right, up, look = SLAB_VIEW.RightVector, SLAB_VIEW.UpVector, SLAB_VIEW.LookVector
+local function frameBox(camera: Camera, size: Vector3, aspect: number)
+	local right, up, look = CUBE_VIEW.RightVector, CUBE_VIEW.UpVector, CUBE_VIEW.LookVector
 	local minX, maxX, minY, maxY, near = math.huge, -math.huge, math.huge, -math.huge, -math.huge
 	for _, sx in { -1, 1 } do
 		for _, sy in { -1, 1 } do
@@ -1318,24 +1308,24 @@ local function frameSlab(camera: Camera, size: Vector3, aspect: number)
 			end
 		end
 	end
-	local tanHalf = math.tan(math.rad(SLAB_FOV / 2))
+	local tanHalf = math.tan(math.rad(CUBE_FOV / 2))
 	local halfW, halfH = (maxX - minX) / 2, (maxY - minY) / 2
 	local distance = math.max(halfH / tanHalf, halfW / (tanHalf * math.max(aspect, 0.1))) * 1.1
 		+ near
 	local center = right * (minX + maxX) / 2 + up * (minY + maxY) / 2
-	camera.FieldOfView = SLAB_FOV
-	camera.CFrame = SLAB_VIEW + (center - look * distance)
+	camera.FieldOfView = CUBE_FOV
+	camera.CFrame = CUBE_VIEW + (center - look * distance)
 end
 
--- A ViewportFrame showing `material`'s slab, held to `aspect` (width /
+-- A ViewportFrame showing `material`'s cube, held to `aspect` (width /
 -- height), in the box `props` describes.
-function Forge.showSlab(
+function Forge.showCube(
 	material: Types.MaterialDef,
 	aspect: number,
 	props: { [string]: any }
 ): ViewportFrame
 	local viewport = Instance.new("ViewportFrame")
-	viewport.Name = "Slab"
+	viewport.Name = "Cube"
 	viewport.BackgroundTransparency = 1
 	viewport.Ambient = Color3.fromRGB(150, 140, 134)
 	viewport.LightColor = Color3.fromRGB(255, 243, 226)
@@ -1343,8 +1333,8 @@ function Forge.showSlab(
 	local camera = Instance.new("Camera")
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
-	frameSlab(camera, BlockLooks.SIZE, aspect)
-	slabModel(material).Parent = viewport
+	frameBox(camera, Vector3.one * CUBE_SIDE, aspect)
+	cubeModel(material).Parent = viewport
 	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = viewport })
 	for key, value in props do
 		if key ~= "Parent" then

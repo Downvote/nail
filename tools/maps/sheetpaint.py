@@ -42,6 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "slabs"))
 
 import sheet70  # noqa: E402
 import sheet_cut  # noqa: E402
+import variants  # noqa: E402
 from catalogue2 import ITEMS  # noqa: E402
 from derived import recolour  # noqa: E402
 from paint import Out  # noqa: E402
@@ -70,8 +71,16 @@ _ITEMS = {it.id: it for it in ITEMS}
 
 def drawn(name: str) -> bool:
     """Whether a sheet draws this material (the old one or the 70-sheet
-    set), or the base it derives from."""
-    return name in sheet70.drawn() or name in _BY_ID or (name in _ITEMS and _ITEMS[name].base in _BY_ID)
+    set), or the base it derives from, or it has a top made from the
+    70-sheet set's (tools/slabs/variants.py)."""
+    return (name in sheet70.drawn() or variants.planned(name) or name in _BY_ID
+            or (name in _ITEMS and _ITEMS[name].base in _BY_ID))
+
+
+def from70(name: str) -> bool:
+    """Whether its top comes from the 70-sheet set: drawn there, or made
+    from tops drawn there (tools/slabs/variants.py)."""
+    return name in sheet70.drawn() or variants.planned(name)
 
 
 @lru_cache(maxsize=8)
@@ -90,6 +99,10 @@ def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
     (-1..1) from sheet70's height map, which the slab's normal map is
     baked from. (With sheet70.REFINE on, the colour has the painted light
     on its relief mostly taken out, since the normal map lights it.)"""
+    if name not in sheet70.drawn():
+        # a variant: its top and height made from drawn ones'
+        img = variants.top(name).astype(np.float32)
+        return img, (2.0 * variants.height(name) - 1.0).astype(np.float32)
     img = sheet70.top(name).astype(np.float32)
     colour = sheet70.albedo(img) if sheet70.REFINE else img
     return colour, (2.0 * sheet70.height(name, img) - 1.0).astype(np.float32)
@@ -151,7 +164,7 @@ def detail(s, o, albedo: np.ndarray, relief: np.ndarray):
 
 def make(name: str, old):
     """The image recipe for `name`; `old` is its old (procedural) recipe."""
-    new = name in sheet70.drawn()  # the 70-sheet set draws it: its own top from there
+    new = from70(name)  # its own top from the 70-sheet set (drawn, or a variant)
     own = new or name in _BY_ID
     k = None if new else _BY_ID[name] if own else _BY_ID[_ITEMS[name].base]
     fx, fz, su, sv, zoom = _view(name, own)

@@ -18,6 +18,7 @@ local Config = require(Shared.Config)
 local HammerAssets = require(Shared.HammerAssets)
 local HammerMesh = require(Shared.HammerMesh)
 local SocketMesh = require(Shared.SocketMesh)
+local SlabAsset = require(Shared.SlabAsset)
 local SlabSkin = require(Shared.SlabSkin)
 local TextureIds = require(Shared.TextureIds)
 local Signal = require(Shared.Signal)
@@ -1770,6 +1771,9 @@ local function fromBuild(b: Builder, src: BuildSource)
 	local order = Materials.rarity(socketMat).order
 	local tier = SocketMesh.tiers[math.clamp(order, 1, #SocketMesh.tiers)]
 	local slab = SlabSkin.look(socketMat.id)
+	-- a material that glows though its slab look has no glow mask (a
+	-- 70-sheet top glows only as drawn): its round Glow pieces glow in its tint
+	local glowTint = if slab then SlabAsset.glows[socketMat.id] else nil
 	local base = Color3.fromHex(socketMat.color)
 	for _, group in { "Fit", "Core", "Glow" } do
 		local piece = socketPart(`Socket_{kind}_{group}`)
@@ -1786,7 +1790,8 @@ local function fromBuild(b: Builder, src: BuildSource)
 			end
 			skin = { material = Enum.Material.Metal, color = Color3.new(1, 1, 1), transparency = 0 }
 		else
-			if slab then
+			local glowing = group == "Glow" and glowTint ~= nil
+			if slab and not glowing then
 				local worn = slab:Clone()
 				if group == "Core" then
 					pcall(function()
@@ -1802,7 +1807,10 @@ local function fromBuild(b: Builder, src: BuildSource)
 				color = if slab then Color3.new(1, 1, 1) else base,
 				transparency = 0,
 			}
-			if group == "Glow" and not slab then
+			if glowing then
+				skin.material = Enum.Material.Neon
+				skin.color = Color3.fromHex(glowTint :: string)
+			elseif group == "Glow" and not slab then
 				skin.material = Enum.Material.Neon
 				skin.color = Color3.fromHex(socketMat.accent or socketMat.color)
 			end

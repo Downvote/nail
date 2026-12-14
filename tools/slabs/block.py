@@ -1,5 +1,6 @@
 """The slab as meshes with one shared UV layout: the whole block and the two
-halves it breaks into.
+halves it breaks into, and (tools/slabs/cube.py) the cube the menus show
+each material as, on a layout of its own.
 
 The block is BlockLooks.SIZE with every edge chamfered by CHAMFER. Each flat
 piece of its surface (6 faces, 12 chamfers, 8 corner triangles) is a chart
@@ -271,6 +272,15 @@ def main() -> None:
         lo, hi = p.reshape(-1, 3).min(0), p.reshape(-1, 3).max(0)
         spec["parts"].append({"name": name, "triangles": int(len(p)), "min": lo.round(6).tolist(),
                               "max": hi.round(6).tolist()})
+    # the menus' material cube (tools/slabs/cube.py) goes up with the block, as a
+    # fourth MeshPart, so the server works out the import's turn of it with theirs
+    import cube
+
+    rec = cube.records()
+    meshes.append((cube.NAME, rec))
+    lo, hi = rec["p"].reshape(-1, 3).min(0), rec["p"].reshape(-1, 3).max(0)
+    spec["parts"].append({"name": cube.NAME, "triangles": int(len(rec)), "min": lo.round(6).tolist(),
+                          "max": hi.round(6).tolist()})
     (out / "block.fbx").write_bytes(fbx.write_fbx(fbx.scene(meshes)))
     (out / "block.json").write_text(json.dumps(spec, indent=2) + "\n")
     print(f"density {rho:.1f} texels/stud; " + ", ".join(f"{m['name']} {m['triangles']} tris" for m in spec["parts"]))

@@ -15,6 +15,8 @@ Block, BlockLeft and BlockRight, all sharing one UV layout). Each upload is
 remembered in tools/slabs/uploaded.json with a hash of the file and its
 creator, so running it again only sends what changed.
 
+It sends each material's cube maps too (tools/slabs/cubepaint.py, in
+assets/maps/cubes), the same way.
 `write` (and `upload`, when done) writes:
   assets/slabs/<material>.model.json  a SurfaceAppearance per material,
       which Rojo builds into ReplicatedStorage.SlabLooks (scripts may not
@@ -22,6 +24,8 @@ creator, so running it again only sends what changed.
   src/shared/SlabAsset.luau  the model's id, each mesh's bounds, and each
       material's colour map (worn as a plain texture should its
       SurfaceAppearance be missing)
+  assets/cubes/<material>.model.json and src/shared/CubeAsset.luau  the
+      same for the menus' material cubes (ReplicatedStorage.CubeLooks)
 
 The key needs the Assets API (read and write). Only the standard library
 is used.
@@ -48,6 +52,10 @@ MAPS = ROOT / "assets" / "maps" / "slabs"
 LOOKS = ROOT / "assets" / "slabs"
 LEDGER = HERE / "uploaded.json"
 MODULE = ROOT / "src" / "shared" / "SlabAsset.luau"
+# the menus' material cubes (tools/slabs/cubepaint.py): their maps, looks and module
+CUBE_MAPS = ROOT / "assets" / "maps" / "cubes"
+CUBE_LOOKS = ROOT / "assets" / "cubes"
+CUBE_MODULE = ROOT / "src" / "shared" / "CubeAsset.luau"
 FBX = HERE / "out" / "block.fbx"
 MODEL = "Nail Slab Block"
 JOBS = 4  # uploads at once (each mostly waits on Roblox processing it)
@@ -69,8 +77,8 @@ PROPERTY = {
 }
 
 
-def stem(name: str) -> str:
-    return "Slab" + name[0].upper() + name[1:]
+def stem(name: str, prefix: str = "Slab") -> str:
+    return prefix + name[0].upper() + name[1:]
 
 
 def png_max(path: Path) -> int:
@@ -132,6 +140,14 @@ def wanted() -> dict[str, dict]:
     return out
 
 
+def wanted_cubes() -> dict[str, dict]:
+    """Per material: its cube's maps (cubepaint keeps only those worth it)."""
+    path = CUBE_MAPS / "cubes.json"
+    info = json.loads(path.read_text()) if path.exists() else {}
+    return {name: {"maps": [m for m in ("Color", "Normal", "Roughness", "Metalness", "Emissive") if m in e["maps"]],
+                   "tint": e["tint"], "strength": e["strength"]} for name, e in sorted(info.items())}
+
+
 def create(ledger: dict, key: str | None, name: str, kind: str, path: Path, ctype: str,
            description: str, creator: dict, dry: bool) -> bool:
     data = path.read_bytes()
@@ -176,23 +192,23 @@ def asset(ledger: dict, name: str) -> str:
     return f"rbxassetid://{int(ledger[name]['assetId'])}"
 
 
-def write_looks(ledger: dict, plan: dict[str, dict]) -> int:
-    LOOKS.mkdir(parents=True, exist_ok=True)
+def write_looks(ledger: dict, plan: dict[str, dict], prefix: str = "Slab", folder: Path = LOOKS) -> int:
+    folder.mkdir(parents=True, exist_ok=True)
     keep = set()
     for name, entry in plan.items():
-        if not all(f"{stem(name)}_{m}" in ledger for m in entry["maps"]):
+        if not all(f"{stem(name, prefix)}_{m}" in ledger for m in entry["maps"]):
             continue
         props: dict = {}
         for m in entry["maps"]:
-            props[PROPERTY[m]] = asset(ledger, f"{stem(name)}_{m}")
+            props[PROPERTY[m]] = asset(ledger, f"{stem(name, prefix)}_{m}")
         if "Emissive" in entry["maps"]:
             props["EmissiveStrength"] = round(float(entry["strength"]), 3)
             props["EmissiveTint"] = [round(float(c), 4) for c in entry["tint"]]
         model = {"className": "SurfaceAppearance", "properties": props}
-        out = LOOKS / f"{name}.model.json"
+        out = folder / f"{name}.model.json"
         out.write_text(json.dumps(model, indent=2) + "\n")
         keep.add(out.name)
-    for stale in LOOKS.glob("*.model.json"):
+    for stale in folder.glob("*.model.json"):
         if stale.name not in keep:
             stale.unlink()
     return len(keep)
@@ -212,7 +228,9 @@ def write_module(ledger: dict, plan: dict[str, dict]) -> None:
         "-- MeshParts named as below, with one UV layout. Each material's painted",
         "-- maps (tools/slabs/paint_slabs.py) are a SurfaceAppearance in",
         "-- ReplicatedStorage.SlabLooks, named by the material; `colorMaps` holds",
-        "-- each one's colour map, worn as a plain texture if that is missing.",
+        "-- each one's colour map, worn as a plain texture if that is missing;",
+        "-- `glows` the glow tint of each material that glows but whose look has",
+        "-- no glow mask.",
         "-- Bounds are studs from the whole block's centre (Shared.SlabSkin).",
         "",
         "export type Part = {",
@@ -240,8 +258,36 @@ def write_module(ledger: dict, plan: dict[str, dict]) -> None:
     for name in plan:
         if f"{stem(name)}_Color" in ledger:
             lines.append(f"\t\t{name} = \"{asset(ledger, stem(name) + '_Color')}\",")
+    lines += ["\t} :: { [string]: string },", "\tglows = {"]
+    # a material that glows but whose look has no glow mask (a 70-sheet top,
+    # which glows only as drawn): its tint, for the round glowing pieces
+    # that wear it elsewhere (a socket's Glow, Client.HammerModel)
+    for name, entry in plan.items():
+        if entry["strength"] > 0 and "Emissive" not in entry["maps"]:
+            r, g, b = (max(0, min(255, round(float(c) * 255))) for c in entry["tint"])
+            lines.append(f"\t\t{name} = \"#{r:02X}{g:02X}{b:02X}\",")
     lines += ["\t} :: { [string]: string },", "}", ""]
     MODULE.write_text("\n".join(lines))
+
+
+def write_cube_module(ledger: dict, plan: dict[str, dict]) -> None:
+    lines = [
+        "--!strict",
+        "-- Generated by tools/slabs/upload.py. Do not edit by hand.",
+        "-- The cube the menus show each material as (tools/slabs/cube.py: the",
+        "-- MeshPart named Cube in the block's model, Shared.SlabAsset). Each",
+        "-- material's cube maps (tools/slabs/cubepaint.py) are a SurfaceAppearance",
+        "-- in ReplicatedStorage.CubeLooks, named by the material; `colorMaps`",
+        "-- holds each one's colour map, worn as a plain texture if that is missing.",
+        "",
+        "return {",
+        "\tcolorMaps = {",
+    ]
+    for name in plan:
+        if f"{stem(name, 'Cube')}_Color" in ledger:
+            lines.append(f"\t\t{name} = \"{asset(ledger, stem(name, 'Cube') + '_Color')}\",")
+    lines += ["\t} :: { [string]: string },", "}", ""]
+    CUBE_MODULE.write_text("\n".join(lines))
 
 
 def write_lookmaps() -> None:
@@ -257,6 +303,10 @@ def write(ledger: dict, plan: dict[str, dict]) -> None:
     n = write_looks(ledger, plan)
     write_module(ledger, plan)
     print(f"wrote {n} SurfaceAppearances to {LOOKS.relative_to(ROOT)} and {MODULE.relative_to(ROOT)}")
+    cubes = wanted_cubes()
+    n = write_looks(ledger, cubes, "Cube", CUBE_LOOKS)
+    write_cube_module(ledger, cubes)
+    print(f"wrote {n} cube SurfaceAppearances to {CUBE_LOOKS.relative_to(ROOT)} and {CUBE_MODULE.relative_to(ROOT)}")
     write_lookmaps()
 
 
@@ -266,12 +316,15 @@ def upload(creator: dict, dry: bool, only: list[str]) -> None:
     key = None if dry else os.environ.get("ROBLOX_API_KEY")
     if not dry and not key:
         raise SystemExit("set ROBLOX_API_KEY")
-    jobs = [(name, m) for name, entry in plan.items() if not only or name in only for m in entry["maps"]]
+    jobs = [(name, m, "Slab") for name, entry in plan.items() if not only or name in only for m in entry["maps"]]
+    jobs += [(name, m, "Cube") for name, entry in wanted_cubes().items() if not only or name in only
+             for m in entry["maps"]]
 
-    def one(job: tuple[str, str]) -> bool:
-        name, m = job
-        return create(ledger, key, f"{stem(name)}_{m}", "Image", MAPS / f"{stem(name)}_{m}.png",
-                      "image/png", f"Nail: the {name} slab's {m.lower()} map", creator, dry)
+    def one(job: tuple[str, str, str]) -> bool:
+        name, m, prefix = job
+        folder, what = (MAPS, "slab") if prefix == "Slab" else (CUBE_MAPS, "cube")
+        return create(ledger, key, f"{stem(name, prefix)}_{m}", "Image", folder / f"{stem(name, prefix)}_{m}.png",
+                      "image/png", f"Nail: the {name} {what}'s {m.lower()} map", creator, dry)
 
     with ThreadPoolExecutor(1 if dry else JOBS) as pool:
         sent = sum(pool.map(one, jobs))
