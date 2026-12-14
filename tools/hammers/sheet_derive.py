@@ -268,11 +268,15 @@ def design_for(hid: str, info: dict, base_id: str) -> kit.Design:
         _shaped(shape)
         out = build(m, dd)
         if lit and not has_gem and out.get("kind") in ("block", "rock", "log", "barrel"):
+            # a round glowing gem inlaid flush in the end (the striking face
+            # stays flat): both ends of a plain block, else the back end,
+            # the one end whose place the head reports
             half = float(out.get("half", 1.2))
             r = 0.3 * min(out["h"], out["d"])
-            for s in (-1, 1):
-                kit.disc(m, (s * (half - 0.01), 0, 0), (s, 0, 0), r, 0.05, TRIM, sides=14)
-                kit.disc(m, (s * (half + 0.04), 0, 0), (s, 0, 0), r * 0.7, 0.0, GEM2, sides=14, dome=r * 0.4)
+            ends = (-1, 1) if out["kind"] == "block" else (1,)
+            for s in ends:
+                kit.disc(m, (s * (half - 0.03), 0, 0), (s, 0, 0), r, 0.04, TRIM, sides=14)
+                kit.disc(m, (s * (half + 0.005), 0, 0), (s, 0, 0), r * 0.72, 0.0, GEM2, sides=14, dome=r * 0.1)
         return out
 
     d.build = built
@@ -293,6 +297,9 @@ def make(hid: str, info: dict, base_id: str) -> dict:
            "strength": d.strength, "tint": d.tint, "base": base_id, **mi.measure(p, head)}
     if d.strength <= 0:
         out["maps"].pop("Emissive", None)
+    # the PNGs' 8-bit levels, held as float16 (exact for k/255): a quarter
+    # of the memory, the same files (701 hammers' float64 maps need ~12 GB)
+    out["maps"] = {k: (np.round(np.clip(v, 0, 1) * 255) / 255).astype(np.float16) for k, v in out["maps"].items()}
     return out
 
 

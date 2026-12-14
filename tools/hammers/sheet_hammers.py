@@ -199,15 +199,17 @@ def flower(m, at, normal, r, n=5):
     disc(m, np.asarray(at) + nv * 0.03, nv, r * 0.3, 0.03, GEM2, sides=8, dome=0.04)
 
 
-def wing(m, side, at, scale=1.0, region=TRIM, normal=(0, 1, 0), depth=0.08):
+def wing(m, side, at, scale=1.0, region=TRIM, normal=(0, 1, 0), depth=0.08, tilt=0.0):
     """A swept wing of three feathers in the plane facing `normal`, pointing
-    out along side*X and up."""
+    out along side*X and up; `tilt` (radians) turns it further up."""
     feathers = [[(0, 0), (0.45, 0.25), (0.85, 0.55), (1.0, 0.62)],
                 [(0, -0.05), (0.42, 0.08), (0.78, 0.28), (0.9, 0.34)],
                 [(0, -0.12), (0.36, -0.08), (0.62, 0.02), (0.72, 0.05)]]
     s = 1 if normal[1] >= 0 else -1
+    c, n = np.cos(tilt), np.sin(tilt)
     for k, f in enumerate(feathers):
         pts = np.array(f) * scale
+        pts = np.column_stack([pts[:, 0] * c - pts[:, 1] * n, pts[:, 0] * n + pts[:, 1] * c])
         pts[:, 0] *= side * s
         out = tapered(pts, np.array([0.22, 0.2, 0.14, 0.02]) * scale)
         off = np.asarray(normal, float) * 0.02 * k
@@ -380,8 +382,10 @@ def palace(m, d):
 
 def sovereign(m, d):
     info = Block(length=1.9, h=0.66, end=0.42).build(m)
-    for s in (-1, 1):
-        wing(m, s, at=(s * 0.9, 0.0, -0.25), scale=0.95)
+    y = front_y(info, 0.0) + 0.02
+    for f in (1, -1):  # on the front and back, flanking the gem, inside the striking faces
+        for s in (-1, 1):
+            wing(m, s, at=(s * 0.2, f * y, -0.02), scale=0.72, tilt=0.12, normal=(0, f, 0), depth=0.06)
     for x, L in ((-0.3, 0.28), (0.0, 0.42), (0.3, 0.28)):
         spike(m, (x, 0, -0.64), (x * 0.6, 0, -1), L, 0.12, TRIM)
     emblem_kite(m, info, GEM2, 0.34, 0.44)
