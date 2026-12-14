@@ -596,6 +596,7 @@ IconData.NAMES = {
 	"arrowdown",
 	"layers",
 	"sprig",
+	"potion",
 }
 
 DEFS.coin = {
@@ -1155,6 +1156,20 @@ DEFS.clock = {
 			F(circ(12, 12, 8.5), "accent", 0.55),
 			S(circle(12, 12, 8.5), 2.25),
 			S("M 12 7 V 12 L 15.5 14.25", 2)
+		)
+	end,
+}
+
+-- a round flask with a cork: the liquid in the accent, a shine on the glass
+DEFS.potion = {
+	build = function()
+		return join(
+			F(circ(12, 15.2, 6.3), "line", 0.75),
+			F(circ(12, 16.4, 4.7), "accent"),
+			F(rect(10.6, 5, 2.8, 5), "line", 0.75),
+			F(rect(9.6, 2, 4.8, 2.6, 0.8), "line"),
+			S("M 10.5 4.6 V 9.1 A 6.6 6.6 0 1 0 13.5 9.1 V 4.6"),
+			S("O 12 15.2 4.4 205 250", 1.4, "shine")
 		)
 	end,
 }

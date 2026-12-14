@@ -37,6 +37,14 @@ function Sync.init()
 	Net.event("Notice").OnClientEvent:Connect(function(message: string)
 		State.Notice:Fire(message)
 	end)
+
+	Net.event("RetryOffer").OnClientEvent:Connect(function(materialId: string, untilTime: number)
+		State.RetryOffered:Fire(materialId, untilTime)
+	end)
+
+	Net.event("PackOpened").OnClientEvent:Connect(function(packId: string, potionId: string)
+		State.PackOpened:Fire(packId, potionId)
+	end)
 end
 
 function Sync.start()

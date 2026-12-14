@@ -51,6 +51,7 @@ Config.BEND_PER_OFFSET = 2.0 -- bend per sway unit outside the perfect window
 Config.PERFECT_STRAIGHTEN = 0.1 -- perfect hits pull bend this much toward 0
 Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
 Config.OFF_SNAP = 3 -- off-centre hits on one nail that snap it (a revive saves it)
+Config.STEADY_MAX_BEND = 0.9 -- with Steady Hand working, a nail bends no further than this
 
 -- Every hit that touches the nail adds to the combo, even a glancing one; only
 -- a clean miss breaks it (and empties the bar).
@@ -91,7 +92,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 9
+Config.PROFILE_VERSION = 10
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -12157,6 +12158,297 @@ Config.CONTROL_SCALE = 0.1
 Config.CONTROL_MAX = 1.6
 
 ---------------------------------------------------------------------------
+-- Money: every material broken pays coins, rarer ones more:
+--   coins = COIN_BASE * chance ^ COIN_EXP, rounded
+-- (1 in 2: 13, 1 in 100: 63, 1 in 10,000: 398, 1 in a million: 2,512, 1 in
+-- 100 million: 15,849). The 2x Money pass and Midas potions multiply it.
+---------------------------------------------------------------------------
+Config.COIN_BASE = 10
+Config.COIN_EXP = 0.4
+
+---------------------------------------------------------------------------
+-- Potions (Logic/Potions). Six tiers, commonest first. A tier's `weight` is
+-- how often the market stocks a potion of it, `stock` how many of each
+-- such offer one player may buy in a rotation, `price` its coins (times
+-- its kind's `cost`).
+---------------------------------------------------------------------------
+Config.POTION_TIERS = {
+	{ id = "Common", order = 1, weight = 40, stock = 10, price = 150, color = "#D9CFC4" },
+	{ id = "Uncommon", order = 2, weight = 27, stock = 6, price = 600, color = "#7FDB6A" },
+	{ id = "Rare", order = 3, weight = 17, stock = 4, price = 2500, color = "#5FB0FF" },
+	{ id = "Epic", order = 4, weight = 10, stock = 2, price = 10000, color = "#C084FF" },
+	{ id = "Legendary", order = 5, weight = 4.5, stock = 1, price = 40000, color = "#FFC23D" },
+	{ id = "Mythic", order = 6, weight = 1.5, stock = 1, price = 150000, color = "#FF5E7E" },
+} :: { Types.PotionTierDef }
+
+-- What each kind of potion does, and at each tier it comes in, how strong
+-- ({ strength, minutes }; for Fortune { share, materials }, for Instant
+-- Drive { nails }). Timed kinds work for their minutes from when drunk;
+-- Fortune and Instant Drive work at once.
+--   luck       luck times strength
+--   power      the head's power times strength
+--   control    the timing windows times strength
+--   midas      coins from breaks times strength
+--   haste      the hammer sways (and AUTO strikes) strength times as fast
+--   mutagen    every mutation strength times as likely
+--   twin       a strength chance that each break's material comes twice
+--   steady     no nail snaps, however crooked or glancing the hits
+--   overdrive  AUTO hammers materials up to strength times as rare
+--   sledge     every AUTO strike drives its nail home in one
+--   fortune    the next `materials` materials are rarer than your
+--              socket's, a `share` of the time (Logic/Potions.fortuneLuck)
+--   instant    drives the nail on the bench (and the next ones) home now
+Config.POTION_KINDS = {
+	{
+		id = "luck",
+		name = "Luck",
+		icon = "clover",
+		color = "#5FD16B",
+		cost = 1,
+		tiers = { { 1.25, 3 }, { 1.5, 4 }, { 2, 5 }, { 3, 6 }, { 5, 8 }, { 8, 10 } },
+	},
+	{
+		id = "power",
+		name = "Power",
+		icon = "hammer",
+		color = "#FF7A45",
+		cost = 1,
+		tiers = { { 1.25, 3 }, { 1.5, 4 }, { 2, 5 }, { 3, 6 }, { 4, 8 }, { 6, 10 } },
+	},
+	{
+		id = "control",
+		name = "Control",
+		icon = "crosshair",
+		color = "#5AA8FF",
+		cost = 1,
+		tiers = { { 1.1, 3 }, { 1.15, 4 }, { 1.2, 5 }, { 1.3, 6 }, { 1.4, 8 }, { 1.5, 10 } },
+	},
+	{
+		id = "midas",
+		name = "Midas",
+		icon = "coin",
+		color = "#FFD34D",
+		cost = 1.25,
+		tiers = { nil, { 1.5, 4 }, { 2, 5 }, { 3, 6 }, { 4, 8 }, { 5, 10 } },
+	},
+	{
+		id = "haste",
+		name = "Haste",
+		icon = "spark4",
+		color = "#7FE8D8",
+		cost = 1.25,
+		tiers = { nil, nil, { 1.15, 3 }, { 1.25, 4 }, { 1.35, 5 }, { 1.5, 6 } },
+	},
+	{
+		id = "mutagen",
+		name = "Mutagen",
+		icon = "star",
+		color = "#C77DFF",
+		cost = 1.25,
+		tiers = { nil, nil, { 2, 3 }, { 3, 4 }, { 5, 5 }, { 8, 6 } },
+	},
+	{
+		id = "twin",
+		name = "Twin Finds",
+		icon = "cubes",
+		color = "#FFB347",
+		cost = 1.5,
+		tiers = { nil, nil, nil, { 0.25, 4 }, { 0.5, 5 }, { 1, 6 } },
+	},
+	{
+		id = "steady",
+		name = "Steady Hand",
+		icon = "nail",
+		color = "#B6A6AA",
+		cost = 1.5,
+		tiers = { nil, nil, nil, { 1, 2 }, { 1, 3 }, { 1, 5 } },
+	},
+	{
+		id = "overdrive",
+		name = "Overdrive",
+		icon = "spark4",
+		color = "#FF4D6D",
+		cost = 1.5,
+		tiers = { nil, nil, nil, { 2, 4 }, { 2, 6 }, { 4, 6 } },
+	},
+	{
+		id = "sledge",
+		name = "Sledge",
+		icon = "hammer",
+		color = "#FF8A3A",
+		cost = 2,
+		tiers = { nil, nil, nil, nil, { 1, 2 }, { 1, 4 } },
+	},
+	{
+		id = "fortune",
+		name = "Fortune",
+		icon = "clover",
+		color = "#FFE27A",
+		cost = 2,
+		tiers = { nil, nil, nil, nil, { 0.95, 1 }, { 0.97, 3 } },
+	},
+	{
+		id = "instant",
+		name = "Instant Drive",
+		icon = "nail",
+		color = "#FFFFFF",
+		cost = 2,
+		tiers = { nil, nil, nil, nil, { 1 }, { 3 } },
+	},
+} :: { Types.PotionKindDef }
+
+-- Every potion, one per kind and tier it comes in: "luck3" is a Rare Luck
+-- Potion.
+Config.POTIONS = {} :: { Types.PotionDef }
+for _, kind in Config.POTION_KINDS do
+	for order = 1, #Config.POTION_TIERS do
+		local spec = kind.tiers[order]
+		if spec then
+			local tier = Config.POTION_TIERS[order]
+			table.insert(Config.POTIONS, {
+				id = `{kind.id}{order}`,
+				kind = kind.id,
+				tier = order,
+				name = `{tier.id} {kind.name} Potion`,
+				strength = spec[1],
+				minutes = spec[2] or 0,
+				price = math.floor(tier.price * kind.cost + 0.5),
+			})
+		end
+	end
+end
+-- the kinds that work at once rather than for a while
+Config.POTION_AT_ONCE = { fortune = true, instant = true } :: { [string]: boolean }
+-- a timed potion's time runs up to this many minutes when topped up
+Config.POTION_MAX_MINUTES = 60
+
+---------------------------------------------------------------------------
+-- The market (Logic/Market): the same offers in every server, a fresh set
+-- every ROTATION seconds, each a potion of a tier drawn by its weight.
+---------------------------------------------------------------------------
+Config.MARKET = { rotation = 600, slots = 6, seed = 7331 }
+
+---------------------------------------------------------------------------
+-- Robux. Every id below is 0 until the product or pass is made on Roblox
+-- (Creator Dashboard: Monetization); with 0 the buy buttons say so outside
+-- Studio, and in Studio they grant at once for testing (Systems/Shop).
+---------------------------------------------------------------------------
+-- The group to join to use AUTO (0: no group yet; AUTO is free for all).
+Config.GROUP_ID = 0
+
+-- Game passes: bought once, kept for good.
+Config.PASSES = {
+	{
+		id = "money",
+		name = "2x Money",
+		description = "Every break pays twice the coins.",
+		icon = "coin",
+		gamePassId = 0,
+		robux = 199,
+	},
+	{
+		id = "luck",
+		name = "Lucky Forge",
+		description = "x1.5 luck on every nail, for good.",
+		icon = "clover",
+		gamePassId = 0,
+		robux = 299,
+	},
+	{
+		id = "brew",
+		name = "Long Brews",
+		description = "Every potion lasts half as long again.",
+		icon = "star",
+		gamePassId = 0,
+		robux = 149,
+	},
+	{
+		id = "stock",
+		name = "Big Market",
+		description = "Twice the market's stock of every offer.",
+		icon = "cubes",
+		gamePassId = 0,
+		robux = 249,
+	},
+} :: { Types.PassDef }
+Config.PASS_MONEY = 2 -- coins times this with the 2x Money pass
+Config.PASS_LUCK = 1.5
+Config.PASS_BREW = 1.5 -- potions' minutes times this
+Config.PASS_STOCK = 2
+
+-- Potion packs: opened for one potion, its tier drawn by the pack's
+-- weights (commonest tier first), its kind evenly among that tier's.
+Config.PACKS = {
+	{
+		id = "basic",
+		name = "Basic Potion Pack",
+		color = "#B9906A",
+		weights = { 60, 25, 10, 4, 0.9, 0.1 },
+	},
+	{
+		id = "greater",
+		name = "Greater Potion Pack",
+		color = "#5FB0FF",
+		weights = { 18, 32, 28, 15, 6, 1 },
+	},
+	{
+		id = "mythic",
+		name = "Mythic Potion Pack",
+		color = "#FF5E7E",
+		weights = { 0, 8, 27, 35, 22, 8 },
+	},
+} :: { Types.PackDef }
+
+-- Packages of packs, bought with Robux (developer products).
+Config.PACK_PRODUCTS = {
+	{ id = "basic3", pack = "basic", count = 3, productId = 0, robux = 49 },
+	{ id = "basic10", pack = "basic", count = 10, productId = 0, robux = 139 },
+	{ id = "greater3", pack = "greater", count = 3, productId = 0, robux = 149 },
+	{ id = "greater10", pack = "greater", count = 10, productId = 0, robux = 429 },
+	{ id = "mythic3", pack = "mythic", count = 3, productId = 0, robux = 449 },
+} :: { Types.PackProductDef }
+
+-- Starter packs: each bought once (developer products; the button goes
+-- once it is bought).
+Config.STARTER_PACKS = {
+	{
+		id = "starter",
+		name = "Starter Pack",
+		productId = 0,
+		robux = 99,
+		coins = 25000,
+		potions = { luck3 = 2, power3 = 2, control3 = 2 },
+		packs = { basic = 3 },
+	},
+	{
+		id = "forger",
+		name = "Forger's Bundle",
+		productId = 0,
+		robux = 399,
+		coins = 200000,
+		potions = { luck4 = 2, overdrive4 = 1, twin4 = 1 },
+		packs = { greater = 3 },
+	},
+} :: { Types.StarterPackDef }
+
+-- Retrying a lost nail: one product per band of its material's rarity
+-- (`below`: chances under it). A retry bought is a credit; the lost nail
+-- comes back at once if it was lost in the last RETRY_WINDOW seconds,
+-- otherwise the credit waits for the next nail lost.
+Config.RETRY_PRODUCTS = {
+	{ id = "retry1", below = 1000, productId = 0, robux = 9 },
+	{ id = "retry2", below = 1000000, productId = 0, robux = 29 },
+	{ id = "retry3", below = math.huge, productId = 0, robux = 79 },
+} :: { Types.RetryProductDef }
+Config.RETRY_WINDOW = 20
+-- no retry is offered for materials commoner than 1 in this (the next one
+-- comes along soon enough)
+Config.RETRY_MIN_CHANCE = 10
+-- receipts remembered per profile, newest kept (ProcessReceipt is
+-- answered from these if Roblox asks again)
+Config.RECEIPTS_KEPT = 200
+
+---------------------------------------------------------------------------
 -- Lookups by id
 ---------------------------------------------------------------------------
 local function index<T>(list: { T }): { [string]: T }
@@ -12172,5 +12464,13 @@ Config.MATERIAL_BY_ID = index(Config.MATERIALS)
 Config.HAMMER_BY_ID = index(Config.HAMMERS)
 Config.BOSS_BY_ID = index(Config.BOSSES)
 Config.MUTATION_BY_ID = index(Config.MUTATIONS)
+Config.POTION_TIER_BY_ID = index(Config.POTION_TIERS)
+Config.POTION_KIND_BY_ID = index(Config.POTION_KINDS)
+Config.POTION_BY_ID = index(Config.POTIONS)
+Config.PASS_BY_ID = index(Config.PASSES)
+Config.PACK_BY_ID = index(Config.PACKS)
+Config.PACK_PRODUCT_BY_ID = index(Config.PACK_PRODUCTS)
+Config.STARTER_PACK_BY_ID = index(Config.STARTER_PACKS)
+Config.RETRY_PRODUCT_BY_ID = index(Config.RETRY_PRODUCTS)
 
 return deepFreeze(Config)

@@ -1,0 +1,454 @@
+--!strict
+-- The bench's money and potions, beside the HUD (Hud):
+--   * your coins, in a dark brown pill like the luck pill, right of it;
+--   * above them, a round chip for each potion working, with its time
+--     left (and one for a Fortune still to come);
+--   * when a nail is lost (Systems/Runs: "RetryOffer"), a card at the
+--     right asking whether to retry it: with a retry credit that covers
+--     it, or for Robux (its rarity's band, Config.RETRY_PRODUCTS). It goes
+--     when its time is up, or when the server says the nail is back;
+--   * when AUTO is pressed before joining the group (Config.GROUP_ID), a
+--     card asking to join it, with Roblox's own join prompt behind it.
+-- Shown with the bench screen (the Work tab, at the bench).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Format = require(Shared.Logic.Format)
+local Market = require(Shared.Logic.Market)
+local Materials = require(Shared.Logic.Materials)
+local Potions = require(Shared.Logic.Potions)
+
+local Client = script.Parent.Parent
+local State = require(Client.State)
+local UI = require(Client.UI)
+local Forge = require(Client.Forge)
+local Sounds = require(Client.Sounds)
+local Actions = require(Client.Actions)
+
+local Wallet = {}
+
+-- the luck pill's size (Hud): this wide a share of the screen, at most
+-- this many pixels, this wide for its height
+local PILL_SHARE, PILL_MAX, PILL_ASPECT = 0.16, 250, 3.7
+local MARGIN = 12
+local BOTTOM = 0.987
+local PILL_FILL = ColorSequence.new(Color3.fromHex("#4A2D29"), Color3.fromHex("#2C1B1B"))
+local PILL_RIM = Color3.fromHex("#D9A645")
+local GLASS = Color3.fromHex("#F4E9F0")
+
+local gui: ScreenGui
+local coinsPill: Frame
+local coinsValue: TextLabel
+local chipRow: Frame
+local chips: { [string]: { frame: Frame, icon: Frame, glow: Frame, time: TextLabel } } = {}
+local retry: Frame
+local retryRefs: { [string]: any } = {}
+local groupCard: Frame
+local offer: { material: string, untilTime: number }? = nil
+
+local function brownPill(props: { [string]: any }): Frame
+	local frame = UI.new("Frame", {
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.02,
+		BorderSizePixel = 0,
+	}, {
+		UI.corner(0.5),
+		UI.new("UIGradient", { Name = "Fill", Color = PILL_FILL, Rotation = 90 }),
+		UI.stroke(PILL_RIM, 2.5, 0),
+	}) :: Frame
+	for key, value in props do
+		if key ~= "Parent" then
+			(frame :: any)[key] = value
+		end
+	end
+	frame.Parent = props.Parent
+	return frame
+end
+
+---------------------------------------------------------------------------
+-- Building
+---------------------------------------------------------------------------
+local function buildCoins()
+	coinsPill = brownPill({ Name = "Coins", AnchorPoint = Vector2.new(0, 1), Parent = gui })
+	Forge.icon("coin", {
+		Name = "Coin",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.07, 0.5),
+		Size = UDim2.fromScale(0.66, 0.66),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		Color = Forge.ICON_GOLD,
+		ZIndex = 2,
+		Parent = coinsPill,
+	})
+	coinsValue = Forge.label({
+		Name = "Value",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.29, 0.5),
+		Size = UDim2.fromScale(0.65, 0.5),
+		TextColor3 = Color3.fromHex("#FFE27A"),
+		Text = "0",
+		ZIndex = 2,
+		Parent = coinsPill,
+	}, 2)
+	chipRow = UI.new("Frame", {
+		Name = "Potions",
+		AnchorPoint = Vector2.new(0, 1),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	}, {
+		UI.new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		}),
+	})
+end
+
+-- Sizes and places the pills and the chips from the screen's size, as the
+-- luck pill is sized.
+local function place()
+	local size = gui.AbsoluteSize
+	local width = math.min(size.X * PILL_SHARE, PILL_MAX)
+	local height = width / PILL_ASPECT
+	coinsPill.Size = UDim2.fromOffset(width, height)
+	coinsPill.Position = UDim2.new(0, MARGIN + width + 10, BOTTOM, 0)
+	chipRow.Size = UDim2.fromOffset(size.X * 0.4, height * 1.45)
+	chipRow.Position = UDim2.new(0, MARGIN, BOTTOM, -height - 10)
+	for _, chip in chips do
+		chip.frame.Size = UDim2.fromOffset(height * 1.1, height * 1.45)
+	end
+end
+
+-- A chip for a potion kind: the flask in a round glow of its colour, its
+-- time under it.
+local function chipFor(kind: string): typeof(chips[""])
+	local existing = chips[kind]
+	if existing then
+		return existing
+	end
+	local def = Config.POTION_KIND_BY_ID[kind]
+	local color = if def then Color3.fromHex(def.color) else GLASS
+	local frame = UI.new("Frame", {
+		Name = kind,
+		BackgroundTransparency = 1,
+		Parent = chipRow,
+	}) :: Frame
+	local glow = UI.new("Frame", {
+		Name = "Glow",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.36),
+		Size = UDim2.fromScale(1, 1),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = frame,
+	}, {
+		UI.corner(0.5),
+		UI.new("UIGradient", {
+			Type = Enum.GradientType.Radial,
+			Transparency = Forge.softFalloff(0.55),
+		}),
+	}) :: Frame
+	local icon = Forge.icon(if kind == "fortune" then "star" else "potion", {
+		Name = "Icon",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.36),
+		Size = UDim2.fromScale(0.72, 0.72),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		Color = if kind == "fortune" then color else GLASS,
+		Accent = color,
+		ZIndex = 2,
+		Parent = frame,
+	})
+	local time = Forge.label({
+		Name = "Time",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.fromScale(1.2, 0.3),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "",
+		ZIndex = 3,
+		Parent = frame,
+	}, 1.6)
+	local chip = { frame = frame, icon = icon, glow = glow, time = time }
+	chips[kind] = chip
+	place()
+	return chip
+end
+
+local function card(name: string, scaleX: number, aspect: number, maxX: number): Frame
+	local frame = Forge.goldPanel({
+		Name = name,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(0.975, 0.56),
+		Size = UDim2.fromScale(scaleX, scaleX),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		Visible = false,
+		ZIndex = 5,
+		Parent = gui,
+	}, 22)
+	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = frame })
+	UI.new("UISizeConstraint", { MaxSize = Vector2.new(maxX, maxX / aspect), Parent = frame })
+	return frame
+end
+
+-- A centred line of a card between heights y0 and y1 (shares of its
+-- height), `width` of its width (a title stays clear of the close button).
+local function text(
+	parent: GuiObject,
+	y0: number,
+	y1: number,
+	props: { [string]: any },
+	width: number?
+): TextLabel
+	props.AnchorPoint = Vector2.new(0.5, 0)
+	props.Position = UDim2.fromScale(0.5, y0)
+	props.Size = UDim2.fromScale(width or 0.86, y1 - y0)
+	props.TextXAlignment = Enum.TextXAlignment.Center
+	props.ZIndex = 7
+	props.Parent = parent
+	return Forge.label(props, 1.8)
+end
+
+local function closeButton(parent: GuiObject, onClick: () -> ())
+	local button = UI.new("TextButton", {
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(0.97, 0.05),
+		Size = UDim2.fromScale(0.13, 0.13),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		BackgroundTransparency = 1,
+		Text = "",
+		ZIndex = 8,
+		Parent = parent,
+	}) :: TextButton
+	Forge.icon("close", {
+		Size = UDim2.fromScale(1, 1),
+		Color = Color3.fromHex("#E8BBA8"),
+		ZIndex = 8,
+		Parent = button,
+	})
+	button.Activated:Connect(function()
+		Sounds.play("click", 0.9)
+		onClick()
+	end)
+end
+
+local function buildRetry()
+	retry = card("Retry", 0.2, 1.45, 320)
+	retryRefs.title =
+		text(retry, 0.08, 0.24, { Text = "Retry the nail?", TextColor3 = Forge.REF_C.cream }, 0.64)
+	retryRefs.name = text(retry, 0.27, 0.44, { Text = "", FontFace = Forge.Fonts.display })
+	retryRefs.chance =
+		text(retry, 0.45, 0.57, { Text = "", TextColor3 = Color3.fromHex("#E8BBA8") })
+	local button, _ = Forge.pill(
+		{
+			Name = "Retry",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.62),
+			Size = UDim2.fromScale(0.78, 0.22),
+			Text = "Retry",
+			ZIndex = 7,
+			Parent = retry,
+		},
+		"green",
+		function()
+			local profile = State.profile
+			local current = offer
+			if not profile or not current then
+				return
+			end
+			local material = Config.MATERIAL_BY_ID[current.material]
+			if material and Market.retryCredit(profile.retries, material.chance) then
+				Actions.useRetry()
+			else
+				Actions.buyRobux("retry", "")
+			end
+		end,
+		20
+	)
+	retryRefs.button = button
+	retryRefs.time = text(retry, 0.86, 0.97, { Text = "", TextColor3 = Color3.fromHex("#C49E90") })
+	closeButton(retry, function()
+		offer = nil
+		retry.Visible = false
+	end)
+end
+
+local function buildGroup()
+	groupCard = card("JoinGroup", 0.22, 1.5, 340)
+	text(groupCard, 0.1, 0.3, {
+		Text = "Join to use AUTO",
+		TextColor3 = Forge.REF_C.cream,
+	}, 0.66)
+	text(groupCard, 0.32, 0.56, {
+		Text = "Join the group and AUTO is yours, free.",
+		TextColor3 = Color3.fromHex("#E8BBA8"),
+		FontFace = Forge.Fonts.soft,
+		TextWrapped = true,
+	})
+	local joining = false
+	Forge.pill(
+		{
+			Name = "Join",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.64),
+			Size = UDim2.fromScale(0.74, 0.24),
+			Text = "Join Group",
+			ZIndex = 7,
+			Parent = groupCard,
+		},
+		"green",
+		function()
+			if joining then
+				return
+			end
+			joining = true
+			task.spawn(function()
+				local member = Actions.joinGroup()
+				joining = false
+				if member then
+					groupCard.Visible = false
+					Actions.setAuto(true)
+				end
+			end)
+		end,
+		20
+	)
+	closeButton(groupCard, function()
+		groupCard.Visible = false
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Updates
+---------------------------------------------------------------------------
+local function showRetry(materialId: string, untilTime: number)
+	local material = Config.MATERIAL_BY_ID[materialId]
+	if not material then
+		return
+	end
+	if untilTime <= Workspace:GetServerTimeNow() then
+		-- it came back (or can't any more): nothing more to offer
+		offer = nil
+		retry.Visible = false
+		return
+	end
+	offer = { material = materialId, untilTime = untilTime }
+	retryRefs.name.Text = material.name
+	retryRefs.name.TextColor3 = Color3.fromHex(Materials.rarity(material).color)
+	retryRefs.chance.Text = Format.chance(material.chance)
+	groupCard.Visible = false
+	retry.Visible = true
+	UI.pop(retry, 0.8)
+end
+
+local function layout()
+	gui.Enabled = State.tab == "work" and not State.outside
+end
+
+local function onFrame()
+	if not gui.Enabled then
+		return
+	end
+	local profile = State.profile
+	coinsPill.Visible = profile ~= nil
+	if not profile then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	local coinsText = Format.number(profile.coins)
+	if coinsValue.Text ~= coinsText then
+		coinsValue.Text = coinsText
+	end
+
+	-- the potions working, soonest to end first; then a Fortune to come
+	local order = 0
+	local seen: { [string]: boolean } = {}
+	local working = {}
+	for kind, entry in profile.active do
+		if entry.ends > now then
+			table.insert(working, { kind = kind, ends = entry.ends })
+		end
+	end
+	table.sort(working, function(a, b)
+		return a.ends < b.ends
+	end)
+	for _, w in working do
+		local chip = chipFor(w.kind)
+		order += 1
+		chip.frame.LayoutOrder = order
+		chip.frame.Visible = true
+		chip.time.Text = Potions.clock(w.ends - now)
+		seen[w.kind] = true
+	end
+	local run = State.run
+	local fortuneLeft = if run then (run.fortuneTo or 0) - run.level else 0
+	if fortuneLeft > 0 then
+		local chip = chipFor("fortune")
+		order += 1
+		chip.frame.LayoutOrder = order
+		chip.frame.Visible = true
+		chip.time.Text = `{fortuneLeft} next`
+		seen.fortune = true
+	end
+	for kind, chip in chips do
+		if not seen[kind] then
+			chip.frame.Visible = false
+		end
+	end
+
+	-- the retry card: its time, and what its button does
+	local current = offer
+	if current and retry.Visible then
+		local left = current.untilTime - now
+		if left <= 0 then
+			offer = nil
+			retry.Visible = false
+		else
+			retryRefs.time.Text = `{math.ceil(left)}s`
+			local material = Config.MATERIAL_BY_ID[current.material]
+			local credit = material and Market.retryCredit(profile.retries, material.chance)
+			local label = if credit
+				then `Use Retry ({profile.retries[credit]})`
+				elseif material then `Retry · R$ {Market.retryProduct(material.chance).robux}`
+				else "Retry"
+			if retryRefs.button.Text ~= label then
+				retryRefs.button.Text = label
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Lifecycle
+---------------------------------------------------------------------------
+function Wallet.init()
+	gui = UI.screen("Wallet", 6)
+	buildCoins()
+	buildRetry()
+	buildGroup()
+	Forge.flatten(gui)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+	State.TabChanged:Connect(layout)
+	State.OutsideChanged:Connect(layout)
+	State.RetryOffered:Connect(showRetry)
+	State.AutoLocked:Connect(function()
+		retry.Visible = false
+		groupCard.Visible = true
+		UI.pop(groupCard, 0.8)
+	end)
+end
+
+function Wallet.start()
+	layout()
+	RunService.Heartbeat:Connect(onFrame)
+end
+
+return Wallet

@@ -483,6 +483,10 @@ local function build()
 	auto.Activated:Connect(function()
 		Sounds.play("click", if State.auto then 0.95 else 1.2)
 		UI.pop(auto, 0.93)
+		if not State.auto and not Actions.autoAllowed() then
+			State.AutoLocked:Fire() -- join the group first (Wallet asks)
+			return
+		end
 		Actions.setAuto(not State.auto)
 	end)
 
@@ -843,7 +847,7 @@ local function onFrame(dt: number)
 	shownCount = count
 	updateComboUp(os.clock())
 
-	-- The bench's luck: the hammer's own (nothing adds to it)
+	-- The bench's luck: the hammer's own, with Luck potions and Lucky Forge
 	setText(refs.luckValue, `LUCK {times(Run.luck(run, stats, now))}`)
 
 	-- AUTO's caption: how rare a nail it takes, or that this one is yours
@@ -851,7 +855,7 @@ local function onFrame(dt: number)
 	local caption: TextLabel = refs.autoCaption
 	setText(
 		caption,
-		if waiting then "Your strike!" else `up to {Format.chance(Run.autoCap(stats).chance)}`
+		if waiting then "Your strike!" else `up to {Format.chance(Run.autoReach(stats))}`
 	)
 	caption.TextColor3 = if waiting
 		then AUTO_WAIT

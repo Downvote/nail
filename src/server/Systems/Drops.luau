@@ -27,6 +27,11 @@ local mutationDraws = Random.new()
 -- Gilded's draws, likewise
 local doubleDraws = Random.new()
 
+-- A mutation draw, `mutagen` times as likely to come up (Mutagen potions).
+local function roll(mutagen: number?): MutationDef?
+	return Parts.rollMutation(mutationDraws:NextNumber() / math.max(1, mutagen or 1))
+end
+
 -- QA: the hammer gets these parts outright (nothing spent; the parts it had
 -- are not returned). False for unknown parts or a player without a profile.
 function Drops.grant(player: Player, parts: BuildParts): boolean
@@ -40,9 +45,13 @@ function Drops.grant(player: Player, parts: BuildParts): boolean
 end
 
 -- A material was broken: count it and put it in the stash, mutated if the
--- draw says so. Returns the stash key it went in as and its mutation (nil,
+-- draw says so (`mutagen` times as often with a Mutagen potion). Returns the stash key it went in as and its mutation (nil,
 -- nil for an unknown material or a player without a profile).
-function Drops.fromMaterial(player: Player, materialId: string): (string?, MutationDef?)
+function Drops.fromMaterial(
+	player: Player,
+	materialId: string,
+	mutagen: number?
+): (string?, MutationDef?)
 	local profile = PlayerData.get(player)
 	local material = Config.MATERIAL_BY_ID[materialId]
 	if not profile or not material then
@@ -50,7 +59,7 @@ function Drops.fromMaterial(player: Player, materialId: string): (string?, Mutat
 	end
 	profile.broken[materialId] = (profile.broken[materialId] or 0) + 1
 	profile.rarest = math.max(profile.rarest, material.chance)
-	local mutation = Parts.rollMutation(mutationDraws:NextNumber())
+	local mutation = roll(mutagen)
 	local key = Parts.key(material.id, if mutation then mutation.id else nil)
 	Build.gather(profile, key)
 	return key, mutation
@@ -63,13 +72,13 @@ end
 
 -- Gilded's second one: into the stash, with its own mutation draw, but not
 -- counted as another break.
-function Drops.again(player: Player, materialId: string): (string?, MutationDef?)
+function Drops.again(player: Player, materialId: string, mutagen: number?): (string?, MutationDef?)
 	local profile = PlayerData.get(player)
 	local material = Config.MATERIAL_BY_ID[materialId]
 	if not profile or not material then
 		return nil, nil
 	end
-	local mutation = Parts.rollMutation(mutationDraws:NextNumber())
+	local mutation = roll(mutagen)
 	local key = Parts.key(material.id, if mutation then mutation.id else nil)
 	Build.gather(profile, key)
 	return key, mutation

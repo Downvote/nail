@@ -58,7 +58,12 @@ end
 -- has then.
 local function rollAt(state: RunState, stats: RunStats, t: number, level: number): string
 	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
-	return Materials.roll(Run.luck(state, stats, t), u).id
+	local luck = Run.luck(state, stats, t)
+	local from, to = state.fortuneFrom or 0, state.fortuneTo or 0
+	if level >= from and level <= to then
+		luck = math.max(luck, state.fortuneLuck or 0)
+	end
+	return Materials.roll(luck, u).id
 end
 
 -- The material the nail at the state's current level is made of.
@@ -260,7 +265,7 @@ end
 -- never makes it jump.
 function Run.retimeSway(state: RunState, at: number, phase: number)
 	local basePeriod = Run.swayBase(state)
-	local speed = Run.swaySpeed(state.comboCount)
+	local speed = Run.swaySpeed(state.comboCount) * (state.swayMult or 1)
 	state.swayPeriod = basePeriod / speed
 	state.swayStart = at - phase * state.swayPeriod
 end
@@ -366,6 +371,7 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		boss = nil,
 		seq = 0,
 		upcoming = {},
+		swayMult = stats.swayMult,
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)
@@ -407,7 +413,43 @@ function Run.equip(state: RunState, stats: RunStats, t: number)
 	if stats.doubleTap > 0 and state.doubleTapAt <= 0 then
 		state.doubleTapAt = t
 	end
+	-- Haste starting or stopping: the sway carries on from where it is
+	if (stats.swayMult or 1) ~= (state.swayMult or 1) then
+		state.swayMult = stats.swayMult
+		local at = math.max(clock(state, t), state.swayStart)
+		Run.retimeSway(state, at, Run.swayPhase(state, at) % 1)
+	end
 	reroll(state, stats, t)
+end
+
+-- Fortune: the next `count` nails after the one on the bench are rolled
+-- with at least `luck` (Logic/Potions.fortuneLuck). False while an earlier
+-- Fortune still has nails to come, or in a boss fight.
+function Run.fortune(
+	state: RunState,
+	stats: RunStats,
+	t: number,
+	luck: number,
+	count: number
+): boolean
+	if state.boss or (state.fortuneTo or 0) > state.level then
+		return false
+	end
+	state.fortuneFrom = state.level + 1
+	state.fortuneTo = state.level + math.max(1, math.floor(count))
+	state.fortuneLuck = luck
+	reroll(state, stats, t)
+	return true
+end
+
+-- The Fortune nails not yet driven (the one on the bench too, if it is
+-- one): what a Fortune bought still owes if the bench stopped now.
+function Run.fortuneLeft(state: RunState): number
+	local to = state.fortuneTo or 0
+	if to < state.level or (state.fortuneLuck or 0) <= 0 then
+		return 0
+	end
+	return to - math.max(state.level, state.fortuneFrom or 0) + 1
 end
 
 -- QA (the /boss and /material commands): make the current nail one of
@@ -457,13 +499,18 @@ function Run.autoCap(stats: RunStats): MaterialDef
 	return Materials.roll(math.max(1, stats.luck), 1 - Config.AUTO_SHARE)
 end
 
+-- The rarest (1 in this) AUTO hammers: its cap, further with Overdrive.
+function Run.autoReach(stats: RunStats): number
+	return Run.autoCap(stats).chance * (stats.autoCapMult or 1)
+end
+
 -- AUTO can hammer the nail on the bench (never a boss's).
 function Run.canAuto(state: RunState, stats: RunStats): boolean
 	if state.boss then
 		return false
 	end
 	local material = Materials.get(state.material)
-	return not material.boss and material.chance <= Run.autoCap(stats).chance
+	return not material.boss and material.chance <= Run.autoReach(stats)
 end
 
 -- The first moment after `from` that the hammer is right over the nail's
@@ -581,6 +628,7 @@ local function loseNail(state: RunState, stats: RunStats, t: number, outcome: St
 	state.comboCount = 0
 	state.frenzyUntil = 0
 	state.lost = state.level
+	state.lostMaterial = state.material
 	advance(state, stats, t)
 	nextNail(state, t, Config.SNAP_BREATHER)
 end
@@ -639,8 +687,13 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 		state.doubleTapAt = t + stats.doubleTap
 	end
 
-	-- Too many glancing hits on one nail snap it, however straight it stands.
+	-- Too many glancing hits on one nail snap it, however straight it
+	-- stands. Steady Hand: nothing snaps (and a nail bends only so far).
 	local offs = state.nailOffs + (if quality == "Off" then 1 else 0)
+	if stats.noSnap then
+		newBend = math.clamp(newBend, -Config.STEADY_MAX_BEND, Config.STEADY_MAX_BEND)
+		offs = math.min(offs, Config.OFF_SNAP - 1)
+	end
 	local snapping = math.abs(newBend) >= 1 or offs >= Config.OFF_SNAP
 	if snapping and tryRevive(state, stats, outcome) then
 		newBend = 0
@@ -656,6 +709,10 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
 		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
 		depthGained = hitDepth(nail, stats, strength) * qualityFactor * bentPenalty * hits
+		-- Sledge: an AUTO strike drives its nail home
+		if auto and stats.autoOneShot and quality ~= "Miss" then
+			depthGained = 1
+		end
 		depthGained = math.clamp(depthGained, 0, 1 - state.depth)
 	end
 
@@ -838,6 +895,43 @@ local function strikeBoss(state: RunState, t: number, stats: RunStats, auto: boo
 end
 
 -- Resolve a strike at time t. Mutates `state` and returns what happened.
+---------------------------------------------------------------------------
+-- Potions and retries
+---------------------------------------------------------------------------
+
+-- Instant Drive: the nail on the bench is driven home now, its material
+-- found, and the next one comes after its breather; the combo stays as it
+-- was. Nil in a boss fight or while the bench is held.
+function Run.driveNow(state: RunState, t: number, stats: RunStats): StrikeOutcome?
+	if state.boss or state.pausedAt > 0 then
+		return nil
+	end
+	local outcome = blankOutcome("Perfect", Run.swayOffset(state, t))
+	local gained = math.max(0, 1 - state.depth)
+	outcome.depthGained = gained
+	state.totalDepth += gained * Config.NAIL_LENGTH_MM
+	state.depth = 1
+	state.seq += 1
+	breakNail(state, stats, t, outcome)
+	nextNail(state, math.max(t, state.swayStart), 0)
+	return outcome
+end
+
+-- A lost nail bought back: `materialId` goes on the bench again, fresh,
+-- after its breather, and the nail that came instead waits at the front of
+-- the queue. False in a boss fight or for a boss's material.
+function Run.retry(state: RunState, t: number, materialId: string): boolean
+	if state.boss or not Materials.exists(materialId) or Materials.get(materialId).boss then
+		return false
+	end
+	table.insert(state.upcoming, 1, state.material)
+	state.material = materialId
+	local start = math.max(t, state.swayStart) + Run.breather(Materials.get(materialId))
+	setUpNail(state, start)
+	Run.retimeSway(state, start, 0)
+	return true
+end
+
 -- Callers must check Run.canStrike first (and Run.canAuto for an AUTO
 -- strike, which leaves the combo as it is).
 function Run.strike(state: RunState, t: number, stats: RunStats, auto: boolean?): StrikeOutcome

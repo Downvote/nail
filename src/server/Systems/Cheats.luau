@@ -16,6 +16,13 @@
 --   /materials 20            add 20 of every material to the stash
 --   /mutated 2               add 2 of oak, iron, gold, ruby and nebula in
 --                            every mutation
+--   /coins 50000             add coins
+--   /potion luck3 2          add potions (a potion id: kind and tier,
+--                            luck1..luck6; "all" for one of every potion)
+--   /pack greater 3          add potion packs (basic, greater, mythic)
+--   /pass luck               own a game pass (money, luck, brew, stock);
+--                            again to give it up
+--   /retry 2                 add retry credits of every band
 --   /resetdata               wipe your profile back to a new player's
 
 local Players = game:GetService("Players")
@@ -136,6 +143,76 @@ local COMMANDS: { [string]: Handler } = {
 		if not Runs.debugForceMaterial(player, id) then
 			notice(player, `No material called "{id}"`)
 		end
+	end,
+
+	coins = function(player, args)
+		local profile = PlayerData.get(player)
+		local count = tonumber(args[1]) or 10000
+		if not profile or count ~= count then
+			return
+		end
+		profile.coins += math.clamp(math.floor(count), 1, 1e12)
+		PlayerData.pushProfile(player)
+	end,
+
+	-- /potion luck3 [n], or /potion all [n]
+	potion = function(player, args)
+		local profile = PlayerData.get(player)
+		local id = args[1] or ""
+		local count = tonumber(args[2]) or 1
+		if not profile or count ~= count then
+			return
+		end
+		count = math.clamp(math.floor(count), 1, 1000)
+		if id == "all" then
+			for _, potion in Config.POTIONS do
+				profile.potions[potion.id] = (profile.potions[potion.id] or 0) + count
+			end
+		elseif Config.POTION_BY_ID[id] then
+			profile.potions[id] = (profile.potions[id] or 0) + count
+		else
+			notice(player, `No potion "{id}" (try luck1..luck6, sledge5, instant6, all)`)
+			return
+		end
+		PlayerData.pushProfile(player)
+	end,
+
+	pack = function(player, args)
+		local profile = PlayerData.get(player)
+		local id = args[1] or "basic"
+		local count = tonumber(args[2]) or 1
+		if not profile or count ~= count or not Config.PACK_BY_ID[id] then
+			notice(player, "Packs: basic, greater, mythic")
+			return
+		end
+		profile.packs[id] = (profile.packs[id] or 0) + math.clamp(math.floor(count), 1, 1000)
+		PlayerData.pushProfile(player)
+	end,
+
+	pass = function(player, args)
+		local profile = PlayerData.get(player)
+		local id = args[1] or ""
+		if not profile or not Config.PASS_BY_ID[id] then
+			notice(player, "Passes: money, luck, brew, stock")
+			return
+		end
+		profile.passes[id] = if profile.passes[id] then nil else true
+		Runs.refresh(player)
+		PlayerData.pushProfile(player)
+		notice(player, `{Config.PASS_BY_ID[id].name}: {if profile.passes[id] then "on" else "off"}`)
+	end,
+
+	retry = function(player, args)
+		local profile = PlayerData.get(player)
+		local count = tonumber(args[1]) or 1
+		if not profile or count ~= count then
+			return
+		end
+		count = math.clamp(math.floor(count), 1, 100)
+		for _, product in Config.RETRY_PRODUCTS do
+			profile.retries[product.id] = (profile.retries[product.id] or 0) + count
+		end
+		PlayerData.pushProfile(player)
 	end,
 
 	resetdata = function(player)

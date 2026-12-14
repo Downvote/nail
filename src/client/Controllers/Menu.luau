@@ -1,6 +1,6 @@
 --!strict
 -- Everything outside the strike itself: the sidebar down the left edge
--- (Work, Hammer, Materials, Profile), the screens behind each tab, and
+-- (Work, Hammer, Materials, Market), the screens behind each tab, and
 -- notices. Every tab but Work blurs the yard behind its
 -- panels, as the references do. A red "!" on the Materials tab marks parts
 -- found since you last looked.
@@ -21,6 +21,7 @@ local Sounds = require(Client.Sounds)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Inventory = require(Screens.Inventory)
+local MarketPage = require(Screens.MarketPage)
 
 type Tab = State.Tab
 type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
@@ -30,6 +31,7 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "nail" },
 	{ id = "hammer", label = "Hammer", icon = "hammer" },
 	{ id = "materials", label = "Materials", icon = "cubes" },
+	{ id = "market", label = "Market", icon = "potion" },
 }
 local BLUR_SIZE = 18
 -- The sidebar, after its reference: a dark panel with a gold rim down the
@@ -234,6 +236,7 @@ local function buildPages()
 		end
 	end
 	Inventory.build({ hammer = pages.hammer, materials = pages.materials })
+	MarketPage.build(pages.market)
 end
 
 ---------------------------------------------------------------------------
@@ -254,6 +257,11 @@ local function opened(tab: string)
 	end
 	if tab == "hammer" or tab == "materials" then
 		Inventory.opened(tab :: Inventory.Page)
+	elseif tab == "market" then
+		MarketPage.opened()
+		if State.profile then
+			MarketPage.refresh(State.profile)
+		end
 	end
 end
 
@@ -318,6 +326,9 @@ local function onProfileChanged()
 			end
 		end
 		newBadge.Visible = unseen and State.tab ~= "materials"
+		if pages.market.Visible then
+			MarketPage.refresh(profile)
+		end
 	end
 	Inventory.refresh()
 end
@@ -365,6 +376,9 @@ function Menu.init()
 	State.TabChanged:Connect(layout)
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.Notice:Connect(onNotice)
+	State.PackOpened:Connect(function(_packId: string, potionId: string)
+		MarketPage.packOpened(potionId)
+	end)
 	-- A hammer's Creator Store model has arrived: redraw the previews. They
 	-- arrive one by one on join, so redraw once for a burst of them.
 	HammerModel.LibraryChanged:Connect(function()
@@ -390,6 +404,7 @@ function Menu.start()
 		local t = os.clock()
 		Forge.animate(t)
 		Inventory.frame(t)
+		MarketPage.frame(pages.market)
 	end)
 end
 

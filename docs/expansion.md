@@ -3462,6 +3462,181 @@ challenge if the material of the handle is less rare than it"
   a rare nail is a challenge for a common handle with the rarest power
   head, and no control handle as rare as its own nail gets above x0.9.
 
+### Money, a potion market, potions, and Robux
+
+Request: "re-add money. add a market with a rotating shop of potions.
+potions come in different tiers. the smaller tiers are simple effects like
+bonus luck or power or control for a few minutes, and come in higher stock
+and higher chance. the higher tiers increase these effects but come in
+lower stock and is rarer. more unique effects also appear at higher ranks,
+like a potion that doubles auto hammer's rarity cap for a few minutes, one
+that causes all auto strikes to hammer in materials in one shot, one that
+makes the next material encountered have extreme luck to the point of
+almost always encountering a material above the current socket's rarity
+is, one that increases hammer swing speed, one that instantly hammers in
+the current material, and much more. These potions can all be bought with
+money. also, add gamepasses, starter packs, buying packages of random
+potion packs (potion packs give a random potion based when opened, based
+on potion rarities. better potion packs have a higher chance of giving
+better potions),  a join group to use auto, and a tab that appears if you
+fail to hammer in a material, asking if you want to retry it for robux."
+
+Money
+- Every material broken pays coins, rarer ones more: 10 x chance^0.4,
+  rounded (Market.pay; Config.COIN_BASE, COIN_EXP). 1 in 2 pays 13, 1 in
+  100 pays 63, 1 in 10,000 pays 398, 1 in a million 2,512, 1 in 100
+  million 15,849. A Gilded/Twin double pays again. *call*: the curve is
+  gentler than rarity itself, so commons still add up.
+- Coins show in a brown pill right of the luck pill at the bench, and on
+  the Market page. Profile v10 adds coins at 0. *call*: coins from before
+  v8 were already gone and are not brought back.
+
+Potions (Config.POTION_KINDS, POTION_TIERS; Logic/Potions)
+- Six tiers: Common, Uncommon, Rare, Epic, Legendary, Mythic. A higher
+  tier is stronger, rarer in the market and has less stock.
+- Common and up: Luck, Power, Control. At Common, luck and power x1.25
+  and control x1.1, for 3 minutes. At Mythic, luck x8, power x6 and
+  control x1.5, for 10 minutes.
+- Uncommon and up: Midas (coins x1.5 to x5).
+- Rare and up: Haste (the hammer sways x1.15 to x1.5 as fast; AUTO
+  strikes follow the sway, so they speed up too) and Mutagen (mutations
+  x2 to x8 as likely).
+- Epic and up:
+  - Overdrive: AUTO's rarity cap x2. *call*: x4 at Mythic.
+  - Twin Finds: a 25%, 50% or 100% chance that a find comes twice.
+  - Steady Hand: no nail snaps. Bend is held under the snapping point
+    and off-centre hits stop counting at 2.
+- Legendary and up:
+  - Sledge: every AUTO strike that isn't a miss drives its nail home.
+  - Fortune: the next 1 nail (Legendary) or 3 nails (Mythic) are rolled
+    with luck enough to land rarer than your socket's material 95% / 97%
+    of the time.
+  - Instant Drive: the nail on the bench (Legendary) or the next 3
+    (Mythic) are driven home at once, with their finds and coins.
+- Fortune nails not yet reached are kept in the profile and come next
+  time if you leave first.
+- *call*: "the current socket's rarity" is read as the hammer's socket
+  part. Fortune's luck is that share times the chance of the next rarer
+  material in play (Potions.fortuneLuck). The nail already on the bench
+  isn't changed; the ones after it are.
+- Stacking: different kinds all work together.
+  - Drinking the same kind at the same tier adds its time.
+  - A stronger tier takes over. The weaker one's time left is kept at
+    what it's worth in coins of the stronger one (price per minute), so
+    an hour of Common Luck becomes about 12 seconds of Mythic Luck, not
+    an hour of it. *call*: found in review; plain "keeps the time left"
+    let a pile of cheap potions become a long strong one.
+  - A weaker one is refused while a stronger one works.
+  - *call*: a potion's time stops at 60 minutes (POTION_MAX_MINUTES).
+  - Fortune can't be drunk while an earlier Fortune still has nails to
+    come, or in a boss fight.
+- *call*: timed potions only run while you play. The server keeps
+  `lastSeen` and moves the clocks on by the time you were away when your
+  profile loads.
+- Working potions show as round chips above the luck pill with their time
+  left, and a star chip counts the Fortune nails to come. Luck potions
+  show in the luck pill. AUTO's caption shows Overdrive's reach.
+- The server applies every boost (Stats.forProfile). The client predicts
+  with the same stats.
+
+The market (Logic/Market; Systems/Shop)
+- Six offers, new every 10 minutes (Config.MARKET). Each offer's tier is
+  drawn by the tiers' weights (40, 27, 17, 10, 4.5, 1.5), its kind evenly
+  among that tier's, never the same potion twice.
+- *call*: the offers depend only on the time, so every server shows the
+  same ones.
+- *call*: stock is per player: each offer can be bought up to its tier's
+  stock (10, 6, 4, 2, 1, 1) each rotation, twice that with the Big Market
+  pass. Nobody can buy a shared stock out from under others.
+- Buying names the potion you saw, so a click at the moment the market
+  restocks buys nothing rather than whatever is new in that slot.
+- Prices: a tier's price (150 up to 150,000 coins) times its kind's cost.
+  The rarer kinds cost x1.25 to x2. *call*: the prices are first guesses.
+- The Market tab (a fourth tile in the sidebar) has two views.
+  - Potions: the six offer cards (tier, flask, what it does, how many are
+    left to you, a coin price button), a "New stock in m:ss" clock, and
+    your potions and packs on the right with Use / Open buttons.
+  - Robux Shop: the starter packs, the potion pack packages, the game
+    passes, your retry credits, and every pack's odds.
+
+Robux (Systems/Store)
+- Game passes (Config.PASSES):
+  - 2x Money: coins x2.
+  - Lucky Forge: luck x1.5.
+  - Long Brews: potions last x1.5.
+  - Big Market: market stock x2.
+  - Passes are looked up at every join, and granted on a purchase in game.
+- Starter packs, one each per player (Config.STARTER_PACKS). *call*: their
+  contents and prices.
+  - Starter Pack: 25,000 coins, 2 each of Rare Luck, Power and Control,
+    and 3 Basic packs.
+  - Forger's Bundle: 200,000 coins, 2 Epic Luck, an Epic Overdrive, an
+    Epic Twin Finds, and 3 Greater packs.
+  - The button says Bought once you have one.
+- Potion packs: Basic, Greater, Mythic. Each opens to one potion: its tier
+  is drawn by the pack's weights, its kind evenly among that tier's.
+  Better packs weigh the higher tiers more; Mythic odds are 0.1%, 1% and
+  8%. They come in packages of 3 or 10 (Config.PACK_PRODUCTS). Opening
+  one shows what came out.
+- *call*: every pack's odds are on the page beside the buttons. Where
+  PolicyService says paid random items aren't allowed, packs and starter
+  packs (which hold packs) say Unavailable and the server refuses them.
+- A starter pack or a retry is prompted one at a time.
+- Developer products are granted in ProcessReceipt:
+  - once per purchase id (the profile keeps the last 200). The grant and
+    its receipt id go into the profile together, before anything that
+    could fail (notices, the bench), so a repeat never grants twice;
+  - only reported as granted after the profile with the grant is saved
+    (PlayerData.saveNow). If the save fails, Roblox asks again and the
+    grant isn't repeated.
+- Every product and pass id is 0 until it's made on Roblox (see Not
+  done). *call*: in Studio a 0 id grants at once for free so everything
+  can be tried. In a live game the button says "That isn't on sale yet".
+
+Retrying a lost nail
+- When a nail snaps, a card on the right of the bench asks "Retry the
+  nail?" for 20 s (Config.RETRY_WINDOW). It shows
+  the material and its chance.
+- The button uses a retry credit if you have one that covers the nail
+  ("Use Retry (n)"). Otherwise it buys one for Robux, priced by the
+  material's rarity (Config.RETRY_PRODUCTS): R$9 for anything commoner
+  than 1 in 1,000, R$29 up to 1 in a million, and R$79 for rarer.
+- A credit bought for this nail brings it back at once (Run.retry): the
+  same material goes back on the bench, fresh, after its breather, and
+  the nail that came instead waits at the front of the queue.
+- *call*: a credit covers its band and every commoner one. The server
+  always sells the band of the nail you actually lost.
+- While the Robux prompt is open, that nail's 20 s stop (for up to two
+  minutes). Closing the prompt without buying starts a fresh 20 s. A
+  retry bought goes to the nail it was bought for. If another nail was
+  lost in the meantime, or the window ran out, the credit is kept for
+  the next lost nail.
+- *call*: no card for materials commoner than 1 in 10 (RETRY_MIN_CHANCE),
+  so commons don't nag, and none for a boss's material.
+
+The group gate for AUTO
+- With Config.GROUP_ID set, only group members can use AUTO. Pressing
+  AUTO otherwise shows a card with Join Group, which opens Roblox's own
+  join prompt. The server then looks again (GroupService, not the cached
+  IsInGroup) and AUTO turns on once you're in.
+- The server refuses AUTO strikes from non-members (the "InGroup"
+  attribute, set at join and on request). This only stops ordinary
+  clients: a modified one could time plain strikes itself. Membership is
+  looked up again only at join or when Join Group is pressed.
+- *call*: with GROUP_ID 0, as now, there's no gate.
+
+QA commands (Studio, or allowlisted ids)
+- /coins N, /potion id N (or /potion all), /pack id N, /pass id (toggles
+  a pass), /retry N.
+
+Specs
+- Potions: drinking, stacking, time caps, every boost with the passes,
+  Fortune's luck, pack odds and draws.
+- Market: pay, rotations, offers, stock, buying, the Big Market pass,
+  retry bands and credits.
+- BenchPotions: the run with Haste, Overdrive, Sledge, Steady Hand,
+  Fortune, Instant Drive and a retry.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3687,3 +3862,29 @@ challenge if the material of the handle is less rare than it"
   changes: the hammer's parts are kept, only what they do changed.
 - Nothing on screen yet says how far a nail is past your handle, beyond
   the narrower windows themselves and the Materials card's line.
+- Money, the market, potions and every Robux purchase are untested in
+  Studio. The pure logic is covered by specs. The server and client code
+  was only read through, and the Market page and the bench's new cards
+  were never seen on a screen.
+- Every game pass and developer product id is 0 (Config.PASSES,
+  PACK_PRODUCTS, STARTER_PACKS, RETRY_PRODUCTS). Each must be created on
+  the Creator Dashboard (Monetization) and its id put in Config before
+  anything can be bought in a live game. The group gate waits for
+  Config.GROUP_ID the same way.
+- Prices, potion strengths, coin pay and pack odds are first guesses, not
+  balanced by play.
+- Potions have one vector flask icon tinted per kind, and opening a pack
+  shows a card, not an animation.
+- After a server crash, potions get back the time since the last
+  autosave, because lastSeen is only stored when the profile saves.
+- Publish this version with "Migrate to latest update" (or shut down all
+  servers). Servers still running older code don't know the v10 fields
+  and would drop coins, potions, packs, credits and receipts if a player
+  went from a new server to an old one. From v10 on, a server refuses a
+  profile saved by a newer version and asks the player to rejoin.
+- In Studio with API access on, test grants (ids of 0) and the QA
+  commands save to the game's real data store, as the older QA commands
+  already did.
+- Retry prompts are let go when Roblox reports the prompt closed
+  (PromptProductPurchaseFinished on the server); untested. If that never
+  fires, the nail is held for two minutes at most.

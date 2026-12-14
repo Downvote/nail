@@ -1,0 +1,312 @@
+--!strict
+-- Potions (Config.POTIONS): drinking one, what the ones working add up to,
+-- Fortune's luck, and opening a potion pack. Pure: the server decides with
+-- these, and the client shows (and predicts the bench with) the same.
+--
+-- A timed potion works for its minutes from when it is drunk, and only
+-- while you play (Systems/Shop moves the clocks on past the time you were
+-- away). Each kind works at one tier at a time: drinking the same tier
+-- again adds its time, a stronger one takes over (keeping the time left),
+-- and a weaker one is refused while a stronger one works. Different kinds
+-- all work together.
+
+local Config = require(script.Parent.Parent.Config)
+local Types = require(script.Parent.Parent.Types)
+local Materials = require(script.Parent.Materials)
+
+type PotionDef = Types.PotionDef
+type PackDef = Types.PackDef
+type ActivePotion = Types.ActivePotion
+type Boosts = Types.Boosts
+
+local Potions = {}
+
+-- The potions of each tier, in catalogue order.
+local BY_TIER: { [number]: { PotionDef } } = {}
+for _, potion in Config.POTIONS do
+	local list = BY_TIER[potion.tier]
+	if not list then
+		list = {}
+		BY_TIER[potion.tier] = list
+	end
+	table.insert(list, potion)
+end
+
+function Potions.get(id: unknown): PotionDef?
+	if type(id) ~= "string" or #id > 32 then
+		return nil
+	end
+	return Config.POTION_BY_ID[id]
+end
+
+function Potions.ofTier(tier: number): { PotionDef }
+	return BY_TIER[tier] or {}
+end
+
+-- Fortune and Instant Drive work the moment they're drunk.
+function Potions.atOnce(potion: PotionDef): boolean
+	return Config.POTION_AT_ONCE[potion.kind] == true
+end
+
+-- Seconds a timed potion works for (longer with the Long Brews pass).
+function Potions.seconds(potion: PotionDef, passes: { [string]: boolean }?): number
+	local mult = if passes and passes.brew then Config.PASS_BREW else 1
+	return potion.minutes * 60 * mult
+end
+
+-- The potion of this kind working at `now`, if one is.
+function Potions.working(
+	active: { [string]: ActivePotion },
+	kind: string,
+	now: number
+): ActivePotion?
+	local entry = active[kind]
+	if entry and entry.ends > now then
+		return entry
+	end
+	return nil
+end
+
+-- What a potion's working time is worth, in coins a second.
+local function worth(potion: PotionDef): number
+	return potion.price / math.max(1, potion.minutes * 60)
+end
+
+-- Drinks a timed potion into `active`. The same kind and tier adds its
+-- time. A stronger tier takes over: the weaker one's time left is kept at
+-- what it's worth in the stronger one's coins (so a pile of cheap potions
+-- can't become an hour of a dear one). False and why when it can't be:
+-- "atOnce" (not a timed one), "stronger" (a stronger one of its kind is
+-- working) or "full" (its time would run past Config.POTION_MAX_MINUTES).
+function Potions.drink(
+	active: { [string]: ActivePotion },
+	potion: PotionDef,
+	now: number,
+	passes: { [string]: boolean }?
+): (boolean, string?)
+	if Potions.atOnce(potion) then
+		return false, "atOnce"
+	end
+	local current = Potions.working(active, potion.kind, now)
+	if current and current.tier > potion.tier then
+		return false, "stronger"
+	end
+	local from = now
+	if current and current.tier == potion.tier then
+		from = current.ends
+	elseif current then
+		local weaker = Config.POTION_BY_ID[`{potion.kind}{current.tier}`]
+		local kept = if weaker then (current.ends - now) * worth(weaker) / worth(potion) else 0
+		from = now + kept
+	end
+	local ends = from + Potions.seconds(potion, passes)
+	if ends - now > Config.POTION_MAX_MINUTES * 60 + 1e-6 then
+		return false, "full"
+	end
+	active[potion.kind] = { tier = potion.tier, ends = ends }
+	return true, nil
+end
+
+-- Forgets the potions that have stopped working; true if any had.
+function Potions.prune(active: { [string]: ActivePotion }, now: number): boolean
+	local changed = false
+	for kind, entry in active do
+		if entry.ends <= now then
+			active[kind] = nil
+			changed = true
+		end
+	end
+	return changed
+end
+
+-- The boost each timed kind sets.
+local FIELD: { [string]: string } = {
+	luck = "luck",
+	power = "power",
+	control = "control",
+	midas = "coins",
+	haste = "haste",
+	mutagen = "mutagen",
+	twin = "twin",
+	steady = "steady",
+	overdrive = "overdrive",
+	sledge = "sledge",
+}
+
+-- Nothing working and no passes.
+function Potions.none(): Boosts
+	return {
+		luck = 1,
+		power = 1,
+		control = 1,
+		coins = 1,
+		haste = 1,
+		mutagen = 1,
+		twin = 0,
+		steady = 0,
+		overdrive = 1,
+		sledge = 0,
+	}
+end
+
+-- What the potions working at `now` and the passes owned add up to.
+function Potions.boosts(
+	active: { [string]: ActivePotion }?,
+	now: number,
+	passes: { [string]: boolean }?
+): Boosts
+	local boosts = Potions.none()
+	if active then
+		for kind, entry in active do
+			local field = FIELD[kind]
+			if entry.ends > now and field then
+				local potion = Config.POTION_BY_ID[`{kind}{entry.tier}`]
+				if potion then
+					(boosts :: any)[field] = potion.strength
+				end
+			end
+		end
+	end
+	if passes then
+		if passes.money then
+			boosts.coins *= Config.PASS_MONEY
+		end
+		if passes.luck then
+			boosts.luck *= Config.PASS_LUCK
+		end
+	end
+	return boosts
+end
+
+-- The luck Fortune rolls its materials with: a roll with luck L finds a
+-- material at least as rare as 1 in C with a chance of L / C
+-- (Materials.roll), so this finds one rarer than the socket's material a
+-- `share` of the time. With nothing rarer in play, the socket's own rarity.
+function Potions.fortuneLuck(socketChance: number, share: number): number
+	local above = Materials.nextRarer(socketChance)
+	return share * (if above then above.chance else math.max(1, socketChance))
+end
+
+-- The chance a pack gives a potion of each tier.
+function Potions.packOdds(pack: PackDef): { number }
+	local total = 0
+	for _, w in pack.weights do
+		total += w
+	end
+	local odds = {}
+	for i, w in pack.weights do
+		odds[i] = if total > 0 then w / total else 0
+	end
+	return odds
+end
+
+-- What a pack gives for two draws in [0, 1): its tier by the pack's
+-- weights from the first, its kind evenly among that tier's from the
+-- second.
+function Potions.fromPack(pack: PackDef, u1: number, u2: number): PotionDef
+	local odds = Potions.packOdds(pack)
+	local tier = 1
+	local acc = 0
+	for i, p in odds do
+		if p > 0 then
+			tier = i
+			acc += p
+			if u1 < acc then
+				break
+			end
+		end
+	end
+	local list = Potions.ofTier(tier)
+	return list[math.clamp(1 + math.floor(u2 * #list), 1, #list)]
+end
+
+-- "4:05" for seconds left.
+function Potions.clock(seconds: number): string
+	local s = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+-- What a potion does, in a line.
+function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): string
+	local s = potion.strength
+	local minutes = Potions.seconds(potion, passes) / 60
+	local time = if minutes == math.floor(minutes)
+		then `{minutes} min`
+		else string.format("%.1f min", minutes)
+	local kind = potion.kind
+	local function times(x: number): string
+		return `x{x}`
+	end
+	if kind == "luck" then
+		return `{times(s)} luck for {time}.`
+	elseif kind == "power" then
+		return `{times(s)} power for {time}.`
+	elseif kind == "control" then
+		return `{times(s)} wider timing windows for {time}.`
+	elseif kind == "midas" then
+		return `{times(s)} coins from every break for {time}.`
+	elseif kind == "haste" then
+		return `The hammer swings {times(s)} as fast for {time}.`
+	elseif kind == "mutagen" then
+		return `Mutations {times(s)} as likely for {time}.`
+	elseif kind == "twin" then
+		return `A {math.floor(s * 100 + 0.5)}% chance each find comes twice, for {time}.`
+	elseif kind == "steady" then
+		return `No nail snaps, for {time}.`
+	elseif kind == "overdrive" then
+		return `AUTO hammers materials {times(s)} as rare, for {time}.`
+	elseif kind == "sledge" then
+		return `Every AUTO strike drives its nail in one, for {time}.`
+	elseif kind == "fortune" then
+		local n = potion.minutes
+		local what = if n == 1 then "The next material is" else `The next {n} materials are`
+		return `{what} rarer than your socket's, almost always.`
+	elseif kind == "instant" then
+		local n = math.max(1, math.floor(s))
+		return if n == 1
+			then "Drives the nail on the bench home at once."
+			else `Drives the nail on the bench and the next {n - 1} home at once.`
+	end
+	return ""
+end
+
+-- What a potion does in a few words, for a list row: "x2 luck · 5 min",
+-- "next 3 nails", "drives 1 nail".
+function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): string
+	local s = potion.strength
+	local kind = potion.kind
+	if kind == "fortune" then
+		local n = potion.minutes
+		return `next {n} nail{if n == 1 then "" else "s"} rarer`
+	elseif kind == "instant" then
+		local n = math.max(1, math.floor(s))
+		return `drives {n} nail{if n == 1 then "" else "s"}`
+	end
+	local minutes = Potions.seconds(potion, passes) / 60
+	local time = if minutes == math.floor(minutes)
+		then `{minutes} min`
+		else string.format("%.1f min", minutes)
+	local what: string
+	if kind == "luck" or kind == "power" or kind == "control" then
+		what = `x{s} {kind}`
+	elseif kind == "midas" then
+		what = `x{s} coins`
+	elseif kind == "haste" then
+		what = `x{s} swing speed`
+	elseif kind == "mutagen" then
+		what = `x{s} mutations`
+	elseif kind == "twin" then
+		what = `{math.floor(s * 100 + 0.5)}% twin finds`
+	elseif kind == "steady" then
+		what = "no snaps"
+	elseif kind == "overdrive" then
+		what = `x{s} AUTO reach`
+	elseif kind == "sledge" then
+		what = "AUTO one-shots"
+	else
+		what = kind
+	end
+	return `{what} · {time}`
+end
+
+return Potions

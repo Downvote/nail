@@ -1,0 +1,260 @@
+-- Potions: the catalogue by tier, drinking and stacking, what they add to
+-- the bench, Fortune's luck and potion packs.
+return function(T)
+	local describe, it, expect = T.describe, T.it, T.expect
+	local Config = T.requireSrc("shared/Config")
+	local Potions = T.requireSrc("shared/Logic/Potions")
+	local Materials = T.requireSrc("shared/Logic/Materials")
+	local Stats = T.requireSrc("shared/Logic/Stats")
+	local Build = T.requireSrc("shared/Logic/Build")
+
+	local NOW = 10000
+
+	describe("the catalogue", function()
+		it("has the simple kinds at every tier, stronger and longer the higher", function()
+			for _, kind in { "luck", "power", "control" } do
+				local last = 0
+				local lastMinutes = 0
+				for tier = 1, #Config.POTION_TIERS do
+					local potion = Config.POTION_BY_ID[`{kind}{tier}`]
+					assert(potion, `no {kind}{tier}`)
+					expect(potion.strength).toBeGreaterThan(last)
+					expect(potion.minutes >= lastMinutes).toBe(true)
+					last, lastMinutes = potion.strength, potion.minutes
+				end
+			end
+		end)
+
+		it("keeps the unusual kinds for the higher tiers", function()
+			local first: { [string]: number } = {}
+			for _, potion in Config.POTIONS do
+				first[potion.kind] = math.min(first[potion.kind] or math.huge, potion.tier)
+			end
+			for _, kind in
+				{ "overdrive", "sledge", "fortune", "instant", "haste", "steady", "twin" }
+			do
+				expect(first[kind] >= 3).toBe(true)
+			end
+			expect(first.fortune).toBe(5)
+			expect(first.instant).toBe(5)
+			expect(first.overdrive).toBe(4)
+			expect(Config.POTION_BY_ID.overdrive4.strength).toBe(2) -- doubles AUTO's cap
+		end)
+
+		it("makes rarer tiers rarer in the market, scarcer and dearer", function()
+			for i = 2, #Config.POTION_TIERS do
+				local a, b = Config.POTION_TIERS[i - 1], Config.POTION_TIERS[i]
+				expect(b.weight).toBeLessThan(a.weight)
+				expect(b.stock <= a.stock).toBe(true)
+				expect(b.price).toBeGreaterThan(a.price)
+			end
+			for _, potion in Config.POTIONS do
+				expect(Potions.describe(potion) ~= "").toBe(true)
+				expect(potion.price).toBeGreaterThan(0)
+			end
+		end)
+
+		it("has a short line for every potion, short enough for a list row", function()
+			for _, potion in Config.POTIONS do
+				local brief = Potions.brief(potion)
+				expect(brief ~= "" and brief ~= potion.kind).toBe(true)
+				expect(#brief <= 26).toBe(true)
+			end
+			expect(Potions.brief(Config.POTION_BY_ID.luck3)).toBe("x2 luck · 5 min")
+			expect(Potions.brief(Config.POTION_BY_ID.luck3, { brew = true })).toBe(
+				"x2 luck · 7.5 min"
+			)
+			expect(Potions.brief(Config.POTION_BY_ID.fortune6)).toBe("next 3 nails rarer")
+			expect(Potions.brief(Config.POTION_BY_ID.instant5)).toBe("drives 1 nail")
+		end)
+	end)
+
+	describe("drinking", function()
+		it("works for its minutes, then stops", function()
+			local active = {}
+			local potion = Config.POTION_BY_ID.luck2
+			expect(Potions.drink(active, potion, NOW)).toBe(true)
+			expect(active.luck.ends).toBe(NOW + potion.minutes * 60)
+			expect(Potions.boosts(active, NOW + 1).luck).toBe(potion.strength)
+			expect(Potions.boosts(active, NOW + potion.minutes * 60 + 1).luck).toBe(1)
+			expect(Potions.prune(active, NOW + potion.minutes * 60 + 1)).toBe(true)
+			expect(active.luck).toBe(nil)
+		end)
+
+		it(
+			"adds the time of the same tier, takes over for a stronger one, refuses a weaker",
+			function()
+				local active = {}
+				local two, three = Config.POTION_BY_ID.power2, Config.POTION_BY_ID.power3
+				Potions.drink(active, two, NOW)
+				Potions.drink(active, two, NOW)
+				expect(active.power.ends).toBe(NOW + 2 * two.minutes * 60)
+				expect(Potions.drink(active, three, NOW)).toBe(true)
+				expect(active.power.tier).toBe(3)
+				-- the weaker time left is kept at its worth in the stronger one's
+				local kept = 2
+					* two.minutes
+					* 60
+					* (two.price / two.minutes)
+					/ (three.price / three.minutes)
+				expect(active.power.ends).toBeNear(NOW + kept + three.minutes * 60, 1e-6)
+				expect(kept).toBeLessThan(2 * two.minutes * 60)
+				local ok, why = Potions.drink(active, two, NOW)
+				expect(ok).toBe(false)
+				expect(why).toBe("stronger")
+				-- a weaker one is fine once the stronger stops
+				expect(Potions.drink(active, two, active.power.ends + 1)).toBe(true)
+			end
+		)
+
+		it("can't turn a pile of cheap potions into a long strong one", function()
+			local active = {}
+			local common, mythic = Config.POTION_BY_ID.luck1, Config.POTION_BY_ID.luck6
+			local drunk = 0
+			while Potions.drink(active, common, NOW) do
+				drunk += 1
+			end
+			expect(drunk).toBeGreaterThan(10)
+			expect(active.luck.ends - NOW).toBeGreaterThan(50 * 60)
+			expect(Potions.drink(active, mythic, NOW)).toBe(true)
+			-- an hour of Common Luck is worth well under a minute of Mythic
+			expect(active.luck.ends - NOW).toBeLessThan(mythic.minutes * 60 + 60)
+			expect(active.luck.ends - NOW).toBeGreaterThan(mythic.minutes * 60)
+		end)
+
+		it("never runs past the cap, and lasts longer with Long Brews", function()
+			local active = {}
+			local potion = Config.POTION_BY_ID.luck6
+			local fits = math.floor(Config.POTION_MAX_MINUTES / potion.minutes)
+			for _ = 1, fits do
+				expect(Potions.drink(active, potion, NOW)).toBe(true)
+			end
+			local ok, why = Potions.drink(active, potion, NOW)
+			expect(ok).toBe(false)
+			expect(why).toBe("full")
+			expect(Potions.seconds(potion, { brew = true })).toBe(
+				potion.minutes * 60 * Config.PASS_BREW
+			)
+		end)
+
+		it("drinks Fortune and Instant Drive at once, not as timed potions", function()
+			local ok, why = Potions.drink({}, Config.POTION_BY_ID.fortune5, NOW)
+			expect(ok).toBe(false)
+			expect(why).toBe("atOnce")
+			expect(Potions.atOnce(Config.POTION_BY_ID.instant5)).toBe(true)
+		end)
+
+		it("works each kind together, with the passes on top", function()
+			local active = {}
+			for _, id in
+				{
+					"luck3",
+					"power2",
+					"control4",
+					"midas3",
+					"haste3",
+					"twin4",
+					"steady4",
+					"overdrive4",
+					"sledge5",
+					"mutagen3",
+				}
+			do
+				expect(Potions.drink(active, Config.POTION_BY_ID[id], NOW)).toBe(true)
+			end
+			local b = Potions.boosts(active, NOW + 1, { money = true, luck = true })
+			expect(b.luck).toBeNear(Config.POTION_BY_ID.luck3.strength * Config.PASS_LUCK)
+			expect(b.coins).toBeNear(Config.POTION_BY_ID.midas3.strength * Config.PASS_MONEY)
+			expect(b.power).toBe(Config.POTION_BY_ID.power2.strength)
+			expect(b.overdrive).toBe(2)
+			expect(b.sledge).toBe(1)
+			expect(b.steady).toBe(1)
+			expect(b.mutagen).toBe(Config.POTION_BY_ID.mutagen3.strength)
+		end)
+	end)
+
+	describe("on the bench", function()
+		local template = Build.template(Config.STARTER_BUILD)
+		local plain = Stats.withPower(template, template.stats.power)
+
+		it("multiplies luck, power and the windows; plain stats are as before", function()
+			local b = Potions.none()
+			b.luck, b.power, b.control = 2, 3, 1.2
+			local boosted = Stats.withPower(template, template.stats.power, b)
+			expect(boosted.luck).toBeNear(plain.luck * 2)
+			expect(boosted.strike).toBeNear(Stats.multiplier(template.stats.power * 3))
+			expect(boosted.window).toBeNear(plain.window * 1.2)
+			expect(plain.swayMult).toBe(nil)
+			expect(plain.autoCapMult).toBe(nil)
+			expect(plain.autoOneShot).toBe(nil)
+			expect(plain.noSnap).toBe(nil)
+		end)
+
+		it("passes the unusual kinds on as flags", function()
+			local b = Potions.none()
+			b.haste, b.overdrive, b.sledge, b.steady, b.twin = 1.25, 2, 1, 1, 0.5
+			local boosted = Stats.withPower(template, template.stats.power, b)
+			expect(boosted.swayMult).toBe(1.25)
+			expect(boosted.autoCapMult).toBe(2)
+			expect(boosted.autoOneShot).toBe(true)
+			expect(boosted.noSnap).toBe(true)
+			expect(boosted.doubleFind).toBeNear(1 - (1 - plain.doubleFind) * 0.5)
+		end)
+
+		it("reads a profile's potions at the time asked", function()
+			local profile = {
+				hammer = {},
+				active = { luck = { tier = 3, ends = NOW + 60 } },
+				passes = {},
+			}
+			local during = Stats.forProfile(profile :: any, NOW)
+			local after = Stats.forProfile(profile :: any, NOW + 61)
+			expect(during.luck).toBeNear(after.luck * Config.POTION_BY_ID.luck3.strength)
+		end)
+	end)
+
+	describe("Fortune", function()
+		it("finds a material rarer than the socket's a share of the time", function()
+			for _, socket in { Config.MATERIAL_BY_ID.birch, Config.MATERIAL_BY_ID.ruby } do
+				local share = Config.POTION_BY_ID.fortune5.strength
+				local luck = Potions.fortuneLuck(socket.chance, share)
+				local above = 0
+				local n = 20000
+				for i = 1, n do
+					local u = (i - 0.5) / n
+					if Materials.roll(luck, u).chance > socket.chance then
+						above += 1
+					end
+				end
+				expect(above / n).toBeNear(share, 0.01)
+			end
+		end)
+	end)
+
+	describe("packs", function()
+		it("give potions by their weights, better packs better ones", function()
+			local function average(pack): number
+				local n, sum = 4000, 0
+				for i = 1, n do
+					local potion = Potions.fromPack(pack, (i - 0.5) / n, ((i * 7919) % n) / n)
+					sum += potion.tier
+				end
+				return sum / n
+			end
+			local basic = average(Config.PACK_BY_ID.basic)
+			local greater = average(Config.PACK_BY_ID.greater)
+			local mythic = average(Config.PACK_BY_ID.mythic)
+			expect(basic).toBeLessThan(greater)
+			expect(greater).toBeLessThan(mythic)
+			-- every draw gives a real potion, at a tier the pack can give
+			for _, pack in Config.PACKS do
+				local odds = Potions.packOdds(pack)
+				for _, u in { 0, 0.3, 0.999999 } do
+					local potion = Potions.fromPack(pack, u, u)
+					expect(Config.POTION_BY_ID[potion.id]).toBe(potion)
+					expect(odds[potion.tier]).toBeGreaterThan(0)
+				end
+			end
+		end)
+	end)
+end

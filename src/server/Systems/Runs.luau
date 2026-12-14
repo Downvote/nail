@@ -26,6 +26,8 @@ local Rng = require(Shared.Logic.Rng)
 local Hammers = require(Shared.Logic.Hammers)
 local Parts = require(Shared.Logic.Parts)
 local Stats = require(Shared.Logic.Stats)
+local Potions = require(Shared.Logic.Potions)
+local Market = require(Shared.Logic.Market)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -45,6 +47,9 @@ type Session = {
 	state: RunState,
 	hammer: HammerData,
 	stats: RunStats,
+	-- the last nail lost, while it can still be retried (Runs.retry)
+	-- the nail lost last (`heldAt`: while a Robux prompt for its retry is open)
+	lost: { material: string, at: number, heldAt: number? }?,
 }
 
 local Runs = {}
@@ -58,6 +63,15 @@ local function sendUpdate(
 	outcome: StrikeOutcome?,
 	clientSeq: number?
 )
+	-- the Fortune nails still owed go in the profile, so a session that
+	-- ends before them hands them on to the next
+	local profile = PlayerData.get(player)
+	if profile then
+		local left = Run.fortuneLeft(session.state)
+		profile.fortune = if left > 0
+			then { luck = session.state.fortuneLuck or 0, nails = left }
+			else nil
+	end
 	Net.event("RunUpdate"):FireClient(player, {
 		state = session.state,
 		outcome = outcome,
@@ -65,10 +79,10 @@ local function sendUpdate(
 	})
 end
 
--- The equipped hammer and the stats the bench plays it with.
+-- The equipped hammer and the stats the bench plays it with, potions and
+-- passes included.
 local function equippedStats(profile: Profile): (HammerData, RunStats)
-	local hammer = Hammers.equipped(profile)
-	return hammer, Stats.forHammer(hammer)
+	return Hammers.equipped(profile), Stats.forProfile(profile, Workspace:GetServerTimeNow())
 end
 
 -- Materials and totals for what a strike (or a boss's pull) did.
@@ -77,8 +91,15 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	if not profile then
 		return
 	end
+	local boosts = Potions.boosts(profile.active, Workspace:GetServerTimeNow(), profile.passes)
+	local paid = false
 	for _, materialId in outcome.found do
-		local key, mutation = Drops.fromMaterial(player, materialId)
+		local material = Config.MATERIAL_BY_ID[materialId]
+		local key, mutation = Drops.fromMaterial(player, materialId, boosts.mutagen)
+		if key and material then
+			profile.coins += Market.pay(material.chance, boosts.coins)
+			paid = true
+		end
 		if key and mutation then
 			Net.event("Notice")
 				:FireClient(player, `{Parts.name(key)}! A mutated material, in your stash`)
@@ -86,7 +107,10 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 		end
 		-- Gilded: sometimes the material comes twice
 		if key and Drops.doubles(session.stats.doubleFind) then
-			local again, mutated = Drops.again(player, materialId)
+			local again, mutated = Drops.again(player, materialId, boosts.mutagen)
+			if again and material then
+				profile.coins += Market.pay(material.chance, boosts.coins)
+			end
 			if again and mutated then
 				Net.event("Notice")
 					:FireClient(player, `{Parts.name(again)}! A mutated material, in your stash`)
@@ -99,6 +123,18 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 		profile.totalNails += outcome.nailsDriven
 		PlayerData.refreshLeaderstats(player)
 		PlayerData.pushProfile(player)
+	elseif paid then
+		PlayerData.pushProfile(player)
+	end
+	-- A nail lost: it can be retried for a while (Systems/Store)
+	local lostId = session.state.lostMaterial
+	if outcome.snapped and lostId then
+		local lost = Config.MATERIAL_BY_ID[lostId]
+		if lost and not lost.boss and lost.chance >= Config.RETRY_MIN_CHANCE then
+			local now = Workspace:GetServerTimeNow()
+			session.lost = { material = lostId, at = now }
+			Net.event("RetryOffer"):FireClient(player, lostId, now + Config.RETRY_WINDOW)
+		end
 	end
 end
 
@@ -123,6 +159,11 @@ local function ensure(player: Player): Session?
 		stats = stats,
 	}
 	sessions[player] = session
+	-- Fortune nails a past session didn't get to come next
+	local owed = profile.fortune
+	if owed then
+		Run.fortune(session.state, stats, now, owed.luck, owed.nails)
+	end
 	if player:GetAttribute("Where") == "plaza" then
 		Run.pause(session.state, now)
 	end
@@ -178,8 +219,14 @@ local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown, rawAu
 	)
 	local t = math.clamp(clientTime, now - maxLag, now + Config.STRIKE_FUTURE_TOLERANCE)
 
-	-- AUTO only hammers nails up to the hammer's cap (Run.canAuto).
-	if not Run.canStrike(state, t) or (auto and not Run.canAuto(state, session.stats)) then
+	-- AUTO only hammers nails up to the hammer's cap (Run.canAuto), and
+	-- only for members of the group once there is one (Systems/Shop).
+	local autoBlocked = auto
+		and (
+			not Run.canAuto(state, session.stats)
+			or (Config.GROUP_ID ~= 0 and player:GetAttribute("InGroup") ~= true)
+		)
+	if not Run.canStrike(state, t) or autoBlocked then
 		sendUpdate(player, session, nil, clientSeq) -- roll back the client's prediction
 		return
 	end
@@ -237,6 +284,106 @@ function Runs.refresh(player: Player)
 	Run.equip(session.state, session.stats, Workspace:GetServerTimeNow())
 	Stations.setHammer(player, session.hammer)
 	sendUpdate(player, session, nil, nil)
+end
+
+-- Fortune (Logic/Potions): the next `count` nails rolled with luck enough
+-- to come out rarer than the hammer's socket nearly always. False, and
+-- why, when it can't start now.
+function Runs.fortune(player: Player, share: number, count: number): (boolean, string?)
+	local profile = PlayerData.get(player)
+	local session = ensure(player)
+	if not profile or not session then
+		return false, "bench"
+	end
+	local socket = Parts.parse(Hammers.equipped(profile).socket)
+	local luck = Potions.fortuneLuck(if socket then socket.chance else 1, share)
+	if not Run.fortune(session.state, session.stats, Workspace:GetServerTimeNow(), luck, count) then
+		return false, if session.state.boss then "boss" else "pending"
+	end
+	Stations.applyRun(player, session.state, nil)
+	sendUpdate(player, session, nil, nil)
+	return true, nil
+end
+
+-- Instant Drive: the nail on the bench, and the next ones up to `count`,
+-- driven home now with what they'd give. The nails driven (0 in a boss
+-- fight or while held).
+function Runs.driveNow(player: Player, count: number): number
+	local session = ensure(player)
+	if not session then
+		return 0
+	end
+	local driven = 0
+	for _ = 1, count do
+		local t = Workspace:GetServerTimeNow()
+		local outcome = Run.driveNow(session.state, t, session.stats)
+		if not outcome then
+			break
+		end
+		driven += 1
+		reward(player, session, outcome)
+		Stations.applyRun(player, session.state, outcome)
+		sendUpdate(player, session, outcome, nil)
+	end
+	return driven
+end
+
+-- A retry's Robux prompt holds its nail this long at most (it is normally
+-- let go as soon as the prompt closes).
+local PROMPT_HOLD = 120
+
+-- The nail lost last, if it can still be retried (Config.RETRY_WINDOW, or
+-- while a prompt to buy its retry is open).
+function Runs.lastLost(player: Player): string?
+	local session = sessions[player]
+	local lost = session and session.lost
+	if not lost then
+		return nil
+	end
+	local now = Workspace:GetServerTimeNow()
+	if lost.heldAt and now - lost.heldAt <= PROMPT_HOLD then
+		return lost.material
+	end
+	if now - lost.at <= Config.RETRY_WINDOW then
+		return lost.material
+	end
+	return nil
+end
+
+-- Holds the lost `materialId` while a prompt to buy its retry is open, or
+-- lets it go again with a fresh window (and card) when the prompt closes
+-- without the retry.
+function Runs.holdLost(player: Player, materialId: string, hold: boolean)
+	local session = sessions[player]
+	local lost = session and session.lost
+	if not lost or lost.material ~= materialId then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	if hold then
+		lost.heldAt = now
+	elseif lost.heldAt then
+		lost.heldAt = nil
+		lost.at = now
+		Net.event("RetryOffer"):FireClient(player, materialId, now + Config.RETRY_WINDOW)
+	end
+end
+
+-- A retry spent: the nail lost last goes on the bench again. False when
+-- there's none to retry (Runs.lastLost) or it can't come back now.
+function Runs.retry(player: Player): boolean
+	local session = sessions[player]
+	local materialId = Runs.lastLost(player)
+	if not session or not materialId then
+		return false
+	end
+	if not Run.retry(session.state, Workspace:GetServerTimeNow(), materialId) then
+		return false
+	end
+	session.lost = nil
+	Stations.applyRun(player, session.state, nil)
+	sendUpdate(player, session, nil, nil)
+	return true
 end
 
 -- QA only (Cheats): make the current nail one of `materialId`. A boss's

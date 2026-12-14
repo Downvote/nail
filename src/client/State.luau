@@ -7,6 +7,7 @@
 -- is the bench itself.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Signal = require(Shared.Signal)
@@ -22,7 +23,7 @@ type RunStats = Types.RunStats
 type StrikeOutcome = Types.StrikeOutcome
 
 -- The sidebar's tabs. "work" is the bench itself.
-export type Tab = "work" | "hammer" | "materials"
+export type Tab = "work" | "hammer" | "materials" | "market"
 
 local State = {
 	profile = nil :: Profile?,
@@ -49,6 +50,13 @@ local State = {
 	-- The server confirmed a strike outcome (authoritative rewards)
 	ServerOutcome = Signal.new() :: Signal.Signal<StrikeOutcome>,
 	Notice = Signal.new() :: Signal.Signal<string>,
+	-- A nail was lost and can be retried until server time `until`
+	-- (materialId, until)
+	RetryOffered = Signal.new() :: Signal.Signal<string, number>,
+	-- A potion pack opened: (packId, potionId)
+	PackOpened = Signal.new() :: Signal.Signal<string, string>,
+	-- AUTO was pressed by a player who has to join the group first
+	AutoLocked = Signal.new() :: Signal.Signal<>,
 }
 
 function State.setTab(tab: Tab)
@@ -82,11 +90,12 @@ function State.equippedStats(): HammerStats?
 	return if hammer then Hammers.stats(hammer) else nil
 end
 
--- What the bench plays with: the equipped hammer (nil before the profile
--- arrives).
+-- What the bench plays with: the equipped hammer, with the potions working
+-- and the passes owned (nil before the profile arrives). The server plays
+-- with the same (Stats.forProfile).
 function State.currentRunStats(): RunStats?
-	local hammer = State.equippedHammer()
-	return if hammer then Stats.forHammer(hammer) else nil
+	local profile = State.profile
+	return if profile then Stats.forProfile(profile, Workspace:GetServerTimeNow()) else nil
 end
 
 -- The camera sits at the bench: the Work tab, in the workshop.

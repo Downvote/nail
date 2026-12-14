@@ -11,6 +11,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -68,6 +69,16 @@ local function defaultProfile(): Profile
 		},
 		broken = {},
 		materials = {},
+		coins = 0,
+		potions = {},
+		packs = {},
+		active = {},
+		lastSeen = 0,
+		market = { rotation = 0, bought = {} },
+		starters = {},
+		passes = {},
+		retries = {},
+		receipts = {},
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -263,6 +274,22 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.nextHammerId = nil
 		return raw
 	end,
+	-- v10: money is back (coins left over from before v8 are not: they
+	-- start at 0), with potions, potion packs, the market, game passes,
+	-- starter packs, retry credits and Robux receipts, all empty.
+	[9] = function(raw)
+		raw.coins = 0
+		raw.potions = {}
+		raw.packs = {}
+		raw.active = {}
+		raw.lastSeen = 0
+		raw.market = { rotation = 0, bought = {} }
+		raw.starters = {}
+		raw.passes = {}
+		raw.retries = {}
+		raw.receipts = {}
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
@@ -287,6 +314,35 @@ local function nonNegative(value: any, fallback: number): number
 		return value
 	end
 	return fallback
+end
+
+-- id -> whole positive count, for ids in `known` only.
+local function counts(raw: any, known: { [string]: any }): { [string]: number }
+	local out: { [string]: number } = {}
+	if type(raw) == "table" then
+		for id, count in raw do
+			if type(id) == "string" and known[id] ~= nil then
+				local n = math.floor(nonNegative(count, 0))
+				if n > 0 then
+					out[id] = n
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- id -> true, for ids in `known` only.
+local function flags(raw: any, known: { [string]: any }): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	if type(raw) == "table" then
+		for id, on in raw do
+			if type(id) == "string" and known[id] ~= nil and on == true then
+				out[id] = true
+			end
+		end
+	end
+	return out
 end
 
 -- Rebuild a profile from stored data, keeping only well-formed fields.
@@ -338,6 +394,68 @@ local function sanitize(raw: any): Profile
 		end
 	end
 
+	profile.coins = math.floor(nonNegative(raw.coins, 0))
+	profile.potions = counts(raw.potions, Config.POTION_BY_ID)
+	profile.packs = counts(raw.packs, Config.PACK_BY_ID)
+	profile.retries = counts(raw.retries, Config.RETRY_PRODUCT_BY_ID)
+	profile.starters = flags(raw.starters, Config.STARTER_PACK_BY_ID)
+	profile.passes = flags(raw.passes, Config.PASS_BY_ID)
+	profile.lastSeen = nonNegative(raw.lastSeen, 0)
+	local fortune = raw.fortune
+	if
+		type(fortune) == "table"
+		and nonNegative(fortune.luck, 0) > 0
+		and type(fortune.nails) == "number"
+		and fortune.nails == math.floor(fortune.nails)
+		and fortune.nails >= 1
+		and fortune.nails <= 10
+	then
+		profile.fortune = { luck = fortune.luck, nails = fortune.nails }
+	end
+
+	-- potions working: a timed potion that exists, ending at a real time
+	if type(raw.active) == "table" then
+		for kind, entry in raw.active do
+			if
+				type(kind) == "string"
+				and type(entry) == "table"
+				and type(entry.tier) == "number"
+				and Config.POTION_BY_ID[`{kind}{entry.tier}`]
+				and not Config.POTION_AT_ONCE[kind]
+			then
+				local ends = nonNegative(entry.ends, 0)
+				if ends > 0 then
+					profile.active[kind] = { tier = entry.tier, ends = ends }
+				end
+			end
+		end
+	end
+
+	-- this rotation's purchases: slot "1".."n" -> whole counts
+	if type(raw.market) == "table" then
+		profile.market.rotation = math.floor(nonNegative(raw.market.rotation, 0))
+		if type(raw.market.bought) == "table" then
+			for slot = 1, Config.MARKET.slots do
+				local n = math.floor(nonNegative(raw.market.bought[tostring(slot)], 0))
+				if n > 0 then
+					profile.market.bought[tostring(slot)] = n
+				end
+			end
+		end
+	end
+
+	-- Robux receipts granted: purchase id strings, newest last, capped
+	if type(raw.receipts) == "table" then
+		for _, id in raw.receipts do
+			if type(id) == "string" and #id <= 100 then
+				table.insert(profile.receipts, id)
+			end
+		end
+		while #profile.receipts > Config.RECEIPTS_KEPT do
+			table.remove(profile.receipts, 1)
+		end
+	end
+
 	return profile
 end
 
@@ -366,7 +484,10 @@ local function newLock(lockId: string)
 	return { id = lockId, time = os.time(), studio = RunService:IsStudio() }
 end
 
-type ClaimStatus = "ok" | "locked" | "error" | "left" | "nostore"
+-- "newer": the profile was saved by a newer version of the game than this
+-- server runs; it is left alone (an older sanitize would drop what it
+-- doesn't know, paid items included).
+type ClaimStatus = "ok" | "locked" | "error" | "left" | "nostore" | "newer"
 
 -- Load the profile and take the session lock in one atomic UpdateAsync.
 local function claim(player: Player, lockId: string): (ClaimStatus, Profile?)
@@ -380,16 +501,27 @@ local function claim(player: Player, lockId: string): (ClaimStatus, Profile?)
 	local status: ClaimStatus = "error"
 	for attempt = 1, LOAD_ATTEMPTS do
 		local lockedElsewhere = false
+		local tooNew = false
 		local claimed: Profile? = nil
 		local ok, err = pcall(function()
 			dataStore:UpdateAsync(key, function(old: any)
 				-- may run more than once; never yield in here
 				lockedElsewhere = false
+				tooNew = false
 				claimed = nil
 				local stored = if type(old) == "table" then old else nil
 				if stored and lockBlocksClaim(stored.lock, lockId) then
 					lockedElsewhere = true
 					return nil -- abort: another session still owns this profile
+				end
+				local data = stored and stored.data
+				if
+					type(data) == "table"
+					and type(data.version) == "number"
+					and data.version > Config.PROFILE_VERSION
+				then
+					tooNew = true
+					return nil -- abort: saved by a newer version than this server's
 				end
 				local profile = sanitize(migrate(stored and stored.data))
 				claimed = profile
@@ -399,6 +531,9 @@ local function claim(player: Player, lockId: string): (ClaimStatus, Profile?)
 
 		if ok and claimed then
 			return "ok", claimed
+		end
+		if ok and tooNew then
+			return "newer", nil
 		end
 		if ok and lockedElsewhere then
 			status = "locked"
@@ -468,14 +603,15 @@ end
 -- Saves are serialized per session. A release save is final: the session
 -- accepts no more changes once it starts, and any later release request
 -- waits for that first one to finish.
-local function saveSession(player: Player, session: Session, release: boolean)
+-- True when the profile as it was is now stored.
+local function saveSession(player: Player, session: Session, release: boolean): boolean
 	if session.releasing then
 		if release then
 			while not session.releaseDone do
 				task.wait(0.1)
 			end
 		end
-		return
+		return false
 	end
 	if release then
 		session.releasing = true
@@ -483,10 +619,12 @@ local function saveSession(player: Player, session: Session, release: boolean)
 	while session.saving do
 		task.wait(0.1)
 	end
+	local saved = false
 	if session.persistent then
 		session.saving = true
 		local result = write(player.UserId, session.profile, session.lockId, release)
 		session.saving = false
+		saved = result == "ok"
 		if result == "lost" then
 			warn(`[PlayerData] {player.UserId}: session lock lost; this session stops saving`)
 			session.persistent = false
@@ -498,6 +636,7 @@ local function saveSession(player: Player, session: Session, release: boolean)
 	if release then
 		session.releaseDone = true
 	end
+	return saved
 end
 
 ---------------------------------------------------------------------------
@@ -513,7 +652,26 @@ local function makeLeaderstats(player: Player): IntValue
 	return nails
 end
 
+-- Sends the client its profile, without the purchase receipts (up to
+-- Config.RECEIPTS_KEPT ids only the server needs).
+local NO_RECEIPTS: { string } = table.freeze({})
+local function sendProfile(player: Player, profile: Profile)
+	local view = table.clone(profile)
+	view.receipts = NO_RECEIPTS
+	Net.event("Profile"):FireClient(player, view)
+end
+
 local function startSession(player: Player, profile: Profile, lockId: string, persistent: boolean)
+	-- Potions only work while their player plays: the clocks of the ones
+	-- working move on past the time away (Systems/Shop keeps lastSeen).
+	local now = Workspace:GetServerTimeNow()
+	if profile.lastSeen > 0 and now > profile.lastSeen then
+		local away = now - profile.lastSeen
+		for _, entry in profile.active do
+			entry.ends += away
+		end
+	end
+	profile.lastSeen = now
 	local nailsValue = makeLeaderstats(player)
 	nailsValue.Value = profile.totalNails
 	local session: Session = {
@@ -529,7 +687,7 @@ local function startSession(player: Player, profile: Profile, lockId: string, pe
 		nailsValue = nailsValue,
 	}
 	sessions[player] = session
-	Net.event("Profile"):FireClient(player, profile)
+	sendProfile(player, profile)
 	PlayerData.Loaded:Fire(player, profile)
 end
 
@@ -545,6 +703,8 @@ local function loadPlayer(player: Player)
 		startSession(player, profile, lockId, true)
 	elseif status == "left" then
 		return
+	elseif status == "newer" then
+		player:Kick("This server runs an older version of the game. Please rejoin.")
 	elseif RunService:IsStudio() then
 		warn(
 			"[PlayerData] DataStores unavailable in Studio; progress won't save this session."
@@ -598,7 +758,7 @@ function PlayerData.pushProfile(player: Player)
 	local session = sessions[player]
 	if session and not session.releasing then
 		session.nailsValue.Value = session.profile.totalNails
-		Net.event("Profile"):FireClient(player, session.profile)
+		sendProfile(player, session.profile)
 	end
 end
 
@@ -609,13 +769,28 @@ function PlayerData.refreshLeaderstats(player: Player)
 	end
 end
 
+-- Saves the profile now (a Robux purchase was just granted): true once it
+-- is stored. A Studio session that isn't saving (no DataStore access)
+-- says true, so purchases can be tried there.
+function PlayerData.saveNow(player: Player): boolean
+	local session = sessions[player]
+	if not session or session.releasing then
+		return false
+	end
+	if not session.persistent then
+		return RunService:IsStudio()
+	end
+	session.nextAutosave = os.clock() + Config.AUTOSAVE_INTERVAL
+	return saveSession(player, session, false)
+end
+
 -- QA only (Cheats): wipe to a fresh profile, keeping the session.
 function PlayerData.reset(player: Player)
 	local session = sessions[player]
 	if session and not session.releasing then
 		session.profile = defaultProfile()
 		PlayerData.refreshLeaderstats(player)
-		Net.event("Profile"):FireClient(player, session.profile)
+		sendProfile(player, session.profile)
 	end
 end
 

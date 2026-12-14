@@ -74,6 +74,11 @@ export type RunStats = {
 	wideWindow: number, -- fraction added to the timing windows
 	doubleFind: number, -- chance (0..1) that a break's material comes twice
 	ironWill: number, -- 0..1 of bending taken away
+	-- potions (Logic/Potions); nil: none
+	swayMult: number?, -- the hammer sways this many times as fast (Haste)
+	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Overdrive)
+	autoOneShot: boolean?, -- every AUTO strike drives its nail home (Sledge)
+	noSnap: boolean?, -- no nail snaps (Steady Hand)
 }
 
 export type RarityDef = {
@@ -180,6 +185,123 @@ export type Profile = {
 	found: { [string]: boolean }, -- every stash key ever held (material, or material:mutation)
 	broken: { [string]: number }, -- material id -> times broken
 	materials: { [string]: number }, -- stash key -> copies in the stash (the hammer's parts are not in it)
+	coins: number,
+	potions: { [string]: number }, -- potion id -> held
+	packs: { [string]: number }, -- potion pack id -> unopened
+	active: { [string]: ActivePotion }, -- potion kind -> working (Logic/Potions)
+	lastSeen: number, -- server time the profile was last live (potions only run while you play)
+	-- the Fortune nails still to come and their luck, kept for the next
+	-- session if this one ends first (Systems/Runs)
+	fortune: { luck: number, nails: number }?,
+	market: MarketPurchases,
+	starters: { [string]: boolean }, -- starter packs bought
+	passes: { [string]: boolean }, -- game passes owned (checked again at every join)
+	retries: { [string]: number }, -- retry credits bought, by retry product id (Config.RETRY_PRODUCTS)
+	receipts: { string }, -- Robux purchase ids granted, newest last (Config.RECEIPTS_KEPT)
+}
+
+-- A timed potion working: its tier, and the server time it stops.
+export type ActivePotion = {
+	tier: number,
+	ends: number,
+}
+
+-- What a player bought from one market rotation: slot ("1".."6") -> count.
+export type MarketPurchases = {
+	rotation: number,
+	bought: { [string]: number },
+}
+
+-- One market offer (Logic/Market).
+export type MarketOffer = {
+	slot: number,
+	potion: string,
+	stock: number, -- how many one player may buy this rotation
+	price: number,
+}
+
+-- What the potions working (and the game passes owned) do, folded
+-- together (Logic/Potions.boosts). 1 (or 0 for chances and flags) is none.
+export type Boosts = {
+	luck: number,
+	power: number,
+	control: number,
+	coins: number,
+	haste: number,
+	mutagen: number,
+	twin: number,
+	steady: number,
+	overdrive: number,
+	sledge: number,
+}
+
+export type PotionTierDef = {
+	id: string,
+	order: number,
+	weight: number, -- how often the market stocks one
+	stock: number, -- how many of an offer one player may buy a rotation
+	price: number, -- coins, times the kind's cost
+	color: string, -- its name and card's colour
+}
+
+export type PotionKindDef = {
+	id: string,
+	name: string,
+	icon: string,
+	color: string,
+	cost: number, -- price multiplier
+	tiers: { [number]: { number } }, -- tier order -> { strength, minutes } (see Config)
+}
+
+export type PotionDef = {
+	id: string, -- kind .. tier, "luck3"
+	kind: string,
+	tier: number,
+	name: string,
+	strength: number,
+	minutes: number, -- timed kinds; Fortune: materials; Instant Drive: 0
+	price: number,
+}
+
+export type PassDef = {
+	id: string,
+	name: string,
+	description: string,
+	icon: string,
+	gamePassId: number,
+	robux: number,
+}
+
+export type PackDef = {
+	id: string,
+	name: string,
+	color: string,
+	weights: { number }, -- per tier, commonest first
+}
+
+export type PackProductDef = {
+	id: string,
+	pack: string,
+	count: number,
+	productId: number,
+	robux: number,
+}
+
+export type StarterPackDef = {
+	id: string,
+	name: string,
+	productId: number,
+	robux: number,
+	coins: number,
+	potions: { [string]: number },
+	packs: { [string]: number },
+}
+
+export type RetryProductDef = {
+	id: string,
+	below: number,
+	productId: number,
+	robux: number,
 }
 
 export type BossNail = {
@@ -232,6 +354,13 @@ export type RunState = {
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
+	lostMaterial: string?, -- the material of the last nail lost
+	swayMult: number?, -- the sway's speed from potions (Run.equip; nil: 1)
+	-- Fortune: the nails at levels fortuneFrom..fortuneTo are rolled with
+	-- at least fortuneLuck (0: none)
+	fortuneFrom: number?,
+	fortuneTo: number?,
+	fortuneLuck: number?,
 }
 
 export type StrikeOutcome = {

@@ -116,6 +116,16 @@ end
 
 -- The rarity tier of a 1-in-`chance` thing (a material, or a hammer of 1 in
 -- its rank).
+-- The commonest material in play rarer than 1 in `chance`, nil if none is.
+function Materials.nextRarer(chance: number): MaterialDef?
+	for _, material in LIST do
+		if material.chance > chance and Materials.inPlay(material) and not material.boss then
+			return material
+		end
+	end
+	return nil
+end
+
 function Materials.rarityOf(chance: number): Types.RarityDef
 	for _, rarity in Config.RARITIES do
 		if chance < rarity.below then

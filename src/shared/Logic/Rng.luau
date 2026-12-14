@@ -10,6 +10,7 @@ local Rng = {}
 -- Streams keep different kinds of draws apart.
 Rng.MATERIAL = 1
 Rng.BOSS = 2
+Rng.MARKET = 3
 
 local TWO_32 = 4294967296
 

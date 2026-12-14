@@ -1,9 +1,11 @@
 --!strict
 -- Requests the client can make. These only ask; the server decides.
 
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local State = require(script.Parent.State)
 local Fade = require(script.Parent.Fade)
@@ -66,9 +68,58 @@ function Actions.combine(picks: { head: string?, handle: string?, socket: string
 end
 
 -- AUTO on or off. The hammer strikes by itself (RunController) on nails
--- up to its cap; the server checks every AUTO strike (Run.canAuto).
+-- up to its cap; the server checks every AUTO strike (Run.canAuto). With
+-- a group to join first (Config.GROUP_ID), turning it on asks to join
+-- instead (Hud shows that), until the server says the player is in.
 function Actions.setAuto(on: boolean)
 	State.setAuto(on)
+end
+
+-- Whether AUTO may be used: no group set, or the server found the player
+-- in it ("InGroup", Systems/Shop).
+function Actions.autoAllowed(): boolean
+	return Config.GROUP_ID == 0 or localPlayer:GetAttribute("InGroup") == true
+end
+
+-- Roblox's own join prompt for the group, then the server looks again.
+-- Yields; true once the player is in.
+function Actions.joinGroup(): boolean
+	if Config.GROUP_ID == 0 then
+		return true
+	end
+	pcall(function()
+		GroupService:PromptJoinAsync(Config.GROUP_ID)
+	end)
+	Net.event("CheckGroup"):FireServer()
+	local deadline = os.clock() + 6
+	while not Actions.autoAllowed() and os.clock() < deadline do
+		task.wait(0.2)
+	end
+	return Actions.autoAllowed()
+end
+
+-- The market and the Robux shop: each only asks (Systems/Shop,
+-- Systems/Store decide).
+-- `potionId`: the potion shown in the slot (the server buys nothing if the
+-- market restocked in between).
+function Actions.buyPotion(slot: number, potionId: string)
+	Net.event("BuyPotion"):FireServer(slot, potionId)
+end
+
+function Actions.drinkPotion(potionId: string)
+	Net.event("DrinkPotion"):FireServer(potionId)
+end
+
+function Actions.openPack(packId: string)
+	Net.event("OpenPack"):FireServer(packId)
+end
+
+function Actions.buyRobux(kind: "pass" | "pack" | "starter" | "retry", id: string)
+	Net.event("BuyRobux"):FireServer(kind, id)
+end
+
+function Actions.useRetry()
+	Net.event("UseRetry"):FireServer()
 end
 
 return Actions

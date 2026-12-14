@@ -19,6 +19,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Run = require(Shared.Logic.Run)
 local State = require(script.Parent.Parent.State)
+local Actions = require(script.Parent.Parent.Actions)
 
 -- Relative to the nail point (the plank's top centre), fitted to the
 -- reference courtyard render: level, 2.27 over the plank and 12.1 in front
@@ -100,7 +101,7 @@ end
 
 -- AUTO: strike when the hammer has just passed over the head.
 local function autoStep()
-	if not State.auto or State.outside or State.travelling then
+	if not State.auto or State.outside or State.travelling or not Actions.autoAllowed() then
 		return
 	end
 	local run, stats = State.run, State.runStats
