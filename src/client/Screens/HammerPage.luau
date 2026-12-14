@@ -248,12 +248,6 @@ function HammerPage.build(page: Frame, changed: () -> ())
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
-	Kit.word(sheet, SHEET, 207, 244, 900, 281, {
-		Name = "Subtitle",
-		Text = "Combine 3 materials to make your hammer.",
-		TextColor3 = SUB,
-		ZIndex = 3,
-	}, 0)
 	Kit.line(sheet, SHEET, 995, 208, 998, 772, LINE)
 
 	for _, slot in Parts.SLOTS do

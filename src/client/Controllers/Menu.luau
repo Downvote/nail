@@ -21,7 +21,6 @@ local Sounds = require(Client.Sounds)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Inventory = require(Screens.Inventory)
-local ProfileCard = require(Screens.ProfileCard)
 
 type Tab = State.Tab
 type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
@@ -31,7 +30,6 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "nail" },
 	{ id = "hammer", label = "Hammer", icon = "hammer" },
 	{ id = "materials", label = "Materials", icon = "cubes" },
-	{ id = "profile", label = "Profile", icon = "profile" },
 }
 local BLUR_SIZE = 18
 -- The sidebar, after its reference: a dark panel with a gold rim down the
@@ -236,7 +234,6 @@ local function buildPages()
 		end
 	end
 	Inventory.build({ hammer = pages.hammer, materials = pages.materials })
-	ProfileCard.build(pages.profile)
 end
 
 ---------------------------------------------------------------------------
@@ -257,8 +254,6 @@ local function opened(tab: string)
 	end
 	if tab == "hammer" or tab == "materials" then
 		Inventory.opened(tab :: Inventory.Page)
-	elseif tab == "profile" then
-		ProfileCard.opened()
 	end
 end
 
@@ -325,7 +320,6 @@ local function onProfileChanged()
 		newBadge.Visible = unseen and State.tab ~= "materials"
 	end
 	Inventory.refresh()
-	ProfileCard.refresh()
 end
 
 local function onNotice(message: string)

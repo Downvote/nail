@@ -39,12 +39,6 @@ local POP = rect(0, 0, 1140, 626)
 local PLACE = rect(266, 104, 1406, 730)
 local CARD = rect(0, 0, 165, 200)
 
-local SUBTITLES: { [Slot]: string } = {
-	head = "Determines Power (depth per hit).",
-	handle = "Determines Control (timing window size).",
-	socket = "Determines Luck and the hammer's ability.",
-}
-
 local slot: Slot = "head"
 local focused: string? = nil
 local pool: { [string]: number } = {}
@@ -189,7 +183,7 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 	sheet.ZIndex = 2
 	refs.icon = Kit.icon("hammer", sheet, POP, 34, 26, 96, 88)
 	refs.title = Forge.display(
-		Forge.box(POP, 112, 22, 900, 74, {
+		Forge.box(POP, 112, 28, 900, 80, {
 			Name = "Title",
 			Text = "",
 			TextColor3 = CREAM,
@@ -198,12 +192,6 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
-	refs.subtitle = Kit.word(sheet, POP, 113, 76, 900, 105, {
-		Name = "Subtitle",
-		Text = "",
-		TextColor3 = PEACH,
-		ZIndex = 3,
-	}, 0)
 	-- close: a small dark square with a cross
 	local closeRect = rect(1066, 26, 1114, 74)
 	local close = Forge.pill(
@@ -316,7 +304,6 @@ end
 -- Redraws the popup for the slot it is open on.
 function Picker.show()
 	refs.title.Text = `Select {Parts.SLOT_NAMES[slot]} Material`
-	refs.subtitle.Text = SUBTITLES[slot]
 	Forge.setIcon(refs.icon, Kit.SLOT_ICON[slot])
 	local keys = Parts.sorted(pool, slot)
 	grid.keys = keys

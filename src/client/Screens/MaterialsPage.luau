@@ -96,7 +96,7 @@ local function buildHeader(sheet: Frame)
 	Kit.icon("sprig", sheet, SHEET, 70, 80, 114, 124, Color3.fromHex("#7E5751"))
 	Kit.icon("cubes", sheet, SHEET, 136, 50, 216, 128, Color3.fromHex("#FFF3E8"))
 	Forge.display(
-		Forge.box(SHEET, 242, 46, 560, 110, {
+		Forge.box(SHEET, 242, 57, 560, 121, {
 			Name = "Title",
 			Text = "Materials",
 			TextColor3 = CREAM,
@@ -105,12 +105,6 @@ local function buildHeader(sheet: Frame)
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
-	Kit.word(sheet, SHEET, 243, 106, 760, 137, {
-		Name = "Subtitle",
-		Text = "Collected materials used to build your hammer.",
-		TextColor3 = PEACH,
-		ZIndex = 3,
-	}, 0)
 	Kit.line(sheet, SHEET, 785, 92, 1345, 94)
 
 	-- how many kinds: a dark pill with a peach rim
