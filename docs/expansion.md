@@ -2869,6 +2869,56 @@ texture".
   with four rows: before, after, and the relief before and after lit
   from low on the right.
 
+### Mending every material's flaws (in progress)
+
+Requests: "Apply the fix on on all the other materials", then "Show the
+stone slab in game", then "Just need to show a render of how it looks
+like in gameplay, along with the new hammers".
+
+- `tools/slabs/mend.py` now decides, for each drawn material, which of
+  the three mends it gets (`plan`). The choice is kept in
+  `sheet_cache/mend_<id>.json`, and the mended top in
+  `sheet_cache/mend_<id>.png`. Both are made again when mend.py,
+  sheet70.py or the material's swatch changes.
+  - **Lines** are smoothed only on stone- and crystal-kind materials, and
+    only when the fine detail mostly runs one way (more than 55% of it
+    within one 45 degree band). Only detail running within 35 to 50
+    degrees of that way is smoothed, so cross lines and grain the other
+    way stay as drawn.
+    *call*: 35/50 rather than a tighter 15/25. At 15/25 too many of
+    stone's lines were left. At 35/50 stone matches the approved pilot
+    (mean change 0.14% from it).
+  - **Pinholes** are filled on every drawn material, except where holes
+    are thick on the ground (more than 6 in 10,000 pixels). That reads
+    as a pattern, such as pumice's pores, not a flaw.
+  - **Warm flecks** are greyed only on stone- and crystal-kind materials
+    that are not warm overall (at most 15% warm) and have few flecks (at
+    most 8%).
+  - The drawn one-off features (the sheets' ONCE boxes) are never
+    touched by any mend.
+  - `KEEP_LINES`, `KEEP_PORES` and `KEEP_FLECKS` (empty for now) name
+    materials whose lines, holes or flecks are their look, to be left as
+    drawn.
+- Of the 224 drawn materials, 111 get the line mend, 204 the pinhole
+  mend and 53 the fleck mend.
+- Stone's slab and cube were painted again with the new mend and
+  uploaded. The slab's maps are SlabStone_Color 81824247568349, Normal
+  122685748398287 and Roughness 107950607817899. In Studio, `/material
+  stone` puts it on the bench. The cube maps (CubeStone_*) are in the
+  upload ledger only, because the game does not show material cubes
+  yet.
+  - Uploading regenerates every look module from the ledger. Only
+    stone's three new ids were kept in `assets/slabs/stone.model.json`,
+    `LookMaps.luau` and `SlabAsset.luau`. The other regenerated looks
+    point at variant maps that are not uploaded, so they were put back
+    as they were.
+- The gameplay picture is drawn offline, from the game's own numbers:
+  the camera, the bench boxes and wood, the block, the nail, the hammer's
+  rest pose and size, the courtyard light preset and the bench key light
+  with its shadow, over the baked courtyard backdrop. It leaves out the
+  HUD, sockets, particles and Roblox's own shading, so it is a likeness,
+  not a capture.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3034,8 +3084,14 @@ texture".
   - Only the equipped head's, handle's and socket's cube maps are fetched
     ahead. Any other material's cube may show its plain colour for a
     moment, the first time it is seen, until its look loads.
-- The stone mend is a pilot on one material, judged only in offline
-  pictures.
-  - Candlestone, a variant made from stone's top, still uses the
-    unmended stone.
-  - The other materials' flaws are not mended.
+- The mends are judged only in offline pictures, not in Studio.
+  - Only stone is painted and uploaded with its mend. The other
+    materials' mend plans are made but not yet reviewed one by one, so
+    the keep lists are still empty, and those materials are not painted
+    again or uploaded.
+  - Variants (such as candlestone, made from stone's top) still use the
+    unmended tops.
+  - The stone hammer's parts are not made again from the mended slab
+    yet.
+  - The new stone slab maps were still under Roblox review when
+    uploaded.

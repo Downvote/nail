@@ -22,13 +22,34 @@ Stone, first. What reads wrong in its swatch:
            as something glowing): filled from around them, so a crack is a
            crack.
 
-    python3 tools/slabs/mend.py            # tools/slabs/out/mend_<id>.png (before/after, top and height)
+Then "Apply the fix on on all the other materials": each drawn material
+has the steps that are flaws on it, decided from its own top (plan()):
+
+  streaks  on stone and crystal only (wood's grain and brushed metal's lines
+           are the material), and only when the fine grain mostly runs one
+           way; smoothed across that way alone (a vein or rune at another
+           angle is untouched); not on the materials in KEEP_LINES, whose
+           fine lines are their layers;
+  pits     on every kind, unless the material is strewn with them (more
+           than PIT_DENSE to the area: its own pores, vesicles, craters)
+           or is in KEEP_PORES;
+  flecks   on stone and crystal that are not warm themselves (warm
+           materials' gold is their colour), and only where the flecks are
+           few (a material mostly gold-flecked is drawn so), not on
+           KEEP_FLECKS;
+
+and the features a slab has once (sheet70.ONCE: a rune ring, a swirl, a
+fossil) are never touched by any step.
+
+    python3 tools/slabs/mend.py [ids]      # tools/slabs/out/mend_<id>.png (before/after, top and height)
 """
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
+
+import json
 
 import cv2
 import numpy as np
@@ -50,12 +71,130 @@ FLECK_HUE = (25.0, 115.0)  # degrees (Lab hue): orange to gold
 FLECK_THIN = 4.5  # px: a warm bit narrower than a disc this wide is a fleck
 FLECK_VIVID = (16.0, 22.0)  # chroma (Lab) from which a warm bit is a fleck however broad
 
-MEND = {"stone": ("streaks", "pits", "flecks")}
+# the rules for every material (plan())
+LINES_OF = ("stone", "crystal")  # kinds whose fine one-way lines are flaws
+ONE_WAY = (0.55, 0.65)  # share of the grain within 20 degrees of one way: lines from the first, wholly at the second
+LINES_WITHIN = (35.0, 50.0)  # degrees from that way: smoothed wholly to the first, not past the second
+PIT_DENSE = 6.0  # pinholes in 10,000 px: more and they are the material's own pores
+FLECKS_OF = ("stone", "crystal")
+WARM_MOST = 0.15  # share of the top that is warm (orange to gold) past which its gold is its colour
+FLECK_MOST = 0.08  # share of the top found as flecks past which they are drawn so
+ONCE_FEATHER = 6.0  # px (sigma): how softly the ONCE features are kept out of every step
+# materials whose fine one-way lines are the material: slate's cleavage,
+# sandstone's bedding, ...
+KEEP_LINES: dict[str, str] = {}
+# materials whose holes are the material
+KEEP_PORES: dict[str, str] = {}
+# materials whose warm bits are the material
+KEEP_FLECKS: dict[str, str] = {}
+
 OUT = HERE / "out"
+CACHE = sheet70.CACHE
+
+
+def _stats(img: np.ndarray) -> dict[str, float]:
+    """What plan() decides by: how warm the top is, how much of its grain
+    runs one way and which way that is (across the lines, degrees)."""
+    lab = cv2.cvtColor(np.clip(img, 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB)
+    L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
+    C, hue = np.hypot(a, b), np.degrees(np.arctan2(b, a)) % 360
+    warm = float(((C > 8) & (hue > FLECK_HUE[0]) & (hue < FLECK_HUE[1])).mean())
+    ang, coh = _grain(L)
+    hist, _ = np.histogram(np.degrees(ang) % 180, 36, (0, 180), weights=coh)
+    hist = hist / max(float(hist.sum()), 1e-6)
+    win = np.convolve(np.concatenate([hist, hist[:8]]), np.ones(9), "valid")[:36]
+    k = int(np.argmax(win))
+    return {"warm": round(warm, 4), "one_way": round(float(win[k]), 4), "way": float((k * 5 + 22.5) % 180)}
+
+
+def _grain(L: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Which way the fine lightness changes most (across the lines,
+    radians) and how strongly it runs one way, per pixel."""
+    g = cv2.GaussianBlur(L, (0, 0), 0.8)
+    gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1)
+    jxx, jxy, jyy = (cv2.GaussianBlur(v, (0, 0), 5.0) for v in (gx * gx, gx * gy, gy * gy))
+    return 0.5 * np.arctan2(2 * jxy, jxx - jyy), np.sqrt((jxx - jyy) ** 2 + 4 * jxy ** 2)
+
+
+_PLAN: dict[str, dict] = {}
+
+
+def plan(mid: str) -> dict:
+    """The steps that are flaws on this material, and what they were
+    decided by: {"steps": (...), "why": {...}, "way": degrees}."""
+    if mid in _PLAN:
+        return _PLAN[mid]
+    if mid not in sheet70.drawn():
+        _PLAN[mid] = {"steps": (), "why": {"all": "not drawn (a variant takes its sources' mended tops)"}}
+        return _PLAN[mid]
+    path = CACHE / f"mend_{mid}.json"
+    if path.exists() and path.stat().st_mtime > _stamp(mid):
+        _PLAN[mid] = json.loads(path.read_text())
+        _PLAN[mid]["steps"] = tuple(_PLAN[mid]["steps"])
+        return _PLAN[mid]
+    img = sheet70.top(mid).astype(np.float32)
+    kd, st = sheet70.kind(mid), _stats(img)
+    steps, why = [], {}
+    lines = float(np.clip((st["one_way"] - ONE_WAY[0]) / (ONE_WAY[1] - ONE_WAY[0]), 0, 1))
+    if kd not in LINES_OF:
+        why["streaks"] = f"{kd}: its lines are its grain"
+    elif mid in KEEP_LINES:
+        why["streaks"] = KEEP_LINES[mid]
+    elif lines <= 0:
+        why["streaks"] = f"its grain runs no one way ({st['one_way']:.2f})"
+    else:
+        steps.append("streaks")
+    _, pm = pits(img)
+    n = cv2.connectedComponents(pm.astype(np.uint8))[0] - 1
+    dense = n / (pm.size / 1e4)
+    if mid in KEEP_PORES:
+        why["pits"] = KEEP_PORES[mid]
+    elif dense > PIT_DENSE:
+        why["pits"] = f"strewn with them ({dense:.1f} in 10,000 px): its own pores"
+    elif n:
+        steps.append("pits")
+    else:
+        why["pits"] = "none"
+    fm = flecks(img)[1]
+    if kd not in FLECKS_OF:
+        why["flecks"] = f"{kd}: its warm bits are rust, tarnish or grain"
+    elif mid in KEEP_FLECKS:
+        why["flecks"] = KEEP_FLECKS[mid]
+    elif st["warm"] > WARM_MOST:
+        why["flecks"] = f"warm itself ({st['warm']:.2f})"
+    elif fm.mean() > FLECK_MOST:
+        why["flecks"] = f"mostly flecked ({fm.mean():.2f}): drawn so"
+    elif fm.any():
+        steps.append("flecks")
+    else:
+        why["flecks"] = "none"
+    _PLAN[mid] = {"steps": tuple(steps), "why": why, "way": st["way"], "lines": lines,
+                  "stats": {**st, "pits": n, "pit_density": round(dense, 2), "fleck": float(fm.mean())}}
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(_PLAN[mid], indent=1))
+    return _PLAN[mid]
 
 
 def has(mid: str) -> bool:
-    return mid in MEND
+    return bool(plan(mid)["steps"])
+
+
+def _once(mid: str, shape: tuple[int, ...]) -> np.ndarray:
+    """1 on the material's ONCE features in its top (as sheet70 fits the
+    face: centred, the rest carried on round it), feathered; 0 elsewhere."""
+    H, W = shape[:2]
+    keep = np.zeros((H, W), np.float32)
+    boxes = sheet70.ONCE.get(mid)
+    if not boxes:
+        return keep
+    path, j = sheet70.drawn()[mid]
+    hh, ww = sheet70.face(path, j).shape[:2]
+    Wf = int(round(sheet70.ASPECT * hh))
+    shift = (Wf - ww) // 2 if Wf > ww else -((ww - Wf) // 2)
+    for x0, y0, x1, y1 in boxes:
+        a, b = (x0 * ww + shift) / Wf * W, (x1 * ww + shift) / Wf * W
+        keep[int(max(0, y0 * H)):int(np.ceil(min(1, y1) * H)), int(max(0, a)):int(np.ceil(min(W, b)))] = 1
+    return cv2.GaussianBlur(keep, (0, 0), ONCE_FEATHER)
 
 
 def _line_kernel(theta: float, sigma: float) -> np.ndarray:
@@ -68,8 +207,11 @@ def _line_kernel(theta: float, sigma: float) -> np.ndarray:
     return (k / k.sum()).astype(np.float32)
 
 
-def streaks(img: np.ndarray, seed: int = 7) -> tuple[np.ndarray, np.ndarray]:
-    """The brush lines smoothed away: (image, where it was done 0..1)."""
+def streaks(img: np.ndarray, seed: int = 7, way: float | None = None,
+            strength: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
+    """The brush lines smoothed away: (image, where it was done 0..1).
+    With `way` (degrees, across the lines) only lines running that way
+    are, `strength` (0..1) of them."""
     lab = cv2.cvtColor(np.clip(img, 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB)
     L = lab[..., 0]
     band = L - cv2.GaussianBlur(L, (0, 0), STREAK_BAND)
@@ -79,6 +221,11 @@ def streaks(img: np.ndarray, seed: int = 7) -> tuple[np.ndarray, np.ndarray]:
     jxx, jxy, jyy = (cv2.GaussianBlur(v, (0, 0), 5.0) for v in (gx * gx, gx * gy, gy * gy))
     across = 0.5 * np.arctan2(2 * jxy, jxx - jyy)  # the way the lightness changes most: across the lines
     grain = np.sqrt((jxx - jyy) ** 2 + 4 * jxy ** 2) / (jxx + jyy + 1e-6)
+    if way is None:
+        along = np.ones_like(L)
+    else:
+        off = np.abs((np.degrees(across) - way + 90.0) % 180.0 - 90.0)
+        along = np.clip((LINES_WITHIN[1] - off) / (LINES_WITHIN[1] - LINES_WITHIN[0]), 0, 1) * strength
     # smoothed across the lines, in ANGLES directions, each pixel taking its own
     step = np.pi / ANGLES
     pos = (across % np.pi) / step
@@ -93,7 +240,7 @@ def streaks(img: np.ndarray, seed: int = 7) -> tuple[np.ndarray, np.ndarray]:
     lo, hi = np.quantile(edge, EDGE_KEEP)
     keep = np.clip((edge - lo) / max(float(hi - lo), 1e-6), 0, 1)
     keep = cv2.GaussianBlur(cv2.dilate(keep, np.ones((3, 3), np.uint8)), (0, 0), 1.2)
-    w = np.clip((grain - STREAK_GRAIN[0]) / (STREAK_GRAIN[1] - STREAK_GRAIN[0]), 0, 1) * (1 - keep)
+    w = np.clip((grain - STREAK_GRAIN[0]) / (STREAK_GRAIN[1] - STREAK_GRAIN[0]), 0, 1) * (1 - keep) * along
     gone = w * (band - smooth)
     # as much fine grain put back as was taken, running no way in particular,
     # so the stone stays as crisp as drawn
@@ -175,20 +322,55 @@ def flecks(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return np.clip(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB), 0, 1), (m > 0.5).astype(np.uint8)
 
 
-STEPS = {"streaks": streaks, "pits": pits, "flecks": flecks}
-_CACHE: dict[str, np.ndarray] = {}
+_TOPS: dict[str, np.ndarray] = {}
+
+
+def _mend(mid: str) -> np.ndarray:
+    p = plan(mid)
+    before = sheet70.top(mid).astype(np.float32)
+    img = before
+    # holes and flecks first: smoothing would spread them
+    for step in ("flecks", "pits", "streaks"):
+        if step in p["steps"]:
+            if step == "streaks":
+                img = streaks(img, way=p["way"], strength=p["lines"])[0]
+            else:
+                img = {"pits": pits, "flecks": flecks}[step](img)[0]
+    keep = _once(mid, img.shape)[..., None]
+    return (img * (1 - keep) + before * keep).astype(np.float32)
+
+
+def _stamp(mid: str) -> float:
+    s70 = CACHE / f"s70_{mid}.png"
+    src = sheet70.drawn()[mid][0]
+    return max(Path(__file__).stat().st_mtime, Path(sheet70.__file__).stat().st_mtime, src.stat().st_mtime,
+               s70.stat().st_mtime if s70.exists() else 0.0)
 
 
 def top(mid: str) -> np.ndarray:
-    """The drawn top with its flaws mended, the same size as sheet70.top."""
-    if mid not in _CACHE:
-        img = sheet70.top(mid).astype(np.float32)
-        # holes and flecks first: smoothing would spread them
-        for step in ("flecks", "pits", "streaks"):
-            if step in MEND[mid]:
-                img = STEPS[step](img)[0]
-        _CACHE[mid] = img.astype(np.float32)
-    return _CACHE[mid]
+    """The drawn top with its flaws mended, the same size as sheet70.top
+    (sheet70.top itself where nothing is). Cached in
+    sheet_cache/mend_<id>.png (16-bit); its plan in mend_<id>.json."""
+    if mid in _TOPS:
+        return _TOPS[mid]
+    path = CACHE / f"mend_{mid}.png"
+    if path.exists() and path.stat().st_mtime > _stamp(mid):
+        bgr = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+        _TOPS[mid] = (bgr[..., ::-1].astype(np.float32) / 65535.0).copy()
+        return _TOPS[mid]
+    if not has(mid):
+        return sheet70.top(mid).astype(np.float32)
+    img = _mend(mid)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(path), (np.clip(img, 0, 1) * 65535).round().astype(np.uint16)[..., ::-1])
+    _TOPS[mid] = img
+    return img
+
+
+def mended(mid: str) -> Path | None:
+    """The mended top's cache file, once made (for the variants' stamps)."""
+    path = CACHE / f"mend_{mid}.png"
+    return path if path.exists() else None
 
 
 def review(mid: str, path: Path) -> None:
@@ -225,5 +407,6 @@ def review(mid: str, path: Path) -> None:
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for m in sys.argv[1:] or list(MEND):
+    for m in sys.argv[1:] or ["stone"]:
+        print(m, plan(m)["steps"], plan(m)["why"])
         review(m, OUT / f"mend_{m}.png")

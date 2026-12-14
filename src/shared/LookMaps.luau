@@ -3346,9 +3346,9 @@ return {
 			"rbxassetid://87739331405401",
 		},
 		stone = {
-			"rbxassetid://121819712958046",
-			"rbxassetid://134291692554677",
-			"rbxassetid://95920795868176",
+			"rbxassetid://81824247568349",
+			"rbxassetid://122685748398287",
+			"rbxassetid://107950607817899",
 		},
 		stormore = {
 			"rbxassetid://116549673629341",
