@@ -149,12 +149,38 @@ return function(T)
 			expect(Parts.control("bamboo")).toBeNear(Parts.baseControl(bamboo.chance), 0.006)
 		end)
 
+		it("give a handle a tenth wider windows per tenfold of power, up to CONTROL_MAX", function()
+			for _, chance in { 1, 10, 1e3, 1e6, 1e8 } do
+				local power = Parts.basePower(chance)
+				expect(Parts.baseControl(chance)).toBeNear(
+					math.min(
+						Config.CONTROL_MAX,
+						1 + Config.CONTROL_SCALE * math.log10(1 + power / 10)
+					)
+				)
+			end
+			-- far less than power once widened the windows by
+			expect(Config.CONTROL_SCALE).toBeLessThan(Config.WINDOW_SCALE)
+			expect(Config.CONTROL_MAX).toBeLessThan(Config.WINDOW_MAX)
+			-- even the rarest control specialist, unmutated, stays under the cap
+			local best = 1
+			for _, material in Config.MATERIALS do
+				if material.specialty == "control" then
+					best = math.max(best, Parts.control(material.id))
+				end
+			end
+			expect(best).toBeLessThan(Config.CONTROL_MAX)
+			expect(best).toBeGreaterThan(1.4)
+		end)
+
 		it("keep every part's stats in range, rarer specialists better", function()
 			local last: { [string]: number } = {}
 			for _, material in Config.MATERIALS do
 				local id = material.id
 				expect(Parts.power(id)).toBeGreaterThan(0)
-				expect(Parts.control(id) >= 1 and Parts.control(id) <= Config.WINDOW_MAX).toBe(true)
+				expect(Parts.control(id) >= 1 and Parts.control(id) <= Config.CONTROL_MAX).toBe(
+					true
+				)
 				expect(Parts.luck(id) >= 1).toBe(true)
 				local s = material.specialty
 				local value = if s == "power"
@@ -240,7 +266,7 @@ return function(T)
 			expect(Parts.power("iron:charmed")).toBeGreaterThan(base)
 			expect(Parts.control("bamboo:balanced")).toBeGreaterThan(Parts.control("bamboo"))
 			expect(Parts.control("bamboo:tempered")).toBe(Parts.control("bamboo"))
-			expect(Parts.control("nebula:celestial")).toBe(Config.WINDOW_MAX)
+			expect(Parts.control("nebula:celestial")).toBe(Config.CONTROL_MAX)
 		end)
 
 		it("each come up about 1 in its chance, the rest of the time none", function()

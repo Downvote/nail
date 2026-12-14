@@ -41,6 +41,19 @@ return function(T)
 			expect(weak.rank).toBeLessThan(Config.MATERIAL_BY_ID.gold.chance)
 		end)
 
+		it("times its nails by its handle's rarity: the material's, not its mutation's", function()
+			local t = Build.template({ head = "iron", handle = "bamboo:celestial", socket = "oak" })
+			local bamboo = Config.MATERIAL_BY_ID.bamboo.chance
+			expect(t.handleRank).toBe(bamboo)
+			expect(Stats.forTemplate(t).handleRank).toBe(bamboo)
+			-- whatever the head
+			local other = Build.template({ head = "balsa", handle = "bamboo", socket = "oak" })
+			expect(Stats.forTemplate(other).handleRank).toBe(bamboo)
+			-- a material's own hammer (no parts): its own rarity
+			local own = Stats.forTemplate(Config.HAMMER_BY_ID.ruby)
+			expect(own.handleRank).toBe(own.rank)
+		end)
+
 		it("three specialists of a rarity match that rarity's own hammer", function()
 			-- diamond: power, aquamarine-ish handle, ruby socket are near enough in rarity
 			local own = Stats.forTemplate(Config.HAMMER_BY_ID.ruby)

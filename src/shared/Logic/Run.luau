@@ -172,33 +172,54 @@ function Run.gap(stats: RunStats, nail: NailDef): number
 	return decadesPast(nail.material.chance, stats.rank or 1)
 end
 
--- The decades past the hammer as the penalties count them: eased in, so a
--- nail just past the hammer's rarity is barely harder and the penalty
--- grows toward one decade less than the gap (Config.GAP_EASE).
-function Run.past(stats: RunStats, nail: NailDef): number
-	local gap = Run.gap(stats, nail)
+-- A gap as the penalties count it: eased in, so a nail just past the
+-- rarity is barely harder and the penalty grows toward one decade less
+-- than the gap (Config.GAP_EASE).
+local function eased(gap: number): number
 	if gap <= 0 then
 		return 0
 	end
 	return gap * gap / (gap + Config.GAP_EASE)
 end
 
+-- The decades past the hammer (its head's power) as the depth and the bend
+-- count them.
+function Run.past(stats: RunStats, nail: NailDef): number
+	return eased(Run.gap(stats, nail))
+end
+
+-- How many decades a nail's material is rarer than the hammer's handle
+-- (a material's own hammer: than the hammer): 0 for one as common as the
+-- handle or commoner, and for a boss.
+function Run.handleGap(stats: RunStats, nail: NailDef): number
+	if nail.material.boss then
+		return 0
+	end
+	return decadesPast(nail.material.chance, stats.handleRank or stats.rank or 1)
+end
+
+-- The decades past the handle as the timing windows count them.
+function Run.handlePast(stats: RunStats, nail: NailDef): number
+	return eased(Run.handleGap(stats, nail))
+end
+
 -- How much a nail's material narrows the timing windows for this hammer:
 -- the material's own tightening (rarer is tighter), and more for each
--- decade the material is rarer than the hammer (Config.WINDOW_PER_GAP, as
--- Run.past counts them), never under Config.WINDOW_MIN.
+-- decade the material is rarer than the hammer's handle (Config.
+-- WINDOW_PER_GAP, as Run.handlePast counts them), whatever the head,
+-- never under Config.WINDOW_MIN.
 function Run.windowMult(stats: RunStats, nail: NailDef): number
 	if nail.material.boss then
 		return nail.windowMult
 	end
-	local mult = nail.windowMult * Config.WINDOW_PER_GAP ^ Run.past(stats, nail)
+	local mult = nail.windowMult * Config.WINDOW_PER_GAP ^ Run.handlePast(stats, nail)
 	return math.max(mult, Config.WINDOW_MIN)
 end
 
 -- Half-widths (sway units) of the perfect window, good window, and the zone
--- where the hammer face touches the nail head at all. Power and the
--- hammer's aim widen the first two, the material (and how far it is past
--- the hammer's rarity) narrows them; nothing about the combo touches them.
+-- where the hammer face touches the nail head at all. Control (or a
+-- material hammer's power) and the hammer's aim widen the first two, the
+-- material (and how far it is past the handle's rarity) narrows them; nothing about the combo touches them.
 -- The contact zone is the hammer's face and the nail's head.
 function Run.windows(stats: RunStats, nail: NailDef): (number, number, number)
 	local widen = stats.window * (1 + stats.wideWindow) * Run.windowMult(stats, nail)

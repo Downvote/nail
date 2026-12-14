@@ -3415,6 +3415,53 @@ game is glowing white, same with the hammer for awhile"
 - Other players' benches are unchanged, as with the later slabs before.
 - The two timing rules are in Shared.Logic.PaintWait, with a spec.
 
+### Control nerfed; a handle commoner than the nail makes it hard to time
+
+Request: "nerf control of material all around. make it balanced such that
+being able to properly hammer in a material of a higher rarity becomes a
+challenge if the material of the handle is less rare than it"
+
+- Control is smaller everywhere. A handle used to widen the windows by a
+  quarter for every tenfold of the power its material strikes with, up to
+  x2.2. It now widens them by a tenth, up to x1.6 (Config.CONTROL_SCALE,
+  Config.CONTROL_MAX). A specialist handle of 1 in 100 gives x1.15, of 1
+  in 10,000 x1.29, of 1 in a million x1.43, and the rarest x1.58. The
+  starter's balsa handle gives x1.04 (was x1.11). Mutations still multiply
+  the bonus, up to the new cap. The materials' own hammers (no parts)
+  keep the old power curve (Stats.window).
+- *call*: the smaller curve was chosen so that a handle as rare as the
+  nail no longer makes up for that nail's own tightening (x0.88 per decade
+  of its rarity). Before, a 1-in-a-million handle on a 1-in-a-million nail
+  played about as wide as the starter on balsa (x0.97). Now it plays at
+  x0.67, and at 1 in 10,000 at x0.77 (was x1.04).
+- The windows now narrow by how far the nail is past the **handle's**
+  rarity, not the head's (Run.handleGap, Run.handlePast; the same eased
+  decades, Config.WINDOW_PER_GAP, the floor Config.WINDOW_MIN). The head
+  still sets how many hits a nail takes and how far a glancing hit bends
+  it, as before (Run.gap, Run.past). So a rare head on the starter handle
+  drives rare nails in few hits, but those hits are hard to land.
+  Examples, window size against the plain base (before -> now):
+  - a 1-in-10,000 head on balsa, a 1-in-100 nail: x0.86 -> x0.41
+  - a 1-in-a-million head on balsa, a 1-in-a-million nail: x0.51 -> x0.10
+  - a head and a handle both of 1 in 10,000, a 1-in-a-million nail:
+    x0.37 -> x0.27
+  - the starter on a 1-in-100 nail: x0.48 -> x0.41
+- *call*: the handle's rarity is its material's, without the mutation
+  (Build: `handleRank`). A mutation already widens the windows. Counting
+  its odds too would let a mutated common handle time nails thousands of
+  times rarer than its material.
+- *call*: the handle's rarity counts whatever its specialty. The request
+  names the material's rarity. A non-control handle already gives only
+  half the control bonus (PART_OFF).
+- The Materials card's line for the handle now reads "The handle sets
+  control; nails rarer than it are harder to time."
+- Specs: the new control curve and cap (Parts), the handle's rarity in a
+  build and in a material hammer (Build), and in Run: the windows narrow
+  past the handle whatever the head, a handle as rare as the nail leaves
+  the windows alone whatever the head while the head still sets depth,
+  a rare nail is a challenge for a common handle with the rarest power
+  head, and no control handle as rare as its own nail gets above x0.9.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3634,3 +3681,9 @@ game is glowing white, same with the hammer for awhile"
   already cached. With a slow connection, the hammer can be missing for up
   to 10 s at join. If anything still glows after its paint is in, the cause
   is something else.
+- The control nerf hasn't been played in Studio. The numbers are from the
+  specs and a table worked out offline. Players who built rare heads on
+  common handles will find rare nails much harder at once. No old save
+  changes: the hammer's parts are kept, only what they do changed.
+- Nothing on screen yet says how far a nail is past your handle, beyond
+  the narrower windows themselves and the Materials card's line.

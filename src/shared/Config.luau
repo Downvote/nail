@@ -219,13 +219,17 @@ Config.WINDOW_PER_DECADE = 0.88
 -- decades past count as past^2 / (past + GAP_EASE) (Logic/Run.past), so
 -- just past the hammer it is barely harder (half a decade counts as 0.25,
 -- one as 0.67, two as 1.6, three as 2.57: about one decade less once well
--- past). For each decade so counted:
---   the timing windows narrow by WINDOW_PER_GAP (a decade past x0.71, two
---     x0.44, three x0.27), never under WINDOW_MIN of the base;
---   each hit drives DEPTH_PER_GAP as deep (a decade past takes 1.6 times
---     the hits, two 3 times, three 6 times);
+-- past). A built hammer's two working parts are counted apart: the timing
+-- windows go by how far the nail is past its handle's material (Logic/
+-- Run.handlePast), the depth and the bend by how far past its head's power
+-- (Run.past). So a handle commoner than the nail makes the nail hard to
+-- time however rare the head. For each decade so counted:
+--   the timing windows narrow by WINDOW_PER_GAP (a decade past the handle
+--     x0.71, two x0.44, three x0.27), never under WINDOW_MIN of the base;
+--   each hit drives DEPTH_PER_GAP as deep (a decade past the head takes
+--     1.6 times the hits, two 3 times, three 6 times);
 --   a glancing hit bends the nail BEND_PER_GAP times as far (a decade past
---     x1.25, two x1.7, three x2.4).
+--     the head x1.25, two x1.7, three x2.4).
 -- The hammer sways at the same speed over every nail, whatever its rarity;
 -- only a combo speeds it up (COMBO_SWAY_MAX).
 Config.GAP_EASE = 0.5
@@ -12140,6 +12144,17 @@ Config.BOSS_FLASH_GAP = 0.16 -- and the dark between them
 Config.POWER_MULT_SCALE = 0.05
 Config.WINDOW_SCALE = 0.25
 Config.WINDOW_MAX = 2.2
+
+-- A built hammer's control (its handle's, Logic/Parts) widens the windows
+-- by less: a tenth for every tenfold of the power its material would
+-- strike with, so a handle as rare as the nail never quite makes up for
+-- the nail's own tightening (WINDOW_PER_DECADE), at most CONTROL_MAX with
+-- a mutation:
+--   control = 1 + CONTROL_SCALE * log10(1 + power / 10)
+-- (1 in 100: x1.15, 1 in 10,000: x1.29, 1 in a million: x1.43, 1 in 100
+-- million x1.58).
+Config.CONTROL_SCALE = 0.1
+Config.CONTROL_MAX = 1.6
 
 ---------------------------------------------------------------------------
 -- Lookups by id

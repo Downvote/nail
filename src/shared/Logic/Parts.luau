@@ -118,9 +118,11 @@ function Parts.basePower(chance: number): number
 	return Config.HAMMER_POWER * math.max(1, chance) ^ Config.HAMMER_POWER_EXP
 end
 
+-- A handle's control: smaller than the window a material's own hammer's
+-- power gave (Config.CONTROL_SCALE).
 function Parts.baseControl(chance: number): number
 	local power = Parts.basePower(chance)
-	return math.min(Config.WINDOW_MAX, 1 + Config.WINDOW_SCALE * math.log10(1 + power / 10))
+	return math.min(Config.CONTROL_MAX, 1 + Config.CONTROL_SCALE * math.log10(1 + power / 10))
 end
 
 function Parts.baseLuck(chance: number): number
@@ -145,7 +147,7 @@ function Parts.control(key: string): number
 	end
 	local mult = if mutation then mutation.control else 1
 	local bonus = (Parts.baseControl(material.chance) - 1) * share(material, "control") * mult
-	return math.min(Config.WINDOW_MAX, math.floor((1 + bonus) * 100 + 0.5) / 100)
+	return math.min(Config.CONTROL_MAX, math.floor((1 + bonus) * 100 + 0.5) / 100)
 end
 
 -- As a socket: luck (1 = no bonus).

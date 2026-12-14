@@ -61,6 +61,9 @@ export type RunStats = {
 	window: number, -- timing window multiplier from power
 	luck: number,
 	rank: number, -- the hammer's own rarity (1 in rank); commoner nails come easy
+	-- its handle's rarity (1 in handleRank): nails rarer than it have
+	-- tighter timing windows. Nil: rank
+	handleRank: number?,
 	comboGain: number,
 	revives: number,
 	reviveKeep: number, -- combo bar kept on a revive (0..1)
@@ -134,10 +137,12 @@ export type HammerTemplate = {
 	effectName: string?, -- the effects' name in menus (otherwise named after the kind)
 	headColor: string,
 	handleColor: string,
-	-- a built hammer's (Logic/Build): its parts' stash keys, and the rarity
-	-- (1 in rank) its head strikes like
+	-- a built hammer's (Logic/Build): its parts' stash keys, the rarity
+	-- (1 in rank) its head strikes like, and its handle's material's rarity
+	-- (1 in handleRank), which its timing goes by
 	parts: BuildParts?,
 	rank: number?,
+	handleRank: number?,
 }
 
 -- A built hammer's parts, each a stash key: a material id, or

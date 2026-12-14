@@ -4,6 +4,8 @@ return function(T)
 	local Run = T.requireSrc("shared/Logic/Run")
 	local Materials = T.requireSrc("shared/Logic/Materials")
 	local Stats = T.requireSrc("shared/Logic/Stats")
+	local Build = T.requireSrc("shared/Logic/Build")
+	local Parts = T.requireSrc("shared/Logic/Parts")
 
 	local NOW = 1000
 	local SEED = 12345
@@ -868,9 +870,9 @@ return function(T)
 			end
 		end)
 
-		it("is tighter still past its own rarity, the further past the tighter", function()
+		it("is tighter still past its handle's rarity, the further past the tighter", function()
 			local above = table.clone(stats)
-			above.rank = 1e12 -- rarer than every material
+			above.handleRank = 1e12 -- rarer than every material
 			local function ratio(material)
 				local nail = Materials.nail(material.id)
 				return Run.windowMult(stats, nail) / Run.windowMult(above, nail)
@@ -879,10 +881,10 @@ return function(T)
 			local hundred = materialOf(hammer.chance * 100, hammer.chance * 1000)
 			expect(ratio(Materials.get(hammer.id))).toBeNear(1)
 			expect(ratio(ten)).toBeNear(
-				Config.WINDOW_PER_GAP ^ Run.past(stats, Materials.nail(ten.id))
+				Config.WINDOW_PER_GAP ^ Run.handlePast(stats, Materials.nail(ten.id))
 			)
 			expect(ratio(hundred)).toBeNear(
-				Config.WINDOW_PER_GAP ^ Run.past(stats, Materials.nail(hundred.id))
+				Config.WINDOW_PER_GAP ^ Run.handlePast(stats, Materials.nail(hundred.id))
 			)
 			expect(ratio(hundred) < ratio(ten)).toBe(true)
 			expect(ratio(ten) < 1).toBe(true)
@@ -896,6 +898,106 @@ return function(T)
 				if material.chance <= hammer.chance and not material.boss then
 					local nail = Materials.nail(material.id)
 					expect(Run.windowMult(stats, nail)).toBe(nail.windowMult)
+				end
+			end
+		end)
+
+		it("narrows the windows on nails rarer than its handle, whatever its head", function()
+			local strong = table.clone(stats)
+			strong.rank = 1e12 -- a head rarer than every material
+			strong.handleRank = 1e12
+			local weak = table.clone(strong)
+			weak.handleRank = 1 -- the commonest handle
+			local far = Materials.nail(materialOf(1e4, 1e5).id)
+			expect(Run.windowMult(strong, far)).toBe(far.windowMult)
+			expect(Run.windowMult(weak, far)).toBe(Config.WINDOW_MIN)
+			-- a handle two decades under the nail: x0.44
+			local mid = table.clone(strong)
+			mid.handleRank = far.material.chance / 100
+			expect(Run.handleGap(mid, far)).toBeNear(2)
+			expect(Run.handlePast(mid, far)).toBeNear(4 / (2 + Config.GAP_EASE))
+			expect(Run.windowMult(mid, far) / Run.windowMult(strong, far)).toBeNear(
+				Config.WINDOW_PER_GAP ^ Run.handlePast(mid, far)
+			)
+			-- the head's rarity no longer touches them
+			expect(Run.past(weak, far)).toBe(0)
+		end)
+
+		it(
+			"leaves the windows to a handle as rare as the nail, or rarer, whatever its head",
+			function()
+				local commonHead = table.clone(stats)
+				commonHead.rank = 1
+				commonHead.handleRank = 1e12
+				local rareHead = table.clone(commonHead)
+				rareHead.rank = 1e12
+				for _, material in Materials.list() do
+					local nail = Materials.nail(material.id)
+					expect(Run.windowMult(commonHead, nail)).toBe(nail.windowMult)
+					expect((Run.windows(commonHead, nail))).toBe((Run.windows(rareHead, nail)))
+				end
+				-- but the head still sets the depth and the bend
+				local rare = Materials.nail(materialOf(1e4, 1e5).id)
+				expect(Run.handlePast(commonHead, rare)).toBe(0)
+				expect(Run.past(commonHead, rare)).toBeGreaterThan(2)
+			end
+		)
+
+		it("makes a rare nail a challenge for a common handle, however rare the head", function()
+			-- the rarest power head; a nail of one in millions; a common handle
+			-- and a control handle at least as rare as the nail
+			local head, nailMaterial, rareHandle
+			for _, material in Materials.list() do
+				if not material.boss then
+					if
+						material.specialty == "power"
+						and (not head or material.chance > head.chance)
+					then
+						head = material
+					end
+					if not nailMaterial and material.chance >= 1e6 and material.chance < 1e7 then
+						nailMaterial = material
+					end
+				end
+			end
+			assert(head and nailMaterial, "no rare power head or one-in-millions material")
+			for _, material in Materials.list() do
+				if
+					not material.boss
+					and material.specialty == "control"
+					and material.chance >= nailMaterial.chance
+				then
+					rareHandle = material
+					break
+				end
+			end
+			assert(rareHandle, "no control material as rare as the nail")
+			local function perfect(handle: string): number
+				local built = Stats.forTemplate(Build.template({
+					head = head.id,
+					handle = handle,
+					socket = Config.STARTER_BUILD.socket,
+				}))
+				return (Run.windows(built, Materials.nail(nailMaterial.id)))
+			end
+			local common = perfect(Config.STARTER_BUILD.handle)
+			local matched = perfect(rareHandle.id)
+			expect(common < matched * 0.3).toBe(true)
+			-- and even the matched handle is tighter than the starter on a common nail
+			local starterBuild = Stats.forTemplate(Build.template(Config.STARTER_BUILD))
+			local easy = (Run.windows(starterBuild, Materials.nail(materialOf(1, 11).id)))
+			expect(matched).toBeLessThan(easy)
+		end)
+
+		it("never lets a handle as rare as its nail undo the nail's tightening", function()
+			for _, material in Materials.list() do
+				if
+					material.specialty == "control"
+					and material.chance >= 1000
+					and not material.boss
+				then
+					local nail = Materials.nail(material.id)
+					expect(Parts.control(material.id) * nail.windowMult).toBeLessThan(0.9)
 				end
 			end
 		end)

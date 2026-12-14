@@ -69,7 +69,7 @@ Kit.SPECIALTY = table.freeze({
 -- what each slot does, in a line
 Kit.SLOT_DOES = table.freeze({
 	head = "The head sets power: how deep each hit drives.",
-	handle = "The handle sets control: how wide the timing windows are.",
+	handle = "The handle sets control; nails rarer than it are harder to time.",
 	socket = "The socket sets luck and gives the hammer its ability.",
 }) :: { [Slot]: string }
 

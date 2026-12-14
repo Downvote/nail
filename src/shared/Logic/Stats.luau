@@ -1,8 +1,9 @@
 --!strict
 -- What the bench plays with. A built hammer's power (its head's) makes every
 -- strike drive further, and its control (its handle's) widens the timing
--- windows; a material's own hammer has no control of its own, and its power
--- widens them instead, with diminishing returns. Pure: the server builds
+-- windows, which nails rarer than its handle narrow again (Logic/Run); a
+-- material's own hammer has no control of its own, and its power widens
+-- them instead, with diminishing returns. Pure: the server builds
 -- bench stats with these, and the client shows the same numbers and
 -- predicts strikes with the same stats.
 
@@ -58,6 +59,7 @@ function Stats.withPower(template: HammerTemplate, power: number): RunStats
 		window = if stats.control then math.max(1, stats.control) else Stats.window(total),
 		luck = math.max(1, stats.luck),
 		rank = math.max(1, template.rank or template.chance),
+		handleRank = math.max(1, template.handleRank or template.rank or template.chance),
 		comboGain = math.max(0, stats.comboGain),
 		revives = flat.revives,
 		reviveKeep = flat.reviveKeep,
