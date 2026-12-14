@@ -1602,8 +1602,9 @@ end
 ---------------------------------------------------------------------------
 -- Built hammers (Logic/Build): the head of the head material's hammer, the
 -- handle of the handle material's (cut short if it reached up into its own
--- head) and a socket of the socket material's kind where they meet, all
--- from Shared.SocketMesh's measurements. The socket's fitting is metal of
+-- head) and, where they meet, the socket of the sheet hammer the socket
+-- material's hammer was made from (Meshy's socket on it), all from
+-- Shared.SocketMesh's measurements. The socket's fitting is metal of
 -- the socket material's rarity; its core wears the material's slab, and
 -- its round glowing pieces the slab's glow. A mutated part is tinted the
 -- mutation's colour and sparkles.
@@ -1764,12 +1765,14 @@ local function fromBuild(b: Builder, src: BuildSource)
 		SocketMesh.scale[2]
 	)
 	local at = Vector3.new(fh.axis.X * s, fh.axis.Y * s, fh.socket * s)
+	local fs = SocketMesh.hammers[socketMat.hammer]
+	local kind = if fs and fs.base ~= "" then fs.base else SocketMesh.types[1]
 	local order = Materials.rarity(socketMat).order
 	local tier = SocketMesh.tiers[math.clamp(order, 1, #SocketMesh.tiers)]
 	local slab = SlabSkin.look(socketMat.id)
 	local base = Color3.fromHex(socketMat.color)
 	for _, group in { "Fit", "Core", "Glow" } do
-		local piece = socketPart(`Socket_{socketMat.family}_{group}`)
+		local piece = socketPart(`Socket_{kind}_{group}`)
 		if not piece then
 			continue
 		end
@@ -1956,7 +1959,7 @@ end
 ---------------------------------------------------------------------------
 function HammerModel.key(templateId: string, size: number): string
 	local source = if buildSource(templateId)
-		then (if socketPart("Socket_wood_Fit") then "|built" else "|bare")
+		then (if socketPart(`Socket_{SocketMesh.types[1]}_Fit`) then "|built" else "|bare")
 		elseif meshSource(templateId) then "|mesh"
 		elseif librarySource(templateId) then "|lib"
 		else ""

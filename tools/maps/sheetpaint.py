@@ -39,6 +39,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "slabs"))
 
+import sheet70  # noqa: E402
 import sheet_cut  # noqa: E402
 from catalogue2 import ITEMS  # noqa: E402
 from derived import recolour  # noqa: E402
@@ -67,8 +68,9 @@ _ITEMS = {it.id: it for it in ITEMS}
 
 
 def drawn(name: str) -> bool:
-    """Whether the sheet draws this material, or the base it derives from."""
-    return name in _BY_ID or (name in _ITEMS and _ITEMS[name].base in _BY_ID)
+    """Whether a sheet draws this material (the old one or the 70-sheet
+    set), or the base it derives from."""
+    return name in sheet70.drawn() or name in _BY_ID or (name in _ITEMS and _ITEMS[name].base in _BY_ID)
 
 
 @lru_cache(maxsize=8)
@@ -78,6 +80,20 @@ def _picture(k: int) -> tuple[np.ndarray, np.ndarray]:
     L = img @ np.array([0.299, 0.587, 0.114], np.float32)
     hp = L - cv2.GaussianBlur(L, (0, 0), 9)
     return img, np.tanh(hp / 0.08).astype(np.float32)
+
+
+@lru_cache(maxsize=8)
+def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
+    """A material the 70-sheet set draws: its top (tools/slabs/sheet70.py:
+    the swatch as drawn, fitted to the slab) as colour and its relief,
+    from the picture as for the old sheet's, the blur scaled to its
+    width. (With sheet70.REFINE on, the colour has the painted light on
+    its relief mostly taken out, since the normal map lights it.)"""
+    img = sheet70.top(name).astype(np.float32)
+    L = img @ np.array([0.299, 0.587, 0.114], np.float32)
+    hp = L - cv2.GaussianBlur(L, (0, 0), 9 * img.shape[1] / 256)
+    colour = sheet70.albedo(img) if sheet70.REFINE else img
+    return colour, np.tanh(hp / 0.08).astype(np.float32)
 
 
 def _reflect(t: np.ndarray) -> np.ndarray:
@@ -136,8 +152,9 @@ def detail(s, o, albedo: np.ndarray, relief: np.ndarray):
 
 def make(name: str, old):
     """The image recipe for `name`; `old` is its old (procedural) recipe."""
-    own = name in _BY_ID
-    k = _BY_ID[name] if own else _BY_ID[_ITEMS[name].base]
+    new = name in sheet70.drawn()  # the 70-sheet set draws it: its own top from there
+    own = new or name in _BY_ID
+    k = None if new else _BY_ID[name] if own else _BY_ID[_ITEMS[name].base]
     fx, fz, su, sv, zoom = _view(name, own)
 
     def paint(s, N):
@@ -149,7 +166,7 @@ def make(name: str, old):
         if fz:
             v = 1.0 - v
         u, v = su + u * zoom, sv + v * zoom
-        img, rel = _picture(k)
+        img, rel = _picture70(name) if new else _picture(k)
         albedo = _sample(img, u, v)
         relief = _sample(rel, u, v)
         if not own:

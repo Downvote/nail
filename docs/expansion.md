@@ -2426,6 +2426,15 @@ hammers to fit every texture"
     material's slab in the game. Metal stays only on the rims (the top
     and bottom 18% of its height), its ledges and lips, and within 0.07
     studs of a gem (its setting).
+- **Results.**
+  - All 701 hammers were derived from the 78 bases. All pass the shape
+    check: striking face, bounds, handle radius and grip at 6.6 studs.
+    Review sheets: `tools/hammers/out/derive_kit1.png` to
+    `derive_kit11.png`.
+  - Sockets were measured on all 701 (collar 0.175 to 0.278 studs) and
+    rebuilt: 228 parts (fit, core and glow of each base). The socket mesh
+    is approved. Its 11 maps were still in Roblox review when uploaded.
+  - The hammers' maps and models were uploaded (see Not done for review).
 
 ### Slab textures with each material's detail
 
@@ -2457,6 +2466,118 @@ they are readable as that material?"
   only the uploaded look. The detail pass stays in
   `tools/maps/sheetpaint.py`, switched off by `DETAIL_ON = False`. Set it
   to True and run `tools/slabs/paint_slabs.py` to finish it later.
+
+### Slab textures from the 70-material sheets
+
+Requests, in order:
+
+1. "Use these textures for the slabs and hence the hammer textures, and
+   refine them to look less ai generated, removing ai tells like regular
+   holes" (sheets 01 to 05, materials 001 to 050).
+2. "Research what makes images look ai generated, and fix them based on
+   what you find. Make them look natural and realistic".
+3. "Never mind, leave the textures as is, just modify them to fit on the
+   slabs. Here are more" (sheets 06 to 10, materials 051 to 100).
+
+What the slabs get now (request 3):
+
+- The ten sheets are in `tools/slabs/reference/sheets70/`. Each holds
+  ten labelled swatches.
+- `tools/slabs/sheet70.py` finds the swatches:
+  - it masks out the dark backdrop and opens away the frames and labels;
+  - it groups what is left into 2 rows of 5;
+  - if a column comes out too dark to find (sheet 09's lapis and onyx),
+    it fills that column in from the others' spacing.
+- Each swatch is cut inside its bevel (5.5% each side, 10% on sheet 07)
+  and fitted to a slab's top, which is 7.92 by 3.28 studs (2.41 to 1).
+- *call*: the whole swatch sits, as drawn, in the middle of the top. Both
+  ends carry on from it by image quilting (Efros and Freeman, 2001).
+  - Each end is built from square patches of the same swatch.
+  - Each patch is one of the 3 best fits to what it overlaps. It joins
+    along the least visible seam, and its broad tone eases into its
+    neighbour's.
+  - Nothing is stretched, mirrored or recoloured, and the swatch itself is
+    left as it is.
+- *call*: things drawn once don't repeat in the ends. Three kinds are
+  kept out of the patches:
+  - Decorations that aren't the material, marked by a colour rule or a
+    box: cherry blossoms, willow and palm leaves, autumn leaves, and
+    fireflybark's starbursts and leaves.
+  - Features a slab would have once: pine's knots, fossil's ammonite and
+    ferns, amber's insect and sprig, voidstone's and aetherium's swirls,
+    runestone's rune ring, and starstone's two big sparkles.
+  - The broad glare band on metal, which would otherwise repeat as
+    stripes. Plating is the exception: its glare runs across its plates,
+    and cutting it out broke the plates apart.
+- *call*: cast iron's four bolts are drawn at the swatch's corners. The
+  plate is quilted plain to the slab's length, and the bolts are put back
+  at the slab's corners (`corners`).
+- Bamboo, brick and plating are quilted in full-depth patches, so their
+  stalks, courses and plates stay whole.
+- The fitted tops are cached in `tools/slabs/sheet_cache/s70_<id>.png`.
+  `python3 tools/slabs/sheet70.py` writes review sheets to
+  `tools/slabs/out/`: the face, the marked face, and the top.
+
+Which materials:
+
+- Sheets 01 to 07 follow the game's order, so their 70 swatches are the
+  game's 70 commonest materials.
+- Sheets 08 to 10 don't follow it. Their labels are other names than the
+  game's 71st to 100th, which run Slime, Rose Gold, Geode and so on.
+  *call*: their swatches are matched by name instead (`LABELS`).
+  - 12 of their 30 labels are game materials: Moonstone, Starstone,
+    Sunstone, Stormrock, Voidstone, Opal, Lapis Lazuli, Malachite,
+    Mythril (the game's Mithril), Orichalcum, Runestone and Aetherium.
+  - Pearl and Titanium are skipped: sheets 06 and 02 already draw them at
+    their own numbers.
+  - 16 labels have no game material and aren't used: Frostwood,
+    Shadowglass, Bloodstone, Sunmetal, Moonmetal, Azurite, Rhodonite,
+    Carnelian, Onyx, Sodalite, Alexandrite, Cobalt, Tungsten, Chrome,
+    Netherrite and Eldrite.
+- That makes 82 slabs. `tools/maps/sheetpaint.py` paints them from the
+  fitted top instead of the old sheet's cut. The rest of the paint is
+  unchanged:
+  - the normal map comes from the top's relief;
+  - the sides come from the top;
+  - the blacks are lifted.
+- The slabs were uploaded again. The hammers wear their slab's top
+  (`tools/hammers/material_look.py`), so they were derived and uploaded
+  again too.
+- *call*: the sheets' own glowing cracks and streaks stay as drawn:
+  campfire coal's embers, stormrock's lightning and runestone's rune. The
+  request was to leave the textures as they are, which overrides the
+  earlier no-streaks rule for these swatches.
+
+The research (request 2), shelved by request 3:
+
+- What gives a generated picture away, and what it means for a texture:
+  - Surfaces too smooth or plastic, with fine grain missing. The finest
+    scales of the spectrum are weak, and upsampling leaves regular
+    traces.
+  - Repeats and copied pieces: the "regular holes".
+  - Detail and sharpness spread too evenly.
+  - Colour pushed past what the material has, and a glossy sheen.
+  - Light and shade painted into the colour, where a game material's
+    normal map should light it.
+  - Props laid on a material that isn't theirs.
+- Sources:
+  - https://www.foxnews.com/tech/10-telltale-signs-ai-created-images.amp
+  - https://insight.kellogg.northwestern.edu/article/ai-photos-identification
+  - https://www.strayspark.studio/blog/ai-pbr-material-generation-pipeline-blender-unreal
+  - https://medium.com/@keithkisser/why-does-all-ai-art-look-like-that-f74e2a9e1c87
+  - https://www.lovart.ai/de/blog/how-to-detect-ai-generated-content-design
+  - arXiv 2003.08685, 1911.06465, 2304.06408, 2411.19417, 2510.19840 and
+    2601.12313
+- It is all built into `sheet70.py`, behind `REFINE`:
+  - delighting;
+  - thinning the regular pits;
+  - lower chroma in the shade;
+  - slow mottling;
+  - uneven sharpness;
+  - natural grain;
+  - painted light taken out of the colour map.
+- `REFINE = False` since request 3. Set it to True and run
+  `tools/slabs/paint_slabs.py` on the 82 to use it.
 
 ## Not done / limits
 
@@ -2585,3 +2706,16 @@ they are readable as that material?"
   In its dry runs it added little to the gems (amethyst, emerald, ice),
   whose recipes are smooth, and a brick slab showed two brick patterns,
   the sheet's large one and its recipe's small one.
+- The 82 sheet slabs, and the hammers that wear them, have been judged
+  only in offline renders and review sheets, not in Studio.
+  - The fitted ends were checked by eye. A few seams still cut across
+    plating's plates.
+  - Autumnwood's ends carry the swatch's own soft blur patches.
+  - Runestone's ends are its cobbles, quilted from the thin strips
+    outside its rune ring.
+- Only 82 of the 700 materials have a sheet texture. The game's 71st to
+  100th mostly have none, because sheets 08 to 10 draw other materials,
+  and 16 of their swatches have no game material. All the others keep the
+  earlier slab sheet's look.
+- The ten sheet PNGs (about 25 MB) are in the repository, since the
+  slabs are cut from them.
