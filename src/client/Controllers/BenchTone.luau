@@ -6,7 +6,9 @@
 --
 -- A slab is a MeshPart with a SkinMaterial attribute (Shared.SlabSkin:
 -- the server's blocks and this client's stand-ins and halves); a hammer is
--- one with a ToneHammer attribute (Client.HammerModel). Client.Controllers.
+-- one with a ToneHammer attribute (Client.HammerModel); the nail's head and
+-- shank have a ToneNail attribute (Client.Controllers.StationRenderer).
+-- Client.Controllers.
 -- CourtyardMesh sets Lighting's BenchGain attribute while its light is on.
 -- Menus draw in their own light (ViewportFrames, not the Workspace) and are
 -- left as they are; so are bosses.
@@ -48,6 +50,8 @@ local function consider(inst: Instance)
 		brightEnd = Tone.brightEnd("slab", slab)
 	elseif type(hammer) == "string" then
 		brightEnd = Tone.brightEnd("hammer", hammer)
+	elseif part:GetAttribute("ToneNail") == true then
+		brightEnd = Tone.brightEnd("nail", "nail")
 	else
 		return
 	end

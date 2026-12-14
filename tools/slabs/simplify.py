@@ -6,7 +6,8 @@ and stands out too much. Could you simplify them to match with the
 textures in the background? Use stone as a pilot for this", then "Even
 closer to the style, reduce contrast and make the crack pattern less
 regular", then "a bit too simplified, the middle between the before and
-after should be ok".
+after should be ok", and then "Now, do this to all other materials as
+well, including the edge/weathering detail".
 
 The courtyard's textures (tools/courtyard/atlas.png) are painted in big
 calm shapes: each brick or flagstone one soft colour with a gentle fall of
@@ -35,16 +36,27 @@ mend.top) taken toward the courtyard's, half way:
   calm     its lightness drawn toward the material's mean (CALM of the
            spread kept) and its colour a little toward its mean colour
            (TINT), so no plate jumps out the way the drawn highlights and
-           black gaps do.
+           black gaps do;
+  glint    (metal and crystal) the thin bright streaks of brushing and the
+           star flares taken down (GLINT of a top-hat of the lightness, LINE
+           px across), so their shine is in broad soft light only.
+
+Every material whose top is drawn in the 70-sheet set, or made from drawn
+tops (tools/slabs/variants.py), is simplified, its kind (sheet70.kind) with
+its own settings over the defaults (KIND): stone as above; a wood keeps
+more of its seams and grain (its grain is its seams); a metal or crystal
+keeps more of its brushing or facets and is calmed less, and a crystal
+keeps more of its colour. A material's own settings (SIMPLE) go over its
+kind's.
 
 The height map is made from the simplified top as from any other
 (sheet70.height), softened a little (SOFT px) and kept to RELIEF of its
 depth, RELIEF_FADED of that where the seams were let go: the normal map
 shows the plates and their cracks where they stay, and no even net. The
 features a slab has once (sheet70.ONCE) are kept as drawn. The slab
-painter (tools/maps/sheetpaint.py) uses the simplified top for a material
-in SIMPLE; its hammer parts and cube follow, being made from its slab's
-maps.
+painter (tools/maps/sheetpaint.py) uses the simplified top for every such
+material (has()) and wears its edges by kind (sheetpaint.weather); its
+hammer parts and cube follow, being made from its slab's maps.
 
     python3 tools/slabs/simplify.py [ids]   # tools/slabs/out/simple_<id>.png (before/after, top and relief)
 """
@@ -62,11 +74,25 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import mend  # noqa: E402
 import sheet70  # noqa: E402
+import variants  # noqa: E402
 
-# the materials simplified (the pilot: stone), and their settings
-SIMPLE: dict[str, dict[str, float]] = {
+# "Now, do this to all other materials as well, including the edge/weathering
+# detail": every material whose top is drawn in the 70-sheet set or made
+# from tops drawn there (variants) is simplified, with its kind's settings
+# (KIND, over the defaults below), then its own (SIMPLE)
+KIND: dict[str, dict[str, float]] = {
     "stone": {},
+    # a wood's grain is drawn as its seams: more of them stay, and more of
+    # the grain, or it is left a plain orange board
+    "wood": {"keep": 0.7, "break": 0.7, "flat": 0.6, "detail": 0.6, "fill": 0.6},
+    # a metal's brushing and a crystal's facets and sparkle are what make it
+    # one: kept more, and their light less drawn in
+    "metal": {"keep": 0.6, "break": 0.65, "flat": 0.6, "detail": 0.65, "calm": 0.75, "fill": 0.65,
+              "glint": 0.6},
+    "crystal": {"keep": 0.6, "break": 0.65, "flat": 0.6, "detail": 0.6, "calm": 0.8, "tint": 0.8,
+                "fill": 0.7, "glint": 0.5},
 }
+SIMPLE: dict[str, dict[str, float]] = {}
 SPECK = 3  # px: the median's size, the largest speck it takes out
 WOBBLE, WOBBLE_PX = 2.5, 16  # px: how far the picture is pushed about, and over how far
 SMOOTH = 60.0  # px: how far across a shape the edge-preserving filter smooths
@@ -78,6 +104,7 @@ KEEP, PATCH = 0.45, 110  # the share of the top where the seams stay, in patches
 BREAK = 0.55  # ...and, along a seam there, the share of its length that stays
 LINE = 7  # px: a seam narrower than this is filled in where it goes...
 FILL = 0.85  # ...this much of its depth
+GLINT = 0.0  # of a thin bright scratch or flare taken down (none on stone)
 BASE = 45.0  # px (sigma): where the seams go, the plates' light and dark finer than this...
 FLAT = 0.45  # ...kept at this share of what was drawn
 CALM = 0.6  # of the lightness spread kept
@@ -92,11 +119,27 @@ _TOPS: dict[str, tuple[np.ndarray, np.ndarray]] = {}
 
 
 def has(mid: str) -> bool:
-    return mid in SIMPLE
+    return mid in sheet70.drawn() or variants.planned(mid)
 
 
 def _setting(mid: str, key: str, default: float) -> float:
-    return float(SIMPLE.get(mid, {}).get(key, default))
+    own = SIMPLE.get(mid, {})
+    if key in own:
+        return float(own[key])
+    return float(KIND.get(sheet70.kind(mid), {}).get(key, default))
+
+
+def _source(mid: str) -> np.ndarray:
+    """The top it is simplified from: a drawn one's mended top, a variant's
+    own top (made from drawn ones)."""
+    return (mend.top(mid) if mid in sheet70.drawn() else variants.top(mid)).astype(np.float32)
+
+
+def _once(mid: str, shape: tuple[int, ...]) -> np.ndarray:
+    """Its one-off features, kept as drawn (a variant has none of its own)."""
+    if mid in sheet70.drawn():
+        return mend._once(mid, shape)
+    return np.zeros(shape[:2], np.float32)
 
 
 def _field(shape: tuple[int, int], cell: float, rng: np.random.Generator) -> np.ndarray:
@@ -145,6 +188,12 @@ def _simplify(mid: str, img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     seam = cv2.morphologyEx(lab[..., 0], cv2.MORPH_BLACKHAT,
                             cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (line, line)))
     lab[..., 0] += _setting(mid, "fill", FILL) * seam * (1 - stay)
+    # glints: thin bright scratches and flares, the opposite of a seam, taken
+    # down the same way (round lights wider than a seam stay)
+    glint = _setting(mid, "glint", GLINT)
+    if glint:
+        lab[..., 0] -= glint * cv2.morphologyEx(lab[..., 0], cv2.MORPH_TOPHAT,
+                                                cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (line, line)))
     share = _setting(mid, "flat", FLAT) + (1 - _setting(mid, "flat", FLAT)) * kept
     for c in range(3):
         base = cv2.GaussianBlur(lab[..., c], (0, 0), BASE * px)
@@ -158,9 +207,14 @@ def _simplify(mid: str, img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _stamp(mid: str) -> float:
+    own = Path(__file__).stat().st_mtime
+    if mid not in sheet70.drawn():
+        var = CACHE / f"var_{mid}.png"
+        return max(own, Path(variants.__file__).stat().st_mtime, variants.PLAN.stat().st_mtime,
+                   var.stat().st_mtime if var.exists() else 0.0)
     src = mend.mended(mid)
     s70 = CACHE / f"s70_{mid}.png"
-    return max(Path(__file__).stat().st_mtime, Path(mend.__file__).stat().st_mtime,
+    return max(own, Path(mend.__file__).stat().st_mtime,
                Path(sheet70.__file__).stat().st_mtime, sheet70.drawn()[mid][0].stat().st_mtime,
                src.stat().st_mtime if src else 0.0, s70.stat().st_mtime if s70.exists() else 0.0)
 
@@ -176,9 +230,9 @@ def _made(mid: str) -> tuple[np.ndarray, np.ndarray]:
         kept = cv2.imread(str(kpath), cv2.IMREAD_UNCHANGED).astype(np.float32) / 65535.0
         _TOPS[mid] = ((bgr[..., ::-1].astype(np.float32) / 65535.0).copy(), kept)
         return _TOPS[mid]
-    before = mend.top(mid).astype(np.float32)
+    before = _source(mid)
     img, kept = _simplify(mid, before)
-    once = mend._once(mid, img.shape)
+    once = _once(mid, img.shape)
     img = (img * (1 - once[..., None]) + before * once[..., None]).astype(np.float32)
     kept = np.maximum(kept, once).astype(np.float32)  # a one-off feature keeps its relief
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -189,9 +243,8 @@ def _made(mid: str) -> tuple[np.ndarray, np.ndarray]:
 
 
 def top(mid: str) -> np.ndarray:
-    """The simplified top, the same size as sheet70.top (the mended top
-    where the material is not simplified)."""
-    return _made(mid)[0] if has(mid) else mend.top(mid)
+    """The simplified top, the same size as sheet70.top."""
+    return _made(mid)[0]
 
 
 def height(mid: str) -> np.ndarray:
@@ -208,7 +261,7 @@ def height(mid: str) -> np.ndarray:
 def review(mid: str, path: Path) -> None:
     from PIL import Image, ImageDraw
 
-    before, after = np.clip(mend.top(mid), 0, 1), top(mid)
+    before, after = np.clip(_source(mid), 0, 1), top(mid)
     H, W = before.shape[:2]
 
     def raking(h: np.ndarray) -> np.ndarray:
@@ -231,5 +284,5 @@ def review(mid: str, path: Path) -> None:
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for m in sys.argv[1:] or list(SIMPLE):
+    for m in sys.argv[1:] or ["stone"]:
         review(m, OUT / f"simple_{m}.png")

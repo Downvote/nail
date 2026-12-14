@@ -34,6 +34,24 @@ return function(T)
 			expect(specs.BlockRight.min.X > 0 and specs.BlockRight.min.X < 0.1).toBe(true)
 		end)
 
+		it("carries the textured nail, head and shank meeting at the nail's origin", function()
+			local Config = T.requireSrc("shared/Config")
+			local head, shank = specs.NailHead, specs.NailShank
+			expect(head ~= nil and shank ~= nil).toBe(true)
+			-- the head as wide across its flats as the part-built nail's
+			local across = head.max - head.min
+			expect(math.abs(across.X - 2 * Config.NAIL_HEAD_RADIUS) < 1e-3).toBe(true)
+			expect(math.abs(across.Z - 2 * Config.NAIL_HEAD_RADIUS) < 1e-3).toBe(true)
+			-- the head above the origin, the shank below it, round the same axis
+			expect(math.abs(head.min.Y) < 1e-4 and head.max.Y > 0).toBe(true)
+			expect(math.abs(shank.max.Y) < 1e-4 and shank.min.Y < -Config.NAIL_EXPOSED * 0.5).toBe(
+				true
+			)
+			expect(near((head.min + head.max) * Vector3.new(1, 0, 1), Vector3.zero)).toBe(true)
+			expect(near((shank.min + shank.max) * Vector3.new(1, 0, 1), Vector3.zero)).toBe(true)
+			expect(shank.max.X < head.max.X).toBe(true)
+		end)
+
 		it("has a colour map for every material", function()
 			local Config = T.requireSrc("shared/Config")
 			for _, material in Config.MATERIALS do

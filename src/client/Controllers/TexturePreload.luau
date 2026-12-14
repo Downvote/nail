@@ -281,10 +281,11 @@ do
 	end
 end
 
--- Everything wanted now: the bench's slab and queue first, then the equipped
+-- Everything wanted now: the nail, the bench's slab and queue, then the equipped
 -- hammer, then the likeliest opening slabs.
 local function refresh()
 	table.clear(wantedNow)
+	fetch(LookMaps.nail.NailLook) -- on the bench all the time
 	local state = State.run
 	if state then
 		material(state.material)

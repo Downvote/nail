@@ -16,7 +16,9 @@ remembered in tools/slabs/uploaded.json with a hash of the file and its
 creator, so running it again only sends what changed.
 
 It sends each material's cube maps too (tools/slabs/cubepaint.py, in
-assets/maps/cubes), the same way.
+assets/maps/cubes), the same way, and the nail's maps (tools/slabs/nail.py,
+in assets/maps/nail: its head and shank are two more MeshParts of the
+block's model).
 `write` (and `upload`, when done) writes:
   assets/slabs/<material>.model.json  a SurfaceAppearance per material,
       which Rojo builds into ReplicatedStorage.SlabLooks (scripts may not
@@ -26,6 +28,8 @@ assets/maps/cubes), the same way.
       SurfaceAppearance be missing)
   assets/cubes/<material>.model.json and src/shared/CubeAsset.luau  the
       same for the menus' material cubes (ReplicatedStorage.CubeLooks)
+  assets/nail/NailLook.model.json  the nail's SurfaceAppearance
+      (ReplicatedStorage.NailLook)
 
 The key needs the Assets API (read and write). Only the standard library
 is used.
@@ -56,6 +60,8 @@ MODULE = ROOT / "src" / "shared" / "SlabAsset.luau"
 CUBE_MAPS = ROOT / "assets" / "maps" / "cubes"
 CUBE_LOOKS = ROOT / "assets" / "cubes"
 CUBE_MODULE = ROOT / "src" / "shared" / "CubeAsset.luau"
+NAIL_MAPS = ROOT / "assets" / "maps" / "nail"
+NAIL_LOOK = ROOT / "assets" / "nail" / "NailLook.model.json"
 FBX = HERE / "out" / "block.fbx"
 MODEL = "Nail Slab Block"
 JOBS = 4  # uploads at once (each mostly waits on Roblox processing it)
@@ -299,29 +305,55 @@ def write_lookmaps() -> None:
     lookmaps.write()
 
 
-def write(ledger: dict, plan: dict[str, dict]) -> None:
+def wanted_nail() -> list[str]:
+    """The nail's maps (tools/slabs/nail.py), those painted."""
+    return [m for m in ("Color", "Normal", "Roughness", "Metalness") if (NAIL_MAPS / f"Nail_{m}.png").exists()]
+
+
+def write_nail(ledger: dict) -> bool:
+    maps = wanted_nail()
+    if not maps or not all(f"Nail_{m}" in ledger for m in maps):
+        return False
+    props = {PROPERTY[m]: asset(ledger, f"Nail_{m}") for m in maps}
+    NAIL_LOOK.parent.mkdir(parents=True, exist_ok=True)
+    NAIL_LOOK.write_text(json.dumps({"className": "SurfaceAppearance", "properties": props}, indent=2) + "\n")
+    return True
+
+
+def write(ledger: dict, plan: dict[str, dict], cubes: bool = True) -> None:
+    """Every look and module from the ledger (the cubes' too, unless not
+    `cubes`: --no-cubes leaves them as they are)."""
+    if write_nail(ledger):
+        print(f"wrote the nail's SurfaceAppearance to {NAIL_LOOK.relative_to(ROOT)}")
     n = write_looks(ledger, plan)
     write_module(ledger, plan)
     print(f"wrote {n} SurfaceAppearances to {LOOKS.relative_to(ROOT)} and {MODULE.relative_to(ROOT)}")
-    cubes = wanted_cubes()
-    n = write_looks(ledger, cubes, "Cube", CUBE_LOOKS)
-    write_cube_module(ledger, cubes)
-    print(f"wrote {n} cube SurfaceAppearances to {CUBE_LOOKS.relative_to(ROOT)} and {CUBE_MODULE.relative_to(ROOT)}")
+    if cubes:
+        plan_cubes = wanted_cubes()
+        n = write_looks(ledger, plan_cubes, "Cube", CUBE_LOOKS)
+        write_cube_module(ledger, plan_cubes)
+        print(f"wrote {n} cube SurfaceAppearances to {CUBE_LOOKS.relative_to(ROOT)} and {CUBE_MODULE.relative_to(ROOT)}")
     write_lookmaps()
 
 
-def upload(creator: dict, dry: bool, only: list[str]) -> None:
+def upload(creator: dict, dry: bool, only: list[str], cubes: bool = True) -> None:
     ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
     plan = wanted()
     key = None if dry else os.environ.get("ROBLOX_API_KEY")
     if not dry and not key:
         raise SystemExit("set ROBLOX_API_KEY")
     jobs = [(name, m, "Slab") for name, entry in plan.items() if not only or name in only for m in entry["maps"]]
-    jobs += [(name, m, "Cube") for name, entry in wanted_cubes().items() if not only or name in only
-             for m in entry["maps"]]
+    if cubes:
+        jobs += [(name, m, "Cube") for name, entry in wanted_cubes().items() if not only or name in only
+                 for m in entry["maps"]]
+    if not only or "nail" in only:
+        jobs += [("nail", m, "Nail") for m in wanted_nail()]
 
     def one(job: tuple[str, str, str]) -> bool:
         name, m, prefix = job
+        if prefix == "Nail":
+            return create(ledger, key, f"Nail_{m}", "Image", NAIL_MAPS / f"Nail_{m}.png", "image/png",
+                          f"Nail: the nail's {m.lower()} map", creator, dry)
         folder, what = (MAPS, "slab") if prefix == "Slab" else (CUBE_MAPS, "cube")
         return create(ledger, key, f"{stem(name, prefix)}_{m}", "Image", folder / f"{stem(name, prefix)}_{m}.png",
                       "image/png", f"Nail: the {name} {what}'s {m.lower()} map", creator, dry)
@@ -336,7 +368,7 @@ def upload(creator: dict, dry: bool, only: list[str]) -> None:
         return
     ledger[MODEL].update(size=summary["size"], meshes=summary["parts"])
     LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
-    write(ledger, plan)
+    write(ledger, plan, cubes)
 
 
 def main() -> None:
@@ -347,12 +379,13 @@ def main() -> None:
     who.add_argument("--user-id", type=int)
     who.add_argument("--group-id", type=int)
     up.add_argument("--dry-run", action="store_true")
-    up.add_argument("names", nargs="*", help="only these materials' maps")
+    up.add_argument("--no-cubes", action="store_true", help="leave the cubes' maps, looks and module as they are")
+    up.add_argument("names", nargs="*", help="only these materials' maps (and 'nail' for the nail's)")
     sub.add_parser("write")
     args = parser.parse_args()
     if args.command == "upload":
         creator = {"userId": str(args.user_id)} if args.user_id else {"groupId": str(args.group_id)}
-        upload(creator, args.dry_run, args.names)
+        upload(creator, args.dry_run, args.names, cubes=not args.no_cubes)
     else:
         ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
         write(ledger, wanted())

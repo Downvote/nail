@@ -48,7 +48,7 @@ import variants  # noqa: E402
 from catalogue2 import ITEMS  # noqa: E402
 from derived import recolour  # noqa: E402
 from noise import hash01, smoothstep  # noqa: E402
-from paint import Out, chips, rounded, wear  # noqa: E402
+from paint import Out, rounded, wear  # noqa: E402
 
 LENGTH, DEPTH = 7.92, 3.28  # the block's top (block.SIZE x, z)
 RELIEF = 0.006  # studs: the height a line of full contrast is sunk or raised
@@ -183,21 +183,31 @@ def detail(s, o, albedo: np.ndarray, relief: np.ndarray):
 RIM = 0.13  # studs: the pale worn bevel along the top's edges...
 RIM_LIGHT = 0.3  # ...this much of the way to white at the edge itself
 ROUND = (0.09, 0.016)  # the edge rounded over: (studs across, studs down)
-CHIP_SIZE, CHIP_REACH, CHIP_SHARE = 0.24, 0.2, 0.3  # bits broken off: cells across, reach in, share of cells
-CHIP_LIGHT, CHIP_LIP = 0.14, 0.42  # a chip's inside paler, its broken lip darker
-CHIP_DEPTH = 0.015  # studs a chip is sunk
+# No chips: bits broken out of the edge, each with a dark lip, showed as a
+# row of black spots just under the top's edge (request: "Is the black
+# spots below the edge caused by the edge weathering? If so, remove them
+# for all textures").
 CRACK_SIZE, CRACK_SHARE = 0.5, 0.09  # a few short cracks in from the top's edge: cells across, share that crack
 CRACK_REACH, CRACK_WIDTH = 0.5, 0.013  # studs: how far in a crack runs, how wide it is
 CRACK_WANDER = 0.12  # studs: how far a crack wanders off a straight line ("make the crack pattern less regular")
 CRACK_DARK = 0.4
 GRIME = 0.24  # the sides a little darker toward the bottom, as the courtyard's stones are
 MOSS = "#5C6640"  # a dull olive moss, as in the courtyard's flagstones...
-MOSS_SHARE = 0.35  # ...in this share of the chips and cracks
+MOSS_SHARE = 0.35  # ...in this share of the cracks
 MOSS_MOST = 0.75  # at most this much over the stone
+# each kind worn its own way (shares of the above): wood and metal do not
+# crack, and only stone grows moss, as in the courtyard
+WEAR = {
+    "stone": {},
+    "wood": {"cracks": 0.0, "moss": 0.0},
+    "metal": {"cracks": 0.0, "moss": 0.0},
+    "crystal": {"cracks": 0.7, "moss": 0.0, "grime": 0.5},
+}
 
 
-def weather(s, N, albedo: np.ndarray, height: np.ndarray, rough: np.ndarray):
-    """Edge wear for a simplified slab: (albedo, height, rough)."""
+def weather(s, N, albedo: np.ndarray, height: np.ndarray, rough: np.ndarray, kind: str = "stone"):
+    """Edge wear for a simplified slab of this kind: (albedo, height, rough)."""
+    w = WEAR.get(kind, {})
     def paler(c, k):
         return c + (1 - c) * np.asarray(k)[:, None]
 
@@ -214,18 +224,12 @@ def weather(s, N, albedo: np.ndarray, height: np.ndarray, rough: np.ndarray):
     albedo = paler(albedo, RIM_LIGHT * rim ** 1.2)
     height = height + rounded(s, *ROUND) * upper
     rough = rough - 0.08 * rim
-    # chips: paler stone inside, a dark lip where it broke
-    chip = chips(s, N, CHIP_SIZE, CHIP_REACH, CHIP_SHARE) * upper
-    lip = np.clip(4 * chip * (1 - chip), 0, 1)
-    albedo = darker(paler(albedo, CHIP_LIGHT * chip), CHIP_LIP * lip)
-    height = height - CHIP_DEPTH * chip
-    rough = rough + 0.05 * chip
     # cracks: borders of a few cells, running in from the top's edge; the
     # cells pushed about first, so a crack wanders and does not run straight,
     # and its width comes and goes along it
     wander = np.stack([N.fbm(s.p * 4.0 + 17.0 * k, 3) for k in (1, 2, 3)], -1)
     d1, d2, ids, _ = N.cells(s.p + CRACK_WANDER * wander, CRACK_SIZE)
-    on = top & (hash01(ids, N.seed + 31) < CRACK_SHARE)
+    on = top & (hash01(ids, N.seed + 31) < CRACK_SHARE * w.get("cracks", 1.0))
     width = CRACK_WIDTH * np.clip(0.6 + 0.9 * N.fbm(s.p * 14.0 + 5.0, 2), 0.15, 1.4)
     line = 1 - smoothstep(0.0, width / CRACK_SIZE, d2 - d1)
     reach = CRACK_REACH * (0.4 + 0.6 * hash01(ids, N.seed + 32))
@@ -236,10 +240,10 @@ def weather(s, N, albedo: np.ndarray, height: np.ndarray, rough: np.ndarray):
     if side.any():
         y0 = float(s.p[side, 1].min())
         down = np.where(side, 1 - np.clip((s.p[:, 1] - y0) / max(y_top - y0, 1e-6), 0, 1), 0.0)
-        albedo = darker(albedo, GRIME * down * (0.6 + 0.4 * N.fbm(s.p * 3.0, 3)))
-    # a little moss in some of the chips and cracks
-    mossy = hash01(ids, N.seed + 33) < MOSS_SHARE
-    moss = np.where(mossy, np.clip(np.maximum(chip, crack) * 1.3, 0, 1), 0.0)
+        albedo = darker(albedo, GRIME * w.get("grime", 1.0) * down * (0.6 + 0.4 * N.fbm(s.p * 3.0, 3)))
+    # a little moss in some of the cracks
+    mossy = hash01(ids, N.seed + 33) < MOSS_SHARE * w.get("moss", 1.0)
+    moss = np.where(mossy, np.clip(crack * 1.3, 0, 1), 0.0)
     moss = MOSS_MOST * moss * smoothstep(0.4, 0.7, N.fbm(s.p * 9.0, 3) * 0.5 + 0.5)
     green = np.array([int(MOSS[i:i + 2], 16) for i in (1, 3, 5)]) / 255.0
     albedo = albedo * (1 - moss[:, None]) + green * moss[:, None]
@@ -278,7 +282,7 @@ def make(name: str, old):
         rough = np.clip(rough + 0.12 * groove, 0.05, 1.0)
         metal = np.clip(metal * (1 - 0.4 * groove), 0.0, 1.0)
         if new and simplify.has(name):
-            albedo, height, rough = weather(s, N, albedo, height, rough)
+            albedo, height, rough = weather(s, N, albedo, height, rough, sheet70.kind(name))
         emit = None
         # a 70-sheet top glows only as drawn ("leave the textures as is"):
         # no glow mask, so paint.round_glow neither darkens its colour nor

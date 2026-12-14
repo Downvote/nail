@@ -689,6 +689,56 @@ local function nailPart(piece: NailPiece, parent: Instance): BasePart
 	return part
 end
 
+-- The painted nail (tools/slabs/nail.py): its head and shank as MeshParts,
+-- uploaded with the block's and placed by Server.Systems.SlabMeshes in the
+-- nail's own frame (Y up from the shank's top, as nailPieces), wearing
+-- ReplicatedStorage.NailLook. Once they are there they take the part-built
+-- pieces' place (same arrays, so everything that moves or hides the nail
+-- moves or hides them); until then, or without them, the pieces stay.
+local NAIL_MESHES = { { name = "NailHead", head = true }, { name = "NailShank", head = false } }
+
+local function wearNailMeshes(view: View): boolean
+	local folder = ReplicatedStorage:FindFirstChild(SlabSkin.MESHES)
+	local look = ReplicatedStorage:FindFirstChild("NailLook")
+	if not folder or not look or not look:IsA("SurfaceAppearance") then
+		return false
+	end
+	local sources: { MeshPart } = {}
+	for _, spec in NAIL_MESHES do
+		local source = folder:FindFirstChild(spec.name)
+		if not source or not source:IsA("MeshPart") then
+			return false
+		end
+		table.insert(sources, source)
+	end
+	for _, part in view.nailParts do
+		part:Destroy()
+	end
+	table.clear(view.nailParts)
+	table.clear(view.nailOffsets)
+	table.clear(view.nailCFrames)
+	table.clear(view.nailHead)
+	table.clear(view.nailShank)
+	for i, spec in NAIL_MESHES do
+		local source = sources[i]
+		local part = source:Clone()
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = true
+		look:Clone().Parent = part
+		part:SetAttribute("ToneNail", true) -- Client.Controllers.BenchTone
+		part.Parent = view.nailModel
+		table.insert(view.nailParts, part)
+		table.insert(view.nailOffsets, source.CFrame)
+		table.insert(view.nailCFrames, source.CFrame)
+		table.insert(if spec.head then view.nailHead else view.nailShank, part)
+	end
+	view.nailShown = -1 -- posed and shown afresh on the next frame
+	return true
+end
+
 -- The middle of the nail head, as the nail was last drawn (in a boss
 -- fight, the nail the last blow came down on).
 local function nailHeadPosition(view: View): Vector3
@@ -1157,6 +1207,14 @@ local function addStation(station: Instance)
 	}
 	views[station] = view
 	buildHammer(view)
+	if not wearNailMeshes(view) then
+		task.spawn(function()
+			-- the server loads the meshes once, a moment after it starts
+			if ReplicatedStorage:WaitForChild(SlabSkin.MESHES, 120) and views[station] == view then
+				wearNailMeshes(view)
+			end
+		end)
+	end
 
 	-- The server re-dresses the block as soon as its material changes, which
 	-- can be while this client still has it hidden (a block splitting): keep

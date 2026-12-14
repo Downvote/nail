@@ -1,5 +1,5 @@
 --!strict
--- How much to dim a painted slab or hammer on the bench while the
+-- How much to dim a painted slab, hammer or the nail on the bench while the
 -- courtyard's even light draws it `gain` times brighter than its paint
 -- (Config.BENCH_TONE, Client.Controllers.BenchTone).
 
@@ -8,10 +8,14 @@ local LookTone = require(script.Parent.Parent.LookTone)
 
 local Tone = {}
 
-export type Kind = "slab" | "hammer"
+export type Kind = "slab" | "hammer" | "nail"
 
--- The bright end of a look's colour map, in linear light.
+-- The bright end of a look's colour map, in linear light. The nail has the
+-- one look (tools/slabs/nail.py), whatever the id.
 function Tone.brightEnd(kind: Kind, id: string): number
+	if kind == "nail" then
+		return LookTone.nail or Config.BENCH_TONE.unknown
+	end
 	local values = if kind == "slab" then LookTone.slabs else LookTone.hammers
 	local base = string.match(id, "^([^+]+)") or id -- endless levels wear their base's paint
 	return values[base] or Config.BENCH_TONE.unknown

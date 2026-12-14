@@ -19,10 +19,10 @@ rest, mirrored.
 Then the cube is worn as a handled block would be, by kind: its edges
 (the rounded parts, reaching irregularly onto the faces, more at the
 corners) lighter and paler where rubbed (polished on metal, frosted on
-crystal, dusty on stone, bare on wood), with chips knocked out of them
-(stone and crystal most, metal least), a faint darkening just inside the
-wear, and the picture's own relief rubbed flatter there. The wear and the
-chips are 3D noise over the cube, so they run on unbroken where one face's
+crystal, dusty on stone, bare on wood), a faint darkening just inside the
+wear, and the picture's own relief rubbed flatter there. No chips: bits
+knocked out of the edges, each with a dark rim, read as black notches under
+the edge (removed from the slabs too). The wear is 3D noise over the cube, so they run on unbroken where one face's
 square meets the next; on the very line where faces meet, every map goes
 to the cube's own worn colour (and a flat normal) so the faces' different
 squares join without a step.
@@ -72,15 +72,14 @@ FOCUS_AT = {"amber": (0.55, 0.45), "arcanestone": (0.6, 0.5), "cometore": (0.45,
 SEAM = 0.025  # studs: the band either side of the line where faces meet that goes to the cube's own colour
 
 # by kind: how far the wear reaches (studs, before noise), how much lighter
-# and paler worn parts get, their roughness and metal change, how many chips,
-# how deep (studs), and how dark the band inside the wear goes
+# and paler worn parts get, their roughness and metal change, and how dark
+# the band inside the wear goes
 WEAR = {
-    "stone": dict(reach=0.12, light=0.26, pale=0.4, rough=0.10, metal=0.0, chips=1.0, depth=0.02, grime=0.16),
-    "wood": dict(reach=0.1, light=0.2, pale=0.2, rough=-0.08, metal=0.0, chips=0.5, depth=0.014, grime=0.18),
-    "metal": dict(reach=0.1, light=0.28, pale=0.3, rough=-0.25, metal=0.3, chips=0.3, depth=0.008, grime=0.14),
-    "crystal": dict(reach=0.1, light=0.24, pale=0.35, rough=0.16, metal=0.0, chips=0.85, depth=0.016, grime=0.1),
+    "stone": dict(reach=0.12, light=0.26, pale=0.4, rough=0.10, metal=0.0, grime=0.16),
+    "wood": dict(reach=0.1, light=0.2, pale=0.2, rough=-0.08, metal=0.0, grime=0.18),
+    "metal": dict(reach=0.1, light=0.28, pale=0.3, rough=-0.25, metal=0.3, grime=0.14),
+    "crystal": dict(reach=0.1, light=0.24, pale=0.35, rough=0.16, metal=0.0, grime=0.1),
 }
-CHIP_RIM = 0.3  # how much darker a chip's broken rim is than the face round it
 
 
 def stem(mid: str) -> str:
@@ -382,32 +381,17 @@ def paint(mid: str, kind: str) -> tuple[dict[str, np.ndarray], dict]:
         # wear: reaching irregularly in from the edges, more at the corners (g is soft there)
         reach = w["reach"] * (0.35 + 1.3 * fbm(P, 3.0, seed))
         wear = smooth(reach, reach * 0.35, g) * (0.65 + 0.35 * fbm(P, 11.0, seed + 5))
-        # chips: knocked out near the edges
-        chip_n = fbm(P, 5.0, seed + 11, 2)
-        near = smooth(w["reach"] * 2.4, w["reach"] * 0.6, g)
-        chip = smooth(1 - 0.4 * w["chips"], 1 - 0.35 * w["chips"], chip_n) * near
         # a faint darkening just inside the wear
         band = smooth(reach * 0.9, reach * 1.6, g) * smooth(reach * 3.2, reach * 1.8, g)
         grime = w["grime"] * band * (0.5 + fbm(P, 5.0, seed + 23, 2))
         c = c * (1 - grime[..., None])
         c = c + (worn(c, w) - c) * wear[..., None]
-        # inside a chip: the material broken fresh (lighter, rougher), a step down
-        fresh = worn(c, {"light": w["light"] * 0.6, "pale": w["pale"] * 0.5})
-        if kind == "metal":
-            fresh = c * 0.82
-        c = c + (fresh - c) * (chip * 0.8)[..., None]
-        # and its broken rim darker, so a chip reads as knocked out
-        rim = np.clip(np.hypot(*np.gradient(chip)) * 6, 0, 1)
-        c = c * (1 - CHIP_RIM * rim[..., None])
-        r = np.clip(r + w["rough"] * wear + 0.15 * chip * (0 if kind == "metal" else 1), 0.04, 1)
+        r = np.clip(r + w["rough"] * wear, 0.04, 1)
         if has_metal:
             m = np.clip(m + w["metal"] * wear * (m > 0.2), 0, 1)
-        # the picture's relief rubbed flatter where worn, the chips' steps added
-        size_px = (size - 2 * cube.gutter(size)) / cube.SIDE  # texels per stud, about
-        hgt = -w["depth"] * chip
-        gy_, gx_ = np.gradient(hgt * size_px)
-        slope_x = nm[..., 0] / np.maximum(nm[..., 2], 0.2) * (1 - 0.6 * wear) - gx_
-        slope_y = nm[..., 1] / np.maximum(nm[..., 2], 0.2) * (1 - 0.6 * wear) + gy_
+        # the picture's relief rubbed flatter where worn
+        slope_x = nm[..., 0] / np.maximum(nm[..., 2], 0.2) * (1 - 0.6 * wear)
+        slope_y = nm[..., 1] / np.maximum(nm[..., 2], 0.2) * (1 - 0.6 * wear)
         # where faces meet: the cube's own colour, flat
         s = smooth(SEAM, 0.0, g)
         c = c + (seam_colour - c) * s[..., None]

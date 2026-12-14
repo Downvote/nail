@@ -31,6 +31,12 @@ BUMP = 0.012  # studs of relief per unit of the look's fine light and dark
 # paint's own fine lines (a handle's wrap, the creases between a head's
 # plates) do not stand out as a regular net over the calm stone
 SHADE_SIMPLE = 0.75
+# a near-black material (obsidian, voidwood): its hammer, wearing the slab's
+# colour, would read as a black shape at the bench's size, so the look a
+# hammer wears is lifted until its bright end (90th percentile of linear
+# luminance, as tools/tone.py measures) is this, its hue kept. The slab
+# keeps its own colour; the relief is taken before the lift.
+DARK_FLOOR = 0.09
 
 
 def _simple(mid: str) -> bool:
@@ -66,7 +72,19 @@ def swatch(mid: str, texel: float) -> dict | None:
         out[k] = ndimage.gaussian_filter(a, (sigma, sigma, 0)[: a.ndim]) if sigma > 0 else a
     lum = out["Color"] @ np.array([0.299, 0.587, 0.114])
     out["Bump"] = lum - ndimage.gaussian_filter(lum, 6.0)
+    out["Color"] = _lift_dark(out["Color"])
     return out
+
+
+def _lift_dark(rgb: np.ndarray) -> np.ndarray:
+    """rgb (0..1, sRGB) scaled in linear light so its bright end is at least
+    DARK_FLOOR; unchanged when it already is."""
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    end = float(np.percentile(lin @ np.array([0.2126, 0.7152, 0.0722]), 90))
+    if end >= DARK_FLOOR:
+        return rgb
+    lin = np.clip(lin * (DARK_FLOOR / max(end, 1e-4)), 0, 1)
+    return np.where(lin <= 0.0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - 0.055)
 
 
 def _sample(a: np.ndarray, xy: np.ndarray) -> np.ndarray:

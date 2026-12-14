@@ -88,6 +88,14 @@ return function(T)
 			expect(Tone.brightEnd("hammer", "no-such-hammer")).toBe(tone.unknown)
 		end)
 
+		it("reads the nail's one look whatever the id", function()
+			-- the painted nail (tools/slabs/nail.py): mid-grey steel, measured
+			expect(LookTone.nail ~= nil).toBe(true)
+			expect(Tone.brightEnd("nail", "nail")).toBe(LookTone.nail)
+			expect(Tone.brightEnd("nail", "anything")).toBe(LookTone.nail)
+			expect(LookTone.nail > 0.08 and LookTone.nail < 0.4).toBe(true)
+		end)
+
 		it("gives a grey tint no brighter than white", function()
 			local c = Tone.color(0.5)
 			expect(c.R == c.G and c.G == c.B).toBe(true)

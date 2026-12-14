@@ -3029,6 +3029,184 @@ should be ok".
   - These replace the ids in the section above. As before, only stone's
     ids were kept from the regenerated modules.
 
+### Every material simplified and weathered, by kind
+
+Request, after the stone above: "Now, do this to all other materials as
+well, including the edge/weathering detail".
+
+- `tools/slabs/simplify.py` now simplifies every material whose top is
+  drawn in the 70-sheet set or made from drawn tops (the variants): all
+  700. Each kind (`sheet70.kind`) has its own settings over stone's
+  (`simplify.KIND`):
+  - wood keeps more of its seams (70% of the top, 70% of each seam's
+    length) and of its grain (60%), since a wood's grain is drawn as its
+    seams; with stone's settings it was left a plain orange board;
+  - metal keeps more of its brushing and is calmed less (75% of the
+    lightness spread);
+  - crystal keeps more of its facets, is calmed less (80%) and keeps more
+    of its colour (80%).
+- New step, **glint**, for metal (0.6) and crystal (0.5): the thin bright
+  streaks of brushing and the star flares are taken down (a top-hat of
+  the lightness, 7 px across), so their shine is in broad soft light, not
+  in lines. Stone and wood have none.
+- *call*: the settings were picked on before/after sheets of sample woods,
+  metals and crystals. The first try with stone's settings flattened
+  every wood and metal to one colour.
+- Edge weathering (`sheetpaint.weather`) by kind (`sheetpaint.WEAR`):
+  - stone as before;
+  - wood and metal: no cracks and no moss, the worn rim and the darker
+    lower sides only;
+  - crystal: 70% of stone's cracks, no moss, half the darkening low on the
+    sides.
+  - *call*: only stone grows moss, as in the courtyard; a cracked board or
+    bar read as broken, not worn.
+- Hammers: every material's hammer parts were made again from its new
+  slab (`sheet_derive`, maps only; a hammer whose UVs no longer match its
+  uploaded mesh is skipped). They keep 75% of their paint's own light and
+  shade (`material_look.SHADE_SIMPLE`), as stone's did.
+- *call*: tone. A calmer map has a lower bright end, so the game's dimming
+  (LookTone) would lift it and the calm looks would stand out more, not
+  less. Each look's tone value is held at the one that shows it as bright
+  on average as it was before (`tools/tone_held.json`, read by
+  `tools/tone.py`), unless the measured value is within 0.005 of that.
+  Held this way: 654 of the 699 slab looks and 594 of the 699 hammer
+  looks (stone keeps the values it was given before). LookTone now holds
+  700 slabs and 701 hammers; their bright end runs from 0.083 to 0.928,
+  median 0.631.
+- *call*: no black hammers. The darkest calm slabs (obsidian,
+  titanobsidian, voidwood and nine more) made hammers whose bright end
+  fell to about 0.11, under the floor the Tone spec keeps for hammers
+  (0.15) and darker than the user's earlier ask for lighter blacks
+  everywhere. The look a hammer wears is lifted in linear light, its hue
+  kept, until its bright end is at least 0.09 (`material_look.DARK_FLOOR`;
+  the relief is taken before the lift). The slabs keep their own colour.
+  Twelve hammers' colour maps changed and were uploaded again; the
+  darkest hammer now reads 0.167.
+- The variant materials' new tops ship with this upload: their looks
+  still wore the old procedural paint's maps. As every 70-sheet top, a
+  variant glows only as drawn: its old glow mask is dropped, and its glow
+  colour goes to `SlabAsset.glows` for the round glowing pieces.
+- Uploaded: 2,244 slab maps for 701 looks (the 700 slabs and the nail),
+  the slab block model again (it now carries the nail's two meshes), and
+  2,253 hammer maps for 700 looks. The material cubes were not uploaded
+  (`--no-cubes`); a last pass with no names found nothing left, and the
+  hammer uploader's dry run has 0 to upload. The ids are in `tools/slabs/uploaded.json` and
+  `tools/hammers/uploaded.json`, and in the looks and modules made from
+  them.
+
+### No chips under the edges
+
+Request, with a picture of the oak slab's front edge: "Is the black spots
+below the edge caused by the edge weathering? If so, remove them for all
+textures".
+
+- Yes. The weathering broke small chips out of the top's edge, each with
+  a dark lip where it broke, and on the slab's front these showed as a
+  row of black notches just under the rim.
+- The chips are gone from every painter: the slab weathering
+  (`sheetpaint.weather`), the nail (below) and the material cubes
+  (`tools/slabs/cubepaint.py`, which had chips with a dark rim on every
+  edge). The moss that grew in chips now grows only in cracks.
+- The hammers had no chips of their own.
+- The worn rim (the pale rubbed bevel) and the rest stay.
+- The material cubes were not painted again or uploaded: their maps have
+  not been uploaded yet, and the next cube paint has no chips.
+
+### A textured nail
+
+Request: "Add suitable texture and edge weathering to the nail too based
+on the similar style".
+
+- `tools/slabs/nail.py` models the nail as the bench draws it
+  (StationRenderer's sizes): an octagonal head, square to the bench,
+  on a neck, and a square shank, corner on, tapering to a pyramid point,
+  with a cap for a snapped nail. That is 60 triangles for the head and 14
+  for the shank, every flat facet a chart on one 1024 atlas at 320
+  texels a stud.
+- Its paint, from where each texel is on the nail, so it runs on across
+  the seams:
+  - calm mid-grey steel with broad soft light and dark and a faint grain,
+    nothing that reads as a line;
+  - its convex edges rubbed to bright bare steel: the head's top and rim
+    (where the hammer lands) most, the underside least. The band widens,
+    thins and breaks along each edge, so it is never an even outline;
+  - the top polished at its middle and dented round by blows;
+  - a little warm grime where the head meets the shank, and a few soft
+    round rust spots on the underside and the shank;
+  - a snapped nail's cap is a bright fresh break.
+- *call*: a low metalness (0.25, more where rubbed). A high one mirrored
+  the bright sky and washed the nail out to white.
+- The two meshes go out with the block's FBX as two more MeshParts
+  (NailHead, NailShank), so the server's import fit
+  (`Server.Systems.SlabMeshes`) places them with the block's, as it does
+  the cube. Their look is `ReplicatedStorage.NailLook`
+  (`assets/nail/NailLook.model.json`, written by
+  `tools/slabs/upload.py`).
+- `Client.Controllers.StationRenderer` swaps the part-built nail for
+  clones of the two meshes, each wearing the look, as soon as they are
+  loaded. Until then, or if they never load, the part-built nail stays.
+  `Client.Controllers.TexturePreload` fetches the nail's maps first.
+- The bench's tone (`Client.Controllers.BenchTone`) dims the nail by its
+  own value (`LookTone.nail`, measured by `tools/tone.py`).
+- Uploaded: Nail_Color 72703382096722, Nail_Normal 108881854842924,
+  Nail_Roughness 120600431124632, Nail_Metalness 81416115283120, and the
+  block model again with the nail's two meshes (89155775166022).
+
+### No anvil before the forge
+
+Request: "could you remove the box and anvil here?" (with a picture of the
+anvil on its wooden block in front of the forge).
+
+- `tools/courtyard/build.py` no longer places the stave block, the anvil
+  on it or the small hammer lying on it. The stone working ledge behind
+  them now shows.
+- *call*: the crate to their left and the bucket stay. "The box" read as
+  the wooden block the anvil stood on, the box in the picture.
+- The light was baked again (`tools/courtyard/bake.py --look`: 446179
+  samples, 9 lamps, the bench view as even as before) and the courtyard
+  exported and uploaded again: "Nail Courtyard" 80754241078558. The atlas
+  did not change (137310328726630). `src/shared/CourtyardAsset.luau` and
+  `tools/courtyard/lighting.json` follow.
+- The part-built courtyard (`Server.Systems.Stations`, used until the mesh
+  loads or if it never does) lost its anvil block too.
+- `props.anvil`, `props.stave_block` and `props.hammer` are kept in
+  `tools/courtyard/props.py`, unused.
+
+### One block mesh for every material
+
+Request: "Never mind, no need for the mesh modification of slabs, just a
+single slab mesh with different textures is enough" (after "Remember to
+model details on slab meshes too based on its textures, like mushrooms
+and vines and indents, etc.").
+
+- Every material stays on the one block mesh (`tools/slabs/block.py`:
+  Block, BlockLeft, BlockRight) and differs only by its maps. Its painted
+  relief is in its normal map.
+- *call*: `tools/slabs/relief.py` (carved tops from the height maps,
+  never uploaded) is kept, unused.
+
+### No Profile tab, no subtitles
+
+Asked for: "Remove the profile tab. Remove the subtitles, like "combine 3
+materials to.." and "collected materials used to...""
+
+- The sidebar holds three tabs: Work, Hammer, Materials. It is sized from its
+  tab list, so it stands three tiles tall, still centred on the left edge.
+  The Profile card (src/client/Screens/ProfileCard.luau) is deleted, with its
+  page and its hooks in Menu; State.Tab no longer has "profile". The
+  "profile" icon stays in IconData: the icon atlas uses it as a fallback.
+- The lines under the titles are gone: "Combine 3 materials to make your
+  hammer." on the Hammer tab and "Collected materials used to build your
+  hammer." on the Materials tab.
+- *call*: the select-material popup's line under its title ("Determines
+  Power (depth per hit)." and the like for Handle and Socket) is a subtitle
+  of the same kind, so it is gone too.
+- *call*: the Materials title moves down a little to sit level with the
+  cubes icon beside it, and the popup's title moves down a little to sit
+  between its icon and the close button. The Hammer tab's title stays where
+  it was, level with the hammer's name across the card.
+- Seen in the offline UI renders only.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3195,22 +3373,29 @@ should be ok".
     ahead. Any other material's cube may show its plain colour for a
     moment, the first time it is seen, until its look loads.
 - The mends are judged only in offline pictures, not in Studio.
-  - Only stone is painted and uploaded with its mend. The other
-    materials' mend plans are made but not yet reviewed one by one, so
-    the keep lists are still empty, and those materials are not painted
-    again or uploaded.
-  - Variants (such as candlestone, made from stone's top) still use the
-    unmended tops.
-  - The stone hammer's parts are not made again from the mended slab
-    yet.
-  - The new stone slab maps were still under Roblox review when
-    uploaded.
-- The simpler, weathered stone is a pilot, judged only in offline
-  pictures (the gameplay frame is drawn from the game's numbers, not by
-  Roblox), not in Studio.
-  - Only stone is simplified and weathered; every other slab and hammer
-    is as before. Candlestone, made from stone's top, is not simplified
-    either.
-  - Stone's cube (not shown in the game yet) was not painted again.
-  - Its new slab and hammer maps were still under Roblox review when
-    uploaded.
+  - Every drawn material is now painted from its mended top (the top its
+    simpler one is made from), with its mend plan as made. The plans were
+    not reviewed one by one, so their keep lists are still empty.
+  - Variants (such as candlestone, made from stone's top) are made from
+    the unmended tops.
+- The simpler, weathered materials are judged only in offline pictures
+  (the gameplay frame is drawn from the game's numbers, not by Roblox),
+  not in Studio.
+  - Only sample woods, metals and crystals, and oak's front edge, were
+    looked at closely. The rest of the 700 were painted with their kind's
+    settings without being looked at one by one.
+  - The material cubes were not painted again or uploaded.
+  - No hammer was skipped for UVs that no longer match its mesh: the
+    derive logged no skips or errors over oak and the 18 chunks.
+  - Roblox's review of the new slab and hammer maps was not waited on:
+    some may still be under review.
+- The textured nail has been seen only in offline renders, not in
+  Studio. Untried: the import fit placing its two meshes (the server
+  checks the fit of the whole model, so a nail that lands wrong would
+  show only on the bench), the swap from the part-built nail mid-game,
+  and how bright it shows under the bench's light and tone.
+  - The boss rig's nails are still part-built (bosses are off).
+- The courtyard without its anvil has been seen only in the offline bake,
+  not in Studio.
+- The sidebar without Profile and the pages without subtitles have been
+  seen only in offline UI renders, not in Studio.

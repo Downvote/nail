@@ -20,6 +20,9 @@
       },
       "CubeLooks": {
         "$path": "assets/cubes"
+      },
+      "NailLook": {
+        "$path": "assets/nail/NailLook.model.json"
       }
     },
     "ServerScriptService": {
