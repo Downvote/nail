@@ -22,6 +22,7 @@ local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
 local Boss = require(Shared.Logic.Boss)
+local PaintWait = require(Shared.Logic.PaintWait)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
 local SlabSkin = require(Shared.SlabSkin)
@@ -129,6 +130,11 @@ local SPLIT_UP = { 13, 18 } -- and up
 local SPLIT_TOWARD = { -1, 2 } -- and toward the camera (no faster, so they stay behind the drawn-back hammer, CLEAR_MARGIN)
 local SPLIT_SPIN = { 7, 12 } -- rad/s it tips over, broken end up
 local NEXT_BLOCK_DELAY = 0.3 -- after the split
+-- On your own bench the block there when you join, and each new hammer, wait
+-- unseen for their paint (Client.Controllers.TexturePreload) at most this
+-- long: drawn before its images are in, a painted part shows bare white,
+-- and under the yard's light on the bench (BenchTone's gain) that blooms.
+local PAINT_WAIT = 10
 local DROP_HEIGHT = 6
 local DROP_GRAVITY = 90 -- studs/s²: a quick fall that speeds up all the way down
 local DROP_HOPS = { 0.16, 0.045 } -- the little bounces after it lands, in studs
@@ -348,6 +354,12 @@ type View = {
 	sparkles: Sparkles?, -- the Perfect sparkle (built on the first Perfect)
 	hammer: HammerModel.Built?,
 	hammerKey: string,
+	-- your own bench's next hammer, built but unseen until its paint is in
+	-- (the one before it stays meanwhile)
+	nextHammer: HammerModel.Built?,
+	nextLooks: { string }, -- the slab looks it wears (Client.HammerModel's basic hammer)
+	nextFinal: boolean, -- false while it is a stand-in for the basic hammer
+	nextUntil: number, -- when it shows all the same
 	smear: Smear?,
 	faceOffset: number, -- head centre to striking face
 	slam: Slam?,
@@ -387,6 +399,10 @@ type View = {
 	flushUntil: number,
 	dropStart: number,
 	dropGo: boolean, -- the next block has started to fall (its paint is in, or it can't wait)
+	-- the block there when you joined: whether it has been checked yet, and
+	-- while it waits for its paint, when it drops in all the same (0: not waiting)
+	openingChecked: boolean,
+	openingUntil: number,
 	snapShown: boolean,
 	lostHold: boolean, -- the block standing in is a lost nail's: its stub shows until it splits
 	-- smooth hammer jumps when the sway is re-timed (a new nail, the bench
@@ -825,19 +841,76 @@ local function buildSmear(view: View, built: HammerModel.Built)
 	view.smear = smear
 end
 
+-- The slab looks a built hammer wears (the basic hammer's parts carry their
+-- material in ToneSlab, Client.HammerModel).
+local function hammerLooks(built: HammerModel.Built): { string }
+	local ids: { string } = {}
+	for _, part in built.parts do
+		local id = part:GetAttribute("ToneSlab")
+		if type(id) == "string" and not table.find(ids, id) then
+			table.insert(ids, id)
+		end
+	end
+	return ids
+end
+
+-- Whether every look in `ids` has its paint in.
+local function painted(ids: { string }): boolean
+	for _, id in ids do
+		if not TexturePreload.ready(id) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Puts `built` on the bench in place of the hammer there.
+local function installHammer(view: View, built: HammerModel.Built)
+	if view.hammer then
+		view.hammer.model:Destroy()
+	end
+	built.model.Parent = view.folder
+	view.hammer = built
+	view.faceOffset = built.faceOffset
+	view.hammerReach = restReach(built)
+	buildSmear(view, built)
+end
+
+local function dropNextHammer(view: View)
+	local pending = view.nextHammer
+	if pending then
+		pending.model:Destroy()
+		view.nextHammer = nil
+	end
+end
+
+-- Your own bench's next hammer goes on once its paint is in and (with the
+-- basic hammer on) it is the basic hammer, or once it has waited PAINT_WAIT.
+local function settleHammer(view: View, now: number)
+	local pending = view.nextHammer
+	if
+		pending
+		and PaintWait.hammerGoes(view.nextFinal, painted(view.nextLooks), now, view.nextUntil)
+	then
+		view.nextHammer = nil
+		installHammer(view, pending)
+	end
+end
+
 local function buildHammer(view: View)
 	local station = view.station
 	local templateId = attr(station, "HammerTemplate", Config.STARTER_HAMMER)
 	local size = HammerModel.sizeOf(templateId)
 	local mine = isMine(station)
-	local key = `{HammerModel.key(templateId, size)}|{mine}`
-	if key == view.hammerKey and view.hammer then
+	local source = HammerModel.key(templateId, size)
+	local key = `{source}|{mine}`
+	if key == view.hammerKey and (view.hammer or view.nextHammer) then
 		return
 	end
 	view.hammerKey = key
-	if view.hammer then
-		view.hammer.model:Destroy()
-	end
+	-- a hammer still waiting keeps its deadline when a newer one replaces it
+	local deadline = if view.nextHammer then view.nextUntil else os.clock() + PAINT_WAIT
+	dropNextHammer(view)
 
 	local built = HammerModel.build(templateId, size, false, mine)
 	local body = built.body
@@ -878,11 +951,17 @@ local function buildHammer(view: View)
 		trail.Parent = built.core
 	end
 
-	built.model.Parent = view.folder
-	view.hammer = built
-	view.faceOffset = built.faceOffset
-	view.hammerReach = restReach(built)
-	buildSmear(view, built)
+	-- on your own bench, it waits unseen for its paint (or, before the basic
+	-- hammer's meshes are here, for them), the hammer before it staying
+	if mine then
+		view.nextHammer = built
+		view.nextLooks = hammerLooks(built)
+		view.nextFinal = not Config.BASIC_HAMMER or string.find(source, "|basic", 1, true) ~= nil
+		view.nextUntil = deadline
+		settleHammer(view, os.clock())
+		return
+	end
+	installHammer(view, built)
 end
 
 -- Hot sparks (steel on steel) and a lit dust puff (whatever the block is made of).
@@ -1158,6 +1237,10 @@ local function addStation(station: Instance)
 		sparkles = nil,
 		hammer = nil,
 		hammerKey = "",
+		nextHammer = nil,
+		nextLooks = {},
+		nextFinal = false,
+		nextUntil = 0,
 		faceOffset = 1.3,
 		slam = nil,
 		lastPhi = REST_PHI,
@@ -1180,6 +1263,8 @@ local function addStation(station: Instance)
 		flushUntil = 0,
 		dropStart = 0,
 		dropGo = false,
+		openingChecked = false,
+		openingUntil = 0,
 		snapShown = false,
 		lostHold = false,
 		swayKey = "",
@@ -1276,6 +1361,7 @@ local function removeStation(station: Instance)
 		Surface.clear(view.boardDecor)
 		Surface.clear(view.baseDecor)
 		view.aura = nil -- its emission boxes live in the folder
+		dropNextHammer(view) -- not in the folder yet
 		view.folder:Destroy()
 		view.fx:Destroy()
 		view.groundFx:Destroy()
@@ -2021,6 +2107,7 @@ local function holdFinishedBlock(view: View, materialId: string)
 	clearHold(view)
 	clearDrop(view) -- a block still dropping in is finished already
 	view.dropStart = 0
+	view.openingUntil = 0
 	view.holdBlock = buildWholeBlock(view, "FinishedBlock", materialId)
 	setBlockShown(view, false)
 end
@@ -2955,6 +3042,25 @@ local function updateView(view: View, now: number, serverNow: number)
 		view.lastLevel = visual.level
 		view.lastMaterial = visual.material
 	end
+	-- The block on your bench when you join was never held back for its
+	-- paint, as each next one is: if its paint isn't in yet it goes unseen
+	-- and drops in once it is, like the next block after a split.
+	if not view.openingChecked and isMine(view.station) then
+		view.openingChecked = true
+		if
+			view.splitAt == 0
+			and view.dropStart == 0
+			and view.blockShown
+			and not TexturePreload.ready(view.lastMaterial)
+		then
+			view.dropStart = now
+			view.dropGo = false
+			view.dropLanded = false
+			view.openingUntil = now + PAINT_WAIT
+			setBlockShown(view, false)
+		end
+	end
+	settleHammer(view, now)
 	refreshDecor(view)
 	refreshAura(view)
 	if view.splitAt > 0 and now >= view.splitAt then
@@ -2977,7 +3083,13 @@ local function updateView(view: View, now: number, serverNow: number)
 		-- On your own bench the next block waits, unseen, for its paint to
 		-- load, for as long as it can still land before the hammer swings.
 		if not view.dropGo and now >= view.dropStart then
-			local latest = now + (visual.swayStart - serverNow) - DROP_TIME
+			-- the block there when you joined waits up to PAINT_WAIT
+			local latest = PaintWait.latestDrop(
+				now,
+				view.openingUntil,
+				visual.swayStart - serverNow,
+				DROP_TIME
+			)
 			if
 				not isMine(view.station)
 				or now >= latest
@@ -2985,6 +3097,7 @@ local function updateView(view: View, now: number, serverNow: number)
 			then
 				view.dropGo = true
 				view.dropStart = now
+				view.openingUntil = 0
 			end
 		end
 		local t = now - view.dropStart

@@ -3384,6 +3384,37 @@ Request: "could the saturation/contrast be toned down abit?"
   the old grade and applies the new one with simple formulas, so it is an
   approximation of what Roblox does.
 
+### Saturation back; fix: the first slab and the hammer glowing white
+
+Request: "bring back the saturation to how it was. however, there seems to
+be a bug where the first material the player encounters when opening the
+game is glowing white, same with the hammer for awhile"
+
+- Saturation is back to 0.4. *call*: Contrast stays at the calmer 0.2,
+  since the request asked only for the saturation.
+- Cause of the glow: a painted part drawn before its images have arrived
+  shows bare white. On the bench, the yard's light draws things about 2.6
+  times brighter than their paint (Config.BENCH_TONE). Painted looks are
+  dimmed to make up for that (Client.Controllers.BenchTone), but a bare
+  white part isn't, and it goes past the bloom threshold (1.7), so it
+  glows. Every later slab was already held back, unseen, until its paint
+  was in (TexturePreload.ready). The slab already on your bench when you
+  join and the bench hammer never were. They glowed until their images
+  finished downloading.
+- The slab on your bench when you join is now held back the same way. If
+  its paint isn't in, it stays unseen (with its nail) and drops in with
+  its dust once the paint is in. *call*: it waits at most 10 s
+  (PAINT_WAIT) and then shows anyway. The later slabs' limit can't apply:
+  the hammer is already swinging when you join, so that limit would have
+  let the slab show at once.
+- A new hammer on your bench is built unseen. It goes on once the looks
+  its parts wear are in. *call*: while the basic hammer's meshes are
+  still on their way, the stand-in design waits as well, so the old part
+  design no longer shows first. On a change of hammer, the previous one
+  stays until the new one is ready. Here too the wait is at most 10 s.
+- Other players' benches are unchanged, as with the later slabs before.
+- The two timing rules are in Shared.Logic.PaintWait, with a spec.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3595,3 +3626,11 @@ Request: "could the saturation/contrast be toned down abit?"
   shows the old design after the meshes load, the cause is something else.
 - The calmer colour grade has not been seen in Studio. The before/after
   picture only approximates Roblox's ColorCorrection.
+- Saturation 0.4 with Contrast 0.2 has not been seen in Studio.
+- The fix for the first slab and the hammer glowing white is untested in
+  Studio: whether a bare painted part blooms, and how long the paint takes
+  to arrive, can't be checked offline. Because of it, the slab on your
+  bench now drops in a moment after you join, even when its paint is
+  already cached. With a slow connection, the hammer can be missing for up
+  to 10 s at join. If anything still glows after its paint is in, the cause
+  is something else.

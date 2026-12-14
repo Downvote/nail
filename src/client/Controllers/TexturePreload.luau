@@ -19,6 +19,8 @@
 -- StationRenderer asks `ready` before the next slab drops in, and holds it
 -- back (as long as it can still land before the hammer swings) until its
 -- images are in and its warm part has been drawn for WARM_SETTLE seconds.
+-- It asks the same of the slab on your bench when you join, and of the
+-- looks a new hammer of yours wears, before showing them.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
