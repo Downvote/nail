@@ -3367,6 +3367,23 @@ block head over round discs on a long plain handle).
 - The nail on the bench had the same weakness: it waited for the folder,
   not for its two meshes. It now waits for NailHead and NailShank too.
 
+### A calmer colour grade
+
+Request: "could the saturation/contrast be toned down abit?"
+
+- *call*: read as the whole game picture, which the screenshot before the
+  request showed (bright orange planks, pink brick). That picture comes
+  from one grade, the ColorCorrection effect in Lighting
+  (default.project.json). The menus are not graded, so they don't change.
+- Saturation 0.4 → 0.25 and Contrast 0.35 → 0.2: about half the boost
+  each, so the colours stay warm and lively, only less loud. Brightness
+  and the warm tint are unchanged.
+- The boss arena grade (Client.Controllers.BossArena) still adds on top
+  of this one in a boss fight. Boss fights are switched off.
+- Review: the last screenshot regraded offline, before and after. It undoes
+  the old grade and applies the new one with simple formulas, so it is an
+  approximation of what Roblox does.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3576,3 +3593,5 @@ block head over round discs on a long plain handle).
 - The fix for the bench keeping the old hammer is untested in Studio: the
   timing it guards against can't be reproduced offline. If the bench still
   shows the old design after the meshes load, the cause is something else.
+- The calmer colour grade has not been seen in Studio. The before/after
+  picture only approximates Roblox's ColorCorrection.

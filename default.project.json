@@ -81,8 +81,8 @@
         "$className": "ColorCorrectionEffect",
         "$properties": {
           "Brightness": 0,
-          "Contrast": 0.35,
-          "Saturation": 0.4,
+          "Contrast": 0.2,
+          "Saturation": 0.25,
           "TintColor": [1, 0.98, 0.94]
         }
       },
