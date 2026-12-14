@@ -3640,6 +3640,24 @@ Specs
 - BenchPotions: the run with Haste, Overdrive, Sledge, Steady Hand,
   Fortune, Instant Drive and a retry.
 
+### Material cubes show their painted textures
+
+> "alot of the material textures dont show up in the cubes"
+
+- Cause: a menu cube shows its material's painted maps only when that
+  material has a cube look (a SurfaceAppearance in
+  ReplicatedStorage.CubeLooks, or a colour map in Shared.CubeAsset).
+  Only one material had one, so the rest fell back to a plain cube in
+  the material's colour and Roblox material (Forge.cubeModel).
+- Fix: every material's cube maps (tools/slabs/cubepaint.py: colour,
+  normal and roughness, plus metalness for the 143 metals, cut from its
+  slab with worn edges) are uploaded: 700 cube looks, 2,243 maps in all. `assets/cubes` now holds 700
+  SurfaceAppearances, `CubeAsset.colorMaps` a colour map for each (worn
+  as a plain texture if a look is missing), and `LookMaps` lists them
+  for preloading.
+- *call*: the plain cube stays as the fallback, for a material added
+  later before its cube is painted.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3891,3 +3909,6 @@ Specs
 - Retry prompts are let go when Roblox reports the prompt closed
   (PromptProductPurchaseFinished on the server); untested. If that never
   fires, the nail is held for two minutes at most.
+- Cube textures: Roblox still had the new cube maps in review when the
+  upload finished. A cube can show blank or plain until its maps pass.
+  Not yet checked in Studio.
