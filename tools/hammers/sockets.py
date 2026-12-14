@@ -13,11 +13,11 @@ model of the sheet hammer the socket material's hammer was made from
             handle's axis and thickness there, and how far the handle
             reaches up inside its own head. Handles that reach far up get a
             trimmed copy, so they don't poke out of a smaller head.
-  build     takes the 39 sheet hammers' sockets from their Meshy models
-            (sheet_remesh.socket_parts: where Meshy painted gold or dark, a
-            metal fitting; where it painted the handle's colours, a core,
-            which wears the socket material's slab look; its round gems,
-            lit in it), UV-maps them, bakes ambient occlusion and edge wear into the
+  build     takes the sheet hammers' sockets from their Meshy models
+            (sheet_remesh.socket_parts: most of the cup a core, which wears
+            the socket material's slab look; a metal fitting only where
+            Meshy painted gold or dark on its rims, ledges and gem settings;
+            its round gems, lit in it), UV-maps them, bakes ambient occlusion and edge wear into the
             fitting's maps (a colour map per metal tier, made lighter and a
             little calmer and its blacks lifted, tools/maps/style.py,
             levels.py; shared normal, roughness and metalness), writes out/sockets.fbx and

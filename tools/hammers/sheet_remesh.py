@@ -68,6 +68,45 @@ SOCKET_REACH = 0.62  # studs from the handle's line: further out, what hangs the
 CUTAWAY: dict[str, list[dict]] = {}
 PRESS: dict[str, list[dict]] = {}
 PARTS: dict = {}
+
+
+def _shadow_parts(m) -> None:
+    """Meshy cut the shadow hammer's slash right through its head (a hole
+    with shards in it): a block fills it a little below the head's front
+    and back, so the slash reads as a groove with its violet shards in it,
+    as on the sheet."""
+    x0, x1, y, z0, z1 = -0.56, 0.5, 0.6, -0.32, 0.42
+    c = np.array([[x, sy * y, z] for x in (x0, x1) for sy in (-1, 1) for z in (z0, z1)])
+    mid = c.mean(0)
+    for ax in range(3):
+        for side in (0, 1):
+            q = c[np.isclose(c[:, ax], (c[:, ax].min(), c[:, ax].max())[side])]
+            o = q.mean(0)
+            ang = np.arctan2(*(np.delete(q - o, ax, 1).T))
+            kit._face(m, q[np.argsort(ang)], mid, tag(HEAD))
+
+
+PARTS["shadowhammer"] = _shadow_parts
+
+
+def _arcane_parts(m) -> None:
+    """The arcane hammer's diamond, which Meshy's paint lost into the head:
+    a raised diamond frame with a small diamond in it on the front and back
+    faces (unlit: it is not round)."""
+    s, w, depth = 0.27, 0.06, 0.03
+    P = np.array([[0.0, s], [s, 0.0], [0.0, -s], [-s, 0.0]])
+    for sy in (1, -1):
+        centre, normal = (0.0, sy * 0.466, 0.02), (0.0, sy, 0.0)
+        for i in range(4):
+            a, b = P[i], P[(i + 1) % 4]
+            d = (b - a) / np.linalg.norm(b - a)
+            a, b = a - d * w / 2, b + d * w / 2
+            q = np.array([-d[1], d[0]]) * w / 2
+            kit.plate(m, centre, normal, [a + q, b + q, b - q, a - q], depth, ACCENT)
+        kit.plate(m, centre, normal, P * 0.3, depth, ACCENT)
+
+
+PARTS["arcanehammer"] = _arcane_parts
 # where the head's underside is, where the width along the handle misjudges it
 CUT: dict[str, float] = {"shadowvoidhammer": 1.17}  # in the frame's first scaling
 
@@ -736,7 +775,12 @@ EXCLUDE: dict[str, tuple[int, ...]] = {"flamehammer": (ACCENT, GEM2, TRIM), "sto
 # the newer sheets' lava, glowing veins and slashes: the head's own stone
 # ("Avoid using these types of streaks everywhere")
 EXCLUDE.update({h: (ACCENT, GEM2, TRIM) for h in ("forgedhammer", "firehammer", "lavahammer", "onyxhammer",
-                                                  "shadowhammer", "trenchhammer")})
+                                                  "trenchhammer")})
+EXCLUDE["shadowhammer"] = (GEM2, TRIM)  # its slash's shards are its (unlit) violet accent
+EXCLUDE["arcanehammer"] = (ACCENT,)  # its accent is the kit's diamond, not Meshy's highlights
+# regions a base's Meshy colours on its handle may not take: the lava
+# hammer's glowing cracks down its shaft are not gold bands
+HANDLE_EXCLUDE: dict[str, tuple[int, ...]] = {"lavahammer": (TRIM,)}
 
 
 def lookups(h: dict, s) -> tuple[np.ndarray, np.ndarray]:
@@ -818,7 +862,7 @@ def layout(base: str, preview: bool) -> dict:
         sel = cls == c
         if not sel.any():
             continue
-        excl = EXCLUDE.get(base, ()) if c == 0 else ()
+        excl = EXCLUDE.get(base, ()) if c == 0 else HANDLE_EXCLUDE.get(base, ()) if c == 1 else ()
         allowed = tuple(r for r in among if r not in excl)
         rc = regions(lab[sel], got["Metal"][sel], got["Rough"][sel], pal, allowed)
         rc = vote(pm[sel], rc, k=k_vote, rounds=2 if c == 0 else 1)
@@ -847,6 +891,8 @@ def layout(base: str, preview: bool) -> dict:
 FIT, CORE, GLOW = 0, 1, 2  # the game's socket parts (sockets.py)
 PART_OF = {TRIM: FIT, DARK: FIT, SHAFT: CORE, GEM: GLOW}
 SOCKET_GEM = 0.004  # stud^2: a gem piece of a socket smaller than this is a speck of the fitting
+RIM = 0.18  # of a socket's height: its top and bottom bands keep their metal
+SETTING = 0.07  # studs round a socket's gem that keep their metal (its setting)
 
 
 def _face_vote(f: np.ndarray, area: np.ndarray, part: np.ndarray, rounds: int = 2) -> np.ndarray:
@@ -924,12 +970,30 @@ def socket_parts(base: str) -> dict:
             ring = rr.std() / max(rr.mean(), 1e-9) < 0.15 and np.ptp(np.arctan2(q[:, 1], q[:, 0])) > 5.0
             if a < SOCKET_GEM or (a < 0.25 * np.pi * reach**2 and not ring):
                 part[gem[fs]] = FIT
+    # "most of it using the material's texture, along with details like in
+    # the hammer reference sheet": the cup is the core (the socket
+    # material's look); metal stays only on its rims (top and bottom), its
+    # ledges and lips, and the settings round its gems
+    T3 = v[f]
+    c = T3.mean(1)
+    nf = np.cross(T3[:, 1] - T3[:, 0], T3[:, 2] - T3[:, 0])
+    nf /= np.maximum(np.linalg.norm(nf, axis=1, keepdims=True), 1e-12)
+    z0, z1 = float(c[:, 2].min()), float(c[:, 2].max())
+    rim = (c[:, 2] < z0 + RIM * (z1 - z0)) | (c[:, 2] > z1 - RIM * (z1 - z0))
+    ledge = np.abs(nf[:, 2]) > 0.7
+    setting = np.zeros(len(f), bool)
+    if (part == GLOW).any():
+        from scipy.spatial import cKDTree
+
+        setting = cKDTree(c[part == GLOW]).query(c, workers=-1)[0] < SETTING
+    part[(part == FIT) & ~(rim | ledge | setting)] = CORE
     return {"p": v[f], "vn": mi.meshy_bake.corner_normals(v, f, 40.0), "part": part, "hr": hr}
 
 
 def make(d: kit.Design, base: str, preview: bool = True, scale=(1.0, 1.0, 1.0)) -> dict:
     """Base `base`'s head (scaled) on its handle, painted with design d's
-    palette: what hammerkit.make returns."""
+    palette (and, for a material's hammer, d.notes["slab"], the material's
+    own look): what hammerkit.make returns."""
     from uvbake import bake
 
     lay = layout(base, preview)
@@ -948,6 +1012,10 @@ def make(d: kit.Design, base: str, preview: bool = True, scale=(1.0, 1.0, 1.0)) 
     s.outline[me] = lay["outline"]
     o = kit.paint(s, d)
     o.emit[me] *= lay["glow"]
+    if d.notes.get("slab"):
+        from material_look import material_look
+
+        material_look(s, o, d, d.notes["slab"])
     maps = finish(s, o)
     rr = region_of(s.tag)
     gem = _fill(s.image(np.isin(rr, [GEM, GEM2]).astype(float)), s.near) > 0.5
@@ -995,9 +1063,9 @@ def review(ids: list[str], path: Path) -> None:
 
 
 def main() -> None:
-    import sheet_hammers as sh
-
     import argparse
+
+    import sheet_hammers as sh
 
     ap = argparse.ArgumentParser(description="review sheets of the sheet hammers with their Meshy heads")
     ap.add_argument("ids", nargs="*")

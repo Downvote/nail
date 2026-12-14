@@ -312,7 +312,7 @@ def design_for(hid: str, info: dict, base_id: str) -> kit.Design:
     d.palette = pal
     d.tint, d.strength = (tuple(float(c) for c in tint), max(float(strength), 1.0)) if lit else ((1.0, 1.0, 1.0), 0.0)
     d.warm = kit.WARM
-    d.notes = {"base": base_id, "scale": scale_of(hid)}
+    d.notes = {"base": base_id, "scale": scale_of(hid), "slab": ALIAS.get(hid, hid)}
     return d
 
 

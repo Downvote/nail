@@ -47,6 +47,16 @@ from paint import Out  # noqa: E402
 LENGTH, DEPTH = 7.92, 3.28  # the block's top (block.SIZE x, z)
 RELIEF = 0.006  # studs: the height a line of full contrast is sunk or raised
 GLOW_FROM = 0.72  # lightness (0..1) where the glow starts...
+# "refine and add more detail to the slab textures so they are readable as
+# that material": the material's own structure from its old recipe (grain
+# and pores, speckle, seams and rivets, cracks, scratches, edge wear),
+# what is finer than DETAIL px of it, laid over the picture as light and
+# dark, relief, roughness and metal; the picture keeps its colours
+DETAIL = 22.0  # px (sigma): the recipe's structure finer than this goes on the picture
+DETAIL_LIGHT = 1.0  # how much of the recipe's light and dark it takes
+DETAIL_COLOUR = 0.35  # and of its colour there (a rust pit's brown, a vein's tint)
+DETAIL_RELIEF = 1.0  # and of its relief
+SOFTEN = 2.0  # px: the picture's crisp contour bands softened a little under the detail
 GLOW_FULL = 0.9  # ...and where it is full
 
 _BY_ID = {v: k for k, v in sheet_cut.match().items()}
@@ -95,6 +105,32 @@ def _view(name: str, own: bool) -> tuple[bool, bool, float, float, float]:
         0.72 + ((h >> 22) % 101) / 101 * 0.18
 
 
+def _low(s, values: np.ndarray, sigma: float) -> np.ndarray:
+    """values (K[, C]) blurred over the texture (sigma px), each chart's
+    gutter first taking its nearest texel so charts do not bleed."""
+    from paint import _fill
+
+    img = _fill(s.image(values), s.near).astype(np.float32)
+    return s.sample(cv2.GaussianBlur(img, (0, 0), sigma)).astype(np.float64)
+
+
+def detail(s, o, albedo: np.ndarray, relief: np.ndarray):
+    """The picture (albedo, relief) with the old recipe's (o) fine
+    structure on it: (albedo, height, rough, metal)."""
+    luma = np.array([0.299, 0.587, 0.114])
+    if SOFTEN > 0:
+        albedo = _low(s, albedo, SOFTEN)
+    L = o.albedo @ luma
+    Ll = _low(s, L, DETAIL)
+    ratio = np.clip(L / np.maximum(Ll, 0.03), 0.35, 1.8) ** DETAIL_LIGHT
+    tint = o.albedo / np.maximum(L, 0.03)[:, None] - _low(s, o.albedo, DETAIL) / np.maximum(Ll, 0.03)[:, None]
+    out = albedo * ratio[:, None] * (1 + DETAIL_COLOUR * np.clip(tint, -0.6, 0.6))
+    height = RELIEF * relief + DETAIL_RELIEF * (o.height - _low(s, o.height, DETAIL))
+    rough = float(np.mean(o.rough)) + (o.rough - _low(s, o.rough, DETAIL))
+    metal = float(np.mean(o.metal)) + (o.metal - _low(s, o.metal, DETAIL))
+    return np.clip(out, 0, 1), height, rough, metal
+
+
 def make(name: str, old):
     """The image recipe for `name`; `old` is its old (procedural) recipe."""
     own = name in _BY_ID
@@ -116,12 +152,13 @@ def make(name: str, old):
         if not own:
             albedo = recolour(albedo, _ITEMS[name].color)
         groove = np.clip(-relief, 0, 1)
-        rough = np.clip(float(np.mean(o.rough)) + 0.12 * groove, 0.05, 1.0)
-        metal = np.clip(float(np.mean(o.metal)) * (1 - 0.4 * groove), 0.0, 1.0)
+        albedo, height, rough, metal = detail(s, o, albedo, relief)
+        rough = np.clip(rough + 0.12 * groove, 0.05, 1.0)
+        metal = np.clip(metal * (1 - 0.4 * groove), 0.0, 1.0)
         emit = None
         if o.emit is not None and o.strength > 0:
             L = albedo @ np.array([0.299, 0.587, 0.114])
             emit = np.clip((L - GLOW_FROM) / (GLOW_FULL - GLOW_FROM), 0, 1)
-        return Out(albedo, RELIEF * relief, rough, metal, emit, o.tint, o.strength)
+        return Out(albedo, height, rough, metal, emit, o.tint, o.strength)
 
     return paint
