@@ -2166,6 +2166,182 @@ Lineup" and "Modular Hammer Asset Reference - Expanded Themes")
   be used. Their prompts stay in the same file. The game keeps its
   current hammers until the sheet hammers are fitted and uploaded.
 
+### Slab textures from the slab sheet
+
+Request: "Use these as new slab textures. Cut them out and refine them,
+fixing imperfections or weird details. Use it as refence for future slab
+matwerials too" (the sheet "Material Slab Textures - Sheet 1/4..4/4",
+kept as `tools/slabs/reference/slab_sheet.png`)
+
+- `tools/slabs/sheet_cut.py` cuts the top of each of the sheet's 200
+  slabs and redraws it at the block top's size (1024 x 424):
+  - **Fit.** The top face's outline is found in each slab's grid cell.
+    Every slab is drawn at the same angle in the same place (the clean
+    fits differ by under 2 px), so an edge that strays more than 3 px
+    from that template is replaced by the template's. That fixed the
+    three that went wrong: obsidian (too dark to find), the oval geode,
+    and a slab whose glow ran into its neighbour.
+  - **Flatten.** The face inside the outline is warped flat, clear of the
+    bevel, from the sheet scaled up four times.
+  - **Refine.** A top on the sheet is only about 60 x 30 px, so it is
+    redrawn the way the sheet paints: flat colour regions with crisp,
+    smooth borders, the broad shading kept, blotches and specks smoothed
+    out, and the sheet's own light across the face taken out.
+  - **Calm the streaks.** Thin lines brighter and more colourful than
+    their surroundings (lava cracks, lit veins) take on the colour around
+    them, so they read as veins and not as glowing cracks. Round bright
+    patches stay. This follows the earlier request: "Avoid using these
+    types of streaks everywhere, including existing hammer and materials
+    and icons".
+- *call*: the sheet's names are matched to ours in
+  `tools/slabs/reference/slab_sheet_match.json`. The sheet's "Ebonywood"
+  is our ebonwood and its "Runstone" is our ruinstone, so all 200 have a
+  slab.
+- The painter (`tools/slabs/paint_slabs.py`) now paints every slab from
+  the sheet (`tools/maps/sheetpaint.py`):
+  - **The 200 on the sheet** each take their own top.
+  - **The 500 added since** (`tools/catalogue2.py`) take their base's top.
+    Each is mirrored, shifted and zoomed by its name so no two look
+    alike, then recoloured to its own colour the way `derived.py`
+    recolours: light and dark kept, hues turned onto the new colour.
+  - **Placement.** The picture lies across the top along the slab, back
+    to front, as the sheet draws it. It carries on down the sides at the
+    same size, mirrored past the edge.
+  - **Height** comes from the picture's fine light and dark: dark lines
+    are sunk a little and light bits raised.
+  - **Roughness and metal** are the old recipe's average, a little rougher
+    and less metal down the dark lines.
+  - **Glow.** Only materials whose old recipe glowed get it. The
+    picture's brightest round bits light up in the old glow colour and
+    strength.
+- *call*: a top painted from the sheet keeps the sheet's colours. Only
+  its blacks are lifted. The levelling, lightening and green-growth
+  calming made for the procedural recipes are not applied, because the
+  sheet's colours are the look asked for.
+- `paint_slabs.py --procedural` still paints the old procedural recipes.
+
+### The basic hammer, without Meshy
+
+Request: "Could you try to make the basic hammer without meshy, following
+the reference?"
+
+- `tools/hammers/basic.py` models the sheet's basic hammer by hand, after
+  its Modular Structure:
+  - **Head (T1 Block):** a chamfered block. Each end is a little bigger,
+    with a big bevel round its flat striking face. A narrow rim sits
+    between each end and the middle.
+  - **Socket (S1 Ring):** a gold cup flaring up under the head, with a
+    tall kite gem set in its front and a ring round its foot.
+  - **Handle (H1 Wrap):** a shaft bound in a diamond lattice. It has two
+    gold bands under the socket and two at the grip, a short plain end
+    and a flared gold foot.
+- It is 976 triangles with 512 px maps, painted the sheet's way:
+  - flat lavender, lighter where it faces up;
+  - a thin light line along every edge, and a warm one along the edges
+    underneath;
+  - dark seams and an inset panel on the middle of the head;
+  - the lattice grooved, with a light lip;
+  - gold lighter on top;
+  - the gem violet and lit.
+- *call*: the gem's facets are thin pieces of the texture, and the
+  "glow only round" check would have put them out one by one. The gem
+  is round as a whole, so it glows whole.
+- *call*: the head is 2.4 x 1.44 x 1.5 studs and the grip 0.48 across.
+  Both are near the largest the game's limits allow (a head of size
+  1.75, a grip up to 0.5 across), so it keeps the sheet's chunky
+  proportions.
+- It is not in the game yet. It was made to compare with the sheet
+  (`tools/hammers/out/basic.png`).
+
+### The sheet hammers, rebuilt by hand like the basic hammer
+
+Requests: "Remember to refine the textures and models to fit roblox. Note
+the way the textures are done at edges and other details so that you can
+keep those detail and weathering when you need to modify them for
+different materials", "Modify them to be low poly, and simplify the
+textures, referring to thw hammer reference sheets", and then "Uss the
+basic hammer you make as a reference as to how the meshy hammer models
+should be remodelled to be simpler and without artifacts, while still
+keeping the details."
+
+- *call*: the Meshy models (39, from the sheets' crops by image-to-3D)
+  are not used. Their scanned meshes were lumpy and their textures
+  smeared at the seams, and cleaning them up kept the artifacts. Each of
+  the 39 is instead built again by hand from the same parts as the basic
+  hammer, with the crop beside it as the guide. The Meshy files stay in
+  `tools/hammers/meshy_img/` (gitignored), for reference only.
+- `tools/hammers/hammerkit.py` is the basic hammer turned into a kit:
+  - **Heads.** The bevelled block (its proportions, end caps and rims
+    as on the basic hammer), plus a log, a barrel and a rough rock, each
+    on the same stone end where the sheet puts one.
+  - **Ornaments.** Faceted crystals, spikes, bevelled plates, round
+    discs and domed gems, kite gems, flat blades for wings, fins, claws,
+    waves and crescents (bevelled along their outline, so a crescent's
+    hollow stays open), gears, rings, leaves, tubes and mushrooms.
+  - **Socket and handle.** The basic hammer's gold cup with its kite gem
+    (preview only, since the game seats its own socket) and its wrapped
+    handle with gold bands.
+  - **Paint.** The basic hammer's way, per region (head, trim, shaft,
+    accents, gems, dark, ends): flat colour lighter where it faces up, a
+    thin light line along every edge and a warm one underneath, dark
+    seams, the panel on block heads, grain on wood, moss, spots and the
+    handle's lattice. Gems glow whole, as round things. There are no
+    streaks or cracks.
+- `tools/hammers/sheet_hammers.py` builds the 39 from the kit, laid out
+  as the sheet draws them: a stone end on the left, the themed body, gold
+  rims, the ornament on the right or on top. Each is 1,000 to 2,600
+  triangles with 512 px maps. `python3 tools/hammers/sheet_hammers.py`
+  draws each one beside its crop (`tools/hammers/out/sheet_hammers_*.png`).
+- *call*: the sheet's glowing cracks (magma, ember, the lava rocks) are
+  round glowing spots or plain rock instead, after "Avoid using these
+  types of streaks everywhere".
+- `tools/hammers/sheet_derive.py` gives each of the 700 materials one of
+  the 39:
+  - **Which one.** Words in the material's id and name come first (gold →
+    sovereign, coral → tide, oak → thorn). Then its kind, how close its
+    colour is to the base's, and how many materials the base already
+    has, so no base takes too many. Plain woods split between the two
+    log hammers, thorn and vine. A word inside a longer word that means
+    something else doesn't count ("ice" in pumice and solstice, "pine"
+    in spinel, "earth" in hearth). A short pin list keeps a few materials
+    on the base their words would lose them (dark matter on void,
+    nightmare hide and fox-spirit fur on the ghost hammer). `--plan`
+    lists the choice.
+  - **Colour.** The head, ends, shaft and accents are repainted from the
+    material's colour in Lab, keeping the base's light and dark. Metal
+    kinds are shinier, organic ones rougher.
+  - **Shape.** Each material draws its own head proportions (length,
+    height, depth, end size and bevels) from its id. It also draws its
+    own leaf count and spread, log thickness, crystal leans and sizes,
+    and rock lumps, and whether it has spikes or a flower. No two
+    hammers from one base are the same.
+  - **Glow.** A material whose slab glows gets its gems lit in the slab's
+    glow colour (`assets/maps/slabs/slabs.json`). A glowing material on a
+    base with no gem gets a round gem set flush in a gold ring: in both
+    ends of a plain block, and in the back end of a log, rock or barrel
+    (the front is stone). Others stay unlit.
+  - **Export.** It writes the game's hammer meshes and maps
+    (`out/meshy*.fbx`, `out/meshy.json`, `assets/maps/hammers/`), the
+    same files the Meshy import wrote, so `upload.py` and the game take
+    them as before. The handle runs up into the head so the game's
+    socket seats over it.
+- The striking face is the head's own end on every hammer. The game
+  measures the face as the head's furthest point on that side and lowers
+  the head until it touches the nail, so nothing may stick out past it:
+  - sovereign's wings sit on the head's front and back faces, not off its
+    ends (the sheet draws them spreading out to the sides);
+  - the face gems are flat inlays, not domes standing proud;
+  - checked on all 701: only astral's planet ring reaches a little
+    past its head (0.3 studs), and it is round, so it touches the nail
+    first. *call*: kept, since the ring is the hammer.
+- Fix: the head's size round the eye (`body` in `out/meshy.json`, which
+  the game uses for the strike smear and `sockets.py` for where a socket
+  seats) was measured from the head's corners there. A block's big faces
+  cross the eye with no corner near it, so 197 hammers came out far too
+  small, and 43 handles looked as if they stopped short of their heads.
+  `meshy_import.measure` now cuts the head through the eye and measures
+  the cut too. Every handle reaches 0.13 to 1.08 studs into its head.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
