@@ -425,6 +425,18 @@ def split(p, bottom: float):
     return head_share[lab] > 0.5
 
 
+def xsection(P: np.ndarray, x0: float) -> np.ndarray:
+    """Where triangles P (T x 3 x 3) cross the plane x = x0."""
+    pts = []
+    for i, j in ((0, 1), (1, 2), (2, 0)):
+        a, b = P[:, i], P[:, j]
+        m = ((a[:, 0] - x0) * (b[:, 0] - x0) <= 0) & (np.abs(b[:, 0] - a[:, 0]) > 1e-9)
+        if m.any():
+            t = (x0 - a[m, 0]) / (b[m, 0] - a[m, 0])
+            pts.append(a[m] + t[:, None] * (b[m] - a[m]))
+    return np.concatenate(pts) if pts else np.zeros((0, 3))
+
+
 def measure(p, head) -> dict:
     """The head's striking face (its -X end), the face's half width and the
     block round the eye, as hammers.py measures its own."""
@@ -434,6 +446,10 @@ def measure(p, head) -> dict:
     near = q[q[:, 0] <= x0 + 0.15 * (x1 - x0)]
     radius = 0.5 * max(np.ptp(near[:, 1]), np.ptp(near[:, 2]))
     core = q[np.abs(q[:, 0]) <= 0.45 * half]
+    # (a block's big faces can cross the eye with no corner near it, so the
+    # head's cross-sections there count too)
+    cuts = [xsection(p[head], x) for x in np.linspace(-0.45 * half, 0.45 * half, 7)]
+    core = np.concatenate([core] + [c for c in cuts if len(c)])
     if len(core) < 3:
         core = q
     return {
