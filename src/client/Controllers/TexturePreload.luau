@@ -256,7 +256,7 @@ local function material(materialId: string)
 	fetch(slabMaps(materialId))
 	wearSlab(materialId)
 	local template = Hammers.forMaterial(materialId)
-	if template then
+	if template and not Config.BASIC_HAMMER then
 		fetch(hammerMaps(template.id))
 		wearHammer(template.id)
 	end
@@ -296,18 +296,30 @@ local function refresh()
 	local profile = State.profile
 	if profile then
 		local equipped = Hammers.equipped(profile)
-		for _, slot in { equipped.head, equipped.handle } do
-			local mat = Parts.parse(slot)
-			if mat then
-				fetch(hammerMaps(mat.hammer))
-				wearHammer(mat.hammer)
-				fetch(cubeMaps(mat.id)) -- its cube in the Hammer tab
+		if Config.BASIC_HAMMER then
+			-- the basic hammer wears its three materials' slab looks (Client.HammerModel)
+			for _, slot in { equipped.head, equipped.handle, equipped.socket } do
+				local mat = Parts.parse(slot)
+				if mat then
+					fetch(slabMaps(mat.id))
+					wearSlab(mat.id)
+					fetch(cubeMaps(mat.id)) -- its cube in the Hammer tab
+				end
 			end
-		end
-		local socket = Parts.parse(equipped.socket)
-		if socket then
-			fetch(slabMaps(socket.id))
-			fetch(cubeMaps(socket.id))
+		else
+			for _, slot in { equipped.head, equipped.handle } do
+				local mat = Parts.parse(slot)
+				if mat then
+					fetch(hammerMaps(mat.hammer))
+					wearHammer(mat.hammer)
+					fetch(cubeMaps(mat.id)) -- its cube in the Hammer tab
+				end
+			end
+			local socket = Parts.parse(equipped.socket)
+			if socket then
+				fetch(slabMaps(socket.id))
+				fetch(cubeMaps(socket.id))
+			end
 		end
 	end
 	for n, id in openingList do

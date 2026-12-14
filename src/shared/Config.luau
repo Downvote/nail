@@ -32,6 +32,12 @@ Config.SWAY_HALF_WIDTH = 3.2
 Config.NAIL_EXPOSED = 3.4 -- nail length above the surface at depth 0
 Config.NAIL_HEAD_RADIUS = 0.45
 Config.HAMMER_FACE_HALF = 0.9 -- times hammer size
+-- Every hammer is the basic hammer (tools/slabs/basichammer.py), its head,
+-- handle and fittings each wearing its material's slab look
+-- (Client.HammerModel); the per-material hammer meshes (Server.Systems.
+-- HammerMeshes) and the socket meshes (Server.Systems.SocketMeshes) are
+-- not loaded. False draws hammers as before.
+Config.BASIC_HAMMER = true
 Config.PERFECT_HALF = 0.5 -- times the power's window and the nail's (Run.windows)
 Config.GOOD_HALF = 0.95 -- times the power's window and the nail's (Run.windows)
 Config.MAX_TILT = math.rad(35) -- nail tilt at |bend| = 1

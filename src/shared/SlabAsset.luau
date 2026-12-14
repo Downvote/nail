@@ -18,7 +18,7 @@ export type Part = {
 }
 
 return {
-	assetId = 89155775166022,
+	assetId = 121678760322421,
 	size = Vector3.new(7.92, 0.42, 3.28),
 	parts = {
 		{
@@ -56,6 +56,36 @@ return {
 			triangles = 14,
 			min = Vector3.new(-0.282842994, -2.36999989, -0.282842994),
 			max = Vector3.new(0.282842994, 0, 0.282842994),
+		},
+		{
+			name = "HammerHead",
+			triangles = 260,
+			min = Vector3.new(-1.20000005, -0.720000029, -0.75),
+			max = Vector3.new(1.20000005, 0.720000029, 0.75),
+		},
+		{
+			name = "HammerCup",
+			triangles = 256,
+			min = Vector3.new(-0.540000021, -0.540000021, 0.620000005),
+			max = Vector3.new(0.540000021, 0.540000021, 1.20000005),
+		},
+		{
+			name = "HammerShaft",
+			triangles = 72,
+			min = Vector3.new(-0.254999995, -0.254999995, 0.449999988),
+			max = Vector3.new(0.254999995, 0.254999995, 6.36999989),
+		},
+		{
+			name = "HammerCollar",
+			triangles = 144,
+			min = Vector3.new(-0.300000012, -0.300000012, 1.22000003),
+			max = Vector3.new(0.300000012, 0.300000012, 1.5),
+		},
+		{
+			name = "HammerGrip",
+			triangles = 252,
+			min = Vector3.new(-0.305000007, -0.305000007, 5.82999992),
+			max = Vector3.new(0.305000007, 0.305000007, 6.5999999),
 		},
 	} :: { Part },
 	colorMaps = {

@@ -238,8 +238,9 @@ end
 ReplicatedStorage.ChildAdded:Connect(function(child)
 	if child.Name == MESH_FOLDER then
 		watchMeshes(child)
-	elseif child.Name == SOCKET_FOLDER then
-		-- arrives whole (Server.SocketMeshes parents it once filled)
+	elseif child.Name == SOCKET_FOLDER or child.Name == SlabSkin.MESHES then
+		-- arrives whole (Server.SocketMeshes and Server.SlabMeshes parent it
+		-- once filled); the slab meshes bring the basic hammer's
 		HammerModel.LibraryChanged:Fire("*")
 	end
 end)
@@ -1651,11 +1652,14 @@ local function tint(part: BasePart, mutation: Types.MutationDef?)
 		return
 	end
 	local color = Color3.fromHex(mutation.color)
+	local mix = Color3.new(1, 1, 1):Lerp(color, 0.45)
+	-- kept when the bench dims the look (Client.Controllers.BenchTone)
+	part:SetAttribute("ToneTint", mix)
 	local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
 	if appearance then
 		-- SurfaceAppearance.Color multiplies the colour map (newer engines)
 		pcall(function()
-			(appearance :: any).Color = Color3.new(1, 1, 1):Lerp(color, 0.45)
+			(appearance :: any).Color = mix
 		end)
 	end
 	part.Color = part.Color:Lerp(color, 0.45)
@@ -1827,6 +1831,127 @@ local function fromBuild(b: Builder, src: BuildSource)
 end
 
 ---------------------------------------------------------------------------
+-- The basic hammer (Config.BASIC_HAMMER; tools/slabs/basichammer.py): every
+-- hammer is drawn with the same five meshes, which the server loads with
+-- the block's (Server.Systems.SlabMeshes) into ReplicatedStorage[SlabSkin.
+-- MESHES], on the slab's UV layout. Its head wears the head material's
+-- slab look, its shaft the handle material's, and its cup, collar and grip
+-- (the gold of the basic hammer) the socket material's. A hammer that
+-- isn't a build is its material's in all three (Build.fromTemplate). The
+-- head and the cup grow with the hammer; the shaft and the grip keep
+-- their size, and the collar moves down with the cup's foot.
+---------------------------------------------------------------------------
+local BASIC_PARTS = { "HammerHead", "HammerCup", "HammerShaft", "HammerCollar", "HammerGrip" }
+-- at size 1 (basichammer.measure): the striking face's x and half size,
+-- the middle block, and where the cup's foot is
+local BASIC = {
+	face = -1.2,
+	radius = 0.56,
+	body = { x0 = -0.56, x1 = 0.56, hy = 0.6144, hz = 0.64 },
+	cupFoot = 1.2,
+}
+
+type BasicSource = {
+	parts: Types.BuildParts,
+	meshes: { [string]: MeshPart },
+}
+
+local function basicSource(templateId: string): BasicSource?
+	if not Config.BASIC_HAMMER then
+		return nil
+	end
+	local folder = ReplicatedStorage:FindFirstChild(SlabSkin.MESHES)
+	if not folder then
+		return nil
+	end
+	local meshes: { [string]: MeshPart } = {}
+	for _, name in BASIC_PARTS do
+		local part = folder:FindFirstChild(name)
+		if not (part and part:IsA("MeshPart")) then
+			return nil
+		end
+		meshes[name] = part
+	end
+	return { parts = Build.fromId(templateId) or Build.fromTemplate(templateId), meshes = meshes }
+end
+
+-- A part of the basic hammer in a material: its slab look, else its slab
+-- colour map as a plain texture, else the material's own colour.
+local function dress(part: MeshPart, material: Types.MaterialDef?): Look
+	if not material then
+		return PAINTED
+	end
+	-- dimmed on the bench by how bright the slab's paint is (Client.Controllers.BenchTone)
+	part:SetAttribute("ToneSlab", material.id)
+	local slab = SlabSkin.look(material.id)
+	if slab then
+		slab:Clone().Parent = part
+		return PAINTED
+	end
+	local colorMap = SlabAsset.colorMaps[string.match(material.id, "^([^+]+)") or material.id]
+	if colorMap then
+		part.TextureID = colorMap
+		return PAINTED
+	end
+	return {
+		material = materialOf(material.robloxMaterial),
+		color = Color3.fromHex(material.color),
+		transparency = 0,
+	}
+end
+
+local function fromBasic(b: Builder, src: BasicSource)
+	local s = b.s
+	local headMat, headMut = Parts.parse(src.parts.head)
+	local handleMat, handleMut = Parts.parse(src.parts.handle)
+	local socketMat, socketMut = Parts.parse(src.parts.socket)
+	local drop = (s - 1) * BASIC.cupFoot
+
+	local function piece(
+		name: string,
+		material: Types.MaterialDef?,
+		mutation: Types.MutationDef?,
+		grow: number,
+		shift: number,
+		role: Role
+	): BasePart
+		local template = src.meshes[name]
+		local part = template:Clone()
+		for _, child in part:GetChildren() do
+			child:Destroy()
+		end
+		part.Size = template.Size * grow
+		local skin = dress(part, material)
+		local at = template.Position * grow + Vector3.new(0, 0, shift)
+		add(b, part, CFrame.new(at) * template.CFrame.Rotation, skin, role)
+		tint(part, mutation)
+		return part
+	end
+
+	local head = piece("HammerHead", headMat, headMut, s, 0, "face")
+	local cup = piece("HammerCup", socketMat, socketMut, s, 0, "accent")
+	local grip = piece("HammerShaft", handleMat, handleMut, 1, 0, "handle")
+	piece("HammerCollar", socketMat, socketMut, 1, drop, "accent")
+	piece("HammerGrip", socketMat, socketMut, 1, 0, "accent")
+	sparkle(b, head, headMut)
+	sparkle(b, grip, handleMut)
+	sparkle(b, cup, socketMut)
+	materialFx(b, head, headMat)
+	materialFx(b, grip, handleMat)
+	materialFx(b, cup, socketMat)
+
+	b.R = BASIC.radius * s
+	b.faceOffset = -BASIC.face * s
+	b.body = {
+		x0 = BASIC.body.x0 * s,
+		x1 = BASIC.body.x1 * s,
+		hy = BASIC.body.hy * s,
+		hz = BASIC.body.hz * s,
+	}
+	b.core = head
+end
+
+---------------------------------------------------------------------------
 -- Weathering
 ---------------------------------------------------------------------------
 -- How far a part reaches along `direction` from its centre.
@@ -1966,8 +2091,11 @@ end
 -- Building and posing
 ---------------------------------------------------------------------------
 function HammerModel.key(templateId: string, size: number): string
-	local source = if buildSource(templateId)
-		then (if socketPart(`Socket_{SocketMesh.types[1]}_Fit`) then "|built" else "|bare")
+	local source = if basicSource(templateId)
+		then "|basic"
+		elseif buildSource(templateId) then (if socketPart(`Socket_{SocketMesh.types[1]}_Fit`)
+			then "|built"
+			else "|bare")
 		elseif meshSource(templateId) then "|mesh"
 		elseif librarySource(templateId) then "|lib"
 		else ""
@@ -1983,11 +2111,12 @@ function HammerModel.build(
 	preview: boolean?,
 	detailed: boolean?
 ): Built
-	local built = buildSource(templateId)
+	local basic = basicSource(templateId)
+	local built = if basic then nil else buildSource(templateId)
 	local parts = Build.fromId(templateId)
 	local template: HammerTemplate
-	if built then
-		template = Build.template(built.parts)
+	if parts and (basic or built) then
+		template = Build.template(parts)
 	elseif parts then
 		-- the meshes aren't here yet: the head material's own hammer for now
 		local headMat = Parts.parse(parts.head)
@@ -1997,8 +2126,8 @@ function HammerModel.build(
 		template = Config.HAMMER_BY_ID[templateId] or Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
 	end
 	local s = math.clamp(size, 0.5, MAX_SIZE)
-	local mesh = if built then built.head else meshSource(template.id)
-	local source = if mesh then nil else librarySource(template.id)
+	local mesh = if basic then nil elseif built then built.head else meshSource(template.id)
+	local source = if basic or mesh then nil else librarySource(template.id)
 	local model = if source then source:Clone() else Instance.new("Model")
 	model.Name = template.name
 	local b: Builder = {
@@ -2026,7 +2155,10 @@ function HammerModel.build(
 		gripEnd = nil,
 		bandAt = nil,
 	}
-	if built then
+	if basic then
+		fromBasic(b, basic)
+		b.painted = true
+	elseif built then
 		fromBuild(b, built)
 		b.painted = true
 	elseif mesh then
@@ -2043,14 +2175,14 @@ function HammerModel.build(
 			generic(b, template)
 		end
 	end
-	local aura = if built then nil else AURAS[template.id]
+	local aura = if built or basic then nil else AURAS[template.id]
 	if aura then
 		aura(b)
 	end
 	if not source and not b.painted then
 		weather(b)
 	end
-	if not source and not mesh and detailed and not b.preview then
+	if not source and not mesh and not basic and detailed and not b.preview then
 		detail(b)
 	end
 
@@ -2060,12 +2192,16 @@ function HammerModel.build(
 		inst.Parent = core
 	end
 	local cframes = table.create(#b.parts, CFrame.identity)
-	local handleColor = if built
-		then Color3.fromHex((Config.HAMMER_BY_ID[built.handle.id] or template).handleColor)
+	local basicHandle = if basic then Parts.parse(basic.parts.handle) else nil
+	local handleColor = if basicHandle
+		then Color3.fromHex(basicHandle.color)
+		elseif built then Color3.fromHex(
+			(Config.HAMMER_BY_ID[built.handle.id] or template).handleColor
+		)
 		elseif mesh then Color3.fromHex(template.handleColor)
 		else Color3.fromHex("#8A6A4A")
 	for i, part in b.parts do
-		if mesh then
+		if mesh or basic then
 			break
 		end
 		local role = b.roles[i]

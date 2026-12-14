@@ -18,6 +18,7 @@ local AssetService = game:GetService("AssetService")
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local SocketMesh = require(ReplicatedStorage.Shared.SocketMesh)
 local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
@@ -92,6 +93,9 @@ local function prepare(root: Instance, folder: Folder): string?
 end
 
 function SocketMeshes.start()
+	if Config.BASIC_HAMMER then
+		return -- every hammer is the basic hammer, worn in slab looks
+	end
 	if SocketMesh.assetId == 0 then
 		ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, "not uploaded")
 		return

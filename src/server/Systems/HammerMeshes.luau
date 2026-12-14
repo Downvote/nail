@@ -18,6 +18,7 @@ local AssetService = game:GetService("AssetService")
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local HammerMesh = require(ReplicatedStorage.Shared.HammerMesh)
 local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
@@ -128,6 +129,9 @@ local function loadModel(k: number, id: number, folder: Folder): string?
 end
 
 function HammerMeshes.start()
+	if Config.BASIC_HAMMER then
+		return -- every hammer is the basic hammer, worn in slab looks
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER
 	local problems: { string } = {}

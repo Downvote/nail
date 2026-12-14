@@ -3230,6 +3230,52 @@ Asked for: "Center the combine and auto add button"
   pixels narrower, that pair sits that much left of centre.
 - Seen in the offline UI renders only.
 
+### Every hammer is the basic hammer
+
+Asked for: "for the hammers, just use the basic hammer you made yourself for
+all hammers, with material changes only changing the texture of parts of the
+hammer", then "remove the gem for the socket part. instead, the material that
+is equiped in socket changes the gold parts of the orginal hammer model, which
+are the rings at the bottom and the part right below the hammer"
+
+- Every hammer is now drawn with the basic hammer's shape (tools/hammers/
+  basic.py), without its gem, as five meshes (tools/slabs/basichammer.py):
+  the head, the cup under it, the shaft, the two bands under the cup (the
+  collar) and the two bands at the grip with the foot (the grip).
+- The head wears the head material's slab look, the shaft the handle
+  material's, and the cup, collar and grip (the gold parts) the socket
+  material's. A hammer that is not a build wears its own material on all
+  three.
+- *call*: the parts wear the slabs' own looks, the same SurfaceAppearances
+  the blocks wear, rather than new textures painted for each hammer. Their
+  UVs land inside the slab's top face, clear of its weathered rim, at the
+  slab's own density, so a part shows its material at the size the slab
+  does. No new images were uploaded.
+- *call*: how the pattern is laid on. The head is unrolled round its length:
+  its length runs along the slab's (a wood's grain runs along the head), and
+  the front half and the back half mirror each other, so the pattern meets
+  itself along the middle of the top and the bottom with no seam. Each
+  striking face is laid flat on its own. The shaft is unrolled with its grain
+  down the handle and its seam at the back. The cup and the bands are
+  unrolled round, with their seams at the back.
+- The five meshes were uploaded with the block's model (it is now asset
+  121678760322421), so the server loads them with the block (Server.Systems.
+  SlabMeshes) and they need nothing new to load.
+- The head and the cup grow with a hammer's size; the shaft and the grip keep
+  theirs, and the collar moves down with the cup's foot (Client.HammerModel).
+- *call*: Config.BASIC_HAMMER (on) switches this on. While it is on, the
+  per-material hammer meshes and the socket meshes are not loaded at all, so
+  their 700 meshes no longer download, and texture preloading fetches the
+  equipped hammer's three slab looks instead. Until the block's meshes
+  arrive, a hammer shows the older part-built design.
+- On the bench, the parts are dimmed by their slab's measured brightness,
+  as the blocks are (Client.Controllers.BenchTone, ToneSlab). A mutated
+  part's tint now stays on top of that dimming (ToneTint); before, the
+  dimming replaced it.
+- Review render: tools/slabs/out/basichammer.png (offline, not Roblox's
+  renderer), with three builds (pine, balsa, birch; granite, oak, gold;
+  obsidian, birch, asteroid iron).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3424,3 +3470,7 @@ Asked for: "Center the combine and auto add button"
   seen only in offline UI renders, not in Studio.
 - The centred Combine and Auto Add buttons have been seen only in offline UI
   renders, not in Studio.
+- The basic hammer in slab looks has been seen only in offline renders, not in
+  Studio. Whether the importer kept the five new meshes' UVs and turns as
+  exported, and how the slab looks read on them under the bench's light, are
+  untested.
