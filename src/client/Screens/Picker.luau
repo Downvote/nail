@@ -1,15 +1,20 @@
 --!strict
--- The Hammer page's popup for choosing a slot's material, after its
--- reference: the slot's icon, "Select Head Material" and what the slot
--- decides, a close button; your materials as cards on the left (best for
--- the slot first, each with its slab, how many are free and its name in
--- its rarity's colour), and on the right the one tapped: its name and
--- chance, its slab, what it gives in this slot, what it is (or, for a
--- socket, what its ability does) and Select. Select puts it in the draft
--- (the Hammer page's slots); on the draft's own part it reads Remove and
--- empties the slot. The screen behind dims; tapping it closes the popup.
+-- The Hammer page's chooser for a slot's material, after the picker
+-- reference: the slot's icon and "Select Head Material" where the page has
+-- its hammer icon and title, a close button; your materials as cards on
+-- the left (best for the slot first, each with its slab, how many are free
+-- and its name in its rarity's colour), and on the right the one tapped:
+-- its name and chance, its slab, what it gives in this slot, what it is
+-- (or, for a socket, what its ability does) and Select. Select puts it in
+-- the draft (the Hammer page's slots); on the draft's own part it reads
+-- Remove and empties the slot.
 --
--- Built in its own pixels (POP), placed in the middle of the stage.
+-- Not a popup: while it is open it takes the Build sheet's place, on a
+-- sheet of the same look and size, and the Build sheet hides; closing it
+-- (the cross, or Select) brings the Build sheet back.
+--
+-- Built in its own pixels (POP: the size of the place it fills, so cards
+-- and lettering keep their sizes), then moved to that place.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,9 +39,9 @@ local Picker = {}
 local rect = Forge.rect
 local CREAM, PEACH, MUTED, GOLD = Kit.CREAM, Kit.PEACH, Kit.MUTED, Kit.GOLD
 
--- the popup in its own pixels, and where it stands on the stage
-local POP = rect(0, 0, 1140, 626)
-local PLACE = rect(266, 104, 1406, 730)
+-- the chooser in its own pixels (the Hammer page's sheet as it stands on
+-- the stage, 1597 x 762)
+local POP = rect(0, 0, 1597, 762)
 local CARD = rect(0, 0, 165, 200)
 
 local slot: Slot = "head"
@@ -48,6 +53,7 @@ local choose: (slot: Slot, key: string?) -> () = function(_: Slot, _: string?) e
 local refs: { [string]: any } = {}
 local grid: Kit.Grid
 local root: Frame
+local behind: GuiObject? = nil -- the sheet it stands in for while open
 
 -- How many of `key` are free for this slot: what you have (the stash and
 -- the hammer) less what the draft's other slots use.
@@ -80,7 +86,7 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		ZIndex = 2,
 		Parent = scroll,
 	}) :: Frame
-	local body, rim = Kit.raise(holder, 20)
+	local body, rim = Kit.raise(holder, 20, Kit.BUILD)
 	local halo = Forge.halo(body, Kit.SELECT_GLOW, 6, 0.6, 20)
 	halo.Visible = false
 	local slab = Kit.box(body, CARD, 14, 18, 151, 98, { Name = "Slab", ZIndex = 3 })
@@ -151,8 +157,14 @@ end
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
-function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
+function Picker.build(
+	parent: Frame,
+	onChoose: (slot: Slot, key: string?) -> (),
+	place: Forge.Rect,
+	sheetBehind: GuiObject
+)
 	choose = onChoose
+	behind = sheetBehind
 	root = UI.new("Frame", {
 		Name = "Picker",
 		Size = UDim2.fromScale(1, 1),
@@ -161,29 +173,13 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		ZIndex = 50,
 		Parent = parent,
 	}) :: Frame
-	-- the dim over the whole screen; tapping it closes the popup
-	local dim = UI.new("TextButton", {
-		Name = "Dim",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(4, 4),
-		AutoButtonColor = false,
-		BackgroundColor3 = Color3.fromHex("#0C0504"),
-		BackgroundTransparency = 0.4,
-		BorderSizePixel = 0,
-		Text = "",
-		ZIndex = 1,
-		Parent = root,
-	}) :: TextButton
-	dim.Activated:Connect(function()
-		Picker.close()
-	end)
 
-	local sheet = Kit.sheet(root, POP, "materials", 40)
+	local sheet = Kit.sheet(root, POP, "build", 42)
 	sheet.ZIndex = 2
-	refs.icon = Kit.icon("hammer", sheet, POP, 34, 26, 96, 88)
+	-- the slot's icon and the title, where the page has its own
+	refs.icon = Kit.icon("hammer", sheet, POP, 41, 40, 112, 111)
 	refs.title = Forge.display(
-		Forge.box(POP, 112, 28, 900, 80, {
+		Forge.box(POP, 129, 35, 1200, 115, {
 			Name = "Title",
 			Text = "",
 			TextColor3 = CREAM,
@@ -193,7 +189,7 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
 	-- close: a small dark square with a cross
-	local closeRect = rect(1066, 26, 1114, 74)
+	local closeRect = rect(1501, 45, 1561, 105)
 	local close = Forge.pill(
 		Forge.box(POP, closeRect.x0, closeRect.y0, closeRect.x1, closeRect.y1, {
 			Name = "Close",
@@ -203,14 +199,15 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		}),
 		"chip",
 		function()
+			Sounds.play("click", 1.1)
 			Picker.close()
 		end,
-		14
+		16
 	)
-	Kit.icon("close", close, closeRect, 1076, 36, 1104, 64)
+	Kit.icon("close", close, closeRect, 1513, 57, 1549, 93)
 
-	grid = Kit.grid(sheet, POP, rect(22, 118, 746, 604), {
-		columns = 4,
+	grid = Kit.grid(sheet, POP, rect(26, 140, 1094, 728), {
+		columns = 6,
 		cardW = 165,
 		cardH = 200,
 		gapX = 14,
@@ -219,7 +216,7 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		make = makeCard,
 		fill = fillCard,
 	})
-	refs.empty = Kit.word(sheet, POP, 60, 320, 708, 380, {
+	refs.empty = Kit.word(sheet, POP, 80, 404, 1040, 464, {
 		Name = "Empty",
 		Text = "No materials yet: break some at the bench.",
 		TextColor3 = MUTED,
@@ -228,37 +225,37 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		Visible = false,
 		ZIndex = 4,
 	}, 0)
-	Forge.textSize(refs.empty, 28)
+	Forge.textSize(refs.empty, 30)
 
 	-- the tapped material
-	local sideRect = rect(764, 118, 1116, 604)
-	local side = Kit.well(sheet, POP, sideRect, 26, "Side")
+	local sideRect = rect(1112, 140, 1564, 728)
+	local side = Kit.well(sheet, POP, sideRect, 28, "Side")
 	refs.side = side
-	refs.name = Kit.word(side, sideRect, 780, 132, 1100, 176, {
+	refs.name = Kit.word(side, sideRect, 1130, 158, 1546, 208, {
 		Name = "Name",
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 2)
-	refs.rarity = Kit.word(side, sideRect, 780, 178, 1100, 206, {
+	refs.rarity = Kit.word(side, sideRect, 1130, 212, 1546, 244, {
 		Name = "Rarity",
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 1.6)
-	refs.glow = Kit.glow(side, sideRect, rect(850, 206, 1030, 386), CREAM, 0.3, 2)
-	refs.slab = Kit.box(side, sideRect, 794, 214, 1086, 376, { Name = "Slab", ZIndex = 3 })
-	local statRect = rect(782, 384, 1098, 436)
-	local _, stat = Kit.raised(side, sideRect, statRect, 16, "Stat")
-	refs.statIcon = Kit.icon("hammer", stat, statRect, 798, 392, 834, 428)
-	refs.statName = Kit.word(stat, statRect, 846, 394, 970, 426, { Text = "", ZIndex = 4 }, 1.8)
-	refs.statValue = Kit.word(stat, statRect, 960, 393, 1084, 427, {
+	refs.glow = Kit.glow(side, sideRect, rect(1218, 236, 1458, 476), CREAM, 0.3, 2)
+	refs.slab = Kit.box(side, sideRect, 1160, 262, 1516, 450, { Name = "Slab", ZIndex = 3 })
+	local statRect = rect(1136, 466, 1540, 524)
+	local _, stat = Kit.raised(side, sideRect, statRect, 18, "Stat", Kit.BUILD)
+	refs.statIcon = Kit.icon("hammer", stat, statRect, 1154, 476, 1192, 514)
+	refs.statName = Kit.word(stat, statRect, 1206, 478, 1360, 512, { Text = "", ZIndex = 4 }, 1.8)
+	refs.statValue = Kit.word(stat, statRect, 1350, 477, 1522, 513, {
 		Text = "",
 		TextColor3 = GOLD,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 4,
 	}, 1.8)
-	refs.about = Kit.word(side, sideRect, 786, 446, 1094, 534, {
+	refs.about = Kit.word(side, sideRect, 1140, 536, 1536, 642, {
 		Name = "About",
 		Text = "",
 		TextColor3 = PEACH,
@@ -268,8 +265,8 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 		FontFace = Forge.Fonts.soft,
 		ZIndex = 4,
 	}, 0)
-	Forge.textSize(refs.about, 22)
-	local selectAt = rect(796, 544, 1084, 594)
+	Forge.textSize(refs.about, 24)
+	local selectAt = rect(1176, 656, 1500, 712)
 	refs.select, refs.selectIcon, refs.setSelect = Kit.pill(
 		side,
 		sideRect,
@@ -293,15 +290,15 @@ function Picker.build(parent: Frame, onChoose: (slot: Slot, key: string?) -> ())
 			end
 			Picker.close()
 		end,
-		22
+		24
 	)
-	Kit.moveTo(sheet, PLACE)
+	Kit.moveTo(sheet, place)
 end
 
 ---------------------------------------------------------------------------
 -- Showing
 ---------------------------------------------------------------------------
--- Redraws the popup for the slot it is open on.
+-- Redraws the chooser for the slot it is open on.
 function Picker.show()
 	refs.title.Text = `Select {Parts.SLOT_NAMES[slot]} Material`
 	Forge.setIcon(refs.icon, Kit.SLOT_ICON[slot])
@@ -346,13 +343,17 @@ function Picker.show()
 	)
 end
 
--- Opens the popup on `which` slot, for a profile and the page's draft.
+-- Opens the chooser on `which` slot, for a profile and the page's draft,
+-- in the Build sheet's place.
 function Picker.open(which: Slot, profile: Profile, picks: Picks)
 	slot = which
 	draft = picks
 	pool = Build.pool(profile)
 	focused = (draft :: any)[slot]
 	grid.scroll.CanvasPosition = Vector2.zero
+	if behind then
+		behind.Visible = false
+	end
 	root.Visible = true
 	Picker.show()
 end
@@ -366,8 +367,12 @@ function Picker.update(profile: Profile, picks: Picks)
 	end
 end
 
+-- Closes it and brings the Build sheet back.
 function Picker.close()
 	root.Visible = false
+	if behind then
+		behind.Visible = true
+	end
 end
 
 function Picker.isOpen(): boolean

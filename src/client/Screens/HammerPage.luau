@@ -1,13 +1,14 @@
 --!strict
 -- The Hammer page, after the "Build a Hammer" reference (without its
--- Hammers / Build tabs): one sheet, the title and a line under it; on the
--- left the three slots (Head + Handle + Socket) as cards, each with its
--- material's slab and name and under it what it gives, then Combine and
--- Auto Add; on the right, past a divider, the hammer the slots make: its
--- name, stars, a turning preview, Power / Control / Luck, and its ability
--- with what it does.
+-- Hammers / Build tabs): one sheet, the hammer icon and then the title; on
+-- the left the three slots (Head + Handle + Socket) as cards, each with its
+-- material's slab and name and under it what it gives, then a line and
+-- Combine and Auto Add; on the right (no divider) the hammer the slots
+-- make: its name, stars, a turning preview, Power / Control / Luck, and
+-- its ability with what it does.
 --
--- The slots hold a draft: tapping one opens the Picker on it, and Auto Add
+-- The slots hold a draft: tapping one opens the Picker on it (in the
+-- sheet's place, the sheet hiding until it closes), and Auto Add
 -- fills them with the best parts you have (Build.autoPicks). Nothing
 -- changes until Combine, which sends the draft to the server (Build.set):
 -- the hammer's old parts go back into your materials and the draft's come
@@ -238,8 +239,10 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	root = page
 	onChange = changed
 	local sheet = Kit.sheet(page, SHEET, "build", 42)
+	-- the hammer icon, then the title
+	Kit.icon("hammer", sheet, SHEET, 206, 172, 272, 238)
 	Forge.display(
-		Forge.box(SHEET, 206, 168, 760, 242, {
+		Forge.box(SHEET, 288, 168, 842, 242, {
 			Name = "Title",
 			Text = "Build a Hammer",
 			TextColor3 = CREAM,
@@ -248,7 +251,6 @@ function HammerPage.build(page: Frame, changed: () -> ())
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
-	Kit.line(sheet, SHEET, 995, 208, 998, 772, LINE)
 
 	for _, slot in Parts.SLOTS do
 		buildSlot(sheet, slot)
@@ -306,7 +308,7 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	Forge.recolorIcon(refs.autoIcon, Forge.ICON_GOLD)
 	buildHammer(sheet)
 	Kit.moveTo(sheet, PLACE)
-	Picker.build(page, choose)
+	Picker.build(page, choose, PLACE, sheet)
 end
 
 ---------------------------------------------------------------------------
@@ -396,9 +398,10 @@ function HammerPage.opened()
 	Picker.close()
 end
 
--- Turns the preview while the page shows.
+-- Turns the preview while the page shows (and the Picker isn't in its
+-- place).
 function HammerPage.frame(t: number)
-	Forge.turn(shown, root ~= nil and root.Visible, t, 0.6, 0.6)
+	Forge.turn(shown, root ~= nil and root.Visible and not Picker.isOpen(), t, 0.6, 0.6)
 end
 
 return HammerPage

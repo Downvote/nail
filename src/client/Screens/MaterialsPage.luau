@@ -1,12 +1,13 @@
 --!strict
 -- The Materials page, after its reference: one big sheet with a peach rim.
--- Along the top, the title with a sprig and the cubes, a rule, and how
+-- Along the top, the cubes and the title (from the sheet's left, no
+-- sprig), a rule, and how
 -- many kinds you have; under it the filter pills (All, Head, Handle,
 -- Socket: the slot a material is best in, all-rounders in every one) and a
 -- search box. On the left your materials, rarest first, as raised cards:
 -- the slab, the name, its chance, how many you hold and what it gives in
--- its best slot. On the right the one picked: its slab over a diamond in
--- its rarity's colour, its name and chance, its best slot and specialty,
+-- its best slot. On the right the one picked: its slab in a soft round
+-- glow of its rarity's colour (as a picked card's), its name and chance, its best slot and specialty,
 -- its main stat, its ability with what it does, and what it gives in the
 -- other two slots.
 --
@@ -93,10 +94,9 @@ end
 -- The header, the filters and the search box
 ---------------------------------------------------------------------------
 local function buildHeader(sheet: Frame)
-	Kit.icon("sprig", sheet, SHEET, 70, 80, 114, 124, Color3.fromHex("#7E5751"))
-	Kit.icon("cubes", sheet, SHEET, 136, 50, 216, 128, Color3.fromHex("#FFF3E8"))
+	Kit.icon("cubes", sheet, SHEET, 70, 50, 150, 128, Color3.fromHex("#FFF3E8"))
 	Forge.display(
-		Forge.box(SHEET, 242, 57, 560, 121, {
+		Forge.box(SHEET, 176, 57, 494, 121, {
 			Name = "Title",
 			Text = "Materials",
 			TextColor3 = CREAM,
@@ -316,18 +316,9 @@ local function buildDetail(sheet: Frame)
 	local _, panel = Kit.raised(sheet, SHEET, DETAIL, 34, "Detail", Kit.PANEL)
 	local R = DETAIL
 	refs.detail = panel
-	-- the slab over a rounded diamond of its rarity's colour, softly lit
-	refs.diamondGlow = Kit.glow(panel, R, rect(1068, 178, 1258, 368), CREAM, 0.32, 3)
-	local diamond = Kit.box(panel, R, 1110, 219, 1216, 325, {
-		Name = "Diamond",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.15,
-		Rotation = 45,
-		ZIndex = 4,
-	})
-	Forge.corner(diamond, 18)
-	refs.diamond = diamond
-	refs.diamondRim = Forge.stroke(diamond, Color3.new(1, 1, 1), 2.5, 0.2)
+	-- the slab in a soft round glow of its rarity's colour, as a picked
+	-- card's (the glow wraps the slab as the card's wraps its slab)
+	refs.slabGlow = Kit.glow(panel, R, rect(1034, 156, 1292, 384), CREAM, 0.5, 3)
 	refs.slab = Kit.box(panel, R, 1052, 186, 1274, 354, { Name = "Slab", ZIndex = 5 })
 
 	refs.name = Kit.word(panel, R, 1283, 176, 1608, 232, {
@@ -443,8 +434,7 @@ local function buildDetail(sheet: Frame)
 	Forge.textSize(refs.empty, 28)
 end
 
-local SHOWN_WITH_ONE =
-	{ "diamondGlow", "diamond", "rarity", "slotTag", "specialtyTag", "statBox", "abilityBox" }
+local SHOWN_WITH_ONE = { "slabGlow", "rarity", "slotTag", "specialtyTag", "statBox", "abilityBox" }
 
 local function showDetail()
 	local key = selected
@@ -466,9 +456,7 @@ local function showDetail()
 	local rarityId = Kit.rarity(key)
 	local tone = Kit.rarityText(key)
 	local dark = Color3.fromHex("#2A1512")
-	refs.diamondGlow.BackgroundColor3 = tone
-	refs.diamond.BackgroundColor3 = tone:Lerp(dark, 0.62)
-	refs.diamondRim.Color = tone:Lerp(dark, 0.35)
+	refs.slabGlow.BackgroundColor3 = tone
 	Kit.slab(refs.slab, key, 1.32)
 
 	refs.name.Text = Parts.name(key)

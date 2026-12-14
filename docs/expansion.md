@@ -3276,6 +3276,44 @@ are the rings at the bottom and the part right below the hammer"
   renderer), with three builds (pine, balsa, birch; granite, oak, gold;
   obsidian, birch, asteroid iron).
 
+### The picker fills the Build page; Materials header and glow
+
+Request: "this pop up shouldnt be a popup, it should replace and fill the
+build a hammer UI tab behind it while it is open instead. also, for the
+build a hammer tab, put the hammer icon to the left of the  Build a Hammer
+title. also, remove the seperator line between the ingredients and the
+hammer".
+
+Request: "for materials, remove the leaves icon behind it and flush the
+title to where the leaves icon is. also, remove the diamond behind each
+material, make it a glow instead like when it is being selected in the
+smaller icons".
+
+- The material picker (Client.Screens.Picker) is no longer a popup. There
+  is no dim behind it. While it is open it takes the Build sheet's place
+  and the Build sheet hides. Closing it (the cross, or Select / Remove)
+  brings the Build sheet back, and so does opening the Hammer tab again.
+- *call*: the picker's sheet has the Build sheet's look, size and corners,
+  so it reads as the same page changing. Its slot icon and "Select Head
+  Material" sit where the page has its hammer icon and title.
+- *call*: it is built at the size it is shown, so cards, lettering and
+  rims keep their sizes. The extra width gives the grid six columns
+  instead of four (the cards are the same size), and gives the chosen
+  material's side panel more room. The cards and the stat box use the
+  Build page's lighter card look.
+- The Build page has the hammer icon to the left of "Build a Hammer". The
+  line between the slots and the hammer is gone. The line above Combine
+  and Auto Add stays.
+- *call*: the hammer preview stops turning while the picker covers it.
+- Materials: the sprig is gone. The cubes icon and the title moved left, so
+  the icon starts where the sprig was.
+- Materials: the rounded diamond behind the chosen material is gone. In its
+  place is a soft round glow in the material's rarity colour, at the same
+  strength as a picked card's glow. *call*: it wraps the slab in the same
+  proportion as a card's glow wraps the card's slab.
+- Review renders (offline, not Roblox's renderer): the Build page, the
+  picker open on the Head slot, and the Materials tab.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3474,3 +3512,8 @@ are the rings at the bottom and the part right below the hammer"
   Studio. Whether the importer kept the five new meshes' UVs and turns as
   exported, and how the slab looks read on them under the bench's light, are
   untested.
+- The picker in the Build sheet's place and the new Materials glow have
+  been seen only in offline renders, not in Studio. In those renders the
+  longer texts (a material's description, an ability's effect) draw
+  smaller than Roblox draws them, so the space under them in the picker's
+  side panel is not checked.
