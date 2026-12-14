@@ -3207,6 +3207,29 @@ materials to.." and "collected materials used to...""
   it was, level with the hammer's name across the card.
 - Seen in the offline UI renders only.
 
+### Combine and Auto Add centred
+
+Asked for: "Center the combine and auto add button"
+
+- The two buttons as a pair already sat centred under the three slots
+  (reference x 220 to 962, centre 591, the slot row's centre is 591.5), and
+  each sits level between the divider line and the card's bottom edge. What
+  was off was inside each button: the anvil and "Combine" sat about 19
+  reference pixels right of the button's centre, the spark and "Auto Add"
+  about 3 right.
+- Each button's icon and word now move together so the pair is centred in
+  its button (HammerPage: Combine's icon at x 307 to 383 and word at 401 to
+  621, Auto Add's at 764.5 to 806.5 and 820.5 to 942.5). Measured on the
+  offline render, both are within half a pixel of centre across and about
+  2 pixels down.
+- *call*: the sizes stay as drawn. Centring them through the label's own
+  text-icon layout (Forge.textIcon) was tried and dropped: it made both
+  words about a fifth bigger and the spark smaller.
+- *call*: the boxes are placed by hand, on the measure that each word fills
+  its box (both are sized by their width). If Roblox draws a word a few
+  pixels narrower, that pair sits that much left of centre.
+- Seen in the offline UI renders only.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3399,3 +3422,5 @@ materials to.." and "collected materials used to...""
   not in Studio.
 - The sidebar without Profile and the pages without subtitles have been
   seen only in offline UI renders, not in Studio.
+- The centred Combine and Auto Add buttons have been seen only in offline UI
+  renders, not in Studio.

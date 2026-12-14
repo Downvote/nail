@@ -275,8 +275,8 @@ function HammerPage.build(page: Frame, changed: () -> ())
 		end,
 		32,
 		"anvil",
-		rect(326, 716, 402, 780),
-		rect(420, 714, 640, 782)
+		rect(307, 716, 383, 780),
+		rect(401, 714, 621, 782)
 	)
 	refs.auto, refs.autoIcon, refs.setAuto = Kit.pill(
 		sheet,
@@ -300,8 +300,8 @@ function HammerPage.build(page: Frame, changed: () -> ())
 		end,
 		26,
 		"spark4",
-		rect(768, 726, 810, 768),
-		rect(824, 729, 946, 765)
+		rect(764.5, 726, 806.5, 768),
+		rect(820.5, 729, 942.5, 765)
 	)
 	Forge.recolorIcon(refs.autoIcon, Forge.ICON_GOLD)
 	buildHammer(sheet)
