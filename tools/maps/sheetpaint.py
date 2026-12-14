@@ -188,6 +188,7 @@ CHIP_LIGHT, CHIP_LIP = 0.14, 0.42  # a chip's inside paler, its broken lip darke
 CHIP_DEPTH = 0.015  # studs a chip is sunk
 CRACK_SIZE, CRACK_SHARE = 0.5, 0.09  # a few short cracks in from the top's edge: cells across, share that crack
 CRACK_REACH, CRACK_WIDTH = 0.5, 0.013  # studs: how far in a crack runs, how wide it is
+CRACK_WANDER = 0.12  # studs: how far a crack wanders off a straight line ("make the crack pattern less regular")
 CRACK_DARK = 0.4
 GRIME = 0.24  # the sides a little darker toward the bottom, as the courtyard's stones are
 MOSS = "#5C6640"  # a dull olive moss, as in the courtyard's flagstones...
@@ -219,10 +220,14 @@ def weather(s, N, albedo: np.ndarray, height: np.ndarray, rough: np.ndarray):
     albedo = darker(paler(albedo, CHIP_LIGHT * chip), CHIP_LIP * lip)
     height = height - CHIP_DEPTH * chip
     rough = rough + 0.05 * chip
-    # cracks: Worley cell borders, on a few cells, running in from the top's edge
-    d1, d2, ids, _ = N.cells(s.p, CRACK_SIZE)
+    # cracks: borders of a few cells, running in from the top's edge; the
+    # cells pushed about first, so a crack wanders and does not run straight,
+    # and its width comes and goes along it
+    wander = np.stack([N.fbm(s.p * 4.0 + 17.0 * k, 3) for k in (1, 2, 3)], -1)
+    d1, d2, ids, _ = N.cells(s.p + CRACK_WANDER * wander, CRACK_SIZE)
     on = top & (hash01(ids, N.seed + 31) < CRACK_SHARE)
-    line = 1 - smoothstep(0.0, CRACK_WIDTH / CRACK_SIZE, d2 - d1)
+    width = CRACK_WIDTH * np.clip(0.6 + 0.9 * N.fbm(s.p * 14.0 + 5.0, 2), 0.15, 1.4)
+    line = 1 - smoothstep(0.0, width / CRACK_SIZE, d2 - d1)
     reach = CRACK_REACH * (0.4 + 0.6 * hash01(ids, N.seed + 32))
     crack = np.where(on, line * (1 - smoothstep(0.5 * reach, reach, s.edge)), 0.0)
     albedo = darker(albedo, CRACK_DARK * crack)

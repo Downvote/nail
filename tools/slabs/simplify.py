@@ -3,33 +3,48 @@
 
 Request: "It feels like the textures on the slab/hammer are too detailed
 and stands out too much. Could you simplify them to match with the
-textures in the background? Use stone as a pilot for this".
+textures in the background? Use stone as a pilot for this", then "Even
+closer to the style, reduce contrast and make the crack pattern less
+regular", then "a bit too simplified, the middle between the before and
+after should be ok".
 
 The courtyard's textures (tools/courtyard/atlas.png) are painted in big
 calm shapes: each brick or flagstone one soft colour with a gentle fall of
-light across it and a clear edge, no grain, no specks, and not much
-between its lightest and darkest. A simplified top is the drawn top (its
-flaws mended first, mend.top) taken the same way:
+light across it and a clear edge, not much between its lightest and
+darkest, and a few cracks wandering across it. A drawn stone is a net of
+plates of much the same size, every seam between them a dark line: a
+regular net. A simplified top is the drawn top (its flaws mended first,
+mend.top) taken toward the courtyard's, half way:
 
   specks   anything smaller than SPECK px (white dots, grit, pinholes left)
            taken out with a median;
-  shapes   the inside of every drawn shape (a stone's plates, ...) smoothed
-           flat while its edges stay where they are drawn: an
-           edge-preserving filter (SMOOTH px across, kept apart at edges
-           stronger than EDGE);
-  edges    the edges that are left made crisp again (SHARP), as the
-           courtyard's painted edges are;
+  wobble   the picture pushed about by a few px (WOBBLE, over WOBBLE_PX), so
+           the seams do not run dead straight;
+  shapes   the inside of every drawn shape smoothed flat while its edges
+           stay where they are drawn (an edge-preserving filter, SMOOTH px
+           across, kept apart at edges stronger than EDGE), the edges left
+           made crisp again (SHARP); then DETAIL of the drawn grain mixed
+           back in: "the middle between the before and after";
+  seams    the net broken up: the seams stay in irregular patches (KEEP of
+           the top, PATCH px across) and, along each, in lengths (BREAK of
+           it); elsewhere they are filled in (FILL of their depth: a closing
+           of the lightness, the dark valleys narrower than LINE px), and
+           there the plates' own light and dark, finer than BASE px, is
+           kept at FLAT of what was drawn, so the net fades into plain stone
+           and no two stretches of the top have the same net;
   calm     its lightness drawn toward the material's mean (CALM of the
            spread kept) and its colour a little toward its mean colour
            (TINT), so no plate jumps out the way the drawn highlights and
            black gaps do.
 
 The height map is made from the simplified top as from any other
-(sheet70.height), so the normal map shows the plates' bevels and no grain
-either. The features a slab has once (sheet70.ONCE) are kept as drawn.
-The slab painter (tools/maps/sheetpaint.py) uses the simplified top for a
-material in SIMPLE; its hammer parts and cube follow, being made from its
-slab's maps.
+(sheet70.height), softened a little (SOFT px) and kept to RELIEF of its
+depth, RELIEF_FADED of that where the seams were let go: the normal map
+shows the plates and their cracks where they stay, and no even net. The
+features a slab has once (sheet70.ONCE) are kept as drawn. The slab
+painter (tools/maps/sheetpaint.py) uses the simplified top for a material
+in SIMPLE; its hammer parts and cube follow, being made from its slab's
+maps.
 
     python3 tools/slabs/simplify.py [ids]   # tools/slabs/out/simple_<id>.png (before/after, top and relief)
 """
@@ -37,6 +52,7 @@ slab's maps.
 from __future__ import annotations
 
 import sys
+import zlib
 from pathlib import Path
 
 import cv2
@@ -52,16 +68,27 @@ SIMPLE: dict[str, dict[str, float]] = {
     "stone": {},
 }
 SPECK = 3  # px: the median's size, the largest speck it takes out
+WOBBLE, WOBBLE_PX = 2.5, 16  # px: how far the picture is pushed about, and over how far
 SMOOTH = 60.0  # px: how far across a shape the edge-preserving filter smooths
 EDGE = 0.3  # 0..1: an edge at least this strong keeps the two sides apart
 SHARP = 0.8  # how much the edges left are sharpened (unsharp mask)...
 SHARP_PX = 1.6  # ...at this sigma (px)
-CALM = 0.7  # of the lightness spread kept
-TINT = 0.7  # of the colour spread kept
+DETAIL = 0.5  # of the drawn grain mixed back in
+KEEP, PATCH = 0.45, 110  # the share of the top where the seams stay, in patches this many px across...
+BREAK = 0.55  # ...and, along a seam there, the share of its length that stays
+LINE = 7  # px: a seam narrower than this is filled in where it goes...
+FILL = 0.85  # ...this much of its depth
+BASE = 45.0  # px (sigma): where the seams go, the plates' light and dark finer than this...
+FLAT = 0.45  # ...kept at this share of what was drawn
+CALM = 0.6  # of the lightness spread kept
+TINT = 0.65  # of the colour spread kept
+SOFT = 1.0  # px (sigma): the height map softened...
+RELIEF = 0.7  # ...kept to this share of its depth...
+RELIEF_FADED = 0.45  # ...and to this share of that where the seams were let go
 
 OUT = HERE / "out"
 CACHE = sheet70.CACHE
-_TOPS: dict[str, np.ndarray] = {}
+_TOPS: dict[str, tuple[np.ndarray, np.ndarray]] = {}
 
 
 def has(mid: str) -> bool:
@@ -72,18 +99,62 @@ def _setting(mid: str, key: str, default: float) -> float:
     return float(SIMPLE.get(mid, {}).get(key, default))
 
 
-def _simplify(mid: str, img: np.ndarray) -> np.ndarray:
+def _field(shape: tuple[int, int], cell: float, rng: np.random.Generator) -> np.ndarray:
+    """Smooth noise, 0..1, varying over about `cell` px."""
+    H, W = shape
+    c = max(int(round(cell)), 1)
+    grid = rng.random((H // c + 3, W // c + 3)).astype(np.float32)
+    big = cv2.resize(grid, (grid.shape[1] * c, grid.shape[0] * c), interpolation=cv2.INTER_CUBIC)
+    return big[c:c + H, c:c + W]
+
+
+def _smoothstep(a: float, b: float, x: np.ndarray) -> np.ndarray:
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def _simplify(mid: str, img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The simplified top and where its seams stay (0..1), each the same
+    size as img."""
+    H, W = img.shape[:2]
+    px = H / sheet70.DEPTH_PX
+    rng = np.random.default_rng(zlib.crc32(mid.encode()))
     u8 = (np.clip(img, 0, 1) * 255).round().astype(np.uint8)
     u8 = cv2.medianBlur(u8, int(_setting(mid, "speck", SPECK)) | 1)
+    # wobble: the seams do not run dead straight
+    push = _setting(mid, "wobble", WOBBLE) * px
+    dx = (_field((H, W), WOBBLE_PX * px, rng) - 0.5) * 2 * push
+    dy = (_field((H, W), WOBBLE_PX * px, rng) - 0.5) * 2 * push
+    X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+    u8 = cv2.remap(u8, X + dx, Y + dy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    grain = u8.astype(np.float32) / 255
+    # shapes: smoothed flat inside, crisp at their edges, half the grain back
     flat = cv2.edgePreservingFilter(u8, flags=cv2.RECURS_FILTER, sigma_s=_setting(mid, "smooth", SMOOTH),
                                     sigma_r=_setting(mid, "edge", EDGE)).astype(np.float32) / 255
     sharp = _setting(mid, "sharp", SHARP)
-    flat = np.clip(flat + sharp * (flat - cv2.GaussianBlur(flat, (0, 0), SHARP_PX)), 0, 1)
-    lab = cv2.cvtColor(flat, cv2.COLOR_RGB2LAB)
+    flat = np.clip(flat + sharp * (flat - cv2.GaussianBlur(flat, (0, 0), SHARP_PX * px)), 0, 1)
+    detail = _setting(mid, "detail", DETAIL)
+    lab = cv2.cvtColor(detail * grain + (1 - detail) * flat, cv2.COLOR_RGB2LAB)
+    # seams: where they stay, irregular patches and broken lengths
+    keep = _setting(mid, "keep", KEEP)
+    n = 0.65 * _field((H, W), PATCH * px, rng) + 0.35 * _field((H, W), PATCH * px / 4, rng)
+    kept = _smoothstep(1 - keep - 0.08, 1 - keep + 0.08, n)
+    brk = _setting(mid, "break", BREAK)
+    stay = kept * _smoothstep(brk - 0.1, brk + 0.1, _field((H, W), 12 * px, rng))
+    line = int(round(LINE * px)) | 1
+    seam = cv2.morphologyEx(lab[..., 0], cv2.MORPH_BLACKHAT,
+                            cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (line, line)))
+    lab[..., 0] += _setting(mid, "fill", FILL) * seam * (1 - stay)
+    share = _setting(mid, "flat", FLAT) + (1 - _setting(mid, "flat", FLAT)) * kept
+    for c in range(3):
+        base = cv2.GaussianBlur(lab[..., c], (0, 0), BASE * px)
+        lab[..., c] = base + (lab[..., c] - base) * share
+    # calm
     mean = lab.reshape(-1, 3).mean(0)
     lab[..., 0] = mean[0] + _setting(mid, "calm", CALM) * (lab[..., 0] - mean[0])
     lab[..., 1:] = mean[1:] + _setting(mid, "tint", TINT) * (lab[..., 1:] - mean[1:])
-    return np.clip(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB), 0, 1).astype(np.float32)
+    out = np.clip(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB), 0, 1).astype(np.float32)
+    return out, kept.astype(np.float32)
 
 
 def _stamp(mid: str) -> float:
@@ -94,32 +165,44 @@ def _stamp(mid: str) -> float:
                src.stat().st_mtime if src else 0.0, s70.stat().st_mtime if s70.exists() else 0.0)
 
 
-def top(mid: str) -> np.ndarray:
-    """The simplified top, the same size as sheet70.top (the mended top
-    where the material is not simplified). Cached in
-    sheet_cache/simple_<id>.png (16-bit)."""
+def _made(mid: str) -> tuple[np.ndarray, np.ndarray]:
+    """(top, kept), cached in sheet_cache/simple_<id>.png (16-bit colour)
+    and simple_<id>_kept.png (16-bit)."""
     if mid in _TOPS:
         return _TOPS[mid]
-    if not has(mid):
-        return mend.top(mid)
-    path = CACHE / f"simple_{mid}.png"
-    if path.exists() and path.stat().st_mtime > _stamp(mid):
+    path, kpath = CACHE / f"simple_{mid}.png", CACHE / f"simple_{mid}_kept.png"
+    if path.exists() and kpath.exists() and min(path.stat().st_mtime, kpath.stat().st_mtime) > _stamp(mid):
         bgr = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
-        _TOPS[mid] = (bgr[..., ::-1].astype(np.float32) / 65535.0).copy()
+        kept = cv2.imread(str(kpath), cv2.IMREAD_UNCHANGED).astype(np.float32) / 65535.0
+        _TOPS[mid] = ((bgr[..., ::-1].astype(np.float32) / 65535.0).copy(), kept)
         return _TOPS[mid]
     before = mend.top(mid).astype(np.float32)
-    img = _simplify(mid, before)
-    keep = mend._once(mid, img.shape)[..., None]
-    img = (img * (1 - keep) + before * keep).astype(np.float32)
+    img, kept = _simplify(mid, before)
+    once = mend._once(mid, img.shape)
+    img = (img * (1 - once[..., None]) + before * once[..., None]).astype(np.float32)
+    kept = np.maximum(kept, once).astype(np.float32)  # a one-off feature keeps its relief
     CACHE.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(path), (np.clip(img, 0, 1) * 65535).round().astype(np.uint16)[..., ::-1])
-    _TOPS[mid] = img
-    return img
+    cv2.imwrite(str(kpath), (np.clip(kept, 0, 1) * 65535).round().astype(np.uint16))
+    _TOPS[mid] = (img, kept)
+    return _TOPS[mid]
+
+
+def top(mid: str) -> np.ndarray:
+    """The simplified top, the same size as sheet70.top (the mended top
+    where the material is not simplified)."""
+    return _made(mid)[0] if has(mid) else mend.top(mid)
 
 
 def height(mid: str) -> np.ndarray:
-    """The simplified top's height map (0..1), as sheet70.height makes one."""
-    return sheet70.height(mid, top(mid))
+    """The simplified top's height map (0..1): sheet70.height of the top,
+    softened a little and kept low, lower still where the seams were let
+    go."""
+    img, kept = _made(mid)
+    h = cv2.GaussianBlur(sheet70.height(mid, img), (0, 0), SOFT * img.shape[0] / sheet70.DEPTH_PX)
+    low = RELIEF_FADED + (1 - RELIEF_FADED) * kept
+    h = 0.5 + _setting(mid, "relief", RELIEF) * low * (h - float(np.median(h)))
+    return np.clip(h, 0, 1).astype(np.float32)
 
 
 def review(mid: str, path: Path) -> None:

@@ -2984,6 +2984,51 @@ in the bg too".
   the mended top, the simplified top, and both reliefs lit from low on
   the right.
 
+### Stone: lower contrast, a crack net that is not regular, half way back
+
+Requests, after the simpler stone above: "Even closer to the style, reduce
+contrast and make the crack pattern less regular", then, while that was
+under way, "a bit too simplified, the middle between the before and after
+should be ok".
+
+- The drawn stone is a net of plates of much the same size, with a dark
+  seam round each: that even net was the regular crack pattern. In
+  `tools/slabs/simplify.py` the seams now stay only in irregular patches
+  (45% of the top, about a quarter of the top's depth across) and, along
+  each, in broken lengths. Elsewhere they are filled in and the plates'
+  light and dark is kept at 45%, so that stretch reads as plain stone.
+  The picture is also pushed about by a couple of pixels first, so the
+  seams that stay do not run dead straight.
+- Contrast: 60% of the lightness spread is kept (it was 70%) and 65% of
+  the colour spread.
+- *call*: "the middle" is taken as half of the drawn grain mixed back
+  into the smoothed top. A version that went all the way (plates flat,
+  cracks drawn in as thin lines) was the one found too simplified. The
+  lower contrast and the broken net from the first request are kept.
+- The height map follows the same patches: the relief is kept at 70% of
+  its depth where the seams stay and 45% of that where they were let go.
+- The slab's edge cracks (`sheetpaint.weather`) wander: the cells they
+  follow are pushed about by up to 0.12 studs, and their width comes and
+  goes along them.
+- The hammer: a simplified material's hammer keeps 75% of its paint's own
+  light and shade (`material_look.SHADE_SIMPLE`). The base model's handle
+  wrap and the creases between the head's plates stood out as an even net
+  of lines over the calm stone.
+- *call*: tone. A calmer map has a lower bright end, so the game's dimming
+  (LookTone) lifts it. Measured as it is, the hammer would show about a
+  third lighter than the original stone hammer, standing out more, not
+  less. `tools/tone.py` now holds the stone hammer's value (`HELD`) at
+  0.477, the value that shows it as bright on average as before. The
+  slab's measured 0.286 shows it at 104% of its old brightness, so the
+  slab keeps its measured value.
+- Uploaded:
+  - slab: SlabStone_Color 136741537500306, Normal 113271955943948,
+    Roughness 82696654506996;
+  - hammer: MeshyHammer_stone_Color 121839093931493, Normal
+    90999160069853, Roughness 109484676692347.
+  - These replace the ids in the section above. As before, only stone's
+    ids were kept from the regenerated modules.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

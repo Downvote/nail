@@ -3346,9 +3346,9 @@ return {
 			"rbxassetid://87739331405401",
 		},
 		stone = {
-			"rbxassetid://111814264634764",
-			"rbxassetid://86009056306845",
-			"rbxassetid://108525702922157",
+			"rbxassetid://136741537500306",
+			"rbxassetid://113271955943948",
+			"rbxassetid://82696654506996",
 		},
 		stormore = {
 			"rbxassetid://116549673629341",
@@ -7866,9 +7866,9 @@ return {
 			"rbxassetid://120283444066976",
 		},
 		MeshyHammer_stone = {
-			"rbxassetid://139652438424450",
-			"rbxassetid://127574153814056",
-			"rbxassetid://129942404449544",
+			"rbxassetid://121839093931493",
+			"rbxassetid://90999160069853",
+			"rbxassetid://109484676692347",
 			"rbxassetid://106955397430090",
 		},
 		MeshyHammer_stormore = {

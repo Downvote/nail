@@ -635,7 +635,7 @@ return {
 		starwyrmscale = "rbxassetid://107979660125837",
 		steel = "rbxassetid://118099291745335",
 		stillfire = "rbxassetid://108740293718997",
-		stone = "rbxassetid://111814264634764",
+		stone = "rbxassetid://136741537500306",
 		stormore = "rbxassetid://116549673629341",
 		stormrock = "rbxassetid://79384294306636",
 		stormstone = "rbxassetid://118192156116982",

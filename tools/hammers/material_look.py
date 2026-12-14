@@ -26,6 +26,22 @@ SLAB_RHO = 129.6  # its texels per stud
 ZOOM = 1.4  # a hammer stud shows this many studs of the slab (as a socket's core does, sockets.CORE_ZOOM)
 LOOK = {HEAD: 1.0, SHAFT: 1.0, END: 0.6}  # how much of a region is the material's look
 BUMP = 0.012  # studs of relief per unit of the look's fine light and dark
+# a material painted calm, like the courtyard (tools/slabs/simplify.py): its
+# hammer keeps only this share of the paint's light and shade, so the
+# paint's own fine lines (a handle's wrap, the creases between a head's
+# plates) do not stand out as a regular net over the calm stone
+SHADE_SIMPLE = 0.75
+
+
+def _simple(mid: str) -> bool:
+    import sys
+
+    slabs = str(mi.ROOT / "tools" / "slabs")
+    if slabs not in sys.path:
+        sys.path.insert(0, slabs)
+    import simplify
+
+    return simplify.has(mid)
 
 
 def swatch(mid: str, texel: float) -> dict | None:
@@ -121,6 +137,8 @@ def material_look(s, o, d: kit.Design, mid: str) -> None:
             mids[reg == r] = d.palette[r].rgb()[1]
     alb = o.albedo[sel]
     f = np.clip((alb @ luma) / np.maximum(mids[sel] @ luma, 0.04), 0.3, 1.7)
+    if _simple(mid):
+        f = 1 + SHADE_SIMPLE * (f - 1)
     o.albedo[sel] = alb * (1 - k[:, None]) + np.clip(tex * f[:, None], 0, 1) * k[:, None]
     if "Roughness" in sw:
         o.rough[sel] = o.rough[sel] * (1 - k) + _projected(sw["Roughness"], p, n, handle) * k

@@ -18087,28 +18087,28 @@
   "sha256": "7ae20acbbbdfc614e3c7432bd9e0090cb438f40cabad81b2e67f1bc8f92726eb"
  },
  "SlabStone_Color": {
-  "assetId": "111814264634764",
+  "assetId": "136741537500306",
   "creator": {
    "userId": "1318912878"
   },
   "file": "SlabStone_Color.png",
-  "sha256": "d6c87c07c3c07e3653eb6b518289b1e434a7a5b63abed49d71ac5e91cb0ecb30"
+  "sha256": "428505d2fc0cdbbb5dd2c051604d0cf68d0189f91d41eee012c1b2ae4194f5d1"
  },
  "SlabStone_Normal": {
-  "assetId": "86009056306845",
+  "assetId": "113271955943948",
   "creator": {
    "userId": "1318912878"
   },
   "file": "SlabStone_Normal.png",
-  "sha256": "39839b8f1f81aef0681d3e4454d7c5d7f8d65d842ebc11460b820ab393822ddf"
+  "sha256": "6306e4680b24b0919397f754f1f4057ce12a1755e931b26ab9577fb513127e8e"
  },
  "SlabStone_Roughness": {
-  "assetId": "108525702922157",
+  "assetId": "82696654506996",
   "creator": {
    "userId": "1318912878"
   },
   "file": "SlabStone_Roughness.png",
-  "sha256": "aa912837e576cfd9dc6e5e9e9452f15992011c704569d11decb01ea97c9acb80"
+  "sha256": "dc1645159b03e12d9be15e5361e82e64a29c9ffcbfb7dad86cfa30f50e3747ee"
  },
  "SlabStormore_Color": {
   "assetId": "116549673629341",
