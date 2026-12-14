@@ -60,14 +60,16 @@ return function(T)
 			end
 		end)
 
-		it("keeps every levelled slab between dark and near white", function()
+		it("keeps every slab between black and white", function()
 			local low, high = math.huge, 0
 			for _, bright in LookTone.slabs do
 				low, high = math.min(low, bright), math.max(high, bright)
 			end
-			-- no slab is near black (tools/maps/style.py paints black as dark grey)
-			expect(low >= 0.2).toBe(true)
-			expect(high <= 0.72).toBe(true)
+			-- no slab is black or white: the slabs painted from the user's slab
+			-- sheet keep the sheet's colours, dark and pale ones too, only their
+			-- blacks lifted (tools/slabs/paint_slabs.py finish_colour)
+			expect(low >= 0.05).toBe(true)
+			expect(high <= 0.96).toBe(true)
 			-- dark still reads darker than pale
 			expect(high / low > 2).toBe(true)
 		end)
