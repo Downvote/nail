@@ -2133,8 +2133,8 @@ more materials spread out across, until you reach 100 million"
 - Materials added from now on state their own specialty. The counter
   that hands specialties out in turn per family skips them, so the first
   200 keep theirs.
-- The 500 new materials are written but not in the game yet (see Not
-  done).
+- The 500 new materials are in Config and their slabs are uploaded.
+  Their hammers are not in the game yet (see Not done).
 
 ### Hammers from the reference sheets
 
@@ -2264,6 +2264,9 @@ basic hammer you make as a reference as to how the meshy hammer models
 should be remodelled to be simpler and without artifacts, while still
 keeping the details."
 
+- (Superseded: the next section uses the Meshy models after all, at the
+  user's request. The kit below now only builds the parts that replace
+  Meshy's broken details.)
 - *call*: the Meshy models (39, from the sheets' crops by image-to-3D)
   are not used. Their scanned meshes were lumpy and their textures
   smeared at the seams, and cleaning them up kept the artifacts. Each of
@@ -2341,6 +2344,119 @@ keeping the details."
   small, and 43 handles looked as if they stopped short of their heads.
   `meshy_import.measure` now cuts the head through the eye and measures
   the cut too. Every handle reaches 0.13 to 1.08 studs into its head.
+
+### The sheet hammers from Meshy, two more sets, and each material's own look
+
+Requests, in order: "You can use the meshy models, but just fix the
+certain strange parts like gears not looking like gears, and broken
+detailsn etc, then repaint them", "if the results dosent fit with out
+game's hammer specifications, you can edit it to be as such too, as long
+as it still looks like a hammer", "You can use the socket and handle made
+by meshy too", "for the hammers, you changed the shape of the complex
+decor too much", "Drop gearhammer, astral hammer, sandstone hammer,
+steamhammer, industrial hammer. Make another set of hammers with these and
+meshy" (with the sheet "Modular Hammer Collection - Generic Themes"),
+"Even more sets" (with a sheet of 24 material hammers), and "As a rule,
+for each part of the hammer (handle, socket, head), it should have most
+of it using the material's texture, along with details like in the hammer
+reference sheet. Do these in the phase where you are modifying the
+hammers to fit every texture"
+
+- **The Meshy models are used now**, head, handle and socket, which
+  supersedes the hand-built kit hammers of the section above.
+  `tools/hammers/sheet_remesh.py` cleans each one:
+  - it turns the model into hammer space, finds the handle and cuts the
+    head off it;
+  - it mirrors the head front to back, drops loose bits, and cuts away
+    or presses flat the details Meshy broke;
+  - it flattens flat faces and smooths the rest lightly.
+  It keeps the decor's own shapes. Each head's colours are read from
+  Meshy's texture and sorted into the design's regions (head, gold trim,
+  accents, gems, dark, ends), then repainted the kit's way with Meshy's
+  light and shade kept mild. Where a detail could not be kept, a kit part
+  stands in its place.
+- **Dropped**: gear, astral, sandstone, steam and industrial, with their
+  kit parts.
+- **The generic set** (20, from the Generic Themes sheet): classic,
+  rugged, industrial, tribal, nomad, coastal, arctic, toxic, magic,
+  mystic, divine, dark, bone, runic, gilded, ancient, civic, outlaw,
+  military and forged.
+- **The material set** (24, from the second sheet): wood, stone, metal,
+  bronze, iron, silver, gold, crystal, ice, fire, nature, bone, obsidian,
+  aether, shadow, light, arcane, frost, sandstone, lava, abyssal,
+  celestial, void and runic.
+- Both sets went to Meshy as image-to-3D from each hammer's crop of its
+  sheet (smart topology at about 3,000 polygons, PBR at 2K, 15 credits
+  each, 660 in all). The two sheets are kept as
+  `tools/hammers/reference/generic_themes.png` and `material_themes.png`.
+  There are 78 bases now.
+- *call*: names that clash with a base already there are given new ones:
+  Industrial is `rivethammer`, the generic Runic `glyphhammer`, and from
+  the material set Bone is `hornhammer`, Obsidian `onyxhammer`, Frost
+  `rimehammer`, Sandstone `sandhammer`, Abyssal `trenchhammer`, Void
+  `nullhammer` and Runic `runestonehammer`.
+- *call*: the glowing lava, veins and cracks Meshy painted on the forged,
+  fire, lava, obsidian and abyssal heads are painted as the head's own
+  stone, with its crack lines darker. This follows "Avoid using these
+  types of streaks everywhere". The lava hammer's glowing streaks down
+  its handle are shaft, not gold bands.
+- *call*: glow only comes from round things. Coastal's swirl became a
+  round glowing disc. The diamonds and runes on the two runic hammers
+  and the divine hammer are kept but unlit.
+- Fixes to Meshy's broken details:
+  - **Shadow.** Meshy cut its slash right through the head. A block now
+    fills it a little below the faces, so it reads as a groove with its
+    violet shards in it, as on the sheet.
+  - **Arcane.** Its diamond was lost into the head's colour. It is now a
+    raised diamond frame with a small diamond inside, on both faces.
+  - **Runic and civic.** Their glowing end bands and gold blotches were
+    repainted in the stone's own colours.
+- **Each material's own look**, in the derive step that makes the 700
+  hammers (`tools/hammers/material_look.py`):
+  - **Head and handle.** The slab's top face is laid over the head's body
+    and ends (seen from three sides, blended by which way the surface
+    faces) and wrapped round the handle's shaft along its length. It is
+    at the size a socket's core shows it (a stud of hammer shows 1.4
+    studs of slab), under the light and shade the paint gave, with the
+    slab's roughness, metal and a little of its relief. The ends take 60%
+    of it, so they still read as end caps.
+  - **Details.** Gold trims and bands, accents, emblems and gems keep the
+    sheet's colours.
+  - **Socket.** Most of each cup is now its core, which wears the socket
+    material's slab in the game. Metal stays only on the rims (the top
+    and bottom 18% of its height), its ledges and lips, and within 0.07
+    studs of a gem (its setting).
+
+### Slab textures with each material's detail
+
+Request: "Could you refine and add more detail to the slab textures so
+they are readable as that material?"
+
+- The slab tops cut from the sheet are about 60 x 30 px on it, so even
+  redrawn they were flat blobs of colour. Each slab now also takes its
+  material's old procedural recipe (`tools/maps/materials.py` and the
+  family files), and from it the detail finer than about 22 px (0.17
+  studs):
+  - wood grain and pores;
+  - stone speckle and grains;
+  - rust pits and rivets;
+  - hull panels, seams and vents;
+  - fine cracks in bone and meteorite, fossils;
+  - fur strands, coral cells and bubbles;
+  - the recipes' wear along the edges.
+- That detail goes on as light and dark and a little of its colour. It
+  also adds relief to the normal map, and its roughness and metal
+  variation. The sheet picture keeps its colours and its big shapes. Its
+  crisp contour bands are softened by 2 px (`sheetpaint.detail`).
+- Because the hammers wear their slab's top (above), they show the same
+  detail.
+- Paused. Request: "Never mind stop the slab texture work for now".
+  The full repaint was stopped at 89 of 700. *call*: the 91 materials it
+  had changed were painted again the old way, so the maps on disk match
+  the uploaded slabs. The hammers read these maps, so they also see
+  only the uploaded look. The detail pass stays in
+  `tools/maps/sheetpaint.py`, switched off by `DETAIL_ON = False`. Set it
+  to True and run `tools/slabs/paint_slabs.py` to finish it later.
 
 ## Not done / limits
 
@@ -2455,11 +2571,17 @@ keeping the details."
   sizes on a real hammer's head, handle and socket, and their cost with
   many benches in view. The eight sprites were still waiting on Roblox
   moderation when uploaded.
-- The 500 new materials (to 1 in 100M) are written but not in the game:
-  their Config entries, slab paint, slab upload and hammers are still to
-  come. Until then Ethereal and Divine hold only the three bosses moved
-  into them.
-- The 39 reference-sheet hammers were sent to Meshy but are not in the
-  game yet: they still have to be downloaded, fitted to the game's
-  hammer shape and uploaded, and every material's hammer derived from
-  them.
+- The 500 new materials (to 1 in 100M) are in Config and their slabs
+  are uploaded, but their hammers are not: HammerMesh holds 201 of
+  701, so the test "has a head and a handle for every hammer" fails
+  until the sheet hammers are derived and uploaded.
+- The sheet hammers (78 bases from Meshy) and the 700 hammers made from
+  them, and the sockets have been judged only in
+  offline renders, not in Studio. Those renders show a white highlight
+  on top of metal heads (bronze, iron, silver) that Roblox's lighting may
+  not. A slab look on a hammer's head and handle, and the cores taking
+  most of a socket, are untried under the bench's light.
+- The slab detail pass is paused (switched off, not painted or uploaded).
+  In its dry runs it added little to the gems (amethyst, emerald, ice),
+  whose recipes are smooth, and a brick slab showed two brick patterns,
+  the sheet's large one and its recipe's small one.

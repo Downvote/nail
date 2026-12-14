@@ -57,6 +57,9 @@ DETAIL_LIGHT = 1.0  # how much of the recipe's light and dark it takes
 DETAIL_COLOUR = 0.35  # and of its colour there (a rust pit's brown, a vein's tint)
 DETAIL_RELIEF = 1.0  # and of its relief
 SOFTEN = 2.0  # px: the picture's crisp contour bands softened a little under the detail
+# paused by the user ("stop the slab texture work for now"): off, the slabs
+# stay as uploaded; set True to paint the detail above
+DETAIL_ON = False
 GLOW_FULL = 0.9  # ...and where it is full
 
 _BY_ID = {v: k for k, v in sheet_cut.match().items()}
@@ -152,7 +155,10 @@ def make(name: str, old):
         if not own:
             albedo = recolour(albedo, _ITEMS[name].color)
         groove = np.clip(-relief, 0, 1)
-        albedo, height, rough, metal = detail(s, o, albedo, relief)
+        if DETAIL_ON:
+            albedo, height, rough, metal = detail(s, o, albedo, relief)
+        else:
+            height, rough, metal = RELIEF * relief, float(np.mean(o.rough)), float(np.mean(o.metal))
         rough = np.clip(rough + 0.12 * groove, 0.05, 1.0)
         metal = np.clip(metal * (1 - 0.4 * groove), 0.0, 1.0)
         emit = None
