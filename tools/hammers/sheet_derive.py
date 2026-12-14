@@ -70,18 +70,23 @@ ALIAS = {"rusty": "rustyiron"}  # the starter hammer is rusty iron
 # plain wood and the trees it comes from: the sheet's log-headed Nature
 # hammers (thorn and vine) share them, so the woods split between the two
 TREES = ("wood", "timber", "log", "oak", "pine", "birch", "maple", "cedar", "elm", "rowan", "cherry", "palm",
-         "willow")
+         "willow", "balsa")
 
 # a theme word inside a longer word that means something else
-TRAPS = {"pine": ("spinel", "spine"), "spine": ("spinel",), "oak": ("cloak",), "log": ("logic", "astrolog")}
+TRAPS = {"pine": ("spinel", "spine"), "spine": ("spinel",), "oak": ("cloak",), "log": ("logic", "astrolog"),
+         "ice": ("pumice", "solstice"), "earth": ("hearth",)}
+
+# where the words would pick a weaker base than the material wants
+PIN = {"darkmatter": "voidhammer", "nightmarehide": "shadowvoidhammer", "foxspiritfur": "shadowvoidhammer",
+       "starwhalehide": "stellarhammer", "dreamfleece": "oasishammer", "heraldconch": "abyssalhammer"}
 
 THEMES = {
     "flamehammer": (("elemental",), ("flame", "fire", "blaze", "inferno", "pyre", "scorch", "burn", "phoenix",
                                      "heat", "hearth")),
     "frosthammer": (("elemental", "gem"), ("ice", "frost", "snow", "glacier", "frozen", "cryo", "winter", "hail",
-                                           "rime", "chill", "boreal", "aurora")),
+                                           "rime", "chill", "boreal", "aurora", "absolutezero")),
     "stormhammer": (("elemental", "cosmic"), ("storm", "thunder", "lightning", "static", "volt", "spark", "tempest",
-                                              "cloud", "wind", "gale", "sky")),
+                                              "cloud", "wind", "gale", "sky", "zephyr")),
     "vinehammer": (("wood", "organic"), ("vine", "ivy", "jungle", "liana", "creeper", "bamboo", "willow") + TREES),
     "stonebloom": (("stone", "organic"), ("bloom", "flower", "petal", "blossom", "garden", "moss", "lichen",
                                           "lotus", "lily")),
@@ -105,13 +110,13 @@ THEMES = {
     "stellarhammer": (("cosmic",), ("star", "stellar", "nova", "comet", "meteor", "constellation", "quasar")),
     "lunarhammer": (("cosmic", "stone"), ("moon", "lunar", "night", "crescent", "tidal")),
     "solarhammer": (("cosmic", "elemental"), ("sun", "solar", "dawn", "day", "light", "radiant", "noon",
-                                              "helio")),
+                                              "helio", "solstice")),
     "magmahammer": (("elemental", "stone"), ("magma", "lava", "volcan", "molten", "basalt", "brimstone",
-                                             "sulfur")),
+                                             "sulfur", "pumice", "earth", "quake")),
     "obsidianhammer": (("stone", "gem"), ("obsidian", "onyx", "jet", "black", "glass", "flint", "slate")),
     "emberhammer": (("elemental",), ("ember", "cinder", "coal", "char", "smoulder", "soot", "ashen")),
     "oceanichammer": (("elemental", "organic"), ("ocean", "sea", "wave", "water", "aqua", "surf", "rain",
-                                                 "river", "mist")),
+                                                 "river", "mist", "maelstrom", "whirlpool")),
     "tidehammer": (("organic", "elemental"), ("tide", "coral", "reef", "kelp", "sponge", "lagoon")),
     "abyssalhammer": (("organic", "elemental"), ("abyss", "deep", "trench", "leviathan", "shell", "scale",
                                                  "angler", "kraken")),
@@ -133,10 +138,10 @@ THEMES = {
     "grovehammer": (("wood", "organic"), ("grove", "forest", "tree", "leaf", "elder", "sap", "living", "bonsai",
                                           "druid")),
     "sandstonehammer": (("stone",), ("sand", "desert", "dune", "clay", "terracotta", "brick", "sphinx",
-                                     "adobe", "ochre")),
+                                     "adobe", "ochre", "loam")),
     "relichammer": (("stone", "metal", "gem"), ("relic", "ancient", "temple", "ruin", "artifact", "fossil",
                                                 "bone", "tomb", "idol", "tusk")),
-    "oasishammer": (("stone", "organic"), ("oasis", "palm", "mirage", "honey", "amber", "silk", "leather")),
+    "oasishammer": (("stone", "organic"), ("oasis", "palm", "mirage", "honey", "amber", "silk", "leather", "hide", "fur")),
 }
 # bases whose crystals or shards are the material itself
 CRYSTAL = {"frosthammer", "quartzhammer", "prismhammer", "geodehammer", "obsidianhammer", "emberhammer",
@@ -199,7 +204,7 @@ def assign(cat: dict) -> dict[str, str]:
             return ((-60 - 4 * hit) if hit else 0) + (0 if cat[t]["kind"] in kinds else 45) \
                 + 0.35 * float(np.linalg.norm(want - ref[b])) + 30 * max(0.0, uses[b] / share - 0.8)
 
-        b = min(sorted(sh.DESIGNS), key=cost)
+        b = PIN.get(t) or min(sorted(sh.DESIGNS), key=cost)
         uses[b] += 1
         out[t] = b
     return out
