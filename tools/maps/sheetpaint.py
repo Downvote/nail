@@ -23,7 +23,8 @@ The other maps come from the picture and from the material's old recipe:
              less metal down the dark lines;
   glow       only for a material whose old recipe glows: the picture's
              brightest bits, judged round or not by paint.round_glow as
-             every glow is, in the old recipe's colour and strength.
+             every glow is, in the old recipe's colour and strength (not
+             on a 70-sheet top, whose glow is only as drawn).
 """
 
 from __future__ import annotations
@@ -85,15 +86,13 @@ def _picture(k: int) -> tuple[np.ndarray, np.ndarray]:
 @lru_cache(maxsize=8)
 def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
     """A material the 70-sheet set draws: its top (tools/slabs/sheet70.py:
-    the swatch as drawn, fitted to the slab) as colour and its relief,
-    from the picture as for the old sheet's, the blur scaled to its
-    width. (With sheet70.REFINE on, the colour has the painted light on
-    its relief mostly taken out, since the normal map lights it.)"""
+    the swatch as drawn, fitted to the slab) as colour, and its relief
+    (-1..1) from sheet70's height map, which the slab's normal map is
+    baked from. (With sheet70.REFINE on, the colour has the painted light
+    on its relief mostly taken out, since the normal map lights it.)"""
     img = sheet70.top(name).astype(np.float32)
-    L = img @ np.array([0.299, 0.587, 0.114], np.float32)
-    hp = L - cv2.GaussianBlur(L, (0, 0), 9 * img.shape[1] / 256)
     colour = sheet70.albedo(img) if sheet70.REFINE else img
-    return colour, np.tanh(hp / 0.08).astype(np.float32)
+    return colour, (2.0 * sheet70.height(name, img) - 1.0).astype(np.float32)
 
 
 def _reflect(t: np.ndarray) -> np.ndarray:
@@ -175,11 +174,16 @@ def make(name: str, old):
         if DETAIL_ON:
             albedo, height, rough, metal = detail(s, o, albedo, relief)
         else:
-            height, rough, metal = RELIEF * relief, float(np.mean(o.rough)), float(np.mean(o.metal))
+            # the sheet70 height spans its material's DISPLACE studs
+            amp = sheet70.displace(name) / 2 if new else RELIEF
+            height, rough, metal = amp * relief, float(np.mean(o.rough)), float(np.mean(o.metal))
         rough = np.clip(rough + 0.12 * groove, 0.05, 1.0)
         metal = np.clip(metal * (1 - 0.4 * groove), 0.0, 1.0)
         emit = None
-        if o.emit is not None and o.strength > 0:
+        # a 70-sheet top glows only as drawn ("leave the textures as is"):
+        # no glow mask, so paint.round_glow neither darkens its colour nor
+        # leaves round blobs of its glare (diamond's, opal's)
+        if o.emit is not None and o.strength > 0 and not new:
             L = albedo @ np.array([0.299, 0.587, 0.114])
             emit = np.clip((L - GLOW_FROM) / (GLOW_FULL - GLOW_FROM), 0, 1)
         return Out(albedo, height, rough, metal, emit, o.tint, o.strength)

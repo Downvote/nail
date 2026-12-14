@@ -116,6 +116,10 @@ DECOR = {
     # its starbursts with their haze by colour, its leaves by box
     "fireflybark": (lambda L, a, b, h, C: ((L > 45) & (b > 38) & (a > 2)) | (L > 80),
                     ((0.0, 0.0, 0.38, 0.42), (0.85, 0.25, 1.0, 0.62), (0.73, 0.77, 1.0, 1.0))),
+    # its two sprigs of berries and gold leaves
+    "rowanwood": (None, ((0.0, 0.0, 0.42, 0.47), (0.66, 0.45, 1.0, 1.0), (0.42, 0.82, 0.7, 1.0))),
+    # its purple leaves
+    "moonwood": (lambda L, a, b, h, C: (C > 35) & (L > 40) & (b < -20), ()),
 }
 # round glows put back on the finished top, each its own size and
 # brightness (the sheet's were copies of one starburst): material -> count
@@ -131,12 +135,15 @@ ONCE = {
     "aetherium": ((0.22, 0.18, 0.82, 0.85),),
     "runestone": ((0.08, 0.0, 0.92, 1.0),),  # the rune in its ring
     "starstone": ((0.66, 0.12, 0.88, 0.38), (0.38, 0.52, 0.58, 0.78)),  # the two big sparkles
+    "moonwood": ((0.25, 0.7, 0.48, 1.0),),  # the crescent
 }
 # on metal, the broad glare (the brightest GLARE of the face, broadly) is
 # left out of the quilt as well: dividing it out leaves a pale stripe
 # where it had burnt the colour and grain away, which the quilt repeated
 GLARE = 0.18
-GLARE_KEPT = ("plating",)  # metals whose glare is part of the plate (cut out, the plates fall apart)
+# metals whose bright is the pattern, not glare: plating's runs across its
+# plates (cut out, the plates fall apart), clockbrass's is its gears
+GLARE_KEPT = ("plating", "clockbrass")
 # features drawn at the swatch's corners (cast iron's bolts) that belong at
 # the slab's: the plate quilted plain, then each put back at its corner
 CORNERS = ("castiron",)
@@ -144,7 +151,7 @@ DECOR_GROW = 9  # px: a decoration's mask grown to take its drop shadow too
 INSET = {"leather": 0.05}
 # patches the full depth for materials in rows or columns that must stay
 # whole: bamboo's stalks, brick's courses (seams only run across them)
-PATCH_OF = {"bamboo": 1.0, "brick": 1.0, "plating": 1.0}  # more cut off each side: leather's stitched border
+PATCH_OF = {"bamboo": 1.0, "brick": 1.0, "plating": 1.0, "clockbrass": 1.0}  # more cut off each side: leather's stitched border
 CALM = 4.0  # non-local means strength (0..255 scale)
 PATCH = 0.42  # of the top's depth: a quilting patch (smaller when decorations leave no room)
 OVERLAP = 0.35  # of a patch: how much it overlaps those laid before it
@@ -258,7 +265,7 @@ def boxes(path: Path) -> list[tuple[int, int, int, int]]:
         # side strips are long and thin, the frames and the title thinner
         # still). A dark or gappy one (obsidian, pinecone) may be found
         # only in part; the grid makes it whole below
-        if w > W * 0.1 and h > H * 0.14 and 0.95 < w / h < 1.5 and a > 0.9 * w * h:
+        if w > W * 0.1 and h > H * 0.14 and 0.95 < w / h < 2.0 and a > 0.9 * w * h:  # sheet 12's are wider
             good.append((x, y, x + w, y + h))
     # the swatches stand in two rows of five columns: each row's top and
     # bottom, and each column's sides, from the swatches found whole in it
@@ -469,10 +476,12 @@ def _patch_size(deco: np.ndarray, h: int, share: float) -> int:
 
 
 def _fill(out: np.ndarray, have: np.ndarray, src: np.ndarray, deco: np.ndarray, xs, ys, P: int, O: int,
-          rng: np.random.Generator, used: np.ndarray, once: tuple[np.ndarray, ...] = ()) -> None:
+          rng: np.random.Generator, used: np.ndarray, once: tuple[np.ndarray, ...] = (),
+          hold: np.ndarray | None = None) -> None:
     """Patches of src laid at xs x ys (their top left corners) into out
     where have is not yet set, by image quilting (see quilt), `used`
-    counting what of src was taken."""
+    counting what of src was taken. A patch's tone is not eased toward
+    what `hold` (on out, 0..1) marks."""
     held = cv2.matchTemplate(deco, np.ones((P, P), np.float32), cv2.TM_CCORR)
     rows, cols = np.mgrid[0:P, 0:P]
     for y in ys:
@@ -491,8 +500,10 @@ def _fill(out: np.ndarray, have: np.ndarray, src: np.ndarray, deco: np.ndarray, 
             flat = np.argsort(cost, axis=None)[:PICK]
             sy, sx = np.unravel_index(flat[int(rng.integers(0, len(flat)))], cost.shape)
             patch = src[sy:sy + P, sx:sx + P].copy()
-            if n:  # its broad tone eased to what it overlaps, fading into it
+            if n:  # its broad tone eased to what it overlaps (not to a held feature), fading into it
                 k = known.astype(np.float32)
+                if hold is not None:
+                    k = k * (1 - hold[y:y + P, x:x + P])
                 sg = max(2.0, O / 2)
                 diff = cv2.GaussianBlur((tgt - patch) * k[..., None], (0, 0), sg)
                 diff /= np.maximum(cv2.GaussianBlur(k, (0, 0), sg), 1e-3)[..., None]
@@ -572,18 +583,23 @@ def fit(src: np.ndarray, deco: np.ndarray, width: int, seed: int, share: float =
     out[:, c0:c0 + w], have[:, c0:c0 + w] = src, True
     used = np.zeros((h - P + 1, w - P + 1), np.float32)
     ys = _rows(h, P, O)
+    # the swatch's own features (a leaf at its edge) do not tint the tone of
+    # the ends' first patches, which overlap it (that left a smear of leaf)
+    hold = np.zeros((h, width), np.float32)
+    hold[:, c0:c0 + w] = cv2.GaussianBlur(deco.astype(np.float32), (0, 0), 2.0)
 
-    def onward(out, have, src, deco, start, used):
+    def onward(out, have, src, deco, start, used, hold):
         """The columns from `start` on (to the right) filled."""
         first, last = start - O, width - P
         xs = np.linspace(first, last, max(1, int(np.ceil((last - first) / (P - O))) + 1)).round().astype(int)
-        _fill(out, have, src, deco, xs, ys, P, O, rng, used)
+        _fill(out, have, src, deco, xs, ys, P, O, rng, used, hold=hold)
 
-    onward(out, have, src, deco, c0 + w, used)
+    onward(out, have, src, deco, c0 + w, used, hold)
     # the left end: the same, in the picture seen in a mirror, then turned
     # back, so its patches are not mirrored
     fo, fh, fu = out[:, ::-1].copy(), have[:, ::-1].copy(), used[:, ::-1].copy()
-    onward(fo, fh, np.ascontiguousarray(src[:, ::-1]), np.ascontiguousarray(deco[:, ::-1]), width - c0, fu)
+    onward(fo, fh, np.ascontiguousarray(src[:, ::-1]), np.ascontiguousarray(deco[:, ::-1]), width - c0, fu,
+           np.ascontiguousarray(hold[:, ::-1]))
     return fo[:, ::-1].copy()
 
 
@@ -752,6 +768,89 @@ def top(mid: str) -> np.ndarray:
     t = refine(mid)["top"]
     Image.fromarray((t * 255).round().astype(np.uint8)).save(path)
     return t
+
+
+# ---------------------------------------------------------------- relief
+# "Make normal/displacement maps for them all as well for use": a height
+# (displacement) map for each fitted top, and its normal map. A painted
+# texture's hollows (grain, pores, cracks, seams) are dark and its ridges
+# light, so the height is the picture's light and dark at several sizes,
+# the broad light (glare, a lit side) taken out first: a band of colour is
+# not a hill, so the broadest sizes count least.
+HEIGHT_FLAT = 0.2  # of the depth (sigma): the broad light and dark taken out
+# smaller on metal and crystal, whose broad light is glare and sparkle, not shape
+HEIGHT_FLAT_OF = {"metal": 0.05, "crystal": 0.1}
+HEIGHT_BANDS = (1.0, 2.0, 4.0, 8.0, 16.0, 32.0)  # px at DEPTH_PX (sigma): the sizes the height is made of
+HEIGHT_WEIGHTS = (0.6, 1.0, 1.4, 1.6, 1.3, 0.8)  # each size's share: pores, grain, cracks and plates lead
+# where the picture is bright but the surface low: glowing cracks and seams
+# (lava's, lightning's, the rune's groove), brick's mortar. A Lab rule (as
+# DECOR's) and how far below the rest it sinks (of the height's range)
+_GLOW_CRACK = (lambda L, a, b, h, C: (C > 40) & (L > 55), 0.35)
+LOW = {
+    "brick": (lambda L, a, b, h, C: (C < 16) & (L > 52), 0.3),
+    "campfirecoal": _GLOW_CRACK,
+    "volcanicrock": _GLOW_CRACK,
+    "magma": _GLOW_CRACK,
+    "earthcore": _GLOW_CRACK,
+    "septarian": (lambda L, a, b, h, C: (C > 45) & (L > 60) & (b > 40), 0.3),
+    "stormrock": (lambda L, a, b, h, C: (b < -12) & (L > 55), 0.35),
+    "runestone": (lambda L, a, b, h, C: (b < -12) & (L > 55), 0.35),
+}
+# studs: the height's full range on a slab (its normal map's strength); a
+# brick's mortar is about this deep at the slab's scale (five bricks along it)
+DISPLACE = {"wood": 0.035, "stone": 0.05, "metal": 0.03, "crystal": 0.03}
+
+
+def displace(mid: str) -> float:
+    """The height map's full range on the slab, in studs."""
+    return DISPLACE.get(kind(mid), DISPLACE["stone"])
+
+
+def height(mid: str, img: np.ndarray | None = None) -> np.ndarray:
+    """The material's height map (0 low .. 1 high) over its top, the same
+    size as top(mid)."""
+    img = top(mid) if img is None else img
+    H = img.shape[0]
+    s = H / DEPTH_PX
+    lab = cv2.cvtColor(np.clip(img, 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB)
+    L = lab[..., 0] / 100.0
+    L = L - cv2.GaussianBlur(L, (0, 0), HEIGHT_FLAT_OF.get(kind(mid), HEIGHT_FLAT) * H)
+    rule, sink = LOW.get(mid, (None, 0.0))
+    if rule is not None:
+        a, b = lab[..., 1], lab[..., 2]
+        m = rule(lab[..., 0], a, b, np.degrees(np.arctan2(b, a)) % 360, np.hypot(a, b)).astype(np.float32)
+        m = cv2.GaussianBlur(m, (0, 0), 1.5 * s)
+        lo, hi = np.quantile(L, (0.02, 0.98))
+        L = L * (1 - m) + m * (lo - sink * (hi - lo))
+    blurred = [L] + [cv2.GaussianBlur(L, (0, 0), b * s) for b in HEIGHT_BANDS]
+    h = sum(w * (blurred[i] - blurred[i + 1]) for i, w in enumerate(HEIGHT_WEIGHTS))
+    lo, hi = np.quantile(h, (0.01, 0.99))
+    return np.clip((h - lo) / max(float(hi - lo), 1e-6), 0, 1).astype(np.float32)
+
+
+def normal(h: np.ndarray, studs: float) -> np.ndarray:
+    """The tangent-space normal map (0..1, OpenGL: green up, as the slab
+    painter writes it) of a height map h spanning `studs` across a top
+    7.92 studs long."""
+    per_px = 7.92 / h.shape[1]
+    gy, gx = np.gradient(h.astype(np.float64) * studs)
+    n = np.stack([-gx / per_px, gy / per_px, np.ones_like(gx)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return (n * 0.5 + 0.5).astype(np.float32)
+
+
+def export(folder: Path) -> None:
+    """Every material's top as colour, height (16-bit) and normal maps,
+    <id>_color.png, <id>_height.png, <id>_normal.png, for use elsewhere."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for mid in drawn():
+        t = top(mid)
+        h = height(mid, t)
+        cv2.imwrite(str(folder / f"{mid}_color.png"), (t[..., ::-1] * 255).round().astype(np.uint8))
+        cv2.imwrite(str(folder / f"{mid}_height.png"), (h * 65535).round().astype(np.uint16))
+        cv2.imwrite(str(folder / f"{mid}_normal.png"),
+                    (normal(h, displace(mid))[..., ::-1] * 255).round().astype(np.uint8))
+        print(mid, "ok")
 
 
 # ---------------------------------------------------------------------- review

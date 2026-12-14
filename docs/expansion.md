@@ -2478,14 +2478,17 @@ Requests, in order:
    what you find. Make them look natural and realistic".
 3. "Never mind, leave the textures as is, just modify them to fit on the
    slabs. Here are more" (sheets 06 to 10, materials 051 to 100).
+4. "Make normal/displacement maps for them all as well for use", sent
+   with sheets 11 to 13 (materials 101 to 130).
 
 What the slabs get now (request 3):
 
-- The ten sheets are in `tools/slabs/reference/sheets70/`. Each holds
-  ten labelled swatches.
+- The thirteen sheets are in `tools/slabs/reference/sheets70/`. Each
+  holds ten labelled swatches.
 - `tools/slabs/sheet70.py` finds the swatches:
   - it masks out the dark backdrop and opens away the frames and labels;
-  - it groups what is left into 2 rows of 5;
+  - it groups what is left into 2 rows of 5 (sheet 12's swatches are
+    wider, up to 2 to 1);
   - if a column comes out too dark to find (sheet 09's lapis and onyx),
     it fills that column in from the others' spacing.
 - Each swatch is cut inside its bevel (5.5% each side, 10% on sheet 07)
@@ -2502,42 +2505,49 @@ What the slabs get now (request 3):
   kept out of the patches:
   - Decorations that aren't the material, marked by a colour rule or a
     box: cherry blossoms, willow and palm leaves, autumn leaves, and
-    fireflybark's starbursts and leaves.
+    fireflybark's starbursts and leaves, rowan wood's berry sprigs, and
+    moonwood's blue leaves.
   - Features a slab would have once: pine's knots, fossil's ammonite and
     ferns, amber's insect and sprig, voidstone's and aetherium's swirls,
-    runestone's rune ring, and starstone's two big sparkles.
+    runestone's rune ring, starstone's two big sparkles, and moonwood's
+    crescent.
   - The broad glare band on metal, which would otherwise repeat as
-    stripes. Plating is the exception: its glare runs across its plates,
-    and cutting it out broke the plates apart.
+    stripes. Plating and clockwork brass are the exceptions: the glare
+    runs across plating's plates and brass's gears, and cutting it out
+    broke them apart.
 - *call*: cast iron's four bolts are drawn at the swatch's corners. The
   plate is quilted plain to the slab's length, and the bolts are put back
   at the slab's corners (`corners`).
-- Bamboo, brick and plating are quilted in full-depth patches, so their
-  stalks, courses and plates stay whole.
+- Bamboo, brick, plating and clockwork brass are quilted in full-depth
+  patches, so their stalks, courses, plates and gears stay whole.
+- *call*: where a decoration sits at the swatch's edge (a leaf, a berry),
+  the ends' tone doesn't ease toward it, so its colour doesn't smear into
+  the patch beside it (`hold`). The seam still cuts the patch where it
+  fits best.
 - The fitted tops are cached in `tools/slabs/sheet_cache/s70_<id>.png`.
   `python3 tools/slabs/sheet70.py` writes review sheets to
   `tools/slabs/out/`: the face, the marked face, and the top.
 
 Which materials:
 
-- Sheets 01 to 07 follow the game's order, so their 70 swatches are the
-  game's 70 commonest materials.
+- Sheets 01 to 07 and 11 to 13 follow the game's order: their 100
+  swatches are the game's 70 commonest materials and its 101st to 130th
+  (Enchanted Bark to Clockwork Brass).
 - Sheets 08 to 10 don't follow it. Their labels are other names than the
   game's 71st to 100th, which run Slime, Rose Gold, Geode and so on.
   *call*: their swatches are matched by name instead (`LABELS`).
   - 12 of their 30 labels are game materials: Moonstone, Starstone,
     Sunstone, Stormrock, Voidstone, Opal, Lapis Lazuli, Malachite,
     Mythril (the game's Mithril), Orichalcum, Runestone and Aetherium.
-  - Pearl and Titanium are skipped: sheets 06 and 02 already draw them at
-    their own numbers.
+  - Pearl, Titanium and Lapis Lazuli are skipped: sheets 06, 02 and 11
+    already draw them at their own numbers.
   - 16 labels have no game material and aren't used: Frostwood,
     Shadowglass, Bloodstone, Sunmetal, Moonmetal, Azurite, Rhodonite,
     Carnelian, Onyx, Sodalite, Alexandrite, Cobalt, Tungsten, Chrome,
     Netherrite and Eldrite.
-- That makes 82 slabs. `tools/maps/sheetpaint.py` paints them from the
+- That makes 111 slabs. `tools/maps/sheetpaint.py` paints them from the
   fitted top instead of the old sheet's cut. The rest of the paint is
   unchanged:
-  - the normal map comes from the top's relief;
   - the sides come from the top;
   - the blacks are lifted.
 - The slabs were uploaded again. The hammers wear their slab's top
@@ -2547,6 +2557,48 @@ Which materials:
   campfire coal's embers, stormrock's lightning and runestone's rune. The
   request was to leave the textures as they are, which overrides the
   earlier no-streaks rule for these swatches.
+- *call*: the sheet slabs have no emissive (glow) map. The painter used to
+  make one from the picture's brightest parts for any material whose old
+  recipe glowed (26 of them), and its round-glow rule then kept round
+  blobs of diamond's, opal's and moonstone's glare and darkened the
+  colour where it cut thin glow (magma's cracks). The swatches paint their
+  own light, so their colour is now left exactly as fitted.
+
+Height (displacement) and normal maps (request 4):
+
+- `sheet70.height` makes a height map for each fitted top (0 low, 1
+  high):
+  - *call*: a painted texture's hollows (grain, pores, cracks, seams) are
+    dark and its ridges light, so the height is the top's lightness (Lab
+    L) at six sizes, from single pixels to about a fifth of the depth.
+    Mid sizes (grain, cracks, plates) count most.
+  - The broad light and dark (glare, a lit side) is taken out first,
+    since a band of colour isn't a hill. On metal and crystal only the
+    very broadest is taken out, so plating's glare band doesn't stand up
+    as a ridge.
+  - *call*: where the picture is bright but the surface low, the height
+    is sunk (`LOW`): brick's mortar, the glowing cracks of campfire coal,
+    volcanic rock, magma and earthcore, septarian's veins, and stormrock's
+    and runestone's grooves.
+- `sheet70.normal` turns the height into a tangent-space normal map,
+  green up (OpenGL), the same convention the slab painter writes.
+- *call*: the height's full range on a slab (`DISPLACE`): 0.05 studs on
+  stone, 0.035 on wood, 0.03 on metal and crystal. That is about a brick's
+  mortar depth at the slab's scale.
+- In the game: Roblox's `SurfaceAppearance` has a colour, normal,
+  roughness and metalness slot and no displacement slot. *call*: so the
+  height drives the slab's normal map (`sheetpaint`, `relief`), and the
+  painter's cavity darkening is off for these slabs (the colour already
+  has its own shading).
+- For use elsewhere: `python3 -c "from pathlib import Path;
+  import sys; sys.path.insert(0, 'tools/slabs'); import sheet70;
+  sheet70.export(Path('out'))"` writes, per material:
+  - `<id>_color.png` (8-bit);
+  - `<id>_height.png` (16-bit grey, 0 low to 65535 high);
+  - `<id>_normal.png` (8-bit, green up).
+  The set was sent to the user as a zip.
+- True geometric displacement on the slab would need a mesh per
+  material, which is the separate per-material slab models item.
 
 The research (request 2), shelved by request 3:
 
@@ -2577,7 +2629,7 @@ The research (request 2), shelved by request 3:
   - natural grain;
   - painted light taken out of the colour map.
 - `REFINE = False` since request 3. Set it to True and run
-  `tools/slabs/paint_slabs.py` on the 82 to use it.
+  `tools/slabs/paint_slabs.py` on the sheet slabs to use it.
 
 ## Not done / limits
 
@@ -2706,16 +2758,26 @@ The research (request 2), shelved by request 3:
   In its dry runs it added little to the gems (amethyst, emerald, ice),
   whose recipes are smooth, and a brick slab showed two brick patterns,
   the sheet's large one and its recipe's small one.
-- The 82 sheet slabs, and the hammers that wear them, have been judged
-  only in offline renders and review sheets, not in Studio.
+- The 111 sheet slabs, and the hammers that wear them, have been judged
+  only in offline renders and review sheets, not in Studio. Neither have
+  their new normal maps: how strong the relief looks under the bench
+  light is untried. If it is too strong or too faint, change `DISPLACE`
+  in `tools/slabs/sheet70.py` and repaint and re-upload. Without a glow
+  map, magma, campfire coal and the other glowing swatches don't light up
+  when the bench dims; their glow is only painted.
   - The fitted ends were checked by eye. A few seams still cut across
     plating's plates.
   - Autumnwood's ends carry the swatch's own soft blur patches.
   - Runestone's ends are its cobbles, quilted from the thin strips
     outside its rune ring.
-- Only 82 of the 700 materials have a sheet texture. The game's 71st to
+  - Moonwood's and rowan wood's ends are cut beside the swatch's leaves
+    and berries, so a leaf can end at the seam.
+  - The heights are read from the pictures' light and dark, not
+    measured: a dark spot that is a stain, not a hollow, comes out low,
+    and a light one high.
+- Only 111 of the 700 materials have a sheet texture. The game's 71st to
   100th mostly have none, because sheets 08 to 10 draw other materials,
   and 16 of their swatches have no game material. All the others keep the
-  earlier slab sheet's look.
-- The ten sheet PNGs (about 25 MB) are in the repository, since the
+  earlier slab sheet's look, and its normal maps.
+- The thirteen sheet PNGs (about 32 MB) are in the repository, since the
   slabs are cut from them.

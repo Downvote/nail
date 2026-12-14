@@ -119,7 +119,9 @@ def _paint(name: str):
     sheet = not _PROCEDURAL and sheetpaint.drawn(name)
     recipe = sheetpaint.make(name, RECIPES[name]) if sheet else RECIPES[name]
     o = recipe(unfold(s), N)
-    maps = finish(s, o)
+    # a 70-sheet slab's colour stays as drawn: its hollows are not darkened
+    # again (the picture has its own shade in them)
+    maps = finish(s, o, cavity=0.0 if sheet and name in sheetpaint.sheet70.drawn() else 1.0)
     painted = maps["Color"]
     glow = None
     if "Emissive" in maps:
