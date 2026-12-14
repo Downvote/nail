@@ -19,7 +19,7 @@ export type Part = {
 }
 
 return {
-	assetId = 97049038153623,
+	assetId = 80754241078558,
 	textureId = "rbxassetid://137310328726630",
 	NAIL = Vector3.new(0, 2.42, 0),
 	parts = {
@@ -106,16 +106,16 @@ return {
 		},
 		{
 			name = "Props1",
-			triangles = 10135,
+			triangles = 9583,
 			kind = "Solid",
-			min = Vector3.new(-27.1928425, -0.194707885, -43.5092888),
-			max = Vector3.new(27.3936768, 8.19999981, -14.7600002),
+			min = Vector3.new(-27.1913776, -0.194707885, -43.5092888),
+			max = Vector3.new(27.3936768, 8.19999981, -16.6724167),
 		},
 		{
 			name = "Props2",
-			triangles = 10135,
+			triangles = 9583,
 			kind = "Solid",
-			min = Vector3.new(-25.8261318, -0.0500000007, -17.0400009),
+			min = Vector3.new(-26.8863544, -0.0500000007, -17.0623837),
 			max = Vector3.new(25.8239002, 7.5, 16),
 		},
 		{

@@ -6,7 +6,7 @@ running away to a timber gate in the low back wall, between an open
 smithy on the left and an open hall on the right, their girders and
 beams converging on the gate. In the smithy stand a domed stone forge
 (a double ring of voussoirs round a glowing vault, its stack rising
-through the roof), an anvil on its block, a tool rack, a shelf of jars
+through the roof), a crate before it, a tool rack, a shelf of jars
 under a window, a red banner and lanterns; in the yard, crates and stacks
 of blocks before the gate; in the hall, crates, a barrel and lanterns.
 Where things stand was read off the render's floor contacts with that
@@ -36,7 +36,7 @@ import kit
 import props
 import skin
 from arch import STONE_TONES, flagstones, framed_wall, gable, knee, masonry, pier, post, roof, timber
-from kit import Rx, Ry, Scene, T, block, contact_shade, lighten, polygon, rgb
+from kit import Ry, Scene, T, block, contact_shade, lighten, polygon, rgb
 from props import PAL, jitter
 
 NAIL = np.array([0.0, 2.42, 0.0])
@@ -286,7 +286,7 @@ def smithy(scene: Scene) -> None:
     masonry(s, T(0, 0, breast - 0.4), -23.0, xi - 0.6, 0, GIRDER_HI, 0.8, rng, faces=("front",),
             ends=(True, True))
     arch.chimney(s, *stack, dome - 0.6, PLATE_HI + rise + 2.4, rng)
-    # the working ledge beside it, behind the anvil
+    # the working ledge beside it
     cx0, cx1 = fx + 3.25, -11.1
     block(s, T((cx0 + cx1) / 2, 1.3, -13.45), (cx1 - cx0, 2.6, 0.9), PAL["stone_dk"], c=0.0, skip=("y-",))
     masonry(s, T(0, 0, -12.75), cx0, cx1, 0, 2.6, 0.6, rng, faces=("front",), course=0.66, ends=(False, True))
@@ -303,12 +303,10 @@ def smithy(scene: Scene) -> None:
     masonry(s, T(xa, 0, store) @ Ry(90), -(cross - 0.5 - HALL_FAR - 0.9) / 2, (cross - 0.5 - HALL_FAR - 0.9) / 2,
             0, GIRDER_LO, 0.9, rng, faces=("front",))
 
-    # before the forge: a crate, the anvil on its block
+    # before the forge: a crate. The anvil on its block (and the hammer
+    # lying on it) is gone: "could you remove the box and anvil here?"
     yard = scene.part("Props")
     props.crate(yard, T(-16.8, 0, -9.95), 3.6, 2.2, 2.2, rng, side=1)
-    props.stave_block(yard, T(-11.8, 0, -9.55) @ Ry(-4), 3.8, 1.5, 2.2, rng)
-    props.anvil(yard, T(-11.6, 1.5, -9.6) @ Ry(-4), 1.3)
-    props.hammer(yard, T(-10.3, 1.6, -9.0) @ Ry(70) @ Rx(90), 1.2, 0.42, rng)
     props.bucket(yard, T(-14.4, 0, -8.2), rng)
     props.coal_heap(yard, T(-24.5, 0, -13.5), 1.8, 1.4, rng, n=16)
 

@@ -736,7 +736,7 @@ end
 -- The camera looks over the plank down the middle of a paved smithy
 -- courtyard toward a timber gate in its low back wall, with round trees
 -- and far hills beyond it. On the left is an open smithy: a stone forge
--- with a fire, an anvil on a chunky block, a tool rack, jars on a shelf
+-- with a fire, a crate before it, a tool rack, jars on a shelf
 -- under a window, a red banner and lanterns. On the right is an open hall
 -- with crates, a barrel and a lantern. Places were read off the picture's
 -- floor contacts with the camera fitted to it (see RunController), so each
@@ -1039,104 +1039,6 @@ local function polyBarrel(model: Instance, frame: CFrame, height: number, diamet
 		diameter * 0.74,
 		height,
 		height + 0.05,
-		true
-	)
-end
-
--- The anvil on its block, horn to +X: the block a squat box of thick
--- upright staves round a core, as the sheet draws it, `w` by `d` and `h`
--- tall. `frame` is the middle of the block's foot.
-local function anvilBlock(
-	model: Instance,
-	frame: CFrame,
-	w: number,
-	d: number,
-	h: number,
-	seed: number
-)
-	local rng = Random.new(seed)
-	local hw, hd = w / 2, d / 2
-	local t = 0.16 -- the staves' thickness
-	local gap = 0.05
-	span(model, "AnvilBlock", C_STUMP, frame, V(-hw + t, 0, -hd + t), V(hw - t, h, hd - t))
-	-- staves along a face from a0 to a1, `place` turning (a0, a1, top) into
-	-- the stave's corners
-	local function staves(
-		a0: number,
-		a1: number,
-		place: (number, number, number) -> (Vector3, Vector3)
-	)
-		local n = math.max(2, math.round((a1 - a0) / 0.75))
-		local step = (a1 - a0) / n
-		for i = 0, n - 1 do
-			local lo, hi = place(
-				a0 + i * step + (if i > 0 then gap / 2 else 0),
-				a0 + (i + 1) * step - (if i < n - 1 then gap / 2 else 0),
-				h - rng:NextNumber(0, 0.07)
-			)
-			local lk = if i % 2 == 0 then C_STUMP else C_STAVE
-			chamferSpan(model, "AnvilStave", lk, frame, lo, hi, "Y", 0.04, true)
-		end
-	end
-	staves(-hw, hw, function(a, b, top)
-		return V(a, 0, hd - t), V(b, top, hd)
-	end)
-	staves(-hw, hw, function(a, b, top)
-		return V(a, 0, -hd), V(b, top, -hd + t)
-	end)
-	for _, sx in { -1, 1 } do
-		staves(-hd + t, hd - t, function(a, b, top)
-			local x0 = if sx < 0 then -hw else hw - t
-			return V(x0, 0, a), V(x0 + t, top, b)
-		end)
-	end
-	local top = frame * CFrame.new(0, h, 0)
-	for _, foot in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
-		chamferSpan(
-			model,
-			"AnvilFoot",
-			C_IRON_DARK,
-			top,
-			V(foot[1] * 0.95 - 0.32, 0, foot[2] * 0.55 - 0.26),
-			V(foot[1] * 0.95 + 0.32, 0.24, foot[2] * 0.55 + 0.26),
-			"Y",
-			0.08,
-			true
-		)
-	end
-	chamferSpan(model, "Anvil", C_IRON, top, V(-1.25, 0.24, -0.78), V(1.25, 0.52, 0.78), "Y", 0.18)
-	chamferSpan(model, "Anvil", C_IRON, top, V(-0.6, 0.52, -0.44), V(0.6, 1.0, 0.44), "Y", 0.12)
-	chamferSpan(model, "Anvil", C_IRON, top, V(-1.45, 1.0, -0.6), V(1.15, 1.42, 0.6), "X", 0.1)
-	-- the horn tapering off the face's +X end in three chamfered steps
-	for _, step in
-		{
-			{ 1.15, 1.6, 1.0, 1.42, 0.42 },
-			{ 1.6, 2.05, 1.08, 1.38, 0.28 },
-			{ 2.05, 2.5, 1.16, 1.34, 0.15 },
-		}
-	do
-		chamferSpan(
-			model,
-			"AnvilHorn",
-			C_IRON,
-			top,
-			V(step[1], step[3], -step[5]),
-			V(step[2], step[4], step[5]),
-			"X",
-			math.min(step[4] - step[3], 2 * step[5]) * 0.3,
-			true
-		)
-	end
-	-- the heel past the face's other end
-	chamferSpan(
-		model,
-		"AnvilHeel",
-		C_IRON,
-		top,
-		V(-1.85, 1.12, -0.35),
-		V(-1.45, 1.42, 0.35),
-		"X",
-		0.06,
 		true
 	)
 end
@@ -1742,17 +1644,10 @@ local function leftSmithy(model: Instance, f: CFrame, index: number)
 	)
 	span(model, "OuterWall", STONE_TONES[2], f, V(outer - 1, 0, backZ - 1), V(outer, PLATE_LO, -6))
 
-	-- the forge against the outer side, a crate before it, the anvil
+	-- the forge against the outer side, a crate before it (no anvil: "could
+	-- you remove the box and anvil here?")
 	forge(model, f * CFrame.new(fx, 0, fz), seed + 8)
 	boxCrate(model, f * CFrame.new(-16.8, 0, -9.95), 3.6, 2.2, 2.2, 1)
-	anvilBlock(
-		model,
-		f * CFrame.new(-11.8, 0, -9.55) * CFrame.Angles(0, math.rad(-4), 0),
-		3.8,
-		2.2,
-		1.5,
-		seed + 9
-	)
 
 	-- the tool rack and the shelf of bottles under the window
 	standRack(model, f * CFrame.new(-11.3, 0, -18.5), 4.4, 3.2)
