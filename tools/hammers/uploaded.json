@@ -22152,12 +22152,12 @@
   "sha256": "232aa7821f2c0363773bdd2fcdc8478de9e886c4225c81e15c1815feb1a98913"
  },
  "MeshyHammer_stone_Color": {
-  "assetId": "115272694422778",
+  "assetId": "139652438424450",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stone_Color.png",
-  "sha256": "8f78189a2b3f5707709fdf893feb41ddb7f0e2779f888080ca6cec381441ad48"
+  "sha256": "bee703b8142664a53dffcc5302eeaef1ddf10bf2598d7f452c06c114ac7c57e2"
  },
  "MeshyHammer_stone_Metalness": {
   "assetId": "106955397430090",
@@ -22168,20 +22168,20 @@
   "sha256": "6c3546ecfa1633c8c3bd8120a6a16e1eaf66a6f7d52ddc0dcdd2fc1977c1ffb0"
  },
  "MeshyHammer_stone_Normal": {
-  "assetId": "128005667150902",
+  "assetId": "127574153814056",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stone_Normal.png",
-  "sha256": "a16b5b2fbb3c0c7d33fa6a4f1fa209401c627f9ae3e625181f49d05c6e8c0846"
+  "sha256": "716c5ddbd97c3e220bfc471f633fc15887d3a617a8ef40d2daef9f3ffe9b5b3e"
  },
  "MeshyHammer_stone_Roughness": {
-  "assetId": "131789211407135",
+  "assetId": "129942404449544",
   "creator": {
    "userId": "1318912878"
   },
   "file": "MeshyHammer_stone_Roughness.png",
-  "sha256": "50fdc6792310aa39211f0bdefad529603772e72d701cda9bde35d533b64ab4d2"
+  "sha256": "fca6e8008e71511902319e09696fe0ddd5cd5802855d8db20fd90d4fffa8dd74"
  },
  "MeshyHammer_stormore_Color": {
   "assetId": "108039022429662",

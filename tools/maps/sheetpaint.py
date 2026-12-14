@@ -42,11 +42,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "slabs"))
 
 import mend  # noqa: E402
 import sheet70  # noqa: E402
+import simplify  # noqa: E402
 import sheet_cut  # noqa: E402
 import variants  # noqa: E402
 from catalogue2 import ITEMS  # noqa: E402
 from derived import recolour  # noqa: E402
-from paint import Out  # noqa: E402
+from noise import hash01, smoothstep  # noqa: E402
+from paint import Out, chips, rounded, wear  # noqa: E402
 
 LENGTH, DEPTH = 7.92, 3.28  # the block's top (block.SIZE x, z)
 RELIEF = 0.006  # studs: the height a line of full contrast is sunk or raised
@@ -101,7 +103,11 @@ def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
     baked from. (With sheet70.REFINE on, the colour has the painted light
     on its relief mostly taken out, since the normal map lights it.) A
     material with flaws mended (tools/slabs/mend.py) has its mended top,
-    and the height taken from that, so a flaw is in neither."""
+    and the height taken from that, so a flaw is in neither. A simplified
+    material (tools/slabs/simplify.py: painted calm, like the courtyard)
+    has its simplified top and the height taken from that."""
+    if simplify.has(name):
+        return simplify.top(name), (2.0 * simplify.height(name) - 1.0).astype(np.float32)
     if mend.has(name):
         img = mend.top(name)
         return img, (2.0 * sheet70.height(name, img) - 1.0).astype(np.float32)
@@ -168,6 +174,74 @@ def detail(s, o, albedo: np.ndarray, relief: np.ndarray):
     return np.clip(out, 0, 1), height, rough, metal
 
 
+# "Add weathering/ edge details to the slabs like that in the bg too": a
+# simplified slab (tools/slabs/simplify.py) is worn at its edges the way the
+# courtyard's stones are drawn (tools/courtyard/atlas.png), each placed by
+# the distance to the block's real edges (Surface.edge, studs). Only round
+# the top: the sides' lower edge sits on the bench, and a side is so low
+# (block.SIZE y, 0.42) that wear from both its edges would cover it.
+RIM = 0.13  # studs: the pale worn bevel along the top's edges...
+RIM_LIGHT = 0.3  # ...this much of the way to white at the edge itself
+ROUND = (0.09, 0.016)  # the edge rounded over: (studs across, studs down)
+CHIP_SIZE, CHIP_REACH, CHIP_SHARE = 0.24, 0.2, 0.3  # bits broken off: cells across, reach in, share of cells
+CHIP_LIGHT, CHIP_LIP = 0.14, 0.42  # a chip's inside paler, its broken lip darker
+CHIP_DEPTH = 0.015  # studs a chip is sunk
+CRACK_SIZE, CRACK_SHARE = 0.5, 0.09  # a few short cracks in from the top's edge: cells across, share that crack
+CRACK_REACH, CRACK_WIDTH = 0.5, 0.013  # studs: how far in a crack runs, how wide it is
+CRACK_DARK = 0.4
+GRIME = 0.24  # the sides a little darker toward the bottom, as the courtyard's stones are
+MOSS = "#5C6640"  # a dull olive moss, as in the courtyard's flagstones...
+MOSS_SHARE = 0.35  # ...in this share of the chips and cracks
+MOSS_MOST = 0.75  # at most this much over the stone
+
+
+def weather(s, N, albedo: np.ndarray, height: np.ndarray, rough: np.ndarray):
+    """Edge wear for a simplified slab: (albedo, height, rough)."""
+    def paler(c, k):
+        return c + (1 - c) * np.asarray(k)[:, None]
+
+    def darker(c, k):
+        return c * (1 - np.asarray(k)[:, None])
+
+    top = s.n[:, 1] > 0.5
+    side = np.abs(s.n[:, 1]) < 0.5
+    y_top = float(s.p[top, 1].max()) if top.any() else float(s.p[:, 1].max())
+    # how near the top a texel is: 1 on the top and just under its edge, 0 lower down a side
+    upper = np.where(top, 1.0, smoothstep(y_top - 2.5 * RIM, y_top - 0.4 * RIM, s.p[:, 1]))
+    # the worn rim: paler and smoother right on the edge, rounded over
+    rim = wear(s, N, RIM, breakup=0.5, scale=8.0) * upper
+    albedo = paler(albedo, RIM_LIGHT * rim ** 1.2)
+    height = height + rounded(s, *ROUND) * upper
+    rough = rough - 0.08 * rim
+    # chips: paler stone inside, a dark lip where it broke
+    chip = chips(s, N, CHIP_SIZE, CHIP_REACH, CHIP_SHARE) * upper
+    lip = np.clip(4 * chip * (1 - chip), 0, 1)
+    albedo = darker(paler(albedo, CHIP_LIGHT * chip), CHIP_LIP * lip)
+    height = height - CHIP_DEPTH * chip
+    rough = rough + 0.05 * chip
+    # cracks: Worley cell borders, on a few cells, running in from the top's edge
+    d1, d2, ids, _ = N.cells(s.p, CRACK_SIZE)
+    on = top & (hash01(ids, N.seed + 31) < CRACK_SHARE)
+    line = 1 - smoothstep(0.0, CRACK_WIDTH / CRACK_SIZE, d2 - d1)
+    reach = CRACK_REACH * (0.4 + 0.6 * hash01(ids, N.seed + 32))
+    crack = np.where(on, line * (1 - smoothstep(0.5 * reach, reach, s.edge)), 0.0)
+    albedo = darker(albedo, CRACK_DARK * crack)
+    height = height - 0.008 * crack
+    # grime low on the sides
+    if side.any():
+        y0 = float(s.p[side, 1].min())
+        down = np.where(side, 1 - np.clip((s.p[:, 1] - y0) / max(y_top - y0, 1e-6), 0, 1), 0.0)
+        albedo = darker(albedo, GRIME * down * (0.6 + 0.4 * N.fbm(s.p * 3.0, 3)))
+    # a little moss in some of the chips and cracks
+    mossy = hash01(ids, N.seed + 33) < MOSS_SHARE
+    moss = np.where(mossy, np.clip(np.maximum(chip, crack) * 1.3, 0, 1), 0.0)
+    moss = MOSS_MOST * moss * smoothstep(0.4, 0.7, N.fbm(s.p * 9.0, 3) * 0.5 + 0.5)
+    green = np.array([int(MOSS[i:i + 2], 16) for i in (1, 3, 5)]) / 255.0
+    albedo = albedo * (1 - moss[:, None]) + green * moss[:, None]
+    rough = rough + 0.1 * moss
+    return np.clip(albedo, 0, 1), height, np.clip(rough, 0.05, 1.0)
+
+
 def make(name: str, old):
     """The image recipe for `name`; `old` is its old (procedural) recipe."""
     new = from70(name)  # its own top from the 70-sheet set (drawn, or a variant)
@@ -198,6 +272,8 @@ def make(name: str, old):
             height, rough, metal = amp * relief, float(np.mean(o.rough)), float(np.mean(o.metal))
         rough = np.clip(rough + 0.12 * groove, 0.05, 1.0)
         metal = np.clip(metal * (1 - 0.4 * groove), 0.0, 1.0)
+        if new and simplify.has(name):
+            albedo, height, rough = weather(s, N, albedo, height, rough)
         emit = None
         # a 70-sheet top glows only as drawn ("leave the textures as is"):
         # no glow mask, so paint.round_glow neither darkens its colour nor

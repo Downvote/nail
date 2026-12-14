@@ -16771,7 +16771,7 @@ return {
 		MeshyHammer_starwyrmscale = "rbxassetid://82354721812198",
 		MeshyHammer_steel = "rbxassetid://71980500382452",
 		MeshyHammer_stillfire = "rbxassetid://90153271211280",
-		MeshyHammer_stone = "rbxassetid://115272694422778",
+		MeshyHammer_stone = "rbxassetid://139652438424450",
 		MeshyHammer_stormore = "rbxassetid://108039022429662",
 		MeshyHammer_stormrock = "rbxassetid://123379520854569",
 		MeshyHammer_stormstone = "rbxassetid://85931567837865",

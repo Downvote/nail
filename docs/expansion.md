@@ -2919,6 +2919,71 @@ like in gameplay, along with the new hammers".
   HUD, sockets, particles and Roblox's own shading, so it is a likeness,
   not a capture.
 
+### Simpler stone, painted like the courtyard (pilot)
+
+Requests: "It feels like the textures on the slab/hammer are too detailed
+and stands out too much. Could you simplify them to match with the
+textures in the background? Use stone as a pilot for this", then, while
+that was under way, "Add weathering/ edge details to the slabs like that
+in the bg too".
+
+- `tools/slabs/simplify.py` takes the mended top (`mend.top`) and paints
+  it calmer, the way the courtyard's textures (`tools/courtyard/atlas.png`)
+  are drawn:
+  - specks under 3 px (white dots, grit) are taken out with a median;
+  - the inside of every drawn plate is smoothed flat while its edges stay
+    where they are drawn (an edge-preserving filter, 60 px across);
+  - the edges left are sharpened again, so the plates read as crisp
+    painted shapes and not as a blur;
+  - the lightness is drawn toward the material's mean (70% of its spread
+    kept) and the colour a little toward its mean colour (70% kept), so
+    no plate jumps out the way the drawn highlights and black gaps did.
+  - The height map is made from the simplified top, so the normal map
+    shows the plates' bevels and no grain either.
+  - The one-off features (sheet70's ONCE boxes) are kept as drawn.
+    Stone has none.
+- *call*: the drawn plates are kept, not redrawn as courtyard flagstones,
+  so stone still reads as the same stone. Two other ways were tried and
+  dropped: cutting the top into plates and filling each with one flat
+  colour read as a flat map with no stone left in it, and plain smoothing
+  without sharpening the edges again looked foggy.
+- The slab painter (`tools/maps/sheetpaint.py`) uses the simplified top
+  for a material in `simplify.SIMPLE`, which holds only stone for now.
+- **Edge weathering** (`sheetpaint.weather`), for simplified slabs only,
+  placed by each texel's distance to the block's real edges:
+  - a pale worn bevel along the top's edges (0.13 studs wide), rounded
+    over in the relief and a little smoother;
+  - chips broken off the top's edges: paler stone inside, a dark lip
+    where it broke, sunk a little;
+  - a few short cracks running in from the top's edges, on the top only;
+  - the sides darker toward the bottom, as the courtyard's stones are;
+  - a little dull olive moss in some of the chips and cracks, as in the
+    courtyard's flagstones.
+  - *call*: the wear is kept to the top and the band just under it. The
+    sides are only 0.42 studs high, so wear from both of a side's edges
+    covered it, and cracks there made a net of fine lines (the regular
+    cracks asked away before). The first moss read lime green under the
+    bench light, so it is a dull olive.
+- The stone hammer's maps were made again from the new slab
+  (`sheet_derive.make` for stone alone, its UVs checked against the
+  uploaded mesh). The hammer has no edge weathering of its own: it keeps
+  the light edges and dark creases its paint already had.
+- `LookTone` for stone was measured again from the new colour maps: slab
+  0.312, hammer 0.415. A calmer map has a lower bright end, so the game
+  dims it less and the stone shows a little lighter than before.
+- Uploaded:
+  - the slab's SlabStone_Color 111814264634764, Normal 86009056306845 and
+    Roughness 108525702922157, which replace the mended maps' ids above;
+  - the hammer's MeshyHammer_stone_Color 139652438424450, Normal
+    127574153814056 and Roughness 129942404449544 (its metalness map was
+    unchanged).
+  - The upload regenerated every look module, so as before only stone's
+    ids were kept, and the hammer's modules were checked to change only
+    for stone.
+- `python3 tools/slabs/simplify.py` writes `tools/slabs/out/simple_stone.png`:
+  the mended top, the simplified top, and both reliefs lit from low on
+  the right.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3094,4 +3159,13 @@ like in gameplay, along with the new hammers".
   - The stone hammer's parts are not made again from the mended slab
     yet.
   - The new stone slab maps were still under Roblox review when
+    uploaded.
+- The simpler, weathered stone is a pilot, judged only in offline
+  pictures (the gameplay frame is drawn from the game's numbers, not by
+  Roblox), not in Studio.
+  - Only stone is simplified and weathered; every other slab and hammer
+    is as before. Candlestone, made from stone's top, is not simplified
+    either.
+  - Stone's cube (not shown in the game yet) was not painted again.
+  - Its new slab and hammer maps were still under Roblox review when
     uploaded.
