@@ -176,9 +176,6 @@ function Picker.build(
 
 	local sheet = Kit.sheet(root, POP)
 	sheet.ZIndex = 2
-	-- soft dark patches behind the lettering, as the references paint them
-	Kit.shade(sheet, POP, 6, 18, 1070, 144, 0.7, 63) -- the title
-	Kit.shade(sheet, POP, 1090, 126, 1590, 744, 0.7, 110) -- the material's side column
 	-- the slot's icon and the title, where the page has its own
 	refs.icon = Kit.icon("hammer", sheet, POP, 41, 40, 112, 111)
 	refs.title = Forge.display(
@@ -253,7 +250,7 @@ function Picker.build(
 	refs.glow = Kit.glow(side, sideRect, rect(1218, 236, 1458, 476), CREAM, 0.3, 2)
 	refs.slab = Kit.box(side, sideRect, 1160, 262, 1516, 450, { Name = "Slab", ZIndex = 3 })
 	local statRect = rect(1136, 466, 1540, 524)
-	local _, stat = Kit.raised(side, sideRect, statRect, 18, "Stat", Kit.BUILD)
+	local statHolder, stat = Kit.raised(side, sideRect, statRect, 18, "Stat", Kit.BUILD)
 	refs.statIcon = Kit.icon("hammer", stat, statRect, 1154, 476, 1192, 514)
 	refs.statName = Kit.word(stat, statRect, 1206, 478, 1360, 512, { Text = "", ZIndex = 4 }, 1.8)
 	refs.statValue = Kit.word(stat, statRect, 1350, 477, 1522, 513, {
@@ -298,6 +295,15 @@ function Picker.build(
 			Picker.close()
 		end,
 		24
+	)
+	-- soft dark patches behind the lettering, as the references paint them,
+	-- each fitted to what it backs
+	Kit.shadeFit(sheet, { refs.icon, refs.title }, 0.7, 48)
+	Kit.shadeFit(
+		sheet,
+		{ refs.name, refs.rarity, refs.slab, statHolder, refs.about, refs.select },
+		0.7,
+		56
 	)
 	Kit.moveTo(sheet, place)
 end
