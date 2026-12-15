@@ -4039,8 +4039,22 @@ Remake changes:
 
 - Every metal mixes its second top as an overlay. 30 metals had pasted
   parts (steel's showed as puddles) and 44 had none. 13 metals have no
-  second top in their pool and stay unmixed. 21 already painted were
-  repainted.
+  second top in their pool and stay unmixed.
+
+> "Overlay metal parts with materials with more texture to give it subtle
+> texture"
+
+- Every metal (104) also gets a stone's grain laid faintly over it
+  (`remake.METAL_TEXTURE`): granite or basalt, by id, at 0.18. Only grain
+  finer than 3% of the top is used, in colour and height, so the normal
+  map carries it too. The stone is used as drawn, without the metal steps,
+  which strip most of its grain. `gems.mix` now takes an overlay's
+  strength and fineness.
+- *call*: 0.18. At 0.35 and up the metal read as stone. Another metal or
+  slate laid over it showed almost nothing.
+- The 53 metals painted before this (or held back from the third hundred)
+  were queued again in the fourth hundred. Hammers' metal parts wear these
+  slab looks, so they get it too.
 
 ## Not done / limits
 
