@@ -8,7 +8,6 @@ local Types = require(script.Parent.Types)
 type MaterialDef = Types.MaterialDef
 type RarityDef = Types.RarityDef
 type HammerTemplate = Types.HammerTemplate
-type EffectDef = Types.EffectDef
 type BossDef = Types.BossDef
 
 local function deepFreeze<T>(t: T): T
@@ -50,7 +49,7 @@ Config.QUALITY_DEPTH = { Perfect = 1, Good = 0.6, Off = 0.25, Miss = 0 }
 Config.BEND_PER_OFFSET = 2.0 -- bend per sway unit outside the perfect window
 Config.PERFECT_STRAIGHTEN = 0.1 -- perfect hits pull bend this much toward 0
 Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
-Config.OFF_SNAP = 3 -- off-centre hits on one nail that snap it (a revive saves it)
+Config.OFF_SNAP = 3 -- off-centre hits on one nail that snap it
 Config.STEADY_MAX_BEND = 0.9 -- with Steady Hand working, a nail bends no further than this
 
 -- Every hit that touches the nail adds to the combo, even a glancing one; only
@@ -61,7 +60,7 @@ Config.COMBO_BONUS = 2.0 -- strength = 1 + fill * COMBO_BONUS
 -- and an AUTO strike leaves it as it is.
 -- Each hit in a row speeds the sway up by this much, up to the cap
 -- (1.5x at a 5-hit streak). Back to normal speed after a miss.
--- Every hammer sways at the same speed: no stat or effect changes it.
+-- Every hammer sways at the same speed: no stat changes it.
 Config.COMBO_SWAY_STEP = 0.1
 Config.COMBO_SWAY_MAX = 1.5
 
@@ -100,19 +99,16 @@ Config.AUTOSAVE_INTERVAL = 60
 -- in your stash; a hammer is built from three of them, one per slot:
 --   head    Power   (depth per hit, and the rarity it strikes like)
 --   handle  Control (the sweet spot's size: the timing windows)
---   socket  Luck and Ability (the socket material's ability)
+--   socket  Luck
 -- Any material goes in any slot. Each specialises in one (Config.MATERIALS'
 -- `specialty`) and is at its best there; elsewhere it gives PART_OFF of
--- what it would (of the bonus over nothing, for control and luck), and a
--- socket that doesn't specialise in abilities works its ability at
--- ABILITY_OFF strength. The boss materials are good everywhere ("all").
+-- what it would (of the bonus over nothing, for control and luck). The
+-- boss materials are good everywhere ("all").
 ---------------------------------------------------------------------------
 Config.PART_OFF = 0.5
-Config.ABILITY_OFF = 0.6
 -- Mutations a material can break with (at most one; rolled rarest first, so
 -- each comes up with 1 in its chance). A mutated part's stats are
--- multiplied: power outright, control and ability on their bonus. None
--- touches luck: a socket's luck is its material's alone.
+-- multiplied: power outright, control on its bonus. None touches luck: a socket's luck is its material's alone.
 -- A part's rarity is its material's chance times its mutation's.
 Config.MUTATIONS = {
 	{
@@ -122,7 +118,6 @@ Config.MUTATIONS = {
 		color = "#DDEBFF",
 		power = 1.2,
 		control = 1.2,
-		ability = 1.2,
 	},
 	{
 		id = "tempered",
@@ -131,7 +126,6 @@ Config.MUTATIONS = {
 		color = "#FF8A3D",
 		power = 1.75,
 		control = 1,
-		ability = 1,
 	},
 	{
 		id = "balanced",
@@ -140,7 +134,6 @@ Config.MUTATIONS = {
 		color = "#5EC8FF",
 		power = 1,
 		control = 1.75,
-		ability = 1,
 	},
 	{
 		id = "charmed",
@@ -149,16 +142,14 @@ Config.MUTATIONS = {
 		color = "#7CFF6B",
 		power = 1.35,
 		control = 1.35,
-		ability = 1,
 	},
 	{
 		id = "runed",
 		name = "Runed",
 		chance = 60,
 		color = "#C77DFF",
-		power = 1,
-		control = 1,
-		ability = 1.75,
+		power = 1.35,
+		control = 1.35,
 	},
 	{
 		id = "gilded",
@@ -167,7 +158,6 @@ Config.MUTATIONS = {
 		color = "#FFD34D",
 		power = 1.6,
 		control = 1.6,
-		ability = 1.6,
 	},
 	{
 		id = "prismatic",
@@ -176,7 +166,6 @@ Config.MUTATIONS = {
 		color = "#FF8AF0",
 		power = 2.25,
 		control = 2.25,
-		ability = 2.25,
 	},
 	{
 		id = "celestial",
@@ -185,11 +174,10 @@ Config.MUTATIONS = {
 		color = "#B8A6FF",
 		power = 3,
 		control = 3,
-		ability = 3,
 	},
 } :: { Types.MutationDef }
 -- A new player's hammer: the commonest power material for its head, the
--- commonest control one for its handle and the commonest ability one for
+-- commonest control one for its handle and the commonest luck one for
 -- its socket (nothing that common has luck to give). Checked by the specs.
 Config.STARTER_BUILD = { head = "pine", handle = "balsa", socket = "birch" } :: Types.BuildParts
 Config.STATION_COUNT = 12
@@ -211,8 +199,8 @@ Config.NAIL = { swayPeriod = 2.6, windowMult = 1, bendFactor = 0.7 }
 
 -- Timing windows (perfect and good): a rarer material's are tighter,
 -- WINDOW_PER_DECADE for each decade of its rarity (1 in 10: x0.88, 1 in
--- 1,000: x0.68, 1 in a million: x0.46). A hammer's power and Wide Window
--- effects widen them as before.
+-- 1,000: x0.68, 1 in a million: x0.46). A hammer's power (or its
+-- handle's control) widens them as before.
 Config.WINDOW_PER_DECADE = 0.88
 
 -- A nail rarer than the hammer is harder, the more so the further past the
@@ -266,8 +254,8 @@ Config.BENCH_TONE = {
 ---------------------------------------------------------------------------
 -- Luck. Every nail's material is rolled: material X (1 in X) or anything
 -- rarer comes up with chance luck / X. The luck is the equipped hammer's
--- own (its luck stat) on every nail; it doesn't climb as more are broken.
--- Lucky perfects add to it while the combo lasts, and a frenzy multiplies it.
+-- own (its luck stat) on every nail, times the potions working; it doesn't
+-- climb as more are broken.
 ---------------------------------------------------------------------------
 
 ---------------------------------------------------------------------------
@@ -324,8 +312,6 @@ type MaterialSpec = {
 	boss: string?,
 	description: string,
 	hammerName: string?,
-	effects: { EffectDef }?,
-	effectName: string?,
 	headColor: string?,
 	handleColor: string?,
 	specialty: Types.Specialty?,
@@ -358,16 +344,6 @@ local function m(
 		end
 	end
 	return spec :: any
-end
-
-local function fx(kind: Types.EffectKind, value: number, extra: { [string]: number }?): EffectDef
-	local effect: { [string]: any } = { kind = kind, value = value }
-	if extra then
-		for key, v in extra do
-			effect[key] = v
-		end
-	end
-	return effect :: any
 end
 
 local MATERIAL_SPECS: { MaterialSpec } = {
@@ -758,7 +734,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Wood",
 		"Sticky, scaly and smells like a pine forest.",
 		{
-			specialty = "ability",
+			specialty = "power",
 		}
 	),
 	m(
@@ -844,7 +820,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ice",
 		"Packed hail from a summer storm. Still rattling.",
 		{
-			specialty = "ability",
+			specialty = "control",
 		}
 	),
 	m(
@@ -1193,7 +1169,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Wood",
 		"A real tree with real purple wood. Honestly!",
 		{
-			specialty = "ability",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -1331,7 +1307,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"Sky-glass splashed up when a meteor hit.",
 		{
-			specialty = "ability",
+			specialty = "control",
 		}
 	),
 	m("ruby", "Ruby", 300, "gem", "#D8283C", "crystal", "Glass", "A red stone with a fire inside."),
@@ -1355,7 +1331,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Rock",
 		"Magnetic rock. Your nails keep jumping onto it!",
 		{
-			specialty = "ability",
+			specialty = "control",
 		}
 	),
 	m(
@@ -1414,7 +1390,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Sandstone",
 		"Sand that got struck by lightning and turned to glass.",
 		{
-			specialty = "ability",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -1506,7 +1482,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Foil",
 		"Rainbow staircases that grew all on their own.",
 		{
-			specialty = "ability",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -1567,7 +1543,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Deep blue stone sprinkled with flecks of gold.",
 		{
 			accent = "#FFD86A",
-			specialty = "ability",
+			specialty = "power",
 		}
 	),
 	m(
@@ -1700,10 +1676,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#F5A623",
 		"crystal",
 		"Glass",
-		"Golden gem that brings fortune.",
-		{
-			effects = { fx("doubleFind", 0.1) },
-		}
+		"Golden gem that brings fortune."
 	),
 	m(
 		"songwood",
@@ -1729,7 +1702,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The hardest thing there is. Almost.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("doubleFind", 0.08) },
 		}
 	),
 	m(
@@ -1756,7 +1728,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dark as night with a rainbow inside.",
 		{
 			accent = "#6AFFC8",
-			effects = { fx("doubleFind", 0.081) },
 		}
 	),
 	m(
@@ -1783,7 +1754,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Water that forgot how to flow.",
 		{
 			accent = "#6AD8FF",
-			effects = { fx("doubleTap", 1, { every = 10 }) },
 		}
 	),
 	m(
@@ -1810,7 +1780,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A snowflake the size of your fist.",
 		{
 			accent = "#E8F8FF",
-			effects = { fx("doubleTap", 1, { every = 10 }) },
 		}
 	),
 	m(
@@ -1837,7 +1806,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pale wood grown only under moonlight.",
 		{
 			accent = "#E4EEFF",
-			effects = { fx("wideWindow", 0.1) },
 		}
 	),
 	m(
@@ -1864,7 +1832,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fire, frozen in the act of burning.",
 		{
 			accent = "#FFB040",
-			effects = { fx("doubleTap", 1, { every = 10 }) },
 		}
 	),
 	m(
@@ -1878,7 +1845,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Smoulders when you look at it.",
 		{
 			accent = "#FF8A2A",
-			effects = { fx("doubleTap", 1, { every = 10 }) },
 		}
 	),
 	m(
@@ -1905,7 +1871,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Coals that never go out.",
 		{
 			accent = "#FF6A1A",
-			effects = { fx("doubleTap", 1, { every = 9 }) },
 		}
 	),
 	m(
@@ -1932,7 +1897,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Crust over a river of lava.",
 		{
 			accent = "#FF5A10",
-			effects = { fx("doubleTap", 1, { every = 9 }) },
 		}
 	),
 	m(
@@ -1946,7 +1910,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Iron that fell burning from the sky.",
 		{
 			accent = "#FFB060",
-			effects = { fx("doubleTap", 1, { every = 10 }) },
 		}
 	),
 	m(
@@ -1973,7 +1936,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A thundercloud, pressed into stone.",
 		{
 			accent = "#B8A8FF",
-			effects = { fx("doubleTap", 1, { every = 9 }) },
 		}
 	),
 	m(
@@ -1987,7 +1949,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"It crackles when it rains.",
 		{
 			accent = "#C8A8FF",
-			effects = { fx("doubleTap", 1, { every = 9 }) },
 		}
 	),
 	m(
@@ -2000,7 +1961,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Slate",
 		"Beetle armour with a jewel-green shine.",
 		{
-			specialty = "ability",
+			specialty = "power",
 		}
 	),
 	m(
@@ -2014,7 +1975,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Hums when the breeze blows through.",
 		{
 			accent = "#E0FFFF",
-			effects = { fx("doubleTap", 1, { every = 9 }) },
 		}
 	),
 	m(
@@ -2028,7 +1988,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glows like a tropical lagoon.",
 		{
 			accent = "#7AF0FF",
-			effects = { fx("doubleFind", 0.095) },
 		}
 	),
 	m(
@@ -2052,10 +2011,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#C8A8FF",
 		"crystal",
 		"Glass",
-		"A knot of crystals grown together.",
-		{
-			effects = { fx("doubleFind", 0.1) },
-		}
+		"A knot of crystals grown together."
 	),
 	m(
 		"wyvernscale",
@@ -2065,10 +2021,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#6A8AC8",
 		"stone",
 		"Slate",
-		"Shed by a wyvern in flight.",
-		{
-			effects = { fx("wideWindow", 0.1) },
-		}
+		"Shed by a wyvern in flight."
 	),
 	m(
 		"wisteriabough",
@@ -2091,10 +2044,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#2A8A6A",
 		"stone",
 		"Slate",
-		"Smooth, cold and slightly hypnotic.",
-		{
-			effects = { fx("wideWindow", 0.102) },
-		}
+		"Smooth, cold and slightly hypnotic."
 	),
 	m(
 		"basiliskhide",
@@ -2107,7 +2057,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Don't meet its gaze.",
 		{
 			accent = "#E8C84A",
-			effects = { fx("wideWindow", 0.103) },
 		}
 	),
 	m(
@@ -2144,10 +2093,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#C8B89A",
 		"stone",
 		"Slate",
-		"Part lion, part goat, all armour.",
-		{
-			effects = { fx("wideWindow", 0.105) },
-		}
+		"Part lion, part goat, all armour."
 	),
 	m(
 		"spiritwood",
@@ -2160,7 +2106,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Whispers when the wind blows.",
 		{
 			accent = "#6AC8FF",
-			effects = { fx("wideWindow", 0.11) },
 		}
 	),
 	m(
@@ -2187,7 +2132,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Bark that grew crystals instead of leaves.",
 		{
 			accent = "#C8A8FF",
-			effects = { fx("wideWindow", 0.112) },
 		}
 	),
 	m(
@@ -2200,7 +2144,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Slate",
 		"A tiny whirlpool spins forever in its face.",
 		{
-			specialty = "ability",
+			specialty = "control",
 		}
 	),
 	m(
@@ -2214,7 +2158,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"It moved. It definitely moved.",
 		{
 			accent = "#FFC040",
-			effects = { fx("ironWill", 0.34) },
 		}
 	),
 	m(
@@ -2228,7 +2171,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Crackles where the bolt struck.",
 		{
 			accent = "#FFF36A",
-			effects = { fx("doubleTap", 1, { every = 7 }) },
 		}
 	),
 	m(
@@ -2255,7 +2197,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Somebody built a computer into it.",
 		{
 			accent = "#3AE8FF",
-			effects = { fx("doubleFind", 0.105) },
 		}
 	),
 	m(
@@ -2282,7 +2223,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Warm light shines from inside.",
 		{
 			accent = "#FFF0A8",
-			effects = { fx("ironWill", 0.35) },
 		}
 	),
 	m(
@@ -2309,7 +2249,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Light goes in and does not come out.",
 		{
 			accent = "#8A4AFF",
-			effects = { fx("ironWill", 0.355) },
 		}
 	),
 	m(
@@ -2323,7 +2262,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Cold crystal lit like the moon.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("wideWindow", 0.116) },
 		}
 	),
 	m(
@@ -2350,7 +2288,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Strange things happen near it.",
 		{
 			accent = "#FF3A6A",
-			effects = { fx("ironWill", 0.36) },
 		}
 	),
 	m(
@@ -2364,7 +2301,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A spirit lives inside. It is friendly.",
 		{
 			accent = "#FFC86A",
-			effects = { fx("ironWill", 0.365) },
 		}
 	),
 	m(
@@ -2378,7 +2314,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Little lanterns sprout on it every autumn.",
 		{
 			accent = "#FFC86A",
-			specialty = "ability",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -2392,7 +2328,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A spell circle glows on its face.",
 		{
 			accent = "#C86AFF",
-			effects = { fx("ironWill", 0.37) },
 		}
 	),
 	m(
@@ -2406,7 +2341,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dark volcano glass with hot coals sealed inside.",
 		{
 			accent = "#FF7A2A",
-			specialty = "ability",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -2420,7 +2355,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Covered in letters nobody can read.",
 		{
 			accent = "#8AB8FF",
-			effects = { fx("ironWill", 0.375) },
 		}
 	),
 	m(
@@ -2448,7 +2382,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fell from the sky last Tuesday.",
 		{
 			accent = "#FF8A3A",
-			effects = { fx("doubleFind", 0.115) },
 		}
 	),
 	m(
@@ -2473,10 +2406,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#9FD8FF",
 		"metal",
 		"Metal",
-		"Light as silk, strong as dragonbone.",
-		{
-			effects = { fx("ironWill", 0.35) },
-		}
+		"Light as silk, strong as dragonbone."
 	),
 	m(
 		"moonrock",
@@ -2486,10 +2416,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#B8B8C0",
 		"stone",
 		"Rock",
-		"Brought back from the moon. Don't ask how.",
-		{
-			effects = { fx("doubleFind", 0.116) },
-		}
+		"Brought back from the moon. Don't ask how."
 	),
 	m(
 		"balllightning",
@@ -2516,7 +2443,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ore that holds a charge.",
 		{
 			accent = "#6AC8FF",
-			effects = { fx("doubleTap", 1, { every = 7 }) },
 		}
 	),
 	m(
@@ -2530,7 +2456,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A deep red gem with a little star caught inside.",
 		{
 			accent = "#FFE0E8",
-			specialty = "ability",
+			specialty = "power",
 		}
 	),
 	m(
@@ -2544,7 +2470,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Rock split by a lightning strike.",
 		{
 			accent = "#5AA8FF",
-			effects = { fx("doubleTap", 1, { every = 7 }) },
 		}
 	),
 	m(
@@ -2572,7 +2497,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Struck so often it started to like it.",
 		{
 			accent = "#FFD84A",
-			effects = { fx("doubleTap", 1, { every = 7 }) },
 		}
 	),
 	-- Legendary
@@ -2584,10 +2508,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#F0E8F8",
 		"crystal",
 		"Glass",
-		"Every colour at once, shifting as you look.",
-		{
-			effects = { fx("doubleFind", 0.15) },
-		}
+		"Every colour at once, shifting as you look."
 	),
 	m(
 		"hengestone",
@@ -2599,7 +2520,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Granite",
 		"Stood in a ring on a hill for ages, waiting for you.",
 		{
-			specialty = "ability",
+			specialty = "control",
 		}
 	),
 	m(
@@ -2613,7 +2534,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"From something very big, very deep.",
 		{
 			accent = "#6AE0FF",
-			effects = { fx("wideWindow", 0.16) },
 		}
 	),
 	m(
@@ -2653,7 +2573,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Feathers that burn and never burn out.",
 		{
 			accent = "#FFC040",
-			effects = { fx("wideWindow", 0.162) },
 		}
 	),
 	m(
@@ -2680,7 +2599,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Scales from the bottom of the deepest trench.",
 		{
 			accent = "#B06AFF",
-			effects = { fx("wideWindow", 0.164) },
 		}
 	),
 	m(
@@ -2707,7 +2625,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Crystal grown inside a volcano.",
 		{
 			accent = "#FF8A2A",
-			effects = { fx("frenzy", 1.42, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -2734,7 +2651,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Still growing, even cut.",
 		{
 			accent = "#A8FF6A",
-			effects = { fx("revive", 1, { keep = 0 }) },
 		}
 	),
 	m(
@@ -2747,7 +2663,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal",
 		"Steel with old words hammered into every fold.",
 		{
-			specialty = "ability",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -2761,7 +2677,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"You can see ghosts through it.",
 		{
 			accent = "#C8F0FF",
-			effects = { fx("doubleFind", 0.148) },
 		}
 	),
 	m(
@@ -2788,7 +2703,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pure magic, solid enough to hold.",
 		{
 			accent = "#8AB8FF",
-			effects = { fx("doubleFind", 0.15) },
 		}
 	),
 	m(
@@ -2802,7 +2716,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Blessed, polished and slightly smug.",
 		{
 			accent = "#FFE88A",
-			effects = { fx("doubleFind", 0.152) },
 		}
 	),
 	m(
@@ -2829,7 +2742,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Hums with old magic.",
 		{
 			accent = "#E0A8FF",
-			effects = { fx("doubleFind", 0.154) },
 		}
 	),
 	m(
@@ -2856,7 +2768,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A rune circle turns slowly on its face.",
 		{
 			accent = "#B88AFF",
-			effects = { fx("ironWill", 0.44) },
 		}
 	),
 	m(
@@ -2869,7 +2780,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"Green glass made where a falling star hit the ground.",
 		{
-			specialty = "ability",
+			specialty = "control",
 		}
 	),
 	m(
@@ -2883,7 +2794,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ore mined from a wizard's cellar.",
 		{
 			accent = "#E06AFF",
-			effects = { fx("doubleFind", 0.184) },
 		}
 	),
 	m(
@@ -2897,7 +2807,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Warm, and faintly beating.",
 		{
 			accent = "#FF6AD8",
-			effects = { fx("ironWill", 0.45) },
 		}
 	),
 	m(
@@ -2910,7 +2819,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Leather",
 		"Rubbery, salty and covered in tiny suckers.",
 		{
-			specialty = "ability",
+			specialty = "power",
 		}
 	),
 	m(
@@ -2924,7 +2833,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Keeps something locked away.",
 		{
 			accent = "#FF6A6A",
-			effects = { fx("ironWill", 0.455) },
 		}
 	),
 	m(
@@ -2948,10 +2856,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"#E0884A",
 		"metal",
 		"Foil",
-		"The lost city's red-gold metal.",
-		{
-			effects = { fx("doubleFind", 0.2) },
-		}
+		"The lost city's red-gold metal."
 	),
 	m(
 		"imperialjade",
@@ -2977,7 +2882,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Carved from a wizard's staff.",
 		{
 			accent = "#FFD86A",
-			effects = { fx("revive", 1, { keep = 0.12 }) },
 		}
 	),
 	m(
@@ -2991,7 +2895,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Gathered at midnight under a full moon.",
 		{
 			accent = "#A86AFF",
-			effects = { fx("revive", 1, { keep = 0.13 }) },
 		}
 	),
 	m(
@@ -3009,7 +2912,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	),
 	m("dreamroot", "Dreamroot", 29000, "wood", "#6A5A9A", "wood", "Wood", "Grows only in sleep.", {
 		accent = "#C8A8FF",
-		effects = { fx("revive", 1, { keep = 0.14 }) },
 	}),
 	m(
 		"tempestglass",
@@ -3021,7 +2923,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"A tiny thunderstorm rattles around inside.",
 		{
-			specialty = "ability",
+			specialty = "control",
 		}
 	),
 	m(
@@ -3049,7 +2951,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Soft as a cloud, heavy as a sigh.",
 		{
 			accent = "#E8E8FF",
-			effects = { fx("ironWill", 0.475) },
 		}
 	),
 	m(
@@ -3076,7 +2977,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Older than the clocks that measure it.",
 		{
 			accent = "#FFD86A",
-			effects = { fx("ironWill", 0.48) },
 		}
 	),
 	m(
@@ -3103,7 +3003,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Is it there? Probably.",
 		{
 			accent = "#E8D8FF",
-			effects = { fx("doubleFind", 0.174) },
 		}
 	),
 	m(
@@ -3130,7 +3029,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Gold, made hard enough to work with.",
 		{
 			accent = "#FFE88A",
-			effects = { fx("doubleFind", 0.208) },
 		}
 	),
 	m(
@@ -3144,7 +3042,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ice from the heart of a glacier.",
 		{
 			accent = "#DFF8FF",
-			effects = { fx("wideWindow", 0.174) },
 		}
 	),
 	m(
@@ -3158,7 +3055,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A whirlpool caught in stone, still gurgling.",
 		{
 			accent = "#9AF0FF",
-			specialty = "ability",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -3172,7 +3069,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Forged under starlight.",
 		{
 			accent = "#C8C8FF",
-			effects = { fx("doubleFind", 0.211) },
 		}
 	),
 	m(
@@ -3200,7 +3096,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Volcanic glass, folded like steel.",
 		{
 			accent = "#C86AFF",
-			effects = { fx("doubleFind", 0.213) },
 		}
 	),
 	m(
@@ -3227,7 +3122,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Bright enough to read by.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("doubleFind", 0.182) },
 		}
 	),
 	m(
@@ -3241,7 +3135,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Splits light into rainbows.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("wideWindow", 0.2) },
 		}
 	),
 	m(
@@ -3269,7 +3162,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A piece of a sunrise.",
 		{
 			accent = "#FFD86A",
-			effects = { fx("frenzy", 1.62, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -3297,7 +3189,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Soft blue glow, like moonlight on water.",
 		{
 			accent = "#E8F0FF",
-			effects = { fx("frenzy", 1.63, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -3325,7 +3216,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Has a star stuck in it.",
 		{
 			accent = "#FFE88A",
-			effects = { fx("frenzy", 1.64, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -3353,7 +3243,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Starlight that settled into crystal.",
 		{
 			accent = "#FFF8C8",
-			effects = { fx("frenzy", 1.65, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -3381,7 +3270,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Chipped off a comet's tail.",
 		{
 			accent = "#8AE0FF",
-			effects = { fx("frenzy", 1.66, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -3409,7 +3297,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal still glowing from the furnace.",
 		{
 			accent = "#FFD27A",
-			effects = { fx("frenzy", 1.5, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -3423,7 +3310,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Still burning from the way down.",
 		{
 			accent = "#FF8A3A",
-			effects = { fx("frenzy", 1.67, { every = 30, duration = 8 }) },
 		}
 	),
 	m(
@@ -3451,7 +3337,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Looks back at you.",
 		{
 			accent = "#C83AFF",
-			effects = { fx("ironWill", 0.54) },
 		}
 	),
 	m(
@@ -3479,7 +3364,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Wood from a tree with golden leaves.",
 		{
 			accent = "#FFE08A",
-			effects = { fx("revive", 1, { keep = 0.29 }) },
 		}
 	),
 	m(
@@ -3493,7 +3377,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A gem with a slit pupil that blinks sometimes.",
 		{
 			accent = "#FFE070",
-			specialty = "ability",
+			specialty = "power",
 		}
 	),
 	m(
@@ -3507,7 +3391,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Holds a tiny night sky.",
 		{
 			accent = "#E8F0FF",
-			effects = { fx("doubleFind", 0.2) },
 		}
 	),
 	m(
@@ -3536,8 +3419,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Steel quenched in spirit fire.",
 		{
 			accent = "#6AFFD8",
-			effects = { fx("revive", 1, { keep = 0.5 }), fx("ironWill", 0.3) },
-			effectName = "Soul Bound",
 		}
 	),
 	m(
@@ -3550,12 +3431,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Wood",
 		"Cut down tomorrow and planted yesterday, somehow.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("revive", 1, { keep = 0.452 }),
-				fx("wideWindow", 0.141),
-			},
-			effectName = "Deja Vu",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -3569,11 +3445,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Tells perfect time, as long as it's sunny.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.524),
-				fx("wideWindow", 0.102),
-			},
-			effectName = "Shadow Clock",
 		}
 	),
 	m(
@@ -3587,11 +3458,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pastel colours that drift like sleep.",
 		{
 			accent = "#FFE0FF",
-			effects = {
-				fx("doubleFind", 0.25),
-				fx("wideWindow", 0.2),
-			},
-			effectName = "Lucid Dream",
 		}
 	),
 	m(
@@ -3605,11 +3471,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ticks, tocks and clanks with every swing.",
 		{
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.257),
-				fx("doubleTap", 1, { every = 7 }),
-			},
-			effectName = "Wind-Up",
 		}
 	),
 	m(
@@ -3623,11 +3484,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"No two looks are the same.",
 		{
 			accent = "#FF4AD8",
-			effects = {
-				fx("doubleFind", 0.254),
-				fx("wideWindow", 0.203),
-			},
-			effectName = "Wild Magic",
 		}
 	),
 	m(
@@ -3640,12 +3496,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Slate",
 		"Hit it once and hear it three times.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.529),
-				fx("wideWindow", 0.104),
-			},
-			effectName = "Encore",
+			specialty = "control",
 		}
 	),
 	m(
@@ -3659,11 +3510,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Somebody carved a grudge into this tree.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("revive", 1, { keep = 0.469 }),
-				fx("wideWindow", 0.146),
-			},
-			effectName = "Hex Mark",
 		}
 	),
 	m(
@@ -3677,11 +3523,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ticks, quietly, forever.",
 		{
 			accent = "#FFE8A8",
-			effects = {
-				fx("doubleFind", 0.258),
-				fx("wideWindow", 0.206),
-			},
-			effectName = "Borrowed Time",
 		}
 	),
 	m(
@@ -3695,11 +3536,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Falls upward on Tuesdays, for no good reason.",
 		{
 			specialty = "control",
-			effects = {
-				fx("frenzy", 1.947, { every = 25, duration = 10 }),
-				fx("doubleTap", 1, { every = 7 }),
-			},
-			effectName = "Turn the Glass",
 		}
 	),
 	m(
@@ -3713,11 +3549,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A star map that points somewhere.",
 		{
 			accent = "#FFD86A",
-			effects = {
-				fx("frenzy", 1.848, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.212),
-			},
-			effectName = "Star Map",
 		}
 	),
 	m(
@@ -3731,11 +3562,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Looks soft enough to nap on, but it really isn't.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.537),
-				fx("wideWindow", 0.108),
-			},
-			effectName = "Power Nap",
 		}
 	),
 	m(
@@ -3749,11 +3575,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Count its rings and you'll be here all century.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.482 }),
-				fx("wideWindow", 0.149),
-			},
-			effectName = "Countless Rings",
 		}
 	),
 	m(
@@ -3767,7 +3588,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Crystal of the upper sky.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("doubleFind", 0.25) },
 		}
 	),
 	m(
@@ -3781,11 +3601,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A fossil of something nobody has invented yet.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.542),
-				fx("wideWindow", 0.11),
-			},
-			effectName = "Ahead of Time",
 		}
 	),
 	m(
@@ -3799,11 +3614,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Grew from a crack in reality.",
 		{
 			accent = "#A84AFF",
-			effects = {
-				fx("revive", 1, { keep = 0.432 }),
-				fx("wideWindow", 0.137),
-			},
-			effectName = "Hollow Bark",
 		}
 	),
 	m(
@@ -3816,12 +3626,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Foil",
 		"Is it really there, or just very hot?",
 		{
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.276),
-				fx("doubleTap", 1, { every = 7 }),
-			},
-			effectName = "Shimmer",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -3835,11 +3640,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A hole in the world, shaped like a rock.",
 		{
 			accent = "#8A3AFF",
-			effects = {
-				fx("frenzy", 1.88, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.22),
-			},
-			effectName = "Event Horizon",
 		}
 	),
 	m(
@@ -3852,12 +3652,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"Shake it and a tiny blizzard starts inside.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 1.989, { every = 24, duration = 10 }),
-				fx("doubleTap", 1, { every = 7 }),
-			},
-			effectName = "Shake It Up",
+			specialty = "control",
 		}
 	),
 	m(
@@ -3871,11 +3666,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal forged in a dying star.",
 		{
 			accent = "#E06AFF",
-			effects = {
-				fx("doubleFind", 0.299),
-				fx("doubleTap", 1, { every = 7 }),
-			},
-			effectName = "Starforged",
 		}
 	),
 	m(
@@ -3889,11 +3679,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Only sparkles when the clock strikes twelve.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.286),
-				fx("wideWindow", 0.218),
-			},
-			effectName = "Witching Hour",
 		}
 	),
 	m(
@@ -3907,11 +3692,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Sparkles that never stop sparkling.",
 		{
 			accent = "#FFF0C8",
-			effects = {
-				fx("frenzy", 1.912, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.228),
-			},
-			effectName = "Glitterfall",
 		}
 	),
 	m(
@@ -3925,11 +3705,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The little beetle that rolls the sun across the sky.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.27),
-				fx("revive", 1, { keep = 0.55 }),
-			},
-			effectName = "Sunroller",
 		}
 	),
 	m(
@@ -3942,12 +3717,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Limestone",
 		"Snap it for a wish, or hammer it for a nail.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.271),
-				fx("revive", 1, { keep = 0.552 }),
-			},
-			effectName = "Lucky Break",
+			specialty = "power",
 		}
 	),
 	m(
@@ -3961,11 +3731,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Burns bright, burns fast.",
 		{
 			accent = "#C8F0FF",
-			effects = {
-				fx("frenzy", 1.928, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.232),
-			},
-			effectName = "Tailwind",
 		}
 	),
 	m(
@@ -3979,11 +3744,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Forged only when the moon is a thin smile.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.29),
-				fx("doubleTap", 1, { every = 7 }),
-			},
-			effectName = "Waxing Moon",
 		}
 	),
 	m(
@@ -3997,11 +3757,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Shorn from the sheep you count at bedtime.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.274),
-				fx("revive", 1, { keep = 0.56 }),
-			},
-			effectName = "Counting Sheep",
 		}
 	),
 	m(
@@ -4015,11 +3770,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A whole nebula in your hand.",
 		{
 			accent = "#FF8AE8",
-			effects = {
-				fx("frenzy", 1.944, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.236),
-			},
-			effectName = "Stellar Nursery",
 		}
 	),
 	m(
@@ -4034,11 +3784,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD8A0",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.039, { every = 24, duration = 11 }),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Cold Fire",
 		}
 	),
 	m(
@@ -4052,7 +3797,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ore that holds a night sky.",
 		{
 			accent = "#FFD86A",
-			effects = { fx("frenzy", 2, { every = 25, duration = 10 }) },
 		}
 	),
 	m(
@@ -4067,11 +3811,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0A0",
 			specialty = "power",
-			effects = {
-				fx("revive", 1, { keep = 0.525 }),
-				fx("wideWindow", 0.162),
-			},
-			effectName = "Sweet Dreams",
 		}
 	),
 	m(
@@ -4085,11 +3824,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ore laced with starlit gas.",
 		{
 			accent = "#C86AFF",
-			effects = {
-				fx("frenzy", 1.96, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.24),
-			},
-			effectName = "Gas Giant",
 		}
 	),
 	m(
@@ -4104,11 +3838,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AFFC8",
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.567),
-				fx("wideWindow", 0.122),
-			},
-			effectName = "Ley Surge",
 		}
 	),
 	m(
@@ -4122,11 +3851,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A spiral galaxy, crystal clear.",
 		{
 			accent = "#E8A8FF",
-			effects = {
-				fx("frenzy", 1.976, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.244),
-			},
-			effectName = "Spiral Arm",
 		}
 	),
 	m(
@@ -4141,11 +3865,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF4C8",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.281),
-				fx("revive", 1, { keep = 0.577 }),
-			},
-			effectName = "Silken Night",
 		}
 	),
 	m(
@@ -4160,11 +3879,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AD8FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.305),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Clockwork Sky",
 		}
 	),
 	m(
@@ -4178,11 +3892,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The northern lights, set in stone.",
 		{
 			accent = "#6AFFC8",
-			effects = {
-				fx("frenzy", 1.992, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.248),
-			},
-			effectName = "Northern Lights",
 		}
 	),
 	m(
@@ -4197,11 +3906,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#9AFF6A",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.309),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Transmute",
 		}
 	),
 	m(
@@ -4215,11 +3919,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"When the moon covers the sun.",
 		{
 			accent = "#FFD86A",
-			effects = {
-				fx("frenzy", 2.008, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.252),
-			},
-			effectName = "Totality",
 		}
 	),
 	m(
@@ -4233,12 +3932,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Rises and falls with the moon, even indoors.",
 		{
 			accent = "#E8F0FF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.095, { every = 24, duration = 11 }),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "High Tide",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -4253,11 +3947,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF8A2A",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.099, { every = 24, duration = 11 }),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Undying Flame",
 		}
 	),
 	m(
@@ -4271,11 +3960,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Connect the dots. It's a hammer.",
 		{
 			accent = "#E8F0FF",
-			effects = {
-				fx("frenzy", 2.024, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.256),
-			},
-			effectName = "Join the Dots",
 		}
 	),
 	m(
@@ -4290,11 +3974,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#7AE8FF",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.583),
-				fx("wideWindow", 0.128),
-			},
-			effectName = "Far Sight",
 		}
 	),
 	m(
@@ -4308,11 +3987,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The middle of a planet. Hot.",
 		{
 			accent = "#FFB040",
-			effects = {
-				fx("frenzy", 2.04, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.26),
-			},
-			effectName = "Core Pressure",
 		}
 	),
 	m(
@@ -4327,11 +4001,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8C8",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.317),
-				fx("wideWindow", 0.24),
-			},
-			effectName = "Drift Off",
 		}
 	),
 	m(
@@ -4345,7 +4014,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A crystal that swallows light.",
 		{
 			accent = "#B04AFF",
-			effects = { fx("doubleTap", 1, { every = 5 }) },
 		}
 	),
 	m(
@@ -4360,11 +4028,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8D8",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.319),
-				fx("wideWindow", 0.241),
-			},
-			effectName = "Head in Clouds",
 		}
 	),
 	m(
@@ -4378,11 +4041,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Heavier than it has any right to be.",
 		{
 			accent = "#C86AFF",
-			effects = {
-				fx("frenzy", 2.056, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.264),
-			},
-			effectName = "Singularity",
 		}
 	),
 	m(
@@ -4397,11 +4055,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB86A",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.325),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Warding Seal",
 		}
 	),
 	m(
@@ -4416,11 +4069,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A8D8FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.324),
-				fx("wideWindow", 0.244),
-			},
-			effectName = "Arcane Surge",
 		}
 	),
 	m(
@@ -4434,11 +4082,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Please don't drop it.",
 		{
 			accent = "#FF6AFF",
-			effects = {
-				fx("frenzy", 2.072, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.268),
-			},
-			effectName = "Annihilation",
 		}
 	),
 	m(
@@ -4453,11 +4096,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC860",
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.577 }),
-				fx("wideWindow", 0.177),
-			},
-			effectName = "Lantern Walk",
 		}
 	),
 	m(
@@ -4471,11 +4109,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The last light of a star.",
 		{
 			accent = "#FFE08A",
-			effects = {
-				fx("frenzy", 2.088, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.272),
-			},
-			effectName = "Last Light",
 		}
 	),
 	m(
@@ -4490,11 +4123,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0E8FF",
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.298),
-				fx("revive", 1, { keep = 0.619 }),
-			},
-			effectName = "Moth to Flame",
 		}
 	),
 	m(
@@ -4508,12 +4136,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Something blinks inside it when the lights go out.",
 		{
 			accent = "#FF4A6A",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.331),
-				fx("wideWindow", 0.249),
-			},
-			effectName = "Bad Dream",
+			specialty = "power",
 		}
 	),
 	m(
@@ -4527,11 +4150,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Lighter than air, harder than diamond.",
 		{
 			accent = "#C8F8FF",
-			effects = {
-				fx("frenzy", 2.104, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.276),
-			},
-			effectName = "Weightless",
 		}
 	),
 	m(
@@ -4546,11 +4164,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0A0",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.3),
-				fx("revive", 1, { keep = 0.626 }),
-			},
-			effectName = "Frozen Moment",
 		}
 	),
 	m(
@@ -4564,12 +4177,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Its knots are tiny stars that blink at dusk.",
 		{
 			accent = "#FFE88A",
-			specialty = "ability",
-			effects = {
-				fx("revive", 1, { keep = 0.591 }),
-				fx("wideWindow", 0.181),
-			},
-			effectName = "Starlit Grove",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -4583,8 +4191,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fallen starlight, cooled to metal.",
 		{
 			accent = "#FFFFFF",
-			effects = { fx("wideWindow", 0.25), fx("doubleFind", 0.2) },
-			effectName = "Guiding Star",
 		}
 	),
 	m(
@@ -4598,11 +4204,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A broken piece of everything.",
 		{
 			accent = "#E8F8FF",
-			effects = {
-				fx("frenzy", 2.12, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.28),
-			},
-			effectName = "Fractured Fate",
 		}
 	),
 	m(
@@ -4617,11 +4218,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF06A",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.193, { every = 23, duration = 11 }),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Chain Spark",
 		}
 	),
 	m(
@@ -4636,11 +4232,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8D0",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.339),
-				fx("wideWindow", 0.255),
-			},
-			effectName = "True North",
 		}
 	),
 	m(
@@ -4654,11 +4245,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Where it all began.",
 		{
 			accent = "#FFFFFF",
-			effects = {
-				fx("frenzy", 2.136, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.284),
-			},
-			effectName = "First Light",
 		}
 	),
 	m(
@@ -4672,11 +4258,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A chunk of the sun's freckles, still toasty.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.212, { every = 23, duration = 11 }),
-				fx("doubleFind", 0.299),
-			},
-			effectName = "Solar Freckle",
 		}
 	),
 	m(
@@ -4690,11 +4271,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The first stone of the first world.",
 		{
 			accent = "#FFFFFF",
-			effects = {
-				fx("frenzy", 2.152, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.288),
-			},
-			effectName = "Creation",
 		}
 	),
 	m(
@@ -4708,12 +4284,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A slice of noon sky with the sun dead centre.",
 		{
 			accent = "#FFF4C0",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.219, { every = 23, duration = 11 }),
-				fx("doubleFind", 0.301),
-			},
-			effectName = "Overhead Sun",
+			specialty = "control",
 		}
 	),
 	m(
@@ -4728,11 +4299,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE08A",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.229, { every = 23, duration = 11 }),
-				fx("doubleFind", 0.304),
-			},
-			effectName = "Day and Night",
 		}
 	),
 	m(
@@ -4746,11 +4312,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A cloud of newborn stars, made solid.",
 		{
 			accent = "#FF6AD8",
-			effects = {
-				fx("frenzy", 2, { every = 30, duration = 15 }),
-				fx("revive", 1, { keep = 0 }),
-			},
-			effectName = "Cosmic Resonance",
 		}
 	),
 	m(
@@ -4764,11 +4325,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Forged on the surface of the sun.",
 		{
 			accent = "#FFF0A8",
-			effects = {
-				fx("frenzy", 2.168, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.292),
-			},
-			effectName = "Solar Flare",
 		}
 	),
 	m(
@@ -4783,11 +4339,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0E8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.237, { every = 23, duration = 12 }),
-				fx("doubleFind", 0.306),
-			},
-			effectName = "Pink Moonrise",
 		}
 	),
 	m(
@@ -4802,11 +4353,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0C8",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.244, { every = 23, duration = 12 }),
-				fx("doubleFind", 0.308),
-			},
-			effectName = "Sky Vault",
 		}
 	),
 	m(
@@ -4820,11 +4366,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A planet with its own little ring.",
 		{
 			accent = "#C8B8FF",
-			effects = {
-				fx("frenzy", 2.184, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.296),
-			},
-			effectName = "Orbit",
 		}
 	),
 	m(
@@ -4839,11 +4380,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8F8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.253, { every = 23, duration = 12 }),
-				fx("doubleFind", 0.31),
-			},
-			effectName = "Lost Marbles",
 		}
 	),
 	m(
@@ -4857,11 +4393,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The heart of the deep dark.",
 		{
 			accent = "#FF3AB8",
-			effects = {
-				fx("frenzy", 2.2, { every = 25, duration = 10 }),
-				fx("doubleFind", 0.3),
-			},
-			effectName = "Abyssal Pull",
 		}
 	),
 	m(
@@ -4875,12 +4406,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Close your eyes, swing hard and make a wish!",
 		{
 			accent = "#FFF8E0",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.262, { every = 23, duration = 12 }),
-				fx("doubleFind", 0.312),
-			},
-			effectName = "Make a Wish",
+			specialty = "control",
 		}
 	),
 	-- Cosmic
@@ -4896,8 +4422,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD24A",
 			boss = "treant",
-			effects = { fx("revive", 2, { keep = 0.5 }) },
-			effectName = "Regrowth",
 		}
 	),
 	m(
@@ -4911,11 +4435,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fine grey powder from the moon, packed tight and still clingy.",
 		{
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.268, { every = 23, duration = 12 }),
-				fx("doubleFind", 0.314),
-			},
-			effectName = "Low Gravity",
 		}
 	),
 	m(
@@ -4928,12 +4447,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pebble",
 		"Moon soil, pressed flat by a few billion years of quiet.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.631),
-				fx("wideWindow", 0.15),
-			},
-			effectName = "Footprint",
+			specialty = "control",
 		}
 	),
 	m(
@@ -4947,11 +4461,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ashen wood from a tree that grew inside a crater.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("revive", 1, { keep = 0.636 }),
-				fx("wideWindow", 0.194),
-			},
-			effectName = "Pockmark",
 		}
 	),
 	m(
@@ -4964,12 +4473,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal",
 		"Space iron etched with a crosshatch no forge can copy.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.369),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Heavy Landing",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -4982,12 +4486,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ice",
 		"A dirty snowball from the far edge of the sky.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.276, { every = 23, duration = 12 }),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Dirty Snowball",
+			specialty = "control",
 		}
 	),
 	m(
@@ -5000,12 +4499,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Leather",
 		"Tough enough to take a stroll outside the airlock.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.319),
-				fx("revive", 1, { keep = 0.672 }),
-			},
-			effectName = "Water Bear",
+			specialty = "power",
 		}
 	),
 	m(
@@ -5019,11 +4513,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Sky-blue crystals, as if somebody bottled a clear day.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.361),
-				fx("wideWindow", 0.269),
-			},
-			effectName = "Clear Skies",
 		}
 	),
 	m(
@@ -5037,11 +4526,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dark lava from the moon's seas, which never held a drop of water.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.635),
-				fx("wideWindow", 0.152),
-			},
-			effectName = "Sea of Tranquility",
 		}
 	),
 	m(
@@ -5055,11 +4539,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Loose space rocks that agreed to stick together. Mostly.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.285, { every = 23, duration = 12 }),
-				fx("doubleFind", 0.318),
-			},
-			effectName = "Rubble Pile",
 		}
 	),
 	m(
@@ -5073,11 +4552,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Crinkly gold foil that kept a space probe snug for decades.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.373),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Heat Shield",
 		}
 	),
 	m(
@@ -5091,11 +4565,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fiery red maple freckled with dark sunspots.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.645 }),
-				fx("wideWindow", 0.197),
-			},
-			effectName = "Sunspot",
 		}
 	),
 	m(
@@ -5109,11 +4578,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Red dust from a cold, dry world next door.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.638),
-				fx("wideWindow", 0.153),
-			},
-			effectName = "Dust Devil",
 		}
 	),
 	m(
@@ -5127,11 +4591,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pink ice from a world so cold its air froze solid.",
 		{
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.294, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Deep Freeze",
 		}
 	),
 	m(
@@ -5145,11 +4604,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Coral that grew on a drifting asteroid. Nobody knows how.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.322),
-				fx("revive", 1, { keep = 0.68 }),
-			},
-			effectName = "Drifting Reef",
 		}
 	),
 	m(
@@ -5163,11 +4617,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Banded like a gas giant, right down to the storm spot.",
 		{
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.365),
-				fx("wideWindow", 0.272),
-			},
-			effectName = "Great Storm",
 		}
 	),
 	m(
@@ -5181,11 +4630,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Too small to be a moon, too proud to be a rock.",
 		{
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.301, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.322),
-			},
-			effectName = "Pocket Moon",
 		}
 	),
 	m(
@@ -5199,11 +4643,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A frosty fir from a moon where winter never ends.",
 		{
 			specialty = "power",
-			effects = {
-				fx("revive", 1, { keep = 0.651 }),
-				fx("wideWindow", 0.199),
-			},
-			effectName = "Frostfall",
 		}
 	),
 	m(
@@ -5217,11 +4656,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Rock smashed to bits by a meteor and welded back together.",
 		{
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.641),
-				fx("wideWindow", 0.155),
-			},
-			effectName = "Shockwave",
 		}
 	),
 	m(
@@ -5235,11 +4669,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Sky-glass splashed out by a meteor strike, dark and dimpled.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.642),
-				fx("wideWindow", 0.156),
-			},
-			effectName = "Splashdown",
 		}
 	),
 	m(
@@ -5253,11 +4682,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Riveted hull plate, still warm from coming back down.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.38),
-				fx("doubleTap", 1, { every = 6 }),
-			},
-			effectName = "Liftoff",
 		}
 	),
 	m(
@@ -5270,12 +4694,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Slate",
 		"Little pebbles circle it like moons and refuse to land.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.644),
-				fx("wideWindow", 0.156),
-			},
-			effectName = "Gravity Well",
+			specialty = "control",
 		}
 	),
 	m(
@@ -5290,11 +4709,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#B8F06A",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.381),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Olivine Heart",
 		}
 	),
 	m(
@@ -5309,11 +4723,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#BFE6FF",
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.645),
-				fx("wideWindow", 0.157),
-			},
-			effectName = "Hidden Moonlight",
 		}
 	),
 	m(
@@ -5328,11 +4737,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8FBFF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.318, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.326),
-			},
-			effectName = "Perihelion",
 		}
 	),
 	m(
@@ -5347,11 +4751,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0FFD8",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.326),
-				fx("revive", 1, { keep = 0.691 }),
-			},
-			effectName = "Eyespot",
 		}
 	),
 	m(
@@ -5366,11 +4765,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#D8FF8A",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.371),
-				fx("wideWindow", 0.277),
-			},
-			effectName = "Green Flash",
 		}
 	),
 	m(
@@ -5385,11 +4779,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE07A",
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.662 }),
-				fx("wideWindow", 0.202),
-			},
-			effectName = "Falling Star",
 		}
 	),
 	m(
@@ -5403,12 +4792,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Yellow lava from a moon that just won't stop erupting.",
 		{
 			accent = "#FFF27A",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.327, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Brimstone",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -5422,12 +4806,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"You only find one once in a blue moon. Obviously.",
 		{
 			accent = "#E0F0FF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.329, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.329),
-			},
-			effectName = "Once in a Blue Moon",
+			specialty = "control",
 		}
 	),
 	m(
@@ -5442,11 +4821,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F2F6FF",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.387),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Moonlit Edge",
 		}
 	),
 	m(
@@ -5461,11 +4835,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8B0FF",
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.329),
-				fx("revive", 1, { keep = 0.697 }),
-			},
-			effectName = "Gentle Sting",
 		}
 	),
 	m(
@@ -5479,12 +4848,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A deep blue sapphire with a six-pointed star floating inside.",
 		{
 			accent = "#EAF2FF",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.375),
-				fx("wideWindow", 0.279),
-			},
-			effectName = "Six-Ray Star",
+			specialty = "power",
 		}
 	),
 	m(
@@ -5499,11 +4863,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF6D8",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.651),
-				fx("wideWindow", 0.16),
-			},
-			effectName = "Waxing Crescent",
 		}
 	),
 	m(
@@ -5518,11 +4877,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD08A",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.34, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Cold Rain",
 		}
 	),
 	m(
@@ -5536,12 +4890,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Silver-green vines that bloom only under a full moon.",
 		{
 			accent = "#E8F4FF",
-			specialty = "ability",
-			effects = {
-				fx("revive", 1, { keep = 0.671 }),
-				fx("wideWindow", 0.204),
-			},
-			effectName = "Night Bloom",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -5556,11 +4905,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF8A6A",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.344, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.333),
-			},
-			effectName = "Red Shadow",
 		}
 	),
 	m(
@@ -5574,12 +4918,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Iron from the heart of a star, the last thing it ever made.",
 		{
 			accent = "#FFB060",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.392),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Stellar Forge",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -5594,11 +4933,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE68A",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.332),
-				fx("revive", 1, { keep = 0.704 }),
-			},
-			effectName = "Tidal Twinkle",
 		}
 	),
 	m(
@@ -5613,11 +4947,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0E8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.379),
-				fx("wideWindow", 0.282),
-			},
-			effectName = "Asterism",
 		}
 	),
 	m(
@@ -5632,11 +4961,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD8A8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.353, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.335),
-			},
-			effectName = "Ignition",
 		}
 	),
 	m(
@@ -5651,11 +4975,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#7AE8FF",
 			specialty = "luck",
-			effects = {
-				fx("revive", 1, { keep = 0.677 }),
-				fx("wideWindow", 0.206),
-			},
-			effectName = "Heartbeat",
 		}
 	),
 	m(
@@ -5670,11 +4989,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8E8FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.358, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Sideways Rain",
 		}
 	),
 	m(
@@ -5689,11 +5003,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A0",
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.658),
-				fx("wideWindow", 0.163),
-			},
-			effectName = "Wish Granted",
 		}
 	),
 	m(
@@ -5707,12 +5016,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Speckled with real stars, not just the painted kind.",
 		{
 			accent = "#FFF0B0",
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.334),
-				fx("revive", 1, { keep = 0.71 }),
-			},
-			effectName = "Murmuration",
+			specialty = "power",
 		}
 	),
 	m(
@@ -5727,11 +5031,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8FFF0",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.382),
-				fx("wideWindow", 0.284),
-			},
-			effectName = "Moonglow",
 		}
 	),
 	m(
@@ -5746,11 +5045,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFA060",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.366, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.339),
-			},
-			effectName = "Swollen Sun",
 		}
 	),
 	m(
@@ -5765,11 +5059,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE6A0",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.399),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Clockwork Orbit",
 		}
 	),
 	m(
@@ -5783,12 +5072,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Storm clouds full of ball lightning. Mind your hair.",
 		{
 			accent = "#A8F0FF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.371, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Ball Lightning",
+			specialty = "control",
 		}
 	),
 	m(
@@ -5803,11 +5087,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF9A4A",
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.687 }),
-				fx("wideWindow", 0.209),
-			},
-			effectName = "Fallen Roots",
 		}
 	),
 	m(
@@ -5822,11 +5101,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#CFE8FF",
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.336),
-				fx("revive", 1, { keep = 0.716 }),
-			},
-			effectName = "Whalesong",
 		}
 	),
 	m(
@@ -5841,11 +5115,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8DDFF",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.386),
-				fx("wideWindow", 0.287),
-			},
-			effectName = "First Contact",
 		}
 	),
 	m(
@@ -5860,11 +5129,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFFFF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.379, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.342),
-			},
-			effectName = "Last Ember",
 		}
 	),
 	m(
@@ -5879,11 +5143,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8D8",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.338),
-				fx("revive", 1, { keep = 0.719 }),
-			},
-			effectName = "Web of Stars",
 		}
 	),
 	m(
@@ -5898,11 +5157,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#CFE8FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.404),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Crushing Weight",
 		}
 	),
 	m(
@@ -5917,11 +5171,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC04A",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.385, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Flare Arc",
 		}
 	),
 	m(
@@ -5936,11 +5185,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC24A",
 			specialty = "power",
-			effects = {
-				fx("revive", 1, { keep = 0.694 }),
-				fx("wideWindow", 0.211),
-			},
-			effectName = "Diamond Ring",
 		}
 	),
 	m(
@@ -5954,12 +5198,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A pink cloud of gas that blooms like a rose.",
 		{
 			accent = "#FFD0E8",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.39, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.345),
-			},
-			effectName = "Rosebloom",
+			specialty = "control",
 		}
 	),
 	m(
@@ -5974,11 +5213,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC8F0",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.39),
-				fx("wideWindow", 0.289),
-			},
-			effectName = "Twinkle Twinkle",
 		}
 	),
 	m(
@@ -5993,11 +5227,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#9AFFB0",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.407),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Close Encounter",
 		}
 	),
 	m(
@@ -6012,11 +5241,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF4C8",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.397, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.346),
-			},
-			effectName = "Twin Suns",
 		}
 	),
 	m(
@@ -6031,11 +5255,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AFFF0",
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.341),
-				fx("revive", 1, { keep = 0.727 }),
-			},
-			effectName = "Static Coil",
 		}
 	),
 	m(
@@ -6050,11 +5269,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD27A",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.67),
-				fx("wideWindow", 0.168),
-			},
-			effectName = "Star Sign",
 		}
 	),
 	m(
@@ -6068,12 +5282,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A gust straight off the sun, caught and pressed solid.",
 		{
 			accent = "#FFF6C8",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.403, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Particle Gale",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -6088,11 +5297,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF9AE0",
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.703 }),
-				fx("wideWindow", 0.214),
-			},
-			effectName = "Weeping Stars",
 		}
 	),
 	m(
@@ -6107,11 +5311,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#BFF0FF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.407, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.349),
-			},
-			effectName = "Lighthouse",
 		}
 	),
 	m(
@@ -6125,12 +5324,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A cold blue world squeezed down into one bright gem.",
 		{
 			accent = "#C8FFFF",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.394),
-				fx("wideWindow", 0.293),
-			},
-			effectName = "Polar Vortex",
+			specialty = "power",
 		}
 	),
 	m(
@@ -6145,11 +5339,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB0E8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.412, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Fourth State",
 		}
 	),
 	m(
@@ -6164,8 +5353,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB84A",
 			boss = "golem",
-			effects = { fx("ironWill", 0.6), fx("wideWindow", 0.145) },
-			effectName = "Unshakable",
 		}
 	),
 	m(
@@ -6180,11 +5367,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#9AFFD8",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.414, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.351),
-			},
-			effectName = "Unblinking",
 		}
 	),
 	m(
@@ -6199,11 +5381,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB8A0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.416, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.351),
-			},
-			effectName = "Hidden Stars",
 		}
 	),
 	m(
@@ -6217,12 +5394,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A tiny tree, patiently pruned into a spiral galaxy.",
 		{
 			accent = "#E8D0FF",
-			specialty = "ability",
-			effects = {
-				fx("revive", 1, { keep = 0.709 }),
-				fx("wideWindow", 0.215),
-			},
-			effectName = "Tiny Cosmos",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -6236,12 +5408,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A star so magnetic it would pull the nails from your pocket.",
 		{
 			accent = "#E0A8FF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.421, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.353),
-			},
-			effectName = "Polarity",
+			specialty = "control",
 		}
 	),
 	m(
@@ -6256,11 +5423,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8FF",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.345),
-				fx("revive", 1, { keep = 0.738 }),
-			},
-			effectName = "Hatchling",
 		}
 	),
 	m(
@@ -6275,11 +5437,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE88A",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.417),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Golden Collision",
 		}
 	),
 	m(
@@ -6294,11 +5451,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFFFF",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.399),
-				fx("wideWindow", 0.296),
-			},
-			effectName = "Carbon World",
 		}
 	),
 	m(
@@ -6313,11 +5465,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#BFE4FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.431, { every = 22, duration = 12 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Blue Inferno",
 		}
 	),
 	m(
@@ -6332,11 +5479,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8A7AFF",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.432, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.355),
-			},
-			effectName = "Unseen Mass",
 		}
 	),
 	m(
@@ -6351,11 +5493,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8E8FF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.434, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.356),
-			},
-			effectName = "Filament",
 		}
 	),
 	m(
@@ -6370,11 +5507,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AF0FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.436, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.356),
-			},
-			effectName = "Shortcut",
 		}
 	),
 	m(
@@ -6389,11 +5521,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFFFF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.438, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.357),
-			},
-			effectName = "Brightest Light",
 		}
 	),
 	m(
@@ -6407,12 +5534,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The crowded golden heart of a galaxy, packed with old stars.",
 		{
 			accent = "#FFF0C8",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.441, { every = 22, duration = 12 }),
-				fx("doubleFind", 0.358),
-			},
-			effectName = "Heart of the Galaxy",
+			specialty = "control",
 		}
 	),
 	-- Ethereal
@@ -6427,11 +5549,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pale and papery, and a little see-through after dark.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("revive", 1, { keep = 0.721 }),
-				fx("wideWindow", 0.219),
-			},
-			effectName = "Fade Away",
 		}
 	),
 	m(
@@ -6444,12 +5561,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Slate",
 		"Cold slate that breathes out a thin morning fog.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.683),
-				fx("wideWindow", 0.174),
-			},
-			effectName = "Fogbound",
+			specialty = "control",
 		}
 	),
 	m(
@@ -6462,12 +5574,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal",
 		"Iron so faded your hand nearly slips right through it.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.424),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Pass Through",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -6480,12 +5587,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Limestone",
 		"Old bones that rattle a little when nobody's around.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.35),
-				fx("revive", 1, { keep = 0.749 }),
-			},
-			effectName = "Chill to the Bone",
+			specialty = "power",
 		}
 	),
 	m(
@@ -6498,12 +5600,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ice",
 		"Frost that grows out of thin fog overnight.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.452, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Rime Touch",
+			specialty = "control",
 		}
 	),
 	m(
@@ -6517,11 +5614,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Milky crystal with a fainter crystal hiding inside.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.406),
-				fx("wideWindow", 0.301),
-			},
-			effectName = "Phase Shift",
 		}
 	),
 	m(
@@ -6535,11 +5627,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Grey dust swept up from the place between places.",
 		{
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.455, { every = 21, duration = 13 }),
-				fx("doubleFind", 0.361),
-			},
-			effectName = "Lost in Limbo",
 		}
 	),
 	m(
@@ -6553,11 +5640,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"It weeps a little fog onto the floor every dawn.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.728 }),
-				fx("wideWindow", 0.221),
-			},
-			effectName = "Morning Fog",
 		}
 	),
 	m(
@@ -6571,11 +5653,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Soft silver that fogs over if you breathe on it.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.428),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Silver Lining",
 		}
 	),
 	m(
@@ -6589,11 +5666,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Grave-cold marble. You can feel it across the room.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.688),
-				fx("wideWindow", 0.177),
-			},
-			effectName = "Cold Spot",
 		}
 	),
 	m(
@@ -6607,11 +5679,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dusty wings that flutter toward any light they see.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.353),
-				fx("revive", 1, { keep = 0.756 }),
-			},
-			effectName = "Moth to Flame",
 		}
 	),
 	m(
@@ -6625,11 +5692,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A chunk of fog so thick you can nail it down.",
 		{
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.466, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Pea Souper",
 		}
 	),
 	m(
@@ -6643,11 +5705,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"So clear that ghosts use it as a window.",
 		{
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.41),
-				fx("wideWindow", 0.303),
-			},
-			effectName = "Ghost Image",
 		}
 	),
 	m(
@@ -6661,11 +5718,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Every hit lands without a sound. Spooky, right?",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.691),
-				fx("wideWindow", 0.178),
-			},
-			effectName = "Hush Now",
 		}
 	),
 	m(
@@ -6679,11 +5731,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pewter from a haunted tavern. Cheers still echo off it.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.432),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Last Orders",
 		}
 	),
 	m(
@@ -6697,11 +5744,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Grows so tall its top is always lost in cloud.",
 		{
 			specialty = "power",
-			effects = {
-				fx("revive", 1, { keep = 0.738 }),
-				fx("wideWindow", 0.224),
-			},
-			effectName = "Head in the Clouds",
 		}
 	),
 	m(
@@ -6715,11 +5757,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Spider silk so fine it's mostly made of morning.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.355),
-				fx("revive", 1, { keep = 0.762 }),
-			},
-			effectName = "Fine Thread",
 		}
 	),
 	m(
@@ -6733,11 +5770,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Hit it once and it answers twice. Then twice more.",
 		{
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.694),
-				fx("wideWindow", 0.179),
-			},
-			effectName = "Echo Echo",
 		}
 	),
 	m(
@@ -6751,11 +5783,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Old ghost chains that rattle by themselves at midnight.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.435),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Rattle and Moan",
 		}
 	),
 	m(
@@ -6769,11 +5796,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Soft pastel chalk that draws what you were dreaming.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.695),
-				fx("wideWindow", 0.18),
-			},
-			effectName = "Daydream Doodle",
 		}
 	),
 	m(
@@ -6787,11 +5809,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Reef coral from a sea that isn't there anymore.",
 		{
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.356),
-				fx("revive", 1, { keep = 0.766 }),
-			},
-			effectName = "Lost Reef",
 		}
 	),
 	m(
@@ -6805,11 +5822,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Folded steel with a cold breath in every ripple.",
 		{
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.437),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Wraith Edge",
 		}
 	),
 	m(
@@ -6823,11 +5835,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Its leaves fall upward, then drift back when you look.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.745 }),
-				fx("wideWindow", 0.226),
-			},
-			effectName = "Last Leaf",
 		}
 	),
 	m(
@@ -6840,12 +5847,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Slate",
 		"Stack them up and lost spirits find their way home.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.697),
-				fx("wideWindow", 0.181),
-			},
-			effectName = "Wayfinder",
+			specialty = "control",
 		}
 	),
 	m(
@@ -6859,11 +5861,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Sheared from the sheep you count at night.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.358),
-				fx("revive", 1, { keep = 0.77 }),
-			},
-			effectName = "Counting Sheep",
 		}
 	),
 	m(
@@ -6876,12 +5873,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal",
 		"Put your ear to it and it tells you secrets.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.439),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Secret Keeper",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -6895,12 +5887,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Morning dew that caught the sunrise and kept it.",
 		{
 			accent = "#E8FFF4",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.499, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Morning Dew",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -6915,11 +5902,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8FFF8",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.418),
-				fx("wideWindow", 0.309),
-			},
-			effectName = "Fogbow",
 		}
 	),
 	m(
@@ -6933,12 +5915,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Little lights bob around it. Best not to follow them.",
 		{
 			accent = "#9CFFD0",
-			specialty = "ability",
-			effects = {
-				fx("revive", 1, { keep = 0.751 }),
-				fx("wideWindow", 0.228),
-			},
-			effectName = "Follow the Lights",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -6953,11 +5930,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0FAFF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.504, { every = 21, duration = 13 }),
-				fx("doubleFind", 0.374),
-			},
-			effectName = "Thin Air",
 		}
 	),
 	m(
@@ -6971,12 +5943,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Mushrooms that light the way for lost spirits.",
 		{
 			accent = "#8AE8FF",
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.36),
-				fx("revive", 1, { keep = 0.776 }),
-			},
-			effectName = "Spore Lantern",
+			specialty = "power",
 		}
 	),
 	m(
@@ -6991,11 +5958,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A8FFF0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.51, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Cold Fire",
 		}
 	),
 	m(
@@ -7009,12 +5971,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Shed by a ghost who finally got to say goodbye.",
 		{
 			accent = "#E8FAFF",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.421),
-				fx("wideWindow", 0.311),
-			},
-			effectName = "Bittersweet",
+			specialty = "power",
 		}
 	),
 	m(
@@ -7029,11 +5986,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A8FFE8",
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.704),
-				fx("wideWindow", 0.184),
-			},
-			effectName = "Wisp Trail",
 		}
 	),
 	m(
@@ -7048,11 +6000,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A8FFD8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.446),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Green Flame",
 		}
 	),
 	m(
@@ -7067,11 +6014,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB45A",
 			specialty = "luck",
-			effects = {
-				fx("revive", 1, { keep = 0.758 }),
-				fx("wideWindow", 0.23),
-			},
-			effectName = "Lantern Walk",
 		}
 	),
 	m(
@@ -7086,11 +6028,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF08A",
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.363),
-				fx("revive", 1, { keep = 0.782 }),
-			},
-			effectName = "Firefly Swarm",
 		}
 	),
 	m(
@@ -7105,11 +6042,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC860",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.706),
-				fx("wideWindow", 0.185),
-			},
-			effectName = "Vigil",
 		}
 	),
 	m(
@@ -7124,8 +6056,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF7A2A",
 			boss = "guardian",
-			effects = { fx("revive", 1, { keep = 1 }), fx("doubleTap", 1, { every = 6 }) },
-			effectName = "Bulwark",
 		}
 	),
 	m(
@@ -7140,11 +6070,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD27A",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.448),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Guiding Lamp",
 		}
 	),
 	m(
@@ -7159,11 +6084,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#D8F0FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.526, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Wailing Wind",
 		}
 	),
 	m(
@@ -7178,11 +6098,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#EEE8FF",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.364),
-				fx("revive", 1, { keep = 0.785 }),
-			},
-			effectName = "Sting of Fright",
 		}
 	),
 	m(
@@ -7197,11 +6112,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#CFF2FF",
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.765 }),
-				fx("wideWindow", 0.232),
-			},
-			effectName = "Grasping Roots",
 		}
 	),
 	m(
@@ -7216,11 +6126,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#D8F4FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.532, { every = 21, duration = 13 }),
-				fx("doubleFind", 0.381),
-			},
-			effectName = "Spectral Cloud",
 		}
 	),
 	m(
@@ -7235,11 +6140,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE06A",
 			specialty = "power",
-			effects = {
-				fx("revive", 1, { keep = 0.768 }),
-				fx("wideWindow", 0.232),
-			},
-			effectName = "Peekaboo",
 		}
 	),
 	m(
@@ -7253,12 +6153,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Blue fire that dances on ship masts before a storm.",
 		{
 			accent = "#A8D8FF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.536, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Sailor's Omen",
+			specialty = "control",
 		}
 	),
 	m(
@@ -7273,11 +6168,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF8AA8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.428),
-				fx("wideWindow", 0.316),
-			},
-			effectName = "Heartbeat",
 		}
 	),
 	m(
@@ -7292,11 +6182,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB86A",
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.712),
-				fx("wideWindow", 0.187),
-			},
-			effectName = "Blue Hour",
 		}
 	),
 	m(
@@ -7311,11 +6196,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC8E8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.455),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Nightfall",
 		}
 	),
 	m(
@@ -7330,11 +6210,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#EAD6FF",
 			specialty = "control",
-			effects = {
-				fx("revive", 1, { keep = 0.772 }),
-				fx("wideWindow", 0.234),
-			},
-			effectName = "Forty Winks",
 		}
 	),
 	m(
@@ -7349,11 +6224,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0C0",
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.368),
-				fx("revive", 1, { keep = 0.794 }),
-			},
-			effectName = "Sweet Dreams",
 		}
 	),
 	m(
@@ -7368,11 +6238,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#B8C8FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.431),
-				fx("wideWindow", 0.318),
-			},
-			effectName = "Deep Sleep",
 		}
 	),
 	m(
@@ -7387,11 +6252,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0C8",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.716),
-				fx("wideWindow", 0.189),
-			},
-			effectName = "Rock-a-Bye",
 		}
 	),
 	m(
@@ -7406,11 +6266,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0FA",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.554, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Snow Day",
 		}
 	),
 	m(
@@ -7425,11 +6280,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#D8C8FF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.555, { every = 21, duration = 13 }),
-				fx("doubleFind", 0.387),
-			},
-			effectName = "Out of Body",
 		}
 	),
 	m(
@@ -7443,12 +6293,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Thousands of tiny glowworms call this old log home.",
 		{
 			accent = "#7AFFE0",
-			specialty = "ability",
-			effects = {
-				fx("revive", 1, { keep = 0.779 }),
-				fx("wideWindow", 0.236),
-			},
-			effectName = "Tiny Lanterns",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -7463,11 +6308,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8B0",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.37),
-				fx("revive", 1, { keep = 0.8 }),
-			},
-			effectName = "Night Watch",
 		}
 	),
 	m(
@@ -7481,12 +6321,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A round little bolt of lightning that floats about, bored.",
 		{
 			accent = "#FFF0A0",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.562, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Rolling Thunder",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -7501,11 +6336,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE2B8",
 			specialty = "luck",
-			effects = {
-				fx("revive", 2, { keep = 0.782 }),
-				fx("wideWindow", 0.237),
-			},
-			effectName = "First Blush",
 		}
 	),
 	m(
@@ -7520,11 +6350,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD8B0",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.436),
-				fx("wideWindow", 0.321),
-			},
-			effectName = "Rosy Dawn",
 		}
 	),
 	m(
@@ -7539,11 +6364,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0C0",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.463),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Daybreak",
 		}
 	),
 	m(
@@ -7558,11 +6378,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8D8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.57, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Rain and Shine",
 		}
 	),
 	m(
@@ -7577,11 +6392,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF4C0",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.437),
-				fx("wideWindow", 0.322),
-			},
-			effectName = "Sunbeam",
 		}
 	),
 	m(
@@ -7595,12 +6405,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A sleepy crescent moon, rocking gently in its sleep.",
 		{
 			accent = "#FFF8E0",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.574, { every = 21, duration = 13 }),
-				fx("doubleFind", 0.392),
-			},
-			effectName = "Moon Lullaby",
+			specialty = "control",
 		}
 	),
 	m(
@@ -7614,12 +6419,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Wind it up and it plays the tune you fell asleep to.",
 		{
 			accent = "#FFF0B8",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.465),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Wind-Up Waltz",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -7633,12 +6433,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Skin of the thing under the bed. It wants it back.",
 		{
 			accent = "#FF5A6A",
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.373),
-				fx("revive", 2, { keep = 0.809 }),
-			},
-			effectName = "Bad Dream",
+			specialty = "power",
 		}
 	),
 	m(
@@ -7652,12 +6447,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Polished for seeing things that haven't happened yet.",
 		{
 			accent = "#9AF8FF",
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.724),
-				fx("wideWindow", 0.193),
-			},
-			effectName = "Second Sight",
+			specialty = "control",
 		}
 	),
 	m(
@@ -7671,12 +6461,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"It shows you tomorrow, but only the boring bits.",
 		{
 			accent = "#FFE8A0",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.44),
-				fx("wideWindow", 0.324),
-			},
-			effectName = "Foresight",
+			specialty = "power",
 		}
 	),
 	m(
@@ -7691,11 +6476,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0F0",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.585, { every = 21, duration = 13 }),
-				fx("doubleFind", 0.394),
-			},
-			effectName = "Shooting Dream",
 		}
 	),
 	m(
@@ -7710,11 +6490,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AF0FF",
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.726),
-				fx("wideWindow", 0.194),
-			},
-			effectName = "Open Door",
 		}
 	),
 	m(
@@ -7729,11 +6504,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8FAFF",
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.795 }),
-				fx("wideWindow", 0.24),
-			},
-			effectName = "Behind the Curtain",
 		}
 	),
 	m(
@@ -7748,11 +6518,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB878",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.592, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Turning Tide",
 		}
 	),
 	m(
@@ -7767,11 +6532,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#7AFFB8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.471),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Polar Night",
 		}
 	),
 	m(
@@ -7785,12 +6545,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ice that froze while the northern lights were out.",
 		{
 			accent = "#E0A8FF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.596, { every = 21, duration = 13 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Night Shimmer",
+			specialty = "control",
 		}
 	),
 	m(
@@ -7805,11 +6560,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AFFC0",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.444),
-				fx("wideWindow", 0.327),
-			},
-			effectName = "Polar Glow",
 		}
 	),
 	m(
@@ -7824,11 +6574,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#9AE8FF",
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.377),
-				fx("revive", 2, { keep = 0.818 }),
-			},
-			effectName = "Foxfire",
 		}
 	),
 	m(
@@ -7843,11 +6588,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD8F8",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.445),
-				fx("wideWindow", 0.328),
-			},
-			effectName = "Fairy Ring",
 		}
 	),
 	m(
@@ -7862,11 +6602,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F8FF",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.378),
-				fx("revive", 2, { keep = 0.82 }),
-			},
-			effectName = "Whale Song",
 		}
 	),
 	m(
@@ -7881,11 +6616,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8E8",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.607, { every = 20, duration = 13 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Night Rainbow",
 		}
 	),
 	m(
@@ -7899,12 +6629,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Tiny fire spirits nest in it and nibble on the edges.",
 		{
 			accent = "#FFC060",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.609, { every = 20, duration = 13 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Kindling",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -7919,11 +6644,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#7AE8FF",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.447),
-				fx("wideWindow", 0.329),
-			},
-			effectName = "Spirit Flare",
 		}
 	),
 	m(
@@ -7938,11 +6658,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8D0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.613, { every = 20, duration = 13 }),
-				fx("doubleFind", 0.401),
-			},
-			effectName = "Make a Wish",
 		}
 	),
 	m(
@@ -7957,11 +6672,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD8F8",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.734),
-				fx("wideWindow", 0.197),
-			},
-			effectName = "Gatekeeper",
 		}
 	),
 	m(
@@ -7976,11 +6686,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F8F8FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.449),
-				fx("wideWindow", 0.33),
-			},
-			effectName = "Wide Awake",
 		}
 	),
 	m(
@@ -7995,11 +6700,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F0FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.62, { every = 20, duration = 13 }),
-				fx("doubleFind", 0.403),
-			},
-			effectName = "Moon Phase",
 		}
 	),
 	m(
@@ -8014,11 +6714,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.622, { every = 20, duration = 13 }),
-				fx("doubleFind", 0.404),
-			},
-			effectName = "Wishing Well",
 		}
 	),
 	m(
@@ -8032,12 +6727,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A gap between day and night you could almost squeeze through.",
 		{
 			accent = "#FFB86A",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.623, { every = 20, duration = 13 }),
-				fx("doubleFind", 0.404),
-			},
-			effectName = "Slip Between",
+			specialty = "control",
 		}
 	),
 	m(
@@ -8052,11 +6742,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0A8",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.625, { every = 20, duration = 13 }),
-				fx("doubleFind", 0.405),
-			},
-			effectName = "Fading Light",
 		}
 	),
 	m(
@@ -8071,11 +6756,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AFFB0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.628, { every = 20, duration = 13 }),
-				fx("doubleFind", 0.405),
-			},
-			effectName = "Sky Curtain",
 		}
 	),
 	m(
@@ -8090,11 +6770,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AE8FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.63, { every = 20, duration = 13 }),
-				fx("doubleFind", 0.406),
-			},
-			effectName = "Between Worlds",
 		}
 	),
 	m(
@@ -8109,11 +6784,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD86A",
 			specialty = "power",
-			effects = {
-				fx("revive", 2, { keep = 0.816 }),
-				fx("wideWindow", 0.246),
-			},
-			effectName = "Root of Worlds",
 		}
 	),
 	-- Divine
@@ -8129,8 +6799,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E0D8FF",
 			boss = "serpent",
-			effects = { fx("doubleFind", 0.4), fx("wideWindow", 0.3) },
-			effectName = "Prism Coil",
 		}
 	),
 	m(
@@ -8144,11 +6812,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fragrant beams that once held up a temple roof.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.817 }),
-				fx("wideWindow", 0.247),
-			},
-			effectName = "Temple Beam",
 		}
 	),
 	m(
@@ -8162,11 +6825,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Worn smooth by a thousand years of offerings.",
 		{
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.741),
-				fx("wideWindow", 0.2),
-			},
-			effectName = "Offering",
 		}
 	),
 	m(
@@ -8180,11 +6838,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Cast for a bell that rings above the clouds.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.485),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Toll of Heaven",
 		}
 	),
 	m(
@@ -8198,11 +6851,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Soft grey down from the temple doves. Coo.",
 		{
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.384),
-				fx("revive", 2, { keep = 0.836 }),
-			},
-			effectName = "Peace Dove",
 		}
 	),
 	m(
@@ -8216,12 +6864,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Cut from the grove where the gods made peace.",
 		{
 			accent = "#B8E070",
-			specialty = "ability",
-			effects = {
-				fx("revive", 2, { keep = 0.821 }),
-				fx("wideWindow", 0.248),
-			},
-			effectName = "Olive Branch",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -8235,11 +6878,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A fluted column chipped from a temple in the sky.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.743),
-				fx("wideWindow", 0.201),
-			},
-			effectName = "Pillar of Strength",
 		}
 	),
 	m(
@@ -8253,11 +6891,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Swing it on its chains and the room smells holy.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.487),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Incense Cloud",
 		}
 	),
 	m(
@@ -8271,11 +6904,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"An old saint's knucklebone. Knock politely.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.386),
-				fx("revive", 2, { keep = 0.84 }),
-			},
-			effectName = "Holy Relic",
 		}
 	),
 	m(
@@ -8290,11 +6918,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0F4FF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.649, { every = 20, duration = 13 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Rain of Blessings",
 		}
 	),
 	m(
@@ -8307,12 +6930,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"Rosy and round-cheeked, like a sleepy cherub.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.458),
-				fx("wideWindow", 0.337),
-			},
-			effectName = "Cherub's Kiss",
+			specialty = "power",
 		}
 	),
 	m(
@@ -8326,11 +6944,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A pine so tall its top pokes through heaven's floor.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("revive", 2, { keep = 0.826 }),
-				fx("wideWindow", 0.249),
-			},
-			effectName = "Above the Clouds",
 		}
 	),
 	m(
@@ -8343,12 +6956,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Slate",
 		"Rules carved by a very large, very patient finger.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.746),
-				fx("wideWindow", 0.203),
-			},
-			effectName = "Written in Stone",
+			specialty = "control",
 		}
 	),
 	m(
@@ -8362,11 +6970,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Green copper from the dome of a sky cathedral.",
 		{
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.491),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Verdigris",
 		}
 	),
 	m(
@@ -8379,12 +6982,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Marble",
 		"Blow into it and the sea gods come to listen.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.388),
-				fx("revive", 2, { keep = 0.845 }),
-			},
-			effectName = "Sea Trumpet",
+			specialty = "power",
 		}
 	),
 	m(
@@ -8398,11 +6996,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The gentle west wind, carved into a curl of stone.",
 		{
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.66, { every = 20, duration = 13 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "West Wind",
 		}
 	),
 	m(
@@ -8417,11 +7010,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8C0",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.461),
-				fx("wideWindow", 0.339),
-			},
-			effectName = "Vesper Bell",
 		}
 	),
 	m(
@@ -8435,11 +7023,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Sweet white flakes fall out whenever you knock it.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.832 }),
-				fx("wideWindow", 0.251),
-			},
-			effectName = "Manna Shower",
 		}
 	),
 	m(
@@ -8453,11 +7036,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Soft, milky stone that sculptors save for angels.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.749),
-				fx("wideWindow", 0.204),
-			},
-			effectName = "Sculptor's Touch",
 		}
 	),
 	m(
@@ -8470,12 +7048,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal",
 		"Hammered from the trumpets that announce the gods.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.494),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Trumpet Call",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -8489,11 +7062,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"From a flying horse that sheds a lot in spring.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.39),
-				fx("revive", 2, { keep = 0.849 }),
-			},
-			effectName = "Winged Gallop",
 		}
 	),
 	m(
@@ -8506,12 +7074,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Snow",
 		"Snow from heaven. It falls upward if you let it.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.671, { every = 20, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Soft Landing",
+			specialty = "control",
 		}
 	),
 	m(
@@ -8525,11 +7088,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Green as the lawns of paradise, and just as cool.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.464),
-				fx("wideWindow", 0.34),
-			},
-			effectName = "Garden Path",
 		}
 	),
 	m(
@@ -8543,11 +7101,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Shade from a beach where the sun never sets.",
 		{
 			specialty = "power",
-			effects = {
-				fx("revive", 2, { keep = 0.838 }),
-				fx("wideWindow", 0.253),
-			},
-			effectName = "Endless Summer",
 		}
 	),
 	m(
@@ -8561,11 +7114,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"One step from the staircase that climbs to heaven.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.753),
-				fx("wideWindow", 0.206),
-			},
-			effectName = "Endless Stair",
 		}
 	),
 	m(
@@ -8579,11 +7127,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Silver so pure it rings like an angel laughing.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.498),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Angel's Peal",
 		}
 	),
 	m(
@@ -8597,11 +7140,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Shell of the beetle that rolls the sun across the sky.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.392),
-				fx("revive", 2, { keep = 0.855 }),
-			},
-			effectName = "Rolling Sun",
 		}
 	),
 	m(
@@ -8616,11 +7154,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F6FF",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.682, { every = 20, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Hailstorm",
 		}
 	),
 	m(
@@ -8634,11 +7167,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pale wood with a grain like folded feathers.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.842 }),
-				fx("wideWindow", 0.254),
-			},
-			effectName = "Featherfall",
 		}
 	),
 	m(
@@ -8653,11 +7181,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F4F8FF",
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.756),
-				fx("wideWindow", 0.207),
-			},
-			effectName = "Cloud Nine",
 		}
 	),
 	m(
@@ -8671,11 +7194,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A shield so shiny that monsters trip on the glare.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.5),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Aegis",
 		}
 	),
 	m(
@@ -8689,11 +7207,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Heroes sailed across the world for this rug.",
 		{
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.393),
-				fx("revive", 2, { keep = 0.859 }),
-			},
-			effectName = "Hero's Quest",
 		}
 	),
 	m(
@@ -8708,11 +7221,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0F0FF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.691, { every = 20, duration = 14 }),
-				fx("doubleFind", 0.421),
-			},
-			effectName = "Stardrift",
 		}
 	),
 	m(
@@ -8726,12 +7234,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Floats on still water and blooms when you strike it.",
 		{
 			accent = "#FFE8A0",
-			specialty = "ability",
-			effects = {
-				fx("revive", 2, { keep = 0.847 }),
-				fx("wideWindow", 0.255),
-			},
-			effectName = "Lotus Bloom",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -8746,11 +7249,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC060",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.758),
-				fx("wideWindow", 0.208),
-			},
-			effectName = "Candlelight",
 		}
 	),
 	m(
@@ -8765,11 +7263,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF6C0",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.504),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Tribute",
 		}
 	),
 	m(
@@ -8784,11 +7277,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F8FF",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.47),
-				fx("wideWindow", 0.345),
-			},
-			effectName = "Tears of Joy",
 		}
 	),
 	m(
@@ -8802,12 +7290,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Garden soil from paradise. Plant a nail, get a tree.",
 		{
 			accent = "#FFE07A",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.701, { every = 20, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Fertile Ground",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -8821,11 +7304,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dropped by the white stag that leads heroes home.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.396),
-				fx("revive", 2, { keep = 0.865 }),
-			},
-			effectName = "Hart's Leap",
 		}
 	),
 	m(
@@ -8839,12 +7317,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A comet the gods send when something big is coming.",
 		{
 			accent = "#E0FFFF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.704, { every = 20, duration = 14 }),
-				fx("doubleFind", 0.425),
-			},
-			effectName = "Sign from Above",
+			specialty = "control",
 		}
 	),
 	m(
@@ -8859,11 +7332,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A0",
 			specialty = "luck",
-			effects = {
-				fx("revive", 2, { keep = 0.853 }),
-				fx("wideWindow", 0.257),
-			},
-			effectName = "Harp Song",
 		}
 	),
 	m(
@@ -8877,12 +7345,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Chipped off the pearly gate. Nobody noticed. Probably.",
 		{
 			accent = "#FFF4FA",
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.762),
-				fx("wideWindow", 0.21),
-			},
-			effectName = "Pearly Gates",
+			specialty = "control",
 		}
 	),
 	m(
@@ -8896,12 +7359,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"One feather from an angel's wing. They grow back.",
 		{
 			accent = "#FFF0B8",
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.397),
-				fx("revive", 2, { keep = 0.868 }),
-			},
-			effectName = "On Angel Wings",
+			specialty = "power",
 		}
 	),
 	m(
@@ -8916,11 +7374,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0FCFF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.711, { every = 20, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Purify",
 		}
 	),
 	m(
@@ -8935,11 +7388,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD0D8",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.509),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Cupid's Aim",
 		}
 	),
 	m(
@@ -8954,11 +7402,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8FFF0",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.475),
-				fx("wideWindow", 0.348),
-			},
-			effectName = "Rainbow Psalm",
 		}
 	),
 	m(
@@ -8973,11 +7416,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8C0",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.718, { every = 20, duration = 14 }),
-				fx("doubleFind", 0.428),
-			},
-			effectName = "Blessed Fields",
 		}
 	),
 	m(
@@ -8992,11 +7430,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD070",
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.859 }),
-				fx("wideWindow", 0.259),
-			},
-			effectName = "Sweet Nectar",
 		}
 	),
 	m(
@@ -9011,11 +7444,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE08A",
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.766),
-				fx("wideWindow", 0.212),
-			},
-			effectName = "Prophecy",
 		}
 	),
 	m(
@@ -9029,11 +7457,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Not the pasta. Fine golden curls from an angel.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.4),
-				fx("revive", 2, { keep = 0.874 }),
-			},
-			effectName = "Golden Locks",
 		}
 	),
 	m(
@@ -9048,11 +7471,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C0F0FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.724, { every = 20, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Heavenly Flood",
 		}
 	),
 	m(
@@ -9066,12 +7484,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Forged for the swords that guard the garden gate.",
 		{
 			accent = "#FFD080",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.513),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Flaming Sword",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -9085,12 +7498,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fished from the fountain that keeps the gods young.",
 		{
 			accent = "#C0FFF8",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.478),
-				fx("wideWindow", 0.351),
-			},
-			effectName = "Fountain of Youth",
+			specialty = "power",
 		}
 	),
 	m(
@@ -9105,11 +7513,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0F8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.73, { every = 20, duration = 14 }),
-				fx("doubleFind", 0.431),
-			},
-			effectName = "Honeymoon",
 		}
 	),
 	m(
@@ -9124,11 +7527,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0B0",
 			specialty = "power",
-			effects = {
-				fx("revive", 2, { keep = 0.866 }),
-				fx("wideWindow", 0.261),
-			},
-			effectName = "Haloed",
 		}
 	),
 	m(
@@ -9143,11 +7541,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A0",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.77),
-				fx("wideWindow", 0.214),
-			},
-			effectName = "Sanctuary",
 		}
 	),
 	m(
@@ -9162,11 +7555,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE080",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.402),
-				fx("revive", 2, { keep = 0.88 }),
-			},
-			effectName = "Food of the Gods",
 		}
 	),
 	m(
@@ -9180,12 +7568,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A slice of the bridge the gods walk home on.",
 		{
 			accent = "#FFE0F8",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.737, { every = 20, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Pot of Gold",
+			specialty = "control",
 		}
 	),
 	m(
@@ -9200,11 +7583,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF4B0",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.517),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Ring of Light",
 		}
 	),
 	m(
@@ -9219,11 +7597,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0E8FF",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.482),
-				fx("wideWindow", 0.353),
-			},
-			effectName = "Hallelujah",
 		}
 	),
 	m(
@@ -9238,11 +7611,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0C0",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.744, { every = 20, duration = 14 }),
-				fx("doubleFind", 0.435),
-			},
-			effectName = "Seventh Sky",
 		}
 	),
 	m(
@@ -9256,11 +7624,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"White marble laced with gold, with tiny wings carved in.",
 		{
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.773),
-				fx("wideWindow", 0.215),
-			},
-			effectName = "Seraph's Grace",
 		}
 	),
 	m(
@@ -9274,11 +7637,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Spun by silkworms that only eat paradise leaves.",
 		{
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.404),
-				fx("revive", 2, { keep = 0.885 }),
-			},
-			effectName = "Smooth Talker",
 		}
 	),
 	m(
@@ -9293,11 +7651,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0C0",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.748, { every = 20, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Golden Hour",
 		}
 	),
 	m(
@@ -9312,11 +7665,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#B8E0FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.484),
-				fx("wideWindow", 0.355),
-			},
-			effectName = "Blue Heaven",
 		}
 	),
 	m(
@@ -9331,11 +7679,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8E0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.751, { every = 20, duration = 14 }),
-				fx("doubleFind", 0.437),
-			},
-			effectName = "Morning Herald",
 		}
 	),
 	m(
@@ -9350,11 +7693,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE07A",
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.877 }),
-				fx("wideWindow", 0.264),
-			},
-			effectName = "Deep Roots",
 		}
 	),
 	m(
@@ -9369,11 +7707,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB0C0",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.777),
-				fx("wideWindow", 0.217),
-			},
-			effectName = "Keepsake",
 		}
 	),
 	m(
@@ -9388,11 +7721,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD060",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.486),
-				fx("wideWindow", 0.356),
-			},
-			effectName = "All-Seeing",
 		}
 	),
 	m(
@@ -9407,11 +7735,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF6A7A",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.523),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Bottomless Cup",
 		}
 	),
 	m(
@@ -9426,11 +7749,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0FF",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.407),
-				fx("revive", 2, { keep = 0.891 }),
-			},
-			effectName = "Pearl of Wisdom",
 		}
 	),
 	m(
@@ -9444,12 +7762,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"From the very highest point of the sky.",
 		{
 			accent = "#FFFFFF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.763, { every = 20, duration = 14 }),
-				fx("doubleFind", 0.44),
-			},
-			effectName = "Straight Up",
+			specialty = "control",
 		}
 	),
 	m(
@@ -9464,11 +7777,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFFFF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.488),
-				fx("wideWindow", 0.357),
-			},
-			effectName = "Small Miracle",
 		}
 	),
 	m(
@@ -9482,12 +7790,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A storm cloud with a very short temper.",
 		{
 			accent = "#FFF0A0",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.766, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Wrath of the Sky",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -9501,12 +7804,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"From the very first garden, and still growing.",
 		{
 			accent = "#FF8AA0",
-			specialty = "ability",
-			effects = {
-				fx("revive", 2, { keep = 0.884 }),
-				fx("wideWindow", 0.266),
-			},
-			effectName = "First Garden",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -9520,12 +7818,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Warm as noon, every hour of the day.",
 		{
 			accent = "#FFF0A0",
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.781),
-				fx("wideWindow", 0.219),
-			},
-			effectName = "High Noon",
+			specialty = "control",
 		}
 	),
 	m(
@@ -9539,12 +7832,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Catches the first ray of every morning and keeps it.",
 		{
 			accent = "#FFE0A0",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.49),
-				fx("wideWindow", 0.359),
-			},
-			effectName = "Rosy Fingers",
+			specialty = "power",
 		}
 	),
 	m(
@@ -9559,11 +7847,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF080",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.528),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Thunderbolt",
 		}
 	),
 	m(
@@ -9577,12 +7860,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Tail feather of a bird that only lives in paradise.",
 		{
 			accent = "#FFD060",
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.409),
-				fx("revive", 2, { keep = 0.898 }),
-			},
-			effectName = "Grand Display",
+			specialty = "power",
 		}
 	),
 	m(
@@ -9597,11 +7875,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0F0",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.778, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.443),
-			},
-			effectName = "Halo Effect",
 		}
 	),
 	m(
@@ -9616,11 +7889,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB040",
 			boss = "dragon",
-			effects = {
-				fx("revive", 1, { keep = 0.5 }),
-				fx("frenzy", 2.5, { every = 25, duration = 12 }),
-			},
-			effectName = "Dragon's Resilience",
 		}
 	),
 	m(
@@ -9635,11 +7903,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFFDE0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.78, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Ray of Hope",
 		}
 	),
 	m(
@@ -9654,11 +7917,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A0",
 			specialty = "luck",
-			effects = {
-				fx("revive", 2, { keep = 0.891 }),
-				fx("wideWindow", 0.268),
-			},
-			effectName = "Golden Harvest",
 		}
 	),
 	m(
@@ -9673,11 +7931,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD86A",
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.785),
-				fx("wideWindow", 0.22),
-			},
-			effectName = "Divine Right",
 		}
 	),
 	m(
@@ -9692,11 +7945,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A0FFC0",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.493),
-				fx("wideWindow", 0.361),
-			},
-			effectName = "Crown Jewel",
 		}
 	),
 	m(
@@ -9711,11 +7959,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE070",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.532),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Dawn Ride",
 		}
 	),
 	m(
@@ -9730,11 +7973,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD8A0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.789, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.446),
-			},
-			effectName = "Music of Spheres",
 		}
 	),
 	m(
@@ -9749,11 +7987,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD060",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.792, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Purifying Fire",
 		}
 	),
 	m(
@@ -9768,11 +8001,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF8A90",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.495),
-				fx("wideWindow", 0.362),
-			},
-			effectName = "Crimson Throne",
 		}
 	),
 	m(
@@ -9786,12 +8014,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Fresh off the anvil of the smith of the gods.",
 		{
 			accent = "#FF8A3A",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.535),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Anvil of the Gods",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -9806,11 +8029,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE880",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.796, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.448),
-			},
-			effectName = "Twelve Stars",
 		}
 	),
 	m(
@@ -9824,12 +8042,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The gods' own hearth fire. It has never gone out.",
 		{
 			accent = "#FFB040",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.797, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Eternal Hearth",
+			specialty = "control",
 		}
 	),
 	m(
@@ -9844,11 +8057,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB8C8",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.497),
-				fx("wideWindow", 0.364),
-			},
-			effectName = "Burning Heart",
 		}
 	),
 	m(
@@ -9863,11 +8071,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0A0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.802, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.45),
-			},
-			effectName = "Highest Heaven",
 		}
 	),
 	m(
@@ -9881,12 +8084,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A chip off the blue dome that holds the stars up.",
 		{
 			accent = "#FFF4C8",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.803, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.45),
-			},
-			effectName = "Vault of Heaven",
+			specialty = "control",
 		}
 	),
 	m(
@@ -9901,11 +8099,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0A0",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.806, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.451),
-			},
-			effectName = "Solar Crown",
 		}
 	),
 	m(
@@ -9920,11 +8113,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD8F8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.807, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.451),
-			},
-			effectName = "Angel Chorus",
 		}
 	),
 	-- Transcendent
@@ -9939,11 +8127,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The bottom layer of everything. There's nothing under it.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.792),
-				fx("wideWindow", 0.224),
-			},
-			effectName = "Rock Bottom",
 		}
 	),
 	m(
@@ -9957,11 +8140,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Its growth rings tick, very quietly, like a clock.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.905 }),
-				fx("wideWindow", 0.272),
-			},
-			effectName = "Ring Count",
 		}
 	),
 	m(
@@ -9975,11 +8153,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Left out in the rain for a billion years. Still shiny.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.541),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Never Rust",
 		}
 	),
 	m(
@@ -9993,11 +8166,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"It's true because it is. Try arguing with it.",
 		{
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.795),
-				fx("wideWindow", 0.225),
-			},
-			effectName = "Self-Evident",
 		}
 	),
 	m(
@@ -10011,11 +8179,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Which came first? Honestly, this hammer did.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.417),
-				fx("revive", 2, { keep = 0.917 }),
-			},
-			effectName = "Which Came First",
 		}
 	),
 	m(
@@ -10030,11 +8193,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#D0F2FF",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.819, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Freeze Frame",
 		}
 	),
 	m(
@@ -10048,11 +8206,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Crystal clear, but only once you look back at it.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.503),
-				fx("wideWindow", 0.367),
-			},
-			effectName = "Hindsight",
 		}
 	),
 	m(
@@ -10066,11 +8219,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Swings back and forth forever, and is never once late.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.544),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Pendulum Swing",
 		}
 	),
 	m(
@@ -10084,11 +8232,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Always looks exactly like it did yesterday.",
 		{
 			specialty = "power",
-			effects = {
-				fx("revive", 2, { keep = 0.912 }),
-				fx("wideWindow", 0.274),
-			},
-			effectName = "Deja Vu",
 		}
 	),
 	m(
@@ -10102,11 +8245,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Silk spun by the ones who weave everybody's fate.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.418),
-				fx("revive", 2, { keep = 0.921 }),
-			},
-			effectName = "Thread of Fate",
 		}
 	),
 	m(
@@ -10119,12 +8257,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Ground",
 		"The very last ash from the very last fire there will be.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.828, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Heat Death",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -10137,12 +8270,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Glass",
 		"One single second, pressed into a deep red stone.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.505),
-				fx("wideWindow", 0.369),
-			},
-			effectName = "Split Second",
+			specialty = "power",
 		}
 	),
 	m(
@@ -10156,11 +8284,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Wipe it clean and start the whole universe over.",
 		{
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.8),
-				fx("wideWindow", 0.227),
-			},
-			effectName = "Fresh Start",
 		}
 	),
 	m(
@@ -10174,11 +8297,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Every hollow cane is full of trickling sand.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.917 }),
-				fx("wideWindow", 0.276),
-			},
-			effectName = "Last Grain",
 		}
 	),
 	m(
@@ -10192,11 +8310,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Keep it wound, or the whole universe stops ticking.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.548),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Wind Up",
 		}
 	),
 	m(
@@ -10210,11 +8323,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The first green thing that ever grew. Be gentle.",
 		{
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.42),
-				fx("revive", 2, { keep = 0.926 }),
-			},
-			effectName = "Slow and Steady",
 		}
 	),
 	m(
@@ -10227,12 +8335,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Sandstone",
 		"Every age of the world, stacked up in neat layers.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.802),
-				fx("wideWindow", 0.228),
-			},
-			effectName = "Every Era",
+			specialty = "control",
 		}
 	),
 	m(
@@ -10247,11 +8350,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AF0FF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.842, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "High Tide",
 		}
 	),
 	m(
@@ -10264,12 +8362,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"WoodPlanks",
 		"Its grain runs four ways at once. Carpenters weep.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("revive", 2, { keep = 0.922 }),
-				fx("wideWindow", 0.277),
-			},
-			effectName = "Four Ways",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -10283,11 +8376,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Forged before it was ever mined. Don't ask how.",
 		{
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.551),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "Cause and Effect",
 		}
 	),
 	m(
@@ -10302,11 +8390,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F8FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.847, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.461),
-			},
-			effectName = "Bubble Universe",
 		}
 	),
 	m(
@@ -10320,11 +8403,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"From a snake biting its own tail. It's been at it forever.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.423),
-				fx("revive", 2, { keep = 0.931 }),
-			},
-			effectName = "Full Circle",
 		}
 	),
 	m(
@@ -10338,11 +8416,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Grew from its own seed. Try not to think about it.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("revive", 2, { keep = 0.925 }),
-				fx("wideWindow", 0.278),
-			},
-			effectName = "Self Seeded",
 		}
 	),
 	m(
@@ -10357,11 +8430,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A8E0FF",
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.806),
-				fx("wideWindow", 0.23),
-			},
-			effectName = "Echo Chamber",
 		}
 	),
 	m(
@@ -10374,12 +8442,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Metal",
 		"A loop of steel with only one side. Go on, check.",
 		{
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.554),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "One Side Only",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -10394,11 +8457,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.512),
-				fx("wideWindow", 0.374),
-			},
-			effectName = "Sands of Time",
 		}
 	),
 	m(
@@ -10413,11 +8471,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0FFFA",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.858, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 4 }),
-			},
-			effectName = "First Breath",
 		}
 	),
 	m(
@@ -10431,12 +8484,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Everything alive started here. It smells a bit funny.",
 		{
 			accent = "#E0FF8A",
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.425),
-				fx("revive", 2, { keep = 0.937 }),
-			},
-			effectName = "Spark of Life",
+			specialty = "power",
 		}
 	),
 	m(
@@ -10451,11 +8499,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AE8FF",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.862, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.465),
-			},
-			effectName = "Shortcut",
 		}
 	),
 	m(
@@ -10469,11 +8512,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Its spiral goes round and round and never ends.",
 		{
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.425),
-				fx("revive", 2, { keep = 0.938 }),
-			},
-			effectName = "Golden Spiral",
 		}
 	),
 	m(
@@ -10488,11 +8526,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD86A",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.81),
-				fx("wideWindow", 0.232),
-			},
-			effectName = "Long Shadow",
 		}
 	),
 	m(
@@ -10507,11 +8540,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8F8FF",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.558),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Zero Point",
 		}
 	),
 	m(
@@ -10525,11 +8553,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Every leaf on it fell in a different universe.",
 		{
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.935 }),
-				fx("wideWindow", 0.281),
-			},
-			effectName = "Every Autumn",
 		}
 	),
 	m(
@@ -10544,11 +8567,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC8F0",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.516),
-				fx("wideWindow", 0.377),
-			},
-			effectName = "Many Futures",
 		}
 	),
 	m(
@@ -10562,12 +8580,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The very first spark, still fizzing after all this time.",
 		{
 			accent = "#FFF8A0",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.873, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Ignition",
+			specialty = "control",
 		}
 	),
 	m(
@@ -10581,11 +8594,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pull this one out and everything falls down.",
 		{
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.813),
-				fx("wideWindow", 0.233),
-			},
-			effectName = "Load Bearing",
 		}
 	),
 	m(
@@ -10600,11 +8608,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A0",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.428),
-				fx("revive", 2, { keep = 0.944 }),
-			},
-			effectName = "Time Flies",
 		}
 	),
 	m(
@@ -10619,11 +8622,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A8E8FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.562),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Endless Links",
 		}
 	),
 	m(
@@ -10638,11 +8636,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A8FFF8",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.519),
-				fx("wideWindow", 0.378),
-			},
-			effectName = "Fold Space",
 		}
 	),
 	m(
@@ -10656,12 +8649,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Reality forgot to load this one. Hit it anyway!",
 		{
 			accent = "#FF7AFF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.883, { every = 19, duration = 14 }),
-				fx("doubleFind", 0.47),
-			},
-			effectName = "Not Found",
+			specialty = "control",
 		}
 	),
 	m(
@@ -10676,11 +8664,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC8E0",
 			specialty = "power",
-			effects = {
-				fx("revive", 2, { keep = 0.943 }),
-				fx("wideWindow", 0.283),
-			},
-			effectName = "Total Recall",
 		}
 	),
 	m(
@@ -10695,11 +8678,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#D8ECFF",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.816),
-				fx("wideWindow", 0.235),
-			},
-			effectName = "Hush",
 		}
 	),
 	m(
@@ -10714,11 +8692,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC86A",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.89, { every = 19, duration = 14 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Paused Blaze",
 		}
 	),
 	m(
@@ -10732,11 +8705,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Like gravity and light speed, it simply never changes.",
 		{
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.565),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Fixed Point",
 		}
 	),
 	m(
@@ -10750,11 +8718,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A reef that grew from old memories. Some are yours.",
 		{
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.431),
-				fx("revive", 2, { keep = 0.951 }),
-			},
-			effectName = "Fond Memory",
 		}
 	),
 	m(
@@ -10769,11 +8732,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#C8D8FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.522),
-				fx("wideWindow", 0.381),
-			},
-			effectName = "Forever Blue",
 		}
 	),
 	m(
@@ -10787,12 +8745,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dead calm in the middle, and every storm ever around it.",
 		{
 			accent = "#D0D8FF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.896, { every = 19, duration = 15 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Calm Centre",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -10807,11 +8760,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8E0",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.899, { every = 19, duration = 15 }),
-				fx("doubleFind", 0.474),
-			},
-			effectName = "Countdown",
 		}
 	),
 	m(
@@ -10826,11 +8774,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A0",
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.95 }),
-				fx("wideWindow", 0.286),
-			},
-			effectName = "Evermore",
 		}
 	),
 	m(
@@ -10844,12 +8787,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Rolled at odds so low that the dice gave up.",
 		{
 			accent = "#B8FFC8",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.524),
-				fx("wideWindow", 0.382),
-			},
-			effectName = "Odds Defied",
+			specialty = "power",
 		}
 	),
 	m(
@@ -10863,12 +8801,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Nobody can tell a lie while holding it. Go on, try.",
 		{
 			accent = "#FFF0A8",
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.821),
-				fx("wideWindow", 0.237),
-			},
-			effectName = "Honest Strike",
+			specialty = "control",
 		}
 	),
 	m(
@@ -10883,11 +8816,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF39A",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.906, { every = 19, duration = 15 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Strike Twice",
 		}
 	),
 	m(
@@ -10902,11 +8830,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB0E0",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.571),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "All Metals",
 		}
 	),
 	m(
@@ -10921,11 +8844,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AFFE0",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.434),
-				fx("revive", 2, { keep = 0.959 }),
-			},
-			effectName = "Network",
 		}
 	),
 	m(
@@ -10940,11 +8858,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0A8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.527),
-				fx("wideWindow", 0.384),
-			},
-			effectName = "Split Worlds",
 		}
 	),
 	m(
@@ -10958,12 +8871,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Every tree that ever grew started from this seed.",
 		{
 			accent = "#C8FF8A",
-			specialty = "ability",
-			effects = {
-				fx("revive", 2, { keep = 0.957 }),
-				fx("wideWindow", 0.287),
-			},
-			effectName = "First Sprout",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -10977,11 +8885,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Every world was first shaped out of this clay.",
 		{
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.916, { every = 19, duration = 15 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Shape Anything",
 		}
 	),
 	m(
@@ -10995,12 +8898,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The golden gear at the heart of time. Tick, tock.",
 		{
 			accent = "#FFF0A0",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.574),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Clockwork Heart",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -11015,11 +8913,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A0",
 			specialty = "luck",
-			effects = {
-				fx("ironWill", 0.826),
-				fx("wideWindow", 0.239),
-			},
-			effectName = "Dawn of Ages",
 		}
 	),
 	m(
@@ -11034,11 +8927,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC8F0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.921, { every = 19, duration = 15 }),
-				fx("doubleFind", 0.48),
-			},
-			effectName = "Pocket Sized",
 		}
 	),
 	m(
@@ -11052,12 +8940,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"It has watched every moment ever, and isn't bored yet.",
 		{
 			accent = "#FFE070",
-			specialty = "ability",
-			effects = {
-				fx("wideWindow", 0.436),
-				fx("revive", 2, { keep = 0.965 }),
-			},
-			effectName = "Seen It All",
+			specialty = "power",
 		}
 	),
 	m(
@@ -11071,12 +8954,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Dip your hand in and pull out last Thursday.",
 		{
 			accent = "#C8FFE8",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.925, { every = 18, duration = 15 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Go With the Flow",
+			specialty = "control",
 		}
 	),
 	m(
@@ -11091,11 +8969,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0F8",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.531),
-				fx("wideWindow", 0.387),
-			},
-			effectName = "Make a Wish",
 		}
 	),
 	m(
@@ -11110,11 +8983,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#7AFFE8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.577),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Superposition",
 		}
 	),
 	m(
@@ -11129,11 +8997,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD86A",
 			specialty = "luck",
-			effects = {
-				fx("revive", 2, { keep = 0.966 }),
-				fx("wideWindow", 0.29),
-			},
-			effectName = "Deep Time",
 		}
 	),
 	m(
@@ -11148,11 +9011,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F0FF",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.933, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.483),
-			},
-			effectName = "Bend Spacetime",
 		}
 	),
 	m(
@@ -11167,11 +9025,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD070",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.934, { every = 18, duration = 15 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Rekindle",
 		}
 	),
 	m(
@@ -11186,11 +9039,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF7A9A",
 			specialty = "luck",
-			effects = {
-				fx("wideWindow", 0.438),
-				fx("revive", 2, { keep = 0.971 }),
-			},
-			effectName = "Heartbeat",
 		}
 	),
 	m(
@@ -11205,11 +9053,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F8FF",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.534),
-				fx("wideWindow", 0.389),
-			},
-			effectName = "Through the Glass",
 		}
 	),
 	m(
@@ -11224,11 +9067,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E8F8FF",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.581),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Right Now",
 		}
 	),
 	m(
@@ -11243,11 +9081,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF8AAE",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.833),
-				fx("wideWindow", 0.242),
-			},
-			effectName = "Foretold",
 		}
 	),
 	m(
@@ -11261,11 +9094,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Rolls the sun up into the sky every single morning.",
 		{
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.44),
-				fx("revive", 2, { keep = 0.974 }),
-			},
-			effectName = "Roll the Sun",
 		}
 	),
 	m(
@@ -11280,11 +9108,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E0FFF8",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.945, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.486),
-			},
-			effectName = "Both Places",
 		}
 	),
 	m(
@@ -11299,11 +9122,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#9AFFD0",
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.974 }),
-				fx("wideWindow", 0.292),
-			},
-			effectName = "All Branches",
 		}
 	),
 	m(
@@ -11317,12 +9135,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"So cold even the atoms stopped for a little rest.",
 		{
 			accent = "#F0FCFF",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.95, { every = 18, duration = 15 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Total Stillness",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -11337,11 +9150,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0F0",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.537),
-				fx("wideWindow", 0.391),
-			},
-			effectName = "Big Idea",
 		}
 	),
 	m(
@@ -11355,11 +9163,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Carries a whole world on its back without complaining.",
 		{
 			specialty = "power",
-			effects = {
-				fx("wideWindow", 0.442),
-				fx("revive", 2, { keep = 0.979 }),
-			},
-			effectName = "Carry the World",
 		}
 	),
 	m(
@@ -11374,11 +9177,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#8AE8FF",
 			specialty = "control",
-			effects = {
-				fx("ironWill", 0.837),
-				fx("wideWindow", 0.244),
-			},
-			effectName = "Breaking Through",
 		}
 	),
 	m(
@@ -11392,12 +9190,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Every timeline, tied up in one big knot. Good luck.",
 		{
 			accent = "#FFE0C0",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.957, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.489),
-			},
-			effectName = "Tangled Times",
+			specialty = "control",
 		}
 	),
 	m(
@@ -11412,11 +9205,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#A8E8FF",
 			specialty = "power",
-			effects = {
-				fx("revive", 2, { keep = 0.979 }),
-				fx("wideWindow", 0.294),
-			},
-			effectName = "Other Path",
 		}
 	),
 	m(
@@ -11431,11 +9219,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFA040",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.96, { every = 18, duration = 15 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Core Meltdown",
 		}
 	),
 	m(
@@ -11449,12 +9232,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Turn it once and the whole world rearranges.",
 		{
 			accent = "#FFD8A0",
-			specialty = "ability",
-			effects = {
-				fx("doubleFind", 0.54),
-				fx("wideWindow", 0.393),
-			},
-			effectName = "Turn the Dial",
+			specialty = "power",
 		}
 	),
 	m(
@@ -11469,11 +9247,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FF9AE0",
 			specialty = "power",
-			effects = {
-				fx("ironWill", 0.839),
-				fx("wideWindow", 0.245),
-			},
-			effectName = "Bigger Inside",
 		}
 	),
 	m(
@@ -11488,11 +9261,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#E0F4FF",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.966, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.491),
-			},
-			effectName = "Light Speed",
 		}
 	),
 	m(
@@ -11507,11 +9275,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB0E8",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.542),
-				fx("wideWindow", 0.394),
-			},
-			effectName = "All at Once",
 		}
 	),
 	m(
@@ -11526,11 +9289,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFD86A",
 			specialty = "control",
-			effects = {
-				fx("revive", 2, { keep = 0.985 }),
-				fx("wideWindow", 0.296),
-			},
-			effectName = "Bottomless Roots",
 		}
 	),
 	m(
@@ -11545,11 +9303,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFB0E0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.972, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.493),
-			},
-			effectName = "Unfold",
 		}
 	),
 	m(
@@ -11564,11 +9317,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFA080",
 			specialty = "luck",
-			effects = {
-				fx("doubleFind", 0.543),
-				fx("wideWindow", 0.395),
-			},
-			effectName = "First Colour",
 		}
 	),
 	m(
@@ -11583,11 +9331,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE8A0",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.976, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.494),
-			},
-			effectName = "Off the Map",
 		}
 	),
 	m(
@@ -11602,11 +9345,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFC08A",
 			specialty = "power",
-			effects = {
-				fx("doubleFind", 0.593),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Final Forge",
 		}
 	),
 	m(
@@ -11621,11 +9359,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0A0",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.98, { every = 18, duration = 15 }),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Expansion",
 		}
 	),
 	m(
@@ -11639,12 +9372,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The rules of the universe, carved in stone. No erasing.",
 		{
 			accent = "#8AF0E8",
-			specialty = "ability",
-			effects = {
-				fx("ironWill", 0.844),
-				fx("wideWindow", 0.247),
-			},
-			effectName = "Laws of Physics",
+			specialty = "control",
 		}
 	),
 	m(
@@ -11659,11 +9387,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0B0",
 			specialty = "control",
-			effects = {
-				fx("wideWindow", 0.447),
-				fx("revive", 2, { keep = 0.992 }),
-			},
-			effectName = "Hatching",
 		}
 	),
 	m(
@@ -11678,11 +9401,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF0B0",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.595),
-				fx("doubleTap", 1, { every = 3 }),
-			},
-			effectName = "Primordial Gold",
 		}
 	),
 	m(
@@ -11697,11 +9415,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#F0F8FF",
 			specialty = "control",
-			effects = {
-				fx("doubleFind", 0.547),
-				fx("wideWindow", 0.398),
-			},
-			effectName = "Platonic Form",
 		}
 	),
 	m(
@@ -11715,12 +9428,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"The last tree left at the end of time. Still growing.",
 		{
 			accent = "#FFE88A",
-			specialty = "ability",
-			effects = {
-				fx("revive", 2, { keep = 0.995 }),
-				fx("wideWindow", 0.299),
-			},
-			effectName = "Still Growing",
+			specialty = "luck",
 		}
 	),
 	m(
@@ -11735,11 +9443,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE070",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.992, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.498),
-			},
-			effectName = "Jackpot",
 		}
 	),
 	m(
@@ -11753,12 +9456,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"A little bit of everything, including this hammer.",
 		{
 			accent = "#FFD8A8",
-			specialty = "ability",
-			effects = {
-				fx("frenzy", 2.993, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.498),
-			},
-			effectName = "All of It",
+			specialty = "control",
 		}
 	),
 	m(
@@ -11773,11 +9471,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF4B0",
 			specialty = "power",
-			effects = {
-				fx("frenzy", 2.995, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.499),
-			},
-			effectName = "Without End",
 		}
 	),
 	m(
@@ -11792,11 +9485,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFE0F0",
 			specialty = "luck",
-			effects = {
-				fx("frenzy", 2.997, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.499),
-			},
-			effectName = "All Worlds",
 		}
 	),
 	m(
@@ -11811,11 +9499,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FFF8E8",
 			specialty = "control",
-			effects = {
-				fx("frenzy", 2.998, { every = 18, duration = 15 }),
-				fx("doubleFind", 0.5),
-			},
-			effectName = "Big Beginning",
 		}
 	),
 	m(
@@ -11831,20 +9514,13 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 			accent = "#D040FF",
 			boss = "titan",
 			hammerName = "Titan Hammer",
-			effects = {
-				fx("frenzy", 3, { every = 20, duration = 15 }),
-				fx("revive", 1, { keep = 1 }),
-				fx("doubleTap", 1, { every = 5 }),
-			},
-			effectName = "Titan's Wrath",
 		}
 	),
 }
 
 ---------------------------------------------------------------------------
 -- Hammers: the starter, and one for every material. A material's hammer
--- takes its stats from how rare the material is (these formulas), its
--- effects from the material's list.
+-- takes its stats from how rare the material is (these formulas).
 --   power      = HAMMER_POWER * chance ^ HAMMER_POWER_EXP
 --   luck       = Config.hammerLuck(chance)          (1 = no bonus)
 --   comboGain  = HAMMER_COMBO_GAIN * log10(chance)   (fraction)
@@ -11914,13 +9590,13 @@ local HANDLE_BY_FAMILY: { [string]: string } = {
 -- (commonest first), so every family has some of each. Boss materials are
 -- good in every slot.
 local SPECIALTY_CYCLE: { [string]: { Types.Specialty } } = {
-	wood = { "control", "power", "control", "ability", "luck" },
-	stone = { "power", "control", "power", "ability", "luck" },
-	metal = { "power", "luck", "power", "control", "ability" },
-	gem = { "luck", "control", "luck", "ability", "power" },
-	organic = { "control", "ability", "luck", "control", "power" },
-	elemental = { "ability", "power", "ability", "luck", "control" },
-	cosmic = { "luck", "ability", "power", "luck", "control" },
+	wood = { "control", "power", "control", "luck", "luck" },
+	stone = { "power", "control", "power", "control", "luck" },
+	metal = { "power", "luck", "power", "control", "luck" },
+	gem = { "luck", "control", "luck", "power", "power" },
+	organic = { "control", "power", "luck", "control", "power" },
+	elemental = { "control", "power", "luck", "luck", "control" },
+	cosmic = { "luck", "control", "power", "luck", "control" },
 }
 Config.SPECIALTY_OF = {
 	-- the ones whose name says it
@@ -11942,35 +9618,10 @@ Config.SPECIALTY_OF = {
 	bamboo = "control",
 	willow = "control",
 	slime = "control",
-	lightning = "ability",
-	stormstone = "ability",
-	thunderstone = "ability",
+	lightning = "power",
+	stormstone = "power",
+	thunderstone = "power",
 } :: { [string]: Types.Specialty }
-
--- An ability for every material without one of its own: its family's
--- kind, stronger the rarer it is (d = decades of its chance).
---   wood, organic  True Aim      windows 3% + 2.5% a decade wider
---   stone          Iron Will     8% + 7% a decade less bending
---   metal          Gilded        a 2% + 2% a decade chance a break's material comes twice
---   gem, cosmic    Gilded        a 2% + 1.5% a decade chance a break's material comes twice
---   elemental      Double Tap    every 14 - 2 a decade seconds (at least 8)
-local function round3(x: number): number
-	return math.floor(x * 1000 + 0.5) / 1000
-end
-
-local function familyAbility(family: Types.MaterialFamily, chance: number): EffectDef
-	local d = math.log10(chance)
-	if family == "wood" or family == "organic" then
-		return fx("wideWindow", round3(0.03 + 0.025 * d))
-	elseif family == "stone" then
-		return fx("ironWill", round3(0.08 + 0.07 * d))
-	elseif family == "metal" then
-		return fx("doubleFind", round3(0.02 + 0.02 * d))
-	elseif family == "elemental" then
-		return fx("doubleTap", 1, { every = math.max(8, math.floor(14 - 2 * d + 0.5)) })
-	end
-	return fx("doubleFind", round3(0.02 + 0.015 * d))
-end
 
 local familyCount: { [string]: number } = {}
 
@@ -11984,7 +9635,6 @@ Config.HAMMERS = {
 		chance = 1,
 		rarity = "Common",
 		stats = { power = 0, luck = 1, comboGain = 0 },
-		effects = {},
 		headColor = "#5C5456",
 		handleColor = "#9E5F3A",
 	},
@@ -12017,8 +9667,6 @@ for _, spec in MATERIAL_SPECS do
 		boss = spec.boss,
 		hammer = hammerId,
 		specialty = specialty,
-		effects = spec.effects or { familyAbility(spec.family, spec.chance) },
-		effectName = spec.effectName,
 	}
 	table.insert(Config.MATERIALS, def)
 
@@ -12035,8 +9683,6 @@ for _, spec in MATERIAL_SPECS do
 			luck = math.max(1, round2(Config.hammerLuck(spec.chance))),
 			comboGain = math.floor(Config.HAMMER_COMBO_GAIN * decades * 100 + 0.5) / 100,
 		},
-		effects = def.effects,
-		effectName = spec.effectName,
 		headColor = spec.headColor or spec.color,
 		handleColor = spec.handleColor or HANDLE_BY_FAMILY[spec.family] or darker(spec.color, 0.45),
 	}

@@ -227,16 +227,12 @@ return function(T)
 			expect(s.nailOffs).toBe(0)
 		end)
 
-		it("a revive saves a nail from its last off-centre hit and clears the count", function()
+		it("the last off-centre hit snaps the nail, with nothing to save it", function()
 			local s = fresh()
-			s.revives = 1
 			s.nailOffs = Config.OFF_SNAP - 1
 			local outcome = glance(s, s.swayStart, 1)
 			expect(outcome.quality).toBe("Off")
-			expect(outcome.revived).toBe(true)
-			expect(outcome.snapped).toBe(false)
-			expect(s.nailOffs).toBe(0)
-			expect(s.active).toBe(true)
+			expect(outcome.snapped).toBe(true)
 		end)
 
 		it("a clean miss drives nothing, bends nothing and breaks the combo", function()
@@ -247,17 +243,6 @@ return function(T)
 			expect(outcome.quality).toBe("Miss")
 			expect(outcome.depthGained).toBe(0)
 			expect(s.comboCount).toBe(0)
-		end)
-
-		it("a frenzy, which the combo sets off, leaves the timing windows as they are", function()
-			local calm, frenzied = fresh(), fresh()
-			frenzied.frenzyUntil = math.huge
-			local t = calm.swayStart + calm.swayPeriod * 0.282
-			local a = Run.strike(calm, t, starter)
-			local b = Run.strike(frenzied, t, starter)
-			expect(a.quality).toBe("Good")
-			expect(b.quality).toBe(a.quality)
-			expect(Config.FRENZY_WINDOW).toBe(nil)
 		end)
 
 		it("more power drives further and turns a Good into a Perfect", function()
@@ -370,11 +355,6 @@ return function(T)
 			Run.retimeSway(slow, NOW, 0)
 			Run.retimeSway(fast, NOW, 0)
 			expect(fast.swayPeriod).toBe(slow.swayPeriod)
-			for _, hammer in Config.HAMMERS do
-				for _, effect in hammer.effects do
-					expect((effect.kind :: string) ~= "steady").toBe(true)
-				end
-			end
 		end)
 	end)
 
@@ -516,51 +496,20 @@ return function(T)
 		end)
 	end)
 
-	describe("effects", function()
-		it("a revive saves a snapping nail once", function()
-			local s = fresh(statsFor("livingwood"))
-			local stats = statsFor("livingwood")
-			s.revives = 1
-			s.bend = 0.99
-			local t = nextAlignedTime(s, s.swayStart, function()
-				return Run.headOffset(s.depth, s.bend) + 0.35
-			end)
-			local outcome = Run.strike(s, t, stats)
-			expect(outcome.quality ~= "Miss").toBe(true)
-			expect(outcome.revived).toBe(true)
-			expect(outcome.snapped).toBe(false)
-			expect(s.active).toBe(true)
-			expect(s.revives).toBe(0)
-			expect(s.bend).toBe(0)
-		end)
-
-		it("a double tap lands twice, then waits its time", function()
+	describe("no abilities", function()
+		it("a strike lands once, sets nothing off and saves nothing", function()
 			local stats = statsFor("void")
-			local a, b = fresh(), fresh(stats)
-			local one = Run.strike(a, firstCenterTime(a), starter)
-			local tb = firstCenterTime(b)
-			local two = Run.strike(b, tb, stats)
-			expect(two.doubleTap).toBe(true)
-			expect(b.doubleTapAt).toBeNear(tb + stats.doubleTap)
-			-- (the void hammer is stronger too, so compare with its single hit)
-			local c = fresh(stats)
-			c.doubleTapAt = math.huge
-			local single = Run.strike(c, firstCenterTime(c), stats)
-			expect(two.depthGained).toBeNear(math.min(1, single.depthGained * 2))
-			expect(one.doubleTap).toBe(false)
-		end)
-
-		it("a frenzy starts every so many combo hits and adds strength, not luck", function()
-			local stats = statsFor("celestial")
 			local s = fresh(stats)
-			s.comboCount = stats.frenzyEvery - 1
-			s.comboFill = 0.5
-			local t = firstCenterTime(s)
-			local outcome = Run.strike(s, t, stats)
-			expect(outcome.frenzy).toBe(true)
-			expect(Run.inFrenzy(s, t + 1)).toBe(true)
-			expect(stats.frenzyPower > 1).toBe(true)
-			expect(Run.luck(s, stats, t + 1)).toBe(Run.luck(s, stats, t + stats.frenzyTime + 1))
+			s.comboCount, s.comboFill = 29, 0.9
+			local outcome = Run.strike(s, firstCenterTime(s), stats) :: any
+			expect(outcome.doubleTap).toBe(nil)
+			expect(outcome.frenzy).toBe(nil)
+			expect(outcome.revived).toBe(nil)
+			expect(s.comboCount).toBe(30)
+			local state = s :: any
+			expect(state.revives).toBe(nil)
+			expect(state.frenzyUntil).toBe(nil)
+			expect(state.doubleTapAt).toBe(nil)
 		end)
 
 		it("nothing adds luck: Perfects, combos and misses leave it as the hammer's", function()
@@ -639,7 +588,6 @@ return function(T)
 			expect(s.comboCount).toBe(3)
 			expect(s.comboFill).toBe(0.4)
 			expect(s.swayPeriod).toBeNear(period)
-			expect(outcome.frenzy).toBe(false)
 		end)
 	end)
 

@@ -4,6 +4,7 @@ return function(T)
 	local Stats = T.requireSrc("shared/Logic/Stats")
 	local Hammers = T.requireSrc("shared/Logic/Hammers")
 	local Parts = T.requireSrc("shared/Logic/Parts")
+	local Potions = T.requireSrc("shared/Logic/Potions")
 
 	local rusty = Config.HAMMER_BY_ID.rusty
 
@@ -51,15 +52,17 @@ return function(T)
 	end)
 
 	describe("bench stats", function()
-		it("flattens effects into numbers", function()
-			local nebula = Stats.withPower(Config.HAMMER_BY_ID.nebula, 0)
-			expect(nebula.revives).toBe(1)
-			expect(nebula.frenzyEvery).toBe(30)
-			expect(nebula.frenzyPower > 1).toBe(true)
-			local plain = Stats.withPower(rusty, 0)
-			expect(plain.revives).toBe(0)
-			expect(plain.frenzyEvery).toBe(0)
-			expect(plain.doubleTap).toBe(0)
+		it("carry no ability numbers; only a Twin doubles a break", function()
+			local nebula = Stats.withPower(Config.HAMMER_BY_ID.nebula, 0) :: any
+			for _, field in
+				{ "revives", "frenzyEvery", "frenzyPower", "doubleTap", "wideWindow", "ironWill" }
+			do
+				expect(nebula[field]).toBe(nil)
+			end
+			expect(nebula.doubleFind).toBe(0)
+			local boosts = Potions.none()
+			boosts.twin = 0.25
+			expect(Stats.withPower(rusty, 0, boosts).doubleFind).toBe(0.25)
 		end)
 	end)
 end

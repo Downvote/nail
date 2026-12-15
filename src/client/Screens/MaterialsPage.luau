@@ -8,8 +8,8 @@
 -- the slab, the name, its chance, how many you hold and what it gives in
 -- its best slot. On the right the one picked: its slab in a soft round
 -- glow of its rarity's colour (as a picked card's), its name and chance, its best slot and specialty,
--- its main stat, its ability with what it does, and what it gives in the
--- other two slots.
+-- its main stat, its description, and what it gives in the other two
+-- slots.
 --
 -- Built in the reference's own pixels (1672 x 941), then moved up a little
 -- so the sheet sits in the middle of the menu's stage.
@@ -371,30 +371,23 @@ local function buildDetail(sheet: Frame)
 	}, 2)
 	Kit.rule(panel, R, 1050, 1606, 488)
 
-	-- its ability, and what it does
-	local abilityRect = rect(1050, 498, 1606, 602)
-	local ability =
-		Kit.box(panel, R, abilityRect.x0, abilityRect.y0, abilityRect.x1, abilityRect.y1, {
-			Name = "Ability",
-			ZIndex = 3,
-		})
-	refs.abilityBox = ability
-	Kit.icon("spark4", ability, abilityRect, 1072, 506, 1114, 548, Forge.ICON_GOLD)
-	refs.abilityName = Kit.word(ability, abilityRect, 1130, 509, 1600, 544, {
-		Text = "",
-		TextColor3 = GOLD,
-		ZIndex = 4,
-	}, 1.8)
-	refs.abilityText = Kit.word(ability, abilityRect, 1130, 549, 1600, 600, {
-		Name = "Does",
+	-- its description
+	local aboutRect = rect(1050, 498, 1606, 602)
+	local about = Kit.box(panel, R, aboutRect.x0, aboutRect.y0, aboutRect.x1, aboutRect.y1, {
+		Name = "About",
+		ZIndex = 3,
+	})
+	refs.aboutBox = about
+	refs.about = Kit.word(about, aboutRect, 1072, 510, 1596, 596, {
+		Name = "Text",
 		Text = "",
 		TextColor3 = PEACH,
 		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Top,
+		TextYAlignment = Enum.TextYAlignment.Center,
 		FontFace = Forge.Fonts.soft,
 		ZIndex = 4,
 	}, 1)
-	Forge.textSize(refs.abilityText, 25)
+	Forge.textSize(refs.about, 27)
 	Kit.rule(panel, R, 1050, 1606, 614)
 
 	-- what it gives in its other two slots
@@ -445,7 +438,7 @@ local function buildDetail(sheet: Frame)
 	Forge.textSize(refs.empty, 28)
 end
 
-local SHOWN_WITH_ONE = { "slabGlow", "rarity", "slotTag", "specialtyTag", "statBox", "abilityBox" }
+local SHOWN_WITH_ONE = { "slabGlow", "rarity", "slotTag", "specialtyTag", "statBox", "aboutBox" }
 
 local function showDetail()
 	local key = selected
@@ -493,11 +486,7 @@ local function showDetail()
 	refs.statName.Text = statName
 	refs.statValue.Text = value
 
-	local ability = Kit.ability(key)
-	refs.abilityName.Text = if ability then `Ability — {ability}` else "No Ability"
-	refs.abilityText.Text = if ability
-		then Kit.describe(Parts.effects(key))
-		else material.description
+	refs.about.Text = material.description
 	local others = {}
 	for _, slot in Parts.SLOTS do
 		if slot ~= best then

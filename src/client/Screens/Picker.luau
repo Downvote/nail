@@ -5,7 +5,7 @@
 -- the left (best for the slot first, each with its slab, how many are free
 -- and its name in its rarity's colour), and on the right the one tapped:
 -- its name and chance, its slab, what it gives in this slot, what it is
--- (or, for a socket, what its ability does) and Select. Select puts it in
+-- and Select. Select puts it in
 -- the draft (the Hammer page's slots); on the draft's own part it reads
 -- Remove and empties the slot.
 --
@@ -331,11 +331,7 @@ function Picker.show()
 	refs.statName.Text = statName
 	refs.statValue.Text = value
 	local material = Parts.parse(key)
-	local ability = Kit.ability(key)
-	refs.about.Text = if slot == "socket" and ability
-		then `{ability}: {Kit.describe(Parts.effects(key))}`
-		elseif material then material.description
-		else ""
+	refs.about.Text = if material then material.description else ""
 	local inDraft = (draft :: any)[slot] == key
 	local can = inDraft or free(key) > 0
 	refs.select.Text = if inDraft then "Remove" elseif can then "Select" else "None Left"

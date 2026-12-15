@@ -1,10 +1,9 @@
--- Hammer parts: what each material gives in each slot, its specialty, its
--- ability and the mutations it breaks with.
+-- Hammer parts: what each material gives in each slot, its specialty and
+-- the mutations it breaks with.
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Config = T.requireSrc("shared/Config")
 	local Parts = T.requireSrc("shared/Logic/Parts")
-	local Effects = T.requireSrc("shared/Logic/Effects")
 
 	describe("luck", function()
 		-- nails a 1-in-X hammer takes, on average, to find anything as rare as itself
@@ -33,15 +32,6 @@ return function(T)
 				expect(hammer.stats.luck).toBeNear(luck, luck * 0.05 + 0.05)
 				if material.specialty == "luck" then
 					expect(Parts.luck(material.id)).toBeNear(luck, luck * 0.05 + 0.05)
-				end
-			end
-		end)
-
-		it("comes from nothing else: no luck abilities", function()
-			for _, material in Config.MATERIALS do
-				for _, effect in material.effects do
-					expect(effect.kind ~= "luckyPerfect").toBe(true)
-					expect((effect :: any).luck).toBe(nil)
 				end
 			end
 		end)
@@ -92,16 +82,14 @@ return function(T)
 			local count: { [string]: number } = {}
 			for _, material in Config.MATERIALS do
 				local s = material.specialty
-				expect(
-					s == "power" or s == "control" or s == "luck" or s == "ability" or s == "all"
-				).toBe(true)
+				expect(s == "power" or s == "control" or s == "luck" or s == "all").toBe(true)
 				count[s] = (count[s] or 0) + 1
 				if s == "all" then
 					expect(material.boss ~= nil).toBe(true)
 				end
 			end
-			for _, s in { "power", "control", "luck", "ability" } do
-				expect(count[s]).toBeGreaterThan(#Config.MATERIALS / 6)
+			for _, s in { "power", "control", "luck" } do
+				expect(count[s]).toBeGreaterThan(#Config.MATERIALS / 4)
 			end
 			expect(count.all).toBeLessThan(10)
 		end)
@@ -196,62 +184,16 @@ return function(T)
 		end)
 	end)
 
-	describe("abilities", function()
-		it("are on every material", function()
-			for _, material in Config.MATERIALS do
-				expect(#material.effects >= 1).toBe(true)
-				for _, effect in material.effects do
-					expect(Effects.NAMES[effect.kind] ~= nil).toBe(true)
-					expect(Effects.describe(effect) ~= "").toBe(true)
-				end
+	describe("the socket", function()
+		it("is worth its luck alone", function()
+			for _, key in { "birch", "oak", "nebula", "gold", "iron:runed", "jade:celestial" } do
+				expect(Parts.score(key, "socket")).toBe(Parts.luck(key))
 			end
 		end)
 
-		it("work at full strength only in an ability specialist's socket", function()
-			local birch = Config.MATERIAL_BY_ID.birch
-			expect(birch.specialty).toBe("ability")
-			expect(Parts.abilityStrength("birch")).toBe(1)
-			expect(Parts.effects("birch")[1].value).toBe(birch.effects[1].value)
-			expect(Parts.abilityStrength("oak")).toBe(Config.ABILITY_OFF)
-			expect(Parts.effects("oak")[1].value).toBeNear(
-				Config.MATERIAL_BY_ID.oak.effects[1].value * Config.ABILITY_OFF,
-				0.001
-			)
-			expect(Parts.abilityStrength("birch:runed")).toBeNear(
-				Config.MUTATION_BY_ID.runed.ability
-			)
-		end)
-
-		it("scale sensibly", function()
-			local tap = { kind = "doubleTap", value = 1, every = 10 }
-			expect(Effects.scale(tap, 2).every).toBe(5)
-			expect(Effects.scale(tap, 0.5).every).toBe(20)
-			expect(Effects.scale(tap, 100).every).toBe(2)
-			local frenzy = { kind = "frenzy", value = 2, every = 30, duration = 10 }
-			local strong = Effects.scale(frenzy, 2)
-			expect(strong.value).toBe(3)
-			expect(strong.luck).toBe(nil)
-			expect(strong.every).toBe(15)
-			expect(strong.duration).toBe(10)
-			local revive = { kind = "revive", value = 1, keep = 0.5 }
-			expect(Effects.scale(revive, 0.6).value).toBe(1)
-			expect(Effects.scale(revive, 3).value).toBe(2)
-			expect(Effects.scale(revive, 3).keep).toBe(1)
-			expect(Effects.scale({ kind = "ironWill", value = 0.5 }, 3).value).toBe(0.9)
-			expect(Effects.scale({ kind = "doubleFind", value = 0.5 }, 1).value).toBe(0.5)
-			expect(Effects.scale({ kind = "doubleFind", value = 0.4 }, 3).value).toBe(1)
-		end)
-
-		it("Gilded is a chance to double a break's materials, never past certain", function()
-			expect(Effects.NAMES.doubleFind).toBe("Gilded")
-			local flat = Effects.flatten({
-				{ kind = "doubleFind", value = 0.6 },
-				{ kind = "doubleFind", value = 0.7 },
-			})
-			expect(flat.doubleFind).toBe(1)
-			expect(Effects.describe({ kind = "doubleFind", value = 0.1 })).toBe(
-				"10% chance to double the materials earned from a break."
-			)
+		it("is a luck specialist's best slot, as the starter's is", function()
+			expect(Config.MATERIAL_BY_ID.birch.specialty).toBe("luck")
+			expect(Config.STARTER_BUILD.socket).toBe("birch")
 		end)
 	end)
 
@@ -264,6 +206,9 @@ return function(T)
 				expect(Parts.luck(`nebula:{mutation.id}`)).toBe(Parts.luck("nebula"))
 			end
 			expect(Parts.power("iron:charmed")).toBeGreaterThan(base)
+			-- Runed, once the ability mutation, now works like Charmed
+			expect(Parts.power("iron:runed")).toBeGreaterThan(base)
+			expect(Parts.control("bamboo:runed")).toBeGreaterThan(Parts.control("bamboo"))
 			expect(Parts.control("bamboo:balanced")).toBeGreaterThan(Parts.control("bamboo"))
 			expect(Parts.control("bamboo:tempered")).toBe(Parts.control("bamboo"))
 			expect(Parts.control("nebula:celestial")).toBe(Config.CONTROL_MAX)

@@ -18,21 +18,18 @@ return function(T)
 	end
 
 	describe("a build", function()
-		it(
-			"takes power from its head, control from its handle, luck and ability from its socket",
-			function()
-				local parts = { head = "iron", handle = "bamboo", socket = "gold" }
-				local t = Build.template(parts)
-				expect(t.stats.power).toBe(Parts.power("iron"))
-				expect(t.stats.control).toBe(Parts.control("bamboo"))
-				expect(t.stats.luck).toBe(Parts.luck("gold"))
-				expect(t.effects[1].kind).toBe(Config.MATERIAL_BY_ID.gold.effects[1].kind)
-				local stats = Stats.forTemplate(t)
-				expect(stats.strike).toBeNear(Stats.multiplier(Parts.power("iron")))
-				expect(stats.window).toBe(Parts.control("bamboo"))
-				expect(stats.luck).toBe(Parts.luck("gold"))
-			end
-		)
+		it("takes power from its head, control from its handle and luck from its socket", function()
+			local parts = { head = "iron", handle = "bamboo", socket = "gold" }
+			local t = Build.template(parts)
+			expect(t.stats.power).toBe(Parts.power("iron"))
+			expect(t.stats.control).toBe(Parts.control("bamboo"))
+			expect(t.stats.luck).toBe(Parts.luck("gold"))
+			expect((t :: any).effects).toBe(nil)
+			local stats = Stats.forTemplate(t)
+			expect(stats.strike).toBeNear(Stats.multiplier(Parts.power("iron")))
+			expect(stats.window).toBe(Parts.control("bamboo"))
+			expect(stats.luck).toBe(Parts.luck("gold"))
+		end)
 
 		it("strikes like the rarity its head's power matches", function()
 			local t = Build.template({ head = "iron", handle = "oak", socket = "oak" })
@@ -126,14 +123,14 @@ return function(T)
 	end)
 
 	describe("the starter build", function()
-		it("is the commonest power, control and ability materials", function()
+		it("is the commonest power, control and luck materials", function()
 			local first: { [string]: string } = {}
 			for _, material in Config.MATERIALS do
 				first[material.specialty] = first[material.specialty] or material.id
 			end
 			expect(Config.STARTER_BUILD.head).toBe(first.power)
 			expect(Config.STARTER_BUILD.handle).toBe(first.control)
-			expect(Config.STARTER_BUILD.socket).toBe(first.ability)
+			expect(Config.STARTER_BUILD.socket).toBe(first.luck)
 			expect(Build.template(Config.STARTER_BUILD).rarity).toBe("Common")
 		end)
 	end)

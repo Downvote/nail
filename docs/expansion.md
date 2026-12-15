@@ -4597,6 +4597,57 @@ Materials, Market and Potions.
   day's turn, the draw's distribution, and that the wheel stops on the
   right slice. Last, it checks the Blessing and Elixir on the bench.
 
+### Abilities removed
+
+> "Remove abilities from the game"
+
+- Gone everywhere: from materials, built hammers, the socket slot and the
+  bench logic. These were the six abilities:
+  - Second Wind (a revive when the nail would snap)
+  - Double Tap (every Nth hit counts twice)
+  - Frenzy (a timed burst of power)
+  - True Aim (wider timing windows)
+  - Gilded (a chance to get a break's material twice)
+  - Iron Will (less bend on off-centre hits)
+- `Logic/Effects` is deleted. Materials, hammer templates and the Types
+  no longer have `effects` / `effectName`. The run state no longer has
+  revives, a double-tap clock or a frenzy timer. A strike is now just
+  power × combo, and the third off-centre hit always snaps the nail.
+- *call*: the **Twin** potion still doubles a break's material. That
+  potion was built on Gilded's mechanism, so `doubleFind` stays in
+  RunStats, fed only by the potion.
+- **The socket now sets luck, and only luck.** Its score is the luck it
+  gives, and Auto Add picks the luckiest socket.
+- *call*: the "ability" specialty is gone too. Its 154 materials are
+  spread over power, control and luck:
+  - each family's cycle (`Config.SPECIALTY_CYCLE`) puts power, control
+    or luck where "ability" was;
+  - the 500 later materials' written-out specialties follow the same
+    cycle (`tools/add_materials.py` reproduces Config exactly);
+  - new totals: power 220, control 242, luck 232, plus 6 boss "all".
+
+  Luck specialists (a socket's full luck) are a third of materials, as
+  power and control are. Birch, the starter socket, became a luck
+  specialist, so a fresh hammer's socket gives its full luck.
+- *call*: the **Runed** mutation used to give ×1.75 ability. It now gives
+  ×1.35 power and ×1.35 control, the same as Charmed.
+- UI:
+  - **Hammer** page: the ability box under the stats is gone. The three
+    stat rows are centred beside the hammer preview.
+  - **Materials** page: the detail card's ability box now shows the
+    material's own description.
+  - **Picker**: shows the description where the ability was.
+  - **Bench**: no more trail behind hammers that had an ability. It was a
+    streak as well.
+- Tools: `tools/write_config.py` and `tools/add_materials.py` no longer
+  write abilities. A rerun leaves Config as it is.
+- Earlier sections of this file that describe abilities, the ability
+  specialty, effect names, Gilded on hammers, or Frenzy, Double Tap,
+  revive, True Aim and Iron Will are superseded by this one.
+- Existing saves: stash keys are unchanged. Parts that were ability
+  specialists change specialty, and their stats change with it. Nothing
+  needs migrating.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -4903,3 +4954,8 @@ Materials, Market and Potions.
   Roblox. Until then its R$ 299 button says "That isn't on sale yet" in
   a live server. In Studio the button grants VIP outright, as the other
   unset passes do.
+- Removing abilities has only been checked by the specs and offline
+  renders. Not tried in Studio:
+  - the Hammer page's re-centred stat rows;
+  - the Materials card's description text;
+  - an existing save whose parts were ability specialists.

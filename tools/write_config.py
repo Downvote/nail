@@ -7,9 +7,8 @@
 The materials already in Config keep their "1 in X". Each new one gets a
 round number inside its tier, spread evenly (in log) across the tier in
 the catalogue's order, never on a number already taken, and the whole list
-is written back commonest first. Epic hammers and rarer get a special
-effect suited to their family, stronger the rarer they are; mythic ones
-get two, under a name of their own. Running it again changes nothing.
+is written back commonest first. Materials carry no abilities (request
+"Remove abilities from the game"). Running it again changes nothing.
 """
 
 from __future__ import annotations
@@ -31,68 +30,8 @@ END = "\n}\n\n-------"
 
 TIER_NAMES = {"C": "Common", "U": "Uncommon", "R": "Rare", "E": "Epic", "L": "Legendary", "M": "Mythic"}
 
-# Mythic hammers carry two effects under one name.
-MYTHIC_NAMES = {
-    "dreamcrystal": "Lucid Dream", "chaoscrystal": "Wild Magic", "timecrystal": "Borrowed Time",
-    "astralsigil": "Star Map", "voidwood": "Hollow Bark", "voidstone": "Event Horizon",
-    "cosmicalloy": "Starforged", "stardust": "Glitterfall", "cometcrystal": "Tailwind",
-    "nebulacrystal": "Stellar Nursery", "nebulaore": "Gas Giant", "galaxycrystal": "Spiral Arm",
-    "aurorastone": "Northern Lights", "eclipsestone": "Totality", "constellation": "Join the Dots",
-    "planetarycore": "Core Pressure", "blackhole": "Singularity", "antimatter": "Annihilation",
-    "supernova": "Last Light", "aetherium": "Weightless", "realityshard": "Fractured Fate",
-    "origincrystal": "First Light", "genesis": "Creation", "solarite": "Solar Flare",
-    "astralstone": "Orbit", "abyssalcore": "Abyssal Pull",
-}
-
-
 def luau_number(x: float) -> str:
     return str(int(x)) if float(x).is_integer() else f"{x:g}"
-
-
-def fx(kind: str, value: float, **extra) -> str:
-    body = f'fx("{kind}", {luau_number(round(value, 3))}'
-    if extra:
-        body += ", { " + ", ".join(f"{k} = {luau_number(round(v, 3))}" for k, v in extra.items()) + " }"
-    return body + ")"
-
-
-def effects(item, t: float) -> list[str]:
-    """Epic and up: one effect by family, two for mythic. t: 0..1 through the tier."""
-    f, tier = item.family, item.tier
-    lerp = lambda a, b: a + (b - a) * t  # noqa: E731
-    if tier == "E":
-        return [{
-            "wood": fx("wideWindow", lerp(0.087, 0.13)),
-            "stone": fx("ironWill", lerp(0.25, 0.4)),
-            "metal": fx("coins", lerp(0.4, 0.6)),
-            "gem": fx("luckyPerfect", lerp(0.08, 0.12)),
-            "elemental": fx("doubleTap", 1, every=round(lerp(10, 7))),
-            "organic": fx("wideWindow", lerp(0.08, 0.13)),
-            "cosmic": fx("luckyPerfect", lerp(0.08, 0.12)),
-        }[f]]
-    if tier == "L":
-        return [{
-            "wood": fx("revive", 1, keep=lerp(0, 0.3)),
-            "stone": fx("ironWill", lerp(0.4, 0.55)),
-            "metal": fx("coins", lerp(0.8, 1.2)),
-            "gem": fx("luckyPerfect", lerp(0.14, 0.2)),
-            "elemental": fx("frenzy", lerp(1.4, 1.6), every=30, duration=8, luck=2),
-            "organic": fx("wideWindow", lerp(0.16, 0.22)),
-            "cosmic": fx("frenzy", lerp(1.4, 1.7), every=30, duration=8, luck=lerp(2, 2.5)),
-        }[f]]
-    if tier == "M":
-        return {
-            "wood": [fx("revive", 1, keep=lerp(0.4, 0.6)), fx("wideWindow", lerp(0.13, 0.174))],
-            "stone": [fx("ironWill", lerp(0.5, 0.65)), fx("wideWindow", lerp(0.1, 0.145))],
-            "metal": [fx("coins", lerp(1.4, 1.8)), fx("doubleTap", 1, every=round(lerp(7, 5)))],
-            "gem": [fx("luckyPerfect", lerp(0.25, 0.35)), fx("wideWindow", lerp(0.2, 0.28))],
-            "elemental": [fx("frenzy", lerp(1.8, 2.1), every=25, duration=10, luck=3),
-                          fx("doubleTap", 1, every=round(lerp(7, 5)))],
-            "organic": [fx("wideWindow", lerp(0.25, 0.32)), fx("revive", 1, keep=0.5)],
-            "cosmic": [fx("frenzy", lerp(1.8, 2.2), every=25, duration=10, luck=lerp(2.5, 3.5)),
-                       fx("luckyPerfect", lerp(0.2, 0.3))],
-        }[f]
-    return []
 
 
 def nice_candidates(v: float, lo: float, hi: float):
@@ -153,16 +92,6 @@ def new_call(item, chance: float, t: float) -> str:
     extra = []
     if item.accent:
         extra.append(f"\t\t\taccent = {luau_string(item.accent)},")
-    eff = effects(item, t)
-    if eff:
-        if len(eff) == 1:
-            extra.append(f"\t\t\teffects = {{ {eff[0]} }},")
-        else:
-            extra.append("\t\t\teffects = {")
-            extra += [f"\t\t\t\t{e}," for e in eff]
-            extra.append("\t\t\t},")
-    if item.id in MYTHIC_NAMES:
-        extra.append(f"\t\t\teffectName = {luau_string(MYTHIC_NAMES[item.id])},")
     lines = [
         "\tm(",
         f"\t\t{luau_string(item.id)},",

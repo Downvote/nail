@@ -10,7 +10,6 @@ return function(T)
 	local Config = T.requireSrc("shared/Config")
 	local Hammers = T.requireSrc("shared/Logic/Hammers")
 	local Format = T.requireSrc("shared/Logic/Format")
-	local Effects = T.requireSrc("shared/Logic/Effects")
 	local Materials = T.requireSrc("shared/Logic/Materials")
 
 	local function isHex(s: string): boolean
@@ -75,7 +74,6 @@ return function(T)
 			expect(starter ~= nil).toBe(true)
 			expect(starter.stats.power).toBe(0)
 			expect(starter.stats.luck).toBe(1)
-			expect(#starter.effects).toBe(0)
 		end)
 
 		it("a hammer of unknown parts is the starter build", function()
@@ -89,11 +87,15 @@ return function(T)
 			expect(Hammers.size(one("c", "void"))).toBeGreaterThan(Hammers.size(one("d", "oak")))
 		end)
 
-		it("every effect reads as a sentence", function()
+		it("no hammer or material has an ability", function()
 			for _, hammer in Config.HAMMERS do
-				for _, effect in hammer.effects do
-					expect(#Effects.describe(effect) > 10).toBe(true)
-				end
+				expect((hammer :: any).effects).toBe(nil)
+				expect((hammer :: any).effectName).toBe(nil)
+			end
+			for _, material in Config.MATERIALS do
+				expect((material :: any).effects).toBe(nil)
+				expect((material :: any).effectName).toBe(nil)
+				expect(material.specialty ~= "ability").toBe(true)
 			end
 		end)
 	end)

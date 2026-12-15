@@ -4,27 +4,23 @@
 --
 --   head    Power   (depth per hit)
 --   handle  Control (the timing windows' size)
---   socket  Luck and Ability
+--   socket  Luck
 --
 -- What a material gives grows with how rare it is, by the same curves the
 -- materials' own hammers had: a power specialist head of a 1-in-X material
 -- strikes like a 1-in-X hammer did. Each material specialises in one stat
 -- (Config.MATERIALS' `specialty`) and gives Config.PART_OFF of it in the
--- others' slots (of the bonus over nothing, for control and luck); a
--- socket works its material's ability at full strength only if the
--- material specialises in abilities (Config.ABILITY_OFF otherwise).
--- A mutation multiplies power, control and ability on top (Config.MUTATIONS);
--- it never touches luck.
+-- others' slots (of the bonus over nothing, for control and luck).
+-- A mutation multiplies power and control on top (Config.MUTATIONS); it
+-- never touches luck.
 --
 -- A stash key names a part: a material id, or "<material>:<mutation>".
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
-local Effects = require(script.Parent.Effects)
 
 type MaterialDef = Types.MaterialDef
 type MutationDef = Types.MutationDef
-type EffectDef = Types.EffectDef
 type Slot = Types.Slot
 type Specialty = Types.Specialty
 
@@ -33,14 +29,13 @@ local Parts = {}
 Parts.SLOTS = table.freeze({ "head", "handle", "socket" }) :: { Slot }
 Parts.SLOT_NAMES =
 	table.freeze({ head = "Head", handle = "Handle", socket = "Socket" }) :: { [Slot]: string }
--- The stat each slot is for (the socket's ability rides along with luck).
+-- The stat each slot is for.
 Parts.SLOT_STAT =
 	table.freeze({ head = "power", handle = "control", socket = "luck" }) :: { [Slot]: Specialty }
 Parts.STAT_NAMES = table.freeze({
 	power = "Power",
 	control = "Control",
 	luck = "Luck",
-	ability = "Ability",
 	all = "All-round",
 }) :: { [Specialty]: string }
 
@@ -160,31 +155,8 @@ function Parts.luck(key: string): number
 	return math.max(1, round2(luck))
 end
 
--- As a socket: how strongly it works its material's ability (1 = as the
--- material has it).
-function Parts.abilityStrength(key: string): number
-	local material, mutation = Parts.parse(key)
-	if not material then
-		return 0
-	end
-	local base = if material.specialty == "ability" or material.specialty == "all"
-		then 1
-		else Config.ABILITY_OFF
-	return base * (if mutation then mutation.ability else 1)
-end
-
--- As a socket: its ability, at its strength.
-function Parts.effects(key: string): { EffectDef }
-	local material = Parts.parse(key)
-	if not material then
-		return {}
-	end
-	return Effects.scaleAll(material.effects, Parts.abilityStrength(key))
-end
-
 -- How good it is in a slot, to sort the stash by and for Auto Add: power
--- for a head, control for a handle, and for a socket its luck with a
--- share more for its ability.
+-- for a head, control for a handle and luck for a socket.
 function Parts.score(key: string, slot: Slot): number
 	if not Parts.valid(key) then
 		return 0
@@ -194,8 +166,7 @@ function Parts.score(key: string, slot: Slot): number
 	elseif slot == "handle" then
 		return Parts.control(key)
 	end
-	local ability = if #Parts.effects(key) > 0 then Parts.abilityStrength(key) else 0
-	return Parts.luck(key) * (1 + 0.6 * ability)
+	return Parts.luck(key)
 end
 
 -- The mutation (if any) a material breaks with, for a draw u in [0, 1):

@@ -64,16 +64,6 @@ return function(T)
 			local top = Config.HAMMER_BY_ID.titanobsidian.stats
 			expect(top.luck).toBeGreaterThan(100)
 		end)
-
-		it("gives Epic hammers and up a special effect", function()
-			for _, material in Config.MATERIALS do
-				local hammer = Config.HAMMER_BY_ID[material.hammer]
-				local order = Config.RARITY_BY_ID[hammer.rarity].order
-				if order >= 4 then
-					expect(#hammer.effects > 0).toBe(true)
-				end
-			end
-		end)
 	end)
 
 	describe("the roll", function()

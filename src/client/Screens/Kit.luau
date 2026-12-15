@@ -1,7 +1,7 @@
 --!strict
 -- What the Materials and Hammer pages (and the Hammer page's material
 -- picker) share, after their references: the big sheet a page sits on,
--- raised boxes (a material card, the ability box) with a top-lit rim and a
+-- raised boxes (a material card, a slot card) with a top-lit rim and a
 -- shadow under them, darker wells (a stat row), pills with an icon before
 -- their word, a soft round glow, and a scrolling grid of cards that draws
 -- only the cards in view (a few pooled ones, re-pointed as it scrolls), so
@@ -13,7 +13,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
-local Effects = require(Shared.Logic.Effects)
 local Format = require(Shared.Logic.Format)
 local Materials = require(Shared.Logic.Materials)
 local Parts = require(Shared.Logic.Parts)
@@ -61,20 +60,18 @@ Kit.SPECIALTY_SLOT = table.freeze({
 	power = "head",
 	control = "handle",
 	luck = "socket",
-	ability = "socket",
 }) :: { [string]: Slot }
 Kit.SPECIALTY = table.freeze({
 	power = { text = "Power", icon = "hammer" },
 	control = { text = "Control", icon = "crosshair" },
 	luck = { text = "Luck", icon = "clover" },
-	ability = { text = "Utility", icon = "spark4" },
 	all = { text = "All-round", icon = "star" },
 }) :: { [string]: { text: string, icon: string } }
 -- what each slot does, in a line
 Kit.SLOT_DOES = table.freeze({
 	head = "The head sets power: how deep each hit drives.",
 	handle = "The handle sets control; nails rarer than it are harder to time.",
-	socket = "The socket sets luck and gives the hammer its ability.",
+	socket = "The socket sets luck: how often rarer materials come up.",
 }) :: { [Slot]: string }
 
 ---------------------------------------------------------------------------
@@ -103,27 +100,6 @@ function Kit.stat(key: string, slot: Slot): (string, string, string, string)
 	end
 	local luck = Kit.times(Parts.luck(key))
 	return Kit.SLOT_STAT_ICON.socket, "Luck", luck, luck
-end
-
--- What abilities do, in sentences (Effects.describe), one to a line.
-function Kit.describe(effects: { Types.EffectDef }): string
-	local lines = {}
-	for _, effect in effects do
-		local line = Effects.describe(effect)
-		if line ~= "" then
-			table.insert(lines, line)
-		end
-	end
-	return table.concat(lines, "\n")
-end
-
--- A part's ability, by name, or nil.
-function Kit.ability(key: string): string?
-	local material = Parts.parse(key)
-	if not material then
-		return nil
-	end
-	return Effects.title(Parts.effects(key), material.effectName)
 end
 
 -- A part's rarity id.

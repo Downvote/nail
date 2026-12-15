@@ -181,16 +181,6 @@ return function(T)
 			expect(s.lost).toBe(1)
 			expect(s.active).toBe(true)
 		end)
-
-		it("a revive puts a torn-out nail back", function()
-			local heartwood = Config.HAMMER_BY_ID.heartwood
-			local lucky = Stats.withPower(heartwood, heartwood.stats.power + 400)
-			local s = Run.new(NOW, lucky, 7)
-			Run.forceMaterial(s, NOW, "golemstone")
-			local outcome = Run.expire(s, Run.tearOutAt(s) + 0.05, lucky)
-			expect(outcome.revived).toBe(true)
-			expect(s.active).toBe(true)
-		end)
 	end)
 
 	describe("pattern (the treant)", function()

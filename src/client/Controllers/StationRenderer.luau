@@ -914,7 +914,6 @@ local function buildHammer(view: View)
 	dropNextHammer(view)
 
 	local built = HammerModel.build(templateId, size, false, mine)
-	local body = built.body
 	-- darker than in the menus, so it stands out from the pale yard behind
 	-- it (glows and colour-cycling bands keep their own colours)
 	for _, part in built.model:GetDescendants() do
@@ -926,30 +925,6 @@ local function buildHammer(view: View)
 			local c = part.Color
 			part.Color = Color3.new(c.R * HAMMER_SHADE, c.G * HAMMER_SHADE, c.B * HAMMER_SHADE)
 		end
-	end
-
-	-- Hammers with a special effect (Epic and rarer) leave a streak of
-	-- their rarity's colour through the air.
-	local template = Config.HAMMER_BY_ID[templateId]
-	local rarity = if template then Config.RARITY_BY_ID[template.rarity] else nil
-	if template and rarity and #template.effects > 0 then
-		local a0 = HammerModel.attach(built, "SwiftTrailA", Vector3.new(-built.faceOffset, 0, 0))
-		local a1 = HammerModel.attach(built, "SwiftTrailB", Vector3.new(body.x1, 0, 0))
-		local trail = Instance.new("Trail")
-		trail.Name = "SwiftTrail"
-		trail.Attachment0 = a0
-		trail.Attachment1 = a1
-		trail.Color =
-			ColorSequence.new(Color3.fromHex(rarity.color):Lerp(Color3.new(1, 1, 1), 0.35))
-		trail.Lifetime = 0.16
-		trail.LightEmission = 1
-		trail.LightInfluence = 0
-		trail.MinLength = 0.05
-		trail.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.55),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		trail.Parent = built.core
 	end
 
 	-- on your own bench, it waits unseen for its paint (or, before the basic

@@ -1,7 +1,7 @@
 --!strict
 -- The player's one hammer, built from three parts (Logic/Parts), one each
--- for the head (power), the handle (control) and the socket (luck and
--- ability). Everything about a hammer comes from its parts: its stats,
+-- for the head (power), the handle (control) and the socket (luck).
+-- Everything about a hammer comes from its parts: its stats,
 -- name, rarity and look (Client.HammerModel draws the head of the head
 -- material's hammer, the handle of the handle material's and a socket of
 -- the socket material). A part goes into the hammer out of the stash and
@@ -134,7 +134,6 @@ function Build.template(parts: BuildParts): HammerTemplate
 	end
 	local head = Parts.parse(parts.head) :: Types.MaterialDef
 	local handle = Parts.parse(parts.handle) :: Types.MaterialDef
-	local socket = Parts.parse(parts.socket) :: Types.MaterialDef
 	local chance = Build.chance(parts)
 	local power = Parts.power(parts.head)
 	local headLook = Config.HAMMER_BY_ID[head.hammer]
@@ -152,8 +151,6 @@ function Build.template(parts: BuildParts): HammerTemplate
 			luck = Parts.luck(parts.socket),
 			comboGain = math.floor(Config.HAMMER_COMBO_GAIN * math.log10(chance) * 100 + 0.5) / 100,
 		},
-		effects = Parts.effects(parts.socket),
-		effectName = socket.effectName,
 		headColor = if headLook then headLook.headColor else head.color,
 		handleColor = if handleLook then handleLook.handleColor else handle.color,
 		parts = table.clone(parts),

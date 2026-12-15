@@ -13,12 +13,8 @@ comment per rarity. A new material gets:
 
   - its specialty written out, its family's cycle (Config.SPECIALTY_CYCLE)
     taken in turn among the new ones, so the first 200 keep theirs;
-  - Epic and Legendary: the abilities of the nearest of the first 200 in
-    its family and band (the same numbers);
-  - Mythic and up: two abilities by family under the catalogue's name,
-    stronger the rarer, from Mythic's to the strongest at 1 in 100M (no
-    luck: request "Remove luck abilities/passives as well");
-  - below Epic: none written (Config's familyAbility).
+  - no abilities: materials have none (request "Remove abilities from
+    the game"; catalogue2's effect names are no longer written).
 
 Running it again gives the same result.
 """
@@ -26,7 +22,6 @@ Running it again gives the same result.
 from __future__ import annotations
 
 import math
-import re
 import sys
 from pathlib import Path
 
@@ -37,7 +32,7 @@ MATERIAL_FX = ROOT / "src" / "shared" / "MaterialFx.luau"
 sys.path.insert(0, str(HERE))
 
 from catalogue2 import ITEMS  # noqa: E402
-from write_config import END, START, fx, luau_string, parse_specs  # noqa: E402
+from write_config import END, START, luau_string, parse_specs  # noqa: E402
 
 # a band's "1 in X": [low, high)
 BANDS = {
@@ -53,13 +48,13 @@ BANDS = {
     "Transcendent": (30_000_000, 100_000_000),
 }
 CYCLE = {  # Config.SPECIALTY_CYCLE
-    "wood": ["control", "power", "control", "ability", "luck"],
-    "stone": ["power", "control", "power", "ability", "luck"],
-    "metal": ["power", "luck", "power", "control", "ability"],
-    "gem": ["luck", "control", "luck", "ability", "power"],
-    "organic": ["control", "ability", "luck", "control", "power"],
-    "elemental": ["ability", "power", "ability", "luck", "control"],
-    "cosmic": ["luck", "ability", "power", "luck", "control"],
+    "wood": ["control", "power", "control", "luck", "luck"],
+    "stone": ["power", "control", "power", "control", "luck"],
+    "metal": ["power", "luck", "power", "control", "luck"],
+    "gem": ["luck", "control", "luck", "power", "power"],
+    "organic": ["control", "power", "luck", "control", "power"],
+    "elemental": ["control", "power", "luck", "luck", "control"],
+    "cosmic": ["luck", "control", "power", "luck", "control"],
 }
 FX_START = "\t-- added: tools/add_materials.py (tools/catalogue2.py)\n"
 FX_END = "\t-- end added\n"
@@ -72,57 +67,11 @@ def band_of(chance: float) -> str:
     return "Transcendent"
 
 
-def high_effects(family: str, chance: float) -> list[str]:
-    """Mythic and up: two abilities, t from 0 at 1 in 100,000 to 1 at 1 in
-    100,000,000."""
-    t = min(1.0, max(0.0, (math.log10(chance) - 5) / 3))
-    lerp = lambda a, b: a + (b - a) * t  # noqa: E731
-    revives = 2 if t >= 0.6 else 1
-    return {
-        "wood": [fx("revive", revives, keep=lerp(0.45, 1.0)), fx("wideWindow", lerp(0.14, 0.3))],
-        "stone": [fx("ironWill", lerp(0.52, 0.85)), fx("wideWindow", lerp(0.1, 0.25))],
-        "metal": [fx("doubleFind", lerp(0.25, 0.6)), fx("doubleTap", 1, every=round(lerp(7, 3)))],
-        "gem": [fx("doubleFind", lerp(0.26, 0.55)), fx("wideWindow", lerp(0.2, 0.4))],
-        "elemental": [fx("frenzy", lerp(1.9, 3.0), every=round(lerp(25, 18)), duration=round(lerp(10, 15))),
-                      fx("doubleTap", 1, every=round(lerp(7, 3)))],
-        "organic": [fx("wideWindow", lerp(0.25, 0.45)), fx("revive", revives, keep=lerp(0.5, 1.0))],
-        "cosmic": [fx("frenzy", lerp(1.9, 3.0), every=round(lerp(25, 18)), duration=round(lerp(10, 15))),
-                   fx("doubleFind", lerp(0.22, 0.5))],
-    }[family]
-
-
-_CALL = re.compile(r'\tm\(\s*"(\w+)",\s*"[^"]*",\s*[\d_.e]+,\s*"(\w+)"')
-_EFFECTS = re.compile(r"\n\t\t\teffects = \{\n(.*?)\n\t\t\t\},", re.S)
-
-
-def neighbour_effects(item, chance: float, old: list[tuple[str, float, str]]) -> list[str] | None:
-    """The abilities (fx calls) of the nearest old material of the same
-    family and band, or None if it has none of its own."""
-    band = band_of(chance)
-    best = None
-    for _mid, c, call in old:
-        if _CALL.match(call).group(2) != item.family or band_of(c) != band:
-            continue
-        found = _EFFECTS.search(call)
-        if not found:
-            continue
-        d = abs(math.log(c / chance))
-        if best is None or d < best[0]:
-            best = (d, found.group(1))
-    if best is None:
-        return None
-    return [line.strip().rstrip(",") for line in best[1].splitlines()]
-
-
-def new_call(item, chance: float, specialty: str, effects: list[str] | None) -> str:
+def new_call(item, chance: float, specialty: str) -> str:
     extra = []
     if item.accent:
         extra.append(f'\t\t\taccent = "{item.accent}",')
     extra.append(f'\t\t\tspecialty = "{specialty}",')
-    if effects:
-        extra.append("\t\t\teffects = {\n" + "".join(f"\t\t\t\t{e},\n" for e in effects) + "\t\t\t},")
-    if item.effect_name:
-        extra.append(f"\t\t\teffectName = {luau_string(item.effect_name)},")
     return (
         "\tm(\n"
         f'\t\t"{item.id}",\n'
@@ -191,14 +140,7 @@ def write_config(text: str) -> tuple[str, dict[str, float]]:
         n = turn.get(item.family, 0)
         turn[item.family] = n + 1
         specialty = CYCLE[item.family][n % 5]
-        band = band_of(chance)
-        if band in ("Epic", "Legendary"):
-            effects = neighbour_effects(item, chance, old)
-        elif band in ("Uncommon", "Rare", "Common"):
-            effects = None
-        else:
-            effects = high_effects(item.family, chance)
-        calls.append((chance, new_call(item, chance, specialty, effects)))
+        calls.append((chance, new_call(item, chance, specialty)))
     calls.sort(key=lambda x: x[0])
     body, last = [], None
     for chance, call in calls:

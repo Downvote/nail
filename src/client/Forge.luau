@@ -201,7 +201,7 @@ end
 ---------------------------------------------------------------------------
 -- Icons
 ---------------------------------------------------------------------------
--- The icons' gold (stars, luck, abilities): bright yellow at the top
+-- The icons' gold (stars, luck, specialties): bright yellow at the top
 -- fading to orange, with a pale rim, like the reference star.
 Forge.ICON_GOLD = Color3.fromHex("#FFB52E")
 
@@ -1513,8 +1513,8 @@ end
 
 -- Sets a label's lettering to `size` reference pixels, following the
 -- screen, smaller only as far as its text needs to fit its box, and never
--- below `min` (default: six tenths of `size`): for sentences that wrap (an
--- ability's description), where Roblox's own fitting can shrink a short one
+-- below `min` (default: six tenths of `size`): for sentences that wrap (a
+-- material's description), where Roblox's own fitting can shrink a short one
 -- far below the box's size. Fitted again when the text, the box or the
 -- screen's scale changes.
 function Forge.textSize(label: TextLabel, size: number, min: number?)

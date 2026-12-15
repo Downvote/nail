@@ -9,7 +9,6 @@
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
-local Effects = require(script.Parent.Effects)
 local Hammers = require(script.Parent.Hammers)
 local Potions = require(script.Parent.Potions)
 
@@ -42,7 +41,7 @@ function Stats.window(power: number?): number
 end
 
 -- What the bench plays with a hammer of this template: its power folded
--- into strike and window, effects flattened.
+-- into strike and window.
 function Stats.forTemplate(template: HammerTemplate): RunStats
 	return Stats.withPower(template, template.stats.power)
 end
@@ -74,7 +73,6 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 	local elixir = math.max(1, b.elixir or 1)
 	local total = clean(power) * math.max(1, b.power) * elixir
 	local base = clean(power)
-	local flat = Effects.flatten(template.effects)
 	local window = if stats.control then math.max(1, stats.control) else Stats.window(base)
 	return {
 		strike = Stats.multiplier(total),
@@ -86,17 +84,7 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 		rank = math.max(1, template.rank or template.chance),
 		handleRank = math.max(1, template.handleRank or template.rank or template.chance),
 		comboGain = math.max(0, stats.comboGain),
-		revives = flat.revives,
-		reviveKeep = flat.reviveKeep,
-		doubleTap = flat.doubleTap,
-		frenzyEvery = flat.frenzyEvery,
-		frenzyTime = flat.frenzyTime,
-		frenzyPower = flat.frenzyPower,
-		wideWindow = flat.wideWindow,
-		doubleFind = if b.twin > 0
-			then 1 - (1 - flat.doubleFind) * (1 - math.clamp(b.twin, 0, 1))
-			else flat.doubleFind,
-		ironWill = flat.ironWill,
+		doubleFind = math.clamp(b.twin, 0, 1),
 		swayMult = if b.haste > 1 then b.haste else nil,
 		autoCapMult = if b.overdrive > 1 then b.overdrive else nil,
 		autoOneShot = if b.sledge > 0 then true else nil,

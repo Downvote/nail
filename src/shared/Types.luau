@@ -17,10 +17,10 @@ export type HammerStats = {
 
 -- What a material is best at as a hammer part (Logic/Parts): the slot it
 -- belongs in. "all" (the boss materials) is good everywhere.
-export type Specialty = "power" | "control" | "luck" | "ability" | "all"
+export type Specialty = "power" | "control" | "luck" | "all"
 
 -- A built hammer's three parts: head (power), handle (control) and socket
--- (luck and ability).
+-- (luck).
 export type Slot = "head" | "handle" | "socket"
 
 -- A mutation a material can come with when it breaks (Logic/Parts): it
@@ -32,30 +32,10 @@ export type MutationDef = {
 	color: string, -- hex: its tint and sparkles
 	power: number,
 	control: number,
-	ability: number,
 }
 
-export type EffectKind =
-	"revive"
-	| "doubleTap"
-	| "frenzy"
-	| "wideWindow"
-	| "doubleFind"
-	| "ironWill"
-
--- A hammer's special effect. What `value` means depends on the kind (see
--- Logic/Effects); frenzy also uses every (combo) and duration (seconds),
--- revive uses keep (combo kept) and double tap uses every (seconds).
-export type EffectDef = {
-	kind: EffectKind,
-	value: number,
-	every: number?,
-	duration: number?,
-	keep: number?,
-}
-
--- What a run plays with: the hammer's stats, its power at its level folded
--- in and its effects flattened into numbers (0 = the effect is absent).
+-- What a run plays with: the hammer's stats, its power folded in, and the
+-- potions working.
 export type RunStats = {
 	strike: number, -- depth multiplier from power
 	window: number, -- timing window multiplier from power
@@ -65,16 +45,9 @@ export type RunStats = {
 	-- tighter timing windows. Nil: rank
 	handleRank: number?,
 	comboGain: number,
-	revives: number,
-	reviveKeep: number, -- combo bar kept on a revive (0..1)
-	doubleTap: number, -- seconds between double taps
-	frenzyEvery: number, -- combo hits that set off a frenzy
-	frenzyTime: number,
-	frenzyPower: number, -- strike strength multiplier in a frenzy
-	wideWindow: number, -- fraction added to the timing windows
-	doubleFind: number, -- chance (0..1) that a break's material comes twice
-	ironWill: number, -- 0..1 of bending taken away
-	-- potions (Logic/Potions); nil: none
+	-- potions (Logic/Potions)
+	doubleFind: number, -- chance (0..1) that a break's material comes twice (Twin; 0: none)
+	-- nil: none
 	swayMult: number?, -- the hammer sways this many times as fast (Haste)
 	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Overdrive)
 	autoOneShot: boolean?, -- every AUTO strike drives its nail home (Sledge)
@@ -105,8 +78,6 @@ export type MaterialDef = {
 	boss: string?, -- BossDef id: this material is fought for
 	hammer: string, -- the HammerTemplate drawn for it (its head and handle are the parts' models)
 	specialty: Specialty, -- the slot it is best in (Logic/Parts)
-	effects: { EffectDef }, -- its ability, worked by a socket of it
-	effectName: string?, -- the ability's name in menus (otherwise named after the kind)
 }
 
 -- The nail being driven: how hard it is comes from its material alone.
@@ -138,8 +109,6 @@ export type HammerTemplate = {
 	chance: number,
 	rarity: string,
 	stats: HammerStats,
-	effects: { EffectDef },
-	effectName: string?, -- the effects' name in menus (otherwise named after the kind)
 	headColor: string,
 	handleColor: string,
 	-- a built hammer's (Logic/Build): its parts' stash keys, the rarity
@@ -368,10 +337,7 @@ export type RunState = {
 	nailOffs: number, -- off-centre hits on the current nail (Config.OFF_SNAP of them snap it)
 	totalDepth: number, -- mm driven at this bench since joining
 	nailsDriven: number, -- nails driven home since joining
-	revives: number, -- revives left for the current nail
 	lost: number, -- the level of the last nail lost (snapped or torn out), 0 if none yet
-	doubleTapAt: number, -- the next double tap is ready from here (0: none)
-	frenzyUntil: number, -- a frenzy lasts until here
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
@@ -397,9 +363,6 @@ export type StrikeOutcome = {
 	bendDelta: number,
 	nail: number, -- the nail struck (1..3 in a boss fight, else 1)
 	wrongNail: boolean, -- a boss fight's nail that wasn't asked for
-	doubleTap: boolean, -- this strike landed twice
-	frenzy: boolean, -- this strike set off a frenzy
-	revived: boolean, -- a revive saved the nail
 	found: { string }, -- materials this strike broke (several when it broke through)
 	nailCompleted: boolean,
 	nailsDriven: number, -- nails this strike finished (0 or 1)

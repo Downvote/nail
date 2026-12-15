@@ -4,8 +4,7 @@
 -- the left the three slots (Head + Handle + Socket) as cards, each with its
 -- material's slab and name and under it what it gives, then a line and
 -- Combine and Auto Add; on the right (no divider) the hammer the slots
--- make: its name, stars, a turning preview, Power / Control / Luck, and
--- its ability with what it does.
+-- make: its name, stars, a turning preview and Power / Control / Luck.
 --
 -- The slots hold a draft: tapping one opens the Picker on it (in the
 -- sheet's place, the sheet hiding until it closes), and Auto Add
@@ -24,7 +23,6 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
-local Effects = require(Shared.Logic.Effects)
 local Format = require(Shared.Logic.Format)
 local Build = require(Shared.Logic.Build)
 local Parts = require(Shared.Logic.Parts)
@@ -46,7 +44,6 @@ local HammerPage = {}
 
 local rect = Forge.rect
 local CREAM, MUTED, GOLD = Kit.CREAM, Kit.MUTED, Kit.GOLD
-local SUB = Color3.fromHex("#CDAEA3")
 
 -- the sheet where the reference has it, and where it stands on the stage
 -- (as wide as the Materials sheet, the same shape as the reference's)
@@ -170,9 +167,9 @@ end
 -- The hammer the slots make
 ---------------------------------------------------------------------------
 local STAT_ROWS: { { icon: string, label: string, y0: number } } = {
-	{ icon = "hammer", label = "Power", y0 = 330 },
-	{ icon = "crosshair", label = "Control", y0 = 393 },
-	{ icon = "clover", label = "Luck", y0 = 456 },
+	{ icon = "hammer", label = "Power", y0 = 405 },
+	{ icon = "crosshair", label = "Control", y0 = 468 },
+	{ icon = "clover", label = "Luck", y0 = 531 },
 }
 
 local function buildHammer(sheet: Frame)
@@ -211,31 +208,6 @@ local function buildHammer(sheet: Frame)
 		}, 1.8)
 		Kit.fade(sheet, SHEET, 1312, 1610, y0 + 54)
 	end
-	-- its ability: the name, and under it what it does (no box: a gold rule
-	-- over it, as the reference has)
-	local abilityRect = rect(1165, 560, 1620, 720)
-	Kit.rule(sheet, SHEET, 1170, 1615, 552)
-	local ability =
-		Kit.box(sheet, SHEET, abilityRect.x0, abilityRect.y0, abilityRect.x1, abilityRect.y1, {
-			Name = "Ability",
-			ZIndex = 3,
-		})
-	Kit.icon("spark4", ability, abilityRect, 1190, 578, 1234, 622, Forge.ICON_GOLD)
-	refs.ability = Kit.word(ability, abilityRect, 1248, 582, 1600, 620, {
-		Text = "",
-		RichText = true,
-		ZIndex = 4,
-	}, 1.8)
-	refs.abilityText = Kit.word(ability, abilityRect, 1192, 632, 1598, 706, {
-		Name = "Does",
-		Text = "",
-		TextColor3 = SUB,
-		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		FontFace = Forge.Fonts.soft,
-		ZIndex = 4,
-	}, 1)
-	Forge.textSize(refs.abilityText, 25)
 end
 
 ---------------------------------------------------------------------------
@@ -364,13 +336,6 @@ local function showHammer()
 	refs.values[1].Text = Format.number(stats.power)
 	refs.values[2].Text = Kit.times(stats.control)
 	refs.values[3].Text = Kit.times(stats.luck)
-	local title = Effects.title(template.effects, template.effectName)
-	refs.ability.Text = if title
-		then `Ability: <font color="{Kit.hex(GOLD)}">{title}</font>`
-		else "Ability: None"
-	refs.abilityText.Text = if title
-		then Kit.describe(template.effects)
-		else "Put a material with an ability in the Socket to give your hammer one."
 end
 
 function HammerPage.refresh(profile: Profile)
