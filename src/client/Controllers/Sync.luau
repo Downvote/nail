@@ -45,6 +45,11 @@ function Sync.init()
 	Net.event("PackOpened").OnClientEvent:Connect(function(packId: string, potionId: string)
 		State.PackOpened:Fire(packId, potionId)
 	end)
+
+	Net.event("WheelSpun").OnClientEvent
+		:Connect(function(segment: number, potionId: string, count: number)
+			State.WheelSpun:Fire(segment, potionId, count)
+		end)
 end
 
 function Sync.start()

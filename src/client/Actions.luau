@@ -118,6 +118,11 @@ function Actions.buyRobux(kind: "pass" | "pack" | "starter" | "retry", id: strin
 	Net.event("BuyRobux"):FireServer(kind, id)
 end
 
+-- Spin the Daily Wheel: the server decides where it stops (WheelSpun).
+function Actions.spinWheel()
+	Net.event("SpinWheel"):FireServer()
+end
+
 function Actions.useRetry()
 	Net.event("UseRetry"):FireServer()
 end

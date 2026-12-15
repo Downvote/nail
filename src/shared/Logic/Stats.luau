@@ -65,18 +65,24 @@ end
 
 -- The same with the hammer's power given outright (tests, previews).
 -- Boosts multiply power before it becomes strike, and luck and the
--- windows after.
+-- windows after. A Wheel Elixir multiplies luck and power over a Luck or
+-- Power potion, and a Blessing multiplies the luck all that comes to (the
+-- final luck).
 function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts?): RunStats
 	local stats = template.stats
 	local b = boosts or Potions.none()
-	local total = clean(power) * math.max(1, b.power)
+	local elixir = math.max(1, b.elixir or 1)
+	local total = clean(power) * math.max(1, b.power) * elixir
 	local base = clean(power)
 	local flat = Effects.flatten(template.effects)
 	local window = if stats.control then math.max(1, stats.control) else Stats.window(base)
 	return {
 		strike = Stats.multiplier(total),
 		window = window * math.max(1, b.control),
-		luck = math.max(1, stats.luck) * math.max(1, b.luck),
+		luck = math.max(1, stats.luck) * math.max(1, b.luck) * elixir * math.max(
+			1,
+			b.blessing or 1
+		),
 		rank = math.max(1, template.rank or template.chance),
 		handleRank = math.max(1, template.handleRank or template.rank or template.chance),
 		comboGain = math.max(0, stats.comboGain),

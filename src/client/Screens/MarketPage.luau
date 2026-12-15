@@ -375,24 +375,25 @@ local function buildRobux(parent: Frame)
 		TextColor3 = CREAM,
 		ZIndex = 4,
 	}, 2)
+	-- five passes in rows 82 high, clear of the retries line at 682
 	for i, def in Config.PASSES do
-		local y0 = 226 + (i - 1) * 112
-		local R = rect(1056, y0, 1600, y0 + 102)
+		local y0 = 224 + (i - 1) * 90
+		local R = rect(1056, y0, 1600, y0 + 82)
 		local _, row = Kit.raised(panel, SIDE, R, 20, `Pass{def.id}`)
-		Kit.icon(def.icon, row, R, R.x0 + 16, R.y0 + 18, R.x0 + 82, R.y0 + 84, Forge.ICON_GOLD)
-		Kit.word(row, R, R.x0 + 98, R.y0 + 10, R.x0 + 382, R.y0 + 46, {
+		Kit.icon(def.icon, row, R, R.x0 + 16, R.y0 + 13, R.x0 + 72, R.y0 + 69, Forge.ICON_GOLD)
+		Kit.word(row, R, R.x0 + 88, R.y0 + 7, R.x0 + 382, R.y0 + 39, {
 			Text = def.name,
 			TextColor3 = GOLD,
 			ZIndex = 4,
 		}, 1.6)
-		soft(row, R, sub(R, 98, 48, 382, 96), 19, {
+		soft(row, R, sub(R, 88, 40, 382, 78), 18, {
 			Text = def.description,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
 		local button, _, setEnabled = Kit.pill(
 			row,
 			R,
-			sub(R, 392, 24, 532, 78),
+			sub(R, 392, 16, 532, 66),
 			robux(def.robux),
 			"green",
 			function()

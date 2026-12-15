@@ -20,8 +20,11 @@
 --   /potion luck3 2          add potions (a potion id: kind and tier,
 --                            luck1..luck6; "all" for one of every potion)
 --   /pack greater 3          add potion packs (basic, greater, mythic)
---   /pass luck               own a game pass (money, luck, brew, stock);
---                            again to give it up
+--   /pass luck               own a game pass (money, luck, brew, stock,
+--                            vip); again to give it up
+--   /wheel                   today's Daily Wheel spins back
+--   /wheel new               ...and the wheel as never spun (the next spin
+--                            is the rigged first one again)
 --   /retry 2                 add retry credits of every band
 --   /resetdata               wipe your profile back to a new player's
 
@@ -193,13 +196,31 @@ local COMMANDS: { [string]: Handler } = {
 		local profile = PlayerData.get(player)
 		local id = args[1] or ""
 		if not profile or not Config.PASS_BY_ID[id] then
-			notice(player, "Passes: money, luck, brew, stock")
+			notice(player, "Passes: money, luck, brew, stock, vip")
 			return
 		end
 		profile.passes[id] = if profile.passes[id] then nil else true
 		Runs.refresh(player)
 		PlayerData.pushProfile(player)
 		notice(player, `{Config.PASS_BY_ID[id].name}: {if profile.passes[id] then "on" else "off"}`)
+	end,
+
+	wheel = function(player, args)
+		local profile = PlayerData.get(player)
+		if not profile then
+			return
+		end
+		profile.wheel.used = 0
+		if args[1] == "new" then
+			profile.wheel.spins = 0
+		end
+		PlayerData.pushProfile(player)
+		notice(
+			player,
+			if args[1] == "new"
+				then "Daily Wheel: spins back, next spin is the first-ever one"
+				else "Daily Wheel: spins back"
+		)
 	end,
 
 	retry = function(player, args)

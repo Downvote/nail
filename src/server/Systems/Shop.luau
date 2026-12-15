@@ -89,7 +89,7 @@ function Shop.drink(player: Player, potion: PotionDef): boolean
 				player,
 				if why == "stronger"
 					then "A stronger potion of that kind is already working"
-					else `That potion can't run past {Config.POTION_MAX_MINUTES} minutes`
+					else "That potion's timer is full: drink it once it runs lower"
 			)
 			return false
 		end

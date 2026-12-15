@@ -92,7 +92,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 10
+Config.PROFILE_VERSION = 11
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -12295,6 +12295,32 @@ Config.POTION_KINDS = {
 		cost = 2,
 		tiers = { nil, nil, nil, nil, { 1 }, { 3 } },
 	},
+	-- Only from the Daily Wheel (Config.WHEEL), never in the market or a
+	-- pack (`wheelOnly`):
+	--   blessing   the final luck (everything else's luck together) times
+	--              strength. Its time runs on while you're away too
+	--              (`realTime`): a Mythic one is a day's luck.
+	--   elixir     luck and power both times strength, over the potions of
+	--              those kinds (it stacks with them)
+	{
+		id = "blessing",
+		name = "Blessing",
+		icon = "clover",
+		color = "#FFE38A",
+		cost = 3,
+		wheelOnly = true,
+		realTime = true,
+		tiers = { nil, nil, nil, nil, { 1.1, 120 }, { 1.2, 1440 } },
+	},
+	{
+		id = "elixir",
+		name = "Elixir",
+		icon = "star",
+		color = "#FF8FD8",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, nil, { 2, 15 } },
+	},
 } :: { Types.PotionKindDef }
 
 -- Every potion, one per kind and tier it comes in: "luck3" is a Rare Luck
@@ -12319,7 +12345,8 @@ for _, kind in Config.POTION_KINDS do
 end
 -- the kinds that work at once rather than for a while
 Config.POTION_AT_ONCE = { fortune = true, instant = true } :: { [string]: boolean }
--- a timed potion's time runs up to this many minutes when topped up
+-- a timed potion's time runs up to this many minutes when topped up (or
+-- twice its own, for one longer than half of that: a Blessing)
 Config.POTION_MAX_MINUTES = 60
 
 ---------------------------------------------------------------------------
@@ -12369,6 +12396,14 @@ Config.PASSES = {
 		icon = "cubes",
 		gamePassId = 0,
 		robux = 249,
+	},
+	{
+		id = "vip",
+		name = "VIP",
+		description = "Two Daily Wheel spins every day.",
+		icon = "crown",
+		gamePassId = 0,
+		robux = 299,
 	},
 } :: { Types.PassDef }
 Config.PASS_MONEY = 2 -- coins times this with the 2x Money pass
@@ -12447,6 +12482,36 @@ Config.RETRY_MIN_CHANCE = 10
 -- receipts remembered per profile, newest kept (ProcessReceipt is
 -- answered from these if Roblox asks again)
 Config.RECEIPTS_KEPT = 200
+
+---------------------------------------------------------------------------
+-- The Daily Wheel (Logic/Wheel): spun for potions, mostly strong ones and
+-- some found nowhere else. `spins` a day for everyone, `vipSpins` with the
+-- VIP pass; the day turns at 00:00 UTC and spins left over don't carry on.
+-- Every segment is drawn as big as the others; its `weight` (out of their
+-- total, 100 here) is its real chance, written on it. A player's first spin
+-- ever lands on `first`'s segment: the 1% Mythic Blessing (x1.2 final luck
+-- for a day). Segments go round clockwise from the top.
+---------------------------------------------------------------------------
+Config.WHEEL = {
+	day = 86400,
+	spins = 1,
+	vipSpins = 2,
+	first = "blessing6",
+	segments = {
+		{ potion = "luck4", count = 1, weight = 13 },
+		{ potion = "power3", count = 2, weight = 11 },
+		{ potion = "elixir5", count = 1, weight = 10 },
+		{ potion = "twin4", count = 1, weight = 9 },
+		{ potion = "luck3", count = 2, weight = 13 },
+		{ potion = "blessing6", count = 1, weight = 1 },
+		{ potion = "overdrive4", count = 1, weight = 8 },
+		{ potion = "luck5", count = 1, weight = 8 },
+		{ potion = "power4", count = 1, weight = 10 },
+		{ potion = "blessing5", count = 1, weight = 6 },
+		{ potion = "mutagen5", count = 1, weight = 7 },
+		{ potion = "luck6", count = 1, weight = 4 },
+	} :: { Types.WheelSegment },
+}
 
 ---------------------------------------------------------------------------
 -- Lookups by id

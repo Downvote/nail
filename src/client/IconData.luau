@@ -598,6 +598,8 @@ IconData.NAMES = {
 	"sprig",
 	"potion",
 	"stall",
+	"wheel",
+	"crown",
 }
 
 DEFS.coin = {
@@ -1191,6 +1193,40 @@ DEFS.stall = {
 			F(bar(5, 11, 5, 15, 1.6)),
 			F(bar(19, 11, 19, 15, 1.6)),
 			F(rect(3, 14.5, 18, 6, 1.2), "line")
+		)
+	end,
+}
+
+-- a prize wheel: eight spokes on a filled disc, a hub, a pointer on top
+DEFS.wheel = {
+	accent = "#E8553F",
+	build = function()
+		local cx, cy = 12, 13
+		local items = F(circ(cx, cy, 8.4), "accent", 0.85)
+		for k = 0, 3 do
+			items = join(items, F(box(cx, cy, 16.4, 1.5, 45 * k)))
+		end
+		return join(
+			items,
+			S(circle(cx, cy, 8.4), 2.2),
+			F(circ(cx, cy, 2.4), "line"),
+			F(box(12, 3.4, 3.6, 3.6, 45, 0.6), "line")
+		)
+	end,
+}
+
+-- a crown: three points with a gem on each, over a band
+DEFS.crown = {
+	line = GOLD_DARK,
+	accent = GOLD,
+	build = function()
+		return join(
+			F(rect(5.4, 11, 13.2, 6.5), "accent"),
+			S("M 4.6 17.5 L 3.6 8 L 8.6 12 L 12 5.6 L 15.4 12 L 20.4 8 L 19.4 17.5 Z", 2),
+			F(rect(4.4, 17, 15.2, 3.4, 1), "line"),
+			F(circ(3.6, 7.4, 1.7), "line"),
+			F(circ(12, 5, 1.7), "line"),
+			F(circ(20.4, 7.4, 1.7), "line")
 		)
 	end,
 }

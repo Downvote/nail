@@ -1,9 +1,10 @@
 --!strict
 -- Everything outside the strike itself: the sidebar down the left edge
--- (Work, Hammer, Materials, Potions, Market), the screens behind each tab,
--- and notices. Every tab but Work blurs and darkens the yard and puts its
--- page straight on it, with no box round the page, as the references do. A
--- red "!" on the Materials tab marks parts found since you last looked.
+-- (Work, Hammer, Materials, Potions, Market, Wheel), the screens behind
+-- each tab, and notices. Every tab but Work blurs and darkens the yard and
+-- puts its page straight on it, with no box round the page, as the
+-- references do. A red "!" on the Materials tab marks parts found since you
+-- last looked, and one on the Wheel tab a Daily Wheel spin still to use.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +25,7 @@ local Screens = Client.Screens
 local Inventory = require(Screens.Inventory)
 local MarketPage = require(Screens.MarketPage)
 local PotionsPage = require(Screens.PotionsPage)
+local WheelPage = require(Screens.WheelPage)
 
 type Tab = State.Tab
 type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
@@ -35,6 +37,7 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "materials", label = "Materials", icon = "cubes" },
 	{ id = "potions", label = "Potions", icon = "potion" },
 	{ id = "market", label = "Market", icon = "stall" },
+	{ id = "wheel", label = "Wheel", icon = "wheel" },
 }
 local BLUR_SIZE = 18
 -- How dark the yard goes behind a page: see-through this much at the left
@@ -55,8 +58,8 @@ local BACKDROP = { color = Color3.fromHex("#0B0503"), strength = 0.55, pad = 48,
 -- screen 941 high; it stands at the middle of the left edge, clear of the
 -- top bar's corner and a touch screen's thumbstick, and of the luck pill.
 local REF = Forge.SCREEN
-local TAB_HEIGHT = 68
-local TAB_GAP = 14
+local TAB_HEIGHT = 66
+local TAB_GAP = 12
 local NAV_PAD = 0
 local TAB_TEXT = 27 -- the lettering's height
 local TAB_ICON = 44 -- the icon's size
@@ -75,6 +78,8 @@ local stage: Frame
 local nav: Frame
 local notice: TextLabel
 local newBadge: Frame
+local wheelBadge: Frame
+local badgeSecond = -1
 local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
 local dim: Frame
@@ -162,25 +167,31 @@ local function buildNav()
 	end
 	tabSlider = Forge.slider(ordered, "side", "yolk")
 
-	-- parts found since the Materials tab last opened
-	newBadge = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.95, 0.12),
-		Size = UDim2.fromScale(0.36, 0.36),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundColor3 = Color3.fromHex("#E23B3B"),
-		Visible = false,
-		ZIndex = 4,
-		Parent = tabButtons.materials.button,
-	}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0) })
-	Forge.text({
-		Size = UDim2.fromScale(1, 1),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Forge.Fonts.display,
-		Text = "!",
-		ZIndex = 5,
-		Parent = newBadge,
-	})
+	-- parts found since the Materials tab last opened; a spin of the Daily
+	-- Wheel to use
+	local function badge(parent: GuiObject): Frame
+		local frame = UI.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.95, 0.12),
+			Size = UDim2.fromScale(0.36, 0.36),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = Color3.fromHex("#E23B3B"),
+			Visible = false,
+			ZIndex = 4,
+			Parent = parent,
+		}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0) }) :: Frame
+		Forge.text({
+			Size = UDim2.fromScale(1, 1),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			FontFace = Forge.Fonts.display,
+			Text = "!",
+			ZIndex = 5,
+			Parent = frame,
+		})
+		return frame
+	end
+	newBadge = badge(tabButtons.materials.button)
+	wheelBadge = badge(tabButtons.wheel.button)
 end
 
 -- Sizes the sidebar to the screen, and the pages' area beside it.
@@ -314,6 +325,7 @@ local function buildPages()
 	Inventory.build({ hammer = pages.hammer, materials = pages.materials })
 	PotionsPage.build(pages.potions)
 	MarketPage.build(pages.market)
+	WheelPage.build(pages.wheel)
 end
 
 -- The dark wash over the yard behind a page (with the blur), darkest at
@@ -382,7 +394,17 @@ local function opened(tab: string)
 		if State.profile then
 			MarketPage.refresh(State.profile)
 		end
+	elseif tab == "wheel" then
+		if State.profile then
+			WheelPage.refresh(State.profile)
+		end
 	end
+end
+
+-- The Wheel tab's "!": a spin left today, and the page not open.
+local function markWheel()
+	local profile = State.profile
+	wheelBadge.Visible = profile ~= nil and State.tab ~= "wheel" and WheelPage.hasSpin(profile)
 end
 
 -- A tab's icon and word: dark on the yellow, cream on the rest.
@@ -434,6 +456,7 @@ local function layout()
 	end
 	styleTabs()
 	updateBlur()
+	markWheel()
 end
 
 local function onProfileChanged()
@@ -456,6 +479,9 @@ local function onProfileChanged()
 		if pages.potions.Visible then
 			PotionsPage.refresh(profile)
 		end
+		-- the wheel's page keeps its profile even shut: a spin may land there
+		WheelPage.refresh(profile)
+		markWheel()
 	end
 	Inventory.refresh()
 end
@@ -513,6 +539,7 @@ function Menu.init()
 	State.PackOpened:Connect(function(_packId: string, potionId: string)
 		PotionsPage.packOpened(potionId)
 	end)
+	State.WheelSpun:Connect(WheelPage.spun)
 	-- A hammer's Creator Store model has arrived: redraw the previews. They
 	-- arrive one by one on join, so redraw once for a burst of them.
 	HammerModel.LibraryChanged:Connect(function()
@@ -540,6 +567,13 @@ function Menu.start()
 		Inventory.frame(t)
 		MarketPage.frame(pages.market)
 		PotionsPage.frame(pages.potions)
+		WheelPage.frame(pages.wheel)
+		-- a new wheel day brings the "!" back
+		local second = math.floor(t)
+		if second ~= badgeSecond then
+			badgeSecond = second
+			markWheel()
+		end
 	end)
 end
 

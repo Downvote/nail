@@ -8,7 +8,8 @@
 -- away). Each kind works at one tier at a time: drinking the same tier
 -- again adds its time, a stronger one takes over (keeping the time left),
 -- and a weaker one is refused while a stronger one works. Different kinds
--- all work together.
+-- all work together. A Blessing (from the Daily Wheel) runs on real time,
+-- whether you play or not (`realTime`).
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -21,9 +22,14 @@ type Boosts = Types.Boosts
 
 local Potions = {}
 
--- The potions of each tier, in catalogue order.
+-- The potions of each tier the market and packs give, in catalogue order
+-- (not the Daily Wheel's own).
 local BY_TIER: { [number]: { PotionDef } } = {}
 for _, potion in Config.POTIONS do
+	local kind = Config.POTION_KIND_BY_ID[potion.kind]
+	if kind and kind.wheelOnly then
+		continue
+	end
 	local list = BY_TIER[potion.tier]
 	if not list then
 		list = {}
@@ -41,6 +47,24 @@ end
 
 function Potions.ofTier(tier: number): { PotionDef }
 	return BY_TIER[tier] or {}
+end
+
+-- Only from the Daily Wheel: never in the market or a pack.
+function Potions.wheelOnly(potion: PotionDef): boolean
+	local kind = Config.POTION_KIND_BY_ID[potion.kind]
+	return kind ~= nil and kind.wheelOnly == true
+end
+
+-- Whether this kind's time runs on while its player is away (a Blessing).
+function Potions.realTime(kind: string): boolean
+	local def = Config.POTION_KIND_BY_ID[kind]
+	return def ~= nil and def.realTime == true
+end
+
+-- The most seconds a potion's time may run to when topped up: the cap, or
+-- twice its own time if that's longer (a Blessing lasts a day).
+function Potions.cap(potion: PotionDef, passes: { [string]: boolean }?): number
+	return math.max(Config.POTION_MAX_MINUTES * 60, 2 * Potions.seconds(potion, passes))
 end
 
 -- Fortune and Instant Drive work the moment they're drunk.
@@ -77,7 +101,7 @@ end
 -- what it's worth in the stronger one's coins (so a pile of cheap potions
 -- can't become an hour of a dear one). False and why when it can't be:
 -- "atOnce" (not a timed one), "stronger" (a stronger one of its kind is
--- working) or "full" (its time would run past Config.POTION_MAX_MINUTES).
+-- working) or "full" (its time would run past its cap, Potions.cap).
 function Potions.drink(
 	active: { [string]: ActivePotion },
 	potion: PotionDef,
@@ -100,7 +124,7 @@ function Potions.drink(
 		from = now + kept
 	end
 	local ends = from + Potions.seconds(potion, passes)
-	if ends - now > Config.POTION_MAX_MINUTES * 60 + 1e-6 then
+	if ends - now > Potions.cap(potion, passes) + 1e-6 then
 		return false, "full"
 	end
 	active[potion.kind] = { tier = potion.tier, ends = ends }
@@ -131,6 +155,8 @@ local FIELD: { [string]: string } = {
 	steady = "steady",
 	overdrive = "overdrive",
 	sledge = "sledge",
+	blessing = "blessing",
+	elixir = "elixir",
 }
 
 -- Nothing working and no passes.
@@ -146,6 +172,8 @@ function Potions.none(): Boosts
 		steady = 0,
 		overdrive = 1,
 		sledge = 0,
+		blessing = 1,
+		elixir = 1,
 	}
 end
 
@@ -220,19 +248,30 @@ function Potions.fromPack(pack: PackDef, u1: number, u2: number): PotionDef
 	return list[math.clamp(1 + math.floor(u2 * #list), 1, #list)]
 end
 
--- "4:05" for seconds left.
+-- "4:05" for seconds left; "23:59:59" from an hour up.
 function Potions.clock(seconds: number): string
 	local s = math.max(0, math.ceil(seconds))
+	if s >= 3600 then
+		return string.format("%d:%02d:%02d", s // 3600, (s // 60) % 60, s % 60)
+	end
 	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+-- A potion's time in words: "5 min", "7.5 min", "2 h", "24 h".
+local function span(minutes: number): string
+	if minutes >= 60 then
+		local hours = minutes / 60
+		return if hours == math.floor(hours) then `{hours} h` else string.format("%.1f h", hours)
+	end
+	return if minutes == math.floor(minutes)
+		then `{minutes} min`
+		else string.format("%.1f min", minutes)
 end
 
 -- What a potion does, in a line.
 function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): string
 	local s = potion.strength
-	local minutes = Potions.seconds(potion, passes) / 60
-	local time = if minutes == math.floor(minutes)
-		then `{minutes} min`
-		else string.format("%.1f min", minutes)
+	local time = span(Potions.seconds(potion, passes) / 60)
 	local kind = potion.kind
 	local function times(x: number): string
 		return `x{x}`
@@ -257,6 +296,10 @@ function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): st
 		return `AUTO hammers materials {times(s)} as rare, for {time}.`
 	elseif kind == "sledge" then
 		return `Every AUTO strike drives its nail in one, for {time}.`
+	elseif kind == "blessing" then
+		return `{times(s)} to your final luck for {time}, even while you're away.`
+	elseif kind == "elixir" then
+		return `{times(s)} luck and {times(s)} power on top of your other potions, for {time}.`
 	elseif kind == "fortune" then
 		local n = potion.minutes
 		local what = if n == 1 then "The next material is" else `The next {n} materials are`
@@ -282,10 +325,7 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 		local n = math.max(1, math.floor(s))
 		return `drives {n} nail{if n == 1 then "" else "s"}`
 	end
-	local minutes = Potions.seconds(potion, passes) / 60
-	local time = if minutes == math.floor(minutes)
-		then `{minutes} min`
-		else string.format("%.1f min", minutes)
+	local time = span(Potions.seconds(potion, passes) / 60)
 	local what: string
 	if kind == "luck" or kind == "power" or kind == "control" then
 		what = `x{s} {kind}`
@@ -303,6 +343,10 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 		what = `x{s} AUTO reach`
 	elseif kind == "sledge" then
 		what = "AUTO one-shots"
+	elseif kind == "blessing" then
+		what = `x{s} final luck`
+	elseif kind == "elixir" then
+		what = `x{s} luck & power`
 	else
 		what = kind
 	end

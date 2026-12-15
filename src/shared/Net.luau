@@ -17,12 +17,14 @@ export type EventName =
 	| "UseRetry" -- () spend a retry credit on the nail lost last
 	| "BuyRobux" -- (kind: "pass" | "pack" | "starter" | "retry", id: string) prompt a Robux purchase (Systems/Store)
 	| "CheckGroup" -- () look again whether the player joined the group (AUTO)
+	| "SpinWheel" -- () spin the Daily Wheel (Systems/Wheel)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "RunUpdate" -- (RunUpdate)
 	| "Notice" -- (message: string)
 	| "RetryOffer" -- (materialId: string, until: number) a nail was lost; it can be retried until server time `until`
 	| "PackOpened" -- (packId: string, potionId: string) what a pack gave
+	| "WheelSpun" -- (segment: number, potionId: string, count: number) where the Daily Wheel stopped; segment 0: no spin (none left)
 
 local NAMES: { EventName } = {
 	"Strike",
@@ -35,11 +37,13 @@ local NAMES: { EventName } = {
 	"UseRetry",
 	"BuyRobux",
 	"CheckGroup",
+	"SpinWheel",
 	"Profile",
 	"RunUpdate",
 	"Notice",
 	"RetryOffer",
 	"PackOpened",
+	"WheelSpun",
 }
 
 local FOLDER_NAME = "Remotes"

@@ -23,7 +23,7 @@ type RunStats = Types.RunStats
 type StrikeOutcome = Types.StrikeOutcome
 
 -- The sidebar's tabs. "work" is the bench itself.
-export type Tab = "work" | "hammer" | "materials" | "potions" | "market"
+export type Tab = "work" | "hammer" | "materials" | "potions" | "market" | "wheel"
 
 local State = {
 	profile = nil :: Profile?,
@@ -55,6 +55,9 @@ local State = {
 	RetryOffered = Signal.new() :: Signal.Signal<string, number>,
 	-- A potion pack opened: (packId, potionId)
 	PackOpened = Signal.new() :: Signal.Signal<string, string>,
+	-- The Daily Wheel stopped: (segment, potionId, count); segment 0: the
+	-- server gave no spin
+	WheelSpun = Signal.new() :: Signal.Signal<number, string, number>,
 	-- AUTO was pressed by a player who has to join the group first
 	AutoLocked = Signal.new() :: Signal.Signal<>,
 }

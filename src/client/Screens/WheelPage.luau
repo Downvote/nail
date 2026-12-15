@@ -1,0 +1,717 @@
+--!strict
+-- The Daily Wheel page, standing straight on the blurred, darkened scene
+-- like the other pages: the title with its gold rule, the wheel on the
+-- left (its twelve prizes, each with its flask, its chance and how many),
+-- and on the right the spins left today, SPIN, the VIP pass (two spins a
+-- day) and the list of prizes.
+--
+-- SPIN only asks (Actions.spinWheel). The wheel winds up while the server
+-- decides where it stops (Systems/Wheel), then turns on to that prize and
+-- slows to a stop under the pointer, ticking past every slice; a card
+-- shows what it gave.
+--
+-- The slices are drawn without any image: each is a round frame whose
+-- UIGradient hides all but half of it (a half-disc that can face any way
+-- without turning the frame), painted in turn so each slice's half-disc
+-- covers the one before past its edge (two clipped halves of the wheel
+-- keep that order right all the way round). Turning the wheel only turns
+-- the gradients; the labels are placed round it each frame.
+--
+-- Built in the reference's own pixels (1672 x 941), like the other pages.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Types = require(Shared.Types)
+local Potions = require(Shared.Logic.Potions)
+local Format = require(Shared.Logic.Format)
+local Wheel = require(Shared.Logic.Wheel)
+
+local Client = script.Parent.Parent
+local State = require(Client.State)
+local UI = require(Client.UI)
+local Forge = require(Client.Forge)
+local Sounds = require(Client.Sounds)
+local Actions = require(Client.Actions)
+local Kit = require(script.Parent.Kit)
+
+type Profile = Types.Profile
+type PotionDef = Types.PotionDef
+type Rect = Forge.Rect
+
+local WheelPage = {}
+
+local rect = Forge.rect
+local CREAM, MUTED, GOLD, PEACH = Kit.CREAM, Kit.MUTED, Kit.GOLD, Kit.PEACH
+
+local SHEET = rect(38, 30, 1635, 898)
+local PLACE = rect(38, -17, 1635, 851)
+
+-- the wheel: its middle and radius (reference px on the sheet)
+local CX, CY, R = 478, 512, 296
+local RIM = 22 -- the wooden rim round the slices
+local WR = rect(CX - R - 60, CY - R - 60, CX + R + 60, CY + R + 60) -- the wheel's box
+local WSIZE = WR.x1 - WR.x0
+local N = Wheel.COUNT
+local WIDTH = Wheel.WIDTH
+local DISCS = math.ceil(180 / WIDTH) + 1 -- half-discs a half of the wheel may need
+
+-- slices: two dark woods, each leaning toward its prize's tier colour
+local WOOD_A = Color3.fromHex("#3A1E16")
+local WOOD_B = Color3.fromHex("#4E2A1C")
+local TIER_LEAN = 0.26
+local FLASH = Color3.fromHex("#FFD86A")
+
+-- the spin: how fast the wheel winds up while the server decides, and how
+-- it then turns on to its prize (`turns` whole turns, easing out over
+-- `time` seconds)
+local WIND = { top = 900, rise = 1400 } -- degrees a second, and per second
+local LAND = { turns = 4, time = 6, offset = 0.32 }
+local WAIT_LIMIT = 5 -- seconds to wait for the server before giving up
+
+-- prize rows: two columns of six
+local ROW_X = { 868, 1244 }
+local ROW_Y0, ROW_PITCH, ROW_H, ROW_W = 470, 64, 58, 362
+
+type Slice = {
+	icon: Frame,
+	glow: Frame,
+	pct: TextLabel,
+	count: TextLabel,
+	peg: Frame,
+}
+type Half = { discs: { Frame }, gradients: { UIGradient } }
+
+local profileNow: Profile? = nil
+local pageRoot: Frame? = nil
+local refs: { [string]: any } = {}
+local slices: { Slice } = {}
+local halves: { Half } = {}
+local dividers: { Frame } = {}
+local baseColors: { Color3 } = {}
+local draws = Random.new()
+
+local rotation = 0 -- degrees clockwise the wheel is turned
+local phase: "idle" | "waiting" | "landing" = "idle"
+local waitStart = 0
+local speed = 0
+local lastFrame = os.clock()
+local landing = { from = 0, to = 0, start = 0, index = 0, potion = "", count = 0 }
+local lastSlice = 0 -- the slice boundary last ticked past
+local lastTick = 0
+local flash = { index = 0, untilTime = 0 }
+local dirty = true
+local shownSecond = -1
+
+local function segment(i: number): Types.WheelSegment
+	return Config.WHEEL.segments[i]
+end
+
+local function potionOf(i: number): PotionDef
+	return Config.POTION_BY_ID[segment(i).potion]
+end
+
+-- A place on the wheel `radius` from its middle at `angle` (degrees
+-- clockwise from the top), as a scale position in the wheel's box.
+local function polar(angle: number, radius: number): UDim2
+	local a = math.rad(angle)
+	return UDim2.fromScale(
+		(CX + radius * math.sin(a) - WR.x0) / WSIZE,
+		(CY - radius * math.cos(a) - WR.y0) / WSIZE
+	)
+end
+
+---------------------------------------------------------------------------
+-- The wheel
+---------------------------------------------------------------------------
+local function disc(
+	parent: GuiObject,
+	within: Rect,
+	radius: number,
+	props: { [string]: any }
+): Frame
+	props.Parent = parent
+	props.BorderSizePixel = 0
+	local frame = UI.new(
+		"Frame",
+		Forge.box(within, CX - radius, CY - radius, CX + radius, CY + radius, props)
+	) :: Frame
+	UI.corner(1).Parent = frame
+	return frame
+end
+
+-- A half of the wheel (right: angles 0..180, left: 180..360), clipped,
+-- holding the half-discs that paint it.
+local function buildHalf(wheel: Frame, right: boolean): Half
+	local box = if right then rect(CX, CY - R, CX + R, CY + R) else rect(CX - R, CY - R, CX, CY + R)
+	local clip = UI.new(
+		"Frame",
+		Forge.box(WR, box.x0, box.y0, box.x1, box.y1, {
+			Name = if right then "RightHalf" else "LeftHalf",
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = 4,
+			Parent = wheel,
+		})
+	) :: Frame
+	local half: Half = { discs = {}, gradients = {} }
+	for k = 1, DISCS do
+		local d = disc(clip, box, R, {
+			Name = `Slice{k}`,
+			BackgroundColor3 = WOOD_A,
+			ZIndex = 4 + k,
+		})
+		-- only the half past the gradient's middle shows: a half-disc
+		local gradient = UI.new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.499, 1),
+				NumberSequenceKeypoint.new(0.501, 0),
+				NumberSequenceKeypoint.new(1, 0),
+			}),
+			Parent = d,
+		}) :: UIGradient
+		table.insert(half.discs, d)
+		table.insert(half.gradients, gradient)
+	end
+	return half
+end
+
+local function buildWheel(sheet: Frame)
+	local wheel = Kit.box(sheet, SHEET, WR.x0, WR.y0, WR.x1, WR.y1, { Name = "Wheel", ZIndex = 2 })
+	refs.wheel = wheel
+	-- a warm glow behind it, and the wooden rim with its gold edge
+	Kit.glow(
+		wheel,
+		WR,
+		rect(CX - R - 60, CY - R - 60, CX + R + 60, CY + R + 60),
+		Kit.SELECT_GLOW,
+		0.3,
+		2
+	)
+	local rim = disc(wheel, WR, R + RIM, {
+		Name = "Rim",
+		BackgroundColor3 = Color3.fromHex("#2A140E"),
+		ZIndex = 3,
+	})
+	Forge.stroke(rim, Kit.RULE, 4).Name = "Edge"
+	for i = 1, N do
+		local potion = potionOf(i)
+		local wood = if i % 2 == 1 then WOOD_A else WOOD_B
+		baseColors[i] = wood:Lerp(Kit.tierColor(potion.tier), TIER_LEAN)
+	end
+	halves = { buildHalf(wheel, true), buildHalf(wheel, false) }
+	-- thin gold lines between the slices: diameters through the middle
+	for k = 1, N // 2 do
+		local line = Kit.box(wheel, WR, CX - R, CY - 1.5, CX + R, CY + 1.5, {
+			Name = `Divider{k}`,
+			BackgroundColor3 = Kit.RULE,
+			BackgroundTransparency = 0.25,
+			ZIndex = 20,
+		})
+		table.insert(dividers, line)
+	end
+	-- each prize: its flask (with a soft glow) toward the rim, its chance
+	-- nearer the middle, and how many when more than one; a gold peg on
+	-- the rim at each slice's edge
+	for i = 1, N do
+		local potion = potionOf(i)
+		local glow = Kit.glow(wheel, WR, rect(0, 0, 92, 92), Kit.kindColor(potion.kind), 0.4, 21)
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		local icon = Kit.potionIcon(wheel, WR, rect(0, 0, 66, 66), Kit.kindColor(potion.kind))
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.ZIndex = 22
+		Forge.recolorIcon(icon, Kit.GLASS, Kit.kindColor(potion.kind))
+		local pct = Kit.word(wheel, WR, 0, 0, 88, 28, {
+			Name = `Chance{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Text = Wheel.percent(Wheel.chance(i)),
+			TextColor3 = if segment(i).weight <= 2 then FLASH else CREAM,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 23,
+		}, 1.6)
+		local count = Kit.word(wheel, WR, 0, 0, 50, 28, {
+			Name = `Count{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Text = `×{segment(i).count}`,
+			TextColor3 = GOLD,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Visible = segment(i).count > 1,
+			ZIndex = 24,
+		}, 1.6)
+		local peg = Kit.box(wheel, WR, 0, 0, 14, 14, {
+			Name = `Peg{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Kit.RULE_BRIGHT,
+			BackgroundTransparency = 0,
+			ZIndex = 25,
+		})
+		UI.corner(1).Parent = peg
+		slices[i] = { icon = icon, glow = glow, pct = pct, count = count, peg = peg }
+	end
+	-- the hub, and the pointer over the top of the rim
+	local hub = disc(wheel, WR, 0.17 * R, {
+		Name = "Hub",
+		BackgroundColor3 = Color3.fromHex("#2A140E"),
+		ZIndex = 26,
+	})
+	Forge.stroke(hub, Kit.RULE, 4)
+	Kit.icon("star", wheel, WR, CX - 30, CY - 30, CX + 30, CY + 30).ZIndex = 27
+	-- the pointer: a gold square turned 45 degrees, its bottom corner the
+	-- tip reaching over the rim onto the slices, with a round cap
+	local tipY = CY - R + 28
+	local side = 52
+	local centreY = tipY - side * 0.7071
+	local pointer =
+		Kit.box(wheel, WR, CX - side / 2, centreY - side / 2, CX + side / 2, centreY + side / 2, {
+			Name = "Pointer",
+			BackgroundColor3 = FLASH,
+			BackgroundTransparency = 0,
+			Rotation = 45,
+			ZIndex = 28,
+		})
+	Forge.corner(pointer, 4)
+	Forge.stroke(pointer, Color3.fromHex("#6A3A10"), 3)
+	disc(wheel, WR, 13, {
+		Name = "PointerCap",
+		BackgroundColor3 = Color3.fromHex("#6A3A10"),
+		ZIndex = 29,
+	}).Position =
+		UDim2.fromScale((CX - 13 - WR.x0) / WSIZE, (centreY - 13 - WR.y0) / WSIZE)
+end
+
+-- Draws the wheel turned by `rotation`.
+local function drawWheel()
+	local now = os.clock()
+	-- each half of the wheel: from the slice under its first edge, each
+	-- slice after it in turn until the half's far edge
+	for h, half in halves do
+		local edge = if h == 1 then 0 else 180
+		-- the slice covering the half's first edge, and where it starts
+		local first = Wheel.under(rotation - edge)
+		local start = (first - 1) * WIDTH + rotation
+		-- bring `start` to just at or before `edge`
+		start = edge - ((edge - start) % 360)
+		for k = 1, DISCS do
+			local i = (first + k - 2) % N + 1
+			local s = start + (k - 1) * WIDTH
+			local d = half.discs[k]
+			if s < edge + 180 then
+				d.Visible = true
+				local color = baseColors[i]
+				if flash.index == i and now < flash.untilTime then
+					local pulse = 0.5 + 0.5 * math.cos((flash.untilTime - now) * 9)
+					color = color:Lerp(FLASH, 0.25 + 0.3 * pulse)
+				end
+				d.BackgroundColor3 = color
+				-- the gradient runs along `s` degrees from east, clockwise,
+				-- so its showing half covers angles s..s+180 from the top
+				half.gradients[k].Rotation = s % 360
+			else
+				d.Visible = false
+			end
+		end
+	end
+	for k, line in dividers do
+		line.Rotation = rotation + (k - 1) * WIDTH - 90
+	end
+	for i, slice in slices do
+		local mid = rotation + Wheel.angleOf(i)
+		local at = polar(mid, 0.71 * R)
+		slice.icon.Position = at
+		slice.glow.Position = at
+		slice.count.Position = polar(mid + 7, 0.88 * R)
+		slice.pct.Position = polar(mid, 0.44 * R)
+		slice.peg.Position = polar(rotation + (i - 1) * WIDTH, R + RIM / 2)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Spins, SPIN and VIP
+---------------------------------------------------------------------------
+local function spinsLeft(profile: Profile): number
+	return Wheel.left(profile.wheel, Workspace:GetServerTimeNow(), profile.passes)
+end
+
+local function fillSide()
+	local profile = profileNow
+	if not profile then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	local left = spinsLeft(profile)
+	local allowance = Wheel.allowance(profile.passes)
+	refs.spins.Text = if left > 0
+		then `<font color="{Kit.hex(GOLD)}">{left}</font> spin{if left == 1 then "" else "s"} left today`
+		else "No spins left today"
+	refs.reset.Text = if left > 0
+		then `{allowance} a day · new spins in {Potions.clock(Wheel.nextDay(now) - now)}`
+		else `Come back in {Potions.clock(Wheel.nextDay(now) - now)} for more`
+	local ready = left > 0 and phase == "idle"
+	Kit.restyle(refs.spin, refs.spinIcon, if ready then "yolk" else "beige")
+	refs.setSpin(ready)
+	local vip = profile.passes.vip == true
+	refs.vipBuy.Visible = not vip
+	refs.vipText.Text = if vip then "Yours: 2 spins every day" else "2 spins every day"
+end
+
+local function onSpin()
+	local profile = profileNow
+	if not profile or phase ~= "idle" or spinsLeft(profile) < 1 then
+		return
+	end
+	phase = "waiting"
+	waitStart = os.clock()
+	speed = 0
+	Sounds.play("whoosh", 1, 0.6)
+	Actions.spinWheel()
+	fillSide()
+end
+
+local function buildSide(sheet: Frame)
+	refs.spins = Kit.word(sheet, SHEET, 870, 188, 1606, 240, {
+		Name = "Spins",
+		Text = "",
+		RichText = true,
+		ZIndex = 4,
+	}, 2)
+	refs.reset = Kit.soft(sheet, SHEET, rect(870, 244, 1606, 278), 24, {
+		Name = "Reset",
+		Text = "",
+		TextColor3 = MUTED,
+		TextWrapped = false,
+	})
+	local at = rect(870, 300, 1150, 374)
+	local button, glyph, setEnabled = Kit.pill(
+		sheet,
+		SHEET,
+		at,
+		"Spin",
+		"yolk",
+		onSpin,
+		30,
+		"wheel",
+		rect(at.x0 + 54, at.y0 + 13, at.x0 + 102, at.y0 + 61),
+		rect(at.x0 + 116, at.y0 + 14, at.x1 - 30, at.y1 - 14)
+	)
+	refs.spin, refs.spinIcon, refs.setSpin = button, glyph, setEnabled
+
+	-- the VIP pass
+	local V = rect(1178, 296, 1606, 378)
+	local _, body = Kit.raised(sheet, SHEET, V, 20, "Vip")
+	Kit.icon("crown", body, V, V.x0 + 14, V.y0 + 13, V.x0 + 70, V.y0 + 69, Forge.ICON_GOLD)
+	Kit.word(body, V, V.x0 + 84, V.y0 + 8, V.x0 + 250, V.y0 + 42, {
+		Text = "VIP",
+		TextColor3 = GOLD,
+		ZIndex = 4,
+	}, 1.6)
+	refs.vipText = Kit.soft(body, V, rect(V.x0 + 84, V.y0 + 42, V.x0 + 290, V.y0 + 74), 20, {
+		Text = "",
+		TextWrapped = false,
+	})
+	local def = Config.PASS_BY_ID.vip
+	refs.vipBuy = Kit.pill(
+		body,
+		V,
+		rect(V.x1 - 140, V.y0 + 16, V.x1 - 14, V.y0 + 66),
+		`R$ {Format.grouped(def.robux)}`,
+		"green",
+		function()
+			Actions.buyRobux("pass", "vip")
+		end,
+		20
+	)
+end
+
+---------------------------------------------------------------------------
+-- The prizes
+---------------------------------------------------------------------------
+local function buildPrizes(sheet: Frame)
+	Kit.icon("potion", sheet, SHEET, 864, 404, 902, 442, CREAM)
+	Kit.word(sheet, SHEET, 914, 404, 1080, 442, { Text = "Prizes", ZIndex = 4 }, 1.6)
+	Kit.rule(sheet, SHEET, 1090, 1360, 423)
+	Kit.icon("sparkle", sheet, SHEET, 1378, 408, 1408, 438, Kit.RULE_BRIGHT)
+	Kit.soft(sheet, SHEET, rect(1414, 406, 1606, 440), 21, {
+		Text = "only on the wheel",
+		TextColor3 = MUTED,
+		TextWrapped = false,
+	})
+	-- strongest first
+	local order = {}
+	for i = 1, N do
+		table.insert(order, i)
+	end
+	table.sort(order, function(a, b)
+		local pa, pb = potionOf(a), potionOf(b)
+		if Wheel.chance(a) ~= Wheel.chance(b) then
+			return Wheel.chance(a) < Wheel.chance(b)
+		end
+		return pa.id < pb.id
+	end)
+	for k, i in order do
+		local potion = potionOf(i)
+		local column = if k <= 6 then 1 else 2
+		local row = (k - 1) % 6
+		local x0 = ROW_X[column]
+		local y0 = ROW_Y0 + row * ROW_PITCH
+		local B = rect(x0, y0, x0 + ROW_W, y0 + ROW_H)
+		local holder =
+			Kit.box(sheet, SHEET, B.x0, B.y0, B.x1, B.y1, { Name = `Prize{i}`, ZIndex = 3 })
+		Kit.glow(
+			holder,
+			B,
+			rect(x0 - 4, y0 - 4, x0 + 58, y0 + 62),
+			Kit.kindColor(potion.kind),
+			0.35,
+			3
+		)
+		Kit.potionIcon(
+			holder,
+			B,
+			rect(x0 + 4, y0 + 4, x0 + 50, y0 + 54),
+			Kit.kindColor(potion.kind)
+		)
+		local name = Kit.shortName(potion)
+		if segment(i).count > 1 then
+			name ..= ` <font color="{Kit.hex(GOLD)}">×{segment(i).count}</font>`
+		end
+		-- its name in its tier's colour, then what it does
+		Kit.word(holder, B, x0 + 62, y0 + 1, x0 + ROW_W - 64, y0 + 31, {
+			Text = name,
+			RichText = true,
+			TextColor3 = Kit.tierColor(potion.tier),
+			ZIndex = 4,
+		}, 1.4)
+		Kit.soft(holder, B, rect(x0 + 62, y0 + 31, x0 + ROW_W - 34, y0 + 59), 22, {
+			Text = Potions.brief(potion),
+			TextColor3 = PEACH,
+			TextWrapped = false,
+		})
+		local pct = Kit.word(holder, B, x0 + ROW_W - 62, y0 + 2, x0 + ROW_W, y0 + 32, {
+			Text = Wheel.percent(Wheel.chance(i)),
+			TextColor3 = GOLD,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 4,
+		}, 1.4)
+		pct.Name = "Chance"
+		if Potions.wheelOnly(potion) then
+			Kit.icon(
+				"sparkle",
+				holder,
+				B,
+				x0 + ROW_W - 30,
+				y0 + 32,
+				x0 + ROW_W - 4,
+				y0 + 58,
+				Kit.RULE_BRIGHT
+			)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- What a spin gave
+---------------------------------------------------------------------------
+local revealToken = 0
+
+local function buildReveal(sheet: Frame)
+	local C = rect(CX - 270, CY - 160, CX + 270, CY + 170)
+	local holder, body = Kit.raised(sheet, SHEET, C, 30, "Reveal")
+	body.BackgroundTransparency = 0 -- a card over the wheel: solid
+	holder.ZIndex = 40
+	refs.reveal = holder
+	refs.revealScale = UI.new("UIScale", { Parent = holder })
+	refs.revealGlow =
+		Kit.glow(body, C, rect(CX - 100, C.y0 + 4, CX + 100, C.y0 + 204), CREAM, 0.5, 42)
+	refs.revealIcon = Kit.potionIcon(body, C, rect(CX - 60, C.y0 + 30, CX + 60, C.y0 + 150), CREAM)
+	refs.revealIcon.ZIndex = 44
+	refs.revealTier = Kit.word(body, C, C.x0 + 20, C.y0 + 156, C.x1 - 20, C.y0 + 190, {
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 44,
+	}, 1.6)
+	refs.revealName = Kit.word(body, C, C.x0 + 20, C.y0 + 192, C.x1 - 20, C.y0 + 240, {
+		Text = "",
+		RichText = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 44,
+	}, 2)
+	refs.revealDoes = Kit.soft(body, C, rect(C.x0 + 30, C.y0 + 246, C.x1 - 30, C.y0 + 316), 22, {
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 44,
+	})
+	holder.Visible = false
+	Kit.hit(body, function()
+		holder.Visible = false
+	end).ZIndex = 60
+end
+
+local function reveal(potion: PotionDef, count: number)
+	revealToken += 1
+	local mine = revealToken
+	local rare = Wheel.chance(landing.index) <= 0.02
+	refs.revealGlow.BackgroundColor3 = if rare then FLASH else Kit.kindColor(potion.kind)
+	Forge.recolorIcon(refs.revealIcon, Kit.GLASS, Kit.kindColor(potion.kind))
+	refs.revealTier.Text = if rare
+		then `{Config.POTION_TIERS[potion.tier].id} · {Wheel.percent(Wheel.chance(landing.index))} prize!`
+		else Config.POTION_TIERS[potion.tier].id
+	refs.revealTier.TextColor3 = Kit.tierColor(potion.tier)
+	refs.revealName.Text = if count > 1
+		then `{Kit.shortName(potion)} <font color="{Kit.hex(GOLD)}">×{count}</font>`
+		else Kit.shortName(potion)
+	refs.revealDoes.Text =
+		`{Potions.describe(potion, if profileNow then profileNow.passes else nil)} In your potions.`
+	refs.reveal.Visible = true
+	refs.revealScale.Scale = if rare then 0.4 else 0.6
+	TweenService:Create(refs.revealScale, UI.Tweens.pop, { Scale = 1 }):Play()
+	Sounds.play(if potion.tier >= 5 or rare then "reward" else "coin", 1)
+	task.delay(if rare then 6 else 3.2, function()
+		if revealToken == mine then
+			refs.reveal.Visible = false
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Building, refreshing and turning
+---------------------------------------------------------------------------
+function WheelPage.build(root: Frame)
+	pageRoot = root
+	local sheet = Kit.sheet(root, SHEET)
+	Forge.refIcon("wheel", SHEET, 70, 50, 150, 128, {
+		Color = Color3.fromHex("#FFF3E8"),
+		Accent = Color3.fromHex("#E8553F"),
+		ZIndex = 3,
+		Parent = sheet,
+	})
+	Forge.display(
+		Forge.box(SHEET, 176, 57, 640, 121, {
+			Name = "Title",
+			Text = "Daily Wheel",
+			TextColor3 = CREAM,
+			ZIndex = 3,
+			Parent = sheet,
+		}),
+		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
+	)
+	Kit.rule(sheet, SHEET, 60, 640, 140)
+	buildWheel(sheet)
+	buildSide(sheet)
+	buildPrizes(sheet)
+	buildReveal(sheet)
+	Kit.moveTo(sheet, PLACE)
+	drawWheel()
+end
+
+function WheelPage.refresh(profile: Profile)
+	profileNow = profile
+	fillSide()
+end
+
+-- The server says where the wheel stops (segment 0: no spin after all).
+function WheelPage.spun(index: number, potionId: string, count: number)
+	if index < 1 or index > N then
+		phase = "idle"
+		fillSide()
+		return
+	end
+	local to =
+		Wheel.landing(rotation, index, LAND.turns, draws:NextNumber(-LAND.offset, LAND.offset))
+	landing = {
+		from = rotation,
+		to = to,
+		start = os.clock(),
+		index = index,
+		potion = potionId,
+		count = count,
+	}
+	phase = "landing"
+	fillSide()
+end
+
+-- The wheel stopped on its prize.
+local function landed()
+	phase = "idle"
+	rotation = landing.to % 360
+	flash = { index = landing.index, untilTime = os.clock() + 3 }
+	dirty = true
+	local potion = Config.POTION_BY_ID[landing.potion]
+	if potion then
+		if pageRoot and pageRoot.Visible then
+			reveal(potion, landing.count)
+		else
+			State.Notice:Fire(`Daily Wheel: {Kit.shortName(potion)} ×{landing.count}`)
+		end
+	end
+	fillSide()
+end
+
+-- Ticks past a slice edge (not faster than the ear can follow).
+local function tick()
+	local edge = math.floor(rotation / WIDTH)
+	if edge ~= lastSlice then
+		lastSlice = edge
+		local now = os.clock()
+		if now - lastTick > 0.05 then
+			lastTick = now
+			Sounds.play("click", 1 + 0.15 * draws:NextNumber(), 0.5)
+		end
+	end
+end
+
+-- Every frame: the wheel turns while it spins (even with the page shut),
+-- and the clocks tick once a second while the page shows.
+function WheelPage.frame(root: Frame)
+	local now = os.clock()
+	local dt = math.min(0.1, now - lastFrame)
+	lastFrame = now
+	if phase == "waiting" then
+		speed = math.min(WIND.top, speed + WIND.rise * dt)
+		rotation += speed * dt
+		if now - waitStart > WAIT_LIMIT then
+			phase = "idle"
+			fillSide()
+		end
+		dirty = true
+	elseif phase == "landing" then
+		local u = math.clamp((now - landing.start) / LAND.time, 0, 1)
+		local eased = 1 - (1 - u) ^ 4
+		rotation = landing.from + (landing.to - landing.from) * eased
+		dirty = true
+		if u >= 1 then
+			landed()
+		end
+	elseif flash.index ~= 0 then
+		dirty = true
+		if now > flash.untilTime then
+			flash.index = 0
+		end
+	end
+	if not root.Visible then
+		return
+	end
+	if phase ~= "idle" then
+		tick()
+	end
+	if dirty then
+		dirty = false
+		drawWheel()
+	end
+	local second = math.floor(Workspace:GetServerTimeNow())
+	if second ~= shownSecond then
+		shownSecond = second
+		fillSide()
+	end
+end
+
+-- Whether the Daily Wheel has a spin for the player now (the tab's "!").
+function WheelPage.hasSpin(profile: Profile): boolean
+	return spinsLeft(profile) > 0
+end
+
+return WheelPage

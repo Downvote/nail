@@ -20,6 +20,7 @@ local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Build = require(Shared.Logic.Build)
 local Parts = require(Shared.Logic.Parts)
+local Potions = require(Shared.Logic.Potions)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -79,6 +80,7 @@ local function defaultProfile(): Profile
 		passes = {},
 		retries = {},
 		receipts = {},
+		wheel = { day = 0, used = 0, spins = 0 },
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -290,6 +292,12 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.receipts = {}
 		return raw
 	end,
+	-- v11: the Daily Wheel, never spun (so its first spin is everyone's
+	-- rigged one, old players too).
+	[10] = function(raw)
+		raw.wheel = { day = 0, used = 0, spins = 0 }
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
@@ -465,6 +473,13 @@ local function sanitize(raw: any): Profile
 		while #profile.receipts > Config.RECEIPTS_KEPT do
 			table.remove(profile.receipts, 1)
 		end
+	end
+
+	-- the Daily Wheel: whole non-negative day, spins used that day, spins ever
+	if type(raw.wheel) == "table" then
+		profile.wheel.day = math.floor(nonNegative(raw.wheel.day, 0))
+		profile.wheel.used = math.floor(nonNegative(raw.wheel.used, 0))
+		profile.wheel.spins = math.floor(nonNegative(raw.wheel.spins, 0))
 	end
 
 	return profile
@@ -675,11 +690,14 @@ end
 local function startSession(player: Player, profile: Profile, lockId: string, persistent: boolean)
 	-- Potions only work while their player plays: the clocks of the ones
 	-- working move on past the time away (Systems/Shop keeps lastSeen).
+	-- A Blessing's runs on real time, away or not.
 	local now = Workspace:GetServerTimeNow()
 	if profile.lastSeen > 0 and now > profile.lastSeen then
 		local away = now - profile.lastSeen
-		for _, entry in profile.active do
-			entry.ends += away
+		for kind, entry in profile.active do
+			if not Potions.realTime(kind) then
+				entry.ends += away
+			end
 		end
 	end
 	profile.lastSeen = now

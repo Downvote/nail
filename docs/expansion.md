@@ -4508,6 +4508,95 @@ Materials, Market and Potions.
     than it can dim.
 - Review: offline cube sheets of every hundred as it was painted.
 
+### A daily wheel
+
+> "Add a daily wheel to the game. VIPs get two rolls per day. Players can
+> get potions from it, most of it being strong ones, some being unique to
+> the roll. The first day, the player is rigged to hit a 1% roll on it,
+> which gives a potion that multiplies final luck by x1.5 for a day"
+
+> "Make the x1.5 final luck x1.2 final luck instead"
+
+- A new **Wheel** tab (last in the sidebar) opens the Daily Wheel page:
+  - the wheel on the left: twelve slices, each with its potion's flask,
+    its real chance and how many it gives;
+  - on the right: spins left today, a countdown to new spins, **Spin**,
+    the VIP pass, and the list of prizes, rarest first.
+- A spin: **Spin** asks the server (`SpinWheel`). The wheel winds up
+  while it waits. The server checks a spin is left, decides where it
+  stops, puts the potions in the inventory and answers (`WheelSpun`).
+  The wheel then turns four more times and slows to a stop on that slice
+  over 6 s, ticking past each slice edge. The slice flashes, and a card
+  shows the prize: what it does, and "1% prize!" for the rare ones.
+- Spins: 1 a day, 2 with the new **VIP** game pass (R$ 299; also in the
+  Market's Game Passes list).
+  - *call*: the day turns at 00:00 UTC for everyone. Spins left over
+    don't carry on to the next day.
+  - *call*: buying VIP part-way through a day gives that day's second
+    spin at once.
+  - A red "!" on the Wheel tab shows while a spin is left today.
+- Prizes (`Config.WHEEL`, the weights add up to 100, so each is its %):
+
+  | Prize | Chance |
+  |---|---|
+  | Mythic **Blessing** ×1: x1.2 final luck for 24 h | 1% |
+  | Mythic Luck ×1 | 4% |
+  | Legendary **Blessing** ×1: x1.1 final luck for 2 h | 6% |
+  | Legendary Mutagen ×1 | 7% |
+  | Legendary Luck ×1 | 8% |
+  | Epic Overdrive ×1 | 8% |
+  | Epic Twin Finds ×1 | 9% |
+  | Legendary **Elixir** ×1: x2 luck and power for 15 min | 10% |
+  | Epic Power ×1 | 10% |
+  | Rare Power ×2 | 11% |
+  | Rare Luck ×2 | 13% |
+  | Epic Luck ×1 | 13% |
+
+  - 76% of the wheel is Epic or stronger, and nothing on it is below Rare.
+  - The Blessing and the Elixir are only on the wheel (17%, marked with a
+    sparkle in the list). The market and potion packs never offer them.
+  - Slices are drawn the same size. Their real chances are written on
+    them.
+- The rigged first spin: a player's first spin ever lands on the 1%
+  Mythic Blessing, whatever the draw. The server decides this, not the
+  client.
+  - *call*: this counts spins ever, so existing players get it too, on
+    their first day with the wheel.
+  - *call*: a VIP's second spin that day is a fair draw.
+- The **Blessing** multiplies the final luck: everything else (hammer,
+  Luck potion, the Luck pass, the Elixir) is worked out first, then the
+  result is multiplied by 1.2. The luck pill shows it.
+  - *call*: the Mythic one is "for a day", so its time runs on while the
+    player is away. Every other potion pauses when the player leaves.
+  - *call*: the Legendary Blessing was x1.25 for 2 h. Once the Mythic
+    one became x1.2, that would have made the commoner prize the stronger
+    one. A Legendary one also couldn't be drunk while the Mythic one ran.
+    It is now x1.1 for 2 h.
+  - A potion's timer may hold its cap (60 min) or twice its own time,
+    whichever is longer, so a day-long Blessing can be drunk, and a
+    second one queued.
+- The **Elixir** multiplies luck and power on top of the Luck and Power
+  potions (they stack).
+- Timers of an hour or more show hours (`23:59:59`).
+- Saved data: profile version 11 adds `wheel` (the day last spun, spins
+  used that day, spins ever). Old profiles start never having spun.
+- Studio commands: `/wheel` gives today's spins back. `/wheel new` also
+  makes the next spin the first-ever one, to see the rigged spin again.
+  `/pass vip` turns VIP on and off.
+- The Market's Game Passes rows are a little shorter (82 high instead of
+  102), so five fit above the retries line.
+- How the wheel is drawn: no image was uploaded, so nothing waits on
+  moderation. Each slice is a round frame with a sharp `UIGradient`
+  that hides half of it. That makes a half-disc which can face any way
+  without rotating the frame. Each half of the wheel is clipped and
+  painted slice by slice. Turning the wheel only turns the gradients;
+  the flasks, chances and pegs are placed round it every frame.
+- Tests: `tests/specs/Wheel.spec.luau`. It checks the weights, that most
+  prizes are strong, that wheel-only potions stay out of the market and
+  packs, and the 1% first spin. It also covers 1 vs 2 spins and the
+  day's turn, the draw's distribution, and that the wheel stops on the
+  right slice. Last, it checks the Blessing and Elixir on the bench.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -4805,3 +4894,12 @@ Materials, Market and Potions.
   the `Menus` screen but drawn in `MenuDim`, which ignores safe-area
   insets. On a phone with a notch it may sit a few pixels off; its soft
   edge should hide that.
+- The Daily Wheel has not been seen in Studio. Untried there: the
+  half-disc slices (a gradient's hard edge may show a pixel of stepping
+  where the gold lines don't cover it), the spin's feel, the tick sound's
+  rate, and the page on a phone. The renders come from the offline
+  renderer.
+- The VIP pass's `gamePassId` is 0 until a real game pass is made on
+  Roblox. Until then its R$ 299 button says "That isn't on sale yet" in
+  a live server. In Studio the button grants VIP outright, as the other
+  unset passes do.

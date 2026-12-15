@@ -198,6 +198,23 @@ export type Profile = {
 	passes: { [string]: boolean }, -- game passes owned (checked again at every join)
 	retries: { [string]: number }, -- retry credits bought, by retry product id (Config.RETRY_PRODUCTS)
 	receipts: { string }, -- Robux purchase ids granted, newest last (Config.RECEIPTS_KEPT)
+	wheel: WheelState, -- the Daily Wheel (Logic/Wheel)
+}
+
+-- The Daily Wheel's tally for a player: the wheel day (Logic/Wheel.day) of
+-- the last spin, how many spins were used that day, and every spin ever
+-- (the first one lands on Config.WHEEL.first).
+export type WheelState = {
+	day: number,
+	used: number,
+	spins: number,
+}
+
+-- One of the Daily Wheel's segments (Config.WHEEL.segments).
+export type WheelSegment = {
+	potion: string, -- a potion id
+	count: number, -- how many of it
+	weight: number, -- its chance, out of the weights' total
 }
 
 -- A timed potion working: its tier, and the server time it stops.
@@ -233,6 +250,8 @@ export type Boosts = {
 	steady: number,
 	overdrive: number,
 	sledge: number,
+	blessing: number, -- the final luck times this (a Blessing from the Daily Wheel)
+	elixir: number, -- luck and power times this, over the rest (a Wheel Elixir)
 }
 
 export type PotionTierDef = {
@@ -251,6 +270,8 @@ export type PotionKindDef = {
 	color: string,
 	cost: number, -- price multiplier
 	tiers: { [number]: { number } }, -- tier order -> { strength, minutes } (see Config)
+	wheelOnly: boolean?, -- only from the Daily Wheel: never in the market or a pack
+	realTime: boolean?, -- its time runs on while its player is away too
 }
 
 export type PotionDef = {
