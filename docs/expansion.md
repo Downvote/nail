@@ -4965,6 +4965,22 @@ black box behind it".
   everything), so these boxes are the menu's feathered dark box without
   the blur the open menus have.
 
+### No rims on the sidebar tabs; the luck nerf back as it was
+
+Request: "remove the yellow border on the tabs. also, revert the change
+to the nerf, the previous luck was more balanced".
+
+- The sidebar's tabs (`Menu`) have no rim now, in any state: closed
+  tabs are just their dark, slightly see-through fill, the open tab its
+  yellow and a tab under the mouse its white.
+- `Config.hammerLuck` is back to the curve from before "The luck nerf
+  only past 1 in 100,000" above: a 1-in-X socket finds a material as rare
+  as itself about every 8 · d^1.3 · 1.5^(d − 1) nails, d = log10(X)
+  (8 at 1 in 10, 75 at 1,000, 329 at 100,000, 1,957 at 100 million).
+  `HAMMER_LUCK_EXP` and `HAMMER_LUCK_GROWTH` are back; `HAMMER_LUCK_KNEE`,
+  `HAMMER_LUCK_SLOW` and `Config.hammerLuckNails` are gone, and the
+  Parts spec is back to "takes longer to climb the rarer the hammer".
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5303,9 +5319,6 @@ black box behind it".
   which shows that detail through the slab.
 - The eased storm flashes are untested in Studio: the timings are by
   reasoning, not by eye in game.
-- The flatter luck curve is untested in play. The climb times above
-  come from a luck-only simulation that leaves out how hard rare nails
-  are to break.
 - The docked sidebar, its hover and the coins and buffs on the soft dark
   box are untested in Studio: checked by the offline UI renderer only,
   which jumps every tween to its end and draws no blur.

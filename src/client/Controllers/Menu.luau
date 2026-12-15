@@ -32,8 +32,7 @@ local WheelPage = require(Screens.WheelPage)
 
 type Tab = State.Tab
 type TabParts = {
-	back: Frame, -- its fill and rim, running on past the left edge
-	backRim: UIStroke,
+	back: Frame, -- its fill, running on past the left edge
 	face: TextButton, -- what takes the mouse: from the edge to its end
 	content: Frame, -- its icon and word, clipped to the tab
 	icon: Frame,
@@ -71,7 +70,7 @@ local BACKDROP =
 -- a tab the mouse is over, grow to the right and show their word too.
 -- The open tab is yellow with a dark icon and word (the yellow slides
 -- from tab to tab, easing in and out); the rest dark and a little
--- see-through with a soft gold rim and cream icons. A tab under the
+-- see-through with cream icons. No tab has a rim. A tab under the
 -- mouse turns white, grows and slides out a little, all eased. In
 -- reference pixels on a screen 941 high.
 local REF = Forge.SCREEN
@@ -87,26 +86,23 @@ local ICON_LEFT = 20
 local LABEL_LEFT = 76
 local OPEN_INK = Color3.fromHex("#3A2208")
 local NAV_HEIGHT = #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
-type Look = { fill: Color3, see: number, rim: Color3, ink: Color3, outline: Color3 }
+type Look = { fill: Color3, see: number, ink: Color3, outline: Color3 }
 local LOOKS: { [string]: Look } = {
 	rest = {
 		fill = Color3.fromHex("#3A2119"),
 		see = 0.18,
-		rim = Color3.fromHex("#B98446"),
 		ink = Forge.REF_C.cream,
 		outline = Forge.REF_C.outline,
 	},
 	open = {
 		fill = Color3.fromHex("#FFD447"),
 		see = 0,
-		rim = Color3.fromHex("#FFE58A"),
 		ink = OPEN_INK,
 		outline = Color3.fromHex("#FFD24A"),
 	},
 	hover = {
 		fill = Color3.fromHex("#FFFFFF"),
 		see = 0,
-		rim = Color3.fromHex("#FFFFFF"),
 		ink = OPEN_INK,
 		outline = Color3.fromHex("#FFFFFF"),
 	},
@@ -141,7 +137,6 @@ local pages: { [string]: Frame } = {}
 local tabs: { [string]: TabParts } = {}
 local hovered: { [string]: boolean } = {}
 local highlight: Frame -- the open tab's yellow, sliding from tab to tab
-local highlightRim: UIStroke
 local navK = 1 -- screen px per reference px
 local noticeToken = 0
 local libraryPending = false
@@ -172,7 +167,7 @@ end
 
 -- Lays out and colours one tab for what it is now (open, under the
 -- mouse), eased by `info` or at once: how far out it stands, how wide it
--- is, its fill, rim, word and icon; and the yellow, if it is the open tab.
+-- is, its fill, word and icon; and the yellow, if it is the open tab.
 local function applyTab(id: string, info: TweenInfo?)
 	local tab = tabs[id]
 	local k = navK
@@ -190,7 +185,6 @@ local function applyTab(id: string, info: TweenInfo?)
 		BackgroundColor3 = if open then LOOKS.rest.fill else look.fill,
 		BackgroundTransparency = if open then 1 else look.see,
 	})
-	set(tab.backRim, info, { Color = look.rim, Transparency = if open then 1 else 0 })
 	tab.face.Position = UDim2.fromOffset(0, tab.top * k)
 	set(tab.face, info, { Size = UDim2.fromOffset((x + width) * k, TAB_HEIGHT * k) })
 	set(tab.content, info, {
@@ -214,7 +208,6 @@ local function applyTab(id: string, info: TweenInfo?)
 			Size = backSize,
 			BackgroundColor3 = look.fill,
 		})
-		set(highlightRim, if first then nil else info, { Color = look.rim })
 	end
 end
 
@@ -226,9 +219,9 @@ local function buildNav()
 		Parent = menuGui,
 	}) :: Frame
 	-- a tab's back, and the yellow: rounded at the right (the left end is
-	-- past the screen's edge), a touch darker at the foot, a thin rim
-	local function backing(name: string, z: number): (Frame, UIStroke)
-		local frame = UI.new("Frame", {
+	-- past the screen's edge), a touch darker at the foot, no rim
+	local function backing(name: string, z: number): Frame
+		return UI.new("Frame", {
 			Name = name,
 			BackgroundColor3 = LOOKS.rest.fill,
 			BackgroundTransparency = LOOKS.rest.see,
@@ -239,14 +232,11 @@ local function buildNav()
 			UI.corner(0.5),
 			UI.new("UIGradient", { Name = "Fill", Color = TAB_SHADE, Rotation = 90 }),
 		}) :: Frame
-		local rim = Forge.stroke(frame, LOOKS.rest.rim, 2)
-		rim.Name = "Rim"
-		return frame, rim
 	end
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	for i, tab in TABS do
 		local top = (i - 1) * (TAB_HEIGHT + TAB_GAP)
-		local back, backRim = backing(`{tab.id}Back`, 1)
+		local back = backing(`{tab.id}Back`, 1)
 		local face = UI.new("TextButton", {
 			Name = tab.id,
 			AutoButtonColor = false,
@@ -306,7 +296,6 @@ local function buildNav()
 		end)
 		tabs[tab.id] = {
 			back = back,
-			backRim = backRim,
 			face = face,
 			content = content,
 			icon = glyph,
@@ -316,7 +305,7 @@ local function buildNav()
 			top = top,
 		}
 	end
-	highlight, highlightRim = backing("Highlight", 2)
+	highlight = backing("Highlight", 2)
 	highlight.Visible = false
 
 	-- parts found since the Materials tab last opened; a spin of the Daily

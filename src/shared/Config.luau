@@ -9461,29 +9461,26 @@ Config.HAMMER_POWER_EXP = 0.72
 -- A hammer's luck is innate, from how rare it is (there's no climb as you
 -- break more). Since anything as rare as 1 in X comes up with chance
 -- luck / X, a 1-in-X hammer finds a material as rare as itself about every
--- HAMMER_LUCK_NAILS nails, the same all the way to 1 in HAMMER_LUCK_KNEE
--- (100,000), and HAMMER_LUCK_SLOW times as many for each decade past it:
--- "make it noticeable only after 1 in 100,000". So 8 nails from 1 in 10
--- to 1 in 100,000, then 24 at 1 in a million, 72 at 10 million and 216
--- at 100 million. Ten times rarer than itself takes ten times that many
--- nails. Materials commoner than a hammer's luck stop coming up with it
--- (equip a lesser one for those).
+-- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP * HAMMER_LUCK_GROWTH ^ (d - 1)
+-- nails, d = log10(X) (at least 1): 8 at 1 in 10, 30 at 1 in 100, 75 at
+-- 1,000, 164 at 10,000, 329 at 100,000, 622 at 1,000,000, 1,123 at 10
+-- million and 1,957 at 100 million. The rarer the hammer, the longer
+-- the climb to the next: ten times rarer than itself takes ten times
+-- that many nails. Materials commoner than a hammer's luck stop coming
+-- up with it (equip a lesser one for those).
 Config.HAMMER_LUCK_NAILS = 8
-Config.HAMMER_LUCK_KNEE = 100000
-Config.HAMMER_LUCK_SLOW = 3
-
--- Nails a 1-in-`chance` hammer takes, on average, to find a material as
--- rare as itself (above).
-function Config.hammerLuckNails(chance: number): number
-	local past = math.max(0, math.log10(math.max(1, chance) / Config.HAMMER_LUCK_KNEE))
-	return Config.HAMMER_LUCK_NAILS * Config.HAMMER_LUCK_SLOW ^ past
-end
+Config.HAMMER_LUCK_EXP = 1.3
+Config.HAMMER_LUCK_GROWTH = 1.5
 
 -- A 1-in-`chance` material's luck (above): 1 for anything commoner than
 -- HAMMER_LUCK_NAILS.
 function Config.hammerLuck(chance: number): number
 	local c = math.max(1, chance)
-	return math.max(1, c / Config.hammerLuckNails(c))
+	local d = math.max(math.log10(c), 1)
+	local nails = Config.HAMMER_LUCK_NAILS
+		* d ^ Config.HAMMER_LUCK_EXP
+		* Config.HAMMER_LUCK_GROWTH ^ (d - 1)
+	return math.max(1, c / nails)
 end
 Config.HAMMER_COMBO_GAIN = 0.3
 
