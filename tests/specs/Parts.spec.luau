@@ -11,17 +11,30 @@ return function(T)
 			return chance / Config.hammerLuck(chance)
 		end
 
-		it("takes longer to climb the rarer the hammer", function()
-			expect(nails(10)).toBeNear(8, 0.01)
-			local prev, prevStep = nails(10), 0
-			for d = 2, 8 do
+		it("climbs as fast all the way to 1 in 100,000", function()
+			for d = 1, 5, 0.25 do
+				expect(nails(10 ^ d)).toBeNear(8, 0.01)
+			end
+		end)
+
+		it("takes three times as long for each decade past 1 in 100,000", function()
+			expect(nails(1e6)).toBeNear(24, 0.01)
+			expect(nails(1e7)).toBeNear(72, 0.01)
+			expect(nails(1e8)).toBeNear(216, 0.01)
+			-- smoothly: no jump just past the knee
+			expect(nails(1.01e5)).toBeLessThan(8.1)
+			local prev = nails(1e5)
+			for d = 5.1, 8, 0.1 do
 				local n = nails(10 ^ d)
 				expect(n).toBeGreaterThan(prev)
-				-- and each decade adds more nails than the one before
-				expect(n - prev).toBeGreaterThan(prevStep)
-				prev, prevStep = n, n - prev
+				prev = n
 			end
-			expect(nails(1e8)).toBeGreaterThan(1500)
+		end)
+
+		it("matches Config.hammerLuckNails", function()
+			for _, chance in { 10, 3000, 1e5, 4e6, 1e8 } do
+				expect(nails(chance)).toBeNear(Config.hammerLuckNails(chance), 1e-6)
+			end
 		end)
 
 		it("is the material's hammer's luck, and a luck socket's", function()

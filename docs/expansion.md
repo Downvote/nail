@@ -4861,6 +4861,43 @@ out instead of just flashing".
   by about 0.4.
 - *call*: the timings (0.15 s in, 0.05 s held, 0.45 s out).
 
+### The luck nerf only past 1 in 100,000
+
+Request: "could you make the nerf slow down less steep? make it noticeable
+only after 1 in 100,000"
+
+- `Config.hammerLuck` is still a material's "1 in X" divided by the nails
+  it should take to find one as rare with it (`Config.hammerLuckNails`).
+  Those nails are now 8 all the way to 1 in 100,000
+  (`HAMMER_LUCK_NAILS`, `HAMMER_LUCK_KNEE`), then three times as many for
+  each decade past it (`HAMMER_LUCK_SLOW`). Before, they grew from the
+  start: 30 at 1 in 100, 164 at 1 in 10,000, 2,041 at 1 in 100 million.
+
+  | Luck socket's material | Luck before | Luck now | Nails to find one as rare (before → now) |
+  |---|---|---|---|
+  | 1 in 100 | 3.4 | 12.5 | 30 → 8 |
+  | 1 in 1,000 | 13 | 125 | 75 → 8 |
+  | 1 in 3,000 | 27 | 375 | 110 → 8 |
+  | 1 in 10,000 | 61 | 1,250 | 164 → 8 |
+  | 1 in 100,000 | 305 | 12,500 | 328 → 8 |
+  | 1 in 1,000,000 | 1,600 | 41,667 | 624 → 24 |
+  | 1 in 10,000,000 | 8,700 | 138,889 | 1,144 → 72 |
+  | 1 in 100,000,000 | 49,000 | 462,963 | 2,041 → 216 |
+
+  A socket that isn't a luck specialist still gives half the bonus
+  (`Config.PART_OFF`). Potions, the Blessing and the luck pass multiply
+  on top, as before.
+- A simulated climb from a fresh hammer (luck only, always socketing the
+  luckiest find, ignoring how hard rarer nails are to break) reached its
+  first 1 in 100,000 after a median of about 110 nails (before: about
+  1,190) and 1 in 100 million after about 570 (before: about 10,150).
+  How hard rare nails are to break, which depends on the head and handle,
+  is unchanged, so in play that is what holds the climb back now.
+- Specs: 8 nails at every rarity up to 1 in 100,000, then 24, 72 and 216
+  at 1 in a million, 10 million and 100 million, with no jump at the knee.
+- *call*: three times as many nails per decade past 1 in 100,000. The
+  curve is flat right up to the knee, with no gentle lead-in.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5199,3 +5236,6 @@ out instead of just flashing".
   else.
 - The eased storm flashes are untested in Studio: the timings are by
   reasoning, not by eye in game.
+- The flatter luck curve is untested in play. The climb times above
+  come from a luck-only simulation that leaves out how hard rare nails
+  are to break.
