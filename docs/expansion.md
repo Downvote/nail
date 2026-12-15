@@ -3658,6 +3658,98 @@ Specs
 - *call*: the plain cube stays as the fallback, for a material added
   later before its cube is painted.
 
+### Second simplification pass; the busiest pictures replaced
+
+> "Do a second simplification pass on all these ones. Remove clockwork
+> brass, primordial ruby, sphinxstone, timeworn relic textures and any of
+> its recolors/modification ones instead, and replace them with a recolor
+> of a simpler, fitting one"
+
+> "Do it for Threshold Stone's griffin, Ancient Wood's mushrooms, Galaxy
+> Bonsai and First Tick's clock ones too"
+
+> "Drakefire ones too"
+
+> "The normal brick can keep its brick texture, just its variations change"
+
+> "Replave witchwood ones as well"
+
+- "These ones" are the materials in the four galleries of slabs with a
+  picture on them: creatures, insects and fossils; mushrooms and flowers;
+  leaves, berries and lanterns; carvings, clocks, suns and stars.
+- New module `tools/slabs/simplify2.py`. The slab painter
+  (`sheetpaint._picture70`) takes a listed material's top and height from
+  it. The cube painter (`cubepaint.focus`) no longer centres a one-off
+  feature on a replaced material, since it has none. `simplify.py`,
+  `variants.json`, `mend.py` and `sheet70.py` are unchanged, so no other
+  material's cached top is made again. Before/after tops:
+  `python3 tools/slabs/simplify2.py [ids]`.
+- Replaced (26, `simplify2.REPLACE`). Each named picture goes, along with
+  every material made from it: its drawn original, its recolours and the
+  blends that carry it (`variants.json`). Each one now wears a plain drawn
+  top, simplified like every other slab (`simplify.top`/`height`),
+  recoloured onto its own colour the way a variant is
+  (`variants._recolour`; only nudged when the colours are already close)
+  and framed by its own view:
+  - Gears: Clockbrass → bronze, Clockwork Brass → brass, Lanternbrass →
+    gold, Trumpet Brass → gold, Clockspring Brass → brass, Memory Coral →
+    coral.
+  - Brick's variations: Sanctum Stone → soapstone, Primordial Ruby → rose
+    quartz.
+  - Sphinx and griffin: Sphinxstone → sandstone, Threshold Stone →
+    concrete, Shrine Alabaster → marble.
+  - Relic clock: Timeworn Relic → stone, Ruinstone → limestone, First Tick
+    → quartz.
+  - Ancient Wood's mushrooms: Ancient Wood → oak, Yesterwood → oak,
+    Foreverwood → balsa, Eternal Ember → basalt, Strata of Ages →
+    sandstone, Chronomoth Wing → feather.
+  - Witchwood's mushrooms: Witchwood → ebonwood, Galaxy Bonsai → ebonwood,
+    Purpleheart → oak, Everspore → balsa.
+  - Drakefire's dragon: Drakefire → brimstone, Seraph Flame → terracotta.
+- *call*: each replacement top is a plain drawn material of the same kind
+  and feel: metals for the brasses, pale stones for the sphinx and relic
+  families, woods for the woods. Recolours of a gem stay gem-like
+  (Primordial Ruby → rose quartz), fire becomes a warm rock (brimstone,
+  terracotta), and a wing becomes feather.
+- *call*: Clockbrass, the gears' drawn original, is replaced too, because
+  Clockwork Brass and the other brasses are recolours of it. It can be put
+  back as Brick was.
+- Brick keeps its own brick texture; only its variations changed. It is
+  not in the list and was not painted again.
+- *call*: Memory Coral was a blend of coral and the gears, so it now
+  shows coral alone. That is still a branching pattern, but it has no
+  gears.
+- Second pass (57, `simplify2.SECOND`): every other material in the four
+  galleries. Simplify's steps run again on its simplified top, this time
+  including the picture, which the first pass kept as drawn
+  (`sheet70.ONCE`). Shapes come out flatter inside, with fewer small bits
+  and calmer colours, and outlines stay where they were drawn.
+- *call*: the strength (`SECOND_SETTINGS`) was chosen between a gentler
+  and a stronger trial. The gentler one barely changed Zodiac Stone and
+  Peacock Plume; the stronger one lost Amber's insect.
+- *call*: the six near copies of gallery materials (Firefly Amber, Sunspot
+  Maple, Starfall Cedar, Aeon Sequoia, Vinewood, Autumnwood) get the
+  second pass too.
+- Painted again: the 83 slabs (`paint_slabs.py`) and their cubes
+  (`cubepaint.py`). Hammers follow: with `Config.BASIC_HAMMER` the hammer
+  parts wear the slab looks themselves.
+- *call*: tone. The new maps have a different average brightness, and
+  the game dims each look by its tone value (LookTone; dim =
+  0.55 / (2.6 × value), between 0.25 and 1). The 82 held values among
+  these looks (`tools/tone_held.json`) were set again so that each slab,
+  and each hammer part wearing it (ToneSlab), shows as bright on average
+  as it did before this pass. Ten cannot quite match because they reach
+  the dimming limits. Clockbrass, Clockwork Brass, Trumpet Brass,
+  Clockspring Brass, Sphinxstone, Shrine Alabaster, First Tick and
+  Chronomoth Wing show 1–27% brighter on average than before. Witchwood
+  shows 20% darker and Eternal Ember 3% darker, because the dark ebonwood
+  and basalt tops cannot be lifted further. Voidstone is measured, not
+  held, and shows undimmed as before.
+- Uploaded: the 528 changed maps (slab and cube colour, normal and
+  roughness, plus metalness for the metals). `assets/slabs`,
+  `assets/cubes`, `SlabAsset`, `CubeAsset` and `LookMaps` point at the
+  new ids.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -3912,3 +4004,11 @@ Specs
 - Cube textures: Roblox still had the new cube maps in review when the
   upload finished. A cube can show blank or plain until its maps pass.
   Not yet checked in Studio.
+- Second simplification pass: Roblox still had all 528 new maps in
+  review when the upload finished, so a slab, hammer part or cube can
+  show its old look, or none, until they pass. The before/after pictures
+  are offline renders; none of the 83 looks has been checked in Studio.
+- Witchwood shows about 20% darker on average than before its
+  replacement, because its ebonwood top is darker and the game will not
+  lift a look past undimmed. A lighter recolour would fix it if that
+  matters.

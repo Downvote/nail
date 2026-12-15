@@ -240,9 +240,13 @@ def focus(mid: str) -> tuple[float, ...] | None:
     """Where on the slab's top chart (texels) its feature drawn once is, and
     the box it is in (x, y, x0, y0, x1, y1): a drawn material's own, or the
     one a variant shows of the top it is made from (through its flip and
-    crop)."""
+    crop). A material whose picture was replaced by a plain top
+    (simplify2.REPLACE) has none."""
+    import simplify2
     import variants
 
+    if simplify2.replaced(mid):
+        return None
     f = _once_box(mid)
     if f is None and variants.planned(mid):
         p = variants.plan()[mid]

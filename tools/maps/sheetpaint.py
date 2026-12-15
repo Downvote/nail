@@ -43,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "slabs"))
 import mend  # noqa: E402
 import sheet70  # noqa: E402
 import simplify  # noqa: E402
+import simplify2  # noqa: E402
 import sheet_cut  # noqa: E402
 import variants  # noqa: E402
 from catalogue2 import ITEMS  # noqa: E402
@@ -105,7 +106,11 @@ def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
     material with flaws mended (tools/slabs/mend.py) has its mended top,
     and the height taken from that, so a flaw is in neither. A simplified
     material (tools/slabs/simplify.py: painted calm, like the courtyard)
-    has its simplified top and the height taken from that."""
+    has its simplified top and the height taken from that; one with a
+    picture on it, its top simplified once more, and one whose busy picture
+    was replaced, a plain top recoloured (tools/slabs/simplify2.py)."""
+    if simplify2.has(name):
+        return simplify2.top(name), (2.0 * simplify2.height(name) - 1.0).astype(np.float32)
     if simplify.has(name):
         return simplify.top(name), (2.0 * simplify.height(name) - 1.0).astype(np.float32)
     if mend.has(name):
