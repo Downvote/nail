@@ -15,9 +15,9 @@ DEPTH    its light and dark become the gem's colour through a gradient
          less coloured, as light caught near its face is. The source's
          own hue is dropped, so no other colour comes through.
 BODY     its light is calmed toward a much softer copy of itself, so
-         what is left is large, soft clouding, not the source's small
-         shapes; a few soft round pools of light (glow only from round
-         things) sit inside it.
+         what is left is softer clouding, not the source's small shapes
+         (no pools of light painted in: they were the same few in every
+         gem).
 FACETS   (optional) large flat cells, each tilted a little and a little
          lighter or darker, as the planes of a cut or broken gem: soft
          at their borders, so no hard lines.
@@ -47,12 +47,17 @@ import simplify2  # noqa: E402
 import variants  # noqa: E402
 
 DEFAULTS = {
-    "calm": 0.55,  # how far its light goes toward the soft copy (BODY)
+    # "Fix those as well for all textures": its clouding was airbrushed and
+    # its light pools painted in, the same three in every gem, and the
+    # strongest colours neon; now calmed less, no pools, and no stronger
+    # than max_chroma (Lab chroma)
+    "calm": 0.35,  # how far its light goes toward the soft copy (BODY)
     "soft": 0.06,  # the soft copy's blur, as a share of the top's width
-    "pools": 3,  # round pools of light inside it
+    "pools": 0,  # round pools of light inside it
+    "max_chroma": 58.0,
     "pool_size": 0.16,  # their size, as a share of the top's width
     "pool_light": 0.3,  # how much lighter they are
-    "contrast": 1.5,  # its light spread round the middle before the gradient map
+    "contrast": 1.15,  # its light spread round the middle before the gradient map (1.5 was too harsh once unlit)
     # the gradient map's stops: (where, (lightness, chroma, hue shift in
     # degrees) from the material's colour, and lightness at least this much
     # above it, so a near-black gem still shows its clouding): deep and
@@ -86,6 +91,7 @@ def _ramp(t: np.ndarray, colour: str, g: dict, turn: np.ndarray | None = None) -
     `turn` (degrees, per pixel) its hue turned that far, and given at least
     a little colour where it is turned (an opal's play of colour)."""
     L, C, h = _lch(colour)
+    C = min(C, g.get("max_chroma", C))
     at = np.array([s[0] for s in g["stops"]])
     labs = np.array([_lab_of(min(max(L * lm, L + up), 90.0), C * cm, h + dh) for _, (lm, cm, dh, up) in g["stops"]])
     lab = np.stack([np.interp(t, at, labs[:, k]) for k in range(3)], -1)

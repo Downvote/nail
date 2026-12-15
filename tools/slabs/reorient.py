@@ -61,6 +61,13 @@ SHIFTS = tuple(range(120, 900, 6))  # drawn px: how far along its grain a corner
 LIGHT_SCALES = (0.01, 0.03)  # of the width: the slopes the baked light is fitted on
 RIM_PX = 9  # px: rims thinner than this (a lit edge over a dark one) are softened
 RIM_KEPT = 0.45  # of a rim's light and dark kept
+# one-off features taken out of a plain top before it is used, as ellipses
+# (centre x, y, radius x, y in drawn px of the 966 x 400 top): pine's two
+# knots, the same perfect eye twice, which tells of a picture-maker
+SPOTS: dict[str, tuple[tuple[float, float, float, float], ...]] = {
+    "pine": ((388.0, 165.0, 88.0, 76.0), (612.0, 318.0, 84.0, 72.0)),
+}
+SPOT_FADE = 0.35  # of its radius: an erased spot is blended in over this
 
 CACHE = sheet70.CACHE
 
@@ -88,9 +95,49 @@ def grain(img: np.ndarray) -> tuple[float, float]:
 
 
 @lru_cache(maxsize=None)
+def erased(src: str) -> tuple[np.ndarray, np.ndarray]:
+    """Plain top src and its height with its SPOTS taken out: each covered
+    with the same top moved along its grain, as far as lines up best with
+    what is round it (and clear of every spot), blended in over SPOT_FADE."""
+    top, height = simplify.top(src), simplify.height(src)
+    spots = SPOTS.get(src, ())
+    if not spots:
+        return top, height
+    along, _ = grain(top)
+    g = np.array([np.cos(np.radians(along)), np.sin(np.radians(along))], np.float32)
+    H, W = top.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    L = _lightness(top)
+    top, height = top.astype(np.float32).copy(), height.astype(np.float32).copy()
+    for cx, cy, rx, ry in spots:
+        e = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+        w = np.clip((1.0 + SPOT_FADE - e) / SPOT_FADE, 0, 1)
+        ring = (e > 1.0) & (e < 1.0 + SPOT_FADE)
+        best, best_err = None, np.inf
+        for d in range(-760, 761, 4):
+            ox, oy = cx + d * g[0], cy + d * g[1]
+            k = 1.0 + SPOT_FADE
+            if not (k * rx <= ox <= W - 1 - k * rx and k * ry <= oy <= H - 1 - k * ry):
+                continue
+            if any(np.hypot((ox - sx) / (k * rx + sr), (oy - sy) / (k * ry + sq)) < 1.0
+                   for sx, sy, sr, sq in spots):
+                continue
+            mx, my = xx + (ox - cx), yy + (oy - cy)
+            err = float(((cv2.remap(L, mx, my, cv2.INTER_LINEAR)[ring] - L[ring]) ** 2).mean())
+            if err < best_err:
+                best, best_err = (ox - cx, oy - cy), err
+        if best is None:
+            continue
+        mx, my = (xx + best[0]).astype(np.float32), (yy + best[1]).astype(np.float32)
+        top = _join(top, xx, yy, mx, my, w)
+        height = _join(height, xx, yy, mx, my, w)
+    return np.clip(top, 0, 1).astype(np.float32), np.clip(height, 0, 1).astype(np.float32)
+
+
+@lru_cache(maxsize=None)
 def stripes(src: str) -> tuple[float, float]:
     """grain() of a plain top."""
-    return grain(simplify.top(src))
+    return grain(erased(src)[0])
 
 
 def _room(H: int, W: int, deg: float) -> tuple[int, int]:
@@ -102,14 +149,16 @@ def _room(H: int, W: int, deg: float) -> tuple[int, int]:
 def turn_of(mid: str, kind: str, src: str) -> float | None:
     """How far mid's top is turned from its plain top src (degrees, positive
     turning the grain down to the right), or None to leave it as drawn (no
-    clear grain): a wood toward the slab's length (a plank's grain runs
-    along it), anything else FEWEST_TURN to MAX_TURN either way, by its id."""
+    clear grain): a wood toward the slab's length or across it, whichever
+    its grain is nearer (a plank's grain runs along it, bamboo's stalks
+    across), anything else FEWEST_TURN to MAX_TURN either way, by its id."""
     along, coh = stripes(src)
     if coh < GRAINLESS:
         return None
     u = ((zlib.crc32(("turn:" + mid).encode()) >> 4) % 1001) / 1000.0 * 2.0 - 1.0  # -1..1, by id
     if kind == "wood":
-        return float(np.clip(-along + WOOD_TURN * u, -MAX_TURN, MAX_TURN))
+        to = 0.0 if abs(along) <= 45.0 else float(np.sign(along)) * 90.0
+        return float(np.clip(to - along + WOOD_TURN * u, -MAX_TURN, MAX_TURN))
     return float(np.sign(u) * (FEWEST_TURN + (MAX_TURN - FEWEST_TURN) * abs(u)))
 
 
@@ -130,7 +179,7 @@ def turned(mid: str, src: str, kind: str) -> tuple[np.ndarray, np.ndarray]:
     past its edge are the top's own picture moved along its grain (as far
     as lines it up best with what is beside it, SHIFTS), blended in over
     BLEND px."""
-    top, height = simplify.top(src), simplify.height(src)
+    top, height = erased(src)
     turn = turn_of(mid, kind, src)
     if turn is None or abs(turn) < MIN_TURN:
         return top, height

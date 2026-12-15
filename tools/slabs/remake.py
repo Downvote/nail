@@ -92,32 +92,40 @@ watercrystal permafrost frostcrystal windcrystal aqualite cluster tourmaline tan
 manacrystal imperialjade tempestglass everfrost frostheart enchantedore soulstone opal blackopal
 scarabshell glowwormsilk anglerfishhide leviathanscale abyssalscale griffinquill phoenixplume manticorespine
 mithril sunkenbronze orichalcum aurumalloy hoardgold obsidianmetal
+windstone cloudstone spiritstone lightstone
+meteorite meteor pallasite asteroidiron septarian brimstone
+moonrock chondrite pumice limestone concrete castiron
+bismuth malachite ice jade willow mosswood mossstone birch
+pinecone serpentscale coralscale basiliskhide
 """.split())
 LIGHT = frozenset("""
 steel titanium copper bronze brass silver pewter adamantite gold platinum plating nickelsilver coldiron
 quartz seaglass hailstone amethyst aquamarine emerald crystalstone topaz diamond peridot
 shell shellplate wyvernscale chimeraplate hydrascale
+leather ebonwood pearl
 """.split())
 KEEP = frozenset({"amber", "brick"})
 # "Fix those as well for all textures", "Do a pilot with one material first":
 # the materials whose plain tops are turned their own way, unlit and their
 # rims softened (tools/slabs/reorient.py), and that, if they had no tell,
 # are made here from their own top (SELF); None for every material
-PILOT: tuple[str, ...] | None = ("sandstone",)
+PILOT: tuple[str, ...] | None = None
 
 # the plain tops each way starts from (all drawn, none with a tell; ice,
 # jade, limestone, concrete, pumice, castiron and nickelsilver left out for
 # their ferns, veins, pits, rivets or light band, willow and mosswood for
 # their leaves and moss, zebrawood and bamboo for their stripes and nodes,
 # ebonwood for its sheen and brimstone, but for a honeycomb, for its glowing
-# patches)
+# patches; birch for its rows of bark dashes, the scales for the same
+# highlight on every scale and pearl for its painted sheen; pine's two
+# knots are taken out, reorient.SPOTS)
 GEM_POOL = ("rosequartz", "seaglass", "soapstone", "marble")
 METAL_POOL = ("silver", "platinum", "titanium", "pewter")
 ORE = "iron"
 STONE_POOL = ("stone", "granite", "sandstone", "slate", "basalt", "marble", "dunestone", "earthstone",
               "soapstone", "martiansand", "terracotta")
-WOOD_POOL = ("oak", "pine", "balsa", "birch", "driftwood")
-SCALE_POOL = ("serpentscale", "coralscale", "basiliskhide")
+WOOD_POOL = ("oak", "pine", "balsa")  # driftwood left out for its knot holes
+SCALE_POOL = ("chitin", "hide")  # plates and hide: no drawn scale top is free of the same highlight on each
 
 # words -> the plain tops a material with that word in its name chooses
 # among (first match wins; checked before its kind's pool). A creature's
@@ -128,14 +136,14 @@ CREATURE: tuple[tuple[tuple[str, ...], str, tuple[str, ...]], ...] = (
     (("jelly", "slime", "soup", "honey", "amber"), "gem", GEM_POOL),
     (("plume", "quill", "down", "feather", "gossamer", "hair", "silk"), "plain", ("feather",)),
     (("fleece", "fur"), "plain", ("fur",)),
-    (("hide",), "plain", ("hide",)),
+    (("hide", "leather"), "plain", ("hide",)),
     (("comb",), "plain", ("brimstone",)),
     (("scale", "eel", "eye"), "plain", SCALE_POOL),
     (("plate", "scarab"), "plain", ("chitin",)),
     (("spine", "antler", "bone", "horn", "tusk"), "plain", ("bone", "mammothtusk")),
     (("coral",), "plain", ("coral",)),
-    (("pearl",), "plain", ("pearl",)),
-    (("shell", "conch", "nautilus", "egg"), "plain", ("eggshell", "pearl")),
+    (("pearl",), "plain", ("eggshell", "soapstone")),
+    (("shell", "conch", "nautilus", "egg"), "plain", ("eggshell", "bone")),
 )
 BY_WORD: tuple[tuple[tuple[str, ...], str, tuple[str, ...]], ...] = (
     (("ore", "chain"), "ore", (ORE,)),
@@ -150,11 +158,12 @@ OVERRIDES: dict[str, tuple[str, str]] = {
     "petrifiedwood": ("plain", "driftwood"),
     "carbonfiber": ("metal", "titanium"),
     "obsidianmetal": ("metal", "pewter"),
+    "pinecone": ("plain", "chitin"),  # its scales as plates, not wood grain
 }
 
 # a gem's settings by a word in its name (gems.DEFAULTS otherwise)
 GEM_BY_WORD: dict[str, dict] = {
-    "opal": {"play": 0.8},  # its play of colour as broad soft patches, not a painted rainbow
+    "opal": {"play": 0.5},  # its play of colour as broad soft patches, not a painted rainbow (0.8 swung too far once unlit)
 }
 
 SPREAD = 2  # a material chooses among the nearest this many tops of its pool
@@ -162,6 +171,14 @@ METAL_BAND = 0.02  # of the top's width: the soft copy a metal's light band is t
 METAL_RELIEF = 0.6  # of its relief a metal keeps
 METAL_MOTTLE = 4.0  # lightness: the soft broad mottling a metal is given in place of its band
 METAL_MOTTLE_SIZE = 0.1  # of the top's width
+# "Fix those as well for all textures": a metal was its plain top's flakes,
+# every step between two a lit line over a dark one, so it read as plaster.
+# Now only its fine grain (finer than METAL_FINE_PX across: brushing, pits)
+# is kept as it is; its flakes only as soft, low swells (METAL_SWELL, blurred
+# by METAL_SWELL_BLUR), and its relief only broader than METAL_SWELL_BLUR.
+METAL_FINE_PX = 5
+METAL_SWELL = 0.35
+METAL_SWELL_BLUR = 0.006  # of the top's width
 
 
 def _words(mid: str) -> list[str]:
@@ -310,9 +327,13 @@ def _unlit(top: np.ndarray, seed: int) -> np.ndarray:
     L = lab[..., 0]
     H, W = L.shape
     low = cv2.GaussianBlur(L, (0, 0), METAL_BAND * W)
+    med = cv2.medianBlur(np.clip(L * 2.55, 0, 255).astype(np.uint8), METAL_FINE_PX).astype(np.float64) / 2.55
+    fine = L - med  # its grain, without the steps between its flakes
+    swell = cv2.GaussianBlur(med, (0, 0), METAL_SWELL_BLUR * W) - low  # its flakes, soft and low
     rng = np.random.default_rng(seed)
     n = cv2.GaussianBlur(rng.normal(0, 1, (H, W)), (0, 0), METAL_MOTTLE_SIZE * W)
-    lab[..., 0] = np.clip(float(np.median(L)) + (L - low) + METAL_MOTTLE * n / max(float(n.std()), 1e-6), 2.0, 98.0)
+    lab[..., 0] = np.clip(float(np.median(L)) + fine + METAL_SWELL * swell
+                          + METAL_MOTTLE * n / max(float(n.std()), 1e-6), 2.0, 98.0)
     lab[..., 1:] = 0.0
     return np.clip(lab2rgb(lab), 0, 1).astype(np.float32)
 
@@ -343,7 +364,8 @@ def _one(mid: str, src: str, metal: bool, view: dict) -> tuple[np.ndarray, np.nd
     top = variants._frame(top, view)
     height = variants._frame(height, view)
     if metal:
-        height = 0.5 + METAL_RELIEF * (height - float(np.median(height)))
+        soft = cv2.GaussianBlur(height.astype(np.float32), (0, 0), METAL_SWELL_BLUR * height.shape[1])
+        height = 0.5 + METAL_RELIEF * METAL_SWELL * (soft - float(np.median(soft)))
         top = variants._recolour(top, colour)
     else:
         near = float(np.linalg.norm(_colour(src) - variants._lab(variants._hex(colour))[0]))

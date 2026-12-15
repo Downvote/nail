@@ -3934,6 +3934,68 @@ Remake changes:
 - Sandstone's slab and cube are painted. They are not uploaded and not
   re-toned yet.
 
+### Remaining AI tells: rolled out to every material
+
+> "Yes, roll it out for all materials"
+
+- `remake.PILOT` is off. Every material but Amber and Brick goes through
+  the pilot's steps (`tools/slabs/reorient.py`). Its plain top is turned
+  whole to its own angle, the baked light is taken out, and thin rims are
+  softened. A material with no tell is made from its own top that way
+  (**self**, 145 materials). It keeps its colour, its crop and, for a
+  blend, its second top in patches.
+- New tell sources, from the answer to "what other ai tells are there?"
+  (`remake.SHAPES` and `remake.LIGHT`). 103 more materials are made from
+  these, so 553 in all are remade from a clean top:
+  - pastel swirls: Windstone, Cloudstone, Spiritstone, Lightstone;
+  - glowing cracks and patches: Meteorite, Meteor, Pallasite, Asteroid
+    Iron, Septarian, Brimstone;
+  - craters, pits, rivets and sparkles: Moonrock, Chondrite, Pumice,
+    Limestone, Concrete, Cast Iron;
+  - neon bands: Bismuth, Malachite;
+  - frost ferns and veins: Ice, Jade;
+  - drawn leaves and moss: Willow, Mosswood, Mossstone;
+  - the same highlight on every scale: Serpent Scale, Coral Scale,
+    Basilisk Hide, Pinecone;
+  - painted sheen: Leather, Ebonwood, Pearl;
+  - rows of bark dashes: Birch.
+- The pools they are made from changed with them:
+  - woods come from oak, pine or balsa. Birch is left out for its dashes,
+    and driftwood for its knot holes;
+  - pine's two knots (the same perfect eye twice) are taken out
+    (`reorient.SPOTS`). Each is covered with pine's own grain, moved along
+    the grain to where it lines up best, and blended in;
+  - scales come from chitin or hide (*call*: no drawn scale top is free of
+    the repeated highlight);
+  - pearls come from eggshell or soapstone, and shells from eggshell or
+    bone;
+  - leather goes to hide, and Pinecone to chitin's plates (*call*: not
+    wood grain).
+- *call*: a wood is turned toward the slab's length or across it,
+  whichever its grain is nearer. The first rule only turned toward the
+  length, and in review it tilted Bamboo's stalks 25°; now they stay
+  square.
+- Metals (104) no longer look like plaster:
+  - Each flake used to have a lit line over a dark one at its step.
+  - Now only the fine grain is kept as it is (finer than 5 px). The flakes
+    are kept only as soft, low swells (35%, blurred), on top of the broad
+    mottling.
+  - The height keeps only what is broader than that blur, so the normal
+    map no longer lights flake edges either.
+- Gems (216) are calmer:
+  - the round pools of light are gone (the same three were in every gem);
+  - the clouding is calmed less (0.35, was 0.55), so less airbrushed;
+  - contrast is 1.15, was 1.5 (*call*: 1.5 was harsh once the tops were
+    unlit);
+  - colour strength is at most 58 (Lab chroma). 44 gems were stronger,
+    up to 93;
+  - opal's play of colour is 0.5, was 0.8 (*call*: 0.8 swung from pink to
+    blue in review).
+- Review: before and after sheets of about 80 materials across every way
+  (scratch pictures, not in the repository). Metal slabs were also
+  rendered with their metalness and edge wear.
+- Edge wear by kind is kept (`sheetpaint.weather`).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
