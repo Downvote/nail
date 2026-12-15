@@ -4744,6 +4744,45 @@ The fix:
   changed. Your own bench keeps showing the old hammer until the new
   one's paint is in.
 
+### Fix: the bench block at join
+
+Request: "the block dosent load when the player first enters" (with a
+screenshot: a plain pale block under the nail on the bench).
+
+Cause:
+
+- The server gives you a bench the moment you join, still showing the
+  first material. Your own material only comes once your save has loaded.
+- The client checked once, on the first frame the bench was yours, whether
+  the block's paint was in. That check ran against the first material, not
+  yours, and was never run again.
+- That check also counted the paint as in whenever the material's look
+  (one of about 1,400 still arriving at join) or the slab meshes (loaded by
+  the server after start) weren't there yet. So the real block could show
+  bare or built from plain parts. Under the bright bench light a pale block
+  then shows white.
+
+Fix:
+
+- `Shared.Logic.PaintWait.paintIn` (new, with specs) decides when a
+  material's paint is in. If the look hasn't arrived, it waits until the
+  game has finished loading. If the meshes haven't arrived, it waits until
+  they come or the server says they failed (`SlabSkin.MESHES_ERROR`, now
+  shared by the server's `SlabMeshes`). Otherwise it waits until the look
+  has been worn and drawn, as before.
+- `PaintWait.benchShows` (new, with specs): your block shows once the paint
+  is in and, when the block will wear its mesh, once the server's block
+  wears this material's mesh.
+- `StationRenderer` checks again every time your bench's material changes,
+  not just once. If the block isn't painted, it hides with its nail and
+  drops in once it is, as the next block does after a split. A placeholder
+  block already falling when your own material arrives is rebuilt in it.
+- *call*: the wait starts over (up to 10 s, `PAINT_WAIT`) when your own
+  material arrives, so a slow first material doesn't use up the wait.
+  After 10 s the block drops in whatever it wears.
+- *call*: the next block after a split waits for the server's block to wear
+  its mesh as well. It is still bounded, as before, by the hammer's swing.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5069,3 +5108,6 @@ The fix:
     the looks are in;
   - how long the looks take to arrive (until then the hammer wears its
     colour map).
+- The bench block at join (fix above) is untested in Studio: whether a
+  fresh join shows the block painted, and how long the block stays hidden
+  on a slow connection (at most 10 s after your material arrives).

@@ -27,6 +27,9 @@ SlabSkin.LOOKS = "SlabLooks"
 SlabSkin.PART_LOOKS = "PartLooks"
 -- The MeshPart a server block wears, inside it.
 SlabSkin.SKIN = "Skin"
+-- ReplicatedStorage's attribute saying why the server couldn't load the
+-- meshes (Server.Systems.SlabMeshes): set, they are never coming.
+SlabSkin.MESHES_ERROR = "SlabMeshesError"
 
 local specs: { [string]: SlabAsset.Part } = {}
 for _, part in SlabAsset.parts do

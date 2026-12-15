@@ -402,7 +402,7 @@ type View = {
 	dropGo: boolean, -- the next block has started to fall (its paint is in, or it can't wait)
 	-- the block there when you joined: whether it has been checked yet, and
 	-- while it waits for its paint, when it drops in all the same (0: not waiting)
-	openingChecked: boolean,
+	openingMaterial: string,
 	openingUntil: number,
 	snapShown: boolean,
 	lostHold: boolean, -- the block standing in is a lost nail's: its stub shows until it splits
@@ -865,6 +865,21 @@ local function painted(ids: { string }): boolean
 	return true
 end
 
+-- Whether the block on `view`'s bench can be seen yet: the material's
+-- paint is in, and the server's block wears it (Shared.Logic.PaintWait).
+local function blockPainted(view: View): boolean
+	local material = view.lastMaterial
+	local block = view.block
+	local skin = if block then SlabSkin.worn(block) else nil
+	local worn = if skin then skin:GetAttribute("SkinMaterial") else nil
+	return PaintWait.benchShows(
+		TexturePreload.ready(material),
+		if type(worn) == "string" then worn else nil,
+		material,
+		SlabSkin.ready(material)
+	)
+end
+
 -- Puts `built` on the bench in place of the hammer there.
 local function installHammer(view: View, built: HammerModel.Built)
 	if view.hammer then
@@ -1239,7 +1254,7 @@ local function addStation(station: Instance)
 		flushUntil = 0,
 		dropStart = 0,
 		dropGo = false,
-		openingChecked = false,
+		openingMaterial = "",
 		openingUntil = 0,
 		snapShown = false,
 		lostHold = false,
@@ -3017,21 +3032,24 @@ local function updateView(view: View, now: number, serverNow: number)
 			view.dropStart = view.splitAt + NEXT_BLOCK_DELAY
 			view.dropGo = false
 			view.dropLanded = false
+			view.openingMaterial = visual.material -- its drop waits as is
 		end
 		view.lastLevel = visual.level
 		view.lastMaterial = visual.material
 	end
 	-- The block on your bench when you join was never held back for its
 	-- paint, as each next one is: if its paint isn't in yet it goes unseen
-	-- and drops in once it is, like the next block after a split.
-	if not view.openingChecked and isMine(view.station) then
-		view.openingChecked = true
-		if
-			view.splitAt == 0
-			and view.dropStart == 0
-			and view.blockShown
-			and not TexturePreload.ready(view.lastMaterial)
-		then
+	-- and drops in once it is, like the next block after a split. The bench
+	-- is yours before your save is loaded, still on the first material, so
+	-- the check runs again when your own material comes, and its wait
+	-- starts over then.
+	if view.openingMaterial ~= view.lastMaterial and isMine(view.station) then
+		view.openingMaterial = view.lastMaterial
+		local dropping = view.splitAt == 0 and view.dropStart > 0
+		if dropping then
+			clearDrop(view) -- the copy dropping in is the old material
+		end
+		if view.splitAt == 0 and (dropping or view.blockShown) and not blockPainted(view) then
 			view.dropStart = now
 			view.dropGo = false
 			view.dropLanded = false
@@ -3069,11 +3087,7 @@ local function updateView(view: View, now: number, serverNow: number)
 				visual.swayStart - serverNow,
 				DROP_TIME
 			)
-			if
-				not isMine(view.station)
-				or now >= latest
-				or TexturePreload.ready(view.lastMaterial)
-			then
+			if not isMine(view.station) or now >= latest or blockPainted(view) then
 				view.dropGo = true
 				view.dropStart = now
 				view.openingUntil = 0

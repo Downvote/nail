@@ -26,7 +26,7 @@ local SlabAsset = require(ReplicatedStorage.Shared.SlabAsset)
 local SlabSkin = require(ReplicatedStorage.Shared.SlabSkin)
 local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
-local ERROR_ATTRIBUTE = "SlabMeshesError"
+local ERROR_ATTRIBUTE = SlabSkin.MESHES_ERROR
 local ATTEMPTS = 4
 
 local SlabMeshes = {}

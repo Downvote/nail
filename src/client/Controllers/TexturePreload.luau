@@ -33,6 +33,7 @@ local HammerMesh = require(Shared.HammerMesh)
 local LookMaps = require(Shared.LookMaps)
 local SlabSkin = require(Shared.SlabSkin)
 local Parts = require(Shared.Logic.Parts)
+local PaintWait = require(Shared.Logic.PaintWait)
 local Hammers = require(Shared.Logic.Hammers)
 local Materials = require(Shared.Logic.Materials)
 local State = require(script.Parent.Parent.State)
@@ -345,21 +346,30 @@ end
 -- Whether a material's slab can be shown without showing bare: its images
 -- are in (or failed for good) and its look has been worn and drawn for a
 -- moment. True for a material with no painted slab.
+-- Whether a material's paint is in (Shared.Logic.PaintWait.paintIn): its
+-- images fetched and its look worn on a drawn speck long enough. A look or
+-- the meshes still on their way at join are waited for.
 function TexturePreload.ready(materialId: string): boolean
 	local ids = slabMaps(materialId)
 	if not ids then
 		return true
 	end
 	fetch(ids)
-	if not fetched(ids) then
-		return false
+	local look = SlabSkin.look(materialId)
+	local template = SlabSkin.template("Block")
+	local entry: Warm? = nil
+	if look and template then
+		wearSlab(materialId)
+		entry = warm[slabKey(materialId)]
 	end
-	if not SlabSkin.look(materialId) or not SlabSkin.template("Block") then
-		return true -- nothing to wear: the images are all there is
-	end
-	wearSlab(materialId)
-	local entry = warm[slabKey(materialId)]
-	return entry ~= nil and entry.since > 0 and os.clock() - entry.since >= WARM_SETTLE
+	return PaintWait.paintIn({
+		fetched = fetched(ids),
+		look = look ~= nil,
+		loaded = game:IsLoaded(),
+		meshes = template ~= nil,
+		meshesFailed = ReplicatedStorage:GetAttribute(SlabSkin.MESHES_ERROR) ~= nil,
+		warmed = entry ~= nil and entry.since > 0 and os.clock() - entry.since >= WARM_SETTLE,
+	})
 end
 
 function TexturePreload.start()
