@@ -128,10 +128,6 @@ return function(T)
 			end
 		end)
 
-		it("reads a part key's material through its mutation", function()
-			expect(MaterialLive.get("magma+gilded")).toBe(MaterialLive.get("magma"))
-		end)
-
 		it("is a large part of the catalogue, not all of it", function()
 			local counts = MaterialLive.counts()
 			expect(counts.any).toBeGreaterThan(300)

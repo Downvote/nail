@@ -91,7 +91,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 11
+Config.PROFILE_VERSION = 12
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -106,76 +106,6 @@ Config.AUTOSAVE_INTERVAL = 60
 -- boss materials are good everywhere ("all").
 ---------------------------------------------------------------------------
 Config.PART_OFF = 0.5
--- Mutations a material can break with (at most one; rolled rarest first, so
--- each comes up with 1 in its chance). A mutated part's stats are
--- multiplied: power outright, control on its bonus. None touches luck: a socket's luck is its material's alone.
--- A part's rarity is its material's chance times its mutation's.
-Config.MUTATIONS = {
-	{
-		id = "polished",
-		name = "Polished",
-		chance = 15,
-		color = "#DDEBFF",
-		power = 1.2,
-		control = 1.2,
-	},
-	{
-		id = "tempered",
-		name = "Tempered",
-		chance = 50,
-		color = "#FF8A3D",
-		power = 1.75,
-		control = 1,
-	},
-	{
-		id = "balanced",
-		name = "Balanced",
-		chance = 50,
-		color = "#5EC8FF",
-		power = 1,
-		control = 1.75,
-	},
-	{
-		id = "charmed",
-		name = "Charmed",
-		chance = 50,
-		color = "#7CFF6B",
-		power = 1.35,
-		control = 1.35,
-	},
-	{
-		id = "runed",
-		name = "Runed",
-		chance = 60,
-		color = "#C77DFF",
-		power = 1.35,
-		control = 1.35,
-	},
-	{
-		id = "gilded",
-		name = "Gilded",
-		chance = 200,
-		color = "#FFD34D",
-		power = 1.6,
-		control = 1.6,
-	},
-	{
-		id = "prismatic",
-		name = "Prismatic",
-		chance = 1000,
-		color = "#FF8AF0",
-		power = 2.25,
-		control = 2.25,
-	},
-	{
-		id = "celestial",
-		name = "Celestial",
-		chance = 5000,
-		color = "#B8A6FF",
-		power = 3,
-		control = 3,
-	},
-} :: { Types.MutationDef }
 -- A new player's hammer: the commonest power material for its head, the
 -- commonest control one for its handle and the commonest luck one for
 -- its socket (nothing that common has luck to give). Checked by the specs.
@@ -9795,8 +9725,7 @@ Config.WINDOW_MAX = 2.2
 -- A built hammer's control (its handle's, Logic/Parts) widens the windows
 -- by less: a tenth for every tenfold of the power its material would
 -- strike with, so a handle as rare as the nail never quite makes up for
--- the nail's own tightening (WINDOW_PER_DECADE), at most CONTROL_MAX with
--- a mutation:
+-- the nail's own tightening (WINDOW_PER_DECADE), at most CONTROL_MAX:
 --   control = 1 + CONTROL_SCALE * log10(1 + power / 10)
 -- (1 in 100: x1.15, 1 in 10,000: x1.29, 1 in a million: x1.43, 1 in 100
 -- million x1.58).
@@ -9836,7 +9765,6 @@ Config.POTION_TIERS = {
 --   control    the timing windows times strength
 --   midas      coins from breaks times strength
 --   haste      the hammer sways (and AUTO strikes) strength times as fast
---   mutagen    every mutation strength times as likely
 --   twin       a strength chance that each break's material comes twice
 --   steady     no nail snaps, however crooked or glancing the hits
 --   overdrive  AUTO hammers materials up to strength times as rare
@@ -9884,14 +9812,6 @@ Config.POTION_KINDS = {
 		color = "#7FE8D8",
 		cost = 1.25,
 		tiers = { nil, nil, { 1.15, 3 }, { 1.25, 4 }, { 1.35, 5 }, { 1.5, 6 } },
-	},
-	{
-		id = "mutagen",
-		name = "Mutagen",
-		icon = "star",
-		color = "#C77DFF",
-		cost = 1.25,
-		tiers = { nil, nil, { 2, 3 }, { 3, 4 }, { 5, 5 }, { 8, 6 } },
 	},
 	{
 		id = "twin",
@@ -9956,7 +9876,7 @@ Config.POTION_KINDS = {
 		cost = 3,
 		wheelOnly = true,
 		realTime = true,
-		tiers = { nil, nil, nil, nil, { 1.1, 120 }, { 1.2, 1440 } },
+		tiers = { nil, nil, nil, nil, { 1.25, 120 }, { 1.5, 1440 } },
 	},
 	{
 		id = "elixir",
@@ -10135,7 +10055,7 @@ Config.RECEIPTS_KEPT = 200
 -- VIP pass; the day turns at 00:00 UTC and spins left over don't carry on.
 -- Every segment is drawn as big as the others; its `weight` (out of their
 -- total, 100 here) is its real chance, written on it. A player's first spin
--- ever lands on `first`'s segment: the 1% Mythic Blessing (x1.2 final luck
+-- ever lands on `first`'s segment: the 1% Mythic Blessing (x1.5 final luck
 -- for a day). Segments go round clockwise from the top.
 ---------------------------------------------------------------------------
 Config.WHEEL = {
@@ -10154,7 +10074,7 @@ Config.WHEEL = {
 		{ potion = "luck5", count = 1, weight = 8 },
 		{ potion = "power4", count = 1, weight = 10 },
 		{ potion = "blessing5", count = 1, weight = 6 },
-		{ potion = "mutagen5", count = 1, weight = 7 },
+		{ potion = "control5", count = 1, weight = 7 },
 		{ potion = "luck6", count = 1, weight = 4 },
 	} :: { Types.WheelSegment },
 }
@@ -10174,7 +10094,6 @@ Config.RARITY_BY_ID = index(Config.RARITIES)
 Config.MATERIAL_BY_ID = index(Config.MATERIALS)
 Config.HAMMER_BY_ID = index(Config.HAMMERS)
 Config.BOSS_BY_ID = index(Config.BOSSES)
-Config.MUTATION_BY_ID = index(Config.MUTATIONS)
 Config.POTION_TIER_BY_ID = index(Config.POTION_TIERS)
 Config.POTION_KIND_BY_ID = index(Config.POTION_KINDS)
 Config.POTION_BY_ID = index(Config.POTIONS)

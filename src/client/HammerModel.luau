@@ -20,7 +20,6 @@ local HammerMesh = require(Shared.HammerMesh)
 local SocketMesh = require(Shared.SocketMesh)
 local SlabAsset = require(Shared.SlabAsset)
 local SlabSkin = require(Shared.SlabSkin)
-local TextureIds = require(Shared.TextureIds)
 local Signal = require(Shared.Signal)
 local Bevel = require(Shared.Bevel)
 local Types = require(Shared.Types)
@@ -292,7 +291,6 @@ local TAPER = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis) -- 
 local TAPER_FLAT = CFrame.fromMatrix(Vector3.zero, Vector3.zAxis, Vector3.yAxis) -- narrows in Y
 
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
-local SPARKLE_ROUND = TextureIds.FxGlow -- a soft round dot
 
 -- Newer materials fall back to older look-alikes on engines without them.
 local FALLBACKS: { [string]: string } = {
@@ -1638,8 +1636,7 @@ end
 -- material's hammer was made from (Meshy's socket on it), all from
 -- Shared.SocketMesh's measurements. The socket's fitting is metal of
 -- the socket material's rarity; its core wears the material's slab, and
--- its round glowing pieces the slab's glow. A mutated part is tinted the
--- mutation's colour and sparkles.
+-- its round glowing pieces the slab's glow.
 ---------------------------------------------------------------------------
 type BuildSource = {
 	parts: Types.BuildParts,
@@ -1677,51 +1674,6 @@ local function socketLook(name: string): SurfaceAppearance?
 	return if appearance and appearance:IsA("SurfaceAppearance") then appearance else nil
 end
 
-local function tint(part: BasePart, mutation: Types.MutationDef?)
-	if not mutation then
-		return
-	end
-	local color = Color3.fromHex(mutation.color)
-	local mix = Color3.new(1, 1, 1):Lerp(color, 0.45)
-	-- kept when the bench dims the look (Client.Controllers.BenchTone)
-	part:SetAttribute("ToneTint", mix)
-	local appearance = part:FindFirstChildOfClass("SurfaceAppearance")
-	if appearance then
-		-- SurfaceAppearance.Color multiplies the colour map (newer engines)
-		pcall(function()
-			(appearance :: any).Color = mix
-		end)
-	end
-	part.Color = part.Color:Lerp(color, 0.45)
-end
-
--- Round, camera-facing glints over a mutated part.
-local function sparkle(b: Builder, part: BasePart, mutation: Types.MutationDef?)
-	if not mutation or b.preview then
-		return
-	end
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name = "MutationSparkle"
-	emitter.Texture = SPARKLE_ROUND
-	emitter.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(Color3.fromHex(mutation.color), 0.6))
-	emitter.LightEmission = 0.6
-	emitter.Orientation = Enum.ParticleOrientation.FacingCamera
-	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.3, 0.12 * b.s),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	emitter.Transparency = NumberSequence.new(0.15)
-	emitter.Lifetime = NumberRange.new(0.5, 0.9)
-	emitter.Rate = 6
-	emitter.Speed = NumberRange.new(0.05, 0.2)
-	emitter.SpreadAngle = Vector2.new(180, 180)
-	emitter.Shape = Enum.ParticleEmitterShape.Box
-	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-	emitter.LockedToPart = true
-	emitter.Parent = part
-end
-
 -- The material's own small effects (flames, mist, motes...; see
 -- Shared.MaterialFx) off a part made of it.
 local function materialFx(b: Builder, part: BasePart, material: Types.MaterialDef?)
@@ -1734,9 +1686,9 @@ end
 local function fromBuild(b: Builder, src: BuildSource)
 	local s = b.s
 	local hm, gm = src.head, src.handle
-	local headMat, headMut = Parts.parse(src.parts.head)
-	local handleMat, handleMut = Parts.parse(src.parts.handle)
-	local socketMat, socketMut = Parts.parse(src.parts.socket)
+	local headMat = Parts.parse(src.parts.head)
+	local handleMat = Parts.parse(src.parts.handle)
+	local socketMat = Parts.parse(src.parts.socket)
 	local headLook = Config.HAMMER_BY_ID[hm.id]
 	local handleLook = Config.HAMMER_BY_ID[gm.id]
 
@@ -1751,8 +1703,6 @@ local function fromBuild(b: Builder, src: BuildSource)
 		unpainted(if hm.look and headLook then headLook.headColor else nil),
 		"face"
 	)
-	tint(head, headMut)
-	sparkle(b, head, headMut)
 	materialFx(b, head, headMat)
 	local info = hm.info
 	b.R = info.radius * s
@@ -1786,8 +1736,6 @@ local function fromBuild(b: Builder, src: BuildSource)
 		unpainted(if gm.look and handleLook then handleLook.handleColor else nil),
 		"handle"
 	)
-	tint(grip, handleMut)
-	sparkle(b, grip, handleMut)
 	materialFx(b, grip, handleMat)
 
 	-- the socket where they meet
@@ -1850,12 +1798,8 @@ local function fromBuild(b: Builder, src: BuildSource)
 			end
 		end
 		add(b, part, CFrame.new(at + piece.Position * k) * piece.CFrame.Rotation, skin, "accent")
-		if group ~= "Fit" then
-			tint(part, socketMut)
-			if group == "Core" then
-				sparkle(b, part, socketMut)
-				materialFx(b, part, socketMat)
-			end
+		if group == "Core" then
+			materialFx(b, part, socketMat)
 		end
 	end
 end
@@ -1954,15 +1898,14 @@ end
 
 local function fromBasic(b: Builder, src: BasicSource)
 	local s = b.s
-	local headMat, headMut = Parts.parse(src.parts.head)
-	local handleMat, handleMut = Parts.parse(src.parts.handle)
-	local socketMat, socketMut = Parts.parse(src.parts.socket)
+	local headMat = Parts.parse(src.parts.head)
+	local handleMat = Parts.parse(src.parts.handle)
+	local socketMat = Parts.parse(src.parts.socket)
 	local drop = (s - 1) * BASIC.cupFoot
 
 	local function piece(
 		name: string,
 		material: Types.MaterialDef?,
-		mutation: Types.MutationDef?,
 		grow: number,
 		shift: number,
 		role: Role
@@ -1979,7 +1922,6 @@ local function fromBasic(b: Builder, src: BasicSource)
 		local at = template.Position * grow + Vector3.new(0, 0, shift)
 		local cf = CFrame.new(at) * template.CFrame.Rotation
 		add(b, part, cf, skin, role)
-		tint(part, mutation)
 		-- a glowing material's film (Client.LiveLook), posed with the rest
 		local shell = if material then LiveLook.shell(part, material.id) else nil
 		if shell then
@@ -1994,14 +1936,11 @@ local function fromBasic(b: Builder, src: BasicSource)
 		return part
 	end
 
-	local head = piece("HammerHead", headMat, headMut, s, 0, "face")
-	local cup = piece("HammerCup", socketMat, socketMut, s, 0, "accent")
-	local grip = piece("HammerShaft", handleMat, handleMut, 1, 0, "handle")
-	piece("HammerCollar", socketMat, socketMut, 1, drop, "accent")
-	piece("HammerGrip", socketMat, socketMut, 1, 0, "accent")
-	sparkle(b, head, headMut)
-	sparkle(b, grip, handleMut)
-	sparkle(b, cup, socketMut)
+	local head = piece("HammerHead", headMat, s, 0, "face")
+	local cup = piece("HammerCup", socketMat, s, 0, "accent")
+	local grip = piece("HammerShaft", handleMat, 1, 0, "handle")
+	piece("HammerCollar", socketMat, 1, drop, "accent")
+	piece("HammerGrip", socketMat, 1, 0, "accent")
 	materialFx(b, head, headMat)
 	materialFx(b, grip, handleMat)
 	materialFx(b, cup, socketMat)

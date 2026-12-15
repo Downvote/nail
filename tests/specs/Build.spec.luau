@@ -38,8 +38,8 @@ return function(T)
 			expect(weak.rank).toBeLessThan(Config.MATERIAL_BY_ID.gold.chance)
 		end)
 
-		it("times its nails by its handle's rarity: the material's, not its mutation's", function()
-			local t = Build.template({ head = "iron", handle = "bamboo:celestial", socket = "oak" })
+		it("times its nails by its handle's rarity", function()
+			local t = Build.template({ head = "iron", handle = "bamboo", socket = "oak" })
 			local bamboo = Config.MATERIAL_BY_ID.bamboo.chance
 			expect(t.handleRank).toBe(bamboo)
 			expect(Stats.forTemplate(t).handleRank).toBe(bamboo)
@@ -55,7 +55,7 @@ return function(T)
 			-- diamond: power, aquamarine-ish handle, ruby socket are near enough in rarity
 			local own = Stats.forTemplate(Config.HAMMER_BY_ID.ruby)
 			local built = Stats.forTemplate(
-				Build.template({ head = "ruby:tempered", handle = "ruby", socket = "ruby" })
+				Build.template({ head = "ruby", handle = "ruby", socket = "ruby" })
 			)
 			expect(built.luck).toBe(own.luck) -- ruby is a luck specialist
 		end)
@@ -67,8 +67,8 @@ return function(T)
 			expect(Build.template({ head = "fossil", handle = "fossil", socket = "fossil" }).rarity).toBe(
 				"Rare"
 			)
-			expect(Build.chance({ head = "balsa", handle = "balsa", socket = "oak:gilded" })).toBeNear(
-				(2 * 2 * 4 * 200) ^ (1 / 3),
+			expect(Build.chance({ head = "balsa", handle = "balsa", socket = "oak" })).toBeNear(
+				(2 * 2 * 4) ^ (1 / 3),
 				1e-6
 			)
 		end)
@@ -79,26 +79,23 @@ return function(T)
 				expect(Build.name({ head = "ruby", handle = "oak", socket = "jade" })).toBe(
 					"Ruby Hammer"
 				)
-				expect(Build.name({ head = "ruby:gilded", handle = "oak", socket = "jade" })).toBe(
-					"Gilded Ruby Hammer"
-				)
 				expect(Build.name({
 					head = "titanobsidian",
 					handle = "titanobsidian",
 					socket = "titanobsidian",
 				})).toBe(Config.HAMMER_BY_ID.titanobsidian.name)
-				expect(Build.describe({ head = "ruby", handle = "oak:polished", socket = "jade" })).toBe(
-					"Ruby head, Polished Oak handle, Jade socket."
+				expect(Build.describe({ head = "ruby", handle = "oak", socket = "jade" })).toBe(
+					"Ruby head, Oak handle, Jade socket."
 				)
 			end
 		)
 
 		it("has an id that names it again", function()
-			local parts = { head = "ruby", handle = "oak:polished", socket = "jade" }
+			local parts = { head = "ruby", handle = "oak", socket = "jade" }
 			local t = Build.template(parts)
 			local back = Build.fromId(t.id)
 			expect(back.head).toBe("ruby")
-			expect(back.handle).toBe("oak:polished")
+			expect(back.handle).toBe("oak")
 			expect(back.socket).toBe("jade")
 			expect(Build.fromId("ruby")).toBe(nil)
 			expect(Build.fromId("b:ruby|nope|jade")).toBe(nil)
@@ -167,10 +164,10 @@ return function(T)
 		end)
 
 		it("empties a slot without a pick, its part back in the stash", function()
-			local p = profile({ ["gold:charmed"] = 1 }, { socket = "gold:charmed" })
+			local p = profile({ gold = 1 }, { socket = "gold" })
 			expect(Build.set(p, {})).toBe(true)
 			expect(p.hammer.socket).toBe(nil)
-			expect(p.materials["gold:charmed"]).toBe(2)
+			expect(p.materials.gold).toBe(2)
 		end)
 
 		it("can move a part from one slot to another", function()
@@ -225,12 +222,12 @@ return function(T)
 			local p = profile()
 			Build.gather(p, "oak")
 			Build.gather(p, "oak")
-			Build.gather(p, "oak:gilded")
+			Build.gather(p, "oak:gilded") -- a mutated key: no longer a part
 			Build.gather(p, "nope")
 			expect(p.materials.oak).toBe(2)
-			expect(p.materials["oak:gilded"]).toBe(1)
+			expect(p.materials["oak:gilded"]).toBe(nil)
 			expect(p.materials.nope).toBe(nil)
-			expect(p.found["oak:gilded"]).toBe(true)
+			expect(p.found["oak:gilded"]).toBe(nil)
 		end)
 	end)
 
@@ -276,7 +273,7 @@ return function(T)
 
 		it("never loses or makes a part", function()
 			local p = profile(
-				{ oak = 2, iron = 1, void = 1, ["gold:charmed"] = 1 },
+				{ oak = 2, iron = 1, void = 1, gold = 1 },
 				{ head = "ruby", socket = "jade" }
 			)
 			local function total(): number
@@ -302,12 +299,12 @@ return function(T)
 			local stash = { oak = 1 }
 			local hammer = Build.unrack({
 				{ id = "h1", head = "pine", handle = "balsa", socket = "birch" },
-				{ id = "h2", head = "iron", handle = "oak", socket = "gold:charmed" },
+				{ id = "h2", head = "iron", handle = "oak", socket = "gold" },
 				{ id = "h3", head = "nope", handle = "oak", socket = "oak" },
 			}, "h2", stash)
 			expect(hammer.head).toBe("iron")
 			expect(hammer.handle).toBe("oak")
-			expect(hammer.socket).toBe("gold:charmed")
+			expect(hammer.socket).toBe("gold")
 			expect(stash.pine).toBe(1)
 			expect(stash.balsa).toBe(1)
 			expect(stash.birch).toBe(1)
@@ -332,14 +329,14 @@ return function(T)
 		it("keeps real parts and adds every part in the hammer", function()
 			local found = Build.cleanFound(
 				{ oak = true, ["iron:gilded"] = true, nope = true, ruby = false },
-				{ head = "jade", socket = "gold:charmed" }
+				{ head = "jade", socket = "gold" }
 			)
 			expect(found.oak).toBe(true)
-			expect(found["iron:gilded"]).toBe(true)
+			expect(found["iron:gilded"]).toBe(nil) -- mutated keys are no longer parts
 			expect(found.nope).toBe(nil)
 			expect(found.ruby).toBe(nil)
 			expect(found.jade).toBe(true)
-			expect(found["gold:charmed"]).toBe(true)
+			expect(found.gold).toBe(true)
 		end)
 
 		it("rebuilds from the hammer when the stored set is missing or malformed", function()
@@ -392,9 +389,11 @@ return function(T)
 			expect(none.socket).toBe(nil)
 		end)
 
-		it("prefers a mutated part when it is better", function()
+		it("leaves out what is no longer a part (an old mutated key)", function()
 			local picks = Build.autoAdd({ iron = 1, ["iron:tempered"] = 1, oak = 2 })
-			expect(picks.head).toBe("iron:tempered")
+			for _, slot in { "head", "handle", "socket" } do
+				expect((picks :: any)[slot] == "iron:tempered").toBe(false)
+			end
 		end)
 	end)
 end

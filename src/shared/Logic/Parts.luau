@@ -1,6 +1,6 @@
 --!strict
 -- Hammer parts: what a material from the stash is worth in each slot of a
--- built hammer (Logic/Build), and the mutations materials break with.
+-- built hammer (Logic/Build).
 --
 --   head    Power   (depth per hit)
 --   handle  Control (the timing windows' size)
@@ -11,16 +11,13 @@
 -- strikes like a 1-in-X hammer did. Each material specialises in one stat
 -- (Config.MATERIALS' `specialty`) and gives Config.PART_OFF of it in the
 -- others' slots (of the bonus over nothing, for control and luck).
--- A mutation multiplies power and control on top (Config.MUTATIONS); it
--- never touches luck.
 --
--- A stash key names a part: a material id, or "<material>:<mutation>".
+-- A stash key names a part: a material id.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
 
 type MaterialDef = Types.MaterialDef
-type MutationDef = Types.MutationDef
 type Slot = Types.Slot
 type Specialty = Types.Specialty
 
@@ -39,12 +36,6 @@ Parts.STAT_NAMES = table.freeze({
 	all = "All-round",
 }) :: { [Specialty]: string }
 
--- Each mutation in the order a roll tries them: rarest first.
-local ROLL_ORDER: { MutationDef } = table.clone(Config.MUTATIONS)
-table.sort(ROLL_ORDER, function(a, b)
-	return a.chance > b.chance
-end)
-
 -- Two significant figures, so stats read cleanly.
 local function round2(x: number): number
 	if x <= 0 then
@@ -54,50 +45,28 @@ local function round2(x: number): number
 	return math.floor(x / scale + 0.5) * scale
 end
 
-function Parts.key(materialId: string, mutationId: string?): string
-	return if mutationId then `{materialId}:{mutationId}` else materialId
-end
-
--- The material and mutation (if any) a stash key names; nil for anything
--- that isn't one.
-function Parts.parse(key: unknown): (MaterialDef?, MutationDef?)
+-- The material a stash key names; nil for anything that isn't one.
+function Parts.parse(key: unknown): MaterialDef?
 	if type(key) ~= "string" or #key > 64 then
-		return nil, nil
+		return nil
 	end
-	local materialId, mutationId = string.match(key, "^([%w_]+):([%w_]+)$")
-	if not materialId then
-		local material = Config.MATERIAL_BY_ID[key]
-		return material, nil
-	end
-	local material = Config.MATERIAL_BY_ID[materialId]
-	local mutation = Config.MUTATION_BY_ID[mutationId :: string]
-	if not material or not mutation then
-		return nil, nil
-	end
-	return material, mutation
+	return Config.MATERIAL_BY_ID[key]
 end
 
 function Parts.valid(key: unknown): boolean
 	return (Parts.parse(key)) ~= nil
 end
 
--- "Gilded Oak"
+-- "Oak"
 function Parts.name(key: string): string
-	local material, mutation = Parts.parse(key)
-	if not material then
-		return "?"
-	end
-	return if mutation then `{mutation.name} {material.name}` else material.name
+	local material = Parts.parse(key)
+	return if material then material.name else "?"
 end
 
--- How rare the part is to come by: its material's 1 in chance, times its
--- mutation's.
+-- How rare the part is to come by: its material's 1 in chance.
 function Parts.chance(key: string): number
-	local material, mutation = Parts.parse(key)
-	if not material then
-		return 1
-	end
-	return material.chance * (if mutation then mutation.chance else 1)
+	local material = Parts.parse(key)
+	return if material then material.chance else 1
 end
 
 -- Its share of a stat: 1 if it specialises in it, PART_OFF if not.
@@ -126,28 +95,26 @@ end
 
 -- As a head: power.
 function Parts.power(key: string): number
-	local material, mutation = Parts.parse(key)
+	local material = Parts.parse(key)
 	if not material then
 		return 0
 	end
-	local mult = if mutation then mutation.power else 1
-	return round2(Parts.basePower(material.chance) * share(material, "power") * mult)
+	return round2(Parts.basePower(material.chance) * share(material, "power"))
 end
 
 -- As a handle: the timing windows' multiplier (1 = no wider).
 function Parts.control(key: string): number
-	local material, mutation = Parts.parse(key)
+	local material = Parts.parse(key)
 	if not material then
 		return 1
 	end
-	local mult = if mutation then mutation.control else 1
-	local bonus = (Parts.baseControl(material.chance) - 1) * share(material, "control") * mult
+	local bonus = (Parts.baseControl(material.chance) - 1) * share(material, "control")
 	return math.min(Config.CONTROL_MAX, math.floor((1 + bonus) * 100 + 0.5) / 100)
 end
 
 -- As a socket: luck (1 = no bonus).
 function Parts.luck(key: string): number
-	local material = Parts.parse(key) -- a mutation leaves luck alone
+	local material = Parts.parse(key)
 	if not material then
 		return 1
 	end
@@ -167,19 +134,6 @@ function Parts.score(key: string, slot: Slot): number
 		return Parts.control(key)
 	end
 	return Parts.luck(key)
-end
-
--- The mutation (if any) a material breaks with, for a draw u in [0, 1):
--- each comes up with 1 in its chance.
-function Parts.rollMutation(u: number): MutationDef?
-	local acc = 0
-	for _, mutation in ROLL_ORDER do
-		acc += 1 / mutation.chance
-		if u < acc then
-			return mutation
-		end
-	end
-	return nil
 end
 
 -- The stash's keys that hold anything, best for `slot` first (or, with no

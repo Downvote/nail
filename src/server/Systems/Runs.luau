@@ -4,9 +4,8 @@
 -- "I struck at server time t" (and whether AUTO struck); the server bounds t
 -- by the player's latency, recomputes everything with the shared Run logic,
 -- puts each broken material in the player's stash (hammers are built from
--- it, Logic/Build), twice when Gilded comes up. Every random draw at the bench
--- comes from its seed (see Logic/Rng), which only the server picks; a
--- material's mutation is drawn apart from it (Drops).
+-- it, Logic/Build), twice when a Twin potion comes up. Every random draw at
+-- the bench comes from its seed (see Logic/Rng), which only the server picks.
 --
 -- A bench is held (Run.pause: the hammer and a boss stand still) while its
 -- player is out in the plaza, and carries on when they're back.
@@ -119,25 +118,16 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	local paid = false
 	for _, materialId in outcome.found do
 		local material = Config.MATERIAL_BY_ID[materialId]
-		local key, mutation = Drops.fromMaterial(player, materialId, boosts.mutagen)
+		local key = Drops.fromMaterial(player, materialId)
 		if key and material then
 			profile.coins += Market.pay(material.chance, boosts.coins)
 			paid = true
 		end
-		if key and mutation then
-			Net.event("Notice")
-				:FireClient(player, `{Parts.name(key)}! A mutated material, in your stash`)
-			PlayerData.pushProfile(player)
-		end
-		-- Gilded: sometimes the material comes twice
+		-- a Twin potion: sometimes the material comes twice
 		if key and Drops.doubles(session.stats.doubleFind) then
-			local again, mutated = Drops.again(player, materialId, boosts.mutagen)
+			local again = Drops.again(player, materialId)
 			if again and material then
 				profile.coins += Market.pay(material.chance, boosts.coins)
-			end
-			if again and mutated then
-				Net.event("Notice")
-					:FireClient(player, `{Parts.name(again)}! A mutated material, in your stash`)
 			end
 			PlayerData.pushProfile(player)
 		end

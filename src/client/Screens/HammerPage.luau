@@ -301,7 +301,7 @@ local function showSlots()
 		view.slab.Visible = key ~= nil
 		Kit.slab(view.slab, key, 1.65, true)
 		view.name.Text = if key then Parts.name(key) else "Empty"
-		view.name.TextColor3 = if key then Kit.nameColor(key) else MUTED
+		view.name.TextColor3 = if key then Kit.CREAM else MUTED
 		-- an empty slot works as the starter's part: say what that gives
 		local part = key or (Config.STARTER_BUILD :: any)[slot] :: string
 		local iconName, statName, _, value = Kit.stat(part, slot)

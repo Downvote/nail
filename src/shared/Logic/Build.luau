@@ -73,20 +73,20 @@ function Build.fromTemplate(templateId: string): BuildParts
 	return table.clone(Config.STARTER_BUILD)
 end
 
--- "Ruby Hammer", "Gilded Ruby Hammer"; a material's own hammer's name when
--- one plain material fills every slot.
+-- "Ruby Hammer"; a material's own hammer's name when one material fills
+-- every slot.
 function Build.name(parts: BuildParts): string
-	local head, mutation = Parts.parse(parts.head)
+	local head = Parts.parse(parts.head)
 	if not head then
 		return "Hammer"
 	end
-	if parts.head == parts.handle and parts.head == parts.socket and not mutation then
+	if parts.head == parts.handle and parts.head == parts.socket then
 		local own = Config.HAMMER_BY_ID[head.hammer]
 		if own then
 			return own.name
 		end
 	end
-	return if mutation then `{mutation.name} {head.name} Hammer` else `{head.name} Hammer`
+	return `{head.name} Hammer`
 end
 
 -- "Ruby head, Oak handle, Jade socket."
@@ -155,8 +155,7 @@ function Build.template(parts: BuildParts): HammerTemplate
 		handleColor = if handleLook then handleLook.handleColor else handle.color,
 		parts = table.clone(parts),
 		rank = math.max(1, (power / Config.HAMMER_POWER) ^ (1 / Config.HAMMER_POWER_EXP)),
-		-- the material's own rarity: a mutation widens the windows, it
-		-- doesn't make the handle any rarer to time against
+		-- the handle material's rarity, to time rarer nails against
 		handleRank = math.max(1, handle.chance),
 	}
 	cache[key] = deepFreeze(template)

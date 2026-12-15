@@ -157,7 +157,6 @@ return function(T)
 					"steady4",
 					"overdrive4",
 					"sledge5",
-					"mutagen3",
 				}
 			do
 				expect(Potions.drink(active, Config.POTION_BY_ID[id], NOW)).toBe(true)
@@ -169,7 +168,7 @@ return function(T)
 			expect(b.overdrive).toBe(2)
 			expect(b.sledge).toBe(1)
 			expect(b.steady).toBe(1)
-			expect(b.mutagen).toBe(Config.POTION_BY_ID.mutagen3.strength)
+			expect((b :: any).mutagen).toBe(nil)
 		end)
 	end)
 

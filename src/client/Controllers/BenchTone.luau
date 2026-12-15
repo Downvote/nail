@@ -9,8 +9,7 @@
 -- part of the basic hammer wearing a slab's look, with a ToneSlab one; a
 -- hammer mesh has a ToneHammer attribute (Client.HammerModel); the nail's
 -- head and shank have a ToneNail attribute (Client.Controllers.
--- StationRenderer). A mutated hammer part's ToneTint (a Color3) stays on
--- top of the dimming. Client.Controllers.CourtyardMesh sets Lighting's
+-- StationRenderer). Client.Controllers.CourtyardMesh sets Lighting's
 -- BenchGain attribute while its light is on.
 -- Menus draw in their own light (ViewportFrames, not the Workspace) and are
 -- left as they are; so are bosses.
@@ -30,9 +29,9 @@ local BenchTone = {}
 
 BenchTone.GAIN_ATTRIBUTE = "BenchGain"
 
--- each look worn in the world, how bright its paint is and its tint, and
--- its material's drift of colour
-type Entry = { brightEnd: number, tint: Color3, shift: MaterialLive.Shift?, phase: number }
+-- each look worn in the world, how bright its paint is, and its material's
+-- drift of colour
+type Entry = { brightEnd: number, shift: MaterialLive.Shift?, phase: number }
 local tracked: { [SurfaceAppearance]: Entry } = setmetatable({} :: any, { __mode = "k" })
 -- the looks whose colour drifts
 local shifting: { [SurfaceAppearance]: Entry } = {}
@@ -45,13 +44,12 @@ end
 
 local function shade(look: SurfaceAppearance, entry: Entry)
 	local c = Tone.color(Tone.dim(gain(), entry.brightEnd))
-	local t = entry.tint
 	local r, g, b = 1, 1, 1
 	local shift = entry.shift
 	if shift then
 		r, g, b = MaterialLive.tint(shift, os.clock(), entry.phase)
 	end
-	look.Color = Color3.new(c.R * t.R * r, c.G * t.G * g, c.B * t.B * b)
+	look.Color = Color3.new(c.R * r, c.G * g, c.B * b)
 end
 
 local function consider(inst: Instance)
@@ -76,10 +74,8 @@ local function consider(inst: Instance)
 	else
 		return
 	end
-	local tint = part:GetAttribute("ToneTint")
 	local entry: Entry = {
 		brightEnd = brightEnd,
-		tint = if typeof(tint) == "Color3" then tint else Color3.new(1, 1, 1),
 		shift = live and live.shift,
 		phase = if type(slab) == "string" then MaterialLive.phase(slab) else 0,
 	}

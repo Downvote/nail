@@ -4648,6 +4648,42 @@ Materials, Market and Potions.
   specialists change specialty, and their stats change with it. Nothing
   needs migrating.
 
+### Mutations removed; the 1% Blessing back to x1.5
+
+> "Remove mutations as well. You can put back the x1.5 luck blessing"
+
+- **Mutations are gone.** A broken material always goes into the stash as
+  itself. Removed:
+  - the mutation list (Polished, Tempered, Balanced, Charmed, Runed,
+    Gilded, Prismatic, Celestial…) and its roll;
+  - `material:mutation` stash keys;
+  - the "A mutated material" notice;
+  - the tint and sparkles on mutated hammer parts, and the tint plumbing
+    in BenchTone and LiveLook;
+  - the coloured names on cards and titles (names are cream on cards,
+    and their rarity's colour as titles);
+  - the `/mutated` QA command.
+  A part's stats and rarity are now its material's alone.
+- **The Mutagen potion is gone too.** It only made mutations likelier. It
+  was removed from the potion kinds, the market and packs (both draw from
+  the kinds), and the boosts.
+- *call*: its Daily Wheel slice (7%) is now a **Legendary Control** potion
+  (x1.4 control, 8 min), a strong potion that wasn't on the wheel yet.
+- **Saves (profile v12):**
+  - A mutated part becomes its plain material, and its count is added to
+    that material's: 2 Oak and 3 Gilded Oak make 5 Oak.
+  - The hammer's slots and the found list follow the same rule.
+  - *call*: held Mutagen potions become Luck potions of the same tier, one
+    for one. A Mutagen that was working becomes one held Luck potion of
+    its tier.
+  - Checked by running the migration step on a sample old save.
+- **The 1% Blessing is x1.5 final luck for a day again.** The 6% one is
+  back to x1.25 for 2 h, so the 1% prize is still the stronger one. This
+  supersedes the x1.2 / x1.1 values in "A daily wheel" above. The first
+  spin's rigged prize is this x1.5 Blessing.
+- Earlier sections that describe mutations, Mutagen, mutated parts'
+  looks, or Runed and Charmed are superseded by this one.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -4959,3 +4995,9 @@ Materials, Market and Potions.
   - the Hammer page's re-centred stat rows;
   - the Materials card's description text;
   - an existing save whose parts were ability specialists.
+- Removing mutations has been checked by the specs, offline renders and a
+  run of the save migration on a sample. Not tried in Studio:
+  - loading a real save with mutated parts or Mutagen potions;
+  - a market rotation that was offering Mutagen when the update lands
+    (that rotation's offers shift, and its bought counts may land on
+    another slot's potion until the next rotation).

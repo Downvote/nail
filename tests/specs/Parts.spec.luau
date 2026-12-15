@@ -38,26 +38,20 @@ return function(T)
 	end)
 
 	describe("stash keys", function()
-		it("name a material, or a material and its mutation", function()
-			local oak, none = Parts.parse("oak")
-			expect(oak.id).toBe("oak")
-			expect(none).toBe(nil)
-			local gilded, mutation = Parts.parse("oak:gilded")
-			expect(gilded.id).toBe("oak")
-			expect(mutation.id).toBe("gilded")
-			expect(Parts.key("oak", "gilded")).toBe("oak:gilded")
-			expect(Parts.key("oak")).toBe("oak")
-			expect(Parts.name("oak:gilded")).toBe("Gilded Oak")
+		it("name a material", function()
+			local oak = Parts.parse("oak")
+			expect(oak and oak.id).toBe("oak")
+			expect(Parts.name("oak")).toBe("Oak")
 		end)
 
 		it("reject anything else", function()
 			for _, bad in
 				{
 					"nope",
+					"oak:gilded",
 					"oak:nope",
 					"oak:",
 					":gilded",
-					"oak:gilded:x",
 					"",
 					5,
 					nil,
@@ -69,11 +63,8 @@ return function(T)
 			end
 		end)
 
-		it("make a mutated part rarer by its mutation's chance", function()
+		it("are as rare as their material", function()
 			expect(Parts.chance("oak")).toBe(Config.MATERIAL_BY_ID.oak.chance)
-			expect(Parts.chance("oak:gilded")).toBe(
-				Config.MATERIAL_BY_ID.oak.chance * Config.MUTATION_BY_ID.gilded.chance
-			)
 		end)
 	end)
 
@@ -186,7 +177,7 @@ return function(T)
 
 	describe("the socket", function()
 		it("is worth its luck alone", function()
-			for _, key in { "birch", "oak", "nebula", "gold", "iron:runed", "jade:celestial" } do
+			for _, key in { "birch", "oak", "nebula", "gold", "iron", "jade" } do
 				expect(Parts.score(key, "socket")).toBe(Parts.luck(key))
 			end
 		end)
@@ -198,50 +189,16 @@ return function(T)
 	end)
 
 	describe("mutations", function()
-		it("multiply the part's stats", function()
-			local base, tempered = Parts.power("iron"), Parts.power("iron:tempered")
-			expect(tempered / base).toBeNear(Config.MUTATION_BY_ID.tempered.power, 0.05)
-			-- no mutation touches luck
-			for _, mutation in Config.MUTATIONS do
-				expect(Parts.luck(`nebula:{mutation.id}`)).toBe(Parts.luck("nebula"))
-			end
-			expect(Parts.power("iron:charmed")).toBeGreaterThan(base)
-			-- Runed, once the ability mutation, now works like Charmed
-			expect(Parts.power("iron:runed")).toBeGreaterThan(base)
-			expect(Parts.control("bamboo:runed")).toBeGreaterThan(Parts.control("bamboo"))
-			expect(Parts.control("bamboo:balanced")).toBeGreaterThan(Parts.control("bamboo"))
-			expect(Parts.control("bamboo:tempered")).toBe(Parts.control("bamboo"))
-			expect(Parts.control("nebula:celestial")).toBe(Config.CONTROL_MAX)
-		end)
-
-		it("each come up about 1 in its chance, the rest of the time none", function()
-			local n = 1000000
-			local hits: { [string]: number } = {}
-			local none = 0
-			for i = 1, n do
-				local m = Parts.rollMutation((i - 0.5) / n)
-				if m then
-					hits[m.id] = (hits[m.id] or 0) + 1
-				else
-					none += 1
-				end
-			end
-			local expectedNone = 1
-			for _, mutation in Config.MUTATIONS do
-				expect((hits[mutation.id] or 0) / n).toBeNear(1 / mutation.chance, 0.0002)
-				expectedNone -= 1 / mutation.chance
-			end
-			expect(none / n).toBeNear(expectedNone, 0.0002)
-			expect(expectedNone).toBeGreaterThan(0.8)
-		end)
-
-		it("have unique ids and readable colours", function()
-			local seen = {}
-			for _, mutation in Config.MUTATIONS do
-				expect(seen[mutation.id]).toBe(nil)
-				seen[mutation.id] = true
-				expect(string.match(mutation.color, "^#%x%x%x%x%x%x$") ~= nil).toBe(true)
-				expect(string.match(mutation.id, "^[%w_]+$") ~= nil).toBe(true)
+		it("are gone: no mutated parts and nothing to roll them", function()
+			expect((Config :: any).MUTATIONS).toBe(nil)
+			expect((Config :: any).MUTATION_BY_ID).toBe(nil)
+			expect((Parts :: any).rollMutation).toBe(nil)
+			expect((Parts :: any).key).toBe(nil)
+			expect(Parts.valid("iron:tempered")).toBe(false)
+			-- nor a Mutagen potion to make them likelier
+			expect(Config.POTION_KIND_BY_ID.mutagen).toBe(nil)
+			for _, segment in Config.WHEEL.segments do
+				expect(string.match(segment.potion, "^mutagen") == nil).toBe(true)
 			end
 		end)
 	end)
@@ -250,13 +207,14 @@ return function(T)
 		it("puts the best for a slot first, and skips empty and unknown keys", function()
 			local stash = { oak = 2, iron = 1, ["iron:tempered"] = 1, gold = 3, nope = 4, ruby = 0 }
 			local heads = Parts.sorted(stash, "head")
-			expect(heads[1]).toBe("iron:tempered")
-			expect(heads[2]).toBe("gold")
-			expect(#heads).toBe(4)
+			expect(#heads).toBe(3)
+			for i = 2, #heads do
+				expect(Parts.power(heads[i - 1]) >= Parts.power(heads[i])).toBe(true)
+			end
 			local sockets = Parts.sorted(stash, "socket")
 			expect(sockets[1]).toBe("gold")
 			local rarest = Parts.sorted(stash)
-			expect(rarest[1]).toBe("iron:tempered")
+			expect(rarest[1]).toBe("gold")
 		end)
 	end)
 end

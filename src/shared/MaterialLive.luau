@@ -750,10 +750,9 @@ for _, m in Config.MATERIALS do
 end
 MaterialLive.BY_ID = BY_ID
 
--- A material's life, or nil for one that stays as painted. A part key's
--- mutation ("ruby+gilded") is left off.
+-- A material's life, or nil for one that stays as painted.
 function MaterialLive.get(materialId: string): Live?
-	return BY_ID[string.match(materialId, "^([^+]+)") or materialId]
+	return BY_ID[materialId]
 end
 
 ---------------------------------------------------------------------------

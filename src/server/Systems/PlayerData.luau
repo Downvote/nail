@@ -298,6 +298,60 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.wheel = { day = 0, used = 0, spins = 0 }
 		return raw
 	end,
+	-- v12: mutations are gone. A mutated part becomes its plain material:
+	-- stash counts are added together, and the hammer's slots and the found
+	-- list follow. Mutagen potions become Luck potions of the same tier,
+	-- held ones one for one and a working one as one held.
+	[11] = function(raw)
+		local function plain(key: any): any
+			if type(key) == "string" then
+				return string.match(key, "^([%w_]+):[%w_]+$") or key
+			end
+			return key
+		end
+		if type(raw.materials) == "table" then
+			local stash: { [string]: number } = {}
+			for key, count in raw.materials do
+				if type(key) == "string" and type(count) == "number" and count == count then
+					local id = plain(key)
+					stash[id] = (stash[id] or 0) + count
+				end
+			end
+			raw.materials = stash
+		end
+		if type(raw.hammer) == "table" then
+			for _, slot in Parts.SLOTS do
+				raw.hammer[slot] = plain(raw.hammer[slot])
+			end
+		end
+		if type(raw.found) == "table" then
+			local found: { [any]: any } = {}
+			for key, on in raw.found do
+				found[plain(key)] = on
+			end
+			raw.found = found
+		end
+		local potions: { [string]: number } = {}
+		if type(raw.potions) == "table" then
+			for id, count in raw.potions do
+				if type(id) == "string" and type(count) == "number" and count == count then
+					local tier = string.match(id, "^mutagen(%d)$")
+					local into = if tier then `luck{tier}` else id
+					potions[into] = (potions[into] or 0) + count
+				end
+			end
+		end
+		if type(raw.active) == "table" then
+			local working = raw.active.mutagen
+			if type(working) == "table" and type(working.tier) == "number" then
+				local into = `luck{math.floor(working.tier)}`
+				potions[into] = (potions[into] or 0) + 1
+			end
+			raw.active.mutagen = nil
+		end
+		raw.potions = potions
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
@@ -388,7 +442,7 @@ local function sanitize(raw: any): Profile
 		end
 	end
 
-	-- the stash: real parts only (a material, mutated or not), whole
+	-- the stash: real parts only (known materials), whole
 	-- positive counts; every part held counts as found
 	if type(raw.materials) == "table" then
 		for key, count in raw.materials do

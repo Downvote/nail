@@ -150,7 +150,6 @@ local FIELD: { [string]: string } = {
 	control = "control",
 	midas = "coins",
 	haste = "haste",
-	mutagen = "mutagen",
 	twin = "twin",
 	steady = "steady",
 	overdrive = "overdrive",
@@ -167,7 +166,6 @@ function Potions.none(): Boosts
 		control = 1,
 		coins = 1,
 		haste = 1,
-		mutagen = 1,
 		twin = 0,
 		steady = 0,
 		overdrive = 1,
@@ -286,8 +284,6 @@ function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): st
 		return `{times(s)} coins from every break for {time}.`
 	elseif kind == "haste" then
 		return `The hammer swings {times(s)} as fast for {time}.`
-	elseif kind == "mutagen" then
-		return `Mutations {times(s)} as likely for {time}.`
 	elseif kind == "twin" then
 		return `A {math.floor(s * 100 + 0.5)}% chance each find comes twice, for {time}.`
 	elseif kind == "steady" then
@@ -333,8 +329,6 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 		what = `x{s} coins`
 	elseif kind == "haste" then
 		what = `x{s} swing speed`
-	elseif kind == "mutagen" then
-		what = `x{s} mutations`
 	elseif kind == "twin" then
 		what = `{math.floor(s * 100 + 0.5)}% twin finds`
 	elseif kind == "steady" then

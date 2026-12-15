@@ -66,7 +66,6 @@ type Entry = {
 	speed: number, -- and how fast it slides, studs per second
 	clear: number, -- the least Transparency it keeps (0: opaque)
 	look: SurfaceAppearance?, -- drifting colour (menus only)
-	tint: Color3, -- a mutation's tint under it
 	gui: GuiObject?, -- the menu's ViewportFrame
 	resting: boolean, -- last drawn unseen: nothing to write until it shows
 }
@@ -239,8 +238,7 @@ local function stepAll()
 		local look = e.look
 		if shift and look then
 			local r, g, b = MaterialLive.tint(shift, t, e.phase)
-			local tint = e.tint
-			look.Color = Color3.new(r * tint.R, g * tint.G, b * tint.B)
+			look.Color = Color3.new(r, g, b)
 		end
 	end
 end
@@ -293,7 +291,6 @@ function LiveLook.track(
 		speed = 0,
 		clear = 0,
 		look = nil,
-		tint = Color3.new(1, 1, 1),
 		gui = gui,
 		resting = false,
 	}
@@ -393,10 +390,6 @@ function LiveLook.track(
 			look.Color = look.Color
 		end) then
 			e.look = look
-		end
-		local tint = part:GetAttribute("ToneTint")
-		if typeof(tint) == "Color3" then
-			e.tint = tint
 		end
 	end
 

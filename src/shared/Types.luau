@@ -23,17 +23,6 @@ export type Specialty = "power" | "control" | "luck" | "all"
 -- (luck).
 export type Slot = "head" | "handle" | "socket"
 
--- A mutation a material can come with when it breaks (Logic/Parts): it
--- multiplies that part's stats in whichever slot it goes.
-export type MutationDef = {
-	id: string,
-	name: string,
-	chance: number, -- 1 in chance per material broken
-	color: string, -- hex: its tint and sparkles
-	power: number,
-	control: number,
-}
-
 -- What a run plays with: the hammer's stats, its power folded in, and the
 -- potions working.
 export type RunStats = {
@@ -119,8 +108,7 @@ export type HammerTemplate = {
 	handleRank: number?,
 }
 
--- A built hammer's parts, each a stash key: a material id, or
--- "<material>:<mutation>" for a mutated one (Logic/Parts).
+-- A built hammer's parts, each a stash key: a material id (Logic/Parts).
 export type BuildParts = {
 	head: string,
 	handle: string,
@@ -151,7 +139,7 @@ export type Profile = {
 	rarest: number, -- the rarest material broken, as its chance
 	totalNails: number, -- nails driven home, ever
 	totalDepth: number, -- mm driven, ever
-	found: { [string]: boolean }, -- every stash key ever held (material, or material:mutation)
+	found: { [string]: boolean }, -- every stash key (material id) ever held
 	broken: { [string]: number }, -- material id -> times broken
 	materials: { [string]: number }, -- stash key -> copies in the stash (the hammer's parts are not in it)
 	coins: number,
@@ -214,7 +202,6 @@ export type Boosts = {
 	control: number,
 	coins: number,
 	haste: number,
-	mutagen: number,
 	twin: number,
 	steady: number,
 	overdrive: number,

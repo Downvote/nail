@@ -112,20 +112,6 @@ function Kit.rarityText(key: string): Color3
 	return Forge.rarityText(Kit.rarity(key))
 end
 
--- A part's name colour on a card: cream, or a mutation's own colour.
-function Kit.nameColor(key: string): Color3
-	local _, mutation = Parts.parse(key)
-	return if mutation then Color3.fromHex(mutation.color):Lerp(Kit.CREAM, 0.25) else Kit.CREAM
-end
-
--- A part's name colour as a title: its mutation's colour, else its rarity's.
-function Kit.titleColor(key: string): Color3
-	local _, mutation = Parts.parse(key)
-	return if mutation
-		then Color3.fromHex(mutation.color):Lerp(Kit.CREAM, 0.15)
-		else Kit.rarityText(key)
-end
-
 -- A colour as rich text wants it.
 function Kit.hex(color: Color3): string
 	return "#" .. color:ToHex()

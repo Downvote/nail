@@ -138,7 +138,7 @@ local function fillCard(card: Kit.Card, key: string)
 	local spare = free(key)
 	card.count.Text = `×{Format.number(math.max(0, spare))}`
 	card.name.Text = Parts.name(key)
-	card.name.TextColor3 = Kit.titleColor(key)
+	card.name.TextColor3 = Kit.rarityText(key)
 	local _, statName, value = Kit.stat(key, slot)
 	card.stat.Text = `{statName} {value}`
 	local picked = key == focused
@@ -321,7 +321,7 @@ function Picker.show()
 	end
 	local tone = Kit.rarityText(key)
 	refs.name.Text = Parts.name(key)
-	refs.name.TextColor3 = Kit.titleColor(key)
+	refs.name.TextColor3 = Kit.rarityText(key)
 	refs.rarity.Text = `{Kit.rarity(key)} · {Format.chance(Parts.chance(key))}`
 	refs.rarity.TextColor3 = tone
 	refs.glow.BackgroundColor3 = tone

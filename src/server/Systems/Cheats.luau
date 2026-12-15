@@ -11,11 +11,9 @@
 --                            serpent, dragon, titan)
 --   /material ruby           make the current nail ruby (a material id)
 --   /hammer ruby oak jade    give your hammer those parts outright (head,
---                            handle, socket: stash keys like oak:gilded;
---                            the head's material for any left out)
+--                            handle, socket: material ids; the head's
+--                            material for any left out)
 --   /materials 20            add 20 of every material to the stash
---   /mutated 2               add 2 of oak, iron, gold, ruby and nebula in
---                            every mutation
 --   /coins 50000             add coins
 --   /potion luck3 2          add potions (a potion id: kind and tier,
 --                            luck1..luck6; "all" for one of every potion)
@@ -35,7 +33,6 @@ local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
-local Parts = require(ReplicatedStorage.Shared.Logic.Parts)
 
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
@@ -120,25 +117,6 @@ local COMMANDS: { [string]: Handler } = {
 		end
 		PlayerData.pushProfile(player)
 		notice(player, `Added {count} of every material`)
-	end,
-
-	-- /mutated [n]: n of a few materials in every mutation
-	mutated = function(player, args)
-		local profile = PlayerData.get(player)
-		local count = tonumber(args[1]) or 1
-		if not profile or count ~= count then
-			return
-		end
-		count = math.clamp(math.floor(count), 1, 1000)
-		for _, id in { "oak", "iron", "gold", "ruby", "nebula" } do
-			for _, mutation in Config.MUTATIONS do
-				local key = Parts.key(id, mutation.id)
-				profile.materials[key] = (profile.materials[key] or 0) + count
-				profile.found[key] = true
-			end
-		end
-		PlayerData.pushProfile(player)
-		notice(player, `Added {count} of oak, iron, gold, ruby and nebula in every mutation`)
 	end,
 
 	material = function(player, args)
