@@ -51,7 +51,17 @@ DEFAULTS = {
     # its light pools painted in, the same three in every gem, and the
     # strongest colours neon; now calmed less, no pools, and no stronger
     # than max_chroma (Lab chroma)
-    "calm": 0.35,  # how far its light goes toward the soft copy (BODY)
+    # "Why are there still blotches on the emerald and other hammers?": the
+    # plain top's broad light and dark (marble's slabs, rose quartz's
+    # pockets, sea glass's band), stretched to the full range and through the
+    # gradient map, read as blotches; only this share of what is broader than
+    # broad_size is kept (EVEN)
+    # (0.45 still left them; 0.25 leaves one even colour with its grain)
+    "broad": 0.25,
+    "broad_size": 0.03,  # of the top's width
+    # how far its light goes toward the soft copy (BODY): 0.35 until the
+    # blotches went, now 0.15 so the grain an overlay lays on still shows
+    "calm": 0.15,
     "soft": 0.06,  # the soft copy's blur, as a share of the top's width
     "pools": 0,  # round pools of light inside it
     "max_chroma": 58.0,
@@ -207,6 +217,11 @@ def transform(mid: str, source: str, colour: str | None = None, second: str | No
         t, h = mix(t, h, tb, hb, how, seed)
         t = np.clip(t, 0, 1)
     H, W = t.shape
+    # EVEN: only a share of its broad light and dark kept (the rest of it is
+    # the grain, kept whole)
+    if g["broad"] < 1.0:
+        lo = cv2.GaussianBlur(t, (0, 0), g["broad_size"] * W)
+        t = float(lo.mean()) + g["broad"] * (lo - float(lo.mean())) + (t - lo)
     # BODY: calmed toward a soft copy, with round pools of light
     soft = cv2.GaussianBlur(t, (0, 0), g["soft"] * W)
     t = t + (soft - t) * g["calm"]

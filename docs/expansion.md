@@ -4072,6 +4072,35 @@ Remake changes:
   strength iron's rust showed as orange specks on steel, silver and gold.
 - *call*: 0.6, not 0.8. At 0.8 it read as pitted.
 
+> "Are you sure you using the overlayed textures on the hammer renders?"
+
+- Checked: yes. A hammer render reads the painted slab maps
+  (`assets/maps/slabs`), and their grain was matched against the top made
+  with and without the overlay (correlation of the fine detail):
+  - emerald 0.88 with, 0.71 without;
+  - quartz 0.92 with, 0.79 without;
+  - obsidian 0.79 with, 0.34 without;
+  - lapis 0.63 with, 0.49 without.
+- The overlay is hard to see on a gem because it only adds grain finer
+  than 3% of the top, and the gem's calm step took a third of that grain
+  away again (see below).
+
+> "Why are there still blotches on the emerald and other hammers?"
+
+- Cause: the plain top a gem is made from, not its overlay. Emerald is
+  made from marble (big light and dark slabs), quartz and opal from rose
+  quartz (dark pockets), flame crystal from sea glass (a dark band). The
+  gem step stretches that top's light to the full range, and its calm
+  step blurred only the fine detail away, keeping the broad patches. The
+  gradient map (deep and dark to pale) then made each patch a blotch.
+- Fix (`gems.DEFAULTS`, EVEN in `gems.transform`): only 0.25 of a gem's
+  light and dark broader than 3% of the top is kept; its grain is kept
+  whole. Calm is 0.15 (was 0.35), so the overlay's grain still shows.
+- *call*: 0.25. At 0.45 the patches still showed. Opal keeps its colour
+  play (broad pink to blue), which is hue, not light and dark.
+- *call*: every gem (216), the ruby pilot too. The 117 gems painted
+  before this were queued again in the fifth hundred.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
