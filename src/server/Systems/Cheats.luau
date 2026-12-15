@@ -174,7 +174,7 @@ local COMMANDS: { [string]: Handler } = {
 		local profile = PlayerData.get(player)
 		local id = args[1] or ""
 		if not profile or not Config.PASS_BY_ID[id] then
-			notice(player, "Passes: money, luck, brew, stock, vip")
+			notice(player, "Passes: money, brew, stock, vip")
 			return
 		end
 		profile.passes[id] = if profile.passes[id] then nil else true

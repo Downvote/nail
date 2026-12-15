@@ -5098,6 +5098,26 @@ Bough | ✦ 1 in 2,670").
 - The letters keep their dark outline: it is the text's edge, not a
   border.
 
+### Lucky Forge removed; VIP gives x1.2 luck
+
+Request: "remove lucky forge, make vip give x1.2 luck".
+
+- The Lucky Forge game pass (x1.5 luck, R$ 299) is gone from
+  `Config.PASSES`, the Robux Shop and the `pass` Studio command;
+  `Config.PASS_LUCK` is gone too. Four passes are left: 2x Money, Long
+  Brews, Big Market and VIP.
+- VIP now multiplies final luck by 1.2 (`Config.PASS_VIP_LUCK`, in
+  `Potions.boosts`) as well as giving two Daily Wheel spins a day. Its
+  description reads "x1.2 luck on every nail and two Daily Wheel spins a
+  day", and the Daily Wheel's VIP card "x1.2 luck, 2 spins a day".
+- A save that held the Lucky Forge flag loses it when it loads (unknown
+  passes are dropped). No one could have bought it outside Studio: every
+  pass's id is still 0.
+- All luck together now reaches x7.2 with VIP (x2 Luck Potion, x2
+  Elixir, x1.5 Blessing, x1.2 VIP).
+- A spec checks that there is no Lucky Forge, that the old flag gives
+  nothing and that VIP gives x1.2.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5448,3 +5468,5 @@ Bough | ✦ 1 in 2,670").
   only. Not yet seen: whether any of Roblox's own buttons share the top
   right corner with the coins on some device, and the pills against a
   phone's notch or home bar.
+- VIP's x1.2 luck is checked by the specs only; buying VIP in Studio and
+  seeing the luck pill change is untested.

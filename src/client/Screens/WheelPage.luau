@@ -355,7 +355,9 @@ local function fillSide()
 	refs.setSpin(ready)
 	local vip = profile.passes.vip == true
 	refs.vipBuy.Visible = not vip
-	refs.vipText.Text = if vip then "Yours: 2 spins every day" else "2 spins every day"
+	refs.vipText.Text = if vip
+		then "Yours: x1.2 luck, 2 spins a day"
+		else "x1.2 luck, 2 spins a day"
 end
 
 local function onSpin()

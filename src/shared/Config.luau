@@ -9942,14 +9942,6 @@ Config.PASSES = {
 		robux = 199,
 	},
 	{
-		id = "luck",
-		name = "Lucky Forge",
-		description = "x1.5 luck on every nail, for good.",
-		icon = "clover",
-		gamePassId = 0,
-		robux = 299,
-	},
-	{
 		id = "brew",
 		name = "Long Brews",
 		description = "Every potion lasts half as long again.",
@@ -9968,14 +9960,16 @@ Config.PASSES = {
 	{
 		id = "vip",
 		name = "VIP",
-		description = "Two Daily Wheel spins every day.",
+		description = "x1.2 luck on every nail and two Daily Wheel spins a day.",
 		icon = "crown",
 		gamePassId = 0,
 		robux = 299,
 	},
 } :: { Types.PassDef }
 Config.PASS_MONEY = 2 -- coins times this with the 2x Money pass
-Config.PASS_LUCK = 1.5
+-- final luck times this with VIP (request: "remove lucky forge, make vip
+-- give x1.2 luck"; the Lucky Forge pass, x1.5, is gone)
+Config.PASS_VIP_LUCK = 1.2
 Config.PASS_BREW = 1.5 -- potions' minutes times this
 Config.PASS_STOCK = 2
 

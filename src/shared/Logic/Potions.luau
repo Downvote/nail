@@ -197,8 +197,8 @@ function Potions.boosts(
 		if passes.money then
 			boosts.coins *= Config.PASS_MONEY
 		end
-		if passes.luck then
-			boosts.luck *= Config.PASS_LUCK
+		if passes.vip then
+			boosts.luck *= Config.PASS_VIP_LUCK
 		end
 	end
 	return boosts

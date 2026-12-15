@@ -142,7 +142,7 @@ local PROMPT_TIMEOUT = 120
 -- otherwise the credit waits for the next).
 local function after(player: Player, kind: Kind, id: string)
 	if kind == "pass" then
-		Runs.refresh(player) -- Lucky Forge changes the bench's luck
+		Runs.refresh(player) -- VIP changes the bench's luck
 		notice(player, `{Config.PASS_BY_ID[id].name} is yours`)
 	elseif kind == "pack" then
 		local def = Config.PACK_PRODUCT_BY_ID[id]

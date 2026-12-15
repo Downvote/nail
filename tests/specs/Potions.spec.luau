@@ -34,6 +34,17 @@ return function(T)
 			end
 		end)
 
+		it(
+			"has no Lucky Forge; VIP gives x1.2 luck (request: remove lucky forge, vip x1.2)",
+			function()
+				expect(Config.PASS_BY_ID.luck).toBe(nil)
+				expect(#Config.PASSES).toBe(4)
+				expect(Potions.boosts(nil, 0, { luck = true }).luck).toBe(1)
+				expect(Potions.boosts(nil, 0, { vip = true }).luck).toBeNear(1.2)
+				expect(Potions.boosts(nil, 0, {}).luck).toBe(1)
+			end
+		)
+
 		it("keeps the unusual kinds for the higher tiers", function()
 			local first: { [string]: number } = {}
 			for _, potion in Config.POTIONS do
@@ -170,8 +181,8 @@ return function(T)
 			do
 				expect(Potions.drink(active, Config.POTION_BY_ID[id], NOW)).toBe(true)
 			end
-			local b = Potions.boosts(active, NOW + 1, { money = true, luck = true })
-			expect(b.luck).toBeNear(Config.POTION_BY_ID.luck3.strength * Config.PASS_LUCK)
+			local b = Potions.boosts(active, NOW + 1, { money = true, vip = true })
+			expect(b.luck).toBeNear(Config.POTION_BY_ID.luck3.strength * Config.PASS_VIP_LUCK)
 			expect(b.coins).toBeNear(Config.POTION_BY_ID.midas3.strength * Config.PASS_MONEY)
 			expect(b.power).toBe(Config.POTION_BY_ID.power2.strength)
 			expect(b.overdrive).toBe(2)
