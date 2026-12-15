@@ -4981,6 +4981,30 @@ to the nerf, the previous luck was more balanced".
   `HAMMER_LUCK_SLOW` and `Config.hammerLuckNails` are gone, and the
   Parts spec is back to "takes longer to climb the rarer the hammer".
 
+### The storm effect removed
+
+Request: "also, remove the storm effect from all materials that have it".
+
+- The storm glow (a dim blue hum with, now and then, a flash eased in and
+  out) is gone from all 21 materials that had it: fulgurite, thunderegg,
+  stormstone, thunderstone, lightning, balllightning, stormore,
+  stormrock, lightningore, thunderoak, tempestglass, thunderorb,
+  pulsarpine, ionstorm, pulsar, magnetar, spiritspark, boltforgediron,
+  primalspark, eyeofthestorm and bottledlightning.
+- `MaterialLive`'s storm group now claims those materials for no glow at
+  all, so none of them picks up another group's glow or a family glow
+  instead. The "storm" pulse, its flash maths (`MaterialLive.flash`,
+  `FLASH_RATE`, `FLASH_PEAK`) and `LiveLook`'s every-frame storm drawing
+  are gone.
+- *call* Only the glow goes; the rest of their life stays, as do their
+  painted slabs. Soft drifting clouds stay on stormstone, stormrock,
+  tempestglass and spiritspark; drifting specks on pulsar and pulsarpine;
+  colour drift on thunderorb, pulsarpine, ionstorm, pulsar, magnetar,
+  spiritspark, boltforgediron, primalspark, eyeofthestorm and
+  bottledlightning; see-through on tempestglass and spiritspark. The
+  other eight (fulgurite, thunderegg, thunderstone, lightning,
+  balllightning, stormore, lightningore, thunderoak) are now plain.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5317,8 +5341,6 @@ to the nerf, the previous luck was more balanced".
   is undone. The second (the plank's top detail off under see-through
   slabs) is untested in Studio. It is based on the user's screenshot,
   which shows that detail through the slab.
-- The eased storm flashes are untested in Studio: the timings are by
-  reasoning, not by eye in game.
 - The docked sidebar, its hover and the coins and buffs on the soft dark
   box are untested in Studio: checked by the offline UI renderer only,
   which jumps every tween to its end and draws no blur.

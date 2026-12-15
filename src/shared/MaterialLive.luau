@@ -1,6 +1,6 @@
 --!strict
 -- Materials that live: a slow drift of colour over opal and aurora, a faint
--- glow off fire, holy, storm, spirit and star materials, soft clouds, blobs
+-- glow off fire, holy, spirit and star materials, soft clouds, blobs
 -- or specks drifting across water, lava and the night sky, and see-through
 -- gems, ice and ghosts. Request: "Have materials have shifting colors, faint
 -- glows, effects, animated textures, is translucent, etc. Make as many as
@@ -22,9 +22,8 @@ local MaterialLive = {}
 -- tints them; tools/textures/make_textures.py draws them).
 export type Drift = "LiveCloud" | "LiveBlobs" | "LiveSpecks"
 
--- How a glow moves: a slow breath, a flame's soft flutter, or a storm's dim
--- hum with now and then a flash, eased in and out.
-export type Pulse = "breathe" | "flame" | "storm"
+-- How a glow moves: a slow breath or a flame's soft flutter.
+export type Pulse = "breathe" | "flame"
 
 export type Shift = {
 	colors: { string }, -- hex tints it drifts through, round and round
@@ -228,7 +227,10 @@ local BREATH_FROM = 100000 -- Mythic and rarer
 -- what's round it), never in streaks. Colour from the material's accent
 -- where it is light enough to read as light, else the group's.
 ---------------------------------------------------------------------------
-type GlowGroup = { words: { string }, color: string, strength: number, pulse: Pulse }
+-- A group with no glow (`glow` false) keeps its materials from glowing at
+-- all, even where a later group or their family would light them.
+type GlowGroup =
+	{ words: { string }, color: string, strength: number, pulse: Pulse, glow: boolean? }
 
 local GLOWS: { GlowGroup } = {
 	{
@@ -294,9 +296,13 @@ local GLOWS: { GlowGroup } = {
 			"bolt",
 			"fulgurite",
 		},
+		-- storm and lightning materials: no glow. They had a dim hum with
+		-- now and then a flash ("remove the storm effect from all
+		-- materials that have it").
 		color = "#A8D8FF",
-		strength = 0.65,
-		pulse = "storm",
+		strength = 0,
+		pulse = "breathe",
+		glow = false,
 	},
 	{
 		words = {
@@ -679,6 +685,9 @@ local function glowOf(m: Types.MaterialDef, r: number): Glow?
 	local period = 3 + 3 * MaterialLive.phase(m.id .. "~glow")
 	for _, group in GLOWS do
 		if has(m.id, group.words) then
+			if group.glow == false then
+				return nil
+			end
 			return {
 				color = glowColor(m, group.color),
 				strength = group.strength * scale,
@@ -800,48 +809,6 @@ function MaterialLive.tint(shift: Shift, t: number, phase: number): (number, num
 	return 1 + (r - 1) * d, 1 + (g - 1) * d, 1 + (b - 1) * d
 end
 
--- A fixed pseudo-random 0..1 for an integer step and a phase.
-local function hash(n: number, phase: number): number
-	local v = math.sin(n * 12.9898 + phase * 78.233) * 43758.5453
-	return v - math.floor(v)
-end
-
--- A storm's flash (request: "make storm/lightning flashes ease into the
--- flash and then ease out instead of just flashing"): it eases up to full
--- over FLASH_RISE seconds, holds FLASH_HOLD, then eases back down over
--- FLASH_FALL. FLASH_RATE times a second a flash may start, one time in
--- 1 / FLASH_CHANCE.
-local FLASH_RISE = 0.15
-local FLASH_HOLD = 0.05
-local FLASH_FALL = 0.45
-local FLASH_CHANCE = 0.06
-MaterialLive.FLASH_RATE = 6
--- seconds from a flash's start to the middle of its brightest moment
-MaterialLive.FLASH_PEAK = FLASH_RISE + FLASH_HOLD / 2
-
--- How lit a storm's flash is `u` seconds after it started, 0..1: an
--- ease-in-out up, a moment at full, an ease-in-out down.
-function MaterialLive.flash(u: number): number
-	if u <= 0 then
-		return 0
-	end
-	if u < FLASH_RISE then
-		return 0.5 - 0.5 * math.cos(math.pi * u / FLASH_RISE)
-	end
-	u -= FLASH_RISE
-	if u <= FLASH_HOLD then
-		return 1
-	end
-	u -= FLASH_HOLD
-	if u < FLASH_FALL then
-		return 0.5 + 0.5 * math.cos(math.pi * u / FLASH_FALL)
-	end
-	return 0
-end
-
--- the most chances back a flash still lit now can have started
-local FLASH_BACK = math.ceil((FLASH_RISE + FLASH_HOLD + FLASH_FALL) * MaterialLive.FLASH_RATE)
-
 -- How bright a glow is at time `t`, 0..1 (times its strength when drawn).
 function MaterialLive.level(glow: Glow, t: number, phase: number): number
 	local x = t / glow.period + phase
@@ -851,18 +818,6 @@ function MaterialLive.level(glow: Glow, t: number, phase: number): number
 			+ 0.3 * math.sin(t * 8.9 + phase * 11)
 			+ 0.2 * math.sin(t * 13.7 + phase * 23)
 		return math.clamp(0.82 + 0.18 * n, 0, 1)
-	elseif glow.pulse == "storm" then
-		-- a dim hum, and now and then a flash eased in and out over it
-		local hum = 0.58 + 0.06 * math.sin(x * 2 * math.pi)
-		local rate = MaterialLive.FLASH_RATE
-		local now = math.floor(t * rate)
-		local lit = 0
-		for step = now - FLASH_BACK, now do
-			if hash(step, phase) > 1 - FLASH_CHANCE then
-				lit = math.max(lit, MaterialLive.flash(t - step / rate))
-			end
-		end
-		return hum + (1 - hum) * lit
 	end
 	return 0.7 + 0.3 * (0.5 + 0.5 * math.sin(x * 2 * math.pi))
 end

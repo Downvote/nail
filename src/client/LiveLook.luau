@@ -1,7 +1,7 @@
 --!strict
 -- Draws a material's life (Shared.MaterialLive) on a part made of it:
---   * a faint glow: a Neon film just over the part, breathing, fluttering
---     like a flame or humming with storm flashes, and in the world a dim
+--   * a faint glow: a Neon film just over the part, breathing or fluttering
+--     like a flame, and in the world a dim
 --     PointLight of the same colour on what is round it. Even over the whole
 --     part, so nothing glows in streaks;
 --   * a drifting overlay: soft clouds, round blobs or specks (white images,
@@ -12,8 +12,7 @@
 --     BenchTone drifts it, on top of its dimming).
 -- Client.Controllers.LiveLooks finds the slabs and hammer parts in the
 -- Workspace; the menus' big previews ask for theirs (LiveLook.scan). One
--- Heartbeat moves them all, 20 times a second, and a storm's glow every
--- frame, so its flashes ease in and out smoothly.
+-- Heartbeat moves them all, 20 times a second.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -73,9 +72,6 @@ type Entry = {
 }
 
 local entries: { [BasePart]: Entry } = {}
--- the entries whose glow is a storm's: drawn every frame, so a flash eases
--- in and out smoothly (the rest move RATE times a second)
-local storms: { [BasePart]: Entry } = {}
 local loop: RBXScriptConnection? = nil
 
 -- the part's size relative to a slab's, for overlays and lights
@@ -192,19 +188,6 @@ local function drawGlow(e: Entry, t: number, seen: number, hide: number)
 	end
 end
 
--- Every storm glow on show, each frame.
-local function stepStorms()
-	if not next(storms) then
-		return
-	end
-	local t = os.clock()
-	for _, e in storms do
-		if not e.resting and e.seen > 0 and e.part.Parent then
-			drawGlow(e, t, e.seen, e.part.LocalTransparencyModifier)
-		end
-	end
-end
-
 local function stepAll()
 	local t = os.clock()
 	local camera = Workspace.CurrentCamera
@@ -214,7 +197,6 @@ local function stepAll()
 	for part in entries do
 		if not part.Parent then
 			entries[part] = nil
-			storms[part] = nil
 		end
 	end
 	for part, e in entries do
@@ -280,7 +262,6 @@ local function ensureLoop()
 			acc = 0
 			stepAll()
 		end
-		stepStorms()
 	end)
 end
 
@@ -421,9 +402,6 @@ function LiveLook.track(
 	end
 
 	entries[part] = e
-	if live.glow and live.glow.pulse == "storm" then
-		storms[part] = e
-	end
 	ensureLoop()
 end
 

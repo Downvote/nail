@@ -35,9 +35,7 @@ return function(T)
 					expect(isHex(glow.color)).toBe(true)
 					expect(glow.strength > 0 and glow.strength <= 1).toBe(true)
 					expect(glow.period > 0).toBe(true)
-					expect(
-						glow.pulse == "breathe" or glow.pulse == "flame" or glow.pulse == "storm"
-					).toBe(true)
+					expect(glow.pulse == "breathe" or glow.pulse == "flame").toBe(true)
 				end
 				local flow = live.flow
 				if flow then
@@ -68,7 +66,6 @@ return function(T)
 			expect(live("magma").glow ~= nil).toBe(true)
 			expect(live("magma").glow.pulse).toBe("flame")
 			expect(live("magma").flow.texture).toBe("LiveBlobs")
-			expect(live("lightning").glow.pulse).toBe("storm")
 			expect(live("nebula").flow ~= nil).toBe(true)
 			expect(live("stardust").flow.texture).toBe("LiveSpecks")
 			expect(live("fogbank").flow.texture).toBe("LiveCloud")
@@ -180,58 +177,41 @@ return function(T)
 			end
 		end)
 
-		it("flashes a storm now and then, not all the time", function()
-			local glow = MaterialLive.get("lightning").glow
-			local flashes = 0
-			for step = 0, 599 do
-				-- each chance of a flash, at the top of its flash
-				local t = step / MaterialLive.FLASH_RATE + MaterialLive.FLASH_PEAK
-				if MaterialLive.level(glow, t, 0.4) >= 0.99 then
-					flashes += 1
+		it(
+			"gives no storm or lightning material a glow (request: remove the storm effect)",
+			function()
+				-- the 21 that had a storm's hum and flashes
+				for _, id in
+					{
+						"fulgurite",
+						"thunderegg",
+						"stormstone",
+						"thunderstone",
+						"lightning",
+						"balllightning",
+						"stormore",
+						"stormrock",
+						"lightningore",
+						"thunderoak",
+						"tempestglass",
+						"thunderorb",
+						"pulsarpine",
+						"ionstorm",
+						"pulsar",
+						"magnetar",
+						"spiritspark",
+						"boltforgediron",
+						"primalspark",
+						"eyeofthestorm",
+						"bottledlightning",
+					}
+				do
+					expect(Config.MATERIAL_BY_ID[id] ~= nil).toBe(true)
+					local live = MaterialLive.get(id)
+					expect(live == nil or live.glow == nil).toBe(true)
 				end
 			end
-			expect(flashes).toBeGreaterThan(5)
-			expect(flashes < 120).toBe(true)
-		end)
-
-		it("eases a storm's flash in and out (request: ease into the flash)", function()
-			local flash = MaterialLive.flash
-			expect(flash(-0.1)).toBe(0)
-			expect(flash(0)).toBe(0)
-			expect(flash(MaterialLive.FLASH_PEAK)).toBe(1)
-			expect(flash(10)).toBe(0)
-			-- up, then down, never a jump: gentle at the start and the end
-			local last = 0
-			local peaked = false
-			for i = 1, 400 do
-				local u = i / 400
-				local v = flash(u)
-				expect(math.abs(v - last) < 0.03).toBe(true)
-				if peaked then
-					expect(v <= last + 1e-9).toBe(true)
-				else
-					expect(v >= last - 1e-9).toBe(true)
-				end
-				if v >= 1 then
-					peaked = true
-				end
-				last = v
-			end
-			expect(peaked).toBe(true)
-			expect(flash(0.005) < 0.01).toBe(true) -- eases in, not a snap on
-		end)
-
-		it("never jumps a storm's glow from one frame to the next", function()
-			local glow = MaterialLive.get("lightning").glow
-			local last = MaterialLive.level(glow, 0, 0.4)
-			local biggest = 0
-			for frame = 1, 60 * 120 do
-				local level = MaterialLive.level(glow, frame / 60, 0.4)
-				biggest = math.max(biggest, math.abs(level - last))
-				last = level
-			end
-			expect(biggest < 0.15).toBe(true)
-		end)
+		)
 
 		it("gives each material its own phase", function()
 			expect(MaterialLive.phase("opal") ~= MaterialLive.phase("ruby")).toBe(true)
