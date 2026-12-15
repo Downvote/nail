@@ -1,8 +1,10 @@
 --!strict
 -- The bench's money and potions, beside the HUD (Hud):
---   * your coins, in a dark brown pill like the luck pill, right of it;
---   * above them, a round chip for each potion working, with its time
---     left (and one for a Fortune still to come);
+--   * your coins at the top right, on every tab, on the menus' soft dark
+--     box (Forge.shade) rather than a pill;
+--   * bottom left, above the luck, a round chip for each potion working,
+--     with its time left (and one for a Fortune still to come), the row on
+--     the same soft dark box;
 --   * when a nail is lost (Systems/Runs: "RetryOffer"), a card at the
 --     right asking whether to retry it: with a retry credit that covers
 --     it, or for Robux (its rarity's band, Config.RETRY_PRODUCTS). It goes
@@ -10,7 +12,7 @@
 --   * when AUTO is pressed before joining the group (Config.GROUP_ID), a
 --     card asking to join it, with Roblox's own join prompt behind it.
 -- Shown with the bench screen (the Work tab, at the bench); on the other
--- tabs only the coins show, at the top right, as the references have them.
+-- tabs only the coins show.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -38,8 +40,7 @@ local Wallet = {}
 local PILL_SHARE, PILL_MAX, PILL_ASPECT = 0.16, 250, 3.7
 local MARGIN = 12
 local BOTTOM = 0.987
-local PILL_FILL = ColorSequence.new(Color3.fromHex("#4A2D29"), Color3.fromHex("#2C1B1B"))
-local PILL_RIM = Color3.fromHex("#D9A645")
+local CHIP_GAP = 8
 local GLASS = Color3.fromHex("#F4E9F0")
 
 local gui: ScreenGui
@@ -47,36 +48,26 @@ local bench: Frame -- what shows only at the bench: the chips and the cards
 local coinsPill: Frame
 local coinsValue: TextLabel
 local chipRow: Frame
+local chipCover: Frame -- as big as the chips showing, for their dark box
+local chipCount = -1
 local chips: { [string]: { frame: Frame, icon: Frame, glow: Frame, time: TextLabel } } = {}
 local retry: Frame
 local retryRefs: { [string]: any } = {}
 local groupCard: Frame
 local offer: { material: string, untilTime: number }? = nil
 
-local function brownPill(props: { [string]: any }): Frame
-	local frame = UI.new("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.02,
-		BorderSizePixel = 0,
-	}, {
-		UI.corner(0.5),
-		UI.new("UIGradient", { Name = "Fill", Color = PILL_FILL, Rotation = 90 }),
-		UI.stroke(PILL_RIM, 2.5, 0),
-	}) :: Frame
-	for key, value in props do
-		if key ~= "Parent" then
-			(frame :: any)[key] = value
-		end
-	end
-	frame.Parent = props.Parent
-	return frame
-end
-
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
 local function buildCoins()
-	coinsPill = brownPill({ Name = "Coins", AnchorPoint = Vector2.new(0, 1), Parent = gui })
+	local shade = Forge.HUD_SHADE
+	coinsPill = UI.new("Frame", {
+		Name = "Coins",
+		AnchorPoint = Vector2.new(1, 0),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	}) :: Frame
+	Forge.shade(coinsPill, shade.pad, shade.feather, shade.strength)
 	Forge.icon("coin", {
 		Name = "Coin",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -97,6 +88,14 @@ local function buildCoins()
 		ZIndex = 2,
 		Parent = coinsPill,
 	}, 2)
+	chipCover = UI.new("Frame", {
+		Name = "PotionsShade",
+		AnchorPoint = Vector2.new(0, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = bench,
+	}) :: Frame
+	Forge.shade(chipCover, shade.pad * 0.6, shade.feather * 0.6, shade.strength)
 	chipRow = UI.new("Frame", {
 		Name = "Potions",
 		AnchorPoint = Vector2.new(0, 1),
@@ -105,33 +104,44 @@ local function buildCoins()
 	}, {
 		UI.new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 8),
+			Padding = UDim.new(0, CHIP_GAP),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		}),
 	})
 end
 
--- Sizes and places the pills and the chips from the screen's size, as the
--- luck pill is sized: the coins right of the luck pill at the bench, at
--- the top right on the other tabs.
+-- The chips' dark box: as wide as the chips showing, none without any.
+local function fitCover(count: number)
+	if count == chipCount then
+		return
+	end
+	chipCount = count
+	local size = gui.AbsoluteSize
+	local height = math.min(size.X * PILL_SHARE, PILL_MAX) / PILL_ASPECT
+	local chipW, chipH = height * 1.1, height * 1.45
+	chipCover.Visible = count > 0
+	chipCover.Size = UDim2.fromOffset(math.max(count * chipW + (count - 1) * CHIP_GAP, 1), chipH)
+end
+
+-- Sizes and places the coins and the chips from the screen's size, as the
+-- luck pill is sized: the coins at the top right, the chips above the
+-- luck at the bottom left.
 local function place()
 	local size = gui.AbsoluteSize
 	local width = math.min(size.X * PILL_SHARE, PILL_MAX)
 	local height = width / PILL_ASPECT
 	coinsPill.Size = UDim2.fromOffset(width, height)
-	if State.tab == "work" then
-		coinsPill.AnchorPoint = Vector2.new(0, 1)
-		coinsPill.Position = UDim2.new(0, MARGIN + width + 10, BOTTOM, 0)
-	else
-		coinsPill.AnchorPoint = Vector2.new(1, 0)
-		coinsPill.Position = UDim2.new(1, -MARGIN - 6, 0, MARGIN)
-	end
+	coinsPill.Position = UDim2.new(1, -MARGIN - 6, 0, MARGIN)
 	chipRow.Size = UDim2.fromOffset(size.X * 0.4, height * 1.45)
 	chipRow.Position = UDim2.new(0, MARGIN, BOTTOM, -height - 10)
+	chipCover.Position = chipRow.Position
 	for _, chip in chips do
 		chip.frame.Size = UDim2.fromOffset(height * 1.1, height * 1.45)
 	end
+	local count = chipCount
+	chipCount = -1
+	fitCover(math.max(count, 0))
 end
 
 -- A chip for a potion kind: the flask in a round glow of its colour, its
@@ -414,6 +424,7 @@ local function onFrame()
 			chip.frame.Visible = false
 		end
 	end
+	fitCover(order)
 
 	-- the retry card: its time, and what its button does
 	local current = offer

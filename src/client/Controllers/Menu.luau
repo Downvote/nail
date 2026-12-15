@@ -11,6 +11,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
@@ -30,7 +31,17 @@ local PotionsPage = require(Screens.PotionsPage)
 local WheelPage = require(Screens.WheelPage)
 
 type Tab = State.Tab
-type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
+type TabParts = {
+	back: Frame, -- its fill and rim, running on past the left edge
+	backRim: UIStroke,
+	face: TextButton, -- what takes the mouse: from the edge to its end
+	content: Frame, -- its icon and word, clipped to the tab
+	icon: Frame,
+	label: TextLabel,
+	labelRim: UIStroke?,
+	ink: Color3Value, -- the icon's colour, eased
+	top: number, -- reference px from the sidebar's top
+}
 
 -- each tab a pill: its icon, then its word
 local TABS: { { id: Tab, label: string, icon: string } } = {
@@ -54,21 +65,55 @@ local DIM = { left = 0.35, quarter = 0.58, right = 0.62 }
 -- corner in UiShade's own pixels.
 local BACKDROP =
 	{ color = Color3.fromHex("#0B0503"), strength = 0.55, pad = 48, feather = 96, native = 128 }
--- The sidebar, after the references: the tabs stacked down the left edge
--- as rounded pills with no panel round them, each its icon then its word;
--- the open pill yellow with a dark icon and word (the yellow slides from
--- tab to tab, easing in and out: Forge.slider), the rest dark and
--- see-through with a gold rim and cream ones. In reference pixels on a
--- screen 941 high; it stands at the middle of the left edge, clear of the
--- top bar's corner and a touch screen's thumbstick, and of the luck pill.
+-- The sidebar: the tabs stacked down the middle of the left edge, each
+-- joined to the screen's edge (its back runs on past it, so only its
+-- rounded right end shows). A tab shows just its icon; the open tab, and
+-- a tab the mouse is over, grow to the right and show their word too.
+-- The open tab is yellow with a dark icon and word (the yellow slides
+-- from tab to tab, easing in and out); the rest dark and a little
+-- see-through with a soft gold rim and cream icons. A tab under the
+-- mouse turns white, grows and slides out a little, all eased. In
+-- reference pixels on a screen 941 high.
 local REF = Forge.SCREEN
 local TAB_HEIGHT = 66
 local TAB_GAP = 12
-local NAV_PAD = 0
 local TAB_TEXT = 27 -- the lettering's height
 local TAB_ICON = 44 -- the icon's size
+local TAB_CLOSED = 84 -- an icon-only tab, from the screen's edge
+local TAB_OPEN = Forge.SIDEBAR_WIDTH -- a tab showing its word
+local TAB_PUSH = 14 -- how far a tab under the mouse slides out
+local TAB_TUCK = 160 -- how far each tab's back runs on past the left edge
+local ICON_LEFT = 20
+local LABEL_LEFT = 76
 local OPEN_INK = Color3.fromHex("#3A2208")
-local NAV_HEIGHT = 2 * NAV_PAD + #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
+local NAV_HEIGHT = #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
+type Look = { fill: Color3, see: number, rim: Color3, ink: Color3, outline: Color3 }
+local LOOKS: { [string]: Look } = {
+	rest = {
+		fill = Color3.fromHex("#3A2119"),
+		see = 0.18,
+		rim = Color3.fromHex("#B98446"),
+		ink = Forge.REF_C.cream,
+		outline = Forge.REF_C.outline,
+	},
+	open = {
+		fill = Color3.fromHex("#FFD447"),
+		see = 0,
+		rim = Color3.fromHex("#FFE58A"),
+		ink = OPEN_INK,
+		outline = Color3.fromHex("#FFD24A"),
+	},
+	hover = {
+		fill = Color3.fromHex("#FFFFFF"),
+		see = 0,
+		rim = Color3.fromHex("#FFFFFF"),
+		ink = OPEN_INK,
+		outline = Color3.fromHex("#FFFFFF"),
+	},
+}
+-- every tab's fill a touch darker at its foot than at its top
+local TAB_SHADE = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(237, 237, 237))
+local HOVER_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- The pages' content stops above where the references' tab bar was (this
 -- far down the reference): that part of the stage is centred on screen.
 local CONTENT_BOTTOM = 834
@@ -93,14 +138,86 @@ local backdrop: ImageLabel
 -- the stage (x0, y0, x1, y1)
 local pagesSpan = { 0, 0, 1, 1 }
 local pages: { [string]: Frame } = {}
-local tabButtons: { [string]: TabButton } = {}
-local tabSlider: Forge.Slider
+local tabs: { [string]: TabParts } = {}
+local hovered: { [string]: boolean } = {}
+local highlight: Frame -- the open tab's yellow, sliding from tab to tab
+local highlightRim: UIStroke
+local navK = 1 -- screen px per reference px
 local noticeToken = 0
 local libraryPending = false
 
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
+-- Sets `object`'s props to `goal`, eased by `info`, or at once without it.
+local function set(object: Instance, info: TweenInfo?, goal: { [string]: any })
+	if info then
+		TweenService:Create(object, info, goal):Play()
+	else
+		for key, value in goal do
+			(object :: any)[key] = value
+		end
+	end
+end
+
+-- A tab's look: white under the mouse, yellow open, dark otherwise.
+local function lookOf(id: string): Look
+	if hovered[id] then
+		return LOOKS.hover
+	elseif State.tab == id then
+		return LOOKS.open
+	end
+	return LOOKS.rest
+end
+
+-- Lays out and colours one tab for what it is now (open, under the
+-- mouse), eased by `info` or at once: how far out it stands, how wide it
+-- is, its fill, rim, word and icon; and the yellow, if it is the open tab.
+local function applyTab(id: string, info: TweenInfo?)
+	local tab = tabs[id]
+	local k = navK
+	local open = State.tab == id
+	local over = hovered[id] == true
+	local x = if over then TAB_PUSH else 0
+	local width = if over or open then TAB_OPEN else TAB_CLOSED
+	local look = lookOf(id)
+	local backPosition = UDim2.fromOffset((x - TAB_TUCK) * k, tab.top * k)
+	local backSize = UDim2.fromOffset((width + TAB_TUCK) * k, TAB_HEIGHT * k)
+	-- the open tab's own back gives way to the yellow over it
+	set(tab.back, info, {
+		Position = backPosition,
+		Size = backSize,
+		BackgroundColor3 = if open then LOOKS.rest.fill else look.fill,
+		BackgroundTransparency = if open then 1 else look.see,
+	})
+	set(tab.backRim, info, { Color = look.rim, Transparency = if open then 1 else 0 })
+	tab.face.Position = UDim2.fromOffset(0, tab.top * k)
+	set(tab.face, info, { Size = UDim2.fromOffset((x + width) * k, TAB_HEIGHT * k) })
+	set(tab.content, info, {
+		Position = UDim2.fromOffset(x * k, 0),
+		Size = UDim2.new(0, width * k, 1, 0),
+	})
+	local worded = open or over
+	set(tab.label, info, {
+		TextColor3 = look.ink,
+		TextTransparency = if worded then 0 else 1,
+	})
+	if tab.labelRim then
+		set(tab.labelRim, info, { Color = look.outline, Transparency = if worded then 0 else 1 })
+	end
+	set(tab.ink, info, { Value = look.ink })
+	if open then
+		local first = not highlight.Visible
+		highlight.Visible = true
+		set(highlight, if first then nil else info, {
+			Position = backPosition,
+			Size = backSize,
+			BackgroundColor3 = look.fill,
+		})
+		set(highlightRim, if first then nil else info, { Color = look.rim })
+	end
+end
+
 local function buildNav()
 	nav = UI.new("Frame", {
 		Name = "Sidebar",
@@ -108,82 +225,113 @@ local function buildNav()
 		BackgroundTransparency = 1,
 		Parent = menuGui,
 	}) :: Frame
-	local width = Forge.SIDEBAR_WIDTH
-	local function box(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
-		return Forge.at(Forge.rect(0, 0, width, NAV_HEIGHT), x0, y0, x1, y1)
+	-- a tab's back, and the yellow: rounded at the right (the left end is
+	-- past the screen's edge), a touch darker at the foot, a thin rim
+	local function backing(name: string, z: number): (Frame, UIStroke)
+		local frame = UI.new("Frame", {
+			Name = name,
+			BackgroundColor3 = LOOKS.rest.fill,
+			BackgroundTransparency = LOOKS.rest.see,
+			BorderSizePixel = 0,
+			ZIndex = z,
+			Parent = nav,
+		}, {
+			UI.corner(0.5),
+			UI.new("UIGradient", { Name = "Fill", Color = TAB_SHADE, Rotation = 90 }),
+		}) :: Frame
+		local rim = Forge.stroke(frame, LOOKS.rest.rim, 2)
+		rim.Name = "Rim"
+		return frame, rim
 	end
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	for i, tab in TABS do
-		local y0 = NAV_PAD + (i - 1) * (TAB_HEIGHT + TAB_GAP)
-		local position, size = box(NAV_PAD, y0, width - NAV_PAD, y0 + TAB_HEIGHT)
-		local scale = UI.new("UIScale") :: UIScale
-		local button = UI.new("TextButton", {
+		local top = (i - 1) * (TAB_HEIGHT + TAB_GAP)
+		local back, backRim = backing(`{tab.id}Back`, 1)
+		local face = UI.new("TextButton", {
 			Name = tab.id,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = position + UDim2.fromScale(size.X.Scale / 2, size.Y.Scale / 2),
-			Size = size,
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			Text = "",
-			ZIndex = 2,
+			ZIndex = 3,
 			Parent = nav,
-		}, { scale }) :: TextButton
+		}) :: TextButton
+		local content = UI.new("Frame", {
+			Name = "Content",
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = 3,
+			Parent = face,
+		}) :: Frame
 		local glyph = Forge.icon(tab.icon, {
 			Name = "Icon",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(16 / width, 0.5),
 			Size = UDim2.fromScale(TAB_ICON / TAB_HEIGHT, TAB_ICON / TAB_HEIGHT),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Color = Forge.REF_C.cream,
+			Color = LOOKS.rest.ink,
 			ZIndex = 3,
-			Parent = button,
+			Parent = content,
 		})
 		local label = Forge.label({
 			Name = "Label",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(72 / width, 0.5),
-			Size = UDim2.fromScale((width - 72 - 14) / width, TAB_TEXT / TAB_HEIGHT),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = Forge.REF_C.cream,
+			TextColor3 = LOOKS.rest.ink,
+			TextTransparency = 1,
 			Text = tab.label,
 			ZIndex = 3,
-			Parent = button,
+			Parent = content,
 		}, 2)
-		button.MouseButton1Down:Connect(function()
-			TweenService:Create(scale, UI.Tweens.fast, { Scale = 0.94 }):Play()
+		local ink =
+			UI.new("Color3Value", { Name = "Ink", Value = LOOKS.rest.ink, Parent = face }) :: Color3Value
+		ink:GetPropertyChangedSignal("Value"):Connect(function()
+			Forge.recolorIcon(glyph, ink.Value)
 		end)
-		button.MouseButton1Up:Connect(function()
-			TweenService:Create(scale, UI.Tweens.pop, { Scale = 1 }):Play()
+		face.MouseEnter:Connect(function()
+			if not touchOnly and not hovered[tab.id] then
+				hovered[tab.id] = true
+				applyTab(tab.id, HOVER_TWEEN)
+			end
 		end)
-		button.MouseLeave:Connect(function()
-			TweenService:Create(scale, UI.Tweens.fast, { Scale = 1 }):Play()
+		face.MouseLeave:Connect(function()
+			if hovered[tab.id] then
+				hovered[tab.id] = nil
+				applyTab(tab.id, HOVER_TWEEN)
+			end
 		end)
-		button.Activated:Connect(function()
+		face.Activated:Connect(function()
 			if State.tab ~= tab.id then
 				Sounds.play("click", 1.2)
 				State.setTab(tab.id)
 			end
 		end)
-		tabButtons[tab.id] = { button = button, label = label, icon = glyph }
+		tabs[tab.id] = {
+			back = back,
+			backRim = backRim,
+			face = face,
+			content = content,
+			icon = glyph,
+			label = label,
+			labelRim = label:FindFirstChildOfClass("UIStroke"),
+			ink = ink,
+			top = top,
+		}
 	end
-	-- the pills' dark backs, and the yellow that slides between them
-	local ordered = {}
-	for _, tab in TABS do
-		table.insert(ordered, tabButtons[tab.id].button :: GuiObject)
-	end
-	tabSlider = Forge.slider(ordered, "side", "yolk")
+	highlight, highlightRim = backing("Highlight", 2)
+	highlight.Visible = false
 
 	-- parts found since the Materials tab last opened; a spin of the Daily
-	-- Wheel to use
-	local function badge(parent: GuiObject): Frame
+	-- Wheel to use: a red "!" on the icon's top right corner
+	local function badge(icon: Frame): Frame
 		local frame = UI.new("Frame", {
+			Name = "Badge",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.95, 0.12),
-			Size = UDim2.fromScale(0.36, 0.36),
+			Position = UDim2.fromScale(0.92, 0.14),
+			Size = UDim2.fromScale(0.5, 0.5),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundColor3 = Color3.fromHex("#E23B3B"),
 			Visible = false,
 			ZIndex = 4,
-			Parent = parent,
+			Parent = icon,
 		}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0) }) :: Frame
 		Forge.text({
 			Size = UDim2.fromScale(1, 1),
@@ -195,16 +343,26 @@ local function buildNav()
 		})
 		return frame
 	end
-	newBadge = badge(tabButtons.materials.button)
-	wheelBadge = badge(tabButtons.wheel.button)
+	newBadge = badge(tabs.materials.icon)
+	wheelBadge = badge(tabs.wheel.icon)
 end
 
--- Sizes the sidebar to the screen, and the pages' area beside it.
+-- Sizes the sidebar and its tabs to the screen, and the pages' area
+-- beside it.
 local function placeNav()
 	local height = menuGui.AbsoluteSize.Y
 	local k = height / REF.y1
-	nav.Position = UDim2.new(0, Forge.SIDEBAR_MARGIN * k, 0.5, 0)
-	nav.Size = UDim2.fromOffset(Forge.SIDEBAR_WIDTH * k, NAV_HEIGHT * k)
+	navK = k
+	nav.Position = UDim2.new(0, 0, 0.5, 0)
+	nav.Size = UDim2.fromOffset((TAB_OPEN + TAB_PUSH) * k, NAV_HEIGHT * k)
+	for _, tab in tabs do
+		tab.icon.Position = UDim2.new(0, ICON_LEFT * k, 0.5, 0)
+		tab.label.Position = UDim2.new(0, LABEL_LEFT * k, 0.5, 0)
+		tab.label.Size = UDim2.new(0, (TAB_OPEN - LABEL_LEFT - 12) * k, TAB_TEXT / TAB_HEIGHT, 0)
+	end
+	for id in tabs do
+		applyTab(id)
+	end
 	local right = Forge.sidebarRight(height)
 	stageArea.Position = UDim2.fromOffset(right, 0)
 	stageArea.Size = UDim2.new(1, -right, 1, 0)
@@ -419,30 +577,11 @@ local function markWheel()
 	wheelBadge.Visible = profile ~= nil and State.tab ~= "wheel" and WheelPage.hasSpin(profile)
 end
 
--- A tab's icon and word: dark on the yellow, cream on the rest.
-local function inkTab(tab: TabButton, open: boolean)
-	local ink = if open then OPEN_INK else Forge.REF_C.cream
-	tab.label.TextColor3 = ink
-	local stroke = tab.label:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = if open then Color3.fromHex("#FFD24A") else Forge.REF_C.outline
-	end
-	Forge.recolorIcon(tab.icon, ink)
-end
-
--- The yellow slides to the open tab; its icon and word go dark as it
--- arrives, the others' cream at once.
+-- The open tab grows and the yellow slides to it, easing in and out; the
+-- tab it left shrinks back to its icon.
 local function styleTabs()
-	for id, tab in tabButtons do
-		if id ~= State.tab then
-			inkTab(tab, false)
-		end
-	end
-	local open = tabButtons[State.tab]
-	if open then
-		tabSlider.select(open.button, false, function()
-			inkTab(open, true)
-		end)
+	for id in tabs do
+		applyTab(id, UI.Tweens.slide)
 	end
 end
 
@@ -530,6 +669,8 @@ function Menu.init()
 	-- over the whole screen (the corners the top bar uses stay clear)
 	menuGui = UI.screen("Menus", 9)
 	menuGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	-- the tabs' backs run on to the screen's very edge, past a notch
+	menuGui.ClipToDeviceSafeArea = false
 	local existing = Lighting:FindFirstChild("MenuBlur")
 	blur = if existing and existing:IsA("BlurEffect")
 		then existing

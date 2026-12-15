@@ -4920,6 +4920,51 @@ screenshot of an ice slab: "this part flickers, below the material".
 - The earlier guess (see-through slabs casting no shadow) did not touch
   this, so it is undone: see-through slabs cast shadows again.
 
+### Sidebar tabs joined to the left edge; coins and buffs on the soft dark box
+
+Requests: "make the button tabs be connected to the left side of the
+screen, and only show the icons if it is not being selected or is the
+current tab. when hovered on, expand the tab to the right and push it to
+the right slightly, revealing the title of the tab. Make it become white
+while hovered on too, with transition animations. also, move the coins
+tab to the top right", and "the buffs tab, the coins and potion buff tabs
+should use the same blur featherbox effect behind it instead of the usual
+black box behind it".
+
+- The sidebar (`Menu`) has no margin now: each tab's back runs on past
+  the screen's left edge, so only its rounded right end shows. A tab
+  shows just its icon. The open tab, and a tab under the mouse, grow to
+  the right and show their word too.
+- Under the mouse a tab turns white (dark icon and word), grows and
+  slides 14 reference px out from the edge; it eases back when the mouse
+  leaves. Its fill, rim, width, word and icon colour are all eased (0.18 s
+  in, quad out). Its hit area always runs from the screen's edge to its
+  end, so sliding out cannot pull it out from under the mouse.
+- *call* The open tab stays yellow, and the yellow still slides from tab
+  to tab, easing in and out, as asked before; it now also changes width
+  as it goes. The open tab under the mouse turns white like the others.
+- *call* A touch screen has no hover, so there the tabs only grow when
+  opened.
+- *call* The red "!" (new parts, a Daily Wheel spin) sits on the icon's
+  top right corner, so it shows on an icon-only tab.
+- *call* A tab with its word is as wide as the old sidebar reached
+  (226 reference px), so the pages stay where they were.
+- The tabs' screen no longer clips to the device's safe area, so on a
+  phone with a notch the backs still reach the screen's edge; the icons
+  stay inside the safe area.
+- The coins are at the top right on every tab now, the bench included.
+  The combo count moved down a touch (10% to 12.5% of the screen) to stay
+  clear of them.
+- The coins, the potion timers and the luck now sit on the menus' soft
+  dark box (`Forge.shade`, the same nine-sliced UiShade image as the menu
+  backdrop) instead of the dark brown pill with a gold rim. The potion
+  timers share one box, as wide as the timers showing, none without any.
+- *call* The luck pill gets the same box: it was the coins' twin, and
+  "the buffs tab" can mean it.
+- Roblox can't blur just a patch of the screen (its blur covers
+  everything), so these boxes are the menu's feathered dark box without
+  the blur the open menus have.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5261,3 +5306,6 @@ screenshot of an ice slab: "this part flickers, below the material".
 - The flatter luck curve is untested in play. The climb times above
   come from a luck-only simulation that leaves out how hard rare nails
   are to break.
+- The docked sidebar, its hover and the coins and buffs on the soft dark
+  box are untested in Studio: checked by the offline UI renderer only,
+  which jumps every tween to its end and draws no blur.

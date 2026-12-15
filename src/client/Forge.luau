@@ -13,6 +13,7 @@ local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local BlockLooks = require(Shared.BlockLooks)
 local CubeSkin = require(Shared.CubeSkin)
+local TextureIds = require(Shared.TextureIds)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -1476,10 +1477,11 @@ end
 Forge.SCREEN = Forge.rect(0, 0, 1672, 941)
 
 -- The menu's sidebar down the left edge (Menu), in reference pixels on a
--- screen 941 high: its margin from the edge and its width. The HUD keeps
--- its top-left lines clear of it.
-Forge.SIDEBAR_MARGIN = 12
-Forge.SIDEBAR_WIDTH = 214
+-- screen 941 high: its margin from the edge (none: its tabs are joined to
+-- the edge) and how wide a tab showing its word is. The pages stand right
+-- of it, and the HUD keeps its top-left lines clear of it.
+Forge.SIDEBAR_MARGIN = 0
+Forge.SIDEBAR_WIDTH = 226
 
 -- Where the sidebar ends, in pixels from the left, on a screen this high.
 function Forge.sidebarRight(screenHeight: number): number
@@ -1853,6 +1855,50 @@ Forge.RIM_BRIGHT = ColorSequence.new({
 	kp(0.5, "#FFD45A"),
 	kp(1, "#FFE58A"),
 })
+
+-- The menus' soft dark box (Menu's backdrop) behind something on the
+-- bench screen instead of a dark pill: the UiShade image, a white disc
+-- fading to nothing at its rim, drawn nine-slice so its middle is evenly
+-- dark and only its edges fade. It goes inside `target`, under its other
+-- children (whose own background should be clear), reaching `pad` of the
+-- target's height past it on every side, fading out over `feather` of its
+-- height from its rim, `strength` dark in its middle (0..1); it follows
+-- the target's size. Roblox can't blur just part of the screen, so unlike
+-- the menus' it has no blur behind it.
+Forge.SHADE_COLOR = Color3.fromHex("#0B0503")
+local SHADE_NATIVE = 128 -- the fade's corner in UiShade's own px
+-- the bench screen's luck, coins and potions (Hud, Wallet)
+Forge.HUD_SHADE = { pad = 0.45, feather = 0.7, strength = 0.62 }
+
+function Forge.shade(target: GuiObject, pad: number, feather: number, strength: number): ImageLabel
+	local image = UI.new("ImageLabel", {
+		Name = "Shade",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Image = TextureIds.UiShade or "",
+		ImageColor3 = Forge.SHADE_COLOR,
+		ImageTransparency = 1 - strength,
+		ScaleType = Enum.ScaleType.Slice,
+		-- selene: allow(undefined_variable) -- Roblox's Rect, missing from selene's std
+		SliceCenter = Rect.new(127, 127, 129, 129),
+		ZIndex = 0,
+		Parent = target,
+	}) :: ImageLabel
+	local function fit()
+		local size = target.AbsoluteSize
+		local m = pad * size.Y
+		local w, h = size.X + 2 * m, size.Y + 2 * m
+		image.Size = UDim2.new(1, 2 * m, 1, 2 * m)
+		-- the fade's corners can't be wider than half the box
+		local corner = math.min(feather * size.Y, w / 2, h / 2)
+		image.SliceScale = math.max(corner, 1) / SHADE_NATIVE
+	end
+	target:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return image
+end
 
 -- Gives `frame` a rim in `colors` (top to bottom), `thickness` reference
 -- pixels thick. Returns the stroke.

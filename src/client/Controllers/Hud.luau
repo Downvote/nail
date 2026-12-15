@@ -4,8 +4,7 @@
 -- mockup's dark plum glass, with AUTO beside it (the same glass while off,
 -- yellow while on), and the last hit's judgement bouncing in at the top
 -- centre. The slanted combo count sits top right; bottom left, below the
--- sidebar, the bench's luck in a dark brown, gold-rimmed pill (a clover and
--- "LUCK x2.4"). There is no timing indicator: you read the swing off the
+-- sidebar, the bench's luck on a soft dark box (a clover and "LUCK x2.4"). There is no timing indicator: you read the swing off the
 -- hammer itself. There are no runs: the bench is always there, and you can
 -- strike whenever you like.
 -- There is no way out to the plaza from here any more (its button is gone;
@@ -77,9 +76,6 @@ local AUTO_ON = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#E68E0F")),
 })
 local AUTO_WAIT = Color3.fromHex("#A0301A") -- its caption on a nail it leaves to you
--- The newer references' bench pieces: dark brown with a thin gold rim.
-local PILL_FILL = ColorSequence.new(Color3.fromHex("#4A2D29"), Color3.fromHex("#2C1B1B"))
-local PILL_RIM = Color3.fromHex("#D9A645")
 -- Every strike shakes STRIKE and sets it wobbling: it jolts about for a
 -- moment while it rocks side to side, each swing smaller, and settles. The
 -- first swing goes the other way from the last strike's.
@@ -186,26 +182,6 @@ local function dropShadow(button: GuiObject, name: string): Frame
 	return shadow
 end
 
--- The luck pill, after its reference: dark brown, a thin gold rim.
-local function brownPill(props: { [string]: any }, className: string?): GuiObject
-	local frame = UI.new(className or "Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.02,
-		BorderSizePixel = 0,
-	}, {
-		UI.corner(0.5),
-		UI.new("UIGradient", { Name = "Fill", Color = PILL_FILL, Rotation = 90 }),
-		UI.stroke(PILL_RIM, 2.5, 0),
-	})
-	for key, value in props do
-		if key ~= "Parent" then
-			(frame :: any)[key] = value
-		end
-	end
-	frame.Parent = props.Parent
-	return frame
-end
-
 -- "x3.5" -> "×3.5"
 local function times(x: number): string
 	return (string.gsub(Format.times(x), "^x", "×"))
@@ -267,18 +243,22 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The bench's luck, after its reference: a dark brown pill with a gold
-	-- rim, a gold clover and "LUCK x2.4". Bottom left, level with the
-	-- corners of the bottom row, well below the sidebar (Menu's, which
-	-- stands at the middle of the left edge): clear of it on any screen.
-	local luck = brownPill({
+	-- The bench's luck: a gold clover and "LUCK x2.4" on the menus' soft
+	-- dark box (Forge.shade), as the coins and potions are, rather than a
+	-- pill. Bottom left, level with the corners of the bottom row, well
+	-- below the sidebar (Menu's, which stands at the middle of the left
+	-- edge): clear of it on any screen.
+	local luck = UI.new("Frame", {
 		Name = "Luck",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 12, BOTTOM, 0),
 		Size = UDim2.fromScale(0.16, 0.06),
+		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
-	})
+	}) :: Frame
+	local box = Forge.HUD_SHADE
+	Forge.shade(luck, box.pad, box.feather, box.strength)
 	aspect(luck, 3.7)
 	sizeLimit(250, 68).Parent = luck
 	Forge.icon("clover", {
@@ -304,10 +284,11 @@ local function build()
 
 	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
 	-- gold count, each with a dark outline and a hard shadow (no bar under
-	-- it). It has no timer: only a miss or a lost nail ends it. Top right.
+	-- it). It has no timer: only a miss or a lost nail ends it. Top right,
+	-- clear of the coins above it (Wallet).
 	local combo = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.975, 0.1),
+		Position = UDim2.fromScale(0.975, 0.125),
 		Size = UDim2.fromScale(0.2, 0.21),
 		BackgroundTransparency = 1,
 		Rotation = -11,
