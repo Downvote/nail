@@ -4062,8 +4062,15 @@ Remake changes:
   (`METAL_TEXTURE = ("iron",)`), at 0.3, in place of granite or basalt.
   It gives a faint flaky, forged look, with a few faint rust specks on the
   pale metals. A metal made from iron itself is left as it is.
-- *call*: 0.3. At 0.18 iron hardly showed. At 0.45 its flakes' lit rims
-  came back, the plaster look the metals had before.
+- (First at 0.3, then raised: see below.)
+
+> "Dont make it that subtle, materials still need some texture"
+
+- Iron is laid on at 0.6: across the whole slab it reads as forged,
+  slightly pitted metal.
+- *call*: in lightness only, so each metal keeps its own colour. At this
+  strength iron's rust showed as orange specks on steel, silver and gold.
+- *call*: 0.6, not 0.8. At 0.8 it read as pitted.
 
 ## Not done / limits
 

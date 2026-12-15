@@ -189,11 +189,12 @@ METAL_SWELL = 0.35
 METAL_SWELL_BLUR = 0.006  # of the top's width
 # "Overlay metal parts with materials with more texture to give it subtle
 # texture", then "Overlay iron on the metals": a metal's top, smooth once
-# unlit, gets iron's grain (its own, not unlit) laid over it faintly, colour
-# and height; a metal made from iron already has it. (Granite or basalt at
-# 0.18 came first; 0.45 of iron showed its flakes' lit rims.)
+# unlit, gets iron's grain (its own, not unlit) laid over it, in lightness
+# only (so no rust specks on gold) and height; a metal made from iron
+# already has it. Granite or basalt at 0.18 came first, then iron at 0.3:
+# "Dont make it that subtle, materials still need some texture".
 METAL_TEXTURE = ("iron",)  # one by the material's id
-METAL_TEXTURE_STRENGTH = 0.3
+METAL_TEXTURE_STRENGTH = 0.6
 METAL_TEXTURE_FINE = 0.03  # of the top's width: what is finer than this is the grain
 
 
@@ -422,6 +423,7 @@ def _plain(mid: str, src: str, metal: bool) -> tuple[np.ndarray, np.ndarray]:
     if metal and src != ORE:
         seed = zlib.crc32(mid.encode()) & 0x7FFFFFFF
         tb, hb = _one(mid, METAL_TEXTURE[seed % len(METAL_TEXTURE)], False, gems.second_view(view))
+        tb = np.repeat(tb.mean(axis=2, keepdims=True), 3, axis=2)  # its light, not its rust
         top, height = gems.mix(top, height, tb, hb, "overlay", seed, METAL_TEXTURE_STRENGTH, METAL_TEXTURE_FINE)
     return np.clip(top, 0, 1).astype(np.float32), np.clip(height, 0, 1).astype(np.float32)
 
