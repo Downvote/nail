@@ -3802,6 +3802,78 @@ Specs
   again; the upload skips what is already in the ledger). All but one
   were still in review when it finished.
 
+### Slabs with AI tells remade from plain tops
+
+> "Can you tell that these textures are ai generated? Which ones are the
+> biggest offenders?"
+
+> "Can you try to make gem like materials by modifying and recoloring the
+> simpler materials? Try doing it for ruby"
+
+> "Nice, now do it for every single material that has ai tells, by
+> modifying and recoloring simpler textures that dont"
+
+> "You can mix parts or overlays of materials together to form new ones as
+> well"
+
+- The tells found: fake symbols and pseudo-script, nonsense ornaments,
+  starry or lightning pictures, painted flames and glowing veins, melted
+  organic shapes, pastel fantasy swirls, and light painted into the colour
+  (metals' baked highlight bands, gems' glints, shells' rainbow sheen).
+- *call*: the 196 drawn tops in use were looked over one by one and
+  sorted into shapes (`remake.SHAPES`, 106 tops), light (`remake.LIGHT`,
+  28) and clean. Every material whose top is made from a top with a tell
+  is remade: drawn with it, a recolour or variation of it, a blend that
+  carries it, or a plain top the second pass gave it. That is 450 of the
+  700 (329 for shapes, 121 for light). Amber, the user's exception
+  ("except amber"), and Brick keep theirs.
+- `tools/slabs/remake.py` makes each one's top from a clean top, in one of
+  three ways:
+  - **gem** (202): the Ruby pilot's gem transform (`tools/slabs/gems.py`),
+    from rose quartz, sea glass, soapstone or marble. Its light and dark
+    are mapped onto deep and light shades of its colour, its clouding is
+    softened, it gets a few round pools of light, low roughness and no
+    metal.
+  - **metal** (95): a grey silver, platinum, titanium or pewter top with
+    its light band taken out, mottled softly, then recoloured. Ores use
+    plain iron.
+  - **plain** (153): a clean top of its kind recoloured. Stones come from
+    stone, granite, sandstone, slate, basalt, marble, dunestone,
+    earthstone, soapstone, martian sand or terracotta; woods from oak,
+    pine, balsa, birch or driftwood. Creatures go by name: plumes, quills
+    and silks to feather; fleece and fur to fur; hides to hide; scales to
+    serpent, coral or basilisk scale; plates and shells to chitin, eggshell
+    or pearl; spines, horns and antlers to bone or mammoth tusk.
+- *call*: Ruby uses sea glass, the option recommended from the pilot.
+- *call*: a remade material keeps the colour its top shows now: its
+  median lightness and its colourful parts' mean hue. It does not take its
+  catalogue colour. Some drawn tops are far from their catalogue colour
+  (Aetherium's is grey, Skyglass's green), and players know the drawn
+  look.
+- *call*: within a pool, a material takes the top nearest its colour, so
+  recolouring shows least. Ties are spread over the two nearest by id.
+  Left out of the pools: ice, jade, limestone, concrete, pumice, cast
+  iron, nickel silver, ebonwood and brimstone (ferns, veins, pits, rivets,
+  a light band, sheen, glowing patches); willow and moss wood (leaves,
+  moss); zebrawood and bamboo (stripes, nodes).
+- *call*: mixing, after the last request. Two in three remade materials,
+  chosen by id, mix in a second top from the same pool. Either it comes in
+  broad soft patches kept to the first top's hollows (**parts**, 137, the
+  way a blended variant's second top does), or its fine grain is laid over
+  the first (**overlay**, 130). The other 183 wear one top. The second top
+  is framed from another part of its picture but not mirrored, so wood
+  grain and metal flakes run the same way and never cross.
+- *call*: opals get their play of colour back as broad soft patches,
+  turned up to 56° round the hue wheel, not as a painted rainbow. A pale
+  gem's dark end stays within 38 lightness of its colour, so it gets no
+  near-black streak.
+- Edge wear by kind is kept (`sheetpaint.weather`), as asked for slab
+  retextures before. A cube has no one-off feature to centre. Hammer
+  parts follow the slab looks (`Config.BASIC_HAMMER`).
+- Wired into `tools/maps/sheetpaint.py`: the top, the height and a gem's
+  roughness come from `remake` first, before `simplify2`.
+- Painted again: the 450 slabs and their cubes.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
