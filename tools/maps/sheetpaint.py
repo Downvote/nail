@@ -100,7 +100,7 @@ def _picture(k: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 # Paint the basic hammer's own maps, not the slab's (paint_slabs.py --hammer):
-# the top zoomed out by zoomout.HAMMER_ZOOMS instead of zoomout.ZOOMS.
+# the top zoomed out by zoomout.HAMMER_ZOOM instead of zoomout.ZOOMS.
 HAMMER = False
 
 

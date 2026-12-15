@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""The basic hammer's own maps, for a material whose hammer is zoomed out
-further than its slab (zoomout.HAMMER_ZOOMS; request: "Zoom out to x2, but
-only for the hammer"), worn at the hammer's own edges (request: "Add edge
-weathering on the hammer as well based on the textures").
+"""The basic hammer's own maps, for every material: its top zoomed out
+further than on its slab (zoomout.HAMMER_ZOOM; requests: "Zoom out to x2,
+but only for the hammer", then "1.5x zoom is better. Make it such for all
+materials, but only for the hammer texture"), worn at the hammer's own
+edges (request: "Add edge weathering on the hammer as well based on the
+textures").
 
-paint_slabs.py --hammer paints such a material on the slab's layout, its
-top zoomed out as far as the hammer wants, then hands the maps here:
+paint_slabs.py --hammer paints a material on the slab's layout, its top
+zoomed out as far as the hammer wants, then hands the maps here:
 
   - each part's texels are cut out and moved to the worn layout
     (basichammer.worn_moves: the parts stacked apart, by whole texels), so
@@ -40,10 +42,12 @@ import block  # noqa: E402
 from paint import _fill, rounded, rubbed, wear  # noqa: E402
 from uvbake import Surface, bake  # noqa: E402
 
-RIM = 0.07  # studs: the pale worn band along each edge (the slab's is 0.13)
-RIM_LIGHT = 0.3  # this much of the way to full lightness at the edge itself, its own colour kept, as on the slab
-RIM_ROUGH = 0.45  # this much rougher at the edge itself (emerald is ~0.1: a sharp glint at 0.2)
-ROUND = (0.05, 0.01)  # the edge rounded over: (studs across, studs down); the slab's (0.09, 0.016)
+# Subtle (request: "Reduce hammer weathering strength, make it subtler"; it
+# was a 0.07-stud band, 0.3 lighter, 0.45 rougher, rounded (0.05, 0.01)).
+RIM = 0.055  # studs: the lighter worn band along each edge (the slab's is 0.13)
+RIM_LIGHT = 0.14  # this much of the way to full lightness at the edge itself, its own colour kept, as on the slab
+RIM_ROUGH = 0.3  # this much rougher at the edge itself (emerald is ~0.1: a sharp glint at 0.2 with the old rounding)
+ROUND = (0.04, 0.006)  # the edge rounded over: (studs across, studs down); the slab's (0.09, 0.016)
 
 
 def surface() -> Surface:
