@@ -4684,6 +4684,66 @@ Materials, Market and Potions.
 - Earlier sections that describe mutations, Mutagen, mutated parts'
   looks, or Runed and Charmed are superseded by this one.
 
+### Fixes: the menu's dark box, and the hammer's look at join
+
+> "The menu black background dosent show, and the hammer material dosent
+> show at the start"
+
+**The dark box behind the menus.** It is the `Backdrop` image on the
+`MenuDim` screen. It was placed from the sidebar's and the stage's
+`AbsolutePosition`, which are on the `Menus` screen. Two things could
+leave it wrong or empty in a real client:
+- Roblox counts every `AbsolutePosition` from under the top bar. `MenuDim`
+  ignores the top bar, so its own origin is above that point (about 58 px
+  on desktop). The box was placed without subtracting that, so it sat
+  higher than the menu. On a phone it was also shifted sideways, because
+  `MenuDim` ignores the notch insets and `Menus` doesn't.
+- It was sized once at startup, with the UI scale (`Forge.k`) the screen
+  had at that moment. After that it moved only when the sidebar or the
+  stage reported a move. A client that starts on a 1x1 window, or where
+  those signals don't fire, keeps a box a few pixels wide, which is as
+  good as invisible.
+
+The fix:
+- `Shared.Logic.MenuBox` works out the box. It is pure and has a spec. It
+  places the box in its own screen's space (absolute place minus
+  `MenuDim`'s `AbsolutePosition`). It takes the scale from the stage's
+  height at that moment, not the stored `Forge.k`. It sets the fade's
+  `SliceScale` itself, so `Forge.setScale` no longer rescales it.
+- While the screen is still being laid out (smaller than 64 px, or the
+  stage or sidebar has no size), it waits instead of placing a tiny box.
+- The box is placed again every time a menu tab opens, and whenever the
+  sidebar, the stage or `MenuDim` moves or resizes.
+- Its image (`UiShade`) is fetched at startup, so it is in by the first
+  time a menu opens.
+- *call*: it stays on `MenuDim`, under the coins and the rarity banner,
+  rather than moving onto the `Menus` screen, where it would darken the
+  coin pill.
+
+**The hammer at join.** Every material now has a hammer look as well as
+a slab look: about 1,400 SurfaceAppearances in `PartLooks` and
+`SlabLooks`. They replicate a moment after you join. A bench hammer built
+before its looks were in wore a fallback: the slab's colour map as a
+plain texture, or just the material's colour. Nothing drew it again,
+for two reasons:
+- Nothing redrew when looks arrived. Only the mesh folders did that.
+- The hammer's key (`template|size|basic`) was the same with or without
+  the looks, so a redraw would have kept the old hammer anyway.
+
+The fix:
+- `Shared.Logic.HammerDress` picks what each part wears (own look, slab
+  look, colour map, plain colour). It is pure and has a spec.
+  `HammerModel` dresses the parts with it.
+- `HammerModel.key` for a basic hammer now ends with what each of its
+  five parts wears. When a look a part was waiting for arrives, the key
+  changes.
+- `SlabLooks` and `PartLooks` now redraw like the mesh folders do: once
+  per burst of arrivals.
+- The bench (`StationRenderer`) and the menu previews (`Forge`, which
+  keys previews on `HammerModel.key`) rebuild only the hammers whose key
+  changed. Your own bench keeps showing the old hammer until the new
+  one's paint is in.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5001,3 +5061,11 @@ Materials, Market and Potions.
   - a market rotation that was offering Mutagen when the update lands
     (that rotation's offers shift, and its bought counts may land on
     another slot's potion until the next rotation).
+- The menu box and hammer-look fixes have been checked by the specs and
+  an offline render only (the preview has no top bar and no replication
+  delay, so it can't show either bug). Not tried in Studio:
+  - the box on a desktop window and on a phone with a notch;
+  - the bench hammer on a fresh join, whether it shows its material once
+    the looks are in;
+  - how long the looks take to arrive (until then the hammer wears its
+    colour map).

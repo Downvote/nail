@@ -25,6 +25,7 @@ local Bevel = require(Shared.Bevel)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Build = require(Shared.Logic.Build)
+local HammerDress = require(Shared.Logic.HammerDress)
 local Materials = require(Shared.Logic.Materials)
 local Parts = require(Shared.Logic.Parts)
 local Surface = require(script.Parent.Surface)
@@ -259,15 +260,23 @@ local function watchWhole(folder: Instance)
 	redrawSoon()
 end
 
+-- The materials' looks (Rojo builds them into SlabSkin.LOOKS and
+-- SlabSkin.PART_LOOKS: about 1,400 SurfaceAppearances) replicate a moment
+-- after you join too. A hammer built before its looks were in wears a
+-- fallback (Shared.Logic.HammerDress), and its key says so, so each burst
+-- of looks arriving redraws: the hammers whose looks came in are built
+-- again, the rest keep their key and stay.
+local WATCHED = { SOCKET_FOLDER, SlabSkin.MESHES, SlabSkin.LOOKS, SlabSkin.PART_LOOKS }
+
 ReplicatedStorage.ChildAdded:Connect(function(child)
 	if child.Name == MESH_FOLDER then
 		watchMeshes(child)
-	elseif child.Name == SOCKET_FOLDER or child.Name == SlabSkin.MESHES then
+	elseif table.find(WATCHED, child.Name) then
 		watchWhole(child)
 	end
 end)
 -- already here (in part, perhaps) before this module was
-for _, name in { SOCKET_FOLDER, SlabSkin.MESHES } do
+for _, name in WATCHED do
 	local folder = ReplicatedStorage:FindFirstChild(name)
 	if folder then
 		watchWhole(folder)
@@ -1866,25 +1875,71 @@ local function basicSource(templateId: string): BasicSource?
 	}
 end
 
--- A part of the basic hammer in a material: `own` (the hammer's own look,
--- on a worn mesh), else its slab look, else its slab colour map as a plain
--- texture, else the material's own colour.
-local function dress(part: MeshPart, material: Types.MaterialDef?, own: SurfaceAppearance?): Look
+-- Which slot's material each part of the basic hammer is in.
+local BASIC_SLOTS: { [string]: string } = {
+	HammerHead = "head",
+	HammerCup = "socket",
+	HammerShaft = "handle",
+	HammerCollar = "socket",
+	HammerGrip = "socket",
+}
+
+local function colorMapOf(material: Types.MaterialDef): string?
+	return SlabAsset.colorMaps[string.match(material.id, "^([^+]+)") or material.id]
+end
+
+-- What part `name` of the basic hammer wears in `material`
+-- (Shared.Logic.HammerDress), with the hammer's own look when that is it.
+local function paintOf(
+	src: BasicSource,
+	name: string,
+	material: Types.MaterialDef?
+): (HammerDress.Paint, SurfaceAppearance?)
+	local own = if material and src.worn[name] then SlabSkin.partLook(material.id) else nil
+	local paint = HammerDress.paint({
+		material = material ~= nil,
+		own = own ~= nil,
+		slab = material ~= nil and SlabSkin.look(material.id) ~= nil,
+		map = material ~= nil and colorMapOf(material) ~= nil,
+	})
+	return paint, own
+end
+
+-- What every part of a basic hammer wears, as a key: it changes once a
+-- look a part was waiting for arrives.
+local function basicKey(src: BasicSource): string
+	local paints: { HammerDress.Paint } = {}
+	for _, name in BASIC_PARTS do
+		local material = Parts.parse((src.parts :: any)[BASIC_SLOTS[name]])
+		table.insert(paints, (paintOf(src, name, material)))
+	end
+	return HammerDress.key(paints)
+end
+
+-- A part of the basic hammer in a material, as `paint` says: its own look
+-- (`own`, on a worn mesh), its slab look, its slab colour map as a plain
+-- texture, or the material's own colour.
+local function dress(
+	part: MeshPart,
+	material: Types.MaterialDef?,
+	paint: HammerDress.Paint,
+	own: SurfaceAppearance?
+): Look
 	if not material then
 		return PAINTED
 	end
 	-- dimmed on the bench by how bright the slab's paint is (Client.Controllers.BenchTone)
 	part:SetAttribute("ToneSlab", material.id)
-	if own then
+	if paint == "own" and own then
 		own:Clone().Parent = part
 		return PAINTED
 	end
-	local slab = SlabSkin.look(material.id)
+	local slab = if paint == "slab" then SlabSkin.look(material.id) else nil
 	if slab then
 		slab:Clone().Parent = part
 		return PAINTED
 	end
-	local colorMap = SlabAsset.colorMaps[string.match(material.id, "^([^+]+)") or material.id]
+	local colorMap = if paint == "map" then colorMapOf(material) else nil
 	if colorMap then
 		part.TextureID = colorMap
 		return PAINTED
@@ -1911,14 +1966,14 @@ local function fromBasic(b: Builder, src: BasicSource)
 		role: Role
 	): BasePart
 		-- the worn mesh where the material has a look of the hammer's own
-		local own = if material and src.worn[name] then SlabSkin.partLook(material.id) else nil
+		local paint, own = paintOf(src, name, material)
 		local template = if own then src.worn[name] else src.meshes[name]
 		local part = template:Clone()
 		for _, child in part:GetChildren() do
 			child:Destroy()
 		end
 		part.Size = template.Size * grow
-		local skin = dress(part, material, own)
+		local skin = dress(part, material, paint, own)
 		local at = template.Position * grow + Vector3.new(0, 0, shift)
 		local cf = CFrame.new(at) * template.CFrame.Rotation
 		add(b, part, cf, skin, role)
@@ -2096,8 +2151,9 @@ end
 -- Building and posing
 ---------------------------------------------------------------------------
 function HammerModel.key(templateId: string, size: number): string
-	local source = if basicSource(templateId)
-		then "|basic"
+	local basic = basicSource(templateId)
+	local source = if basic
+		then "|basic|" .. basicKey(basic)
 		elseif buildSource(templateId) then (if socketPart(`Socket_{SocketMesh.types[1]}_Fit`)
 			then "|built"
 			else "|bare")

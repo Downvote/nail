@@ -7,6 +7,7 @@
 -- last looked, and one on the Wheel tab a Daily Wheel spin still to use.
 
 local Lighting = game:GetService("Lighting")
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -14,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local TextureIds = require(Shared.TextureIds)
+local MenuBox = require(Shared.Logic.MenuBox)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -48,8 +50,10 @@ local DIM = { left = 0.35, quarter = 0.58, right = 0.62 }
 -- on top of that wash: it covers everything the menu draws and `pad`
 -- reference px more each side, and fades out over `feather` from its rim,
 -- so the menu's outermost edge is still about half as dark as the middle.
--- `strength` is how dark its middle is (0..1).
-local BACKDROP = { color = Color3.fromHex("#0B0503"), strength = 0.55, pad = 48, feather = 96 }
+-- `strength` is how dark its middle is (0..1); `native` is the fade's
+-- corner in UiShade's own pixels.
+local BACKDROP =
+	{ color = Color3.fromHex("#0B0503"), strength = 0.55, pad = 48, feather = 96, native = 128 }
 -- The sidebar, after the references: the tabs stacked down the left edge
 -- as rounded pills with no panel round them, each its icon then its word;
 -- the open pill yellow with a dark icon and word (the yellow slides from
@@ -83,6 +87,7 @@ local badgeSecond = -1
 local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
 local dim: Frame
+local dimGui: ScreenGui
 local backdrop: ImageLabel
 -- where the pages draw: the union of every page's sheet, as fractions of
 -- the stage (x0, y0, x1, y1)
@@ -244,28 +249,35 @@ local function measurePages()
 	end
 end
 
--- Fits the backdrop round the sidebar and where the pages draw.
+-- Fits the backdrop round the sidebar and where the pages draw
+-- (Shared.Logic.MenuBox). It lives on the MenuDim screen, under the coins
+-- and the banner, so it is placed in that screen's own space. While the
+-- screen is still being laid out it waits: it is placed again when
+-- anything it covers moves or resizes, and whenever a menu opens.
 local function placeBackdrop()
-	local k = Forge.k
 	local navPos, navSize = nav.AbsolutePosition, nav.AbsoluteSize
 	local stagePos, stageSize = stage.AbsolutePosition, stage.AbsoluteSize
-	if k <= 0 or stageSize.X <= 0 or stageSize.Y <= 0 then
-		return
+	local screenPos, screenSize = dimGui.AbsolutePosition, dimGui.AbsoluteSize
+	local box = MenuBox.place({
+		screen = { x = screenPos.X, y = screenPos.Y, w = screenSize.X, h = screenSize.Y },
+		nav = { x0 = navPos.X, y0 = navPos.Y, x1 = navPos.X + navSize.X, y1 = navPos.Y + navSize.Y },
+		pages = {
+			x0 = stagePos.X + pagesSpan[1] * stageSize.X,
+			y0 = stagePos.Y + pagesSpan[2] * stageSize.Y,
+			x1 = stagePos.X + pagesSpan[3] * stageSize.X,
+			y1 = stagePos.Y + pagesSpan[4] * stageSize.Y,
+		},
+		stageHeight = stageSize.Y,
+		refHeight = REF.y1,
+		pad = BACKDROP.pad,
+		feather = BACKDROP.feather,
+		native = BACKDROP.native,
+	})
+	if box then
+		backdrop.Position = UDim2.fromOffset(box.x, box.y)
+		backdrop.Size = UDim2.fromOffset(box.w, box.h)
+		backdrop.SliceScale = box.slice
 	end
-	local m = BACKDROP.pad * k
-	local px0 = stagePos.X + pagesSpan[1] * stageSize.X
-	local py0 = stagePos.Y + pagesSpan[2] * stageSize.Y
-	local px1 = stagePos.X + pagesSpan[3] * stageSize.X
-	local py1 = stagePos.Y + pagesSpan[4] * stageSize.Y
-	local x0 = math.min(navPos.X, px0) - m
-	local y0 = math.min(navPos.Y, py0) - m
-	local x1 = math.max(navPos.X + navSize.X, px1) + m
-	local y1 = math.max(navPos.Y + navSize.Y, py1) + m
-	backdrop.Position = UDim2.fromOffset(x0, y0)
-	backdrop.Size = UDim2.fromOffset(x1 - x0, y1 - y0)
-	-- the fade's corners can't be wider than half the box
-	local corner = math.min(BACKDROP.feather * k, (x1 - x0) / 2, (y1 - y0) / 2)
-	Forge.slice(backdrop, corner / k, 128)
 end
 
 local function buildNotice()
@@ -331,7 +343,7 @@ end
 -- The dark wash over the yard behind a page (with the blur), darkest at
 -- the left edge behind the sidebar. Under every other screen.
 local function buildDim()
-	local dimGui = UI.screen("MenuDim", 2)
+	dimGui = UI.screen("MenuDim", 2)
 	dimGui.IgnoreGuiInset = true
 	dimGui.ScreenInsets = Enum.ScreenInsets.None
 	dim = UI.new("Frame", {
@@ -436,6 +448,9 @@ end
 
 local function updateBlur()
 	local want = State.tab ~= "work"
+	if want then
+		placeBackdrop()
+	end
 	TweenService:Create(blur, UI.Tweens.smooth, { Size = if want then BLUR_SIZE else 0 }):Play()
 	TweenService:Create(dim, UI.Tweens.smooth, { BackgroundTransparency = if want then 0 else 1 })
 		:Play()
@@ -527,11 +542,17 @@ function Menu.init()
 	menuGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNav)
 	placeNav()
 	measurePages()
-	for _, frame in { nav, stage } do
+	for _, frame: GuiBase2d in { nav, stage, dimGui } do
 		frame:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeBackdrop)
 		frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBackdrop)
 	end
 	placeBackdrop()
+	-- fetch the box's image now, so it is in by the first time a menu opens
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync({ backdrop })
+		end)
+	end)
 
 	State.TabChanged:Connect(layout)
 	State.ProfileChanged:Connect(onProfileChanged)
