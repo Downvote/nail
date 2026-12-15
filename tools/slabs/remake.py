@@ -230,6 +230,8 @@ def _nearest(mid: str, pool: tuple[str, ...]) -> str:
 
 
 MIXES = (None, "parts", "overlay")  # one each, by the material's id
+# materials mixed in a set way, whatever their id gives (asked for)
+MIX_AS: dict[str, str] = {"obsidian": "overlay"}
 
 
 @lru_cache(maxsize=1)
@@ -290,7 +292,9 @@ def mixing(mid: str) -> tuple[str | None, str | None]:
     if way == "self":  # a blend keeps its blend's second top, in patches as it had it
         return (others[0], "parts") if others else (None, None)
     h = zlib.crc32(mid.encode()) >> 8
-    how = MIXES[h % len(MIXES)]
+    how = MIX_AS.get(mid, MIXES[h % len(MIXES)])
+    if way == "metal":  # "Do the overlay with other metals too": every metal, as an overlay
+        how = "overlay"
     if not others or how is None:
         return None, None
     if way == "gem" or (way == "metal" and first != ORE):
