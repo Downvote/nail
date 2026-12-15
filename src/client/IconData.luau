@@ -600,6 +600,8 @@ IconData.NAMES = {
 	"stall",
 	"wheel",
 	"crown",
+	"retry",
+	"robux",
 }
 
 DEFS.coin = {
@@ -1227,6 +1229,27 @@ DEFS.crown = {
 			F(circ(3.6, 7.4, 1.7), "line"),
 			F(circ(12, 5, 1.7), "line"),
 			F(circ(20.4, 7.4, 1.7), "line")
+		)
+	end,
+}
+
+-- a round arrow going clockwise, its head at the top right: a lost nail
+-- brought back (the Robux Shop's retry credits)
+DEFS.retry = {
+	build = function()
+		return join(
+			S("O 12 12.4 7.2 20 300", 2.6),
+			S("M 15.15 1.75 L 16.99 6.96 L 11.55 7.98", 2.6)
+		)
+	end,
+}
+
+-- Robux: a hexagon ring round a small rounded square (on the Robux buttons)
+DEFS.robux = {
+	build = function()
+		return join(
+			S(poly({ 12, 3.4, 19.45, 7.7, 19.45, 16.3, 12, 20.6, 4.55, 16.3, 4.55, 7.7 }), 2.4),
+			F(box(12, 12, 6.4, 6.4, 0, 1.4), "line")
 		)
 	end,
 }

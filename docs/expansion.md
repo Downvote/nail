@@ -5118,6 +5118,44 @@ Request: "remove lucky forge, make vip give x1.2 luck".
 - A spec checks that there is no Lucky Forge, that the old flag gives
   nothing and that VIP gives x1.2.
 
+### The Robux Shop after its reference
+
+Request: "make the roblox shop look like this" (a reference picture of
+the Robux Shop: two big bundle cards, a row of game passes under "Game
+Passes & Premium", and a bar with the retry credits).
+
+- The two bundles (the starter packs) sit side by side across the top,
+  each a raised card with a picture on the left, its name in gold, what
+  it holds in cream and a green Robux button under that.
+- The pictures are drawn from the game's own icons, as the reference
+  paints them: the Starter Pack three flasks (pink, green, blue) over a
+  heap of coins, the Forger's Bundle the gold chest between two purple
+  flasks with coins in front; each in a soft round glow with two small
+  sparkles.
+- "Game Passes" stands between two gold lines; under it the passes in a
+  row of columns, each its gold icon in a faint glow, its name in gold,
+  what it does in cream and its button ("Owned" in beige once bought),
+  with faded gold dividers between the columns.
+- *call* Four columns, not the reference's five: Lucky Forge is gone
+  (above). They run in the reference's order: VIP, 2x Money, Long Brews,
+  Big Market.
+- *call* The heading says "Game Passes" without "& Premium": nothing in
+  the shop is Roblox Premium.
+- A raised bar along the bottom: a round gold arrow (a new `retry` icon),
+  "Retry Credits" and how many you hold ("1 (a lost nail can come
+  back)").
+- *call* The reference's right half of that bar ("Extra Utility") says
+  nothing a player can use, and the reference has no place for the
+  potion packs, so that half is the way to them: the gold chest,
+  "Potion Packs", "One random potion each · every pack's odds inside" and
+  a See Packs button. It opens the packs on the same page: a Back button,
+  the five packages in a row (bigger than before) and every pack's odds
+  under them, so the odds still show before anything random is bought.
+  Changing between Potions and Robux Shop goes back to the main view.
+- Robux prices show a small Robux mark (a new `robux` icon: a hexagon
+  ring round a rounded square) before "R$", on the bundles, passes and
+  packs; "Owned", "Bought" and "Unavailable" show without it.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5470,3 +5508,7 @@ Request: "remove lucky forge, make vip give x1.2 luck".
   phone's notch or home bar.
 - VIP's x1.2 luck is checked by the specs only; buying VIP in Studio and
   seeing the luck pill change is untested.
+- The Robux Shop's new look is checked by the offline UI renderer only.
+  Not yet seen in Studio: the bundle pictures (the gold chest is an
+  atlas picture, drawn as a vector until the atlas loads), the Robux
+  mark beside a price, and See Packs and Back.

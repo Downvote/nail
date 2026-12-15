@@ -7,9 +7,11 @@
 --   clock to the next), each its flask, its tier, what it does, how many
 --   are left to you and its price in coins. What you hold is on the Potions
 --   page (Screens/PotionsPage).
---   Robux Shop: the starter packs (each bought once), the potion pack
---   packages, and on the right the game passes, your retry credits and
---   every pack's odds, shown before anything random is bought.
+--   Robux Shop, after its own reference: the two bundles (starter packs,
+--   each bought once) side by side, the game passes in a row of columns,
+--   and a bar with your retry credits and See Packs, which opens the
+--   potion pack packages with every pack's odds, shown before anything
+--   random is bought (Back returns).
 -- Your coins show at the top right (Controllers/Wallet). Every button only
 -- asks (Actions); the server decides (Systems/Shop, Systems/Store).
 --
@@ -44,7 +46,6 @@ local CREAM, PEACH, MUTED, GOLD = Kit.CREAM, Kit.PEACH, Kit.MUTED, Kit.GOLD
 
 local SHEET = rect(38, 30, 1635, 898)
 local PLACE = rect(38, -17, 1635, 851)
-local SIDE = rect(1036, 153, 1620, 880) -- the Robux Shop's right-hand column
 
 -- the offers, three by two, each a flask with its words to the right
 local OFFER_W, OFFER_H = 510, 300
@@ -106,6 +107,9 @@ local function setView(id: View)
 	styleViews()
 	refs.potionsView.Visible = id == "potions"
 	refs.robuxView.Visible = id == "robux"
+	-- the Robux Shop opens on its main view, not the packs
+	refs.robuxMain.Visible = true
+	refs.packsView.Visible = false
 	refs.clock.Visible = id == "potions"
 	refs.clockIcon.Visible = id == "potions"
 	if profileNow then
@@ -288,30 +292,138 @@ local function pctText(p: number): string
 		else string.format("%.1f%%", pct)
 end
 
-local function buildRobux(parent: Frame)
-	Kit.word(parent, SHEET, 64, 228, 600, 262, {
-		Text = "Starter Packs · one of each per player",
-		TextColor3 = MUTED,
-		ZIndex = 4,
-	}, 1.2)
+-- A Robux price on a green button, the Robux mark before it; anything else
+-- ("Owned", "Bought", "Unavailable") on its own.
+local function priceButton(button: TextButton, text: string, price: boolean)
+	button.Text = text
+	Forge.textIcon(button:FindFirstChild("Label") :: TextLabel, if price then "robux" else nil)
+end
+
+-- A thin gold line standing upright from y0 to y1 at x, faded at both ends:
+-- between the passes, and between the parts of the retry bar.
+local function upright(parent: GuiObject, r: Rect, x: number, y0: number, y1: number, z: number?)
+	local line = Kit.box(parent, r, x - 1, y0, x + 1, y1, {
+		Name = "Divider",
+		BackgroundColor3 = Kit.RULE,
+		BackgroundTransparency = 0,
+		ZIndex = z or 3,
+	})
+	UI.new("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.25, 0.45),
+			NumberSequenceKeypoint.new(0.75, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = line,
+	})
+	return line
+end
+
+-- A gold coin `size` square, its top left (x, y) inside `r`, over the
+-- potions.
+local function coin(parent: GuiObject, r: Rect, x: number, y: number, size: number, z: number)
+	Forge.refIcon("coin", r, r.x0 + x, r.y0 + y, r.x0 + x + size, r.y0 + y + size, {
+		Color = Forge.ICON_GOLD,
+		ZIndex = z,
+		Parent = parent,
+	})
+end
+
+-- A small cream sparkle centred at (x, y) inside `r`.
+local function sparkle(parent: GuiObject, r: Rect, x: number, y: number, size: number)
+	local cx, cy, h = r.x0 + x, r.y0 + y, size / 2
+	Kit.icon("sparkle", parent, r, cx - h, cy - h, cx + h, cy + h, Kit.CREAM)
+end
+
+-- The bundles' pictures, drawn from the game's own icons as the reference
+-- paints them: the Starter Pack three flasks over a heap of coins, the
+-- Forger's Bundle a gold chest between two flasks, coins spilling in front;
+-- each in a soft round glow.
+local function bundlePicture(body: Frame, R: Rect, index: number)
+	if index == 1 then
+		Kit.glow(body, R, sub(R, 10, 0, 280, 232), Color3.fromHex("#FFC45A"), 0.32, 3)
+		Kit.potionIcon(body, R, sub(R, 28, 66, 118, 166), Color3.fromHex("#FF4F7A"))
+		Kit.potionIcon(body, R, sub(R, 172, 72, 258, 168), Color3.fromHex("#4DA6FF"))
+		local green = Kit.potionIcon(body, R, sub(R, 84, 26, 204, 156), Color3.fromHex("#3FD46B"))
+		green.ZIndex = 5
+		coin(body, R, 70, 154, 50, 6)
+		coin(body, R, 112, 162, 54, 7)
+		coin(body, R, 158, 156, 50, 6)
+		coin(body, R, 196, 168, 42, 6)
+		sparkle(body, R, 40, 50, 24)
+		sparkle(body, R, 246, 56, 20)
+	else
+		Kit.glow(body, R, sub(R, 10, 0, 280, 232), Color3.fromHex("#C86BFF"), 0.38, 3)
+		Forge.refIcon("chestGold", R, R.x0 + 62, R.y0 + 22, R.x0 + 222, R.y0 + 172, {
+			Color = Color3.fromHex("#FFE2A0"),
+			Accent = Color3.fromHex("#F0AC4C"),
+			ZIndex = 4,
+			Parent = body,
+		})
+		Kit.potionIcon(body, R, sub(R, 18, 104, 98, 194), Color3.fromHex("#B66BFF")).ZIndex = 5
+		Kit.potionIcon(body, R, sub(R, 190, 100, 270, 190), Color3.fromHex("#D58BFF")).ZIndex = 5
+		coin(body, R, 84, 160, 46, 6)
+		coin(body, R, 122, 168, 50, 7)
+		coin(body, R, 164, 160, 46, 6)
+		sparkle(body, R, 36, 72, 22)
+		sparkle(body, R, 252, 44, 24)
+	end
+end
+
+-- The passes in the reference's order (VIP first), then any others.
+local PASS_ORDER = { "vip", "money", "brew", "stock" }
+local function passesInOrder(): { Types.PassDef }
+	local out: { Types.PassDef } = {}
+	local seen: { [string]: boolean } = {}
+	for _, id in PASS_ORDER do
+		local def = Config.PASS_BY_ID[id]
+		if def then
+			table.insert(out, def)
+			seen[id] = true
+		end
+	end
+	for _, def in Config.PASSES do
+		if not seen[def.id] then
+			table.insert(out, def)
+		end
+	end
+	return out
+end
+
+local function showPacks(open: boolean)
+	refs.robuxMain.Visible = not open
+	refs.packsView.Visible = open
+end
+
+-- The Robux Shop after its reference: the two bundles side by side, each a
+-- picture with its name, what it holds and its price; "Game Passes" between
+-- gold lines over the passes, each a column with its icon, name, what it
+-- does and its price, gold dividers between; and a bar at the bottom with
+-- your retry credits and the way to the potion packs.
+local function buildMain(parent: Frame)
 	for i, def in Config.STARTER_PACKS do
-		local x0 = 60 + (i - 1) * 484
-		local R = rect(x0, 270, x0 + 468, 520)
+		local x0 = 60 + (i - 1) * 790
+		local R = rect(x0, 236, x0 + 760, 470)
 		local _, body = Kit.raised(parent, SHEET, R, 26, `Starter{def.id}`)
-		Kit.word(body, R, R.x0 + 22, R.y0 + 16, R.x1 - 22, R.y0 + 58, {
+		bundlePicture(body, R, i)
+		Kit.word(body, R, R.x0 + 280, R.y0 + 18, R.x1 - 20, R.y0 + 80, {
 			Text = def.name,
 			TextColor3 = GOLD,
+			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
-		}, 2)
-		soft(body, R, sub(R, 22, 64, 446, 182), 22, {
+		}, 2.4)
+		soft(body, R, sub(R, 284, 86, 736, 162), 21, {
 			Text = starterText(def),
 			TextColor3 = CREAM,
+			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
 		local button, _, setEnabled = Kit.pill(
 			body,
 			R,
-			sub(R, 262, 188, 446, 238),
+			sub(R, 380, 168, 640, 220),
 			robux(def.robux),
 			"green",
 			function()
@@ -319,81 +431,55 @@ local function buildRobux(parent: Frame)
 			end,
 			22
 		)
+		priceButton(button, robux(def.robux), true)
 		starterCards[def.id] = { button = button, setEnabled = setEnabled }
 	end
 
-	Kit.word(parent, SHEET, 64, 540, 600, 574, {
-		Text = "Potion Packs · each opens to one random potion",
-		TextColor3 = MUTED,
+	Kit.word(parent, SHEET, 640, 482, 1030, 524, {
+		Text = "Game Passes",
+		TextColor3 = CREAM,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
-	}, 1.2)
-	for i, def in Config.PACK_PRODUCTS do
-		local pack = Config.PACK_BY_ID[def.pack]
-		local tone = Color3.fromHex(pack.color)
-		local x0 = 60 + (i - 1) * 193
-		local R = rect(x0, 582, x0 + 180, 872)
-		local _, body = Kit.raised(parent, SHEET, R, 22, `Pack{def.id}`)
-		Kit.glow(body, R, sub(R, 40, 4, 140, 104), tone, 0.35, 3)
-		Kit.icon("chest", body, R, R.x0 + 55, R.y0 + 18, R.x0 + 125, R.y0 + 88, tone)
-		Kit.word(body, R, R.x0 + 8, R.y0 + 96, R.x1 - 8, R.y0 + 136, {
-			Text = `×{def.count}`,
-			TextColor3 = CREAM,
+	}, 2)
+	Kit.fade(parent, SHEET, 140, 720, 504)
+	Kit.fade(parent, SHEET, 950, 1530, 504)
+
+	local passes = passesInOrder()
+	local W = 1550 / #passes
+	for i, def in passes do
+		local cx = 60 + (i - 0.5) * W
+		if i > 1 then
+			upright(parent, SHEET, 60 + (i - 1) * W, 540, 784)
+		end
+		Kit.glow(
+			parent,
+			SHEET,
+			rect(cx - 74, 524, cx + 74, 632),
+			Color3.fromHex("#FFC45A"),
+			0.22,
+			2
+		)
+		Forge.refIcon(def.icon, SHEET, cx - 46, 532, cx + 46, 624, {
+			Color = Forge.ICON_GOLD,
+			ZIndex = 3,
+			Parent = parent,
+		})
+		Kit.word(parent, SHEET, cx - 180, 630, cx + 180, 672, {
+			Text = def.name,
+			TextColor3 = GOLD,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 2)
-		Kit.word(body, R, R.x0 + 8, R.y0 + 138, R.x1 - 8, R.y0 + 170, {
-			Text = (string.gsub(pack.name, " Potion Pack$", "")),
-			TextColor3 = tone,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-		}, 1.6)
-		local odds = Potions.packOdds(pack)
-		soft(body, R, sub(R, 8, 174, 172, 220), 19, {
-			Text = `Mythic {string.format("%g", odds[#odds] * 100)}%`,
-			TextColor3 = Kit.tierColor(#odds),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		})
-		local button, _, setEnabled = Kit.pill(
-			body,
-			R,
-			sub(R, 14, 228, 166, 276),
-			robux(def.robux),
-			"green",
-			function()
-				Actions.buyRobux("pack", def.id)
-			end,
-			20
-		)
-		packCards[def.id] = { button = button, setEnabled = setEnabled }
-	end
-
-	-- the right-hand column stands on the scene (no panel round it)
-	local panel =
-		Kit.box(parent, SHEET, SIDE.x0, SIDE.y0, SIDE.x1, SIDE.y1, { Name = "Passes", ZIndex = 2 })
-	Kit.word(panel, SIDE, 1066, 172, 1600, 214, {
-		Text = "Game Passes",
-		TextColor3 = CREAM,
-		ZIndex = 4,
-	}, 2)
-	-- five passes in rows 82 high, clear of the retries line at 682
-	for i, def in Config.PASSES do
-		local y0 = 224 + (i - 1) * 90
-		local R = rect(1056, y0, 1600, y0 + 82)
-		local _, row = Kit.raised(panel, SIDE, R, 20, `Pass{def.id}`)
-		Kit.icon(def.icon, row, R, R.x0 + 16, R.y0 + 13, R.x0 + 72, R.y0 + 69, Forge.ICON_GOLD)
-		Kit.word(row, R, R.x0 + 88, R.y0 + 7, R.x0 + 382, R.y0 + 39, {
-			Text = def.name,
-			TextColor3 = GOLD,
-			ZIndex = 4,
-		}, 1.6)
-		soft(row, R, sub(R, 88, 40, 382, 78), 18, {
+		soft(parent, SHEET, rect(cx - 168, 676, cx + 168, 730), 19, {
 			Text = def.description,
+			TextColor3 = CREAM,
+			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
 		local button, _, setEnabled = Kit.pill(
-			row,
-			R,
-			sub(R, 392, 16, 532, 66),
+			parent,
+			SHEET,
+			rect(cx - 104, 734, cx + 104, 782),
 			robux(def.robux),
 			"green",
 			function()
@@ -401,23 +487,108 @@ local function buildRobux(parent: Frame)
 			end,
 			20
 		)
+		priceButton(button, robux(def.robux), true)
 		passRows[def.id] = { button = button, setEnabled = setEnabled }
 	end
-	refs.retries = Kit.word(panel, SIDE, 1066, 682, 1600, 714, {
-		Text = "",
-		TextColor3 = PEACH,
+
+	local B = rect(60, 812, 1610, 890)
+	local _, bar = Kit.raised(parent, SHEET, B, 24, "RetryBar")
+	Kit.icon("retry", bar, B, B.x0 + 46, B.y0 + 11, B.x0 + 102, B.y0 + 67, Forge.ICON_GOLD)
+	upright(bar, B, B.x0 + 134, B.y0 + 10, B.y1 - 10, 4)
+	Kit.word(bar, B, B.x0 + 158, B.y0 + 6, B.x0 + 700, B.y0 + 42, {
+		Text = "Retry Credits",
+		TextColor3 = GOLD,
 		ZIndex = 4,
-	}, 1.2)
-	Kit.word(panel, SIDE, 1066, 722, 1600, 752, {
+	}, 2)
+	refs.retries = Kit.word(bar, B, B.x0 + 158, B.y0 + 44, B.x0 + 720, B.y0 + 72, {
+		Text = "",
+		TextColor3 = CREAM,
+		ZIndex = 4,
+	}, 1.4)
+	upright(bar, B, B.x0 + 760, B.y0 + 10, B.y1 - 10, 4)
+	Forge.refIcon("chestGold", B, B.x0 + 784, B.y0 + 11, B.x0 + 840, B.y0 + 67, {
+		Color = Color3.fromHex("#FFE2A0"),
+		Accent = Color3.fromHex("#F0AC4C"),
+		ZIndex = 4,
+		Parent = bar,
+	})
+	Kit.word(bar, B, B.x0 + 852, B.y0 + 6, B.x0 + 1290, B.y0 + 42, {
+		Text = "Potion Packs",
+		TextColor3 = GOLD,
+		ZIndex = 4,
+	}, 2)
+	soft(bar, B, sub(B, 852, 44, 1310, 72), 19, {
+		Text = "One random potion each · every pack's odds inside",
+		TextColor3 = CREAM,
+		TextWrapped = false,
+	})
+	Kit.pill(bar, B, sub(B, 1330, 15, 1528, 63), "See Packs", "yolk", function()
+		showPacks(true)
+	end, 20)
+end
+
+-- The potion packs and every pack's odds, shown before anything random is
+-- bought: five packages in a row, the odds table under them, and Back.
+local function buildPacks(parent: Frame)
+	Kit.pill(parent, SHEET, rect(60, 236, 220, 286), "Back", "chip", function()
+		showPacks(false)
+	end, 22, "back", rect(80, 247, 108, 275), rect(118, 248, 206, 274))
+	Kit.word(parent, SHEET, 246, 240, 1200, 282, {
+		Text = "Potion Packs · each opens to one random potion",
+		TextColor3 = CREAM,
+		ZIndex = 4,
+	}, 1.6)
+	for i, def in Config.PACK_PRODUCTS do
+		local pack = Config.PACK_BY_ID[def.pack]
+		local tone = Color3.fromHex(pack.color)
+		local x0 = 60 + (i - 1) * 314
+		local R = rect(x0, 304, x0 + 294, 600)
+		local _, body = Kit.raised(parent, SHEET, R, 24, `Pack{def.id}`)
+		Kit.glow(body, R, sub(R, 87, 6, 207, 120), tone, 0.35, 3)
+		Kit.icon("chest", body, R, R.x0 + 105, R.y0 + 22, R.x0 + 189, R.y0 + 106, tone)
+		Kit.word(body, R, R.x0 + 10, R.y0 + 112, R.x1 - 10, R.y0 + 156, {
+			Text = `×{def.count}`,
+			TextColor3 = CREAM,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 4,
+		}, 2)
+		Kit.word(body, R, R.x0 + 10, R.y0 + 158, R.x1 - 10, R.y0 + 194, {
+			Text = pack.name,
+			TextColor3 = tone,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 4,
+		}, 1.6)
+		local odds = Potions.packOdds(pack)
+		soft(body, R, sub(R, 10, 198, 284, 226), 19, {
+			Text = `Mythic {string.format("%g", odds[#odds] * 100)}%`,
+			TextColor3 = Kit.tierColor(#odds),
+			TextXAlignment = Enum.TextXAlignment.Center,
+		})
+		local button, _, setEnabled = Kit.pill(
+			body,
+			R,
+			sub(R, 47, 234, 247, 282),
+			robux(def.robux),
+			"green",
+			function()
+				Actions.buyRobux("pack", def.id)
+			end,
+			20
+		)
+		priceButton(button, robux(def.robux), true)
+		packCards[def.id] = { button = button, setEnabled = setEnabled }
+	end
+
+	-- every pack's odds: the tiers across, in their colours, a row a pack
+	Kit.word(parent, SHEET, 64, 628, 900, 664, {
 		Text = "Potion pack odds",
 		TextColor3 = MUTED,
 		ZIndex = 4,
-	}, 1.2)
-	-- a table: the tiers across, in their colours, a row for each pack
-	local NAME_W, COL_W = 100, 73
+	}, 1.4)
+	local NAME_X, NAME_W, COL_W = 64, 260, 200
 	for t, tier in Config.POTION_TIERS do
-		local x0 = 1066 + NAME_W + (t - 1) * COL_W
-		soft(panel, SIDE, rect(x0, 756, x0 + COL_W, 780), 15, {
+		local x0 = NAME_X + NAME_W + (t - 1) * COL_W
+		soft(parent, SHEET, rect(x0, 672, x0 + COL_W, 704), 21, {
 			Text = tier.id,
 			TextColor3 = Kit.tierColor(t),
 			TextWrapped = false,
@@ -425,15 +596,15 @@ local function buildRobux(parent: Frame)
 		})
 	end
 	for i, pack in Config.PACKS do
-		local y0 = 784 + (i - 1) * 28
-		soft(panel, SIDE, rect(1066, y0, 1066 + NAME_W, y0 + 26), 18, {
-			Text = (string.gsub(pack.name, " Potion Pack$", "")),
+		local y0 = 712 + (i - 1) * 40
+		soft(parent, SHEET, rect(NAME_X, y0, NAME_X + NAME_W, y0 + 34), 22, {
+			Text = pack.name,
 			TextColor3 = Color3.fromHex(pack.color),
 			TextWrapped = false,
 		})
 		for t, p in Potions.packOdds(pack) do
-			local x0 = 1066 + NAME_W + (t - 1) * COL_W
-			soft(panel, SIDE, rect(x0, y0, x0 + COL_W, y0 + 26), 18, {
+			local x0 = NAME_X + NAME_W + (t - 1) * COL_W
+			soft(parent, SHEET, rect(x0, y0, x0 + COL_W, y0 + 34), 22, {
 				Text = pctText(p),
 				TextColor3 = if p > 0 then CREAM else MUTED,
 				TextWrapped = false,
@@ -443,27 +614,59 @@ local function buildRobux(parent: Frame)
 	end
 end
 
+local function buildRobux(parent: Frame)
+	refs.robuxMain = UI.new("Frame", {
+		Name = "Main",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = parent,
+	})
+	refs.packsView = UI.new("Frame", {
+		Name = "Packs",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 2,
+		Parent = parent,
+	})
+	buildMain(refs.robuxMain)
+	buildPacks(refs.packsView)
+end
+
 local function fillRobux(profile: Profile)
 	for id, card in starterCards do
 		local bought = profile.starters[id] == true
 		local def = Config.STARTER_PACK_BY_ID[id]
-		card.button.Text = if bought
-			then "Bought"
-			elseif randomItemsBlocked then "Unavailable"
-			else robux(def.robux)
 		local can = not bought and not randomItemsBlocked
+		priceButton(
+			card.button,
+			if bought
+				then "Bought"
+				elseif randomItemsBlocked then "Unavailable"
+				else robux(def.robux),
+			can
+		)
 		Kit.restyle(card.button, nil, if can then "green" else "beige")
 		card.setEnabled(can)
 	end
 	for id, card in packCards do
 		local def = Config.PACK_PRODUCT_BY_ID[id]
-		card.button.Text = if randomItemsBlocked then "Unavailable" else robux(def.robux)
+		priceButton(
+			card.button,
+			if randomItemsBlocked then "Unavailable" else robux(def.robux),
+			not randomItemsBlocked
+		)
 		Kit.restyle(card.button, nil, if randomItemsBlocked then "beige" else "green")
 		card.setEnabled(not randomItemsBlocked)
 	end
 	for id, row in passRows do
 		local owned = profile.passes[id] == true
-		row.button.Text = if owned then "Owned" else robux(Config.PASS_BY_ID[id].robux)
+		priceButton(
+			row.button,
+			if owned then "Owned" else robux(Config.PASS_BY_ID[id].robux),
+			not owned
+		)
 		Kit.restyle(row.button, nil, if owned then "beige" else "green")
 		row.setEnabled(not owned)
 	end
@@ -471,7 +674,7 @@ local function fillRobux(profile: Profile)
 	for _, n in profile.retries do
 		credits += n
 	end
-	refs.retries.Text = `Retry credits: {credits} (a lost nail can come back)`
+	refs.retries.Text = `{credits} (a lost nail can come back)`
 end
 
 ---------------------------------------------------------------------------
