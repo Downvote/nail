@@ -5156,6 +5156,22 @@ Passes & Premium", and a bar with the retry credits).
   ring round a rounded square) before "R$", on the bundles, passes and
   packs; "Owned", "Bought" and "Unavailable" show without it.
 
+### Fix: a closed sidebar tab caught the mouse where it would grow to
+
+Request: "hovering over or pressing area where the tab will be after
+extended is counted as being over the button" (with a screenshot of the
+pointer just right of the closed Hammer tab).
+
+- Each tab's button held its icon and word. The word stretches out to
+  the open tab's width, hidden only by clipping, so the button could
+  count the mouse as over it out there, where the closed tab isn't.
+- Each tab now takes the mouse with its own empty button (`<id>Hit`),
+  with nothing inside it, set at once to the tab's size: a closed tab
+  only over its icon, a tab under the mouse (or the open tab) over all of
+  it. The icon and word sit in a plain frame that takes no input.
+- Moving onto a closed tab still grows it at once, so moving along it
+  keeps it open until the mouse leaves its grown size.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5512,3 +5528,5 @@ Passes & Premium", and a bar with the retry credits).
   Not yet seen in Studio: the bundle pictures (the gold chest is an
   atlas picture, drawn as a vector until the atlas loads), the Robux
   mark beside a price, and See Packs and Back.
+- The sidebar hit fix is untested in Studio: it is reasoned from the
+  screenshot and the code (the offline renderer has no mouse).

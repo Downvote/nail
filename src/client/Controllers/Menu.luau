@@ -33,7 +33,13 @@ local WheelPage = require(Screens.WheelPage)
 type Tab = State.Tab
 type TabParts = {
 	back: Frame, -- its fill, running on past the left edge
-	face: TextButton, -- what takes the mouse: from the edge to its end
+	face: Frame, -- holds what shows: from the edge to its end, eased
+	-- what takes the mouse: an empty button exactly as big as the tab is
+	-- (or is growing to), with nothing in it, so the tab's hidden word
+	-- (out to the open width) can't catch the mouse (request: "hovering
+	-- over or pressing area where the tab will be after extended is
+	-- counted as being over the button")
+	hit: TextButton,
 	content: Frame, -- its icon and word, clipped to the tab
 	icon: Frame,
 	label: TextLabel,
@@ -187,6 +193,10 @@ local function applyTab(id: string, info: TweenInfo?)
 	})
 	tab.face.Position = UDim2.fromOffset(0, tab.top * k)
 	set(tab.face, info, { Size = UDim2.fromOffset((x + width) * k, TAB_HEIGHT * k) })
+	-- the mouse's area at once: a closed tab takes it only over its icon,
+	-- a tab under the mouse (or open) over all it grows to
+	tab.hit.Position = UDim2.fromOffset(0, tab.top * k)
+	tab.hit.Size = UDim2.fromOffset((x + width) * k, TAB_HEIGHT * k)
 	set(tab.content, info, {
 		Position = UDim2.fromOffset(x * k, 0),
 		Size = UDim2.new(0, width * k, 1, 0),
@@ -237,12 +247,18 @@ local function buildNav()
 	for i, tab in TABS do
 		local top = (i - 1) * (TAB_HEIGHT + TAB_GAP)
 		local back = backing(`{tab.id}Back`, 1)
-		local face = UI.new("TextButton", {
+		local face = UI.new("Frame", {
 			Name = tab.id,
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+			Parent = nav,
+		}) :: Frame
+		local hit = UI.new("TextButton", {
+			Name = `{tab.id}Hit`,
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			Text = "",
-			ZIndex = 3,
+			ZIndex = 6,
 			Parent = nav,
 		}) :: TextButton
 		local content = UI.new("Frame", {
@@ -276,19 +292,19 @@ local function buildNav()
 		ink:GetPropertyChangedSignal("Value"):Connect(function()
 			Forge.recolorIcon(glyph, ink.Value)
 		end)
-		face.MouseEnter:Connect(function()
+		hit.MouseEnter:Connect(function()
 			if not touchOnly and not hovered[tab.id] then
 				hovered[tab.id] = true
 				applyTab(tab.id, HOVER_TWEEN)
 			end
 		end)
-		face.MouseLeave:Connect(function()
+		hit.MouseLeave:Connect(function()
 			if hovered[tab.id] then
 				hovered[tab.id] = nil
 				applyTab(tab.id, HOVER_TWEEN)
 			end
 		end)
-		face.Activated:Connect(function()
+		hit.Activated:Connect(function()
 			if State.tab ~= tab.id then
 				Sounds.play("click", 1.2)
 				State.setTab(tab.id)
@@ -297,6 +313,7 @@ local function buildNav()
 		tabs[tab.id] = {
 			back = back,
 			face = face,
+			hit = hit,
 			content = content,
 			icon = glyph,
 			label = label,
