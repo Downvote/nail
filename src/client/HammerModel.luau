@@ -1931,6 +1931,8 @@ local function dress(
 	-- dimmed on the bench by how bright the slab's paint is (Client.Controllers.BenchTone)
 	part:SetAttribute("ToneSlab", material.id)
 	if paint == "own" and own then
+		-- its paint is the hammer's own look, not the slab's (Client.Controllers.TexturePreload)
+		part:SetAttribute("OwnLook", true)
 		own:Clone().Parent = part
 		return PAINTED
 	end

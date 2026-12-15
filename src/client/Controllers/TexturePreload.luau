@@ -191,11 +191,15 @@ local function wearSlab(materialId: string)
 end
 
 -- The basic hammer's own look for a material, if it has one (Client.HammerModel).
+local function partKey(materialId: string): string
+	return "part:" .. baseId(materialId)
+end
+
 local function wearPart(materialId: string)
 	local look = SlabSkin.partLook(materialId)
 	if look then
 		fetch(LookMaps.parts[baseId(materialId)])
-		wear("part:" .. baseId(materialId), look)
+		wear(partKey(materialId), look)
 	end
 end
 
@@ -343,12 +347,16 @@ local function refresh()
 	end
 end
 
--- Whether a material's slab can be shown without showing bare: its images
--- are in (or failed for good) and its look has been worn and drawn for a
--- moment. True for a material with no painted slab.
--- Whether a material's paint is in (Shared.Logic.PaintWait.paintIn): its
--- images fetched and its look worn on a drawn speck long enough. A look or
--- the meshes still on their way at join are waited for.
+-- Whether a warm part has been drawn long enough for its look to be in.
+local function settled(entry: Warm?): boolean
+	return entry ~= nil and entry.since > 0 and os.clock() - entry.since >= WARM_SETTLE
+end
+
+-- Whether a material's slab can be shown without showing bare
+-- (Shared.Logic.PaintWait.paintIn): its images are in (or failed for good)
+-- and its look has been worn on a drawn speck for a moment. A look or the
+-- meshes still on their way at join are waited for. True for a material
+-- with no painted slab.
 function TexturePreload.ready(materialId: string): boolean
 	local ids = slabMaps(materialId)
 	if not ids then
@@ -368,8 +376,63 @@ function TexturePreload.ready(materialId: string): boolean
 		loaded = game:IsLoaded(),
 		meshes = template ~= nil,
 		meshesFailed = ReplicatedStorage:GetAttribute(SlabSkin.MESHES_ERROR) ~= nil,
-		warmed = entry ~= nil and entry.since > 0 and os.clock() - entry.since >= WARM_SETTLE,
+		warmed = settled(entry),
 	})
+end
+
+-- The same for the look of the hammer's own a material has
+-- (SlabSkin.partLook): its own images, its own warm part.
+local function partReady(materialId: string): boolean
+	local look = SlabSkin.partLook(materialId)
+	if not look then
+		return TexturePreload.ready(materialId)
+	end
+	local ids = LookMaps.parts[baseId(materialId)]
+	fetch(ids)
+	local template = SlabSkin.template("Block")
+	if template then
+		wear(partKey(materialId), look)
+	end
+	return PaintWait.paintIn({
+		fetched = ids == nil or fetched(ids),
+		look = true,
+		loaded = game:IsLoaded(),
+		meshes = template ~= nil,
+		meshesFailed = ReplicatedStorage:GetAttribute(SlabSkin.MESHES_ERROR) ~= nil,
+		warmed = settled(warm[partKey(materialId)]),
+	})
+end
+
+-- A look a hammer part wears: a material's slab look, or its look of the
+-- hammer's own.
+export type Look = { id: string, own: boolean }
+
+-- The looks the parts of a hammer (Client.HammerModel) wear, each once.
+function TexturePreload.looksOf(parts: { BasePart }): { Look }
+	local looks: { Look } = {}
+	local seen: { [string]: true } = {}
+	for _, part in parts do
+		local id = part:GetAttribute("ToneSlab")
+		if type(id) == "string" then
+			local own = part:GetAttribute("OwnLook") == true
+			local key = (if own then "part:" else "slab:") .. id
+			if not seen[key] then
+				seen[key] = true
+				table.insert(looks, { id = id, own = own })
+			end
+		end
+	end
+	return looks
+end
+
+-- Whether every look in `looks` has its paint in.
+function TexturePreload.looksIn(looks: { Look }): boolean
+	for _, look in looks do
+		if not (if look.own then partReady(look.id) else TexturePreload.ready(look.id)) then
+			return false
+		end
+	end
+	return true
 end
 
 function TexturePreload.start()

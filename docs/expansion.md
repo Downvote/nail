@@ -4783,6 +4783,40 @@ Fix:
 - *call*: the next block after a split waits for the server's block to wear
   its mesh as well. It is still bounded, as before, by the hammer's swing.
 
+### Fix: the hammer white for a while when its materials change
+
+Request: "the hammer is white for awhile when switching materials, can this
+be fixed?"
+
+Cause:
+
+- A part of the basic hammer wears the hammer's own look of its material
+  (`SlabSkin.partLook`, from `PartLooks`). That look has its own images,
+  separate from the slab's.
+- The bench held a new hammer back only until the material's *slab* images
+  were in. It never checked the hammer look's own images, which the client
+  only starts to fetch every couple of seconds for the equipped hammer. So
+  the new hammer went on with its look still loading, and showed white.
+- The Hammer tab's preview showed each picked material at once, with no
+  wait at all.
+
+Fix:
+
+- `Client.HammerModel` marks a part that wears the hammer's own look
+  (attribute `OwnLook`).
+- `TexturePreload.looksOf` lists the looks a hammer's parts wear.
+  `TexturePreload.looksIn` says whether all of them are in. For a hammer
+  look it fetches that look's own images and wears it on a warm speck,
+  waiting as `ready` does for the slab (`PaintWait.paintIn`).
+- The bench's next hammer waits on `looksIn`. The hammer before it stays
+  until then, up to `PAINT_WAIT` (10 s), as before.
+- The Hammer tab preview (`Forge.reshow`) does the same: a newly picked
+  hammer waits unseen while the one before it stays, and shows once its
+  looks are in.
+- *call*: the preview waits at most 5 s (`PREVIEW_WAIT`), then shows all
+  the same. While it waits, the preview can lag a moment behind the slots
+  you picked.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5111,3 +5145,7 @@ Fix:
 - The bench block at join (fix above) is untested in Studio: whether a
   fresh join shows the block painted, and how long the block stays hidden
   on a slow connection (at most 10 s after your material arrives).
+- The hammer look fix (above) is untested in Studio. Not yet checked: how
+  long a freshly picked material's hammer look takes to arrive, and whether
+  warming it in the world is enough for the Hammer tab's ViewportFrame to
+  draw it at once.

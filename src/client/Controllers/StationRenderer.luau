@@ -358,7 +358,7 @@ type View = {
 	-- your own bench's next hammer, built but unseen until its paint is in
 	-- (the one before it stays meanwhile)
 	nextHammer: HammerModel.Built?,
-	nextLooks: { string }, -- the slab looks it wears (Client.HammerModel's basic hammer)
+	nextLooks: { TexturePreload.Look }, -- the looks it wears (Client.HammerModel's basic hammer)
 	nextFinal: boolean, -- false while it is a stand-in for the basic hammer
 	nextUntil: number, -- when it shows all the same
 	smear: Smear?,
@@ -842,29 +842,6 @@ local function buildSmear(view: View, built: HammerModel.Built)
 	view.smear = smear
 end
 
--- The slab looks a built hammer wears (the basic hammer's parts carry their
--- material in ToneSlab, Client.HammerModel).
-local function hammerLooks(built: HammerModel.Built): { string }
-	local ids: { string } = {}
-	for _, part in built.parts do
-		local id = part:GetAttribute("ToneSlab")
-		if type(id) == "string" and not table.find(ids, id) then
-			table.insert(ids, id)
-		end
-	end
-	return ids
-end
-
--- Whether every look in `ids` has its paint in.
-local function painted(ids: { string }): boolean
-	for _, id in ids do
-		if not TexturePreload.ready(id) then
-			return false
-		end
-	end
-	return true
-end
-
 -- Whether the block on `view`'s bench can be seen yet: the material's
 -- paint is in, and the server's block wears it (Shared.Logic.PaintWait).
 local function blockPainted(view: View): boolean
@@ -906,7 +883,12 @@ local function settleHammer(view: View, now: number)
 	local pending = view.nextHammer
 	if
 		pending
-		and PaintWait.hammerGoes(view.nextFinal, painted(view.nextLooks), now, view.nextUntil)
+		and PaintWait.hammerGoes(
+			view.nextFinal,
+			TexturePreload.looksIn(view.nextLooks),
+			now,
+			view.nextUntil
+		)
 	then
 		view.nextHammer = nil
 		installHammer(view, pending)
@@ -946,7 +928,7 @@ local function buildHammer(view: View)
 	-- hammer's meshes are here, for them), the hammer before it staying
 	if mine then
 		view.nextHammer = built
-		view.nextLooks = hammerLooks(built)
+		view.nextLooks = TexturePreload.looksOf(built.parts)
 		view.nextFinal = not Config.BASIC_HAMMER or string.find(source, "|basic", 1, true) ~= nil
 		view.nextUntil = deadline
 		settleHammer(view, os.clock())

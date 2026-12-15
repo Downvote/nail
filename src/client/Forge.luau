@@ -17,6 +17,7 @@ local CubeSkin = require(Shared.CubeSkin)
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
 local HammerModel = require(script.Parent.HammerModel)
+local TexturePreload = require(script.Parent.Controllers.TexturePreload)
 local Icons = require(script.Parent.Icons)
 
 type HammerData = Types.HammerData
@@ -1207,14 +1208,28 @@ end
 ---------------------------------------------------------------------------
 -- 3D icons
 ---------------------------------------------------------------------------
-export type Shown = { key: string, viewport: ViewportFrame, preview: HammerModel.Preview }
+-- A hammer shown in a ViewportFrame, and the looks it wears. A newer hammer
+-- waits unseen (`waiting`) until its looks are in, or until `waitUntil`,
+-- the one before it staying (request: "the hammer is white for awhile when
+-- switching materials").
+export type Shown = {
+	key: string,
+	viewport: ViewportFrame,
+	preview: HammerModel.Preview,
+	looks: { TexturePreload.Look },
+	waiting: Shown?,
+	waitUntil: number,
+}
+
+-- seconds a new preview waits for its paint before it shows all the same
+local PREVIEW_WAIT = 5
 
 local function shownKey(hammer: HammerData): string
 	return hammer.id .. "#" .. HammerModel.key(Hammers.template(hammer).id, Hammers.size(hammer))
 end
 
--- A ViewportFrame showing `hammer`, held to `aspect` (width / height).
-function Forge.showHammer(hammer: HammerData, aspect: number, props: { [string]: any }): Shown
+-- A ViewportFrame showing `hammer`, held to `aspect`, not parented yet.
+local function makeShown(hammer: HammerData, aspect: number, props: { [string]: any }): Shown
 	local viewport, preview = HammerModel.preview(hammer, aspect)
 	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = viewport })
 	for key, value in props do
@@ -1222,31 +1237,87 @@ function Forge.showHammer(hammer: HammerData, aspect: number, props: { [string]:
 			(viewport :: any)[key] = value
 		end
 	end
-	viewport.Parent = props.Parent
-	return { key = shownKey(hammer), viewport = viewport, preview = preview }
+	return {
+		key = shownKey(hammer),
+		viewport = viewport,
+		preview = preview,
+		looks = TexturePreload.looksOf(preview.built.parts),
+		waiting = nil,
+		waitUntil = 0,
+	}
 end
 
--- Keeps `current` if it still shows `hammer`, else replaces it.
+-- A ViewportFrame showing `hammer`, held to `aspect` (width / height).
+function Forge.showHammer(hammer: HammerData, aspect: number, props: { [string]: any }): Shown
+	local shown = makeShown(hammer, aspect, props)
+	shown.viewport.Parent = props.Parent
+	return shown
+end
+
+-- Shows `fresh` in `current`'s place (`current` keeps being the handle).
+local function swapIn(current: Shown, fresh: Shown)
+	local parent = current.viewport.Parent
+	current.viewport:Destroy()
+	fresh.viewport.Parent = parent
+	current.key = fresh.key
+	current.viewport = fresh.viewport
+	current.preview = fresh.preview
+	current.looks = fresh.looks
+	current.waiting = nil
+end
+
+local function dropWaiting(current: Shown)
+	local waiting = current.waiting
+	if waiting then
+		waiting.viewport:Destroy()
+		current.waiting = nil
+	end
+end
+
+-- Keeps `current` if it still shows `hammer`, else replaces it: at once
+-- if the new hammer's looks are in, else once they are (Forge.turn).
 function Forge.reshow(
 	current: Shown?,
 	hammer: HammerData,
 	aspect: number,
 	props: { [string]: any }
 ): Shown
-	if current and current.key == shownKey(hammer) then
-		if props.Parent then
-			current.viewport.Parent = props.Parent
-		end
+	if not current then
+		return Forge.showHammer(hammer, aspect, props)
+	end
+	if props.Parent then
+		current.viewport.Parent = props.Parent
+	end
+	local key = shownKey(hammer)
+	if current.key == key then
+		dropWaiting(current) -- back to the hammer still shown
 		return current
 	end
-	if current then
-		current.viewport:Destroy()
+	local waiting = current.waiting
+	if waiting and waiting.key == key then
+		return current
 	end
-	return Forge.showHammer(hammer, aspect, props)
+	dropWaiting(current)
+	local fresh = makeShown(hammer, aspect, props)
+	if TexturePreload.looksIn(fresh.looks) then
+		swapIn(current, fresh)
+	else
+		current.waiting = fresh
+		current.waitUntil = os.clock() + PREVIEW_WAIT
+	end
+	return current
 end
 
 -- Swings a preview gently back and forth.
 function Forge.turn(shown: Shown?, visible: boolean, t: number, rate: number, swing: number)
+	local waiting = shown and shown.waiting
+	if
+		shown
+		and waiting
+		and (os.clock() >= shown.waitUntil or TexturePreload.looksIn(waiting.looks))
+	then
+		swapIn(shown, waiting)
+	end
 	if shown and visible and shown.viewport.Parent then
 		HammerModel.animate(shown.preview, t, math.sin(t * rate) * swing)
 	end
