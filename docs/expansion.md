@@ -4101,6 +4101,43 @@ Remake changes:
 - *call*: every gem (216), the ruby pilot too. The 117 gems painted
   before this were queued again in the fifth hundred.
 
+> "The material on the hammer looks low resolution"
+
+- Two causes:
+  - The hammer renders sent were small (260 px per view). Renders are
+    now made at 480 px.
+  - The textures are soft up close. Every top is drawn from a swatch cut
+    from the reference sheets, about 190×255 px (median 194 deep). It is
+    enlarged about 2× to the top's 400×966, then framed about 1.1–1.2×
+    closer by a material's view. One drawn pixel is about 2.3 texture
+    pixels, so the finest detail is that wide. Measured: emerald's map
+    shrunk to a quarter and grown back keeps 84% of its detail; oak 83%,
+    granite 82%. A hammer wears its slab at the slab's density
+    (130 texture px a stud), so its 2.4-stud head has about 135 drawn
+    pixels across.
+- Fix (`tools/slabs/crisp.py`, called from `sheetpaint._picture70` for
+  every material's top before it is painted):
+  - Detail finer than anything drawn is made from the top itself: its own
+    finest grain, as it was before it was enlarged (the top shrunk by
+    2.3, finer than 1 px there).
+  - It is laid at full size in random patches, flipped but never turned
+    (a wood's grain keeps its way), faded so it is equally strong
+    everywhere and no patch's square shows.
+  - It goes on the top's light (0.5 of the top's own detail at that
+    scale) and its relief (0.6), with the same patches, so the normal map
+    has the same grain as the colour.
+  - A gem gets 0.4 of that (polished).
+  - Its strongest marks (the edges of the top's bigger shapes) are held
+    down first, so they are not laid elsewhere as stray short lines.
+- *call*: light 0.5, relief 0.6. At 0.8 the light drew faint webs of
+  fine lines on granite and emerald, and the relief left faint dashes on
+  sandstone.
+- Every slab is painted again with it. The fourth hundred was stopped part
+  way (all of it was queued again), and every slab painted before is
+  queued in the fifth to seventh hundreds.
+- Cubes (`cubepaint.py`) do not take their tops from here, so they do not
+  get this grain.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

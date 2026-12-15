@@ -40,6 +40,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "slabs"))
 
+import crisp  # noqa: E402
 import mend  # noqa: E402
 import remake  # noqa: E402
 import sheet70  # noqa: E402
@@ -99,6 +100,15 @@ def _picture(k: int) -> tuple[np.ndarray, np.ndarray]:
 
 @lru_cache(maxsize=8)
 def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
+    """_drawn70's top and relief with fine grain laid on at full size
+    (tools/slabs/crisp.py: "The material on the hammer looks low
+    resolution"), less on a gem (polished)."""
+    img, rel = _drawn70(name)
+    return crisp.detail(img, rel, zlib.crc32(name.encode()) & 0x7FFFFFFF,
+                        polished=remake.has(name) and remake.way(name) == "gem")
+
+
+def _drawn70(name: str) -> tuple[np.ndarray, np.ndarray]:
     """A material the 70-sheet set draws: its top (tools/slabs/sheet70.py:
     the swatch as drawn, fitted to the slab) as colour, and its relief
     (-1..1) from sheet70's height map, which the slab's normal map is
