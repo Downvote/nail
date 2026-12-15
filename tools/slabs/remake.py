@@ -69,6 +69,7 @@ from skimage.color import lab2rgb, rgb2lab
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import gems  # noqa: E402
+import reorient  # noqa: E402
 import sheet70  # noqa: E402
 import simplify  # noqa: E402
 import simplify2  # noqa: E402
@@ -98,6 +99,11 @@ quartz seaglass hailstone amethyst aquamarine emerald crystalstone topaz diamond
 shell shellplate wyvernscale chimeraplate hydrascale
 """.split())
 KEEP = frozenset({"amber", "brick"})
+# "Fix those as well for all textures", "Do a pilot with one material first":
+# the materials whose plain tops are turned their own way, unlit and their
+# rims softened (tools/slabs/reorient.py), and that, if they had no tell,
+# are made here from their own top (SELF); None for every material
+PILOT: tuple[str, ...] | None = ("sandstone",)
 
 # the plain tops each way starts from (all drawn, none with a tell; ice,
 # jade, limestone, concrete, pumice, castiron and nickelsilver left out for
@@ -208,6 +214,10 @@ def table() -> dict[str, tuple[str, str]]:
     pools: dict[str, tuple[str, ...]] = {}
     for mid, m in variants.materials().items():
         if told(mid) is None:
+            if mid not in KEEP and _new(mid):
+                src = origin(mid)
+                out[mid] = ("self", src[0])
+                pools[mid] = tuple(src[1:2])
             continue
         if mid in OVERRIDES:
             out[mid] = OVERRIDES[mid]
@@ -252,6 +262,8 @@ def mixing(mid: str) -> tuple[str | None, str | None]:
     chosen by colour), in two in three of the materials, by id."""
     way, first = table()[mid]
     others = [s for s in _POOLS.get(mid, ()) if s != first]
+    if way == "self":  # a blend keeps its blend's second top, in patches as it had it
+        return (others[0], "parts") if others else (None, None)
     h = zlib.crc32(mid.encode()) >> 8
     how = MIXES[h % len(MIXES)]
     if not others or how is None:
@@ -272,6 +284,22 @@ def has(mid: str) -> bool:
 
 def way(mid: str) -> str:
     return table()[mid][0]
+
+
+def _new(mid: str) -> bool:
+    """Whether mid's plain tops are turned and unlit (PILOT)."""
+    return PILOT is None or mid in PILOT
+
+
+def _source(mid: str, src: str) -> tuple[np.ndarray, np.ndarray]:
+    """Plain top src and its height as material mid starts from them: turned
+    its own way, its baked light and thin rims taken out
+    (tools/slabs/reorient.py), for a material in PILOT; as simplified
+    otherwise."""
+    if not _new(mid):
+        return simplify.top(src), simplify.height(src)
+    top, height = reorient.turned(mid, src, variants.materials()[mid]["kind"])
+    return reorient.soften(reorient.unlit(top)), reorient.soften_height(height)
 
 
 def _unlit(top: np.ndarray, seed: int) -> np.ndarray:
@@ -309,11 +337,11 @@ def look(mid: str) -> str:
 def _one(mid: str, src: str, metal: bool, view: dict) -> tuple[np.ndarray, np.ndarray]:
     """One plain top made into mid's: framed, unlit if a metal, recoloured."""
     colour = look(mid)
-    top = simplify.top(src)
+    top, height = _source(mid, src)
     if metal and src != ORE:
         top = _unlit(top, zlib.crc32(mid.encode()) & 0x7FFFFFFF)
     top = variants._frame(top, view)
-    height = variants._frame(simplify.height(src), view)
+    height = variants._frame(height, view)
     if metal:
         height = 0.5 + METAL_RELIEF * (height - float(np.median(height)))
         top = variants._recolour(top, colour)
@@ -323,8 +351,12 @@ def _one(mid: str, src: str, metal: bool, view: dict) -> tuple[np.ndarray, np.nd
     return top.astype(np.float32), height.astype(np.float32)
 
 
+AS_DRAWN = {"flip_x": False, "flip_z": False, "zoom": 1.0, "u": 0.0, "v": 0.0}
+
+
 def _plain(mid: str, src: str, metal: bool) -> tuple[np.ndarray, np.ndarray]:
-    view = simplify2._view(mid)
+    # a drawn material made from its own top keeps its size (no crop)
+    view = AS_DRAWN if table()[mid] == ("self", mid) else simplify2._view(mid)
     top, height = _one(mid, src, metal, view)
     second, how = mixing(mid)
     if second is not None:
@@ -344,7 +376,7 @@ def made(mid: str) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
         if w == "gem":
             extra = {k: v for word, o in GEM_BY_WORD.items() if word in "".join(_words(mid)) for k, v in o.items()}
             second, how = mixing(mid)
-            _MADE[mid] = gems.transform(mid, src, look(mid), second, how, **extra)
+            _MADE[mid] = gems.transform(mid, src, look(mid), second, how, load=lambda s: _source(mid, s), **extra)
         else:
             top, height = _plain(mid, src, w == "metal")
             _MADE[mid] = (top, height, None)

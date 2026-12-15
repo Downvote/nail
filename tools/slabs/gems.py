@@ -172,17 +172,19 @@ def mix(a: np.ndarray, ha: np.ndarray, b: np.ndarray, hb: np.ndarray, how: str |
     return a + MIX_OVERLAY * grain(b), ha + MIX_OVERLAY * grain(hb)
 
 
-def _light(source: str, view: dict) -> tuple[np.ndarray, np.ndarray]:
-    """A plain top's light (0..1, its 2-98% spread) and height, framed."""
-    src = variants._frame(simplify.top(source), view)
-    h = variants._frame(simplify.height(source), view)
+def _light(source: str, view: dict, load=None) -> tuple[np.ndarray, np.ndarray]:
+    """A plain top's light (0..1, its 2-98% spread) and height, framed;
+    `load(source)` gives the top and height (simplify's if None)."""
+    top, h = load(source) if load is not None else (simplify.top(source), simplify.height(source))
+    src = variants._frame(top, view)
+    h = variants._frame(h, view)
     L = rgb2lab(np.clip(src, 0, 1).astype(np.float64))[..., 0].astype(np.float32)
     lo, hi = np.percentile(L, [2, 98])
     return np.clip((L - lo) / max(hi - lo, 1e-3), 0, 1), h.astype(np.float32)
 
 
 def transform(mid: str, source: str, colour: str | None = None, second: str | None = None,
-              how: str | None = None, **settings) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+              how: str | None = None, load=None, **settings) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Material mid's gem (top, height 0..1, roughness) in `colour` (hex; its
     catalogue colour if None), made from the plain drawn top `source`
     framed by mid's own view (and the top `second` mixed in, how: see
@@ -191,9 +193,9 @@ def transform(mid: str, source: str, colour: str | None = None, second: str | No
     colour = colour or variants.materials()[mid]["color"]
     view = simplify2._view(mid)
     seed = zlib.crc32(mid.encode()) & 0x7FFFFFFF
-    t, h = _light(source, view)
+    t, h = _light(source, view, load)
     if second is not None and how is not None:
-        tb, hb = _light(second, second_view(view))
+        tb, hb = _light(second, second_view(view), load)
         t, h = mix(t, h, tb, hb, how, seed)
         t = np.clip(t, 0, 1)
     H, W = t.shape

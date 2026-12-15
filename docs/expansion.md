@@ -3872,7 +3872,67 @@ Specs
   parts follow the slab looks (`Config.BASIC_HAMMER`).
 - Wired into `tools/maps/sheetpaint.py`: the top, the height and a gem's
   roughness come from `remake` first, before `simplify2`.
-- Painted again: the 450 slabs and their cubes.
+- Painting stopped part way (282 of the 450 slabs) when the next request
+  came in: every texture is to be fixed further (below), so they are
+  painted once, after that.
+
+### Remaining AI tells fixed in every texture: the pilot
+
+> "Looking at the fixed and simpler materials, what other ai tells are there?"
+
+> "Fix those as well for all textures"
+
+> "Do a pilot with one material first"
+
+The answer listed what the plain tops still share:
+- **One slant on every top.** Measured on the 224 drawn tops
+  (`reorient.grain`, the structure tensor of their mid-sized light and
+  dark): 128 have a clear grain, and 120 of those run within 20° of one
+  angle, rising at about 40° to the slab's length. Slab flips only mirror
+  it.
+- **An embossed look.** Every ledge has a thin lit rim over a dark one.
+  Light baked into the colour turned out small when measured: under 3% of
+  the lightness spread in all but a few metals, at most 5% (steel).
+- **Other tells.** Metals look like plaster flakes. Gems are airbrushed
+  clouds. Oak's grain is an even ripple, pine has perfect knots and birch
+  has rows of lenticels. Every scale has the same highlight.
+- **95 untouched materials still on tops with tells.** Pastel swirls,
+  glowing meteorite cracks, neon bismuth and malachite bands, painted
+  sheen, pits and rivets, drawn leaves, and frost ferns.
+
+The pilot is **Sandstone** (*call*: its slant is the clearest of the
+stones, and it is a plain top many others are made from). New in
+`tools/slabs/reorient.py`:
+- **Turned its own way.** The whole top is turned to the material's
+  angle, chosen by id: 7.5° to 25° either way from where it was drawn, so
+  the materials no longer share one slant. A wood is turned toward the
+  slab's length (within 4°), as sawn boards show their grain. A top
+  without a clear grain is not turned.
+- **Turned whole, not stitched.** The turned top is zoomed 1.2× so the turn
+  covers most of the slab. The two corner ends it leaves open are filled
+  with the same top shifted along its own grain, by whichever distance
+  matches best, and blended over 24 px. The height map is carried along.
+  - First tries failed: growing a larger piece first and cutting from it
+    repeated fragments. Quilting the top from patches of the turned picture
+    broke bands at the patch seams.
+
+> "It works, but lines and parts get suddenly broken off at certain areas now"
+
+That report was on the quilted pilot. The whole-top turn has no seams, so
+bands run unbroken; only the two blended corner ends are new picture.
+
+- **Unlit and softened.** The baked light is fitted against the top's own
+  slopes and subtracted. Rims thinner than 9 px are kept at 45%, in colour
+  and height alike.
+- **Edge wear unchanged** (`sheetpaint.weather`).
+
+Remake changes:
+- `tools/slabs/remake.py` gains a **self** way: a material with no tell is
+  made from its own top through the same steps.
+- `remake.PILOT` limits all of this to Sandstone until the pilot is
+  approved.
+- Sandstone's slab and cube are painted. They are not uploaded and not
+  re-toned yet.
 
 ## Not done / limits
 
@@ -4144,3 +4204,7 @@ Specs
 - Sealstone, Fae Glass and Spirit Glass show about half again as bright
   as before on average, because their pale new tops are lighter than the
   game can dim. A darker recolour would fix it if that matters.
+- The remaining-tells pilot (Sandstone) is painted locally only: not
+  uploaded, not re-toned and not checked in Studio. The other ~700
+  materials, and the metal, gem, wood and scale fixes, wait for the
+  pilot's approval.
