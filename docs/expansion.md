@@ -4478,6 +4478,36 @@ Materials, Market and Potions.
   preview harness estimates `TextBounds` from the fonts' real glyph
   widths.
 
+### The roll-out, finished: every material painted again and uploaded
+
+> "Yes, roll it out for all materials"
+
+- Every material's slab, cube and hammer maps (700 each) were painted
+  again with everything above:
+  - the tell fixes and clean tops;
+  - the metal and gem steps, and iron laid over the metals;
+  - `crisp`'s fine grain;
+  - edge wear in the material's own colour;
+  - the hammer's own maps, zoomed out 1.5× with their subtler worn edges.
+- Uploaded with `tools/slabs/upload.py`: the slab and cube maps first,
+  then the hammer maps (`Part<Name>_*`, 2,238: colour, normal and
+  roughness for every material, metalness only where it has metal in
+  it). A dry run afterwards finds nothing left to upload. The script rewrote
+  `assets/slabs`, `assets/cubes`, `assets/parts` (700 hammer looks, up
+  from 6), `SlabAsset`, `CubeAsset` and `LookMaps` with the new ids.
+- Tone: the game dims each look by its tone value (LookTone). The new
+  maps have a different average brightness, so each slab's held value
+  (`tools/tone_held.json`) was set again. Each slab, and each hammer part
+  wearing its look (ToneSlab), now shows as bright on average as it did
+  before the roll-out. Then `tools/tone.py` rewrote LookTone.
+  - 642 of 698 match within 2%.
+  - 56 can't quite match because they hit the dimming limits. 32 show
+    darker, down to 75% (Galaxy Crystal, Carbon Fiber, Impact Glass,
+    Jade): their new tops are darker than the game can lift. 24 show
+    lighter, up to 121% (Manna Bark, Dream Chalk): their tops are paler
+    than it can dim.
+- Review: offline cube sheets of every hundred as it was painted.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -4748,12 +4778,13 @@ Materials, Market and Potions.
 - Sealstone, Fae Glass and Spirit Glass show about half again as bright
   as before on average, because their pale new tops are lighter than the
   game can dim. A darker recolour would fix it if that matters.
-- The remaining-tells roll-out (every material's slab, cube and hammer
-  maps repainted with the tell fixes, the colour-matched wear and the
-  hammer's own zoomed maps) is still painting and uploading; until it
-  finishes, materials show their earlier maps. Only emerald's hammer
-  maps had been checked end to end; none of the new maps has been seen
-  in Studio.
+- The remaining-tells roll-out is painted and uploaded (every
+  material's slab, cube and hammer maps). Roblox still had the new maps
+  in review when the upload finished. Until each passes, its slab, cube
+  or hammer part can show its earlier look, or none. Only emerald's
+  hammer maps had been checked end to end. None of the new maps has
+  been seen in Studio: the judging was done on offline cube sheets and
+  renders.
 - The live looks have not been seen in Studio. Untried there: how the
   Neon film reads over a SurfaceAppearance, whether the overlay
   `Texture`s sit right on the slab and cube MeshParts, whether the

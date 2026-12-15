@@ -1,9 +1,9 @@
 {
   "className": "SurfaceAppearance",
   "properties": {
-    "ColorMap": "rbxassetid://108357808759876",
-    "NormalMap": "rbxassetid://92773268419335",
-    "RoughnessMap": "rbxassetid://123223902988011",
-    "MetalnessMap": "rbxassetid://84159948841550"
+    "ColorMap": "rbxassetid://98057764747088",
+    "NormalMap": "rbxassetid://112842327867625",
+    "RoughnessMap": "rbxassetid://82530518607143",
+    "MetalnessMap": "rbxassetid://80110246334311"
   }
 }
