@@ -4056,6 +4056,15 @@ Remake changes:
   were queued again in the fourth hundred. Hammers' metal parts wear these
   slab looks, so they get it too.
 
+> "Overlay iron on the metals"
+
+- The grain laid over every metal is now iron's own top
+  (`METAL_TEXTURE = ("iron",)`), at 0.3, in place of granite or basalt.
+  It gives a faint flaky, forged look, with a few faint rust specks on the
+  pale metals. A metal made from iron itself is left as it is.
+- *call*: 0.3. At 0.18 iron hardly showed. At 0.45 its flakes' lit rims
+  came back, the plaster look the metals had before.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
