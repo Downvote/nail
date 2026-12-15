@@ -5061,6 +5061,25 @@ the Materials page's "Coals that never go out." above its gold rule).
   but nothing shows them, so they can come back if wanted. The Market's
   potion descriptions are not material descriptions and stay.
 
+### Luck at the bottom left, potion timers on the bottom edge, coins in the top right corner
+
+Request: "move the luck tab to the bottom left, and the buffs can be
+flushed down. also, make the coins tab flushed to the top right".
+
+- The luck pill (`Hud`) sits right in the bottom-left corner now, with no
+  margin (it was 12 px in from the left and a little above the bottom).
+- The potion timers (`Wallet`) sit on the bottom edge to the right of the
+  luck, soonest to run out first. When more are running than fit before
+  the STRIKE button, they wrap onto rows above, so they never reach it;
+  their soft dark box grows with the rows.
+- The coins sit right in the top-right corner. Their screen now keeps
+  only to the device's safe area, not Roblox's top-bar inset, so they go
+  up level with Roblox's own buttons instead of under them.
+- *call* "Flush" is to the safe area: on a phone with a notch or a home
+  bar, the pills stop at its edge rather than under it.
+- *call* A timer's minutes sit a hair above the bottom edge (4% of the
+  timer's height), so the digits don't touch the screen's edge.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

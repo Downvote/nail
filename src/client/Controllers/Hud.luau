@@ -245,13 +245,14 @@ local function build()
 
 	-- The bench's luck: a gold clover and "LUCK x2.4" on the menus' soft
 	-- dark box (Forge.shade), as the coins and potions are, rather than a
-	-- pill. Bottom left, level with the corners of the bottom row, well
-	-- below the sidebar (Menu's, which stands at the middle of the left
-	-- edge): clear of it on any screen.
+	-- pill. Flush in the bottom-left corner, well below the sidebar
+	-- (Menu's, which stands at the middle of the left edge): clear of it
+	-- on any screen. The potions' chips run along the bottom edge right of
+	-- it (Wallet).
 	local luck = UI.new("Frame", {
 		Name = "Luck",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, BOTTOM, 0),
+		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.fromScale(0.16, 0.06),
 		BackgroundTransparency = 1,
 		Visible = false,

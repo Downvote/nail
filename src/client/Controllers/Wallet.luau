@@ -1,10 +1,11 @@
 --!strict
 -- The bench's money and potions, beside the HUD (Hud):
---   * your coins at the top right, on every tab, on the menus' soft dark
---     box (Forge.shade) rather than a pill;
---   * bottom left, above the luck, a round chip for each potion working,
---     with its time left (and one for a Fortune still to come), the row on
---     the same soft dark box;
+--   * your coins flush in the top-right corner of the screen, on every
+--     tab, on the menus' soft dark box (Forge.shade) rather than a pill;
+--   * along the bottom edge, right of the luck (Hud, in the bottom-left
+--     corner), a round chip for each potion working, with its time left
+--     (and one for a Fortune still to come), on the same soft dark box.
+--     Too many to fit before STRIKE wrap onto a row above;
 --   * when a nail is lost (Systems/Runs: "RetryOffer"), a card at the
 --     right asking whether to retry it: with a retry credit that covers
 --     it, or for Robux (its rarity's band, Config.RETRY_PRODUCTS). It goes
@@ -38,9 +39,10 @@ local Wallet = {}
 -- the luck pill's size (Hud): this wide a share of the screen, at most
 -- this many pixels, this wide for its height
 local PILL_SHARE, PILL_MAX, PILL_ASPECT = 0.16, 250, 3.7
-local MARGIN = 12
-local BOTTOM = 0.987
 local CHIP_GAP = 8
+-- STRIKE's width (Hud: this share of the screen, at most this many
+-- pixels, centred), which the chips stop short of
+local STRIKE_SHARE, STRIKE_MAX = 0.24, 450
 local GLASS = Color3.fromHex("#F4E9F0")
 
 local gui: ScreenGui
@@ -50,6 +52,9 @@ local coinsValue: TextLabel
 local chipRow: Frame
 local chipCover: Frame -- as big as the chips showing, for their dark box
 local chipCount = -1
+-- where the chips go (set by place): the first one's left edge, their
+-- size, and how many fit in a row
+local chipX, chipW, chipH, chipCols = 0, 1, 1, 1
 local chips: { [string]: { frame: Frame, icon: Frame, glow: Frame, time: TextLabel } } = {}
 local retry: Frame
 local retryRefs: { [string]: any } = {}
@@ -96,48 +101,57 @@ local function buildCoins()
 		Parent = bench,
 	}) :: Frame
 	Forge.shade(chipCover, shade.pad * 0.6, shade.feather * 0.6, shade.strength)
+	-- the chips are placed one by one (arrange, below): along the bottom
+	-- edge from the left, then on rows above
 	chipRow = UI.new("Frame", {
 		Name = "Potions",
-		AnchorPoint = Vector2.new(0, 1),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Parent = bench,
-	}, {
-		UI.new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, CHIP_GAP),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			VerticalAlignment = Enum.VerticalAlignment.Bottom,
-		}),
 	})
 end
 
--- The chips' dark box: as wide as the chips showing, none without any.
+-- The chips' dark box: over the rows of chips showing, none without any.
 local function fitCover(count: number)
 	if count == chipCount then
 		return
 	end
 	chipCount = count
-	local size = gui.AbsoluteSize
-	local height = math.min(size.X * PILL_SHARE, PILL_MAX) / PILL_ASPECT
-	local chipW, chipH = height * 1.1, height * 1.45
+	local across = math.min(count, chipCols)
+	local rows = math.ceil(count / chipCols)
 	chipCover.Visible = count > 0
-	chipCover.Size = UDim2.fromOffset(math.max(count * chipW + (count - 1) * CHIP_GAP, 1), chipH)
+	chipCover.Size = UDim2.fromOffset(
+		math.max(across * chipW + (across - 1) * CHIP_GAP, 1),
+		math.max(rows * chipH + (rows - 1) * CHIP_GAP, 1)
+	)
+end
+
+-- Puts the chip showing `index`-th (from 1) in its place: along the
+-- bottom edge from the left, a row above once a row is full.
+local function arrange(frame: Frame, index: number)
+	local col = (index - 1) % chipCols
+	local row = (index - 1) // chipCols
+	frame.Position = UDim2.new(0, chipX + col * (chipW + CHIP_GAP), 1, -row * (chipH + CHIP_GAP))
 end
 
 -- Sizes and places the coins and the chips from the screen's size, as the
--- luck pill is sized: the coins at the top right, the chips above the
--- luck at the bottom left.
+-- luck pill is sized: the coins flush in the top-right corner, the chips
+-- along the bottom edge from just right of the luck (flush in the
+-- bottom-left corner) to just short of STRIKE.
 local function place()
 	local size = gui.AbsoluteSize
 	local width = math.min(size.X * PILL_SHARE, PILL_MAX)
 	local height = width / PILL_ASPECT
 	coinsPill.Size = UDim2.fromOffset(width, height)
-	coinsPill.Position = UDim2.new(1, -MARGIN - 6, 0, MARGIN)
-	chipRow.Size = UDim2.fromOffset(size.X * 0.4, height * 1.45)
-	chipRow.Position = UDim2.new(0, MARGIN, BOTTOM, -height - 10)
-	chipCover.Position = chipRow.Position
+	coinsPill.Position = UDim2.fromScale(1, 0)
+	chipW, chipH = height * 1.1, height * 1.45
+	chipX = width + 2 * CHIP_GAP
+	local strikeLeft = size.X / 2 - math.min(size.X * STRIKE_SHARE, STRIKE_MAX) / 2
+	chipCols =
+		math.max(1, math.floor((strikeLeft - 2 * CHIP_GAP - chipX + CHIP_GAP) / (chipW + CHIP_GAP)))
+	chipCover.Position = UDim2.new(0, chipX, 1, 0)
 	for _, chip in chips do
-		chip.frame.Size = UDim2.fromOffset(height * 1.1, height * 1.45)
+		chip.frame.Size = UDim2.fromOffset(chipW, chipH)
 	end
 	local count = chipCount
 	chipCount = -1
@@ -155,6 +169,7 @@ local function chipFor(kind: string): typeof(chips[""])
 	local color = if def then Color3.fromHex(def.color) else GLASS
 	local frame = UI.new("Frame", {
 		Name = kind,
+		AnchorPoint = Vector2.new(0, 1),
 		BackgroundTransparency = 1,
 		Parent = chipRow,
 	}) :: Frame
@@ -188,7 +203,7 @@ local function chipFor(kind: string): typeof(chips[""])
 	local time = Forge.label({
 		Name = "Time",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.96),
 		Size = UDim2.fromScale(1.2, 0.3),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "",
@@ -404,7 +419,7 @@ local function onFrame()
 	for _, w in working do
 		local chip = chipFor(w.kind)
 		order += 1
-		chip.frame.LayoutOrder = order
+		arrange(chip.frame, order)
 		chip.frame.Visible = true
 		chip.time.Text = Potions.clock(w.ends - now)
 		seen[w.kind] = true
@@ -414,7 +429,7 @@ local function onFrame()
 	if fortuneLeft > 0 then
 		local chip = chipFor("fortune")
 		order += 1
-		chip.frame.LayoutOrder = order
+		arrange(chip.frame, order)
 		chip.frame.Visible = true
 		chip.time.Text = `{fortuneLeft} next`
 		seen.fortune = true
@@ -453,6 +468,9 @@ end
 ---------------------------------------------------------------------------
 function Wallet.init()
 	gui = UI.screen("Wallet", 6)
+	-- the whole screen bar the notches (not kept below Roblox's top bar),
+	-- so the coins sit right in the top-right corner
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	bench = UI.new("Frame", {
 		Name = "Bench",
 		Size = UDim2.fromScale(1, 1),
