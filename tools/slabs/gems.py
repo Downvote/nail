@@ -159,23 +159,25 @@ def second_view(view: dict) -> dict:
 
 
 def mix(a: np.ndarray, ha: np.ndarray, b: np.ndarray, hb: np.ndarray, how: str | None,
-        seed: int) -> tuple[np.ndarray, np.ndarray]:
+        seed: int, strength: float | None = None, fine: float | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Two tops (values a, b: H x W or H x W x 3, and heights ha, hb) mixed:
     "parts", b in broad soft patches over a, kept to a's hollows (as a
     blended variant's second top is: variants._mask); "overlay", b's grain
-    (what is finer than MIX_FINE) laid over a; None, a alone."""
+    (what is finer than `fine`, MIX_FINE if None) laid over a, `strength`
+    strong (MIX_OVERLAY if None); None, a alone."""
     if how is None:
         return a, ha
     if how == "parts":
         m = variants._mask(a.shape[:2], seed, ha)
         mm = m[..., None] if a.ndim == 3 else m
         return a * (1 - mm) + b * mm, ha * (1 - m) + hb * m
-    sigma = MIX_FINE * a.shape[1]
+    sigma = (MIX_FINE if fine is None else fine) * a.shape[1]
+    k = MIX_OVERLAY if strength is None else strength
 
     def grain(x: np.ndarray) -> np.ndarray:
         return x - cv2.GaussianBlur(x.astype(np.float32), (0, 0), sigma)
 
-    return a + MIX_OVERLAY * grain(b), ha + MIX_OVERLAY * grain(hb)
+    return a + k * grain(b), ha + k * grain(hb)
 
 
 def _light(source: str, view: dict, load=None) -> tuple[np.ndarray, np.ndarray]:

@@ -187,6 +187,12 @@ METAL_MOTTLE_SIZE = 0.1  # of the top's width
 METAL_FINE_PX = 5
 METAL_SWELL = 0.35
 METAL_SWELL_BLUR = 0.006  # of the top's width
+# "Overlay metal parts with materials with more texture to give it subtle
+# texture": a metal's top, smooth once unlit, gets a stone's grain (its own,
+# not unlit) laid over it faintly, colour and height
+METAL_TEXTURE = ("granite", "basalt")  # one by the material's id
+METAL_TEXTURE_STRENGTH = 0.18
+METAL_TEXTURE_FINE = 0.03  # of the top's width: what is finer than this is the grain
 
 
 def _words(mid: str) -> list[str]:
@@ -411,6 +417,10 @@ def _plain(mid: str, src: str, metal: bool) -> tuple[np.ndarray, np.ndarray]:
     if second is not None:
         tb, hb = _one(mid, second, metal, gems.second_view(view))
         top, height = gems.mix(top, height, tb, hb, how, zlib.crc32(mid.encode()) & 0x7FFFFFFF)
+    if metal:
+        seed = zlib.crc32(mid.encode()) & 0x7FFFFFFF
+        tb, hb = _one(mid, METAL_TEXTURE[seed % len(METAL_TEXTURE)], False, gems.second_view(view))
+        top, height = gems.mix(top, height, tb, hb, "overlay", seed, METAL_TEXTURE_STRENGTH, METAL_TEXTURE_FINE)
     return np.clip(top, 0, 1).astype(np.float32), np.clip(height, 0, 1).astype(np.float32)
 
 
