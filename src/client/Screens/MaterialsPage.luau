@@ -8,8 +8,8 @@
 -- the slab, the name, its chance, how many you hold and what it gives in
 -- its best slot. On the right the one picked: its slab in a soft round
 -- glow of its rarity's colour (as a picked card's), its name and chance, its best slot and specialty,
--- its main stat, its description, and what it gives in the other two
--- slots.
+-- its main stat, and what it gives in the other two slots (no
+-- description: request "remove the description of all materials").
 --
 -- Built in the reference's own pixels (1672 x 941), then moved up a little
 -- so the sheet sits in the middle of the menu's stage.
@@ -306,7 +306,7 @@ end
 -- The picked material
 ---------------------------------------------------------------------------
 local DETAIL = rect(1036, 222, 1620, 880)
-local OTHER_ROWS = { 662, 754 }
+local OTHER_ROWS = { 536, 628 }
 
 -- The picked material, standing on the scene as the reference's does: no
 -- panel round it, gold rules between its parts.
@@ -371,27 +371,9 @@ local function buildDetail(sheet: Frame)
 	}, 2)
 	Kit.rule(panel, R, 1050, 1606, 488)
 
-	-- its description
-	local aboutRect = rect(1050, 498, 1606, 602)
-	local about = Kit.box(panel, R, aboutRect.x0, aboutRect.y0, aboutRect.x1, aboutRect.y1, {
-		Name = "About",
-		ZIndex = 3,
-	})
-	refs.aboutBox = about
-	refs.about = Kit.word(about, aboutRect, 1072, 510, 1596, 596, {
-		Name = "Text",
-		Text = "",
-		TextColor3 = PEACH,
-		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Center,
-		FontFace = Forge.Fonts.soft,
-		ZIndex = 4,
-	}, 1)
-	Forge.textSize(refs.about, 27)
-	Kit.rule(panel, R, 1050, 1606, 614)
-
-	-- what it gives in its other two slots
-	Kit.word(panel, R, 1060, 624, 1400, 654, {
+	-- what it gives in its other two slots (straight under the stat: no
+	-- description between them)
+	Kit.word(panel, R, 1060, 498, 1400, 528, {
 		Name = "OtherCaption",
 		Text = "In Other Slots",
 		TextColor3 = MUTED,
@@ -438,7 +420,7 @@ local function buildDetail(sheet: Frame)
 	Forge.textSize(refs.empty, 28)
 end
 
-local SHOWN_WITH_ONE = { "slabGlow", "rarity", "slotTag", "specialtyTag", "statBox", "aboutBox" }
+local SHOWN_WITH_ONE = { "slabGlow", "rarity", "slotTag", "specialtyTag", "statBox" }
 
 local function showDetail()
 	local key = selected
@@ -486,7 +468,6 @@ local function showDetail()
 	refs.statName.Text = statName
 	refs.statValue.Text = value
 
-	refs.about.Text = material.description
 	local others = {}
 	for _, slot in Parts.SLOTS do
 		if slot ~= best then

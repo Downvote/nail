@@ -37,7 +37,7 @@ type Picks = Build.Picks
 local Picker = {}
 
 local rect = Forge.rect
-local CREAM, PEACH, MUTED, GOLD = Kit.CREAM, Kit.PEACH, Kit.MUTED, Kit.GOLD
+local CREAM, MUTED, GOLD = Kit.CREAM, Kit.MUTED, Kit.GOLD
 
 -- the chooser in its own pixels (the Hammer page's sheet as it stands on
 -- the stage, 1597 x 762)
@@ -259,18 +259,8 @@ function Picker.build(
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 4,
 	}, 1.8)
-	refs.about = Kit.word(side, sideRect, 1140, 536, 1536, 642, {
-		Name = "About",
-		Text = "",
-		TextColor3 = PEACH,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		FontFace = Forge.Fonts.soft,
-		ZIndex = 4,
-	}, 1)
-	Forge.textSize(refs.about, 24)
-	local selectAt = rect(1176, 656, 1500, 712)
+	-- under the stat (no description between them any more)
+	local selectAt = rect(1176, 560, 1500, 616)
 	refs.select, refs.selectIcon, refs.setSelect = Kit.pill(
 		side,
 		sideRect,
@@ -330,8 +320,6 @@ function Picker.show()
 	Forge.setIcon(refs.statIcon, iconName)
 	refs.statName.Text = statName
 	refs.statValue.Text = value
-	local material = Parts.parse(key)
-	refs.about.Text = if material then material.description else ""
 	local inDraft = (draft :: any)[slot] == key
 	local can = inDraft or free(key) > 0
 	refs.select.Text = if inDraft then "Remove" elseif can then "Select" else "None Left"

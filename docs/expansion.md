@@ -5046,6 +5046,21 @@ Request: "also, remove the storm effect from all materials that have it".
   left as they are, since only luck was asked about.
 - A spec checks that no Luck Potion is stronger than x2.
 
+### Material descriptions removed
+
+Request: "remove the description of all materials" (with a screenshot of
+the Materials page's "Coals that never go out." above its gold rule).
+
+- The Materials page's card (`MaterialsPage`) shows no description now:
+  the line and the gold rule under it are gone, and "In Other Slots"
+  moved up to sit straight under the main stat.
+- The Select Material page (`Picker`) had the same line under the stat;
+  it is gone too, and its Select / Remove button moved up under the stat
+  into the space it left.
+- *call* The descriptions stay in the catalogue (`material.description`)
+  but nothing shows them, so they can come back if wanted. The Market's
+  potion descriptions are not material descriptions and stay.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
