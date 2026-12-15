@@ -241,11 +241,12 @@ def focus(mid: str) -> tuple[float, ...] | None:
     the box it is in (x, y, x0, y0, x1, y1): a drawn material's own, or the
     one a variant shows of the top it is made from (through its flip and
     crop). A material whose picture was replaced by a plain top
-    (simplify2.REPLACE) has none."""
+    (simplify2.REPLACE), or whose top was remade (remake.py), has none."""
+    import remake
     import simplify2
     import variants
 
-    if simplify2.replaced(mid):
+    if simplify2.replaced(mid) or remake.has(mid):
         return None
     f = _once_box(mid)
     if f is None and variants.planned(mid):

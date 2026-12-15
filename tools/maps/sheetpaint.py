@@ -41,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "slabs"))
 
 import mend  # noqa: E402
+import remake  # noqa: E402
 import sheet70  # noqa: E402
 import simplify  # noqa: E402
 import simplify2  # noqa: E402
@@ -108,7 +109,12 @@ def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
     material (tools/slabs/simplify.py: painted calm, like the courtyard)
     has its simplified top and the height taken from that; one with a
     picture on it, its top simplified once more, and one whose busy picture
-    was replaced, a plain top recoloured (tools/slabs/simplify2.py)."""
+    was replaced, a plain top recoloured (tools/slabs/simplify2.py). One
+    whose top showed an AI tell has a plain top remade into it
+    (tools/slabs/remake.py: a gem, a metal with no light band painted in,
+    or a plain stone, wood or creature top recoloured)."""
+    if remake.has(name):
+        return remake.top(name), (2.0 * remake.height(name) - 1.0).astype(np.float32)
     if simplify2.has(name):
         return simplify2.top(name), (2.0 * simplify2.height(name) - 1.0).astype(np.float32)
     if simplify.has(name):
@@ -284,6 +290,9 @@ def make(name: str, old):
             # the sheet70 height spans its material's DISPLACE studs
             amp = sheet70.displace(name) / 2 if new else RELIEF
             height, rough, metal = amp * relief, float(np.mean(o.rough)), float(np.mean(o.metal))
+        if new and remake.has(name) and remake.roughness(name) is not None:
+            # a remade gem: polished (its own low roughness), and no metal
+            rough, metal = _sample(remake.roughness(name), u, v), 0.0
         rough = np.clip(rough + 0.12 * groove, 0.05, 1.0)
         metal = np.clip(metal * (1 - 0.4 * groove), 0.0, 1.0)
         if new and simplify.has(name):
