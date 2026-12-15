@@ -52,7 +52,7 @@ import variants  # noqa: E402
 from catalogue2 import ITEMS  # noqa: E402
 from derived import recolour  # noqa: E402
 from noise import hash01, smoothstep  # noqa: E402
-from paint import Out, rounded, wear  # noqa: E402
+from paint import Out, rounded, rubbed, wear  # noqa: E402
 
 LENGTH, DEPTH = 7.92, 3.28  # the block's top (block.SIZE x, z)
 RELIEF = 0.006  # studs: the height a line of full contrast is sunk or raised
@@ -99,14 +99,23 @@ def _picture(k: int) -> tuple[np.ndarray, np.ndarray]:
     return img, np.tanh(hp / 0.08).astype(np.float32)
 
 
-@lru_cache(maxsize=8)
+# Paint the basic hammer's own maps, not the slab's (paint_slabs.py --hammer):
+# the top zoomed out by zoomout.HAMMER_ZOOMS instead of zoomout.ZOOMS.
+HAMMER = False
+
+
 def _picture70(name: str) -> tuple[np.ndarray, np.ndarray]:
+    return _pictured70(name, HAMMER)
+
+
+@lru_cache(maxsize=8)
+def _pictured70(name: str, hammer: bool) -> tuple[np.ndarray, np.ndarray]:
     """_drawn70's top and relief zoomed out (tools/slabs/zoomout.py: "Could
-    you try to zoom out?") and with fine grain laid on at full size
-    (tools/slabs/crisp.py: "The material on the hammer looks low
-    resolution"), less on a gem (polished)."""
+    you try to zoom out?"; on the hammer's own maps if `hammer`) and with
+    fine grain laid on at full size (tools/slabs/crisp.py: "The material on
+    the hammer looks low resolution"), less on a gem (polished)."""
     seed = zlib.crc32(name.encode()) & 0x7FFFFFFF
-    z = zoomout.zoom(name)
+    z = zoomout.zoom(name, hammer)
     img, rel = zoomout.wider(*_drawn70(name), seed, z)
     return crisp.detail(img, rel, seed, polished=remake.has(name) and remake.way(name) == "gem",
                         scale=crisp.SCALE / max(z, 1.0))
@@ -206,7 +215,7 @@ def detail(s, o, albedo: np.ndarray, relief: np.ndarray):
 # the top: the sides' lower edge sits on the bench, and a side is so low
 # (block.SIZE y, 0.42) that wear from both its edges would cover it.
 RIM = 0.13  # studs: the pale worn bevel along the top's edges...
-RIM_LIGHT = 0.3  # ...this much of the way to white at the edge itself
+RIM_LIGHT = 0.3  # ...this much of the way to full lightness at the edge itself (its own colour kept)
 ROUND = (0.09, 0.016)  # the edge rounded over: (studs across, studs down)
 # No chips: bits broken out of the edge, each with a dark lip, showed as a
 # row of black spots just under the top's edge (request: "Is the black
@@ -233,9 +242,6 @@ WEAR = {
 def weather(s, N, albedo: np.ndarray, height: np.ndarray, rough: np.ndarray, kind: str = "stone"):
     """Edge wear for a simplified slab of this kind: (albedo, height, rough)."""
     w = WEAR.get(kind, {})
-    def paler(c, k):
-        return c + (1 - c) * np.asarray(k)[:, None]
-
     def darker(c, k):
         return c * (1 - np.asarray(k)[:, None])
 
@@ -244,9 +250,10 @@ def weather(s, N, albedo: np.ndarray, height: np.ndarray, rough: np.ndarray, kin
     y_top = float(s.p[top, 1].max()) if top.any() else float(s.p[:, 1].max())
     # how near the top a texel is: 1 on the top and just under its edge, 0 lower down a side
     upper = np.where(top, 1.0, smoothstep(y_top - 2.5 * RIM, y_top - 0.4 * RIM, s.p[:, 1]))
-    # the worn rim: paler and smoother right on the edge, rounded over
+    # the worn rim: lighter in its own colour (paint.rubbed) and smoother right
+    # on the edge, rounded over
     rim = wear(s, N, RIM, breakup=0.5, scale=8.0) * upper
-    albedo = paler(albedo, RIM_LIGHT * rim ** 1.2)
+    albedo = rubbed(albedo, RIM_LIGHT * rim ** 1.2)
     height = height + rounded(s, *ROUND) * upper
     rough = rough - 0.08 * rim
     # cracks: borders of a few cells, running in from the top's edge; the
@@ -309,7 +316,10 @@ def make(name: str, old):
             rough, metal = _sample(remake.roughness(name), u, v), 0.0
         rough = np.clip(rough + 0.12 * groove, 0.05, 1.0)
         metal = np.clip(metal * (1 - 0.4 * groove), 0.0, 1.0)
-        if new and simplify.has(name):
+        # the slab's edge wear; the hammer's own maps are worn at the hammer's
+        # edges instead (tools/slabs/wornhammer.py): the slab's cracks run half
+        # a stud in from its top's edge, into what the hammer's parts take
+        if new and simplify.has(name) and not HAMMER:
             albedo, height, rough = weather(s, N, albedo, height, rough, sheet70.kind(name))
         emit = None
         # a 70-sheet top glows only as drawn ("leave the textures as is"):

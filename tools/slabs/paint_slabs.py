@@ -42,6 +42,7 @@ import more  # noqa: E402,F401  (registers the rest of the recipes)
 import derived  # noqa: E402,F401  (and the 500 added after the first 200, tools/catalogue2.py)
 from materials import RECIPES  # noqa: E402
 import sheetpaint  # noqa: E402  (tops from the user's slab sheet, sheet_cut.py)
+import wornhammer  # noqa: E402
 from noise import Noise  # noqa: E402
 from paint import finish, lit, save  # noqa: E402
 from levels import level, lift  # noqa: E402
@@ -59,6 +60,23 @@ def surface():
     cs, _ = block.build()
     p, uv, tags = block.triangles(cs, "paint")
     return cs, bake(p, uv, block.ATLAS, tags)
+
+
+def top_only(cs, s):
+    """Only the texels of the top face (and its gutter): all the basic
+    hammer's parts take (basichammer.py), painted in half the time."""
+    from dataclasses import replace
+
+    x, y, w, h = next(c for c in cs if c.name == "y+").rect
+    g = 8
+    S = s.size
+    ty, tx = s.idx // S, s.idx % S
+    keep = (ty >= y - g) & (ty < y + h + g) & (tx >= x - g) & (tx < x + w + g)
+    box = np.zeros((S, S), bool)
+    box[max(y - g, 0):y + h + g, max(x - g, 0):x + w + g] = True
+    return replace(s, mask=s.mask & box, near=s.near & box, idx=s.idx[keep], p=s.p[keep], n=s.n[keep],
+                   t=s.t[keep], b=s.b[keep], tag=s.tag[keep], edge=s.edge[keep], crease=s.crease[keep],
+                   chart=s.chart[keep])
 
 
 def unfold(s):
@@ -85,7 +103,7 @@ def unfold(s):
 
 
 def stem(name: str) -> str:
-    return "Slab" + name[0].upper() + name[1:]
+    return ("Part" if _HAMMER else "Slab") + name[0].upper() + name[1:]
 
 
 def review(maps, o, cs) -> Image.Image:
@@ -110,6 +128,14 @@ def review(maps, o, cs) -> Image.Image:
 _BAKED = None
 _DRY = False
 _PROCEDURAL = "--procedural" in sys.argv  # the old procedural recipes, not the slab sheet
+# The basic hammer's own maps (Part<Name>_*, in assets/maps/parts), every
+# material's: its top zoomed out further than the slab's (zoomout.HAMMER_ZOOM),
+# painted on the slab's layout (only the top face, which is all the hammer
+# takes), then moved to the worn meshes' layout and worn at the hammer's
+# edges (wornhammer.py).
+_HAMMER = "--hammer" in sys.argv
+HAMMER_OUT = ROOT / "assets" / "maps" / "parts"
+_WORN = None  # the worn layout's texels (wornhammer.surface), with --hammer
 
 
 def _paint(name: str):
@@ -129,8 +155,11 @@ def _paint(name: str):
         maps["Emissive"] = deglitter(maps["Emissive"])
         glow = np.clip(maps["Emissive"] * 4, 0, 1)
     maps["Color"] = finish_colour(painted, glow, sheet)
+    flat = maps
+    if _HAMMER:  # moved to the hammer's own layout and worn at its edges
+        maps = wornhammer.dress(_WORN, maps, N)
     files = {} if _DRY else save(maps, OUT, stem(name))
-    if not _DRY:
+    if not _DRY and not _HAMMER:
         save({"Color": painted}, PAINTED, stem(name))
     entry = {
         "maps": sorted(files),
@@ -138,7 +167,7 @@ def _paint(name: str):
         "strength": float(o.strength),
     }
     print(f"{name}: {time.time() - t1:.1f}s", flush=True)
-    return name, entry, review(maps, o, cs)
+    return name, entry, review(flat, o, cs)
 
 
 def finish_colour(painted: np.ndarray, glow, sheet: bool) -> np.ndarray:
@@ -171,7 +200,7 @@ def _recolour(name: str) -> str:
 
 
 def main() -> None:
-    global _BAKED, _DRY
+    global _BAKED, _DRY, OUT, _WORN
     if "--recolour" in sys.argv:
         names = [a for a in sys.argv[1:] if not a.startswith("--")] or list(RECIPES)
         jobs = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--jobs=")), 3)
@@ -184,10 +213,16 @@ def main() -> None:
     _DRY = "--dry" in sys.argv  # paint for a look only: no maps, no ledger
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     names = args or list(RECIPES)
+    if _HAMMER:
+        sheetpaint.HAMMER = True
+        OUT = HAMMER_OUT
     t0 = time.time()
     _BAKED = surface()
+    if _HAMMER:
+        _BAKED = (_BAKED[0], top_only(*_BAKED))
+        _WORN = wornhammer.surface()
     print(f"baked {len(_BAKED[1])} texels in {time.time() - t0:.1f}s")
-    ledger_path = OUT / "slabs.json"
+    ledger_path = OUT / ("parts.json" if _HAMMER else "slabs.json")
     ledger = json.loads(ledger_path.read_text()) if ledger_path.exists() else {}
     jobs = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--jobs=")), 3)
     OUT.mkdir(parents=True, exist_ok=True)

@@ -109,6 +109,21 @@ def wear(s: Surface, N: Noise, width: float, breakup: float = 0.6, scale: float 
     return 1 - smoothstep(0.0, width, s.edge + jitter)
 
 
+def rubbed(rgb: np.ndarray, k) -> np.ndarray:
+    """A colour (..., 3, sRGB 0..1) as worn: lighter by `k` (0..1, of the
+    way to full lightness) in its own colour, its CIELAB lightness raised
+    and its hue and chroma kept (request: "The weathering is always white,
+    could it match the color of the material more?": mixed toward white,
+    every worn edge went the same pale grey-white)."""
+    import cv2
+
+    shape = rgb.shape
+    lab = cv2.cvtColor(np.clip(rgb, 0, 1).reshape(-1, 1, 3).astype(np.float32), cv2.COLOR_RGB2LAB)
+    k = np.broadcast_to(np.asarray(k, np.float32), shape[:-1]).reshape(-1, 1)
+    lab[..., 0] += k * (100 - lab[..., 0])
+    return np.clip(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB), 0, 1).reshape(shape).astype(rgb.dtype)
+
+
 def rounded(s: Surface, radius: float, depth: float) -> np.ndarray:
     """Height that rounds every convex edge over `radius` studs."""
     t = np.clip(1 - s.edge / radius, 0, 1)

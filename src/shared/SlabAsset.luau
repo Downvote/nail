@@ -18,7 +18,7 @@ export type Part = {
 }
 
 return {
-	assetId = 121678760322421,
+	assetId = 104882502618235,
 	size = Vector3.new(7.92, 0.42, 3.28),
 	parts = {
 		{
@@ -83,6 +83,36 @@ return {
 		},
 		{
 			name = "HammerGrip",
+			triangles = 252,
+			min = Vector3.new(-0.305000007, -0.305000007, 5.82999992),
+			max = Vector3.new(0.305000007, 0.305000007, 6.5999999),
+		},
+		{
+			name = "WornHead",
+			triangles = 260,
+			min = Vector3.new(-1.20000005, -0.720000029, -0.75),
+			max = Vector3.new(1.20000005, 0.720000029, 0.75),
+		},
+		{
+			name = "WornCup",
+			triangles = 256,
+			min = Vector3.new(-0.540000021, -0.540000021, 0.620000005),
+			max = Vector3.new(0.540000021, 0.540000021, 1.20000005),
+		},
+		{
+			name = "WornShaft",
+			triangles = 72,
+			min = Vector3.new(-0.254999995, -0.254999995, 0.449999988),
+			max = Vector3.new(0.254999995, 0.254999995, 6.36999989),
+		},
+		{
+			name = "WornCollar",
+			triangles = 144,
+			min = Vector3.new(-0.300000012, -0.300000012, 1.22000003),
+			max = Vector3.new(0.300000012, 0.300000012, 1.5),
+		},
+		{
+			name = "WornGrip",
 			triangles = 252,
 			min = Vector3.new(-0.305000007, -0.305000007, 5.82999992),
 			max = Vector3.new(0.305000007, 0.305000007, 6.5999999),
@@ -269,7 +299,7 @@ return {
 		elysiumdust = "rbxassetid://134612359518575",
 		emberstone = "rbxassetid://139936988730384",
 		emberwisp = "rbxassetid://73300765818955",
-		emerald = "rbxassetid://79072690654934",
+		emerald = "rbxassetid://71088741249532",
 		empyreanore = "rbxassetid://134410890141662",
 		enchantedbark = "rbxassetid://83796376588954",
 		enchantedore = "rbxassetid://77270016659472",

@@ -297,7 +297,9 @@ def main() -> None:
     # as it puts tools/hammers on the import path
     import basichammer
 
-    for name in basichammer.NAMES:
+    # then the same parts on the worn layout, for a material whose hammer has
+    # maps of its own (basichammer.WORN, tools/slabs/wornhammer.py)
+    for name in (*basichammer.NAMES, *basichammer.WORN.values()):
         rec = basichammer.records(name)
         meshes.append((name, rec))
         lo, hi = rec["p"].reshape(-1, 3).min(0), rec["p"].reshape(-1, 3).max(0)

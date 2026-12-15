@@ -189,6 +189,15 @@ local function wearSlab(materialId: string)
 	wear(slabKey(materialId), SlabSkin.look(materialId))
 end
 
+-- The basic hammer's own look for a material, if it has one (Client.HammerModel).
+local function wearPart(materialId: string)
+	local look = SlabSkin.partLook(materialId)
+	if look then
+		fetch(LookMaps.parts[baseId(materialId)])
+		wear("part:" .. baseId(materialId), look)
+	end
+end
+
 local function wearHammer(templateId: string)
 	local info = HammerMesh.hammers[templateId]
 	if not info then
@@ -305,6 +314,7 @@ local function refresh()
 				if mat then
 					fetch(slabMaps(mat.id))
 					wearSlab(mat.id)
+					wearPart(mat.id)
 					fetch(cubeMaps(mat.id)) -- its cube in the Hammer tab
 				end
 			end

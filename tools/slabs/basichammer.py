@@ -46,6 +46,7 @@ server loads them with those (Server.Systems.SlabMeshes).
 from __future__ import annotations
 
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -323,6 +324,7 @@ BUILDERS = {"HammerHead": head, "HammerCup": cup, "HammerShaft": shaft, "HammerC
             "HammerGrip": grip}
 
 
+@lru_cache(maxsize=1)
 def parts() -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
     """Each mesh's triangles (T, 3, 3), UVs (T, 3, 2) and corner normals."""
     out = {}
@@ -333,8 +335,53 @@ def parts() -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
     return out
 
 
+# ---------------------------------------------------------------- the worn layout
+#
+# The same five meshes again (WornHead, WornCup, ...), for a material whose
+# hammer has maps of its own (tools/slabs/wornhammer.py: zoomed out further
+# than its slab, worn at the hammer's own edges). On the slab's layout the
+# parts share texels (the shaft lies under most of the head), so nothing
+# can be painted at one part's edges alone; here each part's UVs are moved
+# whole, by whole texels, to a place of their own down the texture, so the
+# maps are the slab-layout ones cut and moved, their pattern unchanged.
+WORN = {n: "Worn" + n[len("Hammer"):] for n in NAMES}
+WORN_PAD = 16  # texels between the parts
+
+
+def _pixels(uv: np.ndarray) -> tuple[int, int, int, int]:
+    """A part's UVs' bounds in texels: (y0, y1, x0, x1), image rows down."""
+    u = uv.reshape(-1, 2)
+    x0, x1 = int(np.floor(u[:, 0].min() * block.ATLAS)), int(np.ceil(u[:, 0].max() * block.ATLAS))
+    y0, y1 = int(np.floor((1 - u[:, 1].max()) * block.ATLAS)), int(np.ceil((1 - u[:, 1].min()) * block.ATLAS))
+    return y0, y1, x0, x1
+
+
+@lru_cache(maxsize=1)
+def worn_moves() -> dict[str, tuple[tuple[int, int, int, int], int, int]]:
+    """Per part: its texels' bounds on the slab layout, and how far (rows
+    down, columns across) they move to the worn layout: stacked down the
+    texture WORN_PAD apart."""
+    out, y = {}, WORN_PAD
+    for name, (_, uv, _) in parts().items():
+        y0, y1, x0, x1 = _pixels(uv)
+        out[name] = ((y0, y1, x0, x1), y - y0, WORN_PAD - x0)
+        y += (y1 - y0) + WORN_PAD
+    assert y <= block.ATLAS, f"the worn layout runs {y - block.ATLAS} texels off the texture"
+    return out
+
+
+@lru_cache(maxsize=1)
+def worn_parts() -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """The worn meshes: each part's triangles and normals, its UVs moved."""
+    out = {}
+    for name, (p, uv, vn) in parts().items():
+        _, dy, dx = worn_moves()[name]
+        out[WORN[name]] = (p, uv + np.array([dx, -dy]) / block.ATLAS, vn)
+    return out
+
+
 def records(name: str) -> np.ndarray:
-    p, uv, vn = parts()[name]
+    p, uv, vn = (worn_parts() if name in WORN.values() else parts())[name]
     rec = np.zeros(len(p), fbx.SMOOTH_RECORD)
     rec["p"] = p
     n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
@@ -365,15 +412,19 @@ def measure() -> dict:
 REVIEW = [("pine", "balsa", "birch"), ("granite", "oak", "gold"), ("obsidian", "birch", "asteroidiron")]
 
 
-def render(build, W: int = 300, H: int = 560):
+def render(build, W: int = 300, H: int = 560, worn: Path | None = None):
     """Offline views (not Roblox's renderer) of one build: the whole hammer
-    from the front, and the head close from in front of its face."""
+    from the front, and the head close from in front of its face. With
+    `worn` (a folder of wornhammer.py's maps), a part whose material has
+    maps there wears them on its worn mesh, as the game draws it."""
     sys.path.insert(0, str(HERE.parent / "hammers"))
+    import json
+
     import hammerlook as look
     import preview
     from PIL import Image
 
-    meshes = parts()
+    own = set(json.loads((worn / "parts.json").read_text())) if worn else set()
     material = {"HammerHead": build[0], "HammerShaft": build[1]}
     shots = [(np.array([0.6, 1.2, 17.0]), np.array([0.1, -2.6, 0.0]), 30.0),
              (np.array([-5.4, 2.4, 5.6]), np.array([0.0, -0.5, 0.0]), 30.0)]
@@ -381,8 +432,14 @@ def render(build, W: int = 300, H: int = 560):
     for k, (eye, target, fov) in enumerate(shots):
         frame = np.zeros((H, W, 3))
         depth = np.full((H, W), np.inf)
-        for name, (p, uv, vn) in meshes.items():
-            maps, info = preview.load(material.get(name, build[2]))
+        for name in NAMES:
+            m = material.get(name, build[2])
+            if m in own:
+                p, uv, vn = worn_parts()[WORN[name]]
+                maps, info = preview.load(m, worn, "Part", "parts.json")
+            else:
+                p, uv, vn = parts()[name]
+                maps, info = preview.load(m)
             P, N = p @ look.UP.T, vn @ look.UP.T
             tid, bary = look.raster(P, eye, target, W, H, fov)
             im = look.shade(maps, (1, 1, 1), 0.0, P, uv, N, tid, bary, eye)

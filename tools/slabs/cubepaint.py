@@ -18,7 +18,7 @@ rest, mirrored.
 
 Then the cube is worn as a handled block would be, by kind: its edges
 (the rounded parts, reaching irregularly onto the faces, more at the
-corners) lighter and paler where rubbed (polished on metal, frosted on
+corners) lighter in its own colour where rubbed (polished on metal, frosted on
 crystal, dusty on stone, bare on wood), a faint darkening just inside the
 wear, and the picture's own relief rubbed flatter there. No chips: bits
 knocked out of the edges, each with a dark rim, read as black notches under
@@ -72,13 +72,13 @@ FOCUS_AT = {"amber": (0.55, 0.45), "arcanestone": (0.6, 0.5), "cometore": (0.45,
 SEAM = 0.025  # studs: the band either side of the line where faces meet that goes to the cube's own colour
 
 # by kind: how far the wear reaches (studs, before noise), how much lighter
-# and paler worn parts get, their roughness and metal change, and how dark
+# worn parts get (in their own colour), their roughness and metal change, and how dark
 # the band inside the wear goes
 WEAR = {
-    "stone": dict(reach=0.12, light=0.26, pale=0.4, rough=0.10, metal=0.0, grime=0.16),
-    "wood": dict(reach=0.1, light=0.2, pale=0.2, rough=-0.08, metal=0.0, grime=0.18),
-    "metal": dict(reach=0.1, light=0.28, pale=0.3, rough=-0.25, metal=0.3, grime=0.14),
-    "crystal": dict(reach=0.1, light=0.24, pale=0.35, rough=0.16, metal=0.0, grime=0.1),
+    "stone": dict(reach=0.12, light=0.26, rough=0.10, metal=0.0, grime=0.16),
+    "wood": dict(reach=0.1, light=0.2, rough=-0.08, metal=0.0, grime=0.18),
+    "metal": dict(reach=0.1, light=0.28, rough=-0.25, metal=0.3, grime=0.14),
+    "crystal": dict(reach=0.1, light=0.24, rough=0.16, metal=0.0, grime=0.1),
 }
 
 
@@ -324,10 +324,11 @@ def _rgb(lab: np.ndarray) -> np.ndarray:
 
 
 def worn(rgb: np.ndarray, w: dict) -> np.ndarray:
-    """A colour as rubbed: lighter and paler."""
+    """A colour as rubbed: lighter, in its own colour (its hue and chroma
+    kept: "The weathering is always white, could it match the color of the
+    material more?"; it was paler too, by w's old "pale", which greyed it)."""
     lab = _lab(rgb)
     lab[..., 0] = lab[..., 0] + w["light"] * (100 - lab[..., 0])
-    lab[..., 1:] *= 1 - w["pale"]
     return _rgb(lab)
 
 

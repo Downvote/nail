@@ -30,6 +30,10 @@ block's model).
       same for the menus' material cubes (ReplicatedStorage.CubeLooks)
   assets/nail/NailLook.model.json  the nail's SurfaceAppearance
       (ReplicatedStorage.NailLook)
+  assets/parts/<material>.model.json  the basic hammer's own look, for a
+      material whose hammer has maps of its own (assets/maps/parts,
+      paint_slabs.py --hammer), worn on the worn meshes
+      (ReplicatedStorage.PartLooks)
 
 The key needs the Assets API (read and write). Only the standard library
 is used.
@@ -60,6 +64,10 @@ MODULE = ROOT / "src" / "shared" / "SlabAsset.luau"
 CUBE_MAPS = ROOT / "assets" / "maps" / "cubes"
 CUBE_LOOKS = ROOT / "assets" / "cubes"
 CUBE_MODULE = ROOT / "src" / "shared" / "CubeAsset.luau"
+# the basic hammer's own maps (paint_slabs.py --hammer, wornhammer.py), for the
+# materials that have them: their maps and looks (ReplicatedStorage.PartLooks)
+PART_MAPS = ROOT / "assets" / "maps" / "parts"
+PART_LOOKS = ROOT / "assets" / "parts"
 NAIL_MAPS = ROOT / "assets" / "maps" / "nail"
 NAIL_LOOK = ROOT / "assets" / "nail" / "NailLook.model.json"
 FBX = HERE / "out" / "block.fbx"
@@ -139,6 +147,21 @@ def wanted() -> dict[str, dict]:
         entry = info[name]
         maps = ["Color", "Normal", "Roughness"]
         if "Metalness" in entry["maps"] and png_max(MAPS / f"{stem(name)}_Metalness.png") > 2:
+            maps.append("Metalness")
+        if "Emissive" in entry["maps"] and entry["strength"] > 0:
+            maps.append("Emissive")
+        out[name] = {"maps": maps, "tint": entry["tint"], "strength": entry["strength"]}
+    return out
+
+
+def wanted_parts() -> dict[str, dict]:
+    """Per material with maps of its own for the hammer: those maps."""
+    path = PART_MAPS / "parts.json"
+    info = json.loads(path.read_text()) if path.exists() else {}
+    out = {}
+    for name, entry in sorted(info.items()):
+        maps = ["Color", "Normal", "Roughness"]
+        if "Metalness" in entry["maps"] and png_max(PART_MAPS / f"{stem(name, 'Part')}_Metalness.png") > 2:
             maps.append("Metalness")
         if "Emissive" in entry["maps"] and entry["strength"] > 0:
             maps.append("Emissive")
@@ -328,6 +351,8 @@ def write(ledger: dict, plan: dict[str, dict], cubes: bool = True) -> None:
     n = write_looks(ledger, plan)
     write_module(ledger, plan)
     print(f"wrote {n} SurfaceAppearances to {LOOKS.relative_to(ROOT)} and {MODULE.relative_to(ROOT)}")
+    n = write_looks(ledger, wanted_parts(), "Part", PART_LOOKS)
+    print(f"wrote {n} hammer SurfaceAppearances to {PART_LOOKS.relative_to(ROOT)}")
     if cubes:
         plan_cubes = wanted_cubes()
         n = write_looks(ledger, plan_cubes, "Cube", CUBE_LOOKS)
@@ -346,6 +371,8 @@ def upload(creator: dict, dry: bool, only: list[str], cubes: bool = True) -> Non
     if cubes:
         jobs += [(name, m, "Cube") for name, entry in wanted_cubes().items() if not only or name in only
                  for m in entry["maps"]]
+    jobs += [(name, m, "Part") for name, entry in wanted_parts().items() if not only or name in only
+             for m in entry["maps"]]
     if not only or "nail" in only:
         jobs += [("nail", m, "Nail") for m in wanted_nail()]
 
@@ -354,7 +381,7 @@ def upload(creator: dict, dry: bool, only: list[str], cubes: bool = True) -> Non
         if prefix == "Nail":
             return create(ledger, key, f"Nail_{m}", "Image", NAIL_MAPS / f"Nail_{m}.png", "image/png",
                           f"Nail: the nail's {m.lower()} map", creator, dry)
-        folder, what = (MAPS, "slab") if prefix == "Slab" else (CUBE_MAPS, "cube")
+        folder, what = {"Slab": (MAPS, "slab"), "Cube": (CUBE_MAPS, "cube"), "Part": (PART_MAPS, "hammer")}[prefix]
         return create(ledger, key, f"{stem(name, prefix)}_{m}", "Image", folder / f"{stem(name, prefix)}_{m}.png",
                       "image/png", f"Nail: the {name} {what}'s {m.lower()} map", creator, dry)
 

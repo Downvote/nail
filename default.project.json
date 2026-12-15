@@ -21,6 +21,9 @@
       "CubeLooks": {
         "$path": "assets/cubes"
       },
+      "PartLooks": {
+        "$path": "assets/parts"
+      },
       "NailLook": {
         "$path": "assets/nail/NailLook.model.json"
       }

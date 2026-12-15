@@ -17952,7 +17952,7 @@
   "sha256": "25cae3fa19a1b16096833f757c07338deb5bc74b4919509e5a07cf7572b91638"
  },
  "Nail Slab Block": {
-  "assetId": "121678760322421",
+  "assetId": "104882502618235",
   "creator": {
    "userId": "1318912878"
   },
@@ -18111,9 +18111,79 @@
     ],
     "name": "HammerGrip",
     "triangles": 252
+   },
+   {
+    "max": [
+     1.2000000476837158,
+     0.7200000286102295,
+     0.75
+    ],
+    "min": [
+     -1.2000000476837158,
+     -0.7200000286102295,
+     -0.75
+    ],
+    "name": "WornHead",
+    "triangles": 260
+   },
+   {
+    "max": [
+     0.5400000214576721,
+     0.5400000214576721,
+     1.2000000476837158
+    ],
+    "min": [
+     -0.5400000214576721,
+     -0.5400000214576721,
+     0.6200000047683716
+    ],
+    "name": "WornCup",
+    "triangles": 256
+   },
+   {
+    "max": [
+     0.2549999952316284,
+     0.2549999952316284,
+     6.369999885559082
+    ],
+    "min": [
+     -0.2549999952316284,
+     -0.2549999952316284,
+     0.44999998807907104
+    ],
+    "name": "WornShaft",
+    "triangles": 72
+   },
+   {
+    "max": [
+     0.30000001192092896,
+     0.30000001192092896,
+     1.5
+    ],
+    "min": [
+     -0.30000001192092896,
+     -0.30000001192092896,
+     1.2200000286102295
+    ],
+    "name": "WornCollar",
+    "triangles": 144
+   },
+   {
+    "max": [
+     0.3050000071525574,
+     0.3050000071525574,
+     6.599999904632568
+    ],
+    "min": [
+     -0.3050000071525574,
+     -0.3050000071525574,
+     5.829999923706055
+    ],
+    "name": "WornGrip",
+    "triangles": 252
    }
   ],
-  "sha256": "28ecd318458f2ec2c34780257057a1ae1a5e22e8b9e611e0187000e2520090a9",
+  "sha256": "abf56e7317e82384e5cd278c98682213f97fd0bbc480bc7f7605c3a05133d9c1",
   "size": [
    7.92,
    0.42,
@@ -18151,6 +18221,30 @@
   },
   "file": "Nail_Roughness.png",
   "sha256": "b2fdccf13596598eeaf82555b1150e16245fdb66388408ca2f29053f3a9e30a0"
+ },
+ "PartEmerald_Color": {
+  "assetId": "83653411324667",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "PartEmerald_Color.png",
+  "sha256": "6fd4a6621115099df5e87c7e34216e98a9031d6eca9489bf09721ffb9538a10b"
+ },
+ "PartEmerald_Normal": {
+  "assetId": "102151293125957",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "PartEmerald_Normal.png",
+  "sha256": "d389875e30a9aca18a5fc063a8e9fcd7f18ff8c8063d32e3accfd8246e8ceb88"
+ },
+ "PartEmerald_Roughness": {
+  "assetId": "113065912073814",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "PartEmerald_Roughness.png",
+  "sha256": "6c854d248277606e3ce35610196d8e2202a7621934bb93a1af62f6d53fd74c96"
  },
  "SlabAbsolutezero_Color": {
   "assetId": "104628854541923",
@@ -23649,28 +23743,28 @@
   "sha256": "e295dd51d0ce28772ffc33a03ee52676afc9141154dac7de886fdd3d7f9cd279"
  },
  "SlabEmerald_Color": {
-  "assetId": "79072690654934",
+  "assetId": "71088741249532",
   "creator": {
    "userId": "1318912878"
   },
   "file": "SlabEmerald_Color.png",
-  "sha256": "ee8c8a7c0f1623db2bd5d2681baa45588bd9415be5eaa2886fdf72f032121841"
+  "sha256": "7cdc7dd7daae0abb492c11e57b0b8c2e8312654ac282321b6490c2280fe9c679"
  },
  "SlabEmerald_Normal": {
-  "assetId": "85325617385404",
+  "assetId": "126858378032474",
   "creator": {
    "userId": "1318912878"
   },
   "file": "SlabEmerald_Normal.png",
-  "sha256": "36574fd7488e8aefba65bb36fea513ef5f31db2f155d0f0bbd453c513900164a"
+  "sha256": "97d119cf987d1981e6769b8404b97ba54ba196f4a238d05b26e7951c5bfc5bde"
  },
  "SlabEmerald_Roughness": {
-  "assetId": "84152841035423",
+  "assetId": "88758366788144",
   "creator": {
    "userId": "1318912878"
   },
   "file": "SlabEmerald_Roughness.png",
-  "sha256": "45f6a442a49e3f3aab2c40d92654a0f872d733928405615018e97a9a1f69a9e2"
+  "sha256": "4e3b0898c11dcb4f9991ae3c13a9e09d40796a22a6771188710f4ef14812f632"
  },
  "SlabEmpyreanore_Color": {
   "assetId": "134410890141662",

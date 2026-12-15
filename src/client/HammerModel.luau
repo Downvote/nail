@@ -1865,7 +1865,10 @@ end
 -- the block's (Server.Systems.SlabMeshes) into ReplicatedStorage[SlabSkin.
 -- MESHES], on the slab's UV layout. Its head wears the head material's
 -- slab look, its shaft the handle material's, and its cup, collar and grip
--- (the gold of the basic hammer) the socket material's. A hammer that
+-- (the gold of the basic hammer) the socket material's. A material with a
+-- look of the hammer's own (SlabSkin.partLook: zoomed out further than its
+-- slab, worn at the hammer's edges) wears it instead, on the worn mesh of
+-- that part (the same shape, its UVs on the hammer's own layout). A hammer that
 -- isn't a build is its material's in all three (Build.fromTemplate). The
 -- head and the cup grow with the hammer; the shaft and the grip keep
 -- their size, and the collar moves down with the cup's foot.
@@ -1883,6 +1886,9 @@ local BASIC = {
 type BasicSource = {
 	parts: Types.BuildParts,
 	meshes: { [string]: MeshPart },
+	-- the same parts on the hammer's own layout, by the basic part's name
+	-- (missing until the meshes uploaded with them are loaded)
+	worn: { [string]: MeshPart },
 }
 
 local function basicSource(templateId: string): BasicSource?
@@ -1901,17 +1907,33 @@ local function basicSource(templateId: string): BasicSource?
 		end
 		meshes[name] = part
 	end
-	return { parts = Build.fromId(templateId) or Build.fromTemplate(templateId), meshes = meshes }
+	local worn: { [string]: MeshPart } = {}
+	for _, name in BASIC_PARTS do
+		local part = folder:FindFirstChild("Worn" .. string.sub(name, #"Hammer" + 1))
+		if part and part:IsA("MeshPart") then
+			worn[name] = part
+		end
+	end
+	return {
+		parts = Build.fromId(templateId) or Build.fromTemplate(templateId),
+		meshes = meshes,
+		worn = worn,
+	}
 end
 
--- A part of the basic hammer in a material: its slab look, else its slab
--- colour map as a plain texture, else the material's own colour.
-local function dress(part: MeshPart, material: Types.MaterialDef?): Look
+-- A part of the basic hammer in a material: `own` (the hammer's own look,
+-- on a worn mesh), else its slab look, else its slab colour map as a plain
+-- texture, else the material's own colour.
+local function dress(part: MeshPart, material: Types.MaterialDef?, own: SurfaceAppearance?): Look
 	if not material then
 		return PAINTED
 	end
 	-- dimmed on the bench by how bright the slab's paint is (Client.Controllers.BenchTone)
 	part:SetAttribute("ToneSlab", material.id)
+	if own then
+		own:Clone().Parent = part
+		return PAINTED
+	end
 	local slab = SlabSkin.look(material.id)
 	if slab then
 		slab:Clone().Parent = part
@@ -1944,13 +1966,15 @@ local function fromBasic(b: Builder, src: BasicSource)
 		shift: number,
 		role: Role
 	): BasePart
-		local template = src.meshes[name]
+		-- the worn mesh where the material has a look of the hammer's own
+		local own = if material and src.worn[name] then SlabSkin.partLook(material.id) else nil
+		local template = if own then src.worn[name] else src.meshes[name]
 		local part = template:Clone()
 		for _, child in part:GetChildren() do
 			child:Destroy()
 		end
 		part.Size = template.Size * grow
-		local skin = dress(part, material)
+		local skin = dress(part, material, own)
 		local at = template.Position * grow + Vector3.new(0, 0, shift)
 		add(b, part, CFrame.new(at) * template.CFrame.Rotation, skin, role)
 		tint(part, mutation)

@@ -19,9 +19,13 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-# Per material, for now emerald alone ("Just do it for emerald for now"):
-# 1.5, as at 2.0 its peaks are small enough to be seen repeating.
-ZOOMS = {"emerald": 1.5}
+# Slabs are not zoomed out ("Dont zoom out for slab textures"; emerald's was
+# 1.5 for a while). The basic hammer's parts, which wear maps of their own
+# (paint_slabs.py --hammer), are, every material's by HAMMER_ZOOM ("1.5x
+# zoom is better. Make it such for all materials, but only for the hammer
+# texture"; emerald's was 2 before that).
+ZOOMS: dict[str, float] = {}
+HAMMER_ZOOM = 1.5
 PATCH = 0.45  # of the shrunk top's depth
 OVERLAP = 0.25  # of a patch
 REUSE = 0.3  # extra cost (in the overlap error's median) of a place used before
@@ -107,9 +111,10 @@ def quilt(src: np.ndarray, H: int, W: int, seed: int) -> np.ndarray:
     return out[:H, :W]
 
 
-def zoom(name: str) -> float:
-    """How far a material's top is zoomed out (1: not at all)."""
-    return ZOOMS.get(name, 1.0)
+def zoom(name: str, hammer: bool = False) -> float:
+    """How far a material's top is zoomed out (1: not at all) on its slab,
+    or on the basic hammer's parts if `hammer`."""
+    return HAMMER_ZOOM if hammer else ZOOMS.get(name, 1.0)
 
 
 def wider(top: np.ndarray, rel: np.ndarray, seed: int, z: float) -> tuple[np.ndarray, np.ndarray]:

@@ -103,12 +103,14 @@ def sample(img: np.ndarray, uv: np.ndarray) -> np.ndarray:
     return a * (1 - fy) + b * fy
 
 
-def load(name: str) -> tuple[dict[str, np.ndarray], dict]:
-    stem = "Slab" + name[0].upper() + name[1:]
-    info = json.loads((MAPS / "slabs.json").read_text())[name]
+def load(name: str, folder: Path | None = None, prefix: str = "Slab",
+         ledger: str = "slabs.json") -> tuple[dict[str, np.ndarray], dict]:
+    folder = MAPS if folder is None else folder
+    stem = prefix + name[0].upper() + name[1:]
+    info = json.loads((folder / ledger).read_text())[name]
     maps = {}
     for m in info["maps"]:
-        im = Image.open(MAPS / f"{stem}_{m}.png")
+        im = Image.open(folder / f"{stem}_{m}.png")
         maps[m] = np.asarray(im.convert("RGB" if m in ("Color", "Normal") else "L"), np.float64) / 255
     return maps, info
 

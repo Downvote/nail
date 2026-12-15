@@ -20,6 +20,11 @@ local SlabSkin = {}
 
 SlabSkin.MESHES = "SlabMeshes"
 SlabSkin.LOOKS = "SlabLooks"
+-- The basic hammer's own looks (tools/slabs/wornhammer.py), for materials
+-- whose hammer is zoomed out further than their slab and worn at its own
+-- edges; worn on the hammer's worn meshes (WornHead, WornCup, ...), which
+-- come with the others in SlabSkin.MESHES.
+SlabSkin.PART_LOOKS = "PartLooks"
 -- The MeshPart a server block wears, inside it.
 SlabSkin.SKIN = "Skin"
 
@@ -47,6 +52,14 @@ end
 -- their base's), or nil.
 function SlabSkin.look(materialId: string): SurfaceAppearance?
 	local folder = ReplicatedStorage:FindFirstChild(SlabSkin.LOOKS)
+	local look = folder and folder:FindFirstChild(baseId(materialId))
+	return if look and look:IsA("SurfaceAppearance") then look else nil
+end
+
+-- The basic hammer's own look for a material, or nil if its hammer wears
+-- its slab look.
+function SlabSkin.partLook(materialId: string): SurfaceAppearance?
+	local folder = ReplicatedStorage:FindFirstChild(SlabSkin.PART_LOOKS)
 	local look = folder and folder:FindFirstChild(baseId(materialId))
 	return if look and look:IsA("SurfaceAppearance") then look else nil
 end
