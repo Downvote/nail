@@ -4007,6 +4007,41 @@ Remake changes:
   leather and granite calls above came from this render.
 - Edge wear by kind is kept (`sheetpaint.weather`).
 
+> "Do the objects have different metalness/glossiness ingame?"
+
+- Answered, nothing changed. Every slab, cube and hammer part has its own
+  roughness map, and metals a metalness map. In the painted maps: wood and
+  leather about 0.6–0.7, granite 0.43, marble 0.22, gems and obsidian
+  about 0.08. Steel's roughness is 0.33 with metalness 0.93; gold 0.24 with
+  0.98. Non-metals have no metalness map. How strong the difference looks
+  under the game's lighting is not checked in Studio.
+
+> "How do the hammers look with the new textures?"
+
+- A hammer is the basic hammer whose head, handle and fittings wear their
+  materials' slab looks (`Config.BASIC_HAMMER`), so each one changes with
+  its slab. Rendered offline, before and after: Pine/Balsa/Birch,
+  Granite/Oak/Gold, Ruby, Copper, Obsidian/Birch/Steel,
+  Amethyst/Ebonwood/Silver, Emerald and Sandstone/Leather/Bronze.
+- *call*: a gem never mixes its second top in patches, only as an overlay
+  (`remake.mixing`). The emerald head in that render showed why. A gem is
+  recoloured to one hue, so pasted patches read as hard-edged puddles and
+  holes. 72 gems changed; 10 already painted were repainted.
+
+> "Can you make obsidian look that way too?"
+
+- Obsidian had no second top. It now takes one as an overlay (rose quartz,
+  `remake.MIX_AS`). *call*: it keeps the gems' contrast of 1.15; 1.5 and
+  1.8 only gave flat pale patches. Being so dark, its clouding stays
+  subtle.
+
+> "Do the overlay with other metals too"
+
+- Every metal mixes its second top as an overlay. 30 metals had pasted
+  parts (steel's showed as puddles) and 44 had none. 13 metals have no
+  second top in their pool and stay unmixed. 21 already painted were
+  repainted.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
