@@ -34,8 +34,8 @@ POLISHED = 0.4  # a gem's share of both (polished: its surface is smooth)
 LIMIT = 1.0  # of the grain's spread: its strongest marks held to about this
 
 
-def _band(a: np.ndarray, H: int, W: int) -> np.ndarray:
-    small = cv2.resize(a, (max(8, int(W / SCALE)), max(8, int(H / SCALE))), interpolation=cv2.INTER_AREA)
+def _band(a: np.ndarray, H: int, W: int, scale: float) -> np.ndarray:
+    small = cv2.resize(a, (max(8, int(W / scale)), max(8, int(H / scale))), interpolation=cv2.INTER_AREA)
     band = small - cv2.GaussianBlur(small, (0, 0), SIGMA)
     # its strongest marks are the edges of the top's bigger shapes (a dune's
     # ridge, a vein's side), which laid elsewhere would be stray short
@@ -44,14 +44,18 @@ def _band(a: np.ndarray, H: int, W: int) -> np.ndarray:
     return s * np.tanh(band / s)
 
 
-def detail(top: np.ndarray, height: np.ndarray, seed: int, polished: bool = False) -> tuple[np.ndarray, np.ndarray]:
+def detail(top: np.ndarray, height: np.ndarray, seed: int, polished: bool = False,
+           scale: float = SCALE) -> tuple[np.ndarray, np.ndarray]:
     """(top, height) with the grain laid on; top (H, W, 3) 0..1, height
-    (H, W) in any range, the same size; less of it if `polished`."""
+    (H, W) in any range, the same size; less of it if `polished`; `scale`
+    slab pixels to a drawn one (less once zoomed out, zoomout.py)."""
+    if scale <= 1.05:
+        return top, height
     top = top.astype(np.float32)
     height = height.astype(np.float32)
     H, W = height.shape
     light = top.mean(axis=2)
-    bands = np.stack([_band(light, H, W), _band(height, H, W)], -1)
+    bands = np.stack([_band(light, H, W, scale), _band(height, H, W, scale)], -1)
     sh, sw = bands.shape[:2]
     p = min(PATCH, sh - 1, sw - 1)
     step = p // 2
@@ -72,7 +76,7 @@ def detail(top: np.ndarray, height: np.ndarray, seed: int, polished: bool = Fals
     out = []
     for k, (own, amount) in enumerate(((light, STRENGTH), (height, RELIEF))):
         g = grain[..., k]
-        near = own - cv2.GaussianBlur(own, (0, 0), SCALE)
+        near = own - cv2.GaussianBlur(own, (0, 0), scale)
         amount *= POLISHED if polished else 1.0
         out.append(g * (amount * float(near.std()) / max(float(g.std()), 1e-6)))
     return np.clip(top + out[0][..., None], 0, 1), height + out[1]

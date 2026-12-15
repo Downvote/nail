@@ -4138,6 +4138,46 @@ Remake changes:
 - Cubes (`cubepaint.py`) do not take their tops from here, so they do not
   get this grain.
 
+> "Isnt these zoomed in?"
+
+- Yes, in the texture itself: each top is a sheet swatch drawn about 2.3×
+  larger than it was cut (above), so its shapes are big and soft on a
+  slab and on a hammer head. (The 1:1 crops sent earlier were not
+  enlarged; the enlargement is in the map.)
+
+> "Could you try to zoom out?"
+>
+> "zoom out for all that was zoomed in"
+>
+> "Just do it for emerald for now. Show how it looks on slab and on hammer"
+
+- `tools/slabs/zoomout.py`, called from `sheetpaint._picture70` before
+  `crisp.detail`:
+  - The top (colour and relief together) is shrunk by the material's zoom,
+    so its shapes come out that many times smaller.
+  - The full top is then filled again from the shrunk one by image
+    quilting: square patches (0.45 of the shrunk top's depth, overlapping
+    by a quarter), each one picked at random from the best fits of every
+    place in the shrunk top and its mirror image. A patch is never turned,
+    so a wood's grain keeps its way.
+  - Each patch's tone is eased halfway to what it overlaps, and it is joined
+    along the least visible path through the overlap. A place used before
+    costs more, so nothing shows twice where that can be avoided.
+  - The relief counts as much as the colour in the fit, so the normal map
+    follows the same patches.
+  - `crisp`'s scale is divided by the zoom: a zoomed-out top is already
+    nearer its drawn size.
+- *call*: emerald alone for now, at 1.5× (`zoomout.ZOOMS`). At 2× its peaks
+  were small enough to be seen repeating.
+- First try: 24 random candidates per patch with no tone easing. It left
+  blocky seams on sandstone, leather and oak. Replaced by the exhaustive
+  search above. In the offline previews, 2× still showed patch edges on
+  sandstone and some on oak, so other materials need their own factor (or
+  none) before it is used on them.
+- Emerald was painted locally with it and rendered (slab, whole hammer,
+  head close), before and after. It is not uploaded. The roll-out stays
+  paused until the zoom is settled for the other materials.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
