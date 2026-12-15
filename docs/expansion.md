@@ -3957,8 +3957,11 @@ Remake changes:
   - drawn leaves and moss: Willow, Mosswood, Mossstone;
   - the same highlight on every scale: Serpent Scale, Coral Scale,
     Basilisk Hide, Pinecone;
-  - painted sheen: Leather, Ebonwood, Pearl;
+  - painted sheen: Ebonwood, Pearl;
   - rows of bark dashes: Birch.
+- *call*: Leather keeps its own top, with its painted sheen taken out
+  (`remake.UNBAND`: its lightness less a soft copy of itself). Made from
+  hide in review, it wore hide's jagged torn ridge across the slab.
 - The pools they are made from changed with them:
   - woods come from oak, pine or balsa. Birch is left out for its dashes,
     and driftwood for its knot holes;
@@ -3969,8 +3972,10 @@ Remake changes:
     the repeated highlight);
   - pearls come from eggshell or soapstone, and shells from eggshell or
     bone;
-  - leather goes to hide, and Pinecone to chitin's plates (*call*: not
-    wood grain).
+  - Pinecone goes to chitin's plates (*call*: not wood grain).
+- *call*: granite or basalt is mixed into another top as grain, never in
+  broad patches (`remake.SPECKLED`, 12 materials). As patches on Pumice's
+  smooth soapstone it read as a stain.
 - *call*: a wood is turned toward the slab's length or across it,
   whichever its grain is nearer. The first rule only turned toward the
   length, and in review it tilted Bamboo's stalks 25°; now they stay
@@ -3994,6 +3999,12 @@ Remake changes:
 - Review: before and after sheets of about 80 materials across every way
   (scratch pictures, not in the repository). Metal slabs were also
   rendered with their metalness and edge wear.
+
+> "Try rendering a few slabs/cubes with fixed materials"
+
+- Rendered offline: Pine, Birch, Pumice, Leather, Copper, Obsidian,
+  Amethyst and Bamboo, as slabs (before and after) and as cubes. The
+  leather and granite calls above came from this render.
 - Edge wear by kind is kept (`sheetpaint.weather`).
 
 ## Not done / limits

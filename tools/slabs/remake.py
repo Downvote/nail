@@ -102,8 +102,16 @@ LIGHT = frozenset("""
 steel titanium copper bronze brass silver pewter adamantite gold platinum plating nickelsilver coldiron
 quartz seaglass hailstone amethyst aquamarine emerald crystalstone topaz diamond peridot
 shell shellplate wyvernscale chimeraplate hydrascale
-leather ebonwood pearl
+ebonwood pearl
 """.split())
+# plain tops whose painted sheen (a broad light band) is taken out before
+# use (_unband), so a material made from them keeps its own fine grain:
+# leather (made from hide in review, it wore hide's jagged torn ridge)
+UNBAND = frozenset({"leather"})
+UNBAND_SIZE = 0.04  # of the top's width: what is broader than this is its sheen
+# tops whose speckle, laid on in broad patches over a smooth top, reads as
+# a stain (pumice's granite patch in review): mixed in as grain instead
+SPECKLED = frozenset({"granite", "basalt"})
 KEEP = frozenset({"amber", "brick"})
 # "Fix those as well for all textures", "Do a pilot with one material first":
 # the materials whose plain tops are turned their own way, unlit and their
@@ -286,8 +294,10 @@ def mixing(mid: str) -> tuple[str | None, str | None]:
     if not others or how is None:
         return None, None
     if way == "gem" or (way == "metal" and first != ORE):
-        return others[(h >> 4) % len(others)], how
-    return _nearest_of(mid, others), how
+        second = others[(h >> 4) % len(others)]
+    else:
+        second = _nearest_of(mid, others)
+    return second, ("overlay" if how == "parts" and second in SPECKLED else how)
 
 
 def _nearest_of(mid: str, pool: list[str]) -> str:
@@ -316,7 +326,17 @@ def _source(mid: str, src: str) -> tuple[np.ndarray, np.ndarray]:
     if not _new(mid):
         return simplify.top(src), simplify.height(src)
     top, height = reorient.turned(mid, src, variants.materials()[mid]["kind"])
-    return reorient.soften(reorient.unlit(top)), reorient.soften_height(height)
+    top = reorient.soften(reorient.unlit(top))
+    return (_unband(top) if src in UNBAND else top), reorient.soften_height(height)
+
+
+def _unband(top: np.ndarray) -> np.ndarray:
+    """A top without its broad light: its lightness less a soft copy of
+    itself (UNBAND_SIZE), round its median; its colour kept."""
+    lab = rgb2lab(np.clip(top, 0, 1).astype(np.float64))
+    L = lab[..., 0]
+    lab[..., 0] = np.clip(float(np.median(L)) + L - cv2.GaussianBlur(L, (0, 0), UNBAND_SIZE * L.shape[1]), 2.0, 98.0)
+    return np.clip(lab2rgb(lab), 0, 1).astype(np.float32)
 
 
 def _unlit(top: np.ndarray, seed: int) -> np.ndarray:
