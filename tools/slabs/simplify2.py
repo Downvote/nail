@@ -9,7 +9,10 @@ recolor of a simpler, fitting one", then "Do it for Threshold Stone's
 griffin, Ancient Wood's mushrooms, Galaxy Bonsai and First Tick's clock
 ones too", "Drakefire ones too" and "The normal brick can keep its brick
 texture, just its variations change" and "Replave witchwood ones as
-well". "These ones" are the materials shown
+well". Then "Replace zodiac stone, nectarwood, sealstone, sunstone,
+starstone,solstice stone, songwood, heartwood, memory wood, and every one in
+the images except amber with recolors of simpler ones" (the images: the
+first two before/after sheets of the second pass). "These ones" are the materials shown
 in the four galleries of slabs with a picture on them (creatures, insects
 and fossils; mushrooms and flowers; leaves, berries and lanterns;
 carvings, clocks, suns and stars).
@@ -93,25 +96,101 @@ REPLACE: dict[str, str] = {
     # drakefire's dragon
     "drakefire": "brimstone",
     "seraphflame": "terracotta",
+    # every slab on the first two second-pass sheets but amber, and the nine
+    # named from the third; light woods go to balsa, middling ones to oak,
+    # dark ones to ebonwood, hides to leather or hide, plumes and wings to
+    # feather, silks to windstone's flowing folds, glass to seaglass,
+    # aquamarine or hailstone, ambers and suns to topaz, rose quartz or
+    # quartz, pale stones to marble, limestone or soapstone, dark starry ones
+    # to slate or basalt
+    "timelessamber": "topaz",
+    "fireflyamber": "rosequartz",
+    "moonmoth": "feather",
+    "fairywood": "oak",
+    "funguswood": "ebonwood",
+    "primevalmoss": "fur",  # a deep green pile, like moss
+    "spiritglass": "seaglass",
+    "peacockplume": "feather",
+    "fateweaversilk": "windstone",
+    "krakenhide": "leather",
+    "fossil": "limestone",
+    "seraphmarble": "marble",
+    "dreamroot": "oak",
+    "nightmarehide": "leather",
+    "blossomwood": "balsa",
+    "wisteriabough": "oak",
+    "cherrywood": "oak",
+    "sunspotmaple": "balsa",
+    "thornwood": "oak",
+    "druidstone": "mossstone",
+    "slumberwood": "balsa",
+    "faeglass": "aquamarine",
+    "spellwood": "ebonwood",
+    "thunderoak": "oak",
+    "multiversemaple": "balsa",
+    "autumnwood": "oak",
+    "soulmaple": "balsa",
+    "rowanwood": "oak",
+    "aeonsequoia": "oak",
+    "lanternwood": "ebonwood",
+    "starfallcedar": "oak",
+    "rootwood": "oak",
+    "vinewood": "oak",
+    "sacredolive": "balsa",
+    "willow": "balsa",
+    "oasispalm": "balsa",
+    "goldenbough": "oak",
+    "icemoonfir": "balsa",
+    "everbranch": "oak",
+    "zodiacstone": "slate",
+    "nectarwood": "balsa",
+    "sealstone": "soapstone",
+    "sunstone": "quartz",
+    "starstone": "slate",
+    "solsticestone": "sandstone",
+    "songwood": "balsa",
+    "heartwood": "oak",
+    "memorywood": "balsa",
+    # and the materials made from those pictures (their recolours,
+    # variations and blends: variants.json), or the same pictures would stay
+    "constellation": "basalt",  # zodiac stone's
+    "sunspotstone": "terracotta",  # solstice stone's
+    "strawberrymoon": "eggshell",  # solstice stone's
+    "wishingstar": "pearl",  # sunstone's
+    "galacticcore": "topaz",  # sunstone's
+    "starwell": "basalt",  # starstone's
+    "starcrown": "slate",  # starstone's
+    "axiomstone": "marble",  # sealstone's
+    "redplanetrock": "dunestone",  # fossil stone's
+    "zenithstone": "hailstone",  # fae glass's
+    "angeltear": "hailstone",  # fae glass's
+    "zenithglass": "seaglass",  # fae glass's
+    "infinitum": "rosequartz",  # fae glass's
+    "phantomberyl": "aquamarine",  # spirit glass's
+    "ghosttear": "seaglass",  # spirit glass's
+    "lullabywillow": "balsa",  # willow's
+    "nebulawillow": "balsa",  # willow's
+    "meteormangrove": "oak",  # songwood's
+    "glowwormoak": "oak",  # thunder oak's
+    "crossroadsoak": "oak",  # thunder oak's
+    "lotuswood": "balsa",  # spellwood's
+    "paradisesilk": "windstone",  # kraken hide's
+    "dreamsheepwool": "fur",  # feather and dreamroot: a wool
+    "starlingplume": "feather",  # kraken hide and asteroid iron
+    "skysteedhide": "hide",  # peacock plume and cloudstone
+    "ghostroot": "balsa",  # wisteria bough and spirit stone
+    "olivinemeteor": "iron",  # meteorite and spellwood
 }
 
-# the materials with a picture on them (the four galleries), less the ones
-# replaced above, and the near copies of them (the same picture recoloured)
+# the slabs with a picture on them still kept, each simplified once more:
+# amber, the user's one exception, and the third sheet's unnamed ones
 SECOND: tuple[str, ...] = (
-    # creatures, insects and fossils
-    "amber", "timelessamber", "fireflyamber", "moonmoth", "fairywood", "funguswood", "primevalmoss",
-    "spiritglass", "peacockplume", "fateweaversilk", "krakenhide", "fossil", "seraphmarble",
-    # mushrooms and flowers
-    "dreamroot", "nightmarehide", "blossomwood", "wisteriabough",
-    "cherrywood", "sunspotmaple", "thornwood", "druidstone", "slumberwood", "faeglass", "spellwood",
-    "thunderoak",
-    # leaves, berries and lanterns
-    "multiversemaple", "autumnwood", "soulmaple", "rowanwood", "aeonsequoia", "lanternwood", "starfallcedar",
-    "rootwood", "vinewood", "sacredolive", "willow", "oasispalm", "goldenbough", "icemoonfir", "everbranch",
-    "heartwood", "nectarwood", "songwood", "mistwillow", "memorywood",
+    # amber, not replaced ("except amber")
+    "amber",
+    # leaves (mist willow: willow's, recoloured; not on the first two sheets)
+    "mistwillow",
     # carvings, clocks, suns and stars
-    "zodiacstone", "runestone", "sealstone", "wardiron", "whispersteel", "solsticestone", "sunstone",
-    "starstone", "voidstone", "whirlpoolstone", "wyrmpearl", "oathsteel",
+    "runestone", "wardiron", "whispersteel", "voidstone", "whirlpoolstone", "wyrmpearl", "oathsteel",
 )
 
 # the second pass, over each kind's settings (simplify.KIND): specks up to

@@ -3750,6 +3750,58 @@ Specs
   `assets/cubes`, `SlabAsset`, `CubeAsset` and `LookMaps` point at the
   new ids.
 
+### Most picture slabs replaced by plain recolours
+
+> "Replace zodiac stone, nectarwood, sealstone, sunstone, starstone,solstice
+> stone, songwood, heartwood, memory wood, and every one in the images
+> except amber with recolors of simpler ones"
+
+- "The images" are the first two before/after sheets of the second pass.
+  Their 39 slabs other than Amber, plus the nine named from the third
+  sheet, now wear plain drawn tops recoloured onto their own colours, as
+  the first 26 replacements did (`simplify2.REPLACE`, now 101 in all).
+- Picks: light woods → balsa, middling ones → oak, dark ones → ebonwood;
+  hides → leather or hide; plumes and wings → feather; silks →
+  windstone's flowing folds; glass → seaglass, aquamarine or hailstone;
+  ambers and suns → topaz, rose quartz or quartz; pale stones → marble,
+  limestone or soapstone; dark starry stones → slate or basalt; Fossil
+  Stone → limestone; Druidstone → moss stone; Primeval Moss → fur (a deep
+  green pile, like moss). The full list is in `simplify2.REPLACE`.
+- *call*: Amber is the only exception, read literally. Timeless Amber and
+  Firefly Amber are separate slabs on the sheet, so they are replaced
+  (topaz and rose quartz), the way Brick kept its texture and its
+  variations changed. Amber keeps its second-pass look.
+- *call*: the 27 other materials made from these pictures (recolours,
+  variations and blends in `variants.json`) are replaced too, or the same
+  pictures would still be in the game. For example, Constellation is
+  Zodiac Stone recoloured, Starcrown and Starwell are Starstone's, and
+  Wishing Star and Galactic Core are Sunstone's. A blend now wears the
+  plain top that suits its name (Dreamsheep Wool → fur, Starling Plume →
+  feather, Skysteed Hide → hide).
+- *call*: five drawn slabs that some replaced ones were made from were
+  not named and were not on the sheets, so they keep their pictures:
+  Mandrake Root (Thornwood's), Palmwood (Soul Maple's and Oasis Palm's),
+  Golden Wood (Golden Bough's), Frost Birch (Icemoon Fir's) and Dryad
+  Bark (Heartwood's).
+- Still on the second pass (`simplify2.SECOND`): Amber, and the third
+  sheet's unnamed slabs (Mist Willow, Runestone, Ward Iron, Whispersteel,
+  Voidstone, Whirlpool Stone, Wyrm Pearl, Oathsteel).
+- Painted again: the 75 slabs and their cubes. Hammer parts follow through
+  the slab looks (`Config.BASIC_HAMMER`).
+- *call*: tone, as for the first replacements. 73 held tone values were
+  set again so each look shows as bright on average as it did before;
+  Wishing Star and Ghost Tear are measured, not held. Sixteen reach the
+  dimming limits. Sealstone, Fae Glass and Spirit Glass show 48–64%
+  brighter on average, since their pale new tops are lighter than the game
+  can dim. Sunstone, Galactic Core and Dreamsheep Wool show 18–24%
+  brighter. Moon Moth, Fossil Stone, Blossomwood, Solstice Stone, Angel
+  Tear, Zenith Glass, Infinitum, Phantom Beryl and Lotuswood show 2–9%
+  brighter, and Constellation 16% darker.
+- Uploaded: 470 new maps for the 75 slabs and cubes (the first run was
+  cut off by a dropped connection after about 440 assets and was run
+  again; the upload skips what is already in the ledger). All but one
+  were still in review when it finished.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -4012,3 +4064,11 @@ Specs
   replacement, because its ebonwood top is darker and the game will not
   lift a look past undimmed. A lighter recolour would fix it if that
   matters.
+- Third simplification pass: 469 of its 470 new maps were still in
+  review when the upload finished, so those slabs, hammer parts and cubes
+  can show their old look, or none, until they pass. The before/after
+  pictures are offline renders; none of the 75 looks has been checked in
+  Studio.
+- Sealstone, Fae Glass and Spirit Glass show about half again as bright
+  as before on average, because their pale new tops are lighter than the
+  game can dim. A darker recolour would fix it if that matters.
