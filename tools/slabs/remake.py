@@ -297,7 +297,10 @@ def mixing(mid: str) -> tuple[str | None, str | None]:
         second = others[(h >> 4) % len(others)]
     else:
         second = _nearest_of(mid, others)
-    return second, ("overlay" if how == "parts" and second in SPECKLED else how)
+    # a speckled second, or any gem's (recoloured to one hue, its patches
+    # read as hard-edged puddles), goes over the first as an overlay
+    soft = how == "parts" and (way == "gem" or second in SPECKLED)
+    return second, ("overlay" if soft else how)
 
 
 def _nearest_of(mid: str, pool: list[str]) -> str:

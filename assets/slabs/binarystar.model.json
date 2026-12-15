@@ -3,7 +3,6 @@
   "properties": {
     "ColorMap": "rbxassetid://130749733310924",
     "NormalMap": "rbxassetid://131603173057575",
-    "RoughnessMap": "rbxassetid://112335661159175",
-    "MetalnessMap": "rbxassetid://124902978551867"
+    "RoughnessMap": "rbxassetid://112335661159175"
   }
 }
