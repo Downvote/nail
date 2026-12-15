@@ -26,9 +26,9 @@ return {
 			"rbxassetid://130152440966585",
 		},
 		abyssalstone = {
-			"rbxassetid://104886653816133",
-			"rbxassetid://118287389016475",
-			"rbxassetid://116449702585389",
+			"rbxassetid://138029451758780",
+			"rbxassetid://111455825857750",
+			"rbxassetid://89120207936289",
 		},
 		adamantite = {
 			"rbxassetid://110331398338891",
@@ -48,9 +48,9 @@ return {
 			"rbxassetid://136047143197190",
 		},
 		aeonoak = {
-			"rbxassetid://131060912657525",
-			"rbxassetid://134480366395459",
-			"rbxassetid://87146907153887",
+			"rbxassetid://103787951635854",
+			"rbxassetid://92133127753483",
+			"rbxassetid://140083563132392",
 		},
 		aeonsequoia = {
 			"rbxassetid://106817652903349",
@@ -58,9 +58,9 @@ return {
 			"rbxassetid://138426816483229",
 		},
 		aether = {
-			"rbxassetid://127808912426842",
-			"rbxassetid://116311815737967",
-			"rbxassetid://124546421696372",
+			"rbxassetid://74117801755006",
+			"rbxassetid://107474315598944",
+			"rbxassetid://97614566643959",
 		},
 		aetherium = {
 			"rbxassetid://105208299440802",
@@ -160,9 +160,9 @@ return {
 			"rbxassetid://132307561930775",
 		},
 		arcanestone = {
-			"rbxassetid://102942896718270",
-			"rbxassetid://110357486798659",
-			"rbxassetid://82663039429548",
+			"rbxassetid://120856664775036",
+			"rbxassetid://80816648279930",
+			"rbxassetid://84187796778880",
 		},
 		ardentspinel = {
 			"rbxassetid://128245974575791",
@@ -198,10 +198,10 @@ return {
 			"rbxassetid://95224426354789",
 		},
 		astralsigil = {
-			"rbxassetid://72549223169127",
-			"rbxassetid://77331193993380",
-			"rbxassetid://112759279772123",
-			"rbxassetid://87773935912760",
+			"rbxassetid://86315199036857",
+			"rbxassetid://79103087616295",
+			"rbxassetid://136396868096857",
+			"rbxassetid://131863438482668",
 		},
 		astralstone = {
 			"rbxassetid://121203697509415",
@@ -214,9 +214,9 @@ return {
 			"rbxassetid://94302112049099",
 		},
 		aurorastone = {
-			"rbxassetid://130970901853815",
-			"rbxassetid://130197736108901",
-			"rbxassetid://126174148727474",
+			"rbxassetid://129879989161435",
+			"rbxassetid://108932186912390",
+			"rbxassetid://87269943563323",
 		},
 		auroraveil = {
 			"rbxassetid://71895129682794",
@@ -428,9 +428,9 @@ return {
 			"rbxassetid://132559063092009",
 		},
 		celestialcrystal = {
-			"rbxassetid://72978191802048",
-			"rbxassetid://86751510858128",
-			"rbxassetid://113063118808970",
+			"rbxassetid://87272205708146",
+			"rbxassetid://113426363767562",
+			"rbxassetid://132478994578646",
 		},
 		celestite = {
 			"rbxassetid://104148436475111",
@@ -444,9 +444,9 @@ return {
 			"rbxassetid://140136633090042",
 		},
 		chaoscrystal = {
-			"rbxassetid://140204218686099",
-			"rbxassetid://106813321698312",
-			"rbxassetid://112974843465737",
+			"rbxassetid://138319531193729",
+			"rbxassetid://103526195629630",
+			"rbxassetid://105714134056344",
 		},
 		chariotgold = {
 			"rbxassetid://135849934659472",
@@ -577,9 +577,9 @@ return {
 			"rbxassetid://133250782739357",
 		},
 		cometcrystal = {
-			"rbxassetid://121665039764971",
-			"rbxassetid://75142769489868",
-			"rbxassetid://136987875259407",
+			"rbxassetid://102412869996334",
+			"rbxassetid://117502801834109",
+			"rbxassetid://101688663661907",
 		},
 		cometeel = {
 			"rbxassetid://94113355581446",
@@ -588,9 +588,9 @@ return {
 			"rbxassetid://86778513890322",
 		},
 		cometice = {
-			"rbxassetid://90631505820192",
-			"rbxassetid://71640232071433",
-			"rbxassetid://108187362260330",
+			"rbxassetid://94222103023800",
+			"rbxassetid://83842948383159",
+			"rbxassetid://119529656202013",
 		},
 		cometore = {
 			"rbxassetid://118819280620659",
@@ -620,9 +620,9 @@ return {
 			"rbxassetid://102601480598135",
 		},
 		constellation = {
-			"rbxassetid://72454605375340",
-			"rbxassetid://132458585379279",
-			"rbxassetid://95994244200510",
+			"rbxassetid://118963376137469",
+			"rbxassetid://74801390435973",
+			"rbxassetid://138063215847745",
 		},
 		copper = {
 			"rbxassetid://104154964661689",
@@ -693,9 +693,9 @@ return {
 			"rbxassetid://126100280849801",
 		},
 		crownruby = {
-			"rbxassetid://112550285898471",
-			"rbxassetid://86332602127563",
-			"rbxassetid://120082048437219",
+			"rbxassetid://108005083936298",
+			"rbxassetid://102313006016047",
+			"rbxassetid://117609347055362",
 		},
 		crystalbark = {
 			"rbxassetid://108376121399209",
@@ -760,9 +760,9 @@ return {
 			"rbxassetid://90258792838981",
 		},
 		daydreamberyl = {
-			"rbxassetid://80961526924224",
-			"rbxassetid://90143723082800",
-			"rbxassetid://110069793618366",
+			"rbxassetid://82752902631318",
+			"rbxassetid://103384388263372",
+			"rbxassetid://104433481217035",
 		},
 		destinymarble = {
 			"rbxassetid://74397767935139",
@@ -807,9 +807,9 @@ return {
 			"rbxassetid://72131809406659",
 		},
 		drakefire = {
-			"rbxassetid://114613515001495",
-			"rbxassetid://72764216916362",
-			"rbxassetid://140021811129090",
+			"rbxassetid://131181005163936",
+			"rbxassetid://127189673140291",
+			"rbxassetid://115178268480830",
 		},
 		dreamchalk = {
 			"rbxassetid://110687154534487",
@@ -822,9 +822,9 @@ return {
 			"rbxassetid://114600756735227",
 		},
 		dreamcrystal = {
-			"rbxassetid://74714569316373",
-			"rbxassetid://113175652482896",
-			"rbxassetid://119588519076980",
+			"rbxassetid://126742560172333",
+			"rbxassetid://91986920097434",
+			"rbxassetid://125443660569336",
 		},
 		dreamfleece = {
 			"rbxassetid://129006344073906",
@@ -837,14 +837,14 @@ return {
 			"rbxassetid://138505885390911",
 		},
 		dreamroot = {
-			"rbxassetid://81864891066724",
-			"rbxassetid://82123439744083",
-			"rbxassetid://113945118085315",
+			"rbxassetid://83501539856072",
+			"rbxassetid://136161073815248",
+			"rbxassetid://96369238951290",
 		},
 		dreamsheepwool = {
-			"rbxassetid://122148515862049",
-			"rbxassetid://91879310292908",
-			"rbxassetid://99291159659239",
+			"rbxassetid://122364554188702",
+			"rbxassetid://122744861097109",
+			"rbxassetid://140307659195841",
 		},
 		dreamsnow = {
 			"rbxassetid://98843346037662",
@@ -852,9 +852,9 @@ return {
 			"rbxassetid://119417375926566",
 		},
 		dreamstone = {
-			"rbxassetid://96241807551907",
-			"rbxassetid://117215409565007",
-			"rbxassetid://104118193539964",
+			"rbxassetid://99618228692641",
+			"rbxassetid://93248094708701",
+			"rbxassetid://112080250500331",
 		},
 		driftwood = {
 			"rbxassetid://77430340583425",
@@ -867,9 +867,9 @@ return {
 			"rbxassetid://117479647787713",
 		},
 		dryadbark = {
-			"rbxassetid://80606420417281",
-			"rbxassetid://81512184612350",
-			"rbxassetid://101954118624788",
+			"rbxassetid://115809076520586",
+			"rbxassetid://132467494965302",
+			"rbxassetid://71643824671506",
 		},
 		dunestone = {
 			"rbxassetid://80051408968092",
@@ -897,9 +897,9 @@ return {
 			"rbxassetid://90152459443298",
 		},
 		echostone = {
-			"rbxassetid://72269345687892",
-			"rbxassetid://119134732226927",
-			"rbxassetid://87514084492291",
+			"rbxassetid://71442123441483",
+			"rbxassetid://72764915669306",
+			"rbxassetid://99142200751281",
 		},
 		eclipseebony = {
 			"rbxassetid://78241514883703",
@@ -908,9 +908,9 @@ return {
 			"rbxassetid://110468006580794",
 		},
 		eclipsestone = {
-			"rbxassetid://98709667097325",
-			"rbxassetid://85443746235643",
-			"rbxassetid://101340573566807",
+			"rbxassetid://95908802605356",
+			"rbxassetid://95165343458922",
+			"rbxassetid://129122174462956",
 		},
 		edenjade = {
 			"rbxassetid://120341853893422",
@@ -948,9 +948,9 @@ return {
 			"rbxassetid://95845030832288",
 		},
 		emerald = {
-			"rbxassetid://107520970333779",
-			"rbxassetid://85149129192924",
-			"rbxassetid://140727354056719",
+			"rbxassetid://79072690654934",
+			"rbxassetid://85325617385404",
+			"rbxassetid://84152841035423",
 		},
 		empyreanore = {
 			"rbxassetid://134410890141662",
@@ -990,9 +990,9 @@ return {
 			"rbxassetid://111780737045671",
 		},
 		eternalember = {
-			"rbxassetid://91541488759765",
-			"rbxassetid://91568908204818",
-			"rbxassetid://77163981275363",
+			"rbxassetid://122161925666226",
+			"rbxassetid://125863769304518",
+			"rbxassetid://117353310018122",
 		},
 		eternitysapphire = {
 			"rbxassetid://99811918576261",
@@ -1010,9 +1010,9 @@ return {
 			"rbxassetid://122766600311748",
 		},
 		everfrost = {
-			"rbxassetid://123514475949994",
-			"rbxassetid://89486516556276",
-			"rbxassetid://100575609550199",
+			"rbxassetid://106718667325401",
+			"rbxassetid://99343179724078",
+			"rbxassetid://140582278588149",
 		},
 		evermoreash = {
 			"rbxassetid://106954793781928",
@@ -1041,14 +1041,14 @@ return {
 			"rbxassetid://124781819799721",
 		},
 		faeglass = {
-			"rbxassetid://121852224111748",
-			"rbxassetid://101665613414437",
-			"rbxassetid://79033540108878",
+			"rbxassetid://90970820632655",
+			"rbxassetid://121303943687933",
+			"rbxassetid://113373758105901",
 		},
 		fairywood = {
-			"rbxassetid://114603648364108",
-			"rbxassetid://119854761813692",
-			"rbxassetid://82790621840278",
+			"rbxassetid://115094324948137",
+			"rbxassetid://140379475491445",
+			"rbxassetid://80036438189637",
 		},
 		fateweaversilk = {
 			"rbxassetid://99672200263336",
@@ -1104,9 +1104,9 @@ return {
 			"rbxassetid://89217105931158",
 		},
 		flamecrystal = {
-			"rbxassetid://95980415242498",
-			"rbxassetid://128324387104715",
-			"rbxassetid://74149402334514",
+			"rbxassetid://77154192148321",
+			"rbxassetid://132284803486381",
+			"rbxassetid://119770886103116",
 		},
 		flowerstone = {
 			"rbxassetid://80149333109730",
@@ -1164,9 +1164,9 @@ return {
 			"rbxassetid://132193801473248",
 		},
 		frostheart = {
-			"rbxassetid://110998555854334",
-			"rbxassetid://79980205049935",
-			"rbxassetid://72427617647354",
+			"rbxassetid://122270476319019",
+			"rbxassetid://136789526751467",
+			"rbxassetid://85949501523162",
 		},
 		froststone = {
 			"rbxassetid://75265094962795",
@@ -1174,14 +1174,14 @@ return {
 			"rbxassetid://102475088556520",
 		},
 		frozenflame = {
-			"rbxassetid://85548324416580",
-			"rbxassetid://88188053644230",
-			"rbxassetid://131419658142973",
+			"rbxassetid://82345988715776",
+			"rbxassetid://107451898394645",
+			"rbxassetid://136090588388808",
 		},
 		fulgurite = {
-			"rbxassetid://75230352347986",
-			"rbxassetid://125763005420342",
-			"rbxassetid://102867029667213",
+			"rbxassetid://97798583587372",
+			"rbxassetid://137668223756943",
+			"rbxassetid://72846893748294",
 		},
 		funguswood = {
 			"rbxassetid://75901458323448",
@@ -1194,9 +1194,9 @@ return {
 			"rbxassetid://83070376115203",
 		},
 		futurefossil = {
-			"rbxassetid://131585379402960",
-			"rbxassetid://128228306272214",
-			"rbxassetid://97148388502467",
+			"rbxassetid://105191999301716",
+			"rbxassetid://90243942137592",
+			"rbxassetid://77416536577615",
 		},
 		galacticcore = {
 			"rbxassetid://83921021521543",
@@ -1209,9 +1209,9 @@ return {
 			"rbxassetid://126618556044119",
 		},
 		galaxycrystal = {
-			"rbxassetid://70873009352578",
-			"rbxassetid://89956023869844",
-			"rbxassetid://134972078989408",
+			"rbxassetid://133120019507061",
+			"rbxassetid://115967471166049",
+			"rbxassetid://121107032252359",
 		},
 		gearplate = {
 			"rbxassetid://72314574829738",
@@ -1365,10 +1365,10 @@ return {
 			"rbxassetid://119949437793085",
 		},
 		goldenwood = {
-			"rbxassetid://117635217196722",
-			"rbxassetid://116775213952350",
-			"rbxassetid://89829398928925",
-			"rbxassetid://94550660667497",
+			"rbxassetid://86415201135221",
+			"rbxassetid://121506381777388",
+			"rbxassetid://117113364421334",
+			"rbxassetid://76160183776452",
 		},
 		golemstone = {
 			"rbxassetid://134420828049112",
@@ -1413,9 +1413,9 @@ return {
 			"rbxassetid://122875859594652",
 		},
 		hailstone = {
-			"rbxassetid://83548347164787",
-			"rbxassetid://119722402352862",
-			"rbxassetid://130693973994983",
+			"rbxassetid://75109679667926",
+			"rbxassetid://103119727758114",
+			"rbxassetid://74534250252606",
 		},
 		haloash = {
 			"rbxassetid://99790227041732",
@@ -1469,9 +1469,9 @@ return {
 			"rbxassetid://140686010350691",
 		},
 		hexbark = {
-			"rbxassetid://133479656156587",
-			"rbxassetid://126019305560225",
-			"rbxassetid://101808993196711",
+			"rbxassetid://139835167413758",
+			"rbxassetid://129343591300041",
+			"rbxassetid://71278604330636",
 		},
 		hide = {
 			"rbxassetid://123701890916332",
@@ -1515,9 +1515,9 @@ return {
 			"rbxassetid://139572705358699",
 		},
 		hourglasssand = {
-			"rbxassetid://136610526371071",
-			"rbxassetid://98798339939264",
-			"rbxassetid://118817354614679",
+			"rbxassetid://114021978626056",
+			"rbxassetid://89057911084112",
+			"rbxassetid://78549830986828",
 		},
 		hourglasstopaz = {
 			"rbxassetid://121326635285700",
@@ -1570,9 +1570,9 @@ return {
 			"rbxassetid://73178464436209",
 		},
 		illusionstone = {
-			"rbxassetid://123989979556476",
-			"rbxassetid://126652489765371",
-			"rbxassetid://73481828092456",
+			"rbxassetid://133557730812572",
+			"rbxassetid://89023145230900",
+			"rbxassetid://124811602375169",
 		},
 		impactbreccia = {
 			"rbxassetid://98640185924171",
@@ -1585,9 +1585,9 @@ return {
 			"rbxassetid://91040060461701",
 		},
 		imperialjade = {
-			"rbxassetid://126168111472238",
-			"rbxassetid://70750507498645",
-			"rbxassetid://90441248475825",
+			"rbxassetid://104168666137631",
+			"rbxassetid://128737984501191",
+			"rbxassetid://94220634809067",
 		},
 		infinitebanyan = {
 			"rbxassetid://96508799408638",
@@ -1637,9 +1637,9 @@ return {
 			"rbxassetid://136621403409908",
 		},
 		krakenhide = {
-			"rbxassetid://111258937668573",
-			"rbxassetid://100220410843872",
-			"rbxassetid://115314641158398",
+			"rbxassetid://109883743178985",
+			"rbxassetid://115933503926069",
+			"rbxassetid://131645962814519",
 		},
 		labradorite = {
 			"rbxassetid://102553831716036",
@@ -1658,9 +1658,9 @@ return {
 			"rbxassetid://80793756757162",
 		},
 		lapislazuli = {
-			"rbxassetid://139495304723352",
-			"rbxassetid://107517574841730",
-			"rbxassetid://101584116118975",
+			"rbxassetid://102185129816646",
+			"rbxassetid://91628778778648",
+			"rbxassetid://100135301521901",
 		},
 		lastsundial = {
 			"rbxassetid://128202089024282",
@@ -1694,9 +1694,9 @@ return {
 			"rbxassetid://126399656512563",
 		},
 		leystone = {
-			"rbxassetid://89850195070300",
-			"rbxassetid://138298494499714",
-			"rbxassetid://139771180185079",
+			"rbxassetid://130378159145105",
+			"rbxassetid://130833150651588",
+			"rbxassetid://115314079673631",
 		},
 		lightning = {
 			"rbxassetid://89937902779758",
@@ -1760,15 +1760,15 @@ return {
 			"rbxassetid://90243798008524",
 		},
 		lullabywillow = {
-			"rbxassetid://71038089920787",
-			"rbxassetid://93924558223016",
-			"rbxassetid://86426648401872",
-			"rbxassetid://105300417872499",
+			"rbxassetid://104613146154136",
+			"rbxassetid://74828318650691",
+			"rbxassetid://111231010918800",
+			"rbxassetid://74401140528756",
 		},
 		luminite = {
-			"rbxassetid://117453254894096",
-			"rbxassetid://114818434667341",
-			"rbxassetid://103001935681649",
+			"rbxassetid://122503899993710",
+			"rbxassetid://112208307891021",
+			"rbxassetid://118072776913766",
 		},
 		lunar = {
 			"rbxassetid://70669037784260",
@@ -1793,9 +1793,9 @@ return {
 			"rbxassetid://102301653953517",
 		},
 		maelstrom = {
-			"rbxassetid://85359402820662",
-			"rbxassetid://134767447943802",
-			"rbxassetid://139735876579164",
+			"rbxassetid://105521620869326",
+			"rbxassetid://88506347555432",
+			"rbxassetid://137991648927071",
 		},
 		magma = {
 			"rbxassetid://79320992662308",
@@ -1838,9 +1838,9 @@ return {
 			"rbxassetid://83741086205665",
 		},
 		manticorespine = {
-			"rbxassetid://96499028901914",
-			"rbxassetid://84782759551891",
-			"rbxassetid://77813346480617",
+			"rbxassetid://95172942436919",
+			"rbxassetid://75418533866985",
+			"rbxassetid://100652348865048",
 		},
 		marble = {
 			"rbxassetid://103324041721905",
@@ -1874,9 +1874,9 @@ return {
 			"rbxassetid://123513674583306",
 		},
 		meteor = {
-			"rbxassetid://132321545080670",
-			"rbxassetid://109717225769117",
-			"rbxassetid://72028506736366",
+			"rbxassetid://100168507941398",
+			"rbxassetid://110225416125419",
+			"rbxassetid://73411423812372",
 		},
 		meteorite = {
 			"rbxassetid://87937276474621",
@@ -1901,9 +1901,9 @@ return {
 			"rbxassetid://91807485273423",
 		},
 		midnightgarnet = {
-			"rbxassetid://119503155048043",
-			"rbxassetid://112532527428396",
-			"rbxassetid://113969943078017",
+			"rbxassetid://79023354415376",
+			"rbxassetid://129227596856443",
+			"rbxassetid://94171427220897",
 		},
 		miraclediamond = {
 			"rbxassetid://124526764172782",
@@ -2028,14 +2028,14 @@ return {
 			"rbxassetid://115649504256742",
 		},
 		moonstone = {
-			"rbxassetid://126488935029668",
-			"rbxassetid://77640278570977",
-			"rbxassetid://125099755778949",
+			"rbxassetid://132191784957320",
+			"rbxassetid://125050071105353",
+			"rbxassetid://138956737508503",
 		},
 		moontide = {
-			"rbxassetid://88433230474575",
-			"rbxassetid://113471041412737",
-			"rbxassetid://106236019712876",
+			"rbxassetid://93819997126383",
+			"rbxassetid://73267428634814",
+			"rbxassetid://119734484424969",
 		},
 		moonvine = {
 			"rbxassetid://127703999450035",
@@ -2090,9 +2090,9 @@ return {
 			"rbxassetid://104344110564389",
 		},
 		nebulacrystal = {
-			"rbxassetid://117538205904254",
-			"rbxassetid://73417379583849",
-			"rbxassetid://122011124551846",
+			"rbxassetid://140312415041785",
+			"rbxassetid://134539492927362",
+			"rbxassetid://98549925053574",
 		},
 		nebulaore = {
 			"rbxassetid://75705383938723",
@@ -2171,9 +2171,9 @@ return {
 			"rbxassetid://105727317860133",
 		},
 		obsidian = {
-			"rbxassetid://140643950649589",
-			"rbxassetid://108846415255449",
-			"rbxassetid://119599836131563",
+			"rbxassetid://134886020577147",
+			"rbxassetid://98089487391616",
+			"rbxassetid://84021848509911",
 		},
 		obsidianmetal = {
 			"rbxassetid://107830510132796",
@@ -2214,9 +2214,9 @@ return {
 			"rbxassetid://137354328119921",
 		},
 		opal = {
-			"rbxassetid://103644179838487",
-			"rbxassetid://83747463174021",
-			"rbxassetid://100673121694396",
+			"rbxassetid://122200301203253",
+			"rbxassetid://123008164370478",
+			"rbxassetid://123878169005731",
 		},
 		oracleopal = {
 			"rbxassetid://70379577597669",
@@ -2224,9 +2224,9 @@ return {
 			"rbxassetid://139404425160323",
 		},
 		oraclestone = {
-			"rbxassetid://90848475584501",
-			"rbxassetid://105459834567028",
-			"rbxassetid://133854864617515",
+			"rbxassetid://111526967354723",
+			"rbxassetid://106004477365388",
+			"rbxassetid://117654293869756",
 		},
 		orbitalfoil = {
 			"rbxassetid://88896169907222",
@@ -2369,9 +2369,9 @@ return {
 			"rbxassetid://79502758471291",
 		},
 		pillowstone = {
-			"rbxassetid://97390459917479",
-			"rbxassetid://108375333389892",
-			"rbxassetid://110690871131230",
+			"rbxassetid://102455699164795",
+			"rbxassetid://115065500271719",
+			"rbxassetid://91545497044937",
 		},
 		pine = {
 			"rbxassetid://120302755463644",
@@ -2390,9 +2390,9 @@ return {
 			"rbxassetid://85053326867632",
 		},
 		planetarycore = {
-			"rbxassetid://119712761784206",
-			"rbxassetid://107277713274137",
-			"rbxassetid://100578562246298",
+			"rbxassetid://91440664735327",
+			"rbxassetid://85939584708790",
+			"rbxassetid://109483861652809",
 		},
 		plating = {
 			"rbxassetid://107968220839698",
@@ -2447,9 +2447,9 @@ return {
 			"rbxassetid://92719877868361",
 		},
 		prism = {
-			"rbxassetid://85438444097132",
-			"rbxassetid://100739978126005",
-			"rbxassetid://123041506502085",
+			"rbxassetid://95692770773569",
+			"rbxassetid://118191382095526",
+			"rbxassetid://86825700761488",
 		},
 		prominence = {
 			"rbxassetid://87599565378690",
@@ -2513,9 +2513,9 @@ return {
 			"rbxassetid://135471981684092",
 		},
 		quartz = {
-			"rbxassetid://72355099337376",
-			"rbxassetid://81273732633211",
-			"rbxassetid://83612250769440",
+			"rbxassetid://122931734698295",
+			"rbxassetid://134510151133299",
+			"rbxassetid://114010060518916",
 		},
 		quasar = {
 			"rbxassetid://121225958571315",
@@ -2564,9 +2564,9 @@ return {
 			"rbxassetid://89027731663535",
 		},
 		reverieopal = {
-			"rbxassetid://96823560603022",
-			"rbxassetid://119264913503904",
-			"rbxassetid://98601815056641",
+			"rbxassetid://139779204065060",
+			"rbxassetid://90242617226924",
+			"rbxassetid://138209064865614",
 		},
 		rootwood = {
 			"rbxassetid://125767322460546",
@@ -2652,9 +2652,9 @@ return {
 			"rbxassetid://99891709847706",
 		},
 		scryingstone = {
-			"rbxassetid://80955650499174",
-			"rbxassetid://83202122461422",
-			"rbxassetid://122633755137208",
+			"rbxassetid://120946074089570",
+			"rbxassetid://74662636818441",
+			"rbxassetid://102532356074071",
 		},
 		seaglass = {
 			"rbxassetid://74907505803309",
@@ -2662,9 +2662,9 @@ return {
 			"rbxassetid://86810358621770",
 		},
 		sealstone = {
-			"rbxassetid://116714865850442",
-			"rbxassetid://130550996704327",
-			"rbxassetid://137627420910791",
+			"rbxassetid://78363182685182",
+			"rbxassetid://96661448913983",
+			"rbxassetid://96130739699543",
 		},
 		seedofseeds = {
 			"rbxassetid://81024015382346",
@@ -2754,9 +2754,9 @@ return {
 			"rbxassetid://121081086981400",
 		},
 		sirentear = {
-			"rbxassetid://107215336504439",
-			"rbxassetid://85026308757296",
-			"rbxassetid://92262745818296",
+			"rbxassetid://116742070578803",
+			"rbxassetid://76824668097854",
+			"rbxassetid://82342816756999",
 		},
 		skyfallpebble = {
 			"rbxassetid://111534279277740",
@@ -2765,9 +2765,9 @@ return {
 			"rbxassetid://105661851085219",
 		},
 		skyglass = {
-			"rbxassetid://115295381662652",
-			"rbxassetid://73817297284620",
-			"rbxassetid://104791192424900",
+			"rbxassetid://92184182888355",
+			"rbxassetid://112212865639552",
+			"rbxassetid://125490592398278",
 		},
 		skypine = {
 			"rbxassetid://126534610587549",
@@ -2821,9 +2821,9 @@ return {
 			"rbxassetid://89172071346103",
 		},
 		snowglobe = {
-			"rbxassetid://96028467061575",
-			"rbxassetid://134835648164730",
-			"rbxassetid://120295973748640",
+			"rbxassetid://128052577800036",
+			"rbxassetid://116995114864750",
+			"rbxassetid://112527389161416",
 		},
 		soapstone = {
 			"rbxassetid://104918899616924",
@@ -2847,10 +2847,10 @@ return {
 			"rbxassetid://96870760523853",
 		},
 		solsticestone = {
-			"rbxassetid://102839247709820",
-			"rbxassetid://139961712288572",
-			"rbxassetid://98332684806913",
-			"rbxassetid://116996050978823",
+			"rbxassetid://139873238950415",
+			"rbxassetid://80319784607099",
+			"rbxassetid://84530621162161",
+			"rbxassetid://103077014979870",
 		},
 		songwood = {
 			"rbxassetid://130193759122315",
@@ -2879,9 +2879,9 @@ return {
 			"rbxassetid://119571390286502",
 		},
 		soulstone = {
-			"rbxassetid://92391948205734",
-			"rbxassetid://124727539167643",
-			"rbxassetid://82978310691185",
+			"rbxassetid://130124605129010",
+			"rbxassetid://107113530562870",
+			"rbxassetid://107750768720534",
 		},
 		spacetimefabric = {
 			"rbxassetid://71557430554636",
@@ -2889,10 +2889,10 @@ return {
 			"rbxassetid://114805893568282",
 		},
 		spellwood = {
-			"rbxassetid://87253475923181",
-			"rbxassetid://103313539038247",
-			"rbxassetid://82390724887825",
-			"rbxassetid://83439643522664",
+			"rbxassetid://85825484746357",
+			"rbxassetid://117188803260205",
+			"rbxassetid://132816629228530",
+			"rbxassetid://81103806223621",
 		},
 		spheresong = {
 			"rbxassetid://95936183089336",
@@ -2900,9 +2900,9 @@ return {
 			"rbxassetid://109881978594650",
 		},
 		sphinxstone = {
-			"rbxassetid://125531325178849",
-			"rbxassetid://79023169853785",
-			"rbxassetid://113772730966659",
+			"rbxassetid://125863907480785",
+			"rbxassetid://86905396752306",
+			"rbxassetid://76754143629619",
 		},
 		spiritcairn = {
 			"rbxassetid://96270775405504",
@@ -2910,9 +2910,9 @@ return {
 			"rbxassetid://96891903285728",
 		},
 		spiritglass = {
-			"rbxassetid://80590422436051",
-			"rbxassetid://85724951798627",
-			"rbxassetid://82038034745142",
+			"rbxassetid://90104712061548",
+			"rbxassetid://104993629902743",
+			"rbxassetid://95532861114428",
 		},
 		spiritspark = {
 			"rbxassetid://109429665871970",
@@ -2958,9 +2958,9 @@ return {
 			"rbxassetid://77833633911537",
 		},
 		stargarnet = {
-			"rbxassetid://136873232231575",
-			"rbxassetid://113065263470362",
-			"rbxassetid://110659978222605",
+			"rbxassetid://100102677899820",
+			"rbxassetid://123820466766433",
+			"rbxassetid://137521397301533",
 		},
 		starjelly = {
 			"rbxassetid://108391589486113",
@@ -2979,9 +2979,9 @@ return {
 			"rbxassetid://138193425113373",
 		},
 		starlite = {
-			"rbxassetid://108568895230115",
-			"rbxassetid://74018453881685",
-			"rbxassetid://128373472185489",
+			"rbxassetid://132686763098924",
+			"rbxassetid://71543352009329",
+			"rbxassetid://120018065410279",
 		},
 		starlitspinel = {
 			"rbxassetid://83802614606535",
@@ -3026,9 +3026,9 @@ return {
 			"rbxassetid://110429036648257",
 		},
 		starsilk = {
-			"rbxassetid://116741902266594",
-			"rbxassetid://105120502175366",
-			"rbxassetid://93252302192373",
+			"rbxassetid://120179132131304",
+			"rbxassetid://94116081160907",
+			"rbxassetid://128426169472881",
 		},
 		starspidersilk = {
 			"rbxassetid://95771699328933",
@@ -3036,10 +3036,10 @@ return {
 			"rbxassetid://120049358638166",
 		},
 		starstone = {
-			"rbxassetid://111523856200243",
-			"rbxassetid://113831545396091",
-			"rbxassetid://116784577987494",
-			"rbxassetid://82067348773661",
+			"rbxassetid://94877607743670",
+			"rbxassetid://122636952561094",
+			"rbxassetid://74557065586537",
+			"rbxassetid://96729705301434",
 		},
 		starwell = {
 			"rbxassetid://96271900593352",
@@ -3053,9 +3053,9 @@ return {
 			"rbxassetid://85233340292523",
 		},
 		starwyrmscale = {
-			"rbxassetid://78020432155380",
-			"rbxassetid://115653699068830",
-			"rbxassetid://76818510224140",
+			"rbxassetid://111707781607418",
+			"rbxassetid://105980662252597",
+			"rbxassetid://93784933067549",
 		},
 		steel = {
 			"rbxassetid://116913927521356",
@@ -3115,9 +3115,9 @@ return {
 			"rbxassetid://74532951890832",
 		},
 		sundialstone = {
-			"rbxassetid://88140143213941",
-			"rbxassetid://137314161806162",
-			"rbxassetid://71949752639969",
+			"rbxassetid://97757114295006",
+			"rbxassetid://125900432190580",
+			"rbxassetid://113957014883228",
 		},
 		sunkenbronze = {
 			"rbxassetid://115352298668269",
@@ -3126,9 +3126,9 @@ return {
 			"rbxassetid://91452966471947",
 		},
 		sunscarab = {
-			"rbxassetid://94981146942884",
-			"rbxassetid://75070106866837",
-			"rbxassetid://73023239711630",
+			"rbxassetid://77241229432920",
+			"rbxassetid://101228991955819",
+			"rbxassetid://130512420905741",
 		},
 		sunshower = {
 			"rbxassetid://79598292775129",
@@ -3152,9 +3152,9 @@ return {
 			"rbxassetid://138530949095616",
 		},
 		sunstone = {
-			"rbxassetid://121026091097059",
-			"rbxassetid://99473821015115",
-			"rbxassetid://89214568846610",
+			"rbxassetid://89478412790397",
+			"rbxassetid://119761822938980",
+			"rbxassetid://105843822762837",
 		},
 		sunwheelbeetle = {
 			"rbxassetid://89421307602774",
@@ -3187,9 +3187,9 @@ return {
 			"rbxassetid://126299647284023",
 		},
 		tempestglass = {
-			"rbxassetid://79660998267946",
-			"rbxassetid://91202069374190",
-			"rbxassetid://97940017661511",
+			"rbxassetid://75391474465852",
+			"rbxassetid://90649416330283",
+			"rbxassetid://102565160047758",
 		},
 		templecedar = {
 			"rbxassetid://71846307150100",
@@ -3258,9 +3258,9 @@ return {
 			"rbxassetid://118009749753887",
 		},
 		timecrystal = {
-			"rbxassetid://99705590956716",
-			"rbxassetid://118962029021773",
-			"rbxassetid://117133679540878",
+			"rbxassetid://91127246374090",
+			"rbxassetid://102927883373558",
+			"rbxassetid://86725895146118",
 		},
 		timelessamber = {
 			"rbxassetid://115512339927664",
@@ -3283,9 +3283,9 @@ return {
 			"rbxassetid://131126329833746",
 		},
 		timewornrelic = {
-			"rbxassetid://117771331931873",
-			"rbxassetid://83374018827719",
-			"rbxassetid://72328990106465",
+			"rbxassetid://97120568879125",
+			"rbxassetid://89384453874063",
+			"rbxassetid://86645619284190",
 		},
 		titanium = {
 			"rbxassetid://102072431257369",
@@ -3350,9 +3350,9 @@ return {
 			"rbxassetid://120726917223465",
 		},
 		unicornhorn = {
-			"rbxassetid://81833969531603",
-			"rbxassetid://99922735217451",
-			"rbxassetid://113865565259372",
+			"rbxassetid://95258266803305",
+			"rbxassetid://132647710531533",
+			"rbxassetid://123727120352106",
 		},
 		veilscry = {
 			"rbxassetid://128287939958939",
@@ -3380,19 +3380,19 @@ return {
 			"rbxassetid://128313955279203",
 		},
 		void = {
-			"rbxassetid://102182161809977",
-			"rbxassetid://139074164725533",
-			"rbxassetid://72023501083370",
+			"rbxassetid://81033651729216",
+			"rbxassetid://110360316950049",
+			"rbxassetid://136223563157302",
 		},
 		voidstone = {
-			"rbxassetid://79308533138802",
-			"rbxassetid://71957812515625",
-			"rbxassetid://101507461457728",
+			"rbxassetid://89041485653659",
+			"rbxassetid://130165418037871",
+			"rbxassetid://130770947571302",
 		},
 		voidwood = {
-			"rbxassetid://125932128665819",
-			"rbxassetid://82615497249977",
-			"rbxassetid://132502891167114",
+			"rbxassetid://129377135048070",
+			"rbxassetid://125125999541046",
+			"rbxassetid://131419273309884",
 		},
 		volcanicrock = {
 			"rbxassetid://137935340889655",
@@ -3463,9 +3463,9 @@ return {
 			"rbxassetid://110602161153340",
 		},
 		wishbone = {
-			"rbxassetid://129630104511192",
-			"rbxassetid://120287642417172",
-			"rbxassetid://116886911430090",
+			"rbxassetid://119672782831714",
+			"rbxassetid://94131672778319",
+			"rbxassetid://80711753676256",
 		},
 		wishingcopper = {
 			"rbxassetid://96834165507968",
@@ -3528,9 +3528,9 @@ return {
 			"rbxassetid://72738812644717",
 		},
 		witchwood = {
-			"rbxassetid://82652153274646",
-			"rbxassetid://74467029555471",
-			"rbxassetid://122196857625430",
+			"rbxassetid://121499426177404",
+			"rbxassetid://127319592345604",
+			"rbxassetid://105242904288399",
 		},
 		worldcoremagma = {
 			"rbxassetid://91074453887012",
@@ -3594,14 +3594,14 @@ return {
 			"rbxassetid://104369347916705",
 		},
 		wyrmeye = {
-			"rbxassetid://138287570103609",
-			"rbxassetid://101394592506126",
-			"rbxassetid://98893458207075",
+			"rbxassetid://127820718231718",
+			"rbxassetid://88646933088496",
+			"rbxassetid://103537377136723",
 		},
 		wyrmpearl = {
-			"rbxassetid://94573168151381",
-			"rbxassetid://140508185327129",
-			"rbxassetid://131355561061103",
+			"rbxassetid://132021745518604",
+			"rbxassetid://102797159328144",
+			"rbxassetid://76829050530083",
 		},
 		wyvernscale = {
 			"rbxassetid://88497283822092",
@@ -3610,9 +3610,9 @@ return {
 			"rbxassetid://118749862414963",
 		},
 		yesterwood = {
-			"rbxassetid://84690301145734",
-			"rbxassetid://83288999747645",
-			"rbxassetid://97272675063001",
+			"rbxassetid://87972082163702",
+			"rbxassetid://114872148931562",
+			"rbxassetid://135000049642050",
 		},
 		zebrawood = {
 			"rbxassetid://115743141315720",
@@ -3641,10 +3641,10 @@ return {
 			"rbxassetid://140350262265841",
 		},
 		zodiacstone = {
-			"rbxassetid://101669156817900",
-			"rbxassetid://136783676534635",
-			"rbxassetid://119269726859311",
-			"rbxassetid://77370488312898",
+			"rbxassetid://84550148032447",
+			"rbxassetid://131074316018701",
+			"rbxassetid://84532997204154",
+			"rbxassetid://81338887895980",
 		},
 	} :: Maps,
 	hammers = {
