@@ -4817,6 +4817,50 @@ Fix:
   the same. While it waits, the preview can lag a moment behind the slots
   you picked.
 
+### Fix: see-through slabs flickering at the bottom
+
+Request: "slabs of transparent materials sometimes flicker the bottom".
+
+Likely cause (not reproduced; no Studio here):
+
+- A see-through slab (ghost, mist, water, ice, glass, crystal, most gems:
+  `MaterialLive` `clear`) still cast a full shadow onto the plank right
+  under it.
+- Under an opaque slab that patch is hidden. Through a see-through slab it
+  shows. The bench's key light is a SpotLight with shadows on, in Future
+  lighting, and its shadow at a contact like that shimmers as the camera
+  moves (sway, combo zoom, shake).
+- Roblox also sorts see-through objects by whole part, not by pixel, so
+  nothing else see-through should sit near the slab's foot. See
+  [the DevForum thread on transparency sorting](https://devforum.roblox.com/t/textures-against-transparency-causes-overlapping-issues/2319701)
+  and [the one on transparent-part z-fighting](https://devforum.roblox.com/t/z-fighting-issues-when-parts-are-transparent/1573502).
+
+Fix: `Client.LiveLook` sets `CastShadow` off on a see-through slab in the
+world: the bench's, the copy that drops in, and the split halves. Menus
+draw no shadows and are left alone.
+
+*call*: only slabs. Hammer parts are half as see-through and weren't
+reported.
+
+### Storm flashes ease in and out
+
+Request: "make storm/lightning flashes ease into the flash and then ease
+out instead of just flashing".
+
+- Before: a storm glow (lightning, thunder and storm materials) jumped from
+  its dim hum to full for 1/6 s, then dropped straight back.
+- Now `MaterialLive.flash` shapes each flash. It eases up to full over
+  0.15 s, holds 0.05 s, then eases back down over 0.45 s. Both ramps are
+  ease-in-out (cosine). Flashes come as often as before, about one every
+  three seconds.
+- `Client.LiveLook` used to move every look 20 times a second, too coarse
+  for a 0.15 s ease. It now redraws storm glows (the glow film and its
+  light) every frame, and everything else stays at 20 a second.
+- Specs: a flash rises then falls with no jump, and a storm's glow never
+  changes by more than 0.15 between 60 fps frames. The old flash jumped
+  by about 0.4.
+- *call*: the timings (0.15 s in, 0.05 s held, 0.45 s out).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5149,3 +5193,9 @@ Fix:
   long a freshly picked material's hammer look takes to arrive, and whether
   warming it in the world is enough for the Hammer tab's ViewportFrame to
   draw it at once.
+- The see-through slab flicker fix (above) is untested in Studio, and its
+  cause is inferred rather than reproduced. If the foot of a see-through
+  slab still flickers, a short clip would show whether it is something
+  else.
+- The eased storm flashes are untested in Studio: the timings are by
+  reasoning, not by eye in game.

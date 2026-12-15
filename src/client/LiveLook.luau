@@ -7,12 +7,14 @@
 --   * a drifting overlay: soft clouds, round blobs or specks (white images,
 --     tinted) on each face as Textures, sliding slowly;
 --   * see-through: the part's Transparency (half as much on a hammer's
---     parts, whose insides would show);
+--     parts, whose insides would show), and a see-through slab in the
+--     world casts no shadow;
 --   * in the menus, the drifting colour (in the world Client.Controllers.
 --     BenchTone drifts it, on top of its dimming).
 -- Client.Controllers.LiveLooks finds the slabs and hammer parts in the
 -- Workspace; the menus' big previews ask for theirs (LiveLook.scan). One
--- Heartbeat moves them all, 20 times a second.
+-- Heartbeat moves them all, 20 times a second, and a storm's glow every
+-- frame, so its flashes ease in and out smoothly.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -68,9 +70,13 @@ type Entry = {
 	look: SurfaceAppearance?, -- drifting colour (menus only)
 	gui: GuiObject?, -- the menu's ViewportFrame
 	resting: boolean, -- last drawn unseen: nothing to write until it shows
+	seen: number, -- how much of it showed when last drawn, 0..1
 }
 
 local entries: { [BasePart]: Entry } = {}
+-- the entries whose glow is a storm's: drawn every frame, so a flash eases
+-- in and out smoothly (the rest move RATE times a second)
+local storms: { [BasePart]: Entry } = {}
 local loop: RBXScriptConnection? = nil
 
 -- the part's size relative to a slab's, for overlays and lights
@@ -165,6 +171,41 @@ local function rest(e: Entry)
 	e.resting = true
 end
 
+-- The glow film and light of an entry showing `seen` (0..1), at time `t`.
+local function drawGlow(e: Entry, t: number, seen: number, hide: number)
+	local glow = e.live.glow
+	if not glow then
+		return
+	end
+	local k = glow.strength * MaterialLive.level(glow, t, e.phase)
+	local shell = e.shell
+	if shell then
+		shell.Transparency = 1 - SHELL_MAX * k * seen
+		shell.LocalTransparencyModifier = hide
+		if e.menu then
+			shell.CFrame = e.part.CFrame
+		end
+	end
+	local light = e.light
+	if light then
+		light.Brightness = LIGHT_MAX * k * seen
+		light.Enabled = true
+	end
+end
+
+-- Every storm glow on show, each frame.
+local function stepStorms()
+	if not next(storms) then
+		return
+	end
+	local t = os.clock()
+	for _, e in storms do
+		if not e.resting and e.seen > 0 and e.part.Parent then
+			drawGlow(e, t, e.seen, e.part.LocalTransparencyModifier)
+		end
+	end
+end
+
 local function stepAll()
 	local t = os.clock()
 	local camera = Workspace.CurrentCamera
@@ -174,6 +215,7 @@ local function stepAll()
 	for part in entries do
 		if not part.Parent then
 			entries[part] = nil
+			storms[part] = nil
 		end
 	end
 	for part, e in entries do
@@ -194,6 +236,7 @@ local function stepAll()
 		if seen < 0.01 or away then
 			seen = 0
 		end
+		e.seen = seen
 		if seen == 0 then
 			if not e.resting then
 				rest(e)
@@ -202,23 +245,7 @@ local function stepAll()
 		end
 		e.resting = false
 		local live = e.live
-		local glow = live.glow
-		if glow then
-			local k = glow.strength * MaterialLive.level(glow, t, e.phase)
-			local shell = e.shell
-			if shell then
-				shell.Transparency = 1 - SHELL_MAX * k * seen
-				shell.LocalTransparencyModifier = hide
-				if e.menu then
-					shell.CFrame = part.CFrame
-				end
-			end
-			local light = e.light
-			if light then
-				light.Brightness = LIGHT_MAX * k * seen
-				light.Enabled = true
-			end
-		end
+		drawGlow(e, t, seen, hide)
 		local flow = live.flow
 		if flow and #e.textures > 0 then
 			-- from the clock, so the block that takes over from another of
@@ -250,11 +277,11 @@ local function ensureLoop()
 	local acc = 0
 	loop = RunService.Heartbeat:Connect(function(dt: number)
 		acc += dt
-		if acc < 1 / RATE then
-			return
+		if acc >= 1 / RATE then
+			acc = 0
+			stepAll()
 		end
-		acc = 0
-		stepAll()
+		stepStorms()
 	end)
 end
 
@@ -293,6 +320,7 @@ function LiveLook.track(
 		look = nil,
 		gui = gui,
 		resting = false,
+		seen = 0,
 	}
 
 	local glow = live.glow
@@ -381,6 +409,13 @@ function LiveLook.track(
 		if part.Transparency < e.clear then
 			part.Transparency = e.clear
 		end
+		-- A see-through slab casts no shadow. Its shadow falls on the plank
+		-- right under it, which shows through it, and the bench light's
+		-- shadow there shimmers as the camera moves (request: "slabs of
+		-- transparent materials sometimes flicker the bottom").
+		if kind == "slab" and not e.menu then
+			part.CastShadow = false
+		end
 	end
 
 	if menu and live.shift then
@@ -394,6 +429,9 @@ function LiveLook.track(
 	end
 
 	entries[part] = e
+	if live.glow and live.glow.pulse == "storm" then
+		storms[part] = e
+	end
 	ensureLoop()
 end
 
