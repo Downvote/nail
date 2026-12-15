@@ -135,6 +135,18 @@
     "assetId": "132981481283506",
     "sha256": "44b89c319d58120e169755a87a2675590dab8e43894dd020aaee4496e123c294"
   },
+  "LiveBlobs": {
+    "assetId": "124424034392677",
+    "sha256": "453aefb808f4ee569086a6f1bddd0c50159f6c8fcb8078aef57c74d3ee566013"
+  },
+  "LiveCloud": {
+    "assetId": "122085002169955",
+    "sha256": "4204a72ad86f8b617530379070888c6c203a3259b3059ef7b99d1e62a9e8e3a8"
+  },
+  "LiveSpecks": {
+    "assetId": "87744524236760",
+    "sha256": "8f0c46df4f92de55d7d761a6f981a2d8c85ef5d61d69aeabf45127882a7c6139"
+  },
   "MetalDark": {
     "assetId": "110031922281827",
     "sha256": "4f16788d87e83051ebe13759469d0a7ec2ff45cda25cd430cb2f65fc4a2ebf54"

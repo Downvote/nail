@@ -27,6 +27,7 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local BannerStyles = require(Client.BannerStyles)
+local LiveLook = require(Client.LiveLook)
 
 type RunState = Types.RunState
 type MaterialDef = Types.MaterialDef
@@ -243,6 +244,7 @@ local function build(material: MaterialDef): Shown
 		Parent = root,
 	})
 	slab.Name = "Slab"
+	LiveLook.scan(slab)
 	x += L.slabW + L.slabGap
 	letters(root, material.name, L.nameSize, hex(style.name), x, nameW)
 	x += nameW + L.nameGap

@@ -29,6 +29,7 @@ local Build = require(Shared.Logic.Build)
 local Materials = require(Shared.Logic.Materials)
 local Parts = require(Shared.Logic.Parts)
 local Surface = require(script.Parent.Surface)
+local LiveLook = require(script.Parent.LiveLook)
 local MaterialAura = require(script.Parent.MaterialAura)
 
 local MAX_SIZE = 1.6 -- the largest a hammer is drawn (see Hammers.size)
@@ -1976,8 +1977,20 @@ local function fromBasic(b: Builder, src: BasicSource)
 		part.Size = template.Size * grow
 		local skin = dress(part, material, own)
 		local at = template.Position * grow + Vector3.new(0, 0, shift)
-		add(b, part, CFrame.new(at) * template.CFrame.Rotation, skin, role)
+		local cf = CFrame.new(at) * template.CFrame.Rotation
+		add(b, part, cf, skin, role)
 		tint(part, mutation)
+		-- a glowing material's film (Client.LiveLook), posed with the rest
+		local shell = if material then LiveLook.shell(part, material.id) else nil
+		if shell then
+			add(
+				b,
+				shell,
+				cf,
+				{ material = Enum.Material.Neon, color = shell.Color, transparency = 1 }
+			)
+			shell.Parent = part
+		end
 		return part
 	end
 
@@ -2374,6 +2387,8 @@ function HammerModel.preview(hammer: HammerData, aspect: number): (ViewportFrame
 	local built = HammerModel.fromData(hammer, true)
 	built.model.Parent = viewport
 	local center, distance = frame(built, camera, aspect)
+	-- its materials' glow, overlays and drifting colour (Client.LiveLook)
+	LiveLook.scan(viewport)
 	return viewport, { built = built, camera = camera, center = center, distance = distance }
 end
 

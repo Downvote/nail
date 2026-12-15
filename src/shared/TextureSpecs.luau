@@ -76,4 +76,8 @@ TextureSpecs.UI =
 -- Wide paintings shown whole on a SurfaceGui (the view over the courtyard wall).
 TextureSpecs.BACKDROPS = { "Backdrop" } :: { string }
 
+-- White overlays that drift across live materials as tinted Textures
+-- (Shared.MaterialLive, Client.LiveLook).
+TextureSpecs.OVERLAYS = { "LiveCloud", "LiveBlobs", "LiveSpecks" } :: { string }
+
 return TextureSpecs

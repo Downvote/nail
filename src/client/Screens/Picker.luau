@@ -321,7 +321,7 @@ function Picker.show()
 	refs.rarity.Text = `{Kit.rarity(key)} · {Format.chance(Parts.chance(key))}`
 	refs.rarity.TextColor3 = tone
 	refs.glow.BackgroundColor3 = tone
-	Kit.slab(refs.slab, key, 1.8)
+	Kit.slab(refs.slab, key, 1.8, true)
 	local iconName, statName, _, value = Kit.stat(key, slot)
 	Forge.setIcon(refs.statIcon, iconName)
 	refs.statName.Text = statName

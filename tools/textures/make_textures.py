@@ -2273,6 +2273,58 @@ def fx_bubble(rng):
     return _grey(np.ones_like(r)), a
 
 
+# Overlays that drift slowly across live materials (src/shared/MaterialLive,
+# src/client/LiveLook): white on transparent so a Texture's colour tints
+# them, tiling seamlessly, and only soft clouds, round blobs and round dots
+# (no lines, rings or streaks).
+
+def _wrap_dots(rng, count, r_lo, r_hi, halo):
+    """Round soft dots with wrap-around: a core of radius r and a faint halo."""
+    x, y = coords()
+    a = np.zeros((N, N), F32)
+    for _ in range(count):
+        cx, cy = rng.uniform(0, N, 2)
+        r = rng.uniform(r_lo, r_hi)
+        d2 = wrapd(x - cx) ** 2 + wrapd(y - cy) ** 2
+        core = np.exp(-d2 / (r * r))
+        glow = halo * np.exp(-d2 / ((3 * r) ** 2))
+        a = np.maximum(a, (core + glow) * rng.uniform(0.55, 1.0))
+    return np.clip(a, 0, 1).astype(F32)
+
+
+@texture("LiveCloud", "overlay", None, None, "Organic", "new",
+         "Soft white cloud patches on transparent, tiling seamlessly: a slow haze that "
+         "drifts over water, mist, ghost and sky materials (tinted by a Texture).")
+def live_cloud(rng):
+    n = 0.78 * noise(rng, 54) + 0.22 * noise(rng, 22)
+    n = n / (n.std() + 1e-9)
+    a = sstep(-0.7, 2.1, n) * 0.85
+    return _grey(np.ones((N, N), F32)), a.astype(F32)
+
+
+@texture("LiveBlobs", "overlay", None, None, "Organic", "new",
+         "Soft round white blobs of several sizes on transparent, tiling seamlessly: "
+         "slow welling light over lava, magma, slime and plasma (tinted by a Texture).")
+def live_blobs(rng):
+    x, y = coords()
+    g = np.zeros((N, N), F32)
+    for _ in range(18):
+        cx, cy = rng.uniform(0, N, 2)
+        R = rng.uniform(16, 50)
+        d2 = wrapd(x - cx) ** 2 + wrapd(y - cy) ** 2
+        g = np.maximum(g, np.exp(-d2 / (R * R)) * rng.uniform(0.6, 1.0))
+    a = sstep(0.04, 0.85, g) * 0.9
+    return _grey(np.ones((N, N), F32)), a.astype(F32)
+
+
+@texture("LiveSpecks", "overlay", None, None, "Organic", "new",
+         "Small round white specks with faint halos on transparent, tiling seamlessly, a "
+         "few a little larger: stars drifting over cosmic materials (tinted by a Texture).")
+def live_specks(rng):
+    a = np.maximum(_wrap_dots(rng, 70, 1.6, 3.2, 0.18), _wrap_dots(rng, 7, 4.0, 6.0, 0.25))
+    return _grey(np.ones((N, N), F32)), a
+
+
 # ============================================================================
 # UI (9-slice pieces)
 # ============================================================================

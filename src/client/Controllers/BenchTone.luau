@@ -14,20 +14,29 @@
 -- BenchGain attribute while its light is on.
 -- Menus draw in their own light (ViewportFrames, not the Workspace) and are
 -- left as they are; so are bosses.
+--
+-- A material whose colour drifts (Shared.MaterialLive: opal, aurora,
+-- nebula...) has the drift on top as well, moved 20 times a second.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local MaterialLive = require(ReplicatedStorage.Shared.MaterialLive)
 local Tone = require(ReplicatedStorage.Shared.Logic.Tone)
 
 local BenchTone = {}
 
 BenchTone.GAIN_ATTRIBUTE = "BenchGain"
 
--- each look worn in the world, how bright its paint is and its tint
-type Entry = { brightEnd: number, tint: Color3 }
+-- each look worn in the world, how bright its paint is and its tint, and
+-- its material's drift of colour
+type Entry = { brightEnd: number, tint: Color3, shift: MaterialLive.Shift?, phase: number }
 local tracked: { [SurfaceAppearance]: Entry } = setmetatable({} :: any, { __mode = "k" })
+-- the looks whose colour drifts
+local shifting: { [SurfaceAppearance]: Entry } = {}
+local SHIFT_RATE = 20
 
 local function gain(): number
 	local value = Lighting:GetAttribute(BenchTone.GAIN_ATTRIBUTE)
@@ -37,7 +46,12 @@ end
 local function shade(look: SurfaceAppearance, entry: Entry)
 	local c = Tone.color(Tone.dim(gain(), entry.brightEnd))
 	local t = entry.tint
-	look.Color = Color3.new(c.R * t.R, c.G * t.G, c.B * t.B)
+	local r, g, b = 1, 1, 1
+	local shift = entry.shift
+	if shift then
+		r, g, b = MaterialLive.tint(shift, os.clock(), entry.phase)
+	end
+	look.Color = Color3.new(c.R * t.R * r, c.G * t.G * g, c.B * t.B * b)
 end
 
 local function consider(inst: Instance)
@@ -51,8 +65,10 @@ local function consider(inst: Instance)
 	local slab = part:GetAttribute("SkinMaterial") or part:GetAttribute("ToneSlab")
 	local hammer = part:GetAttribute("ToneHammer")
 	local brightEnd: number
+	local live: MaterialLive.Live? = nil
 	if type(slab) == "string" then
 		brightEnd = Tone.brightEnd("slab", slab)
+		live = MaterialLive.get(slab)
 	elseif type(hammer) == "string" then
 		brightEnd = Tone.brightEnd("hammer", hammer)
 	elseif part:GetAttribute("ToneNail") == true then
@@ -61,12 +77,28 @@ local function consider(inst: Instance)
 		return
 	end
 	local tint = part:GetAttribute("ToneTint")
-	local entry = {
+	local entry: Entry = {
 		brightEnd = brightEnd,
 		tint = if typeof(tint) == "Color3" then tint else Color3.new(1, 1, 1),
+		shift = live and live.shift,
+		phase = if type(slab) == "string" then MaterialLive.phase(slab) else 0,
 	}
 	tracked[inst] = entry
+	if entry.shift then
+		shifting[inst] = entry
+	end
 	shade(inst, entry)
+end
+
+-- the drifting colours, moved on
+local function drift()
+	for look, entry in shifting do
+		if look.Parent then
+			shade(look, entry)
+		else
+			shifting[look] = nil
+		end
+	end
 end
 
 local function reshade()
@@ -85,6 +117,14 @@ function BenchTone.start()
 		consider(inst)
 	end
 	Lighting:GetAttributeChangedSignal(BenchTone.GAIN_ATTRIBUTE):Connect(reshade)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		acc += dt
+		if acc >= 1 / SHIFT_RATE then
+			acc = 0
+			drift()
+		end
+	end)
 end
 
 return BenchTone

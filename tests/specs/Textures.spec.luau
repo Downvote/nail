@@ -14,6 +14,7 @@ return function(T)
 		sprite = TextureSpecs.SPRITES,
 		ui = TextureSpecs.UI,
 		backdrop = TextureSpecs.BACKDROPS,
+		overlay = TextureSpecs.OVERLAYS,
 	}
 
 	describe("against the manifest", function()

@@ -450,6 +450,36 @@
     "source": "new"
   },
   {
+    "name": "LiveCloud",
+    "file": "LiveCloud.png",
+    "kind": "overlay",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Soft white cloud patches on transparent, tiling seamlessly: a slow haze that drifts over water, mist, ghost and sky materials (tinted by a Texture).",
+    "source": "new"
+  },
+  {
+    "name": "LiveBlobs",
+    "file": "LiveBlobs.png",
+    "kind": "overlay",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Soft round white blobs of several sizes on transparent, tiling seamlessly: slow welling light over lava, magma, slime and plasma (tinted by a Texture).",
+    "source": "new"
+  },
+  {
+    "name": "LiveSpecks",
+    "file": "LiveSpecks.png",
+    "kind": "overlay",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Small round white specks with faint halos on transparent, tiling seamlessly, a few a little larger: stars drifting over cosmic materials (tinted by a Texture).",
+    "source": "new"
+  },
+  {
     "name": "UiBannerCream",
     "file": "UiBannerCream.png",
     "kind": "ui",

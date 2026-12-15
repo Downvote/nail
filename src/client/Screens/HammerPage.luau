@@ -320,7 +320,7 @@ local function showSlots()
 		local key = (draft :: any)[slot] :: string?
 		view.plus.Visible = key == nil
 		view.slab.Visible = key ~= nil
-		Kit.slab(view.slab, key, 1.65)
+		Kit.slab(view.slab, key, 1.65, true)
 		view.name.Text = if key then Parts.name(key) else "Empty"
 		view.name.TextColor3 = if key then Kit.nameColor(key) else MUTED
 		-- an empty slot works as the starter's part: say what that gives

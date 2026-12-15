@@ -457,7 +457,7 @@ local function showDetail()
 	local tone = Kit.rarityText(key)
 	local dark = Color3.fromHex("#2A1512")
 	refs.slabGlow.BackgroundColor3 = tone
-	Kit.slab(refs.slab, key, 1.32)
+	Kit.slab(refs.slab, key, 1.32, true)
 
 	refs.name.Text = Parts.name(key)
 	refs.name.TextColor3 = Kit.titleColor(key)

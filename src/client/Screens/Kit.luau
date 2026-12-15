@@ -20,6 +20,7 @@ local Parts = require(Shared.Logic.Parts)
 local Client = script.Parent.Parent
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
+local LiveLook = require(Client.LiveLook)
 
 type Rect = Forge.Rect
 type Slot = Types.Slot
@@ -501,7 +502,9 @@ end
 ---------------------------------------------------------------------------
 -- Shows a part's material as its cube (Forge.showCube) filling `holder`,
 -- unless it already does; nil clears it.
-function Kit.slab(holder: Frame, key: string?, aspect: number)
+-- `live`: its material's glow, overlays and drifting colour show too
+-- (Client.LiveLook; for the big previews, not a grid's many cards).
+function Kit.slab(holder: Frame, key: string?, aspect: number, live: boolean?)
 	local material = if key then Parts.parse(key) else nil
 	local id = if material then material.id else ""
 	if holder:GetAttribute("Slab") == id then
@@ -510,13 +513,16 @@ function Kit.slab(holder: Frame, key: string?, aspect: number)
 	holder:SetAttribute("Slab", id)
 	holder:ClearAllChildren()
 	if material then
-		Forge.showCube(material, aspect, {
+		local viewport = Forge.showCube(material, aspect, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
 			ZIndex = holder.ZIndex,
 			Parent = holder,
 		})
+		if live then
+			LiveLook.scan(viewport)
+		end
 	end
 end
 
