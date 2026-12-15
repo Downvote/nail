@@ -114,13 +114,13 @@ local function setView(id: View)
 end
 
 local function buildHeader(sheet: Frame)
-	refs.titleIcon = Forge.refIcon("stall", SHEET, 70, 50, 150, 128, {
+	Forge.refIcon("stall", SHEET, 70, 50, 150, 128, {
 		Color = Color3.fromHex("#FFE3A8"),
 		Accent = Color3.fromHex("#E8553F"),
 		ZIndex = 3,
 		Parent = sheet,
 	})
-	refs.title = Forge.display(
+	Forge.display(
 		Forge.box(SHEET, 176, 57, 494, 121, {
 			Name = "Title",
 			Text = "Market",
@@ -288,10 +288,8 @@ local function pctText(p: number): string
 		else string.format("%.1f%%", pct)
 end
 
--- Returns what the view's dark patch backs.
-local function buildRobux(parent: Frame): { GuiObject }
-	local backed: { GuiObject } = {}
-	backed[1] = Kit.word(parent, SHEET, 64, 228, 600, 262, {
+local function buildRobux(parent: Frame)
+	Kit.word(parent, SHEET, 64, 228, 600, 262, {
 		Text = "Starter Packs · one of each per player",
 		TextColor3 = MUTED,
 		ZIndex = 4,
@@ -299,8 +297,7 @@ local function buildRobux(parent: Frame): { GuiObject }
 	for i, def in Config.STARTER_PACKS do
 		local x0 = 60 + (i - 1) * 484
 		local R = rect(x0, 270, x0 + 468, 520)
-		local holder, body = Kit.raised(parent, SHEET, R, 26, `Starter{def.id}`)
-		table.insert(backed, holder)
+		local _, body = Kit.raised(parent, SHEET, R, 26, `Starter{def.id}`)
 		Kit.word(body, R, R.x0 + 22, R.y0 + 16, R.x1 - 22, R.y0 + 58, {
 			Text = def.name,
 			TextColor3 = GOLD,
@@ -325,21 +322,17 @@ local function buildRobux(parent: Frame): { GuiObject }
 		starterCards[def.id] = { button = button, setEnabled = setEnabled }
 	end
 
-	table.insert(
-		backed,
-		Kit.word(parent, SHEET, 64, 540, 600, 574, {
-			Text = "Potion Packs · each opens to one random potion",
-			TextColor3 = MUTED,
-			ZIndex = 4,
-		}, 1.2)
-	)
+	Kit.word(parent, SHEET, 64, 540, 600, 574, {
+		Text = "Potion Packs · each opens to one random potion",
+		TextColor3 = MUTED,
+		ZIndex = 4,
+	}, 1.2)
 	for i, def in Config.PACK_PRODUCTS do
 		local pack = Config.PACK_BY_ID[def.pack]
 		local tone = Color3.fromHex(pack.color)
 		local x0 = 60 + (i - 1) * 193
 		local R = rect(x0, 582, x0 + 180, 872)
-		local holder, body = Kit.raised(parent, SHEET, R, 22, `Pack{def.id}`)
-		table.insert(backed, holder)
+		local _, body = Kit.raised(parent, SHEET, R, 22, `Pack{def.id}`)
 		Kit.glow(body, R, sub(R, 40, 4, 140, 104), tone, 0.35, 3)
 		Kit.icon("chest", body, R, R.x0 + 55, R.y0 + 18, R.x0 + 125, R.y0 + 88, tone)
 		Kit.word(body, R, R.x0 + 8, R.y0 + 96, R.x1 - 8, R.y0 + 136, {
@@ -377,7 +370,6 @@ local function buildRobux(parent: Frame): { GuiObject }
 	-- the right-hand column stands on the scene (no panel round it)
 	local panel =
 		Kit.box(parent, SHEET, SIDE.x0, SIDE.y0, SIDE.x1, SIDE.y1, { Name = "Passes", ZIndex = 2 })
-	table.insert(backed, panel)
 	Kit.word(panel, SIDE, 1066, 172, 1600, 214, {
 		Text = "Game Passes",
 		TextColor3 = CREAM,
@@ -448,7 +440,6 @@ local function buildRobux(parent: Frame): { GuiObject }
 			})
 		end
 	end
-	return backed
 end
 
 local function fillRobux(profile: Profile)
@@ -488,15 +479,6 @@ end
 function MarketPage.build(root: Frame)
 	local sheet = Kit.sheet(root, SHEET)
 	buildHeader(sheet)
-	-- soft dark patches behind the lettering, as the references paint them,
-	-- each fitted to what it backs (the clock drops out on the Robux view)
-	Kit.shadeFit(sheet, { refs.titleIcon, refs.title }, 0.7, 48)
-	Kit.shadeFit(
-		sheet,
-		{ refs.views.potions.button, refs.views.robux.button, refs.clockIcon, refs.clock },
-		0.6,
-		24
-	)
 	refs.potionsView = UI.new("Frame", {
 		Name = "PotionsView",
 		Size = UDim2.fromScale(1, 1),
@@ -513,19 +495,7 @@ function MarketPage.build(root: Frame)
 		Parent = sheet,
 	})
 	buildOffers(refs.potionsView)
-	local backed = buildRobux(refs.robuxView)
-	-- the views' patches lie in the sheet, under everything on the page (a
-	-- patch inside a view would draw over the view pills); each hides with
-	-- its view
-	for _, card in offerCards do
-		Kit.shadeFit(
-			sheet,
-			{ card.icon, card.tag, card.name, card.does, card.left, card.buy },
-			0.65,
-			30
-		)
-	end
-	Kit.shadeFit(sheet, backed, 0.6, 40)
+	buildRobux(refs.robuxView)
 	Kit.moveTo(sheet, PLACE)
 
 	task.spawn(function()

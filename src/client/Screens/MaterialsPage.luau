@@ -95,8 +95,8 @@ end
 -- The header, the filters and the search box
 ---------------------------------------------------------------------------
 local function buildHeader(sheet: Frame)
-	refs.titleIcon = Kit.icon("cubes", sheet, SHEET, 70, 50, 150, 128, Color3.fromHex("#FFF3E8"))
-	refs.title = Forge.display(
+	Kit.icon("cubes", sheet, SHEET, 70, 50, 150, 128, Color3.fromHex("#FFF3E8"))
+	Forge.display(
 		Forge.box(SHEET, 176, 57, 494, 121, {
 			Name = "Title",
 			Text = "Materials",
@@ -109,7 +109,7 @@ local function buildHeader(sheet: Frame)
 	Kit.rule(sheet, SHEET, 60, 560, 140)
 
 	-- how many kinds you have, quietly beside the filters
-	refs.kindsIcon = Kit.icon("layers", sheet, SHEET, 726, 168, 762, 204, PEACH)
+	Kit.icon("layers", sheet, SHEET, 726, 168, 762, 204, PEACH)
 	refs.kinds = Kit.word(sheet, SHEET, 774, 170, 1004, 202, {
 		Name = "Kinds",
 		Text = "",
@@ -542,23 +542,6 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 	}, 0)
 	Forge.textSize(refs.listEmpty, 28)
 	buildDetail(sheet)
-	-- soft dark patches behind the lettering, as the references paint them,
-	-- each fitted to what it backs
-	Kit.shadeFit(sheet, { refs.titleIcon, refs.title }, 0.7, 48)
-	Kit.shadeFit(sheet, { refs.kindsIcon, refs.kinds }, 0.65, 30)
-	local column: { GuiObject } = {
-		refs.slab,
-		refs.name,
-		refs.rarity,
-		refs.statBox,
-		refs.abilityBox,
-		refs.slotTag,
-		refs.empty,
-	}
-	for _, row in refs.others do
-		table.insert(column, row.holder)
-	end
-	Kit.shadeFit(sheet, column, 0.7, 56)
 	Kit.moveTo(sheet, PLACE)
 end
 

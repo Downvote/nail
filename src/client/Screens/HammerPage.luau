@@ -199,30 +199,16 @@ local function buildHammer(sheet: Frame)
 	end
 	refs.preview = Kit.box(sheet, SHEET, 1000, 282, 1300, 716, { Name = "Preview", ZIndex = 3 })
 	refs.values = {}
-	refs.rows = {}
 	for i, spec in STAT_ROWS do
 		local y0 = spec.y0
-		table.insert(refs.rows, Kit.icon(spec.icon, sheet, SHEET, 1312, y0 + 2, 1356, y0 + 46))
-		table.insert(
-			refs.rows,
-			Kit.word(
-				sheet,
-				SHEET,
-				1378,
-				y0 + 6,
-				1500,
-				y0 + 42,
-				{ Text = spec.label, ZIndex = 3 },
-				1.8
-			)
-		)
+		Kit.icon(spec.icon, sheet, SHEET, 1312, y0 + 2, 1356, y0 + 46)
+		Kit.word(sheet, SHEET, 1378, y0 + 6, 1500, y0 + 42, { Text = spec.label, ZIndex = 3 }, 1.8)
 		refs.values[i] = Kit.word(sheet, SHEET, 1490, y0 + 5, 1608, y0 + 43, {
 			Text = "",
 			TextColor3 = GOLD,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 		}, 1.8)
-		table.insert(refs.rows, refs.values[i])
 		Kit.fade(sheet, SHEET, 1312, 1610, y0 + 54)
 	end
 	-- its ability: the name, and under it what it does (no box: a gold rule
@@ -260,8 +246,8 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	onChange = changed
 	local sheet = Kit.sheet(page, SHEET)
 	-- the hammer icon, then the title
-	local titleIcon = Kit.icon("hammer", sheet, SHEET, 206, 172, 272, 238)
-	local title = Forge.display(
+	Kit.icon("hammer", sheet, SHEET, 206, 172, 272, 238)
+	Forge.display(
 		Forge.box(SHEET, 288, 168, 842, 242, {
 			Name = "Title",
 			Text = "Build a Hammer",
@@ -328,22 +314,6 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	)
 	Forge.recolorIcon(refs.autoIcon, Forge.ICON_GOLD)
 	buildHammer(sheet)
-	-- soft dark patches behind the lettering, as the references paint them,
-	-- each fitted to what it backs
-	Kit.shadeFit(sheet, { titleIcon, title }, 0.7, 48)
-	local stats: { GuiObject } = {}
-	for _, slot in Parts.SLOTS do
-		table.insert(stats, slotViews[slot].stat)
-	end
-	Kit.shadeFit(sheet, stats, 0.65, 30)
-	local column: { GuiObject } = { refs.name, refs.ability, refs.abilityText }
-	for _, star in refs.stars do
-		table.insert(column, star)
-	end
-	for _, row in refs.rows do
-		table.insert(column, row)
-	end
-	Kit.shadeFit(sheet, column, 0.7, 56)
 	Kit.moveTo(sheet, PLACE)
 	Picker.build(page, choose, PLACE, sheet)
 end

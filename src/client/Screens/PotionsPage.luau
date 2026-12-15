@@ -56,13 +56,13 @@ local shownSecond = -1
 -- The title and Active Effects
 ---------------------------------------------------------------------------
 local function buildHeader(sheet: Frame)
-	refs.titleIcon = Forge.refIcon("potion", SHEET, 70, 50, 150, 128, {
+	Forge.refIcon("potion", SHEET, 70, 50, 150, 128, {
 		Color = Color3.fromHex("#FFF3E8"),
 		Accent = Color3.fromHex("#FFB52E"),
 		ZIndex = 3,
 		Parent = sheet,
 	})
-	refs.title = Forge.display(
+	Forge.display(
 		Forge.box(SHEET, 176, 57, 494, 121, {
 			Name = "Title",
 			Text = "Potions",
@@ -74,8 +74,8 @@ local function buildHeader(sheet: Frame)
 	)
 	Kit.rule(sheet, SHEET, 60, 560, 140)
 
-	refs.activeIcon = Kit.icon("spark4", sheet, SHEET, 64, 176, 104, 216, Forge.ICON_GOLD)
-	refs.activeCaption = Kit.word(sheet, SHEET, 116, 178, 372, 214, {
+	Kit.icon("spark4", sheet, SHEET, 64, 176, 104, 216, Forge.ICON_GOLD)
+	Kit.word(sheet, SHEET, 116, 178, 372, 214, {
 		Name = "ActiveCaption",
 		Text = "Active Effects",
 		ZIndex = 4,
@@ -332,13 +332,13 @@ local function heldKeys(profile: Profile): { string }
 end
 
 local function buildHeld(sheet: Frame)
-	refs.heldIcon = Forge.refIcon("potion", SHEET, 64, 262, 100, 300, {
+	Forge.refIcon("potion", SHEET, 64, 262, 100, 300, {
 		Color = CREAM,
 		Accent = Color3.fromHex("#C77DFF"),
 		ZIndex = 3,
 		Parent = sheet,
 	})
-	refs.heldCaption = Kit.word(sheet, SHEET, 114, 264, 420, 300, {
+	Kit.word(sheet, SHEET, 114, 264, 420, 300, {
 		Name = "OwnedCaption",
 		Text = "Owned Potions",
 		ZIndex = 4,
@@ -425,15 +425,6 @@ function PotionsPage.build(root: Frame)
 	buildHeader(sheet)
 	buildHeld(sheet)
 	buildReveal(sheet)
-	-- soft dark patches behind the lettering, as the references paint them,
-	-- each fitted to what it backs
-	Kit.shadeFit(sheet, { refs.titleIcon, refs.title }, 0.7, 48)
-	local working: { GuiObject } = { refs.activeIcon, refs.activeCaption, refs.noneActive }
-	for _, chip in chips do
-		table.insert(working, chip.frame)
-	end
-	Kit.shadeFit(sheet, working, 0.6, 24)
-	Kit.shadeFit(sheet, { refs.heldIcon, refs.heldCaption, held.scroll, refs.heldEmpty }, 0.65, 36)
 	Kit.moveTo(sheet, PLACE)
 end
 

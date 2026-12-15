@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
+local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -40,6 +41,12 @@ local BLUR_SIZE = 18
 -- edge (behind the sidebar), at a quarter across, and at the right.
 local DIM_COLOR = Color3.fromHex("#140A07")
 local DIM = { left = 0.35, quarter = 0.58, right = 0.62 }
+-- One big soft dark box behind the whole menu, sidebar and page together,
+-- on top of that wash: it covers everything the menu draws and `pad`
+-- reference px more each side, and fades out over `feather` from its rim,
+-- so the menu's outermost edge is still about half as dark as the middle.
+-- `strength` is how dark its middle is (0..1).
+local BACKDROP = { color = Color3.fromHex("#0B0503"), strength = 0.55, pad = 48, feather = 96 }
 -- The sidebar, after the references: the tabs stacked down the left edge
 -- as rounded pills with no panel round them, each its icon then its word;
 -- the open pill yellow with a dark icon and word (the yellow slides from
@@ -71,6 +78,10 @@ local newBadge: Frame
 local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
 local dim: Frame
+local backdrop: ImageLabel
+-- where the pages draw: the union of every page's sheet, as fractions of
+-- the stage (x0, y0, x1, y1)
+local pagesSpan = { 0, 0, 1, 1 }
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
 local tabSlider: Forge.Slider
@@ -183,6 +194,69 @@ local function placeNav()
 	stageArea.Size = UDim2.new(1, -right, 1, 0)
 end
 
+-- The box `frame` covers as fractions of the stage, from the scale layout
+-- of it and every frame between it and the stage (the pages lay out by
+-- scale), so a hidden page counts as much as the open one.
+local function onStage(frame: GuiObject): (number, number, number, number)
+	local x0, y0, x1, y1 = 0, 0, 1, 1
+	local node: Instance? = frame
+	while node and node ~= stage and node:IsA("GuiObject") do
+		local p, size, a = node.Position, node.Size, node.AnchorPoint
+		local left = p.X.Scale - a.X * size.X.Scale
+		local top = p.Y.Scale - a.Y * size.Y.Scale
+		x0, x1 = left + x0 * size.X.Scale, left + x1 * size.X.Scale
+		y0, y1 = top + y0 * size.Y.Scale, top + y1 * size.Y.Scale
+		node = node.Parent
+	end
+	return x0, y0, x1, y1
+end
+
+-- Notes where the pages draw: every sheet of every page (a page's own,
+-- and the picker's in the Hammer page).
+local function measurePages()
+	local span = { math.huge, math.huge, -math.huge, -math.huge }
+	for _, page in pages do
+		for _, sheet in page:GetDescendants() do
+			if sheet.Name == "Sheet" and sheet:IsA("GuiObject") then
+				local x0, y0, x1, y1 = onStage(sheet)
+				span = {
+					math.min(span[1], x0),
+					math.min(span[2], y0),
+					math.max(span[3], x1),
+					math.max(span[4], y1),
+				}
+			end
+		end
+	end
+	if span[1] < span[3] and span[2] < span[4] then
+		pagesSpan = span
+	end
+end
+
+-- Fits the backdrop round the sidebar and where the pages draw.
+local function placeBackdrop()
+	local k = Forge.k
+	local navPos, navSize = nav.AbsolutePosition, nav.AbsoluteSize
+	local stagePos, stageSize = stage.AbsolutePosition, stage.AbsoluteSize
+	if k <= 0 or stageSize.X <= 0 or stageSize.Y <= 0 then
+		return
+	end
+	local m = BACKDROP.pad * k
+	local px0 = stagePos.X + pagesSpan[1] * stageSize.X
+	local py0 = stagePos.Y + pagesSpan[2] * stageSize.Y
+	local px1 = stagePos.X + pagesSpan[3] * stageSize.X
+	local py1 = stagePos.Y + pagesSpan[4] * stageSize.Y
+	local x0 = math.min(navPos.X, px0) - m
+	local y0 = math.min(navPos.Y, py0) - m
+	local x1 = math.max(navPos.X + navSize.X, px1) + m
+	local y1 = math.max(navPos.Y + navSize.Y, py1) + m
+	backdrop.Position = UDim2.fromOffset(x0, y0)
+	backdrop.Size = UDim2.fromOffset(x1 - x0, y1 - y0)
+	-- the fade's corners can't be wider than half the box
+	local corner = math.min(BACKDROP.feather * k, (x1 - x0) / 2, (y1 - y0) / 2)
+	Forge.slice(backdrop, corner / k, 128)
+end
+
 local function buildNotice()
 	notice = Forge.text({
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -264,6 +338,21 @@ local function buildDim()
 			}),
 		}),
 	}) :: Frame
+	-- UiShade: a white disc fading to nothing at its rim, drawn nine-slice
+	-- so the middle stays evenly dark and only the edges fade
+	backdrop = UI.new("ImageLabel", {
+		Name = "Backdrop",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Image = TextureIds.UiShade or "",
+		ImageColor3 = BACKDROP.color,
+		ImageTransparency = 1,
+		ScaleType = Enum.ScaleType.Slice,
+		-- selene: allow(undefined_variable) -- Roblox's Rect, missing from selene's std
+		SliceCenter = Rect.new(127, 127, 129, 129),
+		ZIndex = 2,
+		Parent = dimGui,
+	}) :: ImageLabel
 end
 
 ---------------------------------------------------------------------------
@@ -328,6 +417,9 @@ local function updateBlur()
 	TweenService:Create(blur, UI.Tweens.smooth, { Size = if want then BLUR_SIZE else 0 }):Play()
 	TweenService:Create(dim, UI.Tweens.smooth, { BackgroundTransparency = if want then 0 else 1 })
 		:Play()
+	TweenService:Create(backdrop, UI.Tweens.smooth, {
+		ImageTransparency = if want then 1 - BACKDROP.strength else 1,
+	}):Play()
 end
 
 local function layout()
@@ -408,6 +500,12 @@ function Menu.init()
 	Forge.flatten(gui) -- no borders inside borders
 	menuGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNav)
 	placeNav()
+	measurePages()
+	for _, frame in { nav, stage } do
+		frame:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeBackdrop)
+		frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBackdrop)
+	end
+	placeBackdrop()
 
 	State.TabChanged:Connect(layout)
 	State.ProfileChanged:Connect(onProfileChanged)

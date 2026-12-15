@@ -4432,66 +4432,51 @@ Materials, Market and Potions.
   ScreenGuis in creation order instead of by DisplayOrder (so the dim
   covered the menus). Both are fixed.
 
-### Soft dark patches behind the menus' lettering
+### One soft dark box behind the whole menu
 
 > "Like the screenshot, make a dark blurred area behind text and important
 > areas"
 
 > "Some of the dark patches overshoot or is misaligned"
 
-- *call*: no new picture came with the first request, so "the
-  screenshot" is taken to be the five menu references. They paint a soft
-  dark smudge behind the title, the stat rows, the ability text, the
-  detail column and each offer.
+> "Make the black feathered background cover the whole ui as a big box
+> instead of just certain parts"
+
+- First pass: soft dark patches behind the lettering on each page. The
+  first were fixed rectangles placed by eye, and several ran past their
+  heading or left a name in the fade. The second pass fitted each one to
+  the text it backed. Both are gone now; this one box replaces them.
 - *call*: Roblox can blur only the whole screen (the menus' `MenuBlur`
-  already does), not one area. So these are soft-edged dark patches laid
-  over the already blurred scene, not a second blur.
-- The patch itself is an `ImageLabel` with a white image, `UiShade`,
-  tinted #0B0503:
-  - `UiShade` (made by `make_textures.py`, uploaded, in `TextureIds`) is
-    a 256² disc whose alpha falls off softly from the middle to nothing
-    at the rim.
+  already does), not one area. So the box is a dark layer over the
+  already blurred scene, not a second blur.
+- The box is an `ImageLabel` named `Backdrop` in the `MenuDim` screen,
+  above the dim wash and below every other screen (the coins and the
+  rarity banner stay above it):
+  - Its image is `UiShade` (made by `make_textures.py`, uploaded, in
+    `TextureIds`): a white 256² disc whose alpha falls off softly from
+    the middle to nothing at the rim. It is tinted #0B0503.
   - It is drawn as a nine-slice (`SliceCenter` 127..129), so the middle
-    stays evenly dark and the edges fade, whatever the patch's size,
-    with no seam or corner of its own.
-  - `Forge.slice` keeps the fade in step with the screen size, as strokes
-    and corners already are.
-  - ZIndex 0 in the page's sheet, under everything else on the page.
-- Why they overshot: the first patches were fixed rectangles placed by
-  eye. Several ran 100 to 200 reference px past their heading ("140
-  kinds", the Market clock, every title), the views patch stayed on the
-  Robux Shop where the clock is hidden, and names such as "Granite
-  Hammer" and "Owned Potions" sat in the fade instead of the middle.
-- `Kit.shadeFit(parent, items, strength?, pad?, feather?)` replaces them.
-  The patch is fitted to what it backs, measured on screen:
-  - a label counts by its drawn text (its `TextBounds`, placed by its
-    alignment inside its padding), plus the icon beside it;
-  - a scrolling list counts by the rows in view;
-  - a bare frame (no fill) counts by what is in it; an icon's box, and
-    anything with a fill such as a button, counts whole.
-  - The patch covers that area and `pad` reference px more each side. It
-    fades over 1.4 pads from its rim, so the fade's faint tail lies in
-    the pad and everything it backs is at least about 80% as dark as the
-    middle. The fade is never wider than half the patch.
-  - It refits whenever any of them moves, resizes, shows, hides or
-    changes its text (coalesced with `task.defer`), and hides when none
-    is shown. So the Market's views patch drops the clock on the Robux
-    Shop, and each view's patch goes with its view.
-- *call*: the Market's per-offer and Robux Shop patches moved from inside
-  their views to the page's sheet. A patch inside a view is drawn with
-  that view, above the view pills, and it dimmed the yellow highlight.
-- *call*: pads in reference px, with how dark the middle is:
-  - every page's title, 48, 70%;
-  - Materials: "N kinds", 30, 65%; the detail column, 56, 70%;
-  - Hammer: the stats under the slots, 30, 65%; the hammer's name, stats
-    and ability, 56, 70%;
-  - the picker: its side column, 56, 70%;
-  - Potions: the active effects, 24, 60%; the list you hold, 36, 65%;
-  - Market: the views and the stock clock, 24, 60%; each offer, 30, 65%;
-    the whole Robux Shop, 40, 60%.
+    stays evenly dark and only the edges fade, with no seam.
+  - `Forge.slice` keeps the fade in step with the screen size. The fade
+    is never wider than half the box.
+- Where it goes (`Menu.placeBackdrop`):
+  - It covers the sidebar and everywhere the pages draw, plus 48
+    reference px each side.
+  - "Where the pages draw" is the union of every page's sheet, including
+    the picker's. It is worked out once from their scale layout, so it is
+    the same on every tab and doesn't jump when you switch.
+  - It refits when the sidebar or the stage moves or resizes.
+- *call*: it fades over 96 reference px from its rim. The menu's
+  outermost edge is about half as dark as the middle, and everything
+  further in is nearly fully dark.
+- *call*: its middle is 55% dark, on top of the existing dim. It fades in
+  and out with the dim when you open or leave a menu tab.
+- On a 16:9 screen the menu spans almost the whole screen, so the box
+  does too. Its soft rim shows along the top and bottom and at the
+  sides; on wider screens the stage is centred and the box's sides show.
 - The offline renderer draws nine-slice images (CSS `border-image`). The
-  preview harness now estimates `TextBounds` from the fonts' real glyph
-  widths, so the fitted patches can be checked offline.
+  preview harness estimates `TextBounds` from the fonts' real glyph
+  widths.
 
 ## Not done / limits
 
@@ -4782,14 +4767,10 @@ Materials, Market and Potions.
   slide's feel at 0.3 s, and the layout on a phone (the sidebar is wider
   now). The renders come from the offline renderer, which jumps tweens to
   their end.
-- The soft dark patches have not been seen in Studio. `UiShade` passed
-  Roblox's moderation shortly after upload. How dark the patches read
-  over the real blurred scene is untried; the renders come from the
-  offline renderer.
-- The fitted patches read each label's `TextBounds`. Page titles are drawn
-  small and zoomed 3x by a `UIScale`, and sources disagree on whether
-  `TextBounds` includes an ancestor's `UIScale`. `Kit.shadeFit` guesses
-  from the numbers (bounds that fit the unscaled box are treated as
-  unscaled). This has not been checked in Studio: if a title's patch
-  comes out a third of the width it should be, or three times wider,
-  that guess is the cause.
+- The menu's dark box has not been seen in Studio. `UiShade` passed
+  Roblox's moderation shortly after upload. How dark the box reads over
+  the real blurred scene is untried; the renders come from the offline
+  renderer. The box is placed from the sidebar's and stage's positions in
+  the `Menus` screen but drawn in `MenuDim`, which ignores safe-area
+  insets. On a phone with a notch it may sit a few pixels off; its soft
+  edge should hide that.
