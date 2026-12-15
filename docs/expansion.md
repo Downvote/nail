@@ -5080,6 +5080,24 @@ flushed down. also, make the coins tab flushed to the top right".
 - *call* A timer's minutes sit a hair above the bottom edge (4% of the
   timer's height), so the digits don't touch the screen's edge.
 
+### The rarity banner's only border is its rim
+
+Request: "remove the borders within the outer border, including the
+border of the one of the rarity, and remove the seperator linebetween
+the rarity and the name" (with a screenshot of the banner "Wisteria
+Bough | ✦ 1 in 2,670").
+
+- The banner at the top (`RarityBanner`, `BannerStyles`) keeps only its
+  outer rim. Gone, in every rarity's style: the inner outline just inside
+  the rim, the outline round the odds ("✦ 1 in 2,670") and the short
+  line between the name and the odds.
+- *call* The odds keep their slightly darker backing, without the
+  outline, so they still read as their own part. The name sits 18 px from
+  them (30 px with the divider between them before), so the banner is a
+  little narrower.
+- The letters keep their dark outline: it is the text's edge, not a
+  border.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5424,3 +5442,9 @@ flushed down. also, make the coins tab flushed to the top right".
   by real players. Steady Hand, Sledge, Overdrive and Haste are unchanged
   (not asked); with luck they still make a 10-minute burst of every
   strongest potion worth about 5½ to 8 hours of plain play.
+- No material descriptions, the luck and potion timers on the bottom
+  edge, the coins in the top-right corner and the banner without inner
+  borders are untested in Studio: checked by the offline UI renderer
+  only. Not yet seen: whether any of Roblox's own buttons share the top
+  right corner with the coins on some device, and the pills against a
+  phone's notch or home bar.

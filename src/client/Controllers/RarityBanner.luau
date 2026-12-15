@@ -3,6 +3,8 @@
 -- "Rarity Banner Designs" reference: a pill holding the slab, the
 -- material's name and its odds ("✦ 1 in 2,500"), coloured by its rarity:
 -- just the bar, its rim, fill and lettering (BannerStyles), no ornaments.
+-- The rim is its only border: nothing inside it is outlined, and nothing
+-- divides the name from the odds.
 --
 -- When the next nail brings a new material, the banner drops in from above;
 -- the same material again only gives a small pop. A rarer find (Epic and up)
@@ -183,8 +185,6 @@ local function build(material: MaterialDef): Shown
 		+ L.slabGap
 		+ nameW
 		+ L.nameGap
-		+ L.dividerW
-		+ L.dividerGap
 		+ L.chancePadLeft
 		+ L.sparkSize
 		+ L.sparkGap
@@ -201,7 +201,7 @@ local function build(material: MaterialDef): Shown
 	}) :: Frame
 	local scale = UI.new("UIScale", { Parent = root }) :: UIScale
 
-	-- the pill: shadow, dark edge, rim, fill and the faint inner line
+	-- the pill: shadow, dark edge, rim and fill
 	local rim, edge = style.rimWidth, L.edge
 	local shadow = pillFrame(
 		root,
@@ -223,19 +223,8 @@ local function build(material: MaterialDef): Shown
 	)
 	local fill = pillFrame(root, "Fill", 0, 0, W, H, 5)
 	UI.new("UIGradient", { Color = sequence(style.fill), Rotation = 90, Parent = fill })
-	if style.inner then
-		local inner =
-			pillFrame(root, "Inner", L.inset, L.inset, W - 2 * L.inset, H - 2 * L.inset, 6)
-		inner.BackgroundTransparency = 1
-		UI.new("UIStroke", {
-			Color = hex(style.inner),
-			Thickness = 1.5,
-			Transparency = 0.65,
-			Parent = inner,
-		})
-	end
 
-	-- the slab, the name, the divider
+	-- the slab and the name
 	local x = L.padLeft
 	local slab = Forge.showCube(material, L.slabW / L.slabH, {
 		Position = UDim2.fromOffset(x, (H - L.slabH) / 2),
@@ -248,29 +237,11 @@ local function build(material: MaterialDef): Shown
 	x += L.slabW + L.slabGap
 	letters(root, material.name, L.nameSize, hex(style.name), x, nameW)
 	x += nameW + L.nameGap
-	UI.new("Frame", {
-		Name = "Divider",
-		Position = UDim2.fromOffset(x, (H - L.dividerH) / 2),
-		Size = UDim2.fromOffset(L.dividerW, L.dividerH),
-		BackgroundColor3 = hex(style.divider),
-		BorderSizePixel = 0,
-		ZIndex = 7,
-		Parent = root,
-	}, { UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
-	x += L.dividerW + L.dividerGap
 
-	-- the odds, on their own darker pill
+	-- the odds, on a darker backing with no rim
 	local chanceW2 = L.chancePadLeft + L.sparkSize + L.sparkGap + chanceW + L.chancePadRight
 	local chance = pillFrame(root, "Chance", x, (H - L.chanceH) / 2, chanceW2, L.chanceH, 6)
 	chance.BackgroundColor3 = hex(style.chanceFill)
-	if style.chanceRim then
-		UI.new("UIStroke", {
-			Color = hex(style.chanceRim),
-			Thickness = 1.5,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Parent = chance,
-		})
-	end
 	local sparkX, sparkY = x + L.chancePadLeft, (H - L.sparkSize) / 2
 	-- the menus' four-point star, in the rarity's colour
 	local spark = Forge.icon("spark4", {
