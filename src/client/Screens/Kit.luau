@@ -21,6 +21,7 @@ local Client = script.Parent.Parent
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local LiveLook = require(Client.LiveLook)
+local ShopModels = require(Client.ShopModels)
 
 type Rect = Forge.Rect
 type Slot = Types.Slot
@@ -484,14 +485,18 @@ function Kit.shortName(potion: Types.PotionDef): string
 	return `{if kind then kind.name else potion.kind} Potion`
 end
 
--- A flask at a reference box, its liquid `accent`.
+-- A flask at a reference box, its liquid `accent`: the 3D potion
+-- (Client.ShopModels) once its meshes are in, drawn flat until then.
+-- Forge.recolorIcon's accent tints either.
 function Kit.potionIcon(parent: GuiObject, r: Rect, at: Rect, accent: Color3): Frame
-	return Forge.refIcon("potion", r, at.x0, at.y0, at.x1, at.y1, {
+	local box = Forge.refIcon("potion", r, at.x0, at.y0, at.x1, at.y1, {
 		Color = Kit.GLASS,
 		Accent = accent,
 		ZIndex = 4,
 		Parent = parent,
 	})
+	ShopModels.potion(box)
+	return box
 end
 
 -- Soft lettering `size` reference px high (what a thing does), wrapped.

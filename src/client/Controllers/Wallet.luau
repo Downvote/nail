@@ -31,6 +31,7 @@ local Client = script.Parent.Parent
 local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
+local ShopModels = require(Client.ShopModels)
 local Sounds = require(Client.Sounds)
 local Actions = require(Client.Actions)
 
@@ -200,6 +201,9 @@ local function chipFor(kind: string): typeof(chips[""])
 		ZIndex = 2,
 		Parent = frame,
 	})
+	if kind ~= "fortune" then
+		ShopModels.potion(icon) -- the 3D flask once its meshes are in
+	end
 	local time = Forge.label({
 		Name = "Time",
 		AnchorPoint = Vector2.new(0.5, 1),

@@ -5172,6 +5172,57 @@ pointer just right of the closed Hammer tab).
 - Moving onto a closed tab still grows it at once, so moving along it
   keeps it open until the mouse leaves its grown size.
 
+### 3D models for the potion, the Starter Pack and the Forger's Bundle
+
+Request: "Make models for the potion, starter pack and forgers bundle in
+the style of the game, and use them as their icons".
+
+- Three models, built in code with the plaza's kit (tools/shop/models.py:
+  low-poly pieces with chamfered edges, painted from the plaza props'
+  atlas, so they match the stalls, crates and barrels):
+  - the potion: a round glass flask on a small foot, a cork with a white
+    glass lip, twine tied round the neck with its ends hanging, the
+    liquid inside and a soft shine on the glass;
+  - the Starter Pack: an open wooden crate bedded with straw, three
+    potions standing in it (luck, power and control, what the pack
+    holds), stacks of gold coins round it and one spilt in front;
+  - the Forger's Bundle: an open treasure chest, its lid thrown back,
+    full of gold with coins heaped on it, a luck and an overdrive potion
+    standing in the gold, a hammer leaning on its front and coin stacks
+    beside it.
+- They are uploaded as one Model (tools/shop/upload.py writes
+  Shared.ShopAsset); Server.Systems.ShopMeshes loads it, undoes whatever
+  turn the importer gave it and puts the six parts in
+  ReplicatedStorage.ShopMeshes. The cork and the packs wear the plaza
+  atlas; the liquid is plain for the client to tint; the glass is a pale
+  blue at 0.7 transparency, the shine white at 0.2.
+- Client.ShopModels shows them live in ViewportFrames, like the material
+  cubes and hammer previews, lit from the upper left in front. Every
+  potion icon becomes the 3D flask with its liquid in the potion's
+  colour: the market's offers, the potions you hold and the active
+  effects on the Potions page, the wheel's slices, prize list and
+  reveal, the Potions page's reveal and the buff chips over the bench.
+  The two bundle cards in the Robux Shop show the crate and the chest.
+- Until the meshes are in (or if they never load) the flat drawings
+  stay, so nothing is ever blank; ReplicatedStorage gets a
+  ShopMeshesError attribute saying why if the load fails.
+- tools/shop/preview.py draws the same views offline (tools/shop/
+  viewport.cjs, WebGL in headless Chromium) with the same light, colours
+  and framing; the specs check Shared.ShopAsset against the upload
+  ledger, the framing bounds, and that each pack shows only potions it
+  holds.
+- *call* One potion model for every potion, its liquid tinted by kind;
+  the tier shows in its tag as before, not on the flask.
+- *call* The Starter Pack shows no coin pouch: drawn small, the pouch
+  read as a vase, and the coin stacks already say "coins".
+- *call* The flat drawings stay where a potion is a glyph in a line of
+  text or a tab: the sidebar's Potions tab, the Market's Potions button,
+  "Owned Potions" and the like.
+- *call* The Fortune chip over the bench keeps its star: Fortune is a
+  run's charge, not a potion you drink.
+- *call* A potion's view reaches 1.3 times past its box, so the framed
+  flask is as big as the drawn one was.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5530,3 +5581,10 @@ pointer just right of the closed Hammer tab).
   mark beside a price, and See Packs and Back.
 - The sidebar hit fix is untested in Studio: it is reasoned from the
   screenshot and the code (the offline renderer has no mouse).
+- The 3D shop icons are untested in Studio: checked by the specs and the
+  offline renderer (pictures of the models drawn by
+  tools/shop/preview.py standing in for the ViewportFrames). Not yet
+  seen: Roblox's importer keeping the six parts' names and turns (the
+  loader warns and keeps the flat icons if not), the see-through glass
+  sorting in a ViewportFrame, and how many potion viewports a phone
+  draws smoothly on the Potions page.

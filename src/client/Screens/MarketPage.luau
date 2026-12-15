@@ -34,6 +34,7 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local Actions = require(Client.Actions)
+local ShopModels = require(Client.ShopModels)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
@@ -337,39 +338,74 @@ local function sparkle(parent: GuiObject, r: Rect, x: number, y: number, size: n
 	Kit.icon("sparkle", parent, r, cx - h, cy - h, cx + h, cy + h, Kit.CREAM)
 end
 
--- The bundles' pictures, drawn from the game's own icons as the reference
--- paints them: the Starter Pack three flasks over a heap of coins, the
--- Forger's Bundle a gold chest between two flasks, coins spilling in front;
--- each in a soft round glow.
+-- The bundles' pictures, each in a soft round glow: the pack's 3D model
+-- (Client.ShopModels: the Starter Pack's crate of coins and three potions,
+-- the Forger's Bundle's open chest of gold with two potions and a hammer)
+-- once its meshes are in; until then, drawn from the game's own icons as
+-- the reference paints them (three flasks over a heap of coins; a gold
+-- chest between two flasks, coins spilling in front).
+-- A drawn flask for the stand-in pictures (hidden under the models, so
+-- never turned 3D itself).
+local function flatPotion(parent: GuiObject, r: Rect, at: Rect, accent: Color3): Frame
+	return Forge.refIcon("potion", r, at.x0, at.y0, at.x1, at.y1, {
+		Color = Kit.GLASS,
+		Accent = accent,
+		ZIndex = 4,
+		Parent = parent,
+	})
+end
+
+local PACK_MODEL: { [number]: ShopModels.Pack } = { "StarterPack", "ForgerBundle" }
+local PACK_ASPECT = 1.15
+
 local function bundlePicture(body: Frame, R: Rect, index: number)
+	Kit.glow(
+		body,
+		R,
+		sub(R, 10, 0, 280, 232),
+		Color3.fromHex(if index == 1 then "#FFC45A" else "#C86BFF"),
+		if index == 1 then 0.32 else 0.38,
+		3
+	)
+	-- the drawing, in a holder the size of the card so its boxes stay put
+	local flat = UI.new("Frame", {
+		Name = "Flat",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 4,
+		Parent = body,
+	}) :: Frame
 	if index == 1 then
-		Kit.glow(body, R, sub(R, 10, 0, 280, 232), Color3.fromHex("#FFC45A"), 0.32, 3)
-		Kit.potionIcon(body, R, sub(R, 28, 66, 118, 166), Color3.fromHex("#FF4F7A"))
-		Kit.potionIcon(body, R, sub(R, 172, 72, 258, 168), Color3.fromHex("#4DA6FF"))
-		local green = Kit.potionIcon(body, R, sub(R, 84, 26, 204, 156), Color3.fromHex("#3FD46B"))
+		flatPotion(flat, R, sub(R, 28, 66, 118, 166), Color3.fromHex("#FF4F7A"))
+		flatPotion(flat, R, sub(R, 172, 72, 258, 168), Color3.fromHex("#4DA6FF"))
+		local green = flatPotion(flat, R, sub(R, 84, 26, 204, 156), Color3.fromHex("#3FD46B"))
 		green.ZIndex = 5
-		coin(body, R, 70, 154, 50, 6)
-		coin(body, R, 112, 162, 54, 7)
-		coin(body, R, 158, 156, 50, 6)
-		coin(body, R, 196, 168, 42, 6)
-		sparkle(body, R, 40, 50, 24)
-		sparkle(body, R, 246, 56, 20)
+		coin(flat, R, 70, 154, 50, 6)
+		coin(flat, R, 112, 162, 54, 7)
+		coin(flat, R, 158, 156, 50, 6)
+		coin(flat, R, 196, 168, 42, 6)
+		sparkle(flat, R, 40, 50, 24)
+		sparkle(flat, R, 246, 56, 20)
 	else
-		Kit.glow(body, R, sub(R, 10, 0, 280, 232), Color3.fromHex("#C86BFF"), 0.38, 3)
 		Forge.refIcon("chestGold", R, R.x0 + 62, R.y0 + 22, R.x0 + 222, R.y0 + 172, {
 			Color = Color3.fromHex("#FFE2A0"),
 			Accent = Color3.fromHex("#F0AC4C"),
 			ZIndex = 4,
-			Parent = body,
+			Parent = flat,
 		})
-		Kit.potionIcon(body, R, sub(R, 18, 104, 98, 194), Color3.fromHex("#B66BFF")).ZIndex = 5
-		Kit.potionIcon(body, R, sub(R, 190, 100, 270, 190), Color3.fromHex("#D58BFF")).ZIndex = 5
-		coin(body, R, 84, 160, 46, 6)
-		coin(body, R, 122, 168, 50, 7)
-		coin(body, R, 164, 160, 46, 6)
-		sparkle(body, R, 36, 72, 22)
-		sparkle(body, R, 252, 44, 24)
+		flatPotion(flat, R, sub(R, 18, 104, 98, 194), Color3.fromHex("#B66BFF")).ZIndex = 5
+		flatPotion(flat, R, sub(R, 190, 100, 270, 190), Color3.fromHex("#D58BFF")).ZIndex = 5
+		coin(flat, R, 84, 160, 46, 6)
+		coin(flat, R, 122, 168, 50, 7)
+		coin(flat, R, 164, 160, 46, 6)
+		sparkle(flat, R, 36, 72, 22)
+		sparkle(flat, R, 252, 44, 24)
 	end
+	local model = Kit.box(body, R, R.x0 + 10, R.y0 + 2, R.x0 + 280, R.y0 + 232, {
+		Name = "PackModel",
+		ZIndex = 4,
+	})
+	ShopModels.pack(model, PACK_MODEL[index], PACK_ASPECT, flat)
 end
 
 -- The passes in the reference's order (VIP first), then any others.
