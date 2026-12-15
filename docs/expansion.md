@@ -3494,9 +3494,10 @@ Money
 Potions (Config.POTION_KINDS, POTION_TIERS; Logic/Potions)
 - Six tiers: Common, Uncommon, Rare, Epic, Legendary, Mythic. A higher
   tier is stronger, rarer in the market and has less stock.
-- Common and up: Luck, Power, Control. At Common, luck and power x1.25
-  and control x1.1, for 3 minutes. At Mythic, luck x8, power x6 and
-  control x1.5, for 10 minutes.
+- Common and up: Luck, Power, Control. At Common, luck x1.1, power
+  x1.25 and control x1.1, for 3 minutes. At Mythic, luck x2, power x6
+  and control x1.5, for 10 minutes. (Luck was x1.25 up to x8 until the
+  nerf below.)
 - Uncommon and up: Midas (coins x1.5 to x5).
 - Rare and up: Haste (the hammer sways x1.15 to x1.5 as fast; AUTO
   strikes follow the sway, so they speed up too) and Mutagen (mutations
@@ -5005,6 +5006,46 @@ Request: "also, remove the storm effect from all materials that have it".
   other eight (fulgurite, thunderegg, thunderstone, lightning,
   balllightning, stormore, lightningore, thunderoak) are now plain.
 
+### Luck Potions at most x2
+
+> "nerf luck potions such that the strongest luck potion is x2"
+
+- The Luck Potion's six tiers are now x1.1 (Common), x1.2 (Uncommon),
+  x1.35 (Rare), x1.5 (Epic), x1.75 (Legendary) and x2 (Mythic), down
+  from x1.25, x1.5, x2, x3, x5 and x8. Their minutes, prices, market
+  odds and stock are unchanged, and so are the Daily Wheel's and the
+  packs' Luck Potions, which now give these strengths.
+- *call* The other potions that add luck stay as they are: the Wheel's
+  Elixir (x2 luck and power, so no stronger than the Mythic Luck Potion)
+  and the Blessing (x1.5 final luck, as asked for earlier). All luck
+  together now reaches x6 (x2 x2 x1.5), or x9 with the Lucky Forge
+  pass, down from x24 (x36).
+- Why (the simulation before the request, scratch only): with the game's
+  own bench rules and a player who leaves AUTO on and hits the rest by
+  hand, every strongest potion at once took a fresh player to the
+  rarest material within half an hour, against about 1 in 12,000 after
+  four hours with none. The luck potions alone (x24 then) and the other
+  potions alone each passed four hours of plain play within the first
+  hour.
+- After the nerf (same simulation, medians of 60 to 100 players):
+  - one Mythic Luck Potion for its 10 minutes is now worth about 10 to
+    12 minutes of plain play, about what you would have earned anyway
+    (at x8 it was worth 35 to 45 minutes, 14 at the four-hour mark);
+  - every luck potion at once (x6), always on: the rarest find is about
+    1 in 3,500 at half an hour, 17,000 at an hour and 830,000 at four
+    hours (at x24: 43,000, 350,000 and 25.7 million);
+  - every strongest potion at once, always on: still the rarest material
+    within an hour. A single 10-minute burst of all of them now leaves a
+    hammer that plain play takes about 5½ to 8 hours to reach (quartiles
+    about 3 to 16 hours), down from more than a day.
+- *call* The rest of that burst's strength comes from the potions that
+  make rare nails breakable rather than rolled: Steady Hand (no snaps),
+  and Sledge, Overdrive and Haste (about 2.5x the nails an hour). On
+  their own, or with only luck, a 10-minute burst of them leaves no
+  lasting gain; it is luck and these together that add up. They are
+  left as they are, since only luck was asked about.
+- A spec checks that no Luck Potion is stronger than x2.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5344,3 +5385,8 @@ Request: "also, remove the storm effect from all materials that have it".
 - The docked sidebar, its hover and the coins and buffs on the soft dark
   box are untested in Studio: checked by the offline UI renderer only,
   which jumps every tween to its end and draws no blur.
+- The Luck Potion nerf is checked by the specs and a scratch simulation
+  of the bench (a player with 50 ms timing error who leaves AUTO on), not
+  by real players. Steady Hand, Sledge, Overdrive and Haste are unchanged
+  (not asked); with luck they still make a 10-minute burst of every
+  strongest potion worth about 5½ to 8 hours of plain play.

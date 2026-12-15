@@ -25,6 +25,15 @@ return function(T)
 			end
 		end)
 
+		it("makes the strongest Luck Potion x2 (request: strongest luck potion x2)", function()
+			expect(Config.POTION_BY_ID.luck6.strength).toBe(2)
+			for _, potion in Config.POTIONS do
+				if potion.kind == "luck" then
+					expect(potion.strength <= 2).toBe(true)
+				end
+			end
+		end)
+
 		it("keeps the unusual kinds for the higher tiers", function()
 			local first: { [string]: number } = {}
 			for _, potion in Config.POTIONS do
@@ -60,9 +69,9 @@ return function(T)
 				expect(brief ~= "" and brief ~= potion.kind).toBe(true)
 				expect(#brief <= 26).toBe(true)
 			end
-			expect(Potions.brief(Config.POTION_BY_ID.luck3)).toBe("x2 luck · 5 min")
+			expect(Potions.brief(Config.POTION_BY_ID.luck3)).toBe("x1.35 luck · 5 min")
 			expect(Potions.brief(Config.POTION_BY_ID.luck3, { brew = true })).toBe(
-				"x2 luck · 7.5 min"
+				"x1.35 luck · 7.5 min"
 			)
 			expect(Potions.brief(Config.POTION_BY_ID.fortune6)).toBe("next 3 nails rarer")
 			expect(Potions.brief(Config.POTION_BY_ID.instant5)).toBe("drives 1 nail")

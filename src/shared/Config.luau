@@ -9779,7 +9779,9 @@ Config.POTION_KINDS = {
 		icon = "clover",
 		color = "#5FD16B",
 		cost = 1,
-		tiers = { { 1.25, 3 }, { 1.5, 4 }, { 2, 5 }, { 3, 6 }, { 5, 8 }, { 8, 10 } },
+		-- at most x2 (request: "nerf luck potions such that the strongest
+		-- luck potion is x2"); it was x1.25 up to x8
+		tiers = { { 1.1, 3 }, { 1.2, 4 }, { 1.35, 5 }, { 1.5, 6 }, { 1.75, 8 }, { 2, 10 } },
 	},
 	{
 		id = "power",
