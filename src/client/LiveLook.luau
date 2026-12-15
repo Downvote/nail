@@ -269,8 +269,11 @@ function LiveLook.track(part: BasePart, materialId: string, kind: Kind, menu: bo
 	local flow = live.flow
 	local image = flow and TextureIds[flow.texture]
 	if flow and image then
-		e.studs = flow.studs * scale
-		e.speed = flow.speed * scale
+		-- smaller on a smaller part, but never so small that a face shows
+		-- the image twice; it slides as fast for its size either way
+		local size = part.Size
+		e.studs = math.max(flow.studs * scale, flow.span * math.max(size.X, size.Y, size.Z))
+		e.speed = flow.speed * e.studs / flow.studs
 		local faces = if kind == "slab" then SLAB_FACES else ALL_FACES
 		for _, face in faces do
 			local name = `{FLOW}{face.Name}`

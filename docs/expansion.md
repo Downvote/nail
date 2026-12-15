@@ -4178,6 +4178,166 @@ Remake changes:
   head close), before and after. It is not uploaded. The roll-out stays
   paused until the zoom is settled for the other materials.
 
+### The hammer's own maps: zoomed out, with worn edges
+
+> "Zoom out to x2, but only for the hammer"
+
+- The slab and the hammer wore the same maps: the basic hammer's five
+  parts have their UVs inside the slab's top face, overlapping each other.
+  So the hammer could not be zoomed out on its own.
+- The hammer now gets maps of its own for each material
+  (`paint_slabs.py --hammer`, written to `assets/maps/parts` as
+  `Part<Name>_*.png` with `parts.json`):
+  - The top is painted as for the slab, but only the top face (435k
+    texels, about half the time), and zoomed out by the hammer's own
+    factor.
+  - There is no slab weather. The slab's cracks reach half a stud in from
+    its edge, which runs into the hammer's UVs.
+  - New worn meshes (WornHead, WornCup, WornShaft, WornCollar, WornGrip;
+    `basichammer.WORN`) have the basic hammer's shapes. Each part's UVs are
+    moved by whole texels to a place of its own (stacked down the texture,
+    16 texels apart), so no two parts share a texel.
+  - `wornhammer.moved` carries each part's texels from the slab layout to
+    its new place, so the pattern is the one the slab layout gave.
+  - `block.py` exports the five worn meshes in the block model with the
+    others.
+
+> "Add edge weathering on the hammer as well based on the textures"
+
+- `wornhammer.dress` wears every convex edge of the worn meshes (faces
+  meeting at more than 20°):
+  - The texture gets lighter toward the edge. The band is 0.07 studs (the
+    slab's is 0.13), and at the edge itself it goes 0.3 of the way to full
+    lightness.
+  - The edge is rounded over in the normal map (0.05 studs across, 0.01
+    down).
+  - It is rougher there (+0.45).
+- *call*: rougher, not smoother as on the slab. Smoother, the rounded
+  chamfers on glossy emerald (roughness about 0.1) caught the light in thin
+  bright lines, and +0.2 still did.
+- No cracks or moss on the hammer.
+
+> "1.5x zoom is better. Make it such for all materials, but only for the
+> hammer texture. Dont zoom out for slab textures. Also, apply the
+> weathering for hammer for all textures too. Continue on with the other
+> work as well"
+
+- Zoom:
+  - `zoomout.HAMMER_ZOOM` is 1.5 for every material's hammer maps.
+  - `zoomout.ZOOMS` is empty, so no slab is zoomed out. Emerald's slab is
+    back to its unzoomed top.
+- Every material's hammer maps (700, amber and brick too) get the edge
+  wear.
+- In the game, `HammerModel.piece` picks a part's mesh and look:
+  - A basic hammer part of a material with a part look
+    (`ReplicatedStorage.PartLooks`, from `assets/parts`) is built from the
+    worn mesh wearing that look.
+  - Otherwise it is built from the old mesh wearing the slab's look, as
+    before.
+  - `TexturePreload.wearPart` loads the part looks of the equipped
+    hammer's materials.
+- `upload.py` uploads the part maps with the others and writes
+  `assets/parts/<name>.model.json`. `LookMaps` lists them under `parts`.
+- Tested end to end with emerald first. The block model with the worn
+  meshes (104882502618235) was approved, and emerald's six maps uploaded.
+
+> "The weathering is always white, could it match the color of the
+> material more? Do this for weathering on hammers, slabs and cubes"
+
+- The worn edges were mixed toward a pale grey-white, and the cubes' worn
+  edges also lost colour. Every edge came out the same near-white.
+- `paint.rubbed` now does the wear: it raises the colour's CIELAB
+  lightness by the wear's share of the way to full lightness and keeps
+  its hue and chroma. An emerald edge goes a lighter green, oak a light
+  tan, leather a lighter red.
+- It is used for:
+  - the slab's edge wear (`sheetpaint.weather`, in place of mixing toward
+    pale);
+  - the hammer's (`wornhammer.dress`);
+  - the cubes' (`cubepaint.worn`, which no longer takes colour out: the
+    "pale" setting is gone from every kind).
+- Rendered for emerald, oak, granite and leather, before and after: the
+  hammer close up, the slab and the cube.
+
+> "Reduce hammer weathering strength, make it subtler"
+
+- The hammer's edge wear (`wornhammer.py`) is now:
+  - a narrower band: 0.055 studs (was 0.07);
+  - about half the lightening at the edge: 0.14 of the way to full
+    lightness (was 0.3);
+  - a gentler rounded edge: 0.04 studs across, 0.006 down (was 0.05,
+    0.01);
+  - less roughening: +0.3 (was +0.45).
+- Rendered for emerald, oak, granite and leather, before and after. The
+  slab's and cubes' wear are unchanged.
+
+### Live materials: drifting colour, faint glow, drifting overlays, see-through
+
+> "Have materials have shifting colors, faint glows, effects, animated
+> textures, is translucent, etc. Make as many as possible, where suitable"
+
+- `Shared.MaterialLive` (pure) decides, for each material, which of four
+  looks it has. It works from the material's id (words such as opal,
+  aurora, magma, storm, ghost, glass), its family and its rarity; the
+  examples and limits are in `tests/specs/MaterialLive.spec.luau`:
+  - **Drifting colour** (`shift`): the colour is multiplied by a tint that
+    drifts through a few colours every 10–16 s. Rainbow stones (opal,
+    prism, bismuth…), aurora, nebula, dream, sea and pearl groups have
+    their own colours. Rare materials (1 in 100,000 and up) with a light
+    accent breathe toward a paler accent. The tint is normalised to full
+    brightness and goes only `depth` (0.14–0.35) of the way from white, so
+    the texture keeps its own tones.
+  - **Faint glow** (`glow`): fire and lava flicker like a flame, storm and
+    lightning materials hum with rare flashes, and bioluminescent, holy,
+    toxic, arcane, spirit, void and star materials breathe. Light elemental
+    and cosmic accents glow a little. First match wins, so a firefly
+    breathes green and does not flicker like fire; meteorite and similar
+    lookalikes are excluded.
+  - **Drifting overlay** (`flow`): one of three new white images, tinted
+    and sliding slowly across the faces: soft mist (`LiveCloud`: water,
+    fog, ghosts, nebulae), round blobs (`LiveBlobs`: lava, magma, slime,
+    jelly, plasma) or specks (`LiveSpecks`: stars, galaxies, void).
+  - **See-through** (`clear`): ghosts, mist and veils 30%; water, jelly
+    and slime 25%; ice, glass and crystal 22% (not in the wood, metal and
+    stone families); other gems 15%, except the opaque ones (jade, lapis,
+    onyx, opal, pearl…).
+  - Rarer materials get more: strength, depth, opacity and clearness grow
+    with `log10(chance)`.
+- Counts: 495 of the 700 materials have at least one; 363 drift colour,
+  345 glow, 156 have an overlay and 154 are see-through.
+- *call*: the glow is an even Neon film, not a `Highlight` or the emissive
+  map. Highlights are capped at 31 on screen, and a SurfaceAppearance's
+  emissive strength can't be changed from a script. `Client.LiveLook`
+  puts a slightly larger copy of the part over it (`LiveShell`), Neon in
+  the glow colour, at most 16% opaque. In the world a dim `PointLight`
+  of the same colour lights the bench round a glowing slab (and round
+  hammer parts at least 0.6 studs across). Both are even over the whole
+  part, so nothing glows in streaks or cracks.
+- *call*: the overlays are `Texture`s on the part's faces (five on a
+  slab: not its underside), moved 20 times a second. Their tile is smaller
+  on a smaller part but never smaller than its longest side (specks: half
+  of it), so no face shows an image repeating. They swell and fade a
+  little over time.
+- *call*: see-through is a floor on the part's `Transparency`, put back
+  every tick, because the bench's own code resets it. Fading out and
+  hiding still work: the looks fade with the part. Hammer parts get half,
+  so their insides don't show.
+- Where they show:
+  - the bench's slab, its halves and stand-ins (`Client.Controllers.
+    LiveLooks` finds every part with a material in the Workspace);
+  - the equipped hammer on the bench and in the plaza (its shells are
+    built with it, so they move with its pose);
+  - the menus' big previews: the Materials detail card, the picker, the
+    hammer slots, the hammer preview and the rarity banner
+    (`LiveLook.scan`). There, with no light, the colour drift is applied
+    directly; in the world `BenchTone` drifts it on top of its dimming.
+- `make_textures.py` paints the three overlays (512², white with alpha,
+  wrapping); they are uploaded and listed in `TextureIds`.
+- Preview: `liveclip.py` (scratch) composites the looks on the menu cubes
+  frame by frame from the tints and levels `MaterialLive` itself gives
+  (dumped through Lune). It leaves out the lights and anything Roblox's
+  renderer adds.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -4448,7 +4608,17 @@ Remake changes:
 - Sealstone, Fae Glass and Spirit Glass show about half again as bright
   as before on average, because their pale new tops are lighter than the
   game can dim. A darker recolour would fix it if that matters.
-- The remaining-tells pilot (Sandstone) is painted locally only: not
-  uploaded, not re-toned and not checked in Studio. The other ~700
-  materials, and the metal, gem, wood and scale fixes, wait for the
-  pilot's approval.
+- The remaining-tells roll-out (every material's slab, cube and hammer
+  maps repainted with the tell fixes, the colour-matched wear and the
+  hammer's own zoomed maps) is still painting and uploading; until it
+  finishes, materials show their earlier maps. Only emerald's hammer
+  maps had been checked end to end; none of the new maps has been seen
+  in Studio.
+- The live looks have not been seen in Studio. Untried there: how the
+  Neon film reads over a SurfaceAppearance, whether the overlay
+  `Texture`s sit right on the slab and cube MeshParts, whether the
+  hammer's shells follow its pose, and how 495 materials' lights and
+  overlays cost on a phone. The three overlay images were still in
+  moderation review when uploaded; until they pass, the overlays don't
+  show. The small cards in the Materials grid stay still: only the big
+  previews come alive.

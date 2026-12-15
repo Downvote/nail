@@ -46,6 +46,7 @@ return function(T)
 					expect(flow.opacity > 0 and flow.opacity <= 0.6).toBe(true)
 					expect(flow.speed > 0 and flow.speed <= 0.5).toBe(true)
 					expect(flow.studs > 0).toBe(true)
+					expect(flow.span > 0 and flow.span <= 1).toBe(true)
 				end
 				local clear = live.clear
 				if clear then

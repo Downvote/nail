@@ -45,6 +45,9 @@ export type Flow = {
 	opacity: number, -- 0..1 at its strongest
 	speed: number, -- studs per second across a slab
 	studs: number, -- studs per tile on a slab
+	-- the tile is never smaller than this share of the part's longest side,
+	-- so no face shows the image repeating (specks may repeat: random dots)
+	span: number,
 	angle: number, -- radians: the way it drifts across a face
 }
 
@@ -464,6 +467,7 @@ type FlowGroup = {
 	opacity: number,
 	speed: number,
 	studs: number,
+	span: number,
 }
 
 local FLOWS: { FlowGroup } = {
@@ -483,6 +487,7 @@ local FLOWS: { FlowGroup } = {
 		opacity = 0.34,
 		speed = 0.12,
 		studs = 4,
+		span = 1,
 	},
 	{
 		words = {
@@ -528,6 +533,7 @@ local FLOWS: { FlowGroup } = {
 		opacity = 0.28,
 		speed = 0.25,
 		studs = 6,
+		span = 1,
 	},
 	{
 		words = {
@@ -557,6 +563,7 @@ local FLOWS: { FlowGroup } = {
 		opacity = 0.5,
 		speed = 0.08,
 		studs = 3,
+		span = 0.5,
 	},
 }
 
@@ -703,6 +710,7 @@ local function flowOf(m: Types.MaterialDef, r: number): Flow?
 				opacity = group.opacity * (0.7 + 0.3 * r),
 				speed = group.speed,
 				studs = group.studs,
+				span = group.span,
 				angle = MaterialLive.phase(m.id .. "~flow") * 2 * math.pi,
 			}
 		end
