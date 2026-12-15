@@ -7,8 +7,7 @@
 --   * a drifting overlay: soft clouds, round blobs or specks (white images,
 --     tinted) on each face as Textures, sliding slowly;
 --   * see-through: the part's Transparency (half as much on a hammer's
---     parts, whose insides would show), and a see-through slab in the
---     world casts no shadow;
+--     parts, whose insides would show);
 --   * in the menus, the drifting colour (in the world Client.Controllers.
 --     BenchTone drifts it, on top of its dimming).
 -- Client.Controllers.LiveLooks finds the slabs and hammer parts in the
@@ -408,13 +407,6 @@ function LiveLook.track(
 		e.clear = if kind == "part" then clear * 0.5 else clear
 		if part.Transparency < e.clear then
 			part.Transparency = e.clear
-		end
-		-- A see-through slab casts no shadow. Its shadow falls on the plank
-		-- right under it, which shows through it, and the bench light's
-		-- shadow there shimmers as the camera moves (request: "slabs of
-		-- transparent materials sometimes flicker the bottom").
-		if kind == "slab" and not e.menu then
-			part.CastShadow = false
 		end
 	end
 

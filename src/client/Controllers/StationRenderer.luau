@@ -26,6 +26,7 @@ local PaintWait = require(Shared.Logic.PaintWait)
 local Bevel = require(Shared.Bevel)
 local BlockLooks = require(Shared.BlockLooks)
 local SlabSkin = require(Shared.SlabSkin)
+local MaterialLive = require(Shared.MaterialLive)
 local State = require(script.Parent.Parent.State)
 local HammerModel = require(script.Parent.Parent.HammerModel)
 local LiveLook = require(script.Parent.Parent.LiveLook)
@@ -1929,6 +1930,12 @@ local function frontSlab(core: BasePart): BasePart
 	return core
 end
 
+-- A slab of this material is see-through (Shared.MaterialLive).
+local function seeThrough(materialId: string): boolean
+	local live = MaterialLive.get(materialId)
+	return live ~= nil and (live.clear or 0) > 0
+end
+
 -- Seeds the detail by material, so a block always looks the same and the
 -- copy that drops in matches the real one it turns into.
 -- Keeps the close-up detail on your own bench's block and planks.
@@ -1951,6 +1958,22 @@ local function refreshDecor(view: View)
 		view.boardDecor = Surface.board(board, frontSlab(board), board.Color, 101)
 	elseif not mine and #view.boardDecor > 0 then
 		Surface.clear(view.boardDecor)
+	end
+	-- The plank's top detail (its nail holes, joints and seam) is drawn on a
+	-- SurfaceGui, and Roblox orders a SurfaceGui against a see-through part
+	-- as a whole, not pixel by pixel: under a see-through slab it flips
+	-- between showing through the slab and showing over it (request: "this
+	-- part flickers, below the material"). The slab covers nearly all of the
+	-- plank's top, so that detail goes while a see-through slab, or the
+	-- halves of one, is on the bench.
+	local top = view.boardDecor[1]
+	if top then
+		local oldOnBench = view.splitAt > 0 or #view.splits > 0
+		local hide = seeThrough(view.lastMaterial)
+			or (oldOnBench and seeThrough(view.splitMaterial))
+		if top.Enabled == hide then
+			top.Enabled = not hide
+		end
 	end
 	local base = view.base
 	if mine and base and #view.baseDecor == 0 then

@@ -4898,6 +4898,28 @@ only after 1 in 100,000"
 - *call*: three times as many nails per decade past 1 in 100,000. The
   curve is flat right up to the knee, with no gentle lead-in.
 
+### Fix: the plank's detail flickering under see-through slabs
+
+Request: "the flickering below transparent materials is still present, and
+it seems to affect the left side only of the base", then, with a
+screenshot of an ice slab: "this part flickers, below the material".
+
+- The screenshot shows what flickers: the plank's own top detail seen
+  through the slab. The rusty dots are its old nail holes, the slanted
+  light line a board joint, and the level line the seam's lit lip.
+  `Client.Surface.board` draws them on a SurfaceGui on the plank's top
+  face (on your own bench only). Roblox orders a SurfaceGui against a
+  see-through part as a whole, not pixel by pixel, so that detail flips
+  between showing through the slab and showing over it as the camera
+  moves. Most of it lies on the plank's left half, the side the bench's
+  key light shines on, hence "the left side only".
+- Fix: `StationRenderer` switches the plank's top SurfaceGui off while a
+  see-through slab, or the halves of one, is on the bench, and on again
+  otherwise. The slab covers nearly all of the plank's top, so little of
+  the detail is lost. The plank's front detail stays.
+- The earlier guess (see-through slabs casting no shadow) did not touch
+  this, so it is undone: see-through slabs cast shadows again.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5230,10 +5252,10 @@ only after 1 in 100,000"
   long a freshly picked material's hammer look takes to arrive, and whether
   warming it in the world is enough for the Hammer tab's ViewportFrame to
   draw it at once.
-- The see-through slab flicker fix (above) is untested in Studio, and its
-  cause is inferred rather than reproduced. If the foot of a see-through
-  slab still flickers, a short clip would show whether it is something
-  else.
+- The first see-through slab flicker fix (no shadow) missed the cause and
+  is undone. The second (the plank's top detail off under see-through
+  slabs) is untested in Studio. It is based on the user's screenshot,
+  which shows that detail through the slab.
 - The eased storm flashes are untested in Studio: the timings are by
   reasoning, not by eye in game.
 - The flatter luck curve is untested in play. The climb times above
