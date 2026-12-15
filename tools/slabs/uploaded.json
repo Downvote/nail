@@ -15824,12 +15824,12 @@
   "sha256": "e664d4084eccdc08ca619128a39ba1dfe3f526cfbcc3ab288be908fa8e56fb10"
  },
  "CubeThornwood_Normal": {
-  "assetId": "84728129947402",
+  "assetId": "140457833273990",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThornwood_Normal.png",
-  "sha256": "ed5dc306e36a1a1da7b93197001d6fbc7d9e81e427fa130048cc1282d64c0a63"
+  "sha256": "a520ab333555d13c3edeedbe52cd5cb6b7ef887e0824088571ab43eac6feb608"
  },
  "CubeThornwood_Roughness": {
   "assetId": "80931154456416",
@@ -15840,20 +15840,20 @@
   "sha256": "80b37e8c4122603b94f25b256f0917b201a7a53931eb9f6186aa7cf7f8fe9e8f"
  },
  "CubeThresholdstone_Color": {
-  "assetId": "91602458242877",
+  "assetId": "90940128374268",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThresholdstone_Color.png",
-  "sha256": "55619d65a1e435d3fd5909e6701e01634b8d1ed7c365fef9d7a94c84795e16a1"
+  "sha256": "531bbd47b8630ed042cb5cfae3e1606df181ba13ebaa62214263f33d6213cb6c"
  },
  "CubeThresholdstone_Normal": {
-  "assetId": "90296677001445",
+  "assetId": "112246208205845",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThresholdstone_Normal.png",
-  "sha256": "d8376554224d8329bb58de4f06e1fafe5823d3ed9581132bf748e0a48876d660"
+  "sha256": "39a2960b0bc42d5f57a8000d8aca446e910a7a426ded9788e7dc510407244544"
  },
  "CubeThresholdstone_Roughness": {
   "assetId": "114209764742538",
@@ -15864,52 +15864,52 @@
   "sha256": "315a3c9b8f3c784aa9c291276d07f49c28683448e9280118124c6331b24a3816"
  },
  "CubeThroneruby_Color": {
-  "assetId": "97931610440346",
+  "assetId": "132004547545552",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThroneruby_Color.png",
-  "sha256": "f8323ecc62f0f492206396c1ab5045d1fc96b76522a55458e68328eafc0edd42"
+  "sha256": "82946ac1443c066ab82ff44d1a9ab3f4236cef09eed278e1611d8bfa3b82367b"
  },
  "CubeThroneruby_Normal": {
-  "assetId": "73291211198610",
+  "assetId": "139551852563052",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThroneruby_Normal.png",
-  "sha256": "9ef30457b1c9aea933afa31781da3e8902d11a108765e88905110dda35516305"
+  "sha256": "6c934db6379f1b7783d53d9111b2cff8e9847ec2e7bec7b12fe2032227406080"
  },
  "CubeThroneruby_Roughness": {
-  "assetId": "107869880609251",
+  "assetId": "101029265244869",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThroneruby_Roughness.png",
-  "sha256": "a03374bff41ea9c4a4b9b301f3b593e103e86077e7d74c77983c05e143559911"
+  "sha256": "94211e7956ce1c0c53b50a62da20ad78d8be196832839ae24016cf7c1948937e"
  },
  "CubeThronestone_Color": {
-  "assetId": "107815764839138",
+  "assetId": "78537648679775",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThronestone_Color.png",
-  "sha256": "4f1200a44275a0df5b36f44df135e6e6128ba4d7f3882144a05192c3b2f371ae"
+  "sha256": "14e748b7dbfbe1ba36b9d7cf3d79f10f3db95e7c414fdfdf9650eede09f2da75"
  },
  "CubeThronestone_Normal": {
-  "assetId": "139016953981261",
+  "assetId": "118472556238188",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThronestone_Normal.png",
-  "sha256": "bf2b6fbafb819de58698fdf55bed40e0e23835ab18f9273e3ede77a78922708d"
+  "sha256": "2809fd3cf79033b0d3056627637a9bbd5b78dd4ba072cce177f17f0d7e94eb3e"
  },
  "CubeThronestone_Roughness": {
-  "assetId": "137887517762905",
+  "assetId": "82215120195419",
   "creator": {
    "userId": "1318912878"
   },
   "file": "CubeThronestone_Roughness.png",
-  "sha256": "42ded3094235dfb0f61e66c457f00611fc25cf5ad70bd9e98c535775a54cf1e9"
+  "sha256": "fc4f5b1e987da6f849d585be8c45c7c32f6e17e86f98aaaed8a77404703f1187"
  },
  "CubeThunderegg_Color": {
   "assetId": "107714480132452",
