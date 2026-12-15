@@ -422,6 +422,10 @@ end
 ---------------------------------------------------------------------------
 function PotionsPage.build(root: Frame)
 	local sheet = Kit.sheet(root, SHEET)
+	-- soft dark patches behind the lettering, as the references paint them
+	Kit.shade(sheet, SHEET, 24, 26, 660, 164, 0.7, 69) -- the title
+	Kit.shade(sheet, SHEET, 30, 146, 1650, 252, 0.6, 53) -- what's working
+	Kit.shade(sheet, SHEET, 24, 248, 1650, 900, 0.65, 110) -- what you hold
 	buildHeader(sheet)
 	buildHeld(sheet)
 	buildReveal(sheet)

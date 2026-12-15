@@ -4432,6 +4432,44 @@ Materials, Market and Potions.
   ScreenGuis in creation order instead of by DisplayOrder (so the dim
   covered the menus). Both are fixed.
 
+### Soft dark patches behind the menus' lettering
+
+> "Like the screenshot, make a dark blurred area behind text and important
+> areas"
+
+- *call*: no new picture came with this, so "the screenshot" is taken to
+  be the five menu references. They paint a soft dark smudge behind the
+  title, the stat rows, the ability text, the detail column and each
+  offer.
+- *call*: Roblox can blur only the whole screen (the menus' `MenuBlur`
+  already does), not one area. So these are soft-edged dark patches laid
+  over the already blurred scene, not a second blur.
+- `Kit.shade(parent, rect, x0, y0, x1, y1, strength?, feather?)`: an
+  `ImageLabel` with a new white image, `UiShade`, tinted #0B0503:
+  - `UiShade` (made by `make_textures.py`, uploaded, in `TextureIds`) is
+    a 256² disc whose alpha falls off softly from the middle to nothing
+    at the rim.
+  - It is drawn as a nine-slice (`SliceCenter` 127..129), so the middle
+    stays evenly dark and the edges fade over `feather` reference px,
+    whatever the patch's size, with no seam or corner of its own.
+  - `Forge.slice` keeps the feather in step with the screen size, as
+    strokes and corners already are.
+  - ZIndex 0, so it sits under everything else on the page.
+- Where they are, with how dark the middle is:
+  - every page's title, 70%;
+  - Materials: "N kinds", 65%; the detail column, 70%;
+  - Hammer: the stats under the slots, 65%; the hammer's name, stats and
+    ability, 70%;
+  - the picker: its side column, 70%;
+  - Potions: the active effects, 60%; the list you hold, 65%;
+  - Market: the views and the stock clock, 60%; each offer, 65%; behind
+    the whole Robux Shop, 60%.
+- *call*: the feather is half the patch's short side (at most 110
+  reference px), so short bands such as a title fade all the way across
+  their height and never read as a box.
+- The offline renderer now draws nine-slice images (CSS `border-image`)
+  for the previews.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -4721,3 +4759,7 @@ Materials, Market and Potions.
   slide's feel at 0.3 s, and the layout on a phone (the sidebar is wider
   now). The renders come from the offline renderer, which jumps tweens to
   their end.
+- The soft dark patches have not been seen in Studio. `UiShade` passed
+  Roblox's moderation shortly after upload. How dark the patches read
+  over the real blurred scene is untried; the renders come from the
+  offline renderer.

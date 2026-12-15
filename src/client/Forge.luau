@@ -1445,6 +1445,7 @@ local scaledCorners: { [UICorner]: number } = setmetatable({}, { __mode = "k" })
 local scaledRings: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
 local scaledShifts: { [GuiObject]: Vector2 } = setmetatable({}, { __mode = "k" }) :: any
 local scaledCaps: { [UITextSizeConstraint]: number } = setmetatable({}, { __mode = "k" }) :: any
+local scaledSlices: { [ImageLabel]: number } = setmetatable({}, { __mode = "k" }) :: any
 local scaledSizes: { [TextLabel]: { size: number, min: number } } = setmetatable(
 	{},
 	{ __mode = "k" }
@@ -1487,6 +1488,9 @@ function Forge.setScale(k: number)
 	for gui, shift in scaledShifts do
 		gui.Position = UDim2.fromOffset(shift.X * k, shift.Y * k)
 	end
+	for image, ratio in scaledSlices do
+		image.SliceScale = ratio * k
+	end
 	for cap, size in scaledCaps do
 		cap.MaxTextSize = math.max(1, math.floor(size * k))
 	end
@@ -1526,6 +1530,14 @@ function Forge.textSize(label: TextLabel, size: number, min: number?)
 			fitText(label)
 		end)
 	end
+end
+
+-- A nine-slice image whose corners are `corner` reference pixels on screen,
+-- following its size; `native` is the corner's size in the image's own
+-- pixels.
+function Forge.slice(image: ImageLabel, corner: number, native: number)
+	scaledSlices[image] = corner / native
+	image.SliceScale = corner / native * Forge.k
 end
 
 -- Sets a scaled stroke's thickness, in reference pixels.

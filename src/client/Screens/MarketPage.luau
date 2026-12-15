@@ -181,6 +181,7 @@ local function buildOffers(parent: Frame)
 		local body =
 			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Offer{slot}`, ZIndex = 3 })
 		local card: { [string]: any } = {}
+		Kit.shade(body, R, R.x0 - 4, R.y0 - 6, R.x1 + 10, R.y1 + 4, 0.65, 90)
 		card.glow = Kit.glow(body, R, sub(R, -14, 26, 176, 216), CREAM, 0.45, 3)
 		card.icon = Kit.potionIcon(body, R, sub(R, 14, 54, 148, 188), CREAM)
 		card.tag, card.tagWord = Kit.tierTag(body, R, sub(R, 172, 30, 322, 68))
@@ -289,6 +290,7 @@ local function pctText(p: number): string
 end
 
 local function buildRobux(parent: Frame)
+	Kit.shade(parent, SHEET, 30, 214, 1650, 900, 0.6, 110)
 	Kit.word(parent, SHEET, 64, 228, 600, 262, {
 		Text = "Starter Packs · one of each per player",
 		TextColor3 = MUTED,
@@ -478,6 +480,9 @@ end
 ---------------------------------------------------------------------------
 function MarketPage.build(root: Frame)
 	local sheet = Kit.sheet(root, SHEET)
+	-- soft dark patches behind the lettering, as the references paint them
+	Kit.shade(sheet, SHEET, 24, 26, 660, 164, 0.7, 69) -- the title
+	Kit.shade(sheet, SHEET, 30, 146, 1090, 228, 0.6, 41) -- the views and the stock clock
 	buildHeader(sheet)
 	refs.potionsView = UI.new("Frame", {
 		Name = "PotionsView",

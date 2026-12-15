@@ -17,6 +17,7 @@ local Effects = require(Shared.Logic.Effects)
 local Format = require(Shared.Logic.Format)
 local Materials = require(Shared.Logic.Materials)
 local Parts = require(Shared.Logic.Parts)
+local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local UI = require(Client.UI)
@@ -387,6 +388,42 @@ function Kit.raised(
 	local holder = Kit.box(parent, rect, at.x0, at.y0, at.x1, at.y1, { Name = name })
 	local body, rim = Kit.raise(holder, radius, look)
 	return holder, body, rim
+end
+
+-- A soft dark patch behind lettering and the parts that matter, as the
+-- references paint them: evenly dark in the middle, fading to nothing over
+-- `feather` reference px at its edges (a white nine-slice disc, tinted),
+-- so it has no edge or corner of its own. It sits under everything else
+-- in `parent` (ZIndex 0). `strength` is how dark its middle is (0..1).
+Kit.SHADE = Color3.fromHex("#0B0503")
+function Kit.shade(
+	parent: GuiObject,
+	rect: Rect,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	strength: number?,
+	feather: number?
+): ImageLabel
+	local shade = UI.new(
+		"ImageLabel",
+		Forge.box(rect, x0, y0, x1, y1, {
+			Name = "Shade",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Image = TextureIds.UiShade or "",
+			ImageColor3 = Kit.SHADE,
+			ImageTransparency = 1 - (strength or 0.5),
+			ScaleType = Enum.ScaleType.Slice,
+			-- selene: allow(undefined_variable) -- Roblox's Rect, missing from selene's std
+			SliceCenter = Rect.new(127, 127, 129, 129),
+			ZIndex = 0,
+			Parent = parent,
+		})
+	) :: ImageLabel
+	Forge.slice(shade, feather or 48, 128)
+	return shade
 end
 
 -- A soft round glow of `color` filling a reference box, `strength` (0..1)

@@ -2402,6 +2402,21 @@ def ui_banner_red(rng):
     return ui_banner(rng, C("b23d43"), C("cc5250"), C("8e2f39"), C("5e1d28"), C("d0605a"))
 
 
+@texture("UiShade", "ui", None, None, "Organic", "UI/Other: soft shade",
+         "White disc, 256x256, whose alpha falls off softly from the middle to nothing at "
+         "the edge. Used as a nine-slice (SliceCenter 127,127,129,129) and tinted dark: "
+         "the soft dark patch behind menu lettering. The corners are quarter discs and "
+         "the edges the same falloff, so it stretches to any box with no seam.",
+         size=(256, 256))
+def ui_shade(rng):
+    x, y = coords(256, 256)
+    t = np.clip(np.sqrt((x - 128) ** 2 + (y - 128) ** 2) / 127.0, 0, 1)
+    # a soft, roughly Gaussian shoulder that reaches exactly zero at the rim
+    a = np.exp(-2.6 * t * t) * (1 - t ** 4)
+    a = a / a.max()
+    return _grey(np.ones((256, 256), F32)), a.astype(F32)
+
+
 def ui_frame_base(r=22):
     x, y = coords()
     sdf = rounded_rect_sdf(x, y, 4, 4, N - 4, N - 4, r)

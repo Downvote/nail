@@ -176,6 +176,9 @@ function Picker.build(
 
 	local sheet = Kit.sheet(root, POP)
 	sheet.ZIndex = 2
+	-- soft dark patches behind the lettering, as the references paint them
+	Kit.shade(sheet, POP, 6, 18, 1070, 144, 0.7, 63) -- the title
+	Kit.shade(sheet, POP, 1090, 126, 1590, 744, 0.7, 110) -- the material's side column
 	-- the slot's icon and the title, where the page has its own
 	refs.icon = Kit.icon("hammer", sheet, POP, 41, 40, 112, 111)
 	refs.title = Forge.display(

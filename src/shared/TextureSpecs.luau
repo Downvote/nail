@@ -70,8 +70,14 @@ TextureSpecs.SPRITES = {
 
 -- Art for the interface: nine-slice panels and banners, and the menus' icon
 -- atlas (tools/icons).
-TextureSpecs.UI =
-	{ "UiBannerCream", "UiBannerRed", "UiPanelStone", "UiPanelWood", "IconAtlas" } :: { string }
+TextureSpecs.UI = {
+	"UiBannerCream",
+	"UiBannerRed",
+	"UiPanelStone",
+	"UiPanelWood",
+	"UiShade",
+	"IconAtlas",
+} :: { string }
 
 -- Wide paintings shown whole on a SurfaceGui (the view over the courtyard wall).
 TextureSpecs.BACKDROPS = { "Backdrop" } :: { string }

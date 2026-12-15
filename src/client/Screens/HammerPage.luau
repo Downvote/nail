@@ -245,6 +245,10 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	root = page
 	onChange = changed
 	local sheet = Kit.sheet(page, SHEET)
+	-- soft dark patches behind the lettering, as the references paint them
+	Kit.shade(sheet, SHEET, 166, 146, 940, 286, 0.7, 70) -- the title
+	Kit.shade(sheet, SHEET, 190, 548, 996, 632, 0.65, 42) -- the stats under the slots
+	Kit.shade(sheet, SHEET, 1100, 160, 1656, 744, 0.7, 110) -- the hammer's name, stats, ability
 	-- the hammer icon, then the title
 	Kit.icon("hammer", sheet, SHEET, 206, 172, 272, 238)
 	Forge.display(

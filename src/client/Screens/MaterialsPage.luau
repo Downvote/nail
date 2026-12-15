@@ -519,6 +519,10 @@ end
 function MaterialsPage.build(root: Frame, changed: () -> ())
 	onChange = changed
 	local sheet = Kit.sheet(root, SHEET)
+	-- soft dark patches behind the lettering, as the references paint them
+	Kit.shade(sheet, SHEET, 24, 26, 660, 164, 0.7, 69) -- the title
+	Kit.shade(sheet, SHEET, 700, 146, 1036, 226, 0.65, 40) -- "N kinds"
+	Kit.shade(sheet, SHEET, 1006, 196, 1656, 884, 0.7, 110) -- the detail column
 	buildHeader(sheet)
 	buildFilters(sheet)
 	grid = Kit.grid(sheet, SHEET, rect(60, 226, 1012, 882), {
