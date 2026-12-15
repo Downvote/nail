@@ -28,6 +28,7 @@ local BlockLooks = require(Shared.BlockLooks)
 local SlabSkin = require(Shared.SlabSkin)
 local State = require(script.Parent.Parent.State)
 local HammerModel = require(script.Parent.Parent.HammerModel)
+local LiveLook = require(script.Parent.Parent.LiveLook)
 local Surface = require(script.Parent.Parent.Surface)
 local MaterialAura = require(script.Parent.Parent.MaterialAura)
 local RunController = require(script.Parent.RunController)
@@ -2022,6 +2023,7 @@ local function setBlockShown(view: View, shown: boolean)
 		for _, piece in block:GetDescendants() do
 			if piece:IsA("BasePart") then
 				piece.LocalTransparencyModifier = modifier
+				LiveLook.hide(piece, modifier)
 				if piece.Name == "Trim" then
 					piece.CanCollide = shown
 				end
@@ -2240,7 +2242,9 @@ local function animateSplit(view: View, now: number)
 			if fade > 0 then
 				for _, half in split.halves do
 					for _, part in half.box.parts do
-						part.Transparency = fade
+						-- from a see-through material's own clearness up
+						local base = LiveLook.floor(part)
+						part.Transparency = base + (1 - base) * fade
 					end
 				end
 			end

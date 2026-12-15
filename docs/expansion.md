@@ -4333,6 +4333,21 @@ Remake changes:
     directly; in the world `BenchTone` drifts it on top of its dimming.
 - `make_textures.py` paints the three overlays (512², white with alpha,
   wrapping); they are uploaded and listed in `TextureIds`.
+- A review of the client code (read only; the game can't be run here)
+  found no leaks, and these were changed after it:
+  - The halves of a see-through slab faded from fully solid. They now fade
+    from the material's own clearness (`LiveLook.floor`).
+  - *call*: to keep the 20-a-second loop cheap, a look rests (drawn
+    unseen once, then left alone) while its part is hidden, more than 90
+    studs from the camera, or in a menu that is off screen. Hammer faces
+    narrower than a quarter stud get no overlay, and the drifting colours
+    are read once.
+  - The overlay's place comes from the clock, so the block that takes
+    over after a break carries on where the last one was.
+  - Hiding the block or the carried hammer hides its overlays and light
+    at once (`LiveLook.hide`), not a tick later.
+  - The glow film is checked once for whether the engine lets its colour
+    drift, and the shell copy drops the part's tags.
 - Preview: `liveclip.py` (scratch) composites the looks on the menu cubes
   frame by frame from the tints and levels `MaterialLive` itself gives
   (dumped through Lune). It leaves out the lights and anything Roblox's

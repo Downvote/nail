@@ -767,13 +767,33 @@ end
 -- time `t` (seconds): its tints in turn, eased from one to the next, each
 -- brought up to full brightness so only the hue changes, `depth` of the way
 -- from white.
+-- each shift's colours as numbers, read once (tint runs 20 times a second)
+local parsed: { [Shift]: { number } } = {}
+
+local function rgbOf(shift: Shift): { number }
+	local rgb = parsed[shift]
+	if not rgb then
+		rgb = {}
+		for _, hex in shift.colors do
+			local r, g, b = hexRgb(hex)
+			table.insert(rgb, r)
+			table.insert(rgb, g)
+			table.insert(rgb, b)
+		end
+		parsed[shift] = rgb
+	end
+	return rgb
+end
+
 function MaterialLive.tint(shift: Shift, t: number, phase: number): (number, number, number)
 	local count = #shift.colors
 	local p = ((t / shift.period + phase) % 1) * count
 	local i = math.floor(p)
 	local f = smooth(p - i)
-	local r1, g1, b1 = hexRgb(shift.colors[i + 1])
-	local r2, g2, b2 = hexRgb(shift.colors[(i + 1) % count + 1])
+	local rgb = rgbOf(shift)
+	local a, z = i * 3, ((i + 1) % count) * 3
+	local r1, g1, b1 = rgb[a + 1], rgb[a + 2], rgb[a + 3]
+	local r2, g2, b2 = rgb[z + 1], rgb[z + 2], rgb[z + 3]
 	local r, g, b = r1 + (r2 - r1) * f, g1 + (g2 - g1) * f, b1 + (b2 - b1) * f
 	local top = math.max(r, g, b, 1e-6)
 	r, g, b = r / top, g / top, b / top

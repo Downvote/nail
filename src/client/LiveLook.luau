@@ -16,6 +16,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local MaterialLive = require(Shared.MaterialLive)
@@ -38,6 +39,10 @@ local SHELL_MAX = 0.16
 local LIGHT_MAX = 1.1
 -- how often the looks move (per second)
 local RATE = 20
+-- a part in the world further than this from the camera (studs) rests
+local NEAR = 90
+-- a hammer part's face narrower than this (studs) gets no overlay
+local MIN_FACE = 0.25
 
 local SLAB_FACES = {
 	Enum.NormalId.Top,
@@ -59,11 +64,11 @@ type Entry = {
 	textures: { Texture },
 	studs: number, -- the overlay's tile, studs
 	speed: number, -- and how fast it slides, studs per second
-	u: number, -- how far it has slid across, within a tile
-	v: number,
 	clear: number, -- the least Transparency it keeps (0: opaque)
 	look: SurfaceAppearance?, -- drifting colour (menus only)
 	tint: Color3, -- a mutation's tint under it
+	gui: GuiObject?, -- the menu's ViewportFrame
+	resting: boolean, -- last drawn unseen: nothing to write until it shows
 }
 
 local entries: { [BasePart]: Entry } = {}
@@ -93,6 +98,9 @@ function LiveLook.shell(part: BasePart, materialId: string): BasePart?
 	for name in shell:GetAttributes() do
 		shell:SetAttribute(name, nil)
 	end
+	for _, tag in shell:GetTags() do
+		shell:RemoveTag(tag)
+	end
 	shell.Name = LiveLook.SHELL
 	shell.Material = Enum.Material.Neon
 	shell.Color = Color3.fromHex(glow.color)
@@ -117,15 +125,61 @@ local function child(part: BasePart, name: string, class: string): Instance?
 	return if found and found:IsA(class) then found else nil
 end
 
-local function stepAll(dt: number)
+-- whether a menu's preview is on screen (each ancestor shown, its
+-- ScreenGui on); worked out once a step for each preview
+local shownNow: { [GuiObject]: boolean } = {}
+
+local function onScreen(gui: GuiObject): boolean
+	local known = shownNow[gui]
+	if known ~= nil then
+		return known
+	end
+	local shown = true
+	local at: Instance? = gui
+	while at do
+		if at:IsA("GuiObject") then
+			if not at.Visible then
+				shown = false
+				break
+			end
+		elseif at:IsA("LayerCollector") then
+			shown = at.Enabled
+			break
+		end
+		at = at.Parent
+	end
+	shownNow[gui] = shown
+	return shown
+end
+
+-- draws an entry unseen: no glow, no light, no overlay
+local function rest(e: Entry)
+	if e.shell then
+		e.shell.Transparency = 1
+	end
+	if e.light then
+		e.light.Enabled = false
+	end
+	for _, texture in e.textures do
+		texture.Transparency = 1
+	end
+	e.resting = true
+end
+
+local function stepAll()
 	local t = os.clock()
-	for part, e in entries do
+	local camera = Workspace.CurrentCamera
+	local eye = if camera then camera.CFrame.Position else nil
+	table.clear(shownNow)
+	-- what is gone first, so nothing below can keep it
+	for part in entries do
 		if not part.Parent then
 			entries[part] = nil
-			continue
 		end
+	end
+	for part, e in entries do
 		-- see-through: what shows it sets its Transparency to 0 again, what
-		-- fades it out takes it on up from there
+		-- fades it out takes it on up from there (LiveLook.floor)
 		local floor = e.clear
 		local tr = part.Transparency
 		if tr < floor then
@@ -135,9 +189,19 @@ local function stepAll(dt: number)
 		local fade = math.clamp((tr - floor) / (1 - floor), 0, 1)
 		local hide = part.LocalTransparencyModifier
 		local seen = (1 - hide) * (1 - fade)
-		if seen < 0.01 then
+		local away = if e.menu
+			then e.gui ~= nil and not onScreen(e.gui :: GuiObject)
+			else eye ~= nil and (part.Position - eye).Magnitude > NEAR
+		if seen < 0.01 or away then
 			seen = 0
 		end
+		if seen == 0 then
+			if not e.resting then
+				rest(e)
+			end
+			continue
+		end
+		e.resting = false
 		local live = e.live
 		local glow = live.glow
 		if glow then
@@ -153,14 +217,16 @@ local function stepAll(dt: number)
 			local light = e.light
 			if light then
 				light.Brightness = LIGHT_MAX * k * seen
-				light.Enabled = seen > 0
+				light.Enabled = true
 			end
 		end
 		local flow = live.flow
 		if flow and #e.textures > 0 then
-			e.u = (e.u + math.cos(flow.angle) * e.speed * dt) % e.studs
-			e.v = (e.v + math.sin(flow.angle) * e.speed * dt) % e.studs
-			local u, v = e.u, e.v
+			-- from the clock, so the block that takes over from another of
+			-- the same material carries on where it was
+			local run, studs = e.speed * t, e.studs
+			local u = (math.cos(flow.angle) * run + e.phase * studs) % studs
+			local v = (math.sin(flow.angle) * run + e.phase * 0.61 * studs) % studs
 			local swell = 0.75 + 0.25 * math.sin(t * 0.45 + e.phase * 2 * math.pi)
 			local clear = 1 - flow.opacity * swell * seen * (if e.kind == "part" then 0.7 else 1)
 			for _, texture in e.textures do
@@ -189,17 +255,23 @@ local function ensureLoop()
 		if acc < 1 / RATE then
 			return
 		end
-		local step = math.min(acc, 0.25)
 		acc = 0
-		stepAll(step)
+		stepAll()
 	end)
 end
 
 -- Brings `part` (made of `materialId`) to life, once; a material that
 -- stays as painted is left alone. Safe to call again for the same part.
 -- `menu`: it is in a ViewportFrame (no light reaches there; its colour
--- drifts here, not in Client.Controllers.BenchTone).
-function LiveLook.track(part: BasePart, materialId: string, kind: Kind, menu: boolean?)
+-- drifts here, not in Client.Controllers.BenchTone). `gui`: the menu's
+-- ViewportFrame, so the look rests while it is off screen.
+function LiveLook.track(
+	part: BasePart,
+	materialId: string,
+	kind: Kind,
+	menu: boolean?,
+	gui: GuiObject?
+)
 	if entries[part] or part.Name == LiveLook.SHELL then
 		return
 	end
@@ -219,11 +291,11 @@ function LiveLook.track(part: BasePart, materialId: string, kind: Kind, menu: bo
 		textures = {},
 		studs = 1,
 		speed = 0,
-		u = 0,
-		v = 0,
 		clear = 0,
 		look = nil,
 		tint = Color3.new(1, 1, 1),
+		gui = gui,
+		resting = false,
 	}
 
 	local glow = live.glow
@@ -276,6 +348,17 @@ function LiveLook.track(part: BasePart, materialId: string, kind: Kind, menu: bo
 		e.speed = flow.speed * e.studs / flow.studs
 		local faces = if kind == "slab" then SLAB_FACES else ALL_FACES
 		for _, face in faces do
+			-- a hammer's thin pieces have faces too narrow to show one
+			local across = if face == Enum.NormalId.Top or face == Enum.NormalId.Bottom
+				then math.min(size.X, size.Z)
+				elseif face == Enum.NormalId.Left or face == Enum.NormalId.Right then math.min(
+					size.Z,
+					size.Y
+				)
+				else math.min(size.X, size.Y)
+			if kind == "part" and across < MIN_FACE then
+				continue
+			end
 			local name = `{FLOW}{face.Name}`
 			local texture = child(part, name, "Texture") :: Texture?
 			if not texture then
@@ -304,7 +387,13 @@ function LiveLook.track(part: BasePart, materialId: string, kind: Kind, menu: bo
 	end
 
 	if menu and live.shift then
-		e.look = part:FindFirstChildOfClass("SurfaceAppearance")
+		local look = part:FindFirstChildOfClass("SurfaceAppearance")
+		-- its Color is new in the engine: drift it only where it can be set
+		if look and pcall(function()
+			look.Color = look.Color
+		end) then
+			e.look = look
+		end
 		local tint = part:GetAttribute("ToneTint")
 		if typeof(tint) == "Color3" then
 			e.tint = tint
@@ -332,12 +421,35 @@ end
 -- Every slab, cube and hammer part in a menu preview under `root` (a
 -- ViewportFrame) comes alive.
 function LiveLook.scan(root: Instance)
+	local gui = if root:IsA("GuiObject") then root else root:FindFirstAncestorWhichIsA("GuiObject")
 	for _, inst in root:GetDescendants() do
 		if inst:IsA("BasePart") and inst.Name ~= LiveLook.SHELL then
 			local id, kind = LiveLook.materialOf(inst)
 			if id then
-				LiveLook.track(inst, id, kind, true)
+				LiveLook.track(inst, id, kind, true, gui)
 			end
+		end
+	end
+end
+
+-- The least Transparency `part` keeps for its material (0 for an opaque
+-- one). What fades a part out goes from there: floor + (1 - floor) * fade.
+function LiveLook.floor(part: BasePart): number
+	local e = entries[part]
+	return if e then e.clear else 0
+end
+
+-- Hides or shows a part's overlays and light at once, with the part
+-- (LocalTransparencyModifier reaches neither); the glow film is a part,
+-- hidden with the rest by whoever hides them.
+function LiveLook.hide(part: BasePart, modifier: number)
+	for _, item in part:GetChildren() do
+		if item:IsA("Decal") then
+			if string.sub(item.Name, 1, #FLOW) == FLOW then
+				item.LocalTransparencyModifier = modifier
+			end
+		elseif item:IsA("PointLight") and item.Name == LIGHT and modifier >= 1 then
+			item.Enabled = false
 		end
 	end
 end

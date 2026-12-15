@@ -22,6 +22,7 @@ local Client = script.Parent.Parent
 local State = require(Client.State)
 local Actions = require(Client.Actions)
 local HammerModel = require(Client.HammerModel)
+local LiveLook = require(Client.LiveLook)
 
 local Plaza = {}
 
@@ -344,8 +345,10 @@ local function setHidden(c: Carried, hidden: boolean)
 		return
 	end
 	c.hidden = hidden
+	local modifier = if hidden then 1 else 0
 	for _, part in c.built.parts do
-		part.LocalTransparencyModifier = if hidden then 1 else 0
+		part.LocalTransparencyModifier = modifier
+		LiveLook.hide(part, modifier)
 	end
 end
 
