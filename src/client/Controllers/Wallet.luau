@@ -9,7 +9,8 @@
 --     when its time is up, or when the server says the nail is back;
 --   * when AUTO is pressed before joining the group (Config.GROUP_ID), a
 --     card asking to join it, with Roblox's own join prompt behind it.
--- Shown with the bench screen (the Work tab, at the bench).
+-- Shown with the bench screen (the Work tab, at the bench); on the other
+-- tabs only the coins show, at the top right, as the references have them.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -42,6 +43,7 @@ local PILL_RIM = Color3.fromHex("#D9A645")
 local GLASS = Color3.fromHex("#F4E9F0")
 
 local gui: ScreenGui
+local bench: Frame -- what shows only at the bench: the chips and the cards
 local coinsPill: Frame
 local coinsValue: TextLabel
 local chipRow: Frame
@@ -99,7 +101,7 @@ local function buildCoins()
 		Name = "Potions",
 		AnchorPoint = Vector2.new(0, 1),
 		BackgroundTransparency = 1,
-		Parent = gui,
+		Parent = bench,
 	}, {
 		UI.new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -111,13 +113,20 @@ local function buildCoins()
 end
 
 -- Sizes and places the pills and the chips from the screen's size, as the
--- luck pill is sized.
+-- luck pill is sized: the coins right of the luck pill at the bench, at
+-- the top right on the other tabs.
 local function place()
 	local size = gui.AbsoluteSize
 	local width = math.min(size.X * PILL_SHARE, PILL_MAX)
 	local height = width / PILL_ASPECT
 	coinsPill.Size = UDim2.fromOffset(width, height)
-	coinsPill.Position = UDim2.new(0, MARGIN + width + 10, BOTTOM, 0)
+	if State.tab == "work" then
+		coinsPill.AnchorPoint = Vector2.new(0, 1)
+		coinsPill.Position = UDim2.new(0, MARGIN + width + 10, BOTTOM, 0)
+	else
+		coinsPill.AnchorPoint = Vector2.new(1, 0)
+		coinsPill.Position = UDim2.new(1, -MARGIN - 6, 0, MARGIN)
+	end
 	chipRow.Size = UDim2.fromOffset(size.X * 0.4, height * 1.45)
 	chipRow.Position = UDim2.new(0, MARGIN, BOTTOM, -height - 10)
 	for _, chip in chips do
@@ -191,7 +200,7 @@ local function card(name: string, scaleX: number, aspect: number, maxX: number):
 		SizeConstraint = Enum.SizeConstraint.RelativeXX,
 		Visible = false,
 		ZIndex = 5,
-		Parent = gui,
+		Parent = bench,
 	}, 22)
 	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = frame })
 	UI.new("UISizeConstraint", { MaxSize = Vector2.new(maxX, maxX / aspect), Parent = frame })
@@ -350,7 +359,9 @@ local function showRetry(materialId: string, untilTime: number)
 end
 
 local function layout()
-	gui.Enabled = State.tab == "work" and not State.outside
+	gui.Enabled = not State.outside
+	bench.Visible = State.tab == "work"
+	place()
 end
 
 local function onFrame()
@@ -431,6 +442,12 @@ end
 ---------------------------------------------------------------------------
 function Wallet.init()
 	gui = UI.screen("Wallet", 6)
+	bench = UI.new("Frame", {
+		Name = "Bench",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	}) :: Frame
 	buildCoins()
 	buildRetry()
 	buildGroup()

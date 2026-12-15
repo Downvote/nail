@@ -60,6 +60,7 @@ local selected: string? = nil
 local refs: { [string]: any } = {}
 local pills: { [Filter]: { button: TextButton, glyph: Frame? } } = {}
 local grid: Kit.Grid
+local filterSlider: Forge.Slider
 local onChange: () -> () = function() end
 
 ---------------------------------------------------------------------------
@@ -105,40 +106,31 @@ local function buildHeader(sheet: Frame)
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
-	Kit.line(sheet, SHEET, 785, 92, 1345, 94)
+	Kit.rule(sheet, SHEET, 60, 560, 140)
 
-	-- how many kinds: a dark pill with a peach rim
-	local kinds = Forge.inset(
-		Forge.box(SHEET, 1378, 64, 1598, 126, {
-			Name = "Kinds",
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 3,
-			Parent = sheet,
-		}),
-		Color3.new(1, 1, 1),
-		Color3.fromHex("#8F5E50"),
-		31,
-		2
-	)
-	UI.new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromHex("#33201B"), Color3.fromHex("#2A1714")),
-		Rotation = 90,
-		Parent = kinds,
-	})
-	local kindsRect = rect(1378, 64, 1598, 126)
-	Kit.icon("layers", kinds, kindsRect, 1404, 74, 1448, 118)
-	refs.kinds = Kit.word(kinds, kindsRect, 1458, 76, 1580, 114, {
-		Name = "Count",
+	-- how many kinds you have, quietly beside the filters
+	Kit.icon("layers", sheet, SHEET, 726, 168, 762, 204, PEACH)
+	refs.kinds = Kit.word(sheet, SHEET, 774, 170, 1004, 202, {
+		Name = "Kinds",
 		Text = "",
+		TextColor3 = PEACH,
 		ZIndex = 4,
-	}, 1.6)
+	}, 1.4)
 end
 
+-- The yellow slides to the picked filter (easing in and out); its word
+-- goes dark as it arrives, the others' cream at once.
 local function styleFilters()
 	for _, spec in FILTERS do
-		local pill = pills[spec.id]
-		Kit.restyle(pill.button, pill.glyph, if spec.id == filter then "yolk" else "chip")
+		if spec.id ~= filter then
+			local pill = pills[spec.id]
+			Kit.restyle(pill.button, pill.glyph, "chip")
+		end
 	end
+	local picked = pills[filter]
+	filterSlider.select(picked.button, false, function()
+		Kit.restyle(picked.button, picked.glyph, "yolk")
+	end)
 end
 
 local function buildFilters(sheet: Frame)
@@ -160,11 +152,16 @@ local function buildFilters(sheet: Frame)
 		end
 		pills[spec.id] = { button = button, glyph = glyph }
 	end
+	local ordered = {}
+	for _, spec in FILTERS do
+		table.insert(ordered, pills[spec.id].button :: GuiObject)
+	end
+	filterSlider = Forge.slider(ordered, "chip", "yolk", 27)
 	styleFilters()
-	Kit.line(sheet, SHEET, 711, 164, 713, 206)
 
-	-- search: a darker box with a peach rim, the magnifier and a placeholder
-	local searchRect = rect(729, 157, 988, 213)
+	-- search, over the picked material: a darker box with a gold rim, the
+	-- magnifier and a placeholder
+	local searchRect = rect(1050, 157, 1606, 213)
 	local search = Forge.inset(
 		Forge.box(SHEET, searchRect.x0, searchRect.y0, searchRect.x1, searchRect.y1, {
 			Name = "Search",
@@ -173,14 +170,15 @@ local function buildFilters(sheet: Frame)
 			Parent = sheet,
 		}),
 		Color3.fromHex("#2B1714"),
-		Color3.fromHex("#82564A"),
+		Kit.RULE,
 		28,
 		2
 	)
-	Kit.icon("search", search, searchRect, 748, 169, 782, 203, Color3.fromHex("#EBD6CA"))
+	search.BackgroundTransparency = 0.25
+	Kit.icon("search", search, searchRect, 1072, 169, 1106, 203, Color3.fromHex("#EBD6CA"))
 	local box = UI.new(
 		"TextBox",
-		Forge.box(searchRect, 794, 168, 972, 202, {
+		Forge.box(searchRect, 1120, 168, 1590, 202, {
 			Name = "Query",
 			BackgroundTransparency = 1,
 			ClearTextOnFocus = false,
@@ -205,8 +203,6 @@ local function buildFilters(sheet: Frame)
 		end
 	end)
 	refs.search = box
-	-- between the list and the picked material
-	Kit.line(sheet, SHEET, 1016, 160, 1019, 866)
 end
 
 ---------------------------------------------------------------------------
@@ -309,24 +305,26 @@ end
 ---------------------------------------------------------------------------
 -- The picked material
 ---------------------------------------------------------------------------
-local DETAIL = rect(1036, 153, 1620, 880)
-local OTHER_ROWS = { 655, 752 }
+local DETAIL = rect(1036, 222, 1620, 880)
+local OTHER_ROWS = { 662, 754 }
 
+-- The picked material, standing on the scene as the reference's does: no
+-- panel round it, gold rules between its parts.
 local function buildDetail(sheet: Frame)
-	local _, panel = Kit.raised(sheet, SHEET, DETAIL, 34, "Detail", Kit.PANEL)
 	local R = DETAIL
+	local panel = Kit.box(sheet, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = "Detail", ZIndex = 2 })
 	refs.detail = panel
 	-- the slab in a soft round glow of its rarity's colour, as a picked
 	-- card's (the glow wraps the slab as the card's wraps its slab)
-	refs.slabGlow = Kit.glow(panel, R, rect(1034, 156, 1292, 384), CREAM, 0.5, 3)
-	refs.slab = Kit.box(panel, R, 1052, 186, 1274, 354, { Name = "Slab", ZIndex = 5 })
+	refs.slabGlow = Kit.glow(panel, R, rect(1034, 212, 1292, 420), CREAM, 0.5, 3)
+	refs.slab = Kit.box(panel, R, 1052, 238, 1274, 394, { Name = "Slab", ZIndex = 5 })
 
-	refs.name = Kit.word(panel, R, 1283, 176, 1608, 232, {
+	refs.name = Kit.word(panel, R, 1283, 236, 1608, 290, {
 		Name = "Name",
 		Text = "",
 		ZIndex = 5,
 	}, 2.2)
-	refs.rarity = Kit.word(panel, R, 1284, 234, 1604, 268, {
+	refs.rarity = Kit.word(panel, R, 1284, 292, 1604, 324, {
 		Name = "Rarity",
 		Text = "",
 		ZIndex = 5,
@@ -335,50 +333,59 @@ local function buildDetail(sheet: Frame)
 	refs.slotTag, refs.slotIcon, refs.slotWord = Kit.tag(
 		panel,
 		R,
-		rect(1283, 282, 1437, 332),
+		rect(1283, 336, 1437, 386),
 		Color3.fromHex("#5A3550"),
 		Color3.fromHex("#7A4F70"),
 		25,
 		"partSocket",
-		rect(1300, 290, 1338, 324),
-		rect(1346, 290, 1426, 324)
+		rect(1300, 344, 1338, 378),
+		rect(1346, 344, 1426, 378)
 	)
 	refs.specialtyTag, refs.specialtyIcon, refs.specialtyWord = Kit.tag(
 		panel,
 		R,
-		rect(1447, 282, 1597, 332),
+		rect(1447, 336, 1597, 386),
 		Color3.fromHex("#4C2D28"),
-		Color3.fromHex("#704A42"),
+		Kit.RULE,
 		25,
 		"spark4",
-		rect(1462, 290, 1498, 324),
-		rect(1506, 290, 1588, 324)
+		rect(1462, 344, 1498, 378),
+		rect(1506, 344, 1588, 378)
 	)
+	Kit.rule(panel, R, 1050, 1606, 410)
 
 	-- its main stat
-	local statRect = rect(1060, 366, 1597, 437)
-	local stat = Kit.well(panel, R, statRect, 22, "Stat")
+	local statRect = rect(1050, 420, 1606, 476)
+	local stat = Kit.box(panel, R, statRect.x0, statRect.y0, statRect.x1, statRect.y1, {
+		Name = "Stat",
+		ZIndex = 3,
+	})
 	refs.statBox = stat
-	refs.statIcon = Kit.icon("clover", stat, statRect, 1094, 379, 1140, 425)
-	refs.statName = Kit.word(stat, statRect, 1166, 382, 1360, 421, { Text = "", ZIndex = 4 }, 2)
-	refs.statValue = Kit.word(stat, statRect, 1380, 380, 1574, 423, {
+	refs.statIcon = Kit.icon("clover", stat, statRect, 1074, 425, 1120, 471)
+	refs.statName = Kit.word(stat, statRect, 1144, 428, 1360, 467, { Text = "", ZIndex = 4 }, 2)
+	refs.statValue = Kit.word(stat, statRect, 1380, 426, 1594, 469, {
 		Text = "",
 		TextColor3 = GOLD,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 4,
 	}, 2)
+	Kit.rule(panel, R, 1050, 1606, 488)
 
 	-- its ability, and what it does
-	local abilityRect = rect(1060, 455, 1597, 595)
-	local abilityHolder, ability = Kit.raised(panel, R, abilityRect, 26, "Ability")
-	refs.abilityBox = abilityHolder
-	Kit.icon("spark4", ability, abilityRect, 1087, 471, 1129, 513, Forge.ICON_GOLD)
-	refs.abilityName = Kit.word(ability, abilityRect, 1145, 474, 1580, 509, {
+	local abilityRect = rect(1050, 498, 1606, 602)
+	local ability =
+		Kit.box(panel, R, abilityRect.x0, abilityRect.y0, abilityRect.x1, abilityRect.y1, {
+			Name = "Ability",
+			ZIndex = 3,
+		})
+	refs.abilityBox = ability
+	Kit.icon("spark4", ability, abilityRect, 1072, 506, 1114, 548, Forge.ICON_GOLD)
+	refs.abilityName = Kit.word(ability, abilityRect, 1130, 509, 1600, 544, {
 		Text = "",
 		TextColor3 = GOLD,
 		ZIndex = 4,
 	}, 1.8)
-	refs.abilityText = Kit.word(ability, abilityRect, 1145, 515, 1572, 582, {
+	refs.abilityText = Kit.word(ability, abilityRect, 1130, 549, 1600, 600, {
 		Name = "Does",
 		Text = "",
 		TextColor3 = PEACH,
@@ -386,40 +393,44 @@ local function buildDetail(sheet: Frame)
 		TextYAlignment = Enum.TextYAlignment.Top,
 		FontFace = Forge.Fonts.soft,
 		ZIndex = 4,
-	}, 0)
+	}, 1)
 	Forge.textSize(refs.abilityText, 25)
+	Kit.rule(panel, R, 1050, 1606, 614)
 
 	-- what it gives in its other two slots
-	Kit.word(panel, R, 1068, 615, 1300, 645, {
+	Kit.word(panel, R, 1060, 624, 1400, 654, {
 		Name = "OtherCaption",
 		Text = "In Other Slots",
 		TextColor3 = MUTED,
 		ZIndex = 4,
-	}, 0)
-	Kit.line(panel, R, 1290, 629, 1590, 631)
+	}, 1.2)
 	refs.others = {}
 	for i, y0 in OTHER_ROWS do
-		local rowRect = rect(1060, y0, 1597, y0 + 82)
-		local rowHolder, row = Kit.raised(panel, R, rowRect, 22, `Other{i}`)
+		local rowRect = rect(1050, y0, 1606, y0 + 82)
+		local row = Kit.box(panel, R, rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y1, {
+			Name = `Other{i}`,
+			ZIndex = 3,
+		})
+		Kit.rule(row, rowRect, 1050, 1606, y0 + 87)
 		refs.others[i] = {
-			holder = rowHolder,
-			icon = Kit.icon("hammer", row, rowRect, 1086, y0 + 18, 1134, y0 + 66),
+			holder = row,
+			icon = Kit.icon("hammer", row, rowRect, 1072, y0 + 18, 1120, y0 + 66),
 			title = Kit.word(
 				row,
 				rowRect,
-				1158,
+				1140,
 				y0 + 11,
-				1580,
+				1600,
 				y0 + 43,
 				{ Text = "", ZIndex = 4 },
 				1.8
 			),
-			text = Kit.word(row, rowRect, 1158, y0 + 46, 1580, y0 + 72, {
+			text = Kit.word(row, rowRect, 1140, y0 + 46, 1600, y0 + 72, {
 				Text = "",
 				TextColor3 = PEACH,
 				FontFace = Forge.Fonts.soft,
 				ZIndex = 4,
-			}, 0),
+			}, 1),
 		}
 	end
 	refs.empty = Kit.word(panel, R, 1070, 420, 1586, 520, {
@@ -507,7 +518,7 @@ end
 ---------------------------------------------------------------------------
 function MaterialsPage.build(root: Frame, changed: () -> ())
 	onChange = changed
-	local sheet = Kit.sheet(root, SHEET, "materials")
+	local sheet = Kit.sheet(root, SHEET)
 	buildHeader(sheet)
 	buildFilters(sheet)
 	grid = Kit.grid(sheet, SHEET, rect(60, 226, 1012, 882), {

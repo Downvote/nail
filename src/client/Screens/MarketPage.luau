@@ -1,23 +1,23 @@
 --!strict
--- The Market page, on the Materials page's sheet. Two views, by the pills
--- under the title:
---   Potions: the market's six offers (Logic/Market: the same in every
---   server, new stock every Config.MARKET.rotation seconds, with a clock to
---   the next), each with its tier, what it does, how many are left to you
---   and its price in coins; on the right the potions and packs you hold,
---   to drink or open.
+-- The Market page, after its reference: standing straight on the blurred,
+-- darkened scene (no box round it), the title with its gold rule, then two
+-- views, by the pills under the title:
+--   Potions: the market's six offers, three by two (Logic/Market: the same
+--   in every server, new stock every Config.MARKET.rotation seconds, with a
+--   clock to the next), each its flask, its tier, what it does, how many
+--   are left to you and its price in coins. What you hold is on the Potions
+--   page (Screens/PotionsPage).
 --   Robux Shop: the starter packs (each bought once), the potion pack
 --   packages, and on the right the game passes, your retry credits and
 --   every pack's odds, shown before anything random is bought.
--- Every button only asks (Actions); the server decides (Systems/Shop,
--- Systems/Store).
+-- Your coins show at the top right (Controllers/Wallet). Every button only
+-- asks (Actions); the server decides (Systems/Shop, Systems/Store).
 --
 -- Built in the reference's own pixels (1672 x 941), like the other pages.
 
 local Players = game:GetService("Players")
 local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
@@ -35,7 +35,6 @@ local Actions = require(Client.Actions)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
-type PotionDef = Types.PotionDef
 type Rect = Forge.Rect
 
 local MarketPage = {}
@@ -45,15 +44,15 @@ local CREAM, PEACH, MUTED, GOLD = Kit.CREAM, Kit.PEACH, Kit.MUTED, Kit.GOLD
 
 local SHEET = rect(38, 30, 1635, 898)
 local PLACE = rect(38, -17, 1635, 851)
-local SIDE = rect(1036, 153, 1620, 880) -- the right-hand panel
-local ROW = rect(0, 0, 540, 86) -- a row of the potions held
+local SIDE = rect(1036, 153, 1620, 880) -- the Robux Shop's right-hand column
 
--- the offers, three by two
+-- the offers, three by two, each a flask with its words to the right
+local OFFER_W, OFFER_H = 510, 300
 local OFFERS: { Rect } = {}
 for i = 1, Config.MARKET.slots do
 	local column, row = (i - 1) % 3, (i - 1) // 3
-	local x0, y0 = 60 + column * 323, 226 + row * 336
-	OFFERS[i] = rect(x0, y0, x0 + 306, y0 + 322)
+	local x0, y0 = 58 + column * 524, 252 + row * 314
+	OFFERS[i] = rect(x0, y0, x0 + OFFER_W, y0 + OFFER_H)
 end
 
 export type View = "potions" | "robux"
@@ -66,7 +65,6 @@ local shownOffers: { [number]: string } = {} -- slot -> the potion its card show
 local starterCards: { [string]: { [string]: any } } = {}
 local packCards: { [string]: { [string]: any } } = {}
 local passRows: { [string]: { [string]: any } } = {}
-local held: Kit.Grid
 local shownRotation = -1
 local shownClock = ""
 local randomItemsBlocked = false -- PolicyService: no paid random items here
@@ -76,45 +74,7 @@ local function sub(r: Rect, x0: number, y0: number, x1: number, y1: number): Rec
 	return rect(r.x0 + x0, r.y0 + y0, r.x0 + x1, r.y0 + y1)
 end
 
-local function tierColor(tier: number): Color3
-	return Color3.fromHex(Config.POTION_TIERS[tier].color)
-end
-
-local function kindColor(kind: string): Color3
-	local def = Config.POTION_KIND_BY_ID[kind]
-	return if def then Color3.fromHex(def.color) else CREAM
-end
-
--- "Luck Potion" (the tier shows apart)
-local function shortName(potion: PotionDef): string
-	local kind = Config.POTION_KIND_BY_ID[potion.kind]
-	return `{if kind then kind.name else potion.kind} Potion`
-end
-
-local function potionIcon(parent: GuiObject, r: Rect, at: Rect, accent: Color3): Frame
-	return Forge.refIcon("potion", r, at.x0, at.y0, at.x1, at.y1, {
-		Color = Color3.fromHex("#F4E9F0"),
-		Accent = accent,
-		ZIndex = 4,
-		Parent = parent,
-	})
-end
-
-local function soft(
-	parent: GuiObject,
-	r: Rect,
-	at: Rect,
-	size: number,
-	props: { [string]: any }
-): TextLabel
-	props.FontFace = Forge.Fonts.soft
-	props.TextWrapped = true
-	props.TextColor3 = props.TextColor3 or PEACH
-	props.ZIndex = props.ZIndex or 4
-	local label = Kit.word(parent, r, at.x0, at.y0, at.x1, at.y1, props, 0)
-	Forge.textSize(label, size)
-	return label
-end
+local soft = Kit.soft
 
 local function robux(n: number): string
 	return `R$ {Format.grouped(n)}`
@@ -123,10 +83,18 @@ end
 ---------------------------------------------------------------------------
 -- The header and the view pills
 ---------------------------------------------------------------------------
+-- The yellow slides to the open view (easing in and out); its word goes
+-- dark as it arrives, the other's cream at once.
 local function styleViews()
 	for id, pill in refs.views do
-		Kit.restyle(pill.button, pill.glyph, if id == view then "yolk" else "chip")
+		if id ~= view then
+			Kit.restyle(pill.button, pill.glyph, "chip")
+		end
 	end
+	local open = refs.views[view]
+	refs.viewSlider.select(open.button, false, function()
+		Kit.restyle(open.button, open.glyph, "yolk")
+	end)
 end
 
 local function setView(id: View)
@@ -139,15 +107,16 @@ local function setView(id: View)
 	refs.potionsView.Visible = id == "potions"
 	refs.robuxView.Visible = id == "robux"
 	refs.clock.Visible = id == "potions"
+	refs.clockIcon.Visible = id == "potions"
 	if profileNow then
 		MarketPage.refresh(profileNow)
 	end
 end
 
 local function buildHeader(sheet: Frame)
-	Forge.refIcon("potion", SHEET, 70, 50, 150, 128, {
-		Color = Color3.fromHex("#FFF3E8"),
-		Accent = Color3.fromHex("#C77DFF"),
+	Forge.refIcon("stall", SHEET, 70, 50, 150, 128, {
+		Color = Color3.fromHex("#FFE3A8"),
+		Accent = Color3.fromHex("#E8553F"),
 		ZIndex = 3,
 		Parent = sheet,
 	})
@@ -161,34 +130,7 @@ local function buildHeader(sheet: Frame)
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
-	Kit.line(sheet, SHEET, 560, 92, 1260, 94)
-
-	-- your coins: a dark pill with a peach rim
-	local coinsRect = rect(1290, 64, 1598, 126)
-	local coins = Forge.inset(
-		Forge.box(SHEET, coinsRect.x0, coinsRect.y0, coinsRect.x1, coinsRect.y1, {
-			Name = "Coins",
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 3,
-			Parent = sheet,
-		}),
-		Color3.new(1, 1, 1),
-		Color3.fromHex("#8F5E50"),
-		31,
-		2
-	)
-	UI.new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromHex("#33201B"), Color3.fromHex("#2A1714")),
-		Rotation = 90,
-		Parent = coins,
-	})
-	Kit.icon("coin", coins, coinsRect, 1312, 72, 1358, 118, Forge.ICON_GOLD)
-	refs.coins = Kit.word(coins, coinsRect, 1370, 76, 1582, 114, {
-		Name = "Count",
-		Text = "0",
-		TextColor3 = GOLD,
-		ZIndex = 4,
-	}, 1.6)
+	Kit.rule(sheet, SHEET, 60, 560, 140)
 
 	refs.views = {}
 	for _, spec in
@@ -214,11 +156,15 @@ local function buildHeader(sheet: Frame)
 		)
 		refs.views[spec.id] = { button = button, glyph = glyph }
 	end
+	refs.viewSlider =
+		Forge.slider({ refs.views.potions.button, refs.views.robux.button }, "chip", "yolk", 27)
 	styleViews()
-	refs.clock = Kit.word(sheet, SHEET, 548, 166, 1012, 206, {
+	refs.clockIcon = Kit.icon("clock", sheet, SHEET, 552, 167, 588, 203, PEACH)
+	refs.clock = Kit.word(sheet, SHEET, 600, 166, 1012, 206, {
 		Name = "Clock",
 		Text = "",
-		TextColor3 = PEACH,
+		RichText = true,
+		TextColor3 = CREAM,
 		ZIndex = 4,
 	}, 1.4)
 end
@@ -226,40 +172,39 @@ end
 ---------------------------------------------------------------------------
 -- Potions: the offers
 ---------------------------------------------------------------------------
+-- Each offer stands on the scene as the reference's do: the flask in a
+-- soft glow of its colour on the left; its tier, name and what it does on
+-- the right, over a gold rule; under it how many are left and its price.
 local function buildOffers(parent: Frame)
+	Kit.fade(parent, SHEET, 60, 1610, 234)
 	for slot, R in OFFERS do
-		local _, body, rim = Kit.raised(parent, SHEET, R, 26, `Offer{slot}`)
-		local card: { [string]: any } = { rim = rim }
-		card.tier = Kit.word(body, R, R.x0 + 16, R.y0 + 12, R.x1 - 16, R.y0 + 44, {
-			Name = "Tier",
-			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-		}, 1.6)
-		card.glow = Kit.glow(body, R, sub(R, 78, 40, 228, 190), CREAM, 0.45, 3)
-		card.icon = potionIcon(body, R, sub(R, 103, 58, 203, 158), CREAM)
-		card.name = Kit.word(body, R, R.x0 + 12, R.y0 + 164, R.x1 - 12, R.y0 + 200, {
+		local body =
+			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Offer{slot}`, ZIndex = 3 })
+		local card: { [string]: any } = {}
+		card.glow = Kit.glow(body, R, sub(R, -14, 26, 176, 216), CREAM, 0.45, 3)
+		card.icon = Kit.potionIcon(body, R, sub(R, 14, 54, 148, 188), CREAM)
+		card.tag, card.tagWord = Kit.tierTag(body, R, sub(R, 172, 30, 322, 68))
+		card.name = Kit.word(body, R, R.x0 + 172, R.y0 + 76, R.x1 - 6, R.y0 + 118, {
 			Name = "Name",
 			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
-		}, 1.8)
-		card.does = soft(body, R, sub(R, 18, 202, 288, 258), 21, {
+		}, 2)
+		card.does = soft(body, R, sub(R, 172, 124, 504, 196), 23, {
 			Name = "Does",
 			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
-		card.left = Kit.word(body, R, R.x0 + 18, R.y0 + 272, R.x0 + 128, R.y0 + 304, {
+		Kit.rule(body, R, R.x0 + 172, R.x1 - 4, R.y0 + 210)
+		card.left = Kit.word(body, R, R.x0 + 172, R.y0 + 230, R.x0 + 300, R.y0 + 264, {
 			Name = "Left",
 			Text = "",
-			TextColor3 = MUTED,
+			TextColor3 = PEACH,
 			ZIndex = 4,
 		}, 1.2)
 		local button, _, setEnabled = Kit.pill(
 			body,
 			R,
-			sub(R, 132, 264, 292, 310),
+			sub(R, 310, 222, 500, 272),
 			"0",
 			"yolk",
 			function()
@@ -268,7 +213,7 @@ local function buildOffers(parent: Frame)
 					Actions.buyPotion(slot, shown)
 				end
 			end,
-			22
+			24
 		)
 		card.buy = button
 		card.setBuy = setEnabled
@@ -288,188 +233,26 @@ local function fillOffers(profile: Profile, now: number)
 		local potion = Config.POTION_BY_ID[offer.potion]
 		shownOffers[slot] = offer.potion
 		if card and potion then
-			local tone = tierColor(potion.tier)
-			card.tier.Text = Config.POTION_TIERS[potion.tier].id
-			card.tier.TextColor3 = tone
-			card.glow.BackgroundColor3 = kindColor(potion.kind)
-			Forge.recolorIcon(card.icon, Color3.fromHex("#F4E9F0"), kindColor(potion.kind))
-			card.name.Text = shortName(potion)
+			Kit.paintTag(
+				card.tag,
+				card.tagWord,
+				Config.POTION_TIERS[potion.tier].id,
+				Kit.tierColor(potion.tier)
+			)
+			card.glow.BackgroundColor3 = Kit.kindColor(potion.kind)
+			Forge.recolorIcon(card.icon, Kit.GLASS, Kit.kindColor(potion.kind))
+			card.name.Text = Kit.shortName(potion)
 			card.does.Text = Potions.describe(potion, profile.passes)
 			local left = Market.left(profile, rotation, offer)
 			card.left.Text = if left > 0 then `{left} left` else "Sold out"
+			card.left.TextColor3 = if left > 0 then PEACH else MUTED
 			local afford = profile.coins >= offer.price
 			local can = left > 0 and afford
 			card.buy.Text = if left > 0 then Format.number(offer.price) else "Sold out"
 			Kit.restyle(card.buy, nil, if can then "yolk" else "beige")
 			card.setBuy(can)
-			card.rim.Color = if potion.tier >= 5 then tone else Color3.new(1, 1, 1)
-			local gradient = (card.rim :: UIStroke):FindFirstChildOfClass("UIGradient")
-			if gradient then
-				gradient.Enabled = potion.tier < 5
-			end
 		end
 	end
-end
-
----------------------------------------------------------------------------
--- Potions: what you hold
----------------------------------------------------------------------------
-local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
-	local holder = UI.new("Frame", {
-		Name = `Row{index}`,
-		BackgroundTransparency = 1,
-		Visible = false,
-		ZIndex = 2,
-		Parent = scroll,
-	}) :: Frame
-	local body = Kit.raise(holder, 20)
-	local glow = Kit.glow(body, ROW, rect(2, -6, 86, 92), CREAM, 0.35, 3)
-	local icon = potionIcon(body, ROW, rect(14, 13, 74, 73), CREAM)
-	local chest = Kit.icon("chest", body, ROW, 14, 13, 74, 73)
-	local name = Kit.word(body, ROW, 88, 10, 402, 44, { Name = "Name", Text = "", ZIndex = 4 }, 1.6)
-	local info = soft(body, ROW, rect(88, 46, 402, 76), 20, {
-		Name = "Info",
-		Text = "",
-		TextWrapped = false,
-	})
-	local card: Kit.Card
-	local button, _, setEnabled = Kit.pill(
-		body,
-		ROW,
-		rect(410, 16, 528, 70),
-		"Use",
-		"yolk",
-		function()
-			local key = card.index and held.keys[card.index]
-			if not key then
-				return
-			end
-			local kind, id = string.match(key, "^(%a+):(.+)$")
-			if kind == "potion" and id then
-				Actions.drinkPotion(id)
-			elseif kind == "pack" and id then
-				Actions.openPack(id)
-			end
-		end,
-		22
-	)
-	card = {
-		holder = holder,
-		glow = glow,
-		icon = icon,
-		chest = chest,
-		name = name,
-		info = info,
-		button = button,
-		setEnabled = setEnabled,
-	}
-	return card
-end
-
-local function fillRow(card: Kit.Card, key: string)
-	local profile = profileNow
-	if not profile then
-		return
-	end
-	local now = Workspace:GetServerTimeNow()
-	local kind, id = string.match(key, "^(%a+):(.+)$")
-	if kind == "pack" and id then
-		local pack = Config.PACK_BY_ID[id]
-		local tone = Color3.fromHex(pack.color)
-		card.icon.Visible = false
-		card.chest.Visible = true
-		Forge.recolorIcon(card.chest, tone)
-		card.glow.BackgroundColor3 = tone
-		card.name.Text = pack.name
-		card.name.TextColor3 = tone
-		card.info.Text = `×{profile.packs[id] or 0} · a random potion`
-		card.button.Text = "Open"
-		Kit.restyle(card.button, nil, "yolk")
-		card.setEnabled(true)
-		return
-	end
-	local potion = id and Config.POTION_BY_ID[id]
-	if not potion then
-		return
-	end
-	card.icon.Visible = true
-	card.chest.Visible = false
-	Forge.recolorIcon(card.icon, Color3.fromHex("#F4E9F0"), kindColor(potion.kind))
-	card.glow.BackgroundColor3 = kindColor(potion.kind)
-	card.name.Text = potion.name
-	card.name.TextColor3 = tierColor(potion.tier)
-	local count = profile.potions[potion.id] or 0
-	local working = Potions.working(profile.active, potion.kind, now)
-	local usable = true
-	-- potions that work at once are always usable (the server says if one
-	-- can't be drunk now); a timed one shows how its kind is going
-	local note = Potions.brief(potion, profile.passes)
-	if not Potions.atOnce(potion) and working then
-		if working.tier > potion.tier then
-			note = "a stronger one is working"
-			usable = false
-		else
-			note = `working · {Potions.clock(working.ends - now)}`
-		end
-	end
-	card.info.Text = `×{count} · {note}`
-	card.button.Text = "Use"
-	Kit.restyle(card.button, nil, if usable then "yolk" else "beige")
-	card.setEnabled(usable)
-end
-
--- The keys of what you hold: potions, strongest first, then packs.
-local function heldKeys(profile: Profile): { string }
-	local potions: { PotionDef } = {}
-	for id, n in profile.potions do
-		local potion = Config.POTION_BY_ID[id]
-		if potion and n > 0 then
-			table.insert(potions, potion)
-		end
-	end
-	table.sort(potions, function(a, b)
-		if a.tier ~= b.tier then
-			return a.tier > b.tier
-		end
-		return a.id < b.id
-	end)
-	local keys: { string } = {}
-	for _, potion in potions do
-		table.insert(keys, `potion:{potion.id}`)
-	end
-	for _, pack in Config.PACKS do
-		if (profile.packs[pack.id] or 0) > 0 then
-			table.insert(keys, `pack:{pack.id}`)
-		end
-	end
-	return keys
-end
-
-local function buildHeld(parent: Frame)
-	local _, panel = Kit.raised(parent, SHEET, SIDE, 34, "Held", Kit.PANEL)
-	Kit.word(panel, SIDE, 1066, 172, 1600, 214, {
-		Name = "Heading",
-		Text = "Your Potions",
-		TextColor3 = CREAM,
-		ZIndex = 4,
-	}, 2)
-	held = Kit.grid(panel, SIDE, rect(1050, 226, 1606, 866), {
-		columns = 1,
-		cardW = ROW.x1,
-		cardH = ROW.y1,
-		gapX = 0,
-		gapY = 10,
-		top = 4,
-		make = makeRow,
-		fill = fillRow,
-	})
-	refs.heldEmpty = soft(panel, SIDE, rect(1080, 420, 1580, 560), 26, {
-		Name = "Empty",
-		Text = "No potions yet. Buy them from the market, or open potion packs.",
-		TextColor3 = MUTED,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Visible = false,
-	})
 end
 
 ---------------------------------------------------------------------------
@@ -567,7 +350,7 @@ local function buildRobux(parent: Frame)
 		local odds = Potions.packOdds(pack)
 		soft(body, R, sub(R, 8, 174, 172, 220), 19, {
 			Text = `Mythic {string.format("%g", odds[#odds] * 100)}%`,
-			TextColor3 = tierColor(#odds),
+			TextColor3 = Kit.tierColor(#odds),
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
 		local button, _, setEnabled = Kit.pill(
@@ -584,7 +367,9 @@ local function buildRobux(parent: Frame)
 		packCards[def.id] = { button = button, setEnabled = setEnabled }
 	end
 
-	local _, panel = Kit.raised(parent, SHEET, SIDE, 34, "Passes", Kit.PANEL)
+	-- the right-hand column stands on the scene (no panel round it)
+	local panel =
+		Kit.box(parent, SHEET, SIDE.x0, SIDE.y0, SIDE.x1, SIDE.y1, { Name = "Passes", ZIndex = 2 })
 	Kit.word(panel, SIDE, 1066, 172, 1600, 214, {
 		Text = "Game Passes",
 		TextColor3 = CREAM,
@@ -633,7 +418,7 @@ local function buildRobux(parent: Frame)
 		local x0 = 1066 + NAME_W + (t - 1) * COL_W
 		soft(panel, SIDE, rect(x0, 756, x0 + COL_W, 780), 15, {
 			Text = tier.id,
-			TextColor3 = tierColor(t),
+			TextColor3 = Kit.tierColor(t),
 			TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
@@ -689,64 +474,10 @@ local function fillRobux(profile: Profile)
 end
 
 ---------------------------------------------------------------------------
--- A pack opening
----------------------------------------------------------------------------
-local revealToken = 0
-
-local function buildReveal(sheet: Frame)
-	local R = rect(560, 330, 1112, 620)
-	local holder, body = Kit.raised(sheet, SHEET, R, 30, "Reveal", Kit.PANEL)
-	holder.ZIndex = 40 -- over everything else on the sheet
-	refs.reveal = holder
-	refs.revealScale = UI.new("UIScale", { Parent = holder })
-	refs.revealGlow = Kit.glow(body, R, sub(R, 176, 10, 376, 190), CREAM, 0.5, 42)
-	refs.revealIcon = potionIcon(body, R, sub(R, 216, 40, 336, 160), CREAM)
-	refs.revealTier = Kit.word(body, R, R.x0 + 20, R.y0 + 170, R.x1 - 20, R.y0 + 206, {
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 44,
-	}, 1.6)
-	refs.revealName = Kit.word(body, R, R.x0 + 20, R.y0 + 208, R.x1 - 20, R.y0 + 256, {
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 44,
-	}, 2)
-	holder.Visible = false
-	Kit.hit(body, function()
-		holder.Visible = false
-	end).ZIndex = 60
-end
-
-local function reveal(potionId: string)
-	local potion = Config.POTION_BY_ID[potionId]
-	if not potion then
-		return
-	end
-	revealToken += 1
-	local mine = revealToken
-	local tone = tierColor(potion.tier)
-	refs.revealGlow.BackgroundColor3 = kindColor(potion.kind)
-	Forge.recolorIcon(refs.revealIcon, Color3.fromHex("#F4E9F0"), kindColor(potion.kind))
-	refs.revealTier.Text = Config.POTION_TIERS[potion.tier].id
-	refs.revealTier.TextColor3 = tone
-	refs.revealName.Text = shortName(potion)
-	refs.revealName.TextColor3 = CREAM
-	refs.reveal.Visible = true
-	refs.revealScale.Scale = 0.6
-	TweenService:Create(refs.revealScale, UI.Tweens.pop, { Scale = 1 }):Play()
-	Sounds.play(if potion.tier >= 5 then "reward" else "coin", 1)
-	task.delay(2.6, function()
-		if revealToken == mine then
-			refs.reveal.Visible = false
-		end
-	end)
-end
-
----------------------------------------------------------------------------
 -- Building and refreshing
 ---------------------------------------------------------------------------
 function MarketPage.build(root: Frame)
-	local sheet = Kit.sheet(root, SHEET, "materials")
+	local sheet = Kit.sheet(root, SHEET)
 	buildHeader(sheet)
 	refs.potionsView = UI.new("Frame", {
 		Name = "PotionsView",
@@ -764,9 +495,7 @@ function MarketPage.build(root: Frame)
 		Parent = sheet,
 	})
 	buildOffers(refs.potionsView)
-	buildHeld(refs.potionsView)
 	buildRobux(refs.robuxView)
-	buildReveal(sheet)
 	Kit.moveTo(sheet, PLACE)
 
 	task.spawn(function()
@@ -783,33 +512,17 @@ end
 
 function MarketPage.refresh(profile: Profile)
 	profileNow = profile
-	refs.coins.Text = Format.number(profile.coins)
 	local now = Workspace:GetServerTimeNow()
 	shownRotation = Market.rotation(now)
 	if view == "potions" then
 		fillOffers(profile, now)
-		held.keys = heldKeys(profile)
-		refs.heldEmpty.Visible = #held.keys == 0
-		Kit.layout(held)
 	else
 		fillRobux(profile)
 	end
 end
 
--- The page opens.
-function MarketPage.opened()
-	held.scroll.CanvasPosition = Vector2.zero
-end
-
--- A pack was opened: show what came out.
-function MarketPage.packOpened(potionId: string)
-	if refs.reveal then
-		reveal(potionId)
-	end
-end
-
 -- Every frame while the page shows: the clock to new stock, and new stock
--- when it comes; the timers of potions working tick down once a second.
+-- when it comes.
 function MarketPage.frame(root: Frame)
 	if not root.Visible or not profileNow then
 		return
@@ -819,12 +532,10 @@ function MarketPage.frame(root: Frame)
 	local clock = Potions.clock(Market.endsAt(rotation) - now)
 	if rotation ~= shownRotation then
 		MarketPage.refresh(profileNow)
-	elseif clock ~= shownClock and view == "potions" then
-		Kit.layout(held) -- the working potions' clocks
 	end
 	if clock ~= shownClock then
 		shownClock = clock
-		refs.clock.Text = `New stock in {clock}`
+		refs.clock.Text = `New stock in <font color="{Kit.hex(GOLD)}">{clock}</font>`
 	end
 end
 

@@ -1408,7 +1408,7 @@ Forge.SCREEN = Forge.rect(0, 0, 1672, 941)
 -- screen 941 high: its margin from the edge and its width. The HUD keeps
 -- its top-left lines clear of it.
 Forge.SIDEBAR_MARGIN = 12
-Forge.SIDEBAR_WIDTH = 150
+Forge.SIDEBAR_WIDTH = 214
 
 -- Where the sidebar ends, in pixels from the left, on a screen this high.
 function Forge.sidebarRight(screenHeight: number): number
@@ -1883,7 +1883,16 @@ function Forge.inset(
 end
 
 -- The references' buttons and tabs.
-export type PillStyle = "gold" | "dark" | "grey" | "green" | "tab" | "yolk" | "beige" | "chip"
+export type PillStyle =
+	"gold"
+	| "dark"
+	| "grey"
+	| "green"
+	| "tab"
+	| "yolk"
+	| "beige"
+	| "chip"
+	| "side"
 type PillLook = {
 	top: Color3,
 	mid: Color3?,
@@ -1893,6 +1902,7 @@ type PillLook = {
 	text: Color3,
 	outline: Color3,
 	glow: Color3?,
+	see: number?, -- how see-through its fill is (a slider's back)
 }
 
 local function seq(top: string, bottom: string): ColorSequence
@@ -1946,6 +1956,17 @@ local PILLS: { [string]: PillLook } = {
 		rimWidth = 2,
 		text = Color3.fromHex("#FFF6EA"),
 		outline = RC.outline,
+	},
+	-- the sidebar's closed tabs: dark and a little see-through, a soft gold
+	-- rim, cream lettering
+	side = {
+		top = Color3.fromHex("#3A2119"),
+		bottom = Color3.fromHex("#25140F"),
+		rim = seq("#B98446", "#A8763F"),
+		rimWidth = 2,
+		text = Color3.fromHex("#FFF6EA"),
+		outline = RC.outline,
+		see = 0.18,
 	},
 	-- a button not ready yet (the references' Combine before its parts)
 	beige = {
@@ -2099,6 +2120,132 @@ function Forge.pill(
 			button.Active = value
 			label.TextTransparency = if value then 0 else 0.3
 		end
+end
+
+-- A highlight that slides from button to button in a row (the open tab, the
+-- picked filter), easing in and out, instead of jumping. Each button's own
+-- fill and rim give way to a back in `back`'s look, under the highlight in
+-- `front`'s look; the buttons keep only their words and icons, over it.
+-- Corners of `radius` reference px, or round ends when nil. The buttons
+-- stand side by side in one parent and keep their places.
+export type Slider = {
+	-- moves the highlight to `button` (at once when `instant`), then calls
+	-- `arrived` about when it gets there, unless another select came since
+	select: (button: GuiObject, instant: boolean?, arrived: (() -> ())?) -> (),
+}
+
+function Forge.slider(
+	buttons: { GuiObject },
+	back: PillStyle,
+	front: PillStyle,
+	radius: number?
+): Slider
+	local parent = buttons[1].Parent
+	local z = buttons[1].ZIndex
+	local backLook, frontLook = PILLS[back], PILLS[front]
+	local function shape(frame: GuiObject)
+		if radius then
+			Forge.corner(frame, radius)
+		else
+			UI.corner(0.5).Parent = frame
+		end
+	end
+	for _, button in buttons do
+		local holder = UI.new("Frame", {
+			Name = `{button.Name}Back`,
+			AnchorPoint = button.AnchorPoint,
+			Position = button.Position,
+			Size = button.Size,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = backLook.see or 0,
+			BorderSizePixel = 0,
+			ZIndex = z - 2,
+			Parent = parent,
+		}) :: Frame
+		UI.new(
+			"UIGradient",
+			{ Name = "Fill", Color = pillFill(backLook), Rotation = 90, Parent = holder }
+		)
+		shape(holder)
+		Forge.goldRim(holder, backLook.rim, backLook.rimWidth)
+		button.BackgroundTransparency = 1
+		local rim = button:FindFirstChild("Rim")
+		if rim and rim:IsA("UIStroke") then
+			rim.Enabled = false
+		end
+		-- the back squashes with its button
+		local scale = button:FindFirstChildOfClass("UIScale")
+		if scale then
+			local backScale = UI.new("UIScale", { Parent = holder }) :: UIScale
+			scale:GetPropertyChangedSignal("Scale"):Connect(function()
+				backScale.Scale = scale.Scale
+			end)
+		end
+	end
+	local light = UI.new("Frame", {
+		Name = "Highlight",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = z - 1,
+		Parent = parent,
+	}) :: Frame
+	UI.new(
+		"UIGradient",
+		{ Name = "Fill", Color = pillFill(frontLook), Rotation = 90, Parent = light }
+	)
+	shape(light)
+	Forge.goldRim(light, frontLook.rim, frontLook.rimWidth)
+	local lightScale = UI.new("UIScale", { Parent = light }) :: UIScale
+
+	local tween: Tween? = nil
+	local follow: RBXScriptConnection? = nil
+	local token = 0
+	local function select(button: GuiObject, instant: boolean?, arrived: (() -> ())?)
+		token += 1
+		local mine = token
+		if tween then
+			tween:Cancel()
+			tween = nil
+		end
+		-- the highlight squashes with the button it is on
+		if follow then
+			follow:Disconnect()
+			follow = nil
+		end
+		lightScale.Scale = 1
+		local scale = button:FindFirstChildOfClass("UIScale")
+		if scale then
+			follow = scale:GetPropertyChangedSignal("Scale"):Connect(function()
+				lightScale.Scale = scale.Scale
+			end)
+		end
+		light.AnchorPoint = button.AnchorPoint
+		if instant or not light.Visible then
+			light.Position, light.Size = button.Position, button.Size
+			light.Visible = true
+			if arrived then
+				arrived()
+			end
+			return
+		end
+		local t = TweenService:Create(
+			light,
+			UI.Tweens.slide,
+			{ Position = button.Position, Size = button.Size }
+		)
+		tween = t
+		t:Play()
+		if arrived then
+			-- the word goes dark as the highlight comes under it
+			task.delay(UI.SLIDE_TIME * 0.55, function()
+				if token == mine then
+					arrived()
+				end
+			end)
+		end
+	end
+	return { select = select }
 end
 
 -- A flat icon (Icons) in a square box at a reference box.

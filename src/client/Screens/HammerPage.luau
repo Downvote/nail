@@ -47,7 +47,6 @@ local HammerPage = {}
 local rect = Forge.rect
 local CREAM, MUTED, GOLD = Kit.CREAM, Kit.MUTED, Kit.GOLD
 local SUB = Color3.fromHex("#CDAEA3")
-local LINE = Color3.fromHex("#5F4540")
 
 -- the sheet where the reference has it, and where it stands on the stage
 -- (as wide as the Materials sheet, the same shape as the reference's)
@@ -121,11 +120,12 @@ local function buildSlot(sheet: Frame, slot: Slot)
 	-- its name on a tab along the top
 	local tab = Kit.box(body, cardRect, cx - 60, SLOT_Y0 + 5, cx + 60, SLOT_Y0 + 52, {
 		Name = "Tab",
-		BackgroundColor3 = Color3.fromHex("#67443F"),
-		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromHex("#3E2219"),
+		BackgroundTransparency = 0.1,
 		ZIndex = 3,
 	})
 	Forge.corner(tab, 14)
+	Forge.stroke(tab, Kit.RULE, 2)
 	Kit.word(
 		tab,
 		rect(cx - 60, SLOT_Y0 + 5, cx + 60, SLOT_Y0 + 52),
@@ -209,11 +209,17 @@ local function buildHammer(sheet: Frame)
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 		}, 1.8)
-		Kit.line(sheet, SHEET, 1312, y0 + 53, 1610, y0 + 55, LINE)
+		Kit.fade(sheet, SHEET, 1312, 1610, y0 + 54)
 	end
-	-- its ability: the name, and under it what it does
+	-- its ability: the name, and under it what it does (no box: a gold rule
+	-- over it, as the reference has)
 	local abilityRect = rect(1165, 560, 1620, 720)
-	local _, ability = Kit.raised(sheet, SHEET, abilityRect, 26, "Ability", Kit.BUILD)
+	Kit.rule(sheet, SHEET, 1170, 1615, 552)
+	local ability =
+		Kit.box(sheet, SHEET, abilityRect.x0, abilityRect.y0, abilityRect.x1, abilityRect.y1, {
+			Name = "Ability",
+			ZIndex = 3,
+		})
 	Kit.icon("spark4", ability, abilityRect, 1190, 578, 1234, 622, Forge.ICON_GOLD)
 	refs.ability = Kit.word(ability, abilityRect, 1248, 582, 1600, 620, {
 		Text = "",
@@ -228,7 +234,7 @@ local function buildHammer(sheet: Frame)
 		TextYAlignment = Enum.TextYAlignment.Top,
 		FontFace = Forge.Fonts.soft,
 		ZIndex = 4,
-	}, 0)
+	}, 1)
 	Forge.textSize(refs.abilityText, 25)
 end
 
@@ -238,7 +244,7 @@ end
 function HammerPage.build(page: Frame, changed: () -> ())
 	root = page
 	onChange = changed
-	local sheet = Kit.sheet(page, SHEET, "build", 42)
+	local sheet = Kit.sheet(page, SHEET)
 	-- the hammer icon, then the title
 	Kit.icon("hammer", sheet, SHEET, 206, 172, 272, 238)
 	Forge.display(
@@ -251,6 +257,7 @@ function HammerPage.build(page: Frame, changed: () -> ())
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
+	Kit.rule(sheet, SHEET, 196, 880, 262)
 
 	for _, slot in Parts.SLOTS do
 		buildSlot(sheet, slot)
@@ -258,7 +265,7 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	for _, x in { 459, 726 } do
 		Kit.icon("plus", sheet, SHEET, x - 20, 415, x + 20, 455, CREAM)
 	end
-	Kit.line(sheet, SHEET, 237, 649, 945, 652, LINE)
+	Kit.rule(sheet, SHEET, 220, 962, 650)
 
 	refs.combine, refs.combineIcon, refs.setCombine = Kit.pill(
 		sheet,

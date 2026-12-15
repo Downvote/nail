@@ -23,7 +23,7 @@ type RunStats = Types.RunStats
 type StrikeOutcome = Types.StrikeOutcome
 
 -- The sidebar's tabs. "work" is the bench itself.
-export type Tab = "work" | "hammer" | "materials" | "market"
+export type Tab = "work" | "hammer" | "materials" | "potions" | "market"
 
 local State = {
 	profile = nil :: Profile?,

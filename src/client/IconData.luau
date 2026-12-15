@@ -597,6 +597,7 @@ IconData.NAMES = {
 	"layers",
 	"sprig",
 	"potion",
+	"stall",
 }
 
 DEFS.coin = {
@@ -1170,6 +1171,26 @@ DEFS.potion = {
 			F(rect(9.6, 2, 4.8, 2.6, 0.8), "line"),
 			S("M 10.5 4.6 V 9.1 A 6.6 6.6 0 1 0 13.5 9.1 V 4.6"),
 			S("O 12 15.2 4.4 205 250", 1.4, "shine")
+		)
+	end,
+}
+
+-- a market stall: a striped awning with a scalloped edge over a counter
+DEFS.stall = {
+	accent = "#E8553F",
+	build = function()
+		return join(
+			F(rect(3, 3.5, 18, 5.5, 1.2), "line"),
+			F(rect(6.6, 3.5, 3.6, 5.5), "accent"),
+			F(rect(13.8, 3.5, 3.6, 5.5), "accent"),
+			F(circ(4.8, 9, 1.8), "line"),
+			F(circ(8.4, 9, 1.8), "accent"),
+			F(circ(12, 9, 1.8), "line"),
+			F(circ(15.6, 9, 1.8), "accent"),
+			F(circ(19.2, 9, 1.8), "line"),
+			F(bar(5, 11, 5, 15, 1.6)),
+			F(bar(19, 11, 19, 15, 1.6)),
+			F(rect(3, 14.5, 18, 6, 1.2), "line")
 		)
 	end,
 }

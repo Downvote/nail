@@ -174,7 +174,7 @@ function Picker.build(
 		Parent = parent,
 	}) :: Frame
 
-	local sheet = Kit.sheet(root, POP, "build", 42)
+	local sheet = Kit.sheet(root, POP)
 	sheet.ZIndex = 2
 	-- the slot's icon and the title, where the page has its own
 	refs.icon = Kit.icon("hammer", sheet, POP, 41, 40, 112, 111)
@@ -188,6 +188,7 @@ function Picker.build(
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
+	Kit.rule(sheet, POP, 28, 1000, 130)
 	-- close: a small dark square with a cross
 	local closeRect = rect(1501, 45, 1561, 105)
 	local close = Forge.pill(
@@ -227,9 +228,12 @@ function Picker.build(
 	}, 0)
 	Forge.textSize(refs.empty, 30)
 
-	-- the tapped material
+	-- the tapped material, standing on the scene beside the grid (no box)
 	local sideRect = rect(1112, 140, 1564, 728)
-	local side = Kit.well(sheet, POP, sideRect, 28, "Side")
+	local side = Kit.box(sheet, POP, sideRect.x0, sideRect.y0, sideRect.x1, sideRect.y1, {
+		Name = "Side",
+		ZIndex = 2,
+	})
 	refs.side = side
 	refs.name = Kit.word(side, sideRect, 1130, 158, 1546, 208, {
 		Name = "Name",
@@ -264,7 +268,7 @@ function Picker.build(
 		TextYAlignment = Enum.TextYAlignment.Top,
 		FontFace = Forge.Fonts.soft,
 		ZIndex = 4,
-	}, 0)
+	}, 1)
 	Forge.textSize(refs.about, 24)
 	local selectAt = rect(1176, 656, 1500, 712)
 	refs.select, refs.selectIcon, refs.setSelect = Kit.pill(

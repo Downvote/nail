@@ -1,9 +1,9 @@
 --!strict
 -- Everything outside the strike itself: the sidebar down the left edge
--- (Work, Hammer, Materials, Market), the screens behind each tab, and
--- notices. Every tab but Work blurs the yard behind its
--- panels, as the references do. A red "!" on the Materials tab marks parts
--- found since you last looked.
+-- (Work, Hammer, Materials, Potions, Market), the screens behind each tab,
+-- and notices. Every tab but Work blurs and darkens the yard and puts its
+-- page straight on it, with no box round the page, as the references do. A
+-- red "!" on the Materials tab marks parts found since you last looked.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,32 +22,38 @@ local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Inventory = require(Screens.Inventory)
 local MarketPage = require(Screens.MarketPage)
+local PotionsPage = require(Screens.PotionsPage)
 
 type Tab = State.Tab
 type TabButton = { button: TextButton, label: TextLabel, icon: Frame }
 
--- each tab a tile: its icon over its word
+-- each tab a pill: its icon, then its word
 local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "nail" },
 	{ id = "hammer", label = "Hammer", icon = "hammer" },
 	{ id = "materials", label = "Materials", icon = "cubes" },
-	{ id = "market", label = "Market", icon = "potion" },
+	{ id = "potions", label = "Potions", icon = "potion" },
+	{ id = "market", label = "Market", icon = "stall" },
 }
 local BLUR_SIZE = 18
--- The sidebar, after its reference: a dark panel with a gold rim down the
--- left edge, the tabs stacked in it as rounded tiles, each an icon over its
--- word; the open tile yellow with a dark icon and word, the rest dark with
--- white ones. In reference pixels on a screen 941 high; it stands at the
--- middle of the left edge, clear of the top bar's corner and a touch
--- screen's thumbstick, and of the luck pill above it.
+-- How dark the yard goes behind a page: see-through this much at the left
+-- edge (behind the sidebar), at a quarter across, and at the right.
+local DIM_COLOR = Color3.fromHex("#140A07")
+local DIM = { left = 0.35, quarter = 0.58, right = 0.62 }
+-- The sidebar, after the references: the tabs stacked down the left edge
+-- as rounded pills with no panel round them, each its icon then its word;
+-- the open pill yellow with a dark icon and word (the yellow slides from
+-- tab to tab, easing in and out: Forge.slider), the rest dark and
+-- see-through with a gold rim and cream ones. In reference pixels on a
+-- screen 941 high; it stands at the middle of the left edge, clear of the
+-- top bar's corner and a touch screen's thumbstick, and of the luck pill.
 local REF = Forge.SCREEN
-local TAB_HEIGHT = 96
-local TAB_GAP = 9
-local NAV_PAD = 10
-local TAB_TEXT = 23 -- the lettering's height
-local TAB_ICON = 50 -- the icon's size
+local TAB_HEIGHT = 68
+local TAB_GAP = 14
+local NAV_PAD = 0
+local TAB_TEXT = 27 -- the lettering's height
+local TAB_ICON = 44 -- the icon's size
 local OPEN_INK = Color3.fromHex("#3A2208")
-local TILE_FILL = ColorSequence.new(Color3.fromHex("#3A2729"), Color3.fromHex("#2A1B1D"))
 local NAV_HEIGHT = 2 * NAV_PAD + #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
 -- The pages' content stops above where the references' tab bar was (this
 -- far down the reference): that part of the stage is centred on screen.
@@ -64,8 +70,10 @@ local notice: TextLabel
 local newBadge: Frame
 local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
+local dim: Frame
 local pages: { [string]: Frame } = {}
 local tabButtons: { [string]: TabButton } = {}
+local tabSlider: Forge.Slider
 local noticeToken = 0
 local libraryPending = false
 
@@ -73,20 +81,12 @@ local libraryPending = false
 -- Building
 ---------------------------------------------------------------------------
 local function buildNav()
-	nav = Forge.goldPanel(
-		{
-			Name = "Sidebar",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Parent = menuGui,
-		},
-		22,
-		{
-			rimWidth = 2.5,
-			inner = 0.12,
-			top = Color3.fromHex("#3E2A30"),
-			bottom = Color3.fromHex("#2B1D21"),
-		}
-	)
+	nav = UI.new("Frame", {
+		Name = "Sidebar",
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		Parent = menuGui,
+	}) :: Frame
 	local width = Forge.SIDEBAR_WIDTH
 	local function box(x0: number, y0: number, x1: number, y1: number): (UDim2, UDim2)
 		return Forge.at(Forge.rect(0, 0, width, NAV_HEIGHT), x0, y0, x1, y1)
@@ -101,19 +101,15 @@ local function buildNav()
 			Position = position + UDim2.fromScale(size.X.Scale / 2, size.Y.Scale / 2),
 			Size = size,
 			AutoButtonColor = false,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0,
+			BackgroundTransparency = 1,
 			Text = "",
 			ZIndex = 2,
 			Parent = nav,
 		}, { scale }) :: TextButton
-		UI.new("UIGradient", { Name = "Fill", Rotation = 90, Parent = button })
-		Forge.corner(button, 18)
-		Forge.goldRim(button, Forge.RIM_BRIGHT, 2.5)
 		local glyph = Forge.icon(tab.icon, {
 			Name = "Icon",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.4),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(16 / width, 0.5),
 			Size = UDim2.fromScale(TAB_ICON / TAB_HEIGHT, TAB_ICON / TAB_HEIGHT),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			Color = Forge.REF_C.cream,
@@ -122,10 +118,10 @@ local function buildNav()
 		})
 		local label = Forge.label({
 			Name = "Label",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.8),
-			Size = UDim2.fromScale(0.92, TAB_TEXT / TAB_HEIGHT),
-			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(72 / width, 0.5),
+			Size = UDim2.fromScale((width - 72 - 14) / width, TAB_TEXT / TAB_HEIGHT),
+			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = Forge.REF_C.cream,
 			Text = tab.label,
 			ZIndex = 3,
@@ -148,12 +144,18 @@ local function buildNav()
 		end)
 		tabButtons[tab.id] = { button = button, label = label, icon = glyph }
 	end
+	-- the pills' dark backs, and the yellow that slides between them
+	local ordered = {}
+	for _, tab in TABS do
+		table.insert(ordered, tabButtons[tab.id].button :: GuiObject)
+	end
+	tabSlider = Forge.slider(ordered, "side", "yolk")
 
 	-- parts found since the Materials tab last opened
 	newBadge = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.9, 0.1),
-		Size = UDim2.fromScale(0.26, 0.26),
+		Position = UDim2.fromScale(0.95, 0.12),
+		Size = UDim2.fromScale(0.36, 0.36),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		BackgroundColor3 = Color3.fromHex("#E23B3B"),
 		Visible = false,
@@ -236,7 +238,32 @@ local function buildPages()
 		end
 	end
 	Inventory.build({ hammer = pages.hammer, materials = pages.materials })
+	PotionsPage.build(pages.potions)
 	MarketPage.build(pages.market)
+end
+
+-- The dark wash over the yard behind a page (with the blur), darkest at
+-- the left edge behind the sidebar. Under every other screen.
+local function buildDim()
+	local dimGui = UI.screen("MenuDim", 2)
+	dimGui.IgnoreGuiInset = true
+	dimGui.ScreenInsets = Enum.ScreenInsets.None
+	dim = UI.new("Frame", {
+		Name = "Dim",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = DIM_COLOR,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = dimGui,
+	}, {
+		UI.new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, DIM.left),
+				NumberSequenceKeypoint.new(0.25, DIM.quarter),
+				NumberSequenceKeypoint.new(1, DIM.right),
+			}),
+		}),
+	}) :: Frame
 end
 
 ---------------------------------------------------------------------------
@@ -257,45 +284,50 @@ local function opened(tab: string)
 	end
 	if tab == "hammer" or tab == "materials" then
 		Inventory.opened(tab :: Inventory.Page)
+	elseif tab == "potions" then
+		PotionsPage.opened()
+		if State.profile then
+			PotionsPage.refresh(State.profile)
+		end
 	elseif tab == "market" then
-		MarketPage.opened()
 		if State.profile then
 			MarketPage.refresh(State.profile)
 		end
 	end
 end
 
-local ACTIVE_FILL = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromHex("#FED33C")),
-	ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FCC432")),
-	ColorSequenceKeypoint.new(1, Color3.fromHex("#E68E0F")),
-})
+-- A tab's icon and word: dark on the yellow, cream on the rest.
+local function inkTab(tab: TabButton, open: boolean)
+	local ink = if open then OPEN_INK else Forge.REF_C.cream
+	tab.label.TextColor3 = ink
+	local stroke = tab.label:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = if open then Color3.fromHex("#FFD24A") else Forge.REF_C.outline
+	end
+	Forge.recolorIcon(tab.icon, ink)
+end
 
+-- The yellow slides to the open tab; its icon and word go dark as it
+-- arrives, the others' cream at once.
 local function styleTabs()
 	for id, tab in tabButtons do
-		local active = id == State.tab
-		-- the open tile yellow with dark ink; the rest dark with white
-		local fill = tab.button:FindFirstChild("Fill")
-		if fill and fill:IsA("UIGradient") then
-			fill.Color = if active then ACTIVE_FILL else TILE_FILL
+		if id ~= State.tab then
+			inkTab(tab, false)
 		end
-		local rim = tab.button:FindFirstChild("Rim")
-		if rim and rim:IsA("UIStroke") then
-			rim.Enabled = active
-		end
-		local ink = if active then OPEN_INK else Forge.REF_C.cream
-		tab.label.TextColor3 = ink
-		local stroke = tab.label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Color = if active then Color3.fromHex("#FFD24A") else Forge.REF_C.outline
-		end
-		Forge.recolorIcon(tab.icon, ink)
+	end
+	local open = tabButtons[State.tab]
+	if open then
+		tabSlider.select(open.button, false, function()
+			inkTab(open, true)
+		end)
 	end
 end
 
 local function updateBlur()
 	local want = State.tab ~= "work"
 	TweenService:Create(blur, UI.Tweens.smooth, { Size = if want then BLUR_SIZE else 0 }):Play()
+	TweenService:Create(dim, UI.Tweens.smooth, { BackgroundTransparency = if want then 0 else 1 })
+		:Play()
 end
 
 local function layout()
@@ -328,6 +360,9 @@ local function onProfileChanged()
 		newBadge.Visible = unseen and State.tab ~= "materials"
 		if pages.market.Visible then
 			MarketPage.refresh(profile)
+		end
+		if pages.potions.Visible then
+			PotionsPage.refresh(profile)
 		end
 	end
 	Inventory.refresh()
@@ -366,6 +401,7 @@ function Menu.init()
 	blur = if existing and existing:IsA("BlurEffect")
 		then existing
 		else UI.new("BlurEffect", { Name = "MenuBlur", Size = 0, Parent = Lighting })
+	buildDim()
 	buildPages()
 	buildNav()
 	buildNotice()
@@ -377,7 +413,7 @@ function Menu.init()
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.Notice:Connect(onNotice)
 	State.PackOpened:Connect(function(_packId: string, potionId: string)
-		MarketPage.packOpened(potionId)
+		PotionsPage.packOpened(potionId)
 	end)
 	-- A hammer's Creator Store model has arrived: redraw the previews. They
 	-- arrive one by one on join, so redraw once for a burst of them.
@@ -405,6 +441,7 @@ function Menu.start()
 		Forge.animate(t)
 		Inventory.frame(t)
 		MarketPage.frame(pages.market)
+		PotionsPage.frame(pages.potions)
 	end)
 end
 

@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Effects = require(Shared.Logic.Effects)
 local Format = require(Shared.Logic.Format)
@@ -40,6 +41,8 @@ Kit.INK = Color3.fromHex("#3A2208") -- lettering and icons on yellow
 Kit.LINE = Color3.fromHex("#5B3B34") -- rules and dividers
 Kit.SELECT = Color3.fromHex("#FFD86A") -- the picked card's rim
 Kit.SELECT_GLOW = Color3.fromHex("#F2A23A")
+Kit.RULE = Color3.fromHex("#D9A54E") -- gold rules under titles and between parts
+Kit.RULE_BRIGHT = Color3.fromHex("#FFD36A") -- a rule's diamond
 
 -- The icon each slot and each stat goes by (the references': a hammer for
 -- the head and power, a stick for the handle, a ring for the socket).
@@ -253,72 +256,94 @@ local function kp(t: number, hex: string): ColorSequenceKeypoint
 	return ColorSequenceKeypoint.new(t, Color3.fromHex(hex))
 end
 
--- The sheets a page sits on. Materials: deep brown, a little lighter at
--- the top, a peach rim with a thin dark line inside it. Build: a lighter,
--- warmer brown with a soft rim of its own colour.
-export type SheetLook = "materials" | "build"
-local SHEETS = {
-	materials = {
-		fill = ColorSequence.new({ kp(0, "#3E2420"), kp(0.45, "#331D19"), kp(1, "#321C18") }),
-		rim = ColorSequence.new({ kp(0, "#FFC9B2"), kp(0.5, "#FDAE84"), kp(1, "#F6A47C") }),
-		inner = Color3.fromHex("#4C2416"),
-		radius = 52,
-	},
-	build = {
-		fill = ColorSequence.new({ kp(0, "#50332E"), kp(1, "#3F2925") }),
-		rim = ColorSequence.new({ kp(0, "#86625B"), kp(1, "#6A4642") }),
-		inner = nil :: Color3?,
-		radius = 42,
-	},
-}
-
--- A page's sheet at `at` (reference px on the screen).
-function Kit.sheet(parent: GuiObject, at: Rect, look: SheetLook, radius: number?): Frame
-	local spec = SHEETS[look]
-	local r = radius or spec.radius
-	local frame = UI.new(
+-- A page's ground at `at` (reference px on the screen). It has no fill,
+-- rim or edge: the page's parts stand straight on the blurred, darkened
+-- scene (Menu's dim), as the references have them, with no box round the
+-- page. It is still the frame the page is built in.
+function Kit.sheet(parent: GuiObject, at: Rect): Frame
+	return UI.new(
 		"Frame",
 		Forge.box(SCREEN, at.x0, at.y0, at.x1, at.y1, {
 			Name = "Sheet",
-			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Parent = parent,
 		})
 	) :: Frame
-	UI.new("UIGradient", { Name = "Fill", Color = spec.fill, Rotation = 90, Parent = frame })
-	Forge.corner(frame, r)
-	Forge.goldRim(frame, spec.rim, 3)
-	if spec.inner then
-		local inside = Forge.inside(frame, 1.5, r - 1.5)
-		inside.Name = "InnerLine"
-		Forge.stroke(inside, spec.inner, 1.5)
-	end
-	-- a soft dark edge outside, as the sheet lifts off the blurred scene
-	Forge.halo(frame, Color3.fromHex("#160805"), 8, 0.3, r)
-	return frame
+end
+
+-- A thin gold line from x0 to x1 at height y (reference px in `rect`),
+-- faded out at both ends: between rows.
+function Kit.fade(
+	parent: GuiObject,
+	rect: Rect,
+	x0: number,
+	x1: number,
+	y: number,
+	z: number?
+): Frame
+	local line = Kit.box(parent, rect, x0, y - 1.25, x1, y + 1.25, {
+		Name = "Rule",
+		BackgroundColor3 = Kit.RULE,
+		BackgroundTransparency = 0,
+		ZIndex = z or 3,
+	})
+	UI.new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.18, 0.2),
+			NumberSequenceKeypoint.new(0.82, 0.2),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = line,
+	})
+	return line
+end
+
+-- A gold rule: the faded line with a small gold diamond at its middle (or
+-- at `diamondX`), under a title and between the parts of a column, as the
+-- references draw them.
+function Kit.rule(
+	parent: GuiObject,
+	rect: Rect,
+	x0: number,
+	x1: number,
+	y: number,
+	diamondX: number?,
+	z: number?
+): Frame
+	local line = Kit.fade(parent, rect, x0, x1, y, z)
+	local cx = diamondX or (x0 + x1) / 2
+	local diamond = Kit.box(parent, rect, cx - 7, y - 7, cx + 7, y + 7, {
+		Name = "Diamond",
+		BackgroundColor3 = Kit.RULE_BRIGHT,
+		BackgroundTransparency = 0,
+		Rotation = 45,
+		ZIndex = (z or 3) + 1,
+	})
+	Forge.corner(diamond, 2)
+	return line
 end
 
 -- How a raised box looks: its fill and its rim, top to bottom.
 export type RaisedLook = { fill: ColorSequence, rim: ColorSequence }
 Kit.CARD = {
-	fill = ColorSequence.new({ kp(0, "#512F2A"), kp(0.5, "#4A2B25"), kp(1, "#452620") }),
+	fill = ColorSequence.new({ kp(0, "#4A2A22"), kp(0.5, "#3E231C"), kp(1, "#361E18") }),
 	rim = ColorSequence.new({
-		kp(0, "#7C5148"),
-		kp(0.12, "#643C35"),
-		kp(0.85, "#5A342F"),
-		kp(1, "#5E3C38"),
+		kp(0, "#E0AD62"),
+		kp(0.15, "#B98446"),
+		kp(0.85, "#94653A"),
+		kp(1, "#A8763F"),
 	}),
 } :: RaisedLook
--- the Materials detail panel: a touch lighter and redder
-Kit.PANEL = {
-	fill = ColorSequence.new({ kp(0, "#4B2B28"), kp(0.5, "#43251F"), kp(1, "#3F221E") }),
-	rim = ColorSequence.new({ kp(0, "#6C4740"), kp(0.1, "#56332D"), kp(1, "#4A2B26") }),
-} :: RaisedLook
--- the Build sheet's slot cards and boxes, lighter on its lighter brown
+-- the Build page's slot cards and boxes: the same, a touch warmer
 Kit.BUILD = {
-	fill = ColorSequence.new({ kp(0, "#583A34"), kp(1, "#4C312C") }),
-	rim = ColorSequence.new({ kp(0, "#7A5850"), kp(0.15, "#664740"), kp(1, "#5A3D37") }),
+	fill = ColorSequence.new({ kp(0, "#4E2E25"), kp(1, "#3B221C") }),
+	rim = ColorSequence.new({ kp(0, "#E3B067"), kp(0.15, "#BC8748"), kp(1, "#99683B") }),
 } :: RaisedLook
+-- How see-through a raised box is: the blurred scene shows faintly through
+-- it, as through the references' cards.
+local RAISED_SEE = 0.2
 
 -- Makes `holder` (a see-through frame) a raised box: a shadow under it and
 -- the box over it. Returns the box (put its contents in it) and its rim.
@@ -327,8 +352,8 @@ function Kit.raise(holder: Frame, radius: number, look: RaisedLook?): (Frame, UI
 	local shadow = UI.new("Frame", {
 		Name = "Shadow",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromHex("#250E0A"),
-		BackgroundTransparency = 0.35,
+		BackgroundColor3 = Color3.fromHex("#120604"),
+		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
 		ZIndex = 1,
 		Parent = holder,
@@ -339,6 +364,7 @@ function Kit.raise(holder: Frame, radius: number, look: RaisedLook?): (Frame, UI
 		Name = "Body",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = WHITE,
+		BackgroundTransparency = RAISED_SEE,
 		BorderSizePixel = 0,
 		ZIndex = 2,
 		Parent = holder,
@@ -361,27 +387,6 @@ function Kit.raised(
 	local holder = Kit.box(parent, rect, at.x0, at.y0, at.x1, at.y1, { Name = name })
 	local body, rim = Kit.raise(holder, radius, look)
 	return holder, body, rim
-end
-
--- A darker box sunk into a panel (a stat row).
-function Kit.well(parent: GuiObject, rect: Rect, at: Rect, radius: number, name: string): Frame
-	local frame = Forge.inset(
-		Forge.box(rect, at.x0, at.y0, at.x1, at.y1, {
-			Name = name,
-			BackgroundColor3 = WHITE,
-			Parent = parent,
-		}),
-		WHITE,
-		Color3.fromHex("#5A3730"),
-		radius,
-		2
-	)
-	UI.new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromHex("#361C18"), Color3.fromHex("#3A1F1B")),
-		Rotation = 90,
-		Parent = frame,
-	})
-	return frame
 end
 
 -- A soft round glow of `color` filling a reference box, `strength` (0..1)
@@ -495,6 +500,89 @@ function Kit.tag(
 		ZIndex = 4,
 	}, 1.6)
 	return frame, glyph, word
+end
+
+---------------------------------------------------------------------------
+-- Potions (the Market and Potions pages)
+---------------------------------------------------------------------------
+Kit.GLASS = Color3.fromHex("#F4E9F0") -- a flask's glass
+
+function Kit.tierColor(tier: number): Color3
+	return Color3.fromHex(Config.POTION_TIERS[tier].color)
+end
+
+function Kit.kindColor(kind: string): Color3
+	local def = Config.POTION_KIND_BY_ID[kind]
+	return if def then Color3.fromHex(def.color) else Kit.CREAM
+end
+
+-- "Luck Potion" (the tier shows apart)
+function Kit.shortName(potion: Types.PotionDef): string
+	local kind = Config.POTION_KIND_BY_ID[potion.kind]
+	return `{if kind then kind.name else potion.kind} Potion`
+end
+
+-- A flask at a reference box, its liquid `accent`.
+function Kit.potionIcon(parent: GuiObject, r: Rect, at: Rect, accent: Color3): Frame
+	return Forge.refIcon("potion", r, at.x0, at.y0, at.x1, at.y1, {
+		Color = Kit.GLASS,
+		Accent = accent,
+		ZIndex = 4,
+		Parent = parent,
+	})
+end
+
+-- Soft lettering `size` reference px high (what a thing does), wrapped.
+function Kit.soft(
+	parent: GuiObject,
+	r: Rect,
+	at: Rect,
+	size: number,
+	props: { [string]: any }
+): TextLabel
+	props.FontFace = Forge.Fonts.soft
+	if props.TextWrapped == nil then
+		props.TextWrapped = true
+	end
+	props.TextColor3 = props.TextColor3 or Kit.PEACH
+	props.ZIndex = props.ZIndex or 4
+	local label = Kit.word(parent, r, at.x0, at.y0, at.x1, at.y1, props, 1)
+	Forge.textSize(label, size)
+	return label
+end
+
+-- A small pill for a tier's (or a pack's) word, in its colour, as the
+-- references mark a potion's rarity. Paint it with Kit.paintTag.
+function Kit.tierTag(parent: GuiObject, r: Rect, at: Rect): (Frame, TextLabel)
+	local frame = Forge.inset(
+		Forge.box(r, at.x0, at.y0, at.x1, at.y1, {
+			Name = "TierTag",
+			BackgroundColor3 = WHITE,
+			ZIndex = 4,
+			Parent = parent,
+		}),
+		WHITE,
+		WHITE,
+		(at.y1 - at.y0) / 2,
+		2
+	)
+	local word = Kit.word(frame, at, at.x0 + 10, at.y0 + 6, at.x1 - 10, at.y1 - 6, {
+		Name = "Word",
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 5,
+	}, 1.2)
+	return frame, word
+end
+
+function Kit.paintTag(frame: Frame, word: TextLabel, text: string, color: Color3)
+	frame.BackgroundColor3 = color:Lerp(Color3.fromHex("#1E0E0A"), 0.62)
+	local rim = frame:FindFirstChild("Rim")
+	if rim and rim:IsA("UIStroke") then
+		rim.Color = color
+	end
+	word.Text = text
+	word.TextColor3 = color:Lerp(WHITE, 0.3)
 end
 
 ---------------------------------------------------------------------------

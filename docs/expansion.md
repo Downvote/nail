@@ -4353,6 +4353,85 @@ Remake changes:
   (dumped through Lune). It leaves out the lights and anything Roblox's
   renderer adds.
 
+### Menus without a panel: the scene blurred and darkened behind them
+
+> "Makw the menus like this. No outside box or border, just blur and
+> darken the background and put the elements on the screen to interact
+> with"
+
+> "Strike and auto buttons should also be hidden in other menus"
+
+> "Make the yellow highlight on buttons slide between buttons with ease
+> in ease out animation instead of just switching between"
+
+The five references were Select Head Material, Build a Hammer,
+Materials, Market and Potions.
+
+- No menu has a panel any more. `Kit.sheet` is a see-through frame, and
+  the inner panels (the Materials detail card, the hammer's ability box,
+  the picker's side well, the Market's held list) are gone. Their
+  contents stand straight on the scene.
+- Behind the menus the scene is blurred (the old `MenuBlur`, size 18)
+  and darkened by a new `MenuDim` ScreenGui. It is a full-screen
+  #140A07 frame whose gradient is 35% clear at the left edge, 58% at a
+  quarter and 62% at the right, so the sidebar side is darkest. It fades
+  in and out with the blur. *call*: DisplayOrder 2 puts it under the HUD
+  (5), the wallet (6) and the menus (9, 10).
+- *call*: sections are parted by gold rules as in the references
+  (`Kit.rule`: a line that fades out at both ends, with a small diamond;
+  `Kit.fade`: the line alone), not by boxes. Item cards (materials, the
+  hammer's slots) stay as see-through cards with a warm gold rim, since
+  they are what you click.
+- Sidebar: each tab is a round pill with its icon left of its word
+  (`Forge` pill look `side`); the sidebar is 214 reference px wide (was
+  150). The tabs are Work, Hammer, Materials, Potions and Market; Market
+  has a new market-stall icon (`stall`).
+- Potions is a tab of its own (`Screens.PotionsPage`):
+  - Active Effects: up to four chips with the potion's flask and
+    "Name · time left", Fortune included. "Nothing working" when none is.
+  - Owned Potions: one row per potion or pack held, with its tier tag,
+    name, what it does (and "Working" or "a stronger one is working"),
+    the count and a Use (or Open) button. Opening a pack shows the
+    reveal here.
+  - *call*: the Market no longer lists what you hold; it sells.
+- Market (`Screens.MarketPage`, after reference 4): the stall icon and
+  title, Potions / Robux Shop view pills, and "New stock in m:ss". The
+  six offers sit in a 3×2 grid with no boxes: the flask with a soft glow
+  on the left, then tier tag, name, what it does, a gold rule, "N left"
+  and the price pill. *call*: the Robux Shop view keeps its cards; no
+  reference shows it.
+- Coins: on Work the pill stays at the bottom left; on every other tab it
+  moves to the top right, as in the references. The retry and group cards
+  and the potion timers show only on Work (`Wallet`'s `bench` frame).
+- STRIKE and AUTO were already hidden off Work: the HUD's ScreenGui is
+  enabled only while the Work tab is open. Earlier previews that showed
+  them over the menus were wrong: the offline renderer drew disabled
+  ScreenGuis. The renderer now skips them; the game did not change.
+- The sliding highlight (`Forge.slider(buttons, back, front, radius?)`):
+  - Each button gets a frame behind it with the unselected look; the
+    button itself turns see-through and keeps only its icon and word.
+  - One `Highlight` frame with the yellow look sits between the backs and
+    the buttons. Selecting a button slides it there, position and size
+    together, with TweenService, Quad InOut, 0.3 s (`UI.SLIDE_TIME`,
+    `UI.Tweens.slide`).
+  - *call*: the words and icons turn dark when the highlight is about
+    halfway there (55% of the time), not at the click. A newer click
+    cancels the older one's ink change.
+  - *call*: the first time a row is shown, the highlight is placed
+    without sliding.
+  - The highlight follows the selected button's press bounce (its
+    UIScale).
+  - Used on the sidebar tabs, the Materials filter (All, Head, Handle,
+    Socket) and the Market's two views.
+- *call*: the small diamond before each potion's description is a
+  sparkle icon, not a frame turned 45°. Turned frames are not clipped by
+  a scrolling list, so they showed below it.
+- `Kit.well` (the sunk stat box) is no longer used and was removed.
+- Previews come from the offline renderer. It had two bugs that made
+  earlier pictures wrong: it drew disabled ScreenGuis, and it drew the
+  ScreenGuis in creation order instead of by DisplayOrder (so the dim
+  covered the menus). Both are fixed.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -4637,3 +4716,8 @@ Remake changes:
   moderation review when uploaded; until they pass, the overlays don't
   show. The small cards in the Materials grid stay still: only the big
   previews come alive.
+- The borderless menus and the sliding highlight have not been seen in
+  Studio. Untried there: how dark the dim reads over the real scene, the
+  slide's feel at 0.3 s, and the layout on a phone (the sidebar is wider
+  now). The renders come from the offline renderer, which jumps tweens to
+  their end.

@@ -34,11 +34,16 @@ UI.Fonts = {
 	display = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular),
 }
 
+-- how long a highlight takes to slide from one button to another (seconds)
+UI.SLIDE_TIME = 0.3
+
 UI.Tweens = {
 	fast = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 	pop = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 	smooth = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 	slow = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	-- a highlight sliding from one button to another: easing in and out
+	slide = TweenInfo.new(UI.SLIDE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
 }
 
 -- Create an instance with properties and children. Parent is applied last.
