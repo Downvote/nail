@@ -1,7 +1,6 @@
 --!strict
 -- The Daily Wheel page, standing straight on the blurred, darkened scene
--- like the other pages: the title with its gold rule, the wheel on the
--- left (its twelve prizes, each with its flask, its chance and how many),
+-- like the other pages, with no title: the wheel on the left (its twelve prizes, each with its flask, its chance and how many),
 -- and on the right the spins left today, SPIN, the VIP pass (two spins a
 -- day) and the list of prizes.
 --
@@ -50,7 +49,9 @@ local rect = Forge.rect
 local CREAM, MUTED, GOLD, PEACH = Kit.CREAM, Kit.MUTED, Kit.GOLD, Kit.PEACH
 
 local SHEET = rect(38, 30, 1635, 898)
-local PLACE = rect(38, -17, 1635, 851)
+-- where it stands on the stage: with no title over it, lifted so the wheel
+-- sits in the middle of the screen
+local PLACE = rect(38, -50, 1635, 818)
 
 -- the wheel: its middle and radius (reference px on the sheet)
 local CX, CY, R = 478, 512, 296
@@ -611,23 +612,6 @@ end
 function WheelPage.build(root: Frame)
 	pageRoot = root
 	local sheet = Kit.sheet(root, SHEET)
-	Forge.refIcon("wheel", SHEET, 70, 50, 150, 128, {
-		Color = Color3.fromHex("#FFF3E8"),
-		Accent = Color3.fromHex("#E8553F"),
-		ZIndex = 3,
-		Parent = sheet,
-	})
-	Forge.display(
-		Forge.box(SHEET, 176, 57, 640, 121, {
-			Name = "Title",
-			Text = "Daily Wheel",
-			TextColor3 = CREAM,
-			ZIndex = 3,
-			Parent = sheet,
-		}),
-		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
-	)
-	Kit.rule(sheet, SHEET, 60, 640, 140)
 	buildWheel(sheet)
 	buildSide(sheet)
 	buildPrizes(sheet)

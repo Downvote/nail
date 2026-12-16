@@ -1,8 +1,9 @@
 --!strict
--- Where the soft dark box behind an open menu goes: round the sidebar and
--- where the pages draw, `pad` reference px more each side, fading out over
--- `feather` from its rim (a nine-slice of a disc whose corners are `native`
--- px in the image).
+-- Where the soft dark box behind an open menu goes: from the screen's left
+-- edge to its right edge, its fade pushed past both so the dark runs right
+-- across; top to bottom it covers the sidebar and where the pages draw,
+-- `pad` reference px more each side, fading out over `feather` from its
+-- rim (a nine-slice of a disc whose corners are `native` px in the image).
 --
 -- Roblox gives every AbsolutePosition in one space, measured from under the
 -- top bar whatever a screen's insets are, so a screen that ignores the top
@@ -53,17 +54,16 @@ function MenuBox.place(input: Input): Box?
 	local k = input.stageHeight / input.refHeight
 	local m = input.pad * k
 	local nav, pages = input.nav, input.pages
-	local x0 = math.min(nav.x0, pages.x0) - m
 	local y0 = math.min(nav.y0, pages.y0) - m
-	local x1 = math.max(nav.x1, pages.x1) + m
 	local y1 = math.max(nav.y1, pages.y1) + m
-	local w, h = x1 - x0, y1 - y0
-	-- the fade's corners can't be wider than half the box
-	local corner = math.min(input.feather * k, w / 2, h / 2)
+	local h = y1 - y0
+	-- the fade's corners can't be taller than half the box
+	local corner = math.min(input.feather * k, h / 2)
+	-- side to side: the whole screen, and the fade just past each edge
 	return {
-		x = x0 - screen.x,
+		x = -corner,
 		y = y0 - screen.y,
-		w = w,
+		w = screen.w + 2 * corner,
 		h = h,
 		slice = corner / input.native,
 	}

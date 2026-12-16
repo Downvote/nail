@@ -1,8 +1,7 @@
 --!strict
 -- The Materials page, after its reference: one big sheet with a peach rim.
--- Along the top, the cubes and the title (from the sheet's left, no
--- sprig), a rule, and how
--- many kinds you have; under it the filter pills (All, Head, Handle,
+-- No title (the sidebar's tab says where you are): along the top the Sort
+-- pill and how many kinds you have, then the filter pills (All, Head, Handle,
 -- Socket: the slot a material is best in, all-rounders in every one) and a
 -- search box. On the left your materials, rarest first, as raised cards:
 -- the slab, the name, its chance, how many you hold and what it gives in
@@ -103,19 +102,6 @@ end
 -- The header, the filters and the search box
 ---------------------------------------------------------------------------
 local function buildHeader(sheet: Frame)
-	Kit.icon("cubes", sheet, SHEET, 70, 50, 150, 128, Color3.fromHex("#FFF3E8"))
-	Forge.display(
-		Forge.box(SHEET, 176, 57, 494, 121, {
-			Name = "Title",
-			Text = "Materials",
-			TextColor3 = CREAM,
-			ZIndex = 3,
-			Parent = sheet,
-		}),
-		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
-	)
-	Kit.rule(sheet, SHEET, 60, 560, 140)
-
 	-- how many kinds you have, quietly beside the filters
 	Kit.icon("layers", sheet, SHEET, 726, 168, 762, 204, PEACH)
 	refs.kinds = Kit.word(sheet, SHEET, 774, 170, 1004, 202, {

@@ -58,19 +58,19 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "market", label = "Market", icon = "stall" },
 	{ id = "wheel", label = "Wheel", icon = "wheel" },
 }
-local BLUR_SIZE = 15
+local BLUR_SIZE = 24
 -- How dark the yard goes behind a page: see-through this much at the left
 -- edge (behind the sidebar), at a quarter across, and at the right.
 local DIM_COLOR = Color3.fromHex("#140A07")
-local DIM = { left = 0.35, quarter = 0.58, right = 0.62 }
+local DIM = { left = 0.25, quarter = 0.45, right = 0.48 }
 -- One big soft dark box behind the whole menu, sidebar and page together,
--- on top of that wash: it covers everything the menu draws and `pad`
--- reference px more each side, and fades out over `feather` from its rim,
--- so the menu's outermost edge is still about half as dark as the middle.
+-- on top of that wash: it runs the screen's whole width (its fade pushed
+-- past both edges), and top to bottom covers everything the menu draws and
+-- `pad` reference px more, fading out over `feather` from its rim.
 -- `strength` is how dark its middle is (0..1); `native` is the fade's
 -- corner in UiShade's own pixels.
 local BACKDROP =
-	{ color = Color3.fromHex("#0B0503"), strength = 0.55, pad = 48, feather = 96, native = 128 }
+	{ color = Color3.fromHex("#0B0503"), strength = 0.65, pad = 48, feather = 96, native = 128 }
 -- The sidebar: the tabs stacked down the middle of the left edge, each
 -- joined to the screen's edge (its back runs on past it, so only its
 -- rounded right end shows). A tab shows just its icon; the open tab, and

@@ -1,7 +1,7 @@
 --!strict
 -- The Market page, after its reference: standing straight on the blurred,
--- darkened scene (no box round it), the title with its gold rule, then two
--- views, by the pills under the title:
+-- darkened scene (no box round it), with no title (the sidebar's tab says
+-- where you are). Two views, by the pills along the top:
 --   Potions: the market's six offers, three by two (Logic/Market: the same
 --   in every server, new stock every Config.MARKET.rotation seconds, with a
 --   clock to the next), each its flask, its name in its tier's colour,
@@ -48,7 +48,9 @@ local rect = Forge.rect
 local CREAM, PEACH, MUTED, GOLD = Kit.CREAM, Kit.PEACH, Kit.MUTED, Kit.GOLD
 
 local SHEET = rect(38, 30, 1635, 898)
-local PLACE = rect(38, -17, 1635, 851)
+-- where it stands on the stage: with no title over it, lifted so the view
+-- pills and offers sit in the middle of the screen
+local PLACE = rect(38, -55, 1635, 813)
 
 -- the offers, three by two, each a flask with its words to the right
 local OFFER_W, OFFER_H = 510, 300
@@ -127,24 +129,6 @@ local function setView(id: View)
 end
 
 local function buildHeader(sheet: Frame)
-	Forge.refIcon("stall", SHEET, 70, 50, 150, 128, {
-		Color = Color3.fromHex("#FFE3A8"),
-		Accent = Color3.fromHex("#E8553F"),
-		ZIndex = 3,
-		Parent = sheet,
-	})
-	Forge.display(
-		Forge.box(SHEET, 176, 57, 494, 121, {
-			Name = "Title",
-			Text = "Market",
-			TextColor3 = CREAM,
-			ZIndex = 3,
-			Parent = sheet,
-		}),
-		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
-	)
-	Kit.rule(sheet, SHEET, 60, 560, 140)
-
 	refs.views = {}
 	for _, spec in
 		{

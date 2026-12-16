@@ -4372,7 +4372,8 @@ Materials, Market and Potions.
   the inner panels (the Materials detail card, the hammer's ability box,
   the picker's side well, the Market's held list) are gone. Their
   contents stand straight on the scene.
-- Behind the menus the scene is blurred (the old `MenuBlur`, size 18)
+- Behind the menus the scene is blurred (the old `MenuBlur`, size 18;
+  later 15, then 24)
   and darkened by a new `MenuDim` ScreenGui. It is a full-screen
   #140A07 frame whose gradient is 35% clear at the left edge, 58% at a
   quarter and 62% at the right, so the sidebar side is darkest. It fades
@@ -4463,7 +4464,8 @@ Materials, Market and Potions.
     is never wider than half the box.
 - Where it goes (`Menu.placeBackdrop`):
   - It covers the sidebar and everywhere the pages draw, plus 48
-    reference px each side.
+    reference px each side. (Later it runs the screen's whole width; see
+    "Menus: a darker, blurrier backdrop across the whole screen".)
   - "Where the pages draw" is the union of every page's sheet, including
     the picker's. It is worked out once from their scale layout, so it is
     the same on every tab and doesn't jump when you switch.
@@ -5438,6 +5440,61 @@ Request: "Remove active effects from the potions tab".
   bottom of the screen (Controllers/Wallet, Fortune's finds to come
   included), and "Working · m:ss" or "A stronger one is working" on that
   potion's own row.
+
+### Menus: a darker, blurrier backdrop across the whole screen
+
+> "Make the background blur and darken more as well"
+
+> "The featherbox darkening should go from one end of the screen to the
+> other end completely"
+
+- Blur (`MenuBlur`) is size 24, up from 15.
+- The dim wash (`MenuDim`'s #140A07 frame) is 25% see-through at the left
+  edge, 45% at a quarter across and 48% at the right. It was 35%, 58% and
+  62%.
+- The soft dark box (`Backdrop`) is 65% dark in the middle, up from 55%.
+- The box now runs the screen's whole width. `Shared.Logic.MenuBox` puts
+  its left and right fades just past the screen's edges, so the dark
+  reaches both sides at full strength. On wider screens, where the pages
+  are centred with room either side, it still reaches both edges.
+- *call*: top to bottom it still covers the sidebar and the pages plus 48
+  reference px, with the soft fade at the top and bottom. Asked for "from
+  one end to the other", I read that as side to side.
+- The spec checks the full width: on a 16:9 window, on a wider one, at
+  twice the scale, and when the fade is limited by the box's height.
+
+### No titles on the menu pages
+
+> "Remove all titles from each menu, like "Build a Hammer", etc"
+
+- Gone, each with its icon and the gold rule under it:
+  - "Build a Hammer" (Hammer);
+  - "Materials";
+  - "Potions";
+  - "Market", on both the Potions and Robux Shop views;
+  - "Daily Wheel";
+  - "Select Head/Handle/Socket Material", on the material picker.
+- *call*: section headings inside a page stay. These are Owned Potions,
+  Prizes, Game Passes and In Other Slots. Names of things stay too, such
+  as the hammer's name and the picked material's name. They aren't the
+  menu's title.
+- *call*: Potions, Market and Wheel were left with an empty band at the
+  top, so each page moves up to sit in the middle of the screen
+  (`PLACE`):
+
+  | Page | Moved up by (reference px) |
+  |---|---|
+  | Potions | 65 |
+  | Market | 38 |
+  | Wheel | 33 |
+
+- *call*: Materials doesn't move, since its Sort pill still sits on the
+  top row. Hammer doesn't move either, since its right column, with the
+  hammer's name, starts at the top.
+- *call*: the picker keeps its search box and close button where they
+  were. Nothing on it names the slot any more. It opens from the slot you
+  tapped, and the picked material's detail shows what it gives in that
+  slot.
 
 ## Not done / limits
 

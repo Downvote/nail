@@ -1,6 +1,7 @@
 --!strict
 -- The Potions page, after its reference: standing straight on the blurred,
--- darkened scene (no box round it), the title with its gold rule, then
+-- darkened scene (no box round it), with no title (the sidebar's tab says
+-- where you are):
 --   Owned Potions: a row for each potion and pack you hold, strongest
 --   first: its flask, its name in its tier's colour (a pack's in the
 --   pack's), what it does, how many, and a button to drink it (or open the
@@ -39,37 +40,15 @@ local rect = Forge.rect
 local CREAM, MUTED, GOLD = Kit.CREAM, Kit.MUTED, Kit.GOLD
 
 local SHEET = rect(38, 30, 1635, 898)
-local PLACE = rect(38, -17, 1635, 851)
+-- where it stands on the stage: with no title over it, lifted so the list
+-- sits in the middle of the screen
+local PLACE = rect(38, -82, 1635, 786)
 local ROW = rect(0, 0, 1540, 86) -- a row of what you hold
 
 local profileNow: Profile? = nil
 local refs: { [string]: any } = {}
 local held: Kit.Grid
 local shownSecond = -1
-
----------------------------------------------------------------------------
--- The title
----------------------------------------------------------------------------
-local function buildHeader(sheet: Frame)
-	Forge.refIcon("potion", SHEET, 70, 50, 150, 128, {
-		Color = Color3.fromHex("#FFF3E8"),
-		Accent = Color3.fromHex("#FFB52E"),
-		ZIndex = 3,
-		Parent = sheet,
-	})
-	Forge.display(
-		Forge.box(SHEET, 176, 57, 494, 121, {
-			Name = "Title",
-			Text = "Potions",
-			TextColor3 = CREAM,
-			ZIndex = 3,
-			Parent = sheet,
-		}),
-		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
-	)
-	Kit.rule(sheet, SHEET, 60, 560, 140)
-	-- what's working shows on the HUD's potion chips (Controllers/Wallet)
-end
 
 ---------------------------------------------------------------------------
 -- Owned Potions
@@ -349,7 +328,6 @@ end
 ---------------------------------------------------------------------------
 function PotionsPage.build(root: Frame)
 	local sheet = Kit.sheet(root, SHEET)
-	buildHeader(sheet)
 	buildHeld(sheet)
 	buildReveal(sheet)
 	Kit.moveTo(sheet, PLACE)

@@ -1,8 +1,8 @@
 --!strict
 -- The Hammer page, after the "Build a Hammer" reference (without its
--- Hammers / Build tabs): one sheet, the hammer icon and then the title; on
--- the left the three slots (Head + Handle + Socket) as cards, each with its
--- material's slab and name and under it what it gives, then a line and
+-- Hammers / Build tabs, and with no title): one sheet; on the left the
+-- three slots (Head + Handle + Socket) as cards, each with its material's
+-- slab and name and under it what it gives, then a line and
 -- Combine and Auto Add; on the right (no divider) the hammer the slots
 -- make: its name, stars, a turning preview and Power / Control / Luck.
 --
@@ -233,20 +233,6 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	root = page
 	onChange = changed
 	local sheet = Kit.sheet(page, SHEET)
-	-- the hammer icon, then the title
-	Kit.icon("hammer", sheet, SHEET, 206, 172, 272, 238)
-	Forge.display(
-		Forge.box(SHEET, 288, 168, 842, 242, {
-			Name = "Title",
-			Text = "Build a Hammer",
-			TextColor3 = CREAM,
-			ZIndex = 3,
-			Parent = sheet,
-		}),
-		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
-	)
-	Kit.rule(sheet, SHEET, 196, 880, 262)
-
 	for _, slot in Parts.SLOTS do
 		buildSlot(sheet, slot)
 	end

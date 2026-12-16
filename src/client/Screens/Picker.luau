@@ -1,7 +1,7 @@
 --!strict
 -- The Hammer page's chooser for a slot's material, after the picker
--- reference: the slot's icon and "Select Head Material" where the page has
--- its hammer icon and title, a close button; your materials as cards on
+-- reference, with no title: a search box and a close button along the top;
+-- your materials as cards on
 -- the left (best for the slot first, each with its slab, how many are free
 -- and its name in its rarity's colour), and on the right the one tapped:
 -- its name and chance, its slab, what it gives in this slot, what it is
@@ -185,19 +185,6 @@ function Picker.build(
 
 	local sheet = Kit.sheet(root, POP)
 	sheet.ZIndex = 2
-	-- the slot's icon and the title, where the page has its own
-	refs.icon = Kit.icon("hammer", sheet, POP, 41, 40, 112, 111)
-	refs.title = Forge.display(
-		Forge.box(POP, 129, 35, 955, 115, {
-			Name = "Title",
-			Text = "",
-			TextColor3 = CREAM,
-			ZIndex = 3,
-			Parent = sheet,
-		}),
-		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
-	)
-	Kit.rule(sheet, POP, 28, 950, 130)
 	local search = Kit.box(sheet, POP, 984, 45, 1470, 105, {
 		Name = "Search",
 		BackgroundColor3 = Color3.fromHex("#2B1714"),
@@ -337,8 +324,6 @@ end
 ---------------------------------------------------------------------------
 -- Redraws the chooser for the slot it is open on.
 function Picker.show()
-	refs.title.Text = `Select {Parts.SLOT_NAMES[slot]} Material`
-	Forge.setIcon(refs.icon, Kit.SLOT_ICON[slot])
 	local keys = Parts.sorted(pool, slot)
 	local query = string.lower(string.match(refs.query.Text, "^%s*(.-)%s*$") or "")
 	if query ~= "" then
