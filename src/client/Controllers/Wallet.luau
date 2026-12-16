@@ -26,6 +26,7 @@ local Market = require(Shared.Logic.Market)
 local Materials = require(Shared.Logic.Materials)
 local Potions = require(Shared.Logic.Potions)
 local Run = require(Shared.Logic.Run)
+local Tally = require(Shared.Logic.Tally)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -34,6 +35,7 @@ local Forge = require(Client.Forge)
 local ShopModels = require(Client.ShopModels)
 local Sounds = require(Client.Sounds)
 local Actions = require(Client.Actions)
+local Motion = require(Client.Motion)
 
 local Wallet = {}
 
@@ -50,6 +52,14 @@ local gui: ScreenGui
 local bench: Frame -- what shows only at the bench: the chips and the cards
 local coinsPill: Frame
 local coinsValue: TextLabel
+local coinIcon: Frame
+-- the coins counting toward what you have (nil: not shown yet), the
+-- total last seen, and when the count last moved
+local shownCoins: number? = nil
+local seenCoins = 0
+local coinsClock = os.clock()
+-- a gain makes the coin spring from this much bigger
+local COIN_BOUNCE = 1.3
 local chipRow: Frame
 local chipCover: Frame -- as big as the chips showing, for their dark box
 local chipCount = -1
@@ -74,7 +84,7 @@ local function buildCoins()
 		Parent = gui,
 	}) :: Frame
 	Forge.shade(coinsPill, shade.pad, shade.feather, shade.strength)
-	Forge.icon("coin", {
+	coinIcon = Forge.icon("coin", {
 		Name = "Coin",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0.07, 0.5),
@@ -403,7 +413,24 @@ local function onFrame()
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	local coinsText = Format.number(profile.coins)
+	-- the coins count up (or down) to what you have instead of jumping,
+	-- and the coin springs as a gain comes in
+	local clock = os.clock()
+	local dt = math.min(clock - coinsClock, 0.1)
+	coinsClock = clock
+	local target = profile.coins
+	local shown = shownCoins
+	if shown == nil then
+		shown = target
+	else
+		if target > seenCoins then
+			Motion.bounce(coinIcon, COIN_BOUNCE)
+		end
+		shown = Tally.step(shown, target, dt)
+	end
+	shownCoins = shown
+	seenCoins = target
+	local coinsText = Format.number(Tally.shown(shown, target))
 	if coinsValue.Text ~= coinsText then
 		coinsValue.Text = coinsText
 	end

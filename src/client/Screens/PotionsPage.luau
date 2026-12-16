@@ -26,6 +26,8 @@ local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
+local Motion = require(Client.Motion)
+local ShopModels = require(Client.ShopModels)
 local Actions = require(Client.Actions)
 local Kit = require(script.Parent.Kit)
 
@@ -232,6 +234,18 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 		end,
 		24
 	)
+	-- a soft band under the mouse; the bottle (or chest) grows, a bottle
+	-- turns once
+	Motion.row(holder, nil, {
+		icon = icon,
+		onEnter = function()
+			if icon.Visible then
+				ShopModels.twirl(icon)
+			elseif chest.Visible then
+				Motion.bounce(chest, 1.12)
+			end
+		end,
+	})
 	card = {
 		holder = holder,
 		glow = glow,

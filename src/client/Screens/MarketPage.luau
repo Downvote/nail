@@ -33,6 +33,7 @@ local Client = script.Parent.Parent
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
+local Motion = require(Client.Motion)
 local Actions = require(Client.Actions)
 local ShopModels = require(Client.ShopModels)
 local Kit = require(script.Parent.Kit)
@@ -99,6 +100,9 @@ local function styleViews()
 	end)
 end
 
+-- a view switched to deals in a little quicker than a page opening
+local SWITCH: Motion.ShowOptions = { maxDelay = 0.26, duration = 0.34 }
+
 local function setView(id: View)
 	if view == id then
 		return
@@ -106,6 +110,7 @@ local function setView(id: View)
 	view = id
 	Sounds.play("click", 1.4)
 	styleViews()
+	Motion.unhover(if id == "potions" then refs.robuxView else refs.potionsView)
 	refs.potionsView.Visible = id == "potions"
 	refs.robuxView.Visible = id == "robux"
 	-- the Robux Shop opens on its main view, not the packs
@@ -116,6 +121,8 @@ local function setView(id: View)
 	if profileNow then
 		MarketPage.refresh(profileNow)
 	end
+	-- the view it switched to deals its blocks in
+	Motion.cascade(if id == "potions" then refs.potionsView else refs.robuxView, SWITCH)
 end
 
 local function buildHeader(sheet: Frame)
@@ -222,6 +229,18 @@ local function buildOffers(parent: Frame)
 		)
 		card.buy = button
 		card.setBuy = setEnabled
+		-- a soft band under the mouse; the bottle grows and turns once
+		Motion.row(body, nil, {
+			icon = card.icon,
+			onEnter = function()
+				ShopModels.twirl(card.icon)
+			end,
+		})
+		button.Activated:Connect(function()
+			if button.Active then
+				Motion.bounce(card.icon, 1.14)
+			end
+		end)
 		Forge.textIcon(
 			button:FindFirstChild("Label") :: TextLabel,
 			"coin",
@@ -429,8 +448,10 @@ local function passesInOrder(): { Types.PassDef }
 end
 
 local function showPacks(open: boolean)
+	Motion.unhover(if open then refs.robuxMain else refs.packsView)
 	refs.robuxMain.Visible = not open
 	refs.packsView.Visible = open
+	Motion.cascade(if open then refs.packsView else refs.robuxMain, SWITCH)
 end
 
 -- The Robux Shop after its reference: the two bundles side by side, each a
@@ -442,8 +463,10 @@ local function buildMain(parent: Frame)
 	for i, def in Config.STARTER_PACKS do
 		local x0 = 60 + (i - 1) * 790
 		local R = rect(x0, 236, x0 + 760, 470)
-		local _, body = Kit.raised(parent, SHEET, R, 26, `Starter{def.id}`)
+		local holder, body = Kit.raised(parent, SHEET, R, 26, `Starter{def.id}`)
 		bundlePicture(body, R, i)
+		-- the bundle lifts under the mouse
+		Motion.card(holder)
 		Kit.word(body, R, R.x0 + 280, R.y0 + 18, R.x1 - 20, R.y0 + 80, {
 			Text = def.name,
 			TextColor3 = GOLD,
@@ -579,9 +602,12 @@ local function buildPacks(parent: Frame)
 		local tone = Color3.fromHex(pack.color)
 		local x0 = 60 + (i - 1) * 314
 		local R = rect(x0, 304, x0 + 294, 600)
-		local _, body = Kit.raised(parent, SHEET, R, 24, `Pack{def.id}`)
+		local holder, body = Kit.raised(parent, SHEET, R, 24, `Pack{def.id}`)
 		Kit.glow(body, R, sub(R, 87, 6, 207, 120), tone, 0.35, 3)
-		Kit.icon("chest", body, R, R.x0 + 105, R.y0 + 22, R.x0 + 189, R.y0 + 106, tone)
+		local chest =
+			Kit.icon("chest", body, R, R.x0 + 105, R.y0 + 22, R.x0 + 189, R.y0 + 106, tone)
+		-- the pack lifts under the mouse, its chest grows
+		Motion.card(holder, nil, { icon = chest })
 		Kit.word(body, R, R.x0 + 10, R.y0 + 112, R.x1 - 10, R.y0 + 156, {
 			Text = `×{def.count}`,
 			TextColor3 = CREAM,
@@ -734,8 +760,14 @@ function MarketPage.build(root: Frame)
 		ZIndex = 2,
 		Parent = sheet,
 	})
+	-- the views, and the Robux Shop's two, are groups: their blocks
+	-- deal in one by one
+	Motion.group(refs.potionsView)
+	Motion.group(refs.robuxView)
 	buildOffers(refs.potionsView)
 	buildRobux(refs.robuxView)
+	Motion.group(refs.robuxMain)
+	Motion.group(refs.packsView)
 	Kit.moveTo(sheet, PLACE)
 
 	task.spawn(function()

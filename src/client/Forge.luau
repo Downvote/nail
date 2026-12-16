@@ -17,6 +17,7 @@ local TextureIds = require(Shared.TextureIds)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
+local Motion = require(script.Parent.Motion)
 local HammerModel = require(script.Parent.HammerModel)
 local TexturePreload = require(script.Parent.Controllers.TexturePreload)
 local Icons = require(script.Parent.Icons)
@@ -880,6 +881,7 @@ function Forge.button(
 			onClick()
 		end
 	end)
+	Motion.button(button)
 	button.Parent = props.Parent
 
 	return button,
@@ -2242,6 +2244,7 @@ function Forge.pill(
 			onClick()
 		end
 	end)
+	Motion.button(button)
 	button.Parent = props.Parent
 	return button,
 		function(value: boolean)
@@ -2295,6 +2298,10 @@ function Forge.slider(
 			"UIGradient",
 			{ Name = "Fill", Color = pillFill(backLook), Rotation = 90, Parent = holder }
 		)
+		-- the pieces fade in where they are as a page opens: the highlight
+		-- goes to where its button is, and must find it there
+		Motion.still(holder)
+		Motion.still(button)
 		shape(holder)
 		Forge.goldRim(holder, backLook.rim, backLook.rimWidth)
 		button.BackgroundTransparency = 1
@@ -2326,6 +2333,7 @@ function Forge.slider(
 	shape(light)
 	Forge.goldRim(light, frontLook.rim, frontLook.rimWidth)
 	local lightScale = UI.new("UIScale", { Parent = light }) :: UIScale
+	Motion.still(light)
 
 	local tween: Tween? = nil
 	local follow: RBXScriptConnection? = nil

@@ -16,6 +16,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local ShopAsset = require(Shared.ShopAsset)
 
+local Motion = require(script.Parent.Motion)
+
 local ShopModels = {}
 
 export type Pack = "StarterPack" | "ForgerBundle"
@@ -228,7 +230,11 @@ function ShopModels.potion(box: Frame, kind: string?)
 			if now then
 				local bounds = ShopAsset.kinds[now]
 				ShopModels.frame(camera, bounds.min, bounds.max, POTION_VIEW, 1)
-				model = potion(folder, view, now, CFrame.identity, 1)
+				local made = potion(folder, view, now, CFrame.identity, 1)
+				-- it turns about its own upright (ShopModels.twirl)
+				local middle = (bounds.min + bounds.max) / 2
+				made.WorldPivot = CFrame.new(middle.X, 0, middle.Z)
+				model = made
 			end
 			for _, child in box:GetChildren() do
 				glyph(child)
@@ -239,6 +245,23 @@ function ShopModels.potion(box: Frame, kind: string?)
 		box.ChildAdded:Connect(glyph)
 		update()
 		view.Parent = box
+	end)
+end
+
+-- The potion icon `box` turns its bottle once round, easing in and out
+-- (under the mouse); nothing while it still shows the drawing.
+function ShopModels.twirl(box: GuiObject)
+	local view = box:FindFirstChild("Model3D")
+	local found = if view then view:FindFirstChild("Potion") else nil
+	if not (view and found and found:IsA("Model")) then
+		return
+	end
+	local model: Model = found
+	local rest = model.WorldPivot
+	Motion.spin(view, function(angle: number)
+		if model.Parent then
+			model:PivotTo(rest * CFrame.Angles(0, angle, 0))
+		end
 	end)
 end
 

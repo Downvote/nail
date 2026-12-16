@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Sounds = require(script.Parent.Sounds)
+local Motion = require(script.Parent.Motion)
 
 local UI = {}
 
@@ -175,6 +176,7 @@ function UI.button(
 		end
 	end)
 
+	Motion.button(button)
 	if props.Parent then
 		button.Parent = props.Parent
 	end

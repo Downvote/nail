@@ -28,6 +28,7 @@ local Client = script.Parent.Parent
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
+local Motion = require(Client.Motion)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
@@ -114,12 +115,14 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		ZIndex = 4,
 	}, 1.2)
 	local card: Kit.Card
-	Kit.hit(body, function()
+	local hit = Kit.hit(body, function()
 		local key = card.index and grid.keys[card.index]
 		if key then
 			focus(key)
 		end
 	end)
+	-- the card lifts under the mouse and its slab grows a little
+	Motion.card(holder, hit, { icon = slab })
 	card = {
 		holder = holder,
 		body = body,
@@ -173,6 +176,8 @@ function Picker.build(
 		ZIndex = 50,
 		Parent = parent,
 	}) :: Frame
+	-- open as the page opens, its sheet's blocks deal in with the page's
+	Motion.group(root)
 
 	local sheet = Kit.sheet(root, POP)
 	sheet.ZIndex = 2
@@ -340,10 +345,12 @@ function Picker.open(which: Slot, profile: Profile, picks: Picks)
 	focused = (draft :: any)[slot]
 	grid.scroll.CanvasPosition = Vector2.zero
 	if behind then
+		Motion.unhover(behind)
 		behind.Visible = false
 	end
 	root.Visible = true
 	Picker.show()
+	Motion.cascade(root)
 end
 
 -- The profile changed while it is open: what you have may have too.
@@ -355,11 +362,17 @@ function Picker.update(profile: Profile, picks: Picks)
 	end
 end
 
--- Closes it and brings the Build sheet back.
-function Picker.close()
+-- Closes it and brings the Build sheet back, dealt in again unless
+-- `quiet` (the page is opening, and deals in all of it).
+function Picker.close(quiet: boolean?)
+	local was = root.Visible
+	Motion.unhover(root)
 	root.Visible = false
 	if behind then
 		behind.Visible = true
+		if was and not quiet then
+			Motion.cascade(behind)
+		end
 	end
 end
 

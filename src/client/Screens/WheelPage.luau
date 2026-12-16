@@ -35,6 +35,8 @@ local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
+local Motion = require(Client.Motion)
+local ShopModels = require(Client.ShopModels)
 local Actions = require(Client.Actions)
 local Kit = require(script.Parent.Kit)
 
@@ -88,6 +90,12 @@ type Half = { discs: { Frame }, gradients: { UIGradient } }
 local profileNow: Profile? = nil
 local pageRoot: Frame? = nil
 local refs: { [string]: any } = {}
+-- while a spin is ready: the glow behind the Spin button between these
+-- see-throughs, this many breaths a second; the wheel on it turns this
+-- many degrees a second
+local READY_GLOW = { dim = 0.82, bright = 0.45 }
+local READY_BREATH = 0.6
+local READY_TURN = 40
 local slices: { Slice } = {}
 local halves: { Half } = {}
 local dividers: { Frame } = {}
@@ -350,6 +358,7 @@ local function fillSide()
 		then `{allowance} a day · new spins in {Potions.clock(Wheel.nextDay(now) - now)}`
 		else `Come back in {Potions.clock(Wheel.nextDay(now) - now)} for more`
 	local ready = left > 0 and phase == "idle"
+	refs.ready = ready
 	Kit.restyle(refs.spin, refs.spinIcon, if ready then "yolk" else "beige")
 	refs.setSpin(ready)
 	local vip = profile.passes.vip == true
@@ -386,6 +395,19 @@ local function buildSide(sheet: Frame)
 		TextWrapped = false,
 	})
 	local at = rect(870, 300, 1150, 374)
+	-- a warm glow behind the Spin button breathes while a spin is ready
+	-- (the page's own frame drives it, so page fades leave it be)
+	refs.spinGlow = Kit.glow(
+		sheet,
+		SHEET,
+		rect(at.x0 - 46, at.y0 - 40, at.x1 + 46, at.y1 + 40),
+		Color3.fromHex("#FFC94A"),
+		0.55,
+		2
+	)
+	refs.spinGlow.Name = "SpinGlow"
+	refs.spinGlow.BackgroundTransparency = 1
+	Motion.skip(refs.spinGlow)
 	local button, glyph, setEnabled = Kit.pill(
 		sheet,
 		SHEET,
@@ -402,8 +424,11 @@ local function buildSide(sheet: Frame)
 
 	-- the VIP pass
 	local V = rect(1178, 296, 1606, 378)
-	local _, body = Kit.raised(sheet, SHEET, V, 20, "Vip")
-	Kit.icon("crown", body, V, V.x0 + 14, V.y0 + 13, V.x0 + 70, V.y0 + 69, Forge.ICON_GOLD)
+	local vip, body = Kit.raised(sheet, SHEET, V, 20, "Vip")
+	local crown =
+		Kit.icon("crown", body, V, V.x0 + 14, V.y0 + 13, V.x0 + 70, V.y0 + 69, Forge.ICON_GOLD)
+	-- the pass lifts under the mouse, its crown grows
+	Motion.card(vip, nil, { icon = crown })
 	Kit.word(body, V, V.x0 + 84, V.y0 + 8, V.x0 + 250, V.y0 + 42, {
 		Text = "VIP",
 		TextColor3 = GOLD,
@@ -469,7 +494,14 @@ local function buildPrizes(sheet: Frame)
 			0.35,
 			3
 		)
-		Kit.potionIcon(holder, B, rect(x0 + 4, y0 + 4, x0 + 50, y0 + 54), potion.kind)
+		local icon = Kit.potionIcon(holder, B, rect(x0 + 4, y0 + 4, x0 + 50, y0 + 54), potion.kind)
+		-- a soft band under the mouse; the bottle grows and turns once
+		Motion.row(holder, nil, {
+			icon = icon,
+			onEnter = function()
+				ShopModels.twirl(icon)
+			end,
+		})
 		local name = Kit.shortName(potion)
 		if segment(i).count > 1 then
 			name ..= ` <font color="{Kit.hex(GOLD)}">×{segment(i).count}</font>`
@@ -690,6 +722,19 @@ function WheelPage.frame(root: Frame)
 	end
 	if not root.Visible then
 		return
+	end
+	-- a spin is ready: the glow behind the button breathes and the wheel
+	-- on it turns slowly
+	local glow = refs.spinGlow :: Frame
+	if refs.ready then
+		local breath = 0.5 + 0.5 * math.sin(now * READY_BREATH * 2 * math.pi)
+		glow.BackgroundTransparency = READY_GLOW.dim - (READY_GLOW.dim - READY_GLOW.bright) * breath
+		local icon = refs.spinIcon :: GuiObject?
+		if icon then
+			icon.Rotation = (icon.Rotation + READY_TURN * dt) % 360
+		end
+	else
+		glow.BackgroundTransparency = 1
 	end
 	if phase ~= "idle" then
 		tick()

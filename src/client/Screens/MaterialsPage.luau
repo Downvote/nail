@@ -26,6 +26,7 @@ local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
+local Motion = require(Client.Motion)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
@@ -83,11 +84,17 @@ local function matches(key: string): boolean
 	return true
 end
 
+-- a changed list deals its cards in again, and the picked material's
+-- panel its parts, quicker than a page opening
+local REDEAL: Motion.ShowOptions = { maxDelay = 0.2, duration = 0.3 }
+local RESHOW: Motion.ShowOptions = { rise = 0.012, maxDelay = 0.1, duration = 0.26 }
+
 local function pick(key: string)
 	if selected ~= key then
 		Sounds.play("click", 1.5)
 		selected = key
 		onChange()
+		Motion.cascade(refs.detail, RESHOW)
 	end
 end
 
@@ -144,6 +151,7 @@ local function buildFilters(sheet: Frame)
 				grid.scroll.CanvasPosition = Vector2.zero
 				styleFilters()
 				onChange()
+				Motion.cascade(grid.scroll, REDEAL)
 			end
 		end, 27, spec.icon, iconAt, textAt)
 		local label = button:FindFirstChild("Label") :: TextLabel
@@ -255,12 +263,14 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		ZIndex = 4,
 	}, 1.4)
 	local card: Kit.Card
-	Kit.hit(body, function()
+	local hit = Kit.hit(body, function()
 		local key = card.index and grid.keys[card.index]
 		if key then
 			pick(key)
 		end
 	end)
+	-- the card lifts under the mouse and its slab grows a little
+	Motion.card(holder, hit, { icon = slab })
 	card = {
 		holder = holder,
 		rim = rim,

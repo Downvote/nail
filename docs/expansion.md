@@ -5283,6 +5283,61 @@ types and actual texture".
 - *call* An icon that has no kind yet (a Potions-page row before it is
   filled) keeps its flat drawing until it gets one.
 
+### Menus that move: dealt-in pages, hover and press on everything
+
+Request: "Polish everything much much more, especially the menu and ui,
+adding more animations and hover effects/transitions to the menu uis".
+
+- Client.Motion is the menus' one animation driver: a single Heartbeat
+  loop that moves every running fade, rise and scale, and lets go of a
+  property the moment a page's own code sets it (so an animation never
+  fights a page that is updating itself).
+- Pages deal in when they open: each card, row, pill and title rises a
+  little and fades in, top row first and left to right within a row
+  (Shared.Logic.Cascade works out the order from where the boxes sit on
+  screen; its spec checks rows, columns and the delay cap). The old page
+  fades out quickly as the new one deals in, with a soft whoosh.
+  - The Materials grid deals in again when its filter or search changes,
+    the Market when you switch between offers and the Robux shop, the
+    picker each time it opens.
+  - Parts that turn up during the deal (a price's coin once its number
+    is set, a card's stat icons drawn after the card) fade in with their
+    card instead of showing at full strength.
+- Hover and press, on every button, pill, card and row:
+  - buttons and pills brighten on hover, press in and spring back on
+    release, with a quiet tick;
+  - cards lift a little, their shadow deepens and their icon grows;
+  - list rows (Potions, the wheel's prizes, Market offers) show a pale
+    band behind them; a Market offer's bottle or pack also turns round
+    once;
+  - nothing hovers on a touch-only device, where a hover would stick.
+- The sidebar: a tab's icon wiggles when the mouse comes over it and
+  bounces when you open its page; the red badges breathe slowly.
+- Live touches:
+  - the coin count runs up to a new total instead of jumping
+    (Shared.Logic.Tally, with its spec), and the coin bounces when coins
+    come in;
+  - the Hammer page's Combine and Auto Add buttons bounce when they do
+    something; the wheel's spin button glows and its icon turns slowly
+    while a spin is ready; buy buttons bounce on a purchase.
+- *call* No light sweeping across buttons: a sheen band is the kind of
+  streak the earlier request ruled out ("Avoid using these types of
+  streaks everywhere, including existing hammer and materials and
+  icons"). Hover is a plain brightening instead.
+- *call* The deal: 0.42 s per piece with an ease-out curve, 0.055 s
+  between rows and 0.03 s between columns, no piece later than 0.36 s,
+  so a full Materials grid is in place by about 0.8 s. Pieces rise from
+  2.4% of the page's height below their place (6 to 26 px), and a title
+  rule's diamond turns 135° as it shows.
+- *call* The hover tick is pitched up and quiet (0.16 volume) and plays at
+  most every 0.07 s, so sweeping the mouse over a grid doesn't rattle.
+- *call* The count-up covers an eighth of the gap each frame at 60 fps,
+  at least 24 coins a second, and never passes the real total; the
+  number shown rounds toward where it came from, so it never shows coins
+  you don't have yet.
+- *call* Cards lift by 3% of their height and their icon grows 7%; the
+  sidebar wiggle is 12° and the open bounce 1.22x.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5657,3 +5712,11 @@ types and actual texture".
   see-through sorting with wings and cages behind it, and the cost of
   up to 41 part clones across the Potions page and the wheel on a
   phone.
+- The menu animations and hovers are untested in Studio. They were
+  checked with the specs (stagger order, count-up) and an offline
+  harness that runs the real client code against a mock of Roblox: one
+  run stops the clock part way through a page's deal and draws it,
+  another lets every animation finish and compares each page with how
+  it looked before (the same apart from clocks and timers). Not yet seen:
+  how smooth the deal is at a real frame rate, the hover tick's sound,
+  touch devices (no hover there by design), and gamepad selection.

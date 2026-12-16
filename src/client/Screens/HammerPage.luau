@@ -31,6 +31,7 @@ local Client = script.Parent.Parent
 local Forge = require(Client.Forge)
 local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
+local Motion = require(Client.Motion)
 local Kit = require(script.Parent.Kit)
 local Picker = require(script.Parent.Picker)
 
@@ -113,7 +114,7 @@ local function buildSlot(sheet: Frame, slot: Slot)
 	local cx = SLOT_X[slot]
 	local x0, x1 = cx - SLOT_W / 2, cx + SLOT_W / 2
 	local cardRect = rect(x0, SLOT_Y0, x1, SLOT_Y1)
-	local _, body = Kit.raised(sheet, SHEET, cardRect, 30, `{slot}Slot`, Kit.BUILD)
+	local holder, body = Kit.raised(sheet, SHEET, cardRect, 30, `{slot}Slot`, Kit.BUILD)
 	-- its name on a tab along the top
 	local tab = Kit.box(body, cardRect, cx - 60, SLOT_Y0 + 5, cx + 60, SLOT_Y0 + 52, {
 		Name = "Tab",
@@ -145,13 +146,15 @@ local function buildSlot(sheet: Frame, slot: Slot)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 1.7)
-	Kit.hit(body, function()
+	local hit = Kit.hit(body, function()
 		local profile = profileNow
 		if profile then
 			Sounds.play("click", 1.5)
 			Picker.open(slot, profile, draft)
 		end
 	end)
+	-- the card lifts under the mouse, its plus grows
+	Motion.card(holder, hit, { icon = plus })
 	-- what it gives, under the card
 	local stat = Kit.word(sheet, SHEET, cx - 130, 571, cx + 130, 609, {
 		Name = `{slot}Stat`,
@@ -250,6 +253,8 @@ function HammerPage.build(page: Frame, changed: () -> ())
 			if profile and Build.canSet(profile, draft) then
 				Sounds.play("click", 1.7)
 				Actions.combine(table.clone(draft))
+				-- the hammer springs as it is forged
+				Motion.bounce(refs.preview, 1.1)
 			else
 				Sounds.play("click", 0.8)
 			end
@@ -276,6 +281,12 @@ function HammerPage.build(page: Frame, changed: () -> ())
 				return
 			end
 			Sounds.play("click", 1.6)
+			-- each slot whose part changes springs as it fills
+			for _, slot in Parts.SLOTS do
+				if (picks :: any)[slot] ~= (draft :: any)[slot] then
+					Motion.bounce(slotViews[slot].slab, 1.15)
+				end
+			end
 			draft = picks
 			onChange()
 		end,
@@ -367,7 +378,7 @@ end
 -- The page opens (the draft carries on from last time, if the hammer is
 -- the same).
 function HammerPage.opened()
-	Picker.close()
+	Picker.close(true)
 end
 
 -- Turns the preview while the page shows (and the Picker isn't in its

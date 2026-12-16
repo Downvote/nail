@@ -23,6 +23,7 @@ local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
+local Motion = require(Client.Motion)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Inventory = require(Screens.Inventory)
@@ -116,6 +117,13 @@ local LOOKS: { [string]: Look } = {
 -- every tab's fill a touch darker at its foot than at its top
 local TAB_SHADE = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(237, 237, 237))
 local HOVER_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- a tab's icon rocks this far (degrees) under the mouse, and springs from
+-- this much bigger as its page opens
+local ICON_WIGGLE = 12
+local ICON_BOUNCE = 1.22
+-- a "!" breathes: this much bigger at its fullest, this many times a second
+local BADGE_BREATH = 0.09
+local BADGE_RATE = 0.8
 -- The pages' content stops above where the references' tab bar was (this
 -- far down the reference): that part of the stage is centred on screen.
 local CONTENT_BOTTOM = 834
@@ -146,6 +154,7 @@ local highlight: Frame -- the open tab's yellow, sliding from tab to tab
 local navK = 1 -- screen px per reference px
 local noticeToken = 0
 local libraryPending = false
+local shownTab = "work" -- the tab layout() last showed
 
 ---------------------------------------------------------------------------
 -- Building
@@ -296,6 +305,8 @@ local function buildNav()
 			if not touchOnly and not hovered[tab.id] then
 				hovered[tab.id] = true
 				applyTab(tab.id, HOVER_TWEEN)
+				-- the icon rocks as the tab slides out
+				Motion.wiggle(glyph, ICON_WIGGLE)
 			end
 		end)
 		hit.MouseLeave:Connect(function()
@@ -338,7 +349,7 @@ local function buildNav()
 			Visible = false,
 			ZIndex = 4,
 			Parent = icon,
-		}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0) }) :: Frame
+		}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0), UI.new("UIScale") }) :: Frame
 		Forge.text({
 			Size = UDim2.fromScale(1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -604,19 +615,49 @@ local function updateBlur()
 	}):Play()
 end
 
+-- The open tab's page deals its blocks in (a row at a time, each fading
+-- in as it rises into place) while the page it left fades out; opening
+-- the menu from the bench gives a soft whoosh, and the tab's icon springs.
 local function layout()
 	for id, page in pages do
 		local show = State.tab == id
-		if show and not page.Visible then
-			opened(id)
-			UI.show(page, true)
-		elseif not show then
-			page.Visible = false
+		if show then
+			if not page.Visible or Motion.hiding(page) then
+				-- a fade out still under way ends at once, all put back
+				Motion.settle(page)
+				opened(id)
+				page.Visible = true
+				Motion.cascade(page)
+			end
+		elseif page.Visible and not Motion.hiding(page) then
+			-- nothing under the mouse stays lit for the next time
+			Motion.unhover(page)
+			Motion.fadeOut(page)
 		end
+	end
+	if State.tab ~= shownTab then
+		if shownTab == "work" and State.tab ~= "work" then
+			Sounds.play("whoosh", 1.3, 0.35)
+		end
+		local tab = tabs[State.tab]
+		if tab and State.tab ~= "work" then
+			Motion.bounce(tab.icon, ICON_BOUNCE)
+		end
+		shownTab = State.tab
 	end
 	styleTabs()
 	updateBlur()
 	markWheel()
+end
+
+-- A "!" breathes, so it catches the eye without flashing.
+local function breathe(badge: Frame, t: number)
+	if badge.Visible then
+		local scale = badge:FindFirstChildOfClass("UIScale")
+		if scale then
+			scale.Scale = 1 + BADGE_BREATH * (0.5 + 0.5 * math.sin(t * BADGE_RATE * 2 * math.pi))
+		end
+	end
 end
 
 local function onProfileChanged()
@@ -736,6 +777,8 @@ function Menu.start()
 		MarketPage.frame(pages.market)
 		PotionsPage.frame(pages.potions)
 		WheelPage.frame(pages.wheel)
+		breathe(newBadge, t)
+		breathe(wheelBadge, t)
 		-- a new wheel day brings the "!" back
 		local second = math.floor(t)
 		if second ~= badgeSecond then
