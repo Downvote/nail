@@ -7,9 +7,11 @@ meshes (tools/wheel/wheel.py) all wear:
             wood, each in its prize's tier colour (Config.WHEEL.segments,
             Config.POTION_TIERS), alternately deeper and lighter so two
             slices of one tier still read apart, the grain running out from
-            the middle, shaded darker toward the rim; no lines or shading
-            between the slices ("remove the gold seperators between areas in
-            the wheel"), and a fine gold ring just inside the rim
+            the middle, shaded darker toward the rim, with a fine gold ring
+            just inside the rim; between the slices, brass lines inlaid flush
+            with the paint, from the hub to the rim (request: "the
+            seperators should be part of the wheel texture instead of being
+            raised")
   wood      long-grain planks (the menus' wood, assets/textures/UiWood.png),
             seamless along the grain so a ring can wear it all the way round
   wooddark  the same in the darker wood (UiWoodDark.png)
@@ -50,6 +52,7 @@ SIZE = 1024
 FACE_RADIUS = 3.0  # studs: the face's radius in tools/wheel/wheel.py
 FACE_CENTRE, FACE_PX = 320, 300  # the face's middle and radius in atlas px
 FACE_BOX = (0, 0, 640)  # x, y, size
+DIVIDER_PX = 6.5  # the brass between the slices, atlas px across (about 0.065 studs)
 
 # cells: name -> (x, y, w, h, pad), y from the top
 CELLS = {
@@ -311,6 +314,20 @@ def paint_face(segs: list[dict]) -> np.ndarray:
     # a fine gold ring just inside the rim, all the way round
     line = np.exp(-(((r - 0.9) * FACE_PX) / 1.3) ** 2)
     col = col + (rgb("#e8b860") - col) * (0.45 * line)[..., None]
+    # brass inlaid between the slices, flush with the paint: a strip
+    # DIVIDER_PX wide (antialiased), a touch brighter down its middle, its
+    # brass mottled along its length, and a faint dark seam either side
+    # where it meets the wood; from under the hub cap out under the rim
+    edge = np.radians(np.minimum(local, width - local))
+    d = np.sin(edge) * r * FACE_PX  # px to the nearest slice edge
+    half = DIVIDER_PX / 2
+    cover = np.clip(half + 0.5 - d, 0, 1) * (r > 0.18)
+    across = np.clip(d / half, 0, 1)
+    brass = rgb("#d7a24e") * (1.06 - 0.16 * across**2)[..., None]
+    brass = brass * (0.95 + 0.08 * fbm(n, n, 60, 12))[..., None]
+    seam = np.exp(-(((d - half - 0.9) / 1.0) ** 2)) * (r > 0.18)
+    col = col * (1 - 0.22 * seam)[..., None]
+    col = col + (brass - col) * (0.92 * cover)[..., None]
     return col
 
 

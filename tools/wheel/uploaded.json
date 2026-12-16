@@ -1,11 +1,11 @@
 {
  "Nail Daily Wheel": {
-  "assetId": "116791685731796",
+  "assetId": "88884408636184",
   "creator": {
    "userId": "1318912878"
   },
   "file": "wheel.fbx",
-  "sha256": "a0a83fc2bf088342a7ae15d53889f6951beaf7d602314ba88ca13ff40370031e",
+  "sha256": "de3fe2d60c6d96a7ac5055bc2d399d4d054883e833f763d0d49770dc507c1929",
   "summary": {
    "bulbs": {
     "count": 24,
@@ -73,6 +73,25 @@
     },
     {
      "max": [
+      5.9711,
+      0.48,
+      -0.3
+     ],
+     "min": [
+      -5.9711,
+      -17.0603,
+      -1.0
+     ],
+     "name": "WheelStand",
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "triangles": 316
+    },
+    {
+     "max": [
       0.4,
       4.26,
       0.63
@@ -103,19 +122,19 @@
     0.46
    ],
    "view": {
-    "fov": 20.0,
-    "half": 4.25,
-    "halfWidth": 4.05,
+    "fov": 60.838,
+    "half": 14.15,
+    "halfWidth": 5.3,
     "y": 0.15
    }
   }
  },
  "Nail Daily Wheel Atlas": {
-  "assetId": "93023943313506",
+  "assetId": "89236922480829",
   "creator": {
    "userId": "1318912878"
   },
   "file": "wheel_atlas.png",
-  "sha256": "fcf748bd5b5ec226a8214acf370d27a0bba79c63186be97d5b44a65455b284dc"
+  "sha256": "43476d9f499ac1408d5b5d9aae5cddcd7284c7541f9d251ec40f80199ae23275"
  }
 }

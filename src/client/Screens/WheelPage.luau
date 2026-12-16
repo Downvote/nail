@@ -13,10 +13,14 @@
 -- actual texture and a model"): Shared.WheelAsset, tools/wheel/wheel.py,
 -- loaded by Server.Systems.WheelMeshes, shown in a ViewportFrame whose
 -- camera looks straight at it, so its face stays a true circle under the
--- labels: painted slices of lacquered wood in each prize's tier colour,
--- brass pegs and hub, a ring of bulbs and a red pointer. No stand and no
--- lines between the slices (request: "Just the wheel is ok, no need for the
--- base. remove the gold seperators between areas in the wheel").
+-- labels: painted slices of lacquered wood in each prize's tier colour with
+-- brass lines between them painted flush into the texture, brass pegs and
+-- hub, a ring of bulbs, a red pointer and an A-frame stand whose legs run on
+-- past the bottom of the screen, so its base never shows (request: "bring
+-- the seperators back on the wheel and the stand, but make the stand extend
+-- to below the bottom of the screen and it cut off before the base can be
+-- seen, and the seperators should be part of the wheel texture instead of
+-- being raised").
 -- Spinning turns the face; the pointer kicks as each peg passes; the bulbs
 -- (drawn over the model) glow softly, chase round while it spins and blink
 -- when it stops, and the winning slice glows under the pointer.
@@ -119,6 +123,7 @@ local READY_BREATH = 0.6
 local READY_TURN = 40
 local slices: { Slice } = {}
 local halves: { Half } = {}
+local dividers: { Frame } = {}
 local model: Model? = nil
 local flat: { GuiObject } = {} -- the flat wheel's pieces the model stands in for
 local bulbs: { Bulb } = {}
@@ -240,6 +245,17 @@ local function buildWheel(sheet: Frame)
 	for _, half in halves do
 		table.insert(flat, half.clip)
 	end
+	-- thin gold lines between the slices: diameters through the middle
+	for k = 1, N // 2 do
+		local line = Kit.box(wheel, WR, CX - R, CY - 1.5, CX + R, CY + 1.5, {
+			Name = `Divider{k}`,
+			BackgroundColor3 = Kit.RULE,
+			BackgroundTransparency = 0.25,
+			ZIndex = 20,
+		})
+		table.insert(dividers, line)
+		table.insert(flat, line)
+	end
 	-- each prize: its flask (with a soft glow) toward the rim, its chance
 	-- nearer the middle, and how many when more than one; a gold peg on
 	-- the rim at each slice's edge
@@ -348,7 +364,11 @@ local BULB_GLOW = Color3.fromHex("#FFD678")
 local BULB = { idle = 0.35, dim = 0.08, chase = 6, blink = 6, blinkFor = 1.2, after = 0.8 }
 local KICK = 16 -- degrees a passing peg pushes the pointer over
 
--- Puts the model in the wheel's box and hides the flat wheel.
+-- Puts the model in the wheel's box and hides the flat wheel. The
+-- ViewportFrame is as tall as WheelAsset.view says: centred on the wheel
+-- (the camera always looks through a frame's middle) and reaching far
+-- below it, past the bottom of any screen, so the stand's legs run off the
+-- screen; the half above the wheel is empty.
 local function showModel(folder: Instance)
 	local wheel = refs.wheel :: Frame
 	local view = WheelAsset.view
@@ -534,6 +554,9 @@ local function drawWheel()
 				d.Visible = false
 			end
 		end
+	end
+	for k, line in dividers do
+		line.Rotation = rotation + (k - 1) * WIDTH - 90
 	end
 	for i, slice in slices do
 		local mid = rotation + Wheel.angleOf(i)

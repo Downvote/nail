@@ -5584,6 +5584,48 @@ load meshes.
 - Atlas, model and `WheelAsset` were uploaded and regenerated (ids in the
   section above).
 
+### The wheel's stand back, running off the screen; dividers painted in
+
+> "Never mind, bring the seperators back on the wheel and the stand, but
+> make the stand extend to below the bottom of the screen and it cut off
+> before the base can be seen, and the seperators should be part of the
+> wheel texture instead of being raised"
+
+- **Dividers:** brass lines between the slices are back, but painted into
+  the face texture (`wheel_atlas.py`, `DIVIDER_PX` 6.5 atlas px, about
+  0.065 studs). Nothing is raised; the face mesh is unchanged. Each line
+  is a touch brighter down its middle and mottled along its length, with
+  a faint darker seam where it meets the wood. They run from under the
+  hub cap out under the rim and cross the fine gold ring.
+- **Stand:** `WheelStand` is back: two A-frame legs behind the wheel, a
+  dark brace across them just below the ring, and the axle with its brass
+  collar. There is no plinth. The legs run on to 17 studs below the hub,
+  further than any screen shows, so their ends are never seen. Each leg is
+  built from pieces about 2.8 studs long that each wear the wood once,
+  joining without a seam, so the grain isn't stretched.
+- **Reaching the screen's bottom:** a ViewportFrame's camera always looks
+  through the frame's middle, so the frame is centred on the wheel as
+  before and made tall in both directions (`view`: y 0.15, half 14.15,
+  halfWidth 5.3, fov 60.838). The camera's distance (24.1 studs) is the one
+  the wheel-only frame had, so the wheel looks exactly the same size and
+  shape. The frame reaches 14 studs below the hub. The hub sits about 5.7
+  studs above the bottom of a 16:9 screen and about 12 above a square
+  one's, so the legs leave every screen at its bottom edge. The empty half
+  above the wheel draws nothing. The page code didn't change for this:
+  `showModel` already builds the frame and camera from `view`.
+- *call*: the legs splay 0.3 studs out per stud down (a little steeper
+  than the old stand's), so on tall screens they stay inside the frame's
+  width instead of being cut off at its sides.
+- The flat fallback wheel gets its thin gold divider lines back.
+- `preview.py` writes the full tall front view, a cut of it down to about
+  where a 16:9 screen ends (`wheel_front_cut.png`), and a turned view.
+- Uploaded: atlas 89236922480829 (still in review when written) and model
+  88884408636184 (approved). `WheelAsset` was regenerated with five parts
+  (WheelFace 3504, WheelRing 3456, WheelBulbs 3072, WheelStand 316,
+  WheelPointer 156 triangles).
+- Not tested in Studio: the tall ViewportFrame on real screens, and
+  whether its size costs anything noticeable to draw.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

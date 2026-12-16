@@ -6,15 +6,20 @@ faces +Z, its hub on the origin, y up; one stud is one stud.
 
 Meshes, one MeshPart each in the game:
 
-  WheelFace     what turns: the painted face (twelve lacquered slices), the
-                raised wooden rim round it with a brass peg at every slice's
-                edge, and the brass hub cap with its star (no lines between
-                the slices: "remove the gold seperators between areas in
-                the wheel")
+  WheelFace     what turns: the painted face (twelve lacquered slices with
+                brass lines between them, painted flush into the texture:
+                "the seperators should be part of the wheel texture instead
+                of being raised"), the raised wooden rim round it with a
+                brass peg at every slice's edge, and the brass hub cap with
+                its star
   WheelRing     the fixed ring round it: a brass lip, a wooden front with
                 24 brass bulb sockets, a darker wooden edge
   WheelBulbs    the 24 bulbs' frosted glass (the game lights them from the
                 UI over the model)
+  WheelStand    the A-frame legs behind it, their brace and the axle; no
+                plinth: the legs run on far below the wheel, past the bottom
+                of the screen ("make the stand extend to below the bottom of
+                the screen and it cut off before the base can be seen")
   WheelPointer  the red flapper at the top, on its brass mount; it swings
                 about `pivot` (the game kicks it as each peg passes)
 
@@ -56,12 +61,26 @@ HUB_R, HUB_H = 0.62, 0.3
 RING_IN, RING_LIP, RING_OUT, RING_FRONT, RING_BACK = 3.25, 3.4, 3.95, 0.2, -0.5
 BULBS, BULB_AT, BULB_R = 24, 3.66, 0.105
 PIVOT = np.array([0.0, 4.06, 0.46])
-# How the game's ViewportFrame shows it (Screens.WheelPage), and the review
-# pictures too: straight down -Z at FOV degrees (vertical), centred on
-# y = VIEW_Y, VIEW_HALF studs above and below that and VIEW_HALF_WIDTH to
-# each side, all measured on the face's plane (z = 0)
-# (the ring's foot at -3.95 up to the pointer's top at 4.26, with a margin)
-VIEW = {"fov": 20.0, "y": 0.15, "half": 4.25, "halfWidth": 4.05}
+# the stand: its legs behind the wheel (z), from just above the hub out
+# and down at LEG_SPLAY studs across for each stud down, to LEG_END (far
+# below anything a screen shows), LEG_PIECE studs of wood grain at a time;
+# the brace across them just below the ring
+STAND_Z, LEG_TOP, LEG_SPLAY, LEG_END, LEG_PIECE = -0.78, (0.55, 0.4), 0.3, -17.0, 2.8
+BRACE_Y = -4.8
+# How the game's ViewportFrame shows it (Screens.WheelPage): straight down
+# -Z from VIEW_DIST studs at FOV degrees (vertical), centred on y = VIEW_Y,
+# `half` studs above and below that and `halfWidth` to each side, all
+# measured on the face's plane (z = 0). The frame is tall so the legs run on
+# past the bottom of the screen: down to VIEW_BOTTOM, below the bottom edge
+# of any screen from a square one to a wide one (the wheel's hub sits about
+# 5.7 studs above the bottom of a 16:9 screen, 12 above a square one's);
+# the top half above the wheel is empty. The distance is the one the
+# wheel-only frame had (4.25 studs above and below at 20 degrees), so the
+# wheel looks the same.
+VIEW_Y, VIEW_DIST, VIEW_BOTTOM, VIEW_HALF_WIDTH = 0.15, 24.1, -14.0, 5.3
+VIEW_HALF = VIEW_Y - VIEW_BOTTOM
+VIEW = {"fov": round(float(2 * np.degrees(np.arctan(VIEW_HALF / VIEW_DIST))), 3), "y": VIEW_Y,
+        "half": VIEW_HALF, "halfWidth": VIEW_HALF_WIDTH}
 TIP = np.array([0.0, 2.78, 0.46])
 
 WHITE = np.ones(3)
@@ -185,6 +204,30 @@ def box(mesh: Mesh, centre, size, axes, cell: str, col=WHITE, skip=()) -> None:
             mesh.quad(pts, [n] * 4, [col] * 4, uvs)
 
 
+def beam(mesh: Mesh, p0, p1, width: float, depth: float, cell: str, col=WHITE, piece: float = LEG_PIECE) -> None:
+    """A square-cut timber from p0 to p1 (in the XY plane), `width` across
+    in that plane, `depth` along Z: in pieces about `piece` studs long, end
+    to end, each wearing the cell once with its grain along the timber (the
+    wood cells are seamless along their grain, so the pieces join without a
+    seam and a long timber's grain isn't stretched)."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    along = unit(p1 - p0)
+    across = unit(np.cross([0, 0, 1], along))
+    length = float(np.linalg.norm(p1 - p0))
+    count = max(1, int(round(length / piece)))
+    step = length / count
+    for k in range(count):
+        # no end faces where two pieces meet
+        skip = tuple(e for e, inner in (((0, -1), k > 0), ((0, 1), k < count - 1)) if inner)
+        box(mesh, p0 + along * step * (k + 0.5), [step, width, depth], [along, across, [0, 0, 1]], cell, col,
+            skip=skip)
+
+
+def leg_x(y: float) -> float:
+    """How far out from the middle a leg's centre is at height y."""
+    return LEG_TOP[0] + LEG_SPLAY * (LEG_TOP[1] - y)
+
+
 def prism(mesh: Mesh, poly, z0: float, z1: float, cell: str, col=WHITE) -> None:
     """A convex outline (x, y) from z0 to z1: its front and back show the
     cell across the outline's box, its sides the cell's middle band."""
@@ -279,6 +322,19 @@ def bulbs() -> Mesh:
     return m
 
 
+def stand() -> Mesh:
+    m = Mesh()
+    for sx in (-1, 1):
+        beam(m, [sx * LEG_TOP[0], LEG_TOP[1], STAND_Z], [sx * leg_x(LEG_END), LEG_END, STAND_Z], 0.42, 0.34, "wood")
+    # the brace, bolted across the front of the legs just below the ring
+    reach = leg_x(BRACE_Y) + 0.24
+    beam(m, [-reach, BRACE_Y, STAND_Z + 0.1], [reach, BRACE_Y, STAND_Z + 0.1], 0.3, 0.2, "wooddark")
+    # the axle from the hub into the frame, and its brass collar
+    lathe(m, [(0.0001, RIM_BACK), (0.3, RIM_BACK), (0.3, -1.0)], 24, "iron", rep=4)
+    lathe(m, [(0.3, -0.86), (0.48, -0.86), (0.48, -0.98)], 24, "brassold", rep=4)
+    return m
+
+
 def pointer() -> Mesh:
     m = Mesh()
     # the brass mount sitting on the ring's top
@@ -297,7 +353,7 @@ def pointer() -> Mesh:
 
 
 def build() -> tuple[list[tuple[str, np.ndarray]], dict]:
-    parts = {"WheelFace": face(), "WheelRing": ring(), "WheelBulbs": bulbs(),
+    parts = {"WheelFace": face(), "WheelRing": ring(), "WheelBulbs": bulbs(), "WheelStand": stand(),
              "WheelPointer": pointer()}
     meshes, info = [], []
     for name, mesh in parts.items():
