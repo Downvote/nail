@@ -257,7 +257,7 @@ local function buildHeld(sheet: Frame)
 		Text = "Owned Potions",
 		ZIndex = 4,
 	}, 1.6)
-	Kit.rule(sheet, SHEET, 440, 1610, 196, 1030)
+	Kit.rule(sheet, SHEET, 440, 1610, 196)
 	held = Kit.grid(sheet, SHEET, rect(50, 220, 1620, 882), {
 		columns = 1,
 		cardW = ROW.x1,

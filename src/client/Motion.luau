@@ -33,8 +33,6 @@ Motion.HIDE_TIME = 0.14
 -- between these screen px
 local RISE = 0.024
 local RISE_MIN, RISE_MAX = 6, 26
--- a title rule's diamond turns this far as it shows (degrees)
-local DIAMOND_TURN = 135
 -- a frame with this attribute (and all in it) is left alone; a frame with
 -- GROUP is a container whose children show one by one
 local SKIP = "MotionSkip"
@@ -382,7 +380,7 @@ export type ShowOptions = {
 
 -- Deals `root`'s blocks in: each, in reading order, fades in from
 -- nothing as it rises into its place; a title rule draws out from its
--- left and its diamond turns in. Call it once `root` shows and is filled.
+-- left. Call it once `root` shows and is filled.
 function Motion.cascade(root: GuiObject, options: ShowOptions?)
 	local o: ShowOptions = options or {}
 	settleAround(root)
@@ -409,11 +407,7 @@ function Motion.cascade(root: GuiObject, options: ShowOptions?)
 			block.Position = below
 			table.insert(tracks, track(block, "Position", below, place))
 		end
-		if block.Name == "Diamond" then
-			local turn = block.Rotation
-			block.Rotation = turn - DIAMOND_TURN
-			table.insert(tracks, track(block, "Rotation", turn - DIAMOND_TURN, turn))
-		elseif block.Name == "Rule" then
+		if block.Name == "Rule" then
 			local size = block.Size
 			local short = UDim2.new(0, 0, size.Y.Scale, size.Y.Offset)
 			block.Size = short

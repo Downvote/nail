@@ -5986,6 +5986,17 @@ out, so the flavour is in motion, light and sound only.
   waiting for the new hammer's paint. Checked in offline renders at 1920 x 1080, stopped part
   way through each moment.
 
+### Menu separators without the diamond
+
+> "Remove the diamond dot in menu seperators"
+
+- `Kit.rule` now draws only the faded gold line; the small gold diamond
+  at its middle is gone from every page (Hammer, Materials, Potions,
+  Wheel), and so is the turn it made as a page opened (`Motion.cascade`).
+  The line still draws out from its left as the page opens.
+- Not tested in Studio; checked in offline renders of the Potions and
+  Materials pages.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

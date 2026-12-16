@@ -42,7 +42,7 @@ Kit.LINE = Color3.fromHex("#5B3B34") -- rules and dividers
 Kit.SELECT = Color3.fromHex("#FFD86A") -- the picked card's rim
 Kit.SELECT_GLOW = Color3.fromHex("#F2A23A")
 Kit.RULE = Color3.fromHex("#D9A54E") -- gold rules under titles and between parts
-Kit.RULE_BRIGHT = Color3.fromHex("#FFD36A") -- a rule's diamond
+Kit.RULE_BRIGHT = Color3.fromHex("#FFD36A") -- bright gold (the wheel's pegs, sparkles)
 
 -- The icon each slot and each stat goes by (the references': a hammer for
 -- the head and power, a stick for the handle, a ring for the socket).
@@ -304,29 +304,18 @@ function Kit.fade(
 	return line
 end
 
--- A gold rule: the faded line with a small gold diamond at its middle (or
--- at `diamondX`), under a title and between the parts of a column, as the
--- references draw them.
+-- A gold rule: the faded line, under a title and between the parts of a
+-- column. No diamond at its middle (request: "Remove the diamond dot in
+-- menu seperators").
 function Kit.rule(
 	parent: GuiObject,
 	rect: Rect,
 	x0: number,
 	x1: number,
 	y: number,
-	diamondX: number?,
 	z: number?
 ): Frame
-	local line = Kit.fade(parent, rect, x0, x1, y, z)
-	local cx = diamondX or (x0 + x1) / 2
-	local diamond = Kit.box(parent, rect, cx - 5, y - 5, cx + 5, y + 5, {
-		Name = "Diamond",
-		BackgroundColor3 = Kit.RULE_BRIGHT,
-		BackgroundTransparency = 0,
-		Rotation = 45,
-		ZIndex = (z or 3) + 1,
-	})
-	Forge.corner(diamond, 2)
-	return line
+	return Kit.fade(parent, rect, x0, x1, y, z)
 end
 
 -- How a raised box looks: its fill and its rim, top to bottom.
