@@ -472,6 +472,70 @@ const ICONS = {
 			fit: 21.5,
 		};
 	})(),
+	// The sidebar's Potions tab: a round flask with a cork, its liquid a
+	// deeper tone below a wavy surface, the cork deeper still, a small round
+	// glint on the glass.
+	potion: (() => {
+		const cx = 12, cy = 15.3, r = 6.6, level = 14.4;
+		const half = Math.sqrt(r * r - (level - cy) ** 2);
+		const liquid = [
+			["M", [cx - half, level]],
+			["C", [cx - half + 2.2, level - 1.1], [cx - 1.8, level + 1.0], [cx, level]],
+			["C", [cx + 1.8, level - 1.0], [cx + half - 2.2, level + 1.1], [cx + half, level]],
+			["A", r, r, 0, 1, 1, [cx - half, level]],
+			["Z"],
+		];
+		return {
+			groups: [[
+				fill(circle(cx, cy, r)),
+				fill(box(10.1, 4.6, 13.9, 10.6, 0.4)),
+				fill(box(9.2, 1.6, 14.8, 5.4, 1.1)),
+				shade(liquid, 0.2),
+				shade(box(9.2, 1.6, 14.8, 5.4, 1.1), 0.3),
+				glint(ellipse(9.2, 12.4, 1.2, 1.7), 0.45),
+			]],
+			fit: 22,
+		};
+	})(),
+	// The Market tab: a stall, its awning striped by tone with a scalloped
+	// edge, two posts and a counter a shade deeper than the awning.
+	stall: (() => {
+		const xs = [4.8, 8.4, 12, 15.6, 19.2];
+		const stripe = (x0, x1, cx) => [shade(box(x0, 3.4, x1, 9.2), 0.2), shade(circle(cx, 9.2, 1.8), 0.2)];
+		return {
+			groups: [[
+				fill(box(3, 3.4, 21, 9.2, [1.4, 1.4, 0, 0])),
+				...xs.map((x) => fill(circle(x, 9.2, 1.8))),
+				band(svgPath("M 5 10.6 V 15.4"), 1.7),
+				band(svgPath("M 19 10.6 V 15.4"), 1.7),
+				fill(box(3, 14.6, 21, 21, 1.2)),
+				...stripe(6.6, 10.2, 8.4),
+				...stripe(13.8, 17.4, 15.6),
+				shade(box(3, 14.6, 21, 21, 1.2), 0.14),
+			]],
+			fit: 22,
+		};
+	})(),
+	// The Wheel tab: a prize wheel on a stand, every other slice a deeper
+	// tone, a pale hub, and the pointer over its top; the wheel and the
+	// pointer are each set apart from what lies behind them by a gap.
+	wheel: (() => {
+		const cx = 12, cy = 11.4, r = 7.9;
+		const at = (deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
+		const slice = (a) => [["M", [cx, cy]], ["L", at(a)], ["A", r, r, 0, 0, 1, at(a + 45)], ["Z"]];
+		return {
+			groups: [
+				[fill(poly([[9.6, 16.4], [14.4, 16.4], [17.2, 22.6], [6.8, 22.6]], [0.6, 0.6, 1.2, 1.2])), shade(box(6.8, 20.6, 17.2, 22.6, [0, 0, 1.2, 1.2]), 0.16)],
+				apart(0.8, [
+					fill(circle(cx, cy, r)),
+					...[0, 90, 180, 270].map((a) => shade(slice(a - 112.5), 0.22)),
+					glint(circle(cx, cy, 2.1), 0.5),
+				]),
+				apart(0.8, [fill(poly([[8.9, 1.2], [15.1, 1.2], [12, 7.4]], [1.1, 1.1, 0.8]))]),
+			],
+			fit: 22,
+		};
+	})(),
 	// the Materials search box's magnifier
 	search: {
 		groups: [[
