@@ -28,6 +28,7 @@ local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local Kit = require(script.Parent.Kit)
+local HammerPage = require(script.Parent.HammerPage)
 
 type Profile = Types.Profile
 type Slot = Types.Slot
@@ -186,7 +187,7 @@ local function buildFilters(sheet: Frame)
 	Kit.icon("search", search, searchRect, 1072, 169, 1106, 203, Color3.fromHex("#EBD6CA"))
 	local box = UI.new(
 		"TextBox",
-		Forge.box(searchRect, 1120, 168, 1590, 202, {
+		Forge.box(searchRect, 1120, 168, 1540, 202, {
 			Name = "Query",
 			BackgroundTransparency = 1,
 			ClearTextOnFocus = false,
@@ -211,6 +212,40 @@ local function buildFilters(sheet: Frame)
 		end
 	end)
 	refs.search = box
+	local clear = UI.new(
+		"TextButton",
+		Forge.box(searchRect, 1545, 157, 1604, 213, {
+			Name = "Clear",
+			BackgroundTransparency = 1,
+			Text = "",
+			ZIndex = 6,
+			Visible = false,
+			Parent = search,
+		})
+	)
+	Kit.icon("close", clear, rect(0, 0, 60, 56), 16, 14, 44, 42, Kit.PEACH)
+	clear.Activated:Connect(function()
+		box.Text = ""
+	end)
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		clear.Visible = box.Text ~= ""
+	end)
+	local modes = { "Rarest first", "Most owned", "Name A–Z" }
+	refs.mode = 1
+	refs.sort = Kit.pill(
+		sheet,
+		SHEET,
+		rect(717, 60, 1004, 121),
+		"Sort · " .. modes[1],
+		"chip",
+		function()
+			refs.mode = refs.mode % #modes + 1
+			refs.sort.Text = "Sort · " .. modes[refs.mode]
+			grid.scroll.CanvasPosition = Vector2.zero
+			onChange()
+		end,
+		20
+	)
 end
 
 ---------------------------------------------------------------------------
@@ -304,7 +339,8 @@ local function fillCard(card: Kit.Card, key: string)
 		gradient.Enabled = not picked
 	end
 	rim.Color = if picked then Kit.SELECT else Color3.new(1, 1, 1)
-	Forge.restroke(rim, if picked then 3.5 else 2)
+	rim.Transparency = if picked then 0 else 0.86
+	Forge.restroke(rim, if picked then 3 else 1)
 	card.halo.Visible = picked
 	card.glow.Visible = picked
 	if picked then
@@ -324,6 +360,23 @@ local function buildDetail(sheet: Frame)
 	local R = DETAIL
 	local panel = Kit.box(sheet, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = "Detail", ZIndex = 2 })
 	refs.detail = panel
+	refs.tryPart = Kit.pill(
+		panel,
+		R,
+		rect(1090, 757, 1566, 839),
+		"Preview on hammer",
+		"yolk",
+		function()
+			local key = selected
+			if not key or not State.profile then
+				return
+			end
+			local slot = if filter == "all" then Kit.bestSlot(key) else filter
+			State.setTab("hammer")
+			HammerPage.inspect(slot, key)
+		end,
+		25
+	)
 	-- the slab in a soft round glow of its rarity's colour, as a picked
 	-- card's (the glow wraps the slab as the card's wraps its slab)
 	refs.slabGlow = Kit.glow(panel, R, rect(1034, 212, 1292, 420), CREAM, 0.5, 3)
@@ -461,6 +514,8 @@ local function showDetail()
 	refs.rarity.TextColor3 = tone
 
 	local best = Kit.bestSlot(key)
+	local slotForPreview = if filter == "all" then best else filter
+	refs.tryPart.Text = `View in {Parts.SLOT_NAMES[slotForPreview]} slot`
 	refs.slotWord.Text = Parts.SLOT_NAMES[best]
 	Forge.setIcon(refs.slotIcon, Kit.SLOT_ICON[best])
 	refs.slotTag.BackgroundColor3 = tone:Lerp(dark, 0.62)
@@ -527,18 +582,35 @@ end
 
 function MaterialsPage.refresh(profile: Profile)
 	local all = Parts.sorted(profile.materials or {}, nil)
-	refs.kinds.Text = if #all == 1 then "1 kind" else `{#all} kinds`
+
 	local keys = {}
 	for _, key in all do
 		if matches(key) then
 			table.insert(keys, key)
 		end
 	end
+	if refs.mode ~= 1 then
+		local names: { [string]: string } = {}
+		for _, key in keys do
+			names[key] = string.lower(Parts.name(key))
+		end
+		table.sort(keys, function(a, b)
+			if refs.mode == 2 and profile.materials[a] ~= profile.materials[b] then
+				return profile.materials[a] > profile.materials[b]
+			end
+			if names[a] == names[b] then
+				return a < b
+			end
+			return names[a] < names[b]
+		end)
+	end
+	refs.kinds.Text = if #keys == #all then `{#all} types` else `{#keys} of {#all}`
+	refs.detail.Visible = #keys > 0
 	grid.keys = keys
 	refs.listEmpty.Visible = #keys == 0
 	refs.listEmpty.Text = if #all == 0
-		then "No materials yet: break some at the bench."
-		else "No materials match."
+		then "Finish a nail at the bench to collect a material."
+		else "No matches. Clear the search or choose All."
 	if not (selected and table.find(keys, selected)) then
 		selected = keys[1]
 	end

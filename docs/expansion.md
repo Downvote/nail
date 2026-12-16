@@ -5338,6 +5338,65 @@ adding more animations and hover effects/transitions to the menu uis".
 - *call* Cards lift by 3% of their height and their icon grows 7%; the
   sidebar wiggle is 12° and the open bounce 1.22x.
 
+### Nail_Refined merged in (our colours kept), luck bottom right, matching sidebar icons
+
+Requests: "Use its changes as well, except the color pallete change"
+(about Nail_Refined.rbxlx, an edited copy of the place), "Shift luck tab
+to the bottom right", "The potions, market and wheel icons dont match the
+others. Change them to fit" and "Use the same strike button as before
+without the line below it too".
+
+- Nail_Refined's script edits were merged line by line on top of the menu
+  animations. Every line that only changed a colour was left as it was
+  here, so the palette is unchanged. Taken from it:
+  - thinner, fainter rims, rules and outlines (panels, pills, cards,
+    sliders, banners), and softer card shadows;
+  - HUD: a line of advice over STRIKE ("Strike when the hammer lines up
+    with the nail", "Nail bent  •  Aim for the center", "Above Auto limit
+    •  Strike manually"), a white flash on a manual Perfect, a smaller
+    and quicker wobble, a smaller judgement that fades out (lower down in
+    boss fights, "Wrong nail" there), a smaller, less tilted combo count,
+    "AUTO ON" while it is on, "Paused" when a nail is above its reach, a
+    thinner AUTO rim, and "Next nail coming up" on a snap;
+  - Menu: taller tabs with bigger icons; on wide screens a tab shows its
+    word while a menu is open; clicking the open tab goes back to Work;
+    Backspace or the gamepad's B closes the picker or the menu;
+  - Materials: a clear (×) button in the search, a Sort pill (Rarest
+    first, Most owned, Name A–Z), "View in <slot> slot", which opens the
+    Hammer page's picker on that material, and "N types" / "N of M";
+  - Hammer page: borderless slot tabs, a rarity aura, "Preview" or
+    "Equipped", and a summary of how the stats would change;
+  - Picker: a search box and a compare line; Market: "Need N more", the
+    stock count turns gold at 1 left and the buy button always shows the
+    price; Potions: a "Visit Market" button when the shelf is empty;
+  - the rarity banner sits lower and is never wider than 56% of the
+    screen; the wallet updates its chips 10 times a second; the boss HUD
+    has reworded texts.
+- Held back: every colour change, including the menu backdrop's tint and
+  darkness. Nail_Refined's yellow STRIKE, with the nail's depth as a line
+  along its foot, was merged at first and then taken back out on request:
+  STRIKE is the dark plum glass button it was before, with no line.
+- *call* Where the two versions touched the same code:
+  - pages keep the dealt-in animation; Nail_Refined's 2% page slide is
+    dropped;
+  - its "Focus" hover wash (Kit.hit) gives way on cards and rows that
+    already light up on hover (Motion), so they don't light twice; it
+    still shows for gamepad selection;
+  - the coins count up every frame and only the rest of the wallet
+    updates 10 times a second, so the count-up stays smooth;
+  - the picker scrolls to the focused card, then deals in.
+- *call* The stat-change summary uses this palette's up and down colours
+  (#9BE06A, #F07A62), and the picker's search box the Materials page's
+  brown (#2B1714).
+- Luck sits flush in the bottom-right corner, right of AUTO. The potion
+  chips now start in the bottom-left corner.
+- Potions, Market and Wheel tab icons are drawn into the icon atlas like
+  the others (one colour, rim and top light in a lighter tint of it):
+  a round flask with a wavy liquid line and cork, a striped awning with
+  scallops over a counter, and a wheel of four slices on a stand under a
+  pointer. Their old vector icons had red accents, which the others don't.
+  The atlas was re-uploaded (TextureIds.IconAtlas).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5720,3 +5779,11 @@ adding more animations and hover effects/transitions to the menu uis".
   it looked before (the same apart from clocks and timers). Not yet seen:
   how smooth the deal is at a real frame rate, the hover tick's sound,
   touch devices (no hover there by design), and gamepad selection.
+- The Nail_Refined merge, the luck move and the old STRIKE are untested
+  in Studio. They were checked with the specs, selene, and the offline
+  harness's renders of the HUD and every menu. Not yet seen: the guide
+  line and Perfect flash in play, the Sort and "View in slot" buttons
+  driven by hand, Backspace/B closing, and the wide-screen tab labels.
+- The new Potions, Market and Wheel icons were checked as drawn into the
+  atlas (tinted the way the sidebar tints them), not in Studio. The
+  re-uploaded atlas has passed Roblox's moderation.

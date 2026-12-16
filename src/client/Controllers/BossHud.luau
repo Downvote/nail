@@ -6,8 +6,8 @@
 --   target   "Hit the glowing nail!"
 --   rising   "It's pulling the nail out - TAP!" with the nail's depth
 --            draining in a red bar
---   pattern  "Watch..." while the nails flash, then "Repeat it! 2/4"
--- Winning flashes the boss's glow and "DEFEATED!"; a nail torn out says so.
+--   pattern  "Watch the order" while the nails flash, then "Repeat the order 2/4"
+-- Winning flashes the boss's glow and "Boss cleared!"; a nail torn out says so.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -191,7 +191,8 @@ end
 local function hideFight()
 	shownKey = ""
 	titleBox.Visible = false
-	hint.Visible = false
+	local holder = hint.Parent :: Frame
+	holder.Visible = false
 	phaseLabel.Visible = false
 	riseBar.Visible = false
 	TweenService:Create(shade, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
@@ -234,12 +235,12 @@ local function hintFor(boss: Types.BossState, c: number): string
 	if kind == "target" then
 		return "Hit the glowing nail!"
 	elseif kind == "rising" then
-		return "It's pulling the nail out! TAP!"
+		return "Strike fast to keep it down!"
 	end
 	if c < boss.showUntil then
-		return "Watch..."
+		return "Watch the order"
 	end
-	return `Repeat it!  {boss.patternPos}/{#boss.pattern}`
+	return `Repeat the order  {boss.patternPos}/{#boss.pattern}`
 end
 
 local function onFrame()
@@ -269,7 +270,8 @@ local function onFrame()
 	end
 
 	local kind = Boss.phaseKind(boss)
-	hint.Visible = swinging
+	local holder = hint.Parent :: Frame
+	holder.Visible = swinging
 	phaseLabel.Visible = swinging
 	if swinging then
 		hint.Text = hintFor(boss, c)
@@ -277,7 +279,7 @@ local function onFrame()
 		local goal = (Config.BOSS_PHASE_GOAL :: any)[kind] :: number
 		phaseLabel.Text = if phases > 1
 			then `Phase {boss.phase}/{phases}  ·  {math.min(boss.progress, goal)}/{goal}`
-			else "Drive any nail home!"
+			else "Drive one nail all the way in"
 		if kind ~= lastKind or boss.phase ~= lastPhase then
 			if lastKind ~= "" then
 				UI.pop(hint.Parent :: GuiObject, 1.3)
@@ -297,7 +299,7 @@ end
 
 local function onOutcome(outcome: StrikeOutcome)
 	if outcome.bossWon then
-		showOutro("DEFEATED!", C.goldText)
+		showOutro("Boss cleared!", C.goldText)
 		Sounds.play("reward", 0.8)
 		Sounds.play("perfect", 0.7)
 	elseif outcome.tornOut then

@@ -119,11 +119,11 @@ local function buildSlot(sheet: Frame, slot: Slot)
 	local tab = Kit.box(body, cardRect, cx - 60, SLOT_Y0 + 5, cx + 60, SLOT_Y0 + 52, {
 		Name = "Tab",
 		BackgroundColor3 = Color3.fromHex("#3E2219"),
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = 1,
 		ZIndex = 3,
 	})
 	Forge.corner(tab, 14)
-	Forge.stroke(tab, Kit.RULE, 2)
+
 	Kit.word(
 		tab,
 		rect(cx - 60, SLOT_Y0 + 5, cx + 60, SLOT_Y0 + 52),
@@ -133,6 +133,7 @@ local function buildSlot(sheet: Frame, slot: Slot)
 		SLOT_Y0 + 44,
 		{
 			Text = Parts.SLOT_NAMES[slot],
+			TextColor3 = Kit.PEACH,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		},
@@ -197,6 +198,18 @@ local function buildHammer(sheet: Frame)
 			Parent = sheet,
 		})
 	end
+	refs.aura = Kit.glow(sheet, SHEET, rect(980, 305, 1320, 675), GOLD, 0.32, 2)
+	refs.status = Kit.word(sheet, SHEET, 1010, 693, 1620, 735, {
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = GOLD,
+		ZIndex = 4,
+	}, 0)
+	refs.summary = Kit.word(sheet, SHEET, 1000, 749, 1630, 790, {
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Kit.PEACH,
+		RichText = true,
+		ZIndex = 4,
+	}, 0)
 	refs.preview = Kit.box(sheet, SHEET, 1000, 282, 1300, 716, { Name = "Preview", ZIndex = 3 })
 	refs.values = {}
 	for i, spec in STAT_ROWS do
@@ -311,7 +324,7 @@ local function showSlots()
 		view.plus.Visible = key == nil
 		view.slab.Visible = key ~= nil
 		Kit.slab(view.slab, key, 1.65, true)
-		view.name.Text = if key then Parts.name(key) else "Empty"
+		view.name.Text = if key then Parts.name(key) else "Choose part"
 		view.name.TextColor3 = if key then Kit.CREAM else MUTED
 		-- an empty slot works as the starter's part: say what that gives
 		local part = key or (Config.STARTER_BUILD :: any)[slot] :: string
@@ -367,6 +380,24 @@ function HammerPage.refresh(profile: Profile)
 	showSlots()
 	showHammer()
 	local can = Build.canSet(profile, draft)
+	local old = Hammers.stats(Hammers.equipped(profile))
+	local new = Hammers.stats(draftHammer())
+	local changes = {}
+	for _, name in { "Power", "Control", "Luck" } do
+		local key = string.lower(name)
+		local delta = ((new :: any)[key] or 1) - ((old :: any)[key] or 1)
+		if math.abs(delta) >= 0.005 then
+			local color = if delta > 0 then "#9BE06A" else "#F07A62"
+			local value = string.format("%+.2f", delta):gsub("%.00$", ""):gsub("(%..-)0$", "%1")
+			table.insert(changes, `<font color="{color}">{name} {value}</font>`)
+		end
+	end
+	refs.status.Text = if can then "Preview" else "Equipped"
+	refs.summary.Text = if not can
+		then "Choose a part to preview changes"
+		elseif #changes == 0 then "Same stats"
+		else table.concat(changes, "   ")
+	refs.aura.BackgroundColor3 = Forge.rarityText(Hammers.template(draftHammer()).rarity)
 	refs.setCombine(can)
 	Kit.restyle(refs.combine, refs.combineIcon, if can then "yolk" else "beige")
 	Forge.recolorIcon(refs.combineIcon, if can then Kit.INK else Color3.fromHex("#F6EADC"))
@@ -377,6 +408,13 @@ end
 
 -- The page opens (the draft carries on from last time, if the hammer is
 -- the same).
+function HammerPage.inspect(slot: Slot, key: string)
+	local profile = profileNow
+	if profile then
+		Picker.open(slot, profile, draft, key)
+	end
+end
+
 function HammerPage.opened()
 	Picker.close(true)
 end

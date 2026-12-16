@@ -58,7 +58,7 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "market", label = "Market", icon = "stall" },
 	{ id = "wheel", label = "Wheel", icon = "wheel" },
 }
-local BLUR_SIZE = 18
+local BLUR_SIZE = 15
 -- How dark the yard goes behind a page: see-through this much at the left
 -- edge (behind the sidebar), at a quarter across, and at the right.
 local DIM_COLOR = Color3.fromHex("#140A07")
@@ -81,13 +81,13 @@ local BACKDROP =
 -- mouse turns white, grows and slides out a little, all eased. In
 -- reference pixels on a screen 941 high.
 local REF = Forge.SCREEN
-local TAB_HEIGHT = 66
-local TAB_GAP = 12
-local TAB_TEXT = 27 -- the lettering's height
-local TAB_ICON = 44 -- the icon's size
+local TAB_HEIGHT = 80
+local TAB_GAP = 9
+local TAB_TEXT = 29 -- the lettering's height
+local TAB_ICON = 40 -- the icon's size
 local TAB_CLOSED = 84 -- an icon-only tab, from the screen's edge
 local TAB_OPEN = Forge.SIDEBAR_WIDTH -- a tab showing its word
-local TAB_PUSH = 14 -- how far a tab under the mouse slides out
+local TAB_PUSH = 6 -- how far a tab under the mouse slides out
 local TAB_TUCK = 160 -- how far each tab's back runs on past the left edge
 local ICON_LEFT = 20
 local LABEL_LEFT = 76
@@ -97,7 +97,7 @@ type Look = { fill: Color3, see: number, ink: Color3, outline: Color3 }
 local LOOKS: { [string]: Look } = {
 	rest = {
 		fill = Color3.fromHex("#3A2119"),
-		see = 0.18,
+		see = 0.26,
 		ink = Forge.REF_C.cream,
 		outline = Forge.REF_C.outline,
 	},
@@ -189,7 +189,8 @@ local function applyTab(id: string, info: TweenInfo?)
 	local open = State.tab == id
 	local over = hovered[id] == true
 	local x = if over then TAB_PUSH else 0
-	local width = if over or open then TAB_OPEN else TAB_CLOSED
+	local wide = State.tab ~= "work" and menuGui.AbsoluteSize.X > menuGui.AbsoluteSize.Y * 1.42
+	local width = if over or wide then TAB_OPEN else TAB_CLOSED
 	local look = lookOf(id)
 	local backPosition = UDim2.fromOffset((x - TAB_TUCK) * k, tab.top * k)
 	local backSize = UDim2.fromOffset((width + TAB_TUCK) * k, TAB_HEIGHT * k)
@@ -210,7 +211,7 @@ local function applyTab(id: string, info: TweenInfo?)
 		Position = UDim2.fromOffset(x * k, 0),
 		Size = UDim2.new(0, width * k, 1, 0),
 	})
-	local worded = open or over
+	local worded = width == TAB_OPEN
 	set(tab.label, info, {
 		TextColor3 = look.ink,
 		TextTransparency = if worded then 0 else 1,
@@ -248,7 +249,7 @@ local function buildNav()
 			ZIndex = z,
 			Parent = nav,
 		}, {
-			UI.corner(0.5),
+			UI.corner(0.28),
 			UI.new("UIGradient", { Name = "Fill", Color = TAB_SHADE, Rotation = 90 }),
 		}) :: Frame
 	end
@@ -319,6 +320,9 @@ local function buildNav()
 			if State.tab ~= tab.id then
 				Sounds.play("click", 1.2)
 				State.setTab(tab.id)
+			elseif tab.id ~= "work" then
+				Sounds.play("click", 1)
+				State.setTab("work")
 			end
 		end)
 		tabs[tab.id] = {
@@ -368,7 +372,10 @@ end
 -- beside it.
 local function placeNav()
 	local height = menuGui.AbsoluteSize.Y
-	local k = height / REF.y1
+	local k = math.min(
+		math.max(height / REF.y1, math.min(0.54, height * 0.72 / NAV_HEIGHT)),
+		menuGui.AbsoluteSize.X / 980
+	)
 	navK = k
 	nav.Position = UDim2.new(0, 0, 0.5, 0)
 	nav.Size = UDim2.fromOffset((TAB_OPEN + TAB_PUSH) * k, NAV_HEIGHT * k)
@@ -380,7 +387,7 @@ local function placeNav()
 	for id in tabs do
 		applyTab(id)
 	end
-	local right = Forge.sidebarRight(height)
+	local right = (if menuGui.AbsoluteSize.X > height * 1.42 then TAB_OPEN else TAB_CLOSED) * k
 	stageArea.Position = UDim2.fromOffset(right, 0)
 	stageArea.Size = UDim2.new(1, -right, 1, 0)
 end
@@ -742,6 +749,19 @@ function Menu.init()
 		end)
 	end)
 
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or State.tab == "work" or UserInputService:GetFocusedTextBox() then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.ButtonB or input.KeyCode == Enum.KeyCode.Backspace then
+			local picker = require(Screens.Picker)
+			if State.tab == "hammer" and picker.isOpen() then
+				picker.close()
+			else
+				State.setTab("work")
+			end
+		end
+	end)
 	State.TabChanged:Connect(layout)
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.Notice:Connect(onNotice)

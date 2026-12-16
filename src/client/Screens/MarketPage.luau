@@ -206,7 +206,12 @@ local function buildOffers(parent: Frame)
 			Text = "",
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
-		Kit.rule(body, R, R.x0 + 172, R.x1 - 4, R.y0 + 210)
+		Kit.fade(body, R, R.x0 + 172, R.x1 - 4, R.y0 + 210)
+		card.short = Kit.word(body, R, R.x0 + 325, R.y0 + 34, R.x1 - 8, R.y0 + 65, {
+			TextColor3 = Color3.fromHex("#FFBC9C"),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 4,
+		}, 0)
 		card.left = Kit.word(body, R, R.x0 + 172, R.y0 + 230, R.x0 + 300, R.y0 + 264, {
 			Name = "Left",
 			Text = "",
@@ -272,7 +277,12 @@ local function fillOffers(profile: Profile, now: number)
 			card.left.TextColor3 = if left > 0 then PEACH else MUTED
 			local afford = profile.coins >= offer.price
 			local can = left > 0 and afford
-			card.buy.Text = if left > 0 then Format.number(offer.price) else "Sold out"
+			card.short.Text = if left > 0 and not afford
+				then `Need {Format.number(offer.price - profile.coins)} more`
+				else ""
+			card.glow.Visible = left > 0
+			card.left.TextColor3 = if left == 1 then GOLD elseif left == 0 then MUTED else PEACH
+			card.buy.Text = Format.number(offer.price)
 			Kit.restyle(card.buy, nil, if can then "yolk" else "beige")
 			card.setBuy(can)
 		end

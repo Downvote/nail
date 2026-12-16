@@ -70,9 +70,9 @@ Kit.SPECIALTY = table.freeze({
 }) :: { [string]: { text: string, icon: string } }
 -- what each slot does, in a line
 Kit.SLOT_DOES = table.freeze({
-	head = "The head sets power: how deep each hit drives.",
-	handle = "The handle sets control; nails rarer than it are harder to time.",
-	socket = "The socket sets luck: how often rarer materials come up.",
+	head = "More power drives the nail deeper.",
+	handle = "More control widens the timing window.",
+	socket = "More luck helps you find rarer materials.",
 }) :: { [Slot]: string }
 
 ---------------------------------------------------------------------------
@@ -134,7 +134,10 @@ function Kit.word(
 	outline: number?
 ): TextLabel
 	props.Parent = parent
-	return Forge.label(Forge.box(rect, x0, y0, x1, y1, props), outline)
+	if not props.FontFace and y1 - y0 <= 36 then
+		props.FontFace = Forge.Fonts.softHeavy
+	end
+	return Forge.label(Forge.box(rect, x0, y0, x1, y1, props), (outline or 2) * 0.42)
 end
 
 -- A plain frame at a reference box (see-through unless props say).
@@ -203,6 +206,44 @@ function Kit.hit(parent: GuiObject, onClick: () -> ()): TextButton
 		ZIndex = 20,
 		Parent = parent,
 	}) :: TextButton
+	local wash = UI.new("Frame", {
+		Name = "Focus",
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		BorderSizePixel = 0,
+		Parent = button,
+	}, { UI.corner(0.11) })
+	local function tint(alpha: number)
+		game:GetService("TweenService")
+			:Create(wash, UI.Tweens.fast, { BackgroundTransparency = alpha })
+			:Play()
+	end
+	-- a card or row with its own hover (Client.Motion marks it) is lit by
+	-- that under the mouse; the wash still shows a gamepad's selection
+	local function mouse(alpha: number)
+		if not button:GetAttribute("MotionHover") then
+			tint(alpha)
+		end
+	end
+	button.MouseEnter:Connect(function()
+		mouse(0.91)
+	end)
+	button.SelectionGained:Connect(function()
+		tint(0.88)
+	end)
+	button.SelectionLost:Connect(function()
+		tint(1)
+	end)
+	button.MouseLeave:Connect(function()
+		mouse(1)
+	end)
+	button.MouseButton1Down:Connect(function()
+		mouse(0.81)
+	end)
+	button.MouseButton1Up:Connect(function()
+		mouse(1)
+	end)
 	button.Activated:Connect(onClick)
 	return button
 end
@@ -245,10 +286,10 @@ function Kit.fade(
 	y: number,
 	z: number?
 ): Frame
-	local line = Kit.box(parent, rect, x0, y - 1.25, x1, y + 1.25, {
+	local line = Kit.box(parent, rect, x0, y - 0.9, x1, y + 0.9, {
 		Name = "Rule",
 		BackgroundColor3 = Kit.RULE,
-		BackgroundTransparency = 0,
+		BackgroundTransparency = 0.52,
 		ZIndex = z or 3,
 	})
 	UI.new("UIGradient", {
@@ -277,7 +318,7 @@ function Kit.rule(
 ): Frame
 	local line = Kit.fade(parent, rect, x0, x1, y, z)
 	local cx = diamondX or (x0 + x1) / 2
-	local diamond = Kit.box(parent, rect, cx - 7, y - 7, cx + 7, y + 7, {
+	local diamond = Kit.box(parent, rect, cx - 5, y - 5, cx + 5, y + 5, {
 		Name = "Diamond",
 		BackgroundColor3 = Kit.RULE_BRIGHT,
 		BackgroundTransparency = 0,
@@ -306,7 +347,7 @@ Kit.BUILD = {
 } :: RaisedLook
 -- How see-through a raised box is: the blurred scene shows faintly through
 -- it, as through the references' cards.
-local RAISED_SEE = 0.2
+local RAISED_SEE = 0.29
 
 -- Makes `holder` (a see-through frame) a raised box: a shadow under it and
 -- the box over it. Returns the box (put its contents in it) and its rim.
@@ -322,7 +363,8 @@ function Kit.raise(holder: Frame, radius: number, look: RaisedLook?): (Frame, UI
 		Parent = holder,
 	}) :: Frame
 	Forge.corner(shadow, radius)
-	Forge.shift(shadow, 0, 6)
+	shadow.BackgroundTransparency = 0.83
+	Forge.shift(shadow, 0, 3)
 	local body = UI.new("Frame", {
 		Name = "Body",
 		Size = UDim2.fromScale(1, 1),
@@ -334,7 +376,8 @@ function Kit.raise(holder: Frame, radius: number, look: RaisedLook?): (Frame, UI
 	}) :: Frame
 	UI.new("UIGradient", { Name = "Fill", Color = l.fill, Rotation = 90, Parent = body })
 	Forge.corner(body, radius)
-	local rim = Forge.goldRim(body, l.rim, 2)
+	local rim = Forge.goldRim(body, l.rim, 1)
+	rim.Transparency = 0.83
 	return body, rim
 end
 
@@ -634,10 +677,22 @@ function Kit.grid(parent: GuiObject, rect: Rect, at: Rect, spec: GridSpec): Grid
 	for i = 1, rows * spec.columns do
 		grid.cards[i] = spec.make(scroll, i)
 	end
+	local previous = -1
 	local function layout()
+		previous = -1
 		Kit.layout(grid)
 	end
-	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(layout)
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		local step = scroll.AbsoluteSize.Y * (spec.cardH + spec.gapY) / (at.y1 - at.y0)
+		if step <= 0 then
+			return
+		end
+		local row = math.floor(scroll.CanvasPosition.Y / step)
+		if row ~= previous then
+			previous = row
+			Kit.layout(grid)
+		end
+	end)
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	return grid
 end

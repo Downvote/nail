@@ -642,6 +642,8 @@ function Motion.card(holder: GuiObject, trigger: GuiObject?, options: HoverOptio
 		then shadow.BackgroundTransparency
 		else nil
 	local hit = trigger or holder
+	-- Kit.hit's own hover wash stands aside for this one
+	hit:SetAttribute("MotionHover", true)
 	local lit: Frame? = nil
 	local over, down = false, false
 	local function lift(): number
@@ -721,6 +723,7 @@ end
 function Motion.row(frame: GuiObject, trigger: GuiObject?, options: HoverOptions?)
 	local o: HoverOptions = options or {}
 	local hit = trigger or frame
+	hit:SetAttribute("MotionHover", true)
 	local band: Frame? = nil
 	local over = false
 	local function shade(info: TweenInfo)

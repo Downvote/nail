@@ -19,6 +19,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
 local Build = require(Shared.Logic.Build)
@@ -151,10 +152,13 @@ local function fillCard(card: Kit.Card, key: string)
 		gradient.Enabled = not picked
 	end
 	rim.Color = if picked then Kit.SELECT else Color3.new(1, 1, 1)
-	Forge.restroke(rim, if picked then 3.5 else 2)
+	rim.Transparency = if picked then 0 else 0.86
+	Forge.restroke(rim, if picked then 3 else 1)
 	card.halo.Visible = picked
 	-- none free: shown, but faded
-	card.body.BackgroundTransparency = if spare > 0 or (draft :: any)[slot] == key then 0 else 0.5
+	card.body.BackgroundTransparency = if spare > 0 or (draft :: any)[slot] == key
+		then 0.22
+		else 0.64
 end
 
 ---------------------------------------------------------------------------
@@ -184,7 +188,7 @@ function Picker.build(
 	-- the slot's icon and the title, where the page has its own
 	refs.icon = Kit.icon("hammer", sheet, POP, 41, 40, 112, 111)
 	refs.title = Forge.display(
-		Forge.box(POP, 129, 35, 1200, 115, {
+		Forge.box(POP, 129, 35, 955, 115, {
 			Name = "Title",
 			Text = "",
 			TextColor3 = CREAM,
@@ -193,7 +197,36 @@ function Picker.build(
 		}),
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
-	Kit.rule(sheet, POP, 28, 1000, 130)
+	Kit.rule(sheet, POP, 28, 950, 130)
+	local search = Kit.box(sheet, POP, 984, 45, 1470, 105, {
+		Name = "Search",
+		BackgroundColor3 = Color3.fromHex("#2B1714"),
+		BackgroundTransparency = 0.16,
+		ZIndex = 4,
+	})
+	Forge.corner(search, 24)
+	Kit.icon("search", search, rect(0, 0, 486, 60), 20, 13, 54, 47, Kit.PEACH)
+	refs.query = UI.new("TextBox", {
+		Position = UDim2.fromScale(0.15, 0.18),
+		Size = UDim2.fromScale(0.81, 0.64),
+		Text = "",
+		PlaceholderText = "Search parts",
+		TextScaled = true,
+		FontFace = Forge.Fonts.soft,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = CREAM,
+		PlaceholderColor3 = MUTED,
+		ClearTextOnFocus = false,
+		BackgroundTransparency = 1,
+		ZIndex = 5,
+		Parent = search,
+	})
+	refs.query:GetPropertyChangedSignal("Text"):Connect(function()
+		if root.Visible then
+			grid.scroll.CanvasPosition = Vector2.zero
+			Picker.show()
+		end
+	end)
 	-- close: a small dark square with a cross
 	local closeRect = rect(1501, 45, 1561, 105)
 	local close = Forge.pill(
@@ -224,7 +257,7 @@ function Picker.build(
 	})
 	refs.empty = Kit.word(sheet, POP, 80, 404, 1040, 464, {
 		Name = "Empty",
-		Text = "No materials yet: break some at the bench.",
+		Text = "Finish a nail at the bench to collect a material.",
 		TextColor3 = MUTED,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -265,6 +298,11 @@ function Picker.build(
 		ZIndex = 4,
 	}, 1.8)
 	-- under the stat (no description between them any more)
+	refs.compare = Kit.word(side, sideRect, 1124, 641, 1558, 685, {
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Kit.PEACH,
+		ZIndex = 4,
+	}, 0)
 	local selectAt = rect(1176, 560, 1500, 616)
 	refs.select, refs.selectIcon, refs.setSelect = Kit.pill(
 		side,
@@ -302,10 +340,23 @@ function Picker.show()
 	refs.title.Text = `Select {Parts.SLOT_NAMES[slot]} Material`
 	Forge.setIcon(refs.icon, Kit.SLOT_ICON[slot])
 	local keys = Parts.sorted(pool, slot)
+	local query = string.lower(string.match(refs.query.Text, "^%s*(.-)%s*$") or "")
+	if query ~= "" then
+		local matches = {}
+		for _, key in keys do
+			if string.find(string.lower(Parts.name(key)), query, 1, true) then
+				table.insert(matches, key)
+			end
+		end
+		keys = matches
+	end
+	refs.empty.Text = if query ~= ""
+		then "No matching parts"
+		else "Finish a nail to collect your first material."
 	grid.keys = keys
 	refs.empty.Visible = #keys == 0
 	if not (focused and table.find(keys, focused)) then
-		focused = (draft :: any)[slot] or keys[1]
+		focused = keys[1]
 	end
 	Kit.layout(grid)
 
@@ -327,6 +378,12 @@ function Picker.show()
 	refs.statValue.Text = value
 	local inDraft = (draft :: any)[slot] == key
 	local can = inDraft or free(key) > 0
+	local current = (draft :: any)[slot] or (Config.STARTER_BUILD :: any)[slot]
+	local _, _, _, currentValue = Kit.stat(current, slot)
+	refs.compare.Text = if inDraft
+		then "In this slot"
+		elseif not can then "Used in another slot"
+		else `Current {statName}   {currentValue}`
 	refs.select.Text = if inDraft then "Remove" elseif can then "Select" else "None Left"
 	refs.setSelect(can)
 	Kit.restyle(
@@ -338,11 +395,12 @@ end
 
 -- Opens the chooser on `which` slot, for a profile and the page's draft,
 -- in the Build sheet's place.
-function Picker.open(which: Slot, profile: Profile, picks: Picks)
+function Picker.open(which: Slot, profile: Profile, picks: Picks, preview: string?)
+	refs.query.Text = ""
 	slot = which
 	draft = picks
 	pool = Build.pool(profile)
-	focused = (draft :: any)[slot]
+	focused = preview or (draft :: any)[slot]
 	grid.scroll.CanvasPosition = Vector2.zero
 	if behind then
 		Motion.unhover(behind)
@@ -350,6 +408,15 @@ function Picker.open(which: Slot, profile: Profile, picks: Picks)
 	end
 	root.Visible = true
 	Picker.show()
+	local index = if focused then table.find(grid.keys, focused) else nil
+	if index then
+		local spec = grid.spec
+		local factor = grid.scroll.AbsoluteSize.Y / (grid.rect.y1 - grid.rect.y0)
+		local row = (index - 1) // spec.columns
+		local last = math.max(0, grid.scroll.CanvasSize.Y.Offset - grid.scroll.AbsoluteSize.Y)
+		grid.scroll.CanvasPosition =
+			Vector2.new(0, math.clamp(row * (spec.cardH + spec.gapY) * factor, 0, last))
+	end
 	Motion.cascade(root)
 end
 

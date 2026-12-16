@@ -2,9 +2,10 @@
 -- The bench's money and potions, beside the HUD (Hud):
 --   * your coins flush in the top-right corner of the screen, on every
 --     tab, on the menus' soft dark box (Forge.shade) rather than a pill;
---   * along the bottom edge, right of the luck (Hud, in the bottom-left
---     corner), a round chip for each potion working, with its time left
---     (and one for a Fortune still to come), on the same soft dark box.
+--   * along the bottom edge from the bottom-left corner (the luck is in
+--     the bottom-right one: Hud), a round chip for each potion working,
+--     with its time left (and one for a Fortune still to come), on the
+--     same soft dark box.
 --     Too many to fit before STRIKE wrap onto a row above;
 --   * when a nail is lost (Systems/Runs: "RetryOffer"), a card at the
 --     right asking whether to retry it: with a retry credit that covers
@@ -66,7 +67,8 @@ local chipCount = -1
 -- where the chips go (set by place): the first one's left edge, their
 -- size, and how many fit in a row
 local chipX, chipW, chipH, chipCols = 0, 1, 1, 1
-local chips: { [string]: { frame: Frame, icon: Frame, glow: Frame, time: TextLabel } } = {}
+type PotionChip = { frame: Frame, icon: Frame, glow: Frame, time: TextLabel }
+local chips: { [string]: PotionChip } = {}
 local retry: Frame
 local retryRefs: { [string]: any } = {}
 local groupCard: Frame
@@ -147,8 +149,8 @@ end
 
 -- Sizes and places the coins and the chips from the screen's size, as the
 -- luck pill is sized: the coins flush in the top-right corner, the chips
--- along the bottom edge from just right of the luck (flush in the
--- bottom-left corner) to just short of STRIKE.
+-- along the bottom edge from the bottom-left corner to just short of
+-- STRIKE.
 local function place()
 	local size = gui.AbsoluteSize
 	local width = math.min(size.X * PILL_SHARE, PILL_MAX)
@@ -156,7 +158,7 @@ local function place()
 	coinsPill.Size = UDim2.fromOffset(width, height)
 	coinsPill.Position = UDim2.fromScale(1, 0)
 	chipW, chipH = height * 1.1, height * 1.45
-	chipX = width + 2 * CHIP_GAP
+	chipX = CHIP_GAP
 	local strikeLeft = size.X / 2 - math.min(size.X * STRIKE_SHARE, STRIKE_MAX) / 2
 	chipCols =
 		math.max(1, math.floor((strikeLeft - 2 * CHIP_GAP - chipX + CHIP_GAP) / (chipW + CHIP_GAP)))
@@ -171,7 +173,7 @@ end
 
 -- A chip for a potion kind: the flask in a round glow of its colour, its
 -- time under it.
-local function chipFor(kind: string): typeof(chips[""])
+local function chipFor(kind: string): PotionChip
 	local existing = chips[kind]
 	if existing then
 		return existing
@@ -403,7 +405,9 @@ local function layout()
 	place()
 end
 
-local function onFrame()
+-- `full`: also the timers and chips (ten times a second is plenty for
+-- them); the coins count every frame so the count-up runs smoothly.
+local function onFrame(full: boolean)
 	if not gui.Enabled then
 		return
 	end
@@ -425,6 +429,9 @@ local function onFrame()
 	else
 		if target > seenCoins then
 			Motion.bounce(coinIcon, COIN_BOUNCE)
+			if State.atBench() then
+				UI.pop(coinsValue, 1.12)
+			end
 		end
 		shown = Tally.step(shown, target, dt)
 	end
@@ -433,6 +440,9 @@ local function onFrame()
 	local coinsText = Format.number(Tally.shown(shown, target))
 	if coinsValue.Text ~= coinsText then
 		coinsValue.Text = coinsText
+	end
+	if not full then
+		return
 	end
 
 	-- the potions working, soonest to end first; then a Fortune to come
@@ -526,7 +536,15 @@ end
 
 function Wallet.start()
 	layout()
-	RunService.Heartbeat:Connect(onFrame)
+	local nextTick = 0
+	RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		local full = t >= nextTick
+		if full then
+			nextTick = t + 0.1
+		end
+		onFrame(full)
+	end)
 end
 
 return Wallet

@@ -118,7 +118,7 @@ local function buildHeader(sheet: Frame)
 	end
 	refs.noneActive = Kit.soft(sheet, SHEET, rect(392, 180, 1300, 214), 24, {
 		Name = "NoneActive",
-		Text = "Nothing working: drink a potion below.",
+		Text = "No active effects",
 		TextColor3 = MUTED,
 		TextWrapped = false,
 		Visible = false,
@@ -187,7 +187,7 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 	local name =
 		Kit.word(holder, ROW, 284, 22, 650, 64, { Name = "Name", Text = "", ZIndex = 4 }, 1.8)
 	-- a sparkle, not a 45-degree box: rotated frames ignore the scroll's clipping
-	Kit.icon("spark4", holder, ROW, 660, 29, 688, 57, Kit.RULE_BRIGHT)
+
 	local does = Kit.soft(holder, ROW, rect(700, 10, 1210, 76), 23, {
 		Name = "Does",
 		Text = "",
@@ -206,7 +206,11 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 		19,
 		2
 	)
-	countBox.BackgroundTransparency = 0.3
+	countBox.BackgroundTransparency = 1
+	local edge = countBox:FindFirstChildOfClass("UIStroke")
+	if edge then
+		edge.Enabled = false
+	end
 	local count = Kit.word(countBox, rect(1236, 24, 1336, 62), 1246, 29, 1326, 57, {
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -346,6 +350,17 @@ local function heldKeys(profile: Profile): { string }
 end
 
 local function buildHeld(sheet: Frame)
+	refs.market = Kit.pill(
+		sheet,
+		SHEET,
+		rect(650, 577, 1020, 651),
+		"Visit Market",
+		"yolk",
+		function()
+			State.setTab("market")
+		end,
+		22
+	)
 	Forge.refIcon("potion", SHEET, 64, 262, 100, 300, {
 		Color = CREAM,
 		Accent = Color3.fromHex("#C77DFF"),
@@ -370,7 +385,7 @@ local function buildHeld(sheet: Frame)
 	})
 	refs.heldEmpty = Kit.soft(sheet, SHEET, rect(200, 480, 1500, 560), 28, {
 		Name = "Empty",
-		Text = "No potions yet. Buy them in the Market, or open potion packs.",
+		Text = "Your potion shelf is empty. New stock rotates in the Market.",
 		TextColor3 = MUTED,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
@@ -448,6 +463,7 @@ function PotionsPage.refresh(profile: Profile)
 	fillChips(profile, now)
 	held.keys = heldKeys(profile)
 	refs.heldEmpty.Visible = #held.keys == 0
+	refs.market.Visible = refs.heldEmpty.Visible
 	Kit.layout(held)
 end
 

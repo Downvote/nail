@@ -1,11 +1,11 @@
 --!strict
 -- The bench screen ("Work"), laid out like the mockup's strike screen:
 -- STRIKE (bottom centre, shaking and wobbling with every strike) in the
--- mockup's dark plum glass, with AUTO beside it (the same glass while off,
--- yellow while on), and the last hit's judgement bouncing in at the top
--- centre. The slanted combo count sits top right; bottom left, below the
--- sidebar, the bench's luck on a soft dark box (a clover and "LUCK x2.4"). There is no timing indicator: you read the swing off the
--- hammer itself. There are no runs: the bench is always there, and you can
+-- mockup's dark plum glass with a line of advice over it, and AUTO beside
+-- it (the same glass while off, yellow while on), and the last hit's judgement bouncing in at the top centre. The
+-- slanted combo count sits top right; in the bottom-right corner, the
+-- bench's luck on a soft dark box (a clover and "LUCK x2.4"). There is no
+-- timing indicator: you read the swing off the hammer itself. There are no runs: the bench is always there, and you can
 -- strike whenever you like.
 -- There is no way out to the plaza from here any more (its button is gone;
 -- the plaza's code is kept). Should you be out there, Workshop takes
@@ -46,7 +46,7 @@ local QUALITY_TEXT: { [string]: { text: string, color: Color3 } } = {
 -- The judgement sits at the top centre, under the material's banner
 -- (RarityBanner), in the combo's display type, slanted like it. Every strike it bounces in: it springs up from small, past full
 -- size and back a few times, dropping in from above and rocking as it does.
-local JUDGE_HOME = UDim2.fromScale(0.5, 0.1)
+local JUDGE_HOME = UDim2.fromScale(0.5, 0.12)
 local JUDGE_TILT = -5 -- degrees, at rest
 local JUDGE_START = 0.35 -- its size as it appears
 local JUDGE_DROP = 0.05 -- it starts this far up (of the screen's height)
@@ -79,8 +79,8 @@ local AUTO_WAIT = Color3.fromHex("#A0301A") -- its caption on a nail it leaves t
 -- Every strike shakes STRIKE and sets it wobbling: it jolts about for a
 -- moment while it rocks side to side, each swing smaller, and settles. The
 -- first swing goes the other way from the last strike's.
-local WOBBLE_LIFE = 0.55
-local WOBBLE_TURN = 9 -- degrees, at the first swing
+local WOBBLE_LIFE = 0.26
+local WOBBLE_TURN = 3 -- degrees, at the first swing
 local WOBBLE_RATE = 7 -- rocks (there and back) a second
 local WOBBLE_SETTLE = 0.14 -- the rocking dies to about a third every this many seconds
 local SHAKE_PIXELS = 5 -- the jolt's reach at its start
@@ -245,14 +245,13 @@ local function build()
 
 	-- The bench's luck: a gold clover and "LUCK x2.4" on the menus' soft
 	-- dark box (Forge.shade), as the coins and potions are, rather than a
-	-- pill. Flush in the bottom-left corner, well below the sidebar
-	-- (Menu's, which stands at the middle of the left edge): clear of it
-	-- on any screen. The potions' chips run along the bottom edge right of
-	-- it (Wallet).
+	-- pill. Flush in the bottom-right corner, right of AUTO and under the
+	-- retry card (Wallet's, at the middle of the right edge). The potions'
+	-- chips run along the bottom edge from the bottom-left corner (Wallet).
 	local luck = UI.new("Frame", {
 		Name = "Luck",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(1, 1),
 		Size = UDim2.fromScale(0.16, 0.06),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -290,9 +289,9 @@ local function build()
 	local combo = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(0.975, 0.125),
-		Size = UDim2.fromScale(0.2, 0.21),
+		Size = UDim2.fromScale(0.18, 0.17),
 		BackgroundTransparency = 1,
-		Rotation = -11,
+		Rotation = -5,
 		Visible = false,
 		Parent = gui,
 	})
@@ -370,6 +369,25 @@ local function build()
 	sizeLimit(450, 132).Parent = strike
 	dropShadow(strike, "StrikeShadow")
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	local prompt = Forge.label({
+		Name = "Guide",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.825),
+		Size = UDim2.fromScale(0.45, 0.046),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Visible = false,
+		ZIndex = 4,
+		Parent = gui,
+	}, 2)
+	local flash = UI.new("Frame", {
+		Name = "Impact",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = strike,
+	}, { UI.corner(0.23) })
 	Forge.icon(if touchOnly then "tap" else "mouse", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0.135, 0.5),
@@ -423,8 +441,8 @@ local function build()
 	local autoRim = auto:FindFirstChildOfClass("UIStroke")
 	if autoRim then
 		autoRim.Color = AUTO_RIM
-		autoRim.Thickness = 2
-		autoRim.Transparency = 0
+		autoRim.Thickness = 1
+		autoRim.Transparency = 0.66
 	end
 	UI.new(
 		"UIGradient",
@@ -535,7 +553,7 @@ local function build()
 		Name = "Judgement",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = JUDGE_HOME,
-		Size = UDim2.fromScale(0.3, 0.14),
+		Size = UDim2.fromScale(0.26, 0.102),
 		Rotation = JUDGE_TILT,
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -605,6 +623,9 @@ local function build()
 		comboCount = comboCount,
 		comboUp = comboUp,
 		strike = strike,
+		prompt = prompt,
+		flash = flash,
+		completeUntil = 0,
 		auto = auto,
 		autoWord = autoWord,
 		autoCaption = autoCaption,
@@ -685,6 +706,7 @@ local function styleAuto()
 	if fill and fill:IsA("UIGradient") then
 		fill.Enabled = on
 	end
+	refs.autoWord.Text = if on then "AUTO ON" else "AUTO"
 	refs.autoWord.TextColor3 = if on then Color3.fromHex("#3A2208") else C.cream
 end
 
@@ -789,12 +811,14 @@ local function updateJudgement(now: number)
 	local t = now - judgeStart
 	if t >= JUDGE_LIFE then
 		judgeStart = 0
+		judgement.Visible = false
 		scale.Scale = 1
 		judgement.Position = JUDGE_HOME
 		judgement.Rotation = JUDGE_TILT
 		return
 	end
 	-- 1 at the start, then swinging either side of 0 and dying away
+	refs.judgementWord.TextTransparency = math.clamp((t - 0.51) / 0.24, 0, 1)
 	local spring = math.exp(-t / JUDGE_SETTLE) * math.cos(2 * math.pi * JUDGE_RATE * t)
 	scale.Scale = 1 - (1 - JUDGE_START) * spring
 	judgement.Position = JUDGE_HOME - UDim2.fromScale(0, JUDGE_DROP * spring)
@@ -809,6 +833,7 @@ local function onFrame(dt: number)
 	end
 	local run, stats = State.run, State.runStats
 	if State.outside or not run or not stats then
+		refs.prompt.Visible = false
 		refs.combo.Visible = false
 		return
 	end
@@ -834,11 +859,24 @@ local function onFrame(dt: number)
 
 	-- AUTO's caption: how rare a nail it takes, or that this one is yours
 	local waiting = State.auto and not Run.canAuto(run, stats)
+	local finishing = os.clock() < refs.completeUntil
+	local danger = not stats.noSnap
+		and (run.nailOffs >= Config.OFF_SNAP - 1 or math.abs(run.bend) >= 0.75)
+	local guide = ""
+	if not run.boss and not finishing then
+		if danger then
+			guide = "Nail bent  •  Aim for the center"
+		elseif waiting then
+			guide = "Above Auto limit  •  Strike manually"
+		elseif not State.hasStruck and not State.auto then
+			guide = "Strike when the hammer lines up with the nail"
+		end
+	end
+	refs.prompt.Visible = guide ~= ""
+	setText(refs.prompt, guide)
+	refs.prompt.TextColor3 = if danger then Color3.fromHex("#FFAA85") else C.cream
 	local caption: TextLabel = refs.autoCaption
-	setText(
-		caption,
-		if waiting then "Your strike!" else `up to {Format.chance(Run.autoReach(stats))}`
-	)
+	setText(caption, if waiting then "Paused" else `up to {Format.chance(Run.autoReach(stats))}`)
 	caption.TextColor3 = if waiting
 		then AUTO_WAIT
 		elseif State.auto then Color3.fromHex("#5A3410")
@@ -850,7 +888,17 @@ end
 local function showJudgement(outcome: StrikeOutcome)
 	local style = QUALITY_TEXT[outcome.quality] or QUALITY_TEXT.Good
 	local text = style.text
-	if outcome.quality == "Off" and (outcome.offs or 0) > 0 then
+	local boss = State.run and State.run.boss
+	JUDGE_HOME = if boss then UDim2.fromScale(0.5, 0.66) else UDim2.fromScale(0.5, 0.12)
+	if outcome.wrongNail then
+		text = "Wrong nail"
+	end
+	if
+		not boss
+		and not outcome.wrongNail
+		and outcome.quality == "Off"
+		and (outcome.offs or 0) > 0
+	then
 		text = `{text} {outcome.offs}/{Config.OFF_SNAP}`
 	end
 	setText(refs.judgementWord, text)
@@ -868,11 +916,25 @@ local function onStruck(outcome: StrikeOutcome)
 		wobbleStrike()
 	end
 	if outcome.snapped then
+		refs.judgement.Visible = false
+		judgeStart = 0
+		if outcome.tornOut then
+			return
+		end
 		-- the nail is lost, and its material with it: the next one comes
-		showPopup("SNAPPED!", C.red, "Nail lost: on to the next one")
+		showPopup("SNAPPED!", C.red, "Next nail coming up")
 		return
 	end
-	showJudgement(outcome)
+	if not outcome.bossWon then
+		showJudgement(outcome)
+	end
+	if outcome.nailCompleted then
+		refs.completeUntil = os.clock() + 0.21
+	end
+	if not outcome.auto and outcome.quality == "Perfect" then
+		refs.flash.BackgroundTransparency = 0.6
+		TweenService:Create(refs.flash, UI.Tweens.smooth, { BackgroundTransparency = 1 }):Play()
+	end
 
 	-- a finished nail needs no caption: the plank drops away and the next
 	-- one slides in

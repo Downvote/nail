@@ -41,7 +41,7 @@ local FONT = Forge.Fonts.round
 -- tall, and scaled with the screen's height (within limits).
 local REF_HEIGHT = 880
 local MIN_SCALE, MAX_SCALE = 0.55, 1.6
-local TOP = 44 -- banner pixels from the top of the screen to the pill
+local TOP = 30 -- banner pixels from the top of the screen to the pill
 local OFF = -(TOP + L.height + 90) -- where it waits, out of sight above
 local TEXT_INK = Color3.fromHex("#1A0E10")
 local TEXT_SHADE = Color3.fromHex("#12080A")
@@ -278,6 +278,10 @@ local function build(material: MaterialDef): Shown
 end
 
 local function place(banner: Shown, s: number)
+	local width = gui.AbsoluteSize.X
+	if width > 0 then
+		s = math.min(s, width * 0.56 / math.max(1, banner.root.Size.X.Offset))
+	end
 	banner.scale.Scale = s * banner.pop.Value
 	banner.root.Position = UDim2.new(0.5, 0, 0, (TOP + banner.offset.Value) * s)
 end

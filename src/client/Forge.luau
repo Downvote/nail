@@ -1978,9 +1978,9 @@ function Forge.goldPanel(props: { [string]: any }, radius: number?, look: PanelL
 			(frame :: any)[key] = value
 		end
 	end
-	local rimWidth = l.rimWidth or 3
+	local rimWidth = l.rimWidth or 1.5
 	Forge.goldRim(frame, l.rim or Forge.RIM_PANEL, rimWidth)
-	local inner = l.inner or 0.25
+	local inner = l.inner or 0.08
 	if inner > 0 then
 		Forge.innerGlow(frame, Color3.fromHex("#C8742F"), 9, inner, r, 0)
 	end
@@ -2055,7 +2055,7 @@ local PILLS: { [string]: PillLook } = {
 		top = Color3.fromHex("#3F2C2C"),
 		bottom = Color3.fromHex("#1E1517"),
 		rim = seq("#946450", "#7A4E3E"),
-		rimWidth = 2,
+		rimWidth = 1,
 		text = Color3.fromHex("#FFF6EA"),
 		outline = RC.outline,
 	},
@@ -2063,7 +2063,7 @@ local PILLS: { [string]: PillLook } = {
 		top = Color3.fromHex("#3D2A2A"),
 		bottom = Color3.fromHex("#1D1416"),
 		rim = seq("#8E5F4C", "#7A4E3E"),
-		rimWidth = 2,
+		rimWidth = 1,
 		text = Color3.fromHex("#FFF6EA"),
 		outline = RC.outline,
 	},
@@ -2074,7 +2074,7 @@ local PILLS: { [string]: PillLook } = {
 		mid = Color3.fromHex("#FFC93A"),
 		bottom = Color3.fromHex("#F2AE22"),
 		rim = ColorSequence.new({ kp(0, "#FFF0A8"), kp(0.5, "#FFD24A"), kp(1, "#E89A18") }),
-		rimWidth = 2,
+		rimWidth = 1,
 		text = Color3.fromHex("#3A2208"),
 		outline = Color3.fromHex("#FFD24A"),
 	},
@@ -2084,7 +2084,7 @@ local PILLS: { [string]: PillLook } = {
 		top = Color3.fromHex("#53322C"),
 		bottom = Color3.fromHex("#472824"),
 		rim = seq("#80574D", "#5E3A33"),
-		rimWidth = 2,
+		rimWidth = 1,
 		text = Color3.fromHex("#FFF6EA"),
 		outline = RC.outline,
 	},
@@ -2094,7 +2094,7 @@ local PILLS: { [string]: PillLook } = {
 		top = Color3.fromHex("#3A2119"),
 		bottom = Color3.fromHex("#25140F"),
 		rim = seq("#B98446", "#A8763F"),
-		rimWidth = 2,
+		rimWidth = 1,
 		text = Color3.fromHex("#FFF6EA"),
 		outline = RC.outline,
 		see = 0.18,
@@ -2104,7 +2104,7 @@ local PILLS: { [string]: PillLook } = {
 		top = Color3.fromHex("#B49C88"),
 		bottom = Color3.fromHex("#9C8472"),
 		rim = seq("#D6C2AE", "#A8907C"),
-		rimWidth = 2,
+		rimWidth = 1,
 		text = Color3.fromHex("#F6EADC"),
 		outline = Color3.fromHex("#9C8472"),
 	},
@@ -2112,7 +2112,7 @@ local PILLS: { [string]: PillLook } = {
 		top = Color3.fromHex("#76625D"),
 		bottom = Color3.fromHex("#4F403E"),
 		rim = seq("#A08C84", "#7A6762"),
-		rimWidth = 2,
+		rimWidth = 1,
 		text = Color3.fromHex("#FFF6EA"),
 		outline = RC.outline,
 	},
@@ -2152,6 +2152,7 @@ function Forge.stylePill(button: GuiObject, style: PillStyle)
 	end
 	local rim = button:FindFirstChild("Rim")
 	if rim and rim:IsA("UIStroke") then
+		rim.Transparency = if style == "yolk" then 0.58 else 0.82
 		rim.Thickness = look.rimWidth * Forge.k
 		scaledStrokes[rim] = look.rimWidth
 		local g = rim:FindFirstChildOfClass("UIGradient")
@@ -2173,6 +2174,7 @@ function Forge.stylePill(button: GuiObject, style: PillStyle)
 		label.TextColor3 = look.text
 		local stroke = label:FindFirstChildOfClass("UIStroke")
 		if stroke then
+			stroke.Transparency = if style == "yolk" then 1 else 0.65
 			stroke.Color = look.outline
 		end
 	end
@@ -2224,7 +2226,7 @@ function Forge.pill(
 	local enabled = true
 	button.MouseEnter:Connect(function()
 		if enabled then
-			TweenService:Create(scale, UI.Tweens.fast, { Scale = 1.03 }):Play()
+			TweenService:Create(scale, UI.Tweens.fast, { Scale = 1.022 }):Play()
 		end
 	end)
 	button.MouseLeave:Connect(function()
@@ -2303,7 +2305,7 @@ function Forge.slider(
 		Motion.still(holder)
 		Motion.still(button)
 		shape(holder)
-		Forge.goldRim(holder, backLook.rim, backLook.rimWidth)
+		Forge.goldRim(holder, backLook.rim, backLook.rimWidth).Transparency = 0.82
 		button.BackgroundTransparency = 1
 		local rim = button:FindFirstChild("Rim")
 		if rim and rim:IsA("UIStroke") then
@@ -2331,7 +2333,7 @@ function Forge.slider(
 		{ Name = "Fill", Color = pillFill(frontLook), Rotation = 90, Parent = light }
 	)
 	shape(light)
-	Forge.goldRim(light, frontLook.rim, frontLook.rimWidth)
+	Forge.goldRim(light, frontLook.rim, frontLook.rimWidth).Transparency = 0.62
 	local lightScale = UI.new("UIScale", { Parent = light }) :: UIScale
 	Motion.still(light)
 
