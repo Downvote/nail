@@ -29,6 +29,7 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
 local Market = require(Shared.Logic.Market)
 local Potions = require(Shared.Logic.Potions)
+local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local UI = require(Client.UI)
@@ -56,7 +57,7 @@ local PLACE = rect(38, -55, 1635, 813)
 -- slots for the shop as well, with 4 potions in a row and
 -- descriptions/buy below them"), each its bottle with its words under it
 local ROW_X0, ROW_X1, OFFER_GAP = 58, 1610, 26
-local OFFER_Y0, OFFER_H = 292, 476
+local OFFER_Y0, OFFER_H = 266, 536
 local OFFER_W =
 	math.min(372, (ROW_X1 - ROW_X0 - (Config.MARKET.slots - 1) * OFFER_GAP) / Config.MARKET.slots)
 local OFFERS: { Rect } = {}
@@ -177,10 +178,52 @@ end
 ---------------------------------------------------------------------------
 -- Potions: the offers
 ---------------------------------------------------------------------------
--- Each offer stands on the scene as a column: the bottle big at the top in
--- a soft glow of its colour; under it its name (in its tier's colour),
--- centred over a gold rule, and what it does; at the bottom how many are
--- left and its price, with how many coins you're short just above.
+-- The shelf a bottle stands on (request: "Add the shelves below them like
+-- before", the Market mockup's): the UiShelf sprite (tools/ui_art/
+-- shelfart.py), three cells of one wooden wall shelf in different grain,
+-- 666 x 315 each, the top 190/222 of a cell's width, the bottle's foot
+-- 59 px down a cell (the middle of the shelf's top), with its brackets and
+-- its shadow on the wall under it.
+local SHELF_CELL = Vector2.new(666, 315)
+local SHELF_FOOT = 59 / 315
+local SHELF_KINDS = 3
+-- how far down its box a bottle's foot stands (Client.ShopModels frames
+-- every bottle the same way)
+local BOTTLE_FOOT = 0.944
+
+local function shelf(body: Frame, R: Rect, slot: number, cx: number, foot: number, width: number)
+	local height = width * SHELF_CELL.Y / SHELF_CELL.X
+	local top = foot - height * SHELF_FOOT
+	local props = Forge.box(R, cx - width / 2, top, cx + width / 2, top + height, {
+		Name = "Shelf",
+		BackgroundTransparency = 1,
+		Image = TextureIds.UiShelf or "",
+		ImageRectOffset = Vector2.new(0, ((slot - 1) % SHELF_KINDS) * SHELF_CELL.Y),
+		ImageRectSize = SHELF_CELL,
+		ZIndex = 3,
+		Parent = body,
+	})
+	return UI.new("ImageLabel", props)
+end
+
+-- A bottle grows from its foot under the mouse (Motion's UIScale scales
+-- about the anchor), so it stays standing on its shelf.
+local function standOnFoot(icon: GuiObject)
+	local p, s = icon.Position, icon.Size
+	icon.AnchorPoint = Vector2.new(0.5, BOTTLE_FOOT)
+	icon.Position = UDim2.new(
+		p.X.Scale + s.X.Scale * 0.5,
+		p.X.Offset + s.X.Offset * 0.5,
+		p.Y.Scale + s.Y.Scale * BOTTLE_FOOT,
+		p.Y.Offset + s.Y.Offset * BOTTLE_FOOT
+	)
+end
+
+-- Each offer stands on the scene as a column: the bottle big at the top on
+-- its wooden shelf, in a soft glow of its colour on the wall; under it its
+-- name (in its tier's colour), centred over a gold rule, and what it does;
+-- at the bottom how many are left and its price, with how many coins
+-- you're short just above.
 local function buildOffers(parent: Frame)
 	Kit.fade(parent, SHEET, 60, 1610, 234)
 	local W = OFFER_W
@@ -188,27 +231,37 @@ local function buildOffers(parent: Frame)
 		local body =
 			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Offer{slot}`, ZIndex = 3 })
 		local card: { [string]: any } = {}
-		card.glow = Kit.glow(body, R, sub(R, W / 2 - 124, -6, W / 2 + 124, 238), CREAM, 0.45, 3)
-		card.icon = Kit.potionIcon(body, R, sub(R, W / 2 - 108, 8, W / 2 + 108, 224))
-		card.name = Kit.word(body, R, R.x0 + 8, R.y0 + 234, R.x1 - 8, R.y0 + 280, {
+		card.glow = Kit.glow(body, R, sub(R, W / 2 - 118, -4, W / 2 + 118, 226), CREAM, 0.45, 3)
+		local box = sub(R, W / 2 - 104, 6, W / 2 + 104, 214)
+		shelf(
+			body,
+			R,
+			slot,
+			R.x0 + W / 2,
+			box.y0 + (box.y1 - box.y0) * BOTTLE_FOOT,
+			math.min(W - 16, 310)
+		)
+		card.icon = Kit.potionIcon(body, R, box)
+		standOnFoot(card.icon)
+		card.name = Kit.word(body, R, R.x0 + 8, R.y0 + 302, R.x1 - 8, R.y0 + 348, {
 			Name = "Name",
 			Text = "",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 2)
-		Kit.fade(body, R, R.x0 + 36, R.x1 - 36, R.y0 + 294)
-		card.does = soft(body, R, sub(R, 14, 306, W - 14, 378), 26, {
+		Kit.fade(body, R, R.x0 + 36, R.x1 - 36, R.y0 + 360)
+		card.does = soft(body, R, sub(R, 14, 370, W - 14, 438), 26, {
 			Name = "Does",
 			Text = "",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
-		card.short = Kit.word(body, R, R.x0 + 12, R.y0 + 382, R.x1 - 12, R.y0 + 410, {
+		card.short = Kit.word(body, R, R.x0 + 12, R.y0 + 442, R.x1 - 12, R.y0 + 470, {
 			TextColor3 = Color3.fromHex("#FFBC9C"),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 0)
-		card.left = Kit.word(body, R, R.x0 + 18, R.y0 + 424, R.x0 + 144, R.y0 + 458, {
+		card.left = Kit.word(body, R, R.x0 + 18, R.y0 + 488, R.x0 + 144, R.y0 + 522, {
 			Name = "Left",
 			Text = "",
 			TextColor3 = PEACH,
@@ -217,7 +270,7 @@ local function buildOffers(parent: Frame)
 		local button, _, setEnabled = Kit.pill(
 			body,
 			R,
-			sub(R, 152, 416, W - 18, 466),
+			sub(R, 152, 480, W - 18, 530),
 			"0",
 			"yolk",
 			function()

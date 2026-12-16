@@ -5885,6 +5885,32 @@ load meshes.
 - Not tested in Studio: the new layout at phone sizes and the hover on
   the taller columns. Offline renders at 1920 x 1080 only.
 
+### The market: a wooden shelf under each bottle
+
+Request: "Add the shelves below them like before" (the four bottles of the
+new market row; "before" is the market mockup, where each bottle stands
+on a small wooden wall shelf with iron brackets).
+
+- Each offer's bottle now stands on a wall shelf, drawn with the shelf
+  sprite already uploaded for the mockup look (`TextureIds.UiShelf`:
+  three cells, the same plank in three grains). *call*: the slots take
+  the cells in turn (1, 2, 3, 1), so neighbouring shelves are not copies
+  of each other.
+- The shelf is placed from the bottle: the shelf top's middle row sits
+  where the bottle's foot is (94% down its picture), so the bottle stands
+  on the plank, not in front of it. The shelf is at most 310 reference
+  pixels wide (the column is about 370), and its brackets end
+  above the potion's name.
+- The bottle is anchored at its foot, so the hover grow and the bounce on
+  Buy grow it upwards from the shelf instead of from its middle (which
+  would push its foot through the plank).
+- The column is re-spaced under the shelf: name, gold rule, what it does,
+  "Need N more", then "N left" beside the price. *call*: no hanging
+  parchment "N left" tag under the shelf as in the mockup; the stock stays
+  next to the price where it is read with it.
+- Not tested in Studio: the foot anchor with the hover and bounce, and
+  the shelves at phone sizes. Checked in offline renders at 1920 x 1080.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
