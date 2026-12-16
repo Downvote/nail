@@ -6373,8 +6373,8 @@ The height counted is the whole screen, Roblox's top bar inset
     attribute and the benches keep their top stone.
 - **Not tested in Studio:** where the tray sits and which way round it
   faces after `ImportFit`; its look under the live light; the halves
-  flying through its rim. The tray's three maps were still in moderation
-  review when uploaded. Until they pass, the tray shows plain.
+  flying through its rim. The tray's three maps and the `BenchStone`
+  texture have passed moderation.
 
 ### Future light in game: the sun, the forge and the lanterns
 
