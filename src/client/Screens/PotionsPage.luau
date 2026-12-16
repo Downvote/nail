@@ -104,7 +104,7 @@ local function buildHeader(sheet: Frame)
 		)
 		pill.BackgroundTransparency = 0.25
 		local glow = Kit.glow(frame, R, rect(x0 - 8, 156, x0 + 76, 240), CREAM, 0.4, 4)
-		local icon = Kit.potionIcon(frame, R, rect(x0 + 4, 166, x0 + 64, 230), CREAM)
+		local icon = Kit.potionIcon(frame, R, rect(x0 + 4, 166, x0 + 64, 230))
 		icon.ZIndex = 5
 		local word = Kit.word(frame, R, x0 + 76, 182, R.x1 - 14, 216, {
 			Name = "Word",
@@ -145,7 +145,7 @@ local function fillChips(profile: Profile, now: number)
 		local tone = if w.tier then Kit.tierColor(w.tier) else CREAM
 		chip.frame.Visible = true
 		chip.glow.BackgroundColor3 = Kit.kindColor(w.kind)
-		Forge.recolorIcon(chip.icon, Kit.GLASS, Kit.kindColor(w.kind))
+		Kit.potionKind(chip.icon, w.kind)
 		chip.word.Text =
 			`<font color="{Kit.hex(tone)}">{if kind then kind.name else w.kind}</font> · <font color="{Kit.hex(
 				GOLD
@@ -158,7 +158,7 @@ local function fillChips(profile: Profile, now: number)
 		shown += 1
 		fortuneChip.frame.Visible = true
 		fortuneChip.glow.BackgroundColor3 = Kit.kindColor("fortune")
-		Forge.recolorIcon(fortuneChip.icon, Kit.GLASS, Kit.kindColor("fortune"))
+		Kit.potionKind(fortuneChip.icon, "fortune")
 		fortuneChip.word.Text = `Fortune · <font color="{Kit.hex(GOLD)}">{fortuneLeft} next</font>`
 	end
 	for i = shown + 1, CHIPS do
@@ -179,7 +179,7 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 		Parent = scroll,
 	}) :: Frame
 	local glow = Kit.glow(holder, ROW, rect(8, -2, 96, 88), CREAM, 0.35, 3)
-	local icon = Kit.potionIcon(holder, ROW, rect(20, 10, 86, 76), CREAM)
+	local icon = Kit.potionIcon(holder, ROW, rect(20, 10, 86, 76))
 	local chest = Kit.icon("chest", holder, ROW, 20, 12, 84, 76)
 	local tag, tagWord = Kit.tierTag(holder, ROW, rect(112, 24, 262, 62))
 	local name =
@@ -279,7 +279,7 @@ local function fillRow(card: Kit.Card, key: string)
 	local tone = Kit.tierColor(potion.tier)
 	card.icon.Visible = true
 	card.chest.Visible = false
-	Forge.recolorIcon(card.icon, Kit.GLASS, Kit.kindColor(potion.kind))
+	Kit.potionKind(card.icon, potion.kind)
 	card.glow.BackgroundColor3 = Kit.kindColor(potion.kind)
 	Kit.paintTag(card.tag, card.tagWord, Config.POTION_TIERS[potion.tier].id, tone)
 	card.name.Text = Kit.shortName(potion)
@@ -376,7 +376,7 @@ local function buildReveal(sheet: Frame)
 	refs.reveal = holder
 	refs.revealScale = UI.new("UIScale", { Parent = holder })
 	refs.revealGlow = Kit.glow(body, R, rect(736, 340, 936, 540), CREAM, 0.5, 42)
-	refs.revealIcon = Kit.potionIcon(body, R, rect(776, 370, 896, 490), CREAM)
+	refs.revealIcon = Kit.potionIcon(body, R, rect(776, 370, 896, 490))
 	refs.revealTier = Kit.word(body, R, R.x0 + 20, R.y0 + 170, R.x1 - 20, R.y0 + 206, {
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -401,7 +401,7 @@ local function reveal(potionId: string)
 	revealToken += 1
 	local mine = revealToken
 	refs.revealGlow.BackgroundColor3 = Kit.kindColor(potion.kind)
-	Forge.recolorIcon(refs.revealIcon, Kit.GLASS, Kit.kindColor(potion.kind))
+	Kit.potionKind(refs.revealIcon, potion.kind)
 	refs.revealTier.Text = Config.POTION_TIERS[potion.tier].id
 	refs.revealTier.TextColor3 = Kit.tierColor(potion.tier)
 	refs.revealName.Text = Kit.shortName(potion)

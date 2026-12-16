@@ -5223,6 +5223,66 @@ the style of the game, and use them as their icons".
 - *call* A potion's view reaches 1.3 times past its box, so the framed
   flask is as big as the drawn one was.
 
+### A bottle of its own for every potion kind, with painted textures
+
+Request: "Make the potions look better, with unique models for different
+types and actual texture".
+
+- Every potion kind has its own bottle, modelled in code
+  (tools/shop/potions.py), each with its stopper, trim and label:
+  - Luck: a round flask with a clover label, a cork bound in twine and a
+    sprig of clover tucked in the twine;
+  - Power: a squat jar in two riveted iron bands, an iron cap with a ring;
+  - Control: a conical flask, a brass collar and a brass knob stopper;
+  - Midas: an onion-domed bottle on a gold foot, a gold coin on its front;
+  - Haste: a slender vial in a wooden stand with three fins, an arrowhead
+    stopper;
+  - Twin Finds: two small flasks grown together, tied at the necks;
+  - Steady: a six-sided jar, an iron lid with a nail driven through it;
+  - Overdrive: a round flask in an iron cage, a spiked iron stopper;
+  - Sledge: a square-shouldered bottle in a leather belt, a sledgehammer
+    head for a stopper;
+  - Fortune: a bottle cut like a gem, a gold crown with an emerald;
+  - Instant Drive: a vial pointed like a nail, stood in a wooden block, a
+    nail head for a cap;
+  - Blessing: a round flask on a gold foot with white wings and a halo;
+  - Elixir: a tall decanter with gold collars and a gold star stopper.
+- Every face wears a painted atlas (tools/shop/potion_atlas.py, uploaded
+  as an Image): cork, wax, twine, hammered gold and iron, leather, wood,
+  liquid with small bubbles, glass, gem, parchment and a pale cell for the
+  feathers, each soft and low in contrast and painted to wrap round a
+  bottle without a seam; and a label for each kind, its emblem (clover,
+  hammer, crosshair, coin, spark, twin cubes, nail, star) on a parchment
+  tag, a gold medal, a riveted iron plate or an enamel disc.
+- Each kind is three meshes: the opaque body (liquid, stopper, trim,
+  label), the glass and the shine. Shared.ShopAsset lists each kind's
+  parts and bounds; Server.Systems.ShopMeshes gives every potion part the
+  potion atlas, the glass 0.62 transparency and the shine 0.3.
+- Client.ShopModels shows each potion icon as its kind's bottle, framed
+  to that bottle, and swaps the bottle when the icon shows another kind
+  (Kit.potionKind; an icon with only a colour finds its kind by the
+  colour). The packs stand their own kinds' bottles: Luck, Power and
+  Control in the Starter Pack's crate, Luck and Overdrive in the Forger's
+  Bundle's chest.
+- The specs check that every kind in Config has its bottle (three named
+  parts, standing on its foot, framed round all of it) and that
+  Shared.ShopAsset names the uploaded model and atlas.
+- *call* The liquid's colour is the kind's colour, a little more
+  saturated so it doesn't read pastel under the glass; Steady's grey
+  became a violet grey (#A88A9E), which read as concrete in plain grey,
+  and Instant Drive's white a cool pale grey.
+- *call* The label's style follows the potion: parchment tags for the
+  everyday kinds, gold medals for Midas and Fortune, iron plates for
+  Overdrive, Sledge and Instant Drive, enamel discs for the wheel's
+  Blessing and Elixir.
+- *call* The glass went from 0.7 to 0.62 transparency, and the shine from
+  a round disc to a slim oval and a dot at 0.3: the clearer glass looked
+  nearly black with nothing in it, and the disc read as a sticker.
+- *call* The glass lip at the neck is part of the glass now (it read as
+  white plastic in the atlas).
+- *call* An icon that has no kind yet (a Potions-page row before it is
+  filled) keeps its flat drawing until it gets one.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -5588,3 +5648,12 @@ the style of the game, and use them as their icons".
   loader warns and keeps the flat icons if not), the see-through glass
   sorting in a ViewportFrame, and how many potion viewports a phone
   draws smoothly on the Potions page.
+- The per-kind bottles are untested in Studio: checked by the specs and
+  the offline renderer (each bottle drawn by tools/shop/preview.py with
+  the same light, atlas and transparency). Not yet seen: the importer
+  keeping all 41 parts' names and turns (the loader warns and keeps the
+  flat icons if not), the potion atlas on the meshes in Roblox (the
+  corner colours tint it, as the offline renderer assumes), the glass's
+  see-through sorting with wings and cages behind it, and the cost of
+  up to 41 part clones across the Potions page and the wheel on a
+  phone.

@@ -202,7 +202,7 @@ local function chipFor(kind: string): typeof(chips[""])
 		Parent = frame,
 	})
 	if kind ~= "fortune" then
-		ShopModels.potion(icon) -- the 3D flask once its meshes are in
+		ShopModels.potion(icon, kind) -- its kind's 3D bottle once the meshes are in
 	end
 	local time = Forge.label({
 		Name = "Time",

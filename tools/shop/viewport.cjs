@@ -6,13 +6,15 @@
 // Roblox draws them. A guide to how the icons read, not Roblox's renderer.
 //
 // Usage: node viewport.cjs job.json
-// job.json: { "atlas": "atlas.png", "ambient": [r,g,b], "light": [r,g,b],
+// job.json: { "atlas": "atlas.png", "atlas2": "other.png" (optional),
+//   "ambient": [r,g,b], "light": [r,g,b],
 //   "dir": [x,y,z], "views": [ { "file": "out.png", "data": "view.bin",
 //   "opaque": corners, "w": px, "h": px, "eye": [x,y,z], "look": [x,y,z],
 //   "fovy": deg } ] }
 // view.bin: per corner, float32 position (3), normal (3), colour (3, the
-// corner's colour times the part's), alpha (1), textured (1) and atlas UV
-// (2); its first `opaque` corners are the opaque parts'.
+// corner's colour times the part's), alpha (1), textured (1: 0 none, 1 the
+// atlas, 2 the second atlas) and atlas UV (2); its first `opaque` corners
+// are the opaque parts'.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -22,6 +24,7 @@ const { chromium } = require("playwright");
 const job = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const base = path.dirname(path.resolve(process.argv[2]));
 const atlas = fs.readFileSync(path.resolve(base, job.atlas));
+const atlas2 = job.atlas2 ? fs.readFileSync(path.resolve(base, job.atlas2)) : atlas;
 const STRIDE = 52;
 
 function browserMain() {
@@ -60,12 +63,15 @@ window.draw = async (view, lights, stride) => {
   const sizes = [3, 3, 3, 1, 1, 2];
   let off = 0;
   sizes.forEach((k, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, stride, off); off += k * 4; });
-  const img = new Image(); img.src = "atlas.png"; await img.decode();
-  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  for (const [unit, file] of [[0, "atlas.png"], [1, "atlas2.png"]]) {
+    const img = new Image(); img.src = file; await img.decode();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  }
   const p = gl.createProgram();
   gl.attachShader(p, sh(gl, gl.VERTEX_SHADER, `#version 300 es
     layout(location=0) in vec3 pos; layout(location=1) in vec3 nrm; layout(location=2) in vec3 col;
@@ -75,10 +81,10 @@ window.draw = async (view, lights, stride) => {
   gl.attachShader(p, sh(gl, gl.FRAGMENT_SHADER, `#version 300 es
     precision highp float;
     in vec3 wn; in vec3 wc; in float wa; in float wt; in vec2 wu;
-    uniform sampler2D atlas; uniform vec3 amb; uniform vec3 lc; uniform vec3 ld;
+    uniform sampler2D atlas; uniform sampler2D atlas2; uniform vec3 amb; uniform vec3 lc; uniform vec3 ld;
     out vec4 o;
     void main() {
-      vec3 base = wc * (wt > 0.5 ? texture(atlas, wu).rgb : vec3(1.0));
+      vec3 base = wc * (wt > 1.5 ? texture(atlas2, wu).rgb : wt > 0.5 ? texture(atlas, wu).rgb : vec3(1.0));
       vec3 n = normalize(wn);
       vec3 light = amb + lc * max(dot(n, -ld), 0.0);
       o = vec4(clamp(base * light, 0.0, 1.0), wa);
@@ -92,6 +98,7 @@ window.draw = async (view, lights, stride) => {
   gl.uniform3fv(gl.getUniformLocation(p, "lc"), lights.light);
   gl.uniform3fv(gl.getUniformLocation(p, "ld"), norm(lights.dir));
   gl.uniform1i(gl.getUniformLocation(p, "atlas"), 0);
+  gl.uniform1i(gl.getUniformLocation(p, "atlas2"), 1);
   gl.viewport(0, 0, view.w, view.h);
   // depth is only cleared while it may be written
   gl.disable(gl.BLEND); gl.depthMask(true);
@@ -119,6 +126,7 @@ const page = `<!DOCTYPE html><html><body style="margin:0;background:transparent"
     const name = decodeURIComponent(req.url.slice(1));
     let body, type;
     if (name === "atlas.png") { body = atlas; type = "image/png"; }
+    else if (name === "atlas2.png") { body = atlas2; type = "image/png"; }
     else if (name.endsWith(".bin")) { body = fs.readFileSync(path.resolve(base, path.basename(name))); type = "application/octet-stream"; }
     else { body = page; type = "text/html"; }
     res.writeHead(200, { "Content-Type": type, "Content-Length": Buffer.byteLength(body) });

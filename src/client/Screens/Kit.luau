@@ -485,18 +485,26 @@ function Kit.shortName(potion: Types.PotionDef): string
 	return `{if kind then kind.name else potion.kind} Potion`
 end
 
--- A flask at a reference box, its liquid `accent`: the 3D potion
--- (Client.ShopModels) once its meshes are in, drawn flat until then.
--- Forge.recolorIcon's accent tints either.
-function Kit.potionIcon(parent: GuiObject, r: Rect, at: Rect, accent: Color3): Frame
+-- A potion of `kind` at a reference box: that kind's 3D bottle
+-- (Client.ShopModels) once the meshes are in, a flask drawn in its colour
+-- until then. Without a kind it stays a cream flask until Kit.potionKind
+-- gives it one.
+function Kit.potionIcon(parent: GuiObject, r: Rect, at: Rect, kind: string?): Frame
 	local box = Forge.refIcon("potion", r, at.x0, at.y0, at.x1, at.y1, {
 		Color = Kit.GLASS,
-		Accent = accent,
+		Accent = if kind then Kit.kindColor(kind) else Kit.CREAM,
 		ZIndex = 4,
 		Parent = parent,
 	})
-	ShopModels.potion(box)
+	ShopModels.potion(box, kind)
 	return box
+end
+
+-- Shows potion kind `kind` in a Kit.potionIcon: its bottle, or the drawn
+-- flask in its colour.
+function Kit.potionKind(icon: Frame, kind: string)
+	Forge.recolorIcon(icon, Kit.GLASS, Kit.kindColor(kind))
+	ShopModels.setKind(icon, kind)
 end
 
 -- Soft lettering `size` reference px high (what a thing does), wrapped.

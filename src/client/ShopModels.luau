@@ -1,8 +1,9 @@
 --!strict
--- The shop's things in 3D (Shared.ShopAsset, tools/shop/models.py): the
--- potion, and the Starter Pack's crate and the Forger's Bundle's chest with
--- their potions standing in them, each shown live in a ViewportFrame like
--- the material cubes and the hammer previews. Server.Systems.ShopMeshes
+-- The shop's things in 3D (Shared.ShopAsset, tools/shop/models.py): each
+-- potion kind's own bottle (tools/shop/potions.py), and the Starter Pack's
+-- crate and the Forger's Bundle's chest with their potions standing in
+-- them, each shown live in a ViewportFrame like the material cubes and the
+-- hammer previews. Server.Systems.ShopMeshes
 -- puts the meshes in ReplicatedStorage.ShopMeshes; until every one of them
 -- is in, or if they never come, the flat drawings stay.
 --
@@ -29,13 +30,23 @@ local LIGHT_DIRECTION = Vector3.new(0.55, -1, -0.7)
 -- from where each is seen (toward its middle)
 local POTION_VIEW = Vector3.new(0, 0.3, 1)
 local PACK_VIEW = Vector3.new(-0.32, 0.62, 1)
--- the glass last, so the liquid shows through it
-local POTION_PARTS = { "PotionLiquid", "PotionCork", "PotionGlass", "PotionShine" }
-local LIQUID = "PotionLiquid"
 local MARGIN = 1.08
 -- A potion's view reaches this far past its box (a drawn flask filled its
 -- box; the framed model, with room round its corners, would look small).
 local POTION_ZOOM = 1.3
+-- Which kind a potion icon shows (ShopModels.setKind), else its accent
+-- colour's kind.
+local KIND_ATTRIBUTE = "PotionKind"
+
+local function colourKey(c: Color3): number
+	return math.round(c.R * 255) * 65536 + math.round(c.G * 255) * 256 + math.round(c.B * 255)
+end
+
+-- Each kind's colour -> the kind (every kind's colour is its own).
+local kindByColour: { [number]: string } = {}
+for _, def in Config.POTION_KINDS do
+	kindByColour[colourKey(Color3.fromHex(def.color))] = def.id
+end
 
 -- The meshes' folder once every part is in it.
 local function meshes(): Folder?
@@ -143,72 +154,90 @@ local function viewport(box: GuiObject, aspect: number, zoom: number): (Viewport
 	return view, camera
 end
 
--- A copy of the potion standing on its foot at `at`, `scale` times its
--- size, its liquid `liquid`. Returns the liquid.
+-- A copy of kind `kind`'s potion standing on its foot at `at`, `scale`
+-- times its size (the glass after the body, so the body shows through).
 local function potion(
 	folder: Folder,
 	into: Instance,
+	kind: string,
 	at: CFrame,
-	scale: number,
-	liquid: Color3
-): MeshPart
+	scale: number
+): Model
 	local model = Instance.new("Model")
 	model.Name = "Potion"
-	local liquidPart: MeshPart? = nil
-	for _, name in POTION_PARTS do
+	for _, name in ShopAsset.kinds[kind].parts do
 		local part = (folder:FindFirstChild(name) :: MeshPart):Clone()
 		part.Size *= scale
 		part.CFrame = at * CFrame.new(part.Position * scale) * part.CFrame.Rotation
-		if name == LIQUID then
-			part.Color = liquid
-			liquidPart = part
-		end
 		part.Parent = model
 	end
 	model.Parent = into
-	return liquidPart :: MeshPart
+	return model
 end
 
-local function kindColor(kind: string): Color3
-	local def = Config.POTION_KIND_BY_ID[kind]
-	return if def then Color3.fromHex(def.color) else Color3.new(1, 1, 1)
+-- The kind a potion icon shows: the one set on it, else the one whose
+-- colour its accent is, else none yet.
+local function kindOf(box: GuiObject): string?
+	local kind = box:GetAttribute(KIND_ATTRIBUTE)
+	if typeof(kind) == "string" and ShopAsset.kinds[kind] then
+		return kind
+	end
+	local accent = box:GetAttribute("IconAccent")
+	if typeof(accent) == "Color3" then
+		return kindByColour[colourKey(accent)]
+	end
+	return nil
 end
 
--- Turns a flat potion (a Forge.icon box drawing "potion") into the 3D
--- potion once the meshes are in: its liquid follows the box's accent
--- colour, so Forge.recolorIcon tints it as it did the drawing.
-function ShopModels.potion(box: Frame)
+-- Says which kind's bottle the potion icon `box` shows.
+function ShopModels.setKind(box: GuiObject, kind: string)
+	box:SetAttribute(KIND_ATTRIBUTE, kind)
+end
+
+-- Turns a flat potion (a Forge.icon box drawing "potion") into its kind's
+-- 3D bottle once the meshes are in, and into another kind's whenever its
+-- kind (ShopModels.setKind) or its accent colour (Forge.recolorIcon)
+-- changes. Until it has a kind the drawing stays.
+function ShopModels.potion(box: Frame, kind: string?)
+	if kind then
+		ShopModels.setKind(box, kind)
+	end
 	whenReady(function(folder: Folder)
 		if not box.Parent or box:FindFirstChild("Model3D") then
 			return
 		end
 		local view, camera = viewport(box, 1, POTION_ZOOM)
-		local bounds = ShopAsset.views.Potion
-		ShopModels.frame(camera, bounds.min, bounds.max, POTION_VIEW, 1)
-		local accent = box:GetAttribute("IconAccent")
-		local liquid = potion(
-			folder,
-			view,
-			CFrame.identity,
-			1,
-			if typeof(accent) == "Color3" then accent else Color3.new(1, 1, 1)
-		)
-		box:GetAttributeChangedSignal("IconAccent"):Connect(function()
-			local now = box:GetAttribute("IconAccent")
-			if typeof(now) == "Color3" then
-				liquid.Color = now
-			end
-		end)
-		-- the drawing (and any drawn again later) stays hidden under it
-		local function hide(child: Instance)
+		local shown: string? = nil
+		local model: Model? = nil
+		-- the drawing (and any drawn again later) hides while a bottle shows
+		local function glyph(child: Instance)
 			if child.Name == "Glyph" and child:IsA("GuiObject") then
-				child.Visible = false
+				child.Visible = shown == nil
 			end
 		end
-		for _, child in box:GetChildren() do
-			hide(child)
+		local function update()
+			local now = kindOf(box)
+			if now == shown then
+				return
+			end
+			shown = now
+			if model then
+				model:Destroy()
+				model = nil
+			end
+			if now then
+				local bounds = ShopAsset.kinds[now]
+				ShopModels.frame(camera, bounds.min, bounds.max, POTION_VIEW, 1)
+				model = potion(folder, view, now, CFrame.identity, 1)
+			end
+			for _, child in box:GetChildren() do
+				glyph(child)
+			end
 		end
-		box.ChildAdded:Connect(hide)
+		box:GetAttributeChangedSignal(KIND_ATTRIBUTE):Connect(update)
+		box:GetAttributeChangedSignal("IconAccent"):Connect(update)
+		box.ChildAdded:Connect(glyph)
+		update()
 		view.Parent = box
 	end)
 end
@@ -227,9 +256,11 @@ function ShopModels.pack(box: GuiObject, which: Pack, aspect: number, flat: GuiO
 		local base = (folder:FindFirstChild(which) :: MeshPart):Clone()
 		base.Parent = view
 		for _, p in ShopAsset.potions[which] do
-			local turn = p.turn * (math.pi / 180)
-			local at = CFrame.new(p.at) * CFrame.fromEulerAnglesXYZ(turn.X, turn.Y, turn.Z)
-			potion(folder, view, at, p.scale, kindColor(p.kind))
+			if ShopAsset.kinds[p.kind] then
+				local turn = p.turn * (math.pi / 180)
+				local at = CFrame.new(p.at) * CFrame.fromEulerAnglesXYZ(turn.X, turn.Y, turn.Z)
+				potion(folder, view, p.kind, at, p.scale)
+			end
 		end
 		view.Parent = box
 		if flat then

@@ -187,7 +187,7 @@ local function buildOffers(parent: Frame)
 			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Offer{slot}`, ZIndex = 3 })
 		local card: { [string]: any } = {}
 		card.glow = Kit.glow(body, R, sub(R, -14, 26, 176, 216), CREAM, 0.45, 3)
-		card.icon = Kit.potionIcon(body, R, sub(R, 14, 54, 148, 188), CREAM)
+		card.icon = Kit.potionIcon(body, R, sub(R, 14, 54, 148, 188))
 		card.tag, card.tagWord = Kit.tierTag(body, R, sub(R, 172, 30, 322, 68))
 		card.name = Kit.word(body, R, R.x0 + 172, R.y0 + 76, R.x1 - 6, R.y0 + 118, {
 			Name = "Name",
@@ -245,7 +245,7 @@ local function fillOffers(profile: Profile, now: number)
 				Kit.tierColor(potion.tier)
 			)
 			card.glow.BackgroundColor3 = Kit.kindColor(potion.kind)
-			Forge.recolorIcon(card.icon, Kit.GLASS, Kit.kindColor(potion.kind))
+			Kit.potionKind(card.icon, potion.kind)
 			card.name.Text = Kit.shortName(potion)
 			card.does.Text = Potions.describe(potion, profile.passes)
 			local left = Market.left(profile, rotation, offer)

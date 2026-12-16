@@ -5,7 +5,8 @@ tools/shop/viewport.cjs the way the game's ViewportFrames show them
 parts, the same camera fitted to the same bounds. The icons on a see-through
 background, and a sheet of them on the menus' dark brown.
 
-The look constants here mirror Client.ShopModels; keep the two in step.
+The light, view and framing mirror Client.ShopModels, and the glass's and
+the shine's transparency Server.Systems.ShopMeshes; keep them in step.
 """
 
 from __future__ import annotations
@@ -18,24 +19,18 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-ATLAS = ROOT / "tools" / "plaza" / "atlas.png"
+ATLAS = ROOT / "tools" / "plaza" / "atlas.png"  # the packs'
+POTION_ATLAS = HERE / "potion_atlas.png"  # the potions'
 
-# Client.ShopModels' look
+# Client.ShopModels' and Server.Systems.ShopMeshes' look
 AMBIENT = np.array([150, 140, 134]) / 255
 LIGHT = np.array([255, 243, 226]) / 255
 LIGHT_DIR = np.array([0.55, -1.0, -0.7])
-GLASS = {"color": "#DDF2FF", "transparency": 0.7}
-SHINE = {"color": "#FFFFFF", "transparency": 0.2}
+GLASS = 0.62  # the glass's transparency
+SHINE = 0.3
 FOV = 30.0
 # from where each icon is seen (toward the model's middle)
 VIEW = {"potion": np.array([0.0, 0.3, 1.0]), "pack": np.array([-0.32, 0.62, 1.0])}
-
-POTION = ("PotionCork", "PotionLiquid", "PotionGlass", "PotionShine")
-
-
-def rgb(h: str) -> np.ndarray:
-    h = h.lstrip("#")
-    return np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
 
 
 def euler(turn) -> np.ndarray:
@@ -48,48 +43,48 @@ def euler(turn) -> np.ndarray:
     return X @ Y @ Z
 
 
-def look(part: str, liquid: np.ndarray) -> tuple[np.ndarray, float, bool]:
-    """A part's colour, transparency and whether it wears the atlas."""
-    if part == "PotionLiquid":
-        return liquid, 0.0, False
-    if part == "PotionGlass":
-        return rgb(GLASS["color"]), GLASS["transparency"], False
-    if part == "PotionShine":
-        return rgb(SHINE["color"]), SHINE["transparency"], False
-    return np.ones(3), 0.0, True
+def look(part: str) -> tuple[float, int]:
+    """A part's transparency and which atlas it wears (1 the packs', 2 the
+    potions')."""
+    if part.endswith("Glass"):
+        return GLASS, 2
+    if part.endswith("Shine"):
+        return SHINE, 2
+    if part.endswith("Body"):
+        return 0.0, 2
+    return 0.0, 1
 
 
-def corners(tris: np.ndarray, m: np.ndarray, at: np.ndarray, scale: float, colour: np.ndarray, alpha: float,
-            textured: bool) -> np.ndarray:
+def corners(tris: np.ndarray, m: np.ndarray, at: np.ndarray, scale: float, alpha: float, atlas: int) -> np.ndarray:
     p = tris["p"].reshape(-1, 3) * scale @ m.T + at
     n = tris["vn"].reshape(-1, 3) @ m.T
-    c = tris["c"].reshape(-1, 3) * colour
+    c = tris["c"].reshape(-1, 3)
     k = len(p)
     uv = tris["uv"].reshape(-1, 2)
-    return np.concatenate([p, n, c, np.full((k, 1), alpha), np.full((k, 1), 1.0 if textured else 0.0), uv],
+    return np.concatenate([p, n, c, np.full((k, 1), alpha), np.full((k, 1), float(atlas)), uv],
                           axis=1).astype(np.float32)
 
 
-def icon(meshes: dict, info: dict, which: str, liquid: str = "#5FD16B") -> tuple[list, np.ndarray, np.ndarray]:
-    """The pieces an icon shows: (part, rows, centre, transparency), and its bounds."""
+def icon(meshes: dict, info: dict, which: str) -> tuple[list, np.ndarray, np.ndarray]:
+    """The pieces an icon shows (a kind's potion, or a pack with its
+    potions): (part, rows, transparency), and their bounds."""
     offs = {p["name"]: np.array(p["offset"]) for p in info["parts"]}
     pieces = []
 
-    def potion(at, turn, scale, colour):
-        m = euler(turn)
-        for name in POTION:
-            c, t, tx = look(name, colour)
-            rows = corners(meshes[name], m, np.asarray(at, float), scale, c, 1 - t, tx)
-            pieces.append((name, rows, t))
+    def place(name, m, at, scale):
+        t, atlas = look(name)
+        tris = meshes[name].copy()
+        tris["p"] = tris["p"] - offs[name]
+        pieces.append((name, corners(tris, m, np.asarray(at, float), scale, 1 - t, atlas), t))
 
-    if which == "potion":
-        potion([0, 0, 0], [0, 0, 0], 1.0, rgb(liquid))
+    if which in info["kinds"]:
+        for name in info["kinds"][which]["parts"]:
+            place(name, np.eye(3), np.zeros(3), 1.0)
     else:
-        base = meshes[which].copy()
-        base["p"] = base["p"] - offs[which]
-        pieces.append((which, corners(base, np.eye(3), np.zeros(3), 1.0, np.ones(3), 1.0, True), 0.0))
+        place(which, np.eye(3), np.zeros(3), 1.0)
         for pt in info["potions"][which]:
-            potion(pt["at"], pt["turn"], pt["scale"], rgb(info["colours"][pt["kind"]]))
+            for name in info["kinds"][pt["kind"]]["parts"]:
+                place(name, euler(pt["turn"]), pt["at"], pt["scale"])
     pts = np.concatenate([r[:, :3] for _, r, _ in pieces])
     return pieces, pts.min(0), pts.max(0)
 
@@ -110,40 +105,49 @@ def frame(lo: np.ndarray, hi: np.ndarray, toward: np.ndarray, aspect: float) -> 
     return centre - look_dir * dist, centre
 
 
+def render(folder: Path, meshes: dict, info: dict, jobs: list[tuple[str, str, float, int]]) -> list[dict]:
+    """Draws each (file name, what, aspect, height px) into folder."""
+    folder.mkdir(parents=True, exist_ok=True)
+    views = []
+    for name, which, aspect, h in jobs:
+        pieces, lo, hi = icon(meshes, info, which)
+        toward = VIEW["potion" if which in info["kinds"] else "pack"]
+        eye, centre = frame(lo, hi, toward, aspect)
+        opaque = [r for _, r, t in pieces if t == 0]
+        clear = [r for _, r, t in pieces if t > 0]
+        clear.sort(key=lambda r: -np.linalg.norm(r[:, :3].mean(0) - eye))
+        rows = np.concatenate(opaque + clear)
+        rows.tofile(folder / f"{name}.bin")
+        views.append({"file": f"{name}.png", "data": f"{name}.bin", "opaque": int(sum(len(r) for r in opaque)),
+                      "w": int(h * aspect), "h": h, "eye": eye.tolist(), "look": centre.tolist(), "fovy": FOV})
+    job = {"atlas": str(ATLAS), "atlas2": str(POTION_ATLAS), "ambient": AMBIENT.tolist(), "light": LIGHT.tolist(),
+           "dir": LIGHT_DIR.tolist(), "views": views}
+    (folder / "job.json").write_text(json.dumps(job))
+    subprocess.run(["node", str(HERE / "viewport.cjs"), str(folder / "job.json")], check=True)
+    for v in views:
+        (folder / v["data"]).unlink()
+    return views
+
+
 def draw(folder: Path, meshes: dict, info: dict) -> None:
     from PIL import Image
 
-    folder.mkdir(parents=True, exist_ok=True)
-    views = []
-    jobs = [("potion_luck", "potion", "#5FD16B", 0.7), ("potion_power", "potion", "#FF7A45", 0.7),
-            ("potion_control", "potion", "#5AA8FF", 0.7), ("potion_overdrive", "potion", "#FF4D6D", 0.7),
-            ("potion_midas", "potion", "#FFD34D", 0.7), ("potion_steady", "potion", "#B6A6AA", 0.7),
-            ("starter", "StarterPack", "", 1.15), ("forger", "ForgerBundle", "", 1.15)]
-    for name, which, liquid, aspect in jobs:
-        pieces, lo, hi = icon(meshes, info, which, liquid or "#5FD16B")
-        toward = VIEW["potion" if which == "potion" else "pack"]
-        eye, centre = frame(lo, hi, toward, aspect)
-        opaque = [r for _, r, t in pieces if t == 0]
-        clear = sorted([(np.linalg.norm(r[:, :3].mean(0) - eye), r) for _, r, t in pieces if t > 0],
-                       key=lambda x: -x[0])
-        rows = np.concatenate(opaque + [r for _, r in clear])
-        rows.tofile(folder / f"{name}.bin")
-        h = 512
-        views.append({"file": f"{name}.png", "data": f"{name}.bin", "opaque": int(sum(len(r) for r in opaque)),
-                      "w": int(h * aspect), "h": h, "eye": eye.tolist(), "look": centre.tolist(), "fovy": FOV})
-    job = {"atlas": str(ATLAS), "ambient": AMBIENT.tolist(), "light": LIGHT.tolist(), "dir": LIGHT_DIR.tolist(),
-           "views": views}
-    (folder / "job.json").write_text(json.dumps(job))
-    subprocess.run(["node", str(HERE / "viewport.cjs"), str(folder / "job.json")], check=True)
-    # a sheet on the menus' brown
+    jobs = [(f"potion_{kind}", kind, 1.0, 384) for kind in info["kinds"]]
+    jobs += [("starter", "StarterPack", 1.15, 384), ("forger", "ForgerBundle", 1.15, 384)]
+    views = render(folder, meshes, info, jobs)
+    # a sheet on the menus' brown, eight to a row
     tiles = [Image.open(folder / v["file"]).convert("RGBA") for v in views]
-    width = sum(t.width for t in tiles) + 20 * (len(tiles) + 1)
-    sheet = Image.new("RGBA", (width, 552), (52, 34, 30, 255))
-    x = 20
-    for t in tiles:
-        sheet.alpha_composite(t, (x, 20))
-        x += t.width + 20
+    per = 8
+    rows = [tiles[i:i + per] for i in range(0, len(tiles), per)]
+    width = max(sum(t.width for t in r) + 16 * (len(r) + 1) for r in rows)
+    height = sum(max(t.height for t in r) + 16 for r in rows) + 16
+    sheet = Image.new("RGBA", (width, height), (52, 34, 30, 255))
+    y = 16
+    for r in rows:
+        x = 16
+        for t in r:
+            sheet.alpha_composite(t, (x, y))
+            x += t.width + 16
+        y += max(t.height for t in r) + 16
     sheet.convert("RGB").save(folder / "sheet.png")
-    for v in views:
-        (folder / v["data"]).unlink()
     print(f"wrote {folder / 'sheet.png'}")

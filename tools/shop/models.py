@@ -1,46 +1,44 @@
 #!/usr/bin/env python3
-"""The shop's models: a potion, the Starter Pack and the Forger's Bundle
-(request: "Make models for the potion, starter pack and forgers bundle in the
-style of the game, and use them as their icons"). They are built with the
-plaza's kit (tools/courtyard/kit.py, tools/plaza/kit_props.py) and dressed in
-the plaza props' atlas cut from the user's asset sheets
-(tools/plaza/plaza_skin.py), as the plaza's chest, crates and sacks are, so
-they look like the sheets' props: chunky planks with pale chamfered edges,
-iron bands, painted gold.
+"""The shop's models: a potion of every kind, the Starter Pack and the
+Forger's Bundle (requests: "Make models for the potion, starter pack and
+forgers bundle in the style of the game, and use them as their icons", then
+"Make the potions look better, with unique models for different types and
+actual texture"). The packs are built with the plaza's kit
+(tools/courtyard/kit.py, tools/plaza/kit_props.py) and dressed in the plaza
+props' atlas cut from the user's asset sheets (tools/plaza/plaza_skin.py),
+as the plaza's chest, crates and sacks are: chunky planks with pale
+chamfered edges, iron bands, painted gold. The potions, one design for each
+kind in Config.POTION_KINDS, are built by tools/shop/potions.py and wear the
+potion atlas (tools/shop/potion_atlas.py).
 
-Six meshes, one MeshPart each in the game:
+Meshes, one MeshPart each in the game:
 
-  PotionCork    the cork, the twine round the neck and the glass lip, in
-                the atlas (opaque)
-  PotionLiquid  what fills the flask's bulb, white at its top to grey at the
-                bottom: the game tints it the potion's colour (MeshPart.Color,
-                no texture)
-  PotionGlass   the flask, its inner wall first and then its outer: shown
-                see-through in pale glass (no texture)
-  PotionShine   an oval of light on the bulb, white, a little see-through
+  <Kind>Body    a potion's liquid, stopper, trim and label (opaque, in the
+                potion atlas)
+  <Kind>Glass   its glass, inner wall first and then outer, and the glass
+                lip: shown see-through
+  <Kind>Shine   its highlight, a little see-through
   StarterPack   an open crate packed with straw and coins spilt in front
                 (the pack holds coins, three kinds of potion and potion
                 packs)
   ForgerBundle  an open chest heaped with gold coins, a hammer leaning on it
                 and coins spilt in front
 
-The potion stands on its foot (the middle of its base) at the origin, its
-front toward +Z, 2.06 studs tall; the glass and the liquid are smooth (a
-normal at every corner), the rest flat as the kit draws. The packs' potions
-are copies of the potion's four parts: where each stands, how big and in
-which colour is in models.json (`potions`), for the game to place them
-(Shared.ShopAsset).
+Each potion stands on its foot (the middle of its base), its front toward
++Z, KIND_SPACING studs from the last along -X. The packs' potions are copies
+of their kind's three parts: where each stands, how big and which kind is
+in shop.json (`potions`), for the game to place them (Shared.ShopAsset).
 
 Writes:
-  tools/shop/out/shop.fbx    the six meshes (each pack beside the potion,
-                             along X, at its `offset`)
+  tools/shop/out/shop.fbx    every mesh, each at its `offset`
   tools/shop/out/shop.json   each mesh's bounds as exported, offset and
-                             triangles; each pack's potions
+                             triangles; each kind's parts and bounds; each
+                             pack's potions and view
 
     python3 tools/shop/models.py
     python3 tools/shop/models.py --preview DIR   # and review pictures (needs Node and Playwright)
 
-Needs numpy.
+Needs numpy and Pillow.
 """
 
 from __future__ import annotations
@@ -56,187 +54,17 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "courtyard"))
 sys.path.insert(0, str(ROOT / "tools" / "plaza"))
+sys.path.insert(0, str(HERE))
 import fbx  # noqa: E402
 import kit  # noqa: E402
 import plaza_skin  # noqa: E402
+import potions  # noqa: E402  (tools/shop/potions.py)
 from kit import Part, Rx, Ry, Rz, T, block, contact_shade, lighten, normals, shade  # noqa: E402
 from plaza_skin import L, rgb  # noqa: E402
 
 OUT = HERE / "out"
 
-# flat colours (the atlas's white cell)
-CORK = rgb("#d9a066")
-CORK_TOP = rgb("#e7b57a")
-TWINE = rgb("#c8955a")
-LIP = rgb("#d6eef6")  # the glass lip, opaque
 STRAW = rgb("#efc96a")
-
-# the potion's colours in the packs (Config.POTION_KINDS): what each pack holds
-KIND = {"luck": "#5FD16B", "power": "#FF7A45", "control": "#5AA8FF", "overdrive": "#FF4D6D", "twin": "#FFB347"}
-
-# ------------------------------------------------------------------ the flask's shape
-
-BULB_R = 0.68  # the bulb's radius
-BULB_Y = 0.64  # its centre above the table, before the foot is cut flat
-FOOT_A = -62.0  # where the bulb is cut flat for its foot (degrees below its middle)
-SHOULDER_A = 70.0  # where it meets the neck
-NECK_TOP = 1.62
-GLASS = 0.035  # the glass's thickness
-FILL = 0.22  # the liquid's top, this far above the bulb's middle
-
-
-def bulb_profile(r: float, a0: float, a1: float, n: int) -> list[tuple[float, float]]:
-    """(radius, y) round a circle of radius r about the bulb's middle, from
-    angle a0 to a1 (degrees above the middle)."""
-    a = np.radians(np.linspace(a0, a1, n))
-    return [(float(r * np.cos(t)), float(BULB_Y + r * np.sin(t))) for t in a]
-
-
-def ring_normals(profile) -> np.ndarray:
-    """Each profile row's outward normal in the (radius, y) plane, from its
-    neighbours."""
-    prof = np.asarray(profile, float)
-    out = []
-    for i in range(len(prof)):
-        a, b = prof[max(i - 1, 0)], prof[min(i + 1, len(prof) - 1)]
-        d = b - a
-        nrm = np.array([d[1], -d[0]])
-        out.append(nrm / max(np.linalg.norm(nrm), 1e-9))
-    return np.array(out)
-
-
-def smooth_lathe(profile, seg: int, cols, flip: bool = False, normals2d=None) -> np.ndarray:
-    """A smooth solid of revolution about Y: (T, 3, 3) corners, (T, 3, 3)
-    corner normals and (T, 3, 3) corner colours, as one array of
-    fbx.SMOOTH_RECORD. `cols` gives each profile row's colour. `flip`
-    turns it inside out (an inner wall seen from inside)."""
-    prof = np.asarray(profile, float)
-    nr = ring_normals(prof) if normals2d is None else np.asarray(normals2d, float)
-    cols = np.asarray(cols, float)
-    if cols.ndim == 1:
-        cols = np.tile(cols, (len(prof), 1))
-    ang = np.arange(seg + 1) * 2 * np.pi / seg
-    ca, sa = np.cos(ang), np.sin(ang)
-
-    def corner(i: int, s: int):
-        r, y = prof[i]
-        n = np.array([nr[i][0] * ca[s], nr[i][1], nr[i][0] * sa[s]])
-        return np.array([r * ca[s], y, r * sa[s]]), n, cols[i]
-
-    tris = []
-    for i in range(len(prof) - 1):
-        for s in range(seg):
-            q = [corner(i, s), corner(i, s + 1), corner(i + 1, s + 1), corner(i + 1, s)]
-            for f in ((0, 1, 2), (0, 2, 3)):
-                t = [q[k] for k in f]
-                p = np.array([c[0] for c in t])
-                if np.linalg.norm(np.cross(p[1] - p[0], p[2] - p[0])) < 1e-10:
-                    continue
-                tris.append(t)
-    return _records(tris, flip)
-
-
-def _records(tris, flip: bool) -> np.ndarray:
-    out = np.zeros(len(tris), dtype=fbx.SMOOTH_RECORD)
-    for k, t in enumerate(tris):
-        p = np.array([c[0] for c in t])
-        vn = np.array([c[1] for c in t])
-        col = np.array([c[2] for c in t])
-        if flip:
-            vn = -vn
-        # wind anticlockwise round the way the corners face
-        fn = np.cross(p[1] - p[0], p[2] - p[0])
-        if fn @ vn.sum(0) < 0:
-            p, vn, col = p[::-1], vn[::-1], col[::-1]
-        out[k]["p"], out[k]["vn"], out[k]["c"] = p, vn, col
-    out["n"] = normals(out["p"])
-    return out
-
-
-def disc(y: float, r: float, seg: int, col, up: bool = True) -> np.ndarray:
-    """A flat round face at height y facing up (or down)."""
-    ang = np.arange(seg + 1) * 2 * np.pi / seg
-    n = np.array([0.0, 1.0 if up else -1.0, 0.0])
-    c = np.asarray(col, float)
-    tris = []
-    for s in range(seg):
-        a = np.array([r * np.cos(ang[s]), y, r * np.sin(ang[s])])
-        b = np.array([r * np.cos(ang[s + 1]), y, r * np.sin(ang[s + 1])])
-        tris.append([(np.array([0.0, y, 0.0]), n, c), (a, n, c), (b, n, c)])
-    return _records(tris, False)
-
-
-def shading(ys, lo: float, hi: float, bottom: float, top: float) -> np.ndarray:
-    """Greys from `bottom` at height lo to `top` at hi, as colours."""
-    t = np.clip((np.asarray(ys, float) - lo) / max(hi - lo, 1e-9), 0, 1)
-    g = bottom + (top - bottom) * t
-    return np.repeat(g[:, None], 3, axis=1)
-
-
-SEG = 22  # faces round the flask
-
-
-def potion_glass() -> np.ndarray:
-    outer = bulb_profile(BULB_R, FOOT_A, SHOULDER_A, 14)
-    neck_r = outer[-1][0]
-    outer = outer + [(neck_r, NECK_TOP)]
-    inner = [(r - GLASS, y) for r, y in outer]
-    inner[0] = (inner[0][0], inner[0][1] + GLASS)
-    n_out = ring_normals(outer)
-    col_o = shading([y for _, y in outer], 0.0, NECK_TOP, 0.92, 1.0)
-    col_i = shading([y for _, y in inner], 0.0, NECK_TOP, 0.8, 0.9)
-    # the inner wall first: a see-through part's triangles are drawn in order
-    floor_in = disc(inner[0][1], inner[0][0], SEG, np.full(3, 0.8), up=True)
-    wall_in = smooth_lathe(inner, SEG, col_i, flip=True, normals2d=n_out)
-    wall_out = smooth_lathe(outer, SEG, col_o, normals2d=n_out)
-    foot = disc(outer[0][1], outer[0][0], SEG, np.full(3, 0.9), up=False)
-    return np.concatenate([floor_in, wall_in, foot, wall_out])
-
-
-def potion_liquid() -> np.ndarray:
-    r = BULB_R - GLASS - 0.012
-    a_top = float(np.degrees(np.arcsin(FILL / r)))
-    prof = bulb_profile(r, FOOT_A + 4.0, a_top, 12)
-    ys = [y for _, y in prof]
-    body = smooth_lathe(prof, SEG, shading(ys, ys[0], ys[-1], 0.62, 0.95))
-    top = disc(prof[-1][1], prof[-1][0], SEG, np.full(3, 1.0))
-    bottom = disc(prof[0][1], prof[0][0], SEG, np.full(3, 0.6), up=False)
-    return np.concatenate([bottom, body, top])
-
-
-def potion_shine() -> np.ndarray:
-    """An oval of light on the bulb's upper left, facing the light (the shop
-    viewports light from the upper left front)."""
-    r = BULB_R + 0.012
-    d0 = np.array([-0.5, 0.5, 0.71])
-    d0 /= np.linalg.norm(d0)
-    e1 = np.cross([0.0, 1.0, 0.0], d0)
-    e1 /= np.linalg.norm(e1)
-    e2 = np.cross(d0, e1)
-    tilt = np.radians(-38.0)
-    a1, a2 = np.cos(tilt) * e1 + np.sin(tilt) * e2, -np.sin(tilt) * e1 + np.cos(tilt) * e2
-    centre = np.array([0.0, BULB_Y, 0.0])
-    white = np.ones(3)
-
-    def at(u: float, v: float):
-        d = d0 + a1 * u + a2 * v
-        d /= np.linalg.norm(d)
-        return centre + d * r, d, white
-
-    tris = []
-    ang = np.linspace(0, 2 * np.pi, 19)
-    for k in range(len(ang) - 1):
-        for s0, s1 in ((0.0, 0.55), (0.55, 1.0)):
-            p00 = at(0.21 * s0 * np.cos(ang[k]), 0.105 * s0 * np.sin(ang[k]))
-            p01 = at(0.21 * s0 * np.cos(ang[k + 1]), 0.105 * s0 * np.sin(ang[k + 1]))
-            p10 = at(0.21 * s1 * np.cos(ang[k]), 0.105 * s1 * np.sin(ang[k]))
-            p11 = at(0.21 * s1 * np.cos(ang[k + 1]), 0.105 * s1 * np.sin(ang[k + 1]))
-            if s0 == 0.0:
-                tris.append([p00, p10, p11])
-            else:
-                tris += [[p00, p10, p11], [p00, p11, p01]]
-    return _records(tris, False)
-
 
 # ------------------------------------------------------------------ flat pieces in the atlas
 
@@ -268,36 +96,6 @@ def flat_lathe(part: Part, m: np.ndarray, profile, seg: int, cols, phase: float 
             outward = np.array([dy * np.cos(mid_a), -dr, dy * np.sin(mid_a)])
             centre = np.mean(np.asarray(q, float), axis=0)
             kit.polygon(part, m, q, cols[b], outward=centre - outward * 0.01)
-
-
-def torus(part: Part, m: np.ndarray, big: float, small: float, col, seg: int = 18, ring: int = 6) -> None:
-    """A ring round m's Y axis (twine, a band), flat colour."""
-    a = np.radians(np.linspace(-90, 270, ring + 1))
-    prof = [(big + small * np.cos(t), small * np.sin(t)) for t in a]
-    flat_lathe(part, m, prof, seg, col)
-
-
-def potion_cork() -> Part:
-    p = Part("PotionCork")
-    neck_r = bulb_profile(BULB_R, SHOULDER_A, SHOULDER_A, 1)[0][0]
-    # the glass lip: a rolled rim round the neck's top
-    lip = [(neck_r - 0.005, NECK_TOP - 0.04), (neck_r + 0.05, NECK_TOP - 0.025), (neck_r + 0.075, NECK_TOP + 0.03),
-           (neck_r + 0.06, NECK_TOP + 0.1), (neck_r + 0.01, NECK_TOP + 0.13), (neck_r - 0.03, NECK_TOP + 0.13)]
-    flat_lathe(p, np.eye(4), lip, SEG, [shade(LIP, 0.9), LIP, lighten(LIP, 0.4), LIP, shade(LIP, 0.92)])
-    # the cork: into the neck, out above the lip, tapering wider, a soft top
-    c0 = neck_r - 0.03
-    cork = [(c0, NECK_TOP - 0.1), (c0 + 0.01, NECK_TOP + 0.14), (c0 + 0.035, NECK_TOP + 0.36),
-            (c0 + 0.015, NECK_TOP + 0.42), (c0 - 0.03, NECK_TOP + 0.44), (0.0, NECK_TOP + 0.44)]
-    flat_lathe(p, np.eye(4), cork, 12, [shade(CORK, 0.8), CORK, lighten(CORK, 0.25), CORK_TOP, CORK_TOP])
-    # twine wound twice under the lip, a knot at the front right, two ends hanging
-    for y, k in ((NECK_TOP - 0.11, 1.0), (NECK_TOP - 0.18, 0.92)):
-        torus(p, T(0, y, 0), neck_r + 0.02, 0.028, shade(TWINE, k), seg=16, ring=5)
-    knot = np.array([0.17, NECK_TOP - 0.145, 0.18])
-    block(p, T(*knot) @ Ry(45) @ Rz(20), (0.09, 0.08, 0.08), TWINE, c=0.025)
-    for ang, length in ((-18.0, 0.3), (14.0, 0.24)):
-        end = knot + np.array([np.sin(np.radians(ang)) * length * 0.5, -length, 0.06])
-        kit.beam(p, knot, end, 0.04, 0.04, shade(TWINE, 0.95), c=0.012)
-    return p
 
 
 # ------------------------------------------------------------------ coins, a crate, a chest, a hammer
@@ -434,12 +232,12 @@ def starter_pack() -> tuple[Part, list[dict]]:
     # a coin leaning on the crate's front
     coin(p, T(0.42, COIN_R * 0.92, d / 2 + 0.08) @ Rx(74) @ T(0, -0.05, 0), 0.96)
     y = h * 0.78 - 0.03
-    potions = [
+    stood = [
         {"kind": "luck", "at": [-0.74, y, 0.2], "turn": [0.0, 20.0, 6.0], "scale": 0.64},
         {"kind": "power", "at": [0.0, y + 0.06, -0.3], "turn": [-4.0, -10.0, -2.0], "scale": 0.68},
         {"kind": "control", "at": [0.74, y, 0.2], "turn": [3.0, 35.0, -6.0], "scale": 0.64},
     ]
-    return p, potions
+    return p, stood
 
 
 def forger_bundle() -> tuple[Part, list[dict]]:
@@ -451,11 +249,11 @@ def forger_bundle() -> tuple[Part, list[dict]]:
     hammer(p, T(0.98, 0, 1.3) @ Rz(-6) @ Rx(-16) @ Ry(8))
     for x, z, n in ((-1.1, 1.12, 3), (-0.45, 1.25, 1), (0.3, 1.2, 2)):
         coins_stack(p, T(x, 0, z), n, rng)
-    potions = [
+    stood = [
         {"kind": "luck", "at": [-0.6, h + 0.12, -0.12], "turn": [-6.0, 25.0, 8.0], "scale": 0.7},
         {"kind": "overdrive", "at": [0.42, h + 0.16, 0.02], "turn": [5.0, -20.0, -7.0], "scale": 0.74},
     ]
-    return p, potions
+    return p, stood
 
 
 # ------------------------------------------------------------------ building it
@@ -474,38 +272,38 @@ def dressed(part: Part, ground: bool) -> np.ndarray:
     return out
 
 
+KIND_SPACING = 3.0  # each kind's potion this far along -X from the one before
+
+
 def build() -> tuple[list[tuple[str, np.ndarray]], dict]:
     kit.SKIN = plaza_skin.dress
-    white = plaza_skin.white_uv()
     with plaza_skin.mode("fit"):
-        cork = dressed(potion_cork(), ground=False)
         starter, starter_potions = starter_pack()
         forger, forger_potions = forger_bundle()
         starter, forger = dressed(starter, True), dressed(forger, True)
-    pieces = {
-        "PotionCork": cork,
-        "PotionLiquid": potion_liquid(),
-        "PotionGlass": potion_glass(),
-        "PotionShine": potion_shine(),
-        "StarterPack": starter,
-        "ForgerBundle": forger,
-    }
-    for name in ("PotionLiquid", "PotionGlass", "PotionShine"):
-        pieces[name]["uv"] = white
-    # each pack beside the potion along X
-    offsets = {"StarterPack": np.array([4.5, 0.0, 0.0]), "ForgerBundle": np.array([9.5, 0.0, 0.0])}
+    kit.SKIN = None
+    pieces: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    kinds = {}
+    for i, (kind, meshes) in enumerate(potions.build().items()):
+        names = []
+        for piece in ("Body", "Glass", "Shine"):
+            name = potions.part_name(kind, piece)
+            pieces[name] = (meshes[piece], np.array([-KIND_SPACING * i, 0.0, 0.0]))
+            names.append(name)
+        kinds[kind] = {"parts": names}
+    # each pack beside the potions along X
+    pieces["StarterPack"] = (starter, np.array([4.5, 0.0, 0.0]))
+    pieces["ForgerBundle"] = (forger, np.array([9.5, 0.0, 0.0]))
     meshes, parts = [], []
-    for name, tris in pieces.items():
+    for name, (tris, off) in pieces.items():
         assert len(tris) <= fbx.MAX_TRIANGLES, name
-        off = offsets.get(name, np.zeros(3))
         placed = tris.copy()
         placed["p"] = tris["p"] + off
         meshes.append((name, placed))
         pts = placed["p"].reshape(-1, 3)
         parts.append({"name": name, "triangles": int(len(tris)), "min": vec(pts.min(0)), "max": vec(pts.max(0)),
                       "offset": vec(off)})
-    info = {"parts": parts, "potions": {"StarterPack": starter_potions, "ForgerBundle": forger_potions},
-            "colours": KIND}
+    info = {"parts": parts, "kinds": kinds, "potions": {"StarterPack": starter_potions, "ForgerBundle": forger_potions}}
     return meshes, info
 
 
@@ -520,11 +318,14 @@ def main() -> None:
     meshes, info = build()
     import preview  # tools/shop/preview.py
 
-    # the bounds each icon frames: the potion, and each pack with its potions
+    # the bounds each icon frames: each kind's potion, and each pack with its potions
     info["views"] = {}
-    for view, which in (("Potion", "potion"), ("StarterPack", "StarterPack"), ("ForgerBundle", "ForgerBundle")):
-        _, lo, hi = preview.icon(dict(meshes), info, which)
-        info["views"][view] = {"min": vec(lo), "max": vec(hi)}
+    for kind, entry in info["kinds"].items():
+        _, lo, hi = preview.icon(dict(meshes), info, kind)
+        entry["min"], entry["max"] = vec(lo), vec(hi)
+    for pack in ("StarterPack", "ForgerBundle"):
+        _, lo, hi = preview.icon(dict(meshes), info, pack)
+        info["views"][pack] = {"min": vec(lo), "max": vec(hi)}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "shop.fbx").write_bytes(fbx.write_fbx(fbx.scene(meshes)))
     (OUT / "shop.json").write_text(json.dumps(info, indent=1) + "\n")

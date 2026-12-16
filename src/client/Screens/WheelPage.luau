@@ -221,10 +221,9 @@ local function buildWheel(sheet: Frame)
 		local potion = potionOf(i)
 		local glow = Kit.glow(wheel, WR, rect(0, 0, 92, 92), Kit.kindColor(potion.kind), 0.4, 21)
 		glow.AnchorPoint = Vector2.new(0.5, 0.5)
-		local icon = Kit.potionIcon(wheel, WR, rect(0, 0, 66, 66), Kit.kindColor(potion.kind))
+		local icon = Kit.potionIcon(wheel, WR, rect(0, 0, 66, 66), potion.kind)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.ZIndex = 22
-		Forge.recolorIcon(icon, Kit.GLASS, Kit.kindColor(potion.kind))
 		local pct = Kit.word(wheel, WR, 0, 0, 88, 28, {
 			Name = `Chance{i}`,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -470,12 +469,7 @@ local function buildPrizes(sheet: Frame)
 			0.35,
 			3
 		)
-		Kit.potionIcon(
-			holder,
-			B,
-			rect(x0 + 4, y0 + 4, x0 + 50, y0 + 54),
-			Kit.kindColor(potion.kind)
-		)
+		Kit.potionIcon(holder, B, rect(x0 + 4, y0 + 4, x0 + 50, y0 + 54), potion.kind)
 		local name = Kit.shortName(potion)
 		if segment(i).count > 1 then
 			name ..= ` <font color="{Kit.hex(GOLD)}">×{segment(i).count}</font>`
@@ -528,7 +522,7 @@ local function buildReveal(sheet: Frame)
 	refs.revealScale = UI.new("UIScale", { Parent = holder })
 	refs.revealGlow =
 		Kit.glow(body, C, rect(CX - 100, C.y0 + 4, CX + 100, C.y0 + 204), CREAM, 0.5, 42)
-	refs.revealIcon = Kit.potionIcon(body, C, rect(CX - 60, C.y0 + 30, CX + 60, C.y0 + 150), CREAM)
+	refs.revealIcon = Kit.potionIcon(body, C, rect(CX - 60, C.y0 + 30, CX + 60, C.y0 + 150))
 	refs.revealIcon.ZIndex = 44
 	refs.revealTier = Kit.word(body, C, C.x0 + 20, C.y0 + 156, C.x1 - 20, C.y0 + 190, {
 		Text = "",
@@ -558,7 +552,7 @@ local function reveal(potion: PotionDef, count: number)
 	local mine = revealToken
 	local rare = Wheel.chance(landing.index) <= 0.02
 	refs.revealGlow.BackgroundColor3 = if rare then FLASH else Kit.kindColor(potion.kind)
-	Forge.recolorIcon(refs.revealIcon, Kit.GLASS, Kit.kindColor(potion.kind))
+	Kit.potionKind(refs.revealIcon, potion.kind)
 	refs.revealTier.Text = if rare
 		then `{Config.POTION_TIERS[potion.tier].id} · {Wheel.percent(Wheel.chance(landing.index))} prize!`
 		else Config.POTION_TIERS[potion.tier].id

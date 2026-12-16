@@ -1,15 +1,15 @@
 --!strict
 -- Loads the shop's models (Shared.ShopAsset, tools/shop/models.py): a potion
--- in four parts (cork, liquid, glass, shine), the Starter Pack's crate and
--- the Forger's Bundle's chest, uploaded as one Model of MeshParts. Whatever
--- turn and scale the importer gave the model is worked out and undone
--- (Server.Util.ImportFit), and each part goes into
+-- of each kind in three parts (body, glass, shine), the Starter Pack's crate
+-- and the Forger's Bundle's chest, uploaded as one Model of MeshParts.
+-- Whatever turn and scale the importer gave the model is worked out and
+-- undone (Server.Util.ImportFit), and each part goes into
 -- ReplicatedStorage.ShopMeshes sized and turned as exported, moved back by
 -- its export offset so it stands on its foot at the origin, for every
--- client to clone into its icons (Client.ShopModels). The cork and the
--- packs wear the plaza props' atlas (Shared.PlazaAsset.textureId); the
--- liquid is plain white for the client to tint by kind, and the glass and
--- its shine are see-through.
+-- client to clone into its icons (Client.ShopModels). The potions wear the
+-- potion atlas (ShopAsset.textureId), their glass and its shine
+-- see-through; the packs wear the plaza props' atlas
+-- (Shared.PlazaAsset.textureId).
 --
 -- If the model can't be loaded, ReplicatedStorage gets a ShopMeshesError
 -- attribute saying why, and the icons stay the flat ones.
@@ -26,12 +26,21 @@ local FOLDER = "ShopMeshes"
 local ERROR_ATTRIBUTE = "ShopMeshesError"
 local ATTEMPTS = 4
 
--- How each part looks; anything not listed wears the atlas.
-local LOOKS: { [string]: { color: Color3, transparency: number } } = {
-	PotionLiquid = { color = Color3.new(1, 1, 1), transparency = 0 },
-	PotionGlass = { color = Color3.fromRGB(221, 242, 255), transparency = 0.7 },
-	PotionShine = { color = Color3.new(1, 1, 1), transparency = 0.2 },
-}
+-- How see-through a potion's parts are, by the end of their names (their
+-- colours are in the mesh). tools/shop/preview.py draws them the same.
+local POTION_LOOKS: { [string]: number } = { Body = 0, Glass = 0.62, Shine = 0.3 }
+
+-- Every potion part's name -> how see-through it is.
+local potionParts: { [string]: number } = {}
+for _, kind in ShopAsset.kinds do
+	for _, name in kind.parts do
+		for suffix, transparency in POTION_LOOKS do
+			if string.sub(name, -#suffix) == suffix then
+				potionParts[name] = transparency
+			end
+		end
+	end
+end
 
 local ShopMeshes = {}
 
@@ -83,7 +92,7 @@ local function prepare(root: Instance, folder: Folder): string?
 			child:Destroy()
 		end
 		local cframe, size = ImportFit.place(spec, fit.turns[spec.name])
-		local look = LOOKS[spec.name]
+		local transparency = potionParts[spec.name]
 		part.Anchored = true
 		part.CanCollide = false
 		part.CanQuery = false
@@ -91,9 +100,9 @@ local function prepare(root: Instance, folder: Folder): string?
 		part.Massless = true
 		part.CastShadow = false
 		part.Material = Enum.Material.SmoothPlastic
-		part.Color = if look then look.color else Color3.new(1, 1, 1)
-		part.Transparency = if look then look.transparency else 0
-		part.TextureID = if look then "" else PlazaAsset.textureId
+		part.Color = Color3.new(1, 1, 1)
+		part.Transparency = transparency or 0
+		part.TextureID = if transparency then ShopAsset.textureId else PlazaAsset.textureId
 		part.Size = size
 		part.CFrame = CFrame.new(-spec.offset) * cframe
 		part.Parent = folder
