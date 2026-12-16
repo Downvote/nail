@@ -71,16 +71,6 @@ function Shop.drink(player: Player, potion: PotionDef): boolean
 			)
 			return false
 		end
-	elseif potion.kind == "instant" then
-		-- taken first: the nails it drives push the profile as they go
-		take(profile.potions, potion.id)
-		if Runs.driveNow(player, potion.strength) == 0 then
-			profile.potions[potion.id] = (profile.potions[potion.id] or 0) + 1
-			notice(player, "No nail to drive right now")
-			return false
-		end
-		PlayerData.pushProfile(player)
-		return true
 	else
 		local ok, why =
 			Potions.drink(profile.active, potion, Workspace:GetServerTimeNow(), profile.passes)

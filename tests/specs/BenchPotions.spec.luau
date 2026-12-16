@@ -1,5 +1,5 @@
 -- Potions and retries at the bench (Logic/Run): Fortune, Haste, Auto
--- Reach, Sledge, Steady Hand, Instant Drive and a lost nail bought back.
+-- Reach, Sledge, driving a nail home at once and a lost nail bought back.
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Config = T.requireSrc("shared/Config")
@@ -219,38 +219,7 @@ return function(T)
 		end)
 	end)
 
-	describe("Steady Hand", function()
-		it("snaps no nail however many glancing hits it takes", function()
-			local steady = boosted({ steady = 1 })
-			local s = fresh(steady)
-			local nail = Run.nail(s)
-			local _, good, contact = Run.windows(steady, nail)
-			local off = (good + contact) / 2
-			local t = s.swayStart
-			for _ = 1, Config.OFF_SNAP + 3 do
-				-- a moment when the hammer is `off` to one side of the head
-				local target = Run.headOffset(s.depth, s.bend) + off
-				local from = math.max(t, s.lastStrike + Config.MIN_STRIKE_GAP) + 0.001
-				local at = from
-				for k = 0, 4000 do
-					local c = from + k * 0.001
-					if math.abs(Run.swayOffset(s, c) - target) < 0.004 then
-						at = c
-						break
-					end
-				end
-				local outcome = Run.strike(s, at, steady)
-				expect(outcome.snapped).toBe(false)
-				t = at
-				if outcome.nailCompleted then
-					break
-				end
-			end
-			expect(math.abs(s.bend) <= Config.STEADY_MAX_BEND + 1e-9).toBe(true)
-		end)
-	end)
-
-	describe("Instant Drive", function()
+	describe("driving the nail home at once (Run.driveNow)", function()
 		it("drives the nail on the bench home and brings the next", function()
 			local s = fresh(plain)
 			local material = s.material

@@ -95,7 +95,7 @@ function Potions.cap(potion: PotionDef, passes: { [string]: boolean }?): number
 	return math.max(Config.POTION_MAX_MINUTES * 60, 2 * Potions.seconds(potion, passes))
 end
 
--- Fortune and Instant Drive work the moment they're drunk.
+-- Fortune works the moment it's drunk.
 function Potions.atOnce(potion: PotionDef): boolean
 	return Config.POTION_AT_ONCE[potion.kind] == true
 end
@@ -126,7 +126,7 @@ end
 
 -- Drinks a timed potion into `active`. The same kind and tier adds its
 -- time, and so does one as strong at another tier (an Auto Reach potion's
--- tiers differ only in time, as do Steady Hand's and Sledge's): the rarer
+-- tiers differ only in time, as do Sledge's): the rarer
 -- tier is kept. A stronger tier takes over: the weaker one's time left is
 -- kept at what it's worth in the stronger one's coins (so a pile of cheap
 -- potions can't become an hour of a dear one). False and why when it can't be:
@@ -181,7 +181,6 @@ local FIELD: { [string]: string } = {
 	midas = "coins",
 	haste = "haste",
 	twin = "twin",
-	steady = "steady",
 	reach = "reach",
 	sledge = "sledge",
 	blessing = "blessing",
@@ -196,7 +195,6 @@ function Potions.none(): Boosts
 		coins = 1,
 		haste = 1,
 		twin = 0,
-		steady = 0,
 		reach = 1,
 		sledge = 0,
 		blessing = 1,
@@ -297,62 +295,60 @@ local function span(minutes: number): string
 	return `{text} min`
 end
 
--- What a potion does, in a line.
+-- A chance as a percentage: "50%", "12.5%".
+local function percent(share: number): string
+	local text = string.gsub(string.format("%.1f", share * 100), "%.0$", "")
+	return `{text}%`
+end
+
+-- What a potion does, in a line, in the words of the request ("For auto
+-- reach: AUTO rarity threshold doubled for x min / For midas: x coins for
+-- y min. / Haste: Hammer moves x faster for y min. / Twin finds: x chance
+-- to duplicate materials for y min / ... / Sledge: AUTO breaks materials
+-- in one hit for x min / Legendary Elixir: x1.5 luck and power for y min /
+-- Fortune: Massively increased luck for your next material / next 3
+-- materials / ... / For blessing: Final luck x for y."). Each ends with a
+-- full stop: the pages add "Working · 1:02" and the like after it.
 function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): string
 	local s = potion.strength
 	local time = span(Potions.seconds(potion, passes) / 60)
 	local kind = potion.kind
-	local function times(x: number): string
-		return `x{x}`
-	end
 	if kind == "luck" then
-		return `{times(s)} luck for {time}.`
+		return `x{s} luck for {time}.`
 	elseif kind == "power" then
-		return `{times(s)} power for {time}.`
+		return `x{s} power for {time}.`
 	elseif kind == "midas" then
-		return `{times(s)} coins from every break for {time}.`
+		return `x{s} coins for {time}.`
 	elseif kind == "haste" then
-		return `The hammer swings {times(s)} as fast for {time}.`
+		return `Hammer moves x{s} faster for {time}.`
 	elseif kind == "twin" then
-		return `A {math.floor(s * 100 + 0.5)}% chance each find comes twice, for {time}.`
-	elseif kind == "steady" then
-		return `No nail snaps, for {time}.`
+		return `{percent(s)} chance to duplicate materials for {time}.`
 	elseif kind == "reach" then
-		return `AUTO hammers materials {times(s)} as rare, for {time}.`
+		local how = if s == 2 then "doubled" else `x{s}`
+		return `AUTO rarity threshold {how} for {time}.`
 	elseif kind == "sledge" then
-		return `Every AUTO strike drives its nail in one, for {time}.`
+		return `AUTO breaks materials in one hit for {time}.`
 	elseif kind == "blessing" then
-		return `{times(s)} to your final luck for {time}, even while you're away.`
+		return `Final luck x{s} for {time}.`
 	elseif kind == "elixir" then
-		return `{times(s)} luck and {times(s)} power on top of your other potions, for {time}.`
+		return `x{s} luck and power for {time}.`
 	elseif kind == "fortune" then
 		local n = potion.minutes
-		local what = if n == 1 then "The next material is" else `The next {n} materials are`
-		local often = if s >= 0.9
-			then "almost always"
-			elseif s >= 0.4 then "about half the time"
-			else "now and then"
-		return `{what} rarer than your socket's, {often}.`
-	elseif kind == "instant" then
-		local n = math.max(1, math.floor(s))
 		return if n == 1
-			then "Drives the nail on the bench home at once."
-			else `Drives the nail on the bench and the next {n - 1} home at once.`
+			then "Massively increased luck for your next material."
+			else `Massively increased luck for your next {n} materials.`
 	end
 	return ""
 end
 
 -- What a potion does in a few words, for a list row: "x2 luck · 5 min",
--- "next 3 nails", "drives 1 nail".
+-- "next 3 materials luckier".
 function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): string
 	local s = potion.strength
 	local kind = potion.kind
 	if kind == "fortune" then
 		local n = potion.minutes
-		return `next {n} nail{if n == 1 then "" else "s"} rarer`
-	elseif kind == "instant" then
-		local n = math.max(1, math.floor(s))
-		return `drives {n} nail{if n == 1 then "" else "s"}`
+		return if n == 1 then "next material luckier" else `next {n} materials luckier`
 	end
 	local time = span(Potions.seconds(potion, passes) / 60)
 	local what: string
@@ -361,13 +357,11 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 	elseif kind == "midas" then
 		what = `x{s} coins`
 	elseif kind == "haste" then
-		what = `x{s} speed`
+		what = `x{s} faster`
 	elseif kind == "twin" then
-		what = `{math.floor(s * 100 + 0.5)}% twin finds`
-	elseif kind == "steady" then
-		what = "no snaps"
+		what = `{percent(s)} duplicates`
 	elseif kind == "reach" then
-		what = `x{s} AUTO reach`
+		what = `x{s} AUTO threshold`
 	elseif kind == "sledge" then
 		what = "AUTO one-shots"
 	elseif kind == "blessing" then

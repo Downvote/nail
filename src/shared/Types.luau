@@ -40,7 +40,6 @@ export type RunStats = {
 	swayMult: number?, -- the hammer sways this many times as fast (Haste)
 	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Auto Reach)
 	autoOneShot: boolean?, -- every AUTO strike drives its nail home (Sledge)
-	noSnap: boolean?, -- no nail snaps (Steady Hand)
 }
 
 export type RarityDef = {
@@ -202,7 +201,6 @@ export type Boosts = {
 	coins: number,
 	haste: number,
 	twin: number,
-	steady: number,
 	reach: number, -- AUTO reach times this (an Auto Reach potion)
 	sledge: number,
 	blessing: number, -- the final luck times this (a Blessing from the Daily Wheel)
@@ -237,7 +235,7 @@ export type PotionDef = {
 	tier: number,
 	name: string,
 	strength: number,
-	minutes: number, -- timed kinds; Fortune: materials; Instant Drive: 0
+	minutes: number, -- timed kinds; Fortune: materials
 	price: number,
 }
 

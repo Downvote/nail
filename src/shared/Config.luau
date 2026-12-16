@@ -50,7 +50,6 @@ Config.BEND_PER_OFFSET = 2.0 -- bend per sway unit outside the perfect window
 Config.PERFECT_STRAIGHTEN = 0.1 -- perfect hits pull bend this much toward 0
 Config.BENT_DEPTH_PENALTY = 0.5 -- depth lost at full bend (scales linearly)
 Config.OFF_SNAP = 3 -- off-centre hits on one nail that snap it
-Config.STEADY_MAX_BEND = 0.9 -- with Steady Hand working, a nail bends no further than this
 
 -- Every hit that touches the nail adds to the combo, even a glancing one; only
 -- a clean miss breaks it (and empties the bar).
@@ -91,7 +90,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 14
+Config.PROFILE_VERSION = 15
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -9757,21 +9756,18 @@ Config.POTION_TIERS = {
 } :: { Types.PotionTierDef }
 
 -- What each kind of potion does, and at each tier it comes in, how strong
--- ({ strength, minutes }; for Fortune { share, materials }, for Instant
--- Drive { nails }). Timed kinds work for their minutes from when drunk;
--- Fortune and Instant Drive work at once.
+-- ({ strength, minutes }; for Fortune { share, materials }). Timed kinds
+-- work for their minutes from when drunk; Fortune works at once.
 --   luck       luck times strength
 --   power      the head's power times strength
 --   midas      coins from breaks times strength
 --   haste      the hammer sways (and AUTO strikes) strength times as fast
 --   twin       a strength chance that each break's material comes twice
---   steady     no nail snaps, however crooked or glancing the hits
 --   reach      AUTO hammers materials up to strength times as rare, x2 at
 --              every tier: its tier sets only how long it lasts
 --   sledge     every AUTO strike drives its nail home in one
 --   fortune    the next `materials` materials are rarer than your
 --              socket's, a `share` of the time (Logic/Potions.fortuneLuck)
---   instant    drives the nail on the bench (and the next ones) home now
 -- `market` and `pack` (1 if left out) are how often a kind is drawn
 -- against the others of its tier, in the market and in potion packs.
 --
@@ -9780,11 +9776,13 @@ Config.POTION_TIERS = {
 -- luck potions appear 1/5 as often", then "Make them cost 3 times as much
 -- as well", "Halve their durations as well, unless it is 1 min"): every
 -- boost over x1 is half what it was (x2 is x1.5, x1.5 is x1.25) and every
--- chance half (Twin, Fortune); Steady Hand, Sledge and Instant Drive work
--- or don't, so their strength is as it was. Every timed potion lasts half
--- as long (none lasted 1 minute; Fortune's materials and Instant Drive's
--- nails are counts, not minutes, so they stay). The tier prices above are
--- three times what they were.
+-- chance half (Twin, Fortune); Sledge works or doesn't, so its strength is
+-- as it was. Every timed potion lasts half as long (none lasted 1 minute;
+-- Fortune's materials are a count, not minutes, so they stay). The tier
+-- prices above are three times what they were.
+--
+-- Steady Hand and Instant Drive are gone (request: "Remove steady hand
+-- potions", "Remove instant drive"); profile v15 pays held ones back.
 Config.POTION_KINDS = {
 	{
 		id = "luck",
@@ -9853,14 +9851,6 @@ Config.POTION_KINDS = {
 		tiers = { nil, nil, nil, { 0.125, 2 }, { 0.25, 2.5 }, { 0.5, 3 } },
 	},
 	{
-		id = "steady",
-		name = "Steady Hand",
-		icon = "nail",
-		color = "#B6A6AA",
-		cost = 1.5,
-		tiers = { nil, nil, nil, { 1, 1 }, { 1, 1.5 }, { 1, 2.5 } },
-	},
-	{
 		id = "sledge",
 		name = "Sledge",
 		icon = "hammer",
@@ -9875,14 +9865,6 @@ Config.POTION_KINDS = {
 		color = "#FFE27A",
 		cost = 2,
 		tiers = { nil, nil, nil, nil, { 0.475, 1 }, { 0.485, 3 } },
-	},
-	{
-		id = "instant",
-		name = "Instant Drive",
-		icon = "nail",
-		color = "#FFFFFF",
-		cost = 2,
-		tiers = { nil, nil, nil, nil, { 1 }, { 3 } },
 	},
 	-- Only from the Daily Wheel (Config.WHEEL), never in the market or a
 	-- pack (`wheelOnly`):
@@ -9936,7 +9918,7 @@ for _, kind in Config.POTION_KINDS do
 	end
 end
 -- the kinds that work at once rather than for a while
-Config.POTION_AT_ONCE = { fortune = true, instant = true } :: { [string]: boolean }
+Config.POTION_AT_ONCE = { fortune = true } :: { [string]: boolean }
 -- a timed potion's time runs up to this many minutes when topped up (or
 -- twice its own, for one longer than half of that: a Blessing)
 Config.POTION_MAX_MINUTES = 60

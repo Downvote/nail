@@ -88,7 +88,6 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 		swayMult = if b.haste > 1 then b.haste else nil,
 		autoCapMult = if reach > 1 then reach else nil,
 		autoOneShot = if b.sledge > 0 then true else nil,
-		noSnap = if b.steady > 0 then true else nil,
 	}
 end
 

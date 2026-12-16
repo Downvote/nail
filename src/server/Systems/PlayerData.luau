@@ -403,6 +403,47 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.potions = potions
 		return raw
 	end,
+	-- v15: Steady Hand and Instant Drive potions are gone (request: "Remove
+	-- steady hand potions", "Remove instant drive"). Held ones are paid back
+	-- in coins at what the market asked for them, and a working Steady Hand
+	-- as one held. Their prices are kept here: Config no longer has them.
+	[14] = function(raw)
+		local prices: { [string]: number } = {
+			steady4 = 45000,
+			steady5 = 180000,
+			steady6 = 675000,
+			instant5 = 240000,
+			instant6 = 900000,
+		}
+		local refund = 0
+		local potions: { [string]: number } = {}
+		if type(raw.potions) == "table" then
+			for id, count in raw.potions do
+				if type(id) == "string" and type(count) == "number" and count == count then
+					local price = prices[id]
+					if price then
+						refund += price * math.clamp(math.floor(count), 0, 10000)
+					else
+						potions[id] = count
+					end
+				end
+			end
+		end
+		if type(raw.active) == "table" then
+			local working = raw.active.steady
+			if type(working) == "table" and type(working.tier) == "number" then
+				refund += prices[`steady{math.floor(working.tier)}`] or 0
+			end
+			raw.active.steady = nil
+		end
+		raw.potions = potions
+		if type(raw.coins) == "number" and raw.coins == raw.coins then
+			raw.coins += refund
+		else
+			raw.coins = refund
+		end
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any

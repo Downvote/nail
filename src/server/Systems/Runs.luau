@@ -320,29 +320,6 @@ function Runs.fortune(player: Player, share: number, count: number): (boolean, s
 	return true, nil
 end
 
--- Instant Drive: the nail on the bench, and the next ones up to `count`,
--- driven home now with what they'd give. The nails driven (0 in a boss
--- fight or while held).
-function Runs.driveNow(player: Player, count: number): number
-	local session = ensure(player)
-	if not session then
-		return 0
-	end
-	local driven = 0
-	for _ = 1, count do
-		local t = Workspace:GetServerTimeNow()
-		local outcome = Run.driveNow(session.state, t, session.stats)
-		if not outcome then
-			break
-		end
-		driven += 1
-		reward(player, session, outcome)
-		Stations.applyRun(player, session.state, outcome)
-		sendUpdate(player, session, outcome, nil)
-	end
-	return driven
-end
-
 -- A retry's Robux prompt holds its nail this long at most (it is normally
 -- let go as soon as the prompt closes).
 local PROMPT_HOLD = 120

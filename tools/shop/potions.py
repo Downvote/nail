@@ -13,12 +13,9 @@ painted atlas (tools/shop/potion_atlas.py).
     haste      a slender vial in a wooden stand with three fins, an arrowhead
                stopper
     twin       two small flasks grown together, tied at the necks
-    steady     a six-sided jar, an iron lid with a nail driven through it
     sledge     a square-shouldered bottle in a leather belt, a sledgehammer
                head for a stopper
     fortune    a bottle cut like a gem, a gold crown with an emerald
-    instant    a vial pointed like a nail, stood in a wooden block, a nail
-               head for a cap
     blessing   a round flask on a gold foot with white wings and a halo
     elixir     a tall decanter with gold collars and a gold star stopper
 
@@ -771,28 +768,6 @@ def _tag(pt: Potion, centre, normal, w: float, h: float, cell: str, thick: float
                       PA.uv("parchment", 0.2, 0.22)])
 
 
-def steady() -> Potion:
-    pt = Potion("steady").tinted_glass(0.2)
-    pt.liquid = PA.hexrgb("#A88A9E")  # the kind's grey, a little more violet, so it reads as a liquid
-    hexa = ("ngon", 6, 60.0)
-    outer = [(0.47, 0.0), (0.545, 0.03), (0.57, 0.1), (0.57, 1.0), (0.53, 1.1), (0.4, 1.22), (0.31, 1.28),
-             (0.3, 1.33), (0.3, 1.44)]
-    surf = vessel(pt, outer, 0.94, shape=hexa)
-    patch(pt.body, surf, "steady", 90 - 24, 90 + 24, 0.32, 0.8, nu=6, nv=6)
-    shine(pt.shine, surf, 150, 0.95, 6, 0.12, tilt=0)
-    # an iron lid, six-sided, a nail driven through it
-    lid = [(0.27, 1.36), (0.42, 1.38), (0.44, 1.41), (0.44, 1.52), (0.41, 1.56), (0.0, 1.57)]
-    revolve(pt.body, lid, "iron", [shade(NATURAL, 0.8), NATURAL, lighten(NATURAL, 0.4), NATURAL, lighten(NATURAL, 0.4),
-                                   NATURAL], shape=hexa)
-    nail = T(0.05, 1.56, 0.02) @ Rz(-9) @ Rx(6)
-    shaft = [(0.0, -0.1), (0.05, -0.08), (0.05, 0.26), (0.06, 0.27)]
-    revolve(pt.body, shaft, "iron", [NATURAL, NATURAL, lighten(NATURAL, 0.2), NATURAL], seg=10, m=nail)
-    head = [(0.06, 0.27), (0.16, 0.27), (0.17, 0.29), (0.16, 0.32), (0.0, 0.33)]
-    revolve(pt.body, head, "iron", [NATURAL, NATURAL, lighten(NATURAL, 0.5), lighten(NATURAL, 0.2), NATURAL], seg=18,
-            m=nail)
-    return pt
-
-
 def sledge() -> Potion:
     pt = Potion("sledge")
     sq = ("round", 5.0)
@@ -850,26 +825,6 @@ def fortune() -> Potion:
     gem = [(0.0, 1.45), (0.16, 1.58), (0.13, 1.66), (0.0, 1.72)]
     revolve(pt.body, gem, "gem", [shade(emerald, 0.8), emerald, lighten(emerald, 0.3), lighten(emerald, 0.4)],
             shape=("ngon", 6, 0.0), crease=True)
-    return pt
-
-
-def instant() -> Potion:
-    pt = Potion("instant")
-    pt.liquid = np.array([0.9, 0.93, 0.97])
-
-    def stand(part):
-        kit.block(part, T(0, 0.17, 0), (0.78, 0.34, 0.78), NATURAL, c=0.06)
-
-    flat(pt.body, "wood", stand)
-    outer = [(0.08, 0.3), (0.13, 0.36), (0.2, 0.5), (0.24, 0.62), (0.245, 0.7), (0.245, 1.7), (0.21, 1.75),
-             (0.2, 1.84)]
-    surf = vessel(pt, outer, 1.55, seg=22)
-    patch(pt.body, surf, "instant", 90 - 40, 90 + 40, 1.0, 1.36, nu=8, nv=4, lift=0.015)
-    shine(pt.shine, surf, 128, 1.15, 9, 0.3, tilt=0)
-    # a nail head for a cap
-    capp = [(0.17, 1.72), (0.175, 1.86), (0.4, 1.87), (0.42, 1.9), (0.4, 1.94), (0.0, 1.95)]
-    revolve(pt.body, capp, "iron", [shade(NATURAL, 0.8), NATURAL, NATURAL, lighten(NATURAL, 0.5), lighten(NATURAL, 0.2),
-                                    NATURAL], seg=24)
     return pt
 
 
@@ -952,7 +907,7 @@ def elixir() -> Potion:
 
 DESIGNS = {
     "luck": luck, "power": power, "reach": reach, "midas": midas, "haste": haste, "twin": twin,
-    "steady": steady, "sledge": sledge, "fortune": fortune, "instant": instant,
+    "sledge": sledge, "fortune": fortune,
     "blessing": blessing, "elixir": elixir,
 }
 

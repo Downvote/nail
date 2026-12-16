@@ -116,6 +116,8 @@ return function(T)
 			expect(count).toBe(#Config.POTION_KINDS)
 			expect(ShopAsset.kinds.control).toBe(nil)
 			expect(ShopAsset.kinds.overdrive).toBe(nil)
+			expect(ShopAsset.kinds.steady).toBe(nil)
+			expect(ShopAsset.kinds.instant).toBe(nil)
 			for _, def in Config.POTION_KINDS do
 				local kind = ShopAsset.kinds[def.id]
 				assert(kind, `no bottle for {def.id}`)

@@ -56,10 +56,8 @@ KINDS = {
     "midas": ("#FFD34D", "coin", "medal"),
     "haste": ("#7FE8D8", "spark4", "tag"),
     "twin": ("#FFB347", "cubes", "tag"),
-    "steady": ("#B6A6AA", "nail", "tag"),
     "sledge": ("#FF8A3A", "hammer", "plate"),
     "fortune": ("#FFE27A", "clover", "medal"),
-    "instant": ("#FFFFFF", "nail", "plate"),
     "blessing": ("#FFE38A", "clover", "enamel"),
     "elixir": ("#FF8FD8", "star", "enamel"),
 }
@@ -413,7 +411,7 @@ def paint_label(kind: str, n: int, rng) -> np.ndarray:
         img *= (1 - 0.2 * age)[..., None]
         border = np.exp(-((edge - 0.84) / 0.025) ** 2) * 0.45
         img = img * (1 - border[..., None]) + ink * border[..., None]
-        body = np.clip(kc * 0.86 + 0.02, 0, 1) if kind != "instant" else np.array([0.72, 0.76, 0.82])
+        body = np.clip(kc * 0.86 + 0.02, 0, 1)
         m, t = _mask(shapes, n, 0.6)
         out = _grow(m, max(1, n // 40))
         fill = np.clip(body * t[..., None], 0, 1)
@@ -452,7 +450,7 @@ def paint_label(kind: str, n: int, rng) -> np.ndarray:
                 head = np.clip(1 - d / 0.075, 0, 1)
                 img = img * (1 + 0.25 * head[..., None] * np.clip(0.5 - (xx - sx * 0.7) + (yy - sy * 0.7), 0, 1)[..., None])
                 img *= (1 - 0.2 * np.exp(-((d - 0.08) / 0.02) ** 2))[..., None]
-        body = np.clip(kc * 0.95, 0, 1) if kind != "instant" else np.array([0.93, 0.94, 0.96])
+        body = np.clip(kc * 0.95, 0, 1)
         m, t = _mask(shapes, n, 0.52)
         out = _grow(m, max(1, n // 40))
         img = img * (1 - out[..., None]) + np.array([0.22, 0.2, 0.2]) * out[..., None]

@@ -698,12 +698,8 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	outcome.bendDelta = bendDelta
 
 	-- Too many glancing hits on one nail snap it, however straight it
-	-- stands. Steady Hand: nothing snaps (and a nail bends only so far).
+	-- stands.
 	local offs = state.nailOffs + (if quality == "Off" then 1 else 0)
-	if stats.noSnap then
-		newBend = math.clamp(newBend, -Config.STEADY_MAX_BEND, Config.STEADY_MAX_BEND)
-		offs = math.min(offs, Config.OFF_SNAP - 1)
-	end
 	local snapping = math.abs(newBend) >= 1 or offs >= Config.OFF_SNAP
 	state.nailOffs = offs
 	outcome.offs = offs
@@ -878,9 +874,10 @@ end
 -- Potions and retries
 ---------------------------------------------------------------------------
 
--- Instant Drive: the nail on the bench is driven home now, its material
--- found, and the next one comes after its breather; the combo stays as it
--- was. Nil in a boss fight or while the bench is held.
+-- The nail on the bench driven home now, its material found, and the next
+-- one comes after its breather; the combo stays as it was. Nil in a boss
+-- fight or while the bench is held. No potion does this any more (Instant
+-- Drive is gone); the specs use it to move the bench along.
 function Run.driveNow(state: RunState, t: number, stats: RunStats): StrikeOutcome?
 	if state.boss or state.pausedAt > 0 then
 		return nil

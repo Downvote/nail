@@ -5997,6 +5997,74 @@ out, so the flavour is in motion, light and sound only.
 - Not tested in Studio; checked in offline renders of the Potions and
   Materials pages.
 
+### Potion lines reworded; Steady Hand and Instant Drive removed
+
+> "For auto reach: AUTO rarity threshold doubled for x min
+> For midas: x coins for y min.
+> Haste: Hammer moves x faster for y min.
+> Twin finds: x chance to duplicate materials for y min
+> Remove steady hand potions
+> Sledge: AUTO breaks materials in one hit for x min
+> Legendary Elixir: x1.5 luck and power for y min
+> Fortune: Massively increased luck for your next material / next 3 materials
+> Remove instant drive
+> For blessing: Final luck x for y."
+
+- **The lines** (`Potions.describe`), as the Potions and Market pages and
+  the wheel's prize card show them:
+
+  | Potion | Line |
+  |---|---|
+  | Luck | x1.175 luck for 2.5 min. (unchanged) |
+  | Power | x2 power for 3 min. (unchanged) |
+  | Auto Reach | AUTO rarity threshold doubled for 20 min. |
+  | Midas | x1.25 coins for 2 min. |
+  | Haste | Hammer moves x1.075 faster for 1.5 min. |
+  | Twin Finds | 12.5% chance to duplicate materials for 2 min. |
+  | Sledge | AUTO breaks materials in one hit for 1 min. |
+  | Elixir | x1.5 luck and power for 7.5 min. |
+  | Fortune (Legendary) | Massively increased luck for your next material. |
+  | Fortune (Mythic) | Massively increased luck for your next 3 materials. |
+  | Blessing | Final luck x1.2 for 12 h. |
+
+  *call*: every line ends with a full stop, as the request's Midas and
+  Blessing lines do, because the pages add " Working · 1:02", " A stronger
+  one is working." or " In your potions." after it. *call*: Twin's chance
+  keeps its half percent (12.5%, not 13%). *call*: Blessing loses "even
+  while you're away"; its time still runs while the player is offline.
+- **The short labels** on the wheel's prize list (`Potions.brief`) follow
+  the same words: "x2 AUTO threshold · 8 min", "x1.075 faster · 1.5 min",
+  "12.5% duplicates · 2 min", "next 3 materials luckier". *call*: the spec
+  that keeps them short now counts characters, not bytes (the "·" is one
+  narrow glyph but two bytes). Without that change, "x2 AUTO threshold ·
+  20 min" would fail by one byte. The wheel's longest label is the same
+  width as before.
+- **Steady Hand and Instant Drive are gone** from Config, the market,
+  `Potions`, the bench (`Run` no longer holds a nail's bend under the snap
+  point for Steady Hand), the server (`Runs.driveNow` and Shop's Instant
+  branch) and `Types`. Neither was in a starter pack, the Forger's Bundle
+  or on the Daily Wheel. With fewer Epic to Mythic kinds, each of the
+  rest comes up a little more often there; Luck stays at 4 to 5.5% of
+  offers (the market spec's bounds).
+- **Profile v15** pays held ones back in coins at the market's price:
+  Steady Hand 45,000 / 180,000 / 675,000 (Epic / Legendary / Mythic),
+  Instant Drive 240,000 / 900,000 (Legendary / Mythic), and a working
+  Steady Hand as one held. *call*: coins rather than another potion,
+  because neither has a close match left (Control and Overdrive became
+  Power and Auto Reach).
+- *call*: `Run.driveNow` stays as a pure helper (no potion uses it); the
+  Fortune specs use it to move the bench along.
+- **Bottles:** the Steady Hand jar and Instant Drive vial are gone from
+  `tools/shop/potions.py`, the potion atlas and the shop model, which were
+  uploaded again. New ids: model 107780992602095 (approved), atlas
+  77331820950380 (still in Roblox moderation review when uploaded: until it
+  passes, the bottles may show untextured).
+- Specs: the two kinds gone everywhere, including from ShopAsset; every new
+  line word for word; Fortune the only potion drunk at once. 4608 pass.
+- Not tested in Studio: the new lines on the real pages (checked in
+  offline renders of Potions, Market and the wheel), the v15 refund on a
+  real saved profile, and the re-uploaded bottles.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
