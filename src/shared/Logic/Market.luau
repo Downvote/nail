@@ -76,7 +76,7 @@ function Market.offers(rotation: number): { MarketOffer }
 		step += 1
 		local misses = 0
 		for _ = 1, 64 do
-			local potion = Potions.pick(tier, Rng.unit(seed, Rng.MARKET, step), "market")
+			local potion = Potions.pick(tier, Rng.unit(seed, Rng.MARKET, step))
 			step += 1
 			if potion and not taken[potion.id] then
 				taken[potion.id] = true

@@ -1,5 +1,5 @@
 -- Potions: the catalogue by tier, drinking and stacking, what they add to
--- the bench, Fortune's luck and potion packs.
+-- the bench and Fortune's luck. (Potion packs are gone.)
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Config = T.requireSrc("shared/Config")
@@ -91,28 +91,23 @@ return function(T)
 			expect(Config.MARKET.rotation).toBe(1800)
 		end)
 
-		it("draws Luck seldom: 1/9.75 of each other in the market, 1/6.5 in packs", function()
+		it("draws Luck seldom: 1/9.75 of each other in the market", function()
 			local luck3 = Config.POTION_BY_ID.luck3
-			expect(Potions.weight(luck3, "market")).toBeNear(1 / 9.75, 1e-12)
-			expect(Potions.weight(luck3, "pack")).toBeNear(1 / 6.5, 1e-12)
-			expect(Potions.weight(Config.POTION_BY_ID.power3, "market")).toBe(1)
-			expect(Potions.weight(Config.POTION_BY_ID.power3, "pack")).toBe(1)
-			expect(Potions.weight(Config.POTION_BY_ID.reach3, "market")).toBe(1)
+			expect(Potions.weight(luck3)).toBeNear(1 / 9.75, 1e-12)
+			expect(Potions.weight(Config.POTION_BY_ID.power3)).toBe(1)
+			expect(Potions.weight(Config.POTION_BY_ID.reach3)).toBe(1)
 			-- the Commons are Luck, Power and Auto Reach: Luck takes 1/20.5
-			-- of the market's draws of them and 1/14 of a pack's
-			for _, case in { { "market", 20.5 }, { "pack", 14 } } do
-				local where, parts = case[1], case[2]
-				local luck = 0
-				local n = parts * 1000
-				for i = 0, n - 1 do
-					local potion = Potions.pick(1, (i + 0.5) / n, where) :: any
-					if potion.kind == "luck" then
-						luck += 1
-					end
+			-- of the market's draws of them
+			local luck = 0
+			local n = 20500
+			for i = 0, n - 1 do
+				local potion = Potions.pick(1, (i + 0.5) / n) :: any
+				if potion.kind == "luck" then
+					luck += 1
 				end
-				expect(luck).toBe(1000)
-				expect((Potions.pick(1, 1, where) :: any).kind).toBe("reach")
 			end
+			expect(luck).toBe(1000)
+			expect((Potions.pick(1, 1) :: any).kind).toBe("reach")
 		end)
 
 		it(
@@ -415,28 +410,32 @@ return function(T)
 		end)
 	end)
 
-	describe("packs", function()
-		it("give potions by their weights, better packs better ones", function()
-			local function average(pack): number
-				local n, sum = 4000, 0
-				for i = 1, n do
-					local potion = Potions.fromPack(pack, (i - 0.5) / n, ((i * 7919) % n) / n)
-					sum += potion.tier
-				end
-				return sum / n
+	-- request: "Remove potion packs and the ability to buy them"
+	describe("no potion packs", function()
+		it("sells no pack and keeps none in the catalogue", function()
+			local config = Config :: any
+			expect(config.PACKS).toBe(nil)
+			expect(config.PACK_PRODUCTS).toBe(nil)
+			expect(config.PACK_BY_ID).toBe(nil)
+			expect(config.PACK_PRODUCT_BY_ID).toBe(nil)
+			expect((Potions :: any).fromPack).toBe(nil)
+			expect((Potions :: any).packOdds).toBe(nil)
+			for _, kind in Config.POTION_KINDS do
+				expect((kind :: any).pack).toBe(nil)
 			end
-			local basic = average(Config.PACK_BY_ID.basic)
-			local greater = average(Config.PACK_BY_ID.greater)
-			local mythic = average(Config.PACK_BY_ID.mythic)
-			expect(basic).toBeLessThan(greater)
-			expect(greater).toBeLessThan(mythic)
-			-- every draw gives a real potion, at a tier the pack can give
-			for _, pack in Config.PACKS do
-				local odds = Potions.packOdds(pack)
-				for _, u in { 0, 0.3, 0.999999 } do
-					local potion = Potions.fromPack(pack, u, u)
-					expect(Config.POTION_BY_ID[potion.id]).toBe(potion)
-					expect(odds[potion.tier]).toBeGreaterThan(0)
+		end)
+
+		it("fills the bundles with Power potions where their packs were", function()
+			local starter = Config.STARTER_PACK_BY_ID.starter :: any
+			local forger = Config.STARTER_PACK_BY_ID.forger :: any
+			expect(starter.packs).toBe(nil)
+			expect(forger.packs).toBe(nil)
+			expect(starter.potions.power2).toBe(3)
+			expect(forger.potions.power3).toBe(3)
+			for _, def in Config.STARTER_PACKS do
+				for id, n in def.potions do
+					expect(Config.POTION_BY_ID[id]).toBeTruthy()
+					expect(n).toBeGreaterThan(0)
 				end
 			end
 		end)

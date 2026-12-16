@@ -894,9 +894,6 @@ function Menu.init()
 	State.TabChanged:Connect(layout)
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.Notice:Connect(onNotice)
-	State.PackOpened:Connect(function(_packId: string, potionId: string)
-		PotionsPage.packOpened(potionId)
-	end)
 	State.WheelSpun:Connect(WheelPage.spun)
 	-- A hammer's Creator Store model has arrived: redraw the previews. They
 	-- arrive one by one on join, so redraw once for a burst of them.

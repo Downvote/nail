@@ -90,7 +90,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 15
+Config.PROFILE_VERSION = 16
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -9768,8 +9768,8 @@ Config.POTION_TIERS = {
 --   sledge     every AUTO strike drives its nail home in one
 --   fortune    the next `materials` materials are rarer than your
 --              socket's, a `share` of the time (Logic/Potions.fortuneLuck)
--- `market` and `pack` (1 if left out) are how often a kind is drawn
--- against the others of its tier, in the market and in potion packs.
+-- `market` (1 if left out) is how often a kind is drawn against the
+-- others of its tier in the market.
 --
 -- Potion nerf (request: "Remove control potions. Make the wheel blessing
 -- only x1.2. Halve potion effects. Triple the shop refresh cooldown. Make
@@ -9798,12 +9798,8 @@ Config.POTION_KINDS = {
 		-- of the offers (23.7% it was; 1/11.5 did it with six offers a
 		-- restock, fewer repeats now): the market never shows
 		-- a potion twice, so once the other Commons are taken Luck keeps
-		-- coming up, and the weight has to be low. Packs give what they
-		-- draw, repeats and all, so 1/6.5 there: about a fifth of their
-		-- potions are Luck as were (1/4.8 in a Basic pack, 1/5.0 in a
-		-- Greater, 1/5.2 in a Mythic).
+		-- coming up, and the weight has to be low.
 		market = 1 / 9.75,
-		pack = 1 / 6.5,
 	},
 	{
 		id = "power",
@@ -9866,8 +9862,8 @@ Config.POTION_KINDS = {
 		cost = 2,
 		tiers = { nil, nil, nil, nil, { 0.475, 1 }, { 0.485, 3 } },
 	},
-	-- Only from the Daily Wheel (Config.WHEEL), never in the market or a
-	-- pack (`wheelOnly`):
+	-- Only from the Daily Wheel (Config.WHEEL), never in the market
+	-- (`wheelOnly`):
 	--   blessing   the final luck (everything else's luck together) times
 	--              strength. Its time runs on while you're away too
 	--              (`realTime`): a Mythic one is half a day's luck.
@@ -9984,38 +9980,6 @@ Config.PASS_VIP_LUCK = 1.2
 Config.PASS_BREW = 1.5 -- potions' minutes times this
 Config.PASS_STOCK = 2
 
--- Potion packs: opened for one potion, its tier drawn by the pack's
--- weights (commonest tier first), its kind evenly among that tier's.
-Config.PACKS = {
-	{
-		id = "basic",
-		name = "Basic Potion Pack",
-		color = "#B9906A",
-		weights = { 60, 25, 10, 4, 0.9, 0.1 },
-	},
-	{
-		id = "greater",
-		name = "Greater Potion Pack",
-		color = "#5FB0FF",
-		weights = { 18, 32, 28, 15, 6, 1 },
-	},
-	{
-		id = "mythic",
-		name = "Mythic Potion Pack",
-		color = "#FF5E7E",
-		weights = { 0, 8, 27, 35, 22, 8 },
-	},
-} :: { Types.PackDef }
-
--- Packages of packs, bought with Robux (developer products).
-Config.PACK_PRODUCTS = {
-	{ id = "basic3", pack = "basic", count = 3, productId = 0, robux = 49 },
-	{ id = "basic10", pack = "basic", count = 10, productId = 0, robux = 139 },
-	{ id = "greater3", pack = "greater", count = 3, productId = 0, robux = 149 },
-	{ id = "greater10", pack = "greater", count = 10, productId = 0, robux = 429 },
-	{ id = "mythic3", pack = "mythic", count = 3, productId = 0, robux = 449 },
-} :: { Types.PackProductDef }
-
 -- Starter packs: each bought once (developer products; the button goes
 -- once it is bought).
 Config.STARTER_PACKS = {
@@ -10025,9 +9989,10 @@ Config.STARTER_PACKS = {
 		productId = 0,
 		robux = 99,
 		coins = 25000,
-		-- Haste where Control was (Control potions are gone)
-		potions = { luck3 = 2, power3 = 2, haste3 = 2 },
-		packs = { basic = 3 },
+		-- Haste where Control was (Control potions are gone); three
+		-- Uncommon Power where its three Basic Potion Packs were (packs are
+		-- gone: request "Remove potion packs and the ability to buy them")
+		potions = { luck3 = 2, power3 = 2, haste3 = 2, power2 = 3 },
 	},
 	{
 		id = "forger",
@@ -10035,9 +10000,9 @@ Config.STARTER_PACKS = {
 		productId = 0,
 		robux = 399,
 		coins = 200000,
-		-- Auto Reach where Overdrive was (Overdrive potions are gone)
-		potions = { luck4 = 2, reach4 = 1, twin4 = 1 },
-		packs = { greater = 3 },
+		-- Auto Reach where Overdrive was (Overdrive potions are gone); three
+		-- Rare Power where its three Greater Potion Packs were
+		potions = { luck4 = 2, reach4 = 1, twin4 = 1, power3 = 3 },
 	},
 } :: { Types.StarterPackDef }
 
@@ -10109,8 +10074,6 @@ Config.POTION_TIER_BY_ID = index(Config.POTION_TIERS)
 Config.POTION_KIND_BY_ID = index(Config.POTION_KINDS)
 Config.POTION_BY_ID = index(Config.POTIONS)
 Config.PASS_BY_ID = index(Config.PASSES)
-Config.PACK_BY_ID = index(Config.PACKS)
-Config.PACK_PRODUCT_BY_ID = index(Config.PACK_PRODUCTS)
 Config.STARTER_PACK_BY_ID = index(Config.STARTER_PACKS)
 Config.RETRY_PRODUCT_BY_ID = index(Config.RETRY_PRODUCTS)
 

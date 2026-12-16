@@ -143,7 +143,6 @@ export type Profile = {
 	materials: { [string]: number }, -- stash key -> copies in the stash (the hammer's parts are not in it)
 	coins: number,
 	potions: { [string]: number }, -- potion id -> held
-	packs: { [string]: number }, -- potion pack id -> unopened
 	active: { [string]: ActivePotion }, -- potion kind -> working (Logic/Potions)
 	lastSeen: number, -- server time the profile was last live (potions only run while you play)
 	-- the Fortune nails still to come and their luck, kept for the next
@@ -223,10 +222,9 @@ export type PotionKindDef = {
 	color: string,
 	cost: number, -- price multiplier
 	tiers: { [number]: { number } }, -- tier order -> { strength, minutes } (see Config)
-	wheelOnly: boolean?, -- only from the Daily Wheel: never in the market or a pack
+	wheelOnly: boolean?, -- only from the Daily Wheel: never in the market
 	realTime: boolean?, -- its time runs on while its player is away too
 	market: number?, -- how often the market draws it against its tier's others (1 if left out)
-	pack: number?, -- the same in potion packs
 }
 
 export type PotionDef = {
@@ -248,21 +246,6 @@ export type PassDef = {
 	robux: number,
 }
 
-export type PackDef = {
-	id: string,
-	name: string,
-	color: string,
-	weights: { number }, -- per tier, commonest first
-}
-
-export type PackProductDef = {
-	id: string,
-	pack: string,
-	count: number,
-	productId: number,
-	robux: number,
-}
-
 export type StarterPackDef = {
 	id: string,
 	name: string,
@@ -270,7 +253,6 @@ export type StarterPackDef = {
 	robux: number,
 	coins: number,
 	potions: { [string]: number },
-	packs: { [string]: number },
 }
 
 export type RetryProductDef = {

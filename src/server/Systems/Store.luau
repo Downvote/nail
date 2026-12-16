@@ -1,7 +1,8 @@
 --!strict
--- Robux: game passes (Config.PASSES), potion pack packages
--- (Config.PACK_PRODUCTS), starter packs (Config.STARTER_PACKS) and retries
--- of a lost nail (Config.RETRY_PRODUCTS).
+-- Robux: game passes (Config.PASSES), starter packs (Config.STARTER_PACKS)
+-- and retries of a lost nail (Config.RETRY_PRODUCTS). Nothing sold is
+-- random (potion packs are gone), so no region's rules on paid random
+-- items apply.
 --
 -- Developer products are granted in ProcessReceipt: once per purchase id
 -- (the profile remembers the last Config.RECEIPTS_KEPT), and only said to
@@ -15,7 +16,6 @@
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
-local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -34,17 +34,12 @@ local Runs = require(script.Parent.Runs)
 
 type Profile = Types.Profile
 
-export type Kind = "pass" | "pack" | "starter" | "retry"
+export type Kind = "pass" | "starter" | "retry"
 
 local Store = {}
 
 -- developer product id -> what it is
 local PRODUCTS: { [number]: { kind: Kind, id: string } } = {}
-for _, def in Config.PACK_PRODUCTS do
-	if def.productId ~= 0 then
-		PRODUCTS[def.productId] = { kind = "pack", id = def.id }
-	end
-end
 for _, def in Config.STARTER_PACKS do
 	if def.productId ~= 0 then
 		PRODUCTS[def.productId] = { kind = "starter", id = def.id }
@@ -70,20 +65,6 @@ end
 
 local function add(held: { [string]: number }, id: string, n: number)
 	held[id] = (held[id] or 0) + n
-end
-
--- Whether paid random items (potion packs, and the starter packs that
--- hold some) may not be sold to this player where they live. A failed
--- look counts as restricted, as Roblox advises (but not in Studio, where
--- nothing is sold).
-local function randomItemsBlocked(player: Player): boolean
-	local ok, info = pcall(function()
-		return PolicyService:GetPolicyInfoForPlayerAsync(player)
-	end)
-	if not ok then
-		return not RunService:IsStudio()
-	end
-	return (info :: any).ArePaidRandomItemsRestricted == true
 end
 
 -- Spends a retry credit on the nail the player lost last, if there is one
@@ -112,18 +93,12 @@ end
 local function apply(profile: Profile, kind: Kind, id: string)
 	if kind == "pass" then
 		profile.passes[id] = true
-	elseif kind == "pack" then
-		local def = Config.PACK_PRODUCT_BY_ID[id]
-		add(profile.packs, def.pack, def.count)
 	elseif kind == "starter" then
 		local def = Config.STARTER_PACK_BY_ID[id]
 		profile.starters[id] = true
 		profile.coins += def.coins
 		for potion, n in def.potions do
 			add(profile.potions, potion, n)
-		end
-		for pack, n in def.packs do
-			add(profile.packs, pack, n)
 		end
 	elseif kind == "retry" then
 		add(profile.retries, id, 1)
@@ -144,14 +119,8 @@ local function after(player: Player, kind: Kind, id: string)
 	if kind == "pass" then
 		Runs.refresh(player) -- VIP changes the bench's luck
 		notice(player, `{Config.PASS_BY_ID[id].name} is yours`)
-	elseif kind == "pack" then
-		local def = Config.PACK_PRODUCT_BY_ID[id]
-		notice(player, `{def.count} {Config.PACK_BY_ID[def.pack].name}s added`)
 	elseif kind == "starter" then
-		notice(
-			player,
-			`{Config.STARTER_PACK_BY_ID[id].name} opened: coins, potions and packs added`
-		)
+		notice(player, `{Config.STARTER_PACK_BY_ID[id].name} opened: coins and potions added`)
 	end
 	PlayerData.pushProfile(player)
 	if kind == "retry" then
@@ -253,12 +222,6 @@ local function onBuyRobux(player: Player, rawKind: unknown, rawId: unknown)
 			return
 		end
 		robuxId = def.gamePassId
-	elseif kind == "pack" then
-		local def = Config.PACK_PRODUCT_BY_ID[id]
-		if not def then
-			return
-		end
-		robuxId = def.productId
 	elseif kind == "starter" then
 		local def = Config.STARTER_PACK_BY_ID[id]
 		if not def then
@@ -292,10 +255,6 @@ local function onBuyRobux(player: Player, rawKind: unknown, rawId: unknown)
 		end
 	end
 
-	if (kind == "pack" or kind == "starter") and randomItemsBlocked(player) then
-		notice(player, "Potion packs can't be sold where you are")
-		return
-	end
 	if kind == "retry" then
 		-- the retry is for this nail: hold it while the prompt is open
 		local lostId = Runs.lastLost(player) :: string

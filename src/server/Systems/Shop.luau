@@ -1,8 +1,7 @@
 --!strict
 -- The market and potions, server side. Coins (earned by breaking
 -- materials, Systems/Runs) buy potions from the rotating market
--- (Logic/Market); potions held are drunk here (Logic/Potions) and potion
--- packs opened.
+-- (Logic/Market); potions held are drunk here (Logic/Potions).
 --
 -- Timed potions only work while their player plays: every second the
 -- profile's `lastSeen` is brought up to date, and when the profile loads
@@ -37,8 +36,6 @@ type Profile = Types.Profile
 type PotionDef = Types.PotionDef
 
 local Shop = {}
-
-local packDraws = Random.new()
 
 local function notice(player: Player, message: string)
 	Net.event("Notice"):FireClient(player, message)
@@ -88,22 +85,6 @@ function Shop.drink(player: Player, potion: PotionDef): boolean
 	take(profile.potions, potion.id)
 	PlayerData.pushProfile(player)
 	return true
-end
-
--- Opens one of the player's potion packs: a potion drawn by the pack's
--- odds. The potion, or nil without such a pack.
-function Shop.openPack(player: Player, packId: string): PotionDef?
-	local profile = PlayerData.get(player)
-	local pack = Config.PACK_BY_ID[packId]
-	if not profile or not pack or (profile.packs[packId] or 0) < 1 then
-		return nil
-	end
-	take(profile.packs, packId)
-	local potion = Potions.fromPack(pack, packDraws:NextNumber(), packDraws:NextNumber())
-	profile.potions[potion.id] = (profile.potions[potion.id] or 0) + 1
-	PlayerData.pushProfile(player)
-	Net.event("PackOpened"):FireClient(player, packId, potion.id)
-	return potion
 end
 
 ---------------------------------------------------------------------------
@@ -173,16 +154,6 @@ local function onDrinkPotion(player: Player, rawId: unknown)
 	end
 end
 
-local function onOpenPack(player: Player, rawId: unknown)
-	if not RateLimit.allow(player, "OpenPack", 3, 6) then
-		return
-	end
-	local id = Guard.id(rawId)
-	if id then
-		Shop.openPack(player, id)
-	end
-end
-
 local function onCheckGroup(player: Player)
 	-- GroupService has its own limits; a few looks a minute is plenty
 	if not RateLimit.allow(player, "CheckGroup", 0.2, 2) then
@@ -214,7 +185,6 @@ end
 function Shop.init()
 	Net.event("BuyPotion").OnServerEvent:Connect(onBuyPotion)
 	Net.event("DrinkPotion").OnServerEvent:Connect(onDrinkPotion)
-	Net.event("OpenPack").OnServerEvent:Connect(onOpenPack)
 	Net.event("CheckGroup").OnServerEvent:Connect(onCheckGroup)
 	for _, player in Players:GetPlayers() do
 		task.spawn(lookUpGroup, player)

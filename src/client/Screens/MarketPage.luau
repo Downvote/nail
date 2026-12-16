@@ -10,16 +10,14 @@
 --   (Screens/PotionsPage).
 --   Robux Shop, after its own reference: the two bundles (starter packs,
 --   each bought once) side by side, the game passes in a row of columns,
---   and a bar with your retry credits and See Packs, which opens the
---   potion pack packages with every pack's odds, shown before anything
---   random is bought (Back returns).
+--   and a bar with your retry credits and how a retry works. (Potion
+--   packs are gone: request "Remove potion packs and the ability to buy
+--   them".)
 -- Your coins show at the top right (Controllers/Wallet). Every button only
 -- asks (Actions); the server decides (Systems/Shop, Systems/Store).
 --
 -- Built in the reference's own pixels (1672 x 941), like the other pages.
 
-local Players = game:GetService("Players")
-local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -80,11 +78,9 @@ local refs: { [string]: any } = {}
 local offerCards: { { [string]: any } } = {}
 local shownOffers: { [number]: string } = {} -- slot -> the potion its card shows
 local starterCards: { [string]: { [string]: any } } = {}
-local packCards: { [string]: { [string]: any } } = {}
 local passRows: { [string]: { [string]: any } } = {}
 local shownRotation = -1
 local shownClock = ""
-local randomItemsBlocked = false -- PolicyService: no paid random items here
 
 -- A box inside another, in the other's own pixels.
 local function sub(r: Rect, x0: number, y0: number, x1: number, y1: number): Rect
@@ -127,9 +123,6 @@ local function setView(id: View)
 	Motion.unhover(if id == "potions" then refs.robuxView else refs.potionsView)
 	refs.potionsView.Visible = id == "potions"
 	refs.robuxView.Visible = id == "robux"
-	-- the Robux Shop opens on its main view, not the packs
-	refs.robuxMain.Visible = true
-	refs.packsView.Visible = false
 	refs.clock.Visible = id == "potions"
 	refs.clockIcon.Visible = id == "potions"
 	if profileNow then
@@ -401,7 +394,7 @@ local function fillOffers(profile: Profile, now: number)
 end
 
 ---------------------------------------------------------------------------
--- Robux: starter packs, pack packages, passes and the odds
+-- Robux: starter packs, passes and retries
 ---------------------------------------------------------------------------
 local function starterText(def: Types.StarterPackDef): string
 	local parts = { `{Format.grouped(def.coins)} coins` }
@@ -411,30 +404,15 @@ local function starterText(def: Types.StarterPackDef): string
 	end
 	table.sort(potions)
 	for _, id in potions do
-		table.insert(parts, `{def.potions[id]} {Config.POTION_BY_ID[id].name}`)
-	end
-	for _, pack in Config.PACKS do
-		local n = def.packs[pack.id]
-		if n then
-			table.insert(parts, `{n} {pack.name}s`)
-		end
+		-- "2 Rare Haste Potions": more than one takes the plural (*call*)
+		local n = def.potions[id]
+		table.insert(parts, `{n} {Config.POTION_BY_ID[id].name}{if n > 1 then "s" else ""}`)
 	end
 	return table.concat(parts, " · ")
 end
 
--- A pack's chance of a tier as a percentage: "60%", "0.9%", "–" for none.
-local function pctText(p: number): string
-	if p <= 0 then
-		return "–"
-	end
-	local pct = p * 100
-	return if pct >= 10 or pct == math.floor(pct)
-		then string.format("%d%%", math.floor(pct + 0.5))
-		else string.format("%.1f%%", pct)
-end
-
 -- A Robux price on a green button, the Robux mark before it; anything else
--- ("Owned", "Bought", "Unavailable") on its own.
+-- ("Owned", "Bought") on its own.
 local function priceButton(button: TextButton, text: string, price: boolean)
 	button.Text = text
 	Forge.textIcon(button:FindFirstChild("Label") :: TextLabel, if price then "robux" else nil)
@@ -568,18 +546,11 @@ local function passesInOrder(): { Types.PassDef }
 	return out
 end
 
-local function showPacks(open: boolean)
-	Motion.unhover(if open then refs.robuxMain else refs.packsView)
-	refs.robuxMain.Visible = not open
-	refs.packsView.Visible = open
-	Motion.cascade(if open then refs.packsView else refs.robuxMain, SWITCH)
-end
-
 -- The Robux Shop after its reference: the two bundles side by side, each a
 -- picture with its name, what it holds and its price; "Game Passes" between
 -- gold lines over the passes, each a column with its icon, name, what it
 -- does and its price, gold dividers between; and a bar at the bottom with
--- your retry credits and the way to the potion packs.
+-- your retry credits and how a retry works.
 local function buildMain(parent: Frame)
 	for i, def in Config.STARTER_PACKS do
 		local x0 = 60 + (i - 1) * 790
@@ -685,116 +656,25 @@ local function buildMain(parent: Frame)
 		TextColor3 = CREAM,
 		ZIndex = 4,
 	}, 1.4)
+	-- where See Packs was (*call*): what a retry is for, its cheapest
+	-- price and its window, read from Config
+	local cheapest = math.huge
+	for _, def in Config.RETRY_PRODUCTS do
+		cheapest = math.min(cheapest, def.robux)
+	end
 	upright(bar, B, B.x0 + 760, B.y0 + 10, B.y1 - 10, 4)
-	Forge.refIcon("chestGold", B, B.x0 + 784, B.y0 + 11, B.x0 + 840, B.y0 + 67, {
-		Color = Color3.fromHex("#FFE2A0"),
-		Accent = Color3.fromHex("#F0AC4C"),
-		ZIndex = 4,
-		Parent = bar,
-	})
-	Kit.word(bar, B, B.x0 + 852, B.y0 + 6, B.x0 + 1290, B.y0 + 42, {
-		Text = "Potion Packs",
+	Kit.icon("nail", bar, B, B.x0 + 784, B.y0 + 11, B.x0 + 840, B.y0 + 67, Forge.ICON_GOLD)
+	Kit.word(bar, B, B.x0 + 852, B.y0 + 6, B.x0 + 1500, B.y0 + 42, {
+		Text = "Lost a rare nail?",
 		TextColor3 = GOLD,
 		ZIndex = 4,
 	}, 2)
-	soft(bar, B, sub(B, 852, 44, 1310, 72), 19, {
-		Text = "One random potion each · every pack's odds inside",
+	-- the same size as the credits line on the left
+	Kit.word(bar, B, B.x0 + 852, B.y0 + 44, B.x0 + 1528, B.y0 + 72, {
+		Text = `Buy it back within {Config.RETRY_WINDOW} s of losing it, from {robux(cheapest)}`,
 		TextColor3 = CREAM,
-		TextWrapped = false,
-	})
-	Kit.pill(bar, B, sub(B, 1330, 15, 1528, 63), "See Packs", "yolk", function()
-		showPacks(true)
-	end, 20)
-end
-
--- The potion packs and every pack's odds, shown before anything random is
--- bought: five packages in a row, the odds table under them, and Back.
-local function buildPacks(parent: Frame)
-	Kit.pill(parent, SHEET, rect(60, 236, 220, 286), "Back", "chip", function()
-		showPacks(false)
-	end, 22, "back", rect(80, 247, 108, 275), rect(118, 248, 206, 274))
-	Kit.word(parent, SHEET, 246, 240, 1200, 282, {
-		Text = "Potion Packs · each opens to one random potion",
-		TextColor3 = CREAM,
-		ZIndex = 4,
-	}, 1.6)
-	for i, def in Config.PACK_PRODUCTS do
-		local pack = Config.PACK_BY_ID[def.pack]
-		local tone = Color3.fromHex(pack.color)
-		local x0 = 60 + (i - 1) * 314
-		local R = rect(x0, 304, x0 + 294, 600)
-		local holder, body = Kit.raised(parent, SHEET, R, 24, `Pack{def.id}`)
-		Kit.glow(body, R, sub(R, 87, 6, 207, 120), tone, 0.35, 3)
-		local chest =
-			Kit.icon("chest", body, R, R.x0 + 105, R.y0 + 22, R.x0 + 189, R.y0 + 106, tone)
-		-- the pack lifts under the mouse, its chest grows
-		Motion.card(holder, nil, { icon = chest })
-		Kit.word(body, R, R.x0 + 10, R.y0 + 112, R.x1 - 10, R.y0 + 156, {
-			Text = `×{def.count}`,
-			TextColor3 = CREAM,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-		}, 2)
-		Kit.word(body, R, R.x0 + 10, R.y0 + 158, R.x1 - 10, R.y0 + 194, {
-			Text = pack.name,
-			TextColor3 = tone,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-		}, 1.6)
-		local odds = Potions.packOdds(pack)
-		soft(body, R, sub(R, 10, 198, 284, 226), 19, {
-			Text = `Mythic {string.format("%g", odds[#odds] * 100)}%`,
-			TextColor3 = Kit.tierColor(#odds),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		})
-		local button, _, setEnabled = Kit.pill(
-			body,
-			R,
-			sub(R, 47, 234, 247, 282),
-			robux(def.robux),
-			"green",
-			function()
-				Actions.buyRobux("pack", def.id)
-			end,
-			20
-		)
-		priceButton(button, robux(def.robux), true)
-		packCards[def.id] = { button = button, setEnabled = setEnabled }
-	end
-
-	-- every pack's odds: the tiers across, in their colours, a row a pack
-	Kit.word(parent, SHEET, 64, 628, 900, 664, {
-		Text = "Potion pack odds",
-		TextColor3 = MUTED,
 		ZIndex = 4,
 	}, 1.4)
-	local NAME_X, NAME_W, COL_W = 64, 260, 200
-	for t, tier in Config.POTION_TIERS do
-		local x0 = NAME_X + NAME_W + (t - 1) * COL_W
-		soft(parent, SHEET, rect(x0, 672, x0 + COL_W, 704), 21, {
-			Text = tier.id,
-			TextColor3 = Kit.tierColor(t),
-			TextWrapped = false,
-			TextXAlignment = Enum.TextXAlignment.Center,
-		})
-	end
-	for i, pack in Config.PACKS do
-		local y0 = 712 + (i - 1) * 40
-		soft(parent, SHEET, rect(NAME_X, y0, NAME_X + NAME_W, y0 + 34), 22, {
-			Text = pack.name,
-			TextColor3 = Color3.fromHex(pack.color),
-			TextWrapped = false,
-		})
-		for t, p in Potions.packOdds(pack) do
-			local x0 = NAME_X + NAME_W + (t - 1) * COL_W
-			soft(parent, SHEET, rect(x0, y0, x0 + COL_W, y0 + 34), 22, {
-				Text = pctText(p),
-				TextColor3 = if p > 0 then CREAM else MUTED,
-				TextWrapped = false,
-				TextXAlignment = Enum.TextXAlignment.Center,
-			})
-		end
-	end
 end
 
 local function buildRobux(parent: Frame)
@@ -805,43 +685,17 @@ local function buildRobux(parent: Frame)
 		ZIndex = 2,
 		Parent = parent,
 	})
-	refs.packsView = UI.new("Frame", {
-		Name = "Packs",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Visible = false,
-		ZIndex = 2,
-		Parent = parent,
-	})
 	buildMain(refs.robuxMain)
-	buildPacks(refs.packsView)
 end
 
 local function fillRobux(profile: Profile)
 	for id, card in starterCards do
 		local bought = profile.starters[id] == true
 		local def = Config.STARTER_PACK_BY_ID[id]
-		local can = not bought and not randomItemsBlocked
-		priceButton(
-			card.button,
-			if bought
-				then "Bought"
-				elseif randomItemsBlocked then "Unavailable"
-				else robux(def.robux),
-			can
-		)
+		local can = not bought
+		priceButton(card.button, if bought then "Bought" else robux(def.robux), can)
 		Kit.restyle(card.button, nil, if can then "green" else "beige")
 		card.setEnabled(can)
-	end
-	for id, card in packCards do
-		local def = Config.PACK_PRODUCT_BY_ID[id]
-		priceButton(
-			card.button,
-			if randomItemsBlocked then "Unavailable" else robux(def.robux),
-			not randomItemsBlocked
-		)
-		Kit.restyle(card.button, nil, if randomItemsBlocked then "beige" else "green")
-		card.setEnabled(not randomItemsBlocked)
 	end
 	for id, row in passRows do
 		local owned = profile.passes[id] == true
@@ -881,26 +735,14 @@ function MarketPage.build(root: Frame)
 		ZIndex = 2,
 		Parent = sheet,
 	})
-	-- the views, and the Robux Shop's two, are groups: their blocks
+	-- the views, and the Robux Shop's main view, are groups: their blocks
 	-- deal in one by one
 	Motion.group(refs.potionsView)
 	Motion.group(refs.robuxView)
 	buildOffers(refs.potionsView)
 	buildRobux(refs.robuxView)
 	Motion.group(refs.robuxMain)
-	Motion.group(refs.packsView)
 	Kit.moveTo(sheet, PLACE)
-
-	task.spawn(function()
-		local ok, info = pcall(function()
-			return PolicyService:GetPolicyInfoForPlayerAsync(Players.LocalPlayer)
-		end)
-		-- a failed look counts as restricted, as Roblox advises
-		randomItemsBlocked = not ok or (info :: any).ArePaidRandomItemsRestricted == true
-		if profileNow then
-			fillRobux(profileNow)
-		end
-	end)
 end
 
 function MarketPage.refresh(profile: Profile)

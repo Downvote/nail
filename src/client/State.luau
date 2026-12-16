@@ -53,8 +53,6 @@ local State = {
 	-- A nail was lost and can be retried until server time `until`
 	-- (materialId, until)
 	RetryOffered = Signal.new() :: Signal.Signal<string, number>,
-	-- A potion pack opened: (packId, potionId)
-	PackOpened = Signal.new() :: Signal.Signal<string, string>,
 	-- The Daily Wheel stopped: (segment, potionId, count); segment 0: the
 	-- server gave no spin
 	WheelSpun = Signal.new() :: Signal.Signal<number, string, number>,

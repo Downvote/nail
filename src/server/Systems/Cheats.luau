@@ -17,7 +17,6 @@
 --   /coins 50000             add coins
 --   /potion luck3 2          add potions (a potion id: kind and tier,
 --                            luck1..luck6; "all" for one of every potion)
---   /pack greater 3          add potion packs (basic, greater, mythic)
 --   /pass luck               own a game pass (money, luck, brew, stock,
 --                            vip); again to give it up
 --   /wheel                   today's Daily Wheel spins back
@@ -155,18 +154,6 @@ local COMMANDS: { [string]: Handler } = {
 			notice(player, `No potion "{id}" (try luck1..luck6, sledge5, fortune6, all)`)
 			return
 		end
-		PlayerData.pushProfile(player)
-	end,
-
-	pack = function(player, args)
-		local profile = PlayerData.get(player)
-		local id = args[1] or "basic"
-		local count = tonumber(args[2]) or 1
-		if not profile or count ~= count or not Config.PACK_BY_ID[id] then
-			notice(player, "Packs: basic, greater, mythic")
-			return
-		end
-		profile.packs[id] = (profile.packs[id] or 0) + math.clamp(math.floor(count), 1, 1000)
 		PlayerData.pushProfile(player)
 	end,
 

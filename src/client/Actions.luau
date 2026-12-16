@@ -110,11 +110,7 @@ function Actions.drinkPotion(potionId: string)
 	Net.event("DrinkPotion"):FireServer(potionId)
 end
 
-function Actions.openPack(packId: string)
-	Net.event("OpenPack"):FireServer(packId)
-end
-
-function Actions.buyRobux(kind: "pass" | "pack" | "starter" | "retry", id: string)
+function Actions.buyRobux(kind: "pass" | "starter" | "retry", id: string)
 	Net.event("BuyRobux"):FireServer(kind, id)
 end
 

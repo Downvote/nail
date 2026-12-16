@@ -1,6 +1,6 @@
 --!strict
 -- Potions (Config.POTIONS): drinking one, what the ones working add up to,
--- Fortune's luck, and opening a potion pack. Pure: the server decides with
+-- Fortune's luck and what each says. Pure: the server decides with
 -- these, and the client shows (and predicts the bench with) the same.
 --
 -- A timed potion works for its minutes from when it is drunk, and only
@@ -17,13 +17,12 @@ local Types = require(script.Parent.Parent.Types)
 local Materials = require(script.Parent.Materials)
 
 type PotionDef = Types.PotionDef
-type PackDef = Types.PackDef
 type ActivePotion = Types.ActivePotion
 type Boosts = Types.Boosts
 
 local Potions = {}
 
--- The potions of each tier the market and packs give, in catalogue order
+-- The potions of each tier the market gives, in catalogue order
 -- (not the Daily Wheel's own).
 local BY_TIER: { [number]: { PotionDef } } = {}
 for _, potion in Config.POTIONS do
@@ -50,26 +49,24 @@ function Potions.ofTier(tier: number): { PotionDef }
 	return BY_TIER[tier] or {}
 end
 
--- How often the market (`where` "market") or a potion pack ("pack") draws
--- a potion against the others of its tier: its kind's `market` or `pack`
--- (Luck's are low), 1 for the rest.
-function Potions.weight(potion: PotionDef, where: "market" | "pack"): number
+-- How often the market draws a potion against the others of its tier:
+-- its kind's `market` (Luck's is low), 1 for the rest.
+function Potions.weight(potion: PotionDef): number
 	local kind = Config.POTION_KIND_BY_ID[potion.kind]
-	local w = if not kind then nil elseif where == "market" then kind.market else kind.pack
-	return w or 1
+	return (kind and kind.market) or 1
 end
 
--- A potion of `tier` for a draw u in [0, 1], each by its weight for
--- `where` (Potions.weight). Nil for a tier with none.
-function Potions.pick(tier: number, u: number, where: "market" | "pack"): PotionDef?
+-- A potion of `tier` for a draw u in [0, 1], each by its weight
+-- (Potions.weight). Nil for a tier with none.
+function Potions.pick(tier: number, u: number): PotionDef?
 	local list = Potions.ofTier(tier)
 	local total = 0
 	for _, potion in list do
-		total += Potions.weight(potion, where)
+		total += Potions.weight(potion)
 	end
 	local at = u * total
 	for _, potion in list do
-		at -= Potions.weight(potion, where)
+		at -= Potions.weight(potion)
 		if at < 0 then
 			return potion
 		end
@@ -77,7 +74,7 @@ function Potions.pick(tier: number, u: number, where: "market" | "pack"): Potion
 	return list[#list]
 end
 
--- Only from the Daily Wheel: never in the market or a pack.
+-- Only from the Daily Wheel: never in the market.
 function Potions.wheelOnly(potion: PotionDef): boolean
 	local kind = Config.POTION_KIND_BY_ID[potion.kind]
 	return kind ~= nil and kind.wheelOnly == true
@@ -238,38 +235,6 @@ end
 function Potions.fortuneLuck(socketChance: number, share: number): number
 	local above = Materials.nextRarer(socketChance)
 	return share * (if above then above.chance else math.max(1, socketChance))
-end
-
--- The chance a pack gives a potion of each tier.
-function Potions.packOdds(pack: PackDef): { number }
-	local total = 0
-	for _, w in pack.weights do
-		total += w
-	end
-	local odds = {}
-	for i, w in pack.weights do
-		odds[i] = if total > 0 then w / total else 0
-	end
-	return odds
-end
-
--- What a pack gives for two draws in [0, 1): its tier by the pack's
--- weights from the first, its kind among that tier's by their weights
--- (Potions.pick) from the second.
-function Potions.fromPack(pack: PackDef, u1: number, u2: number): PotionDef
-	local odds = Potions.packOdds(pack)
-	local tier = 1
-	local acc = 0
-	for i, p in odds do
-		if p > 0 then
-			tier = i
-			acc += p
-			if u1 < acc then
-				break
-			end
-		end
-	end
-	return Potions.pick(tier, u2, "pack") :: PotionDef
 end
 
 -- "4:05" for seconds left; "23:59:59" from an hour up.

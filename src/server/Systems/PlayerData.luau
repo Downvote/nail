@@ -72,7 +72,6 @@ local function defaultProfile(): Profile
 		materials = {},
 		coins = 0,
 		potions = {},
-		packs = {},
 		active = {},
 		lastSeen = 0,
 		market = { rotation = 0, bought = {} },
@@ -444,6 +443,38 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		end
 		return raw
 	end,
+	-- v16: potion packs are gone (request: "Remove potion packs and the
+	-- ability to buy them"). Each unopened one becomes a Power potion one
+	-- tier above the tier it gave most often: a Basic pack an Uncommon, a
+	-- Greater a Rare, a Mythic a Legendary (the starter packs hold the same
+	-- in place of their packs).
+	[15] = function(raw)
+		local into: { [string]: string } = {
+			basic = "power2",
+			greater = "power3",
+			mythic = "power5",
+		}
+		local potions: { [string]: number } = {}
+		if type(raw.potions) == "table" then
+			for id, count in raw.potions do
+				if type(id) == "string" and type(count) == "number" and count == count then
+					potions[id] = count
+				end
+			end
+		end
+		if type(raw.packs) == "table" then
+			for id, count in raw.packs do
+				local potion = if type(id) == "string" then into[id] else nil
+				if potion and type(count) == "number" and count == count then
+					local n = math.clamp(math.floor(count), 0, 10000)
+					potions[potion] = (potions[potion] or 0) + n
+				end
+			end
+		end
+		raw.potions = potions
+		raw.packs = nil
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
@@ -550,7 +581,6 @@ local function sanitize(raw: any): Profile
 
 	profile.coins = math.floor(nonNegative(raw.coins, 0))
 	profile.potions = counts(raw.potions, Config.POTION_BY_ID)
-	profile.packs = counts(raw.packs, Config.PACK_BY_ID)
 	profile.retries = counts(raw.retries, Config.RETRY_PRODUCT_BY_ID)
 	profile.starters = flags(raw.starters, Config.STARTER_PACK_BY_ID)
 	profile.passes = flags(raw.passes, Config.PASS_BY_ID)

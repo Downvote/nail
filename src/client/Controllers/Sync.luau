@@ -42,10 +42,6 @@ function Sync.init()
 		State.RetryOffered:Fire(materialId, untilTime)
 	end)
 
-	Net.event("PackOpened").OnClientEvent:Connect(function(packId: string, potionId: string)
-		State.PackOpened:Fire(packId, potionId)
-	end)
-
 	Net.event("WheelSpun").OnClientEvent
 		:Connect(function(segment: number, potionId: string, count: number)
 			State.WheelSpun:Fire(segment, potionId, count)

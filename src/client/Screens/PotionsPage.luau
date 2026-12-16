@@ -2,17 +2,14 @@
 -- The Potions page, after its reference: standing straight on the blurred,
 -- darkened scene (no box round it), with no title (the sidebar's tab says
 -- where you are):
---   Owned Potions: a row for each potion and pack you hold, strongest
---   first: its flask, its name in its tier's colour (a pack's in the
---   pack's), what it does, how many, and a button to drink it (or open the
---   pack).
--- Opening a pack shows what came out. Every button only asks (Actions);
--- the server decides (Systems/Shop).
+--   Owned Potions: a row for each potion you hold, strongest first: its
+--   flask, its name in its tier's colour, what it does, how many, and a
+--   button to drink it.
+-- Every button only asks (Actions); the server decides (Systems/Shop).
 --
 -- Built in the reference's own pixels (1672 x 941), like the other pages.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
@@ -64,7 +61,6 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 	}) :: Frame
 	local glow = Kit.glow(holder, ROW, rect(8, -2, 96, 88), CREAM, 0.35, 3)
 	local icon = Kit.potionIcon(holder, ROW, rect(20, 10, 86, 76))
-	local chest = Kit.icon("chest", holder, ROW, 20, 12, 84, 76)
 	-- the name stands where a rarity pill once did, in its tier's colour
 	local name =
 		Kit.word(holder, ROW, 112, 22, 670, 64, { Name = "Name", Text = "", ZIndex = 4 }, 1.8)
@@ -111,39 +107,28 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 			if not key then
 				return
 			end
-			local kind, id = string.match(key, "^(%a+):(.+)$")
-			if kind == "potion" and id then
+			local potion = Config.POTION_BY_ID[key]
+			if potion then
 				Sounds.play("clink")
 				-- it bubbles up in its colour as it is drunk
-				local potion = Config.POTION_BY_ID[id]
-				if potion then
-					Motion.bounce(icon, 1.14)
-					Flourish.bubbles(Flourish.point(icon, 0.5, 0.3), Kit.kindColor(potion.kind))
-				end
-				Actions.drinkPotion(id)
-			elseif kind == "pack" and id then
-				Actions.openPack(id)
+				Motion.bounce(icon, 1.14)
+				Flourish.bubbles(Flourish.point(icon, 0.5, 0.3), Kit.kindColor(potion.kind))
+				Actions.drinkPotion(potion.id)
 			end
 		end,
 		24
 	)
-	-- a soft band under the mouse; the bottle (or chest) grows, a bottle
-	-- turns once
+	-- a soft band under the mouse; the bottle grows and turns once
 	Motion.row(holder, nil, {
 		icon = icon,
 		onEnter = function()
-			if icon.Visible then
-				ShopModels.twirl(icon)
-			elseif chest.Visible then
-				Motion.bounce(chest, 1.12)
-			end
+			ShopModels.twirl(icon)
 		end,
 	})
 	card = {
 		holder = holder,
 		glow = glow,
 		icon = icon,
-		chest = chest,
 		name = name,
 		does = does,
 		count = count,
@@ -159,30 +144,11 @@ local function fillRow(card: Kit.Card, key: string)
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	local kind, id = string.match(key, "^(%a+):(.+)$")
-	if kind == "pack" and id then
-		local pack = Config.PACK_BY_ID[id]
-		local tone = Color3.fromHex(pack.color)
-		card.icon.Visible = false
-		card.chest.Visible = true
-		Forge.recolorIcon(card.chest, tone)
-		card.glow.BackgroundColor3 = tone
-		card.name.Text = pack.name
-		card.name.TextColor3 = tone
-		card.does.Text = "Opens to one random potion."
-		card.count.Text = `×{profile.packs[id] or 0}`
-		card.button.Text = "Open"
-		Kit.restyle(card.button, nil, "yolk")
-		card.setEnabled(true)
-		return
-	end
-	local potion = id and Config.POTION_BY_ID[id]
+	local potion = Config.POTION_BY_ID[key]
 	if not potion then
 		return
 	end
 	local tone = Kit.tierColor(potion.tier)
-	card.icon.Visible = true
-	card.chest.Visible = false
 	Kit.potionKind(card.icon, potion.kind)
 	card.glow.BackgroundColor3 = Kit.kindColor(potion.kind)
 	card.name.Text = Kit.shortName(potion)
@@ -202,12 +168,11 @@ local function fillRow(card: Kit.Card, key: string)
 		end
 	end
 	card.does.Text = text
-	card.button.Text = "Use"
 	Kit.restyle(card.button, nil, if usable then "yolk" else "beige")
 	card.setEnabled(usable)
 end
 
--- The keys of what you hold: potions, strongest first, then packs.
+-- The potions you hold (their ids), strongest first.
 local function heldKeys(profile: Profile): { string }
 	local potions: { PotionDef } = {}
 	for id, n in profile.potions do
@@ -224,12 +189,7 @@ local function heldKeys(profile: Profile): { string }
 	end)
 	local keys: { string } = {}
 	for _, potion in potions do
-		table.insert(keys, `potion:{potion.id}`)
-	end
-	for _, pack in Config.PACKS do
-		if (profile.packs[pack.id] or 0) > 0 then
-			table.insert(keys, `pack:{pack.id}`)
-		end
+		table.insert(keys, potion.id)
 	end
 	return keys
 end
@@ -278,66 +238,11 @@ local function buildHeld(sheet: Frame)
 end
 
 ---------------------------------------------------------------------------
--- A pack opening
----------------------------------------------------------------------------
-local revealToken = 0
-
-local function buildReveal(sheet: Frame)
-	local R = rect(560, 330, 1112, 620)
-	local holder, body = Kit.raised(sheet, SHEET, R, 30, "Reveal")
-	body.BackgroundTransparency = 0 -- a card over the list: solid
-	holder.ZIndex = 40 -- over everything else on the page
-	refs.reveal = holder
-	refs.revealScale = UI.new("UIScale", { Parent = holder })
-	refs.revealGlow = Kit.glow(body, R, rect(736, 340, 936, 540), CREAM, 0.5, 42)
-	refs.revealIcon = Kit.potionIcon(body, R, rect(776, 370, 896, 490))
-	refs.revealTier = Kit.word(body, R, R.x0 + 20, R.y0 + 170, R.x1 - 20, R.y0 + 206, {
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 44,
-	}, 1.6)
-	refs.revealName = Kit.word(body, R, R.x0 + 20, R.y0 + 208, R.x1 - 20, R.y0 + 256, {
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 44,
-	}, 2)
-	holder.Visible = false
-	Kit.hit(body, function()
-		holder.Visible = false
-	end).ZIndex = 60
-end
-
-local function reveal(potionId: string)
-	local potion = Config.POTION_BY_ID[potionId]
-	if not potion then
-		return
-	end
-	revealToken += 1
-	local mine = revealToken
-	refs.revealGlow.BackgroundColor3 = Kit.kindColor(potion.kind)
-	Kit.potionKind(refs.revealIcon, potion.kind)
-	refs.revealTier.Text = Config.POTION_TIERS[potion.tier].id
-	refs.revealTier.TextColor3 = Kit.tierColor(potion.tier)
-	refs.revealName.Text = Kit.shortName(potion)
-	refs.revealName.TextColor3 = CREAM
-	refs.reveal.Visible = true
-	refs.revealScale.Scale = 0.6
-	TweenService:Create(refs.revealScale, UI.Tweens.pop, { Scale = 1 }):Play()
-	Sounds.play(if potion.tier >= 5 then "reward" else "coin", 1)
-	task.delay(2.6, function()
-		if revealToken == mine then
-			refs.reveal.Visible = false
-		end
-	end)
-end
-
----------------------------------------------------------------------------
 -- Building and refreshing
 ---------------------------------------------------------------------------
 function PotionsPage.build(root: Frame)
 	local sheet = Kit.sheet(root, SHEET)
 	buildHeld(sheet)
-	buildReveal(sheet)
 	Kit.moveTo(sheet, PLACE)
 end
 
@@ -352,13 +257,6 @@ end
 -- The page opens: the list from the top.
 function PotionsPage.opened()
 	held.scroll.CanvasPosition = Vector2.zero
-end
-
--- A pack was opened: show what came out.
-function PotionsPage.packOpened(potionId: string)
-	if refs.reveal then
-		reveal(potionId)
-	end
 end
 
 -- Every frame while the page shows: a working potion's time left ticks

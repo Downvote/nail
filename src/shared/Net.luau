@@ -13,9 +13,8 @@ export type EventName =
 	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
 	| "BuyPotion" -- (slot: number) buy one of a market offer (Logic/Market)
 	| "DrinkPotion" -- (potionId: string) drink a potion held (Logic/Potions)
-	| "OpenPack" -- (packId: string) open a potion pack held
 	| "UseRetry" -- () spend a retry credit on the nail lost last
-	| "BuyRobux" -- (kind: "pass" | "pack" | "starter" | "retry", id: string) prompt a Robux purchase (Systems/Store)
+	| "BuyRobux" -- (kind: "pass" | "starter" | "retry", id: string) prompt a Robux purchase (Systems/Store)
 	| "CheckGroup" -- () look again whether the player joined the group (AUTO)
 	| "SpinWheel" -- () spin the Daily Wheel (Systems/Wheel)
 	-- server -> client
@@ -23,7 +22,6 @@ export type EventName =
 	| "RunUpdate" -- (RunUpdate)
 	| "Notice" -- (message: string)
 	| "RetryOffer" -- (materialId: string, until: number) a nail was lost; it can be retried until server time `until`
-	| "PackOpened" -- (packId: string, potionId: string) what a pack gave
 	| "WheelSpun" -- (segment: number, potionId: string, count: number) where the Daily Wheel stopped; segment 0: no spin (none left)
 
 local NAMES: { EventName } = {
@@ -33,7 +31,6 @@ local NAMES: { EventName } = {
 	"Travel",
 	"BuyPotion",
 	"DrinkPotion",
-	"OpenPack",
 	"UseRetry",
 	"BuyRobux",
 	"CheckGroup",
@@ -42,7 +39,6 @@ local NAMES: { EventName } = {
 	"RunUpdate",
 	"Notice",
 	"RetryOffer",
-	"PackOpened",
 	"WheelSpun",
 }
 

@@ -6064,6 +6064,49 @@ out, so the flavour is in motion, light and sound only.
   offline renders of Potions, Market and the wheel), the v15 refund on a
   real saved profile, and the re-uploaded bottles.
 
+### Potion packs removed
+
+> "Remove potion packs and the ability to buy them"
+
+- **Nothing sells potion packs now.** The pack catalogue
+  (`Config.PACKS`, `Config.PACK_PRODUCTS` and their lookups), the server's
+  pack opening (`Shop.openPack`, the `OpenPack` and `PackOpened`
+  remotes), the Robux kind `"pack"` in `Store`, the `/pack` Studio
+  command, `Potions.fromPack` / `Potions.packOdds`, and each kind's pack
+  weight are gone. `Potions.weight` and `Potions.pick` lost their
+  "market or pack" argument: the market is the only place potions are
+  drawn.
+- **Robux Shop:** the "See Packs" view (the five pack offers and the odds
+  table) is gone. *call*: the right half of the bottom bar, where "Potion
+  Packs · See Packs" was, now says what a retry is for: "Lost a rare
+  nail?" and "Buy it back within 20 s of losing it, from R$ 9" (the window
+  and the cheapest price are read from Config), with the nail icon, at
+  the same size as the credits line on the left.
+- *call*: the bundles' contents now take the plural for more than one
+  ("2 Rare Haste Potions", not "2 Rare Haste Potion").
+- **Potions page:** unopened packs no longer show in the list (no chest
+  rows, no Open button, no reveal card); the list holds potions only.
+- **Starter bundles:** *call*: each pack in them became a Power potion one
+  tier above the tier that pack gave most often. Starter Pack: three
+  Uncommon Power where its three Basic packs were. Forger's Bundle: three
+  Rare Power where its three Greater packs were. Coins and the other
+  potions are unchanged. The bundle models (crate and chest) stay; they
+  never showed the packs.
+- **Profile v16** turns packs a player still holds into the same Power
+  potions (Basic → Uncommon, Greater → Rare, Mythic → Legendary) and
+  drops the field. Every product id is still 0, so no one has bought a
+  pack in a live game; this only matters for Studio test profiles and
+  `/pack` grants.
+- *call*: the PolicyService check for paid random items is gone from both
+  the server and the Robux Shop. Nothing sold for Robux is random now, so
+  the Starter Pack and Forger's Bundle sell everywhere instead of showing
+  "Unavailable" where paid random items are restricted.
+- Specs: no pack in Config or `Potions`, the bundles' new Power potions,
+  and the market's Luck share now tested without the pack case.
+- Not tested in Studio: the Robux Shop without the packs view (checked in
+  an offline render), the v16 migration on a real saved profile, and
+  buying a bundle.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

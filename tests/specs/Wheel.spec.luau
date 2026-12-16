@@ -47,7 +47,7 @@ return function(T)
 			expect(only).toBeLessThan(0.5)
 		end)
 
-		it("keeps the wheel's own potions out of the market and packs", function()
+		it("keeps the wheel's own potions out of the market", function()
 			for tier = 1, #Config.POTION_TIERS do
 				for _, potion in Potions.ofTier(tier) do
 					expect(Potions.wheelOnly(potion)).toBe(false)
