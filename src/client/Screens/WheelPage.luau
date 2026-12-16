@@ -9,6 +9,17 @@
 -- slows to a stop under the pointer, ticking past every slice; a card
 -- shows what it gave.
 --
+-- The wheel is a model (request: "Make the spin wheel look better with
+-- actual texture and a model"): Shared.WheelAsset, tools/wheel/wheel.py,
+-- loaded by Server.Systems.WheelMeshes, shown in a ViewportFrame whose
+-- camera looks straight at it, so its face stays a true circle under the
+-- labels: painted slices of lacquered wood in each prize's tier colour,
+-- brass dividers, pegs and hub, a ring of bulbs, a red pointer and a stand.
+-- Spinning turns the face; the pointer kicks as each peg passes; the bulbs
+-- (drawn over the model) glow softly, chase round while it spins and blink
+-- when it stops, and the winning slice glows under the pointer.
+--
+-- Until the model is in (or if it never comes) the wheel is drawn flat.
 -- The slices are drawn without any image: each is a round frame whose
 -- UIGradient hides all but half of it (a half-disc that can face any way
 -- without turning the frame), painted in turn so each slice's half-disc
@@ -28,6 +39,7 @@ local Types = require(Shared.Types)
 local Potions = require(Shared.Logic.Potions)
 local Format = require(Shared.Logic.Format)
 local Wheel = require(Shared.Logic.Wheel)
+local WheelAsset = require(Shared.WheelAsset)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -53,8 +65,9 @@ local SHEET = rect(38, 30, 1635, 898)
 -- sits in the middle of the screen
 local PLACE = rect(38, -50, 1635, 818)
 
--- the wheel: its middle and radius (reference px on the sheet)
-local CX, CY, R = 478, 512, 296
+-- the wheel: its middle and its face's radius (reference px on the sheet;
+-- a little smaller than the flat wheel was, so the model's stand fits)
+local CX, CY, R = 478, 512, 270
 local RIM = 22 -- the wooden rim round the slices
 local WR = rect(CX - R - 60, CY - R - 60, CX + R + 60, CY + R + 60) -- the wheel's box
 local WSIZE = WR.x1 - WR.x0
@@ -86,7 +99,11 @@ type Slice = {
 	count: TextLabel,
 	peg: Frame,
 }
-type Half = { discs: { Frame }, gradients: { UIGradient } }
+type Half = { clip: Frame, discs: { Frame }, gradients: { UIGradient } }
+-- the model, once it's in: the face that turns and the pointer that kicks,
+-- each with where it was exported
+type Model = { face: BasePart, faceHome: CFrame, pointer: BasePart, pointerHome: CFrame }
+type Bulb = { lamp: Frame, glow: Frame, level: number }
 
 local profileNow: Profile? = nil
 local pageRoot: Frame? = nil
@@ -100,6 +117,10 @@ local READY_TURN = 40
 local slices: { Slice } = {}
 local halves: { Half } = {}
 local dividers: { Frame } = {}
+local model: Model? = nil
+local flat: { GuiObject } = {} -- the flat wheel's pieces the model stands in for
+local bulbs: { Bulb } = {}
+local stoppedAt = -math.huge -- when the wheel last stopped on a prize
 local baseColors: { Color3 } = {}
 local draws = Random.new()
 
@@ -166,7 +187,7 @@ local function buildHalf(wheel: Frame, right: boolean): Half
 			Parent = wheel,
 		})
 	) :: Frame
-	local half: Half = { discs = {}, gradients = {} }
+	local half: Half = { clip = clip, discs = {}, gradients = {} }
 	for k = 1, DISCS do
 		local d = disc(clip, box, R, {
 			Name = `Slice{k}`,
@@ -207,12 +228,16 @@ local function buildWheel(sheet: Frame)
 		ZIndex = 3,
 	})
 	Forge.stroke(rim, Kit.RULE, 4).Name = "Edge"
+	table.insert(flat, rim)
 	for i = 1, N do
 		local potion = potionOf(i)
 		local wood = if i % 2 == 1 then WOOD_A else WOOD_B
 		baseColors[i] = wood:Lerp(Kit.tierColor(potion.tier), TIER_LEAN)
 	end
 	halves = { buildHalf(wheel, true), buildHalf(wheel, false) }
+	for _, half in halves do
+		table.insert(flat, half.clip)
+	end
 	-- thin gold lines between the slices: diameters through the middle
 	for k = 1, N // 2 do
 		local line = Kit.box(wheel, WR, CX - R, CY - 1.5, CX + R, CY + 1.5, {
@@ -222,6 +247,7 @@ local function buildWheel(sheet: Frame)
 			ZIndex = 20,
 		})
 		table.insert(dividers, line)
+		table.insert(flat, line)
 	end
 	-- each prize: its flask (with a soft glow) toward the rim, its chance
 	-- nearer the middle, and how many when more than one; a gold peg on
@@ -258,6 +284,7 @@ local function buildWheel(sheet: Frame)
 			ZIndex = 25,
 		})
 		UI.corner(1).Parent = peg
+		table.insert(flat, peg)
 		slices[i] = { icon = icon, glow = glow, pct = pct, count = count, peg = peg }
 	end
 	-- the hub, and the pointer over the top of the rim
@@ -267,7 +294,10 @@ local function buildWheel(sheet: Frame)
 		ZIndex = 26,
 	})
 	Forge.stroke(hub, Kit.RULE, 4)
-	Kit.icon("star", wheel, WR, CX - 30, CY - 30, CX + 30, CY + 30).ZIndex = 27
+	local star = Kit.icon("star", wheel, WR, CX - 30, CY - 30, CX + 30, CY + 30)
+	star.ZIndex = 27
+	table.insert(flat, hub)
+	table.insert(flat, star)
 	-- the pointer: a gold square turned 45 degrees, its bottom corner the
 	-- tip reaching over the rim onto the slices, with a round cap
 	local tipY = CY - R + 28
@@ -283,20 +313,211 @@ local function buildWheel(sheet: Frame)
 		})
 	Forge.corner(pointer, 4)
 	Forge.stroke(pointer, Color3.fromHex("#6A3A10"), 3)
-	disc(wheel, WR, 13, {
+	local cap = disc(wheel, WR, 13, {
 		Name = "PointerCap",
 		BackgroundColor3 = Color3.fromHex("#6A3A10"),
 		ZIndex = 29,
-	}).Position =
-		UDim2.fromScale((CX - 13 - WR.x0) / WSIZE, (centreY - 13 - WR.y0) / WSIZE)
+	})
+	cap.Position = UDim2.fromScale((CX - 13 - WR.x0) / WSIZE, (centreY - 13 - WR.y0) / WSIZE)
+	table.insert(flat, pointer)
+	table.insert(flat, cap)
+	-- the winning slice's glow under the pointer (over the model, under
+	-- the flasks)
+	refs.winGlow = Kit.glow(
+		wheel,
+		WR,
+		rect(CX - 0.36 * R, CY - 1.0 * R, CX + 0.36 * R, CY - 0.25 * R),
+		FLASH,
+		0.85,
+		20
+	)
+	refs.winGlow.Name = "WinGlow"
+	refs.winGlow.BackgroundTransparency = 1
+	Motion.skip(refs.winGlow)
+end
+
+---------------------------------------------------------------------------
+-- The model
+---------------------------------------------------------------------------
+-- Studs on the face's plane -> reference px on the sheet.
+local STUD = R / WheelAsset.faceRadius
+-- Client.ShopModels' light: from the upper left, in front
+local AMBIENT = Color3.fromRGB(150, 140, 134)
+local LIGHT_COLOR = Color3.fromRGB(255, 243, 226)
+local LIGHT_DIRECTION = Vector3.new(0.55, -1, -0.7)
+-- the bulbs: lit, their glow, and how bright they sit while nothing happens,
+-- while it spins (every third lit, chasing round), and once it stops (blinking,
+-- then steady until the prize's flash ends)
+local BULB_LIT = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#FFFBE8")),
+	ColorSequenceKeypoint.new(0.5, Color3.fromHex("#FFE9A0")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#FFBF4A")),
+})
+local BULB_GLOW = Color3.fromHex("#FFD678")
+local BULB = { idle = 0.35, dim = 0.08, chase = 6, blink = 6, blinkFor = 1.2, after = 0.8 }
+local KICK = 16 -- degrees a passing peg pushes the pointer over
+
+-- Puts the model in the wheel's box and hides the flat wheel.
+local function showModel(folder: Instance)
+	local wheel = refs.wheel :: Frame
+	local view = WheelAsset.view
+	local box = rect(
+		CX - view.halfWidth * STUD,
+		CY - (view.y + view.half) * STUD,
+		CX + view.halfWidth * STUD,
+		CY - (view.y - view.half) * STUD
+	)
+	local viewport = UI.new(
+		"ViewportFrame",
+		Forge.box(WR, box.x0, box.y0, box.x1, box.y1, {
+			Name = "WheelModel",
+			BackgroundTransparency = 1,
+			Ambient = AMBIENT,
+			LightColor = LIGHT_COLOR,
+			LightDirection = LIGHT_DIRECTION,
+			ZIndex = 4,
+			Parent = wheel,
+		})
+	) :: ViewportFrame
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = view.fov
+	local distance = view.half / math.tan(math.rad(view.fov / 2))
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, view.y, distance), Vector3.new(0, view.y, 0))
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	local parts: { [string]: BasePart } = {}
+	for _, spec in WheelAsset.parts do
+		local source = folder:FindFirstChild(spec.name)
+		if not source or not source:IsA("BasePart") then
+			viewport:Destroy()
+			return
+		end
+		local part = source:Clone()
+		part.Parent = viewport
+		parts[spec.name] = part
+	end
+	model = {
+		face = parts.WheelFace,
+		faceHome = parts.WheelFace.CFrame,
+		pointer = parts.WheelPointer,
+		pointerHome = parts.WheelPointer.CFrame,
+	}
+	for _, piece in flat do
+		piece.Visible = false
+	end
+	-- the bulbs, lit from here over the model's glass
+	-- (the camera sees the plane z = 0 at STUD px a stud and the bulbs' glass
+	-- stands in front of it, so they show a little further out)
+	local lights = WheelAsset.bulbs
+	local grow = distance / (distance - lights.front)
+	local lampSize, glowSize = 0.11 * STUD * grow, 0.5 * STUD
+	for j = 1, lights.count do
+		local a = math.rad((j - 1) * 360 / lights.count)
+		local x = CX + lights.radius * math.sin(a) * grow * STUD
+		local y = CY - (view.y + (lights.radius * math.cos(a) - view.y) * grow) * STUD
+		local glow = Kit.glow(
+			wheel,
+			WR,
+			rect(x - glowSize, y - glowSize, x + glowSize, y + glowSize),
+			BULB_GLOW,
+			0.75,
+			5
+		)
+		Motion.skip(glow)
+		local lamp = disc(wheel, WR, lampSize, {
+			Name = `Bulb{j}`,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = 6,
+		})
+		lamp.Position =
+			UDim2.fromScale((x - lampSize - WR.x0) / WSIZE, (y - lampSize - WR.y0) / WSIZE)
+		UI.new("UIGradient", { Type = Enum.GradientType.Radial, Color = BULB_LIT, Parent = lamp })
+		Motion.skip(lamp)
+		bulbs[j] = { lamp = lamp, glow = glow, level = -1 }
+	end
+	dirty = true
+end
+
+-- Shows the model as soon as the server has it.
+local function watchModel()
+	local folder = ReplicatedStorage:FindFirstChild("WheelMeshes")
+	if folder then
+		showModel(folder)
+		return
+	end
+	local connection: RBXScriptConnection? = nil
+	connection = ReplicatedStorage.ChildAdded:Connect(function(child)
+		if child.Name == "WheelMeshes" and child:IsA("Folder") and not model then
+			if connection then
+				connection:Disconnect()
+			end
+			-- the server fills the folder before it parents it
+			showModel(child)
+		end
+	end)
+end
+
+-- How bright bulb j is now (0..1).
+local function bulbLevel(j: number, now: number): number
+	if phase ~= "idle" then
+		return if (j - 1 + math.floor(now * BULB.chase)) % 3 == 0 then 1 else BULB.dim
+	end
+	local since = now - stoppedAt
+	if since < BULB.blinkFor then
+		return if math.floor(since * BULB.blink * 2) % 2 == 0 then 1 else BULB.dim
+	end
+	if flash.index ~= 0 and now < flash.untilTime then
+		return BULB.after
+	end
+	return BULB.idle
+end
+
+-- The bulbs and the winning slice's glow, each frame the page shows.
+local function drawLights(now: number)
+	for j, bulb in bulbs do
+		local level = bulbLevel(j, now)
+		if level ~= bulb.level then
+			bulb.level = level
+			bulb.lamp.BackgroundTransparency = 1 - level
+			bulb.glow.BackgroundTransparency = 1 - 0.8 * level
+		end
+	end
+	local win = refs.winGlow :: Frame
+	if flash.index ~= 0 and now < flash.untilTime then
+		win.BackgroundColor3 = Kit.tierColor(potionOf(flash.index).tier):Lerp(FLASH, 0.35)
+		win.BackgroundTransparency = 1 - 0.8 * (0.55 + 0.45 * math.sin(now * 7))
+	elseif win.BackgroundTransparency ~= 1 then
+		win.BackgroundTransparency = 1
+	end
 end
 
 -- Draws the wheel turned by `rotation`.
 local function drawWheel()
 	local now = os.clock()
-	-- each half of the wheel: from the slice under its first edge, each
-	-- slice after it in turn until the half's far edge
-	for h, half in halves do
+	local shown = model
+	if shown then
+		-- the face turns about the hub (on the origin, facing +Z: clockwise
+		-- seen from the front is about -Z); the pointer kicks as each peg
+		-- passes under it and falls back before the next
+		shown.face.CFrame = CFrame.Angles(0, 0, -math.rad(rotation)) * shown.faceHome
+		local kick = 0
+		if phase ~= "idle" then
+			-- a peg comes up under the tip from the left and pushes it over
+			-- for the last quarter before it slips past; it snaps back at once
+			local past = (rotation % WIDTH) / WIDTH
+			kick = KICK
+				* (if past > 0.75 then (past - 0.75) / 0.25 else math.max(0, 1 - past / 0.1))
+		end
+		local pivot = WheelAsset.pivot
+		shown.pointer.CFrame = CFrame.new(pivot)
+			* CFrame.Angles(0, 0, math.rad(kick))
+			* CFrame.new(-pivot)
+			* shown.pointerHome
+	end
+	-- each half of the flat wheel: from the slice under its first edge,
+	-- each slice after it in turn until the half's far edge
+	local drawn: { Half } = if shown then {} else halves
+	for h, half in drawn do
 		local edge = if h == 1 then 0 else 180
 		-- the slice covering the half's first edge, and where it starts
 		local first = Wheel.under(rotation - edge)
@@ -617,6 +838,7 @@ function WheelPage.build(root: Frame)
 	buildPrizes(sheet)
 	buildReveal(sheet)
 	Kit.moveTo(sheet, PLACE)
+	watchModel()
 	drawWheel()
 end
 
@@ -651,6 +873,7 @@ local function landed()
 	phase = "idle"
 	rotation = landing.to % 360
 	flash = { index = landing.index, untilTime = os.clock() + 3 }
+	stoppedAt = os.clock()
 	dirty = true
 	local potion = Config.POTION_BY_ID[landing.potion]
 	if potion then
@@ -726,6 +949,9 @@ function WheelPage.frame(root: Frame)
 	if dirty then
 		dirty = false
 		drawWheel()
+	end
+	if model then
+		drawLights(now)
 	end
 	local second = math.floor(Workspace:GetServerTimeNow())
 	if second ~= shownSecond then

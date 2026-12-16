@@ -1,0 +1,140 @@
+{
+ "Nail Daily Wheel": {
+  "assetId": "107109721566032",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "wheel.fbx",
+  "sha256": "068076a542284f57c4b12a743d43e3aa053a990fd543c9ff6ae44353b8a43121",
+  "summary": {
+   "bulbs": {
+    "count": 24,
+    "front": 0.42000000000000004,
+    "radius": 3.66
+   },
+   "faceRadius": 3.0,
+   "parts": [
+    {
+     "max": [
+      3.22,
+      3.22,
+      0.365
+     ],
+     "min": [
+      -3.22,
+      -3.22,
+      -0.3
+     ],
+     "name": "WheelFace",
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "triangles": 3624
+    },
+    {
+     "max": [
+      3.95,
+      3.95,
+      0.28
+     ],
+     "min": [
+      -3.95,
+      -3.95,
+      -0.5
+     ],
+     "name": "WheelRing",
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "triangles": 3456
+    },
+    {
+     "max": [
+      3.765,
+      3.765,
+      0.425
+     ],
+     "min": [
+      -3.765,
+      -3.765,
+      0.28
+     ],
+     "name": "WheelBulbs",
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "triangles": 3072
+    },
+    {
+     "max": [
+      3.35,
+      0.4856,
+      0.85
+     ],
+     "min": [
+      -3.35,
+      -5.17,
+      -1.75
+     ],
+     "name": "WheelStand",
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "triangles": 300
+    },
+    {
+     "max": [
+      0.4,
+      4.26,
+      0.63
+     ],
+     "min": [
+      -0.4,
+      2.78,
+      -0.28
+     ],
+     "name": "WheelPointer",
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "triangles": 156
+    }
+   ],
+   "pegRadius": 3.09,
+   "pivot": [
+    0.0,
+    4.06,
+    0.46
+   ],
+   "tip": [
+    0.0,
+    2.78,
+    0.46
+   ],
+   "view": {
+    "fov": 20.0,
+    "half": 4.85,
+    "halfWidth": 4.1,
+    "y": -0.45
+   }
+  }
+ },
+ "Nail Daily Wheel Atlas": {
+  "assetId": "118502732772040",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "wheel_atlas.png",
+  "sha256": "6e9a5d4d5fd553c1096276fd3fc3030e944847c9a4969ba962b3da487eaf8735"
+ }
+}

@@ -47,5 +47,6 @@ tools/hammers/meshy_img/
 tools/plaza/meshy/
 tools/plaza/out/
 tools/shop/out/
+tools/wheel/out/
 # Refined slab tops cut from the slab sheet (tools/slabs/sheet_cut.py rebuilds them)
 tools/slabs/sheet_cache/

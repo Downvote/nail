@@ -5488,13 +5488,83 @@ Request: "Remove active effects from the potions tab".
   | Market | 38 |
   | Wheel | 33 |
 
-- *call*: Materials doesn't move, since its Sort pill still sits on the
-  top row. Hammer doesn't move either, since its right column, with the
-  hammer's name, starts at the top.
+- *call*: Materials doesn't move, since its Sort pill still sat on the
+  top row then (it has since gone). Hammer doesn't move either, since its
+  right column, with the hammer's name, starts at the top.
 - *call*: the picker keeps its search box and close button where they
   were. Nothing on it names the slot any more. It opens from the slot you
   tapped, and the picked material's detail shows what it gives in that
   slot.
+
+### The daily wheel as a textured 3D model; no Sort pill on Materials
+
+> "Make the spin wheel look better with actual texture and a model. Remove
+> the sort by button in materials"
+
+**Sort pill.** It's gone from Materials, along with its three orders
+(Rarest first, Most owned, Name A–Z). The grid is always rarest first.
+
+**The wheel model.** It is built in `tools/wheel/` like the potion
+bottles: a Python mesh with atlas UVs, exported as FBX, uploaded through
+Open Cloud, loaded by a server System and shown in a ViewportFrame.
+
+| File | What it does |
+|---|---|
+| `wheel_atlas.py` → `wheel_atlas.png` | Paints the 1024² atlas: the face, wood bands for the rim, brass, old brass, red lacquer, iron, frosted bulb glass, the star hub cap and end grain |
+| `wheel.py` | Builds the five parts and writes `out/wheel.fbx` and `out/wheel.json`; `--preview DIR` renders it in the game's framing |
+| `preview.py` | Renders `wheel_front.png` and `wheel_turned.png` headless |
+| `upload.py` | Uploads the atlas and the model, then writes `src/shared/WheelAsset.luau` |
+
+The five parts:
+
+| Part | Triangles | What it is |
+|---|---|---|
+| WheelFace | 3624 | The painted face, wooden rim, brass dividers, 12 pegs and the hub dome. Only this part turns |
+| WheelRing | 3456 | Brass lip, wooden front, dark edge and 24 brass bulb sockets |
+| WheelBulbs | 3072 | The bulbs' frosted glass |
+| WheelStand | 300 | A-frame legs, brace, axle and collar, plinth with brass corners |
+| WheelPointer | 156 | Brass mount, red teardrop pointer and rivet |
+
+- The face's slices take each prize's rarity colour from `Config`. Each
+  slice has its own cut of wood grain, darkens toward the dividers and
+  under the rim, and gets lighter toward the middle. There is a fine gold
+  line near the edge.
+- *call*: the tints are baked into the atlas. If `WHEEL.segments` or the
+  rarity colours change, run `wheel_atlas.py`, `wheel.py` and `upload.py`
+  again.
+- Uploaded: model 107109721566032 (Approved), atlas 118502732772040.
+- `Server/Systems/WheelMeshes` loads the model and undoes the importer's
+  turn and scale with `ImportFit`. It puts the parts in
+  `ReplicatedStorage.WheelMeshes`. If the load fails, it sets the
+  attribute `WheelMeshesError` and the page keeps its flat wheel.
+- `WheelPage` shows the model as soon as the folder arrives. Until then,
+  and if it never arrives, the old flat wheel shows.
+- The camera looks straight at the face, so the face stays a true circle
+  at the page's scale. The prize icons, chances and counts stay UI and sit
+  on the turning slices as before.
+- The face turns about the hub.
+- Each passing peg pushes the pointer over by up to 16°, and the pointer
+  snaps back once the peg slips past.
+- *call*: the bulbs are lit from the UI over the model's glass, with a
+  soft disc and a round glow on each:
+  - while the wheel spins, every third bulb is lit and the light chases
+    round;
+  - when it stops, they blink for 1.2 s;
+  - they stay bright while the prize's flash lasts;
+  - otherwise they sit at a low glow.
+  These are round lights only, with no streaks.
+- *call*: a soft pulsing glow under the pointer, in the prize's rarity
+  colour, replaces the slice's colour flash while the model shows.
+- *call*: the wheel's radius drops from 296 to 270 reference px, so the
+  stand fits on the page.
+
+**Not tried in Studio:**
+- how the model looks in a real ViewportFrame;
+- the importer fit;
+- the atlas passing moderation (it was still Reviewing when uploaded).
+
+The page render with the model is a composite: the offline renderer can't
+load meshes.
 
 ## Not done / limits
 
