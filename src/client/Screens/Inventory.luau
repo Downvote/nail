@@ -45,12 +45,12 @@ function Inventory.refresh()
 end
 
 -- One of the pages opens (it isn't visible yet, so this rebuilds directly).
-function Inventory.opened(page: Page)
+function Inventory.opened(page: Page, found: { [string]: boolean }?)
 	current = page
 	if page == "hammer" then
 		HammerPage.opened()
 	else
-		MaterialsPage.opened()
+		MaterialsPage.opened(found)
 	end
 	rebuild()
 end

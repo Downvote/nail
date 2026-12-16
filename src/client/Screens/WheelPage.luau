@@ -45,6 +45,7 @@ local Types = require(Shared.Types)
 local Potions = require(Shared.Logic.Potions)
 local Format = require(Shared.Logic.Format)
 local Wheel = require(Shared.Logic.Wheel)
+local Float = require(Shared.Logic.Flourish)
 local WheelAsset = require(Shared.WheelAsset)
 
 local Client = script.Parent.Parent
@@ -55,6 +56,7 @@ local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local ShopModels = require(Client.ShopModels)
 local Actions = require(Client.Actions)
+local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
@@ -352,16 +354,17 @@ local STUD = R / WheelAsset.faceRadius
 local AMBIENT = Color3.fromRGB(150, 140, 134)
 local LIGHT_COLOR = Color3.fromRGB(255, 243, 226)
 local LIGHT_DIRECTION = Vector3.new(0.55, -1, -0.7)
--- the bulbs: lit, their glow, and how bright they sit while nothing happens,
--- while it spins (every third lit, chasing round), and once it stops (blinking,
--- then steady until the prize's flash ends)
+-- the bulbs: lit, their glow, and how bright they sit while it spins (every
+-- third lit, chasing round) and once it stops (blinking, then steady until
+-- the prize's flash ends); while nothing happens a slow wave of light runs
+-- round them (Shared.Logic.Flourish.twinkle)
 local BULB_LIT = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("#FFFBE8")),
 	ColorSequenceKeypoint.new(0.5, Color3.fromHex("#FFE9A0")),
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#FFBF4A")),
 })
 local BULB_GLOW = Color3.fromHex("#FFD678")
-local BULB = { idle = 0.35, dim = 0.08, chase = 6, blink = 6, blinkFor = 1.2, after = 0.8 }
+local BULB = { dim = 0.08, chase = 6, blink = 6, blinkFor = 1.2, after = 0.8 }
 local KICK = 16 -- degrees a passing peg pushes the pointer over
 
 -- Puts the model in the wheel's box and hides the flat wheel. The
@@ -480,7 +483,8 @@ local function bulbLevel(j: number, now: number): number
 	if flash.index ~= 0 and now < flash.untilTime then
 		return BULB.after
 	end
-	return BULB.idle
+	-- waiting: a slow wave of light runs round the rim
+	return Float.twinkle(j, #bulbs, now)
 end
 
 -- The bulbs and the winning slice's glow, each frame the page shows.
@@ -830,7 +834,10 @@ local function reveal(potion: PotionDef, count: number)
 	refs.reveal.Visible = true
 	refs.revealScale.Scale = if rare then 0.4 else 0.6
 	TweenService:Create(refs.revealScale, UI.Tweens.pop, { Scale = 1 }):Play()
-	Sounds.play(if potion.tier >= 5 or rare then "reward" else "coin", 1)
+	Sounds.play("chime")
+	if potion.tier >= 5 or rare then
+		Sounds.play("reward", 1, 0.8)
+	end
 	task.delay(if rare then 6 else 3.2, function()
 		if revealToken == mine then
 			refs.reveal.Visible = false
@@ -889,6 +896,10 @@ local function landed()
 	local potion = Config.POTION_BY_ID[landing.potion]
 	if potion then
 		if pageRoot and pageRoot.Visible then
+			-- sparks fly off the pointer as it settles on the prize
+			local wheel = refs.wheel :: Frame
+			local tip = Flourish.point(wheel, 0.5, (CY - R + 28 - WR.y0) / WSIZE)
+			Flourish.burst(tip, { count = 26, scale = 0.8, color = Kit.tierColor(potion.tier) })
 			reveal(potion, landing.count)
 		else
 			State.Notice:Fire(`Daily Wheel: {Kit.shortName(potion)} ×{landing.count}`)
@@ -905,7 +916,7 @@ local function tick()
 		local now = os.clock()
 		if now - lastTick > 0.05 then
 			lastTick = now
-			Sounds.play("click", 1 + 0.15 * draws:NextNumber(), 0.5)
+			Sounds.play("tick", 1 + 0.12 * draws:NextNumber())
 		end
 	end
 end

@@ -29,6 +29,7 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
 local Market = require(Shared.Logic.Market)
 local Potions = require(Shared.Logic.Potions)
+local Float = require(Shared.Logic.Flourish)
 local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
@@ -38,6 +39,7 @@ local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local Actions = require(Client.Actions)
 local ShopModels = require(Client.ShopModels)
+local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
@@ -243,6 +245,7 @@ local function buildOffers(parent: Frame)
 		)
 		card.icon = Kit.potionIcon(body, R, box)
 		standOnFoot(card.icon)
+		card.home = card.icon.Position
 		card.name = Kit.word(body, R, R.x0 + 8, R.y0 + 302, R.x1 - 8, R.y0 + 348, {
 			Name = "Name",
 			Text = "",
@@ -304,6 +307,64 @@ local function buildOffers(parent: Frame)
 	end
 end
 
+-- Moments on the shelves (request: "Polish everything even further, with
+-- more flavour to it"): a bought bottle rings and jumps; new stock drops
+-- onto the shelves one bottle after another. No coins fly to it (request:
+-- "No need for the coins going to the tab animation").
+local seenLeft: { [number]: { rotation: number, left: number } } = {}
+local drops: { [number]: { at: number, landed: boolean } } = {}
+local DROP_GAP = 0.11 -- seconds between one bottle's drop and the next's
+
+-- One of slot's bottles was bought: it jumps, sparks in its colour and its
+-- count springs.
+local function boughtOne(slot: number, color: Color3)
+	local card = offerCards[slot]
+	if not card then
+		return
+	end
+	Sounds.play("jingle")
+	Motion.bounce(card.icon, 1.16)
+	Motion.bounce(card.left, 1.3)
+	Flourish.burst(
+		Flourish.point(card.icon, 0.5, 0.55),
+		{ count = 14, scale = 0.55, color = color }
+	)
+end
+
+-- New stock: each bottle drops onto its shelf in turn.
+local function restock()
+	local clock = Motion.clock()
+	for slot in offerCards do
+		drops[slot] = { at = clock + (slot - 1) * DROP_GAP, landed = false }
+	end
+end
+
+-- The bottles dropping in, every frame until they settle.
+local function dropBottles()
+	local clock = Motion.clock()
+	for slot, drop in drops do
+		local card = offerCards[slot]
+		local since = clock - drop.at
+		if card then
+			local up, _, done = Float.drop(math.max(since, 0))
+			local height = card.icon.Size.Y
+			card.icon.Position = card.home - UDim2.new(0, 0, height.Scale * up, height.Offset * up)
+			if not drop.landed and since >= Float.DROP.time then
+				drop.landed = true
+				Sounds.play("clink", 0.95 + 0.06 * slot)
+				local foot = Flourish.point(card.icon, 0.5, BOTTLE_FOOT)
+				Flourish.dust(foot, card.icon.AbsoluteSize.X * 0.8)
+			end
+			if done then
+				card.icon.Position = card.home
+				drops[slot] = nil
+			end
+		else
+			drops[slot] = nil
+		end
+	end
+end
+
 local function fillOffers(profile: Profile, now: number)
 	local rotation = Market.rotation(now)
 	for slot, offer in Market.offers(rotation) do
@@ -317,6 +378,12 @@ local function fillOffers(profile: Profile, now: number)
 			card.name.TextColor3 = Kit.tierColor(potion.tier)
 			card.does.Text = Potions.describe(potion, profile.passes)
 			local left = Market.left(profile, rotation, offer)
+			-- fewer left than a moment ago, the same stock: you bought one
+			local seen = seenLeft[slot]
+			if seen and seen.rotation == rotation and left < seen.left then
+				boughtOne(slot, Kit.kindColor(potion.kind))
+			end
+			seenLeft[slot] = { rotation = rotation, left = left }
 			card.left.Text = if left > 0 then `{left} left` else "Sold out"
 			card.left.TextColor3 = if left > 0 then PEACH else MUTED
 			local afford = profile.coins >= offer.price
@@ -858,7 +925,11 @@ function MarketPage.frame(root: Frame)
 	local clock = Potions.clock(Market.endsAt(rotation) - now)
 	if rotation ~= shownRotation then
 		MarketPage.refresh(profileNow)
+		if view == "potions" then
+			restock()
+		end
 	end
+	dropBottles()
 	if clock ~= shownClock then
 		shownClock = clock
 		refs.clock.Text = `New stock in <font color="{Kit.hex(GOLD)}">{clock}</font>`

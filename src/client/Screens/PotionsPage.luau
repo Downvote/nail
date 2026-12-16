@@ -28,6 +28,7 @@ local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local ShopModels = require(Client.ShopModels)
 local Actions = require(Client.Actions)
+local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
@@ -112,6 +113,13 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 			end
 			local kind, id = string.match(key, "^(%a+):(.+)$")
 			if kind == "potion" and id then
+				Sounds.play("clink")
+				-- it bubbles up in its colour as it is drunk
+				local potion = Config.POTION_BY_ID[id]
+				if potion then
+					Motion.bounce(icon, 1.14)
+					Flourish.bubbles(Flourish.point(icon, 0.5, 0.3), Kit.kindColor(potion.kind))
+				end
 				Actions.drinkPotion(id)
 			elseif kind == "pack" and id then
 				Actions.openPack(id)

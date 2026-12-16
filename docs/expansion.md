@@ -5911,6 +5911,81 @@ on a small wooden wall shelf with iron brackets).
 - Not tested in Studio: the foot anchor with the hover and bounce, and
   the shelves at phone sizes. Checked in offline renders at 1920 x 1080.
 
+### Polish: the mockups' moments, sounds and a living backdrop
+
+Request: "Polish everything even further, with more flavour to it". *call*:
+read as finishing the mockup touches still missing in the game (the sound
+tour, the backdrop, the hover, the hammer on the Hammer page, the four
+moments) and adding a few more in the same spirit. *call*: no new words
+anywhere: the earlier requests took titles, subtitles and descriptions
+out, so the flavour is in motion, light and sound only.
+
+- **Timing in one pure module** (`Shared.Logic.Flourish`, specs in
+  `Flourish.spec`): the embers' paths, the edge glow, the hammer's float,
+  spark bursts (fanning up, falling under gravity), a drop with a
+  bounce, a card turning over and the wheel's idle wave. The
+  client draws them (`Client.Flourish`) on a layer of its own over every
+  menu (DisplayOrder 14); each moment cleans itself away and all run on
+  one Heartbeat only while one is under way.
+- **Sounds** (`Client.Sounds`, the seven cues of the sound tour, uploaded
+  earlier in `Shared.SoundIds`): a wooden knock for every sidebar tab,
+  then the page's own note just after it (a stone tap for Materials, a
+  bottle clink for Potions, a coin jingle for the Market, an anvil ping
+  for Hammer, a tick for the Wheel); the Work tab knocks lower. Picking a
+  material taps stone, drinking clinks, Combine rings the anvil, the wheel
+  ticks past each slice (pitch a little different each time) and chimes
+  on its prize (with the old reward sound on top for rare prizes). Each
+  cue falls back to the old sound if its id is missing.
+- **A living backdrop** behind every menu (`Controllers/Menu`): a warm
+  glow from the left, bottom and right edges, as if the forge were just
+  off screen (left strongest, right faint), and 34 embers rising slowly
+  from the bottom, swaying, fading in and out. They fade in and out with
+  the menu's blur and dim.
+- **Hover**: a material card's cube now turns once as the card lifts
+  (Materials, the hammer picker and the Hammer page's slots).
+- **The hammer floats** on the Hammer page: it rises and sinks on a slow
+  three-second breath over a soft shadow on the floor that shrinks as it
+  rises, with a warm pool of light under it that swells a little. *call*:
+  no tilt: the preview's own slow turn already moves it, and turning the
+  3D view's frame is not reliable.
+- **Combine**: a warm flash and a burst of sparks off the hammer, a
+  short shake and the anvil ring; when the server answers with the new
+  hammer it drops into the preview from above, bounces once and settles,
+  puffing dust either side and a stone tap where it lands.
+- **Buy** (Market): when a bottle's count drops (a confirmed buy, not
+  the press), the jingle plays, the bottle jumps with a small burst of
+  sparks in its colour and its "N left" springs. *call*: driven by the
+  stock the server sends back, so a buy that fails shows nothing. The
+  coins that first flew from the wallet to the bottle are gone (request:
+  "No need for the coins going to the tab animation").
+- **Restock**: when new stock comes in while the Market shows, the four
+  bottles drop onto their shelves one after another, each with a clink
+  and a puff of dust.
+- **New finds** (Materials): parts found since the page last opened lie
+  face down (dark wood, a gold star) as the page opens, shake, then turn
+  over one after another in reading order (the back narrows to its edge,
+  then the face pops up), each popping with a ring of
+  its rarity's colour and a stone tap, and wear a gold NEW! tag until the
+  page opens again. *call*: at most 8 turn on one opening (the rest just
+  wear NEW); *call*: a small pill, not the reference's slanted ribbon,
+  so it stays inside the card; the back shakes sideways rather than
+  rotating, because turned frames show past the list's edge.
+- **Drinking** (Potions): the bottle springs and bubbles rise from it in
+  its colour over a soft glow.
+- **The wheel**: while it waits, a slow wave of light runs round its
+  bulbs (instead of all sitting at one level); when it lands, sparks in
+  the prize's tier colour fly off the pointer. The chase while spinning
+  and the blink on landing are as before.
+- Specs: 11 new (`Flourish.spec`: embers stay on screen and fade at both
+  ends, the edges' glow, the float's range, sparks rise then fall, the
+  drop settles, the card's back narrows away
+  before the pop, the idle wave stays between its levels). 4608 pass.
+- Not tested in Studio: every moment above, the sound levels and the
+  tab note's timing, the embers' cost on phones (34 images moved every
+  frame while a menu shows), the cube turn on hover, the hammer drop
+  waiting for the new hammer's paint. Checked in offline renders at 1920 x 1080, stopped part
+  way through each moment.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

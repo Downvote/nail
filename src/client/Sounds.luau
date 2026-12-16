@@ -12,8 +12,11 @@
 -- to audition or swap them.
 
 local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+
+local SoundIds = require(ReplicatedStorage.Shared.SoundIds)
 
 type Take = { id: number, name: string }
 type Cue = { volume: number, length: number?, takes: { Take } }
@@ -119,6 +122,37 @@ local CUES: { [string]: Cue } = {
 	},
 }
 
+-- The menus' own sounds, from the mockups' sound tour (synthesised by
+-- tools/sounds/synth.py, uploaded by tools/sounds/upload.py into
+-- Shared.SoundIds): a wooden knock as a tab opens, each page's own note
+-- after it (a stone tap, a bottle's clink, coins, an anvil's ping, the
+-- wheel's tick), the wheel ticking past its pegs and a chime as it stops.
+-- Until a sound's upload is in SoundIds its cue plays `instead`.
+local OWN: { { cue: string, file: string, volume: number, instead: string } } = {
+	{ cue = "knock", file = "tab_knock", volume = 0.45, instead = "click" },
+	{ cue = "stoneTap", file = "materials_stone_tap", volume = 0.4, instead = "click" },
+	{ cue = "clink", file = "potion_clink", volume = 0.42, instead = "click" },
+	{ cue = "jingle", file = "coin_jingle", volume = 0.42, instead = "coin" },
+	{ cue = "anvil", file = "anvil_ping", volume = 0.38, instead = "tink" },
+	{ cue = "tick", file = "wheel_tick", volume = 0.34, instead = "click" },
+	{ cue = "chime", file = "wheel_win_chime", volume = 0.48, instead = "reward" },
+}
+for _, own in OWN do
+	local id = tonumber(string.match(SoundIds[own.file] or "", "(%d+)$") or "")
+	CUES[own.cue] = if id
+		then { volume = own.volume, takes = { { id = id, name = own.file } } }
+		else CUES[own.instead]
+end
+
+-- The note each page sounds as its tab opens (after the knock).
+local PAGE_NOTE: { [string]: string } = {
+	materials = "stoneTap",
+	potions = "clink",
+	market = "jingle",
+	hammer = "anvil",
+	wheel = "tick",
+}
+
 local Sounds = {}
 
 local templates: { [number]: Sound } = {}
@@ -196,6 +230,22 @@ function Sounds.play(name: string, pitch: number?, volume: number?)
 			sound:Destroy()
 		end
 	end)
+end
+
+-- A tab opening: a wooden knock, then its page's own note a moment after
+-- (closing back to the bench just knocks, lower).
+function Sounds.tab(page: string)
+	if page == "work" then
+		Sounds.play("knock", 0.85)
+		return
+	end
+	Sounds.play("knock")
+	local note = PAGE_NOTE[page]
+	if note then
+		task.delay(0.035, function()
+			Sounds.play(note, 1, 0.9)
+		end)
+	end
 end
 
 -- The cue for a blow going into a block of this impact kind

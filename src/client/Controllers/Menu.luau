@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local TextureIds = require(Shared.TextureIds)
 local MenuBox = require(Shared.Logic.MenuBox)
+local Flourish = require(Shared.Logic.Flourish)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -72,6 +73,35 @@ local DIM = { left = 0.25, quarter = 0.45, right = 0.48 }
 -- corner in UiShade's own pixels.
 local BACKDROP =
 	{ color = Color3.fromHex("#0B0503"), strength = 0.65, pad = 48, feather = 96, native = 128 }
+-- A living backdrop (the mockups' M5; request: "Polish everything even
+-- further, with more flavour to it"): over the dark box and under the
+-- page, a warm glow breathes at the left, bottom and right edges, as if a
+-- forge burned just off screen, and embers drift up from the bottom
+-- (Logic.Flourish). Each edge reaches `reach` of the way across (or up)
+-- and shows at most `strength` at the edge itself.
+local WARM_EDGES = {
+	{
+		name = "Left",
+		rotation = 0,
+		reach = 0.26,
+		strength = 0.3,
+		color = Color3.fromHex("#FF7828"),
+	},
+	{
+		name = "Bottom",
+		rotation = -90,
+		reach = 0.32,
+		strength = 0.28,
+		color = Color3.fromHex("#FF8C32"),
+	},
+	{
+		name = "Right",
+		rotation = 180,
+		reach = 0.18,
+		strength = 0.17,
+		color = Color3.fromHex("#FF7828"),
+	},
+}
 -- The sidebar: the tabs stacked down the middle of the left edge, each
 -- joined to the screen's edge (its back runs on past it, so only its
 -- rounded right end shows). A tab shows just its icon; the open tab, and
@@ -145,6 +175,10 @@ local blur: BlurEffect
 local dim: Frame
 local dimGui: ScreenGui
 local backdrop: ImageLabel
+local warm: Frame -- the warm edges and the embers
+local warmEdges: { Frame } = {}
+local embers: { ImageLabel } = {}
+local warmth: NumberValue -- how much of the warm layer shows (0..1), eased with the menu
 -- where the pages draw: the union of every page's sheet, as fractions of
 -- the stage (x0, y0, x1, y1)
 local pagesSpan = { 0, 0, 1, 1 }
@@ -327,11 +361,12 @@ local function buildNav()
 			end
 		end)
 		hit.Activated:Connect(function()
+			-- a wooden knock, then the page's own note (Client.Sounds.tab)
 			if State.tab ~= tab.id then
-				Sounds.play("click", 1.2)
+				Sounds.tab(tab.id)
 				State.setTab(tab.id)
 			elseif tab.id ~= "work" then
-				Sounds.play("click", 1)
+				Sounds.tab("work")
 				State.setTab("work")
 			end
 		end)
@@ -571,6 +606,75 @@ local function buildDim()
 		ZIndex = 2,
 		Parent = dimGui,
 	}) :: ImageLabel
+	-- the warm edges and the embers, over the dark box
+	warm = UI.new("Frame", {
+		Name = "Warm",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 3,
+		Parent = dimGui,
+	}) :: Frame
+	for _, spec in WARM_EDGES do
+		table.insert(
+			warmEdges,
+			UI.new("Frame", {
+				Name = spec.name,
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = spec.color,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ZIndex = 3,
+				Parent = warm,
+			}, {
+				UI.new("UIGradient", {
+					Rotation = spec.rotation,
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0),
+						NumberSequenceKeypoint.new(spec.reach * 0.42, 0.6),
+						NumberSequenceKeypoint.new(spec.reach, 1),
+						NumberSequenceKeypoint.new(1, 1),
+					}),
+				}),
+			}) :: Frame
+		)
+	end
+	for i = 1, Flourish.EMBERS.count do
+		embers[i] = UI.new("ImageLabel", {
+			Name = `Ember{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundTransparency = 1,
+			Image = TextureIds.FxEmber or "",
+			ImageTransparency = 1,
+			ZIndex = 4,
+			Parent = warm,
+		}) :: ImageLabel
+	end
+	warmth = UI.new("NumberValue", { Name = "Warmth", Value = 0, Parent = warm }) :: NumberValue
+end
+
+-- The warm edges breathe and the embers rise, while a menu shows.
+local function drawWarm(t: number)
+	local k = warmth.Value
+	local shows = k > 0.005
+	if warm.Visible ~= shows then
+		warm.Visible = shows
+	end
+	if not shows then
+		return
+	end
+	local left, bottom, right = Flourish.edges(t)
+	for i, level in { left, bottom, right } do
+		warmEdges[i].BackgroundTransparency = 1 - k * WARM_EDGES[i].strength * level
+	end
+	local h = dimGui.AbsoluteSize.Y
+	for i, label in embers do
+		local e = Flourish.ember(i, t)
+		label.Position = UDim2.fromScale(e.x, e.y)
+		local px = e.size * h
+		label.Size = UDim2.fromOffset(px, px)
+		label.ImageTransparency = 1 - k * e.alpha
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -582,15 +686,27 @@ local function marks(profile: Types.Profile): { [string]: boolean }
 end
 
 local function opened(tab: string)
+	-- parts found since the Materials page last opened (their cards turn
+	-- over and wear NEW)
+	local found: { [string]: boolean } = {}
 	if tab == "materials" then
 		local profile = State.profile
 		if profile then
-			seenKinds = marks(profile)
+			local now = marks(profile)
+			local seen = seenKinds
+			if seen then
+				for id in now do
+					if not seen[id] then
+						found[id] = true
+					end
+				end
+			end
+			seenKinds = now
 		end
 		newBadge.Visible = false
 	end
 	if tab == "hammer" or tab == "materials" then
-		Inventory.opened(tab :: Inventory.Page)
+		Inventory.opened(tab :: Inventory.Page, found)
 	elseif tab == "potions" then
 		PotionsPage.opened()
 		if State.profile then
@@ -632,6 +748,7 @@ local function updateBlur()
 	TweenService:Create(backdrop, UI.Tweens.smooth, {
 		ImageTransparency = if want then 1 - BACKDROP.strength else 1,
 	}):Play()
+	TweenService:Create(warmth, UI.Tweens.smooth, { Value = if want then 1 else 0 }):Play()
 end
 
 -- The open tab's page deals its blocks in (a row at a time, each fading
@@ -811,6 +928,7 @@ function Menu.start()
 		WheelPage.frame(pages.wheel)
 		breathe(newBadge, t)
 		breathe(wheelBadge, t)
+		drawWarm(t)
 		-- a new wheel day brings the "!" back
 		local second = math.floor(t)
 		if second ~= badgeSecond then

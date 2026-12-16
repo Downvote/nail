@@ -26,12 +26,14 @@ local Hammers = require(Shared.Logic.Hammers)
 local Format = require(Shared.Logic.Format)
 local Build = require(Shared.Logic.Build)
 local Parts = require(Shared.Logic.Parts)
+local Float = require(Shared.Logic.Flourish)
 
 local Client = script.Parent.Parent
 local Forge = require(Client.Forge)
 local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
+local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
 local Picker = require(script.Parent.Picker)
 
@@ -76,6 +78,13 @@ local slotViews: { [Slot]: SlotView } = {}
 local shown: Forge.Shown? = nil
 local root: Frame
 local onChange: () -> () = function() end
+
+-- the Combine moment: when it was pressed, and when the new hammer began
+-- to drop into the preview (and whether it has landed yet)
+local COMBINE_WAIT = 4 -- seconds a Combine waits for the server's answer
+local combinedAt: number? = nil
+local dropAt: number? = nil
+local dropLanded = false
 
 -- The hammer's parts as a key ("" for an empty slot).
 local function hammerKey(profile: Profile): string
@@ -154,8 +163,13 @@ local function buildSlot(sheet: Frame, slot: Slot)
 			Picker.open(slot, profile, draft)
 		end
 	end)
-	-- the card lifts under the mouse, its plus grows
-	Motion.card(holder, hit, { icon = plus })
+	-- the card lifts under the mouse, its plus grows (or its cube turns once)
+	Motion.card(holder, hit, {
+		icon = plus,
+		onEnter = function()
+			Forge.turnCube(slab)
+		end,
+	})
 	-- what it gives, under the card
 	local stat = Kit.word(sheet, SHEET, cx - 130, 571, cx + 130, 609, {
 		Name = `{slot}Stat`,
@@ -210,6 +224,20 @@ local function buildHammer(sheet: Frame)
 		RichText = true,
 		ZIndex = 4,
 	}, 0)
+	-- the hammer floats over the floor (the mockups' M3b): a warm pool of
+	-- light at its foot (the preview's bottom edge) and a soft shadow on it
+	-- that shrinks as it rises; the shadow needs the light to show on the
+	-- dark backdrop
+	refs.warm =
+		Kit.glow(sheet, SHEET, rect(1010, 650, 1290, 775), Color3.fromHex("#FF9A3C"), 0.3, 1)
+	refs.shadow =
+		Kit.glow(sheet, SHEET, rect(1080, 711, 1220, 737), Color3.fromHex("#0B0604"), 0.7, 2)
+	for _, glow in { refs.warm, refs.shadow } do
+		-- grown and shrunk round its middle
+		glow.Position += UDim2.fromScale(glow.Size.X.Scale / 2, glow.Size.Y.Scale / 2)
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		Instance.new("UIScale").Parent = glow
+	end
 	refs.preview = Kit.box(sheet, SHEET, 1000, 282, 1300, 716, { Name = "Preview", ZIndex = 3 })
 	refs.values = {}
 	for i, spec in STAT_ROWS do
@@ -250,10 +278,15 @@ function HammerPage.build(page: Frame, changed: () -> ())
 		function()
 			local profile = profileNow
 			if profile and Build.canSet(profile, draft) then
-				Sounds.play("click", 1.7)
-				Actions.combine(table.clone(draft))
-				-- the hammer springs as it is forged
+				Sounds.play("anvil")
+				-- the hammer springs as it is forged: a flash and a burst of
+				-- sparks off it and a short shake (the new one drops in when
+				-- the server answers)
 				Motion.bounce(refs.preview, 1.1)
+				Flourish.burst(Flourish.point(refs.preview, 0.5, 0.42), { count = 34 })
+				Flourish.shake(refs.preview, 7, 0.32)
+				combinedAt = Motion.clock()
+				Actions.combine(table.clone(draft))
 			else
 				Sounds.play("click", 0.8)
 			end
@@ -354,6 +387,18 @@ function HammerPage.refresh(profile: Profile)
 	local now = hammerKey(profile)
 	local _, why = Build.canSet(profile, draft)
 	if draftFrom ~= now or why == "short" or why == "invalid" then
+		-- a Combine came back: the new hammer drops into the preview
+		local pressed = combinedAt
+		if
+			draftFrom ~= nil
+			and draftFrom ~= now
+			and pressed
+			and Motion.clock() - pressed < COMBINE_WAIT
+		then
+			combinedAt = nil
+			dropAt = Motion.clock()
+			dropLanded = false
+		end
 		draftFrom = now
 		draft = {}
 		for _, slot in Parts.SLOTS do
@@ -408,7 +453,44 @@ end
 -- Turns the preview while the page shows (and the Picker isn't in its
 -- place).
 function HammerPage.frame(t: number)
-	Forge.turn(shown, root ~= nil and root.Visible and not Picker.isOpen(), t, 0.6, 0.6)
+	local visible = root ~= nil and root.Visible and not Picker.isOpen()
+	Forge.turn(shown, visible, t, 0.6, 0.6)
+	local current = shown
+	if not (visible and current) then
+		return
+	end
+	-- it floats: up and down on a slow breath, its shadow shrinking and
+	-- the warm light under it swelling a little as it rises
+	local up, _, shadowScale = Float.float(t)
+	local fall = 0
+	local started = dropAt
+	if started then
+		-- a new hammer from Combine drops in from above and settles,
+		-- raising dust where it lands
+		local since = Motion.clock() - started
+		local over, _, done = Float.drop(since)
+		fall = over
+		if not dropLanded and since >= Float.DROP.time then
+			dropLanded = true
+			Sounds.play("stoneTap", 0.8)
+			local floor = Flourish.point(refs.shadow)
+			Flourish.dust(floor, refs.preview.AbsoluteSize.X * 0.9)
+		end
+		if done then
+			dropAt = nil
+		end
+	end
+	current.viewport.Position = UDim2.fromScale(0.5, 0.5 - up - fall)
+	local shadow = refs.shadow:FindFirstChildOfClass("UIScale")
+	if shadow then
+		-- while dropping the shadow is small (the hammer is high) and grows
+		-- as it comes down
+		shadow.Scale = shadowScale * (1 - 0.45 * math.min(fall, 1))
+	end
+	local warm = refs.warm:FindFirstChildOfClass("UIScale")
+	if warm then
+		warm.Scale = 1 + 3 * up
+	end
 end
 
 return HammerPage

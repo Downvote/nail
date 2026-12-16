@@ -1421,6 +1421,32 @@ function Forge.showCube(
 	return viewport
 end
 
+-- Each turning cube's own resting place (a turn mid-way must not become
+-- its rest).
+local cubeRest: { [Model]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+
+-- One eased turn of the cube in `holder` (a Kit.slab box) about its
+-- upright, as a card it sits on comes under the mouse (the mockups' M3c;
+-- request: "Polish everything even further, with more flavour to it").
+function Forge.turnCube(holder: Instance)
+	local view = holder:FindFirstChild("Cube")
+	local found = if view then view:FindFirstChild("Cube") else nil
+	if not (view and found and found:IsA("Model")) then
+		return
+	end
+	local model: Model = found
+	local rest = cubeRest[model]
+	if not rest then
+		rest = model:GetPivot()
+		cubeRest[model] = rest
+	end
+	Motion.spin(view, function(angle: number)
+		if model.Parent then
+			model:PivotTo(rest * CFrame.Angles(0, angle, 0))
+		end
+	end, 1.2)
+end
+
 -- Grid cells sized in pixels to fit `columns` across `frame` (scale sizes
 -- inside an auto-sized canvas would feed back into the canvas).
 function Forge.fitGrid(

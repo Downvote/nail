@@ -21,6 +21,8 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
 local Parts = require(Shared.Logic.Parts)
+local Float = require(Shared.Logic.Flourish)
+local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -29,6 +31,7 @@ local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local CardAura = require(Client.CardAura)
+local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
 local HammerPage = require(script.Parent.HammerPage)
 
@@ -69,6 +72,17 @@ local auras: { CardAura.Parts } = {}
 local filterSlider: Forge.Slider
 local onChange: () -> () = function() end
 
+-- New finds (the mockups' M4c): the cards of parts found since the page
+-- last opened start face down, their wooden backs shaking, then turn over
+-- one after another and pop, a ring swelling off them, and wear NEW until
+-- the page opens again.
+local FLIP_MAX = 8 -- at most this many cards turn over on one opening
+local FLIP_WAIT = 0.5 -- seconds after the page opens (its cards dealt in)
+local FLIP_GAP = 0.16 -- seconds between one card turning and the next
+local fresh: { [string]: boolean } = {}
+local flipAt: { [string]: number } = {} -- when each face-down card turns
+local flipping = false -- fresh finds still to be given their turns
+
 ---------------------------------------------------------------------------
 -- Which materials show
 ---------------------------------------------------------------------------
@@ -96,7 +110,7 @@ local RESHOW: Motion.ShowOptions = { rise = 0.012, maxDelay = 0.1, duration = 0.
 
 local function pick(key: string)
 	if selected ~= key then
-		Sounds.play("click", 1.5)
+		Sounds.play("stoneTap", 1.05)
 		selected = key
 		onChange()
 		Motion.cascade(refs.detail, RESHOW)
@@ -276,6 +290,38 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 1.4)
+	-- a new find's NEW tag, and its back while it lies face down (beside
+	-- the body, which hides while the card turns over)
+	local newTag = Kit.box(body, CARD, 10, 10, 96, 40, {
+		Name = "New",
+		BackgroundColor3 = GOLD,
+		BackgroundTransparency = 0,
+		Visible = false,
+		ZIndex = 6,
+	})
+	Forge.corner(newTag, 11)
+	Kit.word(newTag, rect(10, 10, 96, 40), 16, 15, 90, 36, {
+		Text = "NEW!",
+		TextColor3 = Kit.INK,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 7,
+	}, 0)
+	local back = UI.new("ImageLabel", {
+		Name = "Back",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromHex("#3A2016"),
+		BackgroundTransparency = 0,
+		Image = TextureIds.UiWoodDark,
+		ScaleType = Enum.ScaleType.Crop,
+		Visible = false,
+		ZIndex = 8,
+		Parent = holder,
+	}) :: ImageLabel
+	Forge.corner(back, 24)
+	Forge.stroke(back, GOLD, 2, 0.25)
+	Kit.icon("star", back, CARD, 78, 68, 143, 133, GOLD).ZIndex = 9
 	local card: Kit.Card
 	local hit = Kit.hit(body, function()
 		local key = card.index and grid.keys[card.index]
@@ -283,10 +329,19 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 			pick(key)
 		end
 	end)
-	-- the card lifts under the mouse and its slab grows a little
-	Motion.card(holder, hit, { icon = slab })
+	-- the card lifts under the mouse, its cube grows a little and turns
+	-- once (the mockups' M3c)
+	Motion.card(holder, hit, {
+		icon = slab,
+		onEnter = function()
+			Forge.turnCube(slab)
+		end,
+	})
 	card = {
 		holder = holder,
+		body = body,
+		back = back,
+		newTag = newTag,
 		aura = aura,
 		rim = rim,
 		halo = halo,
@@ -326,6 +381,46 @@ local function fillCard(card: Kit.Card, key: string)
 	card.glow.Visible = picked
 	if picked then
 		card.glow.BackgroundColor3 = Kit.rarityText(key)
+	end
+	-- face down until its turn comes; NEW once it has turned over
+	local down = flipAt[key] ~= nil
+	card.back.Visible = down
+	card.body.Visible = not down
+	card.newTag.Visible = fresh[key] == true and not down
+end
+
+-- The face-down cards turning over, every frame while any is left.
+local function stepFlips()
+	if next(flipAt) == nil then
+		return
+	end
+	local now = Motion.clock()
+	local F = Float.FLIP
+	for _, card in grid.cards do
+		local key = card.index and grid.keys[card.index]
+		local at = key and flipAt[key]
+		if key and at and card.holder.Visible then
+			local since = math.max(now - at, 0)
+			local width, tilt = Float.flip(since)
+			local back = card.back :: ImageLabel
+			-- it shakes on its spot (moved, not turned: turned frames would
+			-- show past the list's edge), then narrows to its edge; the face
+			-- pops up once it has gone
+			back.Position = UDim2.new(0.5, tilt * 1.6, 0.5, 0)
+			back.Size = UDim2.fromScale(width, 1)
+			if since >= F.shake + F.turn then
+				flipAt[key] = nil
+				back.Visible = false
+				back.Position = UDim2.fromScale(0.5, 0.5)
+				back.Size = UDim2.fromScale(1, 1)
+				card.body.Visible = true
+				card.newTag.Visible = true
+				Motion.bounce(card.body, 1.07)
+				Motion.bounce(card.newTag, 1.3)
+				Flourish.ring(card.holder, Kit.rarityText(key), 24)
+				Sounds.play("stoneTap", 1.2 + 0.1 * math.random())
+			end
+		end
 	end
 end
 
@@ -564,6 +659,7 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 	RunService.Heartbeat:Connect(function()
 		if root.Visible and sheet.Visible then
 			CardAura.step(auras, os.clock())
+			stepFlips()
 		end
 	end)
 end
@@ -587,13 +683,29 @@ function MaterialsPage.refresh(profile: Profile)
 	if not (selected and table.find(keys, selected)) then
 		selected = keys[1]
 	end
+	-- the page just opened on new finds: the first few lie face down and
+	-- turn over in reading order
+	if flipping then
+		flipping = false
+		local n = 0
+		for _, key in keys do
+			if fresh[key] and n < FLIP_MAX then
+				flipAt[key] = Motion.clock() + FLIP_WAIT + n * FLIP_GAP
+				n += 1
+			end
+		end
+	end
 	Kit.layout(grid)
 	showDetail()
 end
 
--- The page opens: the list from the top.
-function MaterialsPage.opened()
+-- The page opens: the list from the top; `found` (parts found since it
+-- last opened) turn over and wear NEW.
+function MaterialsPage.opened(found: { [string]: boolean }?)
 	grid.scroll.CanvasPosition = Vector2.zero
+	fresh = found or {}
+	table.clear(flipAt)
+	flipping = next(fresh) ~= nil
 end
 
 return MaterialsPage

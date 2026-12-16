@@ -122,8 +122,13 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 			focus(key)
 		end
 	end)
-	-- the card lifts under the mouse and its slab grows a little
-	Motion.card(holder, hit, { icon = slab })
+	-- the card lifts under the mouse, its cube grows a little and turns once
+	Motion.card(holder, hit, {
+		icon = slab,
+		onEnter = function()
+			Forge.turnCube(slab)
+		end,
+	})
 	card = {
 		holder = holder,
 		body = body,
