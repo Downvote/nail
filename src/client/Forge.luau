@@ -1279,6 +1279,22 @@ local function dropWaiting(current: Shown)
 	end
 end
 
+-- A ViewportFrame showing only `slot`'s piece of `hammer` (the Hammer page's
+-- pictures of its three parts), held to `aspect` (width / height).
+function Forge.showPart(
+	hammer: HammerData,
+	slot: string,
+	aspect: number,
+	props: { [string]: any }
+): ViewportFrame
+	local viewport = HammerModel.partPreview(hammer, slot, aspect)
+	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = viewport })
+	for key, value in props do
+		(viewport :: any)[key] = value
+	end
+	return viewport
+end
+
 -- Keeps `current` if it still shows `hammer`, else replaces it: at once
 -- if the new hammer's looks are in, else once they are (Forge.turn).
 function Forge.reshow(
@@ -1512,6 +1528,9 @@ Forge.SCREEN = Forge.rect(0, 0, 1672, 941)
 -- of it, and the HUD keeps its top-left lines clear of it.
 Forge.SIDEBAR_MARGIN = 0
 Forge.SIDEBAR_WIDTH = 226
+-- The pages' stage (Menu) is centred on this height of the reference
+-- screen, so its middle sits above the bottom-edge chips.
+Forge.CONTENT_BOTTOM = 834
 
 -- Where the sidebar ends, in pixels from the left, on a screen this high.
 function Forge.sidebarRight(screenHeight: number): number
@@ -2079,9 +2098,9 @@ local PILLS: { [string]: PillLook } = {
 		bottom = Color3.fromHex("#E38A0C"),
 		rim = ColorSequence.new({ kp(0, "#FFF4A0"), kp(0.5, "#FFD040"), kp(1, "#FFF07A") }),
 		rimWidth = 2.5,
-		text = Color3.fromHex("#FFFDF6"),
-		outline = Color3.fromHex("#3A2208"),
-		glow = Color3.fromHex("#F7A020"),
+		-- the references' gold buttons: dark brown lettering, no outline
+		text = Color3.fromHex("#3F2207"),
+		outline = Color3.fromHex("#FFD24A"),
 	},
 	dark = {
 		top = Color3.fromHex("#3F2C2C"),
@@ -2182,9 +2201,12 @@ function Forge.stylePill(button: GuiObject, style: PillStyle)
 	if fill and fill:IsA("UIGradient") then
 		fill.Color = pillFill(look)
 	end
+	-- a painted plate (SkinLook) carries its own rim and gloss
+	local plated = SkinLook.SKINS[SkinLook.FOR_STYLE[style]].plate ~= nil
+		and not button:GetAttribute("Unfaced")
 	local rim = button:FindFirstChild("Rim")
 	if rim and rim:IsA("UIStroke") then
-		rim.Transparency = if style == "yolk" then 0.58 else 0.82
+		rim.Transparency = if plated then 1 elseif style == "yolk" then 0.58 else 0.82
 		rim.Thickness = look.rimWidth * Forge.k
 		scaledStrokes[rim] = look.rimWidth
 		local g = rim:FindFirstChildOfClass("UIGradient")
@@ -2206,7 +2228,7 @@ function Forge.stylePill(button: GuiObject, style: PillStyle)
 		label.TextColor3 = look.text
 		local stroke = label:FindFirstChildOfClass("UIStroke")
 		if stroke then
-			stroke.Transparency = if style == "yolk" then 1 else 0.65
+			stroke.Transparency = if style == "yolk" or style == "gold" then 1 else 0.65
 			stroke.Color = look.outline
 		end
 	end
@@ -2342,7 +2364,9 @@ function Forge.slider(
 		Motion.still(holder)
 		Motion.still(button)
 		shape(holder)
-		Forge.goldRim(holder, backLook.rim, backLook.rimWidth).Transparency = 0.82
+		Forge.goldRim(holder, backLook.rim, backLook.rimWidth).Transparency = if SkinLook.SKINS[SkinLook.FOR_STYLE[back]].plate
+			then 1
+			else 0.82
 		Skin.apply(holder, SkinLook.FOR_STYLE[back], Forge.scale, {
 			display = SkinLook.BACK_DISPLAY,
 			seed = `{parent and parent.Name or ""}/{button.Name}`,
@@ -2378,7 +2402,9 @@ function Forge.slider(
 		{ Name = "Fill", Color = pillFill(frontLook), Rotation = 90, Parent = light }
 	)
 	shape(light)
-	Forge.goldRim(light, frontLook.rim, frontLook.rimWidth).Transparency = 0.62
+	Forge.goldRim(light, frontLook.rim, frontLook.rimWidth).Transparency = if SkinLook.SKINS[SkinLook.FOR_STYLE[front]].plate
+		then 1
+		else 0.62
 	Skin.apply(light, SkinLook.FOR_STYLE[front], Forge.scale)
 	local lightScale = UI.new("UIScale", { Parent = light }) :: UIScale
 	Motion.still(light)

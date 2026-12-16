@@ -2,15 +2,17 @@
 -- The Market page, after its reference: standing straight on the blurred,
 -- darkened scene (no box round it), with no title (the sidebar's tab says
 -- where you are). Two views, by the pills along the top:
---   Potions: the market's four offers in a row (Logic/Market: the same in
---   every server, new stock every Config.MARKET.rotation seconds, with a
---   clock to the next), each its bottle on top and under it its name in
---   its tier's colour, what it does, how many are left to you and its
---   price in coins. What you hold is on the Potions page
+--   Potions: a stall after the reference (a teal and cream awning, a
+--   chalkboard with the clock to new stock hanging behind it, one long
+--   shelf), the market's four offers along it (Logic/Market: the same in
+--   every server, new stock every Config.MARKET.rotation seconds), each its
+--   bottle standing on the shelf and under it its name in its tier's
+--   colour, what it does, how many are left to you and its price in coins.
+--   What you hold is on the Potions page
 --   (Screens/PotionsPage).
 --   Robux Shop, after its own reference: the two bundles (starter packs,
 --   each bought once) side by side, the game passes in a row of columns,
---   and a bar with your retry credits and how a retry works. (Potion
+--   and a line with your retry credits and how a retry works. (Potion
 --   packs are gone: request "Remove potion packs and the ability to buy
 --   them".)
 -- Your coins show at the top right (Controllers/Wallet). Every button only
@@ -55,21 +57,22 @@ local SHEET = rect(38, 30, 1635, 898)
 -- pills and offers sit in the middle of the screen
 local PLACE = rect(38, -55, 1635, 813)
 
--- the offers in one row across the page (request: "Make a ui with 4
--- slots for the shop as well, with 4 potions in a row and
--- descriptions/buy below them"), each its bottle with its words under it
-local ROW_X0, ROW_X1, OFFER_GAP = 58, 1610, 26
-local OFFER_Y0, OFFER_H = 266, 536
-local OFFER_W =
-	math.min(372, (ROW_X1 - ROW_X0 - (Config.MARKET.slots - 1) * OFFER_GAP) / Config.MARKET.slots)
+-- The Potions view after its reference, in the reference's whole-screen
+-- pixels (Kit.fromScreen): the view pills, a chalkboard hanging behind a
+-- teal and cream awning, one long shelf, and along it the offers (request:
+-- "Make a ui with 4 slots for the shop as well, with 4 potions in a row and
+-- descriptions/buy below them"), each its bottle standing on the shelf and
+-- under it its name, what it does, how many are left and its price.
+local function onScreen(x0: number, y0: number, x1: number, y1: number): Rect
+	return Kit.fromScreen(PLACE, SHEET, x0, y0, x1, y1)
+end
+local COLUMN_MIDDLE, COLUMN_GAP, COLUMN_HALF = 960, 300, 150
+local OFFER_Y0, OFFER_Y1 = 256, 772
+local CENTRES: { number } = {}
 local OFFERS: { Rect } = {}
-do
-	local across = Config.MARKET.slots * OFFER_W + (Config.MARKET.slots - 1) * OFFER_GAP
-	local left = ROW_X0 + (ROW_X1 - ROW_X0 - across) / 2
-	for i = 1, Config.MARKET.slots do
-		local x0 = left + (i - 1) * (OFFER_W + OFFER_GAP)
-		OFFERS[i] = rect(x0, OFFER_Y0, x0 + OFFER_W, OFFER_Y0 + OFFER_H)
-	end
+for i = 1, Config.MARKET.slots do
+	CENTRES[i] = COLUMN_MIDDLE + (i - (Config.MARKET.slots + 1) / 2) * COLUMN_GAP
+	OFFERS[i] = onScreen(CENTRES[i] - COLUMN_HALF, OFFER_Y0, CENTRES[i] + COLUMN_HALF, OFFER_Y1)
 end
 
 export type View = "potions" | "robux"
@@ -83,11 +86,6 @@ local starterCards: { [string]: { [string]: any } } = {}
 local passRows: { [string]: { [string]: any } } = {}
 local shownRotation = -1
 local shownClock = ""
-
--- A box inside another, in the other's own pixels.
-local function sub(r: Rect, x0: number, y0: number, x1: number, y1: number): Rect
-	return rect(r.x0 + x0, r.y0 + y0, r.x0 + x1, r.y0 + y1)
-end
 
 local soft = Kit.soft
 
@@ -125,7 +123,6 @@ local function setView(id: View)
 	Motion.unhover(if id == "potions" then refs.robuxView else refs.potionsView)
 	refs.potionsView.Visible = id == "potions"
 	refs.robuxView.Visible = id == "robux"
-	refs.board.Visible = id == "potions"
 	if profileNow then
 		MarketPage.refresh(profileNow)
 	end
@@ -133,132 +130,119 @@ local function setView(id: View)
 	Motion.cascade(if id == "potions" then refs.potionsView else refs.robuxView, SWITCH)
 end
 
--- The time to new stock, chalked on a little slate in a wooden frame
--- (request: "Do 1-8", item 7): chalk-white words, the time in chalk
--- yellow, a stub of chalk on the frame's ledge. It rocks when new stock
--- comes in, as the bell rings.
+-- The time to new stock, chalked on the reference's slate (RefChalkboard,
+-- tools/ui_art: a board in a wooden frame hanging from two rope loops, an
+-- anvil chalked at its right; request "Do 1-8", item 7): chalk-white
+-- words, the time in chalk yellow, a teal chalk stroke under them. It rocks
+-- when new stock comes in, as the bell rings. The awning hangs in front of
+-- its foot.
 local CHALK = Color3.fromHex("#F1EEE4")
 local CHALK_GOLD = Color3.fromHex("#F6D98C")
+local CHALK_TEAL = Color3.fromHex("#4FD3C2")
 local CHALK_FONT = Font.new("rbxasset://fonts/families/PatrickHand.json", Enum.FontWeight.Regular)
-local BOARD = rect(552, 146, 902, 226)
-local BOARD_TILT = -1.5
 
-local function chalkboard(sheet: Frame): Frame
-	local board = Kit.box(sheet, SHEET, BOARD.x0, BOARD.y0, BOARD.x1, BOARD.y1, {
-		Name = "Chalkboard",
+local function picture(parent: GuiObject, name: string, at: Rect, z: number): ImageLabel
+	return UI.new(
+		"ImageLabel",
+		Forge.box(SHEET, at.x0, at.y0, at.x1, at.y1, {
+			Name = name,
+			BackgroundTransparency = 1,
+			Image = TextureIds[name] or "",
+			ScaleType = Enum.ScaleType.Stretch,
+			ZIndex = z,
+			Parent = parent,
+		})
+	) :: ImageLabel
+end
+
+local function chalkboard(parent: Frame): ImageLabel
+	local at = onScreen(832, 46, 1316, 198)
+	local board = picture(parent, "RefChalkboard", at, 2)
+	board.Name = "Chalkboard"
+	local words = onScreen(866, 106, 1188, 158)
+	refs.clock = Kit.word(board, at, words.x0, words.y0, words.x1, words.y1, {
+		Name = "Clock",
+		Text = "",
+		RichText = true,
+		FontFace = CHALK_FONT,
+		TextColor3 = CHALK,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+	}, 0)
+	-- the stroke under the words, thickest in its middle
+	local stroke = onScreen(905, 152, 1160, 162)
+	local line = Kit.box(board, at, stroke.x0, stroke.y0, stroke.x1, stroke.y1, {
+		Name = "Stroke",
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Rotation = BOARD_TILT,
+		BackgroundColor3 = CHALK_TEAL,
+		Rotation = -0.6,
 		ZIndex = 3,
 	})
-	UI.new("UICorner", { CornerRadius = UDim.new(0.14, 0), Parent = board })
+	UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = line })
 	UI.new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromHex("#8C5C34"), Color3.fromHex("#68411F")),
-		Rotation = 70,
-		Parent = board,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.5),
+			NumberSequenceKeypoint.new(0.3, 0.05),
+			NumberSequenceKeypoint.new(0.8, 0.1),
+			NumberSequenceKeypoint.new(1, 0.7),
+		}),
+		Parent = line,
 	})
-	UI.new("UIStroke", {
-		Color = Color3.fromHex("#3A2214"),
-		Thickness = 2,
-		Transparency = 0.25,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Parent = board,
-	})
-	-- the slate, the frame 7 px round it and 11 px under it (the ledge)
-	local slate = Kit.box(board, BOARD, BOARD.x0 + 7, BOARD.y0 + 7, BOARD.x1 - 7, BOARD.y1 - 11, {
-		Name = "Slate",
-		BackgroundTransparency = 0,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		ZIndex = 4,
-	})
-	UI.new("UICorner", { CornerRadius = UDim.new(0.12, 0), Parent = slate })
-	UI.new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromHex("#37473E"), Color3.fromHex("#27332D")),
-		Rotation = 30,
-		Parent = slate,
-	})
-	-- a stub of chalk lying at the right end of the ledge
-	local stub = Kit.box(board, BOARD, BOARD.x1 - 48, BOARD.y1 - 10, BOARD.x1 - 22, BOARD.y1 - 4, {
-		Name = "Chalk",
-		BackgroundTransparency = 0,
-		BackgroundColor3 = CHALK,
-		ZIndex = 5,
-	})
-	UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = stub })
-	refs.clock =
-		Kit.word(board, BOARD, BOARD.x0 + 20, BOARD.y0 + 13, BOARD.x1 - 20, BOARD.y1 - 15, {
-			Name = "Clock",
-			Text = "",
-			RichText = true,
-			FontFace = CHALK_FONT,
-			TextColor3 = CHALK,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 5,
-		}, 0)
 	return board
 end
 
+-- The view pills where the Market reference has them, the open one gold
+-- and a little bigger.
+local VIEW_PILLS = {
+	{
+		id = "potions" :: View,
+		text = "Potions",
+		icon = "potion",
+		at = { 317, 102, 547, 169 },
+		iconAt = { 344, 110, 384, 158 },
+		textAt = { 398, 116, 532, 154 },
+	},
+	{
+		id = "robux" :: View,
+		text = "Robux Shop",
+		icon = "star",
+		at = { 562, 110, 812, 164 },
+		iconAt = { 578, 120, 618, 158 },
+		textAt = { 622, 119, 802, 154 },
+	},
+}
+
 local function buildHeader(sheet: Frame)
 	refs.views = {}
-	for _, spec in
-		{
-			{ id = "potions" :: View, text = "Potions", icon = "potion", x0 = 67, x1 = 262 },
-			{ id = "robux" :: View, text = "Robux Shop", icon = "star", x0 = 276, x1 = 520 },
-		}
-	do
-		local at = rect(spec.x0, 158, spec.x1, 212)
-		local button, glyph = Kit.pill(
-			sheet,
-			SHEET,
-			at,
-			spec.text,
-			"chip",
-			function()
-				setView(spec.id)
-			end,
-			27,
-			spec.icon,
-			rect(spec.x0 + 22, 167, spec.x0 + 58, 203),
-			rect(spec.x0 + 70, 170, spec.x1 - 14, 201)
-		)
+	local buttons = {}
+	for _, spec in VIEW_PILLS do
+		local function box(b: { number }): Rect
+			return onScreen(b[1], b[2], b[3], b[4])
+		end
+		local button, glyph = Kit.pill(sheet, SHEET, box(spec.at), spec.text, "chip", function()
+			setView(spec.id)
+		end, 40, spec.icon, box(spec.iconAt), box(spec.textAt))
 		refs.views[spec.id] = { button = button, glyph = glyph }
+		table.insert(buttons, button)
 	end
-	refs.viewSlider =
-		Forge.slider({ refs.views.potions.button, refs.views.robux.button }, "chip", "yolk", 27)
+	refs.viewSlider = Forge.slider(buttons, "chip", "yolk", 40)
 	styleViews()
-	refs.board = chalkboard(sheet)
 end
 
 ---------------------------------------------------------------------------
--- Potions: the offers
+-- Potions: the stall and the offers
 ---------------------------------------------------------------------------
--- The shelf a bottle stands on (request: "Add the shelves below them like
--- before", the Market mockup's): the UiShelf sprite (tools/ui_art/
--- shelfart.py), three cells of one wooden wall shelf in different grain,
--- 666 x 315 each, the top 190/222 of a cell's width, the bottle's foot
--- 59 px down a cell (the middle of the shelf's top), with its brackets and
--- its shadow on the wall under it.
-local SHELF_CELL = Vector2.new(666, 315)
-local SHELF_FOOT = 59 / 315
-local SHELF_KINDS = 3
+-- The stall (RefAwning, RefShelf: cut from the reference), and the dark
+-- shop behind it, fading out at its sides.
+local AWNING_AT = { 286, 172, 1534, 272 }
+local SHELF_AT = { 303, 486, 1603, 650 }
+local SHOP_AT = { 290, 240, 1600, 560 }
+local SHOP = { color = Color3.fromHex("#120E14"), see = 0.38 }
+-- a bottle's box about its column's centre, its foot on the shelf
+local BOTTLE_HALF, BOTTLE_Y0, BOTTLE_Y1 = 112, 258, 506
 -- how far down its box a bottle's foot stands (Client.ShopModels frames
 -- every bottle the same way)
 local BOTTLE_FOOT = 0.944
-
-local function shelf(body: Frame, R: Rect, slot: number, cx: number, foot: number, width: number)
-	local height = width * SHELF_CELL.Y / SHELF_CELL.X
-	local top = foot - height * SHELF_FOOT
-	local props = Forge.box(R, cx - width / 2, top, cx + width / 2, top + height, {
-		Name = "Shelf",
-		BackgroundTransparency = 1,
-		Image = TextureIds.UiShelf or "",
-		ImageRectOffset = Vector2.new(0, ((slot - 1) % SHELF_KINDS) * SHELF_CELL.Y),
-		ImageRectSize = SHELF_CELL,
-		ZIndex = 3,
-		Parent = body,
-	})
-	return UI.new("ImageLabel", props)
-end
 
 -- A bottle grows from its foot under the mouse (Motion's UIScale scales
 -- about the anchor), so it stays standing on its shelf.
@@ -290,8 +274,7 @@ local function dimBottle(icon: Frame, dim: boolean)
 	end
 end
 
-local function stamp(body: Frame, R: Rect, W: number): Frame
-	local at = sub(R, W / 2 - 112, 78, W / 2 + 112, 144)
+local function stamp(body: Frame, R: Rect, at: Rect): Frame
 	local frame = Kit.box(body, R, at.x0, at.y0, at.x1, at.y1, {
 		Name = "SoldOut",
 		BackgroundColor3 = Color3.fromHex("#2A140E"),
@@ -316,63 +299,80 @@ local function stamp(body: Frame, R: Rect, W: number): Frame
 	return frame
 end
 
--- Each offer stands on the scene as a column: the bottle big at the top on
--- its wooden shelf, in a soft glow of its colour on the wall; under it its
--- name (in its tier's colour), centred over a gold rule, and what it does;
--- at the bottom how many are left and its price, with how many coins
--- you're short just above.
+-- The stall, then each offer as a column over it: the bottle standing on
+-- the shelf in a soft glow of its colour; under the shelf its name (in
+-- its tier's colour) and what it does; at the bottom how many are left and
+-- its price, with how many coins you're short under them.
 local function buildOffers(parent: Frame)
-	Kit.fade(parent, SHEET, 60, 1610, 234)
-	local W = OFFER_W
+	local function at(b: { number }): Rect
+		return onScreen(b[1], b[2], b[3], b[4])
+	end
+	local shop = at(SHOP_AT)
+	local back = Kit.box(parent, SHEET, shop.x0, shop.y0, shop.x1, shop.y1, {
+		Name = "Shop",
+		BackgroundTransparency = SHOP.see,
+		BackgroundColor3 = SHOP.color,
+		ZIndex = 1,
+	})
+	UI.new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.08, 0),
+			NumberSequenceKeypoint.new(0.92, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = back,
+	})
+	refs.board = chalkboard(parent)
+	picture(parent, "RefAwning", at(AWNING_AT), 3)
+	picture(parent, "RefShelf", at(SHELF_AT), 3)
 	for slot, R in OFFERS do
+		local c = CENTRES[slot]
+		local function col(dx0: number, y0: number, dx1: number, y1: number): Rect
+			return onScreen(c + dx0, y0, c + dx1, y1)
+		end
 		local body =
-			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Offer{slot}`, ZIndex = 3 })
+			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Offer{slot}`, ZIndex = 4 })
 		local card: { [string]: any } = {}
-		card.glow = Kit.glow(body, R, sub(R, W / 2 - 118, -4, W / 2 + 118, 226), CREAM, 0.45, 3)
-		local box = sub(R, W / 2 - 104, 6, W / 2 + 104, 214)
-		shelf(
-			body,
-			R,
-			slot,
-			R.x0 + W / 2,
-			box.y0 + (box.y1 - box.y0) * BOTTLE_FOOT,
-			math.min(W - 16, 310)
-		)
-		card.icon = Kit.potionIcon(body, R, box)
+		card.glow = Kit.glow(body, R, col(-122, 262, 122, 490), CREAM, 0.2, 3)
+		card.icon = Kit.potionIcon(body, R, col(-BOTTLE_HALF, BOTTLE_Y0, BOTTLE_HALF, BOTTLE_Y1))
 		standOnFoot(card.icon)
 		card.home = card.icon.Position
 		card.icon.ChildAdded:Connect(function()
 			dimBottle(card.icon, card.icon:GetAttribute("Dimmed") == true)
 		end)
-		card.stamp = stamp(body, R, W)
-		card.name = Kit.word(body, R, R.x0 + 8, R.y0 + 302, R.x1 - 8, R.y0 + 348, {
+		card.stamp = stamp(body, R, col(-104, 330, 104, 392))
+		local name = col(-COLUMN_HALF, 562, COLUMN_HALF, 608)
+		card.name = Kit.word(body, R, name.x0, name.y0, name.x1, name.y1, {
 			Name = "Name",
 			Text = "",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 2)
-		Kit.fade(body, R, R.x0 + 36, R.x1 - 36, R.y0 + 360)
-		card.does = soft(body, R, sub(R, 14, 370, W - 14, 438), 26, {
+		card.does = soft(body, R, col(-COLUMN_HALF, 620, COLUMN_HALF, 690), 28, {
 			Name = "Does",
 			Text = "",
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
-		card.short = Kit.word(body, R, R.x0 + 12, R.y0 + 442, R.x1 - 12, R.y0 + 470, {
+		local short = col(-COLUMN_HALF, 748, COLUMN_HALF, 772)
+		card.short = Kit.word(body, R, short.x0, short.y0, short.x1, short.y1, {
 			TextColor3 = Color3.fromHex("#FFBC9C"),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 0)
-		card.left = Kit.word(body, R, R.x0 + 18, R.y0 + 488, R.x0 + 144, R.y0 + 522, {
+		local left = col(-COLUMN_HALF, 698, -50, 734)
+		card.left = Kit.word(body, R, left.x0, left.y0, left.x1, left.y1, {
 			Name = "Left",
 			Text = "",
 			TextColor3 = PEACH,
+			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 4,
 		}, 1.2)
 		local button, _, setEnabled = Kit.pill(
 			body,
 			R,
-			sub(R, 152, 480, W - 18, 530),
+			col(-34, 689, 124, 743),
 			"0",
 			"yolk",
 			function()
@@ -381,7 +381,7 @@ local function buildOffers(parent: Frame)
 					Actions.buyPotion(slot, shown)
 				end
 			end,
-			24
+			30
 		)
 		card.buy = button
 		card.setBuy = setEnabled
@@ -530,34 +530,71 @@ local function bundlePotions(def: Types.StarterPackDef): { PotionDef }
 	return list
 end
 
+-- The Robux Shop after its reference, in the reference's whole-screen
+-- pixels (onScreen), standing straight on the backdrop like the potion
+-- stall (no box behind the bundles or the retry line, as in the
+-- reference): the two bundles side by side, each its picture (cut from the
+-- reference, RefPack*) and right of it its name, its coins, its potions and
+-- its price; "Game Passes" between gold lines; the passes in four columns,
+-- each its picture (RefPass*), name, what it does and price, gold dividers
+-- between; and under a gold line your retry credits and how a retry works.
+local PACK_PICTURE = { "RefPackStarter", "RefPackBundle" }
+local PACK_MODEL: { [number]: ShopModels.Pack } = { "StarterPack", "ForgerBundle" }
+local PACK_AT = { { 282, 160, 548, 404 }, { 926, 155, 1218, 400 } }
+-- each bundle: its picture's left edge, the middle of its words and its
+-- right edge
+local PACK_SPAN = { { 282, 720, 890 }, { 926, 1405, 1610 } }
+-- the passes' pictures, where the reference has them (*call*: as drawn,
+-- the hourglass over 2x Money too)
+local PASS_PICTURE: { [string]: string } = {
+	vip = "RefPassCrown",
+	money = "RefPassHourglass",
+	brew = "RefPassPotion",
+	stock = "RefPassStall",
+}
+local PASS_AT: { [string]: { number } } = {
+	vip = { 372, 452, 524, 564 },
+	money = { 716, 452, 822, 568 },
+	brew = { 1034, 450, 1142, 568 },
+	stock = { 1326, 436, 1530, 572 },
+}
+local PASS_MIDDLE = { 448, 772, 1094, 1430 }
+local PASS_LEFT, PASS_RIGHT = 290, 1610
+local CELL_W = 88
+
+-- A picture cut from the reference at a box in its pixels.
+local function refPicture(parent: GuiObject, name: string, box: { number }, z: number): ImageLabel
+	return picture(parent, name, onScreen(box[1], box[2], box[3], box[4]), z)
+end
+
 -- What a bundle holds (request: "Do 1-8", the first: its contents as
 -- bottles with counts, not a line of words that wraps): its coins on a
--- line with the coin before them, and under it each potion's bottle in a
--- glow of its colour with how many beside it. Under the mouse (or a tap) a
+-- line with the coin before them, and under it each potion's bottle with
+-- how many beside it, centred on `middle`. Under the mouse (or a tap) a
 -- bottle turns and says what it is and does.
-local CELL_W = 100
-local function bundleContents(body: Frame, R: Rect, def: Types.StarterPackDef)
-	local coins = Kit.word(body, R, R.x0 + 284, R.y0 + 84, R.x0 + 736, R.y0 + 112, {
+local function bundleContents(body: Frame, R: Rect, def: Types.StarterPackDef, middle: number)
+	local at = onScreen(middle - 140, 236, middle + 140, 270)
+	local coins = Kit.word(body, R, at.x0, at.y0, at.x1, at.y1, {
 		Name = "Coins",
 		Text = `{Format.grouped(def.coins)} coins`,
-		TextColor3 = Color3.fromHex("#FFE27A"),
+		TextColor3 = Color3.fromHex("#FFD45C"),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 1.2)
 	Forge.textIcon(coins, "coin", { Color = Forge.ICON_GOLD })
 	local potions = bundlePotions(def)
-	local left = R.x0 + 510 - #potions * CELL_W / 2
+	local left = middle - #potions * CELL_W / 2
 	for i, potion in potions do
 		local x0 = left + (i - 1) * CELL_W
 		local n = def.potions[potion.id]
-		local cell = Kit.box(body, R, x0, R.y0 + 114, x0 + CELL_W, R.y0 + 166, {
+		local C = onScreen(x0, 276, x0 + CELL_W, 326)
+		local cell = Kit.box(body, R, C.x0, C.y0, C.x1, C.y1, {
 			Name = `Holds{potion.id}`,
 			ZIndex = 4,
 		})
-		local C = rect(x0, R.y0 + 114, x0 + CELL_W, R.y0 + 166)
-		Kit.glow(cell, C, sub(C, 0, -6, 60, 58), Kit.kindColor(potion.kind), 0.4, 4)
-		local icon = Kit.potionIcon(cell, C, sub(C, 6, 2, 54, 50), potion.kind)
-		Kit.word(cell, C, C.x0 + 54, C.y0 + 12, C.x1 - 2, C.y0 + 44, {
+		local icon = Kit.potionIcon(cell, C, onScreen(x0 - 2, 276, x0 + 40, 326), potion.kind)
+		local count = onScreen(x0 + 38, 284, x0 + CELL_W, 318)
+		Kit.word(cell, C, count.x0, count.y0, count.x1, count.y1, {
 			Name = "Count",
 			Text = `×{n}`,
 			TextColor3 = CREAM,
@@ -585,7 +622,7 @@ local function priceButton(button: TextButton, text: string, price: boolean)
 end
 
 -- A thin gold line standing upright from y0 to y1 at x, faded at both ends:
--- between the passes, and between the parts of the retry bar.
+-- between the passes, and between the parts of the retry line.
 local function upright(parent: GuiObject, r: Rect, x: number, y0: number, y1: number, z: number?)
 	local line = Kit.box(parent, r, x - 1, y0, x + 1, y1, {
 		Name = "Divider",
@@ -606,90 +643,46 @@ local function upright(parent: GuiObject, r: Rect, x: number, y0: number, y1: nu
 	return line
 end
 
--- A gold coin `size` square, its top left (x, y) inside `r`, over the
--- potions.
-local function coin(parent: GuiObject, r: Rect, x: number, y: number, size: number, z: number)
-	Forge.refIcon("coin", r, r.x0 + x, r.y0 + y, r.x0 + x + size, r.y0 + y + size, {
-		Color = Forge.ICON_GOLD,
-		ZIndex = z,
-		Parent = parent,
-	})
+-- An upright divider at reference-screen x from y0 to y1.
+local function uprightOnScreen(parent: GuiObject, x: number, y0: number, y1: number)
+	local at = onScreen(x, y0, x, y1)
+	upright(parent, SHEET, at.x0, at.y0, at.y1)
 end
 
--- A small cream sparkle centred at (x, y) inside `r`.
-local function sparkle(parent: GuiObject, r: Rect, x: number, y: number, size: number)
-	local cx, cy, h = r.x0 + x, r.y0 + y, size / 2
-	Kit.icon("sparkle", parent, r, cx - h, cy - h, cx + h, cy + h, Kit.CREAM)
+-- A faded gold rule at reference-screen height y from x0 to x1.
+-- (bolder than Kit.fade's own: the reference's lines here are bright)
+local function ruleOnScreen(parent: GuiObject, x0: number, x1: number, y: number)
+	local at = onScreen(x0, y, x1, y)
+	Kit.fade(parent, SHEET, at.x0, at.x1, at.y0).BackgroundTransparency = 0.12
 end
 
--- The bundles' pictures, each in a soft round glow: the pack's 3D model
--- (Client.ShopModels: the Starter Pack's crate of coins and three potions,
--- the Forger's Bundle's open chest of gold with two potions and a hammer)
--- once its meshes are in; until then, drawn from the game's own icons as
--- the reference paints them (three flasks over a heap of coins; a gold
--- chest between two flasks, coins spilling in front).
--- A drawn flask for the stand-in pictures (hidden under the models, so
--- never turned 3D itself).
-local function flatPotion(parent: GuiObject, r: Rect, at: Rect, accent: Color3): Frame
-	return Forge.refIcon("potion", r, at.x0, at.y0, at.x1, at.y1, {
-		Color = Kit.GLASS,
-		Accent = accent,
-		ZIndex = 4,
-		Parent = parent,
-	})
-end
-
-local PACK_MODEL: { [number]: ShopModels.Pack } = { "StarterPack", "ForgerBundle" }
-local PACK_ASPECT = 1.15
-
+-- A bundle's picture: the reference's own (RefPack*), or the pack's 3D
+-- model (Client.ShopModels) while that is not uploaded.
 local function bundlePicture(body: Frame, R: Rect, index: number)
-	Kit.glow(
-		body,
-		R,
-		sub(R, 10, 0, 280, 232),
-		Color3.fromHex(if index == 1 then "#FFC45A" else "#C86BFF"),
-		if index == 1 then 0.32 else 0.38,
-		3
-	)
-	-- the drawing, in a holder the size of the card so its boxes stay put
-	local flat = UI.new("Frame", {
-		Name = "Flat",
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 4,
-		Parent = body,
-	}) :: Frame
-	if index == 1 then
-		flatPotion(flat, R, sub(R, 28, 66, 118, 166), Color3.fromHex("#FF4F7A"))
-		flatPotion(flat, R, sub(R, 172, 72, 258, 168), Color3.fromHex("#4DA6FF"))
-		local green = flatPotion(flat, R, sub(R, 84, 26, 204, 156), Color3.fromHex("#3FD46B"))
-		green.ZIndex = 5
-		coin(flat, R, 70, 154, 50, 6)
-		coin(flat, R, 112, 162, 54, 7)
-		coin(flat, R, 158, 156, 50, 6)
-		coin(flat, R, 196, 168, 42, 6)
-		sparkle(flat, R, 40, 50, 24)
-		sparkle(flat, R, 246, 56, 20)
-	else
-		Forge.refIcon("chestGold", R, R.x0 + 62, R.y0 + 22, R.x0 + 222, R.y0 + 172, {
-			Color = Color3.fromHex("#FFE2A0"),
-			Accent = Color3.fromHex("#F0AC4C"),
-			ZIndex = 4,
-			Parent = flat,
-		})
-		flatPotion(flat, R, sub(R, 18, 104, 98, 194), Color3.fromHex("#B66BFF")).ZIndex = 5
-		flatPotion(flat, R, sub(R, 190, 100, 270, 190), Color3.fromHex("#D58BFF")).ZIndex = 5
-		coin(flat, R, 84, 160, 46, 6)
-		coin(flat, R, 122, 168, 50, 7)
-		coin(flat, R, 164, 160, 46, 6)
-		sparkle(flat, R, 36, 72, 22)
-		sparkle(flat, R, 252, 44, 24)
+	local name = PACK_PICTURE[index]
+	if TextureIds[name] then
+		local box = PACK_AT[index]
+		local at = onScreen(box[1], box[2], box[3], box[4])
+		UI.new(
+			"ImageLabel",
+			Forge.box(R, at.x0, at.y0, at.x1, at.y1, {
+				Name = "PackPicture",
+				BackgroundTransparency = 1,
+				Image = TextureIds[name],
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 4,
+				Parent = body,
+			})
+		)
+		return
 	end
-	local model = Kit.box(body, R, R.x0 + 10, R.y0 + 2, R.x0 + 280, R.y0 + 232, {
+	local box = PACK_AT[index]
+	local at = onScreen(box[1], box[2], box[3], box[4])
+	local model = Kit.box(body, R, at.x0, at.y0, at.x1, at.y1, {
 		Name = "PackModel",
 		ZIndex = 4,
 	})
-	ShopModels.pack(model, PACK_MODEL[index], PACK_ASPECT, flat)
+	ShopModels.pack(model, PACK_MODEL[index], (at.x1 - at.x0) / (at.y1 - at.y0))
 end
 
 -- The passes in the reference's order (VIP first), then any others.
@@ -712,77 +705,101 @@ local function passesInOrder(): { Types.PassDef }
 	return out
 end
 
--- The Robux Shop after its reference: the two bundles side by side, each a
--- picture with its name, what it holds and its price; "Game Passes" between
--- gold lines over the passes, each a column with its icon, name, what it
--- does and its price, gold dividers between; and a bar at the bottom with
--- your retry credits and how a retry works.
+-- Where pass `i` of `n` stands: the reference's four columns, or as many
+-- spread evenly over the same width.
+local function passMiddle(i: number, n: number): number
+	if n == #PASS_MIDDLE then
+		return PASS_MIDDLE[i]
+	end
+	return PASS_LEFT + (i - 0.5) * (PASS_RIGHT - PASS_LEFT) / n
+end
+
 local function buildMain(parent: Frame)
 	for i, def in Config.STARTER_PACKS do
-		local x0 = 60 + (i - 1) * 790
-		local R = rect(x0, 236, x0 + 760, 470)
-		local holder, body = Kit.raised(parent, SHEET, R, 26, `Starter{def.id}`)
+		local span = PACK_SPAN[math.min(i, #PACK_SPAN)]
+		local middle = span[2]
+		local R = onScreen(span[1], 150, span[3], 400)
+		-- see-through: the bundle lifts under the mouse (Motion.card moves
+		-- its Body)
+		local holder =
+			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Starter{def.id}`, ZIndex = 3 })
+		local body = UI.new("Frame", {
+			Name = "Body",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+			Parent = holder,
+		}) :: Frame
 		bundlePicture(body, R, i)
-		-- the bundle lifts under the mouse
 		Motion.card(holder)
-		Kit.word(body, R, R.x0 + 280, R.y0 + 18, R.x1 - 20, R.y0 + 80, {
-			Text = def.name,
-			TextColor3 = GOLD,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-		}, 2.4)
-		bundleContents(body, R, def)
+		local name = onScreen(middle - 210, 170, middle + 210, 230)
+		Forge.display(
+			Forge.box(R, name.x0, name.y0, name.x1, name.y1, {
+				Name = "PackName",
+				Text = def.name,
+				TextColor3 = CREAM,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 4,
+				Parent = body,
+			}),
+			{ outline = 2, depth = 3, shadow = 3, shadowTransparency = 0.45 }
+		)
+		bundleContents(body, R, def, middle)
 		local button, _, setEnabled = Kit.pill(
 			body,
 			R,
-			sub(R, 380, 168, 640, 220),
+			onScreen(middle - 120, 332, middle + 120, 384),
 			robux(def.robux),
 			"green",
 			function()
 				Actions.buyRobux("starter", def.id)
 			end,
-			22
+			26
 		)
 		priceButton(button, robux(def.robux), true)
 		starterCards[def.id] = { button = button, setEnabled = setEnabled }
 	end
 
-	Kit.word(parent, SHEET, 640, 482, 1030, 524, {
+	local heading = onScreen(540, 400, 825, 446)
+	Kit.word(parent, SHEET, heading.x0, heading.y0, heading.x1, heading.y1, {
 		Text = "Game Passes",
 		TextColor3 = CREAM,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 2)
-	Kit.fade(parent, SHEET, 140, 720, 504)
-	Kit.fade(parent, SHEET, 950, 1530, 504)
+	ruleOnScreen(parent, 250, 530, 424)
+	ruleOnScreen(parent, 835, 1610, 424)
 
 	local passes = passesInOrder()
-	local W = 1550 / #passes
 	for i, def in passes do
-		local cx = 60 + (i - 0.5) * W
+		local cx = passMiddle(i, #passes)
 		if i > 1 then
-			upright(parent, SHEET, 60 + (i - 1) * W, 540, 784)
+			uprightOnScreen(parent, (cx + passMiddle(i - 1, #passes)) / 2, 466, 706)
 		end
-		Kit.glow(
-			parent,
-			SHEET,
-			rect(cx - 74, 524, cx + 74, 632),
-			Color3.fromHex("#FFC45A"),
-			0.22,
-			2
+		local pictureName = PASS_PICTURE[def.id]
+		if pictureName and TextureIds[pictureName] then
+			refPicture(parent, pictureName, PASS_AT[def.id], 3)
+		else
+			local at = onScreen(cx - 48, 462, cx + 48, 558)
+			Forge.refIcon(def.icon, SHEET, at.x0, at.y0, at.x1, at.y1, {
+				Color = Forge.ICON_GOLD,
+				ZIndex = 3,
+				Parent = parent,
+			})
+		end
+		local nameAt = onScreen(cx - 160, 560, cx + 160, 604)
+		Forge.display(
+			Forge.box(SHEET, nameAt.x0, nameAt.y0, nameAt.x1, nameAt.y1, {
+				Name = "PassName",
+				Text = def.name,
+				TextColor3 = CREAM,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 4,
+				Parent = parent,
+			}),
+			{ outline = 2, depth = 3, shadow = 3, shadowTransparency = 0.45 }
 		)
-		Forge.refIcon(def.icon, SHEET, cx - 46, 532, cx + 46, 624, {
-			Color = Forge.ICON_GOLD,
-			ZIndex = 3,
-			Parent = parent,
-		})
-		Kit.word(parent, SHEET, cx - 180, 630, cx + 180, 672, {
-			Text = def.name,
-			TextColor3 = GOLD,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-		}, 2)
-		soft(parent, SHEET, rect(cx - 168, 676, cx + 168, 730), 19, {
+		soft(parent, SHEET, onScreen(cx - 160, 601, cx + 160, 650), 22, {
 			Text = def.description,
 			TextColor3 = CREAM,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -791,51 +808,56 @@ local function buildMain(parent: Frame)
 		local button, _, setEnabled = Kit.pill(
 			parent,
 			SHEET,
-			rect(cx - 104, 734, cx + 104, 782),
+			onScreen(cx - 105, 657, cx + 105, 707),
 			robux(def.robux),
 			"green",
 			function()
 				Actions.buyRobux("pass", def.id)
 			end,
-			20
+			25
 		)
 		priceButton(button, robux(def.robux), true)
 		passRows[def.id] = { button = button, setEnabled = setEnabled }
 	end
 
-	local B = rect(60, 812, 1610, 890)
-	local _, bar = Kit.raised(parent, SHEET, B, 24, "RetryBar")
-	Kit.icon("retry", bar, B, B.x0 + 46, B.y0 + 11, B.x0 + 102, B.y0 + 67, Forge.ICON_GOLD)
-	upright(bar, B, B.x0 + 134, B.y0 + 10, B.y1 - 10, 4)
-	Kit.word(bar, B, B.x0 + 158, B.y0 + 6, B.x0 + 700, B.y0 + 42, {
-		Text = "Retry Credits",
-		TextColor3 = GOLD,
-		ZIndex = 4,
-	}, 2)
-	refs.retries = Kit.word(bar, B, B.x0 + 158, B.y0 + 44, B.x0 + 720, B.y0 + 72, {
-		Text = "",
-		TextColor3 = CREAM,
-		ZIndex = 4,
-	}, 1.4)
+	-- your retry credits and how a retry works, between gold lines
+	ruleOnScreen(parent, 290, 1640, 735)
+	ruleOnScreen(parent, 290, 1640, 815)
+	local function iconAt(name: string, art: string, box: { number })
+		if TextureIds[art] then
+			refPicture(parent, art, box, 4)
+		else
+			local at = onScreen(box[1], box[2], box[3], box[4])
+			Kit.icon(name, parent, SHEET, at.x0, at.y0, at.x1, at.y1, Forge.ICON_GOLD)
+		end
+	end
+	local function line(text: string, box: { number }, color: Color3, outline: number): TextLabel
+		local at = onScreen(box[1], box[2], box[3], box[4])
+		return Kit.word(parent, SHEET, at.x0, at.y0, at.x1, at.y1, {
+			Text = text,
+			TextColor3 = color,
+			ZIndex = 4,
+		}, outline)
+	end
+	iconAt("retry", "RefIconRetry", { 296, 740, 360, 804 })
+	uprightOnScreen(parent, 380, 745, 800)
+	line("Retry Credits", { 408, 740, 900, 774 }, CREAM, 2)
+	refs.retries = line("", { 408, 774, 905, 802 }, CREAM, 1.4)
 	-- where See Packs was (*call*): what a retry is for, its cheapest
 	-- price and its window, read from Config
 	local cheapest = math.huge
 	for _, def in Config.RETRY_PRODUCTS do
 		cheapest = math.min(cheapest, def.robux)
 	end
-	upright(bar, B, B.x0 + 760, B.y0 + 10, B.y1 - 10, 4)
-	Kit.icon("nail", bar, B, B.x0 + 784, B.y0 + 11, B.x0 + 840, B.y0 + 67, Forge.ICON_GOLD)
-	Kit.word(bar, B, B.x0 + 852, B.y0 + 6, B.x0 + 1500, B.y0 + 42, {
-		Text = "Lost a rare nail?",
-		TextColor3 = GOLD,
-		ZIndex = 4,
-	}, 2)
-	-- the same size as the credits line on the left
-	Kit.word(bar, B, B.x0 + 852, B.y0 + 44, B.x0 + 1528, B.y0 + 72, {
-		Text = `Buy it back within {Config.RETRY_WINDOW} s of losing it, from {robux(cheapest)}`,
-		TextColor3 = CREAM,
-		ZIndex = 4,
-	}, 1.4)
+	uprightOnScreen(parent, 920, 745, 800)
+	iconAt("nail", "RefIconHammerRetry", { 940, 738, 1004, 806 })
+	line("Lost a rare nail?", { 1020, 740, 1600, 774 }, CREAM, 2)
+	line(
+		`Buy it back within {Config.RETRY_WINDOW} s of losing it, from {robux(cheapest)}`,
+		{ 1020, 774, 1620, 802 },
+		CREAM,
+		1.4
+	)
 end
 
 local function buildRobux(parent: Frame)
@@ -904,6 +926,11 @@ function MarketPage.build(root: Frame)
 	buildRobux(refs.robuxView)
 	Motion.group(refs.robuxMain)
 	Kit.moveTo(sheet, PLACE)
+end
+
+-- The view showing: the potion shop or the Robux Shop.
+function MarketPage.view(): View
+	return view
 end
 
 function MarketPage.refresh(profile: Profile)

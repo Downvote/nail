@@ -30,6 +30,7 @@ local Materials = require(Shared.Logic.Materials)
 local Potions = require(Shared.Logic.Potions)
 local Run = require(Shared.Logic.Run)
 local Tally = require(Shared.Logic.Tally)
+local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -51,12 +52,27 @@ local CHIP_GAP = 8
 -- pixels, centred), which the chips stop short of
 local STRIKE_SHARE, STRIKE_MAX = 0.24, 450
 local GLASS = Color3.fromHex("#F4E9F0")
+-- The coin pill, after the references: in their whole-screen pixels
+-- (1672 x 941, scaled by the screen's height) this wide and tall, this far
+-- in from the top-right corner; its colours.
+local COIN_PILL = {
+	w = 232,
+	h = 64,
+	right = 22,
+	top = 12,
+	fill = Color3.fromHex("#1D1E25"),
+	see = 0.12,
+	rim = Color3.fromHex("#5E4652"),
+	rimSee = 0.35,
+	ink = Color3.fromHex("#FBF1DC"),
+	outline = Color3.fromHex("#1A1410"),
+}
 
 local gui: ScreenGui
 local bench: Frame -- what shows only at the bench: the chips and the cards
 local coinsPill: Frame
 local coinsValue: TextLabel
-local coinIcon: Frame
+local coinIcon: ImageLabel
 -- the coins counting toward what you have (nil: not shown yet), the
 -- total last seen, and when the count last moved
 local shownCoins: number? = nil
@@ -82,33 +98,46 @@ local offer: { material: string, untilTime: number }? = nil
 ---------------------------------------------------------------------------
 local function buildCoins()
 	local shade = Forge.HUD_SHADE
+	-- the references' coin pill: a dark rounded bar with a soft rim, a
+	-- shiny gold coin at its left and a big cream number
 	coinsPill = UI.new("Frame", {
 		Name = "Coins",
 		AnchorPoint = Vector2.new(1, 0),
-		BackgroundTransparency = 1,
+		BackgroundColor3 = COIN_PILL.fill,
+		BackgroundTransparency = COIN_PILL.see,
+		BorderSizePixel = 0,
 		Parent = gui,
+	}, {
+		UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		UI.new("UIStroke", {
+			Color = COIN_PILL.rim,
+			Transparency = COIN_PILL.rimSee,
+			Thickness = 2,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}),
 	}) :: Frame
-	Forge.shade(coinsPill, shade.pad, shade.feather, shade.strength)
-	coinIcon = Forge.icon("coin", {
+	coinIcon = UI.new("ImageLabel", {
 		Name = "Coin",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.07, 0.5),
-		Size = UDim2.fromScale(0.66, 0.66),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		BackgroundTransparency = 1,
+		Image = TextureIds.RefIconCoin or "",
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Color = Forge.ICON_GOLD,
+		Size = UDim2.fromScale(0.78, 0.78),
 		ZIndex = 2,
 		Parent = coinsPill,
-	})
+	}) :: ImageLabel
 	coinsValue = Forge.label({
 		Name = "Value",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.29, 0.5),
-		Size = UDim2.fromScale(0.65, 0.5),
-		TextColor3 = Color3.fromHex("#FFE27A"),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(0.93, 0.5),
+		Size = UDim2.fromScale(0.68, 0.6),
+		TextColor3 = COIN_PILL.ink,
+		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = "0",
 		ZIndex = 2,
 		Parent = coinsPill,
-	}, 2)
+	}, 2, COIN_PILL.outline)
 	chipCover = UI.new("Frame", {
 		Name = "PotionsShade",
 		AnchorPoint = Vector2.new(0, 1),
@@ -158,8 +187,10 @@ local function place()
 	local size = gui.AbsoluteSize
 	local width = math.min(size.X * PILL_SHARE, PILL_MAX)
 	local height = width / PILL_ASPECT
-	coinsPill.Size = UDim2.fromOffset(width, height)
-	coinsPill.Position = UDim2.fromScale(1, 0)
+	local k = size.Y / 941
+	coinsPill.Size = UDim2.fromOffset(COIN_PILL.w * k, COIN_PILL.h * k)
+	coinsPill.Position = UDim2.new(1, -COIN_PILL.right * k, 0, COIN_PILL.top * k)
+	coinIcon.Position = UDim2.new(0, COIN_PILL.h * k * 0.5 + 4 * k, 0.5, 0)
 	chipW, chipH = height * 1.1, height * 1.45
 	chipX = CHIP_GAP
 	local strikeLeft = size.X / 2 - math.min(size.X * STRIKE_SHARE, STRIKE_MAX) / 2

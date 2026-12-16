@@ -13,11 +13,25 @@ return function(T)
 			do
 				expect(SkinLook.SKINS[SkinLook.FOR_STYLE[style]] ~= nil).toBe(true)
 			end
-			expect(SkinLook.FOR_STYLE.yolk).toBe("brass")
-			expect(SkinLook.FOR_STYLE.gold).toBe("brass")
-			expect(SkinLook.FOR_STYLE.green).toBe("glaze")
-			expect(SkinLook.FOR_STYLE.beige).toBe("bleach")
-			expect(SkinLook.FOR_STYLE.side).toBe("wood")
+			-- the seven UI references' painted plates
+			expect(SkinLook.FOR_STYLE.yolk).toBe("plateGold")
+			expect(SkinLook.FOR_STYLE.gold).toBe("plateGold")
+			expect(SkinLook.FOR_STYLE.green).toBe("plateGreen")
+			expect(SkinLook.FOR_STYLE.beige).toBe("plateGrey")
+			expect(SkinLook.FOR_STYLE.side).toBe("plateWood")
+			expect(SkinLook.FOR_STYLE.chip).toBe("plateWood")
+		end)
+
+		it("draws a plate's round ends as the face's corners", function()
+			-- a pill: its ends are half its height
+			expect(SkinLook.plateScale(200, 52, 999)).toBeNear(26 / 52)
+			-- a rounded box: the corner radius
+			expect(SkinLook.plateScale(300, 120, 20)).toBeNear(20 / 52)
+			-- never more than half the narrow side
+			expect(SkinLook.plateScale(40, 120, 60)).toBeNear(20 / 52)
+			for _, name in { "plateGold", "plateWood", "plateGreen", "plateGrey" } do
+				expect(SkinLook.SKINS[name].plate).toBe(SkinLook.SKINS[name].image)
+			end
 		end)
 
 		it("only uses images listed as interface art", function()

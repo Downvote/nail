@@ -16,6 +16,7 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
 local Materials = require(Shared.Logic.Materials)
 local Parts = require(Shared.Logic.Parts)
+local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local UI = require(Client.UI)
@@ -34,8 +35,8 @@ local WHITE = Color3.new(1, 1, 1)
 
 Kit.SCREEN = SCREEN
 Kit.CREAM = RC.cream
-Kit.PEACH = Color3.fromHex("#E8BBA8") -- subtitles and what things do
-Kit.MUTED = Color3.fromHex("#C49E90") -- captions, empty slots, a placeholder
+Kit.PEACH = Color3.fromHex("#F4ECE0") -- subtitles and what things do (the references: a warm white)
+Kit.MUTED = Color3.fromHex("#CBBFB6") -- captions, empty slots, a placeholder
 Kit.GOLD = Color3.fromHex("#FFCF45") -- values
 Kit.INK = Color3.fromHex("#3A2208") -- lettering and icons on yellow
 Kit.LINE = Color3.fromHex("#5B3B34") -- rules and dividers
@@ -138,6 +139,98 @@ function Kit.word(
 		props.FontFace = Forge.Fonts.softHeavy
 	end
 	return Forge.label(Forge.box(rect, x0, y0, x1, y1, props), (outline or 2) * 0.42)
+end
+
+-- A box measured on the seven UI references (whole-screen pixels, 1672 x
+-- 941) in a page's own pixels: the page's sheet `sheet` is moved to
+-- `place` on the stage, and on a 16:9 screen the stage starts right of the
+-- sidebar and is centred on Forge.CONTENT_BOTTOM (Menu). Other shapes of
+-- screen move the stage, and the box with it.
+function Kit.fromScreen(
+	place: Rect,
+	sheet: Rect,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number
+): Rect
+	local W, H = SCREEN.x1, SCREEN.y1
+	local s = (W - Forge.SIDEBAR_WIDTH) / W
+	local top = H / 2 - Forge.CONTENT_BOTTOM / 2 * s
+	local kx = (sheet.x1 - sheet.x0) / (place.x1 - place.x0)
+	local ky = (sheet.y1 - sheet.y0) / (place.y1 - place.y0)
+	local function x(v: number): number
+		return sheet.x0 + ((v - Forge.SIDEBAR_WIDTH) / s - place.x0) * kx
+	end
+	local function y(v: number): number
+		return sheet.y0 + ((v - top) / s - place.y0) * ky
+	end
+	return Forge.rect(x(x0), y(y0), x(x1), y(y1))
+end
+
+-- A page's title after the references: an optional picture (a TextureIds
+-- name) left of big cream lettering, an orange swoosh under it. Boxes are
+-- in the references' whole-screen pixels; `place` and `sheet` as for
+-- Kit.fromScreen.
+export type TitleSpec = {
+	text: string,
+	at: { number },
+	swoosh: string,
+	swooshAt: { number },
+	picture: string?,
+	pictureAt: { number }?,
+}
+
+-- the titles' lettering: cream, a dark brown outline, a warm brown
+-- extrusion and a soft shadow (the references' "Potions", "Materials")
+Kit.TITLE_STYLE = {
+	fill = ColorSequence.new(Color3.fromHex("#FFF8EC"), Color3.fromHex("#F2D7B4")),
+	outline = 3,
+	outlineColor = Color3.fromHex("#2B1A12"),
+	extrude = Color3.fromHex("#A56E45"),
+	depth = 4,
+	shadow = 4,
+	shadowTransparency = 0.45,
+}
+
+function Kit.title(parent: GuiObject, sheet: Rect, place: Rect, spec: TitleSpec): Frame
+	local holder = Kit.box(parent, sheet, sheet.x0, sheet.y0, sheet.x1, sheet.y1, {
+		Name = "Title",
+		ZIndex = 3,
+	})
+	local function at(box: { number }): Rect
+		return Kit.fromScreen(place, sheet, box[1], box[2], box[3], box[4])
+	end
+	local function picture(name: string, box: { number }, z: number)
+		local r = at(box)
+		UI.new(
+			"ImageLabel",
+			Forge.box(sheet, r.x0, r.y0, r.x1, r.y1, {
+				Name = name,
+				BackgroundTransparency = 1,
+				Image = TextureIds[name] or "",
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = z,
+				Parent = holder,
+			})
+		)
+	end
+	picture(spec.swoosh, spec.swooshAt, 3)
+	if spec.picture and spec.pictureAt then
+		picture(spec.picture, spec.pictureAt, 5)
+	end
+	local r = at(spec.at)
+	Forge.display(
+		Forge.box(sheet, r.x0, r.y0, r.x1, r.y1, {
+			Name = "Word",
+			Text = spec.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 4,
+			Parent = holder,
+		}),
+		Kit.TITLE_STYLE
+	)
+	return holder
 end
 
 -- A plain frame at a reference box (see-through unless props say).
@@ -320,13 +413,16 @@ end
 
 -- How a raised box looks: its fill and its rim, top to bottom.
 export type RaisedLook = { fill: ColorSequence, rim: ColorSequence }
+-- The references' cards are dark navy slate with a slate-blue rim, lit
+-- along the top and bottom edges (measured on the materials reference:
+-- top rim about #668ABD, sides #42526C, bottom #7088AD).
 Kit.CARD = {
-	fill = ColorSequence.new({ kp(0, "#4A2A22"), kp(0.5, "#3E231C"), kp(1, "#361E18") }),
+	fill = ColorSequence.new({ kp(0, "#212635"), kp(0.5, "#1B1F2A"), kp(1, "#171A24") }),
 	rim = ColorSequence.new({
-		kp(0, "#E0AD62"),
-		kp(0.15, "#B98446"),
-		kp(0.85, "#94653A"),
-		kp(1, "#A8763F"),
+		kp(0, "#6E90C4"),
+		kp(0.18, "#4D6084"),
+		kp(0.82, "#4A5C80"),
+		kp(1, "#7690BA"),
 	}),
 } :: RaisedLook
 -- the Build page's slot cards and boxes: the same, a touch warmer
@@ -334,9 +430,9 @@ Kit.BUILD = {
 	fill = ColorSequence.new({ kp(0, "#4E2E25"), kp(1, "#3B221C") }),
 	rim = ColorSequence.new({ kp(0, "#E3B067"), kp(0.15, "#BC8748"), kp(1, "#99683B") }),
 } :: RaisedLook
--- How see-through a raised box is: the blurred scene shows faintly through
--- it, as through the references' cards.
-local RAISED_SEE = 0.29
+-- How see-through a raised box is: the references' cards hardly let the
+-- scene through.
+local RAISED_SEE = 0.1
 
 -- Makes `holder` (a see-through frame) a raised box: a shadow under it and
 -- the box over it. Returns the box (put its contents in it) and its rim.

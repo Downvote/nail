@@ -17,7 +17,16 @@
 
 local SkinLook = {}
 
-export type Name = "wood" | "woodDark" | "brass" | "glaze" | "bleach"
+export type Name =
+	"wood"
+	| "woodDark"
+	| "brass"
+	| "glaze"
+	| "bleach"
+	| "plateGold"
+	| "plateWood"
+	| "plateGreen"
+	| "plateGrey"
 -- a colour stop: where (0 top .. 1 bottom), the colour (0..255) and how
 -- opaque it is (0..1)
 export type Stop = { t: number, r: number, g: number, b: number, a: number }
@@ -30,6 +39,10 @@ export type Skin = {
 	top: Band,
 	bottom: Band,
 	drop: Drop,
+	-- a painted pill (the references' buttons) drawn nine-slice instead of
+	-- the grain and wash: a TextureIds name, its slice centre in image px,
+	-- and the image's height (its corners are half of it)
+	plate: string?,
 }
 
 -- every face image is this many pixels square
@@ -48,6 +61,20 @@ local WOOD_WASH = {
 	stop(0.7, 0, 0, 0, 0.16),
 	stop(1, 0, 0, 0, 0.34),
 }
+
+-- A painted plate: no grain or wash of its own (the image carries both),
+-- the usual soft drop shadow.
+local function plate(image: string): Skin
+	return {
+		image = image,
+		display = 512,
+		wash = { stop(0, 0, 0, 0, 0), stop(1, 0, 0, 0, 0) },
+		top = band(1, 0, 0, 0, 0),
+		bottom = band(1, 0, 0, 0, 0),
+		drop = { y = 4, blur = 9, alpha = 0.32 },
+		plate = image,
+	}
+end
 
 SkinLook.SKINS = {
 	-- the sidebar's tabs
@@ -100,20 +127,39 @@ SkinLook.SKINS = {
 		bottom = band(3, 0, 0, 0, 0.22),
 		drop = { y = 4, blur = 8, alpha = 0.22 },
 	},
+	-- the seven UI references' buttons (tools/ui_art/refart.py): glossy
+	-- gold, brown wood, green glaze and a disabled grey, each painted whole
+	plateGold = plate("RefPillGold"),
+	plateWood = plate("RefPillWood"),
+	plateGreen = plate("RefPillGreen"),
+	plateGrey = plate("RefPillGrey"),
 } :: { [Name]: Skin }
 
--- The face each of Forge's pill looks wears.
+-- The plates' nine-slice: the painted pills are PLATE.w x PLATE.h image
+-- px with round ends PLATE.h / 2 wide; only the middle columns stretch.
+SkinLook.PLATE = { w = 256, h = 104, x0 = 52, y0 = 50, x1 = 204, y1 = 54 }
+
+-- The face each of Forge's pill looks wears (the references' plates:
+-- request "Follow these uis as closely as possible").
 SkinLook.FOR_STYLE = {
-	gold = "brass",
-	yolk = "brass",
-	green = "glaze",
-	beige = "bleach",
-	side = "wood",
-	dark = "woodDark",
-	tab = "woodDark",
-	chip = "woodDark",
-	grey = "woodDark",
+	gold = "plateGold",
+	yolk = "plateGold",
+	green = "plateGreen",
+	beige = "plateGrey",
+	side = "plateWood",
+	dark = "plateWood",
+	tab = "plateWood",
+	chip = "plateWood",
+	grey = "plateWood",
 } :: { [string]: Name }
+
+-- How far a plate's slices scale for a face `w` x `h` px whose corners
+-- are `corner` px round: its round ends become the corners, never more
+-- than half the face's height or width.
+function SkinLook.plateScale(w: number, h: number, corner: number): number
+	local radius = math.min(corner, h / 2, w / 2)
+	return math.max(radius, 1) / (SkinLook.PLATE.h / 2)
+end
 
 -- A slider's backs (the chips under the yellow) show a little more grain.
 SkinLook.BACK_DISPLAY = 380

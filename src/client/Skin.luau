@@ -51,6 +51,17 @@ local function tintOf(skin: SkinLook.Skin, height: number): (ColorSequence, Numb
 	return ColorSequence.new(colors), NumberSequence.new(alphas)
 end
 
+-- The corner radius `frame` is drawn with, in screen px.
+local function cornerOf(frame: GuiObject, parts: Parts): number
+	local corner = parts.corners[1]
+	if not corner then
+		return 0
+	end
+	local size = frame.AbsoluteSize
+	local radius = corner.CornerRadius
+	return radius.Scale * math.min(size.X, size.Y) + radius.Offset
+end
+
 local function fit(frame: GuiObject, parts: Parts)
 	local skin = SkinLook.SKINS[parts.name]
 	local k = math.max(parts.scale(), 1e-3)
@@ -59,12 +70,22 @@ local function fit(frame: GuiObject, parts: Parts)
 	if w < 1 or h < 1 then
 		return
 	end
-	local ox, oy, cw, ch = SkinLook.crop(skin, w, h, parts.seed, parts.display)
-	parts.grain.ImageRectOffset = Vector2.new(ox, oy)
-	parts.grain.ImageRectSize = Vector2.new(cw, ch)
+	if skin.plate then
+		-- a painted plate: its round ends become the frame's corners (a
+		-- square-cornered frame gets a little rounding of its own)
+		local corner = cornerOf(frame, parts)
+		if corner < 1 then
+			corner = size.Y * 0.3
+		end
+		parts.grain.SliceScale = SkinLook.plateScale(size.X, size.Y, corner)
+	else
+		local ox, oy, cw, ch = SkinLook.crop(skin, w, h, parts.seed, parts.display)
+		parts.grain.ImageRectOffset = Vector2.new(ox, oy)
+		parts.grain.ImageRectSize = Vector2.new(cw, ch)
+	end
 	-- the bands stay their thickness in px: rebuild the tint when the
 	-- height has moved by more than a little
-	if math.abs(h - parts.height) > 1.5 then
+	if not skin.plate and math.abs(h - parts.height) > 1.5 then
 		parts.height = h
 		parts.gradient.Color, parts.gradient.Transparency = tintOf(skin, h)
 	end
@@ -95,6 +116,25 @@ local function setFace(parts: Parts, name: SkinLook.Name)
 	parts.grain.Image = TextureIds[skin.image] or ""
 	parts.drop.ImageTransparency = 1 - skin.drop.alpha
 	parts.height = -100 -- rebuild the tint at the next fit
+	local plate = SkinLook.PLATE
+	if skin.plate then
+		-- the plate is drawn whole, nine-slice, with no corners cut (its
+		-- painted ends are the corners) and no wash over it
+		parts.grain.ScaleType = Enum.ScaleType.Slice
+		-- selene: allow(undefined_variable) -- Roblox's Rect, missing from selene's std
+		parts.grain.SliceCenter = Rect.new(plate.x0, plate.y0, plate.x1, plate.y1)
+		parts.grain.ImageRectOffset = Vector2.zero
+		parts.grain.ImageRectSize = Vector2.zero
+		parts.tint.Visible = false
+		for _, corner in parts.corners do
+			corner.Parent = nil
+		end
+	else
+		parts.grain.ScaleType = Enum.ScaleType.Stretch
+		parts.tint.Visible = true
+		parts.corners[1].Parent = parts.grain
+		parts.corners[2].Parent = parts.tint
+	end
 end
 
 -- Faces `frame` with `name`'s surface (again, if it has one: then only the

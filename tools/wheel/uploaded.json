@@ -1,28 +1,28 @@
 {
  "Nail Daily Wheel": {
-  "assetId": "88884408636184",
+  "assetId": "127334403697581",
   "creator": {
    "userId": "1318912878"
   },
   "file": "wheel.fbx",
-  "sha256": "de3fe2d60c6d96a7ac5055bc2d399d4d054883e833f763d0d49770dc507c1929",
+  "sha256": "fd21ae221d409d9500ad89f020ca24d6fd455ca2bc0bd2b7a2b6f480eb47f4cd",
   "summary": {
    "bulbs": {
-    "count": 24,
+    "count": 12,
     "front": 0.42000000000000004,
-    "radius": 3.66
+    "radius": 3.33
    },
    "faceRadius": 3.0,
    "parts": [
     {
      "max": [
-      3.22,
-      3.22,
-      0.365
+      3.12,
+      3.12,
+      0.3
      ],
      "min": [
-      -3.22,
-      -3.22,
+      -3.12,
+      -3.12,
       -0.3
      ],
      "name": "WheelFace",
@@ -31,17 +31,17 @@
       0.0,
       0.0
      ],
-     "triangles": 3504
+     "triangles": 2544
     },
     {
      "max": [
-      3.95,
-      3.95,
+      3.5,
+      3.5,
       0.28
      ],
      "min": [
-      -3.95,
-      -3.95,
+      -3.5,
+      -3.5,
       -0.5
      ],
      "name": "WheelRing",
@@ -50,17 +50,17 @@
       0.0,
       0.0
      ],
-     "triangles": 3456
+     "triangles": 2448
     },
     {
      "max": [
-      3.765,
-      3.765,
+      3.43,
+      3.43,
       0.425
      ],
      "min": [
-      -3.765,
-      -3.765,
+      -3.43,
+      -3.43,
       0.28
      ],
      "name": "WheelBulbs",
@@ -69,7 +69,7 @@
       0.0,
       0.0
      ],
-     "triangles": 3072
+     "triangles": 1536
     },
     {
      "max": [
@@ -130,11 +130,11 @@
   }
  },
  "Nail Daily Wheel Atlas": {
-  "assetId": "89236922480829",
+  "assetId": "122664044231319",
   "creator": {
    "userId": "1318912878"
   },
   "file": "wheel_atlas.png",
-  "sha256": "43476d9f499ac1408d5b5d9aae5cddcd7284c7541f9d251ec40f80199ae23275"
+  "sha256": "64e3aa840473703d68c399e77afdfba181ec493817a81380533636f17fb4dd00"
  }
 }

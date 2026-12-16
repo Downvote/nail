@@ -1,10 +1,11 @@
 --!strict
--- The Hammer page, after the "Build a Hammer" reference (without its
--- Hammers / Build tabs, and with no title): one sheet; on the left the
--- three slots (Head + Handle + Socket) as cards, each with its material's
--- slab and name and under it what it gives, then a line and
--- Combine and Auto Add; on the right (no divider) the hammer the slots
--- make: its name, stars, a turning preview and Power / Control / Luck.
+-- The Hammer page, after the "Build a Hammer" reference: on the left the
+-- three slots (Head + Handle + Socket) standing on the scene with no boxes,
+-- each its word over a picture of the part itself in its material, its
+-- material's name and what it gives under it, then a gold line and
+-- Combine and Auto Add; on the right the hammer the slots make: its big
+-- name, stars, and the hammer leaning over a teal blueprint, Equipped (or
+-- Preview) and what changes under it.
 --
 -- The slots hold a draft: tapping one opens the Picker on it (in the
 -- sheet's place, the sheet hiding until it closes), and Auto Add
@@ -14,22 +15,22 @@
 -- out. The draft starts as the hammer you have, and starts over whenever
 -- that changes (a Combine coming back, say).
 --
--- Built in the reference's own pixels, then scaled up evenly to the width
--- the Materials sheet has.
+-- Placed in the reference's own whole-screen pixels (Kit.fromScreen).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local TextureIds = require(Shared.TextureIds)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
-local Format = require(Shared.Logic.Format)
 local Build = require(Shared.Logic.Build)
 local Parts = require(Shared.Logic.Parts)
 local Float = require(Shared.Logic.Flourish)
 
 local Client = script.Parent.Parent
 local Forge = require(Client.Forge)
+local UI = require(Client.UI)
 local Actions = require(Client.Actions)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
@@ -56,17 +57,24 @@ local PLACE =
 	rect(38, 417 - (SHEET.y1 - SHEET.y0) * SCALE / 2, 1635, 417 + (SHEET.y1 - SHEET.y0) * SCALE / 2)
 local STARS_MAX = 10
 
--- the slot cards' centres
-local SLOT_X: { [Slot]: number } = { head = 324, handle = 593, socket = 859 }
-local SLOT_W = 200
-local SLOT_Y0, SLOT_Y1 = 318, 548
+-- a box in the reference's whole-screen pixels, in the sheet's
+local function onScreen(x0: number, y0: number, x1: number, y1: number): Rect
+	return Kit.fromScreen(PLACE, SHEET, x0, y0, x1, y1)
+end
+
+-- the slots' middles across the reference, and their parts' pictures
+local SLOT_X: { [Slot]: number } = { head = 400, handle = 670, socket = 944 }
+local PICTURE_W, PICTURE_Y0, PICTURE_Y1 = 230, 322, 512
+local PICTURE_ASPECT = PICTURE_W / (PICTURE_Y1 - PICTURE_Y0)
 
 type SlotView = {
 	body: Frame,
-	slab: Frame,
+	picture: Frame,
 	plus: Frame,
 	name: TextLabel,
 	stat: TextLabel,
+	shownKey: string?,
+	viewport: ViewportFrame?,
 }
 
 local draft: Picks = {}
@@ -121,41 +129,37 @@ end
 ---------------------------------------------------------------------------
 local function buildSlot(sheet: Frame, slot: Slot)
 	local cx = SLOT_X[slot]
-	local x0, x1 = cx - SLOT_W / 2, cx + SLOT_W / 2
-	local cardRect = rect(x0, SLOT_Y0, x1, SLOT_Y1)
-	local holder, body = Kit.raised(sheet, SHEET, cardRect, 30, `{slot}Slot`, Kit.BUILD)
-	-- its name on a tab along the top
-	local tab = Kit.box(body, cardRect, cx - 60, SLOT_Y0 + 5, cx + 60, SLOT_Y0 + 52, {
-		Name = "Tab",
-		BackgroundColor3 = Color3.fromHex("#3E2219"),
-		BackgroundTransparency = 1,
+	-- the whole slot (word, picture, name) is what you tap; nothing frames it
+	local area = onScreen(cx - 128, 268, cx + 128, 548)
+	local body = Kit.box(sheet, SHEET, area.x0, area.y0, area.x1, area.y1, {
+		Name = `{slot}Slot`,
 		ZIndex = 3,
 	})
-	Forge.corner(tab, 14)
-
-	Kit.word(
-		tab,
-		rect(cx - 60, SLOT_Y0 + 5, cx + 60, SLOT_Y0 + 52),
-		cx - 50,
-		SLOT_Y0 + 14,
-		cx + 50,
-		SLOT_Y0 + 44,
-		{
-			Text = Parts.SLOT_NAMES[slot],
-			TextColor3 = Kit.PEACH,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-		},
-		1.6
-	)
-	local slab = Kit.box(body, cardRect, cx - 86, 386, cx + 86, 490, { Name = "Slab", ZIndex = 3 })
-	local plus = Kit.icon("plus", body, cardRect, cx - 28, 410, cx + 28, 466, MUTED)
-	local name = Kit.word(body, cardRect, cx - 94, 500, cx + 94, 532, {
+	local function at(x0: number, y0: number, x1: number, y1: number): Rect
+		return onScreen(x0, y0, x1, y1)
+	end
+	local word = at(cx - 100, 274, cx + 100, 312)
+	Kit.word(body, area, word.x0, word.y0, word.x1, word.y1, {
+		Name = "Slot",
+		Text = Parts.SLOT_NAMES[slot],
+		TextColor3 = CREAM,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+	}, 1.8)
+	local pic = at(cx - PICTURE_W / 2, PICTURE_Y0, cx + PICTURE_W / 2, PICTURE_Y1)
+	local picture = Kit.box(body, area, pic.x0, pic.y0, pic.x1, pic.y1, {
+		Name = "Picture",
+		ZIndex = 4,
+	})
+	local mark = at(cx - 34, 383, cx + 34, 451)
+	local plus = Kit.icon("plus", body, area, mark.x0, mark.y0, mark.x1, mark.y1, MUTED)
+	local nameAt = at(cx - 140, 509, cx + 140, 547)
+	local name = Kit.word(body, area, nameAt.x0, nameAt.y0, nameAt.x1, nameAt.y1, {
 		Name = "Part",
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
-	}, 1.7)
+	}, 1.8)
 	local hit = Kit.hit(body, function()
 		local profile = profileNow
 		if profile then
@@ -163,36 +167,38 @@ local function buildSlot(sheet: Frame, slot: Slot)
 			Picker.open(slot, profile, draft)
 		end
 	end)
-	-- the card lifts under the mouse, its plus grows (or its cube turns once)
-	Motion.card(holder, hit, {
-		icon = plus,
-		onEnter = function()
-			Forge.turnCube(slab)
-		end,
-	})
-	-- what it gives, under the card
-	local stat = Kit.word(sheet, SHEET, cx - 130, 571, cx + 130, 609, {
+	-- the slot lifts under the mouse, its plus grows
+	Motion.card(body, hit, { icon = plus })
+	-- what it gives, under its name
+	local statAt = at(cx - 150, 560, cx + 150, 602)
+	local stat = Kit.word(sheet, SHEET, statAt.x0, statAt.y0, statAt.x1, statAt.y1, {
 		Name = `{slot}Stat`,
 		Text = "",
 		RichText = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
 	}, 1.8)
-	slotViews[slot] = { body = body, slab = slab, plus = plus, name = name, stat = stat }
+	slotViews[slot] = {
+		body = body,
+		picture = picture,
+		plus = plus,
+		name = name,
+		stat = stat,
+		shownKey = nil,
+		viewport = nil,
+	}
 end
 
 ---------------------------------------------------------------------------
 -- The hammer the slots make
 ---------------------------------------------------------------------------
-local STAT_ROWS: { { icon: string, label: string, y0: number } } = {
-	{ icon = "hammer", label = "Power", y0 = 405 },
-	{ icon = "crosshair", label = "Control", y0 = 468 },
-	{ icon = "clover", label = "Luck", y0 = 531 },
-}
+-- the hammer over its blueprint, as the reference has it
+local PREVIEW_AT = { 1110, 196, 1510, 726 }
 
 local function buildHammer(sheet: Frame)
+	local nameAt = onScreen(1040, 96, 1630, 172)
 	refs.name = Forge.display(
-		Forge.box(SHEET, 1020, 186, 1615, 240, {
+		Forge.box(SHEET, nameAt.x0, nameAt.y0, nameAt.x1, nameAt.y1, {
 			Name = "HammerName",
 			Text = "",
 			TextColor3 = CREAM,
@@ -200,7 +206,7 @@ local function buildHammer(sheet: Frame)
 			ZIndex = 3,
 			Parent = sheet,
 		}),
-		{ outline = 1.5, shadow = 3, shadowTransparency = 0.45 }
+		{ outline = 2, depth = 4, shadow = 4, shadowTransparency = 0.45 }
 	)
 	refs.stars = {}
 	for i = 1, STARS_MAX do
@@ -212,46 +218,57 @@ local function buildHammer(sheet: Frame)
 			Parent = sheet,
 		})
 	end
-	refs.aura = Kit.glow(sheet, SHEET, rect(980, 305, 1320, 675), GOLD, 0.32, 2)
-	refs.status = Kit.word(sheet, SHEET, 1010, 693, 1620, 735, {
+	-- the teal blueprint behind it (a picture cut from the reference)
+	local lines = onScreen(1070, 230, 1550, 670)
+	local blueprint = Kit.box(sheet, SHEET, lines.x0, lines.y0, lines.x1, lines.y1, {
+		Name = "Blueprint",
+		ZIndex = 2,
+	})
+	UI.new("ImageLabel", {
+		Name = "Lines",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = TextureIds.RefBlueprint,
+		ZIndex = 2,
+		Parent = blueprint,
+	})
+	local statusAt = onScreen(1100, 686, 1580, 740)
+	refs.status = Kit.word(sheet, SHEET, statusAt.x0, statusAt.y0, statusAt.x1, statusAt.y1, {
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = GOLD,
 		ZIndex = 4,
-	}, 0)
-	refs.summary = Kit.word(sheet, SHEET, 1000, 749, 1630, 790, {
+	}, 2)
+	local summaryAt = onScreen(1050, 746, 1640, 788)
+	refs.summary = Kit.word(sheet, SHEET, summaryAt.x0, summaryAt.y0, summaryAt.x1, summaryAt.y1, {
 		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = Kit.PEACH,
+		TextColor3 = CREAM,
 		RichText = true,
 		ZIndex = 4,
-	}, 0)
-	-- the hammer floats over the floor (the mockups' M3b): a warm pool of
-	-- light at its foot (the preview's bottom edge) and a soft shadow on it
-	-- that shrinks as it rises; the shadow needs the light to show on the
-	-- dark backdrop
-	refs.warm =
-		Kit.glow(sheet, SHEET, rect(1010, 650, 1290, 775), Color3.fromHex("#FF9A3C"), 0.3, 1)
-	refs.shadow =
-		Kit.glow(sheet, SHEET, rect(1080, 711, 1220, 737), Color3.fromHex("#0B0604"), 0.7, 2)
+	}, 1.6)
+	-- the hammer floats; these mark its foot (where a Combine's hammer
+	-- lands in dust) and keep its breath's shadow, unseen: the reference
+	-- has no pool of light or shadow under it
+	local foot = onScreen(1230, 700, 1390, 724)
+	refs.warm = Kit.glow(
+		sheet,
+		SHEET,
+		rect(foot.x0 - 40, foot.y0 - 30, foot.x1 + 40, foot.y1 + 30),
+		Color3.fromHex("#FF9A3C"),
+		0.3,
+		1
+	)
+	refs.shadow = Kit.glow(sheet, SHEET, foot, Color3.fromHex("#0B0604"), 0.7, 2)
 	for _, glow in { refs.warm, refs.shadow } do
+		glow.Visible = false
 		-- grown and shrunk round its middle
 		glow.Position += UDim2.fromScale(glow.Size.X.Scale / 2, glow.Size.Y.Scale / 2)
 		glow.AnchorPoint = Vector2.new(0.5, 0.5)
 		Instance.new("UIScale").Parent = glow
 	end
-	refs.preview = Kit.box(sheet, SHEET, 1000, 282, 1300, 716, { Name = "Preview", ZIndex = 3 })
-	refs.values = {}
-	for i, spec in STAT_ROWS do
-		local y0 = spec.y0
-		Kit.icon(spec.icon, sheet, SHEET, 1312, y0 + 2, 1356, y0 + 46)
-		Kit.word(sheet, SHEET, 1378, y0 + 6, 1500, y0 + 42, { Text = spec.label, ZIndex = 3 }, 1.8)
-		refs.values[i] = Kit.word(sheet, SHEET, 1490, y0 + 5, 1608, y0 + 43, {
-			Text = "",
-			TextColor3 = GOLD,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			ZIndex = 3,
-		}, 1.8)
-		Kit.fade(sheet, SHEET, 1312, 1610, y0 + 54)
-	end
+	local box = onScreen(table.unpack(PREVIEW_AT))
+	refs.preview =
+		Kit.box(sheet, SHEET, box.x0, box.y0, box.x1, box.y1, { Name = "Preview", ZIndex = 3 })
+	refs.previewAspect = (box.x1 - box.x0) / (box.y1 - box.y0)
 end
 
 ---------------------------------------------------------------------------
@@ -264,15 +281,17 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	for _, slot in Parts.SLOTS do
 		buildSlot(sheet, slot)
 	end
-	for _, x in { 459, 726 } do
-		Kit.icon("plus", sheet, SHEET, x - 20, 415, x + 20, 455, CREAM)
+	for _, x in { 549, 805 } do
+		local mark = onScreen(x - 22, 389, x + 22, 433)
+		Kit.icon("plus", sheet, SHEET, mark.x0, mark.y0, mark.x1, mark.y1, CREAM)
 	end
-	Kit.rule(sheet, SHEET, 220, 962, 650)
+	local line = onScreen(258, 632, 1040, 632)
+	Kit.rule(sheet, SHEET, line.x0, line.x1, line.y0)
 
 	refs.combine, refs.combineIcon, refs.setCombine = Kit.pill(
 		sheet,
 		SHEET,
-		rect(220, 694, 713, 800),
+		onScreen(283, 677, 755, 783),
 		"Combine",
 		"yolk",
 		function()
@@ -291,15 +310,15 @@ function HammerPage.build(page: Frame, changed: () -> ())
 				Sounds.play("click", 0.8)
 			end
 		end,
-		32,
+		30,
 		"anvil",
-		rect(307, 716, 383, 780),
-		rect(401, 714, 621, 782)
+		onScreen(362, 698, 438, 762),
+		onScreen(456, 696, 686, 764)
 	)
 	refs.auto, refs.autoIcon, refs.setAuto = Kit.pill(
 		sheet,
 		SHEET,
-		rect(742, 707, 962, 787),
+		onScreen(790, 691, 1015, 768),
 		"Auto Add",
 		"chip",
 		function()
@@ -316,16 +335,16 @@ function HammerPage.build(page: Frame, changed: () -> ())
 			-- each slot whose part changes springs as it fills
 			for _, slot in Parts.SLOTS do
 				if (picks :: any)[slot] ~= (draft :: any)[slot] then
-					Motion.bounce(slotViews[slot].slab, 1.15)
+					Motion.bounce(slotViews[slot].picture, 1.15)
 				end
 			end
 			draft = picks
 			onChange()
 		end,
-		26,
+		18,
 		"spark4",
-		rect(764.5, 726, 806.5, 768),
-		rect(820.5, 729, 942.5, 765)
+		onScreen(806, 708, 850, 752),
+		onScreen(860, 710, 998, 748)
 	)
 	Forge.recolorIcon(refs.autoIcon, Forge.ICON_GOLD)
 	buildHammer(sheet)
@@ -337,12 +356,27 @@ end
 -- Refreshing
 ---------------------------------------------------------------------------
 local function showSlots()
+	local hammer = draftHammer()
 	for _, slot in Parts.SLOTS do
 		local view = slotViews[slot]
 		local key = (draft :: any)[slot] :: string?
 		view.plus.Visible = key == nil
-		view.slab.Visible = key ~= nil
-		Kit.slab(view.slab, key, 1.65, true)
+		view.picture.Visible = key ~= nil
+		-- the part itself in its material, made again only when it changes
+		if key and view.shownKey ~= key then
+			local old = view.viewport
+			if old then
+				old:Destroy()
+			end
+			view.viewport = Forge.showPart(hammer, slot, PICTURE_ASPECT, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 4,
+				Parent = view.picture,
+			})
+			view.shownKey = key
+		end
 		view.name.Text = if key then Parts.name(key) else "Choose part"
 		view.name.TextColor3 = if key then Kit.CREAM else MUTED
 		-- an empty slot works as the starter's part: say what that gives
@@ -358,27 +392,25 @@ local function showHammer()
 	local hammer = draftHammer()
 	local template = Hammers.template(hammer)
 	refs.name.Text = template.name
+	-- the stars in a row under the name, centred as the reference's
 	local order = math.min(STARS_MAX, Hammers.rarityOrder(hammer))
-	local size = if order > 8 then 27 else 32
-	local left = 1316 - order * size / 2
+	local size = if order > 8 then 34 else 40
+	local left = 1330 - order * size / 2
 	for i, star in refs.stars do
 		star.Visible = i <= order
 		if i <= order then
 			local x = left + (i - 1) * size
-			star.Position, star.Size = Forge.at(SHEET, x + 1, 248, x + size - 1, 248 + size - 2)
+			local box = onScreen(x + 2, 170, x + size - 2, 170 + size - 4)
+			star.Position, star.Size = Forge.at(SHEET, box.x0, box.y0, box.x1, box.y1)
 		end
 	end
-	shown = Forge.reshow(shown, hammer, 300 / 434, {
+	shown = Forge.reshow(shown, hammer, refs.previewAspect, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = 3,
 		Parent = refs.preview,
 	})
-	local stats = template.stats
-	refs.values[1].Text = Format.number(stats.power)
-	refs.values[2].Text = Kit.times(stats.control)
-	refs.values[3].Text = Kit.times(stats.luck)
 end
 
 function HammerPage.refresh(profile: Profile)
@@ -428,7 +460,6 @@ function HammerPage.refresh(profile: Profile)
 		then "Choose a part to preview changes"
 		elseif #changes == 0 then "Same stats"
 		else table.concat(changes, "   ")
-	refs.aura.BackgroundColor3 = Forge.rarityText(Hammers.template(draftHammer()).rarity)
 	refs.setCombine(can)
 	Kit.restyle(refs.combine, refs.combineIcon, if can then "yolk" else "beige")
 	Forge.recolorIcon(refs.combineIcon, if can then Kit.INK else Color3.fromHex("#F6EADC"))

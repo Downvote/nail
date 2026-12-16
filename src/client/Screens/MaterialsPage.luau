@@ -1,6 +1,6 @@
 --!strict
 -- The Materials page, after its reference: one big sheet with a peach rim.
--- No title (the sidebar's tab says where you are): along the top how many
+-- Its title as the reference has it (anvil, word, swoosh); then how many
 -- kinds you have (no Sort pill: request "Remove the sort by button in
 -- materials"; always rarest first), then the filter pills (All, Head, Handle,
 -- Socket: the slot a material is best in, all-rounders in every one) and a
@@ -30,7 +30,6 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
-local CardAura = require(Client.CardAura)
 local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
 local HammerPage = require(script.Parent.HammerPage)
@@ -46,9 +45,9 @@ local CREAM, PEACH, MUTED, GOLD = Kit.CREAM, Kit.PEACH, Kit.MUTED, Kit.GOLD
 
 -- the sheet where the reference has it, and where it stands on the stage
 local SHEET = rect(38, 30, 1635, 898)
-local PLACE = rect(38, -17, 1635, 851)
+local PLACE = rect(38, -87, 1635, 781)
 -- a material card in its own box
-local CARD = rect(0, 0, 221, 200)
+local CARD = rect(0, 0, 226, 214)
 
 export type Filter = "all" | Slot
 local FILTERS: { { id: Filter, text: string, icon: string?, x0: number, x1: number } } = {
@@ -67,8 +66,6 @@ local selected: string? = nil
 local refs: { [string]: any } = {}
 local pills: { [Filter]: { button: TextButton, glyph: Frame? } } = {}
 local grid: Kit.Grid
--- every card's aura, for the breath (CardAura.step)
-local auras: { CardAura.Parts } = {}
 local filterSlider: Forge.Slider
 local onChange: () -> () = function() end
 
@@ -121,6 +118,15 @@ end
 -- The header, the filters and the search box
 ---------------------------------------------------------------------------
 local function buildHeader(sheet: Frame)
+	-- the reference's title: an anvil, the word, a swoosh under it
+	Kit.title(sheet, SHEET, PLACE, {
+		text = "Materials",
+		at = { 322, 14, 716, 94 },
+		swoosh = "RefSwooshMaterials",
+		swooshAt = { 296, 89, 690, 128 },
+		picture = "RefTitleAnvil",
+		pictureAt = { 186, 6, 304, 106 },
+	})
 	-- how many kinds you have, quietly beside the filters
 	Kit.icon("layers", sheet, SHEET, 726, 168, 762, 204, PEACH)
 	refs.kinds = Kit.word(sheet, SHEET, 774, 170, 1004, 202, {
@@ -248,43 +254,39 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		ZIndex = 2,
 		Parent = scroll,
 	}) :: Frame
-	local body, rim = Kit.raise(holder, 24)
-	-- its rarity, felt: glows, rim, wash (the mockups' M2)
-	local slabPos, slabSize = Forge.at(CARD, 24, -12, 197, 106)
-	local aura = CardAura.make(holder, body, { Position = slabPos, Size = slabSize }, 24)
-	table.insert(auras, aura)
-	local halo = Forge.halo(body, Kit.SELECT_GLOW, 7, 0.6, 24)
+	-- a dark navy card as the reference's, its rarity only in its chance's
+	-- colour (no aura: the reference has none)
+	local body, rim = Kit.raise(holder, 20)
+	local halo = Forge.halo(body, Kit.SELECT_GLOW, 9, 0.85, 20)
 	halo.Visible = false
-	local glow = Kit.glow(body, CARD, rect(25, -12, 196, 108), CREAM, 0.5, 2)
-	glow.Visible = false
-	local slab = Kit.box(body, CARD, 38, 4, 183, 90, { Name = "Slab", ZIndex = 3 })
-	local name = Kit.word(body, CARD, 8, 88, 213, 116, {
+	local slab = Kit.box(body, CARD, 44, 12, 182, 124, { Name = "Slab", ZIndex = 3 })
+	local name = Kit.word(body, CARD, 6, 108, 220, 141, {
 		Name = "Name",
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 1.7)
-	local chance = Kit.word(body, CARD, 8, 119, 213, 146, {
+	local chance = Kit.word(body, CARD, 6, 142, 220, 168, {
 		Name = "Chance",
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 1.7)
-	local count = Kit.word(body, CARD, 150, 8, 210, 32, {
+	local count = Kit.word(body, CARD, 156, 14, 214, 42, {
 		Name = "Count",
 		Text = "",
 		TextColor3 = GOLD,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 4,
 	}, 1.5)
-	local strip = Kit.box(body, CARD, 18, 152, 203, 190, {
+	local strip = Kit.box(body, CARD, 22, 174, 204, 208, {
 		Name = "Strip",
-		BackgroundColor3 = Color3.fromHex("#40241E"),
-		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromHex("#15181F"),
+		BackgroundTransparency = 0.1,
 		ZIndex = 3,
 	})
-	Forge.corner(strip, 13)
-	local stat = Kit.word(body, CARD, 22, 157, 199, 185, {
+	Forge.corner(strip, 17)
+	local stat = Kit.word(body, CARD, 28, 178, 198, 204, {
 		Name = "Stat",
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -292,7 +294,7 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 	}, 1.4)
 	-- a new find's NEW tag, and its back while it lies face down (beside
 	-- the body, which hides while the card turns over)
-	local newTag = Kit.box(body, CARD, 10, 10, 96, 40, {
+	local newTag = Kit.box(body, CARD, 9, 13, 90, 40, {
 		Name = "New",
 		BackgroundColor3 = GOLD,
 		BackgroundTransparency = 0,
@@ -300,7 +302,7 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		ZIndex = 6,
 	})
 	Forge.corner(newTag, 11)
-	Kit.word(newTag, rect(10, 10, 96, 40), 16, 15, 90, 36, {
+	Kit.word(newTag, rect(9, 13, 90, 40), 14, 17, 85, 37, {
 		Text = "NEW!",
 		TextColor3 = Kit.INK,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -319,7 +321,7 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		ZIndex = 8,
 		Parent = holder,
 	}) :: ImageLabel
-	Forge.corner(back, 24)
+	Forge.corner(back, 20)
 	Forge.stroke(back, GOLD, 2, 0.25)
 	Kit.icon("star", back, CARD, 78, 68, 143, 133, GOLD).ZIndex = 9
 	local card: Kit.Card
@@ -342,10 +344,8 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		body = body,
 		back = back,
 		newTag = newTag,
-		aura = aura,
 		rim = rim,
 		halo = halo,
-		glow = glow,
 		slab = slab,
 		name = name,
 		chance = chance,
@@ -362,7 +362,6 @@ local function fillCard(card: Kit.Card, key: string)
 	card.name.TextColor3 = Kit.CREAM
 	card.chance.Text = Format.chance(Parts.chance(key))
 	card.chance.TextColor3 = Kit.rarityText(key)
-	CardAura.set(card.aura, Kit.rarity(key))
 	local held = if profile then (profile.materials or {})[key] or 0 else 0
 	card.count.Text = `×{Format.number(held)}`
 	local iconName, statName, value = Kit.stat(key, Kit.bestSlot(key))
@@ -374,14 +373,11 @@ local function fillCard(card: Kit.Card, key: string)
 	if gradient then
 		gradient.Enabled = not picked
 	end
-	rim.Color = if picked then Kit.SELECT else Color3.new(1, 1, 1)
-	rim.Transparency = if picked then 0 else 0.86
-	Forge.restroke(rim, if picked then 3 else 1)
+	-- the picked card's rim burns pale gold inside its glow, as the reference's
+	rim.Color = if picked then Color3.fromHex("#FFF2C2") else Color3.new(1, 1, 1)
+	rim.Transparency = 0
+	Forge.restroke(rim, if picked then 3 else 2)
 	card.halo.Visible = picked
-	card.glow.Visible = picked
-	if picked then
-		card.glow.BackgroundColor3 = Kit.rarityText(key)
-	end
 	-- face down until its turn comes; NEW once it has turned over
 	local down = flipAt[key] ~= nil
 	card.back.Visible = down
@@ -428,7 +424,7 @@ end
 -- The picked material
 ---------------------------------------------------------------------------
 local DETAIL = rect(1036, 222, 1620, 880)
-local OTHER_ROWS = { 536, 628 }
+local OTHER_ROWS = { 578, 663 }
 
 -- The picked material, standing on the scene as the reference's does: no
 -- panel round it, gold rules between its parts.
@@ -439,7 +435,7 @@ local function buildDetail(sheet: Frame)
 	refs.tryPart = Kit.pill(
 		panel,
 		R,
-		rect(1090, 757, 1566, 839),
+		rect(1057, 765, 1614, 869),
 		"Preview on hammer",
 		"yolk",
 		function()
@@ -451,19 +447,41 @@ local function buildDetail(sheet: Frame)
 			State.setTab("hammer")
 			HammerPage.inspect(slot, key)
 		end,
-		25
+		52
 	)
+	-- a teal gem set into each end of the button, as the reference's
+	for _, x in { 0, 1 } do
+		local gem = UI.new("Frame", {
+			Name = "Gem",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, 0.5),
+			Size = UDim2.fromScale(0.36, 0.36),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Rotation = 45,
+			ZIndex = refs.tryPart.ZIndex + 3,
+			Parent = refs.tryPart,
+		})
+		UI.new("UICorner", { CornerRadius = UDim.new(0.2, 0), Parent = gem })
+		UI.new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromHex("#6CEBE2"), Color3.fromHex("#127F86")),
+			Rotation = 45,
+			Parent = gem,
+		})
+		Forge.stroke(gem, Color3.fromHex("#F5C54A"), 3, 0)
+	end
 	-- the slab in a soft round glow of its rarity's colour, as a picked
 	-- card's (the glow wraps the slab as the card's wraps its slab)
-	refs.slabGlow = Kit.glow(panel, R, rect(1034, 212, 1292, 420), CREAM, 0.5, 3)
-	refs.slab = Kit.box(panel, R, 1052, 238, 1274, 394, { Name = "Slab", ZIndex = 5 })
+	refs.slabGlow = Kit.glow(panel, R, rect(992, 230, 1250, 438), CREAM, 0.5, 3)
+	refs.slab = Kit.box(panel, R, 1010, 256, 1232, 412, { Name = "Slab", ZIndex = 5 })
 
-	refs.name = Kit.word(panel, R, 1283, 236, 1608, 290, {
+	refs.name = Kit.word(panel, R, 1263, 250, 1618, 312, {
 		Name = "Name",
 		Text = "",
 		ZIndex = 5,
 	}, 2.2)
-	refs.rarity = Kit.word(panel, R, 1284, 292, 1604, 324, {
+	refs.rarity = Kit.word(panel, R, 1265, 306, 1618, 338, {
 		Name = "Rarity",
 		Text = "",
 		ZIndex = 5,
@@ -472,47 +490,47 @@ local function buildDetail(sheet: Frame)
 	refs.slotTag, refs.slotIcon, refs.slotWord = Kit.tag(
 		panel,
 		R,
-		rect(1283, 336, 1437, 386),
+		rect(1265, 351, 1433, 409),
 		Color3.fromHex("#5A3550"),
 		Color3.fromHex("#7A4F70"),
 		25,
 		"partSocket",
-		rect(1300, 344, 1338, 378),
-		rect(1346, 344, 1426, 378)
+		rect(1284, 361, 1324, 399),
+		rect(1332, 361, 1422, 399)
 	)
 	refs.specialtyTag, refs.specialtyIcon, refs.specialtyWord = Kit.tag(
 		panel,
 		R,
-		rect(1447, 336, 1597, 386),
+		rect(1444, 351, 1618, 409),
 		Color3.fromHex("#4C2D28"),
 		Kit.RULE,
 		25,
 		"spark4",
-		rect(1462, 344, 1498, 378),
-		rect(1506, 344, 1588, 378)
+		rect(1460, 361, 1498, 399),
+		rect(1506, 361, 1608, 399)
 	)
-	Kit.rule(panel, R, 1050, 1606, 410)
+	Kit.rule(panel, R, 1050, 1618, 441)
 
 	-- its main stat
-	local statRect = rect(1050, 420, 1606, 476)
+	local statRect = rect(1050, 456, 1618, 516)
 	local stat = Kit.box(panel, R, statRect.x0, statRect.y0, statRect.x1, statRect.y1, {
 		Name = "Stat",
 		ZIndex = 3,
 	})
 	refs.statBox = stat
-	refs.statIcon = Kit.icon("clover", stat, statRect, 1074, 425, 1120, 471)
-	refs.statName = Kit.word(stat, statRect, 1144, 428, 1360, 467, { Text = "", ZIndex = 4 }, 2)
-	refs.statValue = Kit.word(stat, statRect, 1380, 426, 1594, 469, {
+	refs.statIcon = Kit.icon("clover", stat, statRect, 1066, 461, 1114, 509)
+	refs.statName = Kit.word(stat, statRect, 1136, 464, 1380, 508, { Text = "", ZIndex = 4 }, 2)
+	refs.statValue = Kit.word(stat, statRect, 1390, 462, 1618, 510, {
 		Text = "",
 		TextColor3 = GOLD,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 4,
 	}, 2)
-	Kit.rule(panel, R, 1050, 1606, 488)
+	Kit.rule(panel, R, 1050, 1618, 523)
 
 	-- what it gives in its other two slots (straight under the stat: no
 	-- description between them)
-	Kit.word(panel, R, 1060, 498, 1400, 528, {
+	Kit.word(panel, R, 1064, 537, 1420, 571, {
 		Name = "OtherCaption",
 		Text = "In Other Slots",
 		TextColor3 = MUTED,
@@ -525,7 +543,7 @@ local function buildDetail(sheet: Frame)
 			Name = `Other{i}`,
 			ZIndex = 3,
 		})
-		Kit.rule(row, rowRect, 1050, 1606, y0 + 87)
+		Kit.rule(row, rowRect, 1050, 1618, y0 + 87)
 		refs.others[i] = {
 			holder = row,
 			icon = Kit.icon("hammer", row, rowRect, 1072, y0 + 18, 1120, y0 + 66),
@@ -547,7 +565,7 @@ local function buildDetail(sheet: Frame)
 			}, 1),
 		}
 	end
-	refs.empty = Kit.word(panel, R, 1070, 420, 1586, 520, {
+	refs.empty = Kit.word(panel, R, 1070, 456, 1586, 556, {
 		Name = "Empty",
 		Text = "Break materials at the bench and they show here.",
 		TextColor3 = MUTED,
@@ -585,7 +603,7 @@ local function showDetail()
 	Kit.slab(refs.slab, key, 1.32, true)
 
 	refs.name.Text = Parts.name(key)
-	refs.name.TextColor3 = Kit.rarityText(key)
+	refs.name.TextColor3 = CREAM
 	refs.rarity.Text = `{rarityId} · {Format.chance(Parts.chance(key))}`
 	refs.rarity.TextColor3 = tone
 
@@ -633,12 +651,12 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 	buildHeader(sheet)
 	buildFilters(sheet)
 	-- the grid reaches past the cards so the rare cards' outer glow isn't cut off
-	grid = Kit.grid(sheet, SHEET, rect(46, 226, 1026, 882), {
+	grid = Kit.grid(sheet, SHEET, rect(44, 226, 1004, 930), {
 		columns = 4,
-		cardW = 221,
-		cardH = 200,
+		cardW = 226,
+		cardH = 214,
 		gapX = 15,
-		gapY = 16,
+		gapY = 17,
 		top = 24,
 		make = makeCard,
 		fill = fillCard,
@@ -655,10 +673,9 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 	Forge.textSize(refs.listEmpty, 28)
 	buildDetail(sheet)
 	Kit.moveTo(sheet, PLACE)
-	-- the rarest cards breathe while the page shows
+	-- new finds' cards turn over while the page shows
 	RunService.Heartbeat:Connect(function()
 		if root.Visible and sheet.Visible then
-			CardAura.step(auras, os.clock())
 			stepFlips()
 		end
 	end)

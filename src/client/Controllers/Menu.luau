@@ -25,7 +25,6 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
-local Skin = require(Client.Skin)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Inventory = require(Screens.Inventory)
@@ -35,20 +34,21 @@ local WheelPage = require(Screens.WheelPage)
 
 type Tab = State.Tab
 type TabParts = {
-	back: Frame, -- its fill, running on past the left edge
-	face: Frame, -- holds what shows: from the edge to its end, eased
-	-- what takes the mouse: an empty button exactly as big as the tab is
-	-- (or is growing to), with nothing in it, so the tab's hidden word
-	-- (out to the open width) can't catch the mouse (request: "hovering
-	-- over or pressing area where the tab will be after extended is
-	-- counted as being over the button")
+	-- what takes the mouse: an empty button over the row, with nothing in
+	-- it (request: "hovering over or pressing area where the tab will be
+	-- after extended is counted as being over the button")
 	hit: TextButton,
-	content: Frame, -- its icon and word, clipped to the tab
+	content: Frame, -- the row: its light under the mouse, icon and word
 	icon: Frame,
 	label: TextLabel,
 	labelRim: UIStroke?,
 	ink: Color3Value, -- the icon's colour, eased
-	top: number, -- reference px from the sidebar's top
+	wash: Frame, -- the light over the row under the mouse
+	divider: Frame?, -- the faint line under the row
+	peek: Frame, -- the word's tag beside the narrow banner
+	peekLabel: TextLabel,
+	peekRim: UIStroke?,
+	top: number, -- reference px from the first row's top
 }
 
 -- each tab a pill: its icon, then its word
@@ -60,11 +60,11 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "market", label = "Market", icon = "stall" },
 	{ id = "wheel", label = "Wheel", icon = "wheel" },
 }
-local BLUR_SIZE = 24
+local BLUR_SIZE = 12
 -- How dark the yard goes behind a page: see-through this much at the left
 -- edge (behind the sidebar), at a quarter across, and at the right.
 local DIM_COLOR = Color3.fromHex("#140A07")
-local DIM = { left = 0.25, quarter = 0.45, right = 0.48 }
+local DIM = { left = 0.6, quarter = 0.72, right = 0.74 }
 -- One big soft dark box behind the whole menu, sidebar and page together,
 -- on top of that wash: it runs the screen's whole width (its fade pushed
 -- past both edges), and top to bottom covers everything the menu draws and
@@ -72,7 +72,29 @@ local DIM = { left = 0.25, quarter = 0.45, right = 0.48 }
 -- `strength` is how dark its middle is (0..1); `native` is the fade's
 -- corner in UiShade's own pixels.
 local BACKDROP =
-	{ color = Color3.fromHex("#0B0503"), strength = 0.65, pad = 48, feather = 96, native = 128 }
+	{ color = Color3.fromHex("#0B0503"), strength = 0.4, pad = 48, feather = 96, native = 128 }
+-- Foreground props at the screen's corners, after the references (cut
+-- from them: tools/ui_art): each page has its own, faded in with it.
+-- Boxes are in the references' whole-screen pixels (1672 x 941), scaled
+-- by the screen's height; a box with `right` keeps its distance from the
+-- screen's right edge instead of its left.
+type PropSpec = { image: string, x0: number, y0: number, x1: number, y1: number, right: boolean? }
+local PROPS: { [string]: { PropSpec } } = {
+	potions = {
+		{ image = "RefPropCrate", x0 = 0, y0 = 752, x1 = 418, y1 = 941 },
+		{ image = "RefPropAnvilStump", x0 = 1170, y0 = 712, x1 = 1620, y1 = 941, right = true },
+	},
+	materials = { { image = "RefPropHotAnvil", x0 = 0, y0 = 748, x1 = 500, y1 = 941 } },
+	hammer = { { image = "RefPropHotAnvil", x0 = -20, y0 = 790, x1 = 480, y1 = 983 } },
+	["market:potions"] = {
+		{ image = "RefPropStumpAnvil", x0 = 1205, y0 = 745, x1 = 1672, y1 = 941, right = true },
+	},
+	["market:robux"] = { { image = "RefPropAnvilHammer", x0 = 0, y0 = 766, x1 = 440, y1 = 941 } },
+	wheel = {
+		{ image = "RefPropStumpAnvil", x0 = 1400, y0 = 780, x1 = 1867, y1 = 976, right = true },
+	},
+}
+local SCREEN_REF = { w = 1672, h = 941 }
 -- A living backdrop (the mockups' M5; request: "Polish everything even
 -- further, with more flavour to it"): over the dark box and under the
 -- page, a warm glow breathes at the left, bottom and right edges, as if a
@@ -102,51 +124,50 @@ local WARM_EDGES = {
 		color = Color3.fromHex("#FF7828"),
 	},
 }
--- The sidebar: the tabs stacked down the middle of the left edge, each
--- joined to the screen's edge (its back runs on past it, so only its
--- rounded right end shows). A tab shows just its icon; the open tab, and
--- a tab the mouse is over, grow to the right and show their word too.
--- The open tab is yellow with a dark icon and word (the yellow slides
--- from tab to tab, easing in and out); the rest dark and a little
--- see-through with cream icons. No tab has a rim. A tab under the
--- mouse turns white, grows and slides out a little, all eased. In
--- reference pixels on a screen 941 high.
+-- The sidebar, after the reference screens: a navy cloth banner hanging
+-- from a rod with gold knobs (ropes run up from the knobs past the top of
+-- the screen), its rows one per tab, icon then word, with faint lines
+-- between them, and a swallowtail foot over a gold band. The open tab's row
+-- wears a gold ribbon tag that sticks out past both sides of the banner,
+-- its right end coming to a point; the ribbon slides from row to row,
+-- easing in and out. On the menu pages the banner is wide and every row
+-- shows its word; on the bench it is narrow and shows icons only, and a
+-- row under the mouse shows its word on a small tag beside the banner.
+-- In reference pixels on a screen 941 high.
 local REF = Forge.SCREEN
-local TAB_HEIGHT = 80
-local TAB_GAP = 9
-local TAB_TEXT = 29 -- the lettering's height
-local TAB_ICON = 40 -- the icon's size
-local TAB_CLOSED = 84 -- an icon-only tab, from the screen's edge
-local TAB_OPEN = Forge.SIDEBAR_WIDTH -- a tab showing its word
-local TAB_PUSH = 6 -- how far a tab under the mouse slides out
-local TAB_TUCK = 160 -- how far each tab's back runs on past the left edge
-local ICON_LEFT = 20
-local LABEL_LEFT = 76
-local OPEN_INK = Color3.fromHex("#3A2208")
-local NAV_HEIGHT = #TABS * TAB_HEIGHT + (#TABS - 1) * TAB_GAP
-type Look = { fill: Color3, see: number, ink: Color3, outline: Color3 }
+local ROW_HEIGHT = 80
+local TAB_TEXT = 34 -- the lettering's height
+local TAB_ICON = 50 -- the icon's size
+local BANNER_LEFT = 16 -- the banner's left edge, from the screen's
+local BANNER_OPEN = 212 -- its width on the menu pages
+local BANNER_NARROW = 104 -- and on the bench
+local BANNER_HEAD = 57 -- cloth above the first row
+local BANNER_FOOT = 160 -- the swallowtail's picture
+local FOOT_OVER = 40 -- which starts this far above the last row's bottom
+local BANNER_TOP = 93 -- the cloth's top on a reference-shaped screen
+local ROD_OVER = 12 -- how far the rod runs past the banner each side
+local ROD_THICK = 12
+local KNOB = 25 -- the gold knobs the ropes tie to
+local KNOB_IN = 26 -- a knob's centre from the banner's edge
+local KNOB_DOWN = 19 -- and below the cloth's top
+local ROPE = 9
+local RIBBON_HEIGHT = 78
+local RIBBON_OUT = 8 -- how far the ribbon starts left of the banner
+local RIBBON_POINT = 28 -- how far its point runs past the banner's right edge
+local ICON_LEFT = 25 -- from the banner's left edge
+local LABEL_LEFT = 89
+local PEEK_GAP = 10 -- the word tag beside the narrow banner
+-- the cloth's nine-slice: 256 px wide painted for the open banner
+local CLOTH_SLICE = 210 / 256
+local OPEN_INK = Color3.fromHex("#451A06")
+local NAV_HEIGHT = BANNER_HEAD + #TABS * ROW_HEIGHT + BANNER_FOOT - FOOT_OVER
+local NAV_WIDTH = BANNER_LEFT + BANNER_OPEN + RIBBON_POINT + 8
+type Look = { ink: Color3, outline: Color3, wash: number }
 local LOOKS: { [string]: Look } = {
-	rest = {
-		fill = Color3.fromHex("#3A2119"),
-		see = 0.26,
-		ink = Forge.REF_C.cream,
-		outline = Forge.REF_C.outline,
-	},
-	open = {
-		fill = Color3.fromHex("#FFD447"),
-		see = 0,
-		ink = OPEN_INK,
-		outline = Color3.fromHex("#FFD24A"),
-	},
-	hover = {
-		fill = Color3.fromHex("#FFFFFF"),
-		see = 0,
-		ink = OPEN_INK,
-		outline = Color3.fromHex("#FFFFFF"),
-	},
+	rest = { ink = Forge.REF_C.cream, outline = Color3.fromHex("#101423"), wash = 1 },
+	open = { ink = OPEN_INK, outline = Color3.fromHex("#FFD86A"), wash = 1 },
+	hover = { ink = Color3.new(1, 1, 1), outline = Color3.fromHex("#101423"), wash = 0.88 },
 }
--- every tab's fill a touch darker at its foot than at its top
-local TAB_SHADE = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(237, 237, 237))
 local HOVER_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- a tab's icon rocks this far (degrees) under the mouse, and springs from
 -- this much bigger as its page opens
@@ -157,7 +178,7 @@ local BADGE_BREATH = 0.09
 local BADGE_RATE = 0.8
 -- The pages' content stops above where the references' tab bar was (this
 -- far down the reference): that part of the stage is centred on screen.
-local CONTENT_BOTTOM = 834
+local CONTENT_BOTTOM = Forge.CONTENT_BOTTOM
 
 local Menu = {}
 
@@ -179,13 +200,24 @@ local warm: Frame -- the warm edges and the embers
 local warmEdges: { Frame } = {}
 local embers: { ImageLabel } = {}
 local warmth: NumberValue -- how much of the warm layer shows (0..1), eased with the menu
+local propLayer: Frame -- the corner props, over the warm layer
+local propImages: { [string]: { { label: ImageLabel, spec: PropSpec } } } = {}
+local shownProps = "" -- the PROPS key showing
 -- where the pages draw: the union of every page's sheet, as fractions of
 -- the stage (x0, y0, x1, y1)
 local pagesSpan = { 0, 0, 1, 1 }
 local pages: { [string]: Frame } = {}
 local tabs: { [string]: TabParts } = {}
 local hovered: { [string]: boolean } = {}
-local highlight: Frame -- the open tab's yellow, sliding from tab to tab
+local highlight: ImageLabel -- the open tab's gold ribbon, sliding from row to row
+type BannerParts = {
+	cloth: ImageLabel,
+	foot: ImageLabel,
+	rod: Frame,
+	knobs: { Frame },
+	ropes: { Frame },
+}
+local banner: BannerParts
 local navK = 1 -- screen px per reference px
 local noticeToken = 0
 local libraryPending = false
@@ -205,51 +237,49 @@ local function set(object: Instance, info: TweenInfo?, goal: { [string]: any })
 	end
 end
 
--- A tab's look: white under the mouse, yellow open, dark otherwise.
+-- A tab's look: dark ink on the open tab's gold, white under the mouse,
+-- cream otherwise.
 local function lookOf(id: string): Look
-	if hovered[id] then
-		return LOOKS.hover
-	elseif State.tab == id then
+	if State.tab == id then
 		return LOOKS.open
+	elseif hovered[id] then
+		return LOOKS.hover
 	end
 	return LOOKS.rest
 end
 
--- Lays out and colours one tab for what it is now (open, under the
--- mouse), eased by `info` or at once: how far out it stands, how wide it
--- is, its fill, word and icon; and the yellow, if it is the open tab.
+-- Whether the banner is wide (the menu pages, on a screen wide enough)
+-- or narrow (the bench).
+local function wideBanner(): boolean
+	return State.tab ~= "work" and menuGui.AbsoluteSize.X > menuGui.AbsoluteSize.Y * 1.42
+end
+
+local function bannerWidth(): number
+	return if wideBanner() then BANNER_OPEN else BANNER_NARROW
+end
+
+-- Lays out and colours one tab's row for what it is now (open, under the
+-- mouse), eased by `info` or at once; and the ribbon, if it is the open
+-- tab's.
 local function applyTab(id: string, info: TweenInfo?)
 	local tab = tabs[id]
 	local k = navK
-	local open = State.tab == id
-	local over = hovered[id] == true
-	local x = if over then TAB_PUSH else 0
-	local wide = State.tab ~= "work" and menuGui.AbsoluteSize.X > menuGui.AbsoluteSize.Y * 1.42
-	local width = if over or wide then TAB_OPEN else TAB_CLOSED
+	local width = bannerWidth()
+	local worded = wideBanner()
 	local look = lookOf(id)
-	local backPosition = UDim2.fromOffset((x - TAB_TUCK) * k, tab.top * k)
-	local backSize = UDim2.fromOffset((width + TAB_TUCK) * k, TAB_HEIGHT * k)
-	-- the open tab's own back gives way to the yellow over it
-	set(tab.back, info, {
-		Position = backPosition,
-		Size = backSize,
-		BackgroundColor3 = if open then LOOKS.rest.fill else look.fill,
-		BackgroundTransparency = if open then 1 else look.see,
-	})
-	-- its wood shows at rest; under the mouse it turns white (its own
-	-- fill), and the open tab's gives way to the brass over it
-	Skin.show(tab.back, not open and not over, info)
-	tab.face.Position = UDim2.fromOffset(0, tab.top * k)
-	set(tab.face, info, { Size = UDim2.fromOffset((x + width) * k, TAB_HEIGHT * k) })
-	-- the mouse's area at once: a closed tab takes it only over its icon,
-	-- a tab under the mouse (or open) over all it grows to
-	tab.hit.Position = UDim2.fromOffset(0, tab.top * k)
-	tab.hit.Size = UDim2.fromOffset((x + width) * k, TAB_HEIGHT * k)
+	local top = (BANNER_HEAD + tab.top) * k
+	tab.hit.Position = UDim2.fromOffset(BANNER_LEFT * k, top)
+	tab.hit.Size = UDim2.fromOffset(width * k, ROW_HEIGHT * k)
 	set(tab.content, info, {
-		Position = UDim2.fromOffset(x * k, 0),
-		Size = UDim2.new(0, width * k, 1, 0),
+		Position = UDim2.fromOffset(BANNER_LEFT * k, top),
+		Size = UDim2.fromOffset(width * k, ROW_HEIGHT * k),
 	})
-	local worded = width == TAB_OPEN
+	-- icon-only rows centre their icon on the narrow banner
+	set(tab.icon, info, {
+		Position = if worded
+			then UDim2.new(0, ICON_LEFT * k, 0.5, 0)
+			else UDim2.new(0.5, -TAB_ICON * k / 2, 0.5, 0),
+	})
 	set(tab.label, info, {
 		TextColor3 = look.ink,
 		TextTransparency = if worded then 0 else 1,
@@ -258,77 +288,190 @@ local function applyTab(id: string, info: TweenInfo?)
 		set(tab.labelRim, info, { Color = look.outline, Transparency = if worded then 0 else 1 })
 	end
 	set(tab.ink, info, { Value = look.ink })
-	if open then
+	set(tab.wash, info, { BackgroundTransparency = look.wash })
+	if tab.divider then
+		set(tab.divider, info, {
+			Position = UDim2.fromOffset((BANNER_LEFT + 16) * k, top + ROW_HEIGHT * k),
+			Size = UDim2.fromOffset((width - 32) * k, math.max(1, 2 * k)),
+		})
+	end
+	-- the word on its tag beside the narrow banner, under the mouse
+	local peek = hovered[id] == true and not worded
+	tab.peek.Position =
+		UDim2.fromOffset((BANNER_LEFT + width + PEEK_GAP) * k, top + ROW_HEIGHT * k / 2)
+	set(tab.peek, info, { BackgroundTransparency = if peek then 0.08 else 1 })
+	set(tab.peekLabel, info, { TextTransparency = if peek then 0 else 1 })
+	if tab.peekRim then
+		set(tab.peekRim, info, { Transparency = if peek then 0 else 1 })
+	end
+	if State.tab == id then
 		local first = not highlight.Visible
 		highlight.Visible = true
 		set(highlight, if first then nil else info, {
-			Position = backPosition,
-			Size = backSize,
-			BackgroundColor3 = look.fill,
+			Position = UDim2.fromOffset(
+				(BANNER_LEFT - RIBBON_OUT) * k,
+				top + (ROW_HEIGHT - RIBBON_HEIGHT) * k / 2
+			),
+			Size = UDim2.fromOffset((width + RIBBON_OUT + RIBBON_POINT) * k, RIBBON_HEIGHT * k),
 		})
+		highlight.SliceScale = RIBBON_HEIGHT * k / 160
 	end
 end
 
-local function navScale(): number
-	return navK
+-- The banner's cloth, rod, knobs, ropes and foot, to its width now.
+local function applyBanner(info: TweenInfo?)
+	local k = navK
+	local width = bannerWidth()
+	local clothBottom = (NAV_HEIGHT - BANNER_FOOT + 30) * k
+	set(banner.cloth, info, {
+		Position = UDim2.fromOffset(BANNER_LEFT * k, 0),
+		Size = UDim2.fromOffset(width * k, clothBottom),
+	})
+	banner.cloth.SliceScale = CLOTH_SLICE * k
+	set(banner.foot, info, {
+		Position = UDim2.fromOffset(BANNER_LEFT * k, (NAV_HEIGHT - BANNER_FOOT) * k),
+		Size = UDim2.fromOffset(width * k, BANNER_FOOT * k),
+	})
+	set(banner.rod, info, {
+		Position = UDim2.fromOffset((BANNER_LEFT - ROD_OVER) * k, -ROD_THICK * k / 2),
+		Size = UDim2.fromOffset((width + 2 * ROD_OVER) * k, ROD_THICK * k),
+	})
+	for i, knob in banner.knobs do
+		local x = if i == 1 then BANNER_LEFT + KNOB_IN else BANNER_LEFT + width - KNOB_IN
+		local y = KNOB_DOWN * k
+		set(knob, info, {
+			Position = UDim2.fromOffset(x * k, y),
+			Size = UDim2.fromOffset(KNOB * k, KNOB * k),
+		})
+		set(banner.ropes[i], info, {
+			Position = UDim2.fromOffset(x * k, y),
+			Size = UDim2.fromOffset(math.max(1, ROPE * k), 600 * k),
+		})
+	end
 end
 
 local function buildNav()
 	nav = UI.new("Frame", {
 		Name = "Sidebar",
-		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
 		Parent = menuGui,
 	}) :: Frame
-	-- a tab's back, and the yellow: rounded at the right (the left end is
-	-- past the screen's edge), a touch darker at the foot, no rim
-	local function backing(name: string, z: number): Frame
-		return UI.new("Frame", {
-			Name = name,
-			BackgroundColor3 = LOOKS.rest.fill,
-			BackgroundTransparency = LOOKS.rest.see,
+	-- the ropes (behind everything), the cloth, its foot, the rod and knobs
+	local ropes, knobs = {}, {}
+	for i = 1, 2 do
+		ropes[i] = UI.new("Frame", {
+			Name = `Rope{i}`,
+			AnchorPoint = Vector2.new(0.5, 1),
+			BackgroundColor3 = Color3.fromHex("#6A3F34"),
 			BorderSizePixel = 0,
-			ZIndex = z,
+			ZIndex = 0,
 			Parent = nav,
 		}, {
-			UI.corner(0.28),
-			UI.new("UIGradient", { Name = "Fill", Color = TAB_SHADE, Rotation = 90 }),
+			UI.new("UIGradient", {
+				Color = ColorSequence.new(Color3.fromHex("#8A5A44"), Color3.fromHex("#4A2A20")),
+				Rotation = 0,
+			}),
 		}) :: Frame
 	end
+	local cloth = UI.new("ImageLabel", {
+		Name = "Cloth",
+		BackgroundTransparency = 1,
+		Image = TextureIds.RefBanner or "",
+		ScaleType = Enum.ScaleType.Slice,
+		-- selene: allow(undefined_variable) -- Roblox's Rect, missing from selene's std
+		SliceCenter = Rect.new(40, 120, 216, 440),
+		ZIndex = 1,
+		Parent = nav,
+	}) :: ImageLabel
+	local foot = UI.new("ImageLabel", {
+		Name = "Foot",
+		BackgroundTransparency = 1,
+		Image = TextureIds.RefBannerFoot or "",
+		ScaleType = Enum.ScaleType.Stretch,
+		ZIndex = 2,
+		Parent = nav,
+	}) :: ImageLabel
+	local rod = UI.new("Frame", {
+		Name = "Rod",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		-- the references' banner hangs from its knobs, its rod behind it
+		Visible = false,
+		Parent = nav,
+	}, {
+		UI.corner(1),
+		UI.new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromHex("#A8724E")),
+				ColorSequenceKeypoint.new(0.45, Color3.fromHex("#7A4A30")),
+				ColorSequenceKeypoint.new(1, Color3.fromHex("#40231A")),
+			}),
+			Rotation = 90,
+		}),
+		UI.stroke(Color3.fromHex("#2A140C"), 1, 0.2),
+	}) :: Frame
+	for i = 1, 2 do
+		knobs[i] = UI.new("Frame", {
+			Name = `Knob{i}`,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			ZIndex = 4,
+			Parent = nav,
+		}, {
+			UI.corner(1),
+			UI.new("UIGradient", {
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromHex("#FFF0A8")),
+					ColorSequenceKeypoint.new(0.35, Color3.fromHex("#F6C858")),
+					ColorSequenceKeypoint.new(1, Color3.fromHex("#B8761E")),
+				}),
+				Rotation = 60,
+			}),
+			UI.stroke(Color3.fromHex("#5A3208"), 1.5, 0),
+		}) :: Frame
+	end
+	banner = { cloth = cloth, foot = foot, rod = rod, knobs = knobs, ropes = ropes }
+
+	-- the open tab's gold ribbon, under the rows' icons and words
+	highlight = UI.new("ImageLabel", {
+		Name = "Ribbon",
+		BackgroundTransparency = 1,
+		Image = TextureIds.RefRibbon or "",
+		ScaleType = Enum.ScaleType.Slice,
+		-- selene: allow(undefined_variable) -- Roblox's Rect, missing from selene's std
+		SliceCenter = Rect.new(48, 40, 420, 120),
+		Visible = false,
+		ZIndex = 5,
+		Parent = nav,
+	}) :: ImageLabel
+
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	for i, tab in TABS do
-		local top = (i - 1) * (TAB_HEIGHT + TAB_GAP)
-		local back = backing(`{tab.id}Back`, 1)
-		-- wood boards (the mockups' M1), no nails
-		Skin.apply(back, "wood", navScale, { seed = tab.id, see = 0.05 })
-		local face = UI.new("Frame", {
+		local top = (i - 1) * ROW_HEIGHT
+		local wash = UI.new("Frame", {
+			Name = `{tab.id}Wash`,
+			BackgroundColor3 = Color3.fromHex("#9AA8D8"),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 3,
+		}) :: Frame
+		local content = UI.new("Frame", {
 			Name = tab.id,
 			BackgroundTransparency = 1,
-			ZIndex = 3,
-			Parent = nav,
-		}) :: Frame
-		local hit = UI.new("TextButton", {
-			Name = `{tab.id}Hit`,
-			AutoButtonColor = false,
-			BackgroundTransparency = 1,
-			Text = "",
 			ZIndex = 6,
 			Parent = nav,
-		}) :: TextButton
-		local content = UI.new("Frame", {
-			Name = "Content",
-			BackgroundTransparency = 1,
-			ClipsDescendants = true,
-			ZIndex = 3,
-			Parent = face,
 		}) :: Frame
+		wash.Parent = content
 		local glyph = Forge.icon(tab.icon, {
 			Name = "Icon",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Size = UDim2.fromScale(TAB_ICON / TAB_HEIGHT, TAB_ICON / TAB_HEIGHT),
+			Size = UDim2.fromScale(TAB_ICON / ROW_HEIGHT, TAB_ICON / ROW_HEIGHT),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			Color = LOOKS.rest.ink,
-			ZIndex = 3,
+			ZIndex = 7,
 			Parent = content,
 		})
 		local label = Forge.label({
@@ -336,13 +479,47 @@ local function buildNav()
 			AnchorPoint = Vector2.new(0, 0.5),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = LOOKS.rest.ink,
-			TextTransparency = 1,
 			Text = tab.label,
-			ZIndex = 3,
+			ZIndex = 7,
 			Parent = content,
-		}, 2)
-		local ink =
-			UI.new("Color3Value", { Name = "Ink", Value = LOOKS.rest.ink, Parent = face }) :: Color3Value
+		}, 2, LOOKS.rest.outline)
+		-- no rule between rows (the references have none)
+		local divider: Frame? = nil
+		-- the word on a small navy tag beside the narrow banner
+		local peek = UI.new("Frame", {
+			Name = `{tab.id}Peek`,
+			AnchorPoint = Vector2.new(0, 0.5),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = Color3.fromHex("#1F2539"),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 0, 0, 0),
+			ZIndex = 8,
+			Parent = nav,
+		}, { UI.corner(0.3) }) :: Frame
+		local peekRim = UI.stroke(Color3.fromHex("#4A5274"), 2, 1)
+		peekRim.Parent = peek
+		local peekLabel = Forge.label({
+			Name = "Word",
+			AutomaticSize = Enum.AutomaticSize.X,
+			TextScaled = false,
+			TextTransparency = 1,
+			Text = ` {tab.label} `,
+			ZIndex = 9,
+			Parent = peek,
+		}, 2, LOOKS.rest.outline)
+		local hit = UI.new("TextButton", {
+			Name = `{tab.id}Hit`,
+			AutoButtonColor = false,
+			BackgroundTransparency = 1,
+			Text = "",
+			ZIndex = 10,
+			Parent = nav,
+		}) :: TextButton
+		local ink = UI.new(
+			"Color3Value",
+			{ Name = "Ink", Value = LOOKS.rest.ink, Parent = content }
+		) :: Color3Value
 		ink:GetPropertyChangedSignal("Value"):Connect(function()
 			Forge.recolorIcon(glyph, ink.Value)
 		end)
@@ -350,7 +527,6 @@ local function buildNav()
 			if not touchOnly and not hovered[tab.id] then
 				hovered[tab.id] = true
 				applyTab(tab.id, HOVER_TWEEN)
-				-- the icon rocks as the tab slides out
 				Motion.wiggle(glyph, ICON_WIGGLE)
 			end
 		end)
@@ -371,21 +547,20 @@ local function buildNav()
 			end
 		end)
 		tabs[tab.id] = {
-			back = back,
-			face = face,
 			hit = hit,
 			content = content,
 			icon = glyph,
 			label = label,
 			labelRim = label:FindFirstChildOfClass("UIStroke"),
 			ink = ink,
+			wash = wash,
+			divider = divider,
+			peek = peek,
+			peekLabel = peekLabel,
+			peekRim = peekRim,
 			top = top,
 		}
 	end
-	highlight = backing("Highlight", 2)
-	highlight.Visible = false
-	-- the open tab's brass
-	Skin.apply(highlight, "brass", navScale, { seed = "SidebarHighlight" })
 
 	-- parts found since the Materials tab last opened; a spin of the Daily
 	-- Wheel to use: a red "!" on the icon's top right corner
@@ -398,7 +573,7 @@ local function buildNav()
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundColor3 = Color3.fromHex("#E23B3B"),
 			Visible = false,
-			ZIndex = 4,
+			ZIndex = 8,
 			Parent = icon,
 		}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0), UI.new("UIScale") }) :: Frame
 		Forge.text({
@@ -406,7 +581,7 @@ local function buildNav()
 			TextXAlignment = Enum.TextXAlignment.Center,
 			FontFace = Forge.Fonts.display,
 			Text = "!",
-			ZIndex = 5,
+			ZIndex = 9,
 			Parent = frame,
 		})
 		return frame
@@ -415,26 +590,39 @@ local function buildNav()
 	wheelBadge = badge(tabs.wheel.icon)
 end
 
--- Sizes the sidebar and its tabs to the screen, and the pages' area
+-- Sizes the sidebar and its rows to the screen, and the pages' area
 -- beside it.
 local function placeNav()
 	local height = menuGui.AbsoluteSize.Y
 	local k = math.min(
-		math.max(height / REF.y1, math.min(0.54, height * 0.72 / NAV_HEIGHT)),
+		math.max(height / REF.y1, math.min(0.54, height * 0.74 / NAV_HEIGHT)),
 		menuGui.AbsoluteSize.X / 980
 	)
 	navK = k
-	nav.Position = UDim2.new(0, 0, 0.5, 0)
-	nav.Size = UDim2.fromOffset((TAB_OPEN + TAB_PUSH) * k, NAV_HEIGHT * k)
+	-- the cloth as high as the references hang it, or the banner centred
+	-- when the screen is too short for that
+	local top = math.min(BANNER_TOP * k, math.max(0, (height - NAV_HEIGHT * k) / 2))
+	nav.Position = UDim2.fromOffset(0, top)
+	nav.Size = UDim2.fromOffset(NAV_WIDTH * k, NAV_HEIGHT * k)
 	for _, tab in tabs do
-		tab.icon.Position = UDim2.new(0, ICON_LEFT * k, 0.5, 0)
 		tab.label.Position = UDim2.new(0, LABEL_LEFT * k, 0.5, 0)
-		tab.label.Size = UDim2.new(0, (TAB_OPEN - LABEL_LEFT - 12) * k, TAB_TEXT / TAB_HEIGHT, 0)
+		tab.label.Size = UDim2.new(0, (BANNER_OPEN - LABEL_LEFT - 8) * k, TAB_TEXT / ROW_HEIGHT, 0)
+		tab.peek.Size = UDim2.fromOffset(0, 48 * k)
+		tab.peekLabel.Size = UDim2.new(0, 0, 1, 0)
+		tab.peekLabel.TextSize = 28 * k
+		tab.icon.Size = UDim2.fromOffset(TAB_ICON * k, TAB_ICON * k)
 	end
+	applyBanner()
 	for id in tabs do
 		applyTab(id)
 	end
-	local right = (if menuGui.AbsoluteSize.X > height * 1.42 then TAB_OPEN else TAB_CLOSED) * k
+	-- the pages stand where they did beside the old sidebar (the references
+	-- keep them there; the ribbon's point reaches a little past it)
+	local right = (
+		if menuGui.AbsoluteSize.X > height * 1.42
+			then Forge.SIDEBAR_WIDTH
+			else BANNER_LEFT + BANNER_NARROW + 14
+	) * k
 	stageArea.Position = UDim2.fromOffset(right, 0)
 	stageArea.Size = UDim2.new(1, -right, 1, 0)
 end
@@ -651,6 +839,73 @@ local function buildDim()
 		}) :: ImageLabel
 	end
 	warmth = UI.new("NumberValue", { Name = "Warmth", Value = 0, Parent = warm }) :: NumberValue
+	propLayer = UI.new("Frame", {
+		Name = "Props",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 5,
+		Parent = dimGui,
+	}) :: Frame
+	for key, specs in PROPS do
+		local list = {}
+		for i, spec in specs do
+			local label = UI.new("ImageLabel", {
+				Name = `{key}{i}`,
+				BackgroundTransparency = 1,
+				Image = TextureIds[spec.image] or "",
+				ImageTransparency = 1,
+				Visible = false,
+				ZIndex = 5,
+				Parent = propLayer,
+			}) :: ImageLabel
+			table.insert(list, { label = label, spec = spec })
+		end
+		propImages[key] = list
+	end
+end
+
+-- Sizes the corner props to the screen.
+local function placeProps()
+	local size = dimGui.AbsoluteSize
+	local k = size.Y / SCREEN_REF.h
+	for _, list in propImages do
+		for _, prop in list do
+			local spec = prop.spec
+			local w, h = (spec.x1 - spec.x0) * k, (spec.y1 - spec.y0) * k
+			local x = if spec.right then size.X - (SCREEN_REF.w - spec.x0) * k else spec.x0 * k
+			prop.label.Position = UDim2.fromOffset(x, spec.y0 * k)
+			prop.label.Size = UDim2.fromOffset(w, h)
+		end
+	end
+end
+
+-- Which page's props show: the open tab's (the Market's by its view).
+local function propsKey(): string
+	local tab = State.tab
+	if tab == "market" then
+		return `market:{MarketPage.view()}`
+	end
+	return if tab == "work" then "" else tab
+end
+
+-- Fades the open page's props in and the rest out.
+local function showProps()
+	local key = propsKey()
+	if key == shownProps then
+		return
+	end
+	shownProps = key
+	for id, list in propImages do
+		local on = id == key
+		for _, prop in list do
+			if on then
+				prop.label.Visible = true
+			end
+			TweenService
+				:Create(prop.label, UI.Tweens.smooth, { ImageTransparency = if on then 0 else 1 })
+				:Play()
+		end
+	end
 end
 
 -- The warm edges breathe and the embers rise, while a menu shows.
@@ -732,6 +987,7 @@ end
 -- The open tab grows and the yellow slides to it, easing in and out; the
 -- tab it left shrinks back to its icon.
 local function styleTabs()
+	applyBanner(UI.Tweens.slide)
 	for id in tabs do
 		applyTab(id, UI.Tweens.slide)
 	end
@@ -871,6 +1127,8 @@ function Menu.init()
 		frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBackdrop)
 	end
 	placeBackdrop()
+	dimGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeProps)
+	placeProps()
 	-- fetch the box's image now, so it is in by the first time a menu opens
 	task.spawn(function()
 		pcall(function()
@@ -926,6 +1184,7 @@ function Menu.start()
 		breathe(newBadge, t)
 		breathe(wheelBadge, t)
 		drawWarm(t)
+		showProps()
 		-- a new wheel day brings the "!" back
 		local second = math.floor(t)
 		if second ~= badgeSecond then

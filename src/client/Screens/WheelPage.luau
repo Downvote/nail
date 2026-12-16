@@ -1,6 +1,6 @@
 --!strict
 -- The Daily Wheel page, standing straight on the blurred, darkened scene
--- like the other pages, with no title: the wheel on the left (its twelve prizes, each with its flask, its chance and how many),
+-- like the other pages, under its title (after the reference): the wheel on the left (its twelve prizes, each with its flask, its chance and how many),
 -- and on the right the spins left today, SPIN, the VIP pass (two spins a
 -- day) and the list of prizes.
 --
@@ -47,6 +47,7 @@ local Format = require(Shared.Logic.Format)
 local Wheel = require(Shared.Logic.Wheel)
 local Float = require(Shared.Logic.Flourish)
 local WheelAsset = require(Shared.WheelAsset)
+local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -66,28 +67,46 @@ type Rect = Forge.Rect
 local WheelPage = {}
 
 local rect = Forge.rect
-local CREAM, MUTED, GOLD, PEACH = Kit.CREAM, Kit.MUTED, Kit.GOLD, Kit.PEACH
+local CREAM, GOLD, PEACH = Kit.CREAM, Kit.GOLD, Kit.PEACH
 
 local SHEET = rect(38, 30, 1635, 898)
 -- where it stands on the stage: with no title over it, lifted so the wheel
 -- sits in the middle of the screen
 local PLACE = rect(38, -50, 1635, 818)
 
--- the wheel: its middle and its face's radius (reference px on the sheet;
--- a little smaller than the flat wheel was, so the model's ring of bulbs
--- clears the prize list on its right)
-local CX, CY, R = 478, 512, 270
-local RIM = 22 -- the wooden rim round the slices
+-- A box measured on the UI reference (whole-screen pixels) on the sheet.
+local function onScreen(x0: number, y0: number, x1: number, y1: number): Rect
+	return Kit.fromScreen(PLACE, SHEET, x0, y0, x1, y1)
+end
+
+-- the wheel: its middle and its face's radius (reference px on the sheet),
+-- where the reference has them (its middle at (590, 490) on the screen, its
+-- face 272 px across to the gold ring)
+local MIDDLE = onScreen(590, 490, 862, 490)
+local CX, CY, R = MIDDLE.x0, MIDDLE.y0, MIDDLE.x1 - MIDDLE.x0
+local RIM = 0.167 * R -- the gold ring round the slices (the model's: 3.0 to 3.5 studs)
 local WR = rect(CX - R - 60, CY - R - 60, CX + R + 60, CY + R + 60) -- the wheel's box
 local WSIZE = WR.x1 - WR.x0
 local N = Wheel.COUNT
 local WIDTH = Wheel.WIDTH
 local DISCS = math.ceil(180 / WIDTH) + 1 -- half-discs a half of the wheel may need
 
--- slices: two dark woods, each leaning toward its prize's tier colour
-local WOOD_A = Color3.fromHex("#3A1E16")
-local WOOD_B = Color3.fromHex("#4E2A1C")
-local TIER_LEAN = 0.26
+-- slices: lacquer in the reference's colours, as the model's face
+-- (tools/wheel/wheel_atlas.py): the first slice of the highest tier gold,
+-- then clockwise from it the reference's order of plum, purple, red and teal
+local GOLD_SLICE = Color3.fromHex("#D4921C")
+local SLICE_ORDER: { Color3 } = {}
+for _, hex in { "#6B2360", "#4B2C78", "#8C2830", "#0C7466", "#8C2830", "#4B2C78" } do
+	table.insert(SLICE_ORDER, Color3.fromHex(hex))
+end
+for _, hex in { "#0C7466", "#8C2830", "#6B2360", "#0C7466", "#8C2830" } do
+	table.insert(SLICE_ORDER, Color3.fromHex(hex))
+end
+local RING_GOLD = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#FFE08A")),
+	ColorSequenceKeypoint.new(0.5, Color3.fromHex("#E0A436")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#9C6118")),
+})
 local FLASH = Color3.fromHex("#FFD86A")
 
 -- the spin: how fast the wheel winds up while the server decides, and how
@@ -100,21 +119,20 @@ local WIND = { top = 900, rise = 1400 } -- degrees a second, and per second
 local LAND = { turns = 4, time = 6, offset = 0.32, over = 0.1 * WIDTH, settle = 0.12 }
 local WAIT_LIMIT = 5 -- seconds to wait for the server before giving up
 
--- prize rows: two columns of six
-local ROW_X = { 868, 1244 }
-local ROW_Y0, ROW_PITCH, ROW_H, ROW_W = 470, 64, 58, 362
+-- prize rows: two columns of six, in the reference's screen pixels: each
+-- column's left edge, the first row's middle, the rows' pitch and width
+local ROW_X = { 928, 1300 }
+local ROW_Y0, ROW_PITCH, ROW_W = 404, 62, 330
 
 type Slice = {
 	icon: Frame,
 	glow: Frame,
-	pct: TextLabel,
 	count: TextLabel,
 	peg: Frame,
 }
 type Half = { clip: Frame, discs: { Frame }, gradients: { UIGradient } }
--- the model, once it's in: the face that turns and the pointer that kicks,
--- each with where it was exported
-type Model = { face: BasePart, faceHome: CFrame, pointer: BasePart, pointerHome: CFrame }
+-- the model, once it's in: the face that turns, with where it was exported
+type Model = { face: BasePart, faceHome: CFrame }
 type Bulb = { lamp: Frame, glow: Frame, level: number }
 
 local profileNow: Profile? = nil
@@ -204,7 +222,7 @@ local function buildHalf(wheel: Frame, right: boolean): Half
 	for k = 1, DISCS do
 		local d = disc(clip, box, R, {
 			Name = `Slice{k}`,
-			BackgroundColor3 = WOOD_A,
+			BackgroundColor3 = GOLD_SLICE,
 			ZIndex = 4 + k,
 		})
 		-- only the half past the gradient's middle shows: a half-disc
@@ -226,7 +244,7 @@ end
 local function buildWheel(sheet: Frame)
 	local wheel = Kit.box(sheet, SHEET, WR.x0, WR.y0, WR.x1, WR.y1, { Name = "Wheel", ZIndex = 2 })
 	refs.wheel = wheel
-	-- a warm glow behind it, and the wooden rim with its gold edge
+	-- a warm glow behind it, and the polished gold ring round the slices
 	Kit.glow(
 		wheel,
 		WR,
@@ -237,16 +255,26 @@ local function buildWheel(sheet: Frame)
 	)
 	local rim = disc(wheel, WR, R + RIM, {
 		Name = "Rim",
-		BackgroundColor3 = Color3.fromHex("#2A140E"),
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 3,
 	})
-	Forge.stroke(rim, Kit.RULE, 4).Name = "Edge"
+	UI.new("UIGradient", { Color = RING_GOLD, Rotation = 90, Parent = rim })
+	Forge.stroke(rim, Color3.fromHex("#6A3A10"), 3).Name = "Edge"
 	table.insert(flat, rim)
-	for i = 1, N do
-		local potion = potionOf(i)
-		local wood = if i % 2 == 1 then WOOD_A else WOOD_B
-		baseColors[i] = wood:Lerp(Kit.tierColor(potion.tier), TIER_LEAN)
+	-- the slices' colours: the first of the highest tier gold, then the
+	-- reference's order clockwise from it
+	local top = 1
+	for i = 2, N do
+		if potionOf(i).tier > potionOf(top).tier then
+			top = i
+		end
 	end
+	for k = 0, N - 1 do
+		local i = (top - 1 + k) % N + 1
+		baseColors[i] = if k == 0 then GOLD_SLICE else SLICE_ORDER[(k - 1) % #SLICE_ORDER + 1]
+	end
+	-- the wheel starts with its gold top prize under the pointer, as drawn
+	rotation = -Wheel.angleOf(top)
 	halves = { buildHalf(wheel, true), buildHalf(wheel, false) }
 	for _, half in halves do
 		table.insert(flat, half.clip)
@@ -262,24 +290,17 @@ local function buildWheel(sheet: Frame)
 		table.insert(dividers, line)
 		table.insert(flat, line)
 	end
-	-- each prize: its flask (with a soft glow) toward the rim, its chance
-	-- nearer the middle, and how many when more than one; a gold peg on
-	-- the rim at each slice's edge
+	-- each prize: its flask (with a soft glow) toward the rim, as big as the
+	-- reference's, and how many when more than one (its chance is in the
+	-- list on the right, as in the reference); a gold stud on the ring at
+	-- each slice's edge
 	for i = 1, N do
 		local potion = potionOf(i)
-		local glow = Kit.glow(wheel, WR, rect(0, 0, 92, 92), Kit.kindColor(potion.kind), 0.4, 21)
+		local glow = Kit.glow(wheel, WR, rect(0, 0, 112, 112), Kit.kindColor(potion.kind), 0.4, 21)
 		glow.AnchorPoint = Vector2.new(0.5, 0.5)
-		local icon = Kit.potionIcon(wheel, WR, rect(0, 0, 66, 66), potion.kind)
+		local icon = Kit.potionIcon(wheel, WR, rect(0, 0, 88, 88), potion.kind)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.ZIndex = 22
-		local pct = Kit.word(wheel, WR, 0, 0, 88, 28, {
-			Name = `Chance{i}`,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Text = Wheel.percent(Wheel.chance(i)),
-			TextColor3 = if segment(i).weight <= 2 then FLASH else CREAM,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 23,
-		}, 1.6)
 		local count = Kit.word(wheel, WR, 0, 0, 50, 28, {
 			Name = `Count{i}`,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -289,52 +310,47 @@ local function buildWheel(sheet: Frame)
 			Visible = segment(i).count > 1,
 			ZIndex = 24,
 		}, 1.6)
-		local peg = Kit.box(wheel, WR, 0, 0, 14, 14, {
+		local peg = Kit.box(wheel, WR, 0, 0, 22, 22, {
 			Name = `Peg{i}`,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = Kit.RULE_BRIGHT,
+			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 0,
 			ZIndex = 25,
 		})
 		UI.corner(1).Parent = peg
+		UI.new("UIGradient", { Color = RING_GOLD, Rotation = 60, Parent = peg })
 		table.insert(flat, peg)
-		slices[i] = { icon = icon, glow = glow, pct = pct, count = count, peg = peg }
+		slices[i] = { icon = icon, glow = glow, count = count, peg = peg }
 	end
-	-- the hub, and the pointer over the top of the rim
+	-- the hub: a gold cap with its star
 	local hub = disc(wheel, WR, 0.17 * R, {
 		Name = "Hub",
-		BackgroundColor3 = Color3.fromHex("#2A140E"),
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 26,
 	})
-	Forge.stroke(hub, Kit.RULE, 4)
-	local star = Kit.icon("star", wheel, WR, CX - 30, CY - 30, CX + 30, CY + 30)
+	UI.new("UIGradient", { Color = RING_GOLD, Rotation = 70, Parent = hub })
+	Forge.stroke(hub, Color3.fromHex("#6A3A10"), 3)
+	local star =
+		Kit.icon("star", wheel, WR, CX - 30, CY - 30, CX + 30, CY + 30, Color3.fromHex("#FFE9A8"))
 	star.ZIndex = 27
 	table.insert(flat, hub)
 	table.insert(flat, star)
-	-- the pointer: a gold square turned 45 degrees, its bottom corner the
-	-- tip reaching over the rim onto the slices, with a round cap
-	local tipY = CY - R + 28
-	local side = 52
-	local centreY = tipY - side * 0.7071
-	local pointer =
-		Kit.box(wheel, WR, CX - side / 2, centreY - side / 2, CX + side / 2, centreY + side / 2, {
+	-- the pointer: the reference's gold diamond over the top of the ring
+	-- (RefWheelPointer), over the model too; it kicks as each peg passes
+	local cx = 590
+	local at = onScreen(cx - 39, 148, cx + 39, 236)
+	local pointer = UI.new(
+		"ImageLabel",
+		Forge.box(SHEET, at.x0, at.y0, at.x1, at.y1, {
 			Name = "Pointer",
-			BackgroundColor3 = FLASH,
-			BackgroundTransparency = 0,
-			Rotation = 45,
-			ZIndex = 28,
+			BackgroundTransparency = 1,
+			Image = TextureIds.RefWheelPointer or "",
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 30,
+			Parent = sheet,
 		})
-	Forge.corner(pointer, 4)
-	Forge.stroke(pointer, Color3.fromHex("#6A3A10"), 3)
-	local cap = disc(wheel, WR, 13, {
-		Name = "PointerCap",
-		BackgroundColor3 = Color3.fromHex("#6A3A10"),
-		ZIndex = 29,
-	})
-	cap.Position = UDim2.fromScale((CX - 13 - WR.x0) / WSIZE, (centreY - 13 - WR.y0) / WSIZE)
-	refs.flatPointer = pointer
-	table.insert(flat, pointer)
-	table.insert(flat, cap)
+	) :: ImageLabel
+	refs.pointer = pointer
 	-- the winning slice's glow under the pointer (over the model, under
 	-- the flasks)
 	refs.winGlow = Kit.glow(
@@ -375,11 +391,16 @@ local KICK = 16 -- degrees a passing peg pushes the pointer over
 -- this unlikely; the bulbs blink this much longer for it
 local TOP = { tier = 5, chance = 0.02, blink = 2.2 }
 
+-- the model's parts the page leaves out, after the UI reference: its stand
+-- (the reference's wheel stands on nothing; *call*) and its red flapper
+-- (the reference's gold diamond, RefWheelPointer, points instead)
+local LEFT_OUT = { WheelStand = true, WheelPointer = true }
+
 -- Puts the model in the wheel's box and hides the flat wheel. The
 -- ViewportFrame is as tall as WheelAsset.view says: centred on the wheel
 -- (the camera always looks through a frame's middle) and reaching far
--- below it, past the bottom of any screen, so the stand's legs run off the
--- screen; the half above the wheel is empty.
+-- below it, past the bottom of any screen; the half above the wheel is
+-- empty.
 local function showModel(folder: Instance)
 	local wheel = refs.wheel :: Frame
 	local view = WheelAsset.view
@@ -409,6 +430,9 @@ local function showModel(folder: Instance)
 	viewport.CurrentCamera = camera
 	local parts: { [string]: BasePart } = {}
 	for _, spec in WheelAsset.parts do
+		if LEFT_OUT[spec.name] then
+			continue
+		end
 		local source = folder:FindFirstChild(spec.name)
 		if not source or not source:IsA("BasePart") then
 			viewport:Destroy()
@@ -421,8 +445,6 @@ local function showModel(folder: Instance)
 	model = {
 		face = parts.WheelFace,
 		faceHome = parts.WheelFace.CFrame,
-		pointer = parts.WheelPointer,
-		pointerHome = parts.WheelPointer.CFrame,
 	}
 	for _, piece in flat do
 		piece.Visible = false
@@ -525,22 +547,15 @@ local function drawWheel()
 		local past = (rotation % WIDTH) / WIDTH
 		kick = KICK * (if past > 0.75 then (past - 0.75) / 0.25 else math.max(0, 1 - past / 0.1))
 	end
-	-- the flat wheel's pointer kicks the same way (to the right: turned
-	-- back about its middle)
-	local flatPointer = refs.flatPointer :: GuiObject?
-	if flatPointer then
-		flatPointer.Rotation = 45 - kick
+	-- the pointer kicks to the right, turned back about its middle
+	local pointer = refs.pointer :: GuiObject?
+	if pointer then
+		pointer.Rotation = -kick
 	end
 	if shown then
 		-- the face turns about the hub (on the origin, facing +Z: clockwise
-		-- seen from the front is about -Z); the pointer kicks as each peg
-		-- passes under it and falls back before the next
+		-- seen from the front is about -Z)
 		shown.face.CFrame = CFrame.Angles(0, 0, -math.rad(rotation)) * shown.faceHome
-		local pivot = WheelAsset.pivot
-		shown.pointer.CFrame = CFrame.new(pivot)
-			* CFrame.Angles(0, 0, math.rad(kick))
-			* CFrame.new(-pivot)
-			* shown.pointerHome
 	end
 	-- each half of the flat wheel: from the slice under its first edge,
 	-- each slice after it in turn until the half's far edge
@@ -577,12 +592,11 @@ local function drawWheel()
 	end
 	for i, slice in slices do
 		local mid = rotation + Wheel.angleOf(i)
-		local at = polar(mid, 0.71 * R)
+		local at = polar(mid, 0.8 * R)
 		slice.icon.Position = at
 		slice.glow.Position = at
-		slice.count.Position = polar(mid + 7, 0.88 * R)
-		slice.pct.Position = polar(mid, 0.44 * R)
-		slice.peg.Position = polar(rotation + (i - 1) * WIDTH, R + RIM / 2)
+		slice.count.Position = polar(mid + 9, 0.6 * R)
+		slice.peg.Position = polar(rotation + (i - 1) * WIDTH, R + RIM * 0.66)
 	end
 end
 
@@ -605,7 +619,7 @@ local function fillSide()
 		then `<font color="{Kit.hex(GOLD)}">{left}</font> spin{if left == 1 then "" else "s"} left today`
 		else "No spins left today"
 	refs.reset.Text = if left > 0
-		then `{allowance} a day · new spins in {Potions.clock(Wheel.nextDay(now) - now)}`
+		then `{allowance} a day · New spins in {Potions.clock(Wheel.nextDay(now) - now)}`
 		else `Come back in {Potions.clock(Wheel.nextDay(now) - now)} for more`
 	local ready = left > 0 and phase == "idle"
 	refs.ready = ready
@@ -632,25 +646,26 @@ local function onSpin()
 end
 
 local function buildSide(sheet: Frame)
-	refs.spins = Kit.word(sheet, SHEET, 870, 188, 1606, 240, {
+	local at = onScreen(925, 120, 1420, 184)
+	refs.spins = Kit.word(sheet, SHEET, at.x0, at.y0, at.x1, at.y1, {
 		Name = "Spins",
 		Text = "",
 		RichText = true,
 		ZIndex = 4,
-	}, 2)
-	refs.reset = Kit.soft(sheet, SHEET, rect(870, 244, 1606, 278), 24, {
+	}, 2.4)
+	refs.reset = Kit.soft(sheet, SHEET, onScreen(930, 184, 1420, 210), 23, {
 		Name = "Reset",
 		Text = "",
-		TextColor3 = MUTED,
+		TextColor3 = PEACH,
 		TextWrapped = false,
 	})
-	local at = rect(870, 300, 1150, 374)
+	local spinAt = onScreen(920, 218, 1200, 292)
 	-- a warm glow behind the Spin button breathes while a spin is ready
 	-- (the page's own frame drives it, so page fades leave it be)
 	refs.spinGlow = Kit.glow(
 		sheet,
 		SHEET,
-		rect(at.x0 - 46, at.y0 - 40, at.x1 + 46, at.y1 + 40),
+		rect(spinAt.x0 - 46, spinAt.y0 - 40, spinAt.x1 + 46, spinAt.y1 + 40),
 		Color3.fromHex("#FFC94A"),
 		0.55,
 		2
@@ -661,30 +676,34 @@ local function buildSide(sheet: Frame)
 	local button, glyph, setEnabled = Kit.pill(
 		sheet,
 		SHEET,
-		at,
+		spinAt,
 		"Spin",
 		"yolk",
 		onSpin,
-		30,
+		40,
 		"wheel",
-		rect(at.x0 + 54, at.y0 + 13, at.x0 + 102, at.y0 + 61),
-		rect(at.x0 + 116, at.y0 + 14, at.x1 - 30, at.y1 - 14)
+		onScreen(966, 235, 1006, 275),
+		onScreen(1018, 232, 1160, 278)
 	)
 	refs.spin, refs.spinIcon, refs.setSpin = button, glyph, setEnabled
 
 	-- the VIP pass
-	local V = rect(1178, 296, 1606, 378)
-	local vip, body = Kit.raised(sheet, SHEET, V, 20, "Vip")
-	local crown =
-		Kit.icon("crown", body, V, V.x0 + 14, V.y0 + 13, V.x0 + 70, V.y0 + 69, Forge.ICON_GOLD)
+	local V = onScreen(1212, 222, 1640, 290)
+	local vip, body = Kit.raised(sheet, SHEET, V, 18, "Vip")
+	local function inV(x0: number, y0: number, x1: number, y1: number): Rect
+		return onScreen(x0, y0, x1, y1)
+	end
+	local c = inV(1226, 234, 1272, 278)
+	local crown = Kit.icon("crown", body, V, c.x0, c.y0, c.x1, c.y1, Forge.ICON_GOLD)
 	-- the pass lifts under the mouse, its crown grows
 	Motion.card(vip, nil, { icon = crown })
-	Kit.word(body, V, V.x0 + 84, V.y0 + 8, V.x0 + 250, V.y0 + 42, {
+	local w = inV(1288, 228, 1420, 260)
+	Kit.word(body, V, w.x0, w.y0, w.x1, w.y1, {
 		Text = "VIP",
 		TextColor3 = GOLD,
 		ZIndex = 4,
 	}, 1.6)
-	refs.vipText = Kit.soft(body, V, rect(V.x0 + 84, V.y0 + 42, V.x0 + 290, V.y0 + 74), 20, {
+	refs.vipText = Kit.soft(body, V, inV(1288, 259, 1500, 282), 18, {
 		Text = "",
 		TextWrapped = false,
 	})
@@ -692,7 +711,7 @@ local function buildSide(sheet: Frame)
 	refs.vipBuy = Kit.pill(
 		body,
 		V,
-		rect(V.x1 - 140, V.y0 + 16, V.x1 - 14, V.y0 + 66),
+		inV(1504, 233, 1628, 279),
 		`R$ {Format.grouped(def.robux)}`,
 		"green",
 		function()
@@ -706,13 +725,24 @@ end
 -- The prizes
 ---------------------------------------------------------------------------
 local function buildPrizes(sheet: Frame)
-	Kit.icon("potion", sheet, SHEET, 864, 404, 902, 442, CREAM)
-	Kit.word(sheet, SHEET, 914, 404, 1080, 442, { Text = "Prizes", ZIndex = 4 }, 1.6)
-	Kit.rule(sheet, SHEET, 1090, 1360, 423)
-	Kit.icon("sparkle", sheet, SHEET, 1378, 408, 1408, 438, Kit.RULE_BRIGHT)
-	Kit.soft(sheet, SHEET, rect(1414, 406, 1606, 440), 21, {
-		Text = "only on the wheel",
-		TextColor3 = MUTED,
+	local icon = onScreen(930, 332, 964, 370)
+	Kit.icon("potion", sheet, SHEET, icon.x0, icon.y0, icon.x1, icon.y1, CREAM)
+	local heading = onScreen(974, 330, 1120, 372)
+	Kit.word(
+		sheet,
+		SHEET,
+		heading.x0,
+		heading.y0,
+		heading.x1,
+		heading.y1,
+		{ Text = "Prizes", ZIndex = 4 },
+		1.8
+	)
+	local spark = onScreen(1420, 336, 1446, 362)
+	Kit.icon("sparkle", sheet, SHEET, spark.x0, spark.y0, spark.x1, spark.y1, Kit.RULE_BRIGHT)
+	Kit.soft(sheet, SHEET, onScreen(1452, 336, 1632, 362), 21, {
+		Text = "Wheel exclusive",
+		TextColor3 = CREAM,
 		TextWrapped = false,
 	})
 	-- strongest first
@@ -731,25 +761,22 @@ local function buildPrizes(sheet: Frame)
 		local potion = potionOf(i)
 		local column = if k <= 6 then 1 else 2
 		local row = (k - 1) % 6
+		-- the row in the reference's screen pixels: its left edge and middle
 		local x0 = ROW_X[column]
-		local y0 = ROW_Y0 + row * ROW_PITCH
-		local B = rect(x0, y0, x0 + ROW_W, y0 + ROW_H)
+		local yc = ROW_Y0 + row * ROW_PITCH
+		local B = onScreen(x0, yc - 26, x0 + ROW_W, yc + 34)
+		local function inRow(ax: number, ay: number, bx: number, by: number): Rect
+			return onScreen(x0 + ax, yc + ay, x0 + bx, yc + by)
+		end
 		local holder =
 			Kit.box(sheet, SHEET, B.x0, B.y0, B.x1, B.y1, { Name = `Prize{i}`, ZIndex = 3 })
-		Kit.glow(
-			holder,
-			B,
-			rect(x0 - 4, y0 - 4, x0 + 58, y0 + 62),
-			Kit.kindColor(potion.kind),
-			0.35,
-			3
-		)
-		local icon = Kit.potionIcon(holder, B, rect(x0 + 4, y0 + 4, x0 + 50, y0 + 54), potion.kind)
+		Kit.glow(holder, B, inRow(-6, -28, 58, 36), Kit.kindColor(potion.kind), 0.35, 3)
+		local bottle = Kit.potionIcon(holder, B, inRow(0, -24, 52, 32), potion.kind)
 		-- a soft band under the mouse; the bottle grows and turns once
 		Motion.row(holder, nil, {
-			icon = icon,
+			icon = bottle,
 			onEnter = function()
-				ShopModels.twirl(icon)
+				ShopModels.twirl(bottle)
 			end,
 		})
 		local name = Kit.shortName(potion)
@@ -757,18 +784,20 @@ local function buildPrizes(sheet: Frame)
 			name ..= ` <font color="{Kit.hex(GOLD)}">×{segment(i).count}</font>`
 		end
 		-- its name in its tier's colour, then what it does
-		Kit.word(holder, B, x0 + 62, y0 + 1, x0 + ROW_W - 64, y0 + 31, {
+		local n = inRow(62, -16, ROW_W - 64, 13)
+		Kit.word(holder, B, n.x0, n.y0, n.x1, n.y1, {
 			Text = name,
 			RichText = true,
 			TextColor3 = Kit.tierColor(potion.tier),
 			ZIndex = 4,
 		}, 1.4)
-		Kit.soft(holder, B, rect(x0 + 62, y0 + 31, x0 + ROW_W - 34, y0 + 59), 22, {
+		Kit.soft(holder, B, inRow(62, 12, ROW_W - 30, 33), 21, {
 			Text = Potions.brief(potion),
-			TextColor3 = PEACH,
+			TextColor3 = CREAM,
 			TextWrapped = false,
 		})
-		local pct = Kit.word(holder, B, x0 + ROW_W - 62, y0 + 2, x0 + ROW_W, y0 + 32, {
+		local c = inRow(ROW_W - 72, -16, ROW_W, 13)
+		local pct = Kit.word(holder, B, c.x0, c.y0, c.x1, c.y1, {
 			Text = Wheel.percent(Wheel.chance(i)),
 			TextColor3 = GOLD,
 			TextXAlignment = Enum.TextXAlignment.Right,
@@ -776,16 +805,8 @@ local function buildPrizes(sheet: Frame)
 		}, 1.4)
 		pct.Name = "Chance"
 		if Potions.wheelOnly(potion) then
-			Kit.icon(
-				"sparkle",
-				holder,
-				B,
-				x0 + ROW_W - 30,
-				y0 + 32,
-				x0 + ROW_W - 4,
-				y0 + 58,
-				Kit.RULE_BRIGHT
-			)
+			local m = inRow(ROW_W - 26, 12, ROW_W - 4, 34)
+			Kit.icon("sparkle", holder, B, m.x0, m.y0, m.x1, m.y1, Kit.RULE_BRIGHT)
 		end
 	end
 end
@@ -795,36 +816,87 @@ end
 ---------------------------------------------------------------------------
 local revealToken = 0
 
+-- After the reference: no card, the prize over the wheel's middle in a
+-- burst of its light, under it a navy ribbon (RefPrizeRibbon) with its
+-- tier and chance, its name, what it does and that it went to your
+-- potions. A Blessing shows the reference's own winged bottle
+-- (RefPrizeWings); any other prize its own bottle (*call*).
 local function buildReveal(sheet: Frame)
-	local C = rect(CX - 270, CY - 160, CX + 270, CY + 170)
-	local holder, body = Kit.raised(sheet, SHEET, C, 30, "Reveal")
-	body.BackgroundTransparency = 0 -- a card over the wheel: solid
-	holder.ZIndex = 40
+	local C = onScreen(400, 260, 790, 680)
+	local holder = Kit.box(sheet, SHEET, C.x0, C.y0, C.x1, C.y1, { Name = "Reveal", ZIndex = 40 })
 	refs.reveal = holder
 	refs.revealScale = UI.new("UIScale", { Parent = holder })
-	refs.revealGlow =
-		Kit.glow(body, C, rect(CX - 100, C.y0 + 4, CX + 100, C.y0 + 204), CREAM, 0.5, 42)
-	refs.revealIcon = Kit.potionIcon(body, C, rect(CX - 60, C.y0 + 30, CX + 60, C.y0 + 150))
+	local function inC(x0: number, y0: number, x1: number, y1: number): Rect
+		return onScreen(x0, y0, x1, y1)
+	end
+	-- a burst of the prize's light round it, bright enough to wash out the
+	-- hub behind (as drawn), and a hot core under the bottle
+	refs.revealGlow = Kit.glow(holder, C, inC(392, 250, 804, 680), FLASH, 0.9, 41)
+	Kit.glow(holder, C, inC(478, 330, 718, 570), Color3.fromHex("#FFE9A6"), 0.8, 42)
+	Kit.glow(holder, C, inC(500, 400, 696, 596), Color3.fromHex("#FFD873"), 1, 42)
+	-- what a top prize's ring swells from: round, about the bottle
+	local burstAt = inC(460, 286, 736, 562)
+	refs.revealBurst = Kit.box(holder, C, burstAt.x0, burstAt.y0, burstAt.x1, burstAt.y1, {
+		Name = "Burst",
+		ZIndex = 42,
+	})
+	local wings = inC(484, 322, 712, 492)
+	refs.revealWings = UI.new(
+		"ImageLabel",
+		Forge.box(C, wings.x0, wings.y0, wings.x1, wings.y1, {
+			Name = "Wings",
+			BackgroundTransparency = 1,
+			Image = TextureIds.RefPrizeWings or "",
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 44,
+			Parent = holder,
+		})
+	)
+	refs.revealIcon = Kit.potionIcon(holder, C, inC(520, 330, 660, 505))
 	refs.revealIcon.ZIndex = 44
-	refs.revealTier = Kit.word(body, C, C.x0 + 20, C.y0 + 156, C.x1 - 20, C.y0 + 190, {
+	local ribbon = inC(410, 540, 785, 665)
+	UI.new(
+		"ImageLabel",
+		Forge.box(C, ribbon.x0, ribbon.y0, ribbon.x1, ribbon.y1, {
+			Name = "Ribbon",
+			BackgroundTransparency = 1,
+			Image = TextureIds.RefPrizeRibbon or "",
+			ScaleType = Enum.ScaleType.Stretch,
+			ZIndex = 43,
+			Parent = holder,
+		})
+	)
+	local t = inC(420, 510, 760, 546)
+	refs.revealTier = Kit.word(holder, C, t.x0, t.y0, t.x1, t.y1, {
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 44,
-	}, 1.6)
-	refs.revealName = Kit.word(body, C, C.x0 + 20, C.y0 + 192, C.x1 - 20, C.y0 + 240, {
+		ZIndex = 45,
+	}, 1.8)
+	local n = inC(440, 548, 740, 596)
+	refs.revealName = Kit.word(holder, C, n.x0, n.y0, n.x1, n.y1, {
 		Text = "",
 		RichText = true,
+		TextColor3 = CREAM,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 44,
+		ZIndex = 45,
 	}, 2)
-	refs.revealDoes = Kit.soft(body, C, rect(C.x0 + 30, C.y0 + 246, C.x1 - 30, C.y0 + 316), 22, {
+	refs.revealDoes = Kit.soft(holder, C, inC(440, 596, 740, 622), 23, {
 		Text = "",
+		TextColor3 = CREAM,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		ZIndex = 44,
+		TextWrapped = false,
+		ZIndex = 45,
 	})
+	local a = inC(440, 622, 740, 650)
+	local added = Kit.word(holder, C, a.x0, a.y0, a.x1, a.y1, {
+		Text = "Added to Potions",
+		TextColor3 = Color3.fromHex("#8EE05A"),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 45,
+	}, 1.2)
+	Forge.textIcon(added, "check", { Color = Color3.fromHex("#8EE05A") })
 	holder.Visible = false
-	Kit.hit(body, function()
+	Kit.hit(holder, function()
 		holder.Visible = false
 	end).ZIndex = 60
 end
@@ -838,12 +910,13 @@ end
 -- colour breaks off it and the wheel behind shakes a little.
 local function celebrate(color: Color3)
 	local card = refs.reveal :: GuiObject
-	Flourish.ring(card, color, 30)
+	local burst = refs.revealBurst :: GuiObject
+	Flourish.ring(burst, color, 1000) -- a circle at any size
 	Flourish.shake(refs.wheel :: GuiObject, 5, 0.35)
 	task.delay(0.25, function()
 		if card.Visible then
 			Flourish.burst(
-				Flourish.point(card, 0.5, 0.3),
+				Flourish.point(burst, 0.5, 0.5),
 				{ count = 40, scale = 1.1, color = color }
 			)
 		end
@@ -856,6 +929,10 @@ local function reveal(potion: PotionDef, count: number)
 	local rare = Wheel.chance(landing.index) <= TOP.chance
 	refs.revealGlow.BackgroundColor3 = if rare then FLASH else Kit.kindColor(potion.kind)
 	Kit.potionKind(refs.revealIcon, potion.kind)
+	-- a Blessing shows the reference's winged bottle, any other prize its own
+	local winged = potion.kind == "blessing"
+	refs.revealWings.Visible = winged
+	refs.revealIcon.Visible = not winged
 	refs.revealTier.Text = if rare
 		then `{Config.POTION_TIERS[potion.tier].id} · {Wheel.percent(Wheel.chance(landing.index))} prize!`
 		else Config.POTION_TIERS[potion.tier].id
@@ -863,8 +940,7 @@ local function reveal(potion: PotionDef, count: number)
 	refs.revealName.Text = if count > 1
 		then `{Kit.shortName(potion)} <font color="{Kit.hex(GOLD)}">×{count}</font>`
 		else Kit.shortName(potion)
-	refs.revealDoes.Text =
-		`{Potions.describe(potion, if profileNow then profileNow.passes else nil)} In your potions.`
+	refs.revealDoes.Text = Potions.describe(potion, if profileNow then profileNow.passes else nil)
 	refs.reveal.Visible = true
 	refs.revealScale.Scale = if rare then 0.4 else 0.6
 	TweenService:Create(refs.revealScale, UI.Tweens.pop, { Scale = 1 }):Play()
@@ -886,6 +962,13 @@ end
 function WheelPage.build(root: Frame)
 	pageRoot = root
 	local sheet = Kit.sheet(root, SHEET)
+	-- the reference's title, its swoosh under it
+	Kit.title(sheet, SHEET, PLACE, {
+		text = "Daily Wheel",
+		at = { 304, 62, 686, 122 },
+		swoosh = "RefSwooshWheel",
+		swooshAt = { 318, 132, 664, 176 },
+	})
 	buildWheel(sheet)
 	buildSide(sheet)
 	buildPrizes(sheet)

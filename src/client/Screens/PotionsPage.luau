@@ -1,7 +1,7 @@
 --!strict
 -- The Potions page, after its reference: standing straight on the blurred,
--- darkened scene (no box round it), with no title (the sidebar's tab says
--- where you are):
+-- darkened scene (no box round it), under its title (a flask, "Potions"
+-- and an orange swoosh):
 --   Owned Potions: a row for each potion you hold, strongest first: its
 --   flask, its name in its tier's colour, what it does, how many, and a
 --   button to drink it.
@@ -38,10 +38,12 @@ local rect = Forge.rect
 local CREAM, MUTED, GOLD = Kit.CREAM, Kit.MUTED, Kit.GOLD
 
 local SHEET = rect(38, 30, 1635, 898)
--- where it stands on the stage: with no title over it, lifted so the list
--- sits in the middle of the screen
+-- where it stands on the stage: lifted so the list sits in the middle of
+-- the screen, its title above it
 local PLACE = rect(38, -82, 1635, 786)
 local ROW = rect(0, 0, 1540, 86) -- a row of what you hold
+-- the dark band behind the list: its colour and how see-through
+local BAND = { color = Color3.fromHex("#1A1D28"), see = 0.38 }
 
 local profileNow: Profile? = nil
 local refs: { [string]: any } = {}
@@ -84,14 +86,14 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 		ZIndex = 2,
 		Parent = scroll,
 	}) :: Frame
-	local glow = Kit.glow(holder, ROW, rect(8, -2, 96, 88), CREAM, 0.35, 3)
-	local icon = Kit.potionIcon(holder, ROW, rect(20, 10, 86, 76))
+	local glow = Kit.glow(holder, ROW, rect(48, -4, 164, 90), CREAM, 0.35, 3)
+	local icon = Kit.potionIcon(holder, ROW, rect(54, -4, 158, 90))
 	-- the name stands where a rarity pill once did, in its tier's colour
 	local name =
-		Kit.word(holder, ROW, 112, 22, 670, 64, { Name = "Name", Text = "", ZIndex = 4 }, 1.8)
+		Kit.word(holder, ROW, 182, 15, 800, 64, { Name = "Name", Text = "", ZIndex = 4 }, 1.8)
 	-- a sparkle, not a 45-degree box: rotated frames ignore the scroll's clipping
 
-	local does = Kit.soft(holder, ROW, rect(700, 10, 1210, 76), 23, {
+	local does = Kit.soft(holder, ROW, rect(660, 4, 1222, 82), 26, {
 		Name = "Does",
 		Text = "",
 		RichText = true,
@@ -114,7 +116,7 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 	if edge then
 		edge.Enabled = false
 	end
-	local count = Kit.word(countBox, rect(1236, 24, 1336, 62), 1246, 29, 1326, 57, {
+	local count = Kit.word(countBox, rect(1236, 24, 1336, 62), 1206, 24, 1290, 60, {
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 5,
@@ -124,7 +126,7 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 	local button, _, setEnabled = Kit.pill(
 		holder,
 		ROW,
-		rect(1372, 16, 1530, 70),
+		rect(1330, 10, 1512, 80),
 		"Use",
 		"yolk",
 		function()
@@ -236,19 +238,46 @@ local function buildHeld(sheet: Frame)
 		end,
 		22
 	)
-	Forge.refIcon("potion", SHEET, 64, 176, 100, 214, {
+	-- the title, and the caption over the list, where the reference has them
+	Kit.title(sheet, SHEET, PLACE, {
+		text = "Potions",
+		at = { 440, 16, 790, 112 },
+		swoosh = "RefSwooshPotions",
+		swooshAt = { 446, 104, 742, 132 },
+		picture = "RefTitlePotion",
+		pictureAt = { 316, 3, 438, 137 },
+	})
+	local flask = Kit.fromScreen(PLACE, SHEET, 296, 140, 328, 180)
+	Forge.refIcon("potion", SHEET, flask.x0, flask.y0, flask.x1, flask.y1, {
 		Color = CREAM,
-		Accent = Color3.fromHex("#C77DFF"),
 		ZIndex = 3,
 		Parent = sheet,
 	})
-	Kit.word(sheet, SHEET, 114, 178, 420, 214, {
+	local caption = Kit.fromScreen(PLACE, SHEET, 340, 140, 640, 178)
+	Kit.word(sheet, SHEET, caption.x0, caption.y0, caption.x1, caption.y1, {
 		Name = "OwnedCaption",
 		Text = "Owned Potions",
 		ZIndex = 4,
 	}, 1.6)
-	Kit.rule(sheet, SHEET, 440, 1610, 196)
-	held = Kit.grid(sheet, SHEET, rect(50, 220, 1620, 882), {
+	-- the dark band the list stands on (the reference's), fading out to the
+	-- left behind the bottles
+	local band = Kit.fromScreen(PLACE, SHEET, 380, 188, 1672, 760)
+	local bandFrame = Kit.box(sheet, SHEET, band.x0, band.y0, band.x1, band.y1, {
+		Name = "Band",
+		BackgroundColor3 = BAND.color,
+		BackgroundTransparency = 0,
+		ZIndex = 1,
+	})
+	UI.new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.06, BAND.see),
+			NumberSequenceKeypoint.new(0.93, BAND.see),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = bandFrame,
+	})
+	held = Kit.grid(sheet, SHEET, rect(50, 213, 1620, 882), {
 		columns = 1,
 		cardW = ROW.x1,
 		cardH = ROW.y1,

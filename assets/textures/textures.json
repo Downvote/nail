@@ -608,5 +608,395 @@
     "pattern": "Organic",
     "description": "A soft white glow round a rounded box, hollow inside, 256x256 (tools/ui_art/glowring.py): nine-slice with SliceCenter 127,127,129,129; the box's edge is 64 px in with 63-px corners and the glow reaches 64 px past it. Tinted to a rarity's colour round rarer material cards (mockup M2).",
     "source": "Mockups (M2)"
+  },
+  {
+    "name": "RefPillGold",
+    "file": "RefPillGold.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Glossy gold pill button after the reference screens' Use / price / Spin buttons, 256x104. SliceCenter 52,50,204,54 with SliceScale = height/104 keeps round ends.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPillWood",
+    "file": "RefPillWood.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Glossy brown wooden pill button (unselected filters and views, Auto Add), 256x104. SliceCenter 52,50,204,54.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPillGreen",
+    "file": "RefPillGreen.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Glossy green pill button (Robux prices), 256x104. SliceCenter 52,50,204,54.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPillGrey",
+    "file": "RefPillGrey.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Warm grey pill button (Bought, Owned, disabled), 256x104. SliceCenter 52,50,204,54.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefBanner",
+    "file": "RefBanner.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Navy cloth banner for the sidebar: hem along the top, stitched edges, 256x512. SliceCenter 40,120,216,440.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefBannerFoot",
+    "file": "RefBannerFoot.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "The sidebar banner's swallowtail foot: navy cloth with a V notch over a gold band, 256x160, stretched.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefRibbon",
+    "file": "RefRibbon.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Gold ribbon tag with a pointed right end and a fold at the left (the open sidebar row), 512x160. SliceCenter 48,40,420,120.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefCard",
+    "file": "RefCard.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Dark navy card with a light steel-blue rim (material cards), 256x256. SliceCenter 32,32,224,224.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefRarityBanner",
+    "file": "RefRarityBanner.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Navy pill with a gold and orange rim and teal diamond end caps (the find banner), 1024x168. SliceCenter 170,20,854,148.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefStrike",
+    "file": "RefStrike.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Chamfered gold STRIKE plate with bevels, 1024x320. SliceCenter 96,96,928,224.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefAuto",
+    "file": "RefAuto.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Chamfered navy AUTO plate with bevels, 512x264. SliceCenter 80,80,432,184.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPrizeRibbon",
+    "file": "RefPrizeRibbon.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Navy ribbon with a gold edge and folded tails (the wheel's prize card), 768x256. SliceCenter 150,40,618,216.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefChalkboard",
+    "file": "RefChalkboard.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Hanging chalkboard with ropes and an anvil doodle, words painted out, cut from the market reference.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefAwning",
+    "file": "RefAwning.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Teal and cream scalloped awning, cut from the market reference.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefShelf",
+    "file": "RefShelf.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Long wooden market shelf with brass brackets, cut from the market reference.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefTitlePotion",
+    "file": "RefTitlePotion.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Round potion bottle beside the Potions title, cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefTitleAnvil",
+    "file": "RefTitleAnvil.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Golden anvil with sparks beside the Materials title, cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefSwooshPotions",
+    "file": "RefSwooshPotions.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Orange swoosh under the Potions title, cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefSwooshMaterials",
+    "file": "RefSwooshMaterials.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Orange swoosh under the Materials title, cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefSwooshWheel",
+    "file": "RefSwooshWheel.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Orange swoosh with an arrowhead under the Daily Wheel title, cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPropCrate",
+    "file": "RefPropCrate.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Crate of glowing amber crystals (menu corner prop), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPropAnvilStump",
+    "file": "RefPropAnvilStump.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Anvil with a hammer on a tree stump (menu corner prop), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPropHotAnvil",
+    "file": "RefPropHotAnvil.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Anvil with glowing metal and tongs (menu corner prop), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPropAnvilHammer",
+    "file": "RefPropAnvilHammer.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Hammer on a glowing anvil (menu corner prop), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPropStumpAnvil",
+    "file": "RefPropStumpAnvil.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Anvil with a gem hammer on stumps (menu corner prop), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPackStarter",
+    "file": "RefPackStarter.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Wooden crate of potions and coins (Starter Pack), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPackBundle",
+    "file": "RefPackBundle.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Open chest of potions and coins (Forger's Bundle), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPassCrown",
+    "file": "RefPassCrown.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Gold crown with teal gems (VIP pass), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPassHourglass",
+    "file": "RefPassHourglass.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Hourglass (2x Money pass), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPassPotion",
+    "file": "RefPassPotion.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Round potion with a lightning mark (Long Brews pass), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPassStall",
+    "file": "RefPassStall.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Market stall with a striped awning (Big Market pass), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefIconRetry",
+    "file": "RefIconRetry.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Gold circular arrow (Retry Credits), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefIconHammerRetry",
+    "file": "RefIconHammerRetry.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Gold hammer (Lost a rare nail), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefPrizeWings",
+    "file": "RefPrizeWings.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Winged golden potion with a halo (the wheel's prize), cut from the user's reference screen, the glow behind it faded out from the middle.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefWheelPointer",
+    "file": "RefWheelPointer.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Gold diamond pointer at the top of the wheel, cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefBlueprint",
+    "file": "RefBlueprint.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Teal blueprint circle and sketches behind the hammer, cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefComboFlame",
+    "file": "RefComboFlame.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Orange flame sweeping under the combo count, cut from the work reference.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefIconCoin",
+    "file": "RefIconCoin.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Shiny gold coin (the coin counter), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "RefIconMouse",
+    "file": "RefIconMouse.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Mouse with a red left button (the STRIKE plate), cut from the user's reference screen.",
+    "source": "UI/Reference screens (tools/ui_art)"
   }
 ]

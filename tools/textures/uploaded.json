@@ -163,6 +163,162 @@
     "assetId": "103137588724375",
     "sha256": "42d8d10f29021d1bd31a3d2bc937447a6d61cff86da62cccc5411a7bf25cbc47"
   },
+  "RefAuto": {
+    "assetId": "116493860630480",
+    "sha256": "369810aec6b70baf3091a7d9a90a6299663914a524760b0aa2936239d050babb"
+  },
+  "RefAwning": {
+    "assetId": "84778827983727",
+    "sha256": "c4e473653c5918c72f8235239dac77eb821540bd9429a18ddd38cacd13de2f6f"
+  },
+  "RefBanner": {
+    "assetId": "116110905271980",
+    "sha256": "5fdebd597b9a61c5f2ea2fa5c62a679b9da7e29898d8a21e56f86718dd69531c"
+  },
+  "RefBannerFoot": {
+    "assetId": "139641332776265",
+    "sha256": "c12c095924983a70023c6508cae12a8525a0a56e594ab21341817948a0f66270"
+  },
+  "RefBlueprint": {
+    "assetId": "126635034806784",
+    "sha256": "7bbbe06a7510b61cd27c2ad532d01ced87f529e199aade0040e91a05322594b9"
+  },
+  "RefCard": {
+    "assetId": "110126028045154",
+    "sha256": "a7b8db77854fd8a164049aa37d0321770c451d6fb4764b178548397108d3f3b3"
+  },
+  "RefChalkboard": {
+    "assetId": "107138679073330",
+    "sha256": "e0eb39a10a70147b5649a11fed92847513c4d9a1cfbf654e126c6b17e428b322"
+  },
+  "RefComboFlame": {
+    "assetId": "73265595697532",
+    "sha256": "bca3d5fc98035eb260a28fc237e4c8b8acba8cd59d6dfb2d9e7512b70a85a712"
+  },
+  "RefIconCoin": {
+    "assetId": "76479133103304",
+    "sha256": "471459acf5f1c02fd54a9d26f3c1f185ac868ae994847accc67271ba1824b67e"
+  },
+  "RefIconHammerRetry": {
+    "assetId": "75059523842512",
+    "sha256": "b014520257beb7bd75febd1abcd8882a22d1335c8f026a8b439d14b402c94278"
+  },
+  "RefIconMouse": {
+    "assetId": "135694644705281",
+    "sha256": "ddcbc987dd4131478bb7b6b568c2e7af56d6108b80690a22ea9544d3fa4d55c1"
+  },
+  "RefIconRetry": {
+    "assetId": "96966007445892",
+    "sha256": "c59de048c04ded0918324e7543a84c157794215f86845afa9182daac5a84d820"
+  },
+  "RefPackBundle": {
+    "assetId": "113488661639333",
+    "sha256": "53476f94b410801cfafdc0f150e28fb2d8ff6d7c6463c8c013f8761fcf3aa191"
+  },
+  "RefPackStarter": {
+    "assetId": "95659087611085",
+    "sha256": "33596121a192a7a99ccaadd955a23bbd0f4c42c1ec203741f3f9d978b6e0126f"
+  },
+  "RefPassCrown": {
+    "assetId": "81219492604707",
+    "sha256": "9029d4e6d38cd2a49d3bd26a453bb50c83f2959fa8e5b7efc973c7979aa96e10"
+  },
+  "RefPassHourglass": {
+    "assetId": "103328515253990",
+    "sha256": "b1fb9b133f36112aa009a5688ed48b7bd8715c783c4abe92cbacad992be17189"
+  },
+  "RefPassPotion": {
+    "assetId": "120261695697529",
+    "sha256": "c302ef9ceb21b291aabb924203ef2f86955c6d8ac13c9e0896f69dd3c4dc3638"
+  },
+  "RefPassStall": {
+    "assetId": "103767385239023",
+    "sha256": "a3fe3e453b1e8e39b570b3c80177d7113e07a49c6cbd1d57b71aa36b6089ca9a"
+  },
+  "RefPillGold": {
+    "assetId": "80443553685431",
+    "sha256": "6e59d75c767d1a69608a5b30d16284e55509e63ff35a32bb07dbf8776070ca16"
+  },
+  "RefPillGreen": {
+    "assetId": "134145782843716",
+    "sha256": "d782f41a11e220922a7508d16735b0c96e2f92c4b991880f117a5cc0db345d3c"
+  },
+  "RefPillGrey": {
+    "assetId": "75283563626961",
+    "sha256": "6c5f0f5119342e6ed3b005bf58d6d0cdec5cd83cf33881ec5287f12e588bb02b"
+  },
+  "RefPillWood": {
+    "assetId": "128215647751325",
+    "sha256": "e985b7d87c3c1a5783c525ff1c1ace0aa16f7a5194b566b01dd4bba08fd72987"
+  },
+  "RefPrizeRibbon": {
+    "assetId": "134896996590502",
+    "sha256": "b7338d5b92fd831f5d1d1204bb7c757dd5b21882ca730fea3a562ce9e75bb712"
+  },
+  "RefPrizeWings": {
+    "assetId": "106736481985000",
+    "sha256": "22fc0e2944bfc020b95dd9b59392a9b79ababa9080db0bada2ce328521a9feaf"
+  },
+  "RefPropAnvilHammer": {
+    "assetId": "106657543160007",
+    "sha256": "0328307adb382d3465044442ed270259db31ff46a64860bafbff695121205b18"
+  },
+  "RefPropAnvilStump": {
+    "assetId": "111376749169946",
+    "sha256": "9564939cc5368946bf8cec20843aafe72d6a94d561b6d3bb250a1aeb41e11bb5"
+  },
+  "RefPropCrate": {
+    "assetId": "114237470032696",
+    "sha256": "0de5a4210e0cb405d496dce1de7ab047cde3be91423e3e80a6f8318eb68b7f72"
+  },
+  "RefPropHotAnvil": {
+    "assetId": "81487659618652",
+    "sha256": "9c94c89b7c4c5d0308db7170f4c1d18d856e9df4640d7d63840ec85172295c38"
+  },
+  "RefPropStumpAnvil": {
+    "assetId": "120743810224265",
+    "sha256": "2103525970f2c26d8ddca62b27b977ce67cf8028f7584255cab210d057e702b9"
+  },
+  "RefRarityBanner": {
+    "assetId": "100420681499831",
+    "sha256": "a1cc4ef7db90162e922ec9c3403610877bc1f23b4fff539cf921d978cdce6349"
+  },
+  "RefRibbon": {
+    "assetId": "123004172192167",
+    "sha256": "1914d6c8ef1e6c3e5cd6ebebbb3b7772343a651f3d3a93f656fd70fad1982e80"
+  },
+  "RefShelf": {
+    "assetId": "99743372104690",
+    "sha256": "75140b8c2be9cc22e3468173e3a8d063220ecb3fe4c993bd53146737c0cbc83b"
+  },
+  "RefStrike": {
+    "assetId": "104109621695822",
+    "sha256": "4e85d774d2d6823461e8426f226ac73944dc879ff919277b881df7a17b899b92"
+  },
+  "RefSwooshMaterials": {
+    "assetId": "133764563845318",
+    "sha256": "4db7e49f0f45ef25f9715cfbd0449922dd8ed9eca562944c9c44748157e5d5b8"
+  },
+  "RefSwooshPotions": {
+    "assetId": "133733505734983",
+    "sha256": "d33b4af2085578d2a1f2830e1a2ee1dc1bf0a576c15d0ff1311bfc6c1abc19e1"
+  },
+  "RefSwooshWheel": {
+    "assetId": "74503532936601",
+    "sha256": "051413bf75d23150e1217f2679dd55573eadbc454ee393602c63bae61d2ad68c"
+  },
+  "RefTitleAnvil": {
+    "assetId": "107079397745362",
+    "sha256": "06c3ba49e38c9f65934bdddce7d3caa4143ab1fa2f69de102e6f9cd911424eef"
+  },
+  "RefTitlePotion": {
+    "assetId": "93937227214983",
+    "sha256": "516c2222a0dbf13617fb82be6ca7c8c57299f46d8769b4e8cf6f29d900a2d580"
+  },
+  "RefWheelPointer": {
+    "assetId": "82683172647683",
+    "sha256": "359c6db5d7e109f43e9e446b21713a8edf18ec9050d683fdd60b9617b1a8d230"
+  },
   "RoofBlue": {
     "assetId": "100321590088286",
     "sha256": "a1f4934cc4cd51b0a3c08cd258a201e13ad92a02de22140593a6380ab8f31eb0"

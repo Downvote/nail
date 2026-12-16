@@ -1974,6 +1974,8 @@ local function fromBasic(b: Builder, src: BasicSource)
 		for _, child in part:GetChildren() do
 			child:Destroy()
 		end
+		-- which basic piece it is, whichever mesh it was cut from (part previews)
+		part:SetAttribute("Piece", name)
 		part.Size = template.Size * grow
 		local skin = dress(part, material, paint, own)
 		local at = template.Position * grow + Vector3.new(0, 0, shift)
@@ -2339,11 +2341,12 @@ local ICON_POSE = CFrame.Angles(math.rad(18), math.rad(-26), 0)
 	* CFrame.fromMatrix(Vector3.zero, Vector3.new(0.94, -0.34, 0).Unit, Vector3.zAxis)
 local PREVIEW_FOV = 24
 
-local function frame(built: Built, camera: Camera, aspect: number): (Vector3, number)
+local function frame(built: Built, camera: Camera, aspect: number, pose: CFrame?): (Vector3, number)
+	local turn = pose or ICON_POSE
 	local minV = Vector3.one * math.huge
 	local maxV = -minV
 	for i, part in built.parts do
-		local cf = ICON_POSE * built.offsets[i]
+		local cf = turn * built.offsets[i]
 		part.CFrame = cf
 		if part.Transparency >= 0.95 then
 			continue -- the invisible core, or a carrier for particles
@@ -2371,8 +2374,7 @@ local function frame(built: Built, camera: Camera, aspect: number): (Vector3, nu
 	return center, distance
 end
 
--- A ViewportFrame showing the hammer. `aspect` is the frame's width / height.
-function HammerModel.preview(hammer: HammerData, aspect: number): (ViewportFrame, Preview)
+local function newViewport(): (ViewportFrame, Camera)
 	local viewport = Instance.new("ViewportFrame")
 	viewport.BackgroundTransparency = 1
 	viewport.Ambient = Color3.fromRGB(128, 120, 114)
@@ -2381,10 +2383,76 @@ function HammerModel.preview(hammer: HammerData, aspect: number): (ViewportFrame
 	local camera = Instance.new("Camera")
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
+	return viewport, camera
+end
+
+-- A ViewportFrame showing the hammer. `aspect` is the frame's width / height.
+function HammerModel.preview(hammer: HammerData, aspect: number): (ViewportFrame, Preview)
+	local viewport, camera = newViewport()
 	local built = HammerModel.fromData(hammer, true)
 	built.model.Parent = viewport
 	local center, distance = frame(built, camera, aspect)
 	-- its materials' glow, overlays and drifting colour (Client.LiveLook)
+	LiveLook.scan(viewport)
+	return viewport, { built = built, camera = camera, center = center, distance = distance }
+end
+
+-- The basic hammer's pieces that show each slot on its own, and how they
+-- are turned (the Hammer page's part pictures, after its reference: the
+-- head a block seen from the front left and a little above, the handle a
+-- rod with its two end rings leaning to the right, the socket a cup seen
+-- from a little above).
+local SLOT_PIECES: { [string]: { [string]: boolean } } = {
+	head = { HammerHead = true },
+	handle = { HammerShaft = true, HammerCollar = true, HammerGrip = true },
+	socket = { HammerCup = true },
+}
+local PIECE_POSES: { [string]: CFrame } = {
+	head = CFrame.Angles(math.rad(16), math.rad(-28), 0),
+	handle = CFrame.Angles(math.rad(14), 0, 0) * CFrame.Angles(0, 0, math.rad(-42)),
+	socket = CFrame.Angles(math.rad(24), math.rad(-18), 0),
+}
+
+-- A ViewportFrame showing only `slot`'s piece of `hammer`, in that slot's
+-- material (no pieces for hammers that aren't the basic hammer: then the
+-- whole hammer).
+function HammerModel.partPreview(
+	hammer: HammerData,
+	slot: string,
+	aspect: number
+): (ViewportFrame, Preview)
+	local viewport, camera = newViewport()
+	local built = HammerModel.fromData(hammer, true)
+	local keep = SLOT_PIECES[slot] or {}
+	local parts: { BasePart } = {}
+	local offsets: { CFrame } = {}
+	for i, part in built.parts do
+		local holder = part.Parent
+		local piece = part:GetAttribute("Piece")
+			or (if holder and holder:IsA("BasePart") then holder:GetAttribute("Piece") else nil)
+		if typeof(piece) == "string" and keep[piece] then
+			table.insert(parts, part)
+			table.insert(offsets, built.offsets[i])
+		end
+	end
+	if #parts > 0 then
+		for _, part in built.parts do
+			if not table.find(parts, part) and part.Parent then
+				part:Destroy()
+			end
+		end
+		built.parts = parts
+		built.offsets = offsets
+		built.cframes = table.create(#parts, CFrame.identity)
+		built.spinners = {}
+		built.rainbow = {}
+		if not table.find(parts, built.core) then
+			built.core = parts[1]
+		end
+	end
+	built.model.Parent = viewport
+	local center, distance =
+		frame(built, camera, aspect, if #parts > 0 then PIECE_POSES[slot] else nil)
 	LiveLook.scan(viewport)
 	return viewport, { built = built, camera = camera, center = center, distance = distance }
 end
