@@ -5,9 +5,13 @@
 -- every Solid part wears. Bounds are in studs from the bench's origin,
 -- which sits NAIL below the nail point; the game sizes, places and dresses
 -- the parts from them (Server.Systems.CourtyardAsset). A Glow part is Neon
--- in its glow colour. The light is baked into the meshes' corner colours,
--- divided by light.exposure, which the game puts back in an even light
--- (Client.Controllers.CourtyardMesh).
+-- in its glow colour. In `assetId` the light is baked into the meshes'
+-- corner colours, divided by light.exposure, which the game puts back in
+-- an even light (Client.Controllers.CourtyardMesh); `plainAssetId` is the
+-- same meshes without the bake, for the place's own live light
+-- (Config.COURTYARD_LIGHT; 0 if not uploaded). `lights` are the scene's
+-- lamps and forge, at their places from the bench's origin, which the
+-- game also hangs real lights at.
 
 export type Part = {
 	name: string,
@@ -18,8 +22,17 @@ export type Part = {
 	max: Vector3,
 }
 
+export type Light = {
+	kind: string,
+	position: Vector3,
+	color: Color3,
+	brightness: number,
+	range: number,
+}
+
 return {
 	assetId = 80754241078558,
+	plainAssetId = 119360816829402,
 	textureId = "rbxassetid://137310328726630",
 	NAIL = Vector3.new(0, 2.42, 0),
 	parts = {
@@ -171,4 +184,69 @@ return {
 	light = {
 		exposure = 2,
 	},
+	lights = {
+		{
+			kind = "forge",
+			position = Vector3.new(-17.6, 3.75, -12),
+			color = Color3.new(1, 0.55, 0.25),
+			brightness = 3,
+			range = 18,
+		},
+		{
+			kind = "lantern",
+			position = Vector3.new(-12.26, 6.05, -14.6),
+			color = Color3.new(1, 0.72, 0.42),
+			brightness = 1.6,
+			range = 14,
+		},
+		{
+			kind = "lantern",
+			position = Vector3.new(-14.2, 5.15, -12.9),
+			color = Color3.new(1, 0.72, 0.42),
+			brightness = 1.6,
+			range = 14,
+		},
+		{
+			kind = "lantern",
+			position = Vector3.new(15.24, 6.1, -12.5),
+			color = Color3.new(1, 0.72, 0.42),
+			brightness = 1.6,
+			range = 14,
+		},
+		{
+			kind = "lantern",
+			position = Vector3.new(5.84, 6, -24),
+			color = Color3.new(1, 0.72, 0.42),
+			brightness = 1.6,
+			range = 14,
+		},
+		{
+			kind = "lantern",
+			position = Vector3.new(-6.29, 5.3, -33),
+			color = Color3.new(1, 0.72, 0.42),
+			brightness = 1.6,
+			range = 14,
+		},
+		{
+			kind = "lantern",
+			position = Vector3.new(7.89, 5.3, -33),
+			color = Color3.new(1, 0.72, 0.42),
+			brightness = 1.6,
+			range = 14,
+		},
+		{
+			kind = "lantern",
+			position = Vector3.new(-3, 5.5, 17),
+			color = Color3.new(1, 0.72, 0.42),
+			brightness = 1.6,
+			range = 14,
+		},
+		{
+			kind = "lantern",
+			position = Vector3.new(3, 5.5, 17),
+			color = Color3.new(1, 0.72, 0.42),
+			brightness = 1.6,
+			range = 14,
+		},
+	} :: { Light },
 }

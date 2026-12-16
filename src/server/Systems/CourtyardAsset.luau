@@ -4,14 +4,18 @@
 -- texture atlas (Shared.CourtyardAsset). Whatever turn and scale Roblox's
 -- importer gave the parts is worked out and undone (Server.Util.ImportFit),
 -- so each part is sized and placed to put its mesh's corners back where
--- they were exported, round the bench's origin. Solid parts wear the atlas,
--- which their corner colours light: the sky, the sun and the lamps are
--- baked into them (tools/courtyard/bake.py), so the courtyard has no lights
--- of its own and casts no shadows. Glowing parts (fire, lantern glass) are
--- Neon in their colour. The result goes to ReplicatedStorage.CourtyardModel
--- for every client to clone round its own bench
--- (Client.Controllers.CourtyardMesh), which also sets the even light the
--- baked colours are meant for.
+-- they were exported, round the bench's origin. Solid parts wear the atlas.
+-- Under Config.COURTYARD_LIGHT "future" the model is the one uploaded
+-- without its bake (CourtyardAsset.plainAssetId): the place's own light,
+-- the sun's shadows (its parts cast them) and the lamps and forge,
+-- which the client hangs real lights at. Under "baked" (or while the plain model isn't
+-- uploaded), the sky, the sun and the lamps are baked into the corner
+-- colours (tools/courtyard/bake.py), so the courtyard casts no shadows.
+-- Glowing parts (fire, lantern glass) are Neon in their colour. The result
+-- goes to ReplicatedStorage.CourtyardModel, its Light attribute saying
+-- which ("future" or "baked"), for every client to clone round its own
+-- bench (Client.Controllers.CourtyardMesh), which also sets the light it
+-- is meant for.
 --
 -- Roblox loads the model only if the experience's owner may use it: publish
 -- under the account that uploaded it (Studio signed in as that account
@@ -23,6 +27,7 @@ local AssetService = game:GetService("AssetService")
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
 local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
@@ -92,7 +97,7 @@ local function match(meshParts: { MeshPart }): ({ [string]: MeshPart }?, string?
 	return found, nil
 end
 
-local function prepare(root: Instance): (Model?, string?)
+local function prepare(root: Instance, live: boolean): (Model?, string?)
 	local meshParts: { MeshPart } = {}
 	for _, inst in root:GetDescendants() do
 		if inst:IsA("MeshPart") then
@@ -148,8 +153,10 @@ local function prepare(root: Instance): (Model?, string?)
 		part.CanQuery = false
 		part.CanTouch = false
 		part.Transparency = 0
-		-- its shadows are baked in
-		part.CastShadow = false
+		-- under the live light it casts the sun's and the lamps' shadows;
+		-- baked, its shadows are in its colours. Fire and glass never do (a
+		-- lantern's light sits inside its glass).
+		part.CastShadow = live and spec.kind ~= "Glow"
 		if spec.kind == "Glow" then
 			-- its corners are greys that shade it within its colour
 			part.Material = Enum.Material.Neon
@@ -166,16 +173,19 @@ local function prepare(root: Instance): (Model?, string?)
 		part.Parent = model
 	end
 	model.WorldPivot = CFrame.identity
+	model:SetAttribute("Light", if live then "future" else "baked")
 	return model, nil
 end
 
 function CourtyardAssetSystem.start()
+	local live = Config.COURTYARD_LIGHT == "future" and CourtyardAsset.plainAssetId ~= 0
+	local id = if live then CourtyardAsset.plainAssetId else CourtyardAsset.assetId
 	local why = "never tried"
 	local backoff = 2
 	for attempt = 1, ATTEMPTS do
-		local root, err = load(CourtyardAsset.assetId)
+		local root, err = load(id)
 		if root then
-			local ok, model, bad = pcall(prepare, root)
+			local ok, model, bad = pcall(prepare, root, live)
 			root:Destroy()
 			if not ok then
 				bad = `preparing it failed: {model}`
@@ -196,7 +206,7 @@ function CourtyardAssetSystem.start()
 			backoff *= 2
 		end
 	end
-	warn(`[CourtyardAsset] couldn't load asset {CourtyardAsset.assetId}: {why}`)
+	warn(`[CourtyardAsset] couldn't load asset {id}: {why}`)
 	ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, why)
 end
 

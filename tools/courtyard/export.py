@@ -102,7 +102,8 @@ def export(out: Path, baked: Path | None) -> None:
             summary.append(entry)
             print(f"{name}: {len(tris)} triangles, {np.round(hi - lo, 2)} studs")
     out.write_bytes(fbx.write_fbx(fbx.scene(meshes)))
-    info = {"nail": [float(x) for x in build.NAIL], "meshes": summary, "light": light}
+    info = {"nail": [float(x) for x in build.NAIL], "meshes": summary, "light": light,
+            "lights": scene.lights}
     out.with_suffix(".json").write_text(json.dumps(info, indent=1) + "\n")
     total = sum(len(t) for _, t in meshes)
     print(f"wrote {out}: {len(meshes)} meshes, {total} triangles, "

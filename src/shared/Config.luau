@@ -181,6 +181,20 @@ Config.BENCH_TONE = {
 }
 
 ---------------------------------------------------------------------------
+-- How the courtyard round the bench is lit (Client.Controllers.
+-- CourtyardMesh, Server.Systems.CourtyardAsset):
+--   "future": the place's own light (Technology Future in
+--     default.project.json: the sun and its shadows, the sky, the
+--     Atmosphere) on the courtyard uploaded without its bake
+--     (Shared.CourtyardAsset.plainAssetId), the forge and the eight
+--     lanterns as real, shadowed lights;
+--   "baked": the courtyard with its light baked into its colours, under an
+--     even light a stop brighter (Config.BENCH_TONE dims the bench to match).
+-- "future" falls back to "baked" while the unbaked model isn't uploaded.
+---------------------------------------------------------------------------
+Config.COURTYARD_LIGHT = "future" :: "future" | "baked"
+
+---------------------------------------------------------------------------
 -- Luck. Every nail's material is rolled: material X (1 in X) or anything
 -- rarer comes up with chance luck / X. The luck is the equipped hammer's
 -- own (its luck stat) on every nail, times the potions working; it doesn't

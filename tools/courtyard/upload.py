@@ -6,6 +6,8 @@
     python3 tools/courtyard/export.py courtyard.fbx --baked WORKDIR/baked.npy
     ROBLOX_API_KEY=... python3 tools/courtyard/upload.py upload --user-id 123 courtyard.fbx
     ROBLOX_API_KEY=... python3 tools/courtyard/upload.py upload --group-id 456 courtyard.fbx
+    python3 tools/courtyard/export.py plain.fbx          # no light baked in
+    ROBLOX_API_KEY=... python3 tools/courtyard/upload.py upload --user-id 123 --plain plain.fbx
     python3 tools/courtyard/upload.py write              # only rewrite the Luau module
     ROBLOX_API_KEY=... python3 tools/courtyard/upload.py fetch 456789 out.rbxm
 
@@ -17,7 +19,11 @@ writes src/shared/CourtyardAsset.luau: both ids, and from export.py's
 bounds, kind (Solid or Glow) and glow colour, which the game sizes, places
 and dresses the parts by, and the exposure their baked light was divided
 by, which the game puts back. Only a courtyard exported --baked is
-uploaded. Each upload is remembered in
+uploaded that way. With --plain, a courtyard exported without the bake
+(the same meshes, their corners only shaded near the ground) is uploaded
+as a second model, `plainAssetId`, for the place's own live light
+(Technology Future, the sun's shadows, the lamps and forge as lights):
+Config.COURTYARD_LIGHT picks which the game loads. Each upload is remembered in
 tools/courtyard/uploaded.json with a hash of the file and its creator, so
 running it again only uploads what changed.
 
@@ -48,6 +54,7 @@ LEDGER = HERE / "uploaded.json"
 MODULE = ROOT / "src" / "shared" / "CourtyardAsset.luau"
 ATLAS = HERE / "atlas.png"
 NAME = "Nail Courtyard"
+PLAIN_NAME = "Nail Courtyard (live light)"
 ATLAS_NAME = "Nail Courtyard Atlas"
 
 # The request and multipart helpers are shared with the texture uploader.
@@ -81,9 +88,13 @@ def write_module(ledger: dict) -> None:
         "-- every Solid part wears. Bounds are in studs from the bench's origin,",
         "-- which sits NAIL below the nail point; the game sizes, places and dresses",
         "-- the parts from them (Server.Systems.CourtyardAsset). A Glow part is Neon",
-        "-- in its glow colour. The light is baked into the meshes' corner colours,",
-        "-- divided by light.exposure, which the game puts back in an even light",
-        "-- (Client.Controllers.CourtyardMesh).",
+        "-- in its glow colour. In `assetId` the light is baked into the meshes'",
+        "-- corner colours, divided by light.exposure, which the game puts back in",
+        "-- an even light (Client.Controllers.CourtyardMesh); `plainAssetId` is the",
+        "-- same meshes without the bake, for the place's own live light",
+        "-- (Config.COURTYARD_LIGHT; 0 if not uploaded). `lights` are the scene's",
+        "-- lamps and forge, at their places from the bench's origin, which the",
+        "-- game also hangs real lights at.",
         "",
         "export type Part = {",
         "\tname: string,",
@@ -94,8 +105,17 @@ def write_module(ledger: dict) -> None:
         "\tmax: Vector3,",
         "}",
         "",
+        "export type Light = {",
+        "\tkind: string,",
+        "\tposition: Vector3,",
+        "\tcolor: Color3,",
+        "\tbrightness: number,",
+        "\trange: number,",
+        "}",
+        "",
         "return {",
         f"\tassetId = {int(model['assetId'])},",
+        f"\tplainAssetId = {int(ledger[PLAIN_NAME]['assetId']) if PLAIN_NAME in ledger else 0},",
         f"\ttextureId = \"rbxassetid://{int(atlas['assetId'])}\",",
         f"\tNAIL = {vector(model['nail'])},",
         "\tparts = {",
@@ -119,6 +139,17 @@ def write_module(ledger: dict) -> None:
         "\tlight = {",
         f"\t\texposure = {model['light']['exposure']:.9g},",
         "\t},",
+        "\tlights = {",
+    ]
+    for lamp in model.get("lights", []):
+        r, g, b = lamp["color"]
+        lines.append(
+            f"\t\t{{ kind = \"{lamp['kind']}\", position = {vector(lamp['pos'])}, "
+            f"color = Color3.new({r:.6g}, {g:.6g}, {b:.6g}), brightness = {lamp['brightness']:.6g}, "
+            f"range = {lamp['range']:.6g} }},"
+        )
+    lines += [
+        "\t} :: { Light },",
         "}",
         "",
     ]
@@ -164,6 +195,24 @@ def create(ledger: dict, name: str, kind: str, path: Path, ctype: str, descripti
     return True
 
 
+def upload_plain(path: Path, creator: dict) -> None:
+    """The courtyard without its bake, as a second model: the same meshes
+    as the baked one (names, triangles and bounds), so the game places and
+    dresses either from one list."""
+    summary = json.loads(path.with_suffix(".json").read_text())
+    if summary.get("light"):
+        raise SystemExit(f"{path} has light baked into it: export it without --baked")
+    ledger = json.loads(LEDGER.read_text())
+    want = [(m["name"], m["triangles"]) for m in ledger[NAME]["meshes"]]
+    have = [(m["name"], m["triangles"]) for m in summary["meshes"]]
+    if want != have:
+        raise SystemExit(f"{path} has other meshes than the uploaded courtyard: export both from one scene")
+    create(ledger, PLAIN_NAME, "Model", path, "model/fbx",
+           "Nail: the courtyard round the bench, as textured meshes, for live light", creator)
+    ledger = json.loads(LEDGER.read_text())
+    write_module(ledger)
+
+
 def upload(path: Path, creator: dict) -> None:
     summary = json.loads(path.with_suffix(".json").read_text())
     if not summary.get("light"):
@@ -173,8 +222,8 @@ def upload(path: Path, creator: dict) -> None:
            "Nail: the texture atlas of the courtyard round the bench", creator)
     create(ledger, NAME, "Model", path, "model/fbx",
            "Nail: the courtyard round the bench, as textured meshes", creator)
-    ledger[NAME].update(nail=summary["nail"], meshes=summary["meshes"], light=summary["light"])
-    ledger[NAME].pop("lights", None)
+    ledger[NAME].update(nail=summary["nail"], meshes=summary["meshes"], light=summary["light"],
+                        lights=summary.get("lights", []))
     LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
     write_module(ledger)
 
@@ -200,17 +249,29 @@ def main() -> None:
     who = up.add_mutually_exclusive_group(required=True)
     who.add_argument("--user-id", type=int)
     who.add_argument("--group-id", type=int)
+    up.add_argument("--plain", action="store_true", help="a courtyard exported without the bake")
     up.add_argument("file", type=Path)
     sub.add_parser("write")
+    sub.add_parser("lights", help="record the scene's lamps and forge for the uploaded courtyard, then write")
     get = sub.add_parser("fetch")
     get.add_argument("asset_id")
     get.add_argument("out", type=Path)
     args = parser.parse_args()
     if args.command == "upload":
         creator = {"userId": str(args.user_id)} if args.user_id else {"groupId": str(args.group_id)}
-        upload(args.file, creator)
+        if args.plain:
+            upload_plain(args.file, creator)
+        else:
+            upload(args.file, creator)
     elif args.command == "write":
         write_module(json.loads(LEDGER.read_text()))
+    elif args.command == "lights":
+        import build
+
+        ledger = json.loads(LEDGER.read_text())
+        ledger[NAME]["lights"] = build.courtyard().lights
+        LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
+        write_module(ledger)
     else:
         fetch(args.asset_id, args.out)
 

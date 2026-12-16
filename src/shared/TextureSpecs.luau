@@ -16,6 +16,7 @@ TextureSpecs.SURFACES = {
 	StoneBrickLight = { base = "Brick", studs = 6, organic = false },
 	Cobble = { base = "Cobblestone", studs = 6, organic = true },
 	StoneFace = { base = "Slate", studs = 4, organic = true },
+	BenchStone = { base = "Slate", studs = 4, organic = true },
 	FloorFlags = { base = "Slate", studs = 8, organic = true },
 	FloorTiles = { base = "Slate", studs = 8, organic = false },
 	FloorDiamond = { base = "Slate", studs = 6, organic = false },

@@ -102,6 +102,7 @@ local TextureIds: { [string]: string } = {
 	RefComboFlame = "rbxassetid://73265595697532",
 	RefIconCoin = "rbxassetid://76479133103304",
 	RefIconMouse = "rbxassetid://135694644705281",
+	BenchStone = "rbxassetid://128420288409936",
 }
 
 return TextureIds

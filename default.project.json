@@ -24,6 +24,9 @@
       "PartLooks": {
         "$path": "assets/parts"
       },
+      "TrayLook": {
+        "$path": "assets/tray/TrayLook.model.json"
+      },
       "NailLook": {
         "$path": "assets/nail/NailLook.model.json"
       }

@@ -11,18 +11,30 @@
 -- "Courtyard" model) and puts out its lamps on this client. If the model
 -- never comes or anything in it doesn't load, the stand-in stays.
 --
--- The courtyard's light (sky, sun, lamps, forge) is baked into its corner
--- colours, fitted to the painted reference (tools/courtyard/bake.py), and
--- divided by an exposure so it fits in a colour. While it shows, the
--- scene's own light goes even so it adds nothing of its own: no sun, no
--- sky light, the same ambient everywhere, and that exposure put back.
--- The bench, the plank, the hammer and you stand in that same even light,
--- about as bright as the painting has them, and a warm key light over the
--- bench (in place of the bench's fill and rim lights) gives them their
--- shape. The brighter exposure also brightens whatever glows by itself;
--- the painted backdrop is dimmed to match. All of it is put back when the
--- courtyard goes, and the scene's own light comes back while you're out
--- in the plaza (State.outside).
+-- How it is lit is the model's Light attribute (Config.COURTYARD_LIGHT,
+-- Server.Systems.CourtyardAsset):
+--
+-- "future": the meshes carry no light of their own, and the place's own
+-- light (Technology Future: the sun and its shadows, the sky, the
+-- Atmosphere) lights them like everything else. The forge and the eight
+-- lanterns are real lights at the strength the scene gives them, every
+-- one casting shadows (hangLights), the forge's wavering.
+--
+-- "baked": the courtyard's light (sky, sun, lamps, forge) is baked into
+-- its corner colours, fitted to the painted reference
+-- (tools/courtyard/bake.py), and divided by an exposure so it fits in a
+-- colour. While it shows, the scene's own light goes even so it adds
+-- nothing of its own: no sun, no sky light, the same ambient everywhere,
+-- and that exposure put back. The bench, the plank, the hammer and you
+-- stand in that same even light, about as bright as the painting has
+-- them. The lanterns and the forge give real light over their bake, a
+-- little dimmer. The brighter exposure also brightens whatever glows by
+-- itself; the painted backdrop is dimmed to match. All of it is put back
+-- when the courtyard goes, and the scene's own light comes back while
+-- you're out in the plaza (State.outside).
+--
+-- Either way a warm key light over the bench (in place of the bench's fill
+-- and rim lights) gives the plank, the hammer and you their shape.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
@@ -44,6 +56,8 @@ local token = 0
 -- what the even light changed, to put back
 local savedLighting: { [string]: any } = {}
 local dimmed: { [SurfaceGui]: number } = {}
+-- whether the courtyard showing is lit live (its Light attribute)
+local live = false
 
 local MODEL_NAME = "CourtyardModel"
 local ERROR_ATTRIBUTE = "CourtyardModelError"
@@ -65,6 +79,16 @@ local KEY_ANGLE = 50
 -- the bench's own lights (Server.Systems.Stations), put out while the key
 -- light is on
 local BENCH_LIGHTS = { "FillLight", "RimLight" }
+-- The courtyard's lanterns and forge give real light
+-- (Shared.CourtyardAsset.lights), so they light the courtyard (live), you,
+-- the bench and anything that moves past them. Over a bake, at this share
+-- of the brightness the bake was made with: the even light draws them a
+-- stop brighter, and the walls round them already carry their bake.
+local LAMP_GAIN = 0.75
+-- The forge's fire: its light wavers by about this share, slowly with a
+-- quicker flutter on top.
+local FORGE_FLICKER = 0.2
+local flicker: RBXScriptConnection? = nil
 
 -- Lighting's properties by name
 local lighting = Lighting :: any
@@ -110,6 +134,11 @@ end
 
 local function clear()
 	restoreLighting()
+	live = false
+	if flicker then
+		flicker:Disconnect()
+		flicker = nil
+	end
 	for inst in hidden do
 		if inst:IsA("BasePart") or inst:IsA("Decal") then
 			inst.LocalTransparencyModifier = 0
@@ -178,10 +207,54 @@ local function lightBench(station: Instance, model: Model, nail: BasePart)
 	key.Parent = model
 	local sheet = station:FindFirstChild("Backdrop")
 	local painting = if sheet then sheet:FindFirstChild("Painting") else nil
-	if painting and painting:IsA("SurfaceGui") then
+	if not live and painting and painting:IsA("SurfaceGui") then
 		dimmed[painting] = painting.Brightness
 		painting.Brightness /= CourtyardAsset.light.exposure
 	end
+end
+
+-- A PointLight at each lantern and at the forge, hung in the courtyard
+-- model (so they go with it). Lit live, they are the courtyard's only
+-- lamplight: full strength, and each casts shadows (a lantern's glass is
+-- fire-and-glass, which casts none, so its light gets out). Over a bake
+-- only the forge's casts shadows, the lanterns' being baked in.
+local function hangLights(model: Model, origin: Vector3)
+	local forges: { PointLight } = {}
+	local forgeBrightness = 0
+	for _, lamp in CourtyardAsset.lights do
+		local holder = Instance.new("Part")
+		holder.Name = if lamp.kind == "forge" then "ForgeLight" else "LanternLight"
+		holder.Size = Vector3.new(0.2, 0.2, 0.2)
+		holder.Transparency = 1
+		holder.Anchored = true
+		holder.CanCollide = false
+		holder.CanQuery = false
+		holder.CanTouch = false
+		holder.CastShadow = false
+		holder.Position = origin + lamp.position
+		local light = Instance.new("PointLight")
+		light.Color = lamp.color
+		light.Brightness = lamp.brightness * (if live then 1 else LAMP_GAIN)
+		light.Range = lamp.range
+		light.Shadows = live or lamp.kind == "forge"
+		light.Parent = holder
+		holder.Parent = model
+		if lamp.kind == "forge" then
+			table.insert(forges, light)
+			forgeBrightness = light.Brightness
+		end
+	end
+	if #forges == 0 then
+		return
+	end
+	flicker = RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		local wave = math.noise(t * 1.3, 0.37) + 0.5 * math.noise(t * 6.1, 4.71)
+		local brightness = forgeBrightness * (1 + FORGE_FLICKER * wave)
+		for _, light in forges do
+			light.Brightness = brightness
+		end
+	end)
 end
 
 -- In Studio, a failure also shows on screen for a while: the output
@@ -294,9 +367,11 @@ local function build(station: Instance, mine: number): boolean
 	copy:PivotTo(CFrame.new(nail.Position - CourtyardAsset.NAIL))
 	copy.Parent = Workspace
 	shown = copy
+	live = copy:GetAttribute("Light") == "future"
 	hideStandIn(station)
 	lightBench(station, copy, nail)
-	if not State.outside then
+	hangLights(copy, nail.Position - CourtyardAsset.NAIL)
+	if not State.outside and not live then
 		evenLight()
 	end
 	print(`[CourtyardMesh] showing the courtyard round {station.Name}`)
@@ -326,7 +401,7 @@ function CourtyardMesh.start()
 	State.OutsideChanged:Connect(function(outside: boolean)
 		if outside then
 			plainLight()
-		elseif shown then
+		elseif shown and not live then
 			evenLight()
 		end
 	end)

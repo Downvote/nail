@@ -9,8 +9,10 @@
 -- part of the basic hammer wearing a slab's look, with a ToneSlab one; a
 -- hammer mesh has a ToneHammer attribute (Client.HammerModel); the nail's
 -- head and shank have a ToneNail attribute (Client.Controllers.
--- StationRenderer). Client.Controllers.CourtyardMesh sets Lighting's
--- BenchGain attribute while its light is on.
+-- StationRenderer); the bench's wooden tray has a ToneTray one
+-- (Server.Systems.BenchTray, its bright end in Shared.TrayAsset).
+-- Client.Controllers.CourtyardMesh sets Lighting's BenchGain attribute
+-- while its even light is on (not under the live light).
 -- Menus draw in their own light (ViewportFrames, not the Workspace) and are
 -- left as they are; so are bosses.
 --
@@ -23,6 +25,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local MaterialLive = require(ReplicatedStorage.Shared.MaterialLive)
+local TrayAsset = require(ReplicatedStorage.Shared.TrayAsset)
 local Tone = require(ReplicatedStorage.Shared.Logic.Tone)
 
 local BenchTone = {}
@@ -71,6 +74,8 @@ local function consider(inst: Instance)
 		brightEnd = Tone.brightEnd("hammer", hammer)
 	elseif part:GetAttribute("ToneNail") == true then
 		brightEnd = Tone.brightEnd("nail", "nail")
+	elseif part:GetAttribute("ToneTray") == true then
+		brightEnd = TrayAsset.brightEnd
 	else
 		return
 	end

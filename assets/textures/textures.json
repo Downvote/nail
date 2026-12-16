@@ -998,5 +998,15 @@
     "pattern": "Organic",
     "description": "Mouse with a red left button (the STRIKE plate), cut from the user's reference screen.",
     "source": "UI/Reference screens (tools/ui_art)"
+  },
+  {
+    "name": "BenchStone",
+    "file": "BenchStone.png",
+    "kind": "surface",
+    "baseMaterial": "Slate",
+    "studsPerTile": 4,
+    "pattern": "Organic",
+    "description": "The plain stone face (StoneFace) in the courtyard flagstones' pinkish colours: the stone slab the bench block lies on.",
+    "source": "StoneFace.png recoloured to tools/courtyard/atlas.png's flag cell"
   }
 ]

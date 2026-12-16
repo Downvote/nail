@@ -6256,6 +6256,179 @@ The height counted is the whole screen, Roblox's top bar inset
     middles at small sizes.
   - The tapping-hand icon on a touch screen.
 
+### Meshy slab trays: 700 materials, 16 to a tray
+
+> "Using meshy, could you do this: iterate through the list of materials,
+> 16 at a time, asking it to generate slabs of each material on a tray?
+> Start with the first 16 batch as a pilot"
+
+> "Make sure they are of the same height and width as well, ready for game
+> use"
+
+> "Generate only once for meshy. The whole generation is 16 slabs on a
+> tray"
+
+> "Ask meshy to make the image with nanobanana first, slabs of each
+> material, all of same height and width on a tray"
+
+> "Try again for the first 16 with thi approach"
+
+> "Continue this, until at 400 materials"
+
+> "Continue the meshy generation for the other 300"
+
+- **Prompts.** `tools/slabs/tray_batches.py` writes
+  `tools/slabs/tray_prompts.json`. It takes the materials in catalogue
+  order, 16 to a batch, 44 batches in all. Each material is named with a
+  plain colour word taken from its game colour, so the picture model knows
+  what a made-up material looks like. The catalogue's 700 materials fill
+  43¾ trays. *call*: batch 44's last four places went to four materials an
+  earlier tray had left out (astralstone, starmarble, wishingstar,
+  regolith).
+- **One run per batch.** Each batch had one Nano Banana picture of the
+  tray, then one image-to-3D run with that picture. Nothing was generated
+  twice. Batches 1–25 cost 615 credits and batches 26–44 cost 456 (1,071 in
+  all).
+- **Splitting.** `tools/slabs/tray_split.py` cuts each tray into its 16
+  slabs. It names them by matching the slabs' colours to the materials'
+  game colours, and bakes each slab's textures onto its own layout. In
+  batch 31, Meshy welded 14 of the 16 slabs to the tray's floor. The split
+  now cuts such a tray just above its floor, and all 16 came out.
+  `tools/slabs/tray_bleed.py` then takes the tray's orange off the foot of
+  each slab.
+- **Sizes.** Every slab is scaled evenly to the bench slab's width (7.92
+  studs) and keeps the height and depth Meshy gave it. The user wrote:
+
+  > "No need to flatten then, but you can scale them, could you show one
+  > in game? You can move the bench down for their bigger height"
+
+- **Colours are Meshy's.** The user asked:
+
+  > "Are you recoloring them? It seems like you are confusing certain
+  > materials they generated for others and recoloring them"
+
+  Slabs are no longer recoloured. A slab far from its material's game
+  colour (more than 35 in Lab) is flagged in the split's report, and its
+  colours are left as they are.
+- **Result.** 692 of the 700 materials have a slab. Eight have none, because
+  Meshy fused or dropped their slab: orichalcum, sphinxstone, dreamstone,
+  nectarwood, prophetstone, angelhair, skyriver and memorycoral. 84 slabs
+  are flagged far from their game colour (43 of them in batches 26–44).
+- **Where they are.** The slabs are in `tools/slabs/meshy_trays/`. That
+  folder is not in git, because the models are large. They have not been
+  uploaded, and the game's bench block is still the game's own block with
+  its painted maps. A paid redo of the eight missing slabs, and wiring the
+  Meshy slabs into the game, are left to the user to ask for.
+- **Renders.** The user asked:
+
+  > "Can you show more renders of different materials made by meshy?"
+
+  Ten materials were drawn offline on the bench, each in its own fitted
+  tray under the place's Future light: slate, oak, marble, cast iron,
+  quartz, emberstone, shell, zenithstone, crystalbark and diamond. The
+  renders were sent in chat and are not in the repository.
+
+### The bench: stone under the block, then a Meshy tray in courtyard timber
+
+> "Also, make the bottom wood plank below the slab a stone slab like the
+> floor instead"
+
+> "Actually, could you use a tray from the meshy renders to be used as a
+> base for the blocks?"
+
+> "Make the tray color match the wood color in the background"
+
+> "It should also be rendered like this in game"
+
+- **Stone.** The two planks the block lay on are now slabs of the
+  courtyard's flagstone. Their texture is `BenchStone`
+  (`tools/courtyard/bench_stone.py`, uploaded with the other textures). The
+  offcut beside the bottom one stays wood.
+- **The tray.** `tools/slabs/tray_base.py` takes a Meshy tray, removes its
+  slabs, and fits it round a slab. The rim keeps its shape and only the
+  middle stretches. *call*: the tray is batch 2's.
+  - **Colour.** The texture is recoloured to the courtyard's timber: the
+    mean colour and spread of the atlas's wood cells, with a little more
+    spread of light (`GRAIN` 1.5) so the grain still shows.
+  - **Game sizes.** `tools/slabs/tray_game.py` builds the game's tray round
+    the game block (7.92 × 0.42 × 3.28 studs). *call*: 0.15 studs of room
+    each side, the rim at 0.35 of the slab scale, and the floor 0.8 studs
+    thick (the old top stone's height) with the rim 0.28 above it. The
+    result is 9.57 × 1.08 × 4.90 studs. It is exported as an FBX with 1024
+    colour, normal and roughness maps, and uploaded (model
+    107869077844574, `Shared.TrayAsset`, `ReplicatedStorage.TrayLook`).
+- **In game.** `Server.Systems.BenchTray` loads the tray and lays it on
+  every bench in place of the top stone (tagged `BenchTop` by
+  `Server.Systems.Stations`). The block lies on the tray's floor.
+  - *call*: the tray is only drawn. The stone under it stays as the
+    collider and is hidden, so the block's halves land where they did
+    before and can pass through the low rim as they fly off.
+  - The stone gets an `UnderTray` attribute, so clients draw no plank
+    detail on it (`Client.Controllers.StationRenderer`).
+  - *call*: the bottom stone was widened to 10.2 × 5.4 studs to carry the
+    tray.
+  - Under the baked light, `Client.Controllers.BenchTone` dims the tray
+    like the slabs, from its measured brightness (`TrayAsset.brightEnd`).
+  - If the tray can't load, `ReplicatedStorage` gets a `BenchTrayError`
+    attribute and the benches keep their top stone.
+- **Not tested in Studio:** where the tray sits and which way round it
+  faces after `ImportFit`; its look under the live light; the halves
+  flying through its rim. The tray's three maps were still in moderation
+  review when uploaded. Until they pass, the tray shows plain.
+
+### Future light in game: the sun, the forge and the lanterns
+
+> "Could you try rendering it in roblox future shading as well?"
+
+> "For the lighting, make the lamps around light sources too, along with
+> the furnace"
+
+> "render the future lighting and light source furnace and lamps in game
+> too"
+
+- **Two ways to light the courtyard**, chosen by `Config.COURTYARD_LIGHT`:
+  - `"future"` (the default now): the courtyard is uploaded a second time
+    without its baked light ("Nail Courtyard (live light)",
+    `CourtyardAsset.plainAssetId` 119360816829402,
+    `tools/courtyard/upload.py --plain`). The place's own light lights it:
+    Technology Future, the sun and its shadows, the sky and the
+    Atmosphere, as `default.project.json` sets them. Its parts cast
+    shadows; fire and lantern glass don't.
+  - `"baked"`: the old way. The light is in the corner colours, under an
+    even light a stop brighter, and the bench is dimmed to match.
+
+  `"future"` falls back to `"baked"` if the plain model's id is 0. The
+  model carries a `Light` attribute that tells clients which way it is
+  lit.
+- **Lamps and forge.** `Client.Controllers.CourtyardMesh` hangs a real
+  PointLight at the forge and at each of the eight lanterns, at the places
+  and colours the export lists (`CourtyardAsset.lights`).
+  - Under the live light they are the only lamplight: full strength, and
+    every one casts shadows.
+  - Over the bake they run at 0.75 strength, and only the forge casts
+    shadows (the lanterns' shadows are baked in).
+  - The forge's light wavers by about 20%: a slow swell with a quicker
+    flutter on top.
+- **The bench under the live light.** The even light and the bench
+  dimming are off. The key light over the bench stays. *call*: the stone
+  slabs are drawn at 0.9 grey instead of 0.32, the flagstones' brightness
+  under the sun.
+- **Renders.** The bench was drawn offline under Future:
+  - the courtyard lit by the sun, the sky and the lamps, with the bench's
+    shadows;
+  - the bench by the sun's shadow map, the ambients and the key light;
+  - then the place's bloom, depth of field and colour correction.
+
+  None of the lanterns is within 14 studs of the bench, so they light the
+  courtyard round it but not the bench. These are estimates of the look,
+  not Roblox's renderer.
+- **Not tested in Studio:**
+  - The plain courtyard loading.
+  - How Future looks on it, and the sun's angle against the walls.
+  - The cost of nine shadowed lights and a shadow-casting courtyard on
+    phones. If it is too much, set `COURTYARD_LIGHT` to `"baked"`.
+  - The forge's flicker.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

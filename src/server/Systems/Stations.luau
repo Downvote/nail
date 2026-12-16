@@ -6,11 +6,13 @@
 -- replication, and late joiners see everything for free).
 
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local CourtyardAsset = require(Shared.CourtyardAsset)
 local Materials = require(Shared.Logic.Materials)
 local Hammers = require(Shared.Logic.Hammers)
 local Build = require(Shared.Logic.Build)
@@ -25,15 +27,23 @@ type RunState = Types.RunState
 type StrikeOutcome = Types.StrikeOutcome
 type HammerData = Types.HammerData
 
--- As the render has it: the plank being nailed lies on a thick slab on a
--- thicker one on the flagstones, each a little wider than the one on it. The plank
--- is short enough that the hammer and nail are big beside it, and long
--- enough that the hammer's whole sway stays over it. Width, height, depth
--- and x offset of each, from the ground up.
+-- As the render has it: the plank being nailed lies on a thick stone slab on
+-- a thicker one on the flagstones. The plank is short enough that the
+-- hammer and nail are big beside it, and long enough that the hammer's
+-- whole sway stays over it. Width, height, depth and x offset of each,
+-- from the ground up. The top one is drawn as a wooden tray the plank lies
+-- in (Server.Systems.BenchTray: its floor as thick as this stone, its rim
+-- 9.6 x 4.9 studs round), so the bottom one is wide enough to carry it.
 local STACK: { { number } } = {
-	{ 9.0, 1.2, 3.9, 0.1 },
+	{ 10.2, 1.2, 5.4, 0.1 },
 	{ 8.6, 0.8, 3.6, 0 },
 }
+-- The stone's grey: under the courtyard's even light (a stop brighter, its
+-- bake in its colours) dark enough to sit at the flagstones' brightness;
+-- under the place's own live light (Config.COURTYARD_LIGHT) nearer white,
+-- as the courtyard's own stone is lit.
+local LIVE_LIGHT = Config.COURTYARD_LIGHT == "future" and CourtyardAsset.plainAssetId ~= 0
+local STONE_SHADE = if LIVE_LIGHT then 0.9 else 0.32
 local BENCH_HEIGHT = 2.0 -- top of the stack the plank lies on
 -- The plank the nail goes into, sized and set back so its edges fall on the
 -- reference render's plank outlines from the bench camera (see
@@ -399,9 +409,11 @@ local function resetAttributes(station: Model)
 	station:SetAttribute("HammerTemplate", Build.template(Config.STARTER_BUILD).id)
 end
 
--- The plank lies on a stack of thick, ever wider planks laid straight on
--- the flagstones, an offcut pushed in beside the bottom one. The front faces the camera
--- (+Z). Returns the middle plank, the station model's PrimaryPart.
+-- The plank lies on a stack of thick stone slabs (the courtyard's
+-- flagstone, BenchStone) laid straight on the flagstones, a wooden offcut
+-- pushed in beside the bottom one; the top one is tagged for its tray
+-- (Server.Systems.BenchTray). The front faces the camera (+Z). Returns the
+-- top stone, the station model's PrimaryPart.
 local function buildBench(model: Model, origin: Vector3): Part
 	local board: Part
 	local y = 0
@@ -411,16 +423,19 @@ local function buildBench(model: Model, origin: Vector3): Part
 			Name = if k == #STACK then "BenchTop" else "BenchBase",
 			Size = size,
 			Position = origin + Vector3.new(layer[4], y + size.Y / 2, BLOCK_Z),
-			Material = Enum.Material.Wood,
-			Color = Color3.fromHex(if k % 2 == 0 then "#B87444" else "#A8683E"),
+			Material = Enum.Material.Slate,
+			Color = Color3.fromHex(if k % 2 == 0 then "#C99AA3" else "#BD8F98"),
 			Parent = model,
 		}, 0.1, 0.22)
-		local shade = if k % 2 == 0 then 0.95 else 0.88
-		Textures.skin(board, "WoodGrain", shade)
+		local shade = STONE_SHADE * (if k % 2 == 0 then 1 else 0.94)
+		Textures.skin(board, "BenchStone", shade)
 		for _, trim in board:GetChildren() do
 			if trim:IsA("BasePart") then
-				Textures.skin(trim, "WoodGrain", shade * 1.05)
+				Textures.skin(trim, "BenchStone", shade * 1.05)
 			end
+		end
+		if k == #STACK then
+			CollectionService:AddTag(board, "BenchTop")
 		end
 		y += size.Y
 	end

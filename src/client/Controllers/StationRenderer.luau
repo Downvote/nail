@@ -1953,10 +1953,13 @@ local function refreshDecor(view: View)
 			Surface.setShown(view.blockDecor, view.blockShown)
 		end
 	end
+	-- under the wooden tray (Server.Systems.BenchTray) the top stone isn't
+	-- drawn, nor is its detail
 	local board = view.board
-	if mine and board and #view.boardDecor == 0 then
+	local trayed = board ~= nil and board:GetAttribute("UnderTray") == true
+	if mine and board and not trayed and #view.boardDecor == 0 then
 		view.boardDecor = Surface.board(board, frontSlab(board), board.Color, 101)
-	elseif not mine and #view.boardDecor > 0 then
+	elseif (not mine or trayed) and #view.boardDecor > 0 then
 		Surface.clear(view.boardDecor)
 	end
 	-- The plank's top detail (its nail holes, joints and seam) is drawn on a

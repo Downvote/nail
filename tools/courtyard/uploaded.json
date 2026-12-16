@@ -8,6 +8,143 @@
   "light": {
    "exposure": 2.0
   },
+  "lights": [
+   {
+    "brightness": 3.0,
+    "color": [
+     1.0,
+     0.55,
+     0.25
+    ],
+    "kind": "forge",
+    "pos": [
+     -17.6,
+     3.75,
+     -12.0
+    ],
+    "range": 18.0
+   },
+   {
+    "brightness": 1.6,
+    "color": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "kind": "lantern",
+    "pos": [
+     -12.260000000000002,
+     6.050000000000001,
+     -14.6
+    ],
+    "range": 14.0
+   },
+   {
+    "brightness": 1.6,
+    "color": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "kind": "lantern",
+    "pos": [
+     -14.2,
+     5.15,
+     -12.9
+    ],
+    "range": 14.0
+   },
+   {
+    "brightness": 1.6,
+    "color": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "kind": "lantern",
+    "pos": [
+     15.24,
+     6.1,
+     -12.5
+    ],
+    "range": 14.0
+   },
+   {
+    "brightness": 1.6,
+    "color": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "kind": "lantern",
+    "pos": [
+     5.84,
+     6.0,
+     -24.0
+    ],
+    "range": 14.0
+   },
+   {
+    "brightness": 1.6,
+    "color": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "kind": "lantern",
+    "pos": [
+     -6.29,
+     5.3,
+     -33.0
+    ],
+    "range": 14.0
+   },
+   {
+    "brightness": 1.6,
+    "color": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "kind": "lantern",
+    "pos": [
+     7.89,
+     5.3,
+     -33.0
+    ],
+    "range": 14.0
+   },
+   {
+    "brightness": 1.6,
+    "color": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "kind": "lantern",
+    "pos": [
+     -3.0,
+     5.5,
+     17.0
+    ],
+    "range": 14.0
+   },
+   {
+    "brightness": 1.6,
+    "color": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "kind": "lantern",
+    "pos": [
+     3.0,
+     5.5,
+     17.0
+    ],
+    "range": 14.0
+   }
+  ],
   "meshes": [
    {
     "kind": "Solid",
@@ -320,6 +457,14 @@
    0.0
   ],
   "sha256": "e0adfc42805d3f423d7dd2da007a592a7b815a9da288c80dd31c46422714ee83"
+ },
+ "Nail Courtyard (live light)": {
+  "assetId": "119360816829402",
+  "creator": {
+   "userId": "1318912878"
+  },
+  "file": "courtyard_plain.fbx",
+  "sha256": "f2bd3e5b87706e62eef196aed6be599c3d889cda6dce39090f16769ebf16637d"
  },
  "Nail Courtyard Atlas": {
   "assetId": "137310328726630",
