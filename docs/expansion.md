@@ -6056,9 +6056,8 @@ out, so the flavour is in motion, light and sound only.
   Fortune specs use it to move the bench along.
 - **Bottles:** the Steady Hand jar and Instant Drive vial are gone from
   `tools/shop/potions.py`, the potion atlas and the shop model, which were
-  uploaded again. New ids: model 107780992602095 (approved), atlas
-  77331820950380 (still in Roblox moderation review when uploaded: until it
-  passes, the bottles may show untextured).
+  uploaded again. New ids: model 107780992602095 and atlas
+  77331820950380 (both approved).
 - Specs: the two kinds gone everywhere, including from ShopAsset; every new
   line word for word; Fortune the only potion drunk at once. 4608 pass.
 - Not tested in Studio: the new lines on the real pages (checked in
