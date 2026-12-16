@@ -135,6 +135,25 @@ function Wheel.landing(from: number, index: number, turns: number, offset: numbe
 	return from + turns * 360 + ahead
 end
 
+-- Where a landing from `from` to `to` has the wheel at `u` (0..1) of its
+-- time: easing out (quartic) to `over` degrees past `to` by `1 - settle`
+-- of the time, then settling back onto `to`, as if the pointer caught the
+-- last peg. `over` must stay inside the prize's slice: with a landing
+-- offset of at most 0.32 of a slice, up to 0.12 of a slice is safe.
+function Wheel.turn(from: number, to: number, u: number, over: number, settle: number): number
+	local main = 1 - settle
+	if u <= 0 then
+		return from
+	elseif u < main then
+		local e = 1 - (1 - u / main) ^ 4
+		return from + (to + over - from) * e
+	elseif u >= 1 then
+		return to
+	end
+	local back = (u - main) / settle
+	return to + over * 0.5 * (1 + math.cos(math.pi * back))
+end
+
 -- A chance as a percentage for a label: "13%", "1%", "0.5%".
 function Wheel.percent(p: number): string
 	local pct = p * 100

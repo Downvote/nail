@@ -266,6 +266,35 @@ local function percent(share: number): string
 	return `{text}%`
 end
 
+-- What a timed potion does, without its time: "x1.5 luck", "Hammer moves
+-- x1.25 faster" (an active potion's chip says the time left instead).
+-- Fortune, which counts materials, not time: "".
+function Potions.effect(potion: PotionDef): string
+	local s = potion.strength
+	local kind = potion.kind
+	if kind == "luck" then
+		return `x{s} luck`
+	elseif kind == "power" then
+		return `x{s} power`
+	elseif kind == "midas" then
+		return `x{s} coins`
+	elseif kind == "haste" then
+		return `Hammer moves x{s} faster`
+	elseif kind == "twin" then
+		return `{percent(s)} chance to duplicate materials`
+	elseif kind == "reach" then
+		local how = if s == 2 then "doubled" else `x{s}`
+		return `AUTO rarity threshold {how}`
+	elseif kind == "sledge" then
+		return "AUTO breaks materials in one hit"
+	elseif kind == "blessing" then
+		return `Final luck x{s}`
+	elseif kind == "elixir" then
+		return `x{s} luck and power`
+	end
+	return ""
+end
+
 -- What a potion does, in a line, in the words of the request ("For auto
 -- reach: AUTO rarity threshold doubled for x min / For midas: x coins for
 -- y min. / Haste: Hammer moves x faster for y min. / Twin finds: x chance
@@ -275,35 +304,17 @@ end
 -- materials / ... / For blessing: Final luck x for y."). Each ends with a
 -- full stop: the pages add "Working · 1:02" and the like after it.
 function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): string
-	local s = potion.strength
-	local time = span(Potions.seconds(potion, passes) / 60)
-	local kind = potion.kind
-	if kind == "luck" then
-		return `x{s} luck for {time}.`
-	elseif kind == "power" then
-		return `x{s} power for {time}.`
-	elseif kind == "midas" then
-		return `x{s} coins for {time}.`
-	elseif kind == "haste" then
-		return `Hammer moves x{s} faster for {time}.`
-	elseif kind == "twin" then
-		return `{percent(s)} chance to duplicate materials for {time}.`
-	elseif kind == "reach" then
-		local how = if s == 2 then "doubled" else `x{s}`
-		return `AUTO rarity threshold {how} for {time}.`
-	elseif kind == "sledge" then
-		return `AUTO breaks materials in one hit for {time}.`
-	elseif kind == "blessing" then
-		return `Final luck x{s} for {time}.`
-	elseif kind == "elixir" then
-		return `x{s} luck and power for {time}.`
-	elseif kind == "fortune" then
+	if potion.kind == "fortune" then
 		local n = potion.minutes
 		return if n == 1
 			then "Massively increased luck for your next material."
 			else `Massively increased luck for your next {n} materials.`
 	end
-	return ""
+	local effect = Potions.effect(potion)
+	if effect == "" then
+		return ""
+	end
+	return `{effect} for {span(Potions.seconds(potion, passes) / 60)}.`
 end
 
 -- What a potion does in a few words, for a list row: "x2 luck · 5 min",

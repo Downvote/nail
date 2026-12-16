@@ -38,9 +38,11 @@ local Motion = require(Client.Motion)
 local Actions = require(Client.Actions)
 local ShopModels = require(Client.ShopModels)
 local Flourish = require(Client.Flourish)
+local Tooltip = require(Client.Tooltip)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
+type PotionDef = Types.PotionDef
 type Rect = Forge.Rect
 
 local MarketPage = {}
@@ -123,13 +125,77 @@ local function setView(id: View)
 	Motion.unhover(if id == "potions" then refs.robuxView else refs.potionsView)
 	refs.potionsView.Visible = id == "potions"
 	refs.robuxView.Visible = id == "robux"
-	refs.clock.Visible = id == "potions"
-	refs.clockIcon.Visible = id == "potions"
+	refs.board.Visible = id == "potions"
 	if profileNow then
 		MarketPage.refresh(profileNow)
 	end
 	-- the view it switched to deals its blocks in
 	Motion.cascade(if id == "potions" then refs.potionsView else refs.robuxView, SWITCH)
+end
+
+-- The time to new stock, chalked on a little slate in a wooden frame
+-- (request: "Do 1-8", item 7): chalk-white words, the time in chalk
+-- yellow, a stub of chalk on the frame's ledge. It rocks when new stock
+-- comes in, as the bell rings.
+local CHALK = Color3.fromHex("#F1EEE4")
+local CHALK_GOLD = Color3.fromHex("#F6D98C")
+local CHALK_FONT = Font.new("rbxasset://fonts/families/PatrickHand.json", Enum.FontWeight.Regular)
+local BOARD = rect(552, 146, 902, 226)
+local BOARD_TILT = -1.5
+
+local function chalkboard(sheet: Frame): Frame
+	local board = Kit.box(sheet, SHEET, BOARD.x0, BOARD.y0, BOARD.x1, BOARD.y1, {
+		Name = "Chalkboard",
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Rotation = BOARD_TILT,
+		ZIndex = 3,
+	})
+	UI.new("UICorner", { CornerRadius = UDim.new(0.14, 0), Parent = board })
+	UI.new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromHex("#8C5C34"), Color3.fromHex("#68411F")),
+		Rotation = 70,
+		Parent = board,
+	})
+	UI.new("UIStroke", {
+		Color = Color3.fromHex("#3A2214"),
+		Thickness = 2,
+		Transparency = 0.25,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = board,
+	})
+	-- the slate, the frame 7 px round it and 11 px under it (the ledge)
+	local slate = Kit.box(board, BOARD, BOARD.x0 + 7, BOARD.y0 + 7, BOARD.x1 - 7, BOARD.y1 - 11, {
+		Name = "Slate",
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 4,
+	})
+	UI.new("UICorner", { CornerRadius = UDim.new(0.12, 0), Parent = slate })
+	UI.new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromHex("#37473E"), Color3.fromHex("#27332D")),
+		Rotation = 30,
+		Parent = slate,
+	})
+	-- a stub of chalk lying at the right end of the ledge
+	local stub = Kit.box(board, BOARD, BOARD.x1 - 48, BOARD.y1 - 10, BOARD.x1 - 22, BOARD.y1 - 4, {
+		Name = "Chalk",
+		BackgroundTransparency = 0,
+		BackgroundColor3 = CHALK,
+		ZIndex = 5,
+	})
+	UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = stub })
+	refs.clock =
+		Kit.word(board, BOARD, BOARD.x0 + 20, BOARD.y0 + 13, BOARD.x1 - 20, BOARD.y1 - 15, {
+			Name = "Clock",
+			Text = "",
+			RichText = true,
+			FontFace = CHALK_FONT,
+			TextColor3 = CHALK,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 5,
+		}, 0)
+	return board
 end
 
 local function buildHeader(sheet: Frame)
@@ -160,14 +226,7 @@ local function buildHeader(sheet: Frame)
 	refs.viewSlider =
 		Forge.slider({ refs.views.potions.button, refs.views.robux.button }, "chip", "yolk", 27)
 	styleViews()
-	refs.clockIcon = Kit.icon("clock", sheet, SHEET, 552, 167, 588, 203, PEACH)
-	refs.clock = Kit.word(sheet, SHEET, 600, 166, 1012, 206, {
-		Name = "Clock",
-		Text = "",
-		RichText = true,
-		TextColor3 = CREAM,
-		ZIndex = 4,
-	}, 1.4)
+	refs.board = chalkboard(sheet)
 end
 
 ---------------------------------------------------------------------------
@@ -214,6 +273,49 @@ local function standOnFoot(icon: GuiObject)
 	)
 end
 
+-- Sold out (request: "Do 1-8", the third): the bottle fades back and a
+-- stamp lies across it, tilted, in rust red.
+local STAMP = Color3.fromHex("#E0644A")
+local STAMP_TILT = -11
+
+-- Dims a bottle's 3D view (or brings it back), now and whenever the view
+-- comes in later (the meshes load after the page is built).
+local function dimBottle(icon: Frame, dim: boolean)
+	icon:SetAttribute("Dimmed", dim)
+	for _, child in icon:GetChildren() do
+		if child:IsA("ViewportFrame") then
+			child.ImageTransparency = if dim then 0.55 else 0
+			child.ImageColor3 = if dim then Color3.fromHex("#B8AEA6") else Color3.new(1, 1, 1)
+		end
+	end
+end
+
+local function stamp(body: Frame, R: Rect, W: number): Frame
+	local at = sub(R, W / 2 - 112, 78, W / 2 + 112, 144)
+	local frame = Kit.box(body, R, at.x0, at.y0, at.x1, at.y1, {
+		Name = "SoldOut",
+		BackgroundColor3 = Color3.fromHex("#2A140E"),
+		BackgroundTransparency = 0.35,
+		Rotation = STAMP_TILT,
+		Visible = false,
+		ZIndex = 6,
+	})
+	UI.new("UICorner", { CornerRadius = UDim.new(0.16, 0), Parent = frame })
+	UI.new("UIStroke", {
+		Color = STAMP,
+		Thickness = 3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = frame,
+	})
+	Kit.word(frame, at, at.x0 + 10, at.y0 + 8, at.x1 - 10, at.y1 - 8, {
+		Text = "SOLD OUT",
+		TextColor3 = STAMP,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 7,
+	}, 0)
+	return frame
+end
+
 -- Each offer stands on the scene as a column: the bottle big at the top on
 -- its wooden shelf, in a soft glow of its colour on the wall; under it its
 -- name (in its tier's colour), centred over a gold rule, and what it does;
@@ -239,6 +341,10 @@ local function buildOffers(parent: Frame)
 		card.icon = Kit.potionIcon(body, R, box)
 		standOnFoot(card.icon)
 		card.home = card.icon.Position
+		card.icon.ChildAdded:Connect(function()
+			dimBottle(card.icon, card.icon:GetAttribute("Dimmed") == true)
+		end)
+		card.stamp = stamp(body, R, W)
 		card.name = Kit.word(body, R, R.x0 + 8, R.y0 + 302, R.x1 - 8, R.y0 + 348, {
 			Name = "Name",
 			Text = "",
@@ -327,6 +433,9 @@ end
 -- New stock: each bottle drops onto its shelf in turn.
 local function restock()
 	local clock = Motion.clock()
+	-- the shop bell rings and the chalkboard rocks
+	Sounds.play("bell")
+	Motion.wiggle(refs.board, 5)
 	for slot in offerCards do
 		drops[slot] = { at = clock + (slot - 1) * DROP_GAP, landed = false }
 	end
@@ -375,7 +484,14 @@ local function fillOffers(profile: Profile, now: number)
 			local seen = seenLeft[slot]
 			if seen and seen.rotation == rotation and left < seen.left then
 				boughtOne(slot, Kit.kindColor(potion.kind))
+				if left == 0 then
+					-- the last one: the stamp comes down on it
+					Motion.bounce(card.stamp, 1.6)
+					Sounds.play("stamp")
+				end
 			end
+			card.stamp.Visible = left == 0
+			dimBottle(card.icon, left == 0)
 			seenLeft[slot] = { rotation = rotation, left = left }
 			card.left.Text = if left > 0 then `{left} left` else "Sold out"
 			card.left.TextColor3 = if left > 0 then PEACH else MUTED
@@ -396,19 +512,69 @@ end
 ---------------------------------------------------------------------------
 -- Robux: starter packs, passes and retries
 ---------------------------------------------------------------------------
-local function starterText(def: Types.StarterPackDef): string
-	local parts = { `{Format.grouped(def.coins)} coins` }
-	local potions = {}
+-- A bundle's potions, strongest first.
+local function bundlePotions(def: Types.StarterPackDef): { PotionDef }
+	local list: { PotionDef } = {}
 	for id in def.potions do
-		table.insert(potions, id)
+		local potion = Config.POTION_BY_ID[id]
+		if potion then
+			table.insert(list, potion)
+		end
 	end
-	table.sort(potions)
-	for _, id in potions do
-		-- "2 Rare Haste Potions": more than one takes the plural (*call*)
-		local n = def.potions[id]
-		table.insert(parts, `{n} {Config.POTION_BY_ID[id].name}{if n > 1 then "s" else ""}`)
+	table.sort(list, function(a, b)
+		if a.tier ~= b.tier then
+			return a.tier > b.tier
+		end
+		return a.id < b.id
+	end)
+	return list
+end
+
+-- What a bundle holds (request: "Do 1-8", the first: its contents as
+-- bottles with counts, not a line of words that wraps): its coins on a
+-- line with the coin before them, and under it each potion's bottle in a
+-- glow of its colour with how many beside it. Under the mouse (or a tap) a
+-- bottle turns and says what it is and does.
+local CELL_W = 100
+local function bundleContents(body: Frame, R: Rect, def: Types.StarterPackDef)
+	local coins = Kit.word(body, R, R.x0 + 284, R.y0 + 84, R.x0 + 736, R.y0 + 112, {
+		Name = "Coins",
+		Text = `{Format.grouped(def.coins)} coins`,
+		TextColor3 = Color3.fromHex("#FFE27A"),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+	}, 1.2)
+	Forge.textIcon(coins, "coin", { Color = Forge.ICON_GOLD })
+	local potions = bundlePotions(def)
+	local left = R.x0 + 510 - #potions * CELL_W / 2
+	for i, potion in potions do
+		local x0 = left + (i - 1) * CELL_W
+		local n = def.potions[potion.id]
+		local cell = Kit.box(body, R, x0, R.y0 + 114, x0 + CELL_W, R.y0 + 166, {
+			Name = `Holds{potion.id}`,
+			ZIndex = 4,
+		})
+		local C = rect(x0, R.y0 + 114, x0 + CELL_W, R.y0 + 166)
+		Kit.glow(cell, C, sub(C, 0, -6, 60, 58), Kit.kindColor(potion.kind), 0.4, 4)
+		local icon = Kit.potionIcon(cell, C, sub(C, 6, 2, 54, 50), potion.kind)
+		Kit.word(cell, C, C.x0 + 54, C.y0 + 12, C.x1 - 2, C.y0 + 44, {
+			Name = "Count",
+			Text = `×{n}`,
+			TextColor3 = CREAM,
+			ZIndex = 5,
+		}, 1.2)
+		Tooltip.attach(cell, function(): Tooltip.Content?
+			local profile = profileNow
+			return {
+				title = `{n} {potion.name}{if n > 1 then "s" else ""}`,
+				color = Kit.tierColor(potion.tier),
+				line = Potions.describe(potion, if profile then profile.passes else nil),
+			}
+		end)
+		cell.MouseEnter:Connect(function()
+			ShopModels.twirl(icon)
+		end)
 	end
-	return table.concat(parts, " · ")
 end
 
 -- A Robux price on a green button, the Robux mark before it; anything else
@@ -565,12 +731,7 @@ local function buildMain(parent: Frame)
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 2.4)
-		soft(body, R, sub(R, 284, 86, 736, 162), 21, {
-			Text = starterText(def),
-			TextColor3 = CREAM,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextYAlignment = Enum.TextYAlignment.Top,
-		})
+		bundleContents(body, R, def)
 		local button, _, setEnabled = Kit.pill(
 			body,
 			R,
@@ -774,7 +935,7 @@ function MarketPage.frame(root: Frame)
 	dropBottles()
 	if clock ~= shownClock then
 		shownClock = clock
-		refs.clock.Text = `New stock in <font color="{Kit.hex(GOLD)}">{clock}</font>`
+		refs.clock.Text = `New stock in <font color="{Kit.hex(CHALK_GOLD)}">{clock}</font>`
 	end
 end
 

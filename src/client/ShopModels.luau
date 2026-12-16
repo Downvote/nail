@@ -265,6 +265,45 @@ function ShopModels.twirl(box: GuiObject)
 	end)
 end
 
+-- The potion icon `box` tips its bottle over as if poured out and rights
+-- it again (a potion being drunk): over to `degrees` quickly, a moment
+-- held there with a little shake, back upright easing in. False while it
+-- still shows the drawing (nothing tips).
+local TIP_TIME = 0.8
+function ShopModels.tip(box: GuiObject, degrees: number?): boolean
+	local view = box:FindFirstChild("Model3D")
+	local found = if view then view:FindFirstChild("Potion") else nil
+	local kind = kindOf(box)
+	local bounds = if kind then ShopAsset.kinds[kind] else nil
+	if not (view and found and found:IsA("Model") and bounds) then
+		return false
+	end
+	local model: Model = found
+	local rest = model.WorldPivot
+	-- it turns about its middle, so it stays in its box
+	local lift = CFrame.new(0, (bounds.min.Y + bounds.max.Y) / 2 - rest.Position.Y, 0)
+	local over = math.rad(degrees or 48)
+	Motion.over(view, TIP_TIME, function(t: number)
+		if not model.Parent then
+			return
+		end
+		local amount: number
+		if t < 0.3 then
+			amount = 1 - (1 - t / 0.3) ^ 3
+		elseif t < 0.55 then
+			amount = 1 + 0.06 * math.sin((t - 0.3) / 0.25 * math.pi * 3)
+		else
+			local u = (t - 0.55) / 0.45
+			amount = 1 - (if u < 0.5 then 2 * u * u else 1 - (-2 * u + 2) ^ 2 / 2)
+		end
+		if t >= 1 then
+			amount = 0
+		end
+		model:PivotTo(rest * lift * CFrame.Angles(0, 0, over * amount) * lift:Inverse())
+	end)
+	return true
+end
+
 -- Shows pack `which` (its crate or chest with its potions) in `box`, held
 -- to `aspect` (width / height), once the meshes are in; `flat` (the
 -- drawing that stands in for it until then) is hidden then.

@@ -6,7 +6,9 @@
 --     the bottom-right one: Hud), a round chip for each potion working,
 --     with its time left (and one for a Fortune still to come), on the
 --     same soft dark box.
---     Too many to fit before STRIKE wrap onto a row above;
+--     Too many to fit before STRIKE wrap onto a row above. Under the
+--     mouse (or a tap) a chip says which potion it is, what it does and
+--     how long it has left (Client.Tooltip);
 --   * when a nail is lost (Systems/Runs: "RetryOffer"), a card at the
 --     right asking whether to retry it: with a retry credit that covers
 --     it, or for Robux (its rarity's band, Config.RETRY_PRODUCTS). It goes
@@ -37,6 +39,7 @@ local ShopModels = require(Client.ShopModels)
 local Sounds = require(Client.Sounds)
 local Actions = require(Client.Actions)
 local Motion = require(Client.Motion)
+local Tooltip = require(Client.Tooltip)
 
 local Wallet = {}
 
@@ -171,6 +174,45 @@ local function place()
 	fitCover(math.max(count, 0))
 end
 
+-- What a chip's tooltip says (request: "Do 1-8", the second): the potion
+-- working, in its tier's colour, what it does and how long it has left;
+-- for Fortune, how many finds it still has. Nothing once it has run out.
+local function chipTip(kind: string): Tooltip.Content?
+	local profile = State.profile
+	if not profile then
+		return nil
+	end
+	if kind == "fortune" then
+		local run = State.run
+		local left = if run then Run.fortuneLeft(run) else 0
+		if left <= 0 then
+			return nil
+		end
+		local def = Config.POTION_KIND_BY_ID.fortune
+		return {
+			title = "Fortune",
+			color = if def then Color3.fromHex(def.color) else nil,
+			line = if left == 1
+				then "Massively increased luck for your next material."
+				else `Massively increased luck for your next {left} materials.`,
+		}
+	end
+	local now = Workspace:GetServerTimeNow()
+	local entry = profile.active[kind]
+	if not entry or entry.ends <= now then
+		return nil
+	end
+	local potion = Config.POTION_BY_ID[`{kind}{entry.tier}`]
+	if not potion then
+		return nil
+	end
+	return {
+		title = potion.name,
+		color = Color3.fromHex(Config.POTION_TIERS[potion.tier].color),
+		line = `{Potions.effect(potion)}, {Potions.clock(entry.ends - now)} left.`,
+	}
+end
+
 -- A chip for a potion kind: the flask in a round glow of its colour, its
 -- time under it.
 local function chipFor(kind: string): PotionChip
@@ -226,6 +268,9 @@ local function chipFor(kind: string): PotionChip
 		ZIndex = 3,
 		Parent = frame,
 	}, 1.6)
+	Tooltip.attach(frame, function(): Tooltip.Content?
+		return chipTip(kind)
+	end)
 	local chip = { frame = frame, icon = icon, glow = glow, time = time }
 	chips[kind] = chip
 	place()

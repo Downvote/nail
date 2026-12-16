@@ -26,5 +26,17 @@
   "wheel_win_chime": {
     "assetId": "74188687738064",
     "sha256": "a085bf290ad12107b5a98a5cbd7f0289b93c2b4b5a67e0b21d537fb5b5da15f5"
+  },
+  "prize_fanfare": {
+    "assetId": "73067222203691",
+    "sha256": "dc6a68d831f2740181b1195725a0984ea11d1666057f99bed16ecdff12453af3"
+  },
+  "shop_bell": {
+    "assetId": "79617778098929",
+    "sha256": "88a8fdf8f54d8c7b2aed68582dcf0ef87a2ec7b0ce1362e0bcee241c9615de2b"
+  },
+  "sold_stamp": {
+    "assetId": "107138840822870",
+    "sha256": "649333bfe7c816698bffc3ae4e6dae0476c3a41b6e783f6289261f2db9e65231"
   }
 }

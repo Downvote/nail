@@ -162,6 +162,34 @@ return function(T)
 			end
 		end)
 
+		it("eases past the prize and settles back onto it, never leaving its slice", function()
+			local over, settle = 0.12 * Wheel.WIDTH, 0.12
+			for i = 1, Wheel.COUNT do
+				for _, offset in { -0.32, 0, 0.32 } do
+					local from = 37.5 * i
+					local to = Wheel.landing(from, i, 4, offset)
+					expect(Wheel.turn(from, to, 0, over, settle)).toBe(from)
+					expect(Wheel.turn(from, to, 1, over, settle)).toBe(to)
+					expect(Wheel.turn(from, to, 1 - settle, over, settle)).toBeNear(to + over, 1e-6)
+					local last = from
+					for step = 1, 200 do
+						local u = step / 200
+						local at = Wheel.turn(from, to, u, over, settle)
+						expect(at <= to + over + 1e-6).toBe(true)
+						if u <= 1 - settle then
+							-- forward only until it stops past the prize
+							expect(at >= last - 1e-9).toBe(true)
+						else
+							-- then back, and the prize stays under the pointer
+							expect(at <= last + 1e-9).toBe(true)
+							expect(Wheel.under(at)).toBe(i)
+						end
+						last = at
+					end
+				end
+			end
+		end)
+
 		it("writes chances as short labels", function()
 			expect(Wheel.percent(0.13)).toBe("13%")
 			expect(Wheel.percent(0.01)).toBe("1%")

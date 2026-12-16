@@ -6107,6 +6107,77 @@ out, so the flavour is in motion, light and sound only.
   an offline render), the v16 migration on a real saved profile, and
   buying a bundle.
 
+### Polish: bundles, tooltips, sold out, drinking, chalkboard, wheel
+
+> "Do 1-8" · "No need for 5-6"
+
+Items 1–4, 7 and 8 of the polish list. The first-find banner (5) and
+collection progress (6) were dropped.
+
+- **1. Bundle contents as bottles.** The Starter Pack and Forger's Bundle
+  list their coins ("25,000 coins" with the coin icon) and then each
+  potion as its own bottle with "×n", strongest first. Hovering a bottle
+  turns it and shows a tooltip, e.g. "2 Rare Haste Potions" in the tier
+  colour, with the potion's line under it. *call*: each bottle cell is
+  100 px wide.
+- **2. Tooltips on the potion chips.** Hovering a chip at the bench shows
+  the potion's name in its tier colour and what it does with the time
+  left, e.g. "x1.175 luck, 4:05 left." Fortune says how many materials
+  are left. The time updates while the tooltip shows. *call*: on a touch
+  screen a tap shows it for 3 s. The tooltip is a new module
+  (`Client.Tooltip`) on its own layer above every menu. It sits above
+  what it describes, below it when there's no room, and stays on the
+  screen. *call*: the chip leaves out the potion's full duration, so the
+  line doesn't give two times. `Potions.effect` gives the effect without
+  the time; `Potions.describe` is built from it and reads word for word
+  as before.
+- **3. Sold out.** An offer bought up to its stock gets a "SOLD OUT"
+  stamp across its bottle. *call*: rust red, tilted 11°, over a dimmed,
+  greyed bottle. Buying the last one bounces the stamp in with a new
+  stamp sound.
+- **4. Drinking.** Pressing Use clinks, tips the 3D bottle about 48° as
+  if drunk, then sends up bubbles and a small burst in the potion's
+  colour. When the server confirms, a ring swells round that row and its
+  line bounces. Nothing flies to a tab.
+- **7. Market chalkboard and bell.** The clock to new stock is now chalked
+  on a small slate in a wooden frame, tilted 1.5°, with a stub of chalk
+  on the ledge: "New stock in" in chalk white and the time in chalk
+  yellow. *call*: the lettering is Patrick Hand, a Roblox font. When new
+  stock comes in, a shop bell rings (a new sound) and the board rocks as
+  the bottles drop onto their shelves.
+- **8. Wheel.** The pegs already ticked and the 3D pointer already
+  kicked. Added:
+  - The ticks follow the wheel's speed: light and high while it races,
+    louder and lower as it slows onto the prize.
+  - The flat stand-in wheel's pointer now kicks too.
+  - *call*: the wheel eases 3° past the prize and settles back onto it
+    in the last 0.7 s, as if the pointer caught the last peg
+    (`Wheel.turn`). It never leaves the prize's slice; a spec checks
+    every slice at the widest landing offsets.
+  - *call*: a top prize (Legendary or better, or a slice of 2% or
+    less) plays a fanfare (a new sound) instead of the old reward
+    jingle. It also gets a bigger burst off the pointer, a ring round
+    the prize card, a second, bigger burst off the card, a small shake
+    of the wheel, and the bulbs blink 2.2 s longer.
+- **Sounds:** `shop_bell`, `sold_stamp` and `prize_fanfare` were made in
+  `tools/sounds/synth.py`, added after the existing sounds so their files
+  stay unchanged. They were uploaded (all three passed moderation) and
+  wired in as the cues `bell`, `stamp` and `fanfare`.
+- Specs: `Wheel.turn` (starts and ends where it should, goes forward
+  then back, never past the prize's slice) and `Potions.effect` (every
+  timed potion's line starts with it).
+- Checked in offline renders: the bundles and a bundle tooltip, a chip
+  tooltip, a sold-out offer, the chalkboard, the restock, and a top-prize
+  win. The offline renderer was given the Patrick Hand font for the
+  chalkboard.
+- **Not tested in Studio:**
+  - The tooltips on a real mouse and on touch.
+  - The dimmed bottle and the bottle's tip, both in the 3D viewports.
+    The drinking moment can't be seen offline.
+  - All the new sounds in play, and the ticks' pitch and volume.
+  - The wheel's settle-back, and the shake and ring on a top prize.
+  - That Patrick Hand loads in Roblox as expected.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

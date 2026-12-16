@@ -94,7 +94,10 @@ local FLASH = Color3.fromHex("#FFD86A")
 -- it then turns on to its prize (`turns` whole turns, easing out over
 -- `time` seconds)
 local WIND = { top = 900, rise = 1400 } -- degrees a second, and per second
-local LAND = { turns = 4, time = 6, offset = 0.32 }
+-- a landing: whole turns, seconds, how far off a slice's middle it may
+-- stop (of a slice), and how far past it it eases before settling back
+-- (degrees; Shared.Logic.Wheel.turn) in the last `settle` of the time
+local LAND = { turns = 4, time = 6, offset = 0.32, over = 0.1 * WIDTH, settle = 0.12 }
 local WAIT_LIMIT = 5 -- seconds to wait for the server before giving up
 
 -- prize rows: two columns of six
@@ -130,6 +133,7 @@ local model: Model? = nil
 local flat: { GuiObject } = {} -- the flat wheel's pieces the model stands in for
 local bulbs: { Bulb } = {}
 local stoppedAt = -math.huge -- when the wheel last stopped on a prize
+local blinkFor = 0 -- how long the bulbs blink after it stopped
 local baseColors: { Color3 } = {}
 local draws = Random.new()
 
@@ -328,6 +332,7 @@ local function buildWheel(sheet: Frame)
 		ZIndex = 29,
 	})
 	cap.Position = UDim2.fromScale((CX - 13 - WR.x0) / WSIZE, (centreY - 13 - WR.y0) / WSIZE)
+	refs.flatPointer = pointer
 	table.insert(flat, pointer)
 	table.insert(flat, cap)
 	-- the winning slice's glow under the pointer (over the model, under
@@ -366,6 +371,9 @@ local BULB_LIT = ColorSequence.new({
 local BULB_GLOW = Color3.fromHex("#FFD678")
 local BULB = { dim = 0.08, chase = 6, blink = 6, blinkFor = 1.2, after = 0.8 }
 local KICK = 16 -- degrees a passing peg pushes the pointer over
+-- a top prize (request: "Do 1-8", item 8): this tier or better, or a slice
+-- this unlikely; the bulbs blink this much longer for it
+local TOP = { tier = 5, chance = 0.02, blink = 2.2 }
 
 -- Puts the model in the wheel's box and hides the flat wheel. The
 -- ViewportFrame is as tall as WheelAsset.view says: centred on the wheel
@@ -477,7 +485,7 @@ local function bulbLevel(j: number, now: number): number
 		return if (j - 1 + math.floor(now * BULB.chase)) % 3 == 0 then 1 else BULB.dim
 	end
 	local since = now - stoppedAt
-	if since < BULB.blinkFor then
+	if since < blinkFor then
 		return if math.floor(since * BULB.blink * 2) % 2 == 0 then 1 else BULB.dim
 	end
 	if flash.index ~= 0 and now < flash.untilTime then
@@ -510,19 +518,24 @@ end
 local function drawWheel()
 	local now = os.clock()
 	local shown = model
+	local kick = 0
+	if phase ~= "idle" then
+		-- a peg comes up under the tip from the left and pushes it over
+		-- for the last quarter before it slips past; it snaps back at once
+		local past = (rotation % WIDTH) / WIDTH
+		kick = KICK * (if past > 0.75 then (past - 0.75) / 0.25 else math.max(0, 1 - past / 0.1))
+	end
+	-- the flat wheel's pointer kicks the same way (to the right: turned
+	-- back about its middle)
+	local flatPointer = refs.flatPointer :: GuiObject?
+	if flatPointer then
+		flatPointer.Rotation = 45 - kick
+	end
 	if shown then
 		-- the face turns about the hub (on the origin, facing +Z: clockwise
 		-- seen from the front is about -Z); the pointer kicks as each peg
 		-- passes under it and falls back before the next
 		shown.face.CFrame = CFrame.Angles(0, 0, -math.rad(rotation)) * shown.faceHome
-		local kick = 0
-		if phase ~= "idle" then
-			-- a peg comes up under the tip from the left and pushes it over
-			-- for the last quarter before it slips past; it snaps back at once
-			local past = (rotation % WIDTH) / WIDTH
-			kick = KICK
-				* (if past > 0.75 then (past - 0.75) / 0.25 else math.max(0, 1 - past / 0.1))
-		end
 		local pivot = WheelAsset.pivot
 		shown.pointer.CFrame = CFrame.new(pivot)
 			* CFrame.Angles(0, 0, math.rad(kick))
@@ -816,10 +829,31 @@ local function buildReveal(sheet: Frame)
 	end).ZIndex = 60
 end
 
+-- Whether the prize on `index` is a top prize.
+local function isTop(potion: PotionDef, index: number): boolean
+	return potion.tier >= TOP.tier or Wheel.chance(index) <= TOP.chance
+end
+
+-- A top prize: a ring swells off the card, a second, bigger burst of its
+-- colour breaks off it and the wheel behind shakes a little.
+local function celebrate(color: Color3)
+	local card = refs.reveal :: GuiObject
+	Flourish.ring(card, color, 30)
+	Flourish.shake(refs.wheel :: GuiObject, 5, 0.35)
+	task.delay(0.25, function()
+		if card.Visible then
+			Flourish.burst(
+				Flourish.point(card, 0.5, 0.3),
+				{ count = 40, scale = 1.1, color = color }
+			)
+		end
+	end)
+end
+
 local function reveal(potion: PotionDef, count: number)
 	revealToken += 1
 	local mine = revealToken
-	local rare = Wheel.chance(landing.index) <= 0.02
+	local rare = Wheel.chance(landing.index) <= TOP.chance
 	refs.revealGlow.BackgroundColor3 = if rare then FLASH else Kit.kindColor(potion.kind)
 	Kit.potionKind(refs.revealIcon, potion.kind)
 	refs.revealTier.Text = if rare
@@ -835,8 +869,9 @@ local function reveal(potion: PotionDef, count: number)
 	refs.revealScale.Scale = if rare then 0.4 else 0.6
 	TweenService:Create(refs.revealScale, UI.Tweens.pop, { Scale = 1 }):Play()
 	Sounds.play("chime")
-	if potion.tier >= 5 or rare then
-		Sounds.play("reward", 1, 0.8)
+	if isTop(potion, landing.index) then
+		Sounds.play("fanfare")
+		celebrate(Kit.tierColor(potion.tier))
 	end
 	task.delay(if rare then 6 else 3.2, function()
 		if revealToken == mine then
@@ -892,14 +927,24 @@ local function landed()
 	rotation = landing.to % 360
 	flash = { index = landing.index, untilTime = os.clock() + 3 }
 	stoppedAt = os.clock()
+	blinkFor = BULB.blinkFor
 	dirty = true
 	local potion = Config.POTION_BY_ID[landing.potion]
 	if potion then
+		local top = isTop(potion, landing.index)
+		if top then
+			blinkFor += TOP.blink
+		end
 		if pageRoot and pageRoot.Visible then
-			-- sparks fly off the pointer as it settles on the prize
+			-- sparks fly off the pointer as it settles on the prize (more
+			-- for a top prize)
 			local wheel = refs.wheel :: Frame
 			local tip = Flourish.point(wheel, 0.5, (CY - R + 28 - WR.y0) / WSIZE)
-			Flourish.burst(tip, { count = 26, scale = 0.8, color = Kit.tierColor(potion.tier) })
+			Flourish.burst(tip, {
+				count = if top then 44 else 26,
+				scale = if top then 1.1 else 0.8,
+				color = Kit.tierColor(potion.tier),
+			})
 			reveal(potion, landing.count)
 		else
 			State.Notice:Fire(`Daily Wheel: {Kit.shortName(potion)} ×{landing.count}`)
@@ -908,15 +953,18 @@ local function landed()
 	fillSide()
 end
 
--- Ticks past a slice edge (not faster than the ear can follow).
-local function tick()
+-- Ticks past a slice edge (not faster than the ear can follow): light
+-- and high while the wheel races (`pace`, degrees a second), heavier and
+-- lower as it slows onto the prize.
+local function tick(pace: number)
 	local edge = math.floor(rotation / WIDTH)
 	if edge ~= lastSlice then
 		lastSlice = edge
 		local now = os.clock()
 		if now - lastTick > 0.05 then
 			lastTick = now
-			Sounds.play("tick", 1 + 0.12 * draws:NextNumber())
+			local slow = 1 - math.clamp(pace / WIND.top, 0, 1)
+			Sounds.play("tick", 1.12 - 0.2 * slow + 0.06 * draws:NextNumber(), 0.55 + 0.45 * slow)
 		end
 	end
 end
@@ -927,6 +975,7 @@ function WheelPage.frame(root: Frame)
 	local now = os.clock()
 	local dt = math.min(0.1, now - lastFrame)
 	lastFrame = now
+	local before = rotation
 	if phase == "waiting" then
 		speed = math.min(WIND.top, speed + WIND.rise * dt)
 		rotation += speed * dt
@@ -937,8 +986,7 @@ function WheelPage.frame(root: Frame)
 		dirty = true
 	elseif phase == "landing" then
 		local u = math.clamp((now - landing.start) / LAND.time, 0, 1)
-		local eased = 1 - (1 - u) ^ 4
-		rotation = landing.from + (landing.to - landing.from) * eased
+		rotation = Wheel.turn(landing.from, landing.to, u, LAND.over, LAND.settle)
 		dirty = true
 		if u >= 1 then
 			landed()
@@ -966,7 +1014,7 @@ function WheelPage.frame(root: Frame)
 		glow.BackgroundTransparency = 1
 	end
 	if phase ~= "idle" then
-		tick()
+		tick(if dt > 0 then math.abs(rotation - before) / dt else 0)
 	end
 	if dirty then
 		dirty = false

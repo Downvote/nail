@@ -821,6 +821,25 @@ function Motion.wiggle(gui: GuiObject, degrees: number?)
 	})
 end
 
+-- `apply(t)` every frame for `duration` seconds on Motion's clock, `t`
+-- going from 0 to 1 (straight; the caller shapes it), ending on 1. A new
+-- one on `key` ends the last at once.
+function Motion.over(key: Instance, duration: number, apply: (t: number) -> ())
+	Motion.settle(key)
+	run(key, {
+		{
+			tracks = {},
+			delay = 0,
+			duration = duration,
+			start = Motion.clock(),
+			shape = function(t: number): number
+				return t
+			end,
+			apply = apply,
+		},
+	})
+end
+
 -- One full turn of a 3D icon about its upright, easing in and out: `turn`
 -- sets the model's angle (radians) from its own rest.
 function Motion.spin(key: Instance, turn: (angle: number) -> (), duration: number?)

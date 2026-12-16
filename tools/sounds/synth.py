@@ -73,8 +73,41 @@ def chime():
     n2 = partials(d, [1975.5, 3951, 5926], [0.8, 0.5, 0.3], [1, 0.4, 0.15])
     return norm(mix(1.9, [(0, n1, 1.0), (0.14, n2, 0.9)]), 0.55)
 
+# the polish pass's three (each new sound goes after the ones before it, so
+# their draws from `rng`, and so their files, stay as they were)
+def bell():
+    # a little brass shop bell: the clapper strikes, bounces and strikes again
+    d = 1.3
+    def strike():
+        p = partials(d, [1395, 2790, 3348, 4185, 5860], [0.55, 0.42, 0.33, 0.24, 0.15], [0.5, 1.0, 0.45, 0.35, 0.2], det=0.004)
+        return p + 0.35 * env(bandnoise(d, 2500, 8000), 0.003)
+    return norm(mix(1.6, [(0, strike(), 1.0), (0.15, strike(), 0.55), (0.31, strike(), 0.28)]), 0.55)
+def stamp():
+    # a rubber stamp brought down on a wooden counter
+    d = 0.32
+    thump = partials(d, [105, 182], [0.07, 0.04], [1.0, 0.5])
+    thock = env(bandnoise(d, 300, 1800), 0.022)
+    slap = env(bandnoise(d, 2000, 6000), 0.005)
+    return norm(thump + 0.8 * thock + 0.25 * slap, 0.7)
+def fanfare():
+    # a short brass call up the major chord, the last note held, a shimmer over it
+    def horn(f, d, hold):
+        tt = t(d)
+        y = np.zeros_like(tt)
+        # a gentle vibrato, easing in after the first fifth of a second
+        vib = 0.12 * np.clip((tt - 0.2) / 0.3, 0, 1) * np.sin(2 * np.pi * 5.2 * tt)
+        for n in range(1, 9):
+            y += np.sin(2 * np.pi * n * f * tt + n * vib) / n ** 1.6
+        att = np.minimum(1, tt / 0.025)
+        return y * att * np.exp(-tt / hold)
+    last = horn(1046.5, 1.3, 0.55) + 0.55 * horn(784.0, 1.3, 0.5) + 0.4 * horn(659.3, 1.3, 0.5)
+    shimmer = partials(1.2, [5274, 6272, 7040, 8372], [0.35, 0.3, 0.25, 0.2], [0.5, 0.4, 0.3, 0.2])
+    return norm(mix(1.9, [(0, horn(523.3, 0.2, 0.09), 0.8), (0.12, horn(659.3, 0.2, 0.09), 0.85),
+                          (0.24, horn(784.0, 0.2, 0.09), 0.9), (0.38, last, 1.0), (0.38, shimmer, 0.12)]), 0.6)
+
 sounds = {"tab_knock": knock(), "potion_clink": clink(), "coin_jingle": jingle(), "anvil_ping": anvil(),
-          "wheel_tick": tick(), "materials_stone_tap": stone(), "wheel_win_chime": chime()}
+          "wheel_tick": tick(), "materials_stone_tap": stone(), "wheel_win_chime": chime(),
+          "shop_bell": bell(), "sold_stamp": stamp(), "prize_fanfare": fanfare()}
 for k, v in sounds.items():
     save(k, v)
 print("ok", list(sounds))

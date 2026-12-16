@@ -136,6 +136,11 @@ local OWN: { { cue: string, file: string, volume: number, instead: string } } = 
 	{ cue = "anvil", file = "anvil_ping", volume = 0.38, instead = "tink" },
 	{ cue = "tick", file = "wheel_tick", volume = 0.34, instead = "click" },
 	{ cue = "chime", file = "wheel_win_chime", volume = 0.48, instead = "reward" },
+	-- the polish pass (request: "Do 1-8"): the Market's restock bell, a
+	-- sold-out stamp and the Daily Wheel's top-prize fanfare
+	{ cue = "bell", file = "shop_bell", volume = 0.4, instead = "reward" },
+	{ cue = "stamp", file = "sold_stamp", volume = 0.5, instead = "thump" },
+	{ cue = "fanfare", file = "prize_fanfare", volume = 0.45, instead = "reward" },
 }
 for _, own in OWN do
 	local id = tonumber(string.match(SoundIds[own.file] or "", "(%d+)$") or "")

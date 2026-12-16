@@ -175,6 +175,20 @@ return function(T)
 			end
 		end)
 
+		it("says what a timed potion does without its time, as its line starts", function()
+			for _, potion in Config.POTIONS do
+				local effect = Potions.effect(potion)
+				if potion.kind == "fortune" then
+					expect(effect).toBe("")
+				else
+					expect(effect ~= "").toBe(true)
+					local line = Potions.describe(potion)
+					expect(string.sub(line, 1, #effect + 5)).toBe(`{effect} for `)
+				end
+			end
+			expect(Potions.effect(Config.POTION_BY_ID.reach6)).toBe("AUTO rarity threshold doubled")
+		end)
+
 		it("has a short line for every potion, short enough for a list row", function()
 			for _, potion in Config.POTIONS do
 				local brief = Potions.brief(potion)

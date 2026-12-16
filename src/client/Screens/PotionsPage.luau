@@ -47,6 +47,31 @@ local profileNow: Profile? = nil
 local refs: { [string]: any } = {}
 local held: Kit.Grid
 local shownSecond = -1
+-- Potions asked to be drunk, by id, with how things stood when asked: the
+-- end of their kind's working time and how many were held (the server's
+-- answer moves one or the other). Kept a few seconds.
+type Drinking = { kind: string, ends: number, count: number, at: number }
+local drinking: { [string]: Drinking } = {}
+local DRINK_WAIT = 5
+
+-- The drinking moment (request: "Do 1-8", the fourth), in place, nothing
+-- flying anywhere: the bottle tips over as if poured, bubbles rise in its
+-- colour and a few sparks fly from its mouth.
+local function drinkMoment(icon: Frame, color: Color3)
+	Sounds.play("clink")
+	if not ShopModels.tip(icon) then
+		Motion.wiggle(icon, 14)
+	end
+	Flourish.bubbles(Flourish.point(icon, 0.5, 0.3), color)
+	task.delay(0.22, function()
+		if icon.Parent then
+			Flourish.burst(
+				Flourish.point(icon, 0.38, 0.2),
+				{ count = 12, scale = 0.45, color = color }
+			)
+		end
+	end)
+end
 
 ---------------------------------------------------------------------------
 -- Owned Potions
@@ -108,11 +133,16 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 				return
 			end
 			local potion = Config.POTION_BY_ID[key]
-			if potion then
-				Sounds.play("clink")
-				-- it bubbles up in its colour as it is drunk
-				Motion.bounce(icon, 1.14)
-				Flourish.bubbles(Flourish.point(icon, 0.5, 0.3), Kit.kindColor(potion.kind))
+			local profile = profileNow
+			if potion and profile then
+				local working = profile.active[potion.kind]
+				drinking[potion.id] = {
+					kind = potion.kind,
+					ends = if working then working.ends else 0,
+					count = profile.potions[potion.id] or 0,
+					at = os.clock(),
+				}
+				drinkMoment(icon, Kit.kindColor(potion.kind))
 				Actions.drinkPotion(potion.id)
 			end
 		end,
@@ -246,12 +276,35 @@ function PotionsPage.build(root: Frame)
 	Kit.moveTo(sheet, PLACE)
 end
 
+-- The server took a potion asked to be drunk: its row (if any are left)
+-- rings in its colour and its "Working" line springs.
+local function drunk(profile: Profile)
+	local clock = os.clock()
+	for id, ask in drinking do
+		local working = profile.active[ask.kind]
+		local took = (working ~= nil and working.ends > ask.ends)
+			or (profile.potions[id] or 0) < ask.count
+		if took or clock - ask.at > DRINK_WAIT then
+			drinking[id] = nil
+		end
+		if took then
+			for _, card in held.cards do
+				if card.index and held.keys[card.index] == id and card.holder.Visible then
+					Flourish.ring(card.holder, Kit.kindColor(ask.kind), 18)
+					Motion.bounce(card.does, 1.06)
+				end
+			end
+		end
+	end
+end
+
 function PotionsPage.refresh(profile: Profile)
 	profileNow = profile
 	held.keys = heldKeys(profile)
 	refs.heldEmpty.Visible = #held.keys == 0
 	refs.market.Visible = refs.heldEmpty.Visible
 	Kit.layout(held)
+	drunk(profile)
 end
 
 -- The page opens: the list from the top.
