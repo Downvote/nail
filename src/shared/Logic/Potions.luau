@@ -182,7 +182,6 @@ local FIELD: { [string]: string } = {
 	haste = "haste",
 	twin = "twin",
 	steady = "steady",
-	overdrive = "overdrive",
 	reach = "reach",
 	sledge = "sledge",
 	blessing = "blessing",
@@ -198,7 +197,6 @@ function Potions.none(): Boosts
 		haste = 1,
 		twin = 0,
 		steady = 0,
-		overdrive = 1,
 		reach = 1,
 		sledge = 0,
 		blessing = 1,
@@ -319,7 +317,7 @@ function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): st
 		return `A {math.floor(s * 100 + 0.5)}% chance each find comes twice, for {time}.`
 	elseif kind == "steady" then
 		return `No nail snaps, for {time}.`
-	elseif kind == "overdrive" or kind == "reach" then
+	elseif kind == "reach" then
 		return `AUTO hammers materials {times(s)} as rare, for {time}.`
 	elseif kind == "sledge" then
 		return `Every AUTO strike drives its nail in one, for {time}.`
@@ -368,7 +366,7 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 		what = `{math.floor(s * 100 + 0.5)}% twin finds`
 	elseif kind == "steady" then
 		what = "no snaps"
-	elseif kind == "overdrive" or kind == "reach" then
+	elseif kind == "reach" then
 		what = `x{s} AUTO reach`
 	elseif kind == "sledge" then
 		what = "AUTO one-shots"

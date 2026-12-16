@@ -73,8 +73,7 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 	local total = clean(power) * math.max(1, b.power) * elixir
 	local base = clean(power)
 	local window = if stats.control then math.max(1, stats.control) else Stats.window(base)
-	-- Overdrive and Auto Reach multiply
-	local reach = b.overdrive * (b.reach or 1)
+	local reach = b.reach or 1
 	return {
 		strike = Stats.multiplier(total),
 		window = window,

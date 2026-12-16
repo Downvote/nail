@@ -5794,6 +5794,52 @@ load meshes.
 - Not tested in Studio: the new bottle on the Market and Potions pages
   and in the buff chip, and drinking a second Auto Reach in the game.
 
+### Overdrive removed: Auto Reach is the one AUTO-reach potion
+
+> "Remove overdrive"
+
+- **What went:** the Overdrive kind (Epic x1.5 for 2 min, Legendary x1.5
+  for 3 min, Mythic x2.5 for 3 min, at 1.5 times a tier's price). It did
+  what Auto Reach does, and only from Epic up. `Boosts.overdrive` is gone;
+  `Stats.withPower` takes AUTO's reach from Auto Reach alone, so the most
+  it reaches is x2 (it was x5 with both).
+- **Saves (profile v14, `PlayerData` MIGRATIONS[13]):** every Overdrive
+  potion held becomes an Auto Reach potion of the same tier, one for one,
+  and a working one becomes one held. *call*: the same tier, as both
+  reach further with AUTO; an Epic to Mythic Auto Reach lasts longer (8 to
+  20 min) but reaches less far than a Mythic Overdrive did, so it's about
+  a fair swap. Checked on sample saves outside the game: held
+  `overdrive4 = 2` with `reach4 = 1` gives `reach4 = 3`, a working
+  Mythic one gives one `reach6`, and other potions are untouched.
+- **Where Overdrive was given (*call*):** the Forger's Bundle now holds
+  an Epic Auto Reach (`luck4 = 2, reach4 = 1, twin4 = 1`), and the Daily
+  Wheel's Overdrive slice is an Epic Auto Reach of the same weight. Both
+  are Epic, so the wheel's face, coloured by tier, is unchanged (the
+  regenerated `wheel_atlas.png` matches byte for byte).
+- **Luck stays a fifth as common:** with one kind fewer in Epic to
+  Mythic, Luck is 4.8% of the market's offers (4.7% before) and 1/4.8,
+  1/5.0 and 1/5.2 of its old share in Basic, Greater and Mythic packs
+  (was 1/4.8, 1/5.1, 1/5.6). *call*: close enough, so Luck's weights
+  (1/11.5 market, 1/6.5 packs) are unchanged.
+- **Its bottle:** gone from the potion atlas and the shop model; the
+  Forger's Bundle shows the blue Auto Reach bottle in its place. New ids:
+  model 91844784869212, atlas 90213675286350 (both approved).
+- **Simulated** (40 players, median rarest find, as before):
+
+  | | 12 h nonstop | 2 h a day, day 7 | nails by hand |
+  |---|---|---|---|
+  | with Overdrive | 1 in 167K | 1 in 180K | 7.2% |
+  | without | 1 in 203K | 1 in 142K | 7.1 to 7.3% |
+
+  One goes up and the other down, so this is the spread between players,
+  not Overdrive: the simulated player bought 7 to 12 Epic potions in all
+  and no Legendary or Mythic ones, so Overdrive rarely came into it.
+- Specs: no Overdrive kind, potion or boost field (alongside Control);
+  the unusual-kinds and boost specs use Auto Reach; no Overdrive bottle in
+  `ShopAsset`. The Overdrive bench specs are gone. 4596 pass.
+- Not tested in Studio: loading an old save that holds Overdrive potions,
+  the Forger's Bundle icon and the wheel's Auto Reach slice.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

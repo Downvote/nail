@@ -548,7 +548,7 @@ function Run.autoCap(stats: RunStats): MaterialDef
 	return Materials.roll(math.max(1, stats.luck), 1 - Config.AUTO_SHARE)
 end
 
--- The rarest (1 in this) AUTO hammers: its cap, further with Overdrive.
+-- The rarest (1 in this) AUTO hammers: its cap, further with Auto Reach.
 function Run.autoReach(stats: RunStats): number
 	return Run.autoCap(stats).chance * (stats.autoCapMult or 1)
 end

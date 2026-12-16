@@ -38,12 +38,14 @@ return function(T)
 		-- x1.2. Halve potion effects. Triple the shop refresh cooldown. Make
 		-- luck potions appear 1/5 as often", "Make them cost 3 times as much
 		-- as well", "Halve their durations as well, unless it is 1 min"
-		it("has no Control potions anywhere", function()
-			expect(Config.POTION_KIND_BY_ID.control).toBe(nil)
-			for _, potion in Config.POTIONS do
-				expect(potion.kind ~= "control").toBe(true)
+		it("has no Control or Overdrive potions anywhere", function()
+			for _, gone in { "control", "overdrive" } do
+				expect(Config.POTION_KIND_BY_ID[gone]).toBe(nil)
+				for _, potion in Config.POTIONS do
+					expect(potion.kind ~= gone).toBe(true)
+				end
+				expect((Potions.none() :: any)[gone]).toBe(nil)
 			end
-			expect((Potions.none() :: any).control).toBe(nil)
 			for _, pack in Config.STARTER_PACKS do
 				for id in pack.potions do
 					expect(Config.POTION_BY_ID[id] ~= nil).toBe(true)
@@ -68,7 +70,6 @@ return function(T)
 				power6 = { 6, 10 },
 				midas2 = { 1.5, 4 },
 				haste6 = { 1.5, 6 },
-				overdrive6 = { 4, 6 },
 				elixir5 = { 2, 15 },
 				blessing5 = { 1.25, 120 },
 			}
@@ -160,15 +161,11 @@ return function(T)
 			for _, potion in Config.POTIONS do
 				first[potion.kind] = math.min(first[potion.kind] or math.huge, potion.tier)
 			end
-			for _, kind in
-				{ "overdrive", "sledge", "fortune", "instant", "haste", "steady", "twin" }
-			do
+			for _, kind in { "sledge", "fortune", "instant", "haste", "steady", "twin" } do
 				expect(first[kind] >= 3).toBe(true)
 			end
 			expect(first.fortune).toBe(5)
 			expect(first.instant).toBe(5)
-			expect(first.overdrive).toBe(4)
-			expect(Config.POTION_BY_ID.overdrive4.strength).toBe(1.5) -- AUTO's cap x1.5
 		end)
 
 		it("makes rarer tiers rarer in the market, scarcer and dearer", function()
@@ -315,7 +312,7 @@ return function(T)
 					"haste3",
 					"twin4",
 					"steady4",
-					"overdrive4",
+					"reach4",
 					"sledge5",
 				}
 			do
@@ -325,7 +322,7 @@ return function(T)
 			expect(b.luck).toBeNear(Config.POTION_BY_ID.luck3.strength * Config.PASS_VIP_LUCK)
 			expect(b.coins).toBeNear(Config.POTION_BY_ID.midas3.strength * Config.PASS_MONEY)
 			expect(b.power).toBe(Config.POTION_BY_ID.power2.strength)
-			expect(b.overdrive).toBe(Config.POTION_BY_ID.overdrive4.strength)
+			expect(b.reach).toBe(2)
 			expect(b.sledge).toBe(1)
 			expect(b.steady).toBe(1)
 			expect((b :: any).mutagen).toBe(nil)
@@ -351,21 +348,13 @@ return function(T)
 
 		it("passes the unusual kinds on as flags", function()
 			local b = Potions.none()
-			b.haste, b.overdrive, b.sledge, b.steady, b.twin = 1.25, 2, 1, 1, 0.5
+			b.haste, b.reach, b.sledge, b.steady, b.twin = 1.25, 2, 1, 1, 0.5
 			local boosted = Stats.withPower(template, template.stats.power, b)
 			expect(boosted.swayMult).toBe(1.25)
 			expect(boosted.autoCapMult).toBe(2)
 			expect(boosted.autoOneShot).toBe(true)
 			expect(boosted.noSnap).toBe(true)
 			expect(boosted.doubleFind).toBeNear(1 - (1 - plain.doubleFind) * 0.5)
-		end)
-
-		it("multiplies AUTO's reach by Auto Reach, and by Overdrive on top", function()
-			local b = Potions.none()
-			b.reach = 2
-			expect(Stats.withPower(template, template.stats.power, b).autoCapMult).toBe(2)
-			b.overdrive = 2.5
-			expect(Stats.withPower(template, template.stats.power, b).autoCapMult).toBe(5)
 		end)
 
 		it("reads a profile's potions at the time asked", function()

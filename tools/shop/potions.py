@@ -14,7 +14,6 @@ painted atlas (tools/shop/potion_atlas.py).
                stopper
     twin       two small flasks grown together, tied at the necks
     steady     a six-sided jar, an iron lid with a nail driven through it
-    overdrive  a round flask in an iron cage, a spiked iron stopper
     sledge     a square-shouldered bottle in a leather belt, a sledgehammer
                head for a stopper
     fortune    a bottle cut like a gem, a gold crown with an emerald
@@ -794,49 +793,6 @@ def steady() -> Potion:
     return pt
 
 
-def overdrive() -> Potion:
-    pt = Potion("overdrive").tinted_glass(0.15)
-    foot = [(0.0, 0.0), (0.36, 0.0), (0.38, 0.03), (0.37, 0.08), (0.3, 0.11), (0.2, 0.12)]
-    revolve(pt.body, foot, "iron", [NATURAL, NATURAL, lighten(NATURAL, 0.4), NATURAL, NATURAL, NATURAL], seg=24)
-    R, neck_r, top = 0.6, 0.2, 1.5
-    surf, cy, shoulder_y = round_flask(pt, R, neck_r, top, 0.3, foot_a=-70, base_y=0.06)
-    patch(pt.body, surf, "overdrive", 90 - 18, 90 + 18, cy - 0.2, cy + 0.17, nu=6, nv=6, lift=0.02)
-    shine(pt.shine, surf, 128, cy + 0.32, 10, 0.09, tilt=-30)
-    lip(pt, neck_r, top)
-    # the cage: bars round the bulb between a ring at its foot and one at the neck
-    bar_r = R + 0.06
-
-    def cage(part):
-        for k in range(6):
-            a = np.radians(90 + 30 + 60 * k)
-            pts = []
-            for t in np.linspace(-58, 66, 9):
-                tr = np.radians(t)
-                rr = bar_r * np.cos(tr)
-                pts.append(np.array([rr * np.cos(a), cy + bar_r * np.sin(tr), rr * np.sin(a)]))
-            for p0, p1 in zip(pts[:-1], pts[1:]):
-                kit.beam(part, p0, p1, 0.055, 0.045, NATURAL, c=0.012, up=(np.cos(a), 0.0, np.sin(a)))
-
-    flat(pt.body, "iron", cage)
-    for t, small in ((-58, 0.035), (0, 0.035), (66, 0.035)):
-        tr = np.radians(t)
-        ring(pt.body, cy + bar_r * np.sin(tr), bar_r * np.cos(tr), small, "iron", lighten(NATURAL, 0.1), seg=26)
-    # a spiked iron stopper
-    stop = [(0.17, top - 0.08), (0.175, top + 0.14), (0.26, top + 0.16), (0.27, top + 0.24), (0.22, top + 0.28),
-            (0.0, top + 0.29)]
-    revolve(pt.body, stop, "iron", [shade(NATURAL, 0.8), NATURAL, lighten(NATURAL, 0.4), NATURAL, lighten(NATURAL, 0.3),
-                                    NATURAL], seg=20)
-    for k in range(4):
-        a = np.radians(45 + 90 * k)
-        base = np.array([0.15 * np.cos(a), top + 0.27, 0.15 * np.sin(a)])
-        spike = [(0.06, 0.0), (0.0, 0.2)]
-        revolve(pt.body, [(0.0, -0.01)] + spike, "iron", lighten(NATURAL, 0.15), seg=8,
-                m=T(*base) @ _y_to([np.cos(a) * 0.5, 1.0, np.sin(a) * 0.5]))
-    spike = [(0.0, -0.01), (0.07, 0.0), (0.0, 0.26)]
-    revolve(pt.body, spike, "iron", lighten(NATURAL, 0.15), seg=8, m=T(0, top + 0.28, 0))
-    return pt
-
-
 def sledge() -> Potion:
     pt = Potion("sledge")
     sq = ("round", 5.0)
@@ -996,7 +952,7 @@ def elixir() -> Potion:
 
 DESIGNS = {
     "luck": luck, "power": power, "reach": reach, "midas": midas, "haste": haste, "twin": twin,
-    "steady": steady, "overdrive": overdrive, "sledge": sledge, "fortune": fortune, "instant": instant,
+    "steady": steady, "sledge": sledge, "fortune": fortune, "instant": instant,
     "blessing": blessing, "elixir": elixir,
 }
 

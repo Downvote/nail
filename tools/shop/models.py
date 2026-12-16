@@ -252,7 +252,7 @@ def forger_bundle() -> tuple[Part, list[dict]]:
         coins_stack(p, T(x, 0, z), n, rng)
     stood = [
         {"kind": "luck", "at": [-0.6, h + 0.12, -0.12], "turn": [-6.0, 25.0, 8.0], "scale": 0.7},
-        {"kind": "overdrive", "at": [0.42, h + 0.16, 0.02], "turn": [5.0, -20.0, -7.0], "scale": 0.74},
+        {"kind": "reach", "at": [0.42, h + 0.16, 0.02], "turn": [5.0, -20.0, -7.0], "scale": 0.6},
     ]
     return p, stood
 

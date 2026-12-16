@@ -91,7 +91,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 13
+Config.PROFILE_VERSION = 14
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -9766,9 +9766,8 @@ Config.POTION_TIERS = {
 --   haste      the hammer sways (and AUTO strikes) strength times as fast
 --   twin       a strength chance that each break's material comes twice
 --   steady     no nail snaps, however crooked or glancing the hits
---   overdrive  AUTO hammers materials up to strength times as rare
---   reach      the same as Overdrive (the two multiply), x2 at every tier:
---              its tier sets only how long it lasts
+--   reach      AUTO hammers materials up to strength times as rare, x2 at
+--              every tier: its tier sets only how long it lasts
 --   sledge     every AUTO strike drives its nail home in one
 --   fortune    the next `materials` materials are rarer than your
 --              socket's, a `share` of the time (Logic/Potions.fortuneLuck)
@@ -9797,13 +9796,13 @@ Config.POTION_KINDS = {
 		-- that the strongest luck potion is x2"), halved over x1
 		tiers = { { 1.05, 1.5 }, { 1.1, 2 }, { 1.175, 2.5 }, { 1.25, 3 }, { 1.375, 4 }, { 1.5, 5 } },
 		-- a fifth as often as it was (Logic/Potions.pick). In the market
-		-- 1/11.5 against each other potion of its tier makes Luck 4.7%
+		-- 1/11.5 against each other potion of its tier makes Luck 4.8%
 		-- of the offers (23.7% it was): the market never shows
 		-- a potion twice, so once the other Commons are taken Luck keeps
 		-- coming up, and the weight has to be low. Packs give what they
 		-- draw, repeats and all, so 1/6.5 there: about a fifth of their
-		-- potions are Luck as were (1/4.8 in a Basic pack, 1/5.1 in a
-		-- Greater, 1/5.6 in a Mythic).
+		-- potions are Luck as were (1/4.8 in a Basic pack, 1/5.0 in a
+		-- Greater, 1/5.2 in a Mythic).
 		market = 1 / 11.5,
 		pack = 1 / 6.5,
 	},
@@ -9859,14 +9858,6 @@ Config.POTION_KINDS = {
 		color = "#B6A6AA",
 		cost = 1.5,
 		tiers = { nil, nil, nil, { 1, 1 }, { 1, 1.5 }, { 1, 2.5 } },
-	},
-	{
-		id = "overdrive",
-		name = "Overdrive",
-		icon = "spark4",
-		color = "#FF4D6D",
-		cost = 1.5,
-		tiers = { nil, nil, nil, { 1.5, 2 }, { 1.5, 3 }, { 2.5, 3 } },
 	},
 	{
 		id = "sledge",
@@ -10059,7 +10050,8 @@ Config.STARTER_PACKS = {
 		productId = 0,
 		robux = 399,
 		coins = 200000,
-		potions = { luck4 = 2, overdrive4 = 1, twin4 = 1 },
+		-- Auto Reach where Overdrive was (Overdrive potions are gone)
+		potions = { luck4 = 2, reach4 = 1, twin4 = 1 },
 		packs = { greater = 3 },
 	},
 } :: { Types.StarterPackDef }
@@ -10102,7 +10094,8 @@ Config.WHEEL = {
 		{ potion = "twin4", count = 1, weight = 9 },
 		{ potion = "luck3", count = 2, weight = 13 },
 		{ potion = "blessing6", count = 1, weight = 1 },
-		{ potion = "overdrive4", count = 1, weight = 8 },
+		-- Auto Reach where Overdrive was: Epic too, so the face keeps its colours
+		{ potion = "reach4", count = 1, weight = 8 },
 		{ potion = "luck5", count = 1, weight = 8 },
 		{ potion = "power4", count = 1, weight = 10 },
 		{ potion = "blessing5", count = 1, weight = 6 },

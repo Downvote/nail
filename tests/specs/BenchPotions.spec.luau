@@ -1,5 +1,5 @@
--- Potions and retries at the bench (Logic/Run): Fortune, Haste,
--- Overdrive, Sledge, Steady Hand, Instant Drive and a lost nail bought back.
+-- Potions and retries at the bench (Logic/Run): Fortune, Haste, Auto
+-- Reach, Sledge, Steady Hand, Instant Drive and a lost nail bought back.
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Config = T.requireSrc("shared/Config")
@@ -179,28 +179,6 @@ return function(T)
 			expect(Run.swayOffset(s, t)).toBeNear(x, 1e-6)
 			Run.equip(s, plain, t)
 			expect(s.swayPeriod).toBeNear(period)
-		end)
-	end)
-
-	describe("Overdrive", function()
-		it("lets AUTO hammer materials up to its strength times as rare", function()
-			local cap = Run.autoCap(plain)
-			local over = boosted({ overdrive = 2 })
-			local s = fresh(plain)
-			local found = false
-			for _, material in Materials.list() do
-				if
-					not material.boss
-					and material.chance > cap.chance
-					and material.chance <= cap.chance * 2
-				then
-					s.material = material.id
-					expect(Run.canAuto(s, plain)).toBe(false)
-					expect(Run.canAuto(s, over)).toBe(true)
-					found = true
-				end
-			end
-			expect(found).toBe(true)
 		end)
 	end)
 

@@ -112,9 +112,10 @@ return function(T)
 			for _ in ShopAsset.kinds do
 				count += 1
 			end
-			-- and no other: Control's went with the potion
+			-- and no other: Control's and Overdrive's went with the potions
 			expect(count).toBe(#Config.POTION_KINDS)
 			expect(ShopAsset.kinds.control).toBe(nil)
+			expect(ShopAsset.kinds.overdrive).toBe(nil)
 			for _, def in Config.POTION_KINDS do
 				local kind = ShopAsset.kinds[def.id]
 				assert(kind, `no bottle for {def.id}`)

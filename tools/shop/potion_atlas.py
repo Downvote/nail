@@ -57,7 +57,6 @@ KINDS = {
     "haste": ("#7FE8D8", "spark4", "tag"),
     "twin": ("#FFB347", "cubes", "tag"),
     "steady": ("#B6A6AA", "nail", "tag"),
-    "overdrive": ("#FF4D6D", "spark4", "plate"),
     "sledge": ("#FF8A3A", "hammer", "plate"),
     "fortune": ("#FFE27A", "clover", "medal"),
     "instant": ("#FFFFFF", "nail", "plate"),

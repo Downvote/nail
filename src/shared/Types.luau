@@ -38,7 +38,7 @@ export type RunStats = {
 	doubleFind: number, -- chance (0..1) that a break's material comes twice (Twin; 0: none)
 	-- nil: none
 	swayMult: number?, -- the hammer sways this many times as fast (Haste)
-	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Overdrive, Auto Reach)
+	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Auto Reach)
 	autoOneShot: boolean?, -- every AUTO strike drives its nail home (Sledge)
 	noSnap: boolean?, -- no nail snaps (Steady Hand)
 }
@@ -203,8 +203,7 @@ export type Boosts = {
 	haste: number,
 	twin: number,
 	steady: number,
-	overdrive: number,
-	reach: number, -- AUTO reach times this too (an Auto Reach potion)
+	reach: number, -- AUTO reach times this (an Auto Reach potion)
 	sledge: number,
 	blessing: number, -- the final luck times this (a Blessing from the Daily Wheel)
 	elixir: number, -- luck and power times this, over the rest (a Wheel Elixir)

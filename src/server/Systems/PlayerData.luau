@@ -378,6 +378,31 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.market = nil
 		return raw
 	end,
+	-- v14: Overdrive potions are gone. Held ones become Auto Reach potions
+	-- of the same tier (both reach further with AUTO), one for one, and a
+	-- working one one held.
+	[13] = function(raw)
+		local potions: { [string]: number } = {}
+		if type(raw.potions) == "table" then
+			for id, count in raw.potions do
+				if type(id) == "string" and type(count) == "number" and count == count then
+					local tier = string.match(id, "^overdrive(%d)$")
+					local into = if tier then `reach{tier}` else id
+					potions[into] = (potions[into] or 0) + count
+				end
+			end
+		end
+		if type(raw.active) == "table" then
+			local working = raw.active.overdrive
+			if type(working) == "table" and type(working.tier) == "number" then
+				local into = `reach{math.floor(working.tier)}`
+				potions[into] = (potions[into] or 0) + 1
+			end
+			raw.active.overdrive = nil
+		end
+		raw.potions = potions
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any
