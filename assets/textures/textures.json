@@ -598,5 +598,15 @@
     "pattern": "Organic",
     "description": "A parchment price tag on a string, 360x222 (tools/ui_art/shelfart.py): clipped corners, a punched hole, a soft drop shadow, no lettering (the game writes 'N left' over it). It hangs from pixel (180, 12).",
     "source": "Mockups (M1, M3a)"
+  },
+  {
+    "name": "UiGlowRing",
+    "file": "UiGlowRing.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A soft white glow round a rounded box, hollow inside, 256x256 (tools/ui_art/glowring.py): nine-slice with SliceCenter 127,127,129,129; the box's edge is 64 px in with 63-px corners and the glow reaches 64 px past it. Tinted to a rarity's colour round rarer material cards (mockup M2).",
+    "source": "Mockups (M2)"
   }
 ]

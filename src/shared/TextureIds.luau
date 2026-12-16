@@ -62,6 +62,7 @@ local TextureIds: { [string]: string } = {
 	UiBrass = "rbxassetid://85053461831958",
 	UiShelf = "rbxassetid://105729381829161",
 	UiTag = "rbxassetid://128870042818506",
+	UiGlowRing = "rbxassetid://104568294948667",
 }
 
 return TextureIds

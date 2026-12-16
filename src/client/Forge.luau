@@ -14,6 +14,7 @@ local Format = require(Shared.Logic.Format)
 local BlockLooks = require(Shared.BlockLooks)
 local CubeSkin = require(Shared.CubeSkin)
 local TextureIds = require(Shared.TextureIds)
+local SkinLook = require(Shared.Logic.SkinLook)
 
 local UI = require(script.Parent.UI)
 local Sounds = require(script.Parent.Sounds)
@@ -21,6 +22,7 @@ local Motion = require(script.Parent.Motion)
 local HammerModel = require(script.Parent.HammerModel)
 local TexturePreload = require(script.Parent.Controllers.TexturePreload)
 local Icons = require(script.Parent.Icons)
+local Skin = require(script.Parent.Skin)
 
 type HammerData = Types.HammerData
 
@@ -1515,6 +1517,10 @@ end
 -- Pixel sizes that follow the screen: reference pixels times Forge.k (the
 -- screen's height over the reference's). Weak keys: destroyed ones drop out.
 Forge.k = 1
+-- Forge.k as a function, for Client.Skin
+function Forge.scale(): number
+	return Forge.k
+end
 local scaledStrokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" }) :: any
 local scaledCorners: { [UICorner]: number } = setmetatable({}, { __mode = "k" }) :: any
 local scaledRings: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
@@ -2178,6 +2184,11 @@ function Forge.stylePill(button: GuiObject, style: PillStyle)
 			stroke.Color = look.outline
 		end
 	end
+	-- the face it wears (the mockups' M1): wood, brass, green glaze or
+	-- bleached wood; a slider's button gives its face to the back under it
+	if not button:GetAttribute("Unfaced") then
+		Skin.apply(button, SkinLook.FOR_STYLE[style], Forge.scale)
+	end
 end
 
 -- A button in the references' style, with a press squash and a click. Its
@@ -2306,7 +2317,15 @@ function Forge.slider(
 		Motion.still(button)
 		shape(holder)
 		Forge.goldRim(holder, backLook.rim, backLook.rimWidth).Transparency = 0.82
+		Skin.apply(holder, SkinLook.FOR_STYLE[back], Forge.scale, {
+			display = SkinLook.BACK_DISPLAY,
+			seed = `{parent and parent.Name or ""}/{button.Name}`,
+		})
 		button.BackgroundTransparency = 1
+		-- the button keeps only its word and icon over the back and the
+		-- highlight: its own face goes
+		button:SetAttribute("Unfaced", true)
+		Skin.remove(button)
 		local rim = button:FindFirstChild("Rim")
 		if rim and rim:IsA("UIStroke") then
 			rim.Enabled = false
@@ -2334,6 +2353,7 @@ function Forge.slider(
 	)
 	shape(light)
 	Forge.goldRim(light, frontLook.rim, frontLook.rimWidth).Transparency = 0.62
+	Skin.apply(light, SkinLook.FOR_STYLE[front], Forge.scale)
 	local lightScale = UI.new("UIScale", { Parent = light }) :: UIScale
 	Motion.still(light)
 

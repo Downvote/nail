@@ -1,7 +1,8 @@
 --!strict
 -- The Materials page, after its reference: one big sheet with a peach rim.
--- No title (the sidebar's tab says where you are): along the top the Sort
--- pill and how many kinds you have, then the filter pills (All, Head, Handle,
+-- No title (the sidebar's tab says where you are): along the top how many
+-- kinds you have (no Sort pill: request "Remove the sort by button in
+-- materials"; always rarest first), then the filter pills (All, Head, Handle,
 -- Socket: the slot a material is best in, all-rounders in every one) and a
 -- search box. On the left your materials, rarest first, as raised cards:
 -- the slab, the name, its chance, how many you hold and what it gives in
@@ -14,6 +15,7 @@
 -- so the sheet sits in the middle of the menu's stage.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
@@ -26,6 +28,7 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
+local CardAura = require(Client.CardAura)
 local Kit = require(script.Parent.Kit)
 local HammerPage = require(script.Parent.HammerPage)
 
@@ -61,6 +64,8 @@ local selected: string? = nil
 local refs: { [string]: any } = {}
 local pills: { [Filter]: { button: TextButton, glyph: Frame? } } = {}
 local grid: Kit.Grid
+-- every card's aura, for the breath (CardAura.step)
+local auras: { CardAura.Parts } = {}
 local filterSlider: Forge.Slider
 local onChange: () -> () = function() end
 
@@ -216,22 +221,6 @@ local function buildFilters(sheet: Frame)
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		clear.Visible = box.Text ~= ""
 	end)
-	local modes = { "Rarest first", "Most owned", "Name A–Z" }
-	refs.mode = 1
-	refs.sort = Kit.pill(
-		sheet,
-		SHEET,
-		rect(717, 60, 1004, 121),
-		"Sort · " .. modes[1],
-		"chip",
-		function()
-			refs.mode = refs.mode % #modes + 1
-			refs.sort.Text = "Sort · " .. modes[refs.mode]
-			grid.scroll.CanvasPosition = Vector2.zero
-			onChange()
-		end,
-		20
-	)
 end
 
 ---------------------------------------------------------------------------
@@ -246,6 +235,10 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 		Parent = scroll,
 	}) :: Frame
 	local body, rim = Kit.raise(holder, 24)
+	-- its rarity, felt: glows, rim, wash (the mockups' M2)
+	local slabPos, slabSize = Forge.at(CARD, 24, -12, 197, 106)
+	local aura = CardAura.make(holder, body, { Position = slabPos, Size = slabSize }, 24)
+	table.insert(auras, aura)
 	local halo = Forge.halo(body, Kit.SELECT_GLOW, 7, 0.6, 24)
 	halo.Visible = false
 	local glow = Kit.glow(body, CARD, rect(25, -12, 196, 108), CREAM, 0.5, 2)
@@ -294,6 +287,7 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 	Motion.card(holder, hit, { icon = slab })
 	card = {
 		holder = holder,
+		aura = aura,
 		rim = rim,
 		halo = halo,
 		glow = glow,
@@ -313,6 +307,7 @@ local function fillCard(card: Kit.Card, key: string)
 	card.name.TextColor3 = Kit.CREAM
 	card.chance.Text = Format.chance(Parts.chance(key))
 	card.chance.TextColor3 = Kit.rarityText(key)
+	CardAura.set(card.aura, Kit.rarity(key))
 	local held = if profile then (profile.materials or {})[key] or 0 else 0
 	card.count.Text = `×{Format.number(held)}`
 	local iconName, statName, value = Kit.stat(key, Kit.bestSlot(key))
@@ -542,13 +537,14 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 	local sheet = Kit.sheet(root, SHEET)
 	buildHeader(sheet)
 	buildFilters(sheet)
-	grid = Kit.grid(sheet, SHEET, rect(60, 226, 1012, 882), {
+	-- the grid reaches past the cards so the rare cards' outer glow isn't cut off
+	grid = Kit.grid(sheet, SHEET, rect(46, 226, 1026, 882), {
 		columns = 4,
 		cardW = 221,
 		cardH = 200,
 		gapX = 15,
 		gapY = 16,
-		top = 10,
+		top = 24,
 		make = makeCard,
 		fill = fillCard,
 	})
@@ -564,6 +560,12 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 	Forge.textSize(refs.listEmpty, 28)
 	buildDetail(sheet)
 	Kit.moveTo(sheet, PLACE)
+	-- the rarest cards breathe while the page shows
+	RunService.Heartbeat:Connect(function()
+		if root.Visible and sheet.Visible then
+			CardAura.step(auras, os.clock())
+		end
+	end)
 end
 
 function MaterialsPage.refresh(profile: Profile)
@@ -574,21 +576,6 @@ function MaterialsPage.refresh(profile: Profile)
 		if matches(key) then
 			table.insert(keys, key)
 		end
-	end
-	if refs.mode ~= 1 then
-		local names: { [string]: string } = {}
-		for _, key in keys do
-			names[key] = string.lower(Parts.name(key))
-		end
-		table.sort(keys, function(a, b)
-			if refs.mode == 2 and profile.materials[a] ~= profile.materials[b] then
-				return profile.materials[a] > profile.materials[b]
-			end
-			if names[a] == names[b] then
-				return a < b
-			end
-			return names[a] < names[b]
-		end)
 	end
 	refs.kinds.Text = if #keys == #all then `{#all} types` else `{#keys} of {#all}`
 	refs.detail.Visible = #keys > 0

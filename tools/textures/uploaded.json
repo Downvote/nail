@@ -199,6 +199,10 @@
     "assetId": "85053461831958",
     "sha256": "40eac9546f27ffca2a89675a0a9d83530cab2f0b3f980ff2dc36c3af6b05cb5a"
   },
+  "UiGlowRing": {
+    "assetId": "104568294948667",
+    "sha256": "e7d36917f9fb2dca2b33b7a8db36f783f4dfd6e08a4c0c1699b653e69eca1674"
+  },
   "UiPanelStone": {
     "assetId": "126713482024697",
     "sha256": "8dcefc457c2ba145f36e11969960a4e4657492a43e012a972cad458d037bfae3"

@@ -83,6 +83,7 @@ TextureSpecs.UI = {
 	"UiBrass",
 	"UiShelf",
 	"UiTag",
+	"UiGlowRing",
 } :: { string }
 
 -- Wide paintings shown whole on a SurfaceGui (the view over the courtyard wall).

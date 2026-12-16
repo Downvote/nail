@@ -503,7 +503,8 @@ end
 local function under(layer: GuiObject, parent: Instance)
 	local lowest = math.huge
 	for _, child in parent:GetChildren() do
-		if child ~= layer and child:IsA("GuiObject") then
+		-- a button's face (Client.Skin) stays under the light
+		if child ~= layer and child:IsA("GuiObject") and not child:GetAttribute("Underlay") then
 			lowest = math.min(lowest, child.ZIndex)
 		end
 	end

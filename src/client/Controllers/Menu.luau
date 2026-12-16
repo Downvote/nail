@@ -24,6 +24,7 @@ local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
+local Skin = require(Client.Skin)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
 local Inventory = require(Screens.Inventory)
@@ -201,6 +202,9 @@ local function applyTab(id: string, info: TweenInfo?)
 		BackgroundColor3 = if open then LOOKS.rest.fill else look.fill,
 		BackgroundTransparency = if open then 1 else look.see,
 	})
+	-- its wood shows at rest; under the mouse it turns white (its own
+	-- fill), and the open tab's gives way to the brass over it
+	Skin.show(tab.back, not open and not over, info)
 	tab.face.Position = UDim2.fromOffset(0, tab.top * k)
 	set(tab.face, info, { Size = UDim2.fromOffset((x + width) * k, TAB_HEIGHT * k) })
 	-- the mouse's area at once: a closed tab takes it only over its icon,
@@ -231,6 +235,10 @@ local function applyTab(id: string, info: TweenInfo?)
 	end
 end
 
+local function navScale(): number
+	return navK
+end
+
 local function buildNav()
 	nav = UI.new("Frame", {
 		Name = "Sidebar",
@@ -257,6 +265,8 @@ local function buildNav()
 	for i, tab in TABS do
 		local top = (i - 1) * (TAB_HEIGHT + TAB_GAP)
 		local back = backing(`{tab.id}Back`, 1)
+		-- wood boards (the mockups' M1), no nails
+		Skin.apply(back, "wood", navScale, { seed = tab.id, see = 0.05 })
 		local face = UI.new("Frame", {
 			Name = tab.id,
 			BackgroundTransparency = 1,
@@ -339,6 +349,8 @@ local function buildNav()
 	end
 	highlight = backing("Highlight", 2)
 	highlight.Visible = false
+	-- the open tab's brass
+	Skin.apply(highlight, "brass", navScale, { seed = "SidebarHighlight" })
 
 	-- parts found since the Materials tab last opened; a spin of the Daily
 	-- Wheel to use: a red "!" on the icon's top right corner
