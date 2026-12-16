@@ -4,7 +4,8 @@
 -- views, by the pills under the title:
 --   Potions: the market's six offers, three by two (Logic/Market: the same
 --   in every server, new stock every Config.MARKET.rotation seconds, with a
---   clock to the next), each its flask, its tier, what it does, how many
+--   clock to the next), each its flask, its name in its tier's colour,
+--   what it does, how many
 --   are left to you and its price in coins. What you hold is on the Potions
 --   page (Screens/PotionsPage).
 --   Robux Shop, after its own reference: the two bundles (starter packs,
@@ -185,8 +186,9 @@ end
 -- Potions: the offers
 ---------------------------------------------------------------------------
 -- Each offer stands on the scene as the reference's do: the flask in a
--- soft glow of its colour on the left; its tier, name and what it does on
--- the right, over a gold rule; under it how many are left and its price.
+-- soft glow of its colour on the left; its name (in its tier's colour) and
+-- what it does on the right, over a gold rule; under it how many are left
+-- and its price, with how many coins you're short just above the price.
 local function buildOffers(parent: Frame)
 	Kit.fade(parent, SHEET, 60, 1610, 234)
 	for slot, R in OFFERS do
@@ -195,19 +197,19 @@ local function buildOffers(parent: Frame)
 		local card: { [string]: any } = {}
 		card.glow = Kit.glow(body, R, sub(R, -14, 26, 176, 216), CREAM, 0.45, 3)
 		card.icon = Kit.potionIcon(body, R, sub(R, 14, 54, 148, 188))
-		card.tag, card.tagWord = Kit.tierTag(body, R, sub(R, 172, 30, 322, 68))
-		card.name = Kit.word(body, R, R.x0 + 172, R.y0 + 76, R.x1 - 6, R.y0 + 118, {
+		-- no rarity pill: the name sits higher, in its tier's colour
+		card.name = Kit.word(body, R, R.x0 + 172, R.y0 + 50, R.x1 - 6, R.y0 + 92, {
 			Name = "Name",
 			Text = "",
 			ZIndex = 4,
 		}, 2)
-		card.does = soft(body, R, sub(R, 172, 124, 504, 196), 23, {
+		card.does = soft(body, R, sub(R, 172, 98, 504, 170), 23, {
 			Name = "Does",
 			Text = "",
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
 		Kit.fade(body, R, R.x0 + 172, R.x1 - 4, R.y0 + 210)
-		card.short = Kit.word(body, R, R.x0 + 325, R.y0 + 34, R.x1 - 8, R.y0 + 65, {
+		card.short = Kit.word(body, R, R.x0 + 310, R.y0 + 176, R.x1 - 8, R.y0 + 204, {
 			TextColor3 = Color3.fromHex("#FFBC9C"),
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 4,
@@ -262,15 +264,10 @@ local function fillOffers(profile: Profile, now: number)
 		local potion = Config.POTION_BY_ID[offer.potion]
 		shownOffers[slot] = offer.potion
 		if card and potion then
-			Kit.paintTag(
-				card.tag,
-				card.tagWord,
-				Config.POTION_TIERS[potion.tier].id,
-				Kit.tierColor(potion.tier)
-			)
 			card.glow.BackgroundColor3 = Kit.kindColor(potion.kind)
 			Kit.potionKind(card.icon, potion.kind)
 			card.name.Text = Kit.shortName(potion)
+			card.name.TextColor3 = Kit.tierColor(potion.tier)
 			card.does.Text = Potions.describe(potion, profile.passes)
 			local left = Market.left(profile, rotation, offer)
 			card.left.Text = if left > 0 then `{left} left` else "Sold out"

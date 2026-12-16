@@ -4,8 +4,9 @@
 --   Active Effects: a pill for each potion working, with its time left
 --   (and a Fortune still to come);
 --   Owned Potions: a row for each potion and pack you hold, strongest
---   first: its flask, its tier, its name, what it does, how many, and a
---   button to drink it (or open the pack).
+--   first: its flask, its name in its tier's colour (a pack's in the
+--   pack's), what it does, how many, and a button to drink it (or open the
+--   pack).
 -- Opening a pack shows what came out. Every button only asks (Actions);
 -- the server decides (Systems/Shop).
 --
@@ -183,9 +184,9 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 	local glow = Kit.glow(holder, ROW, rect(8, -2, 96, 88), CREAM, 0.35, 3)
 	local icon = Kit.potionIcon(holder, ROW, rect(20, 10, 86, 76))
 	local chest = Kit.icon("chest", holder, ROW, 20, 12, 84, 76)
-	local tag, tagWord = Kit.tierTag(holder, ROW, rect(112, 24, 262, 62))
+	-- the name stands where a rarity pill once did, in its tier's colour
 	local name =
-		Kit.word(holder, ROW, 284, 22, 650, 64, { Name = "Name", Text = "", ZIndex = 4 }, 1.8)
+		Kit.word(holder, ROW, 112, 22, 670, 64, { Name = "Name", Text = "", ZIndex = 4 }, 1.8)
 	-- a sparkle, not a 45-degree box: rotated frames ignore the scroll's clipping
 
 	local does = Kit.soft(holder, ROW, rect(700, 10, 1210, 76), 23, {
@@ -255,8 +256,6 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 		glow = glow,
 		icon = icon,
 		chest = chest,
-		tag = tag,
-		tagWord = tagWord,
 		name = name,
 		does = does,
 		count = count,
@@ -280,9 +279,8 @@ local function fillRow(card: Kit.Card, key: string)
 		card.chest.Visible = true
 		Forge.recolorIcon(card.chest, tone)
 		card.glow.BackgroundColor3 = tone
-		Kit.paintTag(card.tag, card.tagWord, "Pack", tone)
 		card.name.Text = pack.name
-		card.name.TextColor3 = CREAM
+		card.name.TextColor3 = tone
 		card.does.Text = "Opens to one random potion."
 		card.count.Text = `×{profile.packs[id] or 0}`
 		card.button.Text = "Open"
@@ -299,9 +297,8 @@ local function fillRow(card: Kit.Card, key: string)
 	card.chest.Visible = false
 	Kit.potionKind(card.icon, potion.kind)
 	card.glow.BackgroundColor3 = Kit.kindColor(potion.kind)
-	Kit.paintTag(card.tag, card.tagWord, Config.POTION_TIERS[potion.tier].id, tone)
 	card.name.Text = Kit.shortName(potion)
-	card.name.TextColor3 = CREAM
+	card.name.TextColor3 = tone
 	card.count.Text = `×{profile.potions[potion.id] or 0}`
 	-- potions that work at once are always usable (the server says if one
 	-- can't be drunk now); a timed one shows how its kind is going

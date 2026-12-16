@@ -4390,8 +4390,8 @@ Materials, Market and Potions.
 - Potions is a tab of its own (`Screens.PotionsPage`):
   - Active Effects: up to four chips with the potion's flask and
     "Name · time left", Fortune included. "Nothing working" when none is.
-  - Owned Potions: one row per potion or pack held, with its tier tag,
-    name, what it does (and "Working" or "a stronger one is working"),
+  - Owned Potions: one row per potion or pack held, with its tier tag
+    (later dropped for a name in the tier's colour), name, what it does (and "Working" or "a stronger one is working"),
     the count and a Use (or Open) button. Opening a pack shows the
     reveal here.
   - *call*: the Market no longer lists what you hold; it sells.
@@ -5403,6 +5403,27 @@ without the line below it too".
   scallops over a counter, and a wheel of four slices on a stand under a
   pointer. Their old vector icons had red accents, which the others don't.
   The atlas was re-uploaded (TextureIds.IconAtlas).
+
+### Potion names in their rarity colour, no rarity pill
+
+Request: "No need for the rarity next to each potion in the potion or
+store, just tint their titles in their rarity colors".
+
+- Potions page: each Owned Potions row loses its rarity pill. The name
+  starts where the pill was and is drawn in its tier's colour
+  (Config.POTION_TIERS: Common #D9CFC4, Uncommon #7FDB6A, Rare #5FB0FF,
+  Epic #C084FF, Legendary #FFC23D, Mythic #FF5E7E), as the Wheel's prize
+  list already does.
+- Market: each offer loses its rarity pill. The name moves up into its
+  place, in its tier's colour, with what the potion does under it.
+  "Need N more" moved from the pill's row to just above the price.
+- *call*: pack rows on the Potions page lost their "Pack" pill too, so
+  every row lines up. A pack's name takes the pack's own colour (Basic
+  #B9906A, Greater #5FB0FF, Mythic #FF5E7E).
+- *call*: the reveal after opening a pack or winning on the Wheel still
+  names the tier above the potion; it shows one potion, not a list.
+- Kit.tierTag and Kit.paintTag were only used by these pills and are
+  gone.
 
 ## Not done / limits
 
