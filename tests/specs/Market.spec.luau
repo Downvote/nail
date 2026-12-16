@@ -60,18 +60,38 @@ return function(T)
 			end
 		end)
 
-		it("stocks commoner tiers far more often", function()
+		-- With Control gone and Luck seldom, Power is the only regular
+		-- Common, so a restock has about one Common and the slot that was a
+		-- second goes up a tier (Config.MARKET.tries); the rarest tiers stay
+		-- as rare as they were.
+		it("stocks the rarer tiers less often, Epic and up no more than before", function()
 			local count = {}
-			for r = 1, 3000 do
+			local luck, all = 0, 0
+			local n = 3000
+			for r = 1, n do
 				for _, offer in Market.offers(r) do
-					local tier = Config.POTION_BY_ID[offer.potion].tier
-					count[tier] = (count[tier] or 0) + 1
+					local potion = Config.POTION_BY_ID[offer.potion]
+					count[potion.tier] = (count[potion.tier] or 0) + 1
+					all += 1
+					if potion.kind == "luck" then
+						luck += 1
+					end
 				end
 			end
-			for tier = 2, #Config.POTION_TIERS do
+			expect(all).toBe(n * Config.MARKET.slots)
+			for tier = 4, #Config.POTION_TIERS do
 				expect((count[tier] or 0)).toBeLessThan(count[tier - 1])
 			end
+			expect(count[4]).toBeLessThan(count[1])
 			expect((count[6] or 0)).toBeGreaterThan(0)
+			-- Epic, Legendary and Mythic a restock: at most what they were
+			-- (0.74, 0.34, 0.12) before Control went
+			expect(count[4] / n <= 0.75).toBe(true)
+			expect(count[5] / n <= 0.35).toBe(true)
+			expect((count[6] or 0) / n <= 0.13).toBe(true)
+			-- request: "Make luck potions appear 1/5 as often" (23.7% of the
+			-- offers were Luck)
+			expect(luck / all > 0.04 and luck / all < 0.055).toBe(true)
 		end)
 
 		it("sells up to the stock for coins, and restocks next rotation", function()

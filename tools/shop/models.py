@@ -235,7 +235,8 @@ def starter_pack() -> tuple[Part, list[dict]]:
     stood = [
         {"kind": "luck", "at": [-0.74, y, 0.2], "turn": [0.0, 20.0, 6.0], "scale": 0.64},
         {"kind": "power", "at": [0.0, y + 0.06, -0.3], "turn": [-4.0, -10.0, -2.0], "scale": 0.68},
-        {"kind": "control", "at": [0.74, y, 0.2], "turn": [3.0, 35.0, -6.0], "scale": 0.64},
+        # Haste where Control stood: Control potions are gone (docs/expansion.md)
+        {"kind": "haste", "at": [0.74, y, 0.2], "turn": [3.0, 35.0, -6.0], "scale": 0.64},
     ]
     return p, stood
 

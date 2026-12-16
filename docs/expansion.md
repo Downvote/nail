@@ -5626,6 +5626,113 @@ load meshes.
 - Not tested in Studio: the tall ViewportFrame on real screens, and
   whether its size costs anything noticeable to draw.
 
+### Potions nerfed: no Control, half as strong and as long, dearer, rarer Luck
+
+> "Remove control potions. Make the wheel blessing only x1.2. Halve potion
+> effects. Triple the shop refresh cooldown. Make luck potions appear 1/5
+> as often"
+
+> "Make them cost 3 times as much as well"
+
+> "Halve their durations as well, unless it is 1 min"
+
+- **Control potions are gone:** the kind is out of `Config.POTION_KINDS`,
+  and its boost is out of `Boosts`, `Potions.none`, the descriptions and
+  `Stats.withPower` (potions no longer widen the timing windows). A
+  hammer's handle still gives control; only the potion went.
+- **Saved profiles (v13):** held Control potions become Power potions of
+  the same tier, one for one, and a working one becomes one held. *call*:
+  Power because it is at every tier Control was. The market's purchase
+  record is cleared, since the restocks are numbered differently now.
+- **Where Control was:** the Starter Pack gives 2 Rare Haste instead of 2
+  Rare Control, and the wheel's Control slice (Legendary, 7%) is Legendary
+  Haste. *call*: Haste, since a Legendary prize in that slice keeps the
+  wheel face's colours. The face texture was regenerated and is byte-identical, so it
+  needed no upload. The Starter Pack's 3D crate holds a Haste bottle where
+  the Control one stood (`tools/shop/models.py`). Its model file came out
+  byte-identical, so nothing was uploaded: `ShopAsset` was rewritten with
+  the new bottle and the icon's slightly taller frame. The Control bottle
+  stays in the uploaded model, unused (the spec lists it as retired).
+- **Effects halved:** every boost over x1 is half what it was (x2 → x1.5,
+  x1.5 → x1.25, x6 → x3.5), and every chance is half: Twin Finds 12.5% /
+  25% / 50%, Fortune 47.5% / 48.5% of the time. Steady Hand, Sledge and
+  Instant Drive either work or don't, so they're as they were. Luck now
+  goes x1.05 to x1.5 and Power x1.125 to x3.5.
+- **Blessing x1.2:** the 1% Mythic Blessing (everyone's rigged first spin)
+  is x1.2 final luck. The 6% Legendary one is halved like the rest, to
+  x1.125. Elixir is x1.5.
+- **Times halved:** every timed potion lasts half as long (Luck and Power
+  1.5 to 5 min, the Mythic Blessing 12 h, the Legendary 1 h, Elixir
+  7.5 min). None lasted exactly 1 minute. Fortune's materials and Instant
+  Drive's nails are counts, not minutes, so they stay. Times are written
+  to the quarter minute ("2.5 min", "3.75 min" with the Brewmaster pass).
+- **Three times the price:** the tier prices are 450 / 1,800 / 7,500 /
+  30,000 / 120,000 / 450,000 coins (were 150 to 150,000). Each kind's price
+  multiplier is unchanged.
+- **Restock every 30 minutes** (`Config.MARKET.rotation` 1800, was 600).
+- **Luck a fifth as often:** each kind can carry draw weights, `market`
+  and `pack` (1 if left out), used by `Potions.pick` for both the market
+  and potion packs. Luck's are 1/28 in the market and 1/10 in packs.
+  Measured over 10,000 restocks, Luck was 23.7% of the market's offers and
+  is now 4.8%. *call*: packs get their own weight because they give
+  whatever they draw, repeats included, while the market skips repeats;
+  1/28 in packs would have cut Luck to between 1/9 and 1/15 of what it
+  was. At 1/10, Luck in packs is about a quarter (Basic), a fifth
+  (Greater) and a seventh (Mythic) of what it was.
+- **The market's tier mix (*call*):** with Control gone and Luck rare,
+  Power is the only regular Common, and the market never shows a potion
+  twice. Drawing the whole tier again on a repeat would have given about
+  40% more Epic, Legendary and Mythic offers than before. So a repeat is
+  now drawn again in its own tier up to `Config.MARKET.tries` (3) times,
+  and only then moves up one tier. Per restock it now offers 1.1 Common,
+  1.9 Uncommon, 1.9 Rare, 0.72 Epic, 0.26 Legendary and 0.09 Mythic (it
+  was 2.0 / 1.7 / 1.2 / 0.72 / 0.34 / 0.11). The slot the second Common
+  used to fill goes to an Uncommon or Rare. The market keeps 6 slots, as
+  its three-by-two page is laid out for 6.
+- Potion lines got slightly shorter to fit a list row: "x1.075 speed"
+  (was "swing speed") and "x1.5 luck+power" for the Elixir. The Fortune
+  description says "about half the time" instead of "almost always".
+- **Simulated** (`Prog.spec` in the scratchpad: buys whatever the market
+  has that it can afford at every restock, spins the wheel, plays well;
+  median rarest find of 40 players):
+
+  | | 12 h nonstop | 2 h a day, day 7 |
+  |---|---|---|
+  | no potions | 1 in 121K | 1 in 154K |
+  | potions before this | 1 in 6.4M | 1 in 3.5M |
+  | potions now | 1 in 195K | 1 in 185K |
+
+  Potions now give about 1.6× (nonstop) and 1.2× (daily) the rarest find
+  of no potions, where they gave 53× and 23×. The average luck from
+  potions is about x1.2, almost all of it from the first spin's Blessing.
+  Without much Luck and at three times the price, the player bought about
+  150 potions in the 12 hours where they bought about 2,000.
+
+  Played nonstop for a week (smaller runs of 10 to 12 players, so noisier):
+
+  | | 1 h | 4 h | 12 h | day 1 | day 2 | day 4 | day 7 |
+  |---|---|---|---|---|---|---|---|
+  | no potions | 406 | 8.6K | 80K | 505K | 2.5M | 16.4M | 58.6M |
+  | potions before | 856 | 159K | 11.2M | 99M | 99M | 99M | 99M |
+  | potions now | 773 | 15K | 229K | 678K | 4.0M | 42.4M | 99M |
+
+  (1 in N; 99M is the rarest material there is.) Potions used to reach the
+  top on day 1; now they do on day 7, where a player without them is at 1
+  in 58.6M. The gap is widest mid-week (about 2.6x on day 4), most likely
+  from Power, Midas and the rest rather than Luck: the luck from potions
+  averages x1.03 by then.
+- *call*: the daily wheel keeps its Luck prizes (38% of the wheel). Luck
+  is a fifth as common in the market and packs, which is where it was
+  bought by the hundred; the wheel gives one prize a day (two for VIPs),
+  and changing its slices would change the face.
+- Specs: no Control anywhere (kinds, starter packs, wheel), the Mythic
+  Blessing x1.2 for 12 h, halved strengths and times, tripled prices, the
+  30-minute restock, the weighted picks, the market's tier mix and Luck's
+  share, and briefs that fit a row.
+- Not tested in Studio: the v13 migration on a real saved profile, the
+  Market and Wheel pages with the new numbers, and the Starter Pack icon
+  with its Haste bottle.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

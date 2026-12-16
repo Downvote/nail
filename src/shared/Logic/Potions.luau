@@ -49,6 +49,33 @@ function Potions.ofTier(tier: number): { PotionDef }
 	return BY_TIER[tier] or {}
 end
 
+-- How often the market (`where` "market") or a potion pack ("pack") draws
+-- a potion against the others of its tier: its kind's `market` or `pack`
+-- (Luck's are low), 1 for the rest.
+function Potions.weight(potion: PotionDef, where: "market" | "pack"): number
+	local kind = Config.POTION_KIND_BY_ID[potion.kind]
+	local w = if not kind then nil elseif where == "market" then kind.market else kind.pack
+	return w or 1
+end
+
+-- A potion of `tier` for a draw u in [0, 1], each by its weight for
+-- `where` (Potions.weight). Nil for a tier with none.
+function Potions.pick(tier: number, u: number, where: "market" | "pack"): PotionDef?
+	local list = Potions.ofTier(tier)
+	local total = 0
+	for _, potion in list do
+		total += Potions.weight(potion, where)
+	end
+	local at = u * total
+	for _, potion in list do
+		at -= Potions.weight(potion, where)
+		if at < 0 then
+			return potion
+		end
+	end
+	return list[#list]
+end
+
 -- Only from the Daily Wheel: never in the market or a pack.
 function Potions.wheelOnly(potion: PotionDef): boolean
 	local kind = Config.POTION_KIND_BY_ID[potion.kind]
@@ -62,7 +89,7 @@ function Potions.realTime(kind: string): boolean
 end
 
 -- The most seconds a potion's time may run to when topped up: the cap, or
--- twice its own time if that's longer (a Blessing lasts a day).
+-- twice its own time if that's longer (a Blessing lasts 12 hours).
 function Potions.cap(potion: PotionDef, passes: { [string]: boolean }?): number
 	return math.max(Config.POTION_MAX_MINUTES * 60, 2 * Potions.seconds(potion, passes))
 end
@@ -147,7 +174,6 @@ end
 local FIELD: { [string]: string } = {
 	luck = "luck",
 	power = "power",
-	control = "control",
 	midas = "coins",
 	haste = "haste",
 	twin = "twin",
@@ -163,7 +189,6 @@ function Potions.none(): Boosts
 	return {
 		luck = 1,
 		power = 1,
-		control = 1,
 		coins = 1,
 		haste = 1,
 		twin = 0,
@@ -227,8 +252,8 @@ function Potions.packOdds(pack: PackDef): { number }
 end
 
 -- What a pack gives for two draws in [0, 1): its tier by the pack's
--- weights from the first, its kind evenly among that tier's from the
--- second.
+-- weights from the first, its kind among that tier's by their weights
+-- (Potions.pick) from the second.
 function Potions.fromPack(pack: PackDef, u1: number, u2: number): PotionDef
 	local odds = Potions.packOdds(pack)
 	local tier = 1
@@ -242,8 +267,7 @@ function Potions.fromPack(pack: PackDef, u1: number, u2: number): PotionDef
 			end
 		end
 	end
-	local list = Potions.ofTier(tier)
-	return list[math.clamp(1 + math.floor(u2 * #list), 1, #list)]
+	return Potions.pick(tier, u2, "pack") :: PotionDef
 end
 
 -- "4:05" for seconds left; "23:59:59" from an hour up.
@@ -255,15 +279,18 @@ function Potions.clock(seconds: number): string
 	return string.format("%d:%02d", s // 60, s % 60)
 end
 
--- A potion's time in words: "5 min", "7.5 min", "2 h", "24 h".
+-- A potion's time in words: "5 min", "7.5 min", "3.75 min", "2 h", "12 h".
 local function span(minutes: number): string
 	if minutes >= 60 then
 		local hours = minutes / 60
 		return if hours == math.floor(hours) then `{hours} h` else string.format("%.1f h", hours)
 	end
-	return if minutes == math.floor(minutes)
-		then `{minutes} min`
-		else string.format("%.1f min", minutes)
+	if minutes == math.floor(minutes) then
+		return `{minutes} min`
+	end
+	-- to the quarter minute the halved times come to: "2.5 min", "2.25 min"
+	local text = string.gsub(string.format("%.2f", minutes), "0+$", "")
+	return `{text} min`
 end
 
 -- What a potion does, in a line.
@@ -278,8 +305,6 @@ function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): st
 		return `{times(s)} luck for {time}.`
 	elseif kind == "power" then
 		return `{times(s)} power for {time}.`
-	elseif kind == "control" then
-		return `{times(s)} wider timing windows for {time}.`
 	elseif kind == "midas" then
 		return `{times(s)} coins from every break for {time}.`
 	elseif kind == "haste" then
@@ -299,7 +324,11 @@ function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): st
 	elseif kind == "fortune" then
 		local n = potion.minutes
 		local what = if n == 1 then "The next material is" else `The next {n} materials are`
-		return `{what} rarer than your socket's, almost always.`
+		local often = if s >= 0.9
+			then "almost always"
+			elseif s >= 0.4 then "about half the time"
+			else "now and then"
+		return `{what} rarer than your socket's, {often}.`
 	elseif kind == "instant" then
 		local n = math.max(1, math.floor(s))
 		return if n == 1
@@ -323,12 +352,12 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 	end
 	local time = span(Potions.seconds(potion, passes) / 60)
 	local what: string
-	if kind == "luck" or kind == "power" or kind == "control" then
+	if kind == "luck" or kind == "power" then
 		what = `x{s} {kind}`
 	elseif kind == "midas" then
 		what = `x{s} coins`
 	elseif kind == "haste" then
-		what = `x{s} swing speed`
+		what = `x{s} speed`
 	elseif kind == "twin" then
 		what = `{math.floor(s * 100 + 0.5)}% twin finds`
 	elseif kind == "steady" then
@@ -340,7 +369,7 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 	elseif kind == "blessing" then
 		what = `x{s} final luck`
 	elseif kind == "elixir" then
-		what = `x{s} luck & power`
+		what = `x{s} luck+power`
 	else
 		what = kind
 	end

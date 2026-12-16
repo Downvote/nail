@@ -199,7 +199,6 @@ export type MarketOffer = {
 export type Boosts = {
 	luck: number,
 	power: number,
-	control: number,
 	coins: number,
 	haste: number,
 	twin: number,
@@ -228,6 +227,8 @@ export type PotionKindDef = {
 	tiers: { [number]: { number } }, -- tier order -> { strength, minutes } (see Config)
 	wheelOnly: boolean?, -- only from the Daily Wheel: never in the market or a pack
 	realTime: boolean?, -- its time runs on while its player is away too
+	market: number?, -- how often the market draws it against its tier's others (1 if left out)
+	pack: number?, -- the same in potion packs
 }
 
 export type PotionDef = {

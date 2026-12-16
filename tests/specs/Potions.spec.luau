@@ -12,7 +12,7 @@ return function(T)
 
 	describe("the catalogue", function()
 		it("has the simple kinds at every tier, stronger and longer the higher", function()
-			for _, kind in { "luck", "power", "control" } do
+			for _, kind in { "luck", "power" } do
 				local last = 0
 				local lastMinutes = 0
 				for tier = 1, #Config.POTION_TIERS do
@@ -25,12 +25,91 @@ return function(T)
 			end
 		end)
 
-		it("makes the strongest Luck Potion x2 (request: strongest luck potion x2)", function()
-			expect(Config.POTION_BY_ID.luck6.strength).toBe(2)
+		it("makes the strongest Luck Potion x1.5 (x2 halved over x1)", function()
+			expect(Config.POTION_BY_ID.luck6.strength).toBe(1.5)
 			for _, potion in Config.POTIONS do
 				if potion.kind == "luck" then
-					expect(potion.strength <= 2).toBe(true)
+					expect(potion.strength <= 1.5).toBe(true)
 				end
+			end
+		end)
+
+		-- request: "Remove control potions. Make the wheel blessing only
+		-- x1.2. Halve potion effects. Triple the shop refresh cooldown. Make
+		-- luck potions appear 1/5 as often", "Make them cost 3 times as much
+		-- as well", "Halve their durations as well, unless it is 1 min"
+		it("has no Control potions anywhere", function()
+			expect(Config.POTION_KIND_BY_ID.control).toBe(nil)
+			for _, potion in Config.POTIONS do
+				expect(potion.kind ~= "control").toBe(true)
+			end
+			expect((Potions.none() :: any).control).toBe(nil)
+			for _, pack in Config.STARTER_PACKS do
+				for id in pack.potions do
+					expect(Config.POTION_BY_ID[id] ~= nil).toBe(true)
+				end
+			end
+			for _, segment in Config.WHEEL.segments do
+				expect(Config.POTION_BY_ID[segment.potion] ~= nil).toBe(true)
+			end
+		end)
+
+		it("makes the Mythic Blessing x1.2 for 12 hours", function()
+			local blessing = Config.POTION_BY_ID.blessing6
+			expect(blessing.strength).toBe(1.2)
+			expect(blessing.minutes).toBe(720)
+			expect(Config.WHEEL.first).toBe("blessing6")
+		end)
+
+		it("halves the boosts and the times, and triples the prices", function()
+			-- the old { strength, minutes } of a few, and the tier prices
+			local old = {
+				luck6 = { 2, 10 },
+				power6 = { 6, 10 },
+				midas2 = { 1.5, 4 },
+				haste6 = { 1.5, 6 },
+				overdrive6 = { 4, 6 },
+				elixir5 = { 2, 15 },
+				blessing5 = { 1.25, 120 },
+			}
+			for id, was in old do
+				local potion = Config.POTION_BY_ID[id]
+				expect(potion.strength - 1).toBeNear((was[1] - 1) / 2, 1e-9)
+				expect(potion.minutes).toBeNear(was[2] / 2, 1e-9)
+			end
+			expect(Config.POTION_BY_ID.twin6.strength).toBe(0.5)
+			expect(Config.POTION_BY_ID.twin6.minutes).toBe(3)
+			expect(Config.POTION_BY_ID.fortune6.strength).toBeNear(0.485, 1e-9)
+			expect(Config.POTION_BY_ID.fortune6.minutes).toBe(3) -- materials, not minutes
+			expect(Config.POTION_BY_ID.instant6.strength).toBe(3)
+			local prices = { 450, 1800, 7500, 30000, 120000, 450000 }
+			for i, tier in Config.POTION_TIERS do
+				expect(tier.price).toBe(prices[i])
+			end
+			expect(Config.POTION_BY_ID.luck1.price).toBe(450)
+			expect(Config.MARKET.rotation).toBe(1800)
+		end)
+
+		it("draws Luck seldom: 1/28 of each other in the market, 1/10 in packs", function()
+			local luck3 = Config.POTION_BY_ID.luck3
+			expect(Potions.weight(luck3, "market")).toBeNear(1 / 28, 1e-12)
+			expect(Potions.weight(luck3, "pack")).toBeNear(1 / 10, 1e-12)
+			expect(Potions.weight(Config.POTION_BY_ID.power3, "market")).toBe(1)
+			expect(Potions.weight(Config.POTION_BY_ID.power3, "pack")).toBe(1)
+			-- the Commons are Luck and Power: Luck takes 1/29 of the market's
+			-- draws of them and 1/11 of a pack's
+			for _, case in { { "market", 29 }, { "pack", 11 } } do
+				local where, parts = case[1], case[2]
+				local luck = 0
+				local n = parts * 1000
+				for i = 0, n - 1 do
+					local potion = Potions.pick(1, (i + 0.5) / n, where) :: any
+					if potion.kind == "luck" then
+						luck += 1
+					end
+				end
+				expect(luck).toBe(1000)
+				expect((Potions.pick(1, 1, where) :: any).kind).toBe("power")
 			end
 		end)
 
@@ -58,7 +137,7 @@ return function(T)
 			expect(first.fortune).toBe(5)
 			expect(first.instant).toBe(5)
 			expect(first.overdrive).toBe(4)
-			expect(Config.POTION_BY_ID.overdrive4.strength).toBe(2) -- doubles AUTO's cap
+			expect(Config.POTION_BY_ID.overdrive4.strength).toBe(1.5) -- AUTO's cap x1.5
 		end)
 
 		it("makes rarer tiers rarer in the market, scarcer and dearer", function()
@@ -80,9 +159,15 @@ return function(T)
 				expect(brief ~= "" and brief ~= potion.kind).toBe(true)
 				expect(#brief <= 26).toBe(true)
 			end
-			expect(Potions.brief(Config.POTION_BY_ID.luck3)).toBe("x1.35 luck · 5 min")
+			expect(Potions.brief(Config.POTION_BY_ID.luck3)).toBe("x1.175 luck · 2.5 min")
 			expect(Potions.brief(Config.POTION_BY_ID.luck3, { brew = true })).toBe(
-				"x1.35 luck · 7.5 min"
+				"x1.175 luck · 3.75 min"
+			)
+			expect(Potions.brief(Config.POTION_BY_ID.haste3, { brew = true })).toBe(
+				"x1.075 speed · 2.25 min"
+			)
+			expect(Potions.brief(Config.POTION_BY_ID.luck4, { brew = true })).toBe(
+				"x1.25 luck · 4.5 min"
 			)
 			expect(Potions.brief(Config.POTION_BY_ID.fortune6)).toBe("next 3 nails rarer")
 			expect(Potions.brief(Config.POTION_BY_ID.instant5)).toBe("drives 1 nail")
@@ -170,7 +255,6 @@ return function(T)
 				{
 					"luck3",
 					"power2",
-					"control4",
 					"midas3",
 					"haste3",
 					"twin4",
@@ -185,7 +269,7 @@ return function(T)
 			expect(b.luck).toBeNear(Config.POTION_BY_ID.luck3.strength * Config.PASS_VIP_LUCK)
 			expect(b.coins).toBeNear(Config.POTION_BY_ID.midas3.strength * Config.PASS_MONEY)
 			expect(b.power).toBe(Config.POTION_BY_ID.power2.strength)
-			expect(b.overdrive).toBe(2)
+			expect(b.overdrive).toBe(Config.POTION_BY_ID.overdrive4.strength)
 			expect(b.sledge).toBe(1)
 			expect(b.steady).toBe(1)
 			expect((b :: any).mutagen).toBe(nil)
@@ -196,13 +280,13 @@ return function(T)
 		local template = Build.template(Config.STARTER_BUILD)
 		local plain = Stats.withPower(template, template.stats.power)
 
-		it("multiplies luck, power and the windows; plain stats are as before", function()
+		it("multiplies luck and power, not the windows; plain stats are as before", function()
 			local b = Potions.none()
-			b.luck, b.power, b.control = 2, 3, 1.2
+			b.luck, b.power = 2, 3
 			local boosted = Stats.withPower(template, template.stats.power, b)
 			expect(boosted.luck).toBeNear(plain.luck * 2)
 			expect(boosted.strike).toBeNear(Stats.multiplier(template.stats.power * 3))
-			expect(boosted.window).toBeNear(plain.window * 1.2)
+			expect(boosted.window).toBeNear(plain.window)
 			expect(plain.swayMult).toBe(nil)
 			expect(plain.autoCapMult).toBe(nil)
 			expect(plain.autoOneShot).toBe(nil)

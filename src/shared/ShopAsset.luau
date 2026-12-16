@@ -416,7 +416,7 @@ return {
 				scale = 0.68,
 			},
 			{
-				kind = "control",
+				kind = "haste",
 				at = Vector3.new(0.74, 0.789, 0.2),
 				turn = Vector3.new(3, 35, -6),
 				scale = 0.64,
@@ -430,7 +430,7 @@ return {
 		},
 		StarterPack = {
 			min = Vector3.new(-1.3917, -0.0144, -0.8215),
-			max = Vector3.new(1.4465, 2.2379, 1.5319),
+			max = Vector3.new(1.4465, 2.2555, 1.5319),
 		},
 	} :: { [string]: View },
 }

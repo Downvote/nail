@@ -5,7 +5,12 @@
 --
 -- Every Config.MARKET.rotation seconds the market restocks: each of its
 -- slots is a potion whose tier is drawn by the tiers' weights (commoner
--- tiers far more often) and whose kind is drawn evenly among that tier's.
+-- tiers far more often) and whose kind is drawn among that tier's by their
+-- weights (Potions.pick: Luck a fifth as often as it was). A potion already
+-- on offer is drawn again in its tier, and after Config.MARKET.tries such
+-- draws the slot moves up a tier: with only Power as a regular Common (no
+-- Control, Luck seldom) a slot the Commons can't fill goes to the next
+-- tiers up, not to the rarest as often as to any.
 -- Each offer has a stock by its tier (Config.POTION_TIERS): how many of
 -- it one player may buy before the next rotation (twice that with the Big
 -- Market pass).
@@ -65,17 +70,23 @@ function Market.offers(rotation: number): { MarketOffer }
 	local seed = Config.MARKET.seed
 	local picked: { Types.PotionDef } = {}
 	local taken: { [string]: boolean } = {}
-	local step = rotation * 64
+	local step = rotation * 1024
 	for _ = 1, Config.MARKET.slots do
-		for _ = 1, 16 do
-			local tier = Market.tierFor(Rng.unit(seed, Rng.MARKET, step))
-			local list = Potions.ofTier(tier)
-			local potion = list[Rng.int(seed, Rng.MARKET, step + 1, #list)]
-			step += 2
+		local tier = Market.tierFor(Rng.unit(seed, Rng.MARKET, step))
+		step += 1
+		local misses = 0
+		for _ = 1, 64 do
+			local potion = Potions.pick(tier, Rng.unit(seed, Rng.MARKET, step), "market")
+			step += 1
 			if potion and not taken[potion.id] then
 				taken[potion.id] = true
 				table.insert(picked, potion)
 				break
+			end
+			misses += 1
+			if misses >= Config.MARKET.tries then
+				tier = math.min(tier + 1, #Config.POTION_TIERS)
+				misses = 0
 			end
 		end
 	end

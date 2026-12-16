@@ -352,6 +352,32 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 		raw.potions = potions
 		return raw
 	end,
+	-- v13: Control potions are gone. Held ones become Power potions of the
+	-- same tier, one for one, and a working one one held. The market is on
+	-- 30-minute restocks now, so this restock's purchases start afresh.
+	[12] = function(raw)
+		local potions: { [string]: number } = {}
+		if type(raw.potions) == "table" then
+			for id, count in raw.potions do
+				if type(id) == "string" and type(count) == "number" and count == count then
+					local tier = string.match(id, "^control(%d)$")
+					local into = if tier then `power{tier}` else id
+					potions[into] = (potions[into] or 0) + count
+				end
+			end
+		end
+		if type(raw.active) == "table" then
+			local working = raw.active.control
+			if type(working) == "table" and type(working.tier) == "number" then
+				local into = `power{math.floor(working.tier)}`
+				potions[into] = (potions[into] or 0) + 1
+			end
+			raw.active.control = nil
+		end
+		raw.potions = potions
+		raw.market = nil
+		return raw
+	end,
 }
 
 local function migrate(raw: any): any

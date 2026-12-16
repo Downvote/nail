@@ -91,7 +91,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 12
+Config.PROFILE_VERSION = 13
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -9748,12 +9748,12 @@ Config.COIN_EXP = 0.4
 -- its kind's `cost`).
 ---------------------------------------------------------------------------
 Config.POTION_TIERS = {
-	{ id = "Common", order = 1, weight = 40, stock = 10, price = 150, color = "#D9CFC4" },
-	{ id = "Uncommon", order = 2, weight = 27, stock = 6, price = 600, color = "#7FDB6A" },
-	{ id = "Rare", order = 3, weight = 17, stock = 4, price = 2500, color = "#5FB0FF" },
-	{ id = "Epic", order = 4, weight = 10, stock = 2, price = 10000, color = "#C084FF" },
-	{ id = "Legendary", order = 5, weight = 4.5, stock = 1, price = 40000, color = "#FFC23D" },
-	{ id = "Mythic", order = 6, weight = 1.5, stock = 1, price = 150000, color = "#FF5E7E" },
+	{ id = "Common", order = 1, weight = 40, stock = 10, price = 450, color = "#D9CFC4" },
+	{ id = "Uncommon", order = 2, weight = 27, stock = 6, price = 1800, color = "#7FDB6A" },
+	{ id = "Rare", order = 3, weight = 17, stock = 4, price = 7500, color = "#5FB0FF" },
+	{ id = "Epic", order = 4, weight = 10, stock = 2, price = 30000, color = "#C084FF" },
+	{ id = "Legendary", order = 5, weight = 4.5, stock = 1, price = 120000, color = "#FFC23D" },
+	{ id = "Mythic", order = 6, weight = 1.5, stock = 1, price = 450000, color = "#FF5E7E" },
 } :: { Types.PotionTierDef }
 
 -- What each kind of potion does, and at each tier it comes in, how strong
@@ -9762,7 +9762,6 @@ Config.POTION_TIERS = {
 -- Fortune and Instant Drive work at once.
 --   luck       luck times strength
 --   power      the head's power times strength
---   control    the timing windows times strength
 --   midas      coins from breaks times strength
 --   haste      the hammer sways (and AUTO strikes) strength times as fast
 --   twin       a strength chance that each break's material comes twice
@@ -9772,6 +9771,19 @@ Config.POTION_TIERS = {
 --   fortune    the next `materials` materials are rarer than your
 --              socket's, a `share` of the time (Logic/Potions.fortuneLuck)
 --   instant    drives the nail on the bench (and the next ones) home now
+-- `market` and `pack` (1 if left out) are how often a kind is drawn
+-- against the others of its tier, in the market and in potion packs.
+--
+-- Potion nerf (request: "Remove control potions. Make the wheel blessing
+-- only x1.2. Halve potion effects. Triple the shop refresh cooldown. Make
+-- luck potions appear 1/5 as often", then "Make them cost 3 times as much
+-- as well", "Halve their durations as well, unless it is 1 min"): every
+-- boost over x1 is half what it was (x2 is x1.5, x1.5 is x1.25) and every
+-- chance half (Twin, Fortune); Steady Hand, Sledge and Instant Drive work
+-- or don't, so their strength is as it was. Every timed potion lasts half
+-- as long (none lasted 1 minute; Fortune's materials and Instant Drive's
+-- nails are counts, not minutes, so they stay). The tier prices above are
+-- three times what they were.
 Config.POTION_KINDS = {
 	{
 		id = "luck",
@@ -9779,9 +9791,19 @@ Config.POTION_KINDS = {
 		icon = "clover",
 		color = "#5FD16B",
 		cost = 1,
-		-- at most x2 (request: "nerf luck potions such that the strongest
-		-- luck potion is x2"); it was x1.25 up to x8
-		tiers = { { 1.1, 3 }, { 1.2, 4 }, { 1.35, 5 }, { 1.5, 6 }, { 1.75, 8 }, { 2, 10 } },
+		-- at most x1.5: it was x2 at most (request: "nerf luck potions such
+		-- that the strongest luck potion is x2"), halved over x1
+		tiers = { { 1.05, 1.5 }, { 1.1, 2 }, { 1.175, 2.5 }, { 1.25, 3 }, { 1.375, 4 }, { 1.5, 5 } },
+		-- a fifth as often as it was (Logic/Potions.pick). In the market
+		-- 1/28 against each other potion of its tier makes Luck 4.8% of the
+		-- offers (23.7% it was): the market never shows a potion twice, so
+		-- once the other Commons are taken Luck keeps coming up, and the
+		-- weight has to be low. Packs give what they draw, repeats and all,
+		-- so 1/10 there: about a fifth of their potions are Luck as were
+		-- (a quarter in a Basic pack, a fifth in a Greater, a seventh in a
+		-- Mythic).
+		market = 1 / 28,
+		pack = 1 / 10,
 	},
 	{
 		id = "power",
@@ -9789,15 +9811,7 @@ Config.POTION_KINDS = {
 		icon = "hammer",
 		color = "#FF7A45",
 		cost = 1,
-		tiers = { { 1.25, 3 }, { 1.5, 4 }, { 2, 5 }, { 3, 6 }, { 4, 8 }, { 6, 10 } },
-	},
-	{
-		id = "control",
-		name = "Control",
-		icon = "crosshair",
-		color = "#5AA8FF",
-		cost = 1,
-		tiers = { { 1.1, 3 }, { 1.15, 4 }, { 1.2, 5 }, { 1.3, 6 }, { 1.4, 8 }, { 1.5, 10 } },
+		tiers = { { 1.125, 1.5 }, { 1.25, 2 }, { 1.5, 2.5 }, { 2, 3 }, { 2.5, 4 }, { 3.5, 5 } },
 	},
 	{
 		id = "midas",
@@ -9805,7 +9819,7 @@ Config.POTION_KINDS = {
 		icon = "coin",
 		color = "#FFD34D",
 		cost = 1.25,
-		tiers = { nil, { 1.5, 4 }, { 2, 5 }, { 3, 6 }, { 4, 8 }, { 5, 10 } },
+		tiers = { nil, { 1.25, 2 }, { 1.5, 2.5 }, { 2, 3 }, { 2.5, 4 }, { 3, 5 } },
 	},
 	{
 		id = "haste",
@@ -9813,7 +9827,7 @@ Config.POTION_KINDS = {
 		icon = "spark4",
 		color = "#7FE8D8",
 		cost = 1.25,
-		tiers = { nil, nil, { 1.15, 3 }, { 1.25, 4 }, { 1.35, 5 }, { 1.5, 6 } },
+		tiers = { nil, nil, { 1.075, 1.5 }, { 1.125, 2 }, { 1.175, 2.5 }, { 1.25, 3 } },
 	},
 	{
 		id = "twin",
@@ -9821,7 +9835,7 @@ Config.POTION_KINDS = {
 		icon = "cubes",
 		color = "#FFB347",
 		cost = 1.5,
-		tiers = { nil, nil, nil, { 0.25, 4 }, { 0.5, 5 }, { 1, 6 } },
+		tiers = { nil, nil, nil, { 0.125, 2 }, { 0.25, 2.5 }, { 0.5, 3 } },
 	},
 	{
 		id = "steady",
@@ -9829,7 +9843,7 @@ Config.POTION_KINDS = {
 		icon = "nail",
 		color = "#B6A6AA",
 		cost = 1.5,
-		tiers = { nil, nil, nil, { 1, 2 }, { 1, 3 }, { 1, 5 } },
+		tiers = { nil, nil, nil, { 1, 1 }, { 1, 1.5 }, { 1, 2.5 } },
 	},
 	{
 		id = "overdrive",
@@ -9837,7 +9851,7 @@ Config.POTION_KINDS = {
 		icon = "spark4",
 		color = "#FF4D6D",
 		cost = 1.5,
-		tiers = { nil, nil, nil, { 2, 4 }, { 2, 6 }, { 4, 6 } },
+		tiers = { nil, nil, nil, { 1.5, 2 }, { 1.5, 3 }, { 2.5, 3 } },
 	},
 	{
 		id = "sledge",
@@ -9845,7 +9859,7 @@ Config.POTION_KINDS = {
 		icon = "hammer",
 		color = "#FF8A3A",
 		cost = 2,
-		tiers = { nil, nil, nil, nil, { 1, 2 }, { 1, 4 } },
+		tiers = { nil, nil, nil, nil, { 1, 1 }, { 1, 2 } },
 	},
 	{
 		id = "fortune",
@@ -9853,7 +9867,7 @@ Config.POTION_KINDS = {
 		icon = "clover",
 		color = "#FFE27A",
 		cost = 2,
-		tiers = { nil, nil, nil, nil, { 0.95, 1 }, { 0.97, 3 } },
+		tiers = { nil, nil, nil, nil, { 0.475, 1 }, { 0.485, 3 } },
 	},
 	{
 		id = "instant",
@@ -9867,7 +9881,7 @@ Config.POTION_KINDS = {
 	-- pack (`wheelOnly`):
 	--   blessing   the final luck (everything else's luck together) times
 	--              strength. Its time runs on while you're away too
-	--              (`realTime`): a Mythic one is a day's luck.
+	--              (`realTime`): a Mythic one is half a day's luck.
 	--   elixir     luck and power both times strength, over the potions of
 	--              those kinds (it stacks with them)
 	{
@@ -9878,7 +9892,10 @@ Config.POTION_KINDS = {
 		cost = 3,
 		wheelOnly = true,
 		realTime = true,
-		tiers = { nil, nil, nil, nil, { 1.25, 120 }, { 1.5, 1440 } },
+		-- the Mythic one x1.2 (request: "Make the wheel blessing only
+		-- x1.2"; it was x1.5), the Legendary one halved over x1 (x1.25 was);
+		-- both half as long (12 h and 1 h; a day and 2 h were)
+		tiers = { nil, nil, nil, nil, { 1.125, 60 }, { 1.2, 720 } },
 	},
 	{
 		id = "elixir",
@@ -9887,7 +9904,7 @@ Config.POTION_KINDS = {
 		color = "#FF8FD8",
 		cost = 3,
 		wheelOnly = true,
-		tiers = { nil, nil, nil, nil, { 2, 15 } },
+		tiers = { nil, nil, nil, nil, { 1.5, 7.5 } },
 	},
 } :: { Types.PotionKindDef }
 
@@ -9921,7 +9938,10 @@ Config.POTION_MAX_MINUTES = 60
 -- The market (Logic/Market): the same offers in every server, a fresh set
 -- every ROTATION seconds, each a potion of a tier drawn by its weight.
 ---------------------------------------------------------------------------
-Config.MARKET = { rotation = 600, slots = 6, seed = 7331 }
+-- A fresh set every 30 minutes (request: "Triple the shop refresh
+-- cooldown"; it was 10). `tries`: draws of a potion already on offer
+-- before a slot moves up a tier (Logic/Market.offers).
+Config.MARKET = { rotation = 1800, slots = 6, seed = 7331, tries = 3 }
 
 ---------------------------------------------------------------------------
 -- Robux. Every id below is 0 until the product or pass is made on Roblox
@@ -10014,7 +10034,8 @@ Config.STARTER_PACKS = {
 		productId = 0,
 		robux = 99,
 		coins = 25000,
-		potions = { luck3 = 2, power3 = 2, control3 = 2 },
+		-- Haste where Control was (Control potions are gone)
+		potions = { luck3 = 2, power3 = 2, haste3 = 2 },
 		packs = { basic = 3 },
 	},
 	{
@@ -10051,8 +10072,8 @@ Config.RECEIPTS_KEPT = 200
 -- VIP pass; the day turns at 00:00 UTC and spins left over don't carry on.
 -- Every segment is drawn as big as the others; its `weight` (out of their
 -- total, 100 here) is its real chance, written on it. A player's first spin
--- ever lands on `first`'s segment: the 1% Mythic Blessing (x1.5 final luck
--- for a day). Segments go round clockwise from the top.
+-- ever lands on `first`'s segment: the 1% Mythic Blessing (x1.2 final luck
+-- for 12 hours). Segments go round clockwise from the top.
 ---------------------------------------------------------------------------
 Config.WHEEL = {
 	day = 86400,
@@ -10070,7 +10091,8 @@ Config.WHEEL = {
 		{ potion = "luck5", count = 1, weight = 8 },
 		{ potion = "power4", count = 1, weight = 10 },
 		{ potion = "blessing5", count = 1, weight = 6 },
-		{ potion = "control5", count = 1, weight = 7 },
+		-- Haste where Control was: Legendary too, so the face keeps its colours
+		{ potion = "haste5", count = 1, weight = 7 },
 		{ potion = "luck6", count = 1, weight = 4 },
 	} :: { Types.WheelSegment },
 }

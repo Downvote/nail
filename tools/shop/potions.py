@@ -984,6 +984,9 @@ def elixir() -> Potion:
     return pt
 
 
+# Control potions are gone from the game, but their bottle stays in the
+# uploaded model (Shared.ShopAsset lists it, nothing shows it): dropping it
+# would mean uploading the model again for nothing.
 DESIGNS = {
     "luck": luck, "power": power, "control": control, "midas": midas, "haste": haste, "twin": twin,
     "steady": steady, "overdrive": overdrive, "sledge": sledge, "fortune": fortune, "instant": instant,

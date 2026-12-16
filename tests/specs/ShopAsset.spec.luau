@@ -18,6 +18,9 @@ local ATLAS_NAME = "Nail Potion Atlas"
 local PIECES = { "Body", "Glass", "Shine" }
 -- the order the Robux shop shows Config.STARTER_PACKS in (MarketPage)
 local PACKS = { "StarterPack", "ForgerBundle" }
+-- kinds gone from the game whose bottles stay in the uploaded model (no
+-- upload for nothing): Control potions were removed
+local RETIRED = { "control" }
 
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
@@ -78,16 +81,30 @@ return function(T)
 						table.insert(names, name)
 					end
 				end
+				for _, id in RETIRED do
+					for _, name in partsOf(id) do
+						table.insert(names, name)
+					end
+				end
 				for _, pack in PACKS do
 					table.insert(names, pack)
 				end
 				expect(#ShopAsset.parts).toBe(#names)
 				expect(#entry.summary.parts).toBe(#names)
-				for i, name in names do
+				-- the module lists the parts in the order they were uploaded
+				for i, mesh in entry.summary.parts do
+					expect(mesh.name).toBe(ShopAsset.parts[i].name)
+				end
+				for _, name in names do
 					local part = partNamed(name)
 					assert(part, `no part named {name}`)
-					local mesh = entry.summary.parts[i]
-					expect(mesh.name).toBe(ShopAsset.parts[i].name)
+					local mesh
+					for _, m in entry.summary.parts do
+						if m.name == name then
+							mesh = m
+						end
+					end
+					assert(mesh, `{name} wasn't uploaded`)
 					expect(part.triangles).toBe(mesh.triangles)
 					-- Roblox imports at most 20,000 triangles a mesh
 					expect(part.triangles <= 20000).toBe(true)
@@ -103,7 +120,11 @@ return function(T)
 			for _ in ShopAsset.kinds do
 				count += 1
 			end
-			expect(count).toBe(#Config.POTION_KINDS)
+			expect(count).toBe(#Config.POTION_KINDS + #RETIRED)
+			for _, id in RETIRED do
+				expect(Config.POTION_KIND_BY_ID[id]).toBe(nil)
+				expect(ShopAsset.kinds[id] ~= nil).toBe(true)
+			end
 			for _, def in Config.POTION_KINDS do
 				local kind = ShopAsset.kinds[def.id]
 				assert(kind, `no bottle for {def.id}`)
