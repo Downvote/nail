@@ -61,8 +61,8 @@ def write_module(ledger: dict) -> None:
         "-- The Daily Wheel's model (tools/wheel/wheel.py), uploaded as one Model of",
         "-- MeshParts, all wearing the wheel atlas (`textureId`,",
         "-- tools/wheel/wheel_atlas.py): WheelFace (what turns: the painted slices,",
-        "-- the rim, its pegs, the dividers and the hub), WheelRing, WheelBulbs,",
-        "-- WheelStand and WheelPointer. In studs as exported: the hub on the",
+        "-- the rim, its pegs and the hub), WheelRing, WheelBulbs and",
+        "-- WheelPointer. In studs as exported: the hub on the",
         "-- origin, the front toward +Z, y up. Slice 1 runs clockwise from the top",
         "-- to its width (Shared.Logic.Wheel), the wheel unturned.",
         "-- `faceRadius`: the painted face's radius. `bulbs`: how many round the ring",
@@ -116,7 +116,7 @@ def upload(creator: dict) -> None:
     create(ledger, ATLAS_NAME, "Image", ATLAS, "image/png",
            "Nail: the Daily Wheel's texture atlas (painted slices, wood, brass, bulbs)", creator)
     create(ledger, NAME, "Model", OUT / "wheel.fbx", "model/fbx",
-           "Nail: the Daily Wheel (face, ring, bulbs, stand, pointer)", creator)
+           "Nail: the Daily Wheel (face, ring, bulbs, pointer)", creator)
     ledger = json.loads(LEDGER.read_text())
     ledger[NAME]["summary"] = summary
     save(ledger)

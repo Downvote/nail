@@ -8,13 +8,13 @@ Meshes, one MeshPart each in the game:
 
   WheelFace     what turns: the painted face (twelve lacquered slices), the
                 raised wooden rim round it with a brass peg at every slice's
-                edge, brass dividers between the slices and the brass hub
-                cap with its star
+                edge, and the brass hub cap with its star (no lines between
+                the slices: "remove the gold seperators between areas in
+                the wheel")
   WheelRing     the fixed ring round it: a brass lip, a wooden front with
                 24 brass bulb sockets, a darker wooden edge
   WheelBulbs    the 24 bulbs' frosted glass (the game lights them from the
                 UI over the model)
-  WheelStand    the A-frame legs, their brace, the axle and the plinth
   WheelPointer  the red flapper at the top, on its brass mount; it swings
                 about `pivot` (the game kicks it as each peg passes)
 
@@ -55,13 +55,13 @@ PEG_AT, PEG_R, PEG_TOP = 3.09, 0.065, 0.36
 HUB_R, HUB_H = 0.62, 0.3
 RING_IN, RING_LIP, RING_OUT, RING_FRONT, RING_BACK = 3.25, 3.4, 3.95, 0.2, -0.5
 BULBS, BULB_AT, BULB_R = 24, 3.66, 0.105
-FLOOR = -4.55  # the top of the plinth
 PIVOT = np.array([0.0, 4.06, 0.46])
 # How the game's ViewportFrame shows it (Screens.WheelPage), and the review
 # pictures too: straight down -Z at FOV degrees (vertical), centred on
 # y = VIEW_Y, VIEW_HALF studs above and below that and VIEW_HALF_WIDTH to
 # each side, all measured on the face's plane (z = 0)
-VIEW = {"fov": 20.0, "y": -0.45, "half": 4.85, "halfWidth": 4.1}
+# (the ring's foot at -3.95 up to the pointer's top at 4.26, with a margin)
+VIEW = {"fov": 20.0, "y": 0.15, "half": 4.25, "halfWidth": 4.05}
 TIP = np.array([0.0, 2.78, 0.46])
 
 WHITE = np.ones(3)
@@ -185,15 +185,6 @@ def box(mesh: Mesh, centre, size, axes, cell: str, col=WHITE, skip=()) -> None:
             mesh.quad(pts, [n] * 4, [col] * 4, uvs)
 
 
-def beam(mesh: Mesh, p0, p1, width: float, depth: float, cell: str, col=WHITE) -> None:
-    """A square-cut timber from p0 to p1 (in the XY plane), `width` across
-    in that plane, `depth` along Z."""
-    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
-    along = unit(p1 - p0)
-    across = unit(np.cross([0, 0, 1], along))
-    box(mesh, (p0 + p1) / 2, [np.linalg.norm(p1 - p0), width, depth], [along, across, [0, 0, 1]], cell, col)
-
-
 def prism(mesh: Mesh, poly, z0: float, z1: float, cell: str, col=WHITE) -> None:
     """A convex outline (x, y) from z0 to z1: its front and back show the
     cell across the outline's box, its sides the cell's middle band."""
@@ -243,16 +234,11 @@ def face() -> Mesh:
     rim = [(RIM_IN, -0.02), (RIM_IN, RIM_FRONT - 0.04), (RIM_IN + 0.04, RIM_FRONT), (RIM_OUT - 0.04, RIM_FRONT),
            (RIM_OUT, RIM_FRONT - 0.04), (RIM_OUT, RIM_BACK)]
     lathe(m, rim, 120, "wood", rep=24, shade=[0.72, 0.9, 1.0, 0.9, 0.78])
-    # brass dividers on each slice's edge, from the hub to the rim
+    # a brass peg on the rim at each slice's edge
     width = 360 / COUNT
     for i in range(COUNT):
         a = np.radians(i * width)
         d = np.array([np.sin(a), np.cos(a), 0.0])
-        across = np.array([np.cos(a), -np.sin(a), 0.0])
-        r0, r1 = HUB_R * 0.95, RIM_IN
-        box(m, d * (r0 + r1) / 2 + [0, 0, 0.025], [r1 - r0, 0.07, 0.05], [d, across, [0, 0, 1]], "brass",
-            skip=((2, -1),))
-        # its peg on the rim
         lathe(m, [(0.0001, RIM_FRONT), (PEG_R, RIM_FRONT), (PEG_R, PEG_TOP - 0.04), (PEG_R * 0.7, PEG_TOP),
                   (0.0001, PEG_TOP + 0.005)][::-1], 10, "brass", at=d * PEG_AT, rep=0)
     # the hub cap: a brass dome with its star facing out
@@ -293,24 +279,6 @@ def bulbs() -> Mesh:
     return m
 
 
-def stand() -> Mesh:
-    m = Mesh()
-    z = -0.78  # the legs stand behind the wheel
-    for sx in (-1, 1):
-        beam(m, [sx * 0.55, 0.4, z], [sx * 2.75, FLOOR + 0.02, z], 0.42, 0.34, "wood")
-    beam(m, [-2.55, FLOOR + 0.55, z + 0.03], [2.55, FLOOR + 0.55, z + 0.03], 0.3, 0.28, "wooddark")
-    # the axle from the hub into the frame, and its brass collar
-    lathe(m, [(0.0001, RIM_BACK), (0.3, RIM_BACK), (0.3, -1.0)], 24, "iron", rep=4)
-    lathe(m, [(0.3, -0.86), (0.48, -0.86), (0.48, -0.98)], 24, "brassold", rep=4)
-    # the plinth: a dark step on a wider base, with brass corners
-    box(m, [0, FLOOR - 0.12, -0.45], [5.9, 0.24, 2.0], np.eye(3), "wooddark")
-    box(m, [0, FLOOR - 0.42, -0.45], [6.6, 0.36, 2.5], np.eye(3), "wood")
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            box(m, [sx * 3.22, FLOOR - 0.42, -0.45 + sz * 1.17], [0.26, 0.4, 0.26], np.eye(3), "brassold")
-    return m
-
-
 def pointer() -> Mesh:
     m = Mesh()
     # the brass mount sitting on the ring's top
@@ -329,7 +297,7 @@ def pointer() -> Mesh:
 
 
 def build() -> tuple[list[tuple[str, np.ndarray]], dict]:
-    parts = {"WheelFace": face(), "WheelRing": ring(), "WheelBulbs": bulbs(), "WheelStand": stand(),
+    parts = {"WheelFace": face(), "WheelRing": ring(), "WheelBulbs": bulbs(),
              "WheelPointer": pointer()}
     meshes, info = [], []
     for name, mesh in parts.items():

@@ -14,7 +14,9 @@
 -- loaded by Server.Systems.WheelMeshes, shown in a ViewportFrame whose
 -- camera looks straight at it, so its face stays a true circle under the
 -- labels: painted slices of lacquered wood in each prize's tier colour,
--- brass dividers, pegs and hub, a ring of bulbs, a red pointer and a stand.
+-- brass pegs and hub, a ring of bulbs and a red pointer. No stand and no
+-- lines between the slices (request: "Just the wheel is ok, no need for the
+-- base. remove the gold seperators between areas in the wheel").
 -- Spinning turns the face; the pointer kicks as each peg passes; the bulbs
 -- (drawn over the model) glow softly, chase round while it spins and blink
 -- when it stops, and the winning slice glows under the pointer.
@@ -66,7 +68,8 @@ local SHEET = rect(38, 30, 1635, 898)
 local PLACE = rect(38, -50, 1635, 818)
 
 -- the wheel: its middle and its face's radius (reference px on the sheet;
--- a little smaller than the flat wheel was, so the model's stand fits)
+-- a little smaller than the flat wheel was, so the model's ring of bulbs
+-- clears the prize list on its right)
 local CX, CY, R = 478, 512, 270
 local RIM = 22 -- the wooden rim round the slices
 local WR = rect(CX - R - 60, CY - R - 60, CX + R + 60, CY + R + 60) -- the wheel's box
@@ -116,7 +119,6 @@ local READY_BREATH = 0.6
 local READY_TURN = 40
 local slices: { Slice } = {}
 local halves: { Half } = {}
-local dividers: { Frame } = {}
 local model: Model? = nil
 local flat: { GuiObject } = {} -- the flat wheel's pieces the model stands in for
 local bulbs: { Bulb } = {}
@@ -237,17 +239,6 @@ local function buildWheel(sheet: Frame)
 	halves = { buildHalf(wheel, true), buildHalf(wheel, false) }
 	for _, half in halves do
 		table.insert(flat, half.clip)
-	end
-	-- thin gold lines between the slices: diameters through the middle
-	for k = 1, N // 2 do
-		local line = Kit.box(wheel, WR, CX - R, CY - 1.5, CX + R, CY + 1.5, {
-			Name = `Divider{k}`,
-			BackgroundColor3 = Kit.RULE,
-			BackgroundTransparency = 0.25,
-			ZIndex = 20,
-		})
-		table.insert(dividers, line)
-		table.insert(flat, line)
 	end
 	-- each prize: its flask (with a soft glow) toward the rim, its chance
 	-- nearer the middle, and how many when more than one; a gold peg on
@@ -543,9 +534,6 @@ local function drawWheel()
 				d.Visible = false
 			end
 		end
-	end
-	for k, line in dividers do
-		line.Rotation = rotation + (k - 1) * WIDTH - 90
 	end
 	for i, slice in slices do
 		local mid = rotation + Wheel.angleOf(i)

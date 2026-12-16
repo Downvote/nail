@@ -3,8 +3,8 @@
 -- The Daily Wheel's model (tools/wheel/wheel.py), uploaded as one Model of
 -- MeshParts, all wearing the wheel atlas (`textureId`,
 -- tools/wheel/wheel_atlas.py): WheelFace (what turns: the painted slices,
--- the rim, its pegs, the dividers and the hub), WheelRing, WheelBulbs,
--- WheelStand and WheelPointer. In studs as exported: the hub on the
+-- the rim, its pegs and the hub), WheelRing, WheelBulbs and
+-- WheelPointer. In studs as exported: the hub on the
 -- origin, the front toward +Z, y up. Slice 1 runs clockwise from the top
 -- to its width (Shared.Logic.Wheel), the wheel unturned.
 -- `faceRadius`: the painted face's radius. `bulbs`: how many round the ring
@@ -23,12 +23,12 @@ export type Part = {
 }
 
 return {
-	assetId = 107109721566032,
-	textureId = "rbxassetid://118502732772040",
+	assetId = 116791685731796,
+	textureId = "rbxassetid://93023943313506",
 	parts = {
 		{
 			name = "WheelFace",
-			triangles = 3624,
+			triangles = 3504,
 			min = Vector3.new(-3.22, -3.22, -0.3),
 			max = Vector3.new(3.22, 3.22, 0.365),
 			offset = Vector3.new(0, 0, 0),
@@ -48,13 +48,6 @@ return {
 			offset = Vector3.new(0, 0, 0),
 		},
 		{
-			name = "WheelStand",
-			triangles = 300,
-			min = Vector3.new(-3.35, -5.17, -1.75),
-			max = Vector3.new(3.35, 0.4856, 0.85),
-			offset = Vector3.new(0, 0, 0),
-		},
-		{
 			name = "WheelPointer",
 			triangles = 156,
 			min = Vector3.new(-0.4, 2.78, -0.28),
@@ -66,5 +59,5 @@ return {
 	bulbs = { count = 24, radius = 3.66, front = 0.42 },
 	pivot = Vector3.new(0, 4.06, 0.46),
 	tip = Vector3.new(0, 2.78, 0.46),
-	view = { fov = 20, y = -0.45, half = 4.85, halfWidth = 4.1 },
+	view = { fov = 20, y = 0.15, half = 4.25, halfWidth = 4.05 },
 }

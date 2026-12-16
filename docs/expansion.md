@@ -5511,28 +5511,27 @@ Open Cloud, loaded by a server System and shown in a ViewportFrame.
 | File | What it does |
 |---|---|
 | `wheel_atlas.py` → `wheel_atlas.png` | Paints the 1024² atlas: the face, wood bands for the rim, brass, old brass, red lacquer, iron, frosted bulb glass, the star hub cap and end grain |
-| `wheel.py` | Builds the five parts and writes `out/wheel.fbx` and `out/wheel.json`; `--preview DIR` renders it in the game's framing |
+| `wheel.py` | Builds the four parts and writes `out/wheel.fbx` and `out/wheel.json`; `--preview DIR` renders it in the game's framing |
 | `preview.py` | Renders `wheel_front.png` and `wheel_turned.png` headless |
 | `upload.py` | Uploads the atlas and the model, then writes `src/shared/WheelAsset.luau` |
 
-The five parts:
+The four parts (a stand was dropped later, see the next section):
 
 | Part | Triangles | What it is |
 |---|---|---|
-| WheelFace | 3624 | The painted face, wooden rim, brass dividers, 12 pegs and the hub dome. Only this part turns |
+| WheelFace | 3504 | The painted face, wooden rim, 12 brass pegs and the hub dome. Only this part turns |
 | WheelRing | 3456 | Brass lip, wooden front, dark edge and 24 brass bulb sockets |
 | WheelBulbs | 3072 | The bulbs' frosted glass |
-| WheelStand | 300 | A-frame legs, brace, axle and collar, plinth with brass corners |
 | WheelPointer | 156 | Brass mount, red teardrop pointer and rivet |
 
 - The face's slices take each prize's rarity colour from `Config`. Each
-  slice has its own cut of wood grain, darkens toward the dividers and
-  under the rim, and gets lighter toward the middle. There is a fine gold
-  line near the edge.
+  slice has its own cut of wood grain, darkens under the rim and gets
+  lighter toward the middle. There is a fine gold ring near the edge.
 - *call*: the tints are baked into the atlas. If `WHEEL.segments` or the
   rarity colours change, run `wheel_atlas.py`, `wheel.py` and `upload.py`
   again.
-- Uploaded: model 107109721566032 (Approved), atlas 118502732772040.
+- Uploaded: model 116791685731796 (Approved), atlas 93023943313506
+  (these replaced the first upload, which had the stand and dividers).
 - `Server/Systems/WheelMeshes` loads the model and undoes the importer's
   turn and scale with `ImportFit`. It puts the parts in
   `ReplicatedStorage.WheelMeshes`. If the load fails, it sets the
@@ -5556,7 +5555,7 @@ The five parts:
 - *call*: a soft pulsing glow under the pointer, in the prize's rarity
   colour, replaces the slice's colour flash while the model shows.
 - *call*: the wheel's radius drops from 296 to 270 reference px, so the
-  stand fits on the page.
+  model's ring of bulbs clears the prize list on its right.
 
 **Not tried in Studio:**
 - how the model looks in a real ViewportFrame;
@@ -5565,6 +5564,25 @@ The five parts:
 
 The page render with the model is a composite: the offline renderer can't
 load meshes.
+
+### The wheel without its stand or the gold lines between slices
+
+> "Just the wheel is ok, no need for the base.remove the gold seperators
+> between areas in the wheel"
+
+- The model has no stand any more (`WheelStand` is gone). The page's
+  camera now frames just the ring and the pointer: `view` y 0.15, half
+  4.25, halfWidth 4.05.
+- The brass dividers are off the face, and the painted shading along the
+  slice edges went with them. Slices now meet directly.
+- The fine gold ring just inside the rim is now one unbroken circle. It
+  had gaps where the dividers were. *call*: I kept it, since it runs round
+  the wheel rather than between the slices.
+- *call*: the brass pegs on the rim stay. They sit on the wooden rim
+  rather than between the slices, and the pointer still clicks over them.
+- The flat fallback wheel loses its gold divider lines too.
+- Atlas, model and `WheelAsset` were uploaded and regenerated (ids in the
+  section above).
 
 ## Not done / limits
 

@@ -7,8 +7,9 @@ meshes (tools/wheel/wheel.py) all wear:
             wood, each in its prize's tier colour (Config.WHEEL.segments,
             Config.POTION_TIERS), alternately deeper and lighter so two
             slices of one tier still read apart, the grain running out from
-            the middle, shaded darker toward the rim and into the corners
-            by the brass dividers
+            the middle, shaded darker toward the rim; no lines or shading
+            between the slices ("remove the gold seperators between areas in
+            the wheel"), and a fine gold ring just inside the rim
   wood      long-grain planks (the menus' wood, assets/textures/UiWood.png),
             seamless along the grain so a ring can wear it all the way round
   wooddark  the same in the darker wood (UiWoodDark.png)
@@ -304,13 +305,11 @@ def paint_face(segs: list[dict]) -> np.ndarray:
     col = col * (0.94 + 0.1 * mott)[..., None]
     # lighter toward the middle, darker toward the rim
     col = col * (1.1 - 0.22 * np.clip(r, 0, 1.1) ** 2)[..., None]
-    # into the corners by the dividers and under the rim
-    d_edge = np.radians(np.minimum(local, width - local)) * r * FACE_PX  # px to the nearest divider
-    ao = 1 - 0.28 * np.exp(-d_edge / 7)
+    # under the rim
     rim = 1 - 0.38 * np.exp(-np.clip(1 - r, 0, None) * FACE_PX / 9)
-    col = col * (ao * rim)[..., None]
-    # a fine gold line round each slice inside the rim
-    line = np.exp(-(((r - 0.9) * FACE_PX) / 1.3) ** 2) * (d_edge > 6)
+    col = col * rim[..., None]
+    # a fine gold ring just inside the rim, all the way round
+    line = np.exp(-(((r - 0.9) * FACE_PX) / 1.3) ** 2)
     col = col + (rgb("#e8b860") - col) * (0.45 * line)[..., None]
     return col
 
