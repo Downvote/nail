@@ -4390,6 +4390,7 @@ Materials, Market and Potions.
 - Potions is a tab of its own (`Screens.PotionsPage`):
   - Active Effects: up to four chips with the potion's flask and
     "Name · time left", Fortune included. "Nothing working" when none is.
+    (Later removed; the HUD's potion chips show the same.)
   - Owned Potions: one row per potion or pack held, with its tier tag
     (later dropped for a name in the tier's colour), name, what it does (and "Working" or "a stronger one is working"),
     the count and a Use (or Open) button. Opening a pack shows the
@@ -5424,6 +5425,19 @@ store, just tint their titles in their rarity colors".
   names the tier above the potion; it shows one potion, not a list.
 - Kit.tierTag and Kit.paintTag were only used by these pills and are
   gone.
+
+### Active Effects off the Potions page
+
+Request: "Remove active effects from the potions tab".
+
+- The Active Effects caption, its four chips and "No active effects" are
+  gone from the Potions page. Owned Potions moves up into their place
+  (86 reference px), so the list shows about one more row. The empty-shelf
+  message and Visit Market stay centred in the larger space.
+- What's working still shows in two places: the potion chips along the
+  bottom of the screen (Controllers/Wallet, Fortune's finds to come
+  included), and "Working · m:ss" or "A stronger one is working" on that
+  potion's own row.
 
 ## Not done / limits
 

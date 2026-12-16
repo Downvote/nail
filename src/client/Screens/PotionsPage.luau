@@ -1,8 +1,6 @@
 --!strict
 -- The Potions page, after its reference: standing straight on the blurred,
 -- darkened scene (no box round it), the title with its gold rule, then
---   Active Effects: a pill for each potion working, with its time left
---   (and a Fortune still to come);
 --   Owned Potions: a row for each potion and pack you hold, strongest
 --   first: its flask, its name in its tier's colour (a pack's in the
 --   pack's), what it does, how many, and a button to drink it (or open the
@@ -20,7 +18,6 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Potions = require(Shared.Logic.Potions)
-local Run = require(Shared.Logic.Run)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -44,19 +41,14 @@ local CREAM, MUTED, GOLD = Kit.CREAM, Kit.MUTED, Kit.GOLD
 local SHEET = rect(38, 30, 1635, 898)
 local PLACE = rect(38, -17, 1635, 851)
 local ROW = rect(0, 0, 1540, 86) -- a row of what you hold
-local CHIPS = 4 -- the most potions working shown at once
-local CHIP_X0, CHIP_STEP, CHIP_W = 392, 306, 292
-
-type Chip = { frame: Frame, glow: Frame, icon: Frame, word: TextLabel }
 
 local profileNow: Profile? = nil
 local refs: { [string]: any } = {}
-local chips: { Chip } = {}
 local held: Kit.Grid
 local shownSecond = -1
 
 ---------------------------------------------------------------------------
--- The title and Active Effects
+-- The title
 ---------------------------------------------------------------------------
 local function buildHeader(sheet: Frame)
 	Forge.refIcon("potion", SHEET, 70, 50, 150, 128, {
@@ -76,98 +68,7 @@ local function buildHeader(sheet: Frame)
 		{ outline = 0, shadow = 3, shadowTransparency = 0.45 }
 	)
 	Kit.rule(sheet, SHEET, 60, 560, 140)
-
-	Kit.icon("spark4", sheet, SHEET, 64, 176, 104, 216, Forge.ICON_GOLD)
-	Kit.word(sheet, SHEET, 116, 178, 372, 214, {
-		Name = "ActiveCaption",
-		Text = "Active Effects",
-		ZIndex = 4,
-	}, 1.6)
-	for i = 1, CHIPS do
-		local x0 = CHIP_X0 + (i - 1) * CHIP_STEP
-		local R = rect(x0, 160, x0 + CHIP_W, 236)
-		local frame = Kit.box(sheet, SHEET, R.x0, R.y0, R.x1, R.y1, {
-			Name = `Chip{i}`,
-			Visible = false,
-			ZIndex = 3,
-		})
-		-- a dark see-through pill with a gold rim; the flask over its left end
-		local pill = Forge.inset(
-			Forge.box(R, x0 + 36, 174, R.x1, 224, {
-				Name = "Pill",
-				BackgroundColor3 = Color3.fromHex("#2A1611"),
-				BackgroundTransparency = 0.25,
-				ZIndex = 3,
-				Parent = frame,
-			}),
-			Color3.fromHex("#2A1611"),
-			Kit.RULE,
-			25,
-			2
-		)
-		pill.BackgroundTransparency = 0.25
-		local glow = Kit.glow(frame, R, rect(x0 - 8, 156, x0 + 76, 240), CREAM, 0.4, 4)
-		local icon = Kit.potionIcon(frame, R, rect(x0 + 4, 166, x0 + 64, 230))
-		icon.ZIndex = 5
-		local word = Kit.word(frame, R, x0 + 76, 182, R.x1 - 14, 216, {
-			Name = "Word",
-			Text = "",
-			RichText = true,
-			ZIndex = 5,
-		}, 1.6)
-		chips[i] = { frame = frame, glow = glow, icon = icon, word = word }
-	end
-	refs.noneActive = Kit.soft(sheet, SHEET, rect(392, 180, 1300, 214), 24, {
-		Name = "NoneActive",
-		Text = "No active effects",
-		TextColor3 = MUTED,
-		TextWrapped = false,
-		Visible = false,
-	})
-end
-
--- The potions working, soonest to end first, then a Fortune to come.
-local function fillChips(profile: Profile, now: number)
-	local working = {}
-	for kind, entry in profile.active do
-		if entry.ends > now then
-			table.insert(working, { kind = kind, ends = entry.ends, tier = entry.tier })
-		end
-	end
-	table.sort(working, function(a, b)
-		return a.ends < b.ends
-	end)
-	local shown = 0
-	for _, w in working do
-		local chip = chips[shown + 1]
-		if not chip then
-			break
-		end
-		shown += 1
-		local kind = Config.POTION_KIND_BY_ID[w.kind]
-		local tone = if w.tier then Kit.tierColor(w.tier) else CREAM
-		chip.frame.Visible = true
-		chip.glow.BackgroundColor3 = Kit.kindColor(w.kind)
-		Kit.potionKind(chip.icon, w.kind)
-		chip.word.Text =
-			`<font color="{Kit.hex(tone)}">{if kind then kind.name else w.kind}</font> · <font color="{Kit.hex(
-				GOLD
-			)}">{Potions.clock(w.ends - now)}</font>`
-	end
-	local run = State.run
-	local fortuneLeft = if run then Run.fortuneLeft(run) else 0
-	local fortuneChip = chips[shown + 1]
-	if fortuneLeft > 0 and fortuneChip then
-		shown += 1
-		fortuneChip.frame.Visible = true
-		fortuneChip.glow.BackgroundColor3 = Kit.kindColor("fortune")
-		Kit.potionKind(fortuneChip.icon, "fortune")
-		fortuneChip.word.Text = `Fortune · <font color="{Kit.hex(GOLD)}">{fortuneLeft} next</font>`
-	end
-	for i = shown + 1, CHIPS do
-		chips[i].frame.Visible = false
-	end
-	refs.noneActive.Visible = shown == 0
+	-- what's working shows on the HUD's potion chips (Controllers/Wallet)
 end
 
 ---------------------------------------------------------------------------
@@ -350,7 +251,7 @@ local function buildHeld(sheet: Frame)
 	refs.market = Kit.pill(
 		sheet,
 		SHEET,
-		rect(650, 577, 1020, 651),
+		rect(650, 534, 1020, 608),
 		"Visit Market",
 		"yolk",
 		function()
@@ -358,19 +259,19 @@ local function buildHeld(sheet: Frame)
 		end,
 		22
 	)
-	Forge.refIcon("potion", SHEET, 64, 262, 100, 300, {
+	Forge.refIcon("potion", SHEET, 64, 176, 100, 214, {
 		Color = CREAM,
 		Accent = Color3.fromHex("#C77DFF"),
 		ZIndex = 3,
 		Parent = sheet,
 	})
-	Kit.word(sheet, SHEET, 114, 264, 420, 300, {
+	Kit.word(sheet, SHEET, 114, 178, 420, 214, {
 		Name = "OwnedCaption",
 		Text = "Owned Potions",
 		ZIndex = 4,
 	}, 1.6)
-	Kit.rule(sheet, SHEET, 440, 1610, 282, 1030)
-	held = Kit.grid(sheet, SHEET, rect(50, 306, 1620, 882), {
+	Kit.rule(sheet, SHEET, 440, 1610, 196, 1030)
+	held = Kit.grid(sheet, SHEET, rect(50, 220, 1620, 882), {
 		columns = 1,
 		cardW = ROW.x1,
 		cardH = ROW.y1,
@@ -380,7 +281,7 @@ local function buildHeld(sheet: Frame)
 		make = makeRow,
 		fill = fillRow,
 	})
-	refs.heldEmpty = Kit.soft(sheet, SHEET, rect(200, 480, 1500, 560), 28, {
+	refs.heldEmpty = Kit.soft(sheet, SHEET, rect(200, 437, 1500, 517), 28, {
 		Name = "Empty",
 		Text = "Your potion shelf is empty. New stock rotates in the Market.",
 		TextColor3 = MUTED,
@@ -456,8 +357,6 @@ end
 
 function PotionsPage.refresh(profile: Profile)
 	profileNow = profile
-	local now = Workspace:GetServerTimeNow()
-	fillChips(profile, now)
 	held.keys = heldKeys(profile)
 	refs.heldEmpty.Visible = #held.keys == 0
 	refs.market.Visible = refs.heldEmpty.Visible
@@ -476,7 +375,8 @@ function PotionsPage.packOpened(potionId: string)
 	end
 end
 
--- Every frame while the page shows: the timers tick down once a second.
+-- Every frame while the page shows: a working potion's time left ticks
+-- down once a second.
 function PotionsPage.frame(root: Frame)
 	local profile = profileNow
 	if not root.Visible or not profile then
@@ -486,7 +386,6 @@ function PotionsPage.frame(root: Frame)
 	local second = math.floor(now)
 	if second ~= shownSecond then
 		shownSecond = second
-		fillChips(profile, now)
 		Kit.layout(held)
 	end
 end
