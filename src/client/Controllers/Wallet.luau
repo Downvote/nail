@@ -1,11 +1,11 @@
 --!strict
 -- The bench's money and potions, beside the HUD (Hud):
 --   * your coins flush in the top-right corner of the screen, on every
---     tab, on the menus' soft dark box (Forge.shade) rather than a pill;
---   * along the bottom edge from the bottom-left corner (the luck is in
---     the bottom-right one: Hud), a round chip for each potion working,
---     with its time left (and one for a Fortune still to come), on the
---     same soft dark box.
+--     tab, on the references' dark coin pill;
+--   * along the bottom from the bottom-left corner (the luck is in the
+--     bottom-right one: Hud), a bottle for each potion working with its
+--     time left under it in big lettering (and a star for a Fortune
+--     still to come), bare on the scene as the work reference draws them.
 --     Too many to fit before STRIKE wrap onto a row above. Under the
 --     mouse (or a tap) a chip says which potion it is, what it does and
 --     how long it has left (Client.Tooltip);
@@ -44,13 +44,10 @@ local Tooltip = require(Client.Tooltip)
 
 local Wallet = {}
 
--- the luck pill's size (Hud): this wide a share of the screen, at most
--- this many pixels, this wide for its height
-local PILL_SHARE, PILL_MAX, PILL_ASPECT = 0.16, 250, 3.7
 local CHIP_GAP = 8
--- STRIKE's width (Hud: this share of the screen, at most this many
--- pixels, centred), which the chips stop short of
-local STRIKE_SHARE, STRIKE_MAX = 0.24, 450
+-- STRIKE's left edge (Hud's ROW), in the reference's pixels left of the
+-- screen's middle: the chips stop short of it
+local STRIKE_LEFT = 107 + 483 / 2
 local GLASS = Color3.fromHex("#F4E9F0")
 -- The coin pill, after the references: in their whole-screen pixels
 -- (1672 x 941, scaled by the screen's height) this wide and tall, this far
@@ -81,11 +78,9 @@ local coinsClock = os.clock()
 -- a gain makes the coin spring from this much bigger
 local COIN_BOUNCE = 1.3
 local chipRow: Frame
-local chipCover: Frame -- as big as the chips showing, for their dark box
-local chipCount = -1
--- where the chips go (set by place): the first one's left edge, their
--- size, and how many fit in a row
-local chipX, chipW, chipH, chipCols = 0, 1, 1, 1
+-- where the chips go (set by place): the first one's left edge, how far
+-- the row sits off the bottom, their size, and how many fit in a row
+local chipX, chipLift, chipW, chipH, chipCols = 0, 0, 1, 1, 1
 type PotionChip = { frame: Frame, icon: Frame, glow: Frame, time: TextLabel }
 local chips: { [string]: PotionChip } = {}
 local retry: Frame
@@ -97,7 +92,6 @@ local offer: { material: string, untilTime: number }? = nil
 -- Building
 ---------------------------------------------------------------------------
 local function buildCoins()
-	local shade = Forge.HUD_SHADE
 	-- the references' coin pill: a dark rounded bar with a soft rim, a
 	-- shiny gold coin at its left and a big cream number
 	coinsPill = UI.new("Frame", {
@@ -138,14 +132,6 @@ local function buildCoins()
 		ZIndex = 2,
 		Parent = coinsPill,
 	}, 2, COIN_PILL.outline)
-	chipCover = UI.new("Frame", {
-		Name = "PotionsShade",
-		AnchorPoint = Vector2.new(0, 1),
-		BackgroundTransparency = 1,
-		Visible = false,
-		Parent = bench,
-	}) :: Frame
-	Forge.shade(chipCover, shade.pad * 0.6, shade.feather * 0.6, shade.strength)
 	-- the chips are placed one by one (arrange, below): along the bottom
 	-- edge from the left, then on rows above
 	chipRow = UI.new("Frame", {
@@ -156,53 +142,36 @@ local function buildCoins()
 	})
 end
 
--- The chips' dark box: over the rows of chips showing, none without any.
-local function fitCover(count: number)
-	if count == chipCount then
-		return
-	end
-	chipCount = count
-	local across = math.min(count, chipCols)
-	local rows = math.ceil(count / chipCols)
-	chipCover.Visible = count > 0
-	chipCover.Size = UDim2.fromOffset(
-		math.max(across * chipW + (across - 1) * CHIP_GAP, 1),
-		math.max(rows * chipH + (rows - 1) * CHIP_GAP, 1)
-	)
-end
-
 -- Puts the chip showing `index`-th (from 1) in its place: along the
 -- bottom edge from the left, a row above once a row is full.
 local function arrange(frame: Frame, index: number)
 	local col = (index - 1) % chipCols
 	local row = (index - 1) // chipCols
-	frame.Position = UDim2.new(0, chipX + col * (chipW + CHIP_GAP), 1, -row * (chipH + CHIP_GAP))
+	frame.Position =
+		UDim2.new(0, chipX + col * (chipW + CHIP_GAP), 1, -chipLift - row * (chipH + CHIP_GAP))
 end
 
--- Sizes and places the coins and the chips from the screen's size, as the
--- luck pill is sized: the coins flush in the top-right corner, the chips
--- along the bottom edge from the bottom-left corner to just short of
--- STRIKE.
+-- Sizes and places the coins and the chips from the screen's height, in
+-- the references' whole-screen pixels: the coins in the top-right corner,
+-- the chips along the bottom from the bottom-left corner to just short of
+-- STRIKE (a bottle about 66 tall, its time under it, 80 apart, the row's
+-- foot 36 above the screen's bottom edge).
 local function place()
 	local size = gui.AbsoluteSize
-	local width = math.min(size.X * PILL_SHARE, PILL_MAX)
-	local height = width / PILL_ASPECT
-	local k = size.Y / 941
+	-- the whole screen's height (the top bar's inset included), as the
+	-- references are whole screens
+	local k = (size.Y + gui.AbsolutePosition.Y) / 941
 	coinsPill.Size = UDim2.fromOffset(COIN_PILL.w * k, COIN_PILL.h * k)
 	coinsPill.Position = UDim2.new(1, -COIN_PILL.right * k, 0, COIN_PILL.top * k)
 	coinIcon.Position = UDim2.new(0, COIN_PILL.h * k * 0.5 + 4 * k, 0.5, 0)
-	chipW, chipH = height * 1.1, height * 1.45
-	chipX = CHIP_GAP
-	local strikeLeft = size.X / 2 - math.min(size.X * STRIKE_SHARE, STRIKE_MAX) / 2
+	chipW, chipH = 72 * k, 104 * k
+	chipX, chipLift = 24 * k, 36 * k
+	local strikeLeft = size.X / 2 - STRIKE_LEFT * k
 	chipCols =
 		math.max(1, math.floor((strikeLeft - 2 * CHIP_GAP - chipX + CHIP_GAP) / (chipW + CHIP_GAP)))
-	chipCover.Position = UDim2.new(0, chipX, 1, 0)
 	for _, chip in chips do
 		chip.frame.Size = UDim2.fromOffset(chipW, chipH)
 	end
-	local count = chipCount
-	chipCount = -1
-	fitCover(math.max(count, 0))
 end
 
 -- What a chip's tooltip says (request: "Do 1-8", the second): the potion
@@ -244,8 +213,8 @@ local function chipTip(kind: string): Tooltip.Content?
 	}
 end
 
--- A chip for a potion kind: the flask in a round glow of its colour, its
--- time under it.
+-- A chip for a potion kind: its bottle in a faint glow of its colour, its
+-- time under it in big cream lettering.
 local function chipFor(kind: string): PotionChip
 	local existing = chips[kind]
 	if existing then
@@ -262,7 +231,7 @@ local function chipFor(kind: string): PotionChip
 	local glow = UI.new("Frame", {
 		Name = "Glow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.36),
+		Position = UDim2.fromScale(0.5, 0.33),
 		Size = UDim2.fromScale(1, 1),
 		SizeConstraint = Enum.SizeConstraint.RelativeXX,
 		BackgroundColor3 = color,
@@ -272,14 +241,15 @@ local function chipFor(kind: string): PotionChip
 		UI.corner(0.5),
 		UI.new("UIGradient", {
 			Type = Enum.GradientType.Radial,
-			Transparency = Forge.softFalloff(0.55),
+			Transparency = Forge.softFalloff(0.8),
 		}),
 	}) :: Frame
 	local icon = Forge.icon(if kind == "fortune" then "star" else "potion", {
 		Name = "Icon",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.36),
-		Size = UDim2.fromScale(0.72, 0.72),
+		Position = UDim2.fromScale(0.5, 0.32),
+		-- the bottle model fills about two thirds of its box
+		Size = UDim2.fromScale(1.15, 1.15),
 		SizeConstraint = Enum.SizeConstraint.RelativeXX,
 		Color = if kind == "fortune" then color else GLASS,
 		Accent = color,
@@ -292,13 +262,15 @@ local function chipFor(kind: string): PotionChip
 	local time = Forge.label({
 		Name = "Time",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.96),
-		Size = UDim2.fromScale(1.2, 0.3),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.fromScale(1.3, 0.31),
+		FontFace = Forge.Fonts.round,
+		TextColor3 = Color3.fromHex("#FBEFD2"),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "",
 		ZIndex = 3,
 		Parent = frame,
-	}, 1.6)
+	}, 2.2)
 	Tooltip.attach(frame, function(): Tooltip.Content?
 		return chipTip(kind)
 	end)
@@ -556,7 +528,6 @@ local function onFrame(full: boolean)
 			chip.frame.Visible = false
 		end
 	end
-	fitCover(order)
 
 	-- the retry card: its time, and what its button does
 	local current = offer

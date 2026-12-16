@@ -1920,7 +1920,7 @@ Forge.RIM_BRIGHT = ColorSequence.new({
 -- the menus' it has no blur behind it.
 Forge.SHADE_COLOR = Color3.fromHex("#0B0503")
 local SHADE_NATIVE = 128 -- the fade's corner in UiShade's own px
--- the bench screen's luck, coins and potions (Hud, Wallet)
+-- the bench screen's luck (Hud)
 Forge.HUD_SHADE = { pad = 0.45, feather = 0.7, strength = 0.62 }
 
 function Forge.shade(target: GuiObject, pad: number, feather: number, strength: number): ImageLabel

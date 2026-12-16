@@ -1,10 +1,11 @@
 --!strict
--- The bench screen ("Work"), laid out like the mockup's strike screen:
--- STRIKE (bottom centre, shaking and wobbling with every strike) in the
--- mockup's dark plum glass, with AUTO beside it (the same glass while
--- off, yellow while on), and the last hit's judgement bouncing in at the top centre. The
--- slanted combo count sits top right; in the bottom-right corner, the
--- bench's luck on a soft dark box (a clover and "LUCK x2.4"). There is no
+-- The bench screen ("Work"): STRIKE (bottom centre, shaking and wobbling
+-- with every strike) in the mockup's dark plum glass, with AUTO beside it
+-- (the same glass while off, yellow while on), and the last hit's judgement
+-- bouncing in at the top centre. The slanted combo count sits top right
+-- over the work reference's flame; in the bottom-right corner, the bench's
+-- luck (a green clover and "LUCK x2.4") on the soft dark box the coins and
+-- potions have. There is no
 -- timing indicator: you read the swing off the hammer itself. There are no runs: the bench is always there, and you can
 -- strike whenever you like.
 -- There is no way out to the plaza from here any more (its button is gone;
@@ -22,6 +23,8 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Format = require(Shared.Logic.Format)
+
+local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -76,6 +79,22 @@ local AUTO_ON = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#E68E0F")),
 })
 local AUTO_WAIT = Color3.fromHex("#A0301A") -- its caption on a nail it leaves to you
+-- The work reference's corners, in its whole-screen pixels (1672 x 941,
+-- scaled by the screen's height): the luck pill this far in from the
+-- bottom-right corner, the combo's box this far in from the top-right one.
+local ROW = {
+	luckW = 230,
+	luckH = 48,
+	luckRight = 17,
+	luckFoot = 31,
+	comboW = 215,
+	comboH = 160,
+	comboRight = 42,
+	comboTop = 108,
+}
+-- the luck's cream lettering and green clover
+local LUCK_INK = Color3.fromHex("#F8EAC9")
+local CLOVER = Color3.fromHex("#4BD13A")
 -- Every strike shakes STRIKE and sets it wobbling: it jolts about for a
 -- moment while it rocks side to side, each swing smaller, and settles. The
 -- first swing goes the other way from the last strike's.
@@ -243,83 +262,108 @@ end
 local function build()
 	gui = UI.screen("Hud", 5)
 
-	-- The bench's luck: a gold clover and "LUCK x2.4" on the menus' soft
-	-- dark box (Forge.shade), as the coins and potions are, rather than a
-	-- pill. Flush in the bottom-right corner, right of AUTO and under the
-	-- retry card (Wallet's, at the middle of the right edge). The potions'
-	-- chips run along the bottom edge from the bottom-left corner (Wallet).
+	-- The bench's luck, after the work reference: a green clover and
+	-- "LUCK x2.4" in cream, on the menus' soft dark box (Forge.shade) as the
+	-- coins and potions are, rather than a pill, in the bottom-right corner
+	-- (right of AUTO, under the retry card: Wallet's, at the middle of the
+	-- right edge). Sized and placed with the screen (layout). The potions
+	-- run along the bottom from the bottom-left corner (Wallet).
 	local luck = UI.new("Frame", {
 		Name = "Luck",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.fromScale(1, 1),
-		Size = UDim2.fromScale(0.16, 0.06),
 		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = gui,
 	}) :: Frame
 	local box = Forge.HUD_SHADE
 	Forge.shade(luck, box.pad, box.feather, box.strength)
-	aspect(luck, 3.7)
-	sizeLimit(250, 68).Parent = luck
 	Forge.icon("clover", {
 		Name = "Clover",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.07, 0.5),
-		Size = UDim2.fromScale(0.68, 0.68),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.141, 0.5),
+		Size = UDim2.fromScale(0.86, 0.86),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		Color = Forge.ICON_GOLD,
+		Color = CLOVER,
 		ZIndex = 2,
 		Parent = luck,
 	})
 	local luckValue = Forge.label({
 		Name = "Value",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.29, 0.5),
-		Size = UDim2.fromScale(0.65, 0.5),
-		TextColor3 = Color3.fromHex("#FFFFFF"),
+		Position = UDim2.fromScale(0.26, 0.5),
+		Size = UDim2.fromScale(0.7, 0.74),
+		TextColor3 = LUCK_INK,
 		Text = "LUCK ×1.0",
 		ZIndex = 2,
 		Parent = luck,
 	}, 2)
 
-	-- Combo: like the mockup, slanted display text, a cream "Combo" over a
-	-- gold count, each with a dark outline and a hard shadow (no bar under
-	-- it). It has no timer: only a miss or a lost nail ends it. Top right,
+	-- Combo: like the work reference, slanted display text, a cream "Combo"
+	-- over a gold count, each with a dark outline and a hard shadow, on a
+	-- dark smudge, with the reference's flame sweeping under the count (no
+	-- bar). It has no timer: only a miss or a lost nail ends it. Top right,
 	-- clear of the coins above it (Wallet).
 	local combo = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.975, 0.125),
-		Size = UDim2.fromScale(0.18, 0.17),
 		BackgroundTransparency = 1,
-		Rotation = -5,
+		Rotation = -6,
 		Visible = false,
 		Parent = gui,
 	})
-	sizeLimit(300, 320).Parent = combo
-	UI.new("UIAspectRatioConstraint", { AspectRatio = 0.95, Parent = combo })
-	local ink, shade = Forge.FANCY_INK, Forge.FANCY_SHADE
-	Forge.fancyText({
+	local ink = Forge.FANCY_INK
+	UI.new("Frame", {
+		Name = "Smudge",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.55),
+		Size = UDim2.fromScale(1.2, 1.1),
+		BackgroundColor3 = Color3.fromHex("#16121A"),
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = combo,
+	}, {
+		UI.corner(0.5),
+		UI.new(
+			"UIGradient",
+			{ Type = Enum.GradientType.Radial, Transparency = Forge.softFalloff(0.3) }
+		),
+	})
+	UI.new("ImageLabel", {
+		Name = "Flame",
+		Position = UDim2.fromScale(-0.35, 0.44),
+		Size = UDim2.fromScale(1.44, 0.75),
+		BackgroundTransparency = 1,
+		Image = TextureIds.RefComboFlame or "",
+		ScaleType = Enum.ScaleType.Stretch,
+		ZIndex = 1,
+		Parent = combo,
+	})
+	-- the lettering is the zoomed display text (Forge.display), as it is
+	-- bigger than Roblox draws scaled text
+	Forge.display({
 		Name = "ComboWord",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromScale(1, 0.32),
-		Rotation = -5,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.45, -0.04),
+		Size = UDim2.fromScale(0.9, 0.48),
+		Rotation = -4,
+		FontFace = Forge.Fonts.display,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "Combo",
 		ZIndex = 2,
 		Parent = combo,
 	}, {
 		fill = ColorSequence.new(Color3.fromHex("#FFFFFF"), Color3.fromHex("#E6DED4")),
-		outline = ink,
-		shadow = shade,
-		outlineScale = 0.085,
+		outline = 6,
+		outlineColor = ink,
+		shadow = 4,
+		shadowTransparency = 0.1,
 	})
-	local comboCount = Forge.fancyText({
+	local comboCount = Forge.display({
 		Name = "ComboCount",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.97, 0.3),
-		Size = UDim2.fromScale(1, 0.56),
-		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.26),
+		Size = UDim2.fromScale(1.1, 0.8),
+		FontFace = Forge.Fonts.display,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "x1",
 		ZIndex = 2,
 		Parent = combo,
@@ -329,9 +373,10 @@ local function build()
 			ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FAD65E")),
 			ColorSequenceKeypoint.new(1, Color3.fromHex("#E9A82C")),
 		}),
-		outline = ink,
-		shadow = shade,
-		outlineScale = 0.085,
+		outline = 7,
+		outlineColor = ink,
+		shadow = 6,
+		shadowTransparency = 0.1,
 	})
 	-- Combo Up's chevrons (see CHEVRON_COLORS), faded as one
 	local comboUp = UI.new("CanvasGroup", {
@@ -525,7 +570,7 @@ local function build()
 	end
 	local homeButton = travelButton("Workshop", "home", "Workshop", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(STRIKE_X, BOTTOM - STRIKE_LIFT),
+		Position = UDim2.fromScale(0.5, 0.968),
 		Size = UDim2.fromScale(0.24, 0.11),
 	})
 	aspect(homeButton, 3.35)
@@ -699,15 +744,26 @@ local function styleAuto()
 end
 
 -- Lays out the bench screen: shown on the Work tab, at the bench or (just
--- the way back in) out in the plaza.
+-- the way back in) out in the plaza. The combo and the luck are sized and
+-- placed in the work reference's pixels, scaled by the screen's height.
 local function layout()
 	gui.Enabled = State.tab == "work"
 	local outside = State.outside
 	strikeHome = UDim2.fromScale(STRIKE_X, BOTTOM - STRIKE_LIFT)
 	refs.strike.Position = strikeHome
+	-- the whole screen's height, the top bar's inset (CoreUISafeInsets)
+	-- included, as the reference is a whole screen
+	local inset = gui.AbsolutePosition.Y
+	local k = math.max(gui.AbsoluteSize.Y + inset, 1) / 941
+	local combo: Frame = refs.combo
+	combo.Size = UDim2.fromOffset(ROW.comboW * k, ROW.comboH * k)
+	combo.Position = UDim2.new(1, -ROW.comboRight * k, 0, math.max(0, ROW.comboTop * k - inset))
+	local luck: Frame = refs.luck
+	luck.Size = UDim2.fromOffset(ROW.luckW * k, ROW.luckH * k)
+	luck.Position = UDim2.new(1, -ROW.luckRight * k, 1, -ROW.luckFoot * k)
 	refs.strike.Visible = not outside
 	refs.auto.Visible = not outside
-	refs.luck.Visible = not outside
+	luck.Visible = not outside
 	refs.homeButton.Visible = outside
 	if outside then
 		refs.judgement.Visible = false
@@ -744,10 +800,11 @@ local function updateComboUp(now: number)
 		local q = p - 1
 		chevron.scale.Scale = if p <= 0 then 0 else 1 + 2.70158 * q * q * q + 1.70158 * q * q
 	end
-	-- just left of the count's text, which is right-aligned
+	-- just left of the count's text
+	-- the count is centred in the box, each character about 0.28 of the
+	-- box wide (TextBounds can't be trusted under the display text's zoom)
 	local count: TextLabel = refs.comboCount
-	local width = (refs.combo :: Frame).AbsoluteSize.X
-	local textLeft = 0.97 - (if width > 0 then count.TextBounds.X / width else 0.4)
+	local textLeft = 0.5 - math.min(0.5, (utf8.len(count.Text) or 2) * 0.14)
 	local rise = 1 - (1 - t / COMBO_UP_LIFE) ^ 2
 	comboUp.Position = UDim2.fromScale(textLeft - 0.03, 0.86 - COMBO_UP_RISE * rise)
 	comboUp.GroupTransparency =
@@ -931,6 +988,7 @@ function Hud.init()
 	State.Struck:Connect(onStruck)
 	State.ServerOutcome:Connect(onServerOutcome)
 	State.TabChanged:Connect(layout)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	State.OutsideChanged:Connect(layout)
 	State.AutoChanged:Connect(styleAuto)
 	-- at the bench the HUD shows notices; elsewhere the menu does

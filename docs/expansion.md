@@ -6178,6 +6178,84 @@ collection progress (6) were dropped.
   - The wheel's settle-back, and the shake and ring on a top prize.
   - That Patrick Hand loads in Roblox as expected.
 
+### Menus and the bench HUD after the seven reference screens
+
+> "Follow these uis as closely as possible. You can use 3d models and
+> textures or make new ones to do so. Make as little deviations as
+> possible. The courtyard should also be updated to match the colors and
+> textures as much as possible, with lighting baked in"
+
+The request came with seven reference screens: Potions, Materials, the
+bench ("work", with the combo), Market, Hammer, Robux Shop and Daily Wheel.
+Lossless copies are kept in `tools/ui_art/refs/`. Every screen is laid out
+in the reference's own pixels (1672 × 941), scaled by the screen's height.
+The height counted is the whole screen, Roblox's top bar inset
+(`CoreUISafeInsets`) included, because each reference is a whole screen.
+
+- **Art cut from the references.** `tools/ui_art/refart.py` cuts sprites
+  out of the reference pictures: the pack and pass pictures, page titles,
+  swooshes, corner props, the wheel's pointer, the winged prize and its
+  ribbon, the chalkboard and the blueprint. It also paints the plates and
+  pills that have to stretch: the gold and green pills, the navy card, the
+  gold and navy button plates and the find banner's plate. They are
+  uploaded as the `Ref*` textures (`Shared.TextureIds`).
+- **Menus** (in the commit "Menus after the seven reference screens"):
+  - The sidebar is the navy cloth banner, with a gold ribbon on the open
+    tab.
+  - Cards are navy slate with a slate-blue rim.
+  - Potions, Materials, Market, Robux Shop, Hammer and Daily Wheel sit
+    where the references put them.
+  - The wheel model has a brass rim and ring with twelve gold studs, and
+    the references' slice colours with the gold top prize first. The page
+    has the reference's side panel, prize list and prize reveal.
+- **The bench HUD**, after the work reference. After the first pass the
+  user wrote:
+
+  > "Use the old strike auto material pill and make the background pill of
+  > luck a blur featherbox"
+
+  so STRIKE, AUTO and the find banner went back to how they were before
+  the references, and only the rest follows the work reference:
+  - **Find banner** (the material pill), at the top: the old rarity
+    banner, as it was (`Client.Controllers.RarityBanner`,
+    `Client.BannerStyles`, its old `RefRarityBanner` texture). The
+    reference's navy plate was dropped and its upload is no longer used.
+  - **STRIKE** and **AUTO**, at the bottom: the old dark plum glass
+    buttons with their drop shadows, AUTO's rim and its lit state, as
+    before.
+  - **Combo**, top right: slanted display lettering, a cream "Combo" over
+    a gold count, each with a dark outline and a hard shadow. The
+    reference's flame sweeps under the count. There is still no bar.
+  - **Luck**, bottom right: a green clover and "LUCK x2.4" in cream, on the
+    feathered dark box the coins and menus already use (`Forge.shade`,
+    `Forge.HUD_SHADE`) instead of a pill. *call*: Roblox can't blur part
+    of the screen behind a gui, so "blur featherbox" is this soft-edged
+    dark box, the one the menus' backdrop is drawn with, without a real
+    blur.
+  - **Potions** run along the bottom from the bottom-left corner. Each
+    working potion is a bottle standing bare on the scene with its time
+    left under it, as the reference draws them. The chips stop short of
+    STRIKE. The coins are top right on the reference's dark coin pill.
+- **Courtyard: not changed.** I started on the courtyard. I fitted the
+  baked light to the work reference's colours as seen from the bench
+  camera, and began adding ivy over the left, a crate with a teal banner on
+  the right, and bushes at the gate posts. Then the user wrote:
+
+  > "Never mind, cancel the rebaking of the courtyard, the old one is ok"
+
+  None of that work was kept. The courtyard, its baked light
+  (`tools/courtyard/lighting.json`) and its uploaded model are as they
+  were.
+- Checks: stylua, selene (0 errors, 0 warnings) and the Luau specs (4612
+  passed, 0 failed). The HUD was checked in offline renders against the
+  work reference.
+- **Not tested in Studio:**
+  - The HUD and menus on screens of other shapes: phones, tablets and
+    ultrawide monitors.
+  - The combo's zoomed display lettering, and the plates' stretched
+    middles at small sizes.
+  - The tapping-hand icon on a touch screen.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
