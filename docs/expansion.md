@@ -6440,10 +6440,12 @@ The height counted is the whole screen, Roblox's top bar inset
   the rim is level with the slab's underside. The slab's whole thickness
   (0.42 studs) shows above the rim, as the slabs showed before the tray.
   The slab, nail, hammer and camera have not moved.
-  - *call*: "the stone slab" is the stone under the tray and "the old
-    slabs" are the game's slabs as they lay before the tray, so the slab
-    peeks out by its own full height. The tray goes down with the stone it
-    rests on.
+  - The request first read as "the stone under the tray". A follow-up
+    made it clear: "I mean, put a meshy slab into it, and make it peek out
+    as much as a normal slab". The lower tray stays, because it is what a
+    Meshy slab needs: lying on the tray's floor, a slab 0.70 studs tall
+    ends where the game slab ends (2.42) and shows 0.42 above the rim. See
+    "Meshy slabs fitted to the game's tray" below.
 - **How.** In `Server.Systems.Stations` (`STACK`), the bottom stone is
   0.92 studs tall instead of 1.2. The hidden top stone is 1.08 instead of
   0.8, as tall as the tray. `Server.Systems.BenchTray` still lays the tray
@@ -6457,6 +6459,187 @@ The height counted is the whole screen, Roblox's top bar inset
   stack has no gap.
 - **Render.** The bench frame with the Future light was rendered again
   with the lower stone and tray (offline, not Roblox's renderer).
+- **Not tested in Studio.**
+
+### Meshy slabs fitted to the game's tray
+
+> "I mean, put a meshy slab into it, and make it peek out as much as a
+> normal slab"
+
+> "You can rescale the meshy models to fit"
+
+> "Rescale their height so they all peak out that way too"
+
+> "When rescaling height, just crop the bottom"
+
+- **What.** `tools/slabs/tray_fit.py` makes every Meshy slab fit the game's
+  tray. It cuts the slab 0.70 studs under its top face and throws the rest
+  away. It then squeezes the footprint to the game slab's 7.92 x 3.28 studs
+  and centres it. (It first rounds the slab's edges; see "Names painted off
+  the slabs, and smooth edges" below.) Lying on the tray's floor (1.72
+  studs up), the slab's top face is where the game slab's top is (2.42).
+  It shows 0.42 above the rim, as the game slab does. 0.70 is the rim's
+  0.28 over the floor plus the game slab's 0.42.
+- **Height is cropped, not squashed.** Each slab keeps its own height
+  scale, so its sides and edge weathering are not flattened. Triangles
+  crossing the cut are split, and their texture coordinates and normals
+  are carried onto the new corners. The cut is left open: it lies on the
+  tray's floor, where no camera sees it.
+- **Footprint.** Meshy's slabs are about as wide as the game slab but
+  about twice as deep. Depth is scaled by a median 0.47 (0.42–0.66 for
+  nine slabs in ten), and width by 0.92–1.78 (median 1.00). That leaves
+  0.15 studs of room on each side inside the tray (8.22 x 3.58 inside).
+- **The top face.** It is the area-weighted median height of the
+  upward-facing faces within a stud of the highest point.
+  - *call*: a crystal, feather or spike standing on a slab does not count
+    as its top. The slab's body peeks out 0.42 like the game slab, and the
+    decoration stands above it.
+  - Across the 692 slabs, the highest point stands a median 0.07 studs
+    over the top face. 90% stand less than 0.29 over it. The tallest is
+    griffinquill's feathers, at 0.92; about 25 slabs carry decorations
+    over 0.45.
+  - Most tops bulge or tilt a little: slate's top runs from 0.07 under its
+    median to 0.15 over it. Meshy rounded most slabs' front edges, so the
+    front face looks a little taller than the game slab's square edge. The
+    silhouette ends on the same line.
+- **Six thin slabs.** Meshy made worldturtleshell, timelineknot,
+  worldsedge and infinitebanyan (batch 43) only 0.35 studs deep, and
+  celestialcrystal and solsticestone (batch 16) 0.63. They are stretched
+  5–9x in depth to fit and look smeared. They would need a new Meshy run,
+  which has not been done (Meshy runs only when asked).
+- **Renders.** The bench frame with the Future light, with ten fitted
+  slabs in the game's tray: slate, oak, emberstone, griffinquill,
+  wyvernscale, marble, castiron, crystalbark, diamond and obsidian. They
+  are offline renders, not Roblox's renderer. More followed; see "More
+  Meshy slabs on the bench" below.
+  - The renderer first set each slab's highest point at the game slab's
+    top. That sank slabs with raised decoration (emberstone by 0.40) and
+    was fixed: the cut lies on the tray's floor.
+- **Not in the game.** The fitted slabs are local files, in the
+  gitignored `tools/slabs/meshy_trays` work (`tray_fit.py --list` writes
+  all 692). They are not uploaded, and the game still uses its own slab.
+- **Not tested in Studio.**
+
+### All 700 Meshy slabs on sheets
+
+> "Show all 700 slabs"
+
+- `tools/slabs/tray_sheets.py` draws every slab from the front and above
+  (`tray_look.py`), in the order of `tray_prompts.json`. The output is
+  seven sheets of 100 and one overview of all 700. Each tile carries the
+  slab's number and material.
+  - 692 materials have a slab. Eight have none, and their tiles say "no
+    slab": orichalcum, sphinxstone and dreamstone (batch 14), nectarwood,
+    prophetstone, angelhair and skyriver (batch 35), and memorycoral
+    (batch 41).
+  - 84 slabs whose colour is far from their material's game colour carry
+    an "off colour" tag.
+  - Each slab is drawn from `slabs_plain` (names painted out) where there
+    is one, else `slabs_clean`, else `slabs`.
+  - With `FIT_DIR`, it draws the fitted copies instead.
+- **The tray's orange.** Before the sheets, `tray_bleed.py` ran again on
+  batches 1–25, which had been cleaned only in part. Every batch is now
+  cleaned.
+- **Lettering.** Seven trays came back with each material's name painted
+  on its slabs' tops, some of it garbled, mirrored or turned sideways:
+  batches 16, 19, 28, 34, 38, 40 and 42 (110 slabs). No other tray has
+  lettering. The names have since been painted out, and the sheets show
+  the plain slabs; see "Names painted off the slabs, and smooth edges".
+- **Seen on the sheets** (not fixed; each would need a new Meshy run):
+  - The six thin slabs above show as strips.
+  - A few slabs are not slab-shaped: manticorespine is a tangle of
+    spines, and imperialjade is a leaf.
+
+### Names painted off the slabs, and smooth edges
+
+> "Paint over and remove the names on top of them. Also, give all of them
+> smooth edges"
+
+- **Names.** `tools/slabs/tray_names.py` repaints the slabs of the seven
+  lettered trays (batches 16, 19, 28, 34, 38, 40 and 42). For each slab:
+  - Its top is drawn into texture space from its upward-facing triangles.
+  - The name is found as rows of letter shapes: stable light or dark
+    regions (MSER) of letter size, three or more side by side on one line.
+    A second word stacked under the first, and names turned a quarter turn
+    in the texture (batches 38 and 40), are found the same way.
+  - *call*: letter rows, not thin strokes. The first try looked for thin
+    light and dark strokes. On wood it took the grain as well (goldenwood:
+    171,000 pixels) and smeared it. Grain, scales and spots are not
+    letters in a row, so the row search leaves them alone.
+  - One box covers all the name's lines, with a line's height of margin at
+    each end for a first or last letter the search missed. The box is kept
+    2% of the texture's height off the rim, so the edge weathering stays
+    ("Remember to keep the edge weathering for the slab retexturing").
+  - The box is painted in the colour, normal and metal-roughness maps
+    alike. The quietest clean patch of the same top is shifted over it and
+    blended in (Poisson). That patch has the fewest strokes, is close by,
+    lies at least 7% inside the rim and stays off the name.
+  - *call*: where no clean patch is big enough, the box is inpainted
+    instead. That fill is smooth, with no grain.
+  - A second look at the painted top catches letters left near the box (a
+    short stacked word like "Ore", or a stray end letter) and paints them
+    the same way.
+- **Result.** 110 slabs had a name, and on the before/after review sheets
+  every name is gone.
+  - 33 slabs needed one patch, 62 needed two, and 15 needed three to five.
+  - A patch covers a median 7% of the 1024 x 1024 texture.
+  - celestialcrystal and solsticestone (two of the thin slabs) had no name.
+- **Fills that show.** These were accepted:
+  - wyrmpearl, foreverwood, undyingflame and cometore show a smooth patch,
+    a wedge, a dark smear or a bar where the name was.
+  - missingtexture loses part of its checks.
+  - memorywood's grain breaks under the patch.
+- **A fix on the way.** OpenCV's `seamlessClone` writes into the mask it is
+  given. The first runs handed it the box itself, so the normal and
+  metal-roughness maps were painted through a shrunken box, and the counts
+  came out tiny. It now gets a copy.
+- **Output.** `slabs_plain/<material>.glb` for all 16 slabs of each
+  lettered tray, beside `slabs_clean`. `tray_sheets.py` and the list it
+  writes for `tray_fit.py` take `slabs_plain` first, so the sheets and the
+  fitted slabs are the plain ones.
+- **Smooth edges.** `tray_fit.py` now rounds every slab's edges before it
+  fits the slab.
+  - Every triangle is split in four. Then 12 rounds of Taubin smoothing
+    (shrink by 0.5, swell by 0.53) round off Meshy's jagged, chipped
+    edges and corners, while the slab keeps its size and its faces stay
+    flat.
+  - Texture coordinates move with the vertices, so the paint and the edge
+    wear stay on.
+  - Normals come from the smoothed shape and are shared across texture
+    seams, so no seam shows. Open edges, where a mesh has a hole, stay
+    put.
+  - *call*: one split and 12 rounds. From the bench camera the edges read
+    round, and the faces keep their shape.
+  - Triangles: a median 540 per slab from Meshy, and 1,380 after the split
+    and the cut. The most is dragonscale's 15,176, under the 20,000 Roblox
+    takes per mesh.
+- All 692 slabs were fitted again, smoothed, from the plain slabs.
+- **Not in the game**, as before: the slabs are local files and are not
+  uploaded.
+- **Not tested in Studio.**
+
+### More Meshy slabs on the bench
+
+> "Show more meshy slabs ingame"
+
+- **Renders.** The bench frame with the Future light, each with a smoothed,
+  fitted slab in the game's tray. They are offline renders, not Roblox's
+  renderer.
+  - First 18: slate, oak, marble, castiron, emberstone, wyvernscale,
+    diamond, obsidian, gold, jade, ruby, amethyst, mithril, runesteel,
+    supernova, impactglass, grailgold and seraphmarble.
+  - Then eight whose names were painted off: starlite, goldenwood,
+    cometore, magussapphire, candlestone, cloudmarble, neverruststeel and
+    monolithofages.
+- **Seen.**
+  - grailgold's sides are white under its gold top, as Meshy painted them.
+  - mithril has a dark seam across its front.
+  - wyvernscale's scales stand above the top line, like decoration.
+  - goldenwood and candlestone are close to the tray's orange and read
+    less clearly against it than the blue, white and dark slabs.
+- **Not in the game.** The game still uses its own slab. Using these means
+  uploading 692 meshes, each with three 1024 x 1024 maps, which has not
+  been asked for.
 - **Not tested in Studio.**
 
 ## Not done / limits
