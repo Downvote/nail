@@ -5,9 +5,10 @@ The block the nail goes into (Shared.SlabAsset, 7.92 x 0.42 x 3.28 studs)
 lies in a wooden tray in place of the bench's top stone (Server.Systems.
 Stations): batch 2's tray, its rim at RIM of the slabs' scale, fitted round
 the block with ROOM to spare each side, its floor FLOOR thick (the top
-stone's thickness, so the block's underside stays where it was) and its rim
-WALL above the floor (a little under the block's height, so the block's top
-stands clear). Its colour is the courtyard's timber (tray_base.wood_tone).
+stone's thickness when it was made) and its rim WALL above the floor. The
+bench now lays it WALL lower than that, so its rim is level with the
+block's underside and the block's whole thickness stands above it. Its
+colour is the courtyard's timber (tray_base.wood_tone).
 
     python3 tools/slabs/tray_game.py build
         tools/slabs/out/tray.fbx (one MeshPart, BenchTray: the floor's
@@ -53,7 +54,7 @@ BATCH = "batch2"
 BLOCK = (7.92, 0.42, 3.28)  # Shared.SlabAsset.size
 ROOM = 0.15
 RIM = 0.35
-FLOOR = 0.8  # the bench's top stone (Server.Systems.Stations STACK)
+FLOOR = 0.8  # the bench's top stone when the tray was made
 WALL = 0.28
 SIZE = 1024  # Roblox draws no texture bigger
 CREASE = 40.0  # degrees: faces further apart than this keep their own normals
@@ -162,9 +163,10 @@ def write(ledger: dict) -> None:
         "-- uploaded as a Model with one MeshPart named `part.name`; its maps are",
         "-- ReplicatedStorage.TrayLook (a SurfaceAppearance). In studs as",
         "-- exported: the floor's underside on y = 0, centred in x and z, the long",
-        "-- side along x. `floor`: the floor's top (where the block lies); `rim`:",
-        "-- the rim's top; `inner`: the room inside the rim; `brightEnd`: its",
-        "-- colour map's bright end, for Client.Controllers.BenchTone.",
+        "-- side along x. `floor`: the floor's top; `rim`: the rim's top (where",
+        "-- the block's underside lies); `inner`: the room inside the rim;",
+        "-- `brightEnd`: its colour map's bright end, for Client.Controllers.",
+        "-- BenchTone.",
         "-- Server.Systems.BenchTray lays one on every bench.",
         "",
         "export type Part = {",

@@ -31,12 +31,16 @@ type HammerData = Types.HammerData
 -- a thicker one on the flagstones. The plank is short enough that the
 -- hammer and nail are big beside it, and long enough that the hammer's
 -- whole sway stays over it. Width, height, depth and x offset of each,
--- from the ground up. The top one is drawn as a wooden tray the plank lies
--- in (Server.Systems.BenchTray: its floor as thick as this stone, its rim
--- 9.6 x 4.9 studs round), so the bottom one is wide enough to carry it.
+-- from the ground up. The top one is drawn as a wooden tray (Server.Systems.
+-- BenchTray: 9.6 x 1.08 x 4.9 studs, laid at this stone's underside), so
+-- the bottom one is wide enough to carry it. The top stone is as tall as
+-- the tray, so the tray's rim comes level with the plank's underside and
+-- the plank's whole thickness stands above it (request: "Move the stone
+-- slab down a bit, such that it peeks out as much as the height of the old
+-- slabs"); the plank itself stays where it was.
 local STACK: { { number } } = {
-	{ 10.2, 1.2, 5.4, 0.1 },
-	{ 8.6, 0.8, 3.6, 0 },
+	{ 10.2, 0.92, 5.4, 0.1 },
+	{ 8.6, 1.08, 3.6, 0 },
 }
 -- The stone's grey: under the courtyard's even light (a stop brighter, its
 -- bake in its colours) dark enough to sit at the flagstones' brightness;

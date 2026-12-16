@@ -5,9 +5,10 @@
 -- uploaded as a Model with one MeshPart named `part.name`; its maps are
 -- ReplicatedStorage.TrayLook (a SurfaceAppearance). In studs as
 -- exported: the floor's underside on y = 0, centred in x and z, the long
--- side along x. `floor`: the floor's top (where the block lies); `rim`:
--- the rim's top; `inner`: the room inside the rim; `brightEnd`: its
--- colour map's bright end, for Client.Controllers.BenchTone.
+-- side along x. `floor`: the floor's top; `rim`: the rim's top (where
+-- the block's underside lies); `inner`: the room inside the rim;
+-- `brightEnd`: its colour map's bright end, for Client.Controllers.
+-- BenchTone.
 -- Server.Systems.BenchTray lays one on every bench.
 
 export type Part = {

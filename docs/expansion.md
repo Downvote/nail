@@ -6359,7 +6359,8 @@ The height counted is the whole screen, Roblox's top bar inset
     107869077844574, `Shared.TrayAsset`, `ReplicatedStorage.TrayLook`).
 - **In game.** `Server.Systems.BenchTray` loads the tray and lays it on
   every bench in place of the top stone (tagged `BenchTop` by
-  `Server.Systems.Stations`). The block lies on the tray's floor.
+  `Server.Systems.Stations`). The block lies in the tray (how high: see
+  the next section but one).
   - *call*: the tray is only drawn. The stone under it stays as the
     collider and is hidden, so the block's halves land where they did
     before and can pass through the low rim as they fly off.
@@ -6428,6 +6429,35 @@ The height counted is the whole screen, Roblox's top bar inset
   - The cost of nine shadowed lights and a shadow-casting courtyard on
     phones. If it is too much, set `COURTYARD_LIGHT` to `"baked"`.
   - The forge's flicker.
+
+### The slab stands clear of the tray
+
+> "Move the stone slab down a bit, such that it peeks out as much as the
+> height of the old slabs"
+
+- **What changed.** The slab stood only 0.14 studs above the tray's rim.
+  The stone under the tray and the tray on it are now 0.28 studs lower, so
+  the rim is level with the slab's underside. The slab's whole thickness
+  (0.42 studs) shows above the rim, as the slabs showed before the tray.
+  The slab, nail, hammer and camera have not moved.
+  - *call*: "the stone slab" is the stone under the tray and "the old
+    slabs" are the game's slabs as they lay before the tray, so the slab
+    peeks out by its own full height. The tray goes down with the stone it
+    rests on.
+- **How.** In `Server.Systems.Stations` (`STACK`), the bottom stone is
+  0.92 studs tall instead of 1.2. The hidden top stone is 1.08 instead of
+  0.8, as tall as the tray. `Server.Systems.BenchTray` still lays the tray
+  at that stone's underside, so its code is unchanged, and the tray model
+  is not re-uploaded.
+- **The gap.** The tray's floor is now 0.28 studs under the slab, which
+  rests on the hidden stone as before. The room round the slab is 0.15
+  studs, so from the bench camera the gap shows only as a thin dark line
+  at the slab's foot.
+- If the tray can't load, the top stone shows at its new height, so the
+  stack has no gap.
+- **Render.** The bench frame with the Future light was rendered again
+  with the lower stone and tray (offline, not Roblox's renderer).
+- **Not tested in Studio.**
 
 ## Not done / limits
 

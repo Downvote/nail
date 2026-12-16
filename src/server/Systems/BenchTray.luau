@@ -1,7 +1,8 @@
 --!strict
 -- Lays the wooden tray (Shared.TrayAsset, tools/slabs/tray_game.py) on
--- every bench, in place of its top stone: the block lies on the tray's
--- floor, which is the top stone's height, inside its low rim.
+-- every bench, in place of its top stone: the block lies inside its low
+-- rim, the rim level with the block's underside (the stone is as tall as
+-- the tray, Server.Systems.Stations STACK).
 --
 -- The tray is uploaded as a Model with one MeshPart. Whatever turn and
 -- scale the importer gave it is worked out and undone (Server.Util.
