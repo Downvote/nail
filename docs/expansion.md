@@ -5351,13 +5351,11 @@ without the line below it too".
   here, so the palette is unchanged. Taken from it:
   - thinner, fainter rims, rules and outlines (panels, pills, cards,
     sliders, banners), and softer card shadows;
-  - HUD: a line of advice over STRIKE ("Strike when the hammer lines up
-    with the nail", "Nail bent  •  Aim for the center", "Above Auto limit
-    •  Strike manually"), a white flash on a manual Perfect, a smaller
+  - HUD: a white flash on a manual Perfect, a smaller
     and quicker wobble, a smaller judgement that fades out (lower down in
     boss fights, "Wrong nail" there), a smaller, less tilted combo count,
-    "AUTO ON" while it is on, "Paused" when a nail is above its reach, a
-    thinner AUTO rim, and "Next nail coming up" on a snap;
+    "AUTO ON" while it is on, a thinner AUTO rim, and "Next nail coming
+    up" on a snap;
   - Menu: taller tabs with bigger icons; on wide screens a tab shows its
     word while a menu is open; clicking the open tab goes back to Work;
     Backspace or the gamepad's B closes the picker or the menu;
@@ -5376,6 +5374,15 @@ without the line below it too".
   darkness. Nail_Refined's yellow STRIKE, with the nail's depth as a line
   along its foot, was merged at first and then taken back out on request:
   STRIKE is the dark plum glass button it was before, with no line.
+  Its line of advice above STRIKE ("Strike when the hammer lines up with
+  the nail", "Above Auto limit  •  Strike manually") and its warning there
+  when a nail is about to snap ("Nail bent  •  Aim for the center") were
+  also taken back out on request: "Remove the advice line above strike
+  too, and the warning when nail is close to snapping".
+- *call* With that line gone, AUTO's caption says "Your strike!" again on
+  a nail above its reach, as before, instead of Nail_Refined's "Paused",
+  which leaned on the line to explain itself. The hit judgement still
+  counts off-centre hits ("Off 1/3"), as it did before the merge.
 - *call* Where the two versions touched the same code:
   - pages keep the dealt-in animation; Nail_Refined's 2% page slide is
     dropped;
@@ -5781,8 +5788,8 @@ without the line below it too".
   touch devices (no hover there by design), and gamepad selection.
 - The Nail_Refined merge, the luck move and the old STRIKE are untested
   in Studio. They were checked with the specs, selene, and the offline
-  harness's renders of the HUD and every menu. Not yet seen: the guide
-  line and Perfect flash in play, the Sort and "View in slot" buttons
+  harness's renders of the HUD and every menu. Not yet seen: the Perfect
+  flash in play, the Sort and "View in slot" buttons
   driven by hand, Backspace/B closing, and the wide-screen tab labels.
 - The new Potions, Market and Wheel icons were checked as drawn into the
   atlas (tinted the way the sidebar tints them), not in Studio. The

@@ -1,8 +1,8 @@
 --!strict
 -- The bench screen ("Work"), laid out like the mockup's strike screen:
 -- STRIKE (bottom centre, shaking and wobbling with every strike) in the
--- mockup's dark plum glass with a line of advice over it, and AUTO beside
--- it (the same glass while off, yellow while on), and the last hit's judgement bouncing in at the top centre. The
+-- mockup's dark plum glass, with AUTO beside it (the same glass while
+-- off, yellow while on), and the last hit's judgement bouncing in at the top centre. The
 -- slanted combo count sits top right; in the bottom-right corner, the
 -- bench's luck on a soft dark box (a clover and "LUCK x2.4"). There is no
 -- timing indicator: you read the swing off the hammer itself. There are no runs: the bench is always there, and you can
@@ -369,16 +369,6 @@ local function build()
 	sizeLimit(450, 132).Parent = strike
 	dropShadow(strike, "StrikeShadow")
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
-	local prompt = Forge.label({
-		Name = "Guide",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.825),
-		Size = UDim2.fromScale(0.45, 0.046),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Visible = false,
-		ZIndex = 4,
-		Parent = gui,
-	}, 2)
 	local flash = UI.new("Frame", {
 		Name = "Impact",
 		Size = UDim2.fromScale(1, 1),
@@ -623,9 +613,7 @@ local function build()
 		comboCount = comboCount,
 		comboUp = comboUp,
 		strike = strike,
-		prompt = prompt,
 		flash = flash,
-		completeUntil = 0,
 		auto = auto,
 		autoWord = autoWord,
 		autoCaption = autoCaption,
@@ -833,7 +821,6 @@ local function onFrame(dt: number)
 	end
 	local run, stats = State.run, State.runStats
 	if State.outside or not run or not stats then
-		refs.prompt.Visible = false
 		refs.combo.Visible = false
 		return
 	end
@@ -859,24 +846,11 @@ local function onFrame(dt: number)
 
 	-- AUTO's caption: how rare a nail it takes, or that this one is yours
 	local waiting = State.auto and not Run.canAuto(run, stats)
-	local finishing = os.clock() < refs.completeUntil
-	local danger = not stats.noSnap
-		and (run.nailOffs >= Config.OFF_SNAP - 1 or math.abs(run.bend) >= 0.75)
-	local guide = ""
-	if not run.boss and not finishing then
-		if danger then
-			guide = "Nail bent  •  Aim for the center"
-		elseif waiting then
-			guide = "Above Auto limit  •  Strike manually"
-		elseif not State.hasStruck and not State.auto then
-			guide = "Strike when the hammer lines up with the nail"
-		end
-	end
-	refs.prompt.Visible = guide ~= ""
-	setText(refs.prompt, guide)
-	refs.prompt.TextColor3 = if danger then Color3.fromHex("#FFAA85") else C.cream
 	local caption: TextLabel = refs.autoCaption
-	setText(caption, if waiting then "Paused" else `up to {Format.chance(Run.autoReach(stats))}`)
+	setText(
+		caption,
+		if waiting then "Your strike!" else `up to {Format.chance(Run.autoReach(stats))}`
+	)
 	caption.TextColor3 = if waiting
 		then AUTO_WAIT
 		elseif State.auto then Color3.fromHex("#5A3410")
@@ -927,9 +901,6 @@ local function onStruck(outcome: StrikeOutcome)
 	end
 	if not outcome.bossWon then
 		showJudgement(outcome)
-	end
-	if outcome.nailCompleted then
-		refs.completeUntil = os.clock() + 0.21
 	end
 	if not outcome.auto and outcome.quality == "Perfect" then
 		refs.flash.BackgroundTransparency = 0.6
