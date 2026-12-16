@@ -548,5 +548,55 @@
     "pattern": "Organic",
     "description": "The menus' flat icons, 1024x1024: cut out of the UI reference screens by tools/icons/crop_refs.py (assets/icons) and packed with the vector icons' masks by tools/icons/icons.cjs; src/client/IconAtlas.luau maps each icon's cell.",
     "source": "UI references (menus): tools/icons"
+  },
+  {
+    "name": "UiWood",
+    "file": "UiWood.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Warm brown wood plate, 512x512, soft horizontal grain: the sidebar tabs' face (mockup M1). Cropped per button by Client.Skin at about one image pixel per reference pixel, shaded by a gradient over it.",
+    "source": "Mockups (M1, M3a)"
+  },
+  {
+    "name": "UiWoodDark",
+    "file": "UiWoodDark.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Darker brown wood plate, 512x512, soft horizontal grain: the face of the menus' ordinary buttons and chip backs (mockup M1), cropped per button by Client.Skin.",
+    "source": "Mockups (M1, M3a)"
+  },
+  {
+    "name": "UiBrass",
+    "file": "UiBrass.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Warm brass plate, 512x512, soft diagonal brushing: the chosen tab's highlight, main actions and, glazed green, the Robux buttons (mockup M1), cropped per button by Client.Skin.",
+    "source": "Mockups (M1, M3a)"
+  },
+  {
+    "name": "UiShelf",
+    "file": "UiShelf.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "Three wooden wall shelves, each 666x315 stacked in a 666x945 sheet (tools/ui_art/shelfart.py): a plank seen a little from above with a thick front edge, two iron brackets with bolts and a soft shadow on the wall. 3 px per mockup px; the bottle's foot sits on row 59 of a cell, centred.",
+    "source": "Mockups (M1, M3a)"
+  },
+  {
+    "name": "UiTag",
+    "file": "UiTag.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "A parchment price tag on a string, 360x222 (tools/ui_art/shelfart.py): clipped corners, a punched hole, a soft drop shadow, no lettering (the game writes 'N left' over it). It hangs from pixel (180, 12).",
+    "source": "Mockups (M1, M3a)"
   }
 ]

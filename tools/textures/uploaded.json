@@ -195,6 +195,10 @@
     "assetId": "129920494971856",
     "sha256": "0edacc306a7b56d8e1b72dd2072a4a3ae0f5efa0dbe75045e0dd47fcc33f95e6"
   },
+  "UiBrass": {
+    "assetId": "85053461831958",
+    "sha256": "40eac9546f27ffca2a89675a0a9d83530cab2f0b3f980ff2dc36c3af6b05cb5a"
+  },
   "UiPanelStone": {
     "assetId": "126713482024697",
     "sha256": "8dcefc457c2ba145f36e11969960a4e4657492a43e012a972cad458d037bfae3"
@@ -206,6 +210,22 @@
   "UiShade": {
     "assetId": "137553542318010",
     "sha256": "2e6394c924843bef81336cdb746f323c60a9964e0769173e04c4f09215630c51"
+  },
+  "UiShelf": {
+    "assetId": "105729381829161",
+    "sha256": "9d3fa16f887fb409c51ad7c1d6d44199670bd43d5d87c35849a8ca4b9a46f335"
+  },
+  "UiTag": {
+    "assetId": "128870042818506",
+    "sha256": "8acb30e4767e170ab4370f399552b22e828db34d4233048dc5b7729fa0388bd1"
+  },
+  "UiWood": {
+    "assetId": "117465159524954",
+    "sha256": "259e64349944b013308e30a88d0c569623b2db88e767d35a2ea27b00a82b6843"
+  },
+  "UiWoodDark": {
+    "assetId": "94757247732766",
+    "sha256": "ef402420b7686b4e2141253dbfa11b9f752fbc2c1d74064bb685ac55eb4c15ee"
   },
   "WoodCrate": {
     "assetId": "132055552847993",

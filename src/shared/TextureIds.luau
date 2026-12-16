@@ -57,6 +57,11 @@ local TextureIds: { [string]: string } = {
 	UiPanelWood = "rbxassetid://98422743706236",
 	Backdrop = "rbxassetid://140268271320108",
 	IconAtlas = "rbxassetid://121520555522948",
+	UiWood = "rbxassetid://117465159524954",
+	UiWoodDark = "rbxassetid://94757247732766",
+	UiBrass = "rbxassetid://85053461831958",
+	UiShelf = "rbxassetid://105729381829161",
+	UiTag = "rbxassetid://128870042818506",
 }
 
 return TextureIds

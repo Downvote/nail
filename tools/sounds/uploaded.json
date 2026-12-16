@@ -1,0 +1,30 @@
+{
+  "anvil_ping": {
+    "assetId": "91836786750387",
+    "sha256": "e39a152957ddd673950821d4404620b7f75722317d039f74cc3715185b4e2807"
+  },
+  "coin_jingle": {
+    "assetId": "138400293379114",
+    "sha256": "27dec8003a8deb24281c0a3c77d065bbef43dc68eaccbeb6944e26fc28137853"
+  },
+  "materials_stone_tap": {
+    "assetId": "82167333838123",
+    "sha256": "d3d637e5d012cc0327ee14058baf110ae60f0d2612e8ea9cebd4866b8f6d55b0"
+  },
+  "potion_clink": {
+    "assetId": "112378370444050",
+    "sha256": "fe1052d843920d29e7c7b12a620be95a3e4bf7c7805f4a9b632f1d4a391ccef8"
+  },
+  "tab_knock": {
+    "assetId": "118392628458878",
+    "sha256": "26d17a495c1976180a5fde4c906b216643cf8848cf66cc1a0965aac5c877d394"
+  },
+  "wheel_tick": {
+    "assetId": "71397945320028",
+    "sha256": "2aa775754467e76562719fa8fdc7a0d140554edf0981791d8fe1cc85b8b93d9c"
+  },
+  "wheel_win_chime": {
+    "assetId": "74188687738064",
+    "sha256": "a085bf290ad12107b5a98a5cbd7f0289b93c2b4b5a67e0b21d537fb5b5da15f5"
+  }
+}

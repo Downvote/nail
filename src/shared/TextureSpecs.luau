@@ -77,6 +77,12 @@ TextureSpecs.UI = {
 	"UiPanelWood",
 	"UiShade",
 	"IconAtlas",
+	-- the mockups' surfaces (Client.Skin) and the Market's shelves and tags
+	"UiWood",
+	"UiWoodDark",
+	"UiBrass",
+	"UiShelf",
+	"UiTag",
 } :: { string }
 
 -- Wide paintings shown whole on a SurfaceGui (the view over the courtyard wall).
