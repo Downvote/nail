@@ -5733,6 +5733,67 @@ load meshes.
   Market and Wheel pages with the new numbers, and the Starter Pack icon
   with its Haste bottle.
 
+### Auto Reach: x2 AUTO reach at every tier, the tier sets the time
+
+> "Add a potion that doubles auto threshold by 2, with variants across
+> tiers including common, tiers affecting duration instead"
+
+- **What it does:** AUTO hammers nails up to a cap, the rarest material
+  among the commonest 90% of what the hammer finds (`Run.autoCap`). An
+  Auto Reach potion doubles how rare that can be. Overdrive already did the
+  same from Epic up (x1.5 to x2.5); the two multiply, so x2 with a Mythic
+  Overdrive is x5 (`Stats.withPower`, `Boosts.reach`).
+- **Every tier, Common to Mythic, is x2; only the time differs:** 2, 3,
+  5, 8, 12 and 20 minutes. *call*: each tier lasts about half again as
+  long as the one before, starting near the nerfed potions' times (Luck
+  1.5 to 5 min), so a rarer one is worth more without being an hour of
+  free AUTO. Prices are the tiers' (450 to 450,000 coins).
+- **Drinking (*call*):** as the tiers differ only in time, one drunk while
+  another works adds its time, whatever its tier, and the timer keeps the
+  rarer tier (`Potions.drink`). This goes for every potion whose tiers are
+  equally strong, so Steady Hand and Sledge now add their time too instead
+  of refusing a lesser tier while a greater one works. The 60-minute cap
+  still holds.
+- **The market and packs:** it is drawn as often as the other kinds of its
+  tier. With one more kind in every tier Luck fell to 2.1% of the market's
+  offers, so Luck's weights are 1/11.5 in the market (4.7% of offers; it
+  was 23.7% before the nerf, so a fifth still) and 1/6.5 in packs (1/4.8,
+  1/5.1 and 1/5.6 of its old share in Basic, Greater and Mythic packs).
+  Power and Auto Reach are now the regular Commons, so fewer slots move up
+  a tier. A restock offers 1.8 Common, 2.0 Uncommon, 1.2 Rare, 0.63 Epic,
+  0.27 Legendary and 0.09 Mythic (before: 1.1 / 1.9 / 1.9 / 0.72 / 0.26 /
+  0.09). *call*: it isn't on the Daily Wheel or in the starter packs.
+- **Its bottle:** a wide conical flask of blue liquid (#5AA8FF), two brass
+  rings up its neck, a cork with a brass cog standing on it, and a
+  parchment tag with two chevrons pointing up (`tools/shop/potions.py`,
+  `potion_atlas.py`). *call*: it takes the retired Control bottle's place
+  in the atlas and the model. The model had to be uploaded again for the
+  new bottle anyway, so the unused Control bottle is gone from it (the
+  spec no longer allows retired bottles). New ids: model 122156976830258,
+  atlas 108412464623589 (approved).
+- Its lines are Overdrive's: "x2 AUTO reach · 2 min" and "AUTO hammers
+  materials x2 as rare, for 20 min."
+- **Simulated** (the same runs as the nerf's: 40 players, median rarest
+  find; the player buys whatever it can afford at every restock):
+
+  | | 12 h nonstop | 2 h a day, day 7 | nails hit by hand |
+  |---|---|---|---|
+  | before Auto Reach | 1 in 195K | 1 in 185K | 9.1% |
+  | with Auto Reach | 1 in 167K | 1 in 180K | 7.2% |
+
+  AUTO takes about a fifth of the nails the player hit by hand, and
+  progression is about the same. It is a little slower nonstop, most
+  likely because coins go on Auto Reach where they went on Power (Power
+  is now drawn half as often among the Commons), and the spread between
+  players is wide. It saves effort; it doesn't speed anyone up.
+- Specs: Auto Reach at every tier, x2, longer the rarer; its lines and
+  colour; time adding across tiers and the cap; x2 AUTO reach on the
+  bench and x5 with Overdrive; a nail just past the cap auto-hammered;
+  Luck's new weights and market share; a bottle for every kind and none
+  for Control.
+- Not tested in Studio: the new bottle on the Market and Potions pages
+  and in the buff chip, and drinking a second Auto Reach in the game.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

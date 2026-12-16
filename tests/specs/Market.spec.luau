@@ -60,10 +60,9 @@ return function(T)
 			end
 		end)
 
-		-- With Control gone and Luck seldom, Power is the only regular
-		-- Common, so a restock has about one Common and the slot that was a
-		-- second goes up a tier (Config.MARKET.tries); the rarest tiers stay
-		-- as rare as they were.
+		-- With Luck seldom, Power and Auto Reach are the only regular
+		-- Commons, so a slot they can't fill goes up a tier
+		-- (Config.MARKET.tries); the rarest tiers stay as rare as they were.
 		it("stocks the rarer tiers less often, Epic and up no more than before", function()
 			local count = {}
 			local luck, all = 0, 0

@@ -8,8 +8,8 @@
 -- tiers far more often) and whose kind is drawn among that tier's by their
 -- weights (Potions.pick: Luck a fifth as often as it was). A potion already
 -- on offer is drawn again in its tier, and after Config.MARKET.tries such
--- draws the slot moves up a tier: with only Power as a regular Common (no
--- Control, Luck seldom) a slot the Commons can't fill goes to the next
+-- draws the slot moves up a tier: with few regular Commons (Power and
+-- Auto Reach; Luck seldom) a slot the Commons can't fill goes to the next
 -- tiers up, not to the rarest as often as to any.
 -- Each offer has a stock by its tier (Config.POTION_TIERS): how many of
 -- it one player may buy before the next rotation (twice that with the Big

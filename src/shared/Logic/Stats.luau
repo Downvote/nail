@@ -73,6 +73,8 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 	local total = clean(power) * math.max(1, b.power) * elixir
 	local base = clean(power)
 	local window = if stats.control then math.max(1, stats.control) else Stats.window(base)
+	-- Overdrive and Auto Reach multiply
+	local reach = b.overdrive * (b.reach or 1)
 	return {
 		strike = Stats.multiplier(total),
 		window = window,
@@ -85,7 +87,7 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 		comboGain = math.max(0, stats.comboGain),
 		doubleFind = math.clamp(b.twin, 0, 1),
 		swayMult = if b.haste > 1 then b.haste else nil,
-		autoCapMult = if b.overdrive > 1 then b.overdrive else nil,
+		autoCapMult = if reach > 1 then reach else nil,
 		autoOneShot = if b.sledge > 0 then true else nil,
 		noSnap = if b.steady > 0 then true else nil,
 	}

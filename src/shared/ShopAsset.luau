@@ -29,8 +29,8 @@ export type Potion = { kind: string, at: Vector3, turn: Vector3, scale: number }
 export type View = { min: Vector3, max: Vector3 }
 
 return {
-	assetId = 90848689396899,
-	textureId = "rbxassetid://89848814937152",
+	assetId = 122156976830258,
+	textureId = "rbxassetid://108412464623589",
 	parts = {
 		{
 			name = "LuckBody",
@@ -75,24 +75,24 @@ return {
 			offset = Vector3.new(-3, 0, 0),
 		},
 		{
-			name = "ControlBody",
-			triangles = 1162,
-			min = Vector3.new(-6.678, 0.025, -0.6731),
-			max = Vector3.new(-5.322, 2.13, 0.7099),
+			name = "ReachBody",
+			triangles = 1720,
+			min = Vector3.new(-6.688, 0.025, -0.683),
+			max = Vector3.new(-5.312, 2.3458, 0.7227),
 			offset = Vector3.new(-6, 0, 0),
 		},
 		{
-			name = "ControlGlass",
+			name = "ReachGlass",
 			triangles = 1312,
-			min = Vector3.new(-6.725, 0, -0.7197),
-			max = Vector3.new(-5.275, 1.81, 0.7197),
+			min = Vector3.new(-6.735, 0, -0.7296),
+			max = Vector3.new(-5.265, 1.77, 0.7296),
 			offset = Vector3.new(-6, 0, 0),
 		},
 		{
-			name = "ControlShine",
+			name = "ReachShine",
 			triangles = 108,
-			min = Vector3.new(-6.468, 0.2926, 0.2914),
-			max = Vector3.new(-6.2428, 0.9571, 0.5082),
+			min = Vector3.new(-6.4649, 0.3367, 0.2916),
+			max = Vector3.new(-6.243, 0.9645, 0.5049),
 			offset = Vector3.new(-6, 0, 0),
 		},
 		{
@@ -326,11 +326,6 @@ return {
 			min = Vector3.new(-1.2971, 0, -0.5757),
 			max = Vector3.new(1.2971, 2.054, 0.6449),
 		},
-		control = {
-			parts = { "ControlBody", "ControlGlass", "ControlShine" },
-			min = Vector3.new(-0.725, 0, -0.7197),
-			max = Vector3.new(0.725, 2.13, 0.7197),
-		},
 		elixir = {
 			parts = { "ElixirBody", "ElixirGlass", "ElixirShine" },
 			min = Vector3.new(-0.7, 0, -0.6949),
@@ -370,6 +365,11 @@ return {
 			parts = { "PowerBody", "PowerGlass", "PowerShine" },
 			min = Vector3.new(-0.695, 0, -0.695),
 			max = Vector3.new(0.695, 2.0471, 0.695),
+		},
+		reach = {
+			parts = { "ReachBody", "ReachGlass", "ReachShine" },
+			min = Vector3.new(-0.735, 0, -0.7296),
+			max = Vector3.new(0.735, 2.3458, 0.7296),
 		},
 		sledge = {
 			parts = { "SledgeBody", "SledgeGlass", "SledgeShine" },

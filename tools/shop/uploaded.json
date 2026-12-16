@@ -1,19 +1,19 @@
 {
  "Nail Potion Atlas": {
-  "assetId": "89848814937152",
+  "assetId": "108412464623589",
   "creator": {
    "userId": "1318912878"
   },
   "file": "potion_atlas.png",
-  "sha256": "60b208b39ecbadf8c83f478ca71717190921ca180b0297d8cc627182d3e07809"
+  "sha256": "29efb3d7f011b77bc033d6b0cb30de0f26c7787cb65d3de36d865c98ecb95f7a"
  },
  "Nail Shop Models": {
-  "assetId": "90848689396899",
+  "assetId": "122156976830258",
   "creator": {
    "userId": "1318912878"
   },
   "file": "shop.fbx",
-  "sha256": "de4b83b5577af06c8b471ccfe4ff718091cfcae9a1e40ba7b8f8832753887417",
+  "sha256": "dabe4b87abd81ecd919ea77e2bf5441aa575a1cafa7f8289f00f7999151c45f5",
   "summary": {
    "kinds": {
     "blessing": {
@@ -31,23 +31,6 @@
       "BlessingBody",
       "BlessingGlass",
       "BlessingShine"
-     ]
-    },
-    "control": {
-     "max": [
-      0.725,
-      2.13,
-      0.7197
-     ],
-     "min": [
-      -0.725,
-      0.0,
-      -0.7197
-     ],
-     "parts": [
-      "ControlBody",
-      "ControlGlass",
-      "ControlShine"
      ]
     },
     "elixir": {
@@ -184,6 +167,23 @@
       "PowerBody",
       "PowerGlass",
       "PowerShine"
+     ]
+    },
+    "reach": {
+     "max": [
+      0.735,
+      2.3458,
+      0.7296
+     ],
+     "min": [
+      -0.735,
+      0.0,
+      -0.7296
+     ],
+     "parts": [
+      "ReachBody",
+      "ReachGlass",
+      "ReachShine"
      ]
     },
     "sledge": {
@@ -355,35 +355,35 @@
     },
     {
      "max": [
-      -5.322,
-      2.13,
-      0.7099
+      -5.312,
+      2.3458,
+      0.7227
      ],
      "min": [
-      -6.678,
+      -6.688,
       0.025,
-      -0.6731
+      -0.683
      ],
-     "name": "ControlBody",
+     "name": "ReachBody",
      "offset": [
       -6.0,
       0.0,
       0.0
      ],
-     "triangles": 1162
+     "triangles": 1720
     },
     {
      "max": [
-      -5.275,
-      1.81,
-      0.7197
+      -5.265,
+      1.77,
+      0.7296
      ],
      "min": [
-      -6.725,
+      -6.735,
       0.0,
-      -0.7197
+      -0.7296
      ],
-     "name": "ControlGlass",
+     "name": "ReachGlass",
      "offset": [
       -6.0,
       0.0,
@@ -393,16 +393,16 @@
     },
     {
      "max": [
-      -6.2428,
-      0.9571,
-      0.5082
+      -6.243,
+      0.9645,
+      0.5049
      ],
      "min": [
-      -6.468,
-      0.2926,
-      0.2914
+      -6.4649,
+      0.3367,
+      0.2916
      ],
-     "name": "ControlShine",
+     "name": "ReachShine",
      "offset": [
       -6.0,
       0.0,

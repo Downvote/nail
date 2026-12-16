@@ -18,9 +18,6 @@ local ATLAS_NAME = "Nail Potion Atlas"
 local PIECES = { "Body", "Glass", "Shine" }
 -- the order the Robux shop shows Config.STARTER_PACKS in (MarketPage)
 local PACKS = { "StarterPack", "ForgerBundle" }
--- kinds gone from the game whose bottles stay in the uploaded model (no
--- upload for nothing): Control potions were removed
-local RETIRED = { "control" }
 
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
@@ -81,11 +78,6 @@ return function(T)
 						table.insert(names, name)
 					end
 				end
-				for _, id in RETIRED do
-					for _, name in partsOf(id) do
-						table.insert(names, name)
-					end
-				end
 				for _, pack in PACKS do
 					table.insert(names, pack)
 				end
@@ -120,11 +112,9 @@ return function(T)
 			for _ in ShopAsset.kinds do
 				count += 1
 			end
-			expect(count).toBe(#Config.POTION_KINDS + #RETIRED)
-			for _, id in RETIRED do
-				expect(Config.POTION_KIND_BY_ID[id]).toBe(nil)
-				expect(ShopAsset.kinds[id] ~= nil).toBe(true)
-			end
+			-- and no other: Control's went with the potion
+			expect(count).toBe(#Config.POTION_KINDS)
+			expect(ShopAsset.kinds.control).toBe(nil)
 			for _, def in Config.POTION_KINDS do
 				local kind = ShopAsset.kinds[def.id]
 				assert(kind, `no bottle for {def.id}`)

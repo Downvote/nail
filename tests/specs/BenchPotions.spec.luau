@@ -204,6 +204,29 @@ return function(T)
 		end)
 	end)
 
+	describe("Auto Reach", function()
+		it("lets AUTO hammer materials up to twice as rare as its cap", function()
+			local cap = Run.autoCap(plain)
+			local reach = boosted({ reach = Config.POTION_BY_ID.reach1.strength })
+			expect(Run.autoReach(reach)).toBeNear(2 * Run.autoReach(plain))
+			local s = fresh(plain)
+			local found = false
+			for _, material in Materials.list() do
+				if
+					not material.boss
+					and material.chance > cap.chance
+					and material.chance <= cap.chance * 2
+				then
+					s.material = material.id
+					expect(Run.canAuto(s, plain)).toBe(false)
+					expect(Run.canAuto(s, reach)).toBe(true)
+					found = true
+				end
+			end
+			expect(found).toBe(true)
+		end)
+	end)
+
 	describe("Sledge", function()
 		it("drives a nail home with one AUTO strike, but not a hand strike", function()
 			local sledge = boosted({ sledge = 1 })

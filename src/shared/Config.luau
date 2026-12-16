@@ -9767,6 +9767,8 @@ Config.POTION_TIERS = {
 --   twin       a strength chance that each break's material comes twice
 --   steady     no nail snaps, however crooked or glancing the hits
 --   overdrive  AUTO hammers materials up to strength times as rare
+--   reach      the same as Overdrive (the two multiply), x2 at every tier:
+--              its tier sets only how long it lasts
 --   sledge     every AUTO strike drives its nail home in one
 --   fortune    the next `materials` materials are rarer than your
 --              socket's, a `share` of the time (Logic/Potions.fortuneLuck)
@@ -9795,15 +9797,15 @@ Config.POTION_KINDS = {
 		-- that the strongest luck potion is x2"), halved over x1
 		tiers = { { 1.05, 1.5 }, { 1.1, 2 }, { 1.175, 2.5 }, { 1.25, 3 }, { 1.375, 4 }, { 1.5, 5 } },
 		-- a fifth as often as it was (Logic/Potions.pick). In the market
-		-- 1/28 against each other potion of its tier makes Luck 4.8% of the
-		-- offers (23.7% it was): the market never shows a potion twice, so
-		-- once the other Commons are taken Luck keeps coming up, and the
-		-- weight has to be low. Packs give what they draw, repeats and all,
-		-- so 1/10 there: about a fifth of their potions are Luck as were
-		-- (a quarter in a Basic pack, a fifth in a Greater, a seventh in a
-		-- Mythic).
-		market = 1 / 28,
-		pack = 1 / 10,
+		-- 1/11.5 against each other potion of its tier makes Luck 4.7%
+		-- of the offers (23.7% it was): the market never shows
+		-- a potion twice, so once the other Commons are taken Luck keeps
+		-- coming up, and the weight has to be low. Packs give what they
+		-- draw, repeats and all, so 1/6.5 there: about a fifth of their
+		-- potions are Luck as were (1/4.8 in a Basic pack, 1/5.1 in a
+		-- Greater, 1/5.6 in a Mythic).
+		market = 1 / 11.5,
+		pack = 1 / 6.5,
 	},
 	{
 		id = "power",
@@ -9812,6 +9814,19 @@ Config.POTION_KINDS = {
 		color = "#FF7A45",
 		cost = 1,
 		tiers = { { 1.125, 1.5 }, { 1.25, 2 }, { 1.5, 2.5 }, { 2, 3 }, { 2.5, 4 }, { 3.5, 5 } },
+	},
+	{
+		-- request: "Add a potion that doubles auto threshold by 2, with
+		-- variants across tiers including common, tiers affecting duration
+		-- instead". x2 AUTO reach at every tier; a rarer one lasts longer.
+		-- Drinking one while another works adds its time, whatever their
+		-- tiers (Logic/Potions.drink: their strength is the same).
+		id = "reach",
+		name = "Auto Reach",
+		icon = "spark4",
+		color = "#5AA8FF",
+		cost = 1,
+		tiers = { { 2, 2 }, { 2, 3 }, { 2, 5 }, { 2, 8 }, { 2, 12 }, { 2, 20 } },
 	},
 	{
 		id = "midas",

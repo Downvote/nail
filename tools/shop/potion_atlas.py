@@ -52,7 +52,7 @@ CELLS = {
 KINDS = {
     "luck": ("#5FD16B", "clover", "tag"),
     "power": ("#FF7A45", "hammer", "tag"),
-    "control": ("#5AA8FF", "crosshair", "tag"),
+    "reach": ("#5AA8FF", "chevrons", "tag"),
     "midas": ("#FFD34D", "coin", "medal"),
     "haste": ("#7FE8D8", "spark4", "tag"),
     "twin": ("#FFB347", "cubes", "tag"),
@@ -333,6 +333,13 @@ def emblem(name: str) -> list[tuple[np.ndarray, float]]:
         return [(_bar(neck, top, 0.15), 0.9), (point, 0.9), (_bar(top - side * 0.26, top + side * 0.26, 0.12), 1.12)]
     if name == "star":
         return [(_star(5, 0.86, 0.38, 90), 1.0)]
+    if name == "chevrons":
+        # two chevrons pointing up, the upper one lighter: reaching further
+        out = []
+        for cy, tone in ((-0.36, 0.85), (0.2, 1.08)):
+            out.append((np.array([[-0.7, cy - 0.16], [0.0, cy + 0.5], [0.7, cy - 0.16], [0.7, cy - 0.46],
+                                  [0.0, cy + 0.14], [-0.7, cy - 0.46]]), tone))
+        return out
     raise KeyError(name)
 
 

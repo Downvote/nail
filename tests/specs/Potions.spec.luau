@@ -90,15 +90,16 @@ return function(T)
 			expect(Config.MARKET.rotation).toBe(1800)
 		end)
 
-		it("draws Luck seldom: 1/28 of each other in the market, 1/10 in packs", function()
+		it("draws Luck seldom: 1/11.5 of each other in the market, 1/6.5 in packs", function()
 			local luck3 = Config.POTION_BY_ID.luck3
-			expect(Potions.weight(luck3, "market")).toBeNear(1 / 28, 1e-12)
-			expect(Potions.weight(luck3, "pack")).toBeNear(1 / 10, 1e-12)
+			expect(Potions.weight(luck3, "market")).toBeNear(1 / 11.5, 1e-12)
+			expect(Potions.weight(luck3, "pack")).toBeNear(1 / 6.5, 1e-12)
 			expect(Potions.weight(Config.POTION_BY_ID.power3, "market")).toBe(1)
 			expect(Potions.weight(Config.POTION_BY_ID.power3, "pack")).toBe(1)
-			-- the Commons are Luck and Power: Luck takes 1/29 of the market's
-			-- draws of them and 1/11 of a pack's
-			for _, case in { { "market", 29 }, { "pack", 11 } } do
+			expect(Potions.weight(Config.POTION_BY_ID.reach3, "market")).toBe(1)
+			-- the Commons are Luck, Power and Auto Reach: Luck takes 1/24 of
+			-- the market's draws of them and 1/14 of a pack's
+			for _, case in { { "market", 24 }, { "pack", 14 } } do
 				local where, parts = case[1], case[2]
 				local luck = 0
 				local n = parts * 1000
@@ -109,7 +110,7 @@ return function(T)
 					end
 				end
 				expect(luck).toBe(1000)
-				expect((Potions.pick(1, 1, where) :: any).kind).toBe("power")
+				expect((Potions.pick(1, 1, where) :: any).kind).toBe("reach")
 			end
 		end)
 
@@ -123,6 +124,36 @@ return function(T)
 				expect(Potions.boosts(nil, 0, {}).luck).toBe(1)
 			end
 		)
+
+		it("has Auto Reach at every tier: x2 AUTO reach, the rarer the longer", function()
+			-- request: "Add a potion that doubles auto threshold by 2, with
+			-- variants across tiers including common, tiers affecting
+			-- duration instead"
+			local last = 0
+			for tier = 1, #Config.POTION_TIERS do
+				local potion = Config.POTION_BY_ID[`reach{tier}`]
+				expect(potion ~= nil).toBe(true)
+				expect(potion.strength).toBe(2)
+				expect(potion.minutes > last).toBe(true)
+				last = potion.minutes
+				expect(Potions.wheelOnly(potion)).toBe(false)
+				expect(Potions.atOnce(potion)).toBe(false)
+			end
+			expect(Config.POTION_BY_ID.reach1.minutes).toBe(2)
+			expect(Config.POTION_BY_ID.reach6.minutes).toBe(20)
+			expect(Config.POTION_BY_ID.reach1.price).toBe(Config.POTION_TIERS[1].price)
+			expect(Config.POTION_BY_ID.reach1.name).toBe("Common Auto Reach Potion")
+			expect(Potions.brief(Config.POTION_BY_ID.reach1)).toBe("x2 AUTO reach · 2 min")
+			expect(Potions.describe(Config.POTION_BY_ID.reach6)).toBe(
+				"AUTO hammers materials x2 as rare, for 20 min."
+			)
+			-- its own colour (a potion icon finds its kind by colour)
+			for _, kind in Config.POTION_KINDS do
+				if kind.id ~= "reach" then
+					expect(kind.color ~= Config.POTION_KIND_BY_ID.reach.color).toBe(true)
+				end
+			end
+		end)
 
 		it("keeps the unusual kinds for the higher tiers", function()
 			local first: { [string]: number } = {}
@@ -211,6 +242,31 @@ return function(T)
 				expect(Potions.drink(active, two, active.power.ends + 1)).toBe(true)
 			end
 		)
+
+		it("adds an Auto Reach potion's time whatever its tier, keeping the rarer", function()
+			local active = {}
+			local common, mythic = Config.POTION_BY_ID.reach1, Config.POTION_BY_ID.reach6
+			expect(Potions.drink(active, mythic, NOW)).toBe(true)
+			-- a Common one while a Mythic works: as strong, so its time adds on
+			expect(Potions.drink(active, common, NOW)).toBe(true)
+			expect(active.reach.tier).toBe(6)
+			expect(active.reach.ends).toBe(NOW + (mythic.minutes + common.minutes) * 60)
+			-- and the other way round: the Mythic's whole time adds on
+			local other = {}
+			Potions.drink(other, common, NOW)
+			expect(Potions.drink(other, mythic, NOW)).toBe(true)
+			expect(other.reach.tier).toBe(6)
+			expect(other.reach.ends).toBe(NOW + (mythic.minutes + common.minutes) * 60)
+			-- the cap still holds
+			local full = {}
+			local drunk = 0
+			while Potions.drink(full, mythic, NOW) do
+				drunk += 1
+			end
+			expect(drunk).toBe(math.floor(Potions.cap(mythic) / (mythic.minutes * 60)))
+			expect(Potions.boosts(active, NOW + 60).reach).toBe(2)
+			expect(Potions.boosts(active, active.reach.ends + 1).reach).toBe(1)
+		end)
 
 		it("can't turn a pile of cheap potions into a long strong one", function()
 			local active = {}
@@ -302,6 +358,14 @@ return function(T)
 			expect(boosted.autoOneShot).toBe(true)
 			expect(boosted.noSnap).toBe(true)
 			expect(boosted.doubleFind).toBeNear(1 - (1 - plain.doubleFind) * 0.5)
+		end)
+
+		it("multiplies AUTO's reach by Auto Reach, and by Overdrive on top", function()
+			local b = Potions.none()
+			b.reach = 2
+			expect(Stats.withPower(template, template.stats.power, b).autoCapMult).toBe(2)
+			b.overdrive = 2.5
+			expect(Stats.withPower(template, template.stats.power, b).autoCapMult).toBe(5)
 		end)
 
 		it("reads a profile's potions at the time asked", function()

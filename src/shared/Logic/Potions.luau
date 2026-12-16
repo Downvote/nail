@@ -6,7 +6,8 @@
 -- A timed potion works for its minutes from when it is drunk, and only
 -- while you play (Systems/Shop moves the clocks on past the time you were
 -- away). Each kind works at one tier at a time: drinking the same tier
--- again adds its time, a stronger one takes over (keeping the time left),
+-- again (or one as strong: an Auto Reach potion's tiers differ only in
+-- time) adds its time, a stronger one takes over (keeping the time left),
 -- and a weaker one is refused while a stronger one works. Different kinds
 -- all work together. A Blessing (from the Daily Wheel) runs on real time,
 -- whether you play or not (`realTime`).
@@ -124,9 +125,11 @@ local function worth(potion: PotionDef): number
 end
 
 -- Drinks a timed potion into `active`. The same kind and tier adds its
--- time. A stronger tier takes over: the weaker one's time left is kept at
--- what it's worth in the stronger one's coins (so a pile of cheap potions
--- can't become an hour of a dear one). False and why when it can't be:
+-- time, and so does one as strong at another tier (an Auto Reach potion's
+-- tiers differ only in time, as do Steady Hand's and Sledge's): the rarer
+-- tier is kept. A stronger tier takes over: the weaker one's time left is
+-- kept at what it's worth in the stronger one's coins (so a pile of cheap
+-- potions can't become an hour of a dear one). False and why when it can't be:
 -- "atOnce" (not a timed one), "stronger" (a stronger one of its kind is
 -- working) or "full" (its time would run past its cap, Potions.cap).
 function Potions.drink(
@@ -139,22 +142,23 @@ function Potions.drink(
 		return false, "atOnce"
 	end
 	local current = Potions.working(active, potion.kind, now)
-	if current and current.tier > potion.tier then
-		return false, "stronger"
-	end
+	local held = if current then Config.POTION_BY_ID[`{potion.kind}{current.tier}`] else nil
+	local tier = potion.tier
 	local from = now
-	if current and current.tier == potion.tier then
+	if current and (current.tier == potion.tier or (held and held.strength == potion.strength)) then
 		from = current.ends
+		tier = math.max(current.tier, potion.tier)
+	elseif current and current.tier > potion.tier then
+		return false, "stronger"
 	elseif current then
-		local weaker = Config.POTION_BY_ID[`{potion.kind}{current.tier}`]
-		local kept = if weaker then (current.ends - now) * worth(weaker) / worth(potion) else 0
+		local kept = if held then (current.ends - now) * worth(held) / worth(potion) else 0
 		from = now + kept
 	end
 	local ends = from + Potions.seconds(potion, passes)
 	if ends - now > Potions.cap(potion, passes) + 1e-6 then
 		return false, "full"
 	end
-	active[potion.kind] = { tier = potion.tier, ends = ends }
+	active[potion.kind] = { tier = tier, ends = ends }
 	return true, nil
 end
 
@@ -179,6 +183,7 @@ local FIELD: { [string]: string } = {
 	twin = "twin",
 	steady = "steady",
 	overdrive = "overdrive",
+	reach = "reach",
 	sledge = "sledge",
 	blessing = "blessing",
 	elixir = "elixir",
@@ -194,6 +199,7 @@ function Potions.none(): Boosts
 		twin = 0,
 		steady = 0,
 		overdrive = 1,
+		reach = 1,
 		sledge = 0,
 		blessing = 1,
 		elixir = 1,
@@ -313,7 +319,7 @@ function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): st
 		return `A {math.floor(s * 100 + 0.5)}% chance each find comes twice, for {time}.`
 	elseif kind == "steady" then
 		return `No nail snaps, for {time}.`
-	elseif kind == "overdrive" then
+	elseif kind == "overdrive" or kind == "reach" then
 		return `AUTO hammers materials {times(s)} as rare, for {time}.`
 	elseif kind == "sledge" then
 		return `Every AUTO strike drives its nail in one, for {time}.`
@@ -362,7 +368,7 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 		what = `{math.floor(s * 100 + 0.5)}% twin finds`
 	elseif kind == "steady" then
 		what = "no snaps"
-	elseif kind == "overdrive" then
+	elseif kind == "overdrive" or kind == "reach" then
 		what = `x{s} AUTO reach`
 	elseif kind == "sledge" then
 		what = "AUTO one-shots"

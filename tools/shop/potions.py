@@ -7,7 +7,8 @@ painted atlas (tools/shop/potion_atlas.py).
     luck       a round flask with a clover label, a cork bound in twine and
                a sprig of clover tucked in the twine
     power      a squat jar in two riveted iron bands, an iron cap with a ring
-    control    a conical flask, a brass collar and a brass knob stopper
+    reach      a wide conical flask, brass rings up its neck, a cork with a
+               brass cog standing on it
     midas      an onion-domed bottle on a gold foot, a gold coin on its front
     haste      a slender vial in a wooden stand with three fins, an arrowhead
                stopper
@@ -626,26 +627,35 @@ def _y_to(d) -> np.ndarray:
     return m
 
 
-def control() -> Potion:
-    pt = Potion("control")
-    outer = [(0.6, 0.0), (0.69, 0.025), (0.725, 0.08), (0.72, 0.14), (0.62, 0.42), (0.46, 0.78), (0.3, 1.1),
-             (0.235, 1.2), (0.205, 1.28), (0.2, 1.36), (0.2, 1.7)]
-    surf = vessel(pt, outer, 0.6)
-    patch(pt.body, surf, "control", 90 - 24, 90 + 24, 0.2, 0.62, nu=10, nv=8)
-    shine(pt.shine, surf, 130, 0.72, 10, 0.18, tilt=18)
-    lip(pt, 0.2, 1.7)
-    # a brass collar at the neck's foot
-    collar = [(0.2, 1.24), (0.255, 1.25), (0.27, 1.29), (0.27, 1.37), (0.255, 1.4), (0.2, 1.41)]
-    revolve(pt.body, collar, "gold", [NATURAL, lighten(NATURAL, 0.4), NATURAL, NATURAL, lighten(NATURAL, 0.4), NATURAL],
-            seg=22)
-    # a brass stopper with a round knob
-    stop = [(0.17, 1.6), (0.175, 1.78), (0.24, 1.8), (0.25, 1.84), (0.2, 1.87), (0.07, 1.9)]
-    revolve(pt.body, stop, "gold", [shade(NATURAL, 0.8), NATURAL, lighten(NATURAL, 0.3), lighten(NATURAL, 0.5), NATURAL,
-                                    NATURAL], seg=20)
-    t = np.linspace(-np.pi / 2, np.pi / 2, 9)
-    knob = [(0.13 * np.cos(a), 2.0 + 0.13 * np.sin(a)) for a in t]
-    knob[0] = (0.0, knob[0][1])
-    revolve(pt.body, [(0.07, 1.89)] + knob[1:], "gold", NATURAL, seg=18)
+def reach() -> Potion:
+    """Auto Reach: a wide cone that rises to a neck ringed in brass, and a
+    cog (AUTO's clockwork) for a stopper."""
+    pt = Potion("reach").tinted_glass(0.1)
+    outer = [(0.62, 0.0), (0.7, 0.025), (0.735, 0.08), (0.73, 0.15), (0.63, 0.42), (0.47, 0.78), (0.31, 1.08),
+             (0.24, 1.18), (0.2, 1.26), (0.19, 1.34), (0.19, 1.66)]
+    surf = vessel(pt, outer, 0.7)
+    patch(pt.body, surf, "reach", 90 - 24, 90 + 24, 0.2, 0.62, nu=10, nv=8)
+    shine(pt.shine, surf, 130, 0.74, 10, 0.17, tilt=18)
+    lip(pt, 0.19, 1.66)
+    # brass rings climbing the neck
+    for y in (1.34, 1.5):
+        ring(pt.body, y, 0.208, 0.032, "gold", NATURAL, seg=18, around=8)
+    cork(pt, 0.16, 1.54, 1.86)
+    # a brass cog standing on the cork, its face to the front
+    r_body, r_tip, teeth = 0.22, 0.3, 10
+    centre = T(0, 1.86 + r_body - 0.03, 0)
+
+    def cog(part):
+        disc = [(r_body * np.cos(t), r_body * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 21)[:-1]]
+        kit.prism(part, centre, disc, 0.08, NATURAL, c=0.016)
+        for k in range(teeth):
+            a = 360.0 * k / teeth
+            tooth = [(r_body - 0.02, -0.05), (r_tip, -0.034), (r_tip, 0.034), (r_body - 0.02, 0.05)]
+            kit.prism(part, centre @ Rz(a), tooth, 0.07, shade(NATURAL, 0.94), c=0.012)
+        hub = [(0.07 * np.cos(t), 0.07 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 13)[:-1]]
+        kit.prism(part, centre, hub, 0.11, lighten(NATURAL, 0.25), c=0.015)
+
+    flat(pt.body, "gold", cog)
     return pt
 
 
@@ -984,11 +994,8 @@ def elixir() -> Potion:
     return pt
 
 
-# Control potions are gone from the game, but their bottle stays in the
-# uploaded model (Shared.ShopAsset lists it, nothing shows it): dropping it
-# would mean uploading the model again for nothing.
 DESIGNS = {
-    "luck": luck, "power": power, "control": control, "midas": midas, "haste": haste, "twin": twin,
+    "luck": luck, "power": power, "reach": reach, "midas": midas, "haste": haste, "twin": twin,
     "steady": steady, "overdrive": overdrive, "sledge": sledge, "fortune": fortune, "instant": instant,
     "blessing": blessing, "elixir": elixir,
 }
