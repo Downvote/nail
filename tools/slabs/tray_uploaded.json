@@ -1,14 +1,14 @@
 {
  "Nail Bench Tray": {
-  "assetId": "107869077844574",
+  "assetId": "96039902040342",
   "creator": {
    "userId": "1318912878"
   },
   "file": "tray.fbx",
-  "sha256": "14f2c689220eb6e164281d82a328d6e009d8f61e513507a36f35a301a78874b2",
+  "sha256": "92b311e8b7ea698244b4b0da17afd78f10640d2368ab945859cbc8a0f935dfbc",
   "summary": {
-   "brightEnd": 0.5458,
-   "floor": 0.8,
+   "brightEnd": 0.5456,
+   "floor": 1.08,
    "inner": [
     8.22,
     3.5799999999999996
@@ -30,33 +30,33 @@
      -2.4308
     ],
     "name": "BenchTray",
-    "triangles": 2724
+    "triangles": 2642
    },
    "rim": 1.08
   }
  },
  "Nail Bench Tray Color": {
-  "assetId": "112066473355032",
+  "assetId": "137222409394831",
   "creator": {
    "userId": "1318912878"
   },
   "file": "Tray_Color.png",
-  "sha256": "712245c370897442ba6af0b02374738a89aac88d7d4426dc9744eb958fcb9672"
+  "sha256": "6e490e4ce1fd1adad9fd24e92736faf792eb18e5dbbf56eadf61659aeeefe4c0"
  },
  "Nail Bench Tray Normal": {
-  "assetId": "140491289224187",
+  "assetId": "97591203314765",
   "creator": {
    "userId": "1318912878"
   },
   "file": "Tray_Normal.png",
-  "sha256": "c2240bb35d66d3be1afd01d807d9ee8a29396e7d88a7155eb0b4e6efa684bc45"
+  "sha256": "a29d4d5b12abfe54da025f6d50ef1c1b541042c65fccc11f10ebe3b5fa37caa9"
  },
  "Nail Bench Tray Roughness": {
-  "assetId": "110961671917871",
+  "assetId": "101829208333639",
   "creator": {
    "userId": "1318912878"
   },
   "file": "Tray_Roughness.png",
-  "sha256": "9e06eecce40a08a280e2a56e5a8b8d6a8b425caf8e28437e6d9c76a30e4e2f41"
+  "sha256": "7a0ec31929ce2616033bd69f4e3b6f9e3ca395bc78b976102f693eb994a04214"
  }
 }

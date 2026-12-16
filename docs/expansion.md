@@ -6442,10 +6442,12 @@ The height counted is the whole screen, Roblox's top bar inset
   The slab, nail, hammer and camera have not moved.
   - The request first read as "the stone under the tray". A follow-up
     made it clear: "I mean, put a meshy slab into it, and make it peek out
-    as much as a normal slab". The lower tray stays, because it is what a
-    Meshy slab needs: lying on the tray's floor, a slab 0.70 studs tall
+    as much as a normal slab". The lower tray stayed because that is what a
+    Meshy slab needed: lying on the tray's floor, a slab 0.70 studs tall
     ends where the game slab ends (2.42) and shows 0.42 above the rim. See
-    "Meshy slabs fitted to the game's tray" below.
+    "Meshy slabs fitted to the game's tray" below. When the Meshy slab was
+    dropped, the lower tray stayed anyway, filled up to its rim. See "The
+    tray filled: a wood slab under the game's slab".
 - **How.** In `Server.Systems.Stations` (`STACK`), the bottom stone is
   0.92 studs tall instead of 1.2. The hidden top stone is 1.08 instead of
   0.8, as tall as the tray. `Server.Systems.BenchTray` still lays the tray
@@ -6454,7 +6456,8 @@ The height counted is the whole screen, Roblox's top bar inset
 - **The gap.** The tray's floor is now 0.28 studs under the slab, which
   rests on the hidden stone as before. The room round the slab is 0.15
   studs, so from the bench camera the gap shows only as a thin dark line
-  at the slab's foot.
+  at the slab's foot. Since the tray was filled, the gap is gone: the slab
+  lies on the tray's flat top.
 - If the tray can't load, the top stone shows at its new height, so the
   stack has no gap.
 - **Render.** The bench frame with the Future light was rendered again
@@ -6639,7 +6642,63 @@ The height counted is the whole screen, Roblox's top bar inset
     less clearly against it than the blue, white and dark slabs.
 - **Not in the game.** The game still uses its own slab. Using these means
   uploading 692 meshes, each with three 1024 x 1024 maps, which has not
-  been asked for.
+  been asked for. The Meshy slabs were then dropped (next section).
+- **Not tested in Studio.**
+
+### The tray filled: a wood slab under the game's slab
+
+> "Never mind, no need for the meshy slab, but keep the tray. Show a
+> normal slab on it"
+
+> "Could you fill up the top of the tray so it looks like a wood slab?"
+
+> "Paint over the markings made by the slabs that were on it too"
+
+- **Meshy slabs dropped.** No Meshy slab was ever wired into the game, so
+  nothing changes there. The bench keeps the game's own slab
+  (`Shared.SlabAsset`, painted per material).
+  - *call*: `tray_fit.py`, `tray_names.py`, `tray_sheets.py` and the fitted
+    slabs stay in `tools/slabs` as they are, unused.
+- **Tray kept** at its lower height. Its rim is level with the slab's
+  underside, so the slab's whole 0.42 studs show above it.
+- **Filled.** `tools/slabs/tray_game.py` (`FILL`) lifts the floor and the
+  rim's inner face to the rim's top, 1.08 studs above the tray's underside
+  (551 vertices). 82 faces are dropped: the inner walls, now flat, and
+  faces left lying face down on the top (folds in Meshy's floor, never
+  seen from above). Every point of the top is still covered by faces that
+  face up.
+  - The tray is now a solid wood block with the rim's rounded outer edge.
+    The slab lies on its flat top, and the trench and the dark line at
+    the slab's foot are gone.
+  - *call*: vertices up to 0.12 studs outside the room's edge (`LIP`) are
+    lifted too. That takes in the rim's inner face, so no groove is left
+    round the slab.
+- **Markings painted over.** The floor's paint carried the outlines of the
+  16 Meshy slabs the tray was made with: coloured rims and a darker grid.
+  They show whenever a block bursts and the next one drops in.
+  - The top now has its own UVs, laid flat on the floor's old island in
+    the texture atlas (`TOP_ISLAND`). That island is repainted in all
+    three maps.
+  - Colour and roughness use the grain of four plank interiors from the
+    tray's own sides (`TOP_GRAIN`), stretched along the long side. Each of
+    the 10 strips is evened to one tone and feathered into the next, so
+    no seam or line shows. The normal map there is flat.
+  - The rim and the tray's sides keep their paint and edge wear.
+  - *call*: one clean board, not separate planks. "A wood slab" reads as
+    one piece, and plank seams would have been new lines on it.
+- **Uploaded again.** The model (2,642 triangles, one MeshPart
+  `BenchTray`) and its three maps.
+  - Model 96039902040342, approved.
+  - Colour 137222409394831, normal 97591203314765 and roughness
+    101829208333639 were still in moderation review when uploaded. Until
+    they pass, the tray may show without its paint.
+  - `Shared.TrayAsset` and `assets/tray/TrayLook.model.json` were
+    regenerated. `floor` is now 1.08; nothing reads it.
+  - No Luau code changed: `Server.Systems.BenchTray` places the tray by
+    its bounds, as before.
+- **Renders.** The bench frame with the Future light, the game's slate
+  slab on the filled tray, and a top-down view of the bare tray. Both are
+  offline renders, not Roblox's renderer.
 - **Not tested in Studio.**
 
 ## Not done / limits
