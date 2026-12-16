@@ -6701,6 +6701,110 @@ The height counted is the whole screen, Roblox's top bar inset
   offline renders, not Roblox's renderer.
 - **Not tested in Studio.**
 
+### Meshy slab paint fitted onto the game's slab
+
+> "Try fitting every meshy model's texture onto our slab, using the
+> texture's bevelled edges as guidelines. You can modify them if required
+> too"
+
+- **What it makes.** `tools/slabs/meshy_fit.py` carries each Meshy slab's
+  paint onto the game's block (`block.py`, the mesh the game's slabs
+  use). It does this for 686 of the 692 materials that have a Meshy slab
+  (six are left out, below), using
+  the copy with its name painted off where there is one.
+  - The maps are colour, normal and roughness, plus metalness for the
+    9 slabs with real metal in them.
+  - They are written to `assets/maps/meshy_slabs/Slab<Name>_*.png`,
+    which git does not keep, as with the Meshy slabs they come from. Run
+    the tool again to make them.
+  - Nothing in the game changed. The maps are not uploaded, and the
+    game's slabs still wear their own paint.
+- **The bevelled edges as guidelines.** Each Meshy top was laid out seen
+  from above, so its picture ends where the slab's bevel turns past 45°.
+  That edge is laid on the middle of the block's chamfer.
+  - Along each edge the painted bevel is found in the paint: a band from
+    the edge in to where the colour settles to the top's own. It might be
+    a rim highlight, a facet frame or a darker line. On 2416 of the
+    2744 edges the band was found that way. On the rest nothing was
+    painted along the edge, so the band ends where the surface stops
+    sloping.
+  - Each band keeps its width in studs and lies along the block's edge.
+    Only the paint inside the bands is squeezed to fit.
+  - Each row and column of the Meshy top is stretched to its own ends. A
+    ragged or notched edge is straightened onto the block's straight one,
+    with its rim.
+  - `guides/<name>.jpg` shows each Meshy top with the edges it was fitted
+    to (green) and the inner line of each band. The line is yellow where
+    the band was found in the paint and blue where it was found by the
+    slope. `fit.json` lists each slab's band widths and how they were
+    found.
+- **Modified where needed.**
+  - **Squeezed front to back.** The Meshy tops are 3.9 to 7.9 studs
+    deep and the block is 3.28, so inside the bands the paint is squeezed
+    1.2 to 3.4 times (median 2.6). Their length already matches the
+    block's.
+    - *call*: squeezed rather than cropped. A crop would leave a seam
+      along the middle of the slab, where the nail goes. Round shapes
+      such as scales, knots and gem facets come out that much flatter
+      front to back.
+  - **Tops in pieces.** Some Meshy tops are made of separate pieces, such
+    as bamboo's culms. bamboo, blossomwood, fur, mandrakeroot, pallasite,
+    septarian, verdant and whirlpoolstone each had less than 90% of their
+    top in one piece. The gaps between pieces are closed (up to 0.15
+    studs) before the top's outline is read, so the whole top is fitted
+    and not just its largest piece.
+  - **Six thin slabs left out.** worldturtleshell, timelineknot, worldsedge
+    and infinitebanyan are 0.35 studs deep, and celestialcrystal and
+    solsticestone 0.63 (see "Six thin slabs" above). Fitted to 3.28 they
+    smeared into streaks down the top, so no maps are made for them.
+    `fit.json` lists them with `left_out`.
+    - *call*: these six keep the game's own slab paint. They would need a
+      new Meshy run, which has not been done.
+  - **Sides folded over from the top.** The Meshy slabs' own sides were
+    painted from above, so their paint runs in streaks down them. That is
+    the look "some materials have sides that drag down" asked to be rid
+    of.
+    - Each side and end of the block shows the top's paint folded over
+      the edge instead, mirrored: a point is as far down the side as it
+      is in from the edge on the top. The bevel's paint wraps evenly
+      round the edge, and the side carries on from the top without a
+      seam.
+    - A break shows the paint just beside the cut, the way a cut through
+      the material would.
+    - *call*: mirrored rather than unfolded outward like the game's own
+      painter (`unfold` in `paint_slabs.py`). There is no paint beyond a
+      Meshy top's edge to unfold.
+  - **Underside.** It shows the top's paint seen from below. The Meshy
+    undersides lay on the tray and were never painted.
+  - **Normals.** Only the normal map's own bumps are carried over.
+    - The Meshy meshes are made of faces at many small tilts. When those
+      tilts came across with the bumps, the facets showed as triangles on
+      the block's flat top.
+    - The squeeze does not steepen the bumps.
+    - *call*: the block's edges get their rounding from the edge wear,
+      not from the Meshy bevel's slope.
+  - **Edge weathering kept.** Every block gets the edge wear every slab
+    has (`sheetpaint.weather`, by the material's kind): a worn rim,
+    rounded edges, cracks on stone, grime low on the sides and moss. This
+    follows "Remember to keep the edge weathering for the slab
+    retexturing".
+  - **Colours** stay as Meshy painted them.
+    - *call*: no levelling or recolouring.
+    - 80 of the slabs were flagged earlier as far from their
+      material's own colour. They are fitted like the rest and marked
+      "(far)" on the sheets.
+- **Review.**
+  - Eight contact sheets show each Meshy top with its guidelines beside
+    the fitted block, lit: its top, a chamfer and its front.
+  - Bench frames of 12 materials show the fitted block on the filled
+    tray under the Future light. These are offline renders, not Roblox's
+    renderer.
+- **Not uploaded and not tested in Studio.** Using these in the game would
+  mean uploading three or four maps for each of the 686 slabs. Then the
+  map ids in the slab looks Rojo builds from `assets/slabs`
+  (`SlabSkin.LOOKS`) would have to point at them in place of the slabs'
+  own maps.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
