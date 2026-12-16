@@ -5840,6 +5840,51 @@ load meshes.
 - Not tested in Studio: loading an old save that holds Overdrive potions,
   the Forger's Bundle icon and the wheel's Auto Reach slice.
 
+### The market: four potions a restock, in a row with words under them
+
+> "Try running it with only 4 potions per refresh"
+
+> "Make a ui with 4 slots for the shop as well, with 4 potions in a row
+> and descriptions/buy below them"
+
+- **Four offers a restock** (`Config.MARKET.slots`, 6 before). The
+  restock still comes every 30 minutes and each offer keeps its tier's
+  stock. Purchase counts saved against slots 5 and 6 are simply not read
+  any more (`PlayerData` reads slots 1 to `slots`), and the server
+  refuses a buy for a slot past 4 (`Shop`, `Guard.integer`).
+- **Luck kept at a fifth (*call*):** with fewer offers the market draws
+  fewer repeats, so fewer kinds are redrawn and Luck fell to 4.0% of
+  offers. Its market weight is now 1/9.75 (was 1/11.5), back to 4.7%
+  (23.7% before the nerf). Packs are unchanged (1/6.5). A restock now
+  offers 1.40 Common, 1.25 Uncommon, 0.70 Rare, 0.41 Epic, 0.18
+  Legendary and 0.06 Mythic (six offers: 1.79 / 2.02 / 1.20 / 0.63 /
+  0.27 / 0.09).
+- **Simulated** (200 players each, median rarest find; the player buys
+  what it can afford at every restock):
+
+  | | 12 h nonstop | 2 h a day, day 7 | nails by hand |
+  |---|---|---|---|
+  | 6 potions a restock | 1 in 172K | 1 in 175K | 7.0% |
+  | 4 potions a restock | 1 in 168K | 1 in 185K | 6.3% |
+
+  Progression is the same: few of the extra offers were bought, and the
+  potions were already a light boost. What changes is spending: 875K
+  coins on potions in 12 hours instead of 1.0M, so coins pile up a
+  little more (they buy nothing else). With fewer Uncommon and Rare
+  offers, the player buys more Commons (Power and Auto Reach).
+- **The Market page** (`Screens/MarketPage`): the four offers stand in
+  one row across the page, each a column: its bottle big at the top in
+  a soft glow of its colour, its name centred in its tier's colour over
+  a gold rule, what it does (text 26, up from 23), then "Need N more"
+  when you're short, and "N left" beside the price button. *call*: the
+  columns are sized from `Config.MARKET.slots`, so another count still
+  fits in one row. The hover band, the bottle's turn and the bounce on
+  Buy are as before.
+- Specs: the market offers four potions; Luck's weight 1/9.75 (1/20.5
+  of the market's Commons); Luck stays 4% to 5.5% of offers. 4597 pass.
+- Not tested in Studio: the new layout at phone sizes and the hover on
+  the taller columns. Offline renders at 1920 x 1080 only.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

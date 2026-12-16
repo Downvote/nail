@@ -2,12 +2,12 @@
 -- The Market page, after its reference: standing straight on the blurred,
 -- darkened scene (no box round it), with no title (the sidebar's tab says
 -- where you are). Two views, by the pills along the top:
---   Potions: the market's six offers, three by two (Logic/Market: the same
---   in every server, new stock every Config.MARKET.rotation seconds, with a
---   clock to the next), each its flask, its name in its tier's colour,
---   what it does, how many
---   are left to you and its price in coins. What you hold is on the Potions
---   page (Screens/PotionsPage).
+--   Potions: the market's four offers in a row (Logic/Market: the same in
+--   every server, new stock every Config.MARKET.rotation seconds, with a
+--   clock to the next), each its bottle on top and under it its name in
+--   its tier's colour, what it does, how many are left to you and its
+--   price in coins. What you hold is on the Potions page
+--   (Screens/PotionsPage).
 --   Robux Shop, after its own reference: the two bundles (starter packs,
 --   each bought once) side by side, the game passes in a row of columns,
 --   and a bar with your retry credits and See Packs, which opens the
@@ -52,13 +52,21 @@ local SHEET = rect(38, 30, 1635, 898)
 -- pills and offers sit in the middle of the screen
 local PLACE = rect(38, -55, 1635, 813)
 
--- the offers, three by two, each a flask with its words to the right
-local OFFER_W, OFFER_H = 510, 300
+-- the offers in one row across the page (request: "Make a ui with 4
+-- slots for the shop as well, with 4 potions in a row and
+-- descriptions/buy below them"), each its bottle with its words under it
+local ROW_X0, ROW_X1, OFFER_GAP = 58, 1610, 26
+local OFFER_Y0, OFFER_H = 292, 476
+local OFFER_W =
+	math.min(372, (ROW_X1 - ROW_X0 - (Config.MARKET.slots - 1) * OFFER_GAP) / Config.MARKET.slots)
 local OFFERS: { Rect } = {}
-for i = 1, Config.MARKET.slots do
-	local column, row = (i - 1) % 3, (i - 1) // 3
-	local x0, y0 = 58 + column * 524, 252 + row * 314
-	OFFERS[i] = rect(x0, y0, x0 + OFFER_W, y0 + OFFER_H)
+do
+	local across = Config.MARKET.slots * OFFER_W + (Config.MARKET.slots - 1) * OFFER_GAP
+	local left = ROW_X0 + (ROW_X1 - ROW_X0 - across) / 2
+	for i = 1, Config.MARKET.slots do
+		local x0 = left + (i - 1) * (OFFER_W + OFFER_GAP)
+		OFFERS[i] = rect(x0, OFFER_Y0, x0 + OFFER_W, OFFER_Y0 + OFFER_H)
+	end
 end
 
 export type View = "potions" | "robux"
@@ -169,36 +177,38 @@ end
 ---------------------------------------------------------------------------
 -- Potions: the offers
 ---------------------------------------------------------------------------
--- Each offer stands on the scene as the reference's do: the flask in a
--- soft glow of its colour on the left; its name (in its tier's colour) and
--- what it does on the right, over a gold rule; under it how many are left
--- and its price, with how many coins you're short just above the price.
+-- Each offer stands on the scene as a column: the bottle big at the top in
+-- a soft glow of its colour; under it its name (in its tier's colour),
+-- centred over a gold rule, and what it does; at the bottom how many are
+-- left and its price, with how many coins you're short just above.
 local function buildOffers(parent: Frame)
 	Kit.fade(parent, SHEET, 60, 1610, 234)
+	local W = OFFER_W
 	for slot, R in OFFERS do
 		local body =
 			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Offer{slot}`, ZIndex = 3 })
 		local card: { [string]: any } = {}
-		card.glow = Kit.glow(body, R, sub(R, -14, 26, 176, 216), CREAM, 0.45, 3)
-		card.icon = Kit.potionIcon(body, R, sub(R, 14, 54, 148, 188))
-		-- no rarity pill: the name sits higher, in its tier's colour
-		card.name = Kit.word(body, R, R.x0 + 172, R.y0 + 50, R.x1 - 6, R.y0 + 92, {
+		card.glow = Kit.glow(body, R, sub(R, W / 2 - 124, -6, W / 2 + 124, 238), CREAM, 0.45, 3)
+		card.icon = Kit.potionIcon(body, R, sub(R, W / 2 - 108, 8, W / 2 + 108, 224))
+		card.name = Kit.word(body, R, R.x0 + 8, R.y0 + 234, R.x1 - 8, R.y0 + 280, {
 			Name = "Name",
 			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 2)
-		card.does = soft(body, R, sub(R, 172, 98, 504, 170), 23, {
+		Kit.fade(body, R, R.x0 + 36, R.x1 - 36, R.y0 + 294)
+		card.does = soft(body, R, sub(R, 14, 306, W - 14, 378), 26, {
 			Name = "Does",
 			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
-		Kit.fade(body, R, R.x0 + 172, R.x1 - 4, R.y0 + 210)
-		card.short = Kit.word(body, R, R.x0 + 310, R.y0 + 176, R.x1 - 8, R.y0 + 204, {
+		card.short = Kit.word(body, R, R.x0 + 12, R.y0 + 382, R.x1 - 12, R.y0 + 410, {
 			TextColor3 = Color3.fromHex("#FFBC9C"),
-			TextXAlignment = Enum.TextXAlignment.Right,
+			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 0)
-		card.left = Kit.word(body, R, R.x0 + 172, R.y0 + 230, R.x0 + 300, R.y0 + 264, {
+		card.left = Kit.word(body, R, R.x0 + 18, R.y0 + 424, R.x0 + 144, R.y0 + 458, {
 			Name = "Left",
 			Text = "",
 			TextColor3 = PEACH,
@@ -207,7 +217,7 @@ local function buildOffers(parent: Frame)
 		local button, _, setEnabled = Kit.pill(
 			body,
 			R,
-			sub(R, 310, 222, 500, 272),
+			sub(R, 152, 416, W - 18, 466),
 			"0",
 			"yolk",
 			function()

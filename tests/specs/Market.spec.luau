@@ -21,6 +21,11 @@ return function(T)
 	end)
 
 	describe("the market", function()
+		it("offers four potions a restock (request: 4 potions per refresh)", function()
+			expect(Config.MARKET.slots).toBe(4)
+			expect(#Market.offers(Market.rotation(1.7e9))).toBe(4)
+		end)
+
 		it("is the same for everyone in a rotation and changes between them", function()
 			local now = 1.7e9
 			local r = Market.rotation(now)

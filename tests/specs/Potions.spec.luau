@@ -91,16 +91,16 @@ return function(T)
 			expect(Config.MARKET.rotation).toBe(1800)
 		end)
 
-		it("draws Luck seldom: 1/11.5 of each other in the market, 1/6.5 in packs", function()
+		it("draws Luck seldom: 1/9.75 of each other in the market, 1/6.5 in packs", function()
 			local luck3 = Config.POTION_BY_ID.luck3
-			expect(Potions.weight(luck3, "market")).toBeNear(1 / 11.5, 1e-12)
+			expect(Potions.weight(luck3, "market")).toBeNear(1 / 9.75, 1e-12)
 			expect(Potions.weight(luck3, "pack")).toBeNear(1 / 6.5, 1e-12)
 			expect(Potions.weight(Config.POTION_BY_ID.power3, "market")).toBe(1)
 			expect(Potions.weight(Config.POTION_BY_ID.power3, "pack")).toBe(1)
 			expect(Potions.weight(Config.POTION_BY_ID.reach3, "market")).toBe(1)
-			-- the Commons are Luck, Power and Auto Reach: Luck takes 1/24 of
-			-- the market's draws of them and 1/14 of a pack's
-			for _, case in { { "market", 24 }, { "pack", 14 } } do
+			-- the Commons are Luck, Power and Auto Reach: Luck takes 1/20.5
+			-- of the market's draws of them and 1/14 of a pack's
+			for _, case in { { "market", 20.5 }, { "pack", 14 } } do
 				local where, parts = case[1], case[2]
 				local luck = 0
 				local n = parts * 1000

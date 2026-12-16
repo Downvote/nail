@@ -9796,14 +9796,15 @@ Config.POTION_KINDS = {
 		-- that the strongest luck potion is x2"), halved over x1
 		tiers = { { 1.05, 1.5 }, { 1.1, 2 }, { 1.175, 2.5 }, { 1.25, 3 }, { 1.375, 4 }, { 1.5, 5 } },
 		-- a fifth as often as it was (Logic/Potions.pick). In the market
-		-- 1/11.5 against each other potion of its tier makes Luck 4.8%
-		-- of the offers (23.7% it was): the market never shows
+		-- 1/9.75 against each other potion of its tier makes Luck 4.7%
+		-- of the offers (23.7% it was; 1/11.5 did it with six offers a
+		-- restock, fewer repeats now): the market never shows
 		-- a potion twice, so once the other Commons are taken Luck keeps
 		-- coming up, and the weight has to be low. Packs give what they
 		-- draw, repeats and all, so 1/6.5 there: about a fifth of their
 		-- potions are Luck as were (1/4.8 in a Basic pack, 1/5.0 in a
 		-- Greater, 1/5.2 in a Mythic).
-		market = 1 / 11.5,
+		market = 1 / 9.75,
 		pack = 1 / 6.5,
 	},
 	{
@@ -9946,8 +9947,10 @@ Config.POTION_MAX_MINUTES = 60
 ---------------------------------------------------------------------------
 -- A fresh set every 30 minutes (request: "Triple the shop refresh
 -- cooldown"; it was 10). `tries`: draws of a potion already on offer
--- before a slot moves up a tier (Logic/Market.offers).
-Config.MARKET = { rotation = 1800, slots = 6, seed = 7331, tries = 3 }
+-- before a slot moves up a tier (Logic/Market.offers). Four potions a
+-- restock (request: "Try running it with only 4 potions per refresh",
+-- then "Make a ui with 4 slots for the shop as well"; it was 6).
+Config.MARKET = { rotation = 1800, slots = 4, seed = 7331, tries = 3 }
 
 ---------------------------------------------------------------------------
 -- Robux. Every id below is 0 until the product or pass is made on Roblox
