@@ -6805,6 +6805,155 @@ The height counted is the whole screen, Roblox's top bar inset
   (`SlabSkin.LOOKS`) would have to point at them in place of the slabs'
   own maps.
 
+### Meshy slabs at their own shape
+
+> "Try leaving it the slabs at its original width, unstretched as much as
+> possible, and render them in game"
+
+> "Its fine if the original scale is squarish, no need to extend its width
+> so much"
+
+> "It works, but it seems like patterns are slightly distorted, like the
+> heart"
+
+> "Once you are done, make versions for cube and hammer, and put the new
+> textures in the game"
+
+> "Make sure patterns dont get broken on the hammer, and patterns are
+> centered well on the cubes"
+
+- **What it makes.** `meshy_fit.py --shape` fits each Meshy slab's paint
+  onto a block shaped like that slab's own top, so the paint is not
+  squeezed. The maps go to `assets/maps/meshy_slabs_shape/`, which git
+  does not keep (like `meshy_slabs/`). Run the tool again to make them.
+  `meshy_looks.py` then turns them into the game's slab, hammer and cube
+  maps (below), and `upload.py` sends them.
+- **The block takes the top's shape.**
+  - The block keeps the game's depth, 3.28 studs, and is narrowed along
+    its length so its top, measured between the middles of its chamfers,
+    has the Meshy top's own length-to-depth ratio. The Meshy top is
+    measured between its bevel guidelines (the median length of its rows
+    and of its columns).
+  - The whole top, bevel bands and all, is laid on it at one scale, the
+    same along and across (`top_even`). Motifs keep their shapes: a
+    clover stays a clover, a heart stays a heart, scales stay round.
+  - **No stretching row by row.** The first version stretched each row and
+    column of the Meshy top to its own ends, as the squeezed fit does.
+    Meshy outlines are wavy and their corners rounded, so that bent
+    whatever lay inside: the heart came out lumpy and the phoenix's eye
+    oval. Now the paint is bent only within 0.35 studs past each edge's
+    bevel band (`EDGE_ZONE`), fading to nothing inward, so the bevel still
+    lies along the block's straight edge and the middle is untouched.
+    - Where an edge lies far inset (a rounded corner), it is followed only
+      part of the way (`EDGE_GIVE`), and each edge's course is smoothed
+      along it (`EDGE_SMOOTH`). Without that the paint folded over itself
+      in the corners; with it, none of the 676 folds over anywhere
+      (`fit.json` `least_turn`, the least local stretch against an even
+      map, is 0.03 at worst).
+    - *call*: corners squeeze their paint a little instead. They carry the
+      edge wear, so it hardly shows.
+  - Lengths run 3.06 to 6.88 studs (median 3.63, half of them between
+    3.34 and 4.41), against the game block's 7.92, so most slabs come out
+    squarish.
+  - *call*: narrowed rather than kept at 7.92 with the top uncropped.
+    Keeping the length would need the paint stretched along (the thing
+    asked to be avoided) or a top made longer by repeating its middle,
+    which cut through motifs and left seams. A crop of that kind was tried
+    first and dropped after the second message.
+  - *call*: never made longer than the game's 7.92. No Meshy top is
+    longer than it is deep by more than the block's own 7.92 : 3.28, so
+    this never comes up in practice; it is a cap only.
+- **Only maps and a length per material.** The block is the game's Block
+  mesh (`block.py`) sized along its length, on the same texture layout.
+  In Roblox that is the slab MeshPart's `Size.X`; the mesh is not
+  changed. The paint is baked onto the narrowed block, so the end
+  chamfers (which narrow with it) and the edge wear are measured in true
+  studs. `fit.json` gives each slab's `scale` and `length`.
+- **Everything else as before.** Bevel guidelines, sides folded over from
+  the top, the underside, normals, colours and the edge weathering
+  ("Remember to keep the edge weathering for the slab retexturing") work
+  as in the squeezed fit above. The same six thin slabs are left out.
+- **Review.**
+  - `review/<name>.jpg` shows each block at its true proportions: its
+    top, a chamfer and its front.
+  - Bench frames of 17 materials show the narrowed block on the filled
+    tray under the Future light, the nail in its middle. These are offline
+    renders, not Roblox's renderer.
+- **Clean tops.** `--shape` also keeps each top as Meshy painted it,
+  before the slab's edge wear, at its own proportions (`clean/`), and
+  records the box inside its bevel bands (`fit.json` `"inner"`). The
+  hammer and the cube are made from that, so neither carries the slab's
+  bevels or wear twice.
+- **Hammers: whole copies, never cut up** (`meshy_looks.hammer`).
+  - Every Meshy top is one composed picture: planks with their knots, a
+    wall of bricks, a heart. The image quilting the other hammers are
+    filled out with (`zoomout.py`) cuts such a picture into pieces. A first
+    try with it scattered bits of hearts over the head.
+  - Each flat face of the head gets its own whole copies, centred on it, at
+    one scale both ways: the shown face and its back, the top and bottom,
+    and the two striking ends. On each face the count is the one that
+    covers the face best, preferring fewer (`copies`). For the heart that
+    is two side by side on the shown face, one on each end and three small
+    ones along the top and bottom.
+  - The shaft has the picture upright along it: two copies round it, one
+    facing the front, and as many up it as fill the part between the
+    collar and the grip.
+  - Past a copy's edge the picture runs on mirrored, so seams match and a
+    face's leftover margin shows only the picture's own border. A mirrored
+    copy's bumps lean the other way.
+  - The cup, collar and grip take the shown face's copies mirrored on over
+    them. They are small and mostly round.
+  - *call*: whole copies, smaller than the 1.5x hammer zoom. The whole top
+    fits a face only zoomed out about 2.4 to 4 times; a bigger copy would
+    be cut at the face's edge, which is what was asked against.
+  - *call*: book-matched mirror copies, rather than plain repeats, on
+    faces that take two or more. Repeats would put a hard seam between
+    copies.
+  - Then the usual subtle edge wear for hammers (`wornhammer.dress`, which
+    now takes the head's and shaft's maps separately from the rest's).
+- **Cubes: the top centred on every face** (`cubepaint.py`).
+  - A material painted from its Meshy slab has `"top": true` in
+    `slabs.json`. Its cube is painted from the clean top
+    (`assets/maps/slabs/tops/`), not from the slab's chart.
+  - Each seen face (front, top, right) shows the same centred square of
+    the top, the right face mirrored across, so the heart, the brick
+    courses or the feather sit in the middle of each face. The hidden
+    faces take squares as before.
+  - *call*: centred, not the busiest square (which the other cubes use).
+    The busiest square cut the heart off-centre.
+- **In the game.**
+  - Each of the 676 slabs used, its hammer parts and its cube now use these
+    maps (`assets/maps/slabs`, `assets/maps/parts`, cube maps from
+    `cubepaint.py`), uploaded by `upload.py`: 6,116 new images (2,039 slab, 2,039 hammer
+    part and 2,038 cube maps), none failed. When the ids were written, 6,113
+    were still in Roblox's moderation ("Reviewing") and 3 were approved.
+  - **Each slab its own length.** `upload.py` writes each slab's share of
+    the block's 7.92 studs to `Shared.SlabAsset.lengths` (676 entries,
+    3.06 to 6.88 studs). `SlabSkin.length` and `SlabSkin.sized` read it.
+    - The skinned block (`BlockLooks.apply`) is made at that length round
+      the same middle, so the nail stays in its middle. The block's own
+      part keeps the bench size under it.
+    - The client's whole block, its split halves (their bodies and where
+      they burst from) and the landing dust (`StationRenderer`) use the
+      same length.
+    - The skin carries its share as `LengthShare`, so `LiveLook` sizes
+      overlays and lights as for a whole slab.
+    - Specs: shares stay between 0.2 and 1; only the length narrows;
+      endless levels share their base's; the halves meet in the middle.
+  - The six thin slabs left out keep their own paint and the full length.
+  - The ten materials removed from the game (next section) are still
+    fitted (`fit.json`), but `meshy_looks.py` and `upload.py` skip them.
+  - Glow: no Meshy slab has a glow map, so a glowing material glows only
+    as Meshy painted it. Its socket's round glowing pieces keep its tint.
+- **Not tested in Studio.** Checked with the specs, stylua, a Rojo build
+  and offline renders (`basichammer.render`, `cubepaint.review`, the bench
+  frames). Selene did not run: it could not download Roblox's API list in
+  this environment.
+  - Not seen in Roblox: the narrowed block on the bench, a split, and how
+    the shorter slab sits in the tray.
+  - The tray stays sized for the 7.92 block, so a squarish slab leaves its
+    ends open.
+
 ### Ten materials removed
 
 > "Remove coral mosstone ball lightning cold iron black opal wyvernscale
