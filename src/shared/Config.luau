@@ -645,16 +645,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
-		"mossstone",
-		"Moss Stone",
-		36,
-		"stone",
-		"#6E7A5A",
-		"stone",
-		"Slate",
-		"Old stone wearing a green coat."
-	),
-	m(
 		"eggshell",
 		"Eggshell",
 		37,
@@ -742,16 +732,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"wood",
 		"Fabric",
 		"Light as air. How does this even work?"
-	),
-	m(
-		"coral",
-		"Coral",
-		50,
-		"organic",
-		"#F07A6A",
-		"stone",
-		"Pebble",
-		"Reef coral, brittle and full of holes."
 	),
 	m(
 		"hailstone",
@@ -1661,19 +1641,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
-		"blackopal",
-		"Black Opal",
-		1200,
-		"gem",
-		"#2A2A4A",
-		"crystal",
-		"Glass",
-		"Dark as night with a rainbow inside.",
-		{
-			accent = "#6AFFC8",
-		}
-	),
-	m(
 		"mammothtusk",
 		"Mammoth Tusk",
 		1240,
@@ -1856,19 +1823,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
-		"frostbirch",
-		"Frostbirch",
-		2060,
-		"wood",
-		"#D0E0EA",
-		"wood",
-		"Wood",
-		"A birch that grew up in a blizzard and loved it.",
-		{
-			specialty = "power",
-		}
-	),
-	m(
 		"stormstone",
 		"Stormstone",
 		2100,
@@ -1934,39 +1888,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
-		"coldiron",
-		"Cold Iron",
-		2450,
-		"metal",
-		"#4A5266",
-		"metal",
-		"Metal",
-		"Fairies can't stand it. Hammers love it.",
-		{
-			specialty = "luck",
-		}
-	),
-	m(
-		"cluster",
-		"Crystal Cluster",
-		2500,
-		"gem",
-		"#C8A8FF",
-		"crystal",
-		"Glass",
-		"A knot of crystals grown together."
-	),
-	m(
-		"wyvernscale",
-		"Wyvern Scale",
-		2600,
-		"organic",
-		"#6A8AC8",
-		"stone",
-		"Slate",
-		"Shed by a wyvern in flight."
-	),
-	m(
 		"wisteriabough",
 		"Wisteria Bough",
 		2670,
@@ -1978,16 +1899,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			specialty = "control",
 		}
-	),
-	m(
-		"serpentscale",
-		"Serpent Scale",
-		2700,
-		"organic",
-		"#2A8A6A",
-		"stone",
-		"Slate",
-		"Smooth, cold and slightly hypnotic."
 	),
 	m(
 		"basiliskhide",
@@ -2013,19 +1924,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Pink in the middle, green at the edges. Juicy!",
 		{
 			specialty = "luck",
-		}
-	),
-	m(
-		"labradorite",
-		"Labradorite",
-		3100,
-		"stone",
-		"#4E5E62",
-		"stone",
-		"Slate",
-		"Dull grey until you tilt it. Then: blue fire!",
-		{
-			specialty = "power",
 		}
 	),
 	m(
@@ -2360,20 +2258,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"stone",
 		"Rock",
 		"Brought back from the moon. Don't ask how."
-	),
-	m(
-		"balllightning",
-		"Ball Lightning",
-		8100,
-		"elemental",
-		"#4A4A9A",
-		"crystal",
-		"Glass",
-		"Little balls of lightning, bottled in crystal.",
-		{
-			accent = "#D8F0FF",
-			specialty = "luck",
-		}
 	),
 	m(
 		"stormore",

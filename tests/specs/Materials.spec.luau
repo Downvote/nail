@@ -7,8 +7,25 @@ return function(T)
 	local Stats = T.requireSrc("shared/Logic/Stats")
 
 	describe("the catalogue", function()
-		it("has seven hundred materials, commonest first, up to 1 in 100,000,000", function()
-			expect(#Config.MATERIALS).toBe(700)
+		it("has 690 materials, commonest first, up to 1 in 100,000,000", function()
+			-- seven hundred, less the ten removed (tools/removed.py)
+			expect(#Config.MATERIALS).toBe(690)
+			for _, id in
+				{
+					"mossstone",
+					"coral",
+					"blackopal",
+					"frostbirch",
+					"coldiron",
+					"cluster",
+					"wyvernscale",
+					"serpentscale",
+					"labradorite",
+					"balllightning",
+				}
+			do
+				expect(Config.MATERIAL_BY_ID[id]).toBe(nil)
+			end
 			for i = 2, #Config.MATERIALS do
 				expect(Config.MATERIALS[i].chance).toBeGreaterThan(Config.MATERIALS[i - 1].chance)
 			end

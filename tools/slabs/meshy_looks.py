@@ -5,8 +5,8 @@ versions for cube and hammer, and put the new textures in the game").
 
     python3 tools/slabs/meshy_looks.py [material ...] [--jobs=N] [--to=DIR]
 
-For every material meshy_fit.py fitted (not the six it left out, which
-keep their own paint):
+For every material meshy_fit.py fitted (not the six it left out, nor the
+ten removed from the game, tools/removed.py):
 
 - the slab: its maps (assets/maps/meshy_slabs_shape) copied into
   assets/maps/slabs, its slabs.json entry's maps replaced and its length
@@ -55,13 +55,17 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "maps"))
+sys.path.append(str(HERE.parent))
 
 import basichammer  # noqa: E402
 import block  # noqa: E402
 import meshy_fit  # noqa: E402
 import wornhammer  # noqa: E402
+from removed import REMOVED  # noqa: E402
 
 SHAPE = meshy_fit.OUT_SHAPE
+# the materials removed from the game (tools/removed.py): no maps for them
+DROPPED = frozenset(REMOVED)
 MAPS = ("Color", "Normal", "Roughness", "Metalness")
 _WORN = None  # the worn layout's texels (wornhammer.surface)
 
@@ -308,7 +312,7 @@ def main() -> None:
     to = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--to=")), "")
     slabs, _, parts = folders(Path(to) if to else None)
     fits = json.loads((SHAPE / "fit.json").read_text())
-    names = [n for n in (args or sorted(fits)) if n in fits and not fits[n].get("left_out")]
+    names = [n for n in (args or sorted(fits)) if n in fits and not fits[n].get("left_out") and n not in DROPPED]
     missing = [n for n in names if fits[n].get("mode") != "shape" or "inner" not in fits[n]]
     if missing:
         raise SystemExit(f"not fitted with --shape (and its clean top) yet: {' '.join(missing[:12])}")

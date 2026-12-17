@@ -110,9 +110,7 @@ return function(T)
 				expect(found == nil or found.clear == nil).toBe(true)
 			end
 			-- woods and stones with glassy words in their names
-			for _, id in
-				{ "crystalbark", "crystalstone", "impactglass", "frostbirch", "icemoonfir" }
-			do
+			for _, id in { "crystalbark", "crystalstone", "impactglass", "icemoonfir" } do
 				local found = MaterialLive.get(id)
 				expect(found == nil or found.clear == nil).toBe(true)
 			end
@@ -180,7 +178,7 @@ return function(T)
 		it(
 			"gives no storm or lightning material a glow (request: remove the storm effect)",
 			function()
-				-- the 21 that had a storm's hum and flashes
+				-- the 20 still in the game that had a storm's hum and flashes
 				for _, id in
 					{
 						"fulgurite",
@@ -188,7 +186,6 @@ return function(T)
 						"stormstone",
 						"thunderstone",
 						"lightning",
-						"balllightning",
 						"stormore",
 						"stormrock",
 						"lightningore",

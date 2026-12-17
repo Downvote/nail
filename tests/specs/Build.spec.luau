@@ -339,6 +339,23 @@ return function(T)
 			expect(found.gold).toBe(true)
 		end)
 
+		it(
+			'drops the materials removed from the game (request: "Drop those from the game")',
+			function()
+				-- a saved hammer still holding one loads with that slot empty
+				-- (PlayerData keeps only Parts.valid keys)
+				expect(Parts.valid("coral")).toBe(false)
+				expect(Parts.valid("frostbirch")).toBe(false)
+				local found = Build.cleanFound(
+					{ oak = true, coral = true, labradorite = true },
+					{ head = "oak" }
+				)
+				expect(found.oak).toBe(true)
+				expect(found.coral).toBe(nil)
+				expect(found.labradorite).toBe(nil)
+			end
+		)
+
 		it("rebuilds from the hammer when the stored set is missing or malformed", function()
 			for _, raw in { nil, 5, "x" } do
 				local found = Build.cleanFound(raw, { head = "oak" })

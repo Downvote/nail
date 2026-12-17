@@ -32,6 +32,7 @@ MATERIAL_FX = ROOT / "src" / "shared" / "MaterialFx.luau"
 sys.path.insert(0, str(HERE))
 
 from catalogue2 import ITEMS  # noqa: E402
+from removed import REMOVED  # noqa: E402
 from write_config import END, START, luau_string, parse_specs  # noqa: E402
 
 # a band's "1 in X": [low, high)
@@ -92,7 +93,8 @@ def ladder(old: list[tuple[str, float, str]]) -> dict[str, float]:
     space, each the roundest free number within half a step of its place
     (two significant figures if one is free there, else three, and so on),
     always above the one before."""
-    taken = {c for _, c, _ in old}
+    # (a removed material's number stays taken: tools/removed.py)
+    taken = {c for _, c, _ in old} | set(REMOVED.values())
     out: dict[str, float] = {}
     for band, (lo, hi) in BANDS.items():
         items = [i for i in ITEMS if i.band == band]
@@ -131,7 +133,7 @@ def write_config(text: str) -> tuple[str, dict[str, float]]:
     ids = {i.id for i in ITEMS}
     specs = parse_specs(text)
     old = [s for s in specs if s[0] not in ids]  # the first 200 (a rerun drops what it added)
-    assert len(old) == 200, len(old)
+    assert len(old) + len([r for r in REMOVED if r not in ids]) == 200, len(old)
     chances = ladder(old)
     turn: dict[str, int] = {}
     calls = [(c, call) for _, c, call in old]
@@ -140,7 +142,8 @@ def write_config(text: str) -> tuple[str, dict[str, float]]:
         n = turn.get(item.family, 0)
         turn[item.family] = n + 1
         specialty = CYCLE[item.family][n % 5]
-        calls.append((chance, new_call(item, chance, specialty)))
+        if item.id not in REMOVED:
+            calls.append((chance, new_call(item, chance, specialty)))
     calls.sort(key=lambda x: x[0])
     body, last = [], None
     for chance, call in calls:
@@ -158,7 +161,7 @@ def write_config(text: str) -> tuple[str, dict[str, float]]:
 def write_fx(text: str) -> str:
     lines = []
     for item in ITEMS:
-        if not item.fx:
+        if not item.fx or item.id in REMOVED:
             continue
         layers = []
         for kind, c1, c2, rate in item.fx:

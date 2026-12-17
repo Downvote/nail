@@ -24,6 +24,7 @@ CONFIG = ROOT / "src" / "shared" / "Config.luau"
 sys.path.insert(0, str(HERE))
 
 from catalogue import NEW, TIERS  # noqa: E402
+from removed import REMOVED  # noqa: E402
 
 START = "local MATERIAL_SPECS: { MaterialSpec } = {\n"
 END = "\n}\n\n-------"
@@ -116,7 +117,8 @@ def main() -> None:
     new_ids = {x.id for x in NEW}
     # the original fifty, and any new ones written before (they are redone)
     old = [(sid, ch, call) for sid, ch, call in specs if sid not in new_ids]
-    taken = {ch for _, ch, _ in old}
+    # (a removed material's number stays taken: tools/removed.py)
+    taken = {ch for _, ch, _ in old} | set(REMOVED.values())
     placed = []
     for tier, (lo, hi) in TIERS.items():
         items = [x for x in NEW if x.tier == tier]
@@ -130,7 +132,7 @@ def main() -> None:
             taken.add(pick)
             prev = pick
             placed.append((item.id, float(pick), new_call(item, pick, i / max(1, len(items) - 1))))
-    every = sorted(old + placed, key=lambda e: e[1])
+    every = sorted((e for e in old + placed if e[0] not in REMOVED), key=lambda e: e[1])
     if "--check" in sys.argv:
         for sid, ch, _ in every:
             print(f"{ch:>12,.0f}  {sid}{'' if sid in have and sid not in new_ids else '  (new)'}")

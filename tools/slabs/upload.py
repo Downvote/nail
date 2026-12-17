@@ -57,6 +57,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+# the materials removed from the game get no maps and no looks
+sys.path.append(str(HERE.parent))
+from removed import REMOVED  # noqa: E402
+
 MAPS = ROOT / "assets" / "maps" / "slabs"
 LOOKS = ROOT / "assets" / "slabs"
 LEDGER = HERE / "uploaded.json"
@@ -144,7 +148,7 @@ def wanted() -> dict[str, dict]:
     """Per material: the maps worth uploading, and its glow."""
     info = json.loads((MAPS / "slabs.json").read_text())
     out = {}
-    for name in sorted(info):
+    for name in sorted(set(info) - set(REMOVED)):
         entry = info[name]
         maps = ["Color", "Normal", "Roughness"]
         if "Metalness" in entry["maps"] and png_max(MAPS / f"{stem(name)}_Metalness.png") > 2:
@@ -162,6 +166,8 @@ def wanted_parts() -> dict[str, dict]:
     info = json.loads(path.read_text()) if path.exists() else {}
     out = {}
     for name, entry in sorted(info.items()):
+        if name in REMOVED:
+            continue
         maps = ["Color", "Normal", "Roughness"]
         if "Metalness" in entry["maps"] and png_max(PART_MAPS / f"{stem(name, 'Part')}_Metalness.png") > 2:
             maps.append("Metalness")
@@ -176,7 +182,8 @@ def wanted_cubes() -> dict[str, dict]:
     path = CUBE_MAPS / "cubes.json"
     info = json.loads(path.read_text()) if path.exists() else {}
     return {name: {"maps": [m for m in ("Color", "Normal", "Roughness", "Metalness", "Emissive") if m in e["maps"]],
-                   "tint": e["tint"], "strength": e["strength"]} for name, e in sorted(info.items())}
+                   "tint": e["tint"], "strength": e["strength"]} for name, e in sorted(info.items())
+            if name not in REMOVED}
 
 
 def create(ledger: dict, key: str | None, name: str, kind: str, path: Path, ctype: str,

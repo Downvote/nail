@@ -6805,6 +6805,52 @@ The height counted is the whole screen, Roblox's top bar inset
   (`SlabSkin.LOOKS`) would have to point at them in place of the slabs'
   own maps.
 
+### Ten materials removed
+
+> "Remove coral mosstone ball lightning cold iron black opal wyvernscale
+> cluster serpant scale labrodite frostbirch"
+
+> "Drop those from the game"
+
+- **Removed:** Moss Stone (1 in 36), Coral (50), Black Opal (1,200),
+  Frostbirch (2,060), Cold Iron (2,450), Crystal Cluster (2,500), Wyvern
+  Scale (2,600), Serpent Scale (2,700), Labradorite (3,100) and Ball
+  Lightning (8,100). 690 materials are left.
+  - *call*: "cluster" is Crystal Cluster (id `cluster`), the only
+    material by that word; "serpant scale" and "labrodite" are Serpent
+    Scale and Labradorite.
+- **Where they went.**
+  - `Config.MATERIALS` no longer has them, so they are never rolled and
+    the Materials page, the slot picker and the cubes don't list them.
+  - Their particles are gone from `MaterialFx`. Labradorite is gone from
+    `MaterialLive`'s two gem lists.
+  - The specs that named Frostbirch and Ball Lightning no longer do.
+- **Saved games need no migration.** `PlayerData.sanitize` already keeps
+  only ids it knows when a profile loads:
+  - a hammer slot holding one of the ten comes back empty;
+  - the stash, the found list and the broken counts drop them;
+  - a Fortune whose drawn nails include one stops its list there.
+- **The other materials keep their odds.** `tools/removed.py` lists the ten
+  with their 1-in numbers. `write_config.py` and `add_materials.py` skip
+  them and keep those numbers taken, so their own spacing doesn't move.
+  - Run again, `add_materials.py` writes the same `Config` and
+    `MaterialFx` byte for byte, after stylua.
+  - *call*: `catalogue.py` and `catalogue2.py` still describe the ten,
+    because the writers space the odds from the full lists.
+- **Their paint.** `upload.py` makes no slab, hammer-part or cube look for
+  them. Their SurfaceAppearances are gone from `assets/slabs`,
+  `assets/parts` and `assets/cubes`, and they are gone from `SlabAsset`,
+  `CubeAsset` and `LookMaps`. The images already uploaded to Roblox stay
+  there, unused.
+  - *call*: the old Meshy hammer tables (`HammerMesh`, `SocketMesh`,
+    `HammerAssets`, `LookTone`, `assets/hammers`) still list them. Those
+    tables are written together with meshes already uploaded as one model,
+    and nothing looks the ten up any more.
+- **Checked** with the specs (a new one: a saved part of a removed
+  material is not a part), stylua and a Rojo build. Not tested in
+  Studio: no saved game holding one of the ten was loaded in a real
+  server.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
