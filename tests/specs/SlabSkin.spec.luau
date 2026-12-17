@@ -94,6 +94,39 @@ return function(T)
 		end)
 	end)
 
+	describe("SlabSkin.length", function()
+		it("is a share of the block's length, never longer", function()
+			for id, share in SlabAsset.lengths do
+				expect(type(id) == "string" and share > 0.2 and share < 1).toBe(true)
+			end
+		end)
+
+		it("is the whole block for a material with no length of its own", function()
+			expect(SlabSkin.length("no-such-material")).toBe(1)
+			local size = SlabSkin.sized("no-such-material", SlabAsset.size)
+			expect(near(size, SlabAsset.size)).toBe(true)
+		end)
+
+		it("narrows only the length, the same for endless levels", function()
+			for id, share in SlabAsset.lengths do
+				local size = SlabSkin.sized(id, SlabAsset.size)
+				expect(math.abs(size.X - SlabAsset.size.X * share) < 1e-6).toBe(true)
+				expect(size.Y == SlabAsset.size.Y and size.Z == SlabAsset.size.Z).toBe(true)
+				expect(SlabSkin.length(id .. "+3")).toBe(share)
+			end
+		end)
+
+		it("leaves the halves meeting in the middle of a shorter slab", function()
+			for id in SlabAsset.lengths do
+				local size = SlabSkin.sized(id, SlabAsset.size)
+				local left = SlabSkin.place("BlockLeft", CFrame.identity, size)
+				local right = SlabSkin.place("BlockRight", CFrame.identity, size)
+				expect(math.abs(left.Position.X + right.Position.X) < 1e-4).toBe(true)
+				expect(math.abs(right.Position.X - size.X / 4) < 0.05).toBe(true)
+			end
+		end)
+	end)
+
 	describe("without the meshes loaded", function()
 		it("makes nothing, so blocks keep their part-built look", function()
 			local part = SlabSkin.make("Block", "oak", SlabAsset.size)

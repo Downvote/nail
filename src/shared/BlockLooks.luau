@@ -715,7 +715,10 @@ function BlockLooks.apply(block: BasePart, material: MaterialDef)
 	local size: Vector3 = if typeof(full) == "Vector3" then full else block.Size
 	local cut: number = if type(chamfer) == "number" then chamfer else 0
 	local skinned = SlabSkin.ready(material.id)
-	local key = if skinned then `skin|{look.id}|{size}` else `{look.id}|{size}|{cut}`
+	-- the skin as long as the material's slab (SlabSkin.sized); the block's
+	-- own parts, under it, keep the bench block's length
+	local worn = SlabSkin.sized(material.id, size)
+	local key = if skinned then `skin|{look.id}|{worn}` else `{look.id}|{size}|{cut}`
 	if block:GetAttribute("LookKey") == key then
 		return
 	end
@@ -723,12 +726,12 @@ function BlockLooks.apply(block: BasePart, material: MaterialDef)
 	if folder then
 		folder:Destroy()
 	end
-	local worn = SlabSkin.worn(block)
-	if worn then
-		worn:Destroy()
+	local old = SlabSkin.worn(block)
+	if old then
+		old:Destroy()
 	end
 	if skinned then
-		local skin, offset = SlabSkin.make("Block", material.id, size)
+		local skin, offset = SlabSkin.make("Block", material.id, worn)
 		if skin then
 			skin.Name = SlabSkin.SKIN
 			skin.CFrame = block.CFrame * offset

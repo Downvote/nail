@@ -43,7 +43,25 @@ gets the edge wear every slab has (sheetpaint.weather, by the material's
 kind), as asked for every slab retexture ("Remember to keep the edge
 weathering for the slab retexturing").
 
-    python3 tools/slabs/meshy_fit.py [material ...] [--jobs N]
+With --shape nothing is squeezed ("Try leaving it the slabs at its
+original width, unstretched as much as possible"; "Its fine if the
+original scale is squarish, no need to extend its width so much"): the
+block is narrowed along its length to the Meshy top's own proportions
+(its depth stays the game's 3.28), and the whole top, bands and all, is
+laid on it at one scale (top_even). Rows and columns are not stretched to
+their own ends, which bent the motifs inside a wavy outline ("patterns are
+slightly distorted, like the heart"): only near the edges is the paint
+bent so the bevel follows the block's straight edge (fit.json
+"least_turn" above 0: the paint folds over nowhere). The block is the
+game's Block mesh sized along x, on its own texture layout, so a material
+would need only its maps and its length (fit.json "length"; the block's
+chamfers along x narrow with it). These go to
+assets/maps/meshy_slabs_shape. --shape also keeps each top as Meshy
+painted it, before the slab's edge wear, at its own proportions, in
+clean/ (fit.json "inner": the box inside its bevel bands): what
+meshy_looks.py makes the material's hammer and cube from.
+
+    python3 tools/slabs/meshy_fit.py [material ...] [--jobs=N] [--shape]
 
 Writes assets/maps/meshy_slabs/Slab<Name>_{Color,Normal,Roughness}.png
 (and _Metalness where the slab has metal), a lit review tile of each in
@@ -81,8 +99,8 @@ import tray_split as ts
 
 OUT = ROOT / "assets" / "maps" / "meshy_slabs"
 HALF = block.SIZE / 2
-MID = block.CHAMFER / 2
-XO, YO, ZO = HALF - MID  # the chamfers' middles: where the Meshy top's picture stops
+CH = np.full(3, block.CHAMFER)  # each axis's chamfer (--shape narrows the block, its chamfers along x with it)
+XO, YO, ZO = HALF - CH / 2  # the chamfers' middles: where the Meshy top's picture stops
 BAND_MOST = 0.4  # of the block's half depth: no bevel band wider
 BAND_LEAST = 0.03  # studs
 REACH = 1.2  # studs in from the edge searched for the painted band
@@ -92,6 +110,15 @@ FLAT = 0.94  # the surface's up component past which the top no longer slopes
 PIECE_GAP = 0.15  # studs: gaps between pieces of a top closed up to this wide
 METAL_LEAST = 0.02  # mean metalness under which no metalness map is written
 SHALLOW = 1.0  # studs: a Meshy top shallower than this is left out (stretched past 3x it smears)
+# --shape: each block its Meshy top's own shape, narrowed along its length
+OUT_SHAPE = ROOT / "assets" / "maps" / "meshy_slabs_shape"
+EDGE_ZONE = 0.35  # studs past an edge's bevel band within which --shape bends the paint to that edge
+EDGE_GIVE = 0.5  # of that zone: the most an edge may lie inset and still be followed
+EDGE_SMOOTH = 0.5  # of that zone: how far along the edge its course is smoothed (no folds at round corners)
+# --shape also keeps each top as Meshy painted it, before the slab's edge
+# wear, at its true proportions (OUT_SHAPE/clean): what the menus' cube and
+# the hammer's parts are painted from, each worn its own way (meshy_looks.py)
+INNER_MARGIN = 0.06  # studs past a bevel band (from the block's edge) that fit.json "inner" keeps clear
 
 
 # ------------------------------------------------------------------ the source
@@ -333,11 +360,45 @@ def top_px(g: dict, x, z):
     return c, r
 
 
-def where(src: dict, g: dict, s) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def top_even(g: dict, x, z):
+    """--shape: chart pixels (column, row) of the Meshy top for the block's
+    top at (x, z), at one scale (g["s"] pixels per stud both ways) about the
+    middle of the top's median edges, so its motifs keep their shapes. Only
+    within EDGE_ZONE studs past an edge's bevel band is it bent toward that
+    row's or column's own edge, fading to nothing inward, so the painted
+    bevel lies along the block's straight edge. Each edge's course is
+    capped where it lies far inset (EDGE_GIVE) and smoothed along the edge
+    (EDGE_SMOOTH), so a rounded corner squeezes its paint without folding
+    it over."""
+    s, bd = g["s"], g["bands"]
+    Lm, Rm, Bm, Fm = (float(np.median(g[k])) for k in ("L", "R", "B", "F"))
+    x, z = np.clip(x, -XO, XO), np.clip(z, -ZO, ZO)
+    c0 = 0.5 * (Lm + Rm) + x * s
+    r0 = 0.5 * (Bm + Fm) + z * s
+    zone = {side: bd[side]["studs"] + EDGE_ZONE for side in bd}
+
+    def fade(t):
+        return 0.5 * (1 + np.cos(np.pi * np.clip(t, 0.0, 1.0)))
+
+    def course(edge, median, side, inward, at):
+        off = np.asarray(edge, float) - median
+        give = EDGE_GIVE * zone[side] * s
+        off = np.minimum(off, give) if inward > 0 else np.maximum(off, -give)
+        off = ndimage.gaussian_filter1d(off, EDGE_SMOOTH * zone[side] * s, mode="nearest")
+        return np.interp(at, np.arange(len(off)), off)
+
+    c = (c0 + fade((x + XO) / zone["left"]) * course(g["L"], Lm, "left", 1, r0)
+         + fade((XO - x) / zone["right"]) * course(g["R"], Rm, "right", -1, r0))
+    r = (r0 + fade((z + ZO) / zone["back"]) * course(g["B"], Bm, "back", 1, c0)
+         + fade((ZO - z) / zone["front"]) * course(g["F"], Fm, "front", -1, c0))
+    return c, r
+
+
+def unfold(s) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """For every painted texel of the block (s, a uvbake Surface): the
-    Meshy texture pixel (column, row) it takes, which chart (index in
-    CHARTS) that is, and for a texel folded over from the top, the way out
-    of the side it lies on (zero elsewhere)."""
+    point (x, z) of the block's top whose paint it takes, which chart
+    (index in CHARTS) that is read from, and for a texel folded over from
+    the top, the way out of the side it lies on (zero elsewhere)."""
     p, n = s.p, s.n
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     which = np.zeros(len(p), np.int64)
@@ -347,7 +408,7 @@ def where(src: dict, g: dict, s) -> tuple[np.ndarray, np.ndarray, np.ndarray, np
     bottom = ~fresh & (n[:, 1] < -0.9)
     top = ~fresh & ~bottom & (y >= YO) & (n[:, 1] > 0.3)
     rest = ~fresh & ~bottom & ~top
-    end = rest & ((np.abs(x) - (HALF[0] - block.CHAMFER)) > (np.abs(z) - (HALF[2] - block.CHAMFER)))
+    end = rest & ((np.abs(x) - (HALF[0] - CH[0])) > (np.abs(z) - (HALF[2] - CH[2])))
     side = rest & ~end
 
     # the sides, the ends and the breaks: folded up over their edge onto
@@ -366,25 +427,57 @@ def where(src: dict, g: dict, s) -> tuple[np.ndarray, np.ndarray, np.ndarray, np
     # the underside: the top seen from below
     xe[bottom] = -x[bottom]
     which[bottom] = CHARTS.index("under")
+    return xe, ze, which, fold
+
+
+def least_turn(g: dict, step: float = 0.01) -> float:
+    """The smallest Jacobian determinant of top_even over the block's top,
+    relative to an even mapping's (1: unbent; at or under 0: the paint folds
+    over itself somewhere)."""
+    x, z = np.meshgrid(np.arange(-XO, XO, step), np.arange(-ZO, ZO, step))
+    c, r = top_even(g, x.ravel(), z.ravel())
+    c, r = c.reshape(x.shape), r.reshape(x.shape)
+    det = (np.diff(c, axis=1)[:-1] * np.diff(r, axis=0)[:, :-1]
+           - np.diff(c, axis=0)[:, :-1] * np.diff(r, axis=1)[:-1])
+    return float(det.min() / (step * g["s"]) ** 2)
+
+
+def where(src: dict, g: dict, s) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """For every painted texel of the block: the Meshy texture pixel
+    (column, row) it takes (the top squeezed to the block, top_px; or with
+    --shape at one scale, top_even), its chart and its fold (unfold)."""
+    xe, ze, which, fold = unfold(s)
     X, Y, _, _, _ = _rect(src, "+y")
-    c, r = top_px(g, xe, ze)
+    c, r = (top_even if g.get("even") else top_px)(g, xe, ze)
     return X + c, Y + r, which, fold
 
 
 # --------------------------------------------------------------------- paint
 
-_SURF = None
+_SURF: dict = {}
 
 
-def _surface():
-    global _SURF
-    if _SURF is None:
+def use_scale(k: float) -> None:
+    """This module's measures for the block narrowed to k of its length
+    (--shape; 1: the game's block as it is)."""
+    global HALF, CH, XO, YO, ZO
+    along = np.array([k, 1.0, 1.0])
+    HALF = block.SIZE * along / 2
+    CH = block.CHAMFER * along
+    XO, YO, ZO = HALF - CH / 2
+
+
+def _surface(k: float = 1.0):
+    """The block's charts and its painted surface, the block narrowed to k
+    of its length: the game's Block mesh sized along x, on its own layout."""
+    if k not in _SURF:
         cs, _ = block.build()
         p, uv, tags = block.triangles(cs, "paint")
         from uvbake import bake
 
-        _SURF = (cs, bake(p, uv, block.ATLAS, tags))
-    return _SURF
+        _SURF.clear()  # one at a time: each is large
+        _SURF[k] = (cs, bake(p * np.array([k, 1.0, 1.0]), uv, block.ATLAS, tags))
+    return _SURF[k]
 
 
 def stem(name: str) -> str:
@@ -397,15 +490,16 @@ def fit(entry: dict) -> dict:
     import sheet70
     import sheetpaint
     from noise import Noise
-    from paint import Out, finish, save
+    from paint import Out, _fill, finish, save
 
     t0 = time.time()
     name = entry["material"]
-    cs, s = _surface()
+    shape = bool(entry.get("shape"))
+    out = OUT_SHAPE if shape else OUT
     src = source(entry["path"])
     if src["size"][2] < SHALLOW:
-        for old in [*OUT.glob(f"Slab{name[0].upper()}{name[1:]}_*.png"),
-                    OUT / "review" / f"{name}.jpg", OUT / "guides" / f"{name}.jpg"]:
+        for old in [*out.glob(f"Slab{name[0].upper()}{name[1:]}_*.png"),
+                    out / "review" / f"{name}.jpg", out / "guides" / f"{name}.jpg"]:
             old.unlink(missing_ok=True)
         print(f"{name}: left out, its Meshy top is {src['size'][2]:.2f} studs deep", flush=True)
         return {
@@ -417,13 +511,25 @@ def fit(entry: dict) -> dict:
             "meshy_size": [round(float(v), 3) for v in src["size"]],
         }
     g = guides(src)
+    k = 1.0
+    if shape:
+        # the block narrowed to the top's own shape, the whole top laid on it
+        # at one scale: its depth onto the block's, its length in proportion
+        wide = float(np.median(g["R"]) - np.median(g["L"]))
+        deep = float(np.median(g["F"]) - np.median(g["B"]))
+        k = round(min(1.0, wide / deep * 2 * ZO / (block.SIZE[0] - block.CHAMFER)), 4)
+        px = deep / (2 * ZO)  # Meshy pixels per stud of the block, both ways
+        g = {**g, "s": px, "even": True,
+             "bands": {side: {**b, "studs": round(b["studs"] * g["s"] / px, 3)}
+                       for side, b in g["bands"].items()}}
+    use_scale(k)
+    cs, s = _surface(k)
     col, row, which, fold = where(src, g, s)
     mx = s.image(col, fill=0.0).astype(np.float32) - 0.5
     my = s.image(row, fill=0.0).astype(np.float32) - 0.5
 
     def take(img):
-        out = cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        return s.sample(out)
+        return s.sample(cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
 
     albedo = np.clip(take(src["colour"]), 0, 1).astype(np.float64)
     rough = np.clip(take(src["rough"]), 0.02, 1).astype(np.float64)
@@ -450,6 +556,8 @@ def fit(entry: dict) -> dict:
     meshy = np.stack([(obj * tu).sum(1), (obj * tv).sum(1), (obj * n).sum(1)], 1)
     meshy[:, 2] = np.maximum(meshy[:, 2], 0.05)
 
+    inner = clean_top(s, cs, k, g["bands"], name, out, albedo, rough, metal, meshy, _fill, save) if shape else None
+
     # the edge wear every slab has, then the maps as every slab's are made
     N = Noise(zlib.crc32(name.encode()))
     albedo, height, rough = sheetpaint.weather(s, N, albedo, np.zeros(len(albedo)), rough, sheet70.kind(name))
@@ -462,12 +570,15 @@ def fit(entry: dict) -> dict:
     maps["Normal"] = both * 0.5 + 0.5
     if float(metal.mean()) < METAL_LEAST:
         del maps["Metalness"]
-    files = save(maps, OUT, stem(name))
-    review(maps, cs, OUT / "review" / f"{name}.jpg")
-    guide_image(src, g, OUT / "guides" / f"{name}.jpg")
+    files = save(maps, out, stem(name))
+    review(maps, cs, out / "review" / f"{name}.jpg", k)
+    guide_image(src, g, out / "guides" / f"{name}.jpg")
     print(f"{name}: {time.time() - t0:.1f}s  bands " + " ".join(
         f"{k[0]}{v['studs']:.2f}{'p' if v['found'] == 'paint' else 's'}" for k, v in g["bands"].items()), flush=True)
+    extra = {"mode": "shape", "scale": k, "length": round(float(block.SIZE[0] * k), 3),
+             "least_turn": round(least_turn(g), 3), "inner": inner} if shape else {}
     return {
+        **extra,
         "material": name,
         "source": str(Path(entry["path"]).relative_to(HERE)),
         "far": entry.get("far", False),
@@ -478,8 +589,38 @@ def fit(entry: dict) -> dict:
     }
 
 
-def review(maps: dict, cs, path: Path) -> None:
-    """The top, the front and an end, lit, stacked."""
+def clean_top(s, cs, k, bands, name, out, albedo, rough, metal, meshy, fill, save) -> list[int]:
+    """The top as Meshy painted it, before the slab's edge wear, at its true
+    proportions (the block's top chart, its length narrowed back by k), to
+    OUT_SHAPE/clean; and the box inside its bevel bands (x0, y0, x1, y1 in
+    its pixels; +x the block's length, +z down)."""
+    x, y, w, h = next(c.rect for c in cs if c.name == "y+")
+    tw = max(round(w * k), 8)
+    maps = {}
+    for m, v in (("Color", albedo), ("Roughness", rough), ("Metalness", metal), ("Normal", meshy)):
+        if m == "Metalness" and float(v.mean()) < METAL_LEAST:
+            continue
+        img = fill(s.image(v), s.near)[y:y + h, x:x + w].astype(np.float32)
+        maps[m] = cv2.resize(img, (tw, h), interpolation=cv2.INTER_AREA)
+    n = maps["Normal"]
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+    maps["Normal"] = n * 0.5 + 0.5
+    for old in (out / "clean").glob(f"{stem(name)}_*.png"):
+        old.unlink()
+    save(maps, out / "clean", stem(name))
+    # the bands run in from the middle of the block's chamfer; the chart
+    # starts at the chamfer's inner edge
+    rho = h / (block.SIZE[2] - 2 * block.CHAMFER)
+
+    def px(side):
+        return round((bands[side]["studs"] - block.CHAMFER / 2 + INNER_MARGIN) * rho)
+
+    return [px("left"), px("back"), tw - px("right"), h - px("front")]
+
+
+def review(maps: dict, cs, path: Path, k: float = 1.0) -> None:
+    """The top, a chamfer and the front, lit, stacked, at the block's own
+    proportions (k: the block narrowed to k of its length, --shape)."""
     from paint import lit
 
     full = dict(maps)
@@ -491,10 +632,11 @@ def review(maps: dict, cs, path: Path) -> None:
         x, y, cw, chh = by[n].rect
         return cv2.resize(img[y:y + chh, x:x + cw], (w, h), interpolation=cv2.INTER_AREA)
 
-    top = cut("y+", 506, 205)
-    chamfer = cut("cy+1z+1", 506, 6)
-    front = cut("z+", 506, 20)
-    tile = np.vstack([top, chamfer, front, np.zeros((4, 506, 3), np.uint8)])
+    w = max(round(506 * k), 8)
+    top = cut("y+", w, 205)
+    chamfer = cut("cy+1z+1", w, 6)
+    front = cut("z+", w, 20)
+    tile = np.vstack([top, chamfer, front, np.zeros((4, w, 3), np.uint8)])
     path.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(path), tile[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88])
 
@@ -521,16 +663,19 @@ def guide_image(src: dict, g: dict, path: Path) -> None:
 
 
 def main() -> None:
-    """--jobs=N workers (3); --resume skips slabs already in fit.json."""
+    """--jobs=N workers (3); --resume skips slabs already in fit.json;
+    --shape narrows each block to its Meshy top's own shape (into OUT_SHAPE)."""
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     jobs = next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("--jobs=")), 3)
-    every = [e for e in tray_sheets.entries() if e["path"]]
+    shape = "--shape" in sys.argv
+    out = OUT_SHAPE if shape else OUT
+    every = [{**e, "shape": shape} for e in tray_sheets.entries() if e["path"]]
     todo = [e for e in every if not args or e["material"] in args]
     missing = sorted(set(args) - {e["material"] for e in todo})
     if missing:
         print("no Meshy slab for:", " ".join(missing))
-    OUT.mkdir(parents=True, exist_ok=True)
-    index = OUT / "fit.json"
+    out.mkdir(parents=True, exist_ok=True)
+    index = out / "fit.json"
     done = json.loads(index.read_text()) if index.exists() else {}
     if "--resume" in sys.argv:
         todo = [e for e in todo if e["material"] not in done]

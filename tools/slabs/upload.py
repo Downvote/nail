@@ -23,9 +23,10 @@ block's model).
   assets/slabs/<material>.model.json  a SurfaceAppearance per material,
       which Rojo builds into ReplicatedStorage.SlabLooks (scripts may not
       set a SurfaceAppearance's maps, so the game clones these)
-  src/shared/SlabAsset.luau  the model's id, each mesh's bounds, and each
+  src/shared/SlabAsset.luau  the model's id, each mesh's bounds, each
       material's colour map (worn as a plain texture should its
-      SurfaceAppearance be missing)
+      SurfaceAppearance be missing), and the length of each slab painted
+      from its Meshy slab (slabs.json "scale", tools/slabs/meshy_looks.py)
   assets/cubes/<material>.model.json and src/shared/CubeAsset.luau  the
       same for the menus' material cubes (ReplicatedStorage.CubeLooks)
   assets/nail/NailLook.model.json  the nail's SurfaceAppearance
@@ -150,7 +151,8 @@ def wanted() -> dict[str, dict]:
             maps.append("Metalness")
         if "Emissive" in entry["maps"] and entry["strength"] > 0:
             maps.append("Emissive")
-        out[name] = {"maps": maps, "tint": entry["tint"], "strength": entry["strength"]}
+        out[name] = {"maps": maps, "tint": entry["tint"], "strength": entry["strength"],
+                     "scale": float(entry.get("scale", 1.0))}
     return out
 
 
@@ -259,7 +261,9 @@ def write_module(ledger: dict, plan: dict[str, dict]) -> None:
         "-- ReplicatedStorage.SlabLooks, named by the material; `colorMaps` holds",
         "-- each one's colour map, worn as a plain texture if that is missing;",
         "-- `glows` the glow tint of each material that glows but whose look has",
-        "-- no glow mask.",
+        "-- no glow mask; `lengths` each slab's length as a share of the block's",
+        "-- where it is shorter (a slab painted from its Meshy slab keeps that",
+        "-- slab's proportions, tools/slabs/meshy_looks.py; Shared.SlabSkin.sized).",
         "-- Bounds are studs from the whole block's centre (Shared.SlabSkin).",
         "",
         "export type Part = {",
@@ -295,7 +299,11 @@ def write_module(ledger: dict, plan: dict[str, dict]) -> None:
         if entry["strength"] > 0 and "Emissive" not in entry["maps"]:
             r, g, b = (max(0, min(255, round(float(c) * 255))) for c in entry["tint"])
             lines.append(f"\t\t{name} = \"#{r:02X}{g:02X}{b:02X}\",")
-    lines += ["\t} :: { [string]: string },", "}", ""]
+    lines.append("\t} :: { [string]: string },")
+    short = [f"\t\t{name} = {entry['scale']:.4g}," for name, entry in plan.items() if entry["scale"] < 1]
+    # (stylua writes an empty table on one line)
+    lines += ["\tlengths = {", *short, "\t} :: { [string]: number },"] if short else ["\tlengths = {} :: { [string]: number },"]
+    lines += ["}", ""]
     MODULE.write_text("\n".join(lines))
 
 

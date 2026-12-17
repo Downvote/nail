@@ -2059,6 +2059,7 @@ local function buildWholeBlock(view: View, name: string, materialId: string): Be
 	end
 	local material = Materials.get(materialId)
 	local size, chamfer = blockShape(block)
+	size = SlabSkin.sized(materialId, size)
 	local skinned = buildSkinned(name, "Block", materialId, size, CFrame.identity, view.folder)
 	if skinned then
 		placeBevelled(skinned, block.CFrame)
@@ -2135,6 +2136,9 @@ local function splitBlock(view: View, now: number)
 	clearHold(view)
 	local material = Materials.get(view.splitMaterial)
 	local size, chamfer = blockShape(block)
+	-- as long as the material's slab (SlabSkin.sized): its halves, their
+	-- bodies and where they burst from
+	size = SlabSkin.sized(view.splitMaterial, size)
 	local base = block.CFrame
 	local all = BlockLooks.details(material, size, chamfer)
 	local halves: { SplitHalf } = {}
@@ -2302,7 +2306,7 @@ local function landingDust(view: View, material: MaterialDef)
 	if not block then
 		return
 	end
-	local size = blockShape(block)
+	local size = SlabSkin.sized(material.id, blockShape(block))
 	local bottom = block.CFrame * CFrame.new(0, -size.Y / 2 + 0.06, 0)
 	view.landDust.Color = ColorSequence.new(dustColor(material))
 	local function emitAt(x: number, z: number, out: Vector3, count: number)

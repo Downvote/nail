@@ -7,7 +7,9 @@
 -- ReplicatedStorage.SlabLooks, named by the material; `colorMaps` holds
 -- each one's colour map, worn as a plain texture if that is missing;
 -- `glows` the glow tint of each material that glows but whose look has
--- no glow mask.
+-- no glow mask; `lengths` each slab's length as a share of the block's
+-- where it is shorter (a slab painted from its Meshy slab keeps that
+-- slab's proportions, tools/slabs/meshy_looks.py; Shared.SlabSkin.sized).
 -- Bounds are studs from the whole block's centre (Shared.SlabSkin).
 
 export type Part = {
@@ -1244,4 +1246,5 @@ return {
 		zeropointalloy = "#C8F8FF",
 		zodiacstone = "#FFE08A",
 	} :: { [string]: string },
+	lengths = {} :: { [string]: number },
 }

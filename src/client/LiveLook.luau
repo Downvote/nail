@@ -74,10 +74,14 @@ type Entry = {
 local entries: { [BasePart]: Entry } = {}
 local loop: RBXScriptConnection? = nil
 
--- the part's size relative to a slab's, for overlays and lights
+-- the part's size relative to a slab's, for overlays and lights; a slab
+-- shorter than the block (Shared.SlabSkin.length, its "LengthShare") as
+-- the whole slab it is
 local function scaleOf(part: BasePart): number
 	local s = part.Size
-	return math.clamp(math.max(s.X, s.Y, s.Z) / SLAB_LENGTH, 0.25, 1)
+	local share = part:GetAttribute("LengthShare")
+	local x = if type(share) == "number" and share > 0 then s.X / share else s.X
+	return math.clamp(math.max(x, s.Y, s.Z) / SLAB_LENGTH, 0.25, 1)
 end
 
 -- A Neon film just over `part` for a glowing material (nil for one that

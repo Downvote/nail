@@ -100,8 +100,16 @@ def _read(path: Path, colour: bool) -> np.ndarray:
 
 
 def slab_top(mid: str) -> dict[str, np.ndarray]:
-    """The painted slab's maps, cut to its top."""
+    """The painted slab's maps, cut to its top. A slab painted from its
+    Meshy slab (meshy_looks.py, slabs.json "top") has its top kept apart,
+    as Meshy painted it inside its bevel, before the slab's edge wear, at
+    its true proportions (its block is narrowed to them, so its top chart
+    is stretched along its length)."""
     info = json.loads((SLABS / "slabs.json").read_text())[mid]
+    if info.get("top"):
+        return {m: _read(path, m in ("Color", "Normal"))
+                for m in ("Color", "Normal", "Roughness", "Metalness", "Emissive")
+                if (path := SLABS / "tops" / f"Slab{stem(mid)}_{m}.png").exists()}
     x, y, w, h = TOP
     maps = {}
     for m in info["maps"]:
@@ -163,14 +171,20 @@ def _box_mask(shape: tuple[int, int], box: tuple[float, float, float, float]) ->
     return m
 
 
-def squares(colour: np.ndarray, seed: int, focus: tuple[float, ...] | None = None
+def squares(colour: np.ndarray, seed: int, focus: tuple[float, ...] | None = None, centred: bool = False
             ) -> dict[str, tuple[float, float, int, bool, bool]]:
     """Per face: its square's centre (x, y texels of the top), side, and
     whether it is mirrored across (x) and up and down (y). `focus`: where
     the top's one drawn feature is and the box it is in (texels: x, y, x0,
     y0, x1, y1). The front face is centred on it, and the other faces show
-    as little of its box as they can."""
+    as little of its box as they can. `centred`: every seen face shows the
+    top's middle, the right one mirrored across (a Meshy top is one
+    picture laid out round its middle: "patterns are centered well on the
+    cubes")."""
     h, w = colour.shape[:2]
+    if centred:
+        side = round(SQUARE * min(h, w))
+        return {**{f: (w / 2, h / 2, side, f == "right", False) for f in cube.SEEN}, **_hidden(h, w, seed)}
     s = busy(colour)
     side = int(round(SQUARE * h))
     sc = scores(s, side)
@@ -209,8 +223,14 @@ def squares(colour: np.ndarray, seed: int, focus: tuple[float, ...] | None = Non
         twin = any(abs(x - cx) < TWIN * sd for cx, sd in taken)
         out[face] = (float(x), float(y), side, twin, twin)
         taken.append((float(x), side))
+    return out | _hidden(h, w, seed)
+
+
+def _hidden(h: int, w: int, seed: int) -> dict[str, tuple[float, float, int, bool, bool]]:
+    """The squares of the faces nobody sees: the rest of the top, mirrored."""
+    out = {}
     rng = np.random.default_rng(seed)
-    hs = int(round(HIDDEN_SQUARE * h))
+    hs = int(round(HIDDEN_SQUARE * min(h, w)))
     for i, face in enumerate(f for f in cube.FACES if f not in cube.SEEN):
         x = hs / 2 + (w - hs) * (0.15 + 0.35 * i + 0.1 * rng.random())
         out[face] = (float(x), h / 2, hs, bool(i % 2 == 0), bool(i == 1))
@@ -248,6 +268,8 @@ def focus(mid: str) -> tuple[float, ...] | None:
 
     if simplify2.replaced(mid) or remake.has(mid):
         return None
+    if json.loads((SLABS / "slabs.json").read_text()).get(mid, {}).get("top"):
+        return None  # a Meshy top: not the drawn picture ONCE was marked on
     f = _once_box(mid)
     if f is None and variants.planned(mid):
         p = variants.plan()[mid]
@@ -352,7 +374,7 @@ def paint(mid: str, kind: str) -> tuple[dict[str, np.ndarray], dict]:
     top = slab_top(mid)
     seed = zlib.crc32(mid.encode()) & 0x7FFFFFFF
     w = WEAR.get(kind, WEAR["stone"])
-    sq = squares(top["Color"], seed, focus(mid))
+    sq = squares(top["Color"], seed, focus(mid), centred=bool(info.get("top")))
     N = cube.ATLAS
     has_metal = "Metalness" in top
     has_glow = "Emissive" in top and info["strength"] > 0

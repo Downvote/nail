@@ -67,6 +67,20 @@ function SlabSkin.partLook(materialId: string): SurfaceAppearance?
 	return if look and look:IsA("SurfaceAppearance") then look else nil
 end
 
+-- A material's slab length as a share of the block's: shorter for a slab
+-- painted from its Meshy slab, which keeps that slab's proportions (its
+-- depth the block's; tools/slabs/meshy_looks.py), 1 for the rest. Endless
+-- levels share their base's.
+function SlabSkin.length(materialId: string): number
+	return SlabAsset.lengths[baseId(materialId)] or 1
+end
+
+-- A whole block of `size` as `materialId`'s slab: as long as its own
+-- (SlabSkin.length), round the same middle, as deep and as high.
+function SlabSkin.sized(materialId: string, size: Vector3): Vector3
+	return Vector3.new(size.X * SlabSkin.length(materialId), size.Y, size.Z)
+end
+
 -- Whether a material has a painted slab to wear.
 function SlabSkin.painted(materialId: string): boolean
 	local id = baseId(materialId)
@@ -122,6 +136,9 @@ function SlabSkin.make(kind: Kind, materialId: string, size: Vector3): (MeshPart
 		part.TextureID = SlabAsset.colorMaps[baseId(materialId)] or ""
 	end
 	part:SetAttribute("SkinMaterial", baseId(materialId))
+	-- its length's share of the block's, so its live look is sized as a
+	-- whole slab's (Client.LiveLook)
+	part:SetAttribute("LengthShare", SlabSkin.length(materialId))
 	return part, offset
 end
 

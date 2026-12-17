@@ -60,26 +60,31 @@ def surface() -> Surface:
     return bake(p, uv, block.ATLAS, normals=vn)
 
 
-def moved(img: np.ndarray) -> np.ndarray:
+def moved(img: np.ndarray, own: dict[str, np.ndarray] | None = None) -> np.ndarray:
     """A slab-layout map with each part's texels moved to the worn layout
     (half the gap round each part comes along, so its gutter is the
-    pattern carried on); the rest filled from the nearest part."""
+    pattern carried on); the rest filled from the nearest part. A part
+    named in `own` is cut from its own slab-layout map instead."""
     out = np.zeros_like(img)
     have = np.zeros(img.shape[:2], bool)
     g = basichammer.WORN_PAD // 2
     S = img.shape[0]
-    for (y0, y1, x0, x1), dy, dx in basichammer.worn_moves().values():
+    for part, ((y0, y1, x0, x1), dy, dx) in basichammer.worn_moves().items():
+        src = (own or {}).get(part, img)
         y0, y1 = max(y0 - g, 0, -dy), min(y1 + g, S, S - dy)
         x0, x1 = max(x0 - g, 0, -dx), min(x1 + g, S, S - dx)
-        out[y0 + dy:y1 + dy, x0 + dx:x1 + dx] = img[y0:y1, x0:x1]
+        out[y0 + dy:y1 + dy, x0 + dx:x1 + dx] = src[y0:y1, x0:x1]
         have[y0 + dy:y1 + dy, x0 + dx:x1 + dx] = True
     return _fill(out, have)
 
 
-def dress(s: Surface, maps: dict[str, np.ndarray], N) -> dict[str, np.ndarray]:
+def dress(s: Surface, maps: dict[str, np.ndarray], N,
+          own: dict[str, dict[str, np.ndarray]] | None = None) -> dict[str, np.ndarray]:
     """The hammer's maps from the slab-layout ones (float images, as
-    paint.finish gives them), moved and worn at the edges."""
-    out = {k: moved(v) for k, v in maps.items()}
+    paint.finish gives them), moved and worn at the edges. `own` gives some
+    parts maps of their own (part name -> maps like `maps`)."""
+    own = own or {}
+    out = {k: moved(v, {part: m[k] for part, m in own.items()}) for k, v in maps.items()}
     S = s.size
     rim = _fill(s.image(wear(s, N, RIM, breakup=0.5, scale=8.0)), s.near)
     out["Color"] = rubbed(out["Color"], RIM_LIGHT * rim ** 1.2)
