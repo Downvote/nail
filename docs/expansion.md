@@ -7196,6 +7196,40 @@ What changed:
 Not tested in Studio or in a live game: how dark levels 1 to 5 now look is
 unseen.
 
+### Fix: the strike played a default sound before the material's
+
+Request: "for the hammering in sound, it seems like the hammer makes the
+default sound first and then the sound when hammering into the material,
+with a lag. make it such that hammering in only plays the sound of
+hammering into the material".
+
+Why: a strike played the same sounds for every material on top of the
+material's own hit (Shared.MaterialSound): a whoosh the moment you struck,
+then, as the hammer landed about 0.07 s later, an anvil's clink on the
+nail head, and a wooden thud under hard blows. Those few takes were the
+first fetched and are short, sharp recordings, so they were always heard
+first; the material's hit came after them, and could come later still
+when its take was still loading.
+
+What changed:
+
+- Client.Controllers.StationRenderer: a blow landing plays only
+  Sounds.hit, the material's voice and its layer (fire, sparks, water,
+  stars). The whoosh, the clink and the thud are gone from strikes. A
+  strike that snaps the nail plays the material's hit in place of the
+  clink, and the snap after it.
+- *call*: the chime on a Perfect strike and the snap of a breaking nail
+  are kept: they mark what the strike did, not the blow. The block
+  cracking in two and the next block landing keep their thud too.
+- Client.Sounds: a take that hasn't loaded yet would start late, after the
+  blow it's for, so a play picks another of the cue's takes that has
+  loaded, if one has. Sounds.warm fetches a material's hit takes ahead of
+  the rest; Controllers.TexturePreload asks for the slab on the bench and
+  the queue behind it, as it does for their paint.
+- Not checked: whether a take has silence at its start, which would also
+  make it late (the asset downloads are refused here). If one material
+  still sounds late, its take can be swapped in Shared.MaterialSound.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

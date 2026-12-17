@@ -36,6 +36,7 @@ local Parts = require(Shared.Logic.Parts)
 local PaintWait = require(Shared.Logic.PaintWait)
 local Hammers = require(Shared.Logic.Hammers)
 local Materials = require(Shared.Logic.Materials)
+local Sounds = require(script.Parent.Parent.Sounds)
 local State = require(script.Parent.Parent.State)
 
 local TexturePreload = {}
@@ -267,10 +268,12 @@ local function bossMaps(materialId: string)
 	end
 end
 
--- A material's slab, then the hammer it drops (and its boss, if it has one).
+-- A material's slab and the sound of a blow into it, then the hammer it
+-- drops (and its boss, if it has one).
 local function material(materialId: string)
 	fetch(slabMaps(materialId))
 	wearSlab(materialId)
+	Sounds.warm(Materials.get(materialId))
 	local template = Hammers.forMaterial(materialId)
 	if template and not Config.BASIC_HAMMER then
 		fetch(hammerMaps(template.id))

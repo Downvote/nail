@@ -184,11 +184,27 @@ task.spawn(function()
 	end
 end)
 
+local function loaded(take: Take): boolean
+	local sound = templates[take.id]
+	return sound ~= nil and sound.IsLoaded
+end
+
 local function pick(name: string, cue: Cue): Take
 	local count = #cue.takes
 	local index = math.random(count)
 	if count > 1 and index == lastTake[name] then
 		index = index % count + 1
+	end
+	if not loaded(cue.takes[index]) then
+		-- a take still loading would start late, after the blow it's for:
+		-- the next one that's in instead, if any is
+		for step = 1, count - 1 do
+			local k = (index + step - 1) % count + 1
+			if loaded(cue.takes[k]) then
+				index = k
+				break
+			end
+		end
 	end
 	lastTake[name] = index
 	return cue.takes[index]
@@ -252,9 +268,7 @@ end
 type Hit = { voice: string, layer: string?, pitch: number }
 local hits: { [string]: Hit } = {}
 
--- A blow going into a block: its material's voice at the material's own
--- small pitch offset, and its layer on top. `pitch` and `volume` scale both.
-function Sounds.hit(material: MaterialSound.Matter, pitch: number?, volume: number?)
+local function hitOf(material: MaterialSound.Matter): Hit
 	local hit = hits[material.name]
 	if not hit then
 		local voice, layer = MaterialSound.of(material)
@@ -265,6 +279,38 @@ function Sounds.hit(material: MaterialSound.Matter, pitch: number?, volume: numb
 		}
 		hits[material.name] = hit
 	end
+	return hit
+end
+
+-- Fetches the takes a blow into a material plays ahead of all the others
+-- (Controllers.TexturePreload asks for the slab on the bench and the queue
+-- behind it), so the first blow into it isn't late.
+local warmed: { [string]: true } = {}
+function Sounds.warm(material: MaterialSound.Matter)
+	local hit = hitOf(material)
+	local batch: { Instance } = {}
+	for _, name in { hit.voice, hit.layer or hit.voice } do
+		local cue = CUES[name]
+		if cue and not warmed[name] then
+			warmed[name] = true
+			for _, take in cue.takes do
+				table.insert(batch, template(take))
+			end
+		end
+	end
+	if #batch > 0 then
+		task.spawn(function()
+			pcall(function()
+				ContentProvider:PreloadAsync(batch)
+			end)
+		end)
+	end
+end
+
+-- A blow going into a block: its material's voice at the material's own
+-- small pitch offset, and its layer on top. `pitch` and `volume` scale both.
+function Sounds.hit(material: MaterialSound.Matter, pitch: number?, volume: number?)
+	local hit = hitOf(material)
 	Sounds.play(hit.voice, (pitch or 1) * hit.pitch, volume)
 	if hit.layer then
 		Sounds.play(hit.layer, pitch, volume)

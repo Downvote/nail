@@ -1360,10 +1360,13 @@ local function shownMaterial(view: View): MaterialDef
 	return Materials.get(if view.splitAt > 0 then view.splitMaterial else view.lastMaterial)
 end
 
--- A blow landing: the hammer face's tink on the nail head over the knock of
--- the block it's going into.
+-- A blow landing: only the sound of hammering into the block's material
+-- (request: "make it such that hammering in only plays the sound of
+-- hammering into the material"). The anvil tink on the nail head that went
+-- over it, the swing's whoosh and the wooden thud under hard hits are gone:
+-- each was the same for every material, and as the quickest to start they
+-- came first, with the material's own hit after them.
 local function strikeSound(material: MaterialDef, pitch: number, volume: number)
-	Sounds.play("tink", pitch * 1.1, volume)
 	Sounds.hit(material, pitch, volume)
 end
 
@@ -2968,8 +2971,8 @@ local function playImpact(view: View, slam: Slam, bend: number)
 	if slam.isLocal then
 		RunController.impact(slam.quality, power, slam.snapped, slam.completed)
 		if slam.snapped then
-			Sounds.play("tink", 0.9)
-			Sounds.play("snap", 1)
+			strikeSound(material, 0.9, 0.9)
+			Sounds.play("snap", 1) -- the nail breaking, not the blow
 		elseif slam.quality == "Perfect" then
 			strikeSound(material, 1.05 - 0.1 * power, 1)
 			Sounds.play("perfect", 1 + 0.15 * power)
@@ -2978,9 +2981,6 @@ local function playImpact(view: View, slam: Slam, bend: number)
 			Sounds.hit(material, 0.8)
 		else
 			strikeSound(material, 0.95, 0.9)
-		end
-		if power > 0.5 and not slam.snapped then
-			Sounds.play("thump", 1, power) -- a deep thud under hard hits
 		end
 	end
 end
@@ -3262,7 +3262,6 @@ local function onLocalStrike(outcome: StrikeOutcome)
 				outcome.strength,
 				outcome.nailCompleted
 			)
-			Sounds.play("whoosh", 1.2)
 		end
 	end
 end
