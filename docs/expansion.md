@@ -7039,6 +7039,119 @@ The height counted is the whole screen, Roblox's top bar inset
 - **Not tested in Studio:** how the grids perform with effects on every
   card, especially on phones.
 
+### Hammer sounds by material, and calm background music
+
+> "Find much more sounds for hammering into materials based on the material. Prioritize asmr sounding oned"
+
+> "Find calming background music as well"
+
+- **Before.** A blow into a block played the anvil clink on the nail head,
+  then one of four sounds chosen by the block's impact kind (wood, stone,
+  metal, crystal). Each had two to four takes.
+- **Now.** Shared.MaterialSound gives every material a **voice** for the
+  body of the hit. 24 voices with 4 to 6 takes each, 139 takes in all:
+
+  | Voice | What it is | Materials |
+  |---|---|---|
+  | softWood | soft knocks on a temple block | 63 |
+  | denseWood | a gavel's crisp knock on hard wood | 15 |
+  | hollowWood | a small temple block's pinging note | 13 |
+  | stone | rock knocked on rock | 57 |
+  | slate | light, crisp rock taps | 71 |
+  | earth | a deep thunk with crackling grit | 29 |
+  | sand | loose sand taking a sharp hit | 5 |
+  | ceramic | a spoon's bright clink on china | 27 |
+  | metal | a claw hammer ringing off a sledge | 32 |
+  | heavyMetal | a dull, heavy metal thunk | 23 |
+  | brightMetal | a small brass lid's ringing shing | 43 |
+  | bell | a tuning fork or triangle ringing out | 3 |
+  | thinMetal | a tap on thin sheet metal | 6 |
+  | glass | a close-up knock on glass | 17 |
+  | crystal | a tonal glass tink | 167 |
+  | ice | ice cubes and chunks taking a hit | 18 |
+  | snow | a soft crunch into packed snow | 2 |
+  | shell | an eggshell's crunchy crack | 16 |
+  | bone | a domino's clack | 19 |
+  | leather | a sticky slap on a leather cover | 12 |
+  | fluff | a muffled thump into a cushion | 27 |
+  | plant | a very crunchy celery slice | 12 |
+  | goo | a wet, squishy smack | 8 |
+  | resin | a hard plastic clack | 5 |
+
+  117 materials also get a quieter **layer** on top: a short sizzle for
+  fire and lava (34), an electric crackle for lightning and storms (18),
+  a drip into a bowl for water, rain and tears (19), and a faint echoing
+  chime for stars, wishes, halos and fairies (46). The anvil clink on the
+  nail head stays as it was.
+- **Choosing a voice.** The rules go by name first, using whole words
+  where it matters: Icemoon Fir is not ice, Thornwood is not horn,
+  Firefly is not fire, spinel is not spine, and hourglass is not glass.
+  Then they go by family, then by Roblox material, and last by impact
+  kind. Each material also gets its own small pitch offset, from 0.94 to
+  1.06, worked out from its name. So two woods that share a voice still
+  sound a little different.
+- **ASMR first.** The takes were chosen for close, quiet, crisp
+  recordings: temple blocks, a gavel, a spoon on a saucer, a knock on a
+  studio window, tonal glass tinks, a celery slice, eggshell, dominoes, a
+  leather book, a cushion, wet paper, drips into a ceramic bowl. *call*:
+  long takes are cut short with a fade, the way the old cues were, so a
+  blow never rings on.
+- **Source.** *call*: every hit take is a free, public sound effect from
+  Pro Sound Effects on the Creator Store, the same licensed library as
+  the game's other hits. The generator checked each one's creator, its
+  type (sound effect) and its length (4.5 s or less). The search went
+  through about 18,000 Creator Store listings. The Creator Store titles
+  sit next to the ids in MaterialSound for auditioning or swapping.
+- **Code.** Client.Sounds registers the voices and layers as cues. A new
+  `Sounds.hit(material, pitch, volume)` plays a material's voice and
+  layer, and remembers the choice for each material. The bench's four
+  block-hit calls in StationRenderer use it: a strike, a miss, a nail
+  bending and a nail snapping. The old hitWood, hitMetal and hitCrystal
+  cues are gone. hitStone stays because the boss's landings use it.
+  Preloading fetches the game's own cues first, then the material takes.
+- **Background music (new).** Shared.Playlist lists 14 calm tracks,
+  about 36 minutes in all:
+  - QTB RaDiO, *Tavern Tales (Cozy Fantasy Ambient)*: Elven Retreat,
+    Rain on the Thatch, Wizard's Tome, Oracle's Brew.
+  - JoJo Melodies, quiet medieval village albums: Twilight in the Quiet
+    Vale, The Baker's Candle, Peaceful Kingdom, Leaves on the Old Bridge.
+  - Cat arch music, *Warm Cave Hotel* (guitar, cello): Tranquil Fire
+    Glow, Cave Ember Lullaby.
+  - APM: Peaceful Meadow (ambient piano), Tender Reflection (acoustic
+    guitar), Gentle Mist (pastoral), Magic Forest (new age).
+
+  The new Client.Controllers.Music plays them shuffled, one after
+  another, and never plays the same track twice in a row. Each track
+  fades in and out over 3 s, with 4 s of quiet between tracks. The next
+  track loads while one plays, and a track that won't load within 15 s
+  is skipped. Everything plays through a "Music" SoundGroup at volume
+  0.22.
+  - *call*: the music comes only from APMOfficial and DistrokidOfficial
+    uploads, the library Roblox licenses for every experience.
+  - *call*: the M key turns the music off and on. There is no on-screen
+    button yet, and no setting that is remembered between sessions.
+- **Specs.** MaterialSound.spec checks that:
+  - every material gets a voice with takes, and at most one known layer;
+  - every voice and layer is used, and no take is shared between them;
+  - layers are quieter than voices, and pitch offsets stay within ±6%;
+  - 50 materials map to the voice and layer expected for them.
+
+  Playlist.spec checks that:
+  - each track is listed once and is at least a minute long;
+  - the volume is low and the fades are shorter than every track;
+  - a shuffle plays every track exactly once;
+  - a new shuffle never starts with the track that just ended.
+- **Not heard.** Creator Store audio can't be downloaded from here (asset
+  delivery returns 403), so no take or track was auditioned. Every
+  choice comes from titles, descriptions and tags. Volumes and fade
+  lengths are educated guesses. Some takes may be too loud, too quiet or
+  have a stray second hit. The titles next to the ids make any of them
+  easy to find and swap.
+- **Not tested in Studio:**
+  - how the 158 extra preloads affect join time;
+  - the music's loudness against the hits;
+  - that every track is allowed to play in this experience.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

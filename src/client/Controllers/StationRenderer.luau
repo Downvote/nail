@@ -1364,7 +1364,7 @@ end
 -- the block it's going into.
 local function strikeSound(material: MaterialDef, pitch: number, volume: number)
 	Sounds.play("tink", pitch * 1.1, volume)
-	Sounds.play(Sounds.hitCue(material.impact), pitch, volume)
+	Sounds.hit(material, pitch, volume)
 end
 
 local function dustColor(material: MaterialDef): Color3
@@ -2223,7 +2223,7 @@ local function splitBlock(view: View, now: number)
 	puff(view, crack, material, 26)
 	if isMine(view.station) then
 		Sounds.play("snap", 0.75)
-		Sounds.play(Sounds.hitCue(material.impact), 0.8)
+		Sounds.hit(material, 0.8)
 		Sounds.play("thump", 0.85)
 		RunController.addShake(0.4)
 	end
@@ -2335,7 +2335,7 @@ local function touchDown(view: View)
 	landingDust(view, material)
 	if isMine(view.station) then
 		Sounds.play("thump", 1.1, 0.8)
-		Sounds.play(Sounds.hitCue(material.impact), 0.9, 0.6)
+		Sounds.hit(material, 0.9, 0.6)
 		RunController.addShake(0.22)
 	end
 end
@@ -2975,7 +2975,7 @@ local function playImpact(view: View, slam: Slam, bend: number)
 			Sounds.play("perfect", 1 + 0.15 * power)
 		elseif slam.quality == "Miss" then
 			-- straight into the block beside the nail
-			Sounds.play(Sounds.hitCue(material.impact), 0.8)
+			Sounds.hit(material, 0.8)
 		else
 			strikeSound(material, 0.95, 0.9)
 		end

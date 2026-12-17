@@ -16,10 +16,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
+local MaterialSound = require(ReplicatedStorage.Shared.MaterialSound)
 local SoundIds = require(ReplicatedStorage.Shared.SoundIds)
 
-type Take = { id: number, name: string }
-type Cue = { volume: number, length: number?, takes: { Take } }
+type Take = MaterialSound.Take
+type Cue = MaterialSound.Cue
 
 local FADE_TIME = 0.08
 
@@ -34,37 +35,13 @@ local CUES: { [string]: Cue } = {
 			{ id = 9113133643, name = "Anvil Hits Ringing Metal Clinks Blacksmith 8" },
 		},
 	},
-	-- the blow going into the block, by what the block is made of
-	hitWood = {
-		volume = 0.75,
-		takes = {
-			{ id = 9126265255, name = "Wood Hit Cast Iron Weight Knocks Against Wood 1" },
-			{ id = 9126266458, name = "Wood Hit Cast Iron Weight Knocks Against Wood 3" },
-			{ id = 9126266721, name = "Wood Hit Cast Iron Weight Knocks Against Wood 11" },
-			{ id = 9126266882, name = "Wood Hit Cast Iron Weight Knocks Against Wood 12" },
-		},
-	},
+	-- a heavy blow into rock (the boss's landings; blocks use
+	-- Shared.MaterialSound's voices)
 	hitStone = {
 		volume = 0.75,
 		takes = {
 			{ id = 9118622414, name = "Rock Impacts 7 (hit rock with wood)" },
 			{ id = 9118629789, name = "Rock Impacts 23 (hit granite with wood)" },
-		},
-	},
-	hitMetal = {
-		volume = 0.55,
-		length = 0.6,
-		takes = {
-			{ id = 9116751108, name = "Metal Plate Impact Manhole Hit 2" },
-			{ id = 9116750726, name = "Metal Plate Impact Manhole Hit 1" },
-		},
-	},
-	hitCrystal = {
-		volume = 0.6,
-		length = 0.7,
-		takes = {
-			{ id = 9114865174, name = "Ice Hammer Hitting Large Chunks 4" },
-			{ id = 9114865183, name = "Ice Hammer Hitting Large Chunks 6" },
 		},
 	},
 	-- a deep thud under hard blows, and blocks landing
@@ -149,6 +126,19 @@ for _, own in OWN do
 		else CUES[own.instead]
 end
 
+-- A blow into each material: its voice, and a quieter layer on top for
+-- fire, lightning, water and stars (Shared.MaterialSound decides which).
+local MATERIAL_CUES: { [string]: Cue } = {}
+for voice, cue in MaterialSound.VOICES do
+	MATERIAL_CUES[`voice.{voice}`] = cue
+end
+for layer, cue in MaterialSound.LAYERS do
+	MATERIAL_CUES[`layer.{layer}`] = cue
+end
+for name, cue in MATERIAL_CUES do
+	CUES[name] = cue
+end
+
 -- The note each page sounds as its tab opens (after the knock).
 local PAGE_NOTE: { [string]: string } = {
 	materials = "stoneTap",
@@ -176,17 +166,22 @@ local function template(take: Take): Sound
 	return sound
 end
 
--- Fetch every take up front, so the first hit isn't late or silent.
+-- Fetch every take up front, so the first hit isn't late or silent: the
+-- game's own cues first, then every material's.
 task.spawn(function()
-	local all: { Instance } = {}
-	for _, cue in CUES do
+	local first: { Instance } = {}
+	local rest: { Instance } = {}
+	for name, cue in CUES do
+		local into = if MATERIAL_CUES[name] then rest else first
 		for _, take in cue.takes do
-			table.insert(all, template(take))
+			table.insert(into, template(take))
 		end
 	end
-	pcall(function()
-		ContentProvider:PreloadAsync(all)
-	end)
+	for _, batch in { first, rest } do
+		pcall(function()
+			ContentProvider:PreloadAsync(batch)
+		end)
+	end
 end)
 
 local function pick(name: string, cue: Cue): Take
@@ -253,17 +248,27 @@ function Sounds.tab(page: string)
 	end
 end
 
--- The cue for a blow going into a block of this impact kind
--- (Types.ImpactKind: "wood", "stone", "metal" or "crystal").
-function Sounds.hitCue(impact: string): string
-	if impact == "stone" then
-		return "hitStone"
-	elseif impact == "metal" then
-		return "hitMetal"
-	elseif impact == "crystal" then
-		return "hitCrystal"
+-- What a blow into each material plays, worked out once per material.
+type Hit = { voice: string, layer: string?, pitch: number }
+local hits: { [string]: Hit } = {}
+
+-- A blow going into a block: its material's voice at the material's own
+-- small pitch offset, and its layer on top. `pitch` and `volume` scale both.
+function Sounds.hit(material: MaterialSound.Matter, pitch: number?, volume: number?)
+	local hit = hits[material.name]
+	if not hit then
+		local voice, layer = MaterialSound.of(material)
+		hit = {
+			voice = `voice.{voice}`,
+			layer = if layer then `layer.{layer}` else nil,
+			pitch = MaterialSound.pitch(material),
+		}
+		hits[material.name] = hit
 	end
-	return "hitWood"
+	Sounds.play(hit.voice, (pitch or 1) * hit.pitch, volume)
+	if hit.layer then
+		Sounds.play(hit.layer, pitch, volume)
+	end
 end
 
 return Sounds
