@@ -357,7 +357,7 @@ end
 
 local function fillCard(card: Kit.Card, key: string)
 	local profile = State.profile
-	Kit.slab(card.slab, key, 1.7)
+	Kit.slab(card.slab, key, 1.7, true)
 	card.name.Text = Parts.name(key)
 	card.name.TextColor3 = Kit.CREAM
 	card.chance.Text = Format.chance(Parts.chance(key))

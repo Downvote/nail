@@ -660,7 +660,9 @@ end
 -- Shows a part's material as its cube (Forge.showCube) filling `holder`,
 -- unless it already does; nil clears it.
 -- `live`: its material's glow, overlays and drifting colour show too
--- (Client.LiveLook; for the big previews, not a grid's many cards).
+-- (Client.LiveLook). Grid cards ask for it too: a re-pointed card's old
+-- viewport goes with ClearAllChildren, and LiveLook drops a look whose
+-- part has left and rests one whose viewport is off screen.
 function Kit.slab(holder: Frame, key: string?, aspect: number, live: boolean?)
 	local material = if key then Parts.parse(key) else nil
 	local id = if material then material.id else ""

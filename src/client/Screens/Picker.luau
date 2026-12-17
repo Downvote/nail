@@ -143,7 +143,7 @@ local function makeCard(scroll: ScrollingFrame, index: number): Kit.Card
 end
 
 local function fillCard(card: Kit.Card, key: string)
-	Kit.slab(card.slab, key, 1.7)
+	Kit.slab(card.slab, key, 1.7, true)
 	local spare = free(key)
 	card.count.Text = `×{Format.number(math.max(0, spare))}`
 	card.name.Text = Parts.name(key)

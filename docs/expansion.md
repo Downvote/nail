@@ -7000,6 +7000,45 @@ The height counted is the whole screen, Roblox's top bar inset
   Studio: no saved game holding one of the ten was loaded in a real
   server.
 
+### Material effects on every material card
+
+> "Add material effects like before, like transparency, animated materials, etc"
+
+- **What was already there.** Nothing had switched the effects off. The
+  Meshy roll-out changed only texture ids, so every material keeps the
+  look from "Live materials: drifting colour, faint glow, drifting
+  overlays, see-through" above. Of the 690 materials, 483 have at least
+  one effect: 361 drift colour, 324 glow, 156 have a drifting overlay
+  (mist, blobs or specks) and 150 are see-through. 631 also give off
+  particles (Shared.MaterialFx). These show on the bench slab, the
+  hammer, the rarity banner, the hammer page's slot pictures and the big
+  previews on the Materials page and the picker. The ten removed
+  materials and the earlier removal of the storm look explain why the
+  count is lower than the 495 of 700 noted before.
+- **What was missing.** The grid cards on the Materials page and in the
+  material picker drew their cube without effects. Kit.slab's comment
+  said why: "for the big previews, not a grid's many cards". That is
+  where most materials are seen in menus, so the effects looked gone.
+- **Change.** Both grids now ask for the effects too
+  (`Kit.slab(card.slab, key, 1.7, true)` in Screens.MaterialsPage and
+  Screens.Picker). *call*: this is safe with the grid's card pool. When
+  a card scrolls to a new material, its old cube is cleared, and
+  Client.LiveLook drops any effect whose part has been removed. Effects
+  on cards that are scrolled out of view or on a hidden page pause.
+  Each grid keeps a fixed set of cards: 20 on the Materials page (4
+  columns, 5 rows) and 24 in the picker (6 columns, 4 rows). Their
+  effects update 20 times a second.
+- **Particles** still show only in the world (bench slab and hammer).
+  Roblox does not draw ParticleEmitters inside a ViewportFrame, so menu
+  cubes get colour, glow film, overlays and see-through, but no
+  particles.
+- **Preview.** A new 10-second clip of 15 materials on the current cube
+  textures, made with the same offline compositor as before (frames and
+  levels dumped from Shared.MaterialLive through Lune). It is an
+  approximation: there is no Roblox lighting or bloom, and no particles.
+- **Not tested in Studio:** how the grids perform with effects on every
+  card, especially on phones.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
