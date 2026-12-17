@@ -1,0 +1,1218 @@
+{
+ "abyssalcore": {
+  "color": "#4A0A3A",
+  "from": [
+   49.32,
+   0.2,
+   -0.28
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabAbyssalcore_Color.png",
+   "assets/maps/slabs/tops/SlabAbyssalcore_Color.png",
+   "assets/maps/cubes/CubeAbyssalcore_Color.png",
+   "assets/maps/parts/PartAbyssalcore_Color.png"
+  ],
+  "to": [
+   22.0,
+   30.75,
+   -12.08
+  ]
+ },
+ "afterglow": {
+  "color": "#F08A5A",
+  "from": [
+   44.35,
+   23.88,
+   0.89
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabAfterglow_Color.png",
+   "assets/maps/slabs/tops/SlabAfterglow_Color.png",
+   "assets/maps/cubes/CubeAfterglow_Color.png",
+   "assets/maps/parts/PartAfterglow_Color.png"
+  ],
+  "to": [
+   60.61,
+   31.18,
+   37.97
+  ]
+ },
+ "ambrosiacomb": {
+  "color": "#EEA42E",
+  "from": [
+   56.4,
+   -33.78,
+   -5.55
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabAmbrosiacomb_Color.png",
+   "assets/maps/slabs/tops/SlabAmbrosiacomb_Color.png",
+   "assets/maps/cubes/CubeAmbrosiacomb_Color.png",
+   "assets/maps/parts/PartAmbrosiacomb_Color.png"
+  ],
+  "to": [
+   65.85,
+   16.25,
+   60.41
+  ]
+ },
+ "blossomwood": {
+  "color": "#F2A6B8",
+  "from": [
+   33.52,
+   47.03,
+   26.11
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabBlossomwood_Color.png",
+   "assets/maps/slabs/tops/SlabBlossomwood_Color.png",
+   "assets/maps/cubes/CubeBlossomwood_Color.png",
+   "assets/maps/parts/PartBlossomwood_Color.png"
+  ],
+  "to": [
+   68.83,
+   27.42,
+   1.97
+  ]
+ },
+ "candlestone": {
+  "color": "#E8D0A0",
+  "from": [
+   57.06,
+   22.85,
+   48.46
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabCandlestone_Color.png",
+   "assets/maps/slabs/tops/SlabCandlestone_Color.png",
+   "assets/maps/cubes/CubeCandlestone_Color.png",
+   "assets/maps/parts/PartCandlestone_Color.png"
+  ],
+  "to": [
+   77.38,
+   1.22,
+   24.24
+  ]
+ },
+ "celestite": {
+  "color": "#8EC4EA",
+  "from": [
+   50.4,
+   0.03,
+   -1.08
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabCelestite_Color.png",
+   "assets/maps/slabs/tops/SlabCelestite_Color.png",
+   "assets/maps/cubes/CubeCelestite_Color.png",
+   "assets/maps/parts/PartCelestite_Color.png"
+  ],
+  "to": [
+   69.78,
+   -7.28,
+   -21.95
+  ]
+ },
+ "censerbrass": {
+  "color": "#A88038",
+  "from": [
+   66.11,
+   33.61,
+   50.03
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabCenserbrass_Color.png",
+   "assets/maps/slabs/tops/SlabCenserbrass_Color.png",
+   "assets/maps/cubes/CubeCenserbrass_Color.png",
+   "assets/maps/parts/PartCenserbrass_Color.png"
+  ],
+  "to": [
+   49.14,
+   6.86,
+   39.53
+  ]
+ },
+ "cherubquartz": {
+  "color": "#F4C4D0",
+  "from": [
+   64.33,
+   1.32,
+   -0.37
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabCherubquartz_Color.png",
+   "assets/maps/slabs/tops/SlabCherubquartz_Color.png",
+   "assets/maps/cubes/CubeCherubquartz_Color.png",
+   "assets/maps/parts/PartCherubquartz_Color.png"
+  ],
+  "to": [
+   76.58,
+   17.01,
+   0.47
+  ]
+ },
+ "chimeraplate": {
+  "color": "#C8B89A",
+  "from": [
+   55.18,
+   0.96,
+   0.53
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabChimeraplate_Color.png",
+   "assets/maps/slabs/tops/SlabChimeraplate_Color.png",
+   "assets/maps/cubes/CubeChimeraplate_Color.png",
+   "assets/maps/parts/PartChimeraplate_Color.png"
+  ],
+  "to": [
+   68.39,
+   0.81,
+   15.59
+  ]
+ },
+ "comaice": {
+  "color": "#B8D4E2",
+  "from": [
+   42.18,
+   2.86,
+   -0.25
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabComaice_Color.png",
+   "assets/maps/slabs/tops/SlabComaice_Color.png",
+   "assets/maps/cubes/CubeComaice_Color.png",
+   "assets/maps/parts/PartComaice_Color.png"
+  ],
+  "to": [
+   76.32,
+   -5.73,
+   -9.01
+  ]
+ },
+ "cursedstone": {
+  "color": "#3A2A3A",
+  "from": [
+   54.78,
+   51.76,
+   57.82
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabCursedstone_Color.png",
+   "assets/maps/slabs/tops/SlabCursedstone_Color.png",
+   "assets/maps/cubes/CubeCursedstone_Color.png",
+   "assets/maps/parts/PartCursedstone_Color.png"
+  ],
+  "to": [
+   22.0,
+   9.71,
+   -6.61
+  ]
+ },
+ "dunestone": {
+  "color": "#E6C27A",
+  "from": [
+   64.18,
+   31.93,
+   44.48
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabDunestone_Color.png",
+   "assets/maps/slabs/tops/SlabDunestone_Color.png",
+   "assets/maps/cubes/CubeDunestone_Color.png",
+   "assets/maps/parts/PartDunestone_Color.png"
+  ],
+  "to": [
+   73.08,
+   3.28,
+   36.77
+  ]
+ },
+ "elysiumdust": {
+  "color": "#B8D890",
+  "from": [
+   78.28,
+   -3.57,
+   -9.12
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabElysiumdust_Color.png",
+   "assets/maps/slabs/tops/SlabElysiumdust_Color.png",
+   "assets/maps/cubes/CubeElysiumdust_Color.png",
+   "assets/maps/parts/PartElysiumdust_Color.png"
+  ],
+  "to": [
+   75.55,
+   -20.6,
+   28.9
+  ]
+ },
+ "entropyash": {
+  "color": "#8C8890",
+  "from": [
+   18.37,
+   0.49,
+   3.08
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabEntropyash_Color.png",
+   "assets/maps/slabs/tops/SlabEntropyash_Color.png",
+   "assets/maps/cubes/CubeEntropyash_Color.png",
+   "assets/maps/parts/PartEntropyash_Color.png"
+  ],
+  "to": [
+   50.27,
+   2.75,
+   -3.36
+  ]
+ },
+ "evermoreash": {
+  "color": "#CBB89B",
+  "from": [
+   52.35,
+   -0.57,
+   0.42
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabEvermoreash_Color.png",
+   "assets/maps/slabs/tops/SlabEvermoreash_Color.png",
+   "assets/maps/cubes/CubeEvermoreash_Color.png",
+   "assets/maps/parts/PartEvermoreash_Color.png"
+  ],
+  "to": [
+   68.67,
+   1.97,
+   15.49
+  ]
+ },
+ "fateweaversilk": {
+  "color": "#D88AA0",
+  "from": [
+   42.06,
+   46.33,
+   26.12
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFateweaversilk_Color.png",
+   "assets/maps/slabs/tops/SlabFateweaversilk_Color.png",
+   "assets/maps/cubes/CubeFateweaversilk_Color.png",
+   "assets/maps/parts/PartFateweaversilk_Color.png"
+  ],
+  "to": [
+   58.99,
+   29.38,
+   0.77
+  ]
+ },
+ "fireopal": {
+  "color": "#F0702A",
+  "from": [
+   38.56,
+   7.27,
+   0.55
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFireopal_Color.png",
+   "assets/maps/slabs/tops/SlabFireopal_Color.png",
+   "assets/maps/cubes/CubeFireopal_Color.png",
+   "assets/maps/parts/PartFireopal_Color.png"
+  ],
+  "to": [
+   54.9,
+   40.97,
+   53.09
+  ]
+ },
+ "firmamentshard": {
+  "color": "#1E3A7A",
+  "from": [
+   37.14,
+   15.42,
+   22.82
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFirmamentshard_Color.png",
+   "assets/maps/slabs/tops/SlabFirmamentshard_Color.png",
+   "assets/maps/cubes/CubeFirmamentshard_Color.png",
+   "assets/maps/parts/PartFirmamentshard_Color.png"
+  ],
+  "to": [
+   22.0,
+   12.21,
+   -35.64
+  ]
+ },
+ "firstgold": {
+  "color": "#F0B040",
+  "from": [
+   66.59,
+   39.26,
+   53.04
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFirstgold_Color.png",
+   "assets/maps/slabs/tops/SlabFirstgold_Color.png",
+   "assets/maps/cubes/CubeFirstgold_Color.png",
+   "assets/maps/parts/PartFirstgold_Color.png"
+  ],
+  "to": [
+   69.04,
+   11.91,
+   57.17
+  ]
+ },
+ "firstwind": {
+  "color": "#A8E4D2",
+  "from": [
+   72.0,
+   -6.54,
+   1.57
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFirstwind_Color.png",
+   "assets/maps/slabs/tops/SlabFirstwind_Color.png",
+   "assets/maps/cubes/CubeFirstwind_Color.png",
+   "assets/maps/parts/PartFirstwind_Color.png"
+  ],
+  "to": [
+   79.24,
+   -20.44,
+   2.38
+  ]
+ },
+ "fossil": {
+  "color": "#C9B48E",
+  "from": [
+   48.99,
+   1.29,
+   7.03
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFossil_Color.png",
+   "assets/maps/slabs/tops/SlabFossil_Color.png",
+   "assets/maps/cubes/CubeFossil_Color.png",
+   "assets/maps/parts/PartFossil_Color.png"
+  ],
+  "to": [
+   67.2,
+   1.57,
+   19.95
+  ]
+ },
+ "fountainberyl": {
+  "color": "#38C4BA",
+  "from": [
+   68.68,
+   10.82,
+   2.43
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFountainberyl_Color.png",
+   "assets/maps/slabs/tops/SlabFountainberyl_Color.png",
+   "assets/maps/cubes/CubeFountainberyl_Color.png",
+   "assets/maps/parts/PartFountainberyl_Color.png"
+  ],
+  "to": [
+   65.14,
+   -34.74,
+   -5.11
+  ]
+ },
+ "fourfoldtimber": {
+  "color": "#9A7AB8",
+  "from": [
+   8.13,
+   15.67,
+   -21.74
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFourfoldtimber_Color.png",
+   "assets/maps/slabs/tops/SlabFourfoldtimber_Color.png",
+   "assets/maps/cubes/CubeFourfoldtimber_Color.png",
+   "assets/maps/parts/PartFourfoldtimber_Color.png"
+  ],
+  "to": [
+   49.34,
+   22.1,
+   -25.21
+  ]
+ },
+ "fulgurite": {
+  "color": "#B8A88A",
+  "from": [
+   43.54,
+   -0.39,
+   0.0
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFulgurite_Color.png",
+   "assets/maps/slabs/tops/SlabFulgurite_Color.png",
+   "assets/maps/cubes/CubeFulgurite_Color.png",
+   "assets/maps/parts/PartFulgurite_Color.png"
+  ],
+  "to": [
+   62.49,
+   0.89,
+   15.87
+  ]
+ },
+ "fur": {
+  "color": "#B49A7E",
+  "from": [
+   52.8,
+   23.96,
+   37.26
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabFur_Color.png",
+   "assets/maps/slabs/tops/SlabFur_Color.png",
+   "assets/maps/cubes/CubeFur_Color.png",
+   "assets/maps/parts/PartFur_Color.png"
+  ],
+  "to": [
+   58.22,
+   4.83,
+   16.46
+  ]
+ },
+ "genesis": {
+  "color": "#E8C88A",
+  "from": [
+   65.96,
+   35.6,
+   47.67
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabGenesis_Color.png",
+   "assets/maps/slabs/tops/SlabGenesis_Color.png",
+   "assets/maps/cubes/CubeGenesis_Color.png",
+   "assets/maps/parts/PartGenesis_Color.png"
+  ],
+  "to": [
+   75.0,
+   2.65,
+   31.66
+  ]
+ },
+ "ghostjelly": {
+  "color": "#C0B8F0",
+  "from": [
+   71.29,
+   -3.37,
+   -7.78
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabGhostjelly_Color.png",
+   "assets/maps/slabs/tops/SlabGhostjelly_Color.png",
+   "assets/maps/cubes/CubeGhostjelly_Color.png",
+   "assets/maps/parts/PartGhostjelly_Color.png"
+  ],
+  "to": [
+   70.15,
+   12.73,
+   -24.09
+  ]
+ },
+ "ghostowlplume": {
+  "color": "#D8B890",
+  "from": [
+   64.05,
+   46.28,
+   59.95
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabGhostowlplume_Color.png",
+   "assets/maps/slabs/tops/SlabGhostowlplume_Color.png",
+   "assets/maps/cubes/CubeGhostowlplume_Color.png",
+   "assets/maps/parts/PartGhostowlplume_Color.png"
+  ],
+  "to": [
+   69.62,
+   5.17,
+   22.15
+  ]
+ },
+ "glorycloud": {
+  "color": "#F2C88E",
+  "from": [
+   67.23,
+   29.58,
+   54.52
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabGlorycloud_Color.png",
+   "assets/maps/slabs/tops/SlabGlorycloud_Color.png",
+   "assets/maps/cubes/CubeGlorycloud_Color.png",
+   "assets/maps/parts/PartGlorycloud_Color.png"
+  ],
+  "to": [
+   75.99,
+   6.59,
+   31.12
+  ]
+ },
+ "gold": {
+  "color": "#F2B33A",
+  "from": [
+   64.89,
+   38.14,
+   55.0
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabGold_Color.png",
+   "assets/maps/slabs/tops/SlabGold_Color.png",
+   "assets/maps/cubes/CubeGold_Color.png",
+   "assets/maps/parts/PartGold_Color.png"
+  ],
+  "to": [
+   69.94,
+   11.03,
+   60.1
+  ]
+ },
+ "haloash": {
+  "color": "#D8C8A6",
+  "from": [
+   61.95,
+   33.3,
+   47.21
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabHaloash_Color.png",
+   "assets/maps/slabs/tops/SlabHaloash_Color.png",
+   "assets/maps/cubes/CubeHaloash_Color.png",
+   "assets/maps/parts/PartHaloash_Color.png"
+  ],
+  "to": [
+   74.11,
+   0.22,
+   17.16
+  ]
+ },
+ "halogold": {
+  "color": "#F0C03E",
+  "from": [
+   69.55,
+   10.89,
+   2.01
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabHalogold_Color.png",
+   "assets/maps/slabs/tops/SlabHalogold_Color.png",
+   "assets/maps/cubes/CubeHalogold_Color.png",
+   "assets/maps/parts/PartHalogold_Color.png"
+  ],
+  "to": [
+   72.94,
+   4.3,
+   61.29
+  ]
+ },
+ "heartwood": {
+  "color": "#8A5A2A",
+  "from": [
+   48.94,
+   -0.53,
+   -3.93
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabHeartwood_Color.png",
+   "assets/maps/slabs/tops/SlabHeartwood_Color.png",
+   "assets/maps/cubes/CubeHeartwood_Color.png",
+   "assets/maps/parts/PartHeartwood_Color.png"
+  ],
+  "to": [
+   35.59,
+   13.48,
+   31.53
+  ]
+ },
+ "heraldconch": {
+  "color": "#F0A4B4",
+  "from": [
+   41.47,
+   51.85,
+   30.01
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabHeraldconch_Color.png",
+   "assets/maps/slabs/tops/SlabHeraldconch_Color.png",
+   "assets/maps/cubes/CubeHeraldconch_Color.png",
+   "assets/maps/parts/PartHeraldconch_Color.png"
+  ],
+  "to": [
+   68.06,
+   27.22,
+   2.91
+  ]
+ },
+ "holycrystal": {
+  "color": "#F8F0D8",
+  "from": [
+   69.73,
+   -10.72,
+   -13.99
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabHolycrystal_Color.png",
+   "assets/maps/slabs/tops/SlabHolycrystal_Color.png",
+   "assets/maps/cubes/CubeHolycrystal_Color.png",
+   "assets/maps/parts/PartHolycrystal_Color.png"
+  ],
+  "to": [
+   87.84,
+   -1.13,
+   11.31
+  ]
+ },
+ "hourglasssand": {
+  "color": "#E8C08A",
+  "from": [
+   66.52,
+   29.28,
+   47.8
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabHourglasssand_Color.png",
+   "assets/maps/slabs/tops/SlabHourglasssand_Color.png",
+   "assets/maps/cubes/CubeHourglasssand_Color.png",
+   "assets/maps/parts/PartHourglasssand_Color.png"
+  ],
+  "to": [
+   73.01,
+   6.41,
+   29.31
+  ]
+ },
+ "infinitum": {
+  "color": "#E8A8E8",
+  "from": [
+   64.84,
+   8.7,
+   1.91
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabInfinitum_Color.png",
+   "assets/maps/slabs/tops/SlabInfinitum_Color.png",
+   "assets/maps/cubes/CubeInfinitum_Color.png",
+   "assets/maps/parts/PartInfinitum_Color.png"
+  ],
+  "to": [
+   69.67,
+   30.44,
+   -20.57
+  ]
+ },
+ "memorywood": {
+  "color": "#B07A8A",
+  "from": [
+   43.94,
+   55.42,
+   38.22
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabMemorywood_Color.png",
+   "assets/maps/slabs/tops/SlabMemorywood_Color.png",
+   "assets/maps/cubes/CubeMemorywood_Color.png",
+   "assets/maps/parts/PartMemorywood_Color.png"
+  ],
+  "to": [
+   50.06,
+   21.08,
+   -0.14
+  ]
+ },
+ "meteormangrove": {
+  "color": "#5A4632",
+  "from": [
+   7.2,
+   3.77,
+   2.62
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabMeteormangrove_Color.png",
+   "assets/maps/slabs/tops/SlabMeteormangrove_Color.png",
+   "assets/maps/cubes/CubeMeteormangrove_Color.png",
+   "assets/maps/parts/PartMeteormangrove_Color.png"
+  ],
+  "to": [
+   24.31,
+   4.93,
+   13.78
+  ]
+ },
+ "moonmothwing": {
+  "color": "#A8D8A0",
+  "from": [
+   67.43,
+   -2.06,
+   2.75
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabMoonmothwing_Color.png",
+   "assets/maps/slabs/tops/SlabMoonmothwing_Color.png",
+   "assets/maps/cubes/CubeMoonmothwing_Color.png",
+   "assets/maps/parts/PartMoonmothwing_Color.png"
+  ],
+  "to": [
+   74.82,
+   -23.52,
+   20.41
+  ]
+ },
+ "oasispalm": {
+  "color": "#C89858",
+  "from": [
+   64.47,
+   39.55,
+   51.99
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabOasispalm_Color.png",
+   "assets/maps/slabs/tops/SlabOasispalm_Color.png",
+   "assets/maps/cubes/CubeOasispalm_Color.png",
+   "assets/maps/parts/PartOasispalm_Color.png"
+  ],
+  "to": [
+   59.09,
+   9.55,
+   36.25
+  ]
+ },
+ "obsidian": {
+  "color": "#241B30",
+  "from": [
+   52.55,
+   -0.03,
+   -5.35
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabObsidian_Color.png",
+   "assets/maps/slabs/tops/SlabObsidian_Color.png",
+   "assets/maps/cubes/CubeObsidian_Color.png",
+   "assets/maps/parts/PartObsidian_Color.png"
+  ],
+  "to": [
+   22.0,
+   8.85,
+   -11.11
+  ]
+ },
+ "oraclestone": {
+  "color": "#C8B898",
+  "from": [
+   61.67,
+   -3.38,
+   -11.87
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabOraclestone_Color.png",
+   "assets/maps/slabs/tops/SlabOraclestone_Color.png",
+   "assets/maps/cubes/CubeOraclestone_Color.png",
+   "assets/maps/parts/PartOraclestone_Color.png"
+  ],
+  "to": [
+   68.34,
+   0.55,
+   16.51
+  ]
+ },
+ "orrerybrass": {
+  "color": "#C8963A",
+  "from": [
+   37.06,
+   -4.78,
+   -7.3
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabOrrerybrass_Color.png",
+   "assets/maps/slabs/tops/SlabOrrerybrass_Color.png",
+   "assets/maps/cubes/CubeOrrerybrass_Color.png",
+   "assets/maps/parts/PartOrrerybrass_Color.png"
+  ],
+  "to": [
+   58.28,
+   8.74,
+   48.38
+  ]
+ },
+ "paradoxpine": {
+  "color": "#3E7A4E",
+  "from": [
+   18.16,
+   -8.43,
+   4.66
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabParadoxpine_Color.png",
+   "assets/maps/slabs/tops/SlabParadoxpine_Color.png",
+   "assets/maps/cubes/CubeParadoxpine_Color.png",
+   "assets/maps/parts/PartParadoxpine_Color.png"
+  ],
+  "to": [
+   39.3,
+   -27.0,
+   16.42
+  ]
+ },
+ "pixieglass": {
+  "color": "#B8F0D0",
+  "from": [
+   73.93,
+   -6.46,
+   4.69
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabPixieglass_Color.png",
+   "assets/maps/slabs/tops/SlabPixieglass_Color.png",
+   "assets/maps/cubes/CubePixieglass_Color.png",
+   "assets/maps/parts/PartPixieglass_Color.png"
+  ],
+  "to": [
+   83.35,
+   -21.65,
+   8.76
+  ]
+ },
+ "psalmopal": {
+  "color": "#8ED8C8",
+  "from": [
+   63.52,
+   -8.09,
+   -8.79
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabPsalmopal_Color.png",
+   "assets/maps/slabs/tops/SlabPsalmopal_Color.png",
+   "assets/maps/cubes/CubePsalmopal_Color.png",
+   "assets/maps/parts/PartPsalmopal_Color.png"
+  ],
+  "to": [
+   74.31,
+   -23.84,
+   0.54
+  ]
+ },
+ "purpleheart": {
+  "color": "#7A3A6A",
+  "from": [
+   36.85,
+   41.22,
+   7.57
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabPurpleheart_Color.png",
+   "assets/maps/slabs/tops/SlabPurpleheart_Color.png",
+   "assets/maps/cubes/CubePurpleheart_Color.png",
+   "assets/maps/parts/PartPurpleheart_Color.png"
+  ],
+  "to": [
+   27.41,
+   31.08,
+   -13.86
+  ]
+ },
+ "rainbowspan": {
+  "color": "#B48AE0",
+  "from": [
+   56.84,
+   25.2,
+   9.86
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabRainbowspan_Color.png",
+   "assets/maps/slabs/tops/SlabRainbowspan_Color.png",
+   "assets/maps/cubes/CubeRainbowspan_Color.png",
+   "assets/maps/parts/PartRainbowspan_Color.png"
+  ],
+  "to": [
+   57.37,
+   29.22,
+   -34.07
+  ]
+ },
+ "rosemoon": {
+  "color": "#F0C0D4",
+  "from": [
+   53.79,
+   28.07,
+   55.78
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabRosemoon_Color.png",
+   "assets/maps/slabs/tops/SlabRosemoon_Color.png",
+   "assets/maps/cubes/CubeRosemoon_Color.png",
+   "assets/maps/parts/PartRosemoon_Color.png"
+  ],
+  "to": [
+   75.37,
+   18.22,
+   -3.1
+  ]
+ },
+ "rosequartz": {
+  "color": "#F2A8C0",
+  "from": [
+   48.8,
+   59.71,
+   23.58
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabRosequartz_Color.png",
+   "assets/maps/slabs/tops/SlabRosequartz_Color.png",
+   "assets/maps/cubes/CubeRosequartz_Color.png",
+   "assets/maps/parts/PartRosequartz_Color.png"
+  ],
+  "to": [
+   69.49,
+   27.51,
+   -1.1
+  ]
+ },
+ "sanctumstone": {
+  "color": "#D6C49C",
+  "from": [
+   55.74,
+   17.1,
+   43.47
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabSanctumstone_Color.png",
+   "assets/maps/slabs/tops/SlabSanctumstone_Color.png",
+   "assets/maps/cubes/CubeSanctumstone_Color.png",
+   "assets/maps/parts/PartSanctumstone_Color.png"
+  ],
+  "to": [
+   72.71,
+   0.18,
+   20.18
+  ]
+ },
+ "sandstone": {
+  "color": "#E0A35E",
+  "from": [
+   30.78,
+   1.05,
+   -1.5
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabSandstone_Color.png",
+   "assets/maps/slabs/tops/SlabSandstone_Color.png",
+   "assets/maps/cubes/CubeSandstone_Color.png",
+   "assets/maps/parts/PartSandstone_Color.png"
+  ],
+  "to": [
+   64.46,
+   13.68,
+   39.85
+  ]
+ },
+ "seaglass": {
+  "color": "#8FC9B0",
+  "from": [
+   40.77,
+   -7.87,
+   -1.93
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabSeaglass_Color.png",
+   "assets/maps/slabs/tops/SlabSeaglass_Color.png",
+   "assets/maps/cubes/CubeSeaglass_Color.png",
+   "assets/maps/parts/PartSeaglass_Color.png"
+  ],
+  "to": [
+   69.52,
+   -21.57,
+   5.87
+  ]
+ },
+ "seraphsteel": {
+  "color": "#B4C0D6",
+  "from": [
+   83.78,
+   2.88,
+   17.17
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabSeraphsteel_Color.png",
+   "assets/maps/slabs/tops/SlabSeraphsteel_Color.png",
+   "assets/maps/cubes/CubeSeraphsteel_Color.png",
+   "assets/maps/parts/PartSeraphsteel_Color.png"
+  ],
+  "to": [
+   70.43,
+   0.33,
+   -11.15
+  ]
+ },
+ "signalquartz": {
+  "color": "#B8A0F0",
+  "from": [
+   14.76,
+   15.46,
+   -29.97
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabSignalquartz_Color.png",
+   "assets/maps/slabs/tops/SlabSignalquartz_Color.png",
+   "assets/maps/cubes/CubeSignalquartz_Color.png",
+   "assets/maps/parts/PartSignalquartz_Color.png"
+  ],
+  "to": [
+   63.61,
+   22.52,
+   -33.22
+  ]
+ },
+ "solarite": {
+  "color": "#F8B83A",
+  "from": [
+   36.48,
+   1.22,
+   -0.15
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabSolarite_Color.png",
+   "assets/maps/slabs/tops/SlabSolarite_Color.png",
+   "assets/maps/cubes/CubeSolarite_Color.png",
+   "assets/maps/parts/PartSolarite_Color.png"
+  ],
+  "to": [
+   71.78,
+   10.95,
+   61.87
+  ]
+ },
+ "strawberrymoon": {
+  "color": "#E87A8A",
+  "from": [
+   52.83,
+   -0.14,
+   -1.45
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabStrawberrymoon_Color.png",
+   "assets/maps/slabs/tops/SlabStrawberrymoon_Color.png",
+   "assets/maps/cubes/CubeStrawberrymoon_Color.png",
+   "assets/maps/parts/PartStrawberrymoon_Color.png"
+  ],
+  "to": [
+   57.09,
+   39.58,
+   9.77
+  ]
+ },
+ "tardigrade": {
+  "color": "#C4A484",
+  "from": [
+   60.12,
+   -1.58,
+   -4.84
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabTardigrade_Color.png",
+   "assets/maps/slabs/tops/SlabTardigrade_Color.png",
+   "assets/maps/cubes/CubeTardigrade_Color.png",
+   "assets/maps/parts/PartTardigrade_Color.png"
+  ],
+  "to": [
+   62.44,
+   6.37,
+   18.91
+  ]
+ },
+ "thresholdstone": {
+  "color": "#C8A890",
+  "from": [
+   43.68,
+   -0.0,
+   0.0
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabThresholdstone_Color.png",
+   "assets/maps/slabs/tops/SlabThresholdstone_Color.png",
+   "assets/maps/cubes/CubeThresholdstone_Color.png",
+   "assets/maps/parts/PartThresholdstone_Color.png"
+  ],
+  "to": [
+   64.08,
+   7.27,
+   15.09
+  ]
+ },
+ "timelessnautilus": {
+  "color": "#E6B48A",
+  "from": [
+   69.0,
+   32.54,
+   53.93
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabTimelessnautilus_Color.png",
+   "assets/maps/slabs/tops/SlabTimelessnautilus_Color.png",
+   "assets/maps/cubes/CubeTimelessnautilus_Color.png",
+   "assets/maps/parts/PartTimelessnautilus_Color.png"
+  ],
+  "to": [
+   69.86,
+   11.41,
+   25.53
+  ]
+ },
+ "trumpetbrass": {
+  "color": "#E0B03A",
+  "from": [
+   72.99,
+   3.04,
+   19.47
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabTrumpetbrass_Color.png",
+   "assets/maps/slabs/tops/SlabTrumpetbrass_Color.png",
+   "assets/maps/cubes/CubeTrumpetbrass_Color.png",
+   "assets/maps/parts/PartTrumpetbrass_Color.png"
+  ],
+  "to": [
+   67.32,
+   5.54,
+   57.26
+  ]
+ },
+ "vinewood": {
+  "color": "#A07A4A",
+  "from": [
+   63.91,
+   39.3,
+   51.17
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabVinewood_Color.png",
+   "assets/maps/slabs/tops/SlabVinewood_Color.png",
+   "assets/maps/cubes/CubeVinewood_Color.png",
+   "assets/maps/parts/PartVinewood_Color.png"
+  ],
+  "to": [
+   46.91,
+   7.97,
+   28.63
+  ]
+ },
+ "wyrmpearl": {
+  "color": "#F0C8C0",
+  "from": [
+   73.5,
+   -0.68,
+   -1.49
+  ],
+  "maps": [
+   "assets/maps/slabs/SlabWyrmpearl_Color.png",
+   "assets/maps/slabs/tops/SlabWyrmpearl_Color.png",
+   "assets/maps/cubes/CubeWyrmpearl_Color.png",
+   "assets/maps/parts/PartWyrmpearl_Color.png"
+  ],
+  "to": [
+   76.78,
+   11.62,
+   8.37
+  ]
+ }
+}

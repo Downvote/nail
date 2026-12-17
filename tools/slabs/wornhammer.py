@@ -29,7 +29,10 @@ block.py exports with the others.
 
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -50,10 +53,27 @@ RIM_ROUGH = 0.3  # this much rougher at the edge itself (emerald is ~0.1: a shar
 ROUND = (0.04, 0.006)  # the edge rounded over: (studs across, studs down); the slab's (0.09, 0.016)
 
 
-def surface() -> Surface:
-    """Every texel of the worn layout: where it is on the hammer, and how
-    far from an edge."""
-    meshes = basichammer.worn_parts().values()
+NONE = ("", "", "")  # the basic hammer's own head, handle and socket
+
+
+@lru_cache(maxsize=1)
+def forms() -> dict[str, tuple[str, str, str]]:
+    """Each material's (head, handle, socket) forms, from the game's own
+    choice (Shared.Logic.HammerForms, dumped by tools/slabs/forms_dump.luau),
+    so its hammer maps are worn at the edges of the shapes it shows."""
+    out = subprocess.run(["lune", "run", "tools/slabs/forms_dump"], cwd=HERE.parent.parent,
+                         capture_output=True, text=True, check=True).stdout
+    return {k: tuple(v) for k, v in json.loads(out).items()}
+
+
+@lru_cache(maxsize=2)
+def surface(forms: tuple[str, str, str] = NONE) -> Surface:
+    """Every texel of the worn layout: where it is on the hammer whose
+    head, handle and socket are of these forms (basichammer.chosen: a
+    material's own, Shared.Logic.HammerForms), and how far from an edge.
+    Every form of a part shares its texels, so only one is baked at a time."""
+    worn = basichammer.worn_parts()
+    meshes = [worn[basichammer.WORN[n]] for n in basichammer.chosen(forms)]
     p = np.concatenate([m[0] for m in meshes])
     uv = np.concatenate([m[1] for m in meshes])
     vn = np.concatenate([m[2] for m in meshes])

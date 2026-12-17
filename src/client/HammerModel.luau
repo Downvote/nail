@@ -26,6 +26,7 @@ local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Build = require(Shared.Logic.Build)
 local HammerDress = require(Shared.Logic.HammerDress)
+local HammerForms = require(Shared.Logic.HammerForms)
 local Materials = require(Shared.Logic.Materials)
 local Parts = require(Shared.Logic.Parts)
 local Surface = require(script.Parent.Surface)
@@ -1826,6 +1827,12 @@ end
 -- isn't a build is its material's in all three (Build.fromTemplate). The
 -- head and the cup grow with the hammer; the shaft and the grip keep
 -- their size, and the collar moves down with the cup's foot.
+--
+-- Each part takes the shape its material picks (Shared.Logic.HammerForms:
+-- a peened head, a hex handle, a crown socket...), uploaded with the rest
+-- as `<part><form>` (HammerHeadPeen, WornHeadPeen); the basic part while
+-- that mesh isn't in. Every shape keeps the striking face, the head's
+-- middle, the cup's foot and the handle where the basic hammer has them.
 ---------------------------------------------------------------------------
 local BASIC_PARTS = { "HammerHead", "HammerCup", "HammerShaft", "HammerCollar", "HammerGrip" }
 -- at size 1 (basichammer.measure): the striking face's x and half size,
@@ -1839,10 +1846,27 @@ local BASIC = {
 
 type BasicSource = {
 	parts: Types.BuildParts,
+	-- by mesh name: the basic parts, and each form of them that is in
 	meshes: { [string]: MeshPart },
-	-- the same parts on the hammer's own layout, by the basic part's name
+	-- the same parts on the hammer's own layout, by the plain mesh's name
 	-- (missing until the meshes uploaded with them are loaded)
 	worn: { [string]: MeshPart },
+}
+
+-- Which slot's material each part of the basic hammer is in.
+local BASIC_SLOTS: { [string]: HammerForms.Slot } = {
+	HammerHead = "head",
+	HammerCup = "socket",
+	HammerShaft = "handle",
+	HammerCollar = "socket",
+	HammerGrip = "socket",
+}
+
+-- Every shape a part comes in, the basic one ("") first.
+local FORMS_OF: { [HammerForms.Slot]: { string } } = {
+	head = HammerForms.HEAD,
+	handle = HammerForms.HANDLE,
+	socket = HammerForms.SOCKET,
 }
 
 local function basicSource(templateId: string): BasicSource?
@@ -1863,9 +1887,15 @@ local function basicSource(templateId: string): BasicSource?
 	end
 	local worn: { [string]: MeshPart } = {}
 	for _, name in BASIC_PARTS do
-		local part = folder:FindFirstChild("Worn" .. string.sub(name, #"Hammer" + 1))
-		if part and part:IsA("MeshPart") then
-			worn[name] = part
+		for _, form in FORMS_OF[BASIC_SLOTS[name]] do
+			local plain = folder:FindFirstChild(name .. form)
+			if form ~= "" and plain and plain:IsA("MeshPart") then
+				meshes[name .. form] = plain
+			end
+			local part = folder:FindFirstChild("Worn" .. string.sub(name, #"Hammer" + 1) .. form)
+			if part and part:IsA("MeshPart") then
+				worn[name .. form] = part
+			end
 		end
 	end
 	return {
@@ -1874,15 +1904,6 @@ local function basicSource(templateId: string): BasicSource?
 		worn = worn,
 	}
 end
-
--- Which slot's material each part of the basic hammer is in.
-local BASIC_SLOTS: { [string]: string } = {
-	HammerHead = "head",
-	HammerCup = "socket",
-	HammerShaft = "handle",
-	HammerCollar = "socket",
-	HammerGrip = "socket",
-}
 
 local function colorMapOf(material: Types.MaterialDef): string?
 	return SlabAsset.colorMaps[string.match(material.id, "^([^+]+)") or material.id]
@@ -1967,9 +1988,14 @@ local function fromBasic(b: Builder, src: BasicSource)
 		shift: number,
 		role: Role
 	): BasePart
-		-- the worn mesh where the material has a look of the hammer's own
+		-- the material's shape of the part, on the worn mesh where the
+		-- material has a look of the hammer's own; the basic shape while
+		-- the form's mesh isn't in
 		local paint, own = paintOf(src, name, material)
-		local template = if own then src.worn[name] else src.meshes[name]
+		local form = if material then HammerForms.form(material, BASIC_SLOTS[name]) else ""
+		local template = if own
+			then src.worn[name .. form] or src.worn[name]
+			else src.meshes[name .. form] or src.meshes[name]
 		local part = template:Clone()
 		for _, child in part:GetChildren() do
 			child:Destroy()

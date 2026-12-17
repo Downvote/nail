@@ -67,7 +67,7 @@ SHAPE = meshy_fit.OUT_SHAPE
 # the materials removed from the game (tools/removed.py): no maps for them
 DROPPED = frozenset(REMOVED)
 MAPS = ("Color", "Normal", "Roughness", "Metalness")
-_WORN = None  # the worn layout's texels (wornhammer.surface)
+FORMS: dict[str, tuple[str, str, str]] = {}  # each material's (head, handle, socket) forms (wornhammer.forms)
 
 
 def folders(to: Path | None) -> tuple[Path, Path, Path]:
@@ -295,7 +295,8 @@ def _one(job: tuple[str, dict, dict, dict, str]) -> tuple[str, dict, dict]:
     save(t, tops, stem(name))
     # the hammer
     laid, own = hammer(t)
-    maps = wornhammer.dress(_WORN, laid, Noise(zlib.crc32(name.encode())), own)
+    maps = wornhammer.dress(wornhammer.surface(FORMS.get(name, wornhammer.NONE)), laid,
+                            Noise(zlib.crc32(name.encode())), own)
     for old in parts.glob(f"{stem(name, 'Part')}_*.png"):
         old.unlink()
     files = save(maps, parts, stem(name, "Part"))
@@ -306,7 +307,6 @@ def _one(job: tuple[str, dict, dict, dict, str]) -> tuple[str, dict, dict]:
 
 
 def main() -> None:
-    global _WORN
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     jobs = next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("--jobs=")), 3)
     to = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--to=")), "")
@@ -320,12 +320,14 @@ def main() -> None:
     live_parts = ROOT / "assets" / "maps" / "parts" / "parts.json"
     slab_ledger = json.loads(((slabs / "slabs.json") if (slabs / "slabs.json").exists() else live_slabs).read_text())
     part_ledger = json.loads(((parts / "parts.json") if (parts / "parts.json").exists() else live_parts).read_text())
-    _WORN = wornhammer.surface()
+    FORMS.update(wornhammer.forms())
+    # by forms, so a worker's next material mostly reuses its worn layout (wornhammer.surface)
+    names.sort(key=lambda n: (FORMS.get(n, wornhammer.NONE), n))
     todo = [(n, fits[n], slab_ledger.get(n, {}), part_ledger.get(n, {}), to) for n in names]
     import multiprocessing as mp
 
     with mp.get_context("fork").Pool(jobs) as pool:
-        for name, slab, part in pool.imap_unordered(_one, todo):
+        for name, slab, part in pool.imap_unordered(_one, todo, chunksize=4):
             slab_ledger[name] = slab
             part_ledger[name] = part
     for path, ledger in ((slabs / "slabs.json", slab_ledger), (parts / "parts.json", part_ledger)):

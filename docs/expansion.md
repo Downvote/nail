@@ -7230,6 +7230,120 @@ What changed:
   make it late (the asset downloads are refused here). If one material
   still sounds late, its take can be swapped in Shared.MaterialSound.
 
+### Hammer parts in different shapes by material
+
+Request: "make different materials have different hammer part models,
+modify to make more from the base hammer".
+
+Every hammer is the basic hammer (Config.BASIC_HAMMER), its head in the
+head material, its shaft in the handle material, and its cup, collar and
+grip in the socket material. Each of those parts now comes in a few
+shapes, all made from the basic part (tools/slabs/basichammer.py), and the
+material in the slot picks which one shows.
+
+- Heads (the striking face and the middle block kept; the ends reshaped):
+  basic, Round (round ends), Peen (a domed back), Cross (a wedge back),
+  Taper (ends narrowing to the faces, an octagon section), Stepped (a
+  smaller face standing out of each end).
+- Handles: basic, Hex (six flat sides), Taper (thicker toward the grip,
+  like a bat), Grooved (rings cut every 0.36 studs), Waist (slimmer in the
+  middle).
+- Sockets (the cup, the collar and the grip's end change together): basic,
+  Bell (a flared cup and knob), Ring (a ringed cup and a flat cap), Crown
+  (an eight-sided cup and pommel, faceted), Spike (a pointed cup and a
+  point on the grip).
+- Shared.Logic.HammerForms picks a material's shapes: from its family's
+  list (*call*: wood leans to round and stepped heads and tapered handles,
+  stone to stepped heads and hex handles, metal to peens, cross-peens and
+  spikes, gems to tapered heads and crowns, elemental to cross and tapered
+  heads, organic to round heads and bells, cosmic to tapered heads and
+  crowns), by a stable hash of its id, so one family has a shared feel and
+  neighbours in it still differ. Over the 690 materials every shape is
+  used (the basic head by 132, Round by 94; Taper handles by 61, Waist by
+  215), in 92 combinations.
+- Every shape keeps the striking face, the head's middle, the cup's foot
+  and the handle where the basic hammer has them, so the hammer is posed,
+  aimed and swung as before. Every shape's UVs lie inside its basic part's
+  on the slab's top and on the hammer's own layout, so any material's
+  look fits any shape without new textures.
+- A material's own hammer maps (meshy_looks.py, tools/slabs/wornhammer.py)
+  are now worn at the edges of its own shapes (wornhammer.surface(forms),
+  from the game's own choice: tools/slabs/forms_dump.luau).
+- The 42 new meshes (21 shapes, plus each on the worn layout) go up with
+  the block (tools/slabs/block.py), named after the part and the shape
+  (HammerHeadPeen, WornHeadPeen). Client.HammerModel draws each slot's
+  shape, and the basic part where that mesh isn't loaded. The basic meshes
+  are exported unchanged.
+- tests/specs/HammerForms.spec.luau: every family's lists hold real
+  shapes, every material gets one from its list, the choice is stable,
+  every shape is used, and no family piles onto one shape.
+- *call*: the eight materials whose hammer maps came from the older
+  painter (paint_slabs.py --hammer: angelhair, dreamstone, memorycoral,
+  nectarwood, orichalcum, prophetstone, skyriver, sphinxstone) keep those
+  maps, worn at the basic shapes' edges; the wear is a faint 0.055-stud
+  band, so it was left. paint_slabs.py now wears by the material's shapes
+  too, if it is run again.
+
+Not tested in Studio: the shapes have only been seen in offline renders.
+
+### Off-colour materials recoloured
+
+Request: "also, some materials are off color, like sandstone. try to
+recolor those".
+
+Most Meshy slabs came out near their material's colour (Config.MATERIALS),
+a little darker and less colourful. Some did not: sandstone grey, obsidian
+light grey, gold and dune stone orange, cursed stone bright orange,
+firmament shard brown. tools/slabs/offcolour.py --measure lists every
+material's distance from its colour in Lab; the off ones were picked by eye
+from contact sheets of the furthest.
+
+- 64 materials moved (tools/slabs/offcolour.json lists each, with the
+  colour it moved from and to).
+- Each is moved from its top's median colour onto its material's colour,
+  sitting as the slabs that came out right sit from theirs: a little
+  darker (Lab L -7, not below 22) and 0.9 as colourful (*call*: so a
+  recoloured slab doesn't stand out among the rest). The floor was first
+  15; abyssal core and cursed stone then measured near black on the
+  bench (Tone.spec's 0.05 floor), so it went up to 22 (*call*), which
+  puts the dark ones that reach it (abyssal core, cursed stone, obsidian)
+  just above black hole and void wood (0.07 to 0.09 against 0.056 and
+  0.060); firmament shard reaches it too. Those four
+  were refitted and moved again (offcolour.py --again re-targets a
+  stored move when its end changes). The texture's own
+  light and dark are kept (tools/maps/recolour.move: lightness about the
+  new colour with its contrast kept, the hue turned, a grey paint's shifts
+  moved onto the colour).
+- The same move goes on every colour map from that top (slab, top, cube,
+  hammer), so they stay one paint. Normal, roughness and metalness maps
+  are unchanged.
+- The slab refit for the edge fix (below) paints the Meshy maps afresh;
+  offcolour.py --again makes each stored move on them again before the
+  slab, cube and hammer maps are made from them.
+
+### Slab edge wear realigned to the edges
+
+Request: "some of the edge weathering on slabs seem to be off, can you
+realign them to the edges?".
+
+Why: each Meshy slab has its edge wear painted in a band along its top's
+edges (its rim and slope), 0.03 to 0.66 studs wide. The fit laid that band
+at its own width from the block's edge, so a wide band drew a worn frame
+inset up to 0.4 studs from the block's edge, with plain paint outside it.
+
+What changed (tools/slabs/meshy_fit.py --shape):
+
+- Each side's band is squeezed onto the outer 0.1 studs of the block's top
+  (TIGHT), so the wear sits on the edge and runs over the chamfer; the
+  paint just inside is stretched back to its own scale over the next half
+  stud (TIGHT_ZONE), so nothing jumps.
+- Only the slab's maps: the clean top (for the cube and the hammer) is
+  still cut from inside the bands, as before.
+- 692 Meshy slabs refitted (the six thin ones are still left out, see
+  "Six thin slabs" above), then recoloured again. The 676 game materials
+  whose slab and hammer maps come from them were painted again, all 690
+  cubes were painted again, and everything was toned and uploaded.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

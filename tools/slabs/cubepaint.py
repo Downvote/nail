@@ -44,8 +44,10 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.append(str(HERE.parent))  # tools/removed.py
 import block  # noqa: E402
 import cube  # noqa: E402
+from removed import REMOVED  # noqa: E402
 
 ROOT = HERE.parents[1]
 SLABS = ROOT / "assets" / "maps" / "slabs"
@@ -499,7 +501,9 @@ def main() -> None:
     if "--review" in sys.argv:
         review(args, HERE / "out" / "cube_review.png")
         return
-    ids = args or sorted(json.loads((SLABS / "slabs.json").read_text()))
+    # the materials removed from the game (tools/removed.py) get no cube:
+    # slabs.json still lists them
+    ids = args or sorted(set(json.loads((SLABS / "slabs.json").read_text())) - set(REMOVED))
     jobs = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--jobs=")), 3)
     ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
     import multiprocessing as mp

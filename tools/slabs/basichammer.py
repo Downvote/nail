@@ -179,8 +179,15 @@ def _world(ring: np.ndarray, x: float) -> np.ndarray:
 def _length(part: Part, sec: np.ndarray, profile, caps) -> None:
     """A length of head along X: the section swept through profile (x,
     inset) pairs, as basic.py's prisms (Mesh.prism) are."""
-    rings = [(x, inset(sec, d) if d > 0 else sec) for x, d in profile]
-    k = len(sec)
+    _sweep(part, [(x, inset(sec, d) if d > 0 else sec) for x, d in profile], caps)
+
+
+def _sweep(part: Part, rings, caps, outward_x: bool = False) -> None:
+    """A length of head along X through (x, section) rings, every section
+    with as many points, each a point at the top's and the bottom's middle
+    (_section, _round). `outward_x`: a face standing across the axis (a
+    step) faces away from the head's middle."""
+    k = len(rings[0][1])
     for (x0, r0), (x1, r1) in zip(rings, rings[1:]):
         t0, P0 = _fold(r0)
         t1, P1 = _fold(r1)
@@ -193,9 +200,18 @@ def _length(part: Part, sec: np.ndarray, profile, caps) -> None:
             # the front's middle (a quarter round) on the top face's middle
             b = np.array([t0[i] - P0 / 4, t0[j] - P0 / 4, t1[j] - P1 / 4, t1[i] - P1 / 4]) + CENTRE[1]
             a = np.array([x0, x0, x1, x1]) + CENTRE[0]
+            if abs(x1 - x0) < 1e-9:
+                # a step across the axis: laid flat as the end caps are, a
+                # touch smaller (it runs out to the end's full size, which
+                # the caps, bevelled in, don't)
+                sx = float(np.sign(x0))
+                a = CENTRE[0] + sx * 2.5 - sx * p[:, 1] * 0.95
+                b = CENTRE[1] + p[:, 2] * 0.95
             fn = _unit(np.cross(p[2] - p[0], p[3] - p[1]))
             mid = p.mean(0)
             out = np.array([0.0, mid[1], mid[2]])
+            if outward_x and abs(fn @ _unit(out)) < 0.2:
+                out = np.array([np.sign(mid[0]), 0.0, 0.0])
             if fn @ out < 0:
                 fn = -fn
             part.quad(p, np.column_stack([a, b]), np.repeat(fn[None], 4, 0), out)
@@ -215,7 +231,59 @@ def _length(part: Part, sec: np.ndarray, profile, caps) -> None:
             part.tri(np.array([c, w[i], w[j]]), np.array([cab, ab[i], ab[j]]), np.repeat(n[None], 3, 0), n)
 
 
-def head() -> Part:
+def _round(r: float, n: int = 20) -> np.ndarray:
+    """A round section (local (x, y): world -z, y), anticlockwise, with a
+    point at the top's and the bottom's middle."""
+    t = 2 * np.pi * np.arange(n) / n
+    return np.column_stack([r * np.cos(t), r * np.sin(t)])
+
+
+def _end(form: str, s: int):
+    """The rings of the head's end on side s (-1 the striking face, +1 the
+    back), from its rim to its face, in |x|."""
+    b = basic
+    x1 = b.LENGTH / 2
+    x0 = x1 - b.END
+    base = _section(b.END_H, b.END_H * 0.96, b.END_C)
+
+    def bevelled_end(sec, face=b.FACE_BEVEL):
+        return [(x0, inset(sec, 0.03)), (x0 + 0.03, sec), (x1 - face, sec), (x1, inset(sec, face))]
+
+    if form == "Round":
+        return bevelled_end(_round(b.END_H * 0.96))
+    if form == "Taper":
+        # an octagon narrowing to a smaller face
+        sec = _section(b.END_H, b.END_H * 0.96, 0.36)
+        return [(x0, inset(sec, 0.03)), (x0 + 0.03, sec), (x0 + 0.14, inset(sec, 0.03)),
+                (x1 - 0.06, inset(sec, 0.2)), (x1, inset(sec, 0.27))]
+    if form == "Stepped":
+        # the end stepped in half way along, the face on the smaller part
+        xm = x0 + 0.22
+        small = inset(base, 0.13)
+        return [(x0, inset(base, 0.03)), (x0 + 0.03, base), (xm, base), (xm, small), (x1 - 0.1, small),
+                (x1, inset(small, 0.1))]
+    if form == "Peen" and s > 0:
+        # the back a round dome: a ball peen
+        r, xs = 0.62, x0 + 0.08
+        rings = [(x0, _round(r - 0.02)), (x0 + 0.02, _round(r))]
+        for th in np.radians([0, 22, 40, 55, 68, 78]):
+            rings.append((xs + (x1 - xs) * np.sin(th), _round(r * np.cos(th))))
+        return rings
+    if form == "Cross" and s > 0:
+        # the back a wedge, narrowing down the handle's way to an edge
+        rings = [(x0, inset(base, 0.03)), (x0 + 0.03, base)]
+        for t, f in ((0.12, 1.0), (0.32, 0.62), (0.5, 0.34), (b.END - 0.01, 0.17)):
+            rings.append((x0 + t, base * np.array([f, 1.0])))
+        rings.append((x1, inset(base * np.array([0.17, 1.0]), 0.03)))
+        return rings
+    return bevelled_end(base)
+
+
+def head(form: str = "") -> Part:
+    """The head; a form changes only its ends (HEAD_FORMS), so the cup
+    always sits under the same middle."""
+    if form:
+        return _head_form(form)
     part = Part()
     b = basic
     x1 = b.LENGTH / 2
@@ -233,18 +301,50 @@ def head() -> Part:
     return part
 
 
+def _head_form(form: str) -> Part:
+    part = Part()
+    b = basic
+    x1 = b.LENGTH / 2
+    x0 = x1 - b.END
+    xr = x0 - b.RIM
+    _length(part, _section(b.BODY_H, b.BODY_H * 0.96, b.BODY_C), [(-xr - 0.01, 0.0), (xr + 0.01, 0.0)],
+            (False, False))
+    for s in (-1, 1):
+        lo, hi = sorted((s * xr, s * x0))
+        _length(part, _section(b.RIM_H, b.RIM_H * 0.96, b.RIM_C), [(lo, 0.0), (hi, 0.0)], (True, True))
+        rings = [(s * x, ring) for x, ring in _end(form, s)]
+        _sweep(part, rings if s > 0 else rings[::-1], (True, True), outward_x=True)
+    return part
+
+
 # ---------------------------------------------------------------- round parts
 
 
-def lathe(part: Part, profile, n: int, at: tuple[float, float], along: bool = False) -> None:
+def _run(profile) -> float:
+    """How long a lathe's profile runs down its unrolling (lathe: the bands
+    that don't lie flat)."""
+    run = 0.0
+    for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+        seg = float(np.hypot(r1 - r0, z1 - z0))
+        if seg > 1e-9 and not abs(z1 - z0) < 0.15 * abs(r1 - r0):
+            run += seg
+    return run
+
+
+def lathe(part: Part, profile, n: int, at: tuple[float, float], along: bool = False,
+          facets: bool = False, run_to: float | None = None) -> None:
     """Round the Z axis: (radius, z) pairs down the profile, n sides, shaded
     smooth round and sharp between bands. Unrolled with the way round
     (arc at each band's own radius, 0 at the front, the seam at the back)
     along the top face's length and down the profile across it, from `at`
     (the front at the top of the profile); `along` turns that, the profile
     along the length. A band lying flat (across the axis) is laid flat as
-    seen from below or above instead."""
+    seen from below or above instead. `facets`: shaded flat, each side its
+    own face (a few sides: an octagon); `run_to`: the way down squeezed to
+    run this far (a shape a little longer down than the basic one, kept in
+    the basic one's place on the texture)."""
     prof = [(max(r, 0.0), z) for r, z in profile]
+    squeeze = run_to / _run(prof) if run_to else 1.0
     phi = -np.pi + 2 * np.pi * np.arange(n + 1) / n  # from the back, round by the front (+Y) to the back
     # the front is +Y: x = -sin, y = cos keeps the outline running anticlockwise seen from -Z
     ring = np.column_stack([-np.sin(phi), np.cos(phi)])
@@ -264,13 +364,18 @@ def lathe(part: Part, profile, n: int, at: tuple[float, float], along: bool = Fa
             vn = np.array([v[i], v[j], v[j], v[i]])
             mid = p.mean(0)
             out = vn.mean(0)
+            if facets:
+                fn = np.cross(p[2] - p[0], p[3] - p[1])
+                if np.linalg.norm(fn) > 1e-12:
+                    fn = _unit(fn)
+                    vn = np.repeat((fn if fn @ out >= 0 else -fn)[None], 4, 0)
             if flat:
                 ab = np.column_stack([at[0] + p[:, 0], at[1] + 0.5 + p[:, 1] * np.sign(nz)])
             else:
                 # seen from the front, +X is to the right and phi runs toward -X: the
                 # way round runs left to right (or, turned with the profile along, up)
                 arc = np.array([phi[i] * r0, phi[j] * r0, phi[j] * r1, phi[i] * r1])
-                down = np.array([run, run, run + seg, run + seg])
+                down = np.array([run, run, run + seg, run + seg]) * squeeze
                 ab = np.column_stack([down, arc]) if along else np.column_stack([-arc, down])
                 ab = ab + np.array(at)
             if np.linalg.norm(mid[:2]) < 1e-9:
@@ -279,22 +384,99 @@ def lathe(part: Part, profile, n: int, at: tuple[float, float], along: bool = Fa
         run += seg
 
 
-def cup() -> Part:
+# The socket's forms: each sets the cup's profile ((radius, depth below
+# the head's underside) pairs, its sides, and whether shaded flat), the
+# collar's bands and the grip's bands and foot. "" is the basic hammer's.
+_TOP = basic.BODY_H - 0.02
+_FOOT = basic.GRIP_R + 0.01
+CUPS = {
+    "": ([(0.28, 0.0), (0.52, 0.02), (0.54, 0.09), (0.5, 0.13), (0.42, 0.34), (0.33, 0.46), (0.35, 0.48),
+          (0.35, 0.56), (_FOOT, 0.58)], CUP_SIDES, False),
+    # a bell: a lip under the head, a waist, then a flare above the foot
+    "Bell": ([(0.28, 0.0), (0.5, 0.02), (0.52, 0.08), (0.36, 0.2), (0.31, 0.32), (0.4, 0.45), (0.42, 0.5),
+              (0.34, 0.55), (_FOOT, 0.58)], CUP_SIDES, False),
+    # a low ring under the head on a slim stem
+    "Ring": ([(0.28, 0.0), (0.46, 0.02), (0.47, 0.1), (0.42, 0.15), (0.3, 0.2), (0.27, 0.26), (0.27, 0.48),
+              (0.31, 0.5), (0.31, 0.56), (_FOOT, 0.58)], CUP_SIDES, False),
+    # eight flat sides, a tall lip
+    "Crown": ([(0.28, 0.0), (0.52, 0.02), (0.54, 0.18), (0.44, 0.24), (0.36, 0.42), (0.36, 0.5), (_FOOT, 0.58)],
+              8, True),
+    # a funnel narrowing straight down to the handle
+    "Spike": ([(0.28, 0.0), (0.48, 0.02), (0.5, 0.07), (0.44, 0.12), (0.3, 0.46), (0.27, 0.54), (_FOOT, 0.58)],
+              CUP_SIDES, False),
+}
+# (from, to, how far out) for the collar's two bands; None for no second
+COLLARS = {
+    "": ((1.22, 1.38, 0.06), (1.4, 1.5, 0.045)),
+    "Bell": ((1.22, 1.38, 0.06), None),
+    "Ring": ((1.22, 1.3, 0.035), (1.36, 1.44, 0.035)),
+    "Crown": ((1.22, 1.38, 0.06), (1.4, 1.5, 0.045)),
+    "Spike": ((1.22, 1.38, 0.06), (1.42, 1.5, 0.03)),
+}
+# the grip's two bands, then its foot's profile, sides and flat shading
+_G = basic.GRIP_END
+_GRIP_BANDS = ((5.83, 5.95, 0.05), (5.97, 6.13, 0.065))
+GRIPS = {
+    "": (_GRIP_BANDS, [(_FOOT, 6.33), (0.29, 6.37), (0.3, 6.46), (0.27, 6.55), (0.15, _G), (0.0, _G)], SIDES,
+         False),
+    # a rounder knob
+    "Bell": (_GRIP_BANDS,
+             [(_FOOT, 6.33), (0.29, 6.36), (0.31, 6.43), (0.3, 6.5), (0.25, 6.56), (0.15, _G), (0.0, _G)], SIDES,
+             False),
+    # thin bands and a flat cap
+    "Ring": (((5.86, 5.94, 0.035), (6.0, 6.12, 0.045)),
+             [(_FOOT, 6.33), (0.28, 6.35), (0.28, 6.56), (0.26, _G), (0.0, _G)], SIDES, False),
+    # an eight-sided pommel
+    "Crown": (_GRIP_BANDS, [(_FOOT, 6.33), (0.3, 6.37), (0.32, 6.45), (0.28, 6.54), (0.17, _G), (0.0, _G)], 8,
+              True),
+    # a point
+    "Spike": (_GRIP_BANDS, [(_FOOT, 6.33), (0.29, 6.37), (0.29, 6.42), (0.2, 6.5), (0.07, 6.64), (0.0, 6.66)],
+              SIDES, False),
+}
+
+
+def cup(form: str = "") -> Part:
     part = Part()
-    top = basic.BODY_H - 0.02
-    r = basic.GRIP_R
-    prof = [(0.28, top), (0.52, top + 0.02), (0.54, top + 0.09), (0.5, top + 0.13), (0.42, top + 0.34),
-            (0.33, top + 0.46), (0.35, top + 0.48), (0.35, top + 0.56), (r + 0.01, top + 0.58)]
-    lathe(part, prof, CUP_SIDES, (CENTRE[0], 0.55))
+    prof, n, facets = CUPS[form]
+    lathe(part, [(r, _TOP + z) for r, z in prof], n, (CENTRE[0], 0.55), facets=facets)
     return part
 
 
-def shaft() -> Part:
-    part = Part()
+def _shaft_profile(form: str):
+    """The handle's profile, (radius, z) down it, its sides and whether
+    shaded flat. Under the collar and the grip's bands it stays about the
+    basic radius, so they sit on it."""
     r = basic.GRIP_R
-    prof = [(r, 0.45), (r, 6.12), (r + 0.015, 6.135), (r + 0.015, 6.37)]
+    end = [(r + 0.015, 6.135), (r + 0.015, 6.37)]
+    if form == "Hex":
+        # six flat sides
+        return [(r + 0.01, 0.45), (r + 0.01, 6.12)] + end, 6, True
+    if form == "Taper":
+        # slim under the collar, swelling toward the grip, like a bat
+        z = np.linspace(1.6, 5.7, 10)
+        mid = [(float(0.19 + (r + 0.012 - 0.19) * ((v - 1.6) / 4.1) ** 1.5), float(v)) for v in z]
+        return [(r, 0.45), (r, 1.5)] + mid + [(r + 0.012, 6.12)] + end, SIDES, False
+    if form == "Grooved":
+        # rings cut in all down it
+        prof = [(r, 0.45), (r, 1.7)]
+        for z in np.arange(1.7, 5.6, 0.36):
+            z = float(z)
+            prof += [(r, z), (r - 0.03, z + 0.02), (r - 0.03, z + 0.06), (r, z + 0.08)]
+        return prof + [(r, 6.12)] + end, SIDES, False
+    if form == "Waist":
+        # much slimmer down the middle, between where the hands hold
+        z = np.linspace(1.55, 5.75, 13)
+        mid = [(float(r - 0.07 * np.sin(np.pi * (v - 1.55) / 4.2) ** 2), float(v)) for v in z]
+        return [(r, 0.45)] + mid + [(r, 6.12)] + end, SIDES, False
+    return [(r, 0.45), (r, 6.12)] + end, SIDES, False
+
+
+def shaft(form: str = "") -> Part:
+    part = Part()
+    prof, n, facets = _shaft_profile(form)
     length = prof[-1][1] - prof[0][1]
-    lathe(part, prof, SIDES, (CENTRE[0] - length / 2, CENTRE[1]), along=True)
+    lathe(part, prof, n, (CENTRE[0] - length / 2, CENTRE[1]), along=True, facets=facets,
+          run_to=_run(_shaft_profile("")[0]) if form else None)
     return part
 
 
@@ -303,33 +485,64 @@ def _band(part: Part, a: float, b: float, out: float, at) -> None:
     lathe(part, [(r, a), (r + out, a + 0.015), (r + out, b - 0.015), (r, b)], SIDES, at)
 
 
-def collar() -> Part:
+def collar(form: str = "") -> Part:
     part = Part()
-    _band(part, 1.22, 1.38, 0.06, (CENTRE[0] - 1.6, 1.0))
-    _band(part, 1.4, 1.5, 0.045, (CENTRE[0] + 1.6, 1.0))
+    for band, x in zip(COLLARS[form], (-1.6, 1.6)):
+        if band:
+            _band(part, *band, (CENTRE[0] + x, 1.0))
     return part
 
 
-def grip() -> Part:
+def grip(form: str = "") -> Part:
     part = Part()
-    r = basic.GRIP_R
-    _band(part, 5.83, 5.95, 0.05, (CENTRE[0] - 1.6, 2.2))
-    _band(part, 5.97, 6.13, 0.065, (CENTRE[0] + 1.6, 2.2))
-    lathe(part, [(r + 0.01, 6.33), (0.29, 6.37), (0.3, 6.46), (0.27, 6.55), (0.15, basic.GRIP_END),
-                 (0.0, basic.GRIP_END)], SIDES, (CENTRE[0], 1.7))
+    bands, foot, n, facets = GRIPS[form]
+    for band, x in zip(bands, (-1.6, 1.6)):
+        _band(part, *band, (CENTRE[0] + x, 2.2))
+    lathe(part, foot, n, (CENTRE[0], 1.7), facets=facets)
     return part
 
 
 BUILDERS = {"HammerHead": head, "HammerCup": cup, "HammerShaft": shaft, "HammerCollar": collar,
             "HammerGrip": grip}
 
+# ---------------------------------------------------------------- forms
+#
+# Each part comes in a few shapes, all made from the basic hammer's
+# (request: "make different materials have different hammer part models,
+# modify to make more from the base hammer"): the head's ends, the
+# handle's run, and the socket's cup, collar and grip. Which a hammer
+# shows is its materials' (Shared.Logic.HammerForms: the head's material
+# picks the head's, the handle's the handle's, the socket's the cup's,
+# collar's and grip's). Every form keeps the striking face, the head's
+# middle, the cup's foot and the handle where the basic hammer has them, so
+# the game poses and aims every hammer alike, and its UVs inside the basic
+# part's own on the texture, so a material's hammer maps (the worn layout,
+# worn_moves) hold any form of it. The meshes are named the basic part's
+# name and the form's: HammerHeadPeen, WornHeadPeen.
+HEAD_FORMS = ("", "Round", "Peen", "Cross", "Taper", "Stepped")
+HANDLE_FORMS = ("", "Hex", "Taper", "Grooved", "Waist")
+SOCKET_FORMS = tuple(CUPS)
+FORMS = {"HammerHead": HEAD_FORMS, "HammerShaft": HANDLE_FORMS, "HammerCup": SOCKET_FORMS,
+         "HammerCollar": SOCKET_FORMS, "HammerGrip": SOCKET_FORMS}
+ALL = tuple(base + form for base in NAMES for form in FORMS[base])
+
+
+def split(name: str) -> tuple[str, str]:
+    """A mesh's basic part and form: HammerHeadPeen is (HammerHead, Peen),
+    WornHeadPeen too."""
+    plain = "Hammer" + name[len("Worn"):] if name.startswith("Worn") else name
+    base = next(b for b in NAMES if plain.startswith(b) and plain[len(b):] in FORMS[b])
+    return base, plain[len(base):]
+
 
 @lru_cache(maxsize=1)
 def parts() -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
-    """Each mesh's triangles (T, 3, 3), UVs (T, 3, 2) and corner normals."""
+    """Each mesh's triangles (T, 3, 3), UVs (T, 3, 2) and corner normals:
+    the basic parts (NAMES) first, then every form of them (ALL)."""
     out = {}
-    for name, make in BUILDERS.items():
-        p, ab, vn = make().arrays()
+    for name in (*NAMES, *(n for n in ALL if n not in NAMES)):
+        base, form = split(name)
+        p, ab, vn = (BUILDERS[base](form) if form else BUILDERS[base]()).arrays()
         assert inside(ab), f"{name}: UVs off the top face's middle ({ab.reshape(-1, 2).min(0)}, {ab.reshape(-1, 2).max(0)})"
         out[name] = (p, to_uv(ab), vn)
     return out
@@ -344,7 +557,7 @@ def parts() -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
 # can be painted at one part's edges alone; here each part's UVs are moved
 # whole, by whole texels, to a place of their own down the texture, so the
 # maps are the slab-layout ones cut and moved, their pattern unchanged.
-WORN = {n: "Worn" + n[len("Hammer"):] for n in NAMES}
+WORN = {n: "Worn" + n[len("Hammer"):] for n in ALL}
 WORN_PAD = 16  # texels between the parts
 
 
@@ -362,11 +575,17 @@ def worn_moves() -> dict[str, tuple[tuple[int, int, int, int], int, int]]:
     down, columns across) they move to the worn layout: stacked down the
     texture WORN_PAD apart."""
     out, y = {}, WORN_PAD
-    for name, (_, uv, _) in parts().items():
-        y0, y1, x0, x1 = _pixels(uv)
+    for name in NAMES:
+        y0, y1, x0, x1 = _pixels(parts()[name][1])
         out[name] = ((y0, y1, x0, x1), y - y0, WORN_PAD - x0)
         y += (y1 - y0) + WORN_PAD
     assert y <= block.ATLAS, f"the worn layout runs {y - block.ATLAS} texels off the texture"
+    # every form inside its basic part's texels, so it moves with them
+    for name in ALL:
+        (y0, y1, x0, x1), _, _ = out[split(name)[0]]
+        v0, v1, u0, u1 = _pixels(parts()[name][1])
+        assert y0 <= v0 and v1 <= y1 and x0 <= u0 and u1 <= x1, \
+            f"{name}: texels ({v0}-{v1}, {u0}-{u1}) outside its basic part's ({y0}-{y1}, {x0}-{x1})"
     return out
 
 
@@ -375,9 +594,17 @@ def worn_parts() -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
     """The worn meshes: each part's triangles and normals, its UVs moved."""
     out = {}
     for name, (p, uv, vn) in parts().items():
-        _, dy, dx = worn_moves()[name]
+        _, dy, dx = worn_moves()[split(name)[0]]
         out[WORN[name]] = (p, uv + np.array([dx, -dy]) / block.ATLAS, vn)
     return out
+
+
+def chosen(forms: tuple[str, str, str]) -> list[str]:
+    """The five meshes of a hammer whose head, handle and socket are of
+    these forms."""
+    head, handle, socket = forms
+    return ["HammerHead" + head, "HammerCup" + socket, "HammerShaft" + handle, "HammerCollar" + socket,
+            "HammerGrip" + socket]
 
 
 def records(name: str) -> np.ndarray:
@@ -412,11 +639,12 @@ def measure() -> dict:
 REVIEW = [("pine", "balsa", "birch"), ("granite", "oak", "gold"), ("obsidian", "birch", "asteroidiron")]
 
 
-def render(build, W: int = 300, H: int = 560, worn: Path | None = None):
+def render(build, W: int = 300, H: int = 560, worn: Path | None = None, forms=("", "", "")):
     """Offline views (not Roblox's renderer) of one build: the whole hammer
     from the front, and the head close from in front of its face. With
     `worn` (a folder of wornhammer.py's maps), a part whose material has
-    maps there wears them on its worn mesh, as the game draws it."""
+    maps there wears them on its worn mesh, as the game draws it. `forms`:
+    the head's, the handle's and the socket's (FORMS)."""
     sys.path.insert(0, str(HERE.parent / "hammers"))
     import json
 
@@ -432,8 +660,8 @@ def render(build, W: int = 300, H: int = 560, worn: Path | None = None):
     for k, (eye, target, fov) in enumerate(shots):
         frame = np.zeros((H, W, 3))
         depth = np.full((H, W), np.inf)
-        for name in NAMES:
-            m = material.get(name, build[2])
+        for name in chosen(forms):
+            m = material.get(split(name)[0], build[2])
             if m in own:
                 p, uv, vn = worn_parts()[WORN[name]]
                 maps, info = preview.load(m, worn, "Part", "parts.json")

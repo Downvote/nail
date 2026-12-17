@@ -23,9 +23,23 @@ def recolour(albedo: np.ndarray, color: str) -> np.ndarray:
     """albedo (K, 3) moved onto `color`, its variation kept."""
     lab = to_lab(albedo.reshape(-1, 1, 3)).reshape(-1, 3)
     want = to_lab(hexc(color).reshape(1, 1, 3)).reshape(3)
+    return move(albedo, np.median(lab, axis=0), want)
+
+
+def median_lab(albedo: np.ndarray) -> np.ndarray:
+    """The median of albedo (..., 3) in Lab, one value a channel."""
+    return np.median(to_lab(albedo.reshape(-1, 1, 3)).reshape(-1, 3), axis=0)
+
+
+def move(albedo: np.ndarray, base: np.ndarray, want: np.ndarray) -> np.ndarray:
+    """albedo (..., 3) moved the way that takes the Lab colour `base` (its
+    median, or the median of the paint it was cut from) onto the Lab colour
+    `want`, its variation kept: the same move for every map one paint was
+    laid on, however much of it each shows."""
+    lab = to_lab(albedo.reshape(-1, 1, 3)).reshape(-1, 3)
     L, a, b = lab.T
-    L0, a0, b0 = np.median(L), np.median(a), np.median(b)
-    Lt, at, bt = want
+    L0, a0, b0 = (float(v) for v in base)
+    Lt, at, bt = (float(v) for v in want)
     # lightness: about the new colour, the base's contrast a little
     # stronger or softer as the new colour is lighter or darker
     s = float(np.clip(np.sqrt(max(Lt, 1.0) / max(L0, 1.0)), 0.6, 1.3))

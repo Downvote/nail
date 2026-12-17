@@ -135,7 +135,7 @@ _PROCEDURAL = "--procedural" in sys.argv  # the old procedural recipes, not the 
 # edges (wornhammer.py).
 _HAMMER = "--hammer" in sys.argv
 HAMMER_OUT = ROOT / "assets" / "maps" / "parts"
-_WORN = None  # the worn layout's texels (wornhammer.surface), with --hammer
+_FORMS: dict[str, tuple[str, str, str]] = {}  # each material's hammer forms (wornhammer.forms), with --hammer
 
 
 def _paint(name: str):
@@ -157,7 +157,7 @@ def _paint(name: str):
     maps["Color"] = finish_colour(painted, glow, sheet)
     flat = maps
     if _HAMMER:  # moved to the hammer's own layout and worn at its edges
-        maps = wornhammer.dress(_WORN, maps, N)
+        maps = wornhammer.dress(wornhammer.surface(_FORMS.get(name, wornhammer.NONE)), maps, N)
     files = {} if _DRY else save(maps, OUT, stem(name))
     if not _DRY and not _HAMMER:
         save({"Color": painted}, PAINTED, stem(name))
@@ -200,7 +200,7 @@ def _recolour(name: str) -> str:
 
 
 def main() -> None:
-    global _BAKED, _DRY, OUT, _WORN
+    global _BAKED, _DRY, OUT
     if "--recolour" in sys.argv:
         names = [a for a in sys.argv[1:] if not a.startswith("--")] or list(RECIPES)
         jobs = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--jobs=")), 3)
@@ -220,7 +220,7 @@ def main() -> None:
     _BAKED = surface()
     if _HAMMER:
         _BAKED = (_BAKED[0], top_only(*_BAKED))
-        _WORN = wornhammer.surface()
+        _FORMS.update(wornhammer.forms())
     print(f"baked {len(_BAKED[1])} texels in {time.time() - t0:.1f}s")
     ledger_path = OUT / ("parts.json" if _HAMMER else "slabs.json")
     ledger = json.loads(ledger_path.read_text()) if ledger_path.exists() else {}

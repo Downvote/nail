@@ -119,6 +119,16 @@ EDGE_SMOOTH = 0.5  # of that zone: how far along the edge its course is smoothed
 # wear, at its true proportions (OUT_SHAPE/clean): what the menus' cube and
 # the hammer's parts are painted from, each worn its own way (meshy_looks.py)
 INNER_MARGIN = 0.06  # studs past a bevel band (from the block's edge) that fit.json "inner" keeps clear
+# --shape: the bevel band Meshy painted along each edge of a top (its rim
+# and its slope, 0.03 to 0.66 studs wide) squeezed onto this much of the
+# block, from the middle of its chamfer in, so the rim lies on the block's
+# edge with the slab's own edge wear (request: "some of the edge weathering
+# on slabs seem to be off, can you realign them to the edges?"). Laid at
+# its own width, a wide band drew a frame inset from the block's edge (the
+# block's chamfer is 0.06 studs). The paint inside it is stretched back to
+# one scale over TIGHT_ZONE studs further in.
+TIGHT = 0.1
+TIGHT_ZONE = 0.5
 
 
 # ------------------------------------------------------------------ the source
@@ -360,6 +370,25 @@ def top_px(g: dict, x, z):
     return c, r
 
 
+def _squeeze(d, band: float):
+    """Distance d in from an edge of the block (studs) to the distance in
+    from that edge of the Meshy top: its bevel band (band studs wide) onto
+    the first TIGHT studs, the paint after it stretched back to one scale
+    by TIGHT_ZONE studs past the band, the rest as it was."""
+    if band <= TIGHT:
+        return d
+    far = band + TIGHT_ZONE
+    return np.where(d <= TIGHT, d * band / TIGHT,
+                    np.where(d < far, band + (d - TIGHT) * (far - band) / (far - TIGHT), d))
+
+
+def tight(t, half: float, lo: float, hi: float):
+    """A coordinate across the block's top (-half to half) with the bevel
+    bands at both its edges (lo, hi studs) squeezed onto the edges."""
+    t = -half + _squeeze(t + half, lo)
+    return half - _squeeze(half - t, hi)
+
+
 def top_even(g: dict, x, z):
     """--shape: chart pixels (column, row) of the Meshy top for the block's
     top at (x, z), at one scale (g["s"] pixels per stud both ways) about the
@@ -373,6 +402,9 @@ def top_even(g: dict, x, z):
     s, bd = g["s"], g["bands"]
     Lm, Rm, Bm, Fm = (float(np.median(g[k])) for k in ("L", "R", "B", "F"))
     x, z = np.clip(x, -XO, XO), np.clip(z, -ZO, ZO)
+    if g.get("tight"):
+        x = tight(x, XO, bd["left"]["studs"], bd["right"]["studs"])
+        z = tight(z, ZO, bd["back"]["studs"], bd["front"]["studs"])
     c0 = 0.5 * (Lm + Rm) + x * s
     r0 = 0.5 * (Bm + Fm) + z * s
     zone = {side: bd[side]["studs"] + EDGE_ZONE for side in bd}
@@ -524,39 +556,48 @@ def fit(entry: dict) -> dict:
                        for side, b in g["bands"].items()}}
     use_scale(k)
     cs, s = _surface(k)
-    col, row, which, fold = where(src, g, s)
-    mx = s.image(col, fill=0.0).astype(np.float32) - 0.5
-    my = s.image(row, fill=0.0).astype(np.float32) - 0.5
 
-    def take(img):
-        return s.sample(cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
+    def laid(gx: dict):
+        """The Meshy slab's paint on the block, mapped by gx: colour,
+        roughness, metalness and its bumps in each texel's own frame."""
+        col, row, which, fold = where(src, gx, s)
+        mx = s.image(col, fill=0.0).astype(np.float32) - 0.5
+        my = s.image(row, fill=0.0).astype(np.float32) - 0.5
 
-    albedo = np.clip(take(src["colour"]), 0, 1).astype(np.float64)
-    rough = np.clip(take(src["rough"]), 0.02, 1).astype(np.float64)
-    metal = np.clip(take(src["metal"]), 0, 1).astype(np.float64)
-    tn = take(src["tn"]).astype(np.float64)
-    # the bump laid on the block's own surface: the chart's axes folded
-    # over the edge with the paint (in from the edge on the top is down the
-    # side), then turned into the surface (which they already lie in, but
-    # on the chamfers)
-    ax = np.array([AXES[c] for c in CHARTS], float)[which]  # (K, 2, 3)
-    n = s.n
-    upv = np.array([0.0, 1.0, 0.0])
-    a0 = (ax[:, 0] * fold).sum(1, keepdims=True)
-    a1 = (ax[:, 1] * fold).sum(1, keepdims=True)
-    ta = ax[:, 0] - a0 * fold + a0 * upv
-    ba = ax[:, 1] - a1 * fold + a1 * upv
-    tc = ta - (ta * n).sum(1, keepdims=True) * n
-    bc = ba - (ba * n).sum(1, keepdims=True) * n
-    tc /= np.maximum(np.linalg.norm(tc, axis=1, keepdims=True), 1e-9)
-    bc /= np.maximum(np.linalg.norm(bc, axis=1, keepdims=True), 1e-9)
-    obj = tn[:, 0:1] * tc + tn[:, 1:2] * bc + tn[:, 2:3] * n
-    tu = s.t / np.maximum(np.linalg.norm(s.t, axis=1, keepdims=True), 1e-12)
-    tv = s.b / np.maximum(np.linalg.norm(s.b, axis=1, keepdims=True), 1e-12)
-    meshy = np.stack([(obj * tu).sum(1), (obj * tv).sum(1), (obj * n).sum(1)], 1)
-    meshy[:, 2] = np.maximum(meshy[:, 2], 0.05)
+        def take(img):
+            return s.sample(cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
 
-    inner = clean_top(s, cs, k, g["bands"], name, out, albedo, rough, metal, meshy, _fill, save) if shape else None
+        albedo = np.clip(take(src["colour"]), 0, 1).astype(np.float64)
+        rough = np.clip(take(src["rough"]), 0.02, 1).astype(np.float64)
+        metal = np.clip(take(src["metal"]), 0, 1).astype(np.float64)
+        tn = take(src["tn"]).astype(np.float64)
+        # the bump laid on the block's own surface: the chart's axes folded
+        # over the edge with the paint (in from the edge on the top is down the
+        # side), then turned into the surface (which they already lie in, but
+        # on the chamfers)
+        ax = np.array([AXES[c] for c in CHARTS], float)[which]  # (K, 2, 3)
+        n = s.n
+        upv = np.array([0.0, 1.0, 0.0])
+        a0 = (ax[:, 0] * fold).sum(1, keepdims=True)
+        a1 = (ax[:, 1] * fold).sum(1, keepdims=True)
+        ta = ax[:, 0] - a0 * fold + a0 * upv
+        ba = ax[:, 1] - a1 * fold + a1 * upv
+        tc = ta - (ta * n).sum(1, keepdims=True) * n
+        bc = ba - (ba * n).sum(1, keepdims=True) * n
+        tc /= np.maximum(np.linalg.norm(tc, axis=1, keepdims=True), 1e-9)
+        bc /= np.maximum(np.linalg.norm(bc, axis=1, keepdims=True), 1e-9)
+        obj = tn[:, 0:1] * tc + tn[:, 1:2] * bc + tn[:, 2:3] * n
+        tu = s.t / np.maximum(np.linalg.norm(s.t, axis=1, keepdims=True), 1e-12)
+        tv = s.b / np.maximum(np.linalg.norm(s.b, axis=1, keepdims=True), 1e-12)
+        meshy = np.stack([(obj * tu).sum(1), (obj * tv).sum(1), (obj * n).sum(1)], 1)
+        meshy[:, 2] = np.maximum(meshy[:, 2], 0.05)
+        return albedo, rough, metal, meshy
+
+    # the slab: its bevel bands squeezed onto the block's edges (TIGHT); the
+    # clean top the hammer and the cube are cut from: laid as before, inside
+    # its bands, so they stay as they were
+    albedo, rough, metal, meshy = laid({**g, "tight": True} if shape else g)
+    inner = clean_top(s, cs, k, g["bands"], name, out, *laid(g), _fill, save) if shape else None
 
     # the edge wear every slab has, then the maps as every slab's are made
     N = Noise(zlib.crc32(name.encode()))
@@ -576,7 +617,7 @@ def fit(entry: dict) -> dict:
     print(f"{name}: {time.time() - t0:.1f}s  bands " + " ".join(
         f"{k[0]}{v['studs']:.2f}{'p' if v['found'] == 'paint' else 's'}" for k, v in g["bands"].items()), flush=True)
     extra = {"mode": "shape", "scale": k, "length": round(float(block.SIZE[0] * k), 3),
-             "least_turn": round(least_turn(g), 3), "inner": inner} if shape else {}
+             "least_turn": round(least_turn({**g, "tight": True}), 3), "inner": inner} if shape else {}
     return {
         **extra,
         "material": name,
