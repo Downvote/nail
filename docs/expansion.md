@@ -7152,6 +7152,50 @@ The height counted is the whole screen, Roblox's top bar inset
   - the music's loudness against the hits;
   - that every track is allowed to play in this experience.
 
+### Fix: too bright at lower graphics settings
+
+Request: "also, at lower graphic settings, everything looks too bright"
+(with a screenshot: the courtyard's timber, walls and the bench all in
+full sun, no shadows, the background sharp).
+
+Why: at low graphics Roblox draws no shadows and leaves out post effects
+(the screenshot has neither the roofs' shadows nor the depth of field).
+The courtyard is lit by the place's own light (Config.COURTYARD_LIGHT
+"future"): a strong sun (Lighting.Brightness 3) and an outdoor ambient,
+with the roofs' shadows keeping most of it in shade. Without shadows every
+surface gets the whole sun and the outdoor ambient, as if it stood in the
+open.
+
+What changed:
+
+- Client.Controllers.LowGraphics reads the player's graphics slider
+  (UserGameSettings.SavedQualityLevel, which a LocalScript may read) and,
+  while it is set by hand to a low level, scales the sun and the outdoor
+  ambient down; it puts them back when the slider goes up, as it watches
+  the setting.
+- How much is Shared.Logic.LowGraphics, by Config.LOW_GRAPHICS: fully at
+  levels 1 to 3 (sun x0.55, outdoor ambient x0.7), less at 4 and 5, not at
+  all from 6 up. *call*: Roblox doesn't document which levels lose
+  shadows or post effects, so these levels and scales are estimates;
+  Config.LOW_GRAPHICS says which way to tune them.
+- *call*: Automatic is left alone. A LocalScript can't read the level
+  Roblox picks then (RenderSettings.QualityLevel and
+  UserGameSettings.GraphicsQualityLevel are closed to game scripts), so a
+  weak device on Automatic still looks as before.
+- *call*: only the light is scaled, not ExposureCompensation or a colour
+  correction: post effects are what low graphics drops, and the sun and
+  ambient light everything at every level.
+- The courtyard's even light (baked mode, Client.Controllers.CourtyardMesh)
+  sets its own sun and ambient while it is on; LowGraphics stays out of
+  its way meanwhile (Lighting's BenchGain attribute) and applies again
+  once it goes.
+- tests/specs/LowGraphics.spec.luau: Automatic untouched, full dimming up
+  to the low level, less on the way up, none from the high level, never
+  brighter.
+
+Not tested in Studio or in a live game: how dark levels 1 to 5 now look is
+unseen.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

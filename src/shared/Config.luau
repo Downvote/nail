@@ -195,6 +195,27 @@ Config.BENCH_TONE = {
 Config.COURTYARD_LIGHT = "future" :: "future" | "baked"
 
 ---------------------------------------------------------------------------
+-- Lower graphics (Client.Controllers.LowGraphics, Shared.Logic.LowGraphics;
+-- request: "at lower graphic settings, everything looks too bright").
+-- At low graphics Roblox draws no shadows and drops post effects, so the
+-- courtyard under its roofs gets the whole sun and the outdoor ambient, as
+-- if it stood in the open. When the player's graphics slider is set by hand
+-- to `full` or lower, the sun (Lighting.Brightness) and the outdoor ambient
+-- are scaled by `sun` and `outdoor`; between `full` and `none` by a share
+-- of that, and from `none` up not at all. "Automatic" is left alone: a
+-- LocalScript can't read the level Roblox picks then.
+-- The levels and both scales are estimates made outside Studio (Roblox
+-- doesn't document which levels lose shadows): raise `sun` and `outdoor`
+-- if low graphics now look too dark, lower them if still too bright.
+---------------------------------------------------------------------------
+Config.LOW_GRAPHICS = {
+	full = 3,
+	none = 6,
+	sun = 0.55,
+	outdoor = 0.7,
+}
+
+---------------------------------------------------------------------------
 -- Luck. Every nail's material is rolled: material X (1 in X) or anything
 -- rarer comes up with chance luck / X. The luck is the equipped hammer's
 -- own (its luck stat) on every nail, times the potions working; it doesn't
