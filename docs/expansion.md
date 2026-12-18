@@ -7648,6 +7648,38 @@ next to the Robux Shop button, the dot, the hover label, the new shadow
 shape and the queue preload were checked by reading the code, the Lune
 specs and the Rojo build only.
 
+### Coin icon, round part shades, no blueprint
+
+Requests: "use this as the coin icon" (with a picture of a gold coin),
+"add round featherboxing behind each of the parts" and "remove the
+blueprint marking".
+
+- **Coin.** The coin is now the user's picture, everywhere a coin shows:
+  the coin counter (RefIconCoin) and the icon atlas's coin cell (the
+  "coin" icon on prices, earnings and the market). The picture came on a
+  painted grey checkerboard, so tools/icons/coin_cut.py keys the board out
+  by colour, takes the grey back out of the coin's soft rim and keeps only
+  the coin's blob. It writes the atlas cell, the counter picture and
+  refart's cut (tools/icons/coin_source.png is the picture as sent);
+  crop_refs.py no longer cuts a coin over it. *Call:* the outline is
+  smoothed while scaling (the picture is 93 px across, the cell 120), and
+  the counter's picture is now 128 x 128 instead of 58 x 52. Both images
+  are uploaded (IconAtlas 89499132016472, RefIconCoin 105583792330104) and
+  were in Roblox's moderation review when this was written.
+- **Part shades.** Each of the Hammer page's three slots (Head, Handle,
+  Socket) has a round soft dark patch behind its part: the menus'
+  featherbox (Forge.shade) drawn on a square, so its fade's corners meet
+  in a circle. *Call:* 190 reference px plus 22% each side (about 274 px
+  across, just under the slots' 270 px spacing), centred on the part's
+  picture, 0.55 dark at its middle; it shows behind an empty slot's "+"
+  too, and lifts with the slot on hover.
+- **Blueprint.** The teal blueprint lines behind the big hammer are gone
+  (its picture stays uploaded, unused).
+
+Not tested in Studio: the shades' darkness and the coin at its small sizes
+were checked on mock-ups over the user's screenshot and on check sheets,
+plus the Lune specs and the Rojo build.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

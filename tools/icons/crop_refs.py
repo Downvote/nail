@@ -40,13 +40,17 @@ WORK = 4  # working resolution, times the reference's
 #   tint   saved white-ish, to be tinted in game (else fixed colours)
 #   outline  dark outline width at reference scale (default 1.1; 0 for none)
 #   keep   "all" keeps every keyed blob, else only the ones touching the biggest
+# made by their own tools, so never cut over here
+OWN = {"coin"}  # tools/icons/coin_cut.py
+
 ICONS: dict[str, tuple[str, tuple[int, int, int, int], dict]] = {
     # the sub-tab bar
     "tabHammer": ("history", (283, 29, 337, 75), {"cell": 96}),
     "tabCubes": ("hammers", (575, 22, 632, 72), {"cell": 96}),
     "tabClock": ("hammers", (855, 22, 905, 72), {"cell": 96, "keep": "all"}),
     "tabChest": ("hammers", (1143, 22, 1202, 70), {"cell": 96}),
-    # the coin
+    # the coin (not cut here any more: tools/icons/coin_cut.py makes it from
+    # the user's own coin picture; kept so icons.json still lists it)
     "coin": ("profile", (870, 645, 948, 720), {"cell": 128}),
     # header badges
     "badgeAnvil": ("hammers", (48, 68, 152, 162), {"mode": "warm", "cell": 128, "keep": "all"}),
@@ -236,7 +240,7 @@ def main(argv: list[str]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     made = []
     for name, spec in ICONS.items():
-        if only and name not in only:
+        if (only and name not in only) or name in OWN:
             continue
         im = cut(ref_dir, name, spec)
         im.save(OUT / f"{name}.png")

@@ -21,7 +21,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
-local TextureIds = require(Shared.TextureIds)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Build = require(Shared.Logic.Build)
@@ -67,6 +66,11 @@ end
 local SLOT_X: { [Slot]: number } = { head = 400, handle = 670, socket = 944 }
 local PICTURE_W, PICTURE_Y0, PICTURE_Y1 = 230, 322, 512
 local PICTURE_ASPECT = PICTURE_W / (PICTURE_Y1 - PICTURE_Y0)
+-- a round soft dark patch (Forge.shade) behind each slot's part, centred
+-- on its picture: DISC across, reaching pad of that past it, its fade the
+-- whole radius (request: "add round featherboxing behind each of the parts")
+local DISC, DISC_Y = 190, (PICTURE_Y0 + PICTURE_Y1) / 2
+local PART_SHADE = { pad = 0.22, feather = 1, strength = 0.55 }
 
 type SlotView = {
 	body: Frame,
@@ -150,6 +154,13 @@ local function buildSlot(sheet: Frame, slot: Slot)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 1.8)
+	local disc = at(cx - DISC / 2, DISC_Y - DISC / 2, cx + DISC / 2, DISC_Y + DISC / 2)
+	local back = Kit.box(body, area, disc.x0, disc.y0, disc.x1, disc.y1, {
+		Name = "Back",
+		ZIndex = 3,
+	})
+	UI.new("UIAspectRatioConstraint", { AspectRatio = 1, Parent = back })
+	Forge.shade(back, PART_SHADE.pad, PART_SHADE.feather, PART_SHADE.strength)
 	local pic = at(cx - PICTURE_W / 2, PICTURE_Y0, cx + PICTURE_W / 2, PICTURE_Y1)
 	local picture = Kit.box(body, area, pic.x0, pic.y0, pic.x1, pic.y1, {
 		Name = "Picture",
@@ -221,20 +232,7 @@ local function buildHammer(sheet: Frame)
 			Parent = sheet,
 		})
 	end
-	-- the teal blueprint behind it (a picture cut from the reference)
-	local lines = onScreen(1070, 230, 1550, 670)
-	local blueprint = Kit.box(sheet, SHEET, lines.x0, lines.y0, lines.x1, lines.y1, {
-		Name = "Blueprint",
-		ZIndex = 2,
-	})
-	UI.new("ImageLabel", {
-		Name = "Lines",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Image = TextureIds.RefBlueprint,
-		ZIndex = 2,
-		Parent = blueprint,
-	})
+	-- (no teal blueprint behind it: request "remove the blueprint marking")
 	local statusAt = onScreen(1100, 686, 1580, 740)
 	refs.status = Kit.word(sheet, SHEET, statusAt.x0, statusAt.y0, statusAt.x1, statusAt.y1, {
 		TextXAlignment = Enum.TextXAlignment.Center,
