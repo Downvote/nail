@@ -14,11 +14,15 @@ export type Stage = {
 
 -- The courtyard and the menus' 3D models (the server loads them as the
 -- player joins), your bench (the slab and the hammer you hold), and the
--- menus (their images, the bottles, wheel and stall, your materials).
+-- menus (their images, the bottles, wheel and stall, your materials). Last,
+-- once all of that is in and the courtyard stands round your bench, the
+-- first frames that draw it: the screen stays until they run smoothly, so
+-- the hitch of drawing everything the first time happens behind it.
 local STAGES: { Stage } = {
-	{ key = "world", label = "Loading the courtyard", weight = 0.35 },
-	{ key = "bench", label = "Loading your bench", weight = 0.25 },
-	{ key = "menus", label = "Loading the menus", weight = 0.4 },
+	{ key = "world", label = "Loading the courtyard", weight = 0.3 },
+	{ key = "bench", label = "Loading your bench", weight = 0.2 },
+	{ key = "menus", label = "Loading the menus", weight = 0.35 },
+	{ key = "settle", label = "Getting ready", weight = 0.15 },
 }
 Loading.STAGES = STAGES
 
@@ -99,6 +103,43 @@ function Loading.share(have: number, total: number): number
 		return 1
 	end
 	return clamp01(have / total)
+end
+
+-- Smooth running before the screen goes: this many frames in a row with
+-- no hitch, waiting at most SETTLE_MAX seconds once everything else is in.
+Loading.STEADY_FRAMES = 30
+Loading.SETTLE_MAX = 8
+-- A hitch: a frame longer than HITCH_FACTOR times the usual frame (the
+-- median of the frames before it) and longer than HITCH_FLOOR seconds, so
+-- a machine that always runs slowly isn't held back for it.
+Loading.HITCH_FACTOR = 2.5
+Loading.HITCH_FLOOR = 0.05
+
+-- The median of `frames` (seconds), or 0 for none.
+function Loading.median(frames: { number }): number
+	local n = #frames
+	if n == 0 then
+		return 0
+	end
+	local sorted = table.clone(frames)
+	table.sort(sorted)
+	if n % 2 == 1 then
+		return sorted[(n + 1) // 2]
+	end
+	return (sorted[n // 2] + sorted[n // 2 + 1]) / 2
+end
+
+-- Whether a frame of `dt` seconds is a hitch next to the frames before it.
+function Loading.hitch(dt: number, before: { number }): boolean
+	if dt ~= dt then
+		return false
+	end
+	return dt > math.max(Loading.HITCH_FLOOR, Loading.HITCH_FACTOR * Loading.median(before))
+end
+
+-- How far the last part is after `streak` smooth frames in a row.
+function Loading.settled(streak: number): number
+	return Loading.share(math.max(streak, 0), Loading.STEADY_FRAMES)
 end
 
 -- The percentage shown next to the bar (whole numbers, 100 only at the end).

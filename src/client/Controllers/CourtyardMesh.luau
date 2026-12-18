@@ -58,6 +58,9 @@ local localPlayer = Players.LocalPlayer
 local shown: Model? = nil
 local hidden: { [Instance]: boolean } = {}
 local token = 0
+-- the refresh whose courtyard is in place, or kept out for good (the
+-- stand-in showing): the loading screen waits for it
+local builtFor = -1
 -- what the even light changed, to put back
 local savedLighting: { [string]: any } = {}
 local dimmed: { [SurfaceGui]: number } = {}
@@ -385,11 +388,13 @@ local function build(station: Instance, mine: number): boolean
 		return false
 	end
 	-- the parts sit round the world origin as if it were the bench's
+	debug.profilebegin("CourtyardMesh.place")
 	local copy = model:Clone()
 	copy.Name = "CourtyardMesh"
 	copy.WorldPivot = CFrame.identity
 	copy:PivotTo(CFrame.new(nail.Position - CourtyardAsset.NAIL))
 	copy.Parent = Workspace
+	debug.profileend()
 	shown = copy
 	live = copy:GetAttribute("Light") == "future"
 	hideStandIn(station)
@@ -416,7 +421,17 @@ local function refresh()
 		if station and mine == token then
 			build(station, mine)
 		end
+		if mine == token then
+			builtFor = mine
+		end
 	end)
+end
+
+-- Whether the courtyard round your bench has been put in place (or the
+-- stand-in kept for good). The loading screen waits for it, and then for
+-- the first frames that draw it (Client.Controllers.Loader).
+function CourtyardMesh.settled(): boolean
+	return token > 0 and builtFor == token
 end
 
 function CourtyardMesh.start()

@@ -162,6 +162,7 @@ export type Profile = {
 	retries: { [string]: number }, -- retry credits bought, by retry product id (Config.RETRY_PRODUCTS)
 	receipts: { string }, -- Robux purchase ids granted, newest last (Config.RECEIPTS_KEPT)
 	wheel: WheelState, -- the Daily Wheel (Logic/Wheel)
+	tutorialDone: boolean, -- the first-join tutorial was finished or skipped (Logic/Tutorial)
 }
 
 -- The Daily Wheel's tally for a player: the wheel day (Logic/Wheel.day) of

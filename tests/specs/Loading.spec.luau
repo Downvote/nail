@@ -1,9 +1,12 @@
 -- The loading screen at join: the bar is the weighted share of its parts,
 -- the line names the first part still loading, the bar never runs back,
 -- and a model folder counts as in once all its pieces are (or it failed).
+local fs = require("@lune/fs")
+
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Loading = T.requireSrc("shared/Logic/Loading")
+	local TextureIds = T.requireSrc("shared/TextureIds")
 
 	describe("Loading", function()
 		it("gives the stages' weights a total of one", function()
@@ -89,9 +92,52 @@ return function(T)
 			expect(Loading.percent(1)).toBe(100)
 		end)
 
+		it("finds the middle frame", function()
+			expect(Loading.median({})).toBe(0)
+			expect(Loading.median({ 0.03, 0.01, 0.02 })).toBeNear(0.02, 1e-9)
+			expect(Loading.median({ 0.04, 0.01, 0.02, 0.03 })).toBeNear(0.025, 1e-9)
+		end)
+
+		it("calls a long frame among quick ones a hitch", function()
+			local quick = { 1 / 60, 1 / 60, 1 / 60, 1 / 60, 1 / 60 }
+			expect(Loading.hitch(0.3, quick)).toBe(true)
+			expect(Loading.hitch(1 / 50, quick)).toBe(false)
+			-- short frames are never hitches, however quick the others
+			expect(Loading.hitch(Loading.HITCH_FLOOR, quick)).toBe(false)
+		end)
+
+		it("doesn't hold a slow machine back for being slow", function()
+			local slow = { 0.08, 0.09, 0.08, 0.1, 0.09 }
+			expect(Loading.hitch(0.12, slow)).toBe(false)
+			expect(Loading.hitch(0.5, slow)).toBe(true)
+			expect(Loading.hitch(0 / 0, slow)).toBe(false)
+		end)
+
+		it("settles after enough smooth frames in a row", function()
+			expect(Loading.settled(0)).toBe(0)
+			expect(Loading.settled(Loading.STEADY_FRAMES // 2)).toBeNear(
+				(Loading.STEADY_FRAMES // 2) / Loading.STEADY_FRAMES,
+				1e-9
+			)
+			expect(Loading.settled(Loading.STEADY_FRAMES)).toBe(1)
+			expect(Loading.settled(-3)).toBe(0)
+		end)
+
+		it("puts the settling last", function()
+			expect(Loading.STAGES[#Loading.STAGES].key).toBe("settle")
+		end)
+
 		it("gives up after a while however far it is", function()
 			expect(Loading.GIVE_UP > 10).toBe(true)
 			expect(Loading.GIVE_UP <= 60).toBe(true)
+		end)
+
+		-- The screen runs before ReplicatedStorage arrives, so it keeps its
+		-- own copy of the game's plank texture id.
+		it("shows the game's own plank texture", function()
+			local source = fs.readFile("src/first/LoadingScreen.client.luau")
+			local wood = string.match(source, 'local WOOD = "(rbxassetid://%d+)"')
+			expect(wood).toBe(TextureIds.WoodPlanks)
 		end)
 	end)
 end

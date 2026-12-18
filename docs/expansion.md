@@ -7866,6 +7866,32 @@ Request: "remove the + inbetween the parts. also make a loading screen when the 
 
 Not tested in Studio: the loading screen's look, how long it takes on a real join, and that the Expected counts match what reaches the client. Not checked either: the Hammer page without the plus marks.
 
+### Lag after join, a first-join tutorial, a wooden loading screen
+
+Requests: "There is a lag spike when the player first joins even after loading. Also, make a tutorial that teaches the player when they first join", then (with a picture of a wooden loading screen) "Make the loading like this, with your own wood textures", then "Use textures from the game for the wood".
+
+- **The lag spike** (`Client.Controllers.Loader`, `Shared.Logic.Loading`, `Client.Controllers.CourtyardMesh`). No Studio, so the cause is reasoned from the code, not measured. The loading screen went as soon as its own downloads were in. But the courtyard controller builds the courtyard on its own: it fetches it again, clones the big model into the world and hangs 29 lamps on it (with shadows in Future lighting). That could happen after the screen had gone, and then the first frames drew every new texture, shader and shadow map. Now:
+  - A fourth part of the bar, **Getting ready** (*call*: courtyard 30%, bench 20%, menus 35%, settle 15%), starts once everything else is in and the courtyard is built (`CourtyardMesh.settled()`). It waits for 30 frames in a row with no hitch (a frame more than 2.5 times the recent middle frame, and over 0.05 s), so the first-draw hitches happen behind the screen. It gives up after 8 s (*calls*).
+  - For 60 s after the screen goes, a frame that hitches is logged to the output (`[Loader] a 0.21 s frame 3.4 s after the loading screen went`), at most 8 times. If a spike is still there, this says when it happens. The courtyard's placing is also labelled `CourtyardMesh.place` in the MicroProfiler.
+  - This assumes the world renders behind the loading screen while it shows (it covers the screen but doesn't stop the 3D view). Specs: the middle frame, what counts as a hitch on quick and slow machines, the settle share.
+- **The tutorial** (`Shared.Logic.Tutorial` with a spec, `Client.Controllers.Tutorial`, `Server.Systems.Tutorial`). A new player gets it once the loading screen has gone. A card sits at the top middle of the screen on the HUD's soft dark featherbox (not a bordered box): a gold title, a line or two, a step count, Next where the step only tells, and Skip. A pulsing gold ring goes round what the step is about and follows it; it hides while that isn't on screen. Seven steps (*calls*, wording included):
+  1. **Strike**: "The hammer swings over the nail. Press STRIKE when it's right over the nail's head." (ring on STRIKE; moves on at the first strike)
+  2. **Drive it home**: hits over the head build the combo; three off-centre hits snap the nail (moves on when a nail is driven home)
+  3. **Materials**: a nail driven home breaks the slab, you keep its material and earn coins, rarer ones are harder (Next)
+  4. **AUTO**: it strikes for you on common nails, rarer ones wait for you (ring on AUTO; Next)
+  5. **Your hammer**: "Open the Hammer tab." (ring on the sidebar's Hammer tab; moves on when it opens)
+  6. **Build it**: Head gives power, Handle control, Socket luck; Auto Add picks your best, Combine makes the hammer (ring on Auto Add; the card moves to the bottom middle here, the page's top being busy; Next)
+  7. **Potions, Market, Wheel**: drink potions, buy more at the Market, spin the Wheel every day (ring on the Wheel tab; Done)
+  - When it ends, or on Skip, the client tells the server (`TutorialDone`, rate-limited), which marks the save (`tutorialDone`, save version 17). It never shows again. Leaving part way starts it over next time (*call*).
+  - Saves from before this have `tutorialDone` set by their migration, so only new players see it (*call*). In Studio without saved data every test is a new player, so it shows every time.
+- **The loading screen** (`src/first/LoadingScreen.client.luau`), after the picture. It shows wooden boards across the screen, darker toward every edge. Big cream "Loading..." is outlined, with a dark shadow under it, and below it is the gold bar in a dark rounded track.
+  - The boards are the game's own plank texture (`WoodPlanks`, the courtyard's boards), tinted to the picture's red-brown. It has four boards to a tile. Each board on screen is cut from it on its own, a different board slid along by a different amount, so knots and nails don't line up down the screen (*call*). There are about 4.6 boards up the screen, laid like the picture's: grooves at about 0.42 and 0.65 of its height, with the word and the bar on the board between them.
+  - The screen runs before the game's texture list arrives, so it keeps its own copy of the id; a spec checks it matches `TextureIds.WoodPlanks`. Until the texture is in, the boards' plain colour shows, and the texture fades in once it is.
+  - The line saying what is loading and the percentage are gone, as the picture has only the word and the bar (*call*). The screen no longer fades through a CanvasGroup, which would draw the full-screen texture blurred on big screens (*call*); each piece fades on its own.
+  - First I painted a wood texture of my own and uploaded it (asset 95278660718472). After "Use textures from the game for the wood" it is not used, and its painter, image and id were taken out again. The asset is still on the account.
+
+Not tested in Studio: whether the spike is gone (the hitch log will say), the tutorial's card and ring on real screens (above all phones) and each step's trigger, and the loading screen's look with the real Fredoka One. Its preview was drawn offline in a browser with a stand-in font.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

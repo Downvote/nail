@@ -17,6 +17,7 @@ export type EventName =
 	| "BuyRobux" -- (kind: "pass" | "starter" | "retry", id: string) prompt a Robux purchase (Systems/Store)
 	| "CheckGroup" -- () look again whether the player joined the group (AUTO)
 	| "SpinWheel" -- () spin the Daily Wheel (Systems/Wheel)
+	| "TutorialDone" -- () the first-join tutorial was finished or skipped (Systems/Tutorial)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "RunUpdate" -- (RunUpdate)
@@ -35,6 +36,7 @@ local NAMES: { EventName } = {
 	"BuyRobux",
 	"CheckGroup",
 	"SpinWheel",
+	"TutorialDone",
 	"Profile",
 	"RunUpdate",
 	"Notice",

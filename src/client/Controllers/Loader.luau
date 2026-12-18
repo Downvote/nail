@@ -10,9 +10,14 @@
 --          hammer's looks (Client.Controllers.TexturePreload)
 --   menus  every screen's images (all pages are built at init), the UI
 --          sprites, and the cubes of the parts you own, rarest first
+--   settle once all that is in and the courtyard stands round your bench
+--          (Client.Controllers.CourtyardMesh), Loading.STEADY_FRAMES
+--          frames in a row with no hitch: the first frames that draw it all
+--          are the slow ones, and they run behind the screen
 -- It reports to the screen through attributes on the local Player
 -- (LoadProgress, LoadStatus, LoadDone) and gives up after
--- Loading.GIVE_UP seconds whatever is still out.
+-- Loading.GIVE_UP seconds whatever is still out. For a minute after the
+-- screen goes it notes any frame that still hitches, in the output.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -28,6 +33,7 @@ local Build = require(Shared.Logic.Build)
 local Loading = require(Shared.Logic.Loading)
 local Parts = require(Shared.Logic.Parts)
 local State = require(script.Parent.Parent.State)
+local CourtyardMesh = require(script.Parent.CourtyardMesh)
 local TexturePreload = require(script.Parent.TexturePreload)
 
 local Loader = {}
@@ -54,6 +60,9 @@ local OWNED_CUBES = 24 -- the parts you own whose cubes the menus show first
 local PROFILE_WAIT = 15 -- seconds the menus wait for your save before going on without it
 local CHUNK = 6 -- things fetched per PreloadAsync call (each call is one step of the bar)
 local POLL = 0.1 -- seconds between checks on what has come
+local RECENT = 60 -- frames kept to judge a hitch by
+local WATCH_AFTER = 60 -- seconds after the screen goes that hitches are noted
+local HITCH_NOTES = 8 -- at most this many noted
 
 local done: { [string]: number } = {}
 local deadline = math.huge -- past it nothing is waited for any longer (Loading.GIVE_UP)
@@ -170,16 +179,76 @@ local function loadMenus()
 	done.menus = 1
 end
 
+-- Whether everything but the settling is in, and the courtyard is up.
+local function restIn(): boolean
+	for _, stage in Loading.STAGES do
+		if stage.key ~= "settle" and (done[stage.key] or 0) < 1 then
+			return false
+		end
+	end
+	return CourtyardMesh.settled()
+end
+
+-- The recent frames' lengths, oldest first, RECENT at most.
+local recent: { number } = {}
+local function remember(dt: number)
+	table.insert(recent, dt)
+	if #recent > RECENT then
+		table.remove(recent, 1)
+	end
+end
+
+-- For a while after the screen goes: say in the output when a frame still
+-- hitches, so a slow moment after loading can be found (MicroProfiler
+-- labels such as CourtyardMesh.place say what ran).
+local function watchHitches()
+	local since = os.clock()
+	local noted = 0
+	local watch: RBXScriptConnection
+	watch = RunService.Heartbeat:Connect(function(dt)
+		local age = os.clock() - since
+		if Loading.hitch(dt, recent) then
+			noted += 1
+			warn(
+				string.format(
+					"[Loader] a %.2f s frame %.1f s after the loading screen went (usual: %.3f s)",
+					dt,
+					age,
+					Loading.median(recent)
+				)
+			)
+		end
+		remember(dt)
+		if age >= WATCH_AFTER or noted >= HITCH_NOTES then
+			watch:Disconnect()
+		end
+	end)
+end
+
 function Loader.start()
 	local started = os.clock()
 	deadline = started + Loading.GIVE_UP
 	local shown = 0
+	local streak = 0
+	local settleFrom = 0 -- when everything else was in (0: not yet)
+	done.settle = 0
 	task.spawn(loadWorld)
 	task.spawn(loadBench)
 	task.spawn(loadMenus)
 	local beat: RBXScriptConnection
 	beat = RunService.Heartbeat:Connect(function(dt)
-		local over = os.clock() - started >= Loading.GIVE_UP
+		local now = os.clock()
+		if settleFrom == 0 and restIn() then
+			settleFrom = now
+			streak = 0
+		end
+		if settleFrom > 0 then
+			streak = if Loading.hitch(dt, recent) then 0 else streak + 1
+			local waited = now - settleFrom >= Loading.SETTLE_MAX
+			done.settle = if waited then 1 else Loading.settled(streak)
+		end
+		remember(dt)
+		local over = now - started >= Loading.GIVE_UP
 		local target = if over then 1 else Loading.progress(done)
 		shown = Loading.bar(shown, target, dt)
 		player:SetAttribute("LoadProgress", shown)
@@ -190,6 +259,7 @@ function Loader.start()
 				warn(`[Loader] gave up waiting: {Loading.status(done)}`)
 			end
 			player:SetAttribute("LoadDone", true)
+			watchHitches()
 		end
 	end)
 end

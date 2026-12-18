@@ -84,6 +84,7 @@ local function defaultProfile(): Profile
 		retries = {},
 		receipts = {},
 		wheel = { day = 0, used = 0, spins = 0 },
+		tutorialDone = false, -- a new player gets the tutorial (Logic/Tutorial)
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -481,6 +482,13 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 	end,
 }
 
+-- v17: the first-join tutorial. Everyone saved before it has played
+-- already, so they never get it.
+MIGRATIONS[16] = function(raw)
+	raw.tutorialDone = true
+	return raw
+end
+
 local function migrate(raw: any): any
 	if type(raw) ~= "table" then
 		return raw
@@ -663,6 +671,8 @@ local function sanitize(raw: any): Profile
 		profile.wheel.used = math.floor(nonNegative(raw.wheel.used, 0))
 		profile.wheel.spins = math.floor(nonNegative(raw.wheel.spins, 0))
 	end
+
+	profile.tutorialDone = raw.tutorialDone == true
 
 	return profile
 end
