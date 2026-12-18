@@ -7767,6 +7767,37 @@ the pictures they replace (same cameras, same light, no Roblox shading),
 plus the Lune specs and the Rojo build; how they sit on the live pages has
 not been seen.
 
+### Hammer heads without repeats
+
+Request, verbatim: "textures look looped on the hammer, on the head. can you
+specifically edit hammer head textures such that repeating grid patterns
+dont look looped?"
+
+The head used to show the material's top as several whole copies across
+each face (up to four along a side, as many as covered the face best), so
+a grid pattern (bricks, gears, circuits, honeycomb) visibly started over
+on one face. tools/slabs/meshy_looks.py now lays **one** copy over each
+flat face of the head, never a second.
+
+- *Call:* every face takes the copy at one scale, the least that covers
+  the biggest face (plus 2% so rounding never leaves a face a texel short),
+  so the pattern is the same size all round the head.
+- *Call:* each face is its own window on that copy, so neighbouring faces
+  don't show the same part of it: the shown face (and the back, which
+  shares it) its middle, the top face its upper part, the bottom its lower
+  part, the two ends its left and right.
+- Past a face's edge the copy runs on mirrored (as before), so the rounded
+  edges show no seam. The shaft, cup, collar and grip are unchanged (the
+  request was the head), and so is the edge weathering.
+
+All 676 materials' hammer part maps were repainted and uploaded (2,039
+images; tools/slabs/uploaded.json, assets/parts and Shared.LookMaps
+updated); the slabs and cubes were unchanged and not uploaded again. The
+new images were in Roblox's moderation review when uploaded.
+
+Not tested in Studio: checked on the painted maps only, plus the Lune
+specs and the Rojo build; the heads have not been seen on the bench.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

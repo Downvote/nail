@@ -21,11 +21,17 @@ ten removed from the game, tools/removed.py):
   assets/maps/slabs/tops/Slab<Name>_*.png, slabs.json "top": what
   cubepaint.py paints the material's cube from, worn as a cube is;
 - the hammer: that top whole, never cut up ("Make sure patterns dont get
-  broken on the hammer"): as big as fits on the head's shown face
-  (basichammer.py; its back face shares it) and centred on it, then
-  mirrored to either side and above and below over the rest of the
-  layout, so every part shows the picture running on unbroken, a mirrored
-  copy's bumps leaning the other way. Each Meshy top is one picture
+  broken on the hammer"), and never repeated on the head ("textures look
+  looped on the hammer, on the head. can you specifically edit hammer
+  head textures such that repeating grid patterns dont look looped?"):
+  each flat face of the head (basichammer.py; the back face shares the
+  shown one's) shows ONE copy, at one scale for every face (the least
+  that covers the biggest), the copy running past the face's edges, each
+  face its own window on it (the shown face the middle, the top and the
+  bottom its upper and lower parts, the ends its left and right), so no
+  face shows a seam or a second copy. Elsewhere the picture is mirrored
+  on past the shown face's copy, a mirrored copy's bumps leaning the
+  other way. Each Meshy top is one picture
   (planks with their knots, a wall of bricks, a heart), which the image
   quilting the other hammers are filled out by (zoomout.py) cuts into
   pieces; and the whole top fits the face only zoomed out about 2.4 times,
@@ -98,10 +104,12 @@ def top(name: str, inner: list[int]) -> dict[str, np.ndarray]:
     return out
 
 
-FACE_PAD = 6  # texels past a head face's rect its own copies reach (into its rounded edges)
-MOST = 4  # most copies along one side of a face
-FEWER = 0.04  # how much less covered a face may be to show one copy fewer
+FACE_PAD = 6  # texels past a head face's rect its own copy reaches (into its rounded edges)
 AROUND = 2  # copies round the shaft
+# Which part of the one copy each head face shows (its window's place in the
+# room the copy has past the face, across and down: 0 its left or upper
+# edge, 1 its right or lower), so neighbouring faces show different parts.
+WINDOW = {"shown": (0.5, 0.5), "top": (0.5, 0.0), "bottom": (0.5, 1.0), "end-": (0.0, 0.5), "end+": (1.0, 0.5)}
 
 
 def _tris(name: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -156,18 +164,10 @@ def shaft_span() -> tuple[int, int, int, int, int]:
     return round(a * lo + b), round(a * hi + b), int(np.floor(y.min())), int(np.ceil(y.max())), round(front)
 
 
-def copies(fw: float, fh: float, W: int, H: int) -> tuple[int, int, float]:
-    """How many whole copies of a W x H picture to lay across a fw x fh
-    face, and at what scale: the most of the face covered, preferring
-    fewer copies (the picture kept its own shape: one scale both ways)."""
-    best = (-1.0, 1, 1, 0.0)
-    for nx in range(1, MOST + 1):
-        for ny in range(1, MOST + 1):
-            s = min(fw / (nx * W), fh / (ny * H))
-            score = nx * ny * W * H * s * s / (fw * fh) - FEWER * (nx * ny - 1)
-            if score > best[0] + 1e-9:
-                best = (score, nx, ny, s)
-    return best[1], best[2], best[3]
+def cover(faces: dict[str, tuple[int, int, int, int]], W: int, H: int) -> float:
+    """The scale at which one copy of a W x H picture covers every face
+    (the picture kept its own shape: one scale both ways)."""
+    return max(max((x1 - x0) / W, (y1 - y0) / H) for x0, y0, x1, y1 in faces.values())
 
 
 def _mirrored(n: int, start: int, size: int) -> tuple[np.ndarray, np.ndarray]:
@@ -201,14 +201,13 @@ def _laid(small: np.ndarray, x: int, y: int) -> np.ndarray:
     return out
 
 
-def _on_face(both: np.ndarray, rect: tuple[int, int, int, int]) -> np.ndarray:
-    """Whole copies laid across a face, centred on it, mirrored on past it."""
+def _on_face(small: np.ndarray, rect: tuple[int, int, int, int], where: tuple[float, float]) -> np.ndarray:
+    """One copy (already at its scale) over a face it covers, the face
+    showing the window `where` on it (WINDOW), mirrored on past it."""
     x0, y0, x1, y1 = rect
-    H, W = both.shape[:2]
-    nx, ny, s = copies(x1 - x0, y1 - y0, W, H)
-    small = _small(both, s)
     ch, cw = small.shape[:2]
-    return _laid(small, round((x0 + x1 - nx * cw) / 2), round((y0 + y1 - ny * ch) / 2))
+    fx, fy = where
+    return _laid(small, round(x0 - fx * (cw - (x1 - x0))), round(y0 - fy * (ch - (y1 - y0))))
 
 
 def _upright(both: np.ndarray) -> np.ndarray:
@@ -237,11 +236,11 @@ def _maps(laid: np.ndarray, metal: bool) -> dict[str, np.ndarray]:
 
 def hammer(t: dict[str, np.ndarray]) -> tuple[dict[str, np.ndarray], dict[str, dict[str, np.ndarray]]]:
     """The hammer's maps on the slab layout (float images, as paint.finish
-    gives them), and the head's and the shaft's own: whole copies of the
-    top, never cut, laid across each face of the head (as many as cover it
-    best, centred) and up the shaft (AROUND copies round it, one facing the
-    front, as many up it as fill the part left showing); the cup, collar
-    and grip take the shown face's copies mirrored on over them."""
+    gives them), and the head's and the shaft's own: one copy of the top
+    over each face of the head, at one scale, each face its own window on
+    it (WINDOW), and whole copies up the shaft (AROUND copies round it, one
+    facing the front, as many up it as fill the part left showing); the
+    cup, collar and grip take the shown face's copy mirrored on over them."""
     n = t["Normal"] * 2 - 1
     metal = "Metalness" in t
     chans = [t["Color"], n[..., :2], t["Roughness"][..., None]]
@@ -249,13 +248,15 @@ def hammer(t: dict[str, np.ndarray]) -> tuple[dict[str, np.ndarray], dict[str, d
         chans.append(t["Metalness"][..., None])
     both = np.concatenate(chans, -1).astype(np.float32)
     faces = head_faces()
-    base = _on_face(both, faces["shown"])
+    # (a little over, so rounding never leaves a face a texel short of it)
+    small = _small(both, 1.02 * cover(faces, both.shape[1], both.shape[0]))
+    base = _on_face(small, faces["shown"], WINDOW["shown"])
     head = base.copy()
     S = block.ATLAS
-    for rect in faces.values():
+    for face, rect in faces.items():
         x0, y0, x1, y1 = rect
         ys, xs = slice(max(y0 - FACE_PAD, 0), min(y1 + FACE_PAD, S)), slice(max(x0 - FACE_PAD, 0), min(x1 + FACE_PAD, S))
-        head[ys, xs] = _on_face(both, rect)[ys, xs]
+        head[ys, xs] = _on_face(small, rect, WINDOW[face])[ys, xs]
     # the shaft: the picture upright along it
     a, b, g0, g1, front = shaft_span()
     up = _upright(both)
