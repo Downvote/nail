@@ -3,14 +3,15 @@
 better with actual texture and a model"). One 1024 px image the wheel's
 meshes (tools/wheel/wheel.py) all wear:
 
-  face      the wheel's front, painted whole: twelve lacquered slices in
-            the UI reference's colours (tools/ui_art/refs/wheel.webp): the
-            rarest prize's slice gold, then round from it plum, purple, red
-            and teal as the reference has them, the wood's grain faint under
-            the lacquer, shaded darker toward the rim; between the slices,
-            brass lines inlaid flush with the paint, from the hub to the rim
-            (request: "the seperators should be part of the wheel texture
-            instead of being raised")
+  face      the wheel's front, painted whole: twelve slices of lacquered
+            wood, each in its prize's tier colour (Config.WHEEL.segments,
+            Config.POTION_TIERS), alternately deeper and lighter so two
+            slices of one tier still read apart, the grain running out from
+            the middle, shaded darker toward the rim, with a fine gold ring
+            just inside the rim; between the slices, brass lines inlaid flush
+            with the paint, from the hub to the rim (request: "the
+            seperators should be part of the wheel texture instead of being
+            raised")
   wood      long-grain planks (the menus' wood, assets/textures/UiWood.png),
             seamless along the grain so a ring can wear it all the way round
   wooddark  the same in the darker wood (UiWoodDark.png)
@@ -91,18 +92,8 @@ def face_uv(x, y) -> np.ndarray:
 # ------------------------------------------------------------------ the prizes
 
 
-# the slices' lacquer after the UI reference: the rarest prize's slice
-# gold, then clockwise from it the reference's own order of colours
-# (Screens.WheelPage paints its flat wheel the same)
-GOLD_SLICE = "#d4921c"
-SLICE_ORDER = ["#6b2360", "#4b2c78", "#8c2830", "#0c7466", "#8c2830", "#4b2c78", "#0c7466", "#8c2830",
-               "#6b2360", "#0c7466", "#8c2830"]
-
-
 def segments() -> list[dict]:
-    """Config.WHEEL.segments in order, each with its tier and its slice's
-    colour (GOLD_SLICE for the first of the highest tier, then SLICE_ORDER
-    clockwise from it)."""
+    """Config.WHEEL.segments in order, each with its tier's colour."""
     text = CONFIG.read_text()
     tiers = {}
     block = text[text.index("Config.POTION_TIERS = {"):]
@@ -114,12 +105,8 @@ def segments() -> list[dict]:
     out = []
     for potion in re.findall(r"potion = \"([a-z]+\d)\"", wheel):
         tier = int(potion[-1])
-        out.append({"potion": potion, "tier": tier, "tierColour": tiers[tier]})
+        out.append({"potion": potion, "tier": tier, "colour": tiers[tier]})
     assert len(out) >= 2 and len(tiers) >= 6, (len(out), tiers)
-    top = max(range(len(out)), key=lambda i: (out[i]["tier"], -i))
-    for k in range(len(out)):
-        i = (top + k) % len(out)
-        out[i]["colour"] = GOLD_SLICE if k == 0 else SLICE_ORDER[(k - 1) % len(SLICE_ORDER)]
     return out
 
 
@@ -232,7 +219,7 @@ def bulb_cell() -> np.ndarray:
     n = 192
     yy, xx = (np.mgrid[0:n, 0:n] + 0.5) / n * 2 - 1
     r = np.hypot(xx, yy)
-    inner, outer = rgb("#ffe7a0"), rgb("#a8661a")  # a polished gold stud
+    inner, outer = rgb("#fbecc8"), rgb("#c08a48")  # frosted glass, unlit
     t = np.clip(r, 0, 1) ** 1.4
     col = inner * (1 - t[..., None]) + outer * t[..., None]
     # a soft highlight up and to the left
@@ -311,10 +298,11 @@ def paint_face(segs: list[dict]) -> np.ndarray:
     grain = np.clip(wood[sy, sx], 0.55, 1.45)
 
     tint = np.array([rgb(s["colour"]) for s in segs])
-    base = tint * 0.92 + WOOD_DARK * 0.08
+    deep = np.where(np.arange(count) % 2 == 0, 0.58, 0.72)  # odd slices (1st, 3rd...) deeper
+    base = tint * deep[:, None]
+    base = base * 0.78 + WOOD_DARK * 0.22
     col = base[index]
-    # the grain only faint under the lacquer
-    col = col * (0.88 + 0.13 * grain)[..., None]
+    col = col * (0.7 + 0.32 * grain)[..., None]
     # a soft broad mottle so no slice is one flat colour
     mott = fbm(n, n, 140, 11)
     col = col * (0.94 + 0.1 * mott)[..., None]
@@ -323,6 +311,9 @@ def paint_face(segs: list[dict]) -> np.ndarray:
     # under the rim
     rim = 1 - 0.38 * np.exp(-np.clip(1 - r, 0, None) * FACE_PX / 9)
     col = col * rim[..., None]
+    # a fine gold ring just inside the rim, all the way round
+    line = np.exp(-(((r - 0.9) * FACE_PX) / 1.3) ** 2)
+    col = col + (rgb("#e8b860") - col) * (0.45 * line)[..., None]
     # brass inlaid between the slices, flush with the paint: a strip
     # DIVIDER_PX wide (antialiased), a touch brighter down its middle, its
     # brass mottled along its length, and a faint dark seam either side

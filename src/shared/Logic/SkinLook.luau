@@ -63,7 +63,8 @@ local WOOD_WASH = {
 }
 
 -- A painted plate: no grain or wash of its own (the image carries both),
--- the usual soft drop shadow.
+-- and a tight drop shadow round its ends (Client.Skin: the shadow's fade
+-- spans the whole round end, so it is drawn darker to show as much).
 local function plate(image: string): Skin
 	return {
 		image = image,
@@ -71,7 +72,7 @@ local function plate(image: string): Skin
 		wash = { stop(0, 0, 0, 0, 0), stop(1, 0, 0, 0, 0) },
 		top = band(1, 0, 0, 0, 0),
 		bottom = band(1, 0, 0, 0, 0),
-		drop = { y = 4, blur = 9, alpha = 0.32 },
+		drop = { y = 3, blur = 6, alpha = 0.85 },
 		plate = image,
 	}
 end

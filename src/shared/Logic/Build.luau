@@ -277,6 +277,21 @@ function Build.autoPicks(profile: Profile): Picks
 	return picks
 end
 
+-- Whether Auto Add would put a part into the hammer that isn't in it now
+-- (the Hammer tab's "!", request: "add a notification dot next to hammer
+-- if auto add can add a new material"): a slot it would fill, or fill
+-- with another part. A slot it would only empty doesn't count.
+function Build.canImprove(profile: Profile): boolean
+	local picks = Build.autoPicks(profile)
+	for _, slot in Parts.SLOTS do
+		local key = (picks :: any)[slot]
+		if key ~= nil and key ~= (profile.hammer :: any)[slot] then
+			return true
+		end
+	end
+	return false
+end
+
 -- From the days of a rack of hammers (profile v8): the equipped one
 -- (else the first) becomes the player's hammer, and every other hammer
 -- comes apart, its parts going into the stash. Only real parts count.

@@ -25,28 +25,28 @@ export type Part = {
 }
 
 return {
-	assetId = 127334403697581,
-	textureId = "rbxassetid://122664044231319",
+	assetId = 88884408636184,
+	textureId = "rbxassetid://89236922480829",
 	parts = {
 		{
 			name = "WheelFace",
-			triangles = 2544,
-			min = Vector3.new(-3.12, -3.12, -0.3),
-			max = Vector3.new(3.12, 3.12, 0.3),
+			triangles = 3504,
+			min = Vector3.new(-3.22, -3.22, -0.3),
+			max = Vector3.new(3.22, 3.22, 0.365),
 			offset = Vector3.new(0, 0, 0),
 		},
 		{
 			name = "WheelRing",
-			triangles = 2448,
-			min = Vector3.new(-3.5, -3.5, -0.5),
-			max = Vector3.new(3.5, 3.5, 0.28),
+			triangles = 3456,
+			min = Vector3.new(-3.95, -3.95, -0.5),
+			max = Vector3.new(3.95, 3.95, 0.28),
 			offset = Vector3.new(0, 0, 0),
 		},
 		{
 			name = "WheelBulbs",
-			triangles = 1536,
-			min = Vector3.new(-3.43, -3.43, 0.28),
-			max = Vector3.new(3.43, 3.43, 0.425),
+			triangles = 3072,
+			min = Vector3.new(-3.765, -3.765, 0.28),
+			max = Vector3.new(3.765, 3.765, 0.425),
 			offset = Vector3.new(0, 0, 0),
 		},
 		{
@@ -65,7 +65,7 @@ return {
 		},
 	} :: { Part },
 	faceRadius = 3,
-	bulbs = { count = 12, radius = 3.33, front = 0.42 },
+	bulbs = { count = 24, radius = 3.66, front = 0.42 },
 	pivot = Vector3.new(0, 4.06, 0.46),
 	tip = Vector3.new(0, 2.78, 0.46),
 	view = { fov = 60.838, y = 0.15, half = 14.15, halfWidth = 5.3 },

@@ -21,6 +21,13 @@
 -- looked at in the chooser, or put in the draft) is worn at once and kept
 -- worn for PICKED_KEEP seconds after.
 --
+-- The queue's hammer parts (request: "can hammer models/textures also be
+-- preloaded when the player preloads the 5 materials ahead?"): each
+-- material on the bench and in the queue also wears the look its parts
+-- take on the hammer, on the very shapes it gives them (HammerForms: the
+-- head, the cup, the shaft, the collar and the grip), so a part it drops
+-- shows painted and in shape the moment it goes on.
+--
 -- The images are also fetched by content id (Shared.LookMaps), the slab on
 -- the bench first and then the queue in order, and the equipped hammer's
 -- materials' cubes for the Hammer tab.
@@ -44,6 +51,7 @@ local SlabSkin = require(Shared.SlabSkin)
 local Parts = require(Shared.Logic.Parts)
 local PaintWait = require(Shared.Logic.PaintWait)
 local Hammers = require(Shared.Logic.Hammers)
+local HammerForms = require(Shared.Logic.HammerForms)
 local Build = require(Shared.Logic.Build)
 local Materials = require(Shared.Logic.Materials)
 local Sounds = require(script.Parent.Parent.Sounds)
@@ -165,8 +173,9 @@ local function warmFolder(): Folder?
 	return f
 end
 
--- Wears `look` on a warm part under `key`, or marks it wanted again.
-local function wear(key: string, look: SurfaceAppearance?)
+-- Wears `look` on a warm part under `key`, or marks it wanted again. The
+-- part is a speck of `mesh` (a slab's by default), so the mesh comes in too.
+local function wear(key: string, look: SurfaceAppearance?, mesh: MeshPart?)
 	wantedNow[key] = true
 	local now = os.clock()
 	local entry = warm[key]
@@ -174,7 +183,7 @@ local function wear(key: string, look: SurfaceAppearance?)
 		entry.wanted = now
 		return
 	end
-	local template = SlabSkin.template("Block")
+	local template = mesh or SlabSkin.template("Block")
 	local parent = warmFolder()
 	if not look or not template or not parent then
 		return -- tried again on the next refresh
@@ -235,6 +244,54 @@ local function hammerPart(materialId: string, full: boolean)
 	if full or not own then
 		wearSlab(materialId)
 	end
+end
+
+-- The basic hammer's pieces, the slot whose material each is in, and the
+-- name of its mesh on the hammer's own layout (Client.HammerModel).
+local PIECES: { { name: string, slot: HammerForms.Slot, worn: string } } = {
+	{ name = "HammerHead", slot = "head", worn = "WornHead" },
+	{ name = "HammerCup", slot = "socket", worn = "WornCup" },
+	{ name = "HammerShaft", slot = "handle", worn = "WornShaft" },
+	{ name = "HammerCollar", slot = "socket", worn = "WornCollar" },
+	{ name = "HammerGrip", slot = "socket", worn = "WornGrip" },
+}
+
+-- Every piece of the hammer in `materialId`, in the shape the material
+-- gives it, wearing what it wears there: its look of the hammer's own on
+-- the worn mesh, else its slab look on the plain one. Pieces whose mesh
+-- isn't in yet are tried again on the next refresh.
+local function wearForms(materialId: string)
+	local mat = Materials.get(materialId)
+	local folder = ReplicatedStorage:FindFirstChild(SlabSkin.MESHES)
+	if not mat or not folder then
+		return
+	end
+	local own = SlabSkin.partLook(materialId)
+	local look = own or SlabSkin.look(materialId)
+	if not look then
+		return
+	end
+	for _, piece in PIECES do
+		local form = HammerForms.form(mat, piece.slot)
+		local name = if own then piece.worn .. form else piece.name .. form
+		local mesh = folder:FindFirstChild(name)
+		if not (mesh and mesh:IsA("MeshPart")) then
+			-- the basic shape, while the form's mesh isn't uploaded
+			name = if own then piece.worn else piece.name
+			mesh = folder:FindFirstChild(name)
+		end
+		if mesh and mesh:IsA("MeshPart") then
+			wear(`form:{name}:{baseId(materialId)}`, look, mesh)
+		end
+	end
+end
+
+-- A material the bench is about to drop: its hammer parts' images, and
+-- its looks worn on the shapes its parts take.
+local function queuePart(materialId: string)
+	fetch(LookMaps.parts[baseId(materialId)])
+	fetch(cubeMaps(materialId))
+	wearForms(materialId)
 end
 
 -- parts the Hammer tab asked for, by material, and when
@@ -311,7 +368,9 @@ local function material(materialId: string)
 	wearSlab(materialId)
 	Sounds.warm(Materials.get(materialId))
 	local template = Hammers.forMaterial(materialId)
-	if template and not Config.BASIC_HAMMER then
+	if Config.BASIC_HAMMER then
+		queuePart(materialId)
+	elseif template then
 		fetch(hammerMaps(template.id))
 		wearHammer(template.id)
 	end

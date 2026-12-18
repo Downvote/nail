@@ -18,6 +18,7 @@ local Types = require(Shared.Types)
 local TextureIds = require(Shared.TextureIds)
 local MenuBox = require(Shared.Logic.MenuBox)
 local Flourish = require(Shared.Logic.Flourish)
+local Build = require(Shared.Logic.Build)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -46,11 +47,11 @@ type TabParts = {
 	divider: Frame?, -- the faint line under the row
 	peek: Frame, -- the word's tag beside the narrow banner
 	peekLabel: TextLabel,
+	peekShade: ImageLabel, -- the soft dark box behind the word
 	-- the word's own outline: a UIStroke still draws with its text at
 	-- TextTransparency 1, so it fades with the tag (request: "remove the
 	-- text while in work")
 	peekLabelRim: UIStroke?,
-	peekRim: UIStroke?,
 	top: number, -- reference px from the first row's top
 }
 
@@ -139,6 +140,8 @@ local RIBBON_PAST = 12 -- how far its flat end runs past the banner's right edge
 local ICON_LEFT = 25 -- from the banner's left edge
 local LABEL_LEFT = 89
 local PEEK_GAP = 10 -- the word tag beside the narrow banner
+-- its soft dark box (Forge.shade): as the bench's luck's
+local PEEK_SHADE = Forge.HUD_SHADE
 -- the cloth's nine-slice: 256 px wide painted for the open banner
 local CLOTH_SLICE = 210 / 256
 local OPEN_INK = Color3.fromHex("#451A06")
@@ -172,6 +175,7 @@ local nav: Frame
 local notice: TextLabel
 local newBadge: Frame
 local wheelBadge: Frame
+local hammerBadge: Frame
 local badgeSecond = -1
 local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
@@ -299,13 +303,10 @@ local function applyTab(id: string, info: TweenInfo?)
 	local peek = hovered[id] == true and not worded
 	tab.peek.Position =
 		UDim2.fromOffset((BANNER_LEFT + width + PEEK_GAP) * k, top + ROW_HEIGHT * k / 2)
-	set(tab.peek, info, { BackgroundTransparency = if peek then 0.08 else 1 })
+	set(tab.peekShade, info, { ImageTransparency = if peek then 1 - PEEK_SHADE.strength else 1 })
 	set(tab.peekLabel, info, { TextTransparency = if peek then 0 else 1 })
 	if tab.peekLabelRim then
 		set(tab.peekLabelRim, info, { Transparency = if peek then 0 else 1 })
-	end
-	if tab.peekRim then
-		set(tab.peekRim, info, { Transparency = if peek then 0 else 1 })
 	end
 	if State.tab == id then
 		local first = not highlight.Visible
@@ -488,20 +489,22 @@ local function buildNav()
 		}, 2, LOOKS.rest.outline)
 		-- no rule between rows (the references have none)
 		local divider: Frame? = nil
-		-- the word on a small navy tag beside the narrow banner
+		-- the word beside the narrow banner on the menus' soft dark box
+		-- (Forge.shade; request: "the title that appears next to hover
+		-- should also be a featherbox instead of a box with borders")
 		local peek = UI.new("Frame", {
 			Name = `{tab.id}Peek`,
 			AnchorPoint = Vector2.new(0, 0.5),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = Color3.fromHex("#1F2539"),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = UDim2.new(0, 0, 0, 0),
 			ZIndex = 8,
 			Parent = nav,
-		}, { UI.corner(0.3) }) :: Frame
-		local peekRim = UI.stroke(Color3.fromHex("#4A5274"), 2, 1)
-		peekRim.Parent = peek
+		}) :: Frame
+		local peekShade = Forge.shade(peek, PEEK_SHADE.pad, PEEK_SHADE.feather, PEEK_SHADE.strength)
+		peekShade.ImageTransparency = 1
+		peekShade.ZIndex = 8
 		local peekLabel = Forge.label({
 			Name = "Word",
 			AutomaticSize = Enum.AutomaticSize.X,
@@ -562,7 +565,7 @@ local function buildNav()
 			peek = peek,
 			peekLabel = peekLabel,
 			peekLabelRim = peekLabelRim,
-			peekRim = peekRim,
+			peekShade = peekShade,
 			top = top,
 		}
 	end
@@ -593,6 +596,7 @@ local function buildNav()
 	end
 	newBadge = badge(tabs.materials.icon)
 	wheelBadge = badge(tabs.wheel.icon)
+	hammerBadge = badge(tabs.hammer.icon)
 end
 
 -- Sizes the sidebar and its rows to the screen, and the pages' area
@@ -916,10 +920,13 @@ local function opened(tab: string)
 	end
 end
 
--- The Wheel tab's "!": a spin left today, and the page not open.
+-- The Wheel tab's "!": a spin left today, and the page not open. The
+-- Hammer tab's: Auto Add has a part to put in (Build.canImprove), and the
+-- page not open.
 local function markWheel()
 	local profile = State.profile
 	wheelBadge.Visible = profile ~= nil and State.tab ~= "wheel" and WheelPage.hasSpin(profile)
+	hammerBadge.Visible = profile ~= nil and State.tab ~= "hammer" and Build.canImprove(profile)
 end
 
 -- The open tab grows and the yellow slides to it, easing in and out; the
@@ -1108,6 +1115,7 @@ function Menu.start()
 		WheelPage.frame(pages.wheel)
 		breathe(newBadge, t)
 		breathe(wheelBadge, t)
+		breathe(hammerBadge, t)
 		drawWarm(t)
 		-- a new wheel day brings the "!" back
 		local second = math.floor(t)

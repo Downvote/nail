@@ -81,11 +81,24 @@ local function onScreen(x0: number, y0: number, x1: number, y1: number): Rect
 end
 
 -- the wheel: its middle and its face's radius (reference px on the sheet),
--- where the reference has them (its middle at (590, 490) on the screen, its
--- face 272 px across to the gold ring)
-local MIDDLE = onScreen(590, 490, 862, 490)
+-- its middle where the reference has it ((590, 490) on the screen) and the
+-- model's ring as wide as the reference's gold ring (317 px from the
+-- middle), so the old model (request: "use the old modelled wheel for the
+-- wheel": its wooden ring of bulbs runs out further than the reference's
+-- ring) clears the spins and prizes on its right
+local RING_OUT = 317
+local function ringStuds(): number
+	for _, spec in WheelAsset.parts do
+		if spec.name == "WheelRing" then
+			return spec.max.X
+		end
+	end
+	return WheelAsset.faceRadius
+end
+local MIDDLE = onScreen(590, 490, 590 + RING_OUT * WheelAsset.faceRadius / ringStuds(), 490)
 local CX, CY, R = MIDDLE.x0, MIDDLE.y0, MIDDLE.x1 - MIDDLE.x0
-local RIM = 0.167 * R -- the gold ring round the slices (the model's: 3.0 to 3.5 studs)
+-- the ring round the slices, as the model's (its face's radius out to its ring's)
+local RIM = (ringStuds() / WheelAsset.faceRadius - 1) * R
 local WR = rect(CX - R - 60, CY - R - 60, CX + R + 60, CY + R + 60) -- the wheel's box
 local WSIZE = WR.x1 - WR.x0
 local N = Wheel.COUNT
@@ -132,8 +145,9 @@ type Slice = {
 	peg: Frame,
 }
 type Half = { clip: Frame, discs: { Frame }, gradients: { UIGradient } }
--- the model, once it's in: the face that turns, with where it was exported
-type Model = { face: BasePart, faceHome: CFrame }
+-- the model, once it's in: the face that turns and the pointer that kicks,
+-- each with where it was exported
+type Model = { face: BasePart, faceHome: CFrame, pointer: BasePart, pointerHome: CFrame }
 type Bulb = { lamp: Frame, glow: Frame, level: number }
 
 local profileNow: Profile? = nil
@@ -336,8 +350,9 @@ local function buildWheel(sheet: Frame)
 	star.ZIndex = 27
 	table.insert(flat, hub)
 	table.insert(flat, star)
-	-- the pointer: the reference's gold diamond over the top of the ring
-	-- (RefWheelPointer), over the model too; it kicks as each peg passes
+	-- the flat wheel's pointer: the reference's gold diamond over the top of
+	-- the ring (RefWheelPointer; the model has its own red flapper); it
+	-- kicks as each peg passes
 	local cx = 590
 	local at = onScreen(cx - 39, 148, cx + 39, 236)
 	local pointer = UI.new(
@@ -352,6 +367,7 @@ local function buildWheel(sheet: Frame)
 		})
 	) :: ImageLabel
 	refs.pointer = pointer
+	table.insert(flat, pointer)
 	-- the winning slice's glow under the pointer (over the model, under
 	-- the flasks)
 	refs.winGlow = Kit.glow(
@@ -392,11 +408,6 @@ local KICK = 16 -- degrees a passing peg pushes the pointer over
 -- this unlikely; the bulbs blink this much longer for it
 local TOP = { tier = 5, chance = 0.02, blink = 2.2 }
 
--- the model's parts the page leaves out, after the UI reference: its stand
--- (the reference's wheel stands on nothing; *call*) and its red flapper
--- (the reference's gold diamond, RefWheelPointer, points instead)
-local LEFT_OUT = { WheelStand = true, WheelPointer = true }
-
 -- Puts the model in the wheel's box and hides the flat wheel. The
 -- ViewportFrame is as tall as WheelAsset.view says: centred on the wheel
 -- (the camera always looks through a frame's middle) and reaching far
@@ -431,9 +442,6 @@ local function showModel(folder: Instance)
 	viewport.CurrentCamera = camera
 	local parts: { [string]: BasePart } = {}
 	for _, spec in WheelAsset.parts do
-		if LEFT_OUT[spec.name] then
-			continue
-		end
 		local source = folder:FindFirstChild(spec.name)
 		if not source or not source:IsA("BasePart") then
 			viewport:Destroy()
@@ -446,6 +454,8 @@ local function showModel(folder: Instance)
 	model = {
 		face = parts.WheelFace,
 		faceHome = parts.WheelFace.CFrame,
+		pointer = parts.WheelPointer,
+		pointerHome = parts.WheelPointer.CFrame,
 	}
 	for _, piece in flat do
 		piece.Visible = false
@@ -548,15 +558,21 @@ local function drawWheel()
 		local past = (rotation % WIDTH) / WIDTH
 		kick = KICK * (if past > 0.75 then (past - 0.75) / 0.25 else math.max(0, 1 - past / 0.1))
 	end
-	-- the pointer kicks to the right, turned back about its middle
+	-- the flat pointer kicks to the right, turned back about its middle
 	local pointer = refs.pointer :: GuiObject?
 	if pointer then
 		pointer.Rotation = -kick
 	end
 	if shown then
 		-- the face turns about the hub (on the origin, facing +Z: clockwise
-		-- seen from the front is about -Z)
+		-- seen from the front is about -Z); the model's flapper kicks about
+		-- its pivot
 		shown.face.CFrame = CFrame.Angles(0, 0, -math.rad(rotation)) * shown.faceHome
+		local pivot = WheelAsset.pivot
+		shown.pointer.CFrame = CFrame.new(pivot)
+			* CFrame.Angles(0, 0, math.rad(kick))
+			* CFrame.new(-pivot)
+			* shown.pointerHome
 	end
 	-- each half of the flat wheel: from the slice under its first edge,
 	-- each slice after it in turn until the half's far edge
@@ -1089,6 +1105,13 @@ function WheelPage.frame(root: Frame)
 		end
 	else
 		glow.BackgroundTransparency = 1
+		-- no spin ready: the wheel on the button stands upright, not at
+		-- whatever angle it had turned to (request: "the spin icon is
+		-- slanted")
+		local icon = refs.spinIcon :: GuiObject?
+		if icon and icon.Rotation ~= 0 then
+			icon.Rotation = 0
+		end
 	end
 	if phase ~= "idle" then
 		tick(if dt > 0 then math.abs(rotation - before) / dt else 0)

@@ -7588,6 +7588,66 @@ so is Run.pityProgress, which only it used. Pity itself works as before.
 **Not checked in Studio:** how the three pages look with the space where
 their titles were.
 
+### Old wheel back, stock clock, hammer dot, queue preload, button fixes
+
+Requests, verbatim:
+
+- "use the old modelled wheel for the wheel"
+- "the chalkboard can be removed, just put a timer next to Robux Shop with a featherbox behind it"
+- "remove this" (the Retry Credits / "Lost a rare nail? Buy it back" row at the foot of the Robux Shop)
+- "also, add a notification dot next to hammer if auto add can add a new material"
+- "the title that appears next to hover should also be a featherbox instead of a box with borders"
+- "can hammer models/textures also be preloaded when the player preloads the 5 materials ahead?"
+- "the spin icon is slanted"
+- "the robux buttons seem to have a border that dosent match"
+- "same with the other buttons, it seems like the featherboxing behind them is squarish and too big"
+- "remove the 2 diamonds"
+
+What changed:
+
+- **Daily Wheel.** The modelled wheel from 87dfd48 is back: tools/wheel
+  (wheel.py, wheel_atlas.py, the atlas and uploaded.json) and
+  Shared.WheelAsset are restored as they were, so the game loads asset
+  88884408636184 again, with its stand, red flapper and bulbs. The later
+  model's face (front-to-back symmetric) is the likely reason the flat
+  fallback showed in the screenshot. The flat diamond pointer hides while
+  the model shows, and the model's own flapper kicks at each peg. *Call:* the
+  old model's ring is wider than its face, so the page sizes the wheel so
+  that the **ring** fills the reference's ring (317 px), not the face.
+- **Market.** The chalkboard is gone. A "New stock in 12:34" clock sits next
+  to the Robux Shop button on a featherbox (Forge.shade), and bounces when
+  the bell rings at a restock. *Call:* it shows only in the Potions view, the
+  one it times.
+- **Robux Shop.** The Retry Credits row and its "Lost a rare nail?" line are
+  removed (the retry purchase itself is untouched on the server).
+- **Hammer tab dot.** A red "!" (the same badge as Materials and the Wheel)
+  shows on the Hammer tab when Auto Add would put a part into the hammer
+  that isn't in it now: a slot it would fill, or fill with a better part
+  (Build.canImprove, with a spec). A slot it would only empty doesn't count;
+  the dot clears while the Hammer tab is open.
+- **Sidebar hover label.** The tab name that slides out on hover sits on a
+  featherbox (the HUD's shade) instead of a bordered box.
+- **Queue preload.** Each material on the bench and in the 5-ahead queue now
+  also wears the look its hammer parts take, on the very meshes its parts
+  take (its HammerForms shape of the head, cup, shaft, collar and grip, the
+  worn layout where it has a look of the hammer's own), and its part images
+  and cube are fetched. A part it drops goes on painted and in shape.
+- **Spin icon.** The wheel on the Spin button turns while a spin is ready;
+  it used to stop at whatever angle it had reached. It now stands upright
+  whenever no spin is ready.
+- **Robux buttons.** The green buttons lost the green glow ring round them:
+  the painted plate has its own dark rim, and the ring sat outside it.
+- **Button shadows.** Every painted button's drop shadow now follows the
+  button's round ends (its fade's corners are the button's corners grown by
+  the spread) and reaches 6 px instead of 9, 3 px down instead of 4.
+  *Call:* drawn darker (0.85) to make up for the longer fade.
+- **"View in … slot".** The two teal diamonds at its ends are removed.
+
+Not tested in Studio: the wheel's size and flapper kick, the clock's place
+next to the Robux Shop button, the dot, the hover label, the new shadow
+shape and the queue preload were checked by reading the code, the Lune
+specs and the Rojo build only.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

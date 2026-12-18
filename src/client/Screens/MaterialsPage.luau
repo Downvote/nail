@@ -437,28 +437,7 @@ local function buildDetail(sheet: Frame)
 		end,
 		52
 	)
-	-- a teal gem set into each end of the button, as the reference's
-	for _, x in { 0, 1 } do
-		local gem = UI.new("Frame", {
-			Name = "Gem",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(x, 0.5),
-			Size = UDim2.fromScale(0.36, 0.36),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BorderSizePixel = 0,
-			Rotation = 45,
-			ZIndex = refs.tryPart.ZIndex + 3,
-			Parent = refs.tryPart,
-		})
-		UI.new("UICorner", { CornerRadius = UDim.new(0.2, 0), Parent = gem })
-		UI.new("UIGradient", {
-			Color = ColorSequence.new(Color3.fromHex("#6CEBE2"), Color3.fromHex("#127F86")),
-			Rotation = 45,
-			Parent = gem,
-		})
-		Forge.stroke(gem, Color3.fromHex("#F5C54A"), 3, 0)
-	end
+	-- (no gems at its ends: request "remove the 2 diamonds")
 	-- the slab in a soft round glow of its rarity's colour, as a picked
 	-- card's (the glow wraps the slab as the card's wraps its slab)
 	refs.slabGlow = Kit.glow(panel, R, rect(992, 230, 1250, 438), CREAM, 0.5, 3)

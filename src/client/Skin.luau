@@ -89,11 +89,20 @@ local function fit(frame: GuiObject, parts: Parts)
 		parts.height = h
 		parts.gradient.Color, parts.gradient.Transparency = tintOf(skin, h)
 	end
+	-- the drop shadow hugs the face (request: "the featherboxing behind them
+	-- is squarish and too big"): its fade's corners are the face's own
+	-- corners grown by the spread, so its edge runs round the face's round
+	-- ends instead of squaring them off, and it reaches only `blur` past them
 	local drop = skin.drop
 	local spread = drop.blur * k
+	local round = cornerOf(frame, parts)
+	if skin.plate then
+		round = math.min(if round < 1 then size.Y * 0.3 else round, size.Y / 2, size.X / 2)
+	end
+	local reach = math.min(round + spread, math.min(size.X, size.Y) / 2 + spread)
 	parts.drop.Size = UDim2.new(1, 2 * spread, 1, 2 * spread)
 	parts.drop.Position = UDim2.new(0.5, 0, 0.5, drop.y * k)
-	parts.drop.SliceScale = math.max(2 * spread, 1) / SHADE_NATIVE
+	parts.drop.SliceScale = math.max(reach, 1) / SHADE_NATIVE
 end
 
 local function copyCorner(from: UICorner?, to: Instance, list: { UICorner })

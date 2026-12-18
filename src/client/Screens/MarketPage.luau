@@ -2,19 +2,19 @@
 -- The Market page, after its reference: standing straight on the blurred,
 -- darkened scene (no box round it), with no title (the sidebar's tab says
 -- where you are). Two views, by the pills along the top:
---   Potions: a stall after the reference (a teal and cream awning, a
---   chalkboard with the clock to new stock hanging behind it, one long
---   shelf), the market's four offers along it (Logic/Market: the same in
+--   Potions: a stall after the reference (a teal and cream awning, one
+--   long shelf), the clock to new stock beside the view pills, the
+--   market's four offers along the shelf (Logic/Market: the same in
 --   every server, new stock every Config.MARKET.rotation seconds), each its
 --   bottle standing on the shelf and under it its name in its tier's
 --   colour, what it does, how many are left to you and its price in coins.
 --   What you hold is on the Potions page
 --   (Screens/PotionsPage).
 --   Robux Shop, after its own reference: the two bundles (starter packs,
---   each bought once) side by side, the game passes in a row of columns,
---   and a line with your retry credits and how a retry works. (Potion
---   packs are gone: request "Remove potion packs and the ability to buy
---   them".)
+--   each bought once) side by side and the game passes in a row of
+--   columns. (Potion packs are gone: request "Remove potion packs and the
+--   ability to buy them"; so is the line with your retry credits and how
+--   a retry works: request "remove this".)
 -- Your coins show at the top right (Controllers/Wallet). Every button only
 -- asks (Actions); the server decides (Systems/Shop, Systems/Store).
 --
@@ -58,7 +58,7 @@ local SHEET = rect(38, 30, 1635, 898)
 local PLACE = rect(38, -55, 1635, 813)
 
 -- The Potions view after its reference, in the reference's whole-screen
--- pixels (Kit.fromScreen): the view pills, a chalkboard hanging behind a
+-- pixels (Kit.fromScreen): the view pills and the clock beside them, a
 -- teal and cream awning, one long shelf, and along it the offers (request:
 -- "Make a ui with 4 slots for the shop as well, with 4 potions in a row and
 -- descriptions/buy below them"), each its bottle standing on the shelf and
@@ -129,16 +129,14 @@ local function setView(id: View)
 	Motion.cascade(if id == "potions" then refs.potionsView else refs.robuxView, SWITCH)
 end
 
--- The time to new stock, chalked on the reference's slate (RefChalkboard,
--- tools/ui_art: a board in a wooden frame hanging from two rope loops, an
--- anvil chalked at its right; request "Do 1-8", item 7): chalk-white
--- words, the time in chalk yellow, a teal chalk stroke under them. It rocks
--- when new stock comes in, as the bell rings. The awning hangs in front of
--- its foot.
-local CHALK = Color3.fromHex("#F1EEE4")
-local CHALK_GOLD = Color3.fromHex("#F6D98C")
-local CHALK_TEAL = Color3.fromHex("#4FD3C2")
-local CHALK_FONT = Font.new("rbxasset://fonts/families/PatrickHand.json", Enum.FontWeight.Regular)
+-- The time to new stock beside the view pills, on the menus' soft dark
+-- box (Forge.shade), the time in gold (request: "the chalkboard can be
+-- removed, just put a timer next to Robux Shop with a featherbox behind
+-- it"). It shows with the potions, whose stock it counts down (*call*: not
+-- over the Robux Shop). It springs when new stock comes in, as the bell
+-- rings.
+local CLOCK_AT = { 838, 113, 1112, 161 }
+local CLOCK_SHADE = { pad = 0.32, feather = 0.62, strength = 0.6 }
 
 local function picture(parent: GuiObject, name: string, at: Rect, z: number): ImageLabel
 	return UI.new(
@@ -154,40 +152,22 @@ local function picture(parent: GuiObject, name: string, at: Rect, z: number): Im
 	) :: ImageLabel
 end
 
-local function chalkboard(parent: Frame): ImageLabel
-	local at = onScreen(832, 46, 1316, 198)
-	local board = picture(parent, "RefChalkboard", at, 2)
-	board.Name = "Chalkboard"
-	local words = onScreen(866, 106, 1188, 158)
-	refs.clock = Kit.word(board, at, words.x0, words.y0, words.x1, words.y1, {
+local function stockClock(parent: Frame): Frame
+	local at = onScreen(CLOCK_AT[1], CLOCK_AT[2], CLOCK_AT[3], CLOCK_AT[4])
+	local box = Kit.box(parent, SHEET, at.x0, at.y0, at.x1, at.y1, {
+		Name = "StockClock",
+		ZIndex = 3,
+	})
+	Forge.shade(box, CLOCK_SHADE.pad, CLOCK_SHADE.feather, CLOCK_SHADE.strength)
+	refs.clock = Kit.word(box, at, at.x0 + 6, at.y0 + 6, at.x1 - 6, at.y1 - 6, {
 		Name = "Clock",
 		Text = "",
 		RichText = true,
-		FontFace = CHALK_FONT,
-		TextColor3 = CHALK,
+		TextColor3 = CREAM,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 3,
-	}, 0)
-	-- the stroke under the words, thickest in its middle
-	local stroke = onScreen(905, 152, 1160, 162)
-	local line = Kit.box(board, at, stroke.x0, stroke.y0, stroke.x1, stroke.y1, {
-		Name = "Stroke",
-		BackgroundTransparency = 0,
-		BackgroundColor3 = CHALK_TEAL,
-		Rotation = -0.6,
-		ZIndex = 3,
-	})
-	UI.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = line })
-	UI.new("UIGradient", {
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.5),
-			NumberSequenceKeypoint.new(0.3, 0.05),
-			NumberSequenceKeypoint.new(0.8, 0.1),
-			NumberSequenceKeypoint.new(1, 0.7),
-		}),
-		Parent = line,
-	})
-	return board
+		ZIndex = 4,
+	}, 1.6)
+	return box
 end
 
 -- The view pills where the Market reference has them, the open one gold
@@ -322,7 +302,7 @@ local function buildOffers(parent: Frame)
 		}),
 		Parent = back,
 	})
-	refs.board = chalkboard(parent)
+	refs.board = stockClock(parent)
 	picture(parent, "RefAwning", at(AWNING_AT), 3)
 	picture(parent, "RefShelf", at(SHELF_AT), 3)
 	for slot, R in OFFERS do
@@ -432,9 +412,9 @@ end
 -- New stock: each bottle drops onto its shelf in turn.
 local function restock()
 	local clock = Motion.clock()
-	-- the shop bell rings and the chalkboard rocks
+	-- the shop bell rings and the clock springs
 	Sounds.play("bell")
-	Motion.wiggle(refs.board, 5)
+	Motion.bounce(refs.board, 1.12)
 	for slot in offerCards do
 		drops[slot] = { at = clock + (slot - 1) * DROP_GAP, landed = false }
 	end
@@ -509,7 +489,7 @@ local function fillOffers(profile: Profile, now: number)
 end
 
 ---------------------------------------------------------------------------
--- Robux: starter packs, passes and retries
+-- Robux: starter packs and passes
 ---------------------------------------------------------------------------
 -- A bundle's potions, strongest first.
 local function bundlePotions(def: Types.StarterPackDef): { PotionDef }
@@ -531,12 +511,11 @@ end
 
 -- The Robux Shop after its reference, in the reference's whole-screen
 -- pixels (onScreen), standing straight on the backdrop like the potion
--- stall (no box behind the bundles or the retry line, as in the
--- reference): the two bundles side by side, each its picture (cut from the
--- reference, RefPack*) and right of it its name, its coins, its potions and
--- its price; "Game Passes" between gold lines; the passes in four columns,
--- each its picture (RefPass*), name, what it does and price, gold dividers
--- between; and under a gold line your retry credits and how a retry works.
+-- stall (no box behind the bundles, as in the reference): the two bundles
+-- side by side, each its picture (cut from the reference, RefPack*) and
+-- right of it its name, its coins, its potions and its price; "Game
+-- Passes" between gold lines; the passes in four columns, each its picture
+-- (RefPass*), name, what it does and price, gold dividers between.
 local PACK_PICTURE = { "RefPackStarter", "RefPackBundle" }
 local PACK_MODEL: { [number]: ShopModels.Pack } = { "StarterPack", "ForgerBundle" }
 local PACK_AT = { { 282, 160, 548, 404 }, { 926, 155, 1218, 400 } }
@@ -621,7 +600,7 @@ local function priceButton(button: TextButton, text: string, price: boolean)
 end
 
 -- A thin gold line standing upright from y0 to y1 at x, faded at both ends:
--- between the passes, and between the parts of the retry line.
+-- between the passes.
 local function upright(parent: GuiObject, r: Rect, x: number, y0: number, y1: number, z: number?)
 	local line = Kit.box(parent, r, x - 1, y0, x + 1, y1, {
 		Name = "Divider",
@@ -818,45 +797,6 @@ local function buildMain(parent: Frame)
 		priceButton(button, robux(def.robux), true)
 		passRows[def.id] = { button = button, setEnabled = setEnabled }
 	end
-
-	-- your retry credits and how a retry works, between gold lines
-	ruleOnScreen(parent, 290, 1640, 735)
-	ruleOnScreen(parent, 290, 1640, 815)
-	local function iconAt(name: string, art: string, box: { number })
-		if TextureIds[art] then
-			refPicture(parent, art, box, 4)
-		else
-			local at = onScreen(box[1], box[2], box[3], box[4])
-			Kit.icon(name, parent, SHEET, at.x0, at.y0, at.x1, at.y1, Forge.ICON_GOLD)
-		end
-	end
-	local function line(text: string, box: { number }, color: Color3, outline: number): TextLabel
-		local at = onScreen(box[1], box[2], box[3], box[4])
-		return Kit.word(parent, SHEET, at.x0, at.y0, at.x1, at.y1, {
-			Text = text,
-			TextColor3 = color,
-			ZIndex = 4,
-		}, outline)
-	end
-	iconAt("retry", "RefIconRetry", { 296, 740, 360, 804 })
-	uprightOnScreen(parent, 380, 745, 800)
-	line("Retry Credits", { 408, 740, 900, 774 }, CREAM, 2)
-	refs.retries = line("", { 408, 774, 905, 802 }, CREAM, 1.4)
-	-- where See Packs was (*call*): what a retry is for, its cheapest
-	-- price and its window, read from Config
-	local cheapest = math.huge
-	for _, def in Config.RETRY_PRODUCTS do
-		cheapest = math.min(cheapest, def.robux)
-	end
-	uprightOnScreen(parent, 920, 745, 800)
-	iconAt("nail", "RefIconHammerRetry", { 940, 738, 1004, 806 })
-	line("Lost a rare nail?", { 1020, 740, 1600, 774 }, CREAM, 2)
-	line(
-		`Buy it back within {Config.RETRY_WINDOW} s of losing it, from {robux(cheapest)}`,
-		{ 1020, 774, 1620, 802 },
-		CREAM,
-		1.4
-	)
 end
 
 local function buildRobux(parent: Frame)
@@ -889,11 +829,6 @@ local function fillRobux(profile: Profile)
 		Kit.restyle(row.button, nil, if owned then "beige" else "green")
 		row.setEnabled(not owned)
 	end
-	local credits = 0
-	for _, n in profile.retries do
-		credits += n
-	end
-	refs.retries.Text = `{credits} (a lost nail can come back)`
 end
 
 ---------------------------------------------------------------------------
@@ -956,7 +891,7 @@ function MarketPage.frame(root: Frame)
 	dropBottles()
 	if clock ~= shownClock then
 		shownClock = clock
-		refs.clock.Text = `New stock in <font color="{Kit.hex(CHALK_GOLD)}">{clock}</font>`
+		refs.clock.Text = `New stock in <font color="{Kit.hex(GOLD)}">{clock}</font>`
 	end
 end
 

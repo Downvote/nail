@@ -55,13 +55,11 @@ OUT = HERE / "out"
 
 FACE_R = WA.FACE_RADIUS  # 3.0
 COUNT = len(WA.segments())
-RIM_IN, RIM_OUT, RIM_FRONT, RIM_BACK = 2.96, 3.12, 0.14, -0.3
+RIM_IN, RIM_OUT, RIM_FRONT, RIM_BACK = 2.96, 3.22, 0.14, -0.3
 PEG_AT, PEG_R, PEG_TOP = 3.09, 0.065, 0.36
 HUB_R, HUB_H = 0.62, 0.3
-# after the UI reference (tools/ui_art/refs/wheel.webp): a slim polished gold
-# ring round the face, a gold stud on it at every slice's edge
-RING_IN, RING_LIP, RING_OUT, RING_FRONT, RING_BACK = 3.14, 3.2, 3.5, 0.2, -0.5
-BULBS, BULB_AT, BULB_R = 12, 3.33, 0.1
+RING_IN, RING_LIP, RING_OUT, RING_FRONT, RING_BACK = 3.25, 3.4, 3.95, 0.2, -0.5
+BULBS, BULB_AT, BULB_R = 24, 3.66, 0.105
 PIVOT = np.array([0.0, 4.06, 0.46])
 # the stand: its legs behind the wheel (z), from just above the hub out
 # and down at LEG_SPLAY studs across for each stud down, to LEG_END (far
@@ -275,11 +273,17 @@ def face() -> Mesh:
                 m.tri([pts[0], pts[1], pts[2]], [[0, 0, 1]] * 3, [WHITE] * 3, [uvs[0], uvs[1], uvs[2]])
             else:
                 m.quad(pts, [[0, 0, 1]] * 4, [WHITE] * 4, uvs)
-    # the raised gold rim, its inner wall a little shaded (the studs on the
-    # ring stand at the slices' edges, so the rim has no pegs of its own)
+    # the raised wooden rim, its inner wall a little shaded
     rim = [(RIM_IN, -0.02), (RIM_IN, RIM_FRONT - 0.04), (RIM_IN + 0.04, RIM_FRONT), (RIM_OUT - 0.04, RIM_FRONT),
            (RIM_OUT, RIM_FRONT - 0.04), (RIM_OUT, RIM_BACK)]
-    lathe(m, rim, 120, "brass", rep=12, shade=[0.72, 0.9, 1.0, 0.9, 0.78])
+    lathe(m, rim, 120, "wood", rep=24, shade=[0.72, 0.9, 1.0, 0.9, 0.78])
+    # a brass peg on the rim at each slice's edge
+    width = 360 / COUNT
+    for i in range(COUNT):
+        a = np.radians(i * width)
+        d = np.array([np.sin(a), np.cos(a), 0.0])
+        lathe(m, [(0.0001, RIM_FRONT), (PEG_R, RIM_FRONT), (PEG_R, PEG_TOP - 0.04), (PEG_R * 0.7, PEG_TOP),
+                  (0.0001, PEG_TOP + 0.005)][::-1], 10, "brass", at=d * PEG_AT, rep=0)
     # the hub cap: a brass dome with its star facing out
     hub = [(HUB_R, 0.0), (HUB_R, 0.08), (HUB_R * 0.93, 0.17), (HUB_R * 0.72, 0.25), (HUB_R * 0.4, HUB_H - 0.01),
            (0.0001, HUB_H)]
@@ -289,19 +293,18 @@ def face() -> Mesh:
 
 def ring() -> Mesh:
     m = Mesh()
-    # a bright lip, then the polished gold front, then the older gold edge
-    # going back
+    # brass lip, then the wooden front, then the darker edge going back
     lathe(m, [(RING_IN, RING_BACK), (RING_IN, RING_FRONT - 0.06), (RING_IN + 0.05, RING_FRONT),
               (RING_LIP, RING_FRONT)], 120, "brass", rep=12, shade=[0.62, 0.95, 1.0])
-    lathe(m, [(RING_LIP, RING_FRONT), (RING_OUT - 0.07, RING_FRONT)], 120, "brass", rep=12)
+    lathe(m, [(RING_LIP, RING_FRONT), (RING_OUT - 0.07, RING_FRONT)], 120, "wood", rep=24)
     lathe(m, [(RING_OUT - 0.07, RING_FRONT), (RING_OUT, RING_FRONT - 0.07), (RING_OUT, RING_BACK)], 120,
-          "brassold", rep=12, shade=[0.95, 0.8])
-    # a collar for every stud
+          "wooddark", rep=24, shade=[0.95, 0.8])
+    # a socket for every bulb
     for i in range(BULBS):
         a = np.radians(i * 360 / BULBS)
         c = np.array([np.sin(a), np.cos(a), 0.0]) * BULB_AT
-        lathe(m, [(0.0001, RING_FRONT + 0.08), (BULB_R * 1.15, RING_FRONT + 0.08), (BULB_R * 1.38, RING_FRONT + 0.04),
-                  (BULB_R * 1.42, RING_FRONT - 0.01)], 14, "brassold", at=c, rep=0,
+        lathe(m, [(0.0001, RING_FRONT + 0.08), (0.12, RING_FRONT + 0.08), (0.145, RING_FRONT + 0.04),
+                  (0.15, RING_FRONT - 0.01)], 14, "brassold", at=c, rep=0,
               uv_fn=lambda x, y: WA.uv("brassold", 0.5, 0.5))
     return m
 

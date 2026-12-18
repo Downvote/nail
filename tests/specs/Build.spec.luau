@@ -271,6 +271,25 @@ return function(T)
 			end
 		)
 
+		it("says when it has a part to put in", function()
+			-- a better head in the stash
+			expect(Build.canImprove(profile({ ruby = 1 }, { head = "iron" }))).toBe(true)
+			-- an empty slot it can fill
+			expect(Build.canImprove(profile({ iron = 1 }))).toBe(true)
+			-- nothing better than what's in
+			expect(
+				Build.canImprove(
+					profile({ oak = 1 }, { head = "nebula", handle = "nebula", socket = "nebula" })
+				)
+			).toBe(false)
+			-- only the starter's own part: nothing to put in
+			expect(Build.canImprove(profile({ [Config.STARTER_BUILD.head] = 1 }))).toBe(false)
+			-- after Auto Add and Combine, nothing more
+			local p = profile({ oak = 3, iron = 1, bamboo = 1, gold = 1 })
+			Build.set(p, Build.autoPicks(p))
+			expect(Build.canImprove(p)).toBe(false)
+		end)
+
 		it("never loses or makes a part", function()
 			local p = profile(
 				{ oak = 2, iron = 1, void = 1, gold = 1 },

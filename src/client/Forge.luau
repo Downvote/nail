@@ -2216,7 +2216,9 @@ function Forge.stylePill(button: GuiObject, style: PillStyle)
 	if halo then
 		halo:Destroy()
 	end
-	if look.glow then
+	-- a plate has its own painted rim: no glow ring round it (request: "the
+	-- robux buttons seem to have a border that dosent match")
+	if look.glow and not plated then
 		local corner = button:FindFirstChildOfClass("UICorner")
 		local radius = scaledCorners[corner :: UICorner] or 12
 		Forge.halo(button, look.glow, 6, 0.55, radius)
