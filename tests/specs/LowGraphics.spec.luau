@@ -52,6 +52,47 @@ return function(T)
 		end)
 	end)
 
+	describe("bakeOffered", function()
+		it(
+			"offers the baked courtyard only with the live light, the switch on and both copies uploaded",
+			function()
+				local CourtyardAsset = T.requireSrc("shared/CourtyardAsset")
+				local want = Config.COURTYARD_LIGHT == "future"
+					and Config.COURTYARD_LOW_BAKE == true
+					and CourtyardAsset.plainAssetId ~= 0
+					and CourtyardAsset.future.assetId ~= 0
+				expect(LowGraphics.bakeOffered()).toBe(want)
+			end
+		)
+	end)
+
+	describe("bakedLook", function()
+		it("bakes below the none level with the slider set by hand", function()
+			for level = 1, 5 do
+				expect(LowGraphics.bakedLook(level, false, S)).toBe(true)
+				expect(LowGraphics.bakedLook(level, true, S)).toBe(true)
+			end
+		end)
+
+		it("keeps the live light from the none level up", function()
+			for level = 6, 10 do
+				expect(LowGraphics.bakedLook(level, false, S)).toBe(false)
+				expect(LowGraphics.bakedLook(level, true, S)).toBe(false)
+			end
+		end)
+
+		it("on Automatic bakes only on touch-only devices", function()
+			expect(LowGraphics.bakedLook(0, true, S)).toBe(true)
+			expect(LowGraphics.bakedLook(0, false, S)).toBe(false)
+		end)
+
+		it("bakes exactly where the game's settings dim the live light", function()
+			for level = 1, 10 do
+				expect(LowGraphics.bakedLook(level, false)).toBe(LowGraphics.share(level) > 0)
+			end
+		end)
+	end)
+
 	describe("the game's settings", function()
 		it("dim, but never to dark", function()
 			local G = Config.LOW_GRAPHICS

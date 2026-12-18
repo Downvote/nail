@@ -41,10 +41,12 @@ local Loader = {}
 local player = Players.LocalPlayer
 
 -- The server's model folders (Server.Systems.*Meshes, CourtyardAsset) and
--- the attribute each sets on ReplicatedStorage when its load fails.
+-- the attribute each sets on ReplicatedStorage when its load fails. The
+-- courtyard is whichever copy this client shows (CourtyardMesh.wanted:
+-- live, or with Future's look baked in at low graphics), added when the
+-- loading starts.
 type Source = { name: string, failed: string }
 local SOURCES: { Source } = {
-	{ name = "CourtyardModel", failed = "CourtyardModelError" },
 	{ name = SlabSkin.MESHES, failed = SlabSkin.MESHES_ERROR },
 	{ name = "ShopMeshes", failed = "ShopMeshesError" },
 	{ name = "StallMeshes", failed = "StallMeshesError" },
@@ -100,6 +102,8 @@ local function arrived(source: Source): (Instance?, boolean)
 end
 
 local function loadWorld()
+	local courtyard, courtyardFailed = CourtyardMesh.wanted()
+	table.insert(SOURCES, 1, { name = courtyard, failed = courtyardFailed })
 	local total = #SOURCES
 	local finished = 0
 	for _, source in SOURCES do

@@ -9,9 +9,14 @@
 -- corner colours, divided by light.exposure, which the game puts back in
 -- an even light (Client.Controllers.CourtyardMesh); `plainAssetId` is the
 -- same meshes without the bake, for the place's own live light
--- (Config.COURTYARD_LIGHT; 0 if not uploaded). `lights` are the scene's
--- lamps and forge, at their places from the bench's origin, which the
--- game also hangs real lights at.
+-- (Config.COURTYARD_LIGHT; 0 if not uploaded). `future` is the look of
+-- that live light at the highest graphics baked into the corners, for
+-- lower graphics (tools/courtyard/future.py): meshes of their own, split
+-- finer along the sun's shadows, shown in an even light `exposure`
+-- brighter; `sun` is the sun it was baked for, `bench` the light on the
+-- paving round the bench (linear, as a share of white), which the bench's
+-- looks are dimmed to (assetId 0 if not uploaded). `lights` are the scene's lamps and forge, at their places
+-- from the bench's origin, which the game also hangs real lights at.
 
 export type Part = {
 	name: string,
@@ -20,6 +25,14 @@ export type Part = {
 	glow: Color3?,
 	min: Vector3,
 	max: Vector3,
+}
+
+export type Future = {
+	assetId: number,
+	exposure: number,
+	sun: Vector3,
+	bench: number,
+	parts: { Part },
 }
 
 export type Light = {
@@ -184,6 +197,186 @@ return {
 	light = {
 		exposure = 2,
 	},
+	future = {
+		assetId = 122522490432050,
+		exposure = 2,
+		sun = Vector3.new(-0.420758, 0.781408, 0.46083),
+		bench = 1.0919,
+		parts = {
+			{
+				name = "Paving1",
+				triangles = 12828,
+				kind = "Solid",
+				min = Vector3.new(-32, -0.184932619, -80),
+				max = Vector3.new(32, 0.0148123102, -20.7307701),
+			},
+			{
+				name = "Paving2",
+				triangles = 12827,
+				kind = "Solid",
+				min = Vector3.new(-32, -0.184932619, -35),
+				max = Vector3.new(32, 0.0149567667, 18),
+			},
+			{
+				name = "Paving3",
+				triangles = 12827,
+				kind = "Solid",
+				min = Vector3.new(-32, -0.184825256, -0.346153855),
+				max = Vector3.new(32, 0.0141506996, 18),
+			},
+			{
+				name = "Smithy1",
+				triangles = 16579,
+				kind = "Solid",
+				min = Vector3.new(-30, 0, -30.7999992),
+				max = Vector3.new(-6.80000019, 19.354496, -19.3299999),
+			},
+			{
+				name = "Smithy2",
+				triangles = 16579,
+				kind = "Solid",
+				min = Vector3.new(-30, 0, -30.7099991),
+				max = Vector3.new(-6.55000019, 22.1544952, -8.25),
+			},
+			{
+				name = "Smithy3",
+				triangles = 16579,
+				kind = "Solid",
+				min = Vector3.new(-30, 0, -30.7099991),
+				max = Vector3.new(-7.0999999, 22.5844955, 14.21),
+			},
+			{
+				name = "Smithy4",
+				triangles = 16578,
+				kind = "Solid",
+				min = Vector3.new(-30, 0, -30.7099991),
+				max = Vector3.new(-6.75, 19.354496, 14.3000002),
+			},
+			{
+				name = "Lamps",
+				triangles = 96,
+				kind = "Glow",
+				glow = Color3.fromHex("#ffd889"),
+				min = Vector3.new(-14.4184999, 4.88399982, -33.2874985),
+				max = Vector3.new(15.5734997, 6.50600004, 17.2299995),
+			},
+			{
+				name = "SmithyRoof1",
+				triangles = 15844,
+				kind = "Solid",
+				min = Vector3.new(-31.1657963, 10.8261337, -31.6200008),
+				max = Vector3.new(-6.43420458, 19.7949123, 15.0500002),
+			},
+			{
+				name = "SmithyRoof2",
+				triangles = 15844,
+				kind = "Solid",
+				min = Vector3.new(-31.0383358, 10.8261337, -31.5499992),
+				max = Vector3.new(-6.56166458, 19.7949123, 15.0500002),
+			},
+			{
+				name = "SmithyRoof3",
+				triangles = 15844,
+				kind = "Solid",
+				min = Vector3.new(-31.1657963, 10.8261337, -31.5499992),
+				max = Vector3.new(-6.43420458, 19.7949123, 15.1199999),
+			},
+			{
+				name = "Fire",
+				triangles = 396,
+				kind = "Glow",
+				glow = Color3.fromHex("#ffa040"),
+				min = Vector3.new(-19.1515598, 2.54999995, -15.8162498),
+				max = Vector3.new(-16.0870762, 5.05712748, -14.4137497),
+			},
+			{
+				name = "Hearth",
+				triangles = 32,
+				kind = "Glow",
+				glow = Color3.fromHex("#f07a2c"),
+				min = Vector3.new(-19.2299995, 2.54999995, -16.5799999),
+				max = Vector3.new(-15.9700003, 4.92999983, -13.6499996),
+			},
+			{
+				name = "FireCore",
+				triangles = 13,
+				kind = "Glow",
+				glow = Color3.fromHex("#ffd25a"),
+				min = Vector3.new(-19.25, 2.54999995, -16.5499992),
+				max = Vector3.new(-15.9499998, 4.94999981, -16.5499992),
+			},
+			{
+				name = "Props1",
+				triangles = 9914,
+				kind = "Solid",
+				min = Vector3.new(-27.1913776, -0.194707885, -43.5092888),
+				max = Vector3.new(27.3936768, 8.19999981, -16.7317352),
+			},
+			{
+				name = "Props2",
+				triangles = 9913,
+				kind = "Solid",
+				min = Vector3.new(-26.8863544, -0.0500000007, -17.0623837),
+				max = Vector3.new(25.8239002, 7.5, 16),
+			},
+			{
+				name = "Hall1",
+				triangles = 15947,
+				kind = "Solid",
+				min = Vector3.new(6.44000006, 0, -30.7999992),
+				max = Vector3.new(30, 19.4219456, -19.3299999),
+			},
+			{
+				name = "Hall2",
+				triangles = 15947,
+				kind = "Solid",
+				min = Vector3.new(6.44000006, 0, -30.7099991),
+				max = Vector3.new(30, 11.8000002, 14.21),
+			},
+			{
+				name = "Hall3",
+				triangles = 15946,
+				kind = "Solid",
+				min = Vector3.new(6.55000019, 0, -30.7099991),
+				max = Vector3.new(30, 19.4219456, 14.3000002),
+			},
+			{
+				name = "HallRoof1",
+				triangles = 17617,
+				kind = "Solid",
+				min = Vector3.new(6.23420429, 10.8261337, -31.6200008),
+				max = Vector3.new(31.1657963, 19.8623619, 15.0500002),
+			},
+			{
+				name = "HallRoof2",
+				triangles = 17617,
+				kind = "Solid",
+				min = Vector3.new(6.36166477, 10.8261337, -31.5499992),
+				max = Vector3.new(31.0383358, 19.8623619, 15.0500002),
+			},
+			{
+				name = "HallRoof3",
+				triangles = 17617,
+				kind = "Solid",
+				min = Vector3.new(6.23420429, 10.8261337, -31.5499992),
+				max = Vector3.new(31.1657963, 19.8623619, 15.1199999),
+			},
+			{
+				name = "Gate",
+				triangles = 15973,
+				kind = "Solid",
+				min = Vector3.new(-32, 0, -44.3499985),
+				max = Vector3.new(32, 12.3999996, -32.1500015),
+			},
+			{
+				name = "Front",
+				triangles = 10642,
+				kind = "Solid",
+				min = Vector3.new(-30, 0, 15.9499998),
+				max = Vector3.new(30, 6.40999985, 18.0499992),
+			},
+		} :: { Part },
+	} :: Future,
 	lights = {
 		{
 			kind = "forge",

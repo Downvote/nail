@@ -26,6 +26,7 @@ each part goes and the exposure the light was baked at).
 - `look.py` and `preview.cjs`: pictures for checking it by eye, drawn in headless Chromium (WebGL2) with the atlas, sun shadows and the lamps. This is a guide to how the meshes read, not Roblox's renderer.
 - `fbx.py`: a binary FBX writer (numpy and the standard library).
 - `bake.py`, `bake.cjs` and `fit.py`: the light, baked into the corners' colours (see [Baking the light](#baking-the-light)).
+- `future.py` and `futurelook.cjs`: the look of the place's own light at the highest graphics, baked into the corners' colours for lower graphics (see [Baking the highest graphics' look](#baking-the-highest-graphics-look)).
 - `export.py`: writes the courtyard as an FBX for Roblox's importer, plus a `.json` beside it describing the meshes and the baked light.
 - `upload.py`: uploads the atlas and the FBX and writes `src/shared/CourtyardAsset.luau`.
 
@@ -53,6 +54,18 @@ It takes about two and a half minutes; the visibility is kept in the work folder
 
 The pictures are drawn by `preview.cjs`, not Roblox: the textures times the corner colours times the exposure, in the fitted haze.
 
+## Baking the highest graphics' look
+
+```bash
+python3 tools/courtyard/future.py /tmp/fbake /tmp/fbake/future.fbx --look
+```
+
+At the highest graphics Roblox draws the plain courtyard (`plainAssetId`) under Technology Future, with the sun's shadows, the sky's light and the lamps. Lower graphics draw no shadows, so the courtyard under its roofs comes out lit as if it stood in the open. `future.py` works out, for every corner, the light Future would give it (an estimate: Roblox doesn't publish its renderer) from the ambients in `default.project.json`, the sky it sees, the sun's disc it sees (12 directions across 1 degree) and the forge and lanterns with their shadows. It bakes that light into the corner's colour, divided by an exposure of 2, so very few corners clip; the game puts the exposure back.
+
+A colour per corner draws a shadow's edge only as finely as the corners lie, so faces the sun's edge crosses are split in halves, round after round: first the faces that look biggest from the bench camera, then smaller ones, until 300,000 triangles (`REFINE_*`). Faces the camera doesn't see are left alone. The result is its own mesh (24 meshes, about 10 MB).
+
+It writes the FBX and a `.json` beside it, as `export.py` does, with the exposure, the sun it was baked for and the light on the paving round the bench. The game dims the bench's looks by that light over the exposure. With `--look` it also writes `compare.png`, drawn by `futurelook.cjs`: on the left the courtyard as Future at the highest graphics might draw it (the sun per pixel, highlights, reflections), on the right the bake as lower graphics show it, from the bench camera and from above. `--sun x,y,z` bakes for another sun direction; the game warns in Studio if the place's sun is more than 5 degrees from the one baked for.
+
 ## Uploading it
 
 Rebuild the atlas if the sheet or `skin.py` changed, then write the FBX:
@@ -73,10 +86,12 @@ Then upload it with an Open Cloud API key that has the Assets API's read and wri
 ROBLOX_API_KEY=your-key python3 tools/courtyard/upload.py upload --user-id YOUR_USER_ID /tmp/courtyard.fbx
 ```
 
-It uploads the atlas as an Image and the FBX as a Model, records both in `uploaded.json` with the files' hashes (the same file is never uploaded twice for the same creator), and writes `src/shared/CourtyardAsset.luau`. Only the experience owner's assets load in game, so upload under the account that owns the game, or with `--group-id` for a group's game. A new image is checked by Roblox's moderation before it shows; until then the game keeps the part-built courtyard. `upload.py write` rewrites the Luau module from `uploaded.json` alone, and `upload.py fetch ASSET_ID out.rbxm` downloads an asset back through the asset delivery API, if the key may use it.
+It uploads the atlas as an Image and the FBX as a Model, records both in `uploaded.json` with the files' hashes (the same file is never uploaded twice for the same creator), and writes `src/shared/CourtyardAsset.luau`. Only the experience owner's assets load in game, so upload under the account that owns the game, or with `--group-id` for a group's game. A new image is checked by Roblox's moderation before it shows; until then the game keeps the part-built courtyard. `upload.py upload --future` uploads `future.py`'s FBX as a third model (`future` in the module). `upload.py write` rewrites the Luau module from `uploaded.json` alone, and `upload.py fetch ASSET_ID out.rbxm` downloads an asset back through the asset delivery API, if the key may use it.
 
 `tests/specs/CourtyardAsset.spec.luau` checks that `src/shared/CourtyardAsset.luau` matches `uploaded.json` and describes parts the game can place.
 
 ## In the game
 
 The server loads the model and dresses it (`Systems/CourtyardAsset`): the atlas on every solid part, Neon for the fire and lantern glass, no lights and no shadows, since both are baked in. While the courtyard shows round your bench, your client (`Controllers/CourtyardMesh`) makes the scene's own light even, so it adds nothing to the baked light: no sun, no sky light, the ambient white indoors and out, and `ExposureCompensation` raised by `log2(exposure)` (one stop). The bench, the plank, the hammer and you stand in that same even light, and a warm key light over the bench takes over from the bench's fill and rim lights to give them their shape. Raising the exposure also brightens what glows by itself, so the painted backdrop's brightness is divided by the exposure; the Neon lamps, the dust motes and the strike effects are brightened with it. Everything is put back when the courtyard goes. None of this has been checked in Roblox yet; `KEY_*` in `CourtyardMesh` tune the key light.
+
+With `Config.COURTYARD_LIGHT = "future"` the place's own light shows the plain courtyard at the highest graphics. Below it (graphics levels 1 to 6 set by hand, or Automatic on a touch-only device), and with `Config.COURTYARD_LOW_BAKE` on, the client shows the copy with that light baked in (Light `futureBaked`), in the same even light at its exposure, with no lamps of its own since their light is baked in. The bench's looks and stones are dimmed by `BenchScale` to match the paving. It switches when the graphics level changes. If that copy can't be loaded, it shows the live one.

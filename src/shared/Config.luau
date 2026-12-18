@@ -195,6 +195,23 @@ Config.BENCH_TONE = {
 Config.COURTYARD_LIGHT = "future" :: "future" | "baked"
 
 ---------------------------------------------------------------------------
+-- The look of the highest graphics at lower ones (request: "Could you try
+-- baking in the look of future shading at max graphics, so that lower
+-- graphic settings look similar to max graphics?"). With COURTYARD_LIGHT
+-- "future", the server also loads a copy of the courtyard with Future's
+-- light at the highest graphics baked into its corner colours: the sun and
+-- its shadows, the ambients, the sky, the forge and the lanterns
+-- (tools/courtyard/future.py, Shared.CourtyardAsset.future). A client whose
+-- graphics slider is set by hand below Config.LOW_GRAPHICS.none shows that
+-- copy in an even light instead of the live one, and so does a touch-only
+-- device on Automatic (Shared.Logic.LowGraphics.bakedLook); at
+-- Config.LOW_GRAPHICS.none and up, and on Automatic elsewhere, the live
+-- light stays. Off (false), every graphics level gets the live light, dimmed
+-- by Config.LOW_GRAPHICS below `none`.
+---------------------------------------------------------------------------
+Config.COURTYARD_LOW_BAKE = true
+
+---------------------------------------------------------------------------
 -- Lower graphics (Client.Controllers.LowGraphics, Shared.Logic.LowGraphics;
 -- requests: "at lower graphic settings, everything looks too bright",
 -- "starting at this graphic quality [6], it seems like everything becomes
@@ -211,7 +228,11 @@ Config.COURTYARD_LIGHT = "future" :: "future" | "baked"
 -- down and right at 7, so it switches between 6 and 7. "Automatic" is left
 -- alone: a LocalScript can't read the level Roblox picks then.
 -- The scales are estimates made outside Studio: raise them if low graphics
--- now look too dark, lower them if still too bright.
+-- now look too dark, lower them if still too bright. With
+-- COURTYARD_LOW_BAKE on, the courtyard at those levels is the copy with the
+-- highest graphics' light baked in, in an even light, so the sun and
+-- ambient scales apply only out in the plaza (the lamps' to the bench's
+-- key light as well).
 ---------------------------------------------------------------------------
 Config.LOW_GRAPHICS = {
 	full = 6,

@@ -12,7 +12,12 @@
 -- StationRenderer); the bench's wooden tray has a ToneTray one
 -- (Server.Systems.BenchTray, its bright end in Shared.TrayAsset).
 -- Client.Controllers.CourtyardMesh sets Lighting's BenchGain attribute
--- while its even light is on (not under the live light).
+-- while its even light is on over the painted bake (not under the live
+-- light). Over the bake of the highest graphics' light it sets BenchScale
+-- instead: every look on the bench dims by that same share, so they show
+-- as bright as the sun and sky light them at the highest graphics, and so
+-- do the bench's stone stack and offcut (Server.Systems.Stations), by
+-- their Color.
 -- Menus draw in their own light (ViewportFrames, not the Workspace) and are
 -- left as they are; so are bosses.
 --
@@ -31,6 +36,7 @@ local Tone = require(ReplicatedStorage.Shared.Logic.Tone)
 local BenchTone = {}
 
 BenchTone.GAIN_ATTRIBUTE = "BenchGain"
+BenchTone.SCALE_ATTRIBUTE = "BenchScale"
 
 -- each look worn in the world, how bright its paint is, and its material's
 -- drift of colour
@@ -39,14 +45,39 @@ local tracked: { [SurfaceAppearance]: Entry } = setmetatable({} :: any, { __mode
 -- the looks whose colour drifts
 local shifting: { [SurfaceAppearance]: Entry } = {}
 local SHIFT_RATE = 20
+-- the bench's own parts (and their bevels, "Trim"), each with its colour
+-- as the server gave it (held strongly: a weak key could drop a part still
+-- in the world, which would then keep its dimmed colour; reshade lets go
+-- of parts that have left it)
+local BENCH_PARTS = { BenchTop = true, BenchBase = true, Offcut = true }
+local plain: { [BasePart]: Color3 } = {}
 
 local function gain(): number
 	local value = Lighting:GetAttribute(BenchTone.GAIN_ATTRIBUTE)
 	return if type(value) == "number" then value else 1
 end
 
+-- what every look is dimmed by on top (linear light)
+local function scale(): number
+	local value = Lighting:GetAttribute(BenchTone.SCALE_ATTRIBUTE)
+	return if type(value) == "number" then math.clamp(value, 0, 1) else 1
+end
+
+local function benchPart(part: BasePart): boolean
+	if BENCH_PARTS[part.Name] then
+		return true
+	end
+	local parent = part.Parent
+	return part.Name == "Trim" and parent ~= nil and BENCH_PARTS[parent.Name] == true
+end
+
+local function dimPlain(part: BasePart, base: Color3)
+	local k = Tone.color(scale()).R
+	part.Color = Color3.new(base.R * k, base.G * k, base.B * k)
+end
+
 local function shade(look: SurfaceAppearance, entry: Entry)
-	local c = Tone.color(Tone.dim(gain(), entry.brightEnd))
+	local c = Tone.color(Tone.dim(gain(), entry.brightEnd) * scale())
 	local r, g, b = 1, 1, 1
 	local shift = entry.shift
 	if shift then
@@ -56,6 +87,15 @@ local function shade(look: SurfaceAppearance, entry: Entry)
 end
 
 local function consider(inst: Instance)
+	if inst:IsA("BasePart") then
+		if not plain[inst] and benchPart(inst) then
+			plain[inst] = inst.Color
+			if scale() < 1 then
+				dimPlain(inst, inst.Color)
+			end
+		end
+		return
+	end
 	if not inst:IsA("SurfaceAppearance") then
 		return
 	end
@@ -110,6 +150,13 @@ local function reshade()
 			tracked[look] = nil
 		end
 	end
+	for part, base in plain do
+		if part.Parent then
+			dimPlain(part, base)
+		else
+			plain[part] = nil
+		end
+	end
 end
 
 function BenchTone.start()
@@ -118,6 +165,7 @@ function BenchTone.start()
 		consider(inst)
 	end
 	Lighting:GetAttributeChangedSignal(BenchTone.GAIN_ATTRIBUTE):Connect(reshade)
+	Lighting:GetAttributeChangedSignal(BenchTone.SCALE_ATTRIBUTE):Connect(reshade)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		acc += dt

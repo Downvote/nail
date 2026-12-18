@@ -7892,6 +7892,33 @@ Requests: "There is a lag spike when the player first joins even after loading. 
 
 Not tested in Studio: whether the spike is gone (the hitch log will say), the tutorial's card and ring on real screens (above all phones) and each step's trigger, and the loading screen's look with the real Fredoka One. Its preview was drawn offline in a browser with a stand-in font.
 
+### The highest graphics' look baked in for lower graphics
+
+Request: "Could you try baking in the look of future shading at max graphics, so that lower graphic settings look similar to max graphics?"
+
+At the highest graphics the courtyard is the plain model under the place's Future light: the sun with its shadows, the sky's light, the forge and the lanterns. Lower graphics drop the shadows, so the courtyard under its roofs came out lit as if it stood in the open. Now lower graphics show a second copy of the courtyard with that light baked into its corner colours.
+
+- **The bake** (`tools/courtyard/future.py`, new). For every corner of every solid face it works out the light Future would give it: the ambients and the sky it sees (the visibility `bake.py` already works out), the sun's disc it sees through shadow maps, and the forge and lanterns with their shadows. This is an estimate from the place's Lighting settings, as Roblox doesn't publish its renderer. The light is baked into the corner's colour divided by an exposure of **2** (*call*: only 0.1% of corners are brighter than that and clip).
+  - A colour per corner draws a shadow's edge only as finely as the corners lie, so faces the sun's edge crosses are split in halves, round after round. It starts with the faces that look biggest from the bench camera, halves the size it goes down to each round, and stops at **300,000 triangles** (*call*; the plain model has 216,000). Faces the camera doesn't see are left as they are. It took 7 rounds, down to faces about 2.4 degrees long from the bench camera. That makes 24 meshes, 10 MB, uploaded as asset 122522490432050 (moderation: Approved).
+  - The sun is sampled over a disc **1 degree** across (*call*). A first run at 2 degrees drew a soft band where the highest graphics draw a crisp edge. 1 degree sharpened it only a little: what is left comes mostly from the triangles near the camera, about half a stud across.
+  - The sun direction is my estimate of the place's (*call*). In Studio, the game warns if `Lighting:GetSunDirection()` is more than 5 degrees from the one baked for. The warning gives the `--sun x,y,z` to bake it again with.
+  - `tools/courtyard/futurelook.cjs` (new) draws the comparison: the courtyard as Future at the highest graphics might draw it (the sun per pixel, highlights, sky reflections, haze), next to the bake as lower graphics show it. From the bench camera and from above they come out close; the bake has no highlights or reflections, and its shadow edges near the camera are softer.
+- **Which look a player gets** (`Shared.Logic.LowGraphics.bakedLook`, with specs). The bake shows when the graphics slider is set by hand below `Config.LOW_GRAPHICS.none` (levels 1 to 6), the same levels the game dimmed before. On Automatic it shows only on touch-only devices (*call*). Roblox doesn't tell a game which level Automatic picks, and phones are the devices most likely to be low. `Config.COURTYARD_LOW_BAKE` turns it off.
+- **In the game.** The server loads both copies (`Server.Systems.CourtyardAsset`, `CourtyardBakedModel` next to `CourtyardModel`). The loading screen fetches only the one the client will show (`Client.Controllers.Loader`). `Client.Controllers.CourtyardMesh` shows the baked copy in the same even light the old painted bake used, at its exposure. When the slider moves across the line, it rebuilds with the other copy, also if that happens while a copy is still loading. If the baked copy can't be loaded, on the server or on the client, it shows the live one. Server and client ask the same function whether the baked copy is offered (`Shared.Logic.LowGraphics.bakeOffered`), so a client never waits for a copy the server won't load. A read-only review found the two switching bugs this fixes: a slider change during a load was dropped, and a client-side load failure kept the stand-in.
+  - No lamps or forge light are hung on the baked copy, as their light is baked in (*call*).
+  - The bench's looks and stones are dimmed by `BenchScale`, the paving's baked light over the exposure (0.55), so they sit in the courtyard as brightly as at the highest graphics. The warm key light over the bench is divided by the exposure too (*call*), so the bench's shading matches the paving. It is weaker on the bench itself than at the highest graphics.
+  - The old dimming at levels 1 to 6 (the sun, ambients and lamps) now applies only out in the plaza while the baked courtyard shows.
+
+Not tested in Studio:
+- the sun direction (the Studio warning will say);
+- how strong Roblox's sun and sky light really are, and how soft its shadows are;
+- its tone mapping at an exposure of 2, and how the Neon lamps glow under it;
+- things in the scene that aren't dimmed with the bench, such as your character;
+- the Automatic choice on real devices;
+- what 300,000 triangles cost on a low-end phone.
+
+The comparison pictures were drawn offline in a browser, not by Roblox.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

@@ -15,22 +15,28 @@
 -- the slider goes up again. On Automatic it does nothing: a LocalScript
 -- can't read the level Roblox picks then.
 --
--- Client.Controllers.CourtyardMesh's even light (the baked courtyard) sets
--- its own Brightness and OutdoorAmbient while it is on, and Lighting's
--- BenchGain attribute with them: this leaves the sun and ambient alone
+-- Client.Controllers.CourtyardMesh's even light (either baked courtyard)
+-- sets its own Brightness and OutdoorAmbient while it is on, and Lighting's
+-- EvenLight attribute with them: this leaves the sun and ambient alone
 -- meanwhile and applies again once it goes. The lamps dim either way.
+--
+-- It also says whether this client should show the courtyard with the
+-- highest graphics' light baked in (bakedLook, Config.COURTYARD_LOW_BAKE),
+-- and tells CourtyardMesh when the slider moves (onChange).
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local LowGraphicsLogic = require(ReplicatedStorage.Shared.Logic.LowGraphics)
-local BenchTone = require(script.Parent.BenchTone)
 
 local LowGraphics = {}
 
 -- Lighting's attribute: what the courtyard's lamps' brightness is
 -- multiplied by (1 when nothing dims)
 LowGraphics.LAMP_ATTRIBUTE = "LampScale"
+-- Lighting's attribute, true while CourtyardMesh's even light is on
+LowGraphics.EVEN_ATTRIBUTE = "EvenLight"
 
 -- What the lamps' brightness is multiplied by now.
 function LowGraphics.lampScale(): number
@@ -43,22 +49,48 @@ local baseBrightness = Lighting.Brightness
 local baseOutdoor = Lighting.OutdoorAmbient
 
 local gameSettings: UserGameSettings? = nil
+local listeners: { () -> () } = {}
 
-local function level(): number
-	local settings = gameSettings
-	if not settings then
+local function settings(): UserGameSettings?
+	if not gameSettings then
+		local ok, found = pcall(function()
+			return UserSettings():GetService("UserGameSettings")
+		end)
+		if ok and found then
+			gameSettings = found
+		end
+	end
+	return gameSettings
+end
+
+-- The graphics slider: 0 for Automatic, 1 to 10 set by hand.
+function LowGraphics.level(): number
+	local found = settings()
+	if not found then
 		return 0
 	end
 	local ok, value = pcall(function()
-		return settings.SavedQualityLevel.Value
+		return found.SavedQualityLevel.Value
 	end)
 	return if ok and type(value) == "number" then value else 0
 end
 
+-- Whether the courtyard should show with the highest graphics' light baked
+-- in (when the server offers that copy).
+function LowGraphics.bakedLook(): boolean
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	return LowGraphicsLogic.bakedLook(LowGraphics.level(), touchOnly)
+end
+
+-- Calls `fn` whenever the graphics slider moves.
+function LowGraphics.onChange(fn: () -> ())
+	table.insert(listeners, fn)
+end
+
 local function apply()
-	local sun, outdoor, lamps = LowGraphicsLogic.scales(level())
+	local sun, outdoor, lamps = LowGraphicsLogic.scales(LowGraphics.level())
 	Lighting:SetAttribute(LowGraphics.LAMP_ATTRIBUTE, lamps)
-	if Lighting:GetAttribute(BenchTone.GAIN_ATTRIBUTE) ~= nil then
+	if Lighting:GetAttribute(LowGraphics.EVEN_ATTRIBUTE) ~= nil then
 		return -- the courtyard's even light is on and sets its own
 	end
 	Lighting.Brightness = baseBrightness * sun
@@ -67,16 +99,18 @@ local function apply()
 end
 
 function LowGraphics.init()
-	local ok, settings = pcall(function()
-		return UserSettings():GetService("UserGameSettings")
-	end)
-	if ok and settings then
-		gameSettings = settings
+	local found = settings()
+	if found then
 		pcall(function()
-			settings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(apply)
+			found:GetPropertyChangedSignal("SavedQualityLevel"):Connect(function()
+				apply()
+				for _, fn in listeners do
+					task.spawn(fn)
+				end
+			end)
 		end)
 	end
-	Lighting:GetAttributeChangedSignal(BenchTone.GAIN_ATTRIBUTE):Connect(apply)
+	Lighting:GetAttributeChangedSignal(LowGraphics.EVEN_ATTRIBUTE):Connect(apply)
 	apply()
 end
 

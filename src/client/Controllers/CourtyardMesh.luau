@@ -33,6 +33,22 @@
 -- when the courtyard goes, and the scene's own light comes back while
 -- you're out in the plaza (State.outside).
 --
+-- "futureBaked" (low graphics, Config.COURTYARD_LOW_BAKE): the look of
+-- "future" at the highest graphics baked into a copy's corner colours
+-- (tools/courtyard/future.py, Shared.CourtyardAsset.future), shown in the
+-- same even light as "baked", brighter by that copy's exposure. Lower
+-- graphics draw no shadows and light lamps the coarse way, so the live
+-- light can't look like the highest graphics there; this does. Its lamps'
+-- and forge's light is baked in too, so none are hung. The looks on the
+-- bench dim to the light the sun and sky give the paving round it
+-- (Lighting's BenchScale, Client.Controllers.BenchTone), and the key light
+-- is drawn at its strength under the live light. This client shows it
+-- when Client.Controllers.LowGraphics says so (below Config.LOW_GRAPHICS
+-- .none with the slider set by hand; on Automatic on touch-only devices),
+-- and the live one if that copy can't be loaded. Moving the slider across
+-- puts the other copy up. In Studio it warns when the sun isn't where the
+-- copy was baked for.
+--
 -- Either way a warm key light over the bench (in place of the bench's fill
 -- and rim lights) gives the plank, the hammer and you their shape.
 --
@@ -50,7 +66,9 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
 local State = require(script.Parent.Parent.State)
+local BenchTone = require(script.Parent.BenchTone)
 local LowGraphics = require(script.Parent.LowGraphics)
+local BakeRules = require(ReplicatedStorage.Shared.Logic.LowGraphics)
 
 local CourtyardMesh = {}
 
@@ -64,18 +82,33 @@ local builtFor = -1
 -- what the even light changed, to put back
 local savedLighting: { [string]: any } = {}
 local dimmed: { [SurfaceGui]: number } = {}
--- whether the courtyard showing is lit live (its Light attribute)
+-- how the courtyard showing is lit (its Light attribute: "future",
+-- "baked", "futureBaked"; "" with none showing), and whether that is live
+local look = ""
 local live = false
+-- the copy with the highest graphics' light baked in failed to load here:
+-- the live copy shows from then on
+local bakedBroken = false
 
 local MODEL_NAME = "CourtyardModel"
 local ERROR_ATTRIBUTE = "CourtyardModelError"
+-- the copy with the highest graphics' light baked in (Server.Systems.CourtyardAsset)
+local BAKED_NAME = "CourtyardBakedModel"
+local BAKED_ERROR = "CourtyardBakedModelError"
+-- how far (degrees) the sun may be from where that copy was baked for
+-- before Studio says so
+local SUN_SLACK = 5
 -- After this long waiting for the server to load the model, say so (and
 -- keep waiting: the server always ends with the model or an error).
 local MODEL_WAIT = 60
 
--- how much brighter the scene is drawn: the exposure the baked colours
--- were divided by (in stops)
-local STOPS = math.log(CourtyardAsset.light.exposure, 2)
+-- How much brighter the scene is drawn: the exposure the showing copy's
+-- colours were divided by.
+local function exposure(): number
+	return if look == "futureBaked"
+		then CourtyardAsset.future.exposure
+		else CourtyardAsset.light.exposure
+end
 -- The key light over the bench: up in front and to the left, as the
 -- painting lights the plank, and warm as its sun. It reaches little past
 -- the bench, so the baked floor round it stays as baked.
@@ -128,16 +161,23 @@ local function evenLight()
 		OutdoorAmbient = Color3.new(1, 1, 1),
 		EnvironmentDiffuseScale = 0,
 		-- reflections keep the brightness they had
-		EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale
-			/ CourtyardAsset.light.exposure,
-		ExposureCompensation = Lighting.ExposureCompensation + STOPS,
+		EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale / exposure(),
+		ExposureCompensation = Lighting.ExposureCompensation + math.log(exposure(), 2),
 	}
 	for key, value in even do
 		savedLighting[key] = lighting[key]
 		lighting[key] = value
 	end
+	Lighting:SetAttribute(LowGraphics.EVEN_ATTRIBUTE, true)
 	-- the slabs and hammers on the bench dim to match (Client.Controllers.BenchTone)
-	Lighting:SetAttribute("BenchGain", Config.BENCH_TONE.gain)
+	if look == "futureBaked" then
+		Lighting:SetAttribute(
+			BenchTone.SCALE_ATTRIBUTE,
+			math.clamp(CourtyardAsset.future.bench / exposure(), 0, 1)
+		)
+	else
+		Lighting:SetAttribute(BenchTone.GAIN_ATTRIBUTE, Config.BENCH_TONE.gain)
+	end
 end
 
 -- Lighting as the project sets it (for the plaza, and when the courtyard goes).
@@ -146,7 +186,9 @@ local function plainLight()
 		lighting[key] = value
 	end
 	table.clear(savedLighting)
-	Lighting:SetAttribute("BenchGain", nil)
+	Lighting:SetAttribute(BenchTone.GAIN_ATTRIBUTE, nil)
+	Lighting:SetAttribute(BenchTone.SCALE_ATTRIBUTE, nil)
+	Lighting:SetAttribute(LowGraphics.EVEN_ATTRIBUTE, nil)
 end
 
 local function restoreLighting()
@@ -159,6 +201,7 @@ end
 
 local function clear()
 	restoreLighting()
+	look = ""
 	live = false
 	if flicker then
 		flicker:Disconnect()
@@ -225,7 +268,8 @@ local function lightBench(station: Instance, model: Model, nail: BasePart)
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Front
 	spot.Color = KEY_COLOR
-	lamp(spot, KEY_BRIGHTNESS)
+	-- over the Future bake, at its live strength once the exposure is put back
+	lamp(spot, KEY_BRIGHTNESS / (if look == "futureBaked" then exposure() else 1))
 	spot.Range = KEY_RANGE
 	spot.Angle = KEY_ANGLE
 	spot.Shadows = true
@@ -235,7 +279,7 @@ local function lightBench(station: Instance, model: Model, nail: BasePart)
 	local painting = if sheet then sheet:FindFirstChild("Painting") else nil
 	if not live and painting and painting:IsA("SurfaceGui") then
 		dimmed[painting] = painting.Brightness
-		painting.Brightness /= CourtyardAsset.light.exposure
+		painting.Brightness /= exposure()
 	end
 end
 
@@ -284,10 +328,9 @@ local function hangLights(model: Model, origin: Vector3)
 	end)
 end
 
--- In Studio, a failure also shows on screen for a while: the output
--- window is easy to miss, and the usual cause is which account the place
--- belongs to.
-local function notice(reason: string)
+-- In Studio, shows `text` on screen for a while: the output window is
+-- easy to miss.
+local function onScreen(text: string)
 	if not RunService:IsStudio() then
 		return
 	end
@@ -306,10 +349,7 @@ local function notice(reason: string)
 	label.TextWrapped = true
 	label.TextSize = 16
 	label.Font = Enum.Font.GothamMedium
-	label.Text = "Studio only: the courtyard meshes didn't load, so the part-built courtyard is showing. "
-		.. `Roblox only loads asset {CourtyardAsset.assetId} for its owner's experiences: `
-		.. "publish the place under the account that uploaded it, or play while signed in as it.\n"
-		.. reason
+	label.Text = text
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 8)
 	pad.PaddingBottom = UDim.new(0, 8)
@@ -323,16 +363,74 @@ local function notice(reason: string)
 	end)
 end
 
--- The server's copy of the model, or why there is none. Gives up early
--- (with neither) once this player's bench changes.
+-- A failure to load, on screen in Studio: the usual cause is which account
+-- the place belongs to.
+local function notice(reason: string)
+	onScreen(
+		"Studio only: the courtyard meshes didn't load, so the part-built courtyard is showing. "
+			.. `Roblox only loads asset {CourtyardAsset.assetId} for its owner's experiences: `
+			.. "publish the place under the account that uploaded it, or play while signed in as it.\n"
+			.. reason
+	)
+end
+
+-- Whether the server loads the copy with the highest graphics' light baked
+-- in (Server.Systems.CourtyardAsset asks the same).
+local function bakeOffered(): boolean
+	return BakeRules.bakeOffered()
+end
+
+-- Whether this client shows that copy: offered, wanted at this graphics
+-- level, and not failed to load, on the server or here.
+local function wantBaked(): boolean
+	return bakeOffered()
+		and LowGraphics.bakedLook()
+		and ReplicatedStorage:GetAttribute(BAKED_ERROR) == nil
+		and not bakedBroken
+end
+
+-- In Studio, says so if the sun isn't where the baked copy has it (the
+-- place's ClockTime or GeographicLatitude changed, or Roblox puts the sun
+-- elsewhere than tools/courtyard/future.py reckons), with the direction to
+-- bake it again for.
+local function checkSun()
+	if not RunService:IsStudio() or not bakeOffered() then
+		return
+	end
+	local now = Lighting:GetSunDirection()
+	local baked = CourtyardAsset.future.sun
+	local angle = math.deg(math.acos(math.clamp(now.Unit:Dot(baked.Unit), -1, 1)))
+	if angle <= SUN_SLACK then
+		return
+	end
+	local text = `the sun is {math.floor(angle + 0.5)} degrees from where the low-graphics courtyard has it. `
+		.. "Bake it again with python3 tools/courtyard/future.py WORKDIR future.fbx --sun "
+		.. string.format("%.4f,%.4f,%.4f", now.X, now.Y, now.Z)
+		.. " and upload it (tools/courtyard/upload.py --future)."
+	warn(`[CourtyardMesh] {text}`)
+	onScreen(`Studio only: {text}`)
+end
+
+-- The copy this client shows (its name in ReplicatedStorage, and the
+-- attribute set there if it fails to load): the Loader fetches its meshes.
+function CourtyardMesh.wanted(): (string, string)
+	if wantBaked() then
+		return BAKED_NAME, BAKED_ERROR
+	end
+	return MODEL_NAME, ERROR_ATTRIBUTE
+end
+
+-- The server's copy of the model this client shows, or why there is none.
+-- Gives up early (with neither) once this player's bench changes.
 local function source(mine: number): (Model?, string?)
 	local slow = os.clock() + MODEL_WAIT
 	while mine == token do
-		local model = ReplicatedStorage:FindFirstChild(MODEL_NAME)
+		local name, errorAttribute = CourtyardMesh.wanted()
+		local model = ReplicatedStorage:FindFirstChild(name)
 		if model and model:IsA("Model") then
 			return model, nil
 		end
-		local err = ReplicatedStorage:GetAttribute(ERROR_ATTRIBUTE)
+		local err = ReplicatedStorage:GetAttribute(errorAttribute)
 		if typeof(err) == "string" then
 			return nil, `the server couldn't load it: {err}`
 		end
@@ -349,6 +447,8 @@ local function fail(reason: string)
 	warn(`[CourtyardMesh] kept the stand-in scenery: {reason}`)
 	notice(reason)
 end
+
+local refresh: () -> ()
 
 local function build(station: Instance, mine: number): boolean
 	local nail = station:WaitForChild("NailPoint", 30)
@@ -378,13 +478,23 @@ local function build(station: Instance, mine: number): boolean
 	if mine ~= token then
 		return false
 	end
-	if not ok then
-		fail(`loading its meshes failed: {err}`)
-		return false
-	elseif #failed > 0 then
-		fail(
-			`these didn't load (an image still in moderation fails too): {table.concat(failed, ", ")}`
-		)
+	if not ok or #failed > 0 then
+		local why = if not ok
+			then `loading its meshes failed: {err}`
+			else `these didn't load (an image still in moderation fails too): {table.concat(
+				failed,
+				", "
+			)}`
+		if model.Name == BAKED_NAME then
+			-- the live copy may still load: show that for good instead
+			bakedBroken = true
+			warn(
+				`[CourtyardMesh] the low-graphics courtyard didn't load, showing the live one: {why}`
+			)
+			refresh()
+		else
+			fail(why)
+		end
 		return false
 	end
 	-- the parts sit round the world origin as if it were the bench's
@@ -396,18 +506,26 @@ local function build(station: Instance, mine: number): boolean
 	copy.Parent = Workspace
 	debug.profileend()
 	shown = copy
-	live = copy:GetAttribute("Light") == "future"
+	local light = copy:GetAttribute("Light")
+	look = if type(light) == "string" then light else "baked"
+	live = look == "future"
 	hideStandIn(station)
 	lightBench(station, copy, nail)
-	hangLights(copy, nail.Position - CourtyardAsset.NAIL)
+	if look ~= "futureBaked" then
+		hangLights(copy, nail.Position - CourtyardAsset.NAIL)
+	end
 	if not State.outside and not live then
 		evenLight()
 	end
-	print(`[CourtyardMesh] showing the courtyard round {station.Name}`)
+	print(`[CourtyardMesh] showing the courtyard round {station.Name} ({look})`)
+	-- the slider moved across while this copy loaded: the other one goes up
+	if bakeOffered() and wantBaked() ~= (look == "futureBaked") then
+		refresh()
+	end
 	return true
 end
 
-local function refresh()
+function refresh()
 	token += 1
 	local mine = token
 	clear()
@@ -438,6 +556,13 @@ function CourtyardMesh.start()
 	localPlayer:GetAttributeChangedSignal("Station"):Connect(refresh)
 	Lighting:GetAttributeChangedSignal(LowGraphics.LAMP_ATTRIBUTE):Connect(dimLamps)
 	dimLamps()
+	-- the slider moved across: the other copy goes up
+	LowGraphics.onChange(function()
+		if shown and bakeOffered() and wantBaked() ~= (look == "futureBaked") then
+			refresh()
+		end
+	end)
+	checkSun()
 	-- the plaza is lit by the plain sky; the bench gets its even light back
 	State.OutsideChanged:Connect(function(outside: boolean)
 		if outside then

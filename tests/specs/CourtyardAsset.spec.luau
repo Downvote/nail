@@ -14,6 +14,7 @@ return function(T)
 	local CourtyardAsset = T.requireSrc("shared/CourtyardAsset")
 	local ledger = serde.decode("json", fs.readFile(LEDGER))
 	local model, atlas = ledger["Nail Courtyard"], ledger["Nail Courtyard Atlas"]
+	local future = ledger["Nail Courtyard (Future look)"]
 
 	describe("Shared.CourtyardAsset", function()
 		it("names the uploaded model and texture atlas", function()
@@ -63,6 +64,62 @@ return function(T)
 			-- 5 stops
 			expect(CourtyardAsset.light.exposure >= 1).toBe(true)
 			expect(CourtyardAsset.light.exposure <= 32).toBe(true)
+		end)
+	end)
+
+	-- the look of the highest graphics' light baked in, for lower graphics
+	-- (tools/courtyard/future.py, Client.Controllers.CourtyardMesh)
+	describe("Shared.CourtyardAsset.future", function()
+		local baked = CourtyardAsset.future
+
+		it("names the uploaded model, or 0 before one is", function()
+			if future then
+				expect(baked.assetId).toBe(tonumber(future.assetId))
+			else
+				expect(baked.assetId).toBe(0)
+			end
+		end)
+
+		it("lists the uploaded meshes, in order, with their bounds", function()
+			local meshes = if future then future.meshes else {}
+			expect(#baked.parts).toBe(#meshes)
+			for i, part in baked.parts do
+				local mesh = meshes[i]
+				expect(part.name).toBe(mesh.name)
+				expect(part.triangles).toBe(mesh.triangles)
+				expect(part.kind).toBe(mesh.kind)
+				local lo = Vector3.new(mesh.min[1], mesh.min[2], mesh.min[3])
+				local hi = Vector3.new(mesh.max[1], mesh.max[2], mesh.max[3])
+				expect((part.min - lo).Magnitude).toBeLessThan(1e-4)
+				expect((part.max - hi).Magnitude).toBeLessThan(1e-4)
+			end
+		end)
+
+		it("has parts the game can place", function()
+			local names = {}
+			for _, part in baked.parts do
+				expect(names[part.name]).toBe(nil)
+				names[part.name] = true
+				expect(part.triangles).toBeGreaterThan(0)
+				expect(part.triangles <= 20000).toBe(true)
+				expect(part.kind == "Glow" or part.kind == "Solid").toBe(true)
+				expect(part.glow ~= nil).toBe(part.kind == "Glow")
+			end
+		end)
+
+		it("carries the light it was baked for", function()
+			if not future then
+				return
+			end
+			expect(baked.exposure).toBe(future.light.exposure)
+			expect(baked.exposure >= 1 and baked.exposure <= 32).toBe(true)
+			expect(baked.bench).toBeNear(future.light.bench, 1e-6)
+			-- the bench is dimmed by bench / exposure, at most to nothing
+			expect(baked.bench).toBeGreaterThan(0)
+			local sun = future.light.sun
+			expect((baked.sun - Vector3.new(sun[1], sun[2], sun[3])).Magnitude).toBeLessThan(1e-4)
+			expect(baked.sun.Magnitude).toBeNear(1, 1e-3)
+			expect(baked.sun.Y).toBeGreaterThan(0)
 		end)
 	end)
 end
