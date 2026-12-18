@@ -203,13 +203,23 @@ Config.COURTYARD_LIGHT = "future" :: "future" | "baked"
 -- its shadows, the ambients, the sky, the forge and the lanterns
 -- (tools/courtyard/future.py, Shared.CourtyardAsset.future). A client whose
 -- graphics slider is set by hand below Config.LOW_GRAPHICS.none shows that
--- copy in an even light instead of the live one, and so does a touch-only
--- device on Automatic (Shared.Logic.LowGraphics.bakedLook); at
--- Config.LOW_GRAPHICS.none and up, and on Automatic elsewhere, the live
--- light stays. Off (false), every graphics level gets the live light, dimmed
--- by Config.LOW_GRAPHICS below `none`.
+-- copy in an even light instead of the live one, and so does every device
+-- on Automatic (Config.LOW_GRAPHICS.bakeOnAutomatic,
+-- Shared.Logic.LowGraphics.bakedLook); at Config.LOW_GRAPHICS.none and up
+-- set by hand, the live light stays. Off (false), every graphics level gets
+-- the live light, dimmed by Config.LOW_GRAPHICS below `none`.
 ---------------------------------------------------------------------------
 Config.COURTYARD_LOW_BAKE = true
+
+---------------------------------------------------------------------------
+-- In Studio only, a line at the bottom left says how the courtyard is lit
+-- right now: which copy shows (or is loading, or why the baked one
+-- failed), the graphics level the game reads, how far the looks on the
+-- bench are dimmed and on how many, and the lamps' scale
+-- (Client.Controllers.CourtyardMesh). A screenshot then says which case it
+-- is. *Call*; false hides it.
+---------------------------------------------------------------------------
+Config.STUDIO_LIGHT_STATUS = true
 
 ---------------------------------------------------------------------------
 -- Lower graphics (Client.Controllers.LowGraphics, Shared.Logic.LowGraphics;
@@ -225,8 +235,15 @@ Config.COURTYARD_LOW_BAKE = true
 -- (Lighting.Brightness), the outdoor ambient and those lamps are scaled by
 -- `sun`, `outdoor` and `lamps`; between `full` and `none` by a share of
 -- that, and from `none` up not at all. The player saw it too bright from 6
--- down and right at 7, so it switches between 6 and 7. "Automatic" is left
--- alone: a LocalScript can't read the level Roblox picks then.
+-- down and right at 7, so it switches between 6 and 7. "Automatic" isn't
+-- dimmed: a LocalScript can't read the level Roblox picks then.
+-- `bakeOnAutomatic`: on Automatic, every device shows the courtyard with
+-- the highest graphics' light baked in (true), or only touch-only ones
+-- (false). *Call* (request: "the slab nail and hammer are too bright in
+-- lower graphics still"): Roblox doesn't say which level Automatic picks,
+-- and where it picks a low one the live light shows undimmed, too bright;
+-- the baked copy looks like the highest graphics at every level. A player
+-- who sets the slider to `none` or up by hand gets the live light.
 -- The scales are estimates made outside Studio: raise them if low graphics
 -- now look too dark, lower them if still too bright. With
 -- COURTYARD_LOW_BAKE on, the courtyard at those levels is the copy with the
@@ -240,6 +257,7 @@ Config.LOW_GRAPHICS = {
 	sun = 0.45,
 	outdoor = 0.6,
 	lamps = 0.4,
+	bakeOnAutomatic = true,
 }
 
 ---------------------------------------------------------------------------

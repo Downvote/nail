@@ -11,7 +11,14 @@ local Config = require(script.Parent.Parent.Config)
 
 local LowGraphics = {}
 
-export type Settings = { full: number, none: number, sun: number, outdoor: number, lamps: number }
+export type Settings = {
+	full: number,
+	none: number,
+	sun: number,
+	outdoor: number,
+	lamps: number,
+	bakeOnAutomatic: boolean?,
+}
 
 -- Whether the game offers the courtyard with the highest graphics' light
 -- baked in: the live light is on (Config.COURTYARD_LIGHT "future"), the bake
@@ -54,12 +61,13 @@ end
 -- Whether to show the courtyard with the highest graphics' light baked in
 -- (Config.COURTYARD_LOW_BAKE) instead of the live light, at `level`: below
 -- `none` with the slider set by hand (Roblox draws no Future shadows
--- there); on Automatic, whose level a LocalScript can't read, on a
--- touch-only device (a phone or tablet, which Automatic mostly puts low).
+-- there); on Automatic, whose level a LocalScript can't read, on every
+-- device with `bakeOnAutomatic`, else only on a touch-only one (a phone or
+-- tablet, which Automatic mostly puts low).
 function LowGraphics.bakedLook(level: number, touchOnly: boolean, settings: Settings?): boolean
 	local s = settings or Config.LOW_GRAPHICS
 	if level <= 0 then
-		return touchOnly
+		return s.bakeOnAutomatic == true or touchOnly
 	end
 	return level < s.none
 end

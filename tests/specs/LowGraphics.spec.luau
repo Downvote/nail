@@ -81,9 +81,24 @@ return function(T)
 			end
 		end)
 
-		it("on Automatic bakes only on touch-only devices", function()
+		it("on Automatic bakes only on touch-only devices without bakeOnAutomatic", function()
 			expect(LowGraphics.bakedLook(0, true, S)).toBe(true)
 			expect(LowGraphics.bakedLook(0, false, S)).toBe(false)
+		end)
+
+		it("on Automatic bakes on every device with bakeOnAutomatic", function()
+			local A = table.clone(S)
+			A.bakeOnAutomatic = true
+			expect(LowGraphics.bakedLook(0, true, A)).toBe(true)
+			expect(LowGraphics.bakedLook(0, false, A)).toBe(true)
+			-- set by hand, the slider still decides
+			expect(LowGraphics.bakedLook(S.none, false, A)).toBe(false)
+			expect(LowGraphics.bakedLook(S.none - 1, false, A)).toBe(true)
+		end)
+
+		it("the game's settings bake on Automatic on a desktop too", function()
+			expect(Config.LOW_GRAPHICS.bakeOnAutomatic).toBe(true)
+			expect(LowGraphics.bakedLook(0, false)).toBe(true)
 		end)
 
 		it("bakes exactly where the game's settings dim the live light", function()

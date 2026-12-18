@@ -913,8 +913,15 @@ local function buildHammer(view: View)
 
 	local built = HammerModel.build(templateId, size, false, mine)
 	-- darker than in the menus, so it stands out from the pale yard behind
-	-- it (glows and colour-cycling bands keep their own colours)
+	-- it (glows and colour-cycling bands keep their own colours). It casts
+	-- no shadow (request: "there is a constant shadow that flashes across
+	-- the screen"): it sways all the time and swings at every strike, so
+	-- its shadow from the sun and the key light swept over the bench and
+	-- the yard behind it without a pause.
 	for _, part in built.model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CastShadow = false
+		end
 		if
 			part:IsA("BasePart")
 			and part.Material ~= Enum.Material.Neon

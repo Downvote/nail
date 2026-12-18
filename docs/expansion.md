@@ -7964,6 +7964,23 @@ Not tested in Studio:
 
 If either still happens, the Output lines that start with [CourtyardMesh] or [CourtyardAsset] will say which copy showed and why.
 
+### The shadow at every level, the bench too bright at low graphics
+
+Requests: "the flashing shadow is seen in all graphics", and with a screenshot at low graphics: "also, the slab nail and hammer are too bright in lower graphics still"
+
+- **The flashing shadow.** It shows at every level, so it wasn't the coarse lamp shadows of the last section. The one thing at the bench that moves all the time is the hammer: it sways without a pause and swings at every strike (AUTO strikes again and again). The sun and the key light cast its shadow over the slab, the tray and the yard behind. Now the bench hammer casts no shadow (`Client.Controllers.StationRenderer`, *call*); everything else keeps its shadows.
+- **Too bright at low graphics.** In the screenshot the walls and the floor under the roofs are bright, where the baked copy has them dark, and the paving is washed warm. That is the live copy under the low graphics' light, not the baked one. The bench isn't dimmed under the live light, so it came out brightest of all. Three cases give that:
+  - the graphics setting is on Automatic. The game can't read the level Roblox picks then, so on a desktop it showed the live copy, undimmed. (If the quality was changed in Studio's own settings rather than the in-game menu, the game most likely still read Automatic: the status line below will say.) Now Automatic shows the baked copy on every device, not only on phones and tablets (`Config.LOW_GRAPHICS.bakeOnAutomatic`, *call*). The baked copy was made to look like the highest graphics, so it is right at any level. With the slider set to 7 or up by hand, the live light shows as before;
+  - the baked copy failed to load (Studio says why on screen, as before);
+  - the slider had just moved and the baked copy was still loading (it is about 10 MB).
+- **A status line in Studio** (`Config.STUDIO_LIGHT_STATUS`, *call*). At the bottom left it says which copy shows (or is loading, or why the baked one failed), the graphics level the game reads, how far the looks on the bench are dimmed and on how many, and the lamps' scale. A screenshot then says which case it is.
+- Checked with the specs (the Automatic rule both ways) and the offline run of the real controllers against a mock of Roblox, now also starting on Automatic: the baked copy shows, the key light casts no shadow, and setting the slider to 8 by hand brings the live copy, with the status line following.
+
+Not tested in Studio:
+- that the flashing shadow was the hammer's;
+- how the bench looks under the baked copy at low graphics, with its key light drawn the coarse way;
+- the status line's look and place on a real screen.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
