@@ -140,11 +140,13 @@ end
 -- ahead, and meets it as the hammer is right over the head
 -- (Run.nextCentre): the moment to strike. It shows from CUE_LEAD seconds
 -- before, starts CUE_SPREAD times the head ring's size larger, and the
--- head ring lights as they meet and fades CUE_FLASH seconds after.
+-- head ring lights as they meet and fades CUE_FLASH seconds after. The
+-- closing ring is the fainter the further it is from the head ring: it
+-- shows from nothing and is solid as they meet (request: "Make the outer
+-- ring more transparent when it is further from the inner one").
 Tutorial.CUE_LEAD = 0.6
 Tutorial.CUE_SPREAD = 2.2
 Tutorial.CUE_FLASH = 0.22
-local CUE_FADE_IN = 0.35 -- of the lead: the closing ring fades in over this
 local CUE_LIGHT = 0.15 -- seconds before the meeting the head ring starts to light
 
 export type Cue = {
@@ -164,7 +166,8 @@ function Tutorial.cue(remaining: number): Cue
 		local u = remaining / lead -- 1 as it shows .. 0 as they meet
 		return {
 			scale = 1 + Tutorial.CUE_SPREAD * u,
-			ring = math.clamp((1 - u) / CUE_FADE_IN, 0, 1),
+			-- as solid as it is near: the gap between the rings closes with u
+			ring = 1 - u,
 			lit = math.clamp(1 - remaining / CUE_LIGHT, 0, 1),
 		}
 	end

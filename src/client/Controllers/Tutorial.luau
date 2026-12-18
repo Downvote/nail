@@ -57,13 +57,11 @@ local SKIP_MIN = 20 -- pixels: Skip stays readable on small screens
 local GOLD_HEX = RC.goldText:ToHex() -- the line's key words
 local DOT_TWEEN = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- the hit ring: its radius round the nail's head, in studs, and at least
--- this many reference pixels; how thick its gold lines are, and how far
--- the dark line under each shows past it on either side (so the rings
--- read over the bright sky behind the nail)
+-- this many reference pixels; how thick its gold lines are (plain lines,
+-- no border: request "Dont add borders to the rings")
 local CUE_RADIUS = 0.7
 local CUE_MIN = 16
 local CUE_LINE = 3
-local CUE_EDGE = 1.25
 local RING_GAP = 7 -- reference pixels between the ring and its target
 local GLOW_GAP = 5 -- and between the ring and its soft glow
 local RING_PULSE = 1.4 -- pulses a second
@@ -86,8 +84,8 @@ local glowCorner: UICorner
 -- the hit ring's screen: the head ring, its light, the closing ring and
 -- the word
 local cueGui: ScreenGui? = nil
--- a ring: its gold line, and the dark line under it
-type Loop = { front: Frame, line: UIStroke, back: Frame, shadow: UIStroke }
+-- a ring: its frame and its gold line
+type Loop = { frame: Frame, line: UIStroke }
 local cueHead: Loop
 local cueLight: Frame
 local cueRing: Loop
@@ -289,17 +287,13 @@ local function hideCue()
 end
 
 -- Puts a ring `size` pixels across at `at`, its gold line `thick` pixels
--- and `alpha` opaque, the dark line under it showing CUE_EDGE past it on
--- both sides (the strokes grow outwards from the frames' edges).
+-- and `alpha` opaque.
 local function setLoop(loop: Loop, at: UDim2, size: number, thick: number, alpha: number)
-	local edge = math.max(1, CUE_EDGE * Forge.k)
-	local shown = alpha > 0
-	loop.front.Visible, loop.back.Visible = shown, shown
-	loop.front.Position, loop.back.Position = at, at
-	loop.front.Size = UDim2.fromOffset(size, size)
-	loop.back.Size = UDim2.fromOffset(size - 2 * edge, size - 2 * edge)
-	loop.line.Thickness, loop.shadow.Thickness = thick, thick + 2 * edge
-	loop.line.Transparency, loop.shadow.Transparency = 1 - alpha, 1 - 0.55 * alpha
+	loop.frame.Visible = alpha > 0
+	loop.frame.Position = at
+	loop.frame.Size = UDim2.fromOffset(size, size)
+	loop.line.Thickness = thick
+	loop.line.Transparency = 1 - alpha
 end
 
 local function updateCue(step: Logic.Step?)
@@ -634,14 +628,8 @@ local function build()
 		}) :: UIStroke
 	end
 	local function loop(name: string, z: number): Loop
-		local back = circle(`{name}Shadow`, z)
-		local front = circle(name, z + 1)
-		return {
-			front = front,
-			line = stroke(front, RC.gold),
-			back = back,
-			shadow = stroke(back, RC.outline),
-		}
+		local frame = circle(name, z)
+		return { frame = frame, line = stroke(frame, RC.gold) }
 	end
 	-- a soft gold light on the head that comes up as the rings meet
 	cueLight = circle("Light", 1)

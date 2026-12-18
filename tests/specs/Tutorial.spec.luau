@@ -116,6 +116,9 @@ return function(T)
 			expect(first.ring).toBe(0)
 			local half = Tutorial.cue(lead / 2)
 			expect(half.scale).toBeNear(1 + spread / 2, 1e-9)
+			-- the further from the head ring, the fainter
+			expect(half.ring).toBeNear(0.5, 1e-9)
+			expect(Tutorial.cue(lead * 0.9).ring).toBeLessThan(Tutorial.cue(lead * 0.1).ring)
 			-- they meet with the head ring lit: strike now
 			local now = Tutorial.cue(0)
 			expect(now.scale).toBe(1)

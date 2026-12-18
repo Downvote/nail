@@ -8154,7 +8154,7 @@ Request: "Can you make the tutorial lines more concise and look better? For the 
 - **The hit ring** (`Client.Controllers.Tutorial`, `Shared.Logic.Tutorial.cue`):
   - A thin gold ring sits round your nail's head, and a second ring closes on it at an even speed. They meet just as the hammer is right over the head; then the head's ring lights up, a soft gold light fills it and "HIT!" pops above it. All of that fades in the next 0.22 s.
   - The timing is `Run.nextCentre`, the same moment AUTO strikes at.
-  - Each gold line has a darker line under it, so the rings read over the bright sky behind the nail.
+  - Each gold line had a darker line under it, so the rings read over the bright sky behind the nail. The next section removes those lines.
 - *Call*: "temporary" means the ring shows only on the two steps that ask for strikes (Strike! and Drive it home), and only while you're at the bench with your nail showing. It goes away for good when the tutorial ends or is skipped.
 - *Call*: the ring starts closing 0.6 s before the moment. A cue you react to would make you late, because the Perfect window is only about a tenth of a second.
 - `StationRenderer.myNailHead()` gives where your nail's head is (nil while the nail isn't shown or in a boss fight). The ring is drawn on a screen of its own (`TutorialCue`, under the card) that takes no clicks.
@@ -8164,6 +8164,41 @@ Not tested in Studio:
 - how the dots, the Skip word and the ring look on real screens;
 - that the ring sits exactly on the head from the bench camera;
 - that it meets the hammer's pass by eye.
+
+### Tutorial: plain rings, the outer one fading in as it closes
+
+Request: "Dont add borders to the rings. Make the outer ring more transparent when it is further from the inner one"
+
+- The dark lines under the two gold rings are gone. Both rings are plain gold lines now (`Client.Controllers.Tutorial`). This replaces the line in the section above that said each gold line had a darker line under it.
+- The closing ring's strength follows the gap between the rings (`Shared.Logic.Tutorial.cue`): it starts from nothing at its widest and is solid as it meets the head ring. Halfway in, it is half there. Its old quick fade-in is gone, since the gap now does that job.
+- *Call*: at full strength the closing ring is 90% solid, so the head ring still reads as the one to watch.
+- *Call*: the head ring keeps its own look (about half see-through until the moment, then lit and thicker), as before.
+- Without the dark lines the rings stand out less over the bright sky. That was accepted with the request.
+- **Checks run:** specs (4,649 passed, 0 failed; the ring-timing spec now also checks that the closing ring is half there halfway in and fainter when it is further out) and the formatter. Preview: a four-moment strip from the HTML mock. It is not a Studio capture.
+
+Not tested in Studio: how the plain rings read over the sky and the slab from the bench camera.
+
+### Wheel: the prize in the middle of a darkened screen
+
+Request: "For the wheel rewards, make the reward show at the center over the screen which gets darkened behind it, and no need for bordered boxes in its descriptions"
+
+- **Where it shows:** when the wheel stops, the prize now shows in the middle of the whole screen, not over the wheel (`Client.Screens.WheelPage`). The screen behind it fades dark over 0.25 s and fades back the same way when the prize goes.
+  - *Call*: the prize has a screen of its own (`WheelReveal`), above the menus and below the reward flourish and the tooltip. The dark therefore covers the side tabs and the coin counter too, not just the wheel page.
+  - *Call*: the dark is 70% (the screen behind is 30% see-through). That keeps the page faintly there, so you can tell you're still on the wheel.
+  - *Call*: the prize is drawn 1.3 times its old size, since it now has the screen to itself.
+- **No bordered boxes:** the navy ribbon with its gold border under the prize is gone, and so is the close button. The tier, the potion's name, what it does and "Added to Potions" now sit on a soft dark shade with no edge (the same featherbox the tooltips use).
+- **How it goes away:**
+  - Tap anywhere to close it.
+  - It closes by itself after 3.2 s, or after 6 s for a rare prize, as before.
+  - *Call*: leaving the Wheel tab closes it at once.
+- The glow, the burst, the bottle and the pop are the same as before, only larger and centred.
+- The ribbon picture (`RefPrizeRibbon`) is no longer used by the page. It stays in the texture lists, in case it's wanted back.
+- **Checks run:** specs (4,649 passed, 0 failed) and the formatter. Preview: an HTML mock of the prize over an older render of the wheel page. It is not a Studio capture.
+
+Not tested in Studio:
+- the layout and size of the prize on real screens, phones included;
+- that the dark covers the whole screen, the top bar included;
+- that a tap closes it, and that changing tabs closes it.
 
 ## Not done / limits
 

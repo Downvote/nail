@@ -7,8 +7,8 @@
 --
 -- SPIN only asks (Actions.spinWheel). The wheel winds up while the server
 -- decides where it stops (Systems/Wheel), then turns on to that prize and
--- slows to a stop under the pointer, ticking past every slice; a card
--- shows what it gave.
+-- slows to a stop under the pointer, ticking past every slice; then the
+-- prize shows in the middle of the screen, which darkens behind it.
 --
 -- The wheel is a model (request: "Make the spin wheel look better with
 -- actual texture and a model"): Shared.WheelAsset, tools/wheel/wheel.py,
@@ -875,68 +875,128 @@ end
 ---------------------------------------------------------------------------
 local revealToken = 0
 
--- After the reference: no card, the prize over the wheel's middle in a
--- burst of its light, under it a navy ribbon (RefPrizeRibbon) with its
--- tier and chance, its name, what it does and that it went to your
--- potions. Every prize shows its own bottle model, a Blessing too
+-- The prize, in the middle of the screen over a darkened screen (request:
+-- "For the wheel rewards, make the reward show at the center over the
+-- screen which gets darkened behind it, and no need for bordered boxes in
+-- its descriptions"): its bottle in a burst of its light, and under it,
+-- on a soft featherbox rather than a box with a border, its tier (and
+-- chance, for a rare one), its name, what it does and that it went to
+-- your potions. Every prize shows its own bottle model, a Blessing too
 -- (request: "the blessing potion roll should show its model, not the cut
--- sprite").
-local function buildReveal(sheet: Frame)
-	local C = onScreen(400, 260, 790, 680)
-	local holder = Kit.box(sheet, SHEET, C.x0, C.y0, C.x1, C.y1, { Name = "Reveal", ZIndex = 40 })
+-- sprite"). It has a screen of its own over the menu, so the dark covers
+-- the sidebar and the coins too; a tap anywhere closes it.
+local REVEAL_DIM = 0.3 -- how see-through the dark over the screen is
+-- how much larger than drawn below it shows, about the screen's middle
+-- (the boxes below are laid out about (836, 464) in reference pixels)
+local REVEAL_SIZE = 1.3
+local REVEAL_FADE = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local function hideReveal()
+	revealToken += 1
+	local mine = revealToken
+	local screen = refs.revealGui :: ScreenGui?
+	if not screen or not screen.Enabled then
+		return
+	end
+	refs.reveal.Visible = false
+	TweenService:Create(refs.revealDim, REVEAL_FADE, { BackgroundTransparency = 1 }):Play()
+	task.delay(REVEAL_FADE.Time, function()
+		if revealToken == mine then
+			screen.Enabled = false
+		end
+	end)
+end
+
+local function buildReveal()
+	local screen = UI.screen("WheelReveal", 12)
+	screen.IgnoreGuiInset = true
+	screen.ScreenInsets = Enum.ScreenInsets.None
+	screen.Enabled = false
+	refs.revealGui = screen
+	-- the dark over the whole screen, which closes it when tapped
+	local dim = UI.new("TextButton", {
+		Name = "Dim",
+		Size = UDim2.fromScale(1, 1),
+		AutoButtonColor = false,
+		BackgroundColor3 = Forge.SHADE_COLOR,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Text = "",
+		ZIndex = 1,
+		Parent = screen,
+	}) :: TextButton
+	dim.Activated:Connect(hideReveal)
+	refs.revealDim = dim
+	-- a stage of the references' shape in the middle of the screen, so
+	-- the prize is laid out in their pixels (1672 x 941)
+	local S = Forge.SCREEN
+	local stage = UI.new("Frame", {
+		Name = "Stage",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = screen,
+	}, {
+		UI.new("UIAspectRatioConstraint", { AspectRatio = S.x1 / S.y1 }),
+	}) :: Frame
+	local holder = Kit.box(stage, S, 0, 0, S.x1, S.y1, { Name = "Reveal", ZIndex = 40 })
 	refs.reveal = holder
 	refs.revealScale = UI.new("UIScale", { Parent = holder })
-	local function inC(x0: number, y0: number, x1: number, y1: number): Rect
-		return onScreen(x0, y0, x1, y1)
+	local cx, cy = S.x1 / 2, S.y1 / 2
+	local function at(x0: number, y0: number, x1: number, y1: number): Rect
+		local z = REVEAL_SIZE
+		return rect(
+			cx + (x0 - cx) * z,
+			cy + (y0 - 464) * z,
+			cx + (x1 - cx) * z,
+			cy + (y1 - 464) * z
+		)
 	end
-	-- a burst of the prize's light round it, bright enough to wash out the
-	-- hub behind (as drawn), and a hot core under the bottle
-	refs.revealGlow = Kit.glow(holder, C, inC(392, 250, 804, 680), FLASH, 0.9, 41)
-	Kit.glow(holder, C, inC(478, 330, 718, 570), Color3.fromHex("#FFE9A6"), 0.8, 42)
-	Kit.glow(holder, C, inC(500, 400, 696, 596), Color3.fromHex("#FFD873"), 1, 42)
+	-- a burst of the prize's light round it and a hot core under the bottle
+	refs.revealGlow = Kit.glow(holder, S, at(630, 240, 1042, 660), FLASH, 0.9, 41)
+	Kit.glow(holder, S, at(716, 318, 956, 558), Color3.fromHex("#FFE9A6"), 0.8, 42)
+	Kit.glow(holder, S, at(746, 380, 926, 560), Color3.fromHex("#FFD873"), 1, 42)
 	-- what a top prize's ring swells from: round, about the bottle
-	local burstAt = inC(460, 286, 736, 562)
-	refs.revealBurst = Kit.box(holder, C, burstAt.x0, burstAt.y0, burstAt.x1, burstAt.y1, {
+	local burstAt = at(698, 300, 974, 576)
+	refs.revealBurst = Kit.box(holder, S, burstAt.x0, burstAt.y0, burstAt.x1, burstAt.y1, {
 		Name = "Burst",
 		ZIndex = 42,
 	})
-	refs.revealIcon = Kit.potionIcon(holder, C, inC(520, 330, 660, 505))
+	local icon = at(766, 350, 906, 525)
+	refs.revealIcon = Kit.potionIcon(holder, S, icon)
 	refs.revealIcon.ZIndex = 44
-	local ribbon = inC(410, 540, 785, 665)
-	UI.new(
-		"ImageLabel",
-		Forge.box(C, ribbon.x0, ribbon.y0, ribbon.x1, ribbon.y1, {
-			Name = "Ribbon",
-			BackgroundTransparency = 1,
-			Image = TextureIds.RefPrizeRibbon or "",
-			ScaleType = Enum.ScaleType.Stretch,
-			ZIndex = 43,
-			Parent = holder,
-		})
-	)
-	local t = inC(420, 510, 760, 546)
-	refs.revealTier = Kit.word(holder, C, t.x0, t.y0, t.x1, t.y1, {
+	-- the words on a soft dark featherbox, so they read over the light
+	local words = at(566, 528, 1106, 694)
+	local shade = Kit.box(holder, S, words.x0, words.y0, words.x1, words.y1, {
+		Name = "Words",
+		ZIndex = 43,
+	})
+	Forge.shade(shade, 0.22, 0.55, 0.75)
+	local t = at(636, 536, 1036, 572)
+	refs.revealTier = Kit.word(holder, S, t.x0, t.y0, t.x1, t.y1, {
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 45,
 	}, 1.8)
-	local n = inC(440, 548, 740, 596)
-	refs.revealName = Kit.word(holder, C, n.x0, n.y0, n.x1, n.y1, {
+	local n = at(616, 574, 1056, 624)
+	refs.revealName = Kit.word(holder, S, n.x0, n.y0, n.x1, n.y1, {
 		Text = "",
 		RichText = true,
 		TextColor3 = CREAM,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 45,
 	}, 2)
-	refs.revealDoes = Kit.soft(holder, C, inC(440, 596, 740, 622), 23, {
+	refs.revealDoes = Kit.soft(holder, S, at(586, 626, 1086, 654), 23 * REVEAL_SIZE, {
 		Text = "",
 		TextColor3 = CREAM,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = false,
 		ZIndex = 45,
 	})
-	local a = inC(440, 622, 740, 650)
-	local added = Kit.word(holder, C, a.x0, a.y0, a.x1, a.y1, {
+	local a = at(636, 656, 1036, 684)
+	local added = Kit.word(holder, S, a.x0, a.y0, a.x1, a.y1, {
 		Text = "Added to Potions",
 		TextColor3 = Color3.fromHex("#8EE05A"),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -944,9 +1004,12 @@ local function buildReveal(sheet: Frame)
 	}, 1.2)
 	Forge.textIcon(added, "check", { Color = Color3.fromHex("#8EE05A") })
 	holder.Visible = false
-	Kit.hit(holder, function()
-		holder.Visible = false
-	end).ZIndex = 60
+	-- leaving the Wheel page closes it
+	State.TabChanged:Connect(function(tab)
+		if tab ~= "wheel" then
+			hideReveal()
+		end
+	end)
 end
 
 -- Whether the prize on `index` is a top prize.
@@ -986,6 +1049,10 @@ local function reveal(potion: PotionDef, count: number)
 		then `{Kit.shortName(potion)} <font color="{Kit.hex(GOLD)}">×{count}</font>`
 		else Kit.shortName(potion)
 	refs.revealDoes.Text = Potions.describe(potion, if profileNow then profileNow.passes else nil)
+	local screen = refs.revealGui :: ScreenGui
+	screen.Enabled = true
+	refs.revealDim.BackgroundTransparency = 1
+	TweenService:Create(refs.revealDim, REVEAL_FADE, { BackgroundTransparency = REVEAL_DIM }):Play()
 	refs.reveal.Visible = true
 	refs.revealScale.Scale = if rare then 0.4 else 0.6
 	TweenService:Create(refs.revealScale, UI.Tweens.pop, { Scale = 1 }):Play()
@@ -996,7 +1063,7 @@ local function reveal(potion: PotionDef, count: number)
 	end
 	task.delay(if rare then 6 else 3.2, function()
 		if revealToken == mine then
-			refs.reveal.Visible = false
+			hideReveal()
 		end
 	end)
 end
@@ -1010,7 +1077,7 @@ function WheelPage.build(root: Frame)
 	buildWheel(sheet)
 	buildSide(sheet)
 	buildPrizes(sheet)
-	buildReveal(sheet)
+	buildReveal()
 	Kit.moveTo(sheet, PLACE)
 	watchModel()
 	drawWheel()
