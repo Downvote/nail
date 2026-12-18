@@ -24,6 +24,7 @@
 --                            is the rigged first one again)
 --   /retry 2                 add retry credits of every band
 --   /resetdata               wipe your profile back to a new player's
+--   /tutorial                the first-join tutorial again, from its start
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -204,6 +205,18 @@ local COMMANDS: { [string]: Handler } = {
 	resetdata = function(player)
 		PlayerData.reset(player)
 		Runs.debugReset(player)
+	end,
+
+	-- the profile forgets it was done, and the client starts it again
+	-- (Client.Controllers.Tutorial watches TutorialReplay)
+	tutorial = function(player)
+		local profile = PlayerData.get(player)
+		if not profile then
+			return
+		end
+		profile.tutorialDone = false
+		PlayerData.pushProfile(player)
+		player:SetAttribute("TutorialReplay", os.clock())
 	end,
 }
 

@@ -7,7 +7,8 @@
 -- sidebar tab, Auto Add), following it as it moves, and hides while that
 -- isn't on screen. A step that asks for something moves on when the player
 -- does it. At the end, or on Skip, the server is told (TutorialDone) and
--- the profile keeps it, so it never shows again.
+-- the profile keeps it, so it never shows again. In Studio, /tutorial
+-- (Systems/Cheats) shows it again from the start.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -287,12 +288,20 @@ local function build()
 	glow, glowStroke, glowCorner = outline("Glow", 1)
 	ring, ringStroke, ringCorner = outline("Ring", 2)
 
+	-- The card holds the featherbox (Forge.shade) and, over it, the words
+	-- in a frame of their own that grows to fit them; the card is as tall
+	-- as that frame (fitCard). The featherbox must not sit among the
+	-- laid-out words: there it was laid out as their first row, as tall as
+	-- the card and more, which pushed the words off the bottom of the
+	-- screen, and since its size comes from the card's, which it set, the
+	-- card kept resizing and the dark box swept over the screen (request:
+	-- "a flickering shadow that appears every few seconds across all
+	-- graphics", "the tutorial isnt showing"; docs/expansion.md).
 	card = UI.new("Frame", {
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, CARD_TOP),
 		Size = UDim2.fromScale(CARD_WIDTH, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 		Parent = screen,
@@ -303,18 +312,37 @@ local function build()
 		Parent = card,
 	})
 	Forge.shade(card, SHADE.pad, SHADE.feather, SHADE.strength)
+	local content = UI.new("Frame", {
+		Name = "Content",
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+		Parent = card,
+	}) :: Frame
 	UI.new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Vertical,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 6),
-		Parent = card,
+		Parent = content,
 	})
 	UI.new("UIPadding", {
 		PaddingTop = UDim.new(0, 8),
 		PaddingBottom = UDim.new(0, 8),
-		Parent = card,
+		Parent = content,
 	})
+	-- the card as tall as its words, unscaled (Motion.bounce scales the card)
+	local function fitCard()
+		local bounce = card:FindFirstChildOfClass("UIScale")
+		local k = if bounce and bounce.Scale > 0 then bounce.Scale else 1
+		local tall = math.ceil(content.AbsoluteSize.Y / k)
+		if card.Size.Y.Offset ~= tall then
+			card.Size = UDim2.new(CARD_WIDTH, 0, 0, tall)
+		end
+	end
+	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCard)
+	fitCard()
 
 	title = Forge.label({
 		Name = "Title",
@@ -326,7 +354,7 @@ local function build()
 		TextWrapped = true,
 		LayoutOrder = 1,
 		ZIndex = 4,
-		Parent = card,
+		Parent = content,
 	}, 2)
 
 	body = Forge.label({
@@ -340,7 +368,7 @@ local function build()
 		TextWrapped = true,
 		LayoutOrder = 2,
 		ZIndex = 4,
-		Parent = card,
+		Parent = content,
 	}, 1.5)
 
 	foot = UI.new("Frame", {
@@ -349,7 +377,7 @@ local function build()
 		BackgroundTransparency = 1,
 		LayoutOrder = 3,
 		ZIndex = 4,
-		Parent = card,
+		Parent = content,
 	}) :: Frame
 	counter = Forge.label({
 		Name = "Counter",
@@ -391,6 +419,13 @@ local function build()
 end
 
 local function begin()
+	if gui ~= nil and not over then
+		return -- showing already
+	end
+	over = false
+	index = 0
+	sizedFor = -1
+	kept.name, kept.inst, kept.at = nil, nil, -math.huge
 	build()
 	table.insert(
 		connections,
@@ -417,6 +452,8 @@ local function begin()
 end
 
 function Tutorial.start()
+	-- /tutorial (Studio, Systems/Cheats): again from its first step
+	player:GetAttributeChangedSignal("TutorialReplay"):Connect(begin)
 	-- after the loading screen
 	local deadline = os.clock() + LOAD_WAIT
 	while

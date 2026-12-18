@@ -137,6 +137,7 @@ In Studio, anyone can use these chat commands. In a live server only the UserIds
 /material 6              jump the current run to material #6
 /power 400               set your trained power
 /resetdata               reset your profile to a new player's
+/tutorial                show the first-join tutorial again, from its start
 ```
 
 ## Tuning

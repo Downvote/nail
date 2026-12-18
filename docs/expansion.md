@@ -76,7 +76,8 @@ history.*
 
 - **Studio**: press Play, then summon a boss from the **QA** tab on the
   left edge, or type `/boss dragon` in the chat (`/hammer dragonscale`,
-  `/hammers`, `/material ruby`, `/level 25`, `/coins 5000`, `/resetdata`).
+  `/hammers`, `/material ruby`, `/level 25`, `/coins 5000`, `/resetdata`,
+  `/tutorial`).
   - *Fix:* the place never said which chat it uses, and Rojo's default is
     the legacy chat, where `/` commands never reach the server. The project
     now sets `TextChatService.ChatVersion` to TextChatService, the server
@@ -8099,6 +8100,28 @@ Request: "are you sure? it also seems laggier now"
 Not tested in Studio:
 - that the lag is gone (not measured there; the 3D watching was the only new per-frame work);
 - what the shape is (the "over the screen" row, or the "[StudioWatch]" lines in the Output, should name it).
+
+### The dark sweep was the tutorial's featherbox, and why the tutorial didn't show
+
+Requests: "narrow it down. what could it be?" and "also, the tutorial isnt showing"
+
+- **What the recording narrows it to.** Measured frame by frame:
+  - Everything of the game's darkens by about the same amount as the shape passes: the scene, the sidebar, the HUD, STRIKE's lettering. Roblox's own buttons stay at full brightness. So it is one of the game's screens, not the 3D scene, a plugin or the recorder.
+  - The status line (layer 100) is not darkened, while STRIKE (layer 5) and the sidebar (layer 10) in the same column are. So it is drawn between layer 10 and layer 100.
+  - Where it is darkest, things drop to about 28–34% of their brightness. Its faint edge stays below the top of the screen, at about a sixth of the way down.
+  - Some frames are torn (two frames in one picture), which is why it looks like it sweeps rather than blinks.
+- **What matches all of that: the tutorial's card.** It is on layer 20, between the two. Its featherbox darkens to 28% (strength 0.72), it is centred, and the card's top is at 17% of the screen. The recording is of a new profile (no coins), so the tutorial was running, and the shadow was first reported right after the tutorial was added.
+- **Why it swept, and why the tutorial didn't show.** The featherbox was put inside the card next to the words. The card grew to fit its words (automatic height, laid out in a list), so the featherbox was laid out with them, as their first row:
+  - it took up the card's whole height and more, which pushed the title, the text and the buttons below the bottom of the screen ("the tutorial isnt showing");
+  - its size comes from the card's height, which it was itself making taller, so every change of the card's size changed it again, and the dark box kept growing and moving over the screen.
+- **Fix** (`Client.Controllers.Tutorial`). *Call*: the words now sit in a frame of their own inside the card, which grows to fit them; the card is set to that frame's height; the featherbox stays in the card, outside the list, and only fits itself to the card. Nothing sizes itself from something it sizes.
+- **Seeing the tutorial again in Studio.** *Call*: a new chat command, `/tutorial` (Studio only, like the other commands in `Systems/Cheats`), marks it not done on the profile and starts it from its first step, without rejoining. In Studio without data access, every session starts from a new profile, so the tutorial runs on every play. Saves from before the tutorial existed are marked as done and never see it.
+- *Call*: the Studio watcher (`StudioWatch` and the status line's "over the screen" row) stays, so if anything else still darkens the screen it is named.
+- **Checks run:** specs (4,655 passed, 0 failed) and the formatter.
+
+Not tested in Studio:
+- that the sweep is gone and the card's words show; Roblox's layout can't run here, and how the card and featherbox chased each other's size is inferred from the code and the recording, not watched;
+- `/tutorial` itself.
 
 ## Not done / limits
 
