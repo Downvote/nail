@@ -7680,6 +7680,24 @@ Not tested in Studio: the shades' darkness and the coin at its small sizes
 were checked on mock-ups over the user's screenshot and on check sheets,
 plus the Lune specs and the Rojo build.
 
+### New coin sprite
+
+Request: "use this coin sprite" (with a plain gold coin: flat face, thick
+rim, on a transparent background).
+
+- The coin counter (RefIconCoin) and the icon atlas's coin cell now use
+  this sprite instead of the earlier picture. tools/icons/coin_source.png
+  is the sprite as sent; tools/icons/coin_cut.py now takes the coin from
+  the sprite's own transparency (no keying) and scales it into the 128 px
+  cell with the same smoothed outline. *Call:* the sprite is cropped a
+  pixel tight at its bottom and right, so the cut rounds those sides back
+  off with the circle its outline fits. Uploaded: IconAtlas
+  115554774121891, RefIconCoin 101469253309390 (in Roblox's moderation
+  review when this was written).
+
+Not tested in Studio: checked on a check sheet at 2x, 1x and on white,
+plus the Lune specs and the Rojo build.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

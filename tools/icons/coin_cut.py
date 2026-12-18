@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The coin icon, from the user's picture (request: "use this as the coin
-icon"): tools/icons/coin_source.png, a gold coin on a painted grey
-checkerboard (no real transparency). It keys the board out by colour (the
-board is grey, the coin gold), takes the coin's soft rim back out of the
-grey it was mixed with, keeps only the coin's own blob, and writes:
+"""The coin icon, from the user's sprite (requests: "use this as the coin
+icon", then "use this coin sprite"): tools/icons/coin_source.png, a gold
+coin with real transparency, cropped a pixel tight at its bottom and right.
+It takes the coin out of its sprite, rounds the clipped sides back off with
+the circle its outline fits, and writes:
 
   assets/icons/coin.png          128 x 128, the icon atlas's coin cell
                                  (node tools/icons/icons.cjs packs it)
@@ -17,6 +17,7 @@ Usage (from the repo root): python3 tools/icons/coin_cut.py
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -31,29 +32,36 @@ SS = 4  # the outline's supersampling
 
 
 def cut() -> Image.Image:
-    rgb = np.asarray(Image.open(SOURCE).convert("RGB"), np.float32)
-    chroma = rgb.max(axis=2) - rgb.min(axis=2)
-    # the board: its two greys, measured where nothing else is
-    board = chroma < 14
-    grey = rgb[board].mean(axis=0)
-    # the coin's own blob (the biggest clearly coloured one), its holes filled
-    solid = chroma > 40
-    labels, n = ndimage.label(solid)
+    src = np.asarray(Image.open(SOURCE).convert("RGBA"), np.float32)
+    alpha = src[..., 3] / 255
+    if alpha.min() > 0.99:
+        raise SystemExit("the coin sprite has no transparency")
+    # the coin's own blob, its holes filled
+    labels, n = ndimage.label(alpha > 0.5)
     if n == 0:
         raise SystemExit("no coin found")
-    sizes = ndimage.sum(solid, labels, range(1, n + 1))
+    sizes = ndimage.sum(alpha > 0.5, labels, range(1, n + 1))
     coin = ndimage.binary_fill_holes(labels == 1 + int(np.argmax(sizes)))
-    # its rim's colour, a few pixels in, gives how much coin a mixed pixel holds
-    ring = coin & ~ndimage.binary_erosion(coin, iterations=3)
-    rim = float(np.median(chroma[ring]))
-    near = ndimage.binary_dilation(coin, iterations=2)
-    alpha = np.where(coin, 1.0, np.clip((chroma - 14) / max(rim - 14, 1), 0, 1) * near)
-    # the colour without the grey mixed in
-    a = np.maximum(alpha, 1e-3)[..., None]
-    fg = np.clip((rgb - (1 - a) * grey) / a, 0, 255)
-    fg = np.where(alpha[..., None] > 0.999, rgb, fg)
-    out = np.dstack([fg, alpha * 255]).astype(np.uint8)
-    im = Image.fromarray(out, "RGBA")
+    alpha = alpha * ndimage.binary_dilation(coin, iterations=2)
+    # the circle its outline fits, from the outline away from the sprite's
+    # edges (where the sprite clips it)
+    h, w = alpha.shape
+    edge = coin & ~ndimage.binary_erosion(coin)
+    ys, xs = np.nonzero(edge)
+    keep = (ys > 1) & (ys < h - 2) & (xs > 1) & (xs < w - 2)
+    ys, xs = ys[keep].astype(float) + 0.5, xs[keep].astype(float) + 0.5
+    A = np.c_[2 * xs, 2 * ys, np.ones_like(xs)]
+    (cx, cy, c), *_ = np.linalg.lstsq(A, xs**2 + ys**2, rcond=None)
+    r = math.sqrt(c + cx**2 + cy**2)
+    # the clipped sides: the sprite carried outward, cut by that circle
+    pad = max(0, int(math.ceil(max(r - cx, r - cy, cx + r - w, cy + r - h))) + 2)
+    big = np.pad(np.dstack([src[..., :3], alpha[..., None] * 255]), ((pad, pad), (pad, pad), (0, 0)), mode="edge")
+    yy, xx = np.mgrid[0 : h + 2 * pad, 0 : w + 2 * pad] + 0.5
+    inside = np.clip(r - np.hypot(xx - cx - pad, yy - cy - pad) + 0.5, 0, 1)
+    outer = np.ones_like(inside, bool)
+    outer[pad : pad + h, pad : pad + w] = False
+    big[..., 3] = np.where(outer, big[..., 3] * inside, big[..., 3])
+    im = Image.fromarray(np.clip(big, 0, 255).astype(np.uint8), "RGBA")
     return im.crop(im.getchannel("A").getbbox())
 
 

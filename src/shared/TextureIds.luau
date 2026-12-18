@@ -56,7 +56,7 @@ local TextureIds: { [string]: string } = {
 	UiPanelStone = "rbxassetid://126713482024697",
 	UiPanelWood = "rbxassetid://98422743706236",
 	Backdrop = "rbxassetid://140268271320108",
-	IconAtlas = "rbxassetid://89499132016472",
+	IconAtlas = "rbxassetid://115554774121891",
 	UiWood = "rbxassetid://117465159524954",
 	UiWoodDark = "rbxassetid://94757247732766",
 	UiBrass = "rbxassetid://85053461831958",
@@ -100,7 +100,7 @@ local TextureIds: { [string]: string } = {
 	RefWheelPointer = "rbxassetid://82683172647683",
 	RefBlueprint = "rbxassetid://126635034806784",
 	RefComboFlame = "rbxassetid://73265595697532",
-	RefIconCoin = "rbxassetid://105583792330104",
+	RefIconCoin = "rbxassetid://101469253309390",
 	RefIconMouse = "rbxassetid://135694644705281",
 	BenchStone = "rbxassetid://128420288409936",
 }
