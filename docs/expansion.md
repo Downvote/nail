@@ -7848,10 +7848,9 @@ What changed:
   26 reference px (Forge.textSize), not TextScaled, which drew the
   placeholder small.
 
-Not tested in Studio: the wheel fix follows from the code and from how the
-other model folders arrive, but whether the wheel model now shows, and how
-the bottles and their shadows sit on the shelf, have not been seen in
-Studio.
+Seen in Studio by the user afterwards: "Wheel shows now". Not yet seen in
+Studio: how the bottles and their shadows sit on the shelf, the combo
+without its flame and the search box's text.
 
 ## Not done / limits
 
