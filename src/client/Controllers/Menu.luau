@@ -229,10 +229,32 @@ local libraryPending = false
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
+-- The ease each sidebar part is moving by. A newer setting stops it
+-- first: a running tween keeps writing its goal every frame, so without
+-- this the sidebar placed afresh for the screen's settled size (placeNav,
+-- moments after join) was pulled back to the size the opening slide had
+-- set out for, and the icons stood crowded in a banner and ribbon too
+-- small for them until a click restyled it. Every part is always set
+-- with the same properties, so the newer setting covers all of the ease
+-- it stops.
+local easing: { [Instance]: Tween } = {}
+
 -- Sets `object`'s props to `goal`, eased by `info`, or at once without it.
 local function set(object: Instance, info: TweenInfo?, goal: { [string]: any })
+	local running = easing[object]
+	if running then
+		easing[object] = nil
+		running:Cancel()
+	end
 	if info then
-		TweenService:Create(object, info, goal):Play()
+		local tween = TweenService:Create(object, info, goal)
+		easing[object] = tween
+		tween.Completed:Connect(function()
+			if easing[object] == tween then
+				easing[object] = nil
+			end
+		end)
+		tween:Play()
 	else
 		for key, value in goal do
 			(object :: any)[key] = value

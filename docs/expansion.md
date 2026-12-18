@@ -7385,6 +7385,24 @@ size on opening (its size is set from the screen, not from the banner's
 width), so this is my best reading of "compresses"; if the icons still
 squash, a short clip would show which part does it.
 
+**Icons on opening, the real cause.** Request, with a screenshot of the
+narrow sidebar just after joining: "it still looks squashed, and only
+disappears after clickin on a menu item". The spring was not it. On join
+the sidebar is sized to the screen (`placeNav`), then the bench's tab
+slides its banner, rows and ribbon into place over a moment. The screen's
+size often settles inside that moment (the window and top bar finish
+laying out), and `placeNav` sizes everything again, but the slide's
+tweens were still running: a running tween writes its goal every frame,
+so it pulled the banner, rows and ribbon back to the size it set out for.
+The icons are not tweened, so they kept the new size and stood crowded
+in a banner and ribbon too small for them, until a click slid everything
+again at the right size. Now each sidebar part remembers the ease moving
+it, and any newer setting, eased or at once, stops that ease first
+(`set` in `Client/Controllers/Menu.luau`). Every part is always set with
+the same properties, so nothing is left half-moved. The removed spring
+and whoosh stay removed. Not tested in Studio; the Lune suite has no
+TweenService to check it against.
+
 **Low graphics, again.** At the levels the player tried (6 and 3) the
 scene was still too bright. Developers report that below a graphics level
 Roblox stops drawing Future lighting and lights lamps the coarse way,
