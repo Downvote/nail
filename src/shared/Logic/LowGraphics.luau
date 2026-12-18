@@ -82,4 +82,16 @@ function LowGraphics.lightShadows(level: number, touchOnly: boolean, settings: S
 	return not LowGraphics.bakedLook(level, touchOnly, settings)
 end
 
+export type Bench = { facing: number, facingShare: number }
+
+-- The light the bench stands in under the baked courtyard, as a share of
+-- white (Config.BAKED_BENCH): its faces turned to the camera at `facing`,
+-- its tops at `paving`, the paving's light round it, mixed by how much of
+-- each the camera sees.
+function LowGraphics.benchLight(paving: number, bench: Bench?): number
+	local b = bench or Config.BAKED_BENCH
+	local share = math.clamp(b.facingShare, 0, 1)
+	return share * b.facing + (1 - share) * paving
+end
+
 return LowGraphics

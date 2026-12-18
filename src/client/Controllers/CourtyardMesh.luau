@@ -192,7 +192,7 @@ local function evenLight()
 	if look == "futureBaked" then
 		Lighting:SetAttribute(
 			BenchTone.SCALE_ATTRIBUTE,
-			math.clamp(CourtyardAsset.future.bench / exposure(), 0, 1)
+			math.clamp(BakeRules.benchLight(CourtyardAsset.future.bench) / exposure(), 0, 1)
 		)
 	else
 		Lighting:SetAttribute(BenchTone.GAIN_ATTRIBUTE, Config.BENCH_TONE.gain)

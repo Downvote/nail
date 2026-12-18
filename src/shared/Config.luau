@@ -261,6 +261,28 @@ Config.LOW_GRAPHICS = {
 }
 
 ---------------------------------------------------------------------------
+-- The bench under the baked courtyard (Client.Controllers.CourtyardMesh).
+-- Its even light gives every face of the bench the same light, where the
+-- highest graphics light a face by the way it turns. The sun stands ahead
+-- of the bench camera, so the faces turned to the camera (the tray's front,
+-- the slab's sides, the nail, most of the hammer) get only the sky and the
+-- ambients there: `facing`, as a share of white, by the bake's light model
+-- (tools/courtyard/future.py) in the open. The tops get the paving's light
+-- (Shared.CourtyardAsset.future.bench, 0.92). The bench is lit at the two's
+-- mean, weighted by `facingShare`, how much of the bench the camera sees
+-- is turned to it (Shared.Logic.LowGraphics.benchLight): about 0.5 of
+-- white, half the paving's.
+-- Call: facingShare 0.7, from the level 3 screenshot (the tray's front and
+-- the nail against the slab's and the tray's tops), after "the slab nail
+-- and hammer are too bright in lower graphics still". Lower graphics can't
+-- light the faces apart: the courtyard's light is baked, so the sun is off.
+---------------------------------------------------------------------------
+Config.BAKED_BENCH = {
+	facing = 0.32,
+	facingShare = 0.7,
+}
+
+---------------------------------------------------------------------------
 -- Luck. Every nail's material is rolled: material X (1 in X) or anything
 -- rarer comes up with chance luck / X. The luck is the equipped hammer's
 -- own (its luck stat) on every nail, times the potions working; it doesn't

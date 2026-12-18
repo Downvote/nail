@@ -7996,6 +7996,21 @@ Not tested in Studio:
 - how the bench looks dimmed under the baked copy (the status line should now show a look count above 0);
 - whether the flashing shadow is gone.
 
+### The bench in the baked courtyard's light: lit as its faces turn away from the sun
+
+Request: a new Studio screenshot at graphics level 3 whose status line reads "Studio · courtyard: baked look · graphics: 3 (set by hand) · bench looks dimmed x0.46 (108 looks) · lamps x0.40" (the bench still bright, the tray glaring orange), after "the slab nail and hammer are too bright in lower graphics still"
+
+- **The dimming works now** (108 looks). Measured on the screenshot, the tray's front is (254, 146, 22). Its colour map's middle is (247, 152, 87), so that is the dimmed value (green 146 as predicted; undimmed it would be about 208). The bench was dimmed as designed, but the design was wrong.
+- **Why it was still too bright.** The baked courtyard's even light gives every face of the bench the same light: the paving's round it, 0.92 of white. At the highest graphics a face gets light by the way it turns. The sun stands ahead of the bench camera and to its left, so the faces turned to the camera are out of the sun: the tray's front, the slab's sides, the nail and most of the hammer. By the bake's own light model (`tools/courtyard/future.py`) such a face gets only the ambients and the sky, about **0.32** of white in the open. So those faces showed about 3 times as bright as at the highest graphics. In the screenshot the tray's front was even brighter than its top rim, and the slab's top and side barely differ: the lower graphics drew the bench with no shading at all.
+- **The fix** (`Config.BAKED_BENCH`, `Shared.Logic.LowGraphics.benchLight`, with specs). The bench is lit at the mean of the faces toward the camera (0.32) and the tops (the paving's 0.92), weighted by how much of each the camera sees: **0.7** toward the camera (*call*, from the screenshot: the tray's front and the nail against the slab's and the tray's tops). That is 0.50 of white, so the bench's looks and stones dim by x0.25 instead of x0.46 (the status line says so). The tops come out a little darker than at the highest graphics, the faces toward the camera a little brighter.
+- **Not done.** Lower graphics can't light the bench's faces apart. The courtyard's light is baked, so the sun is off, and the key light over the bench adds no visible shading at level 3. One level has to do for every face.
+- **To judge it in Studio.** While playing, Lighting's `BenchScale` attribute can be changed in the Properties window (client view): the bench follows at once. A value that looks right can go into `Config.BAKED_BENCH` (`facingShare` up for darker, down for brighter).
+- Checked: the specs (the mix, its bounds, and the game's settings landing between 0.35 and 0.65 of white), and the offline run of the real controllers, whose status line now reads "bench looks dimmed x0.25".
+
+Not tested in Studio:
+- how the bench looks at x0.25 next to the highest graphics;
+- whether the flashing shadow is gone.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

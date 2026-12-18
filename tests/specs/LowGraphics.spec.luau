@@ -135,6 +135,31 @@ return function(T)
 		end)
 	end)
 
+	describe("benchLight", function()
+		local B = { facing = 0.3, facingShare = 0.75 }
+
+		it("mixes the faces toward the camera with the tops by how much of each shows", function()
+			expect(math.abs(LowGraphics.benchLight(0.9, B) - (0.75 * 0.3 + 0.25 * 0.9)) < 1e-9).toBe(
+				true
+			)
+		end)
+
+		it(
+			"is the paving's light with no faces toward the camera, theirs with only those",
+			function()
+				expect(LowGraphics.benchLight(0.9, { facing = 0.3, facingShare = 0 })).toBe(0.9)
+				expect(LowGraphics.benchLight(0.9, { facing = 0.3, facingShare = 1 })).toBe(0.3)
+			end
+		)
+
+		it("stays between the two however the share is set", function()
+			for _, share in { -1, 0.5, 2 } do
+				local light = LowGraphics.benchLight(0.9, { facing = 0.3, facingShare = share })
+				expect(light >= 0.3 and light <= 0.9).toBe(true)
+			end
+		end)
+	end)
+
 	describe("the game's settings", function()
 		it("dim, but never to dark", function()
 			local G = Config.LOW_GRAPHICS
@@ -143,6 +168,18 @@ return function(T)
 			expect(G.outdoor > 0.3 and G.outdoor < 1).toBe(true)
 			expect(G.lamps > 0.2 and G.lamps < 1).toBe(true)
 		end)
+
+		it(
+			"light the bench under the baked courtyard darker than the paving, as the highest graphics do",
+			function()
+				local CourtyardAsset = T.requireSrc("shared/CourtyardAsset")
+				local B = Config.BAKED_BENCH
+				expect(B.facing > 0 and B.facing < CourtyardAsset.future.bench).toBe(true)
+				expect(B.facingShare > 0.5 and B.facingShare < 1).toBe(true)
+				local light = LowGraphics.benchLight(CourtyardAsset.future.bench)
+				expect(light > 0.35 and light < 0.65).toBe(true)
+			end
+		)
 
 		it("dim at the levels the player found too bright, not at 7 and up", function()
 			for level = 1, 6 do
