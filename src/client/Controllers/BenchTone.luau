@@ -39,9 +39,14 @@ BenchTone.GAIN_ATTRIBUTE = "BenchGain"
 BenchTone.SCALE_ATTRIBUTE = "BenchScale"
 
 -- each look worn in the world, how bright its paint is, and its material's
--- drift of colour
+-- drift of colour. Held strongly: Roblox can collect an Instance's Lua
+-- handle while the Instance is still in the world, so a weak key dropped
+-- looks still on the bench, and those worn before the courtyard's light
+-- came were never dimmed (Studio's status line read "0 looks"). Looks that
+-- leave the world are let go every few seconds (prune) and on reshade.
 type Entry = { brightEnd: number, shift: MaterialLive.Shift?, phase: number }
-local tracked: { [SurfaceAppearance]: Entry } = setmetatable({} :: any, { __mode = "k" })
+local tracked: { [SurfaceAppearance]: Entry } = {}
+local PRUNE_EVERY = 5
 -- the looks whose colour drifts
 local shifting: { [SurfaceAppearance]: Entry } = {}
 local SHIFT_RATE = 20
@@ -142,12 +147,33 @@ local function drift()
 	end
 end
 
+-- Whether a look is still worn in the world.
+local function inWorld(look: SurfaceAppearance): boolean
+	return look.Parent ~= nil and look:IsDescendantOf(Workspace)
+end
+
+-- Lets go of the looks and parts that have left the world.
+local function prune()
+	for look in tracked do
+		if not inWorld(look) then
+			tracked[look] = nil
+			shifting[look] = nil
+		end
+	end
+	for part in plain do
+		if not part:IsDescendantOf(Workspace) then
+			plain[part] = nil
+		end
+	end
+end
+
 local function reshade()
 	for look, entry in tracked do
-		if look.Parent then
+		if inWorld(look) then
 			shade(look, entry)
 		else
 			tracked[look] = nil
+			shifting[look] = nil
 		end
 	end
 	for part, base in plain do
@@ -164,7 +190,7 @@ end
 function BenchTone.count(): number
 	local n = 0
 	for look in tracked do
-		if look.Parent then
+		if inWorld(look) then
 			n += 1
 		end
 	end
@@ -179,11 +205,17 @@ function BenchTone.start()
 	Lighting:GetAttributeChangedSignal(BenchTone.GAIN_ATTRIBUTE):Connect(reshade)
 	Lighting:GetAttributeChangedSignal(BenchTone.SCALE_ATTRIBUTE):Connect(reshade)
 	local acc = 0
+	local sincePrune = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		acc += dt
+		sincePrune += dt
 		if acc >= 1 / SHIFT_RATE then
 			acc = 0
 			drift()
+		end
+		if sincePrune >= PRUNE_EVERY then
+			sincePrune = 0
+			prune()
 		end
 	end)
 end

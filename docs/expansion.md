@@ -7969,7 +7969,7 @@ If either still happens, the Output lines that start with [CourtyardMesh] or [Co
 Requests: "the flashing shadow is seen in all graphics", and with a screenshot at low graphics: "also, the slab nail and hammer are too bright in lower graphics still"
 
 - **The flashing shadow.** It shows at every level, so it wasn't the coarse lamp shadows of the last section. The one thing at the bench that moves all the time is the hammer: it sways without a pause and swings at every strike (AUTO strikes again and again). The sun and the key light cast its shadow over the slab, the tray and the yard behind. Now the bench hammer casts no shadow (`Client.Controllers.StationRenderer`, *call*); everything else keeps its shadows.
-- **Too bright at low graphics.** In the screenshot the walls and the floor under the roofs are bright, where the baked copy has them dark, and the paving is washed warm. That is the live copy under the low graphics' light, not the baked one. The bench isn't dimmed under the live light, so it came out brightest of all. Three cases give that:
+- **Too bright at low graphics.** In the screenshot the walls and the floor under the roofs are bright, where the baked copy has them dark, and the paving is washed warm. That is the live copy under the low graphics' light, not the baked one. The bench isn't dimmed under the live light, so it came out brightest of all. Three cases give that (this reading was wrong: the status line showed the baked copy, and the real cause is in the next section):
   - the graphics setting is on Automatic. The game can't read the level Roblox picks then, so on a desktop it showed the live copy, undimmed. (If the quality was changed in Studio's own settings rather than the in-game menu, the game most likely still read Automatic: the status line below will say.) Now Automatic shows the baked copy on every device, not only on phones and tablets (`Config.LOW_GRAPHICS.bakeOnAutomatic`, *call*). The baked copy was made to look like the highest graphics, so it is right at any level. With the slider set to 7 or up by hand, the live light shows as before;
   - the baked copy failed to load (Studio says why on screen, as before);
   - the slider had just moved and the baked copy was still loading (it is about 10 MB).
@@ -7980,6 +7980,21 @@ Not tested in Studio:
 - that the flashing shadow was the hammer's;
 - how the bench looks under the baked copy at low graphics, with its key light drawn the coarse way;
 - the status line's look and place on a real screen.
+
+### The bench still too bright: the looks were never dimmed
+
+Request: a Studio screenshot at graphics level 3 whose status line reads "Studio · courtyard: baked look · graphics: 3 (set by hand) · bench looks dimmed x0.46 (0 looks) · lamps x0.40", after "the slab nail and hammer are too bright in lower graphics still"
+
+- **What the status line showed.** The baked copy was on screen and the dimming was set (x0.46), but it was dimming 0 looks. So the last section's reading of the first screenshot was wrong: it was not the live copy, and Automatic was not the cause there.
+- **Why 0 looks.** `Client.Controllers.BenchTone` kept the looks it dims (the SurfaceAppearances of the slab, nail, hammer and tray) in a table with weak keys, so that looks taken off the bench would drop out by themselves. But in Roblox the Lua handle for an Instance can be collected while the Instance is still in the world, and a weak key then drops out with it. The looks were added when they came into the world, before the baked copy set the dimming. By the time it was set, the table was empty, so nothing was dimmed. (A look added after that was dimmed once, then dropped out too.)
+- **The fix.** The table holds its looks strongly now. Every 5 seconds, and whenever the dimming changes, it lets go of the looks that have left the world. The bench's plain parts (top, base, offcut) were already held strongly.
+- **The Automatic change stays** (*call*): Automatic shows the baked copy on every device. It was made for a cause the screenshot didn't have, but it holds on its own, since the game can't read the level Roblox picks on Automatic. `Config.LOW_GRAPHICS.bakeOnAutomatic = false` takes it back.
+- **Same pattern, not changed.** The menus keep a few UI caches with weak keys too (`Client.Forge`: the strokes, corners, rings and text sizes that follow the screen size, and the turning rim gradients; `Client.Skin`'s faced frames). An entry that drops there means the element stops following a window resize, or a rim stops turning; nothing has been reported, so they are left as they are.
+- Checked with a mock of Roblox that hands out a fresh handle for an Instance each time and forces garbage collection between steps. The old module ends with 0 looks tracked and nothing dimmed, as in Studio. The new one tracks all of them, dims them when the dimming is set, follows a later change, and lets go of a slab that left the world. Specs pass.
+
+Not tested in Studio:
+- how the bench looks dimmed under the baked copy (the status line should now show a look count above 0);
+- whether the flashing shadow is gone.
 
 ## Not done / limits
 
