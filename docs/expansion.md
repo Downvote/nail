@@ -8011,6 +8011,24 @@ Not tested in Studio:
 - how the bench looks at x0.25 next to the highest graphics;
 - whether the flashing shadow is gone.
 
+### The flickering shadow every few seconds: break pieces cast none, and Studio counts what changes
+
+Request: a Studio screenshot at graphics level 3 (status line "... bench looks dimmed x0.25 (108 looks) · lamps x0.40", a Sandstone slab, AUTO on) and "also, there is a flickering shadow that appears every few seconds across all graphics"
+
+- **The hammer wasn't it.** Two sections up, the bench hammer stopped casting a shadow on the guess that its shadow was the one flashing. The flicker is still there, so that guess was wrong (the change stays: it does no harm).
+- **What level 3 rules out.** Under the baked courtyard nothing casts a shadow: the sun's brightness is 0, and the lamps and the key light over the bench draw no shadows below the highest graphics. So a shadow that flickers at level 3 is not a shadow cast by these lights. It is something drawn (a dark part or a picture crossing the view) or the light itself changing. Reading the code didn't find it. Ruled out: the strike ring, the smear copies of the hammer (pale, about 0.05 s each), the plaza's motes, haze and wind (outside only), the ambience layers, the texture preloader's specks, the banners and screen fades, the looks the bench dims (pruned every 5 s, which changes nothing on screen), the server's model loads (all at the start), and anything changing the time of day (nothing does).
+- **What does happen every few seconds with AUTO on** is a break: the slab's halves fly out and up, the finished nail pops up, a snapped nail flings its top and a piece, and the next slab drops 6 studs onto the bench. At the highest graphics each of these cast a shadow under the sun that swept over the bench and the yard for about a second. Now they cast none (`Client.Controllers.StationRenderer`: the halves, the popped nail, the nail top and piece, and the dropping slab; *call*). The real slab shown when the dropping one lands casts the resting shadow as before. This is a property of the parts, so it holds at every graphics level.
+- **The status line counts what changes** (`Client.StudioCount`, with specs; *call*). In Studio a second line now reads, for example, "since joining: lighting 3 (Brightness, 41s ago) · hammer 1 (3s ago) · courtyard 1 (CourtyardBakedModel, 2m ago)":
+  - lighting: every change to the Lighting service's properties or attributes, with the last one's name;
+  - hammer: every time the bench hammer is rebuilt;
+  - courtyard: every time a courtyard copy is built, with its name.
+  If one of these climbs every few seconds, in step with the flicker, that is the cause. If none moves, the light, the hammer and the courtyard are ruled out.
+- Checked with the specs and the offline run of the real controllers against a mock of Roblox (all six cases; the status line's second line shows the courtyard built once).
+
+Not tested in Studio:
+- whether the flicker is gone at the highest graphics with the break pieces' shadows off;
+- what the flicker at level 3 is (the counters are there to tell).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

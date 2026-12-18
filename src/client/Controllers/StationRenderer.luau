@@ -36,6 +36,7 @@ local RunController = require(script.Parent.RunController)
 local Ambience = require(script.Parent.Ambience)
 local TexturePreload = require(script.Parent.TexturePreload)
 local Sounds = require(script.Parent.Parent.Sounds)
+local StudioCount = require(script.Parent.Parent.StudioCount)
 
 type StrikeOutcome = Types.StrikeOutcome
 type MaterialDef = Types.MaterialDef
@@ -907,6 +908,9 @@ local function buildHammer(view: View)
 		return
 	end
 	view.hammerKey = key
+	if mine then
+		StudioCount.bump("hammer") -- Studio's status line
+	end
 	-- a hammer still waiting keeps its deadline when a newer one replaces it
 	local deadline = if view.nextHammer then view.nextUntil else os.clock() + PAINT_WAIT
 	dropNextHammer(view)
@@ -1805,17 +1809,24 @@ local function shockRing(view: View, position: Vector3, power: number)
 end
 
 -- Loose copies of some of the nail's pieces, welded to the first so they
--- tumble as one; only that one collides. They go in a few seconds.
+-- tumble as one; only that one collides. They go in a few seconds. Like
+-- everything that flies off when a nail snaps or a block splits, they cast
+-- no shadow (request: "there is a flickering shadow that appears every few
+-- seconds across all graphics"): under the sun a piece a few studs up
+-- throws its shadow well away from it, and it flicked across the bench and
+-- the yard at every break.
 local function looseNail(parts: { BasePart }): BasePart
 	local root = parts[1]:Clone()
 	root.Anchored = false
 	root.CanCollide = true
+	root.CastShadow = false
 	root.Parent = visualsFolder
 	Debris:AddItem(root, 3)
 	for i = 2, #parts do
 		local copy = parts[i]:Clone()
 		copy.Anchored = false
 		copy.Massless = true
+		copy.CastShadow = false
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = root
 		weld.Part1 = copy
@@ -1840,6 +1851,7 @@ local function flingNailTop(view: View, bend: number)
 		Material = Enum.Material.Metal,
 		Color = NAIL_COLOR,
 		Reflectance = NAIL_SHINE,
+		CastShadow = false, -- (see looseNail)
 		CFrame = view.nailFrame
 			* CFrame.new(0, HEAD_CENTER - 0.6, 0)
 			* CFrame.Angles(0, math.pi / 4, 0),
@@ -2194,6 +2206,7 @@ local function splitBlock(view: View, now: number)
 		for _, part in box.parts do
 			part.Massless = true
 			part.Anchored = false
+			part.CastShadow = false -- flying, it would sweep one over the yard (looseNail)
 			local weld = Instance.new("WeldConstraint")
 			weld.Part0 = body
 			weld.Part1 = part
@@ -2304,6 +2317,14 @@ local function poseDropBlock(view: View, dropOffset: number)
 	if not stand then
 		stand = buildWholeBlock(view, "NextBlock", view.lastMaterial)
 		view.dropBlock = stand
+		-- falling from DROP_HEIGHT, its shadow would slide in over the
+		-- bench ahead of it (looseNail); the real block, shown once it
+		-- lands, casts the one it rests on
+		if stand then
+			for _, part in stand.parts do
+				part.CastShadow = false
+			end
+		end
 	end
 	if stand then
 		placeBevelled(stand, block.CFrame + Vector3.new(0, dropOffset, 0))

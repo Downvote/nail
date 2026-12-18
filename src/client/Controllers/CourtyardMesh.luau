@@ -73,6 +73,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
 local State = require(script.Parent.Parent.State)
 local BenchTone = require(script.Parent.BenchTone)
+local StudioCount = require(script.Parent.Parent.StudioCount)
 local LowGraphics = require(script.Parent.LowGraphics)
 local BakeRules = require(ReplicatedStorage.Shared.Logic.LowGraphics)
 
@@ -442,12 +443,14 @@ local function statusText(): string
 		elseif type(gain) == "number" then string.format("gain %.2f", gain)
 		else "not dimmed"
 	return string.format(
-		"Studio · courtyard: %s · graphics: %s · bench looks %s (%d looks) · lamps x%.2f",
+		"Studio · courtyard: %s · graphics: %s · bench looks %s (%d looks) · lamps x%.2f\n"
+			.. "since joining: %s",
 		copy,
 		graphics,
 		bench,
 		BenchTone.count(),
-		LowGraphics.lampScale()
+		LowGraphics.lampScale(),
+		StudioCount.text({ "lighting", "hammer", "courtyard" })
 	)
 end
 
@@ -595,6 +598,7 @@ local function build(station: Instance, mine: number): boolean
 		fail(why or "no model")
 		return false
 	end
+	StudioCount.bump("courtyard", model.Name) -- Studio's status line
 	-- every mesh and the texture load before any is shown (an asset still in
 	-- moderation loads as nothing)
 	local failed: { string } = {}
@@ -728,6 +732,15 @@ function CourtyardMesh.start()
 	end)
 	checkSun()
 	if RunService:IsStudio() and Config.STUDIO_LIGHT_STATUS then
+		-- every change to the Lighting service, for the status line: if the
+		-- light changes every few seconds, the count climbs and the last one
+		-- is always just now
+		Lighting.Changed:Connect(function(property: string)
+			StudioCount.bump("lighting", property)
+		end)
+		Lighting.AttributeChanged:Connect(function(attribute: string)
+			StudioCount.bump("lighting", attribute)
+		end)
 		task.spawn(function()
 			while true do
 				showStatus()
