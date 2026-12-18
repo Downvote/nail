@@ -8068,6 +8068,38 @@ Request: a 0.64 s screen recording of the sweep (no words), at graphics level 9,
 Not tested in Studio:
 - what the shape is (this build's "in view" row, or the "[StudioWatch]" lines in the Output, will name it).
 
+### Rechecked: the shape is under the status line, and the watcher's lag
+
+Request: "are you sure? it also seems laggier now"
+
+- **Measured again from the recording.** The main finding holds. As the shape passes, STRIKE's lettering, the coin, the material's pill and the sidebar's icons darken by the same amount as the scene behind them, while Roblox's own buttons stay at full brightness in every frame. So it is drawn on a screen, not in the 3D scene.
+- **One thing the last section got wrong.** The status line at the bottom left is a screen at layer 100. It does not darken where the shape passes under it: its letters stay at 92–97% of their brightness, while the STRIKE button just above it, in the same column, drops to 40%. A Studio plugin's screen sits with Roblox's own, over all of the game's screens, so it would have darkened the status line too. A plugin is therefore unlikely. The shape is on one of the game's own screens, between the HUD (layer 5) and the status line (layer 100).
+- **Possible sources in that range:**
+  - the moments' layer (Flourish, 14);
+  - the tooltip (16);
+  - the tutorial (20);
+  - the menus (9 and 10);
+  - the rarity banner and the coins (6);
+  - the plaza's black fade (100, but uniform).
+  Read through, none of these is set to show every few seconds while the bench is idle, so the source is still not found.
+- **The lag was most likely the watcher.** The last two builds looked at every part in the Workspace, a third of them each frame. The place doesn't stream (StreamingEnabled is off), so the plaza's ~10,700 parts and the courtyard are always loaded. That meant about 4,000 parts projected onto the screen every frame, in Studio. *Call*:
+  - the 3D watching is removed, since the recording rules out the 3D scene;
+  - so is the once-a-second round-up of every frame on the screens;
+  - what remains is five hit tests a frame (`Client.Controllers.StudioWatch`). It still runs only in Studio.
+- **What the watcher notes now** at its five points, for anything on the game's screens:
+  - a frame that starts drawing ("came over the screen");
+  - one that turns at least 20% more solid ("got more solid"), such as a faint tint darkening;
+  - a picture that swaps frames ("changed picture"), such as a flipbook.
+  The status line's last row is now "over the screen:", reading "nothing new yet" until something comes.
+- **Checks run:**
+  - specs (4,655 passed, 0 failed) and the formatter;
+  - the offline run of the real StudioWatch: a brief shade, a tint darkening, a page showing, a flipbook, a group fading in and a 3D picture showing are each named once; nothing in the Workspace is projected or walked; five hit tests run per frame;
+  - the six courtyard runs.
+
+Not tested in Studio:
+- that the lag is gone (not measured there; the 3D watching was the only new per-frame work);
+- what the shape is (the "over the screen" row, or the "[StudioWatch]" lines in the Output, should name it).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

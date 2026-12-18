@@ -1,31 +1,27 @@
 --!strict
--- Studio only (Config.STUDIO_LIGHT_STATUS): names whatever moves across the
--- view or comes into it, for the status line's last row (Client.MotionLog,
--- shown by Client.Controllers.CourtyardMesh) and the Output. Request: a dark
--- shape that sweeps across the screen every few seconds, at every graphics
--- level, with the bench idle too ("the flashing looks like this"). Nothing
--- the status line counted (the Lighting service, the hammer being built,
--- the courtyard being put up) had changed when it showed, so this looks at
--- everything else that can be seen:
---   parts   every part in the Workspace, a third of them each frame: one big
---           enough to see (MIN_SHARE of the view's height) that moves while
---           in view, or comes into view, or stops being see-through there
---   screen  every picture and frame on a ScreenGui that covers GUI_MIN_SHARE
---           of the screen: one that shows, moves or changes size
---   effects particles, beams, trails, fire and smoke put in the Workspace
---           in view
---   camera  the camera itself turning, moving or zooming; what it brings
---           into view then isn't counted on its own
---   over    every frame, what is drawn at a few points down the middle of
---           the screen (POINTS): anything on the game's screens that starts
---           drawing over one, however small or brief. A recording showed
---           the shape darkening the HUD, the coins and the sidebar but not
---           Roblox's own buttons at the top left, so it is drawn on a
---           screen, over the game's own; this names that screen and frame.
---           (A screen a Studio plugin draws can't be seen from here: if
---           nothing shows in this row as the shape sweeps past, that's the
---           sign.)
--- It costs a millisecond or two a frame, so it never runs outside Studio.
+-- Studio only (Config.STUDIO_LIGHT_STATUS): names what starts drawing over
+-- the screen, for the status line's last row (Client.MotionLog, shown by
+-- Client.Controllers.CourtyardMesh) and the Output. Request: a dark shape
+-- that sweeps across the screen every few seconds, at every graphics level,
+-- with the bench idle too ("the flashing looks like this").
+--
+-- A recording of it showed it darkening the HUD, the coins, the sidebar and
+-- STRIKE's lettering as much as the scene behind them, but not Roblox's own
+-- buttons at the top left, nor the status line (a screen at DisplayOrder
+-- 100) where it passed under it: so it is drawn on one of the game's own
+-- screens, over the HUD and under the status line. Every frame this asks
+-- what is drawn at a few points of the screen (POINTS) and notes a picture
+-- or frame on the game's screens that
+--   * starts drawing over one ("came over the screen"),
+--   * turns at least SOLIDER more solid there ("got more solid"), or
+--   * swaps its picture there ("changed picture"),
+-- with its screen and the frames it sits in ("Menu.Stage.Backdrop").
+--
+-- It used to watch every part in the Workspace too, a third of them each
+-- frame: thousands of parts (the place doesn't stream, so the plaza is all
+-- here), and so a lag in Studio ("it also seems laggier now"). The
+-- recording rules the 3D scene out, so only the screen is watched (*call*):
+-- a few hit tests a frame.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -38,17 +34,11 @@ local MotionLog = require(script.Parent.Parent.MotionLog)
 
 local StudioWatch = {}
 
-local SLICES = 3 -- each part is looked at every this many frames
-local MIN_SHARE = 0.04 -- of the view's height: anything smaller is left out
-local MOVE = 0.05 -- studs between looks that count as moving
 local SEE_THROUGH = 0.95 -- at or past this transparency a thing can't be seen
-local GUI_MIN_SHARE = 0.08 -- of the screen's area
-local GUI_MOVE = 4 -- pixels
-local GUI_LIST_EVERY = 1 -- seconds between rounds up of the big pictures and frames
+local SOLIDER = 0.2 -- this much less see-through between frames counts
 local PRINT_GAP = 2 -- seconds between Output lines for one name
 local PRUNE_EVERY = 10 -- seconds
 local OWN_GUI = "CourtyardStatus" -- the status line itself
-local CAMERA_MOVE = 0.01 -- studs, or the same in turn (radians), or degrees of zoom
 -- the points looked at every frame, as shares of the screen's width and
 -- height: the shape in the recording crossed the top third, then the middle,
 -- then spread along the bottom
@@ -61,34 +51,14 @@ local POINTS = {
 }
 local PATH_DEPTH = 4 -- names in a frame's label, counting up from it
 
-type PartSeen = { id: string, label: string, pos: Vector3, shown: boolean }
-type GuiSeen = { id: string, label: string, pos: Vector2, size: Vector2, shown: boolean }
-
-local parts: { BasePart } = {}
-local partSeen: { [BasePart]: PartSeen } = {}
-local cursor = 0
-local guis: { [GuiObject]: GuiSeen } = {}
+-- what drew over one of the POINTS: the frame it last did, how solid it was
+-- and its picture (weak: a frame that goes away is forgotten)
+type Over = { drawn: number, solid: number, picture: string }
+local over: { [GuiObject]: Over } = setmetatable({}, { __mode = "k" }) :: any
+local ids: { [GuiObject]: string } = setmetatable({}, { __mode = "k" }) :: any
 local nextId = 0
 local printed: { [string]: number } = {}
-local lastView: CFrame? = nil
-local lastFov = 0
-local quietFor = 0 -- looks left in which a part coming into view is the camera's doing
--- what drew over one of the POINTS, and the frame it last did (weak: a frame
--- that goes away is forgotten)
-local drewAt: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
-local overIds: { [GuiObject]: string } = setmetatable({}, { __mode = "k" }) :: any
 local frameCount = 0
-
-local function newId(): string
-	nextId += 1
-	return tostring(nextId)
-end
-
--- "Bench.HammerHead": the part's model (or folder) and its own name.
-local function labelOf(instance: Instance): string
-	local holder = instance:FindFirstAncestorWhichIsA("Model") or instance.Parent
-	return if holder then `{holder.Name}.{instance.Name}` else instance.Name
-end
 
 local function note(id: string, label: string, how: string, now: number)
 	if MotionLog.note(id, label, how, now) then
@@ -100,127 +70,64 @@ local function note(id: string, label: string, how: string, now: number)
 	end
 end
 
--- Where `point` lands in the view, if it's in front of the camera and on
--- screen, and how many pixels a thing `across` studs wide there spans.
-local function onScreen(camera: Camera, point: Vector3, across: number): (boolean, number)
-	local screen = camera:WorldToViewportPoint(point)
-	if screen.Z <= 0 then
-		return false, 0
-	end
-	local viewport = camera.ViewportSize
-	local inside = screen.X >= 0
-		and screen.X <= viewport.X
-		and screen.Y >= 0
-		and screen.Y <= viewport.Y
-	local focal = viewport.Y / (2 * math.tan(math.rad(camera.FieldOfView) / 2))
-	return inside, across * focal / screen.Z
-end
-
-local function partVisible(part: BasePart): boolean
-	return part.Transparency < SEE_THROUGH and part.LocalTransparencyModifier < SEE_THROUGH
-end
-
--- Whether `part` can be seen in the view now, and is big enough to matter.
-local function partShown(camera: Camera, part: BasePart): boolean
-	if not partVisible(part) then
-		return false
-	end
-	local inside, pixels = onScreen(camera, part.Position, part.Size.Magnitude)
-	return inside and pixels >= MIN_SHARE * camera.ViewportSize.Y
-end
-
-local function track(part: BasePart, camera: Camera?, known: boolean)
-	if partSeen[part] then
-		return
-	end
-	table.insert(parts, part)
-	partSeen[part] = {
-		id = newId(),
-		label = labelOf(part),
-		pos = part.Position,
-		-- what was there at the start isn't news; what comes later is
-		shown = known and camera ~= nil and partShown(camera, part),
-	}
-end
-
-local function scanParts(camera: Camera, now: number)
-	local count = #parts
-	if count == 0 then
-		return
-	end
-	for _ = 1, math.ceil(count / SLICES) do
-		if #parts == 0 then
-			return
-		end
-		cursor += 1
-		if cursor > #parts then
-			cursor = 1
-		end
-		local part = parts[cursor]
-		local seen = partSeen[part]
-		if not seen or not part:IsDescendantOf(Workspace) then
-			-- gone: the last one takes its place
-			partSeen[part] = nil
-			parts[cursor] = parts[#parts]
-			parts[#parts] = nil
-			cursor -= 1
-		else
-			local pos = part.Position
-			local shown = partShown(camera, part)
-			if shown then
-				if not seen.shown and quietFor <= 0 then
-					note(seen.id, seen.label, "came into view", now)
-				elseif (pos - seen.pos).Magnitude > MOVE then
-					note(seen.id, seen.label, "moved", now)
-				end
-			end
-			seen.pos = pos
-			seen.shown = shown
-		end
-	end
-end
-
--- Whether a picture or frame draws anything, with everything it sits in shown.
-local function guiShown(gui: GuiObject): boolean
-	local draws = gui.BackgroundTransparency < SEE_THROUGH
+-- How solid `gui` draws (0: not at all, 1: fully), with everything it sits
+-- in shown; a group it is in fades it as well.
+local function solidity(gui: GuiObject): number
+	local see = gui.BackgroundTransparency
 	if gui:IsA("ImageLabel") or gui:IsA("ImageButton") then
-		draws = draws or (gui.Image ~= "" and gui.ImageTransparency < SEE_THROUGH)
-	elseif gui:IsA("CanvasGroup") then
-		draws = gui.GroupTransparency < SEE_THROUGH
+		if gui.Image ~= "" then
+			see = math.min(see, gui.ImageTransparency)
+		end
 	elseif gui:IsA("ViewportFrame") then
 		-- a 3D picture: whatever is in it can be drawn
-		draws = gui.ImageTransparency < SEE_THROUGH
+		see = math.min(see, gui.ImageTransparency)
 	end
-	if not draws then
-		return false
+	if gui:IsA("CanvasGroup") then
+		see = 1 - (1 - see) * (1 - gui.GroupTransparency)
 	end
 	local node: Instance? = gui
 	while node do
 		if node:IsA("GuiObject") then
 			if not node.Visible then
-				return false
+				return 0
+			end
+			if node ~= gui and node:IsA("CanvasGroup") then
+				see = 1 - (1 - see) * (1 - node.GroupTransparency)
 			end
 		elseif node:IsA("LayerCollector") then
-			return node.Enabled
+			if not node.Enabled then
+				return 0
+			end
+			break
 		end
 		node = node.Parent
 	end
-	return false
+	return if see < SEE_THROUGH then 1 - see else 0
+end
+
+-- The picture `gui` shows, and which part of it ("" for a plain frame).
+local function pictureOf(gui: GuiObject): string
+	if gui:IsA("ImageLabel") or gui:IsA("ImageButton") then
+		local offset = gui.ImageRectOffset
+		return `{gui.Image}@{offset.X},{offset.Y}`
+	end
+	return ""
 end
 
 -- One id for a frame, however it's noticed (so it's one sweep, not two).
-local function guiId(gui: GuiObject): string
-	local id = overIds[gui]
+local function idOf(gui: GuiObject): string
+	local id = ids[gui]
 	if not id then
-		id = newId()
-		overIds[gui] = id
+		nextId += 1
+		id = tostring(nextId)
+		ids[gui] = id
 	end
 	return id
 end
 
 -- "Menu.Sidebar.Backdrop": the frame's screen and the frames it sits in,
 -- PATH_DEPTH names at most counting up from it.
-local function guiLabel(gui: GuiObject): string
+local function labelOf(gui: GuiObject): string
 	local names = { gui.Name }
 	local node = gui.Parent
 	while node and not node:IsA("PlayerGui") and #names < PATH_DEPTH do
@@ -233,77 +140,45 @@ local function guiLabel(gui: GuiObject): string
 	return table.concat(names, ".")
 end
 
--- The ScreenGui `gui` is on, unless it's the status line's own.
-local function screenOf(gui: GuiObject): ScreenGui?
+-- Whether `gui` is on one of the game's ScreenGuis (not the status line's).
+local function onGameScreen(gui: GuiObject): boolean
 	local layer = gui:FindFirstAncestorWhichIsA("LayerCollector")
-	if layer and layer:IsA("ScreenGui") and layer.Name ~= OWN_GUI then
-		return layer
-	end
-	return nil
+	return layer ~= nil and layer:IsA("ScreenGui") and layer.Name ~= OWN_GUI
 end
 
--- Adds `gui` to the big pictures and frames if it's big enough; `known`:
--- it was there at the start, so showing then isn't news.
-local function consider(gui: GuiObject, area: number, known: boolean): boolean
-	local size = gui.AbsoluteSize
-	if not screenOf(gui) or size.X * size.Y < GUI_MIN_SHARE * area then
-		return false
+-- What drew at `gui`'s point this frame, against what it did before. The
+-- first look only learns what's there.
+local function look(gui: GuiObject, now: number)
+	local seen = over[gui]
+	if seen and seen.drawn == frameCount then
+		return -- already looked at, at another point
 	end
-	if not guis[gui] then
-		guis[gui] = {
-			id = guiId(gui),
-			label = guiLabel(gui),
-			pos = gui.AbsolutePosition,
-			size = size,
-			shown = known and guiShown(gui),
-		}
+	local solid = solidity(gui)
+	if solid <= 0 then
+		if seen then
+			seen.solid = 0
+		end
+		return
 	end
-	return true
-end
-
--- Rounds up the pictures and frames on ScreenGuis big enough to count.
-local function listGuis(playerGui: Instance, camera: Camera)
-	local viewport = camera.ViewportSize
-	local area = viewport.X * viewport.Y
-	local keep: { [GuiObject]: true } = {}
-	for _, gui in playerGui:GetDescendants() do
-		if gui:IsA("GuiObject") and consider(gui, area, true) then
-			keep[gui] = true
+	local picture = pictureOf(gui)
+	if frameCount > 1 then
+		if not seen or seen.drawn < frameCount - 1 then
+			note(idOf(gui), labelOf(gui), "came over the screen", now)
+		elseif solid - seen.solid >= SOLIDER then
+			note(idOf(gui), labelOf(gui), "got more solid", now)
+		elseif picture ~= seen.picture then
+			note(idOf(gui), labelOf(gui), "changed picture", now)
 		end
 	end
-	for gui in guis do
-		if not keep[gui] then
-			guis[gui] = nil
-		end
+	if seen then
+		seen.drawn = frameCount
+		seen.solid = solid
+		seen.picture = picture
+	else
+		over[gui] = { drawn = frameCount, solid = solid, picture = picture }
 	end
 end
 
-local function scanGuis(now: number)
-	for gui, seen in guis do
-		if not gui.Parent then
-			guis[gui] = nil
-		else
-			local shown = guiShown(gui)
-			local pos, size = gui.AbsolutePosition, gui.AbsoluteSize
-			if shown then
-				if not seen.shown then
-					note(seen.id, seen.label, "came on screen", now)
-				elseif
-					(pos - seen.pos).Magnitude > GUI_MOVE
-					or (size - seen.size).Magnitude > GUI_MOVE
-				then
-					note(seen.id, seen.label, "moved", now)
-				end
-			end
-			seen.pos = pos
-			seen.size = size
-			seen.shown = shown
-		end
-	end
-end
-
--- What starts drawing at one of the POINTS this frame: noted, unless it
--- drew there last frame too. The first look only learns what's there.
 local function scanPoints(playerGui: PlayerGui, camera: Camera, now: number)
 	frameCount += 1
 	local viewport = camera.ViewportSize
@@ -311,45 +186,10 @@ local function scanPoints(playerGui: PlayerGui, camera: Camera, now: number)
 	for _, point in POINTS do
 		local x, y = viewport.X * point[1], viewport.Y * point[2] - inset.Y
 		for _, gui in playerGui:GetGuiObjectsAtPosition(x, y) do
-			if drewAt[gui] ~= frameCount and screenOf(gui) and guiShown(gui) then
-				local last = drewAt[gui]
-				drewAt[gui] = frameCount
-				if frameCount > 1 and (not last or last < frameCount - 1) then
-					note(guiId(gui), guiLabel(gui), "came over the screen", now)
-				end
+			if onGameScreen(gui) then
+				look(gui, now)
 			end
 		end
-	end
-end
-
-local EFFECTS = { "ParticleEmitter", "Beam", "Trail", "Fire", "Smoke", "Sparkles", "Explosion" }
-
-local function isEffect(instance: Instance): boolean
-	for _, class in EFFECTS do
-		if instance:IsA(class) then
-			return true
-		end
-	end
-	return false
-end
-
--- An effect put in the Workspace: noted if where it is shows in the view.
-local function effectAdded(instance: Instance)
-	local camera = Workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	local holder = instance.Parent
-	local at: Vector3? = nil
-	if holder and holder:IsA("BasePart") then
-		at = holder.Position
-	elseif holder and holder:IsA("Attachment") then
-		at = holder.WorldPosition
-	elseif instance:IsA("Explosion") then
-		at = instance.Position
-	end
-	if at and onScreen(camera, at, 1) then
-		note(newId(), labelOf(instance), "started", os.clock())
 	end
 end
 
@@ -357,64 +197,14 @@ function StudioWatch.start()
 	if not (RunService:IsStudio() and Config.STUDIO_LIGHT_STATUS) then
 		return
 	end
-	local camera = Workspace.CurrentCamera
-	for _, instance in Workspace:GetDescendants() do
-		if instance:IsA("BasePart") then
-			track(instance, camera, true)
-		end
-	end
-	Workspace.DescendantAdded:Connect(function(instance: Instance)
-		if instance:IsA("BasePart") then
-			track(instance, nil, false)
-		elseif isEffect(instance) then
-			-- its holder may be placed a moment after it's parented
-			task.defer(effectAdded, instance)
-		end
-	end)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
-	-- a frame made and gone within a second would slip between two rounds up
-	playerGui.DescendantAdded:Connect(function(instance: Instance)
-		if instance:IsA("GuiObject") then
-			-- sized once it's laid out
-			task.defer(function()
-				local cam = Workspace.CurrentCamera
-				if cam and instance.Parent then
-					consider(instance, cam.ViewportSize.X * cam.ViewportSize.Y, false)
-				end
-			end)
-		end
-	end)
-	local listedAt = -math.huge
 	local prunedAt = os.clock()
-	-- after the bench camera (Client.Controllers.RunController) has moved
-	RunService:BindToRenderStep("StudioWatch", Enum.RenderPriority.Camera.Value + 2, function()
+	RunService:BindToRenderStep("StudioWatch", Enum.RenderPriority.Last.Value, function()
 		local cam = Workspace.CurrentCamera
 		if not cam then
 			return
 		end
 		local now = os.clock()
-		if now - listedAt >= GUI_LIST_EVERY then
-			listedAt = now
-			listGuis(playerGui, cam)
-		end
-		local view = cam.CFrame
-		if lastView then
-			local turn = math.acos(math.clamp(view.LookVector:Dot(lastView.LookVector), -1, 1))
-			local moved = (view.Position - lastView.Position).Magnitude
-			if
-				moved > CAMERA_MOVE
-				or turn > CAMERA_MOVE
-				or math.abs(cam.FieldOfView - lastFov) > CAMERA_MOVE
-			then
-				note("camera", "Camera", "moved", now)
-				quietFor = SLICES + 1
-			end
-		end
-		lastView = view
-		lastFov = cam.FieldOfView
-		scanParts(cam, now)
-		quietFor -= 1
-		scanGuis(now)
 		scanPoints(playerGui, cam, now)
 		if now - prunedAt >= PRUNE_EVERY then
 			prunedAt = now

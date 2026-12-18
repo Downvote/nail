@@ -1,5 +1,5 @@
 --!strict
--- What has moved across the view or come into it, for Studio's status line
+-- What has come over the screen, for Studio's status line
 -- (Client.Controllers.StudioWatch feeds it, Client.Controllers.CourtyardMesh
 -- shows it). Request: a dark shape that sweeps across the screen every few
 -- seconds, at every graphics level, with the bench idle too. A screenshot
@@ -61,7 +61,7 @@ function MotionLog.text(now: number): string
 		table.insert(list, event)
 	end
 	if #list == 0 then
-		return "nothing has moved or come into view"
+		return "nothing new yet"
 	end
 	table.sort(list, function(a, b)
 		if a.at ~= b.at then

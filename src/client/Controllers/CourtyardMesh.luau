@@ -446,14 +446,14 @@ local function statusText(): string
 	return string.format(
 		"Studio · courtyard: %s · graphics: %s · bench looks %s (%d looks) · lamps x%.2f\n"
 			.. "since joining: %s\n"
-			.. "in view: %s",
+			.. "over the screen: %s",
 		copy,
 		graphics,
 		bench,
 		BenchTone.count(),
 		LowGraphics.lampScale(),
 		StudioCount.text({ "lighting", "hammer", "courtyard" }),
-		-- what moved across the view or came into it (Client.Controllers.StudioWatch)
+		-- what came over the screen (Client.Controllers.StudioWatch)
 		MotionLog.text(os.clock())
 	)
 end

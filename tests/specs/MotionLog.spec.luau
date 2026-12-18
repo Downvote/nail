@@ -43,9 +43,9 @@ return function(T)
 			expect(string.find(text, "Thing1 ", 1, true)).toBe(nil)
 		end)
 
-		it("says so when nothing has moved", function()
+		it("says so when nothing has come", function()
 			MotionLog.reset()
-			expect(MotionLog.text(5)).toBe("nothing has moved or come into view")
+			expect(MotionLog.text(5)).toBe("nothing new yet")
 		end)
 
 		it("forgets things not seen for a long while, but keeps their counts", function()
