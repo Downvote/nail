@@ -1,9 +1,8 @@
 --!strict
--- The shop's things in 3D (Shared.ShopAsset, tools/shop/models.py): each
--- potion kind's own bottle (tools/shop/potions.py), and the Starter Pack's
--- crate and the Forger's Bundle's chest with their potions standing in
--- them, each shown live in a ViewportFrame like the material cubes and the
--- hammer previews. Server.Systems.ShopMeshes
+-- The shop's potions in 3D (Shared.ShopAsset, tools/shop/models.py): each
+-- potion kind's own bottle (tools/shop/potions.py), shown live in a
+-- ViewportFrame like the material cubes and the hammer previews, and
+-- stood in the packs (Client.StallModels). Server.Systems.ShopMeshes
 -- puts the meshes in ReplicatedStorage.ShopMeshes; until every one of them
 -- is in, or if they never come, the flat drawings stay.
 --
@@ -20,8 +19,6 @@ local Motion = require(script.Parent.Motion)
 
 local ShopModels = {}
 
-export type Pack = "StarterPack" | "ForgerBundle"
-
 local FOLDER = "ShopMeshes"
 local ERROR_ATTRIBUTE = "ShopMeshesError"
 local FOV = 30
@@ -31,7 +28,6 @@ local LIGHT_COLOR = Color3.fromRGB(255, 243, 226)
 local LIGHT_DIRECTION = Vector3.new(0.55, -1, -0.7)
 -- from where each is seen (toward its middle)
 local POTION_VIEW = Vector3.new(0, 0.3, 1)
-local PACK_VIEW = Vector3.new(-0.32, 0.62, 1)
 local MARGIN = 1.08
 -- A potion's view reaches this far past its box (a drawn flask filled its
 -- box; the framed model, with room round its corners, would look small).
@@ -88,6 +84,10 @@ local function whenReady(job: (Folder) -> ())
 	end
 end
 
+-- Runs `job` with the shop's meshes once every one is in (never, if they
+-- won't come).
+ShopModels.whenReady = whenReady
+
 local function watch(folder: Instance)
 	folder.ChildAdded:Connect(flush)
 	flush()
@@ -135,7 +135,7 @@ function ShopModels.frame(camera: Camera, lo: Vector3, hi: Vector3, toward: Vect
 end
 
 -- An empty ViewportFrame of `aspect` filling the middle of `box`, `zoom`
--- times its size.
+-- times its size, in the shop's light.
 local function viewport(box: GuiObject, aspect: number, zoom: number): (ViewportFrame, Camera)
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Model3D"
@@ -155,6 +155,7 @@ local function viewport(box: GuiObject, aspect: number, zoom: number): (Viewport
 	ratio.Parent = view
 	return view, camera
 end
+ShopModels.viewport = viewport
 
 -- A copy of kind `kind`'s potion standing on its foot at `at`, `scale`
 -- times its size (the glass after the body, so the body shows through).
@@ -176,6 +177,7 @@ local function potion(
 	model.Parent = into
 	return model
 end
+ShopModels.stand = potion
 
 -- The kind a potion icon shows: the one set on it, else the one whose
 -- colour its accent is, else none yet.
@@ -302,33 +304,6 @@ function ShopModels.tip(box: GuiObject, degrees: number?): boolean
 		model:PivotTo(rest * lift * CFrame.Angles(0, 0, over * amount) * lift:Inverse())
 	end)
 	return true
-end
-
--- Shows pack `which` (its crate or chest with its potions) in `box`, held
--- to `aspect` (width / height), once the meshes are in; `flat` (the
--- drawing that stands in for it until then) is hidden then.
-function ShopModels.pack(box: GuiObject, which: Pack, aspect: number, flat: GuiObject?)
-	whenReady(function(folder: Folder)
-		if not box.Parent or box:FindFirstChild("Model3D") then
-			return
-		end
-		local view, camera = viewport(box, aspect, 1)
-		local bounds = ShopAsset.views[which]
-		ShopModels.frame(camera, bounds.min, bounds.max, PACK_VIEW, aspect)
-		local base = (folder:FindFirstChild(which) :: MeshPart):Clone()
-		base.Parent = view
-		for _, p in ShopAsset.potions[which] do
-			if ShopAsset.kinds[p.kind] then
-				local turn = p.turn * (math.pi / 180)
-				local at = CFrame.new(p.at) * CFrame.fromEulerAnglesXYZ(turn.X, turn.Y, turn.Z)
-				potion(folder, view, p.kind, at, p.scale)
-			end
-		end
-		view.Parent = box
-		if flat then
-			flat.Visible = false
-		end
-	end)
 end
 
 return ShopModels

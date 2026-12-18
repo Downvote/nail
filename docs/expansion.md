@@ -7698,6 +7698,75 @@ rim, on a transparent background).
 Not tested in Studio: checked on a check sheet at 2x, 1x and on white,
 plus the Lune specs and the Rojo build.
 
+### The market stall, the packs and the passes modelled
+
+Requests, verbatim:
+
+- "model the bunting and the shelf yourself, with appropriate textures. the chalkboard can be removed, just put a timer next to Robux Shop with a featherbox behind it" (the timer is in the section above)
+- "do the same with the packs and gamepasses, modelling them with appropriate textures and edge weathering"
+
+All eight are modelled and painted here, without Meshy (tools/stall):
+stallgeo.py builds each from charts (boxes, lathes, grids, tubes, prisms),
+stallbake.py bakes each chart's texture per texel (wood grain from where the
+texel sits in its board, the board's own edges worn pale, hollows shaded,
+grime in creases; no streaks), stalllook.py holds the looks (wood, painted
+wood, cloth, gold, brass, iron, glass, brew, sand, gem, straw, cork) and
+models.py builds the things, writes stall.fbx and three atlases, and fits
+each thing's camera to its picture's box on the page.
+
+- **Awning** (the bunting): twelve teal and cream stripes, each puffed and
+  sloping toward you, ending in a scalloped flap with a gold piping along
+  it.
+- **Shelf**: a long two-board plank on two brass brackets. *Call:* its view
+  puts the plank's top where the picture's is (3% down its box), so the
+  bottles' feet still stand on it.
+- **Starter Pack**: an open plank crate with dark corner posts, iron
+  corner plates and rivets, straw and a heap of gold coins inside, a pine
+  plaque with crossed hammers, coin stacks and a leaning coin in front.
+- **Forger's Bundle**: a chest with gold corners, iron straps, a gold lock
+  with a keyhole and its curved lid open back (108 degrees), heaped with
+  coins, a teal cloth with a gold anvil hanging over its front.
+- **VIP**: a gold crown, eight points of different heights with pyramid
+  tips, teal gems on the bigger points, a rolled rim.
+- **2x Money**: an hourglass with dark wooden ends, three turned posts with
+  brass rings, glass and teal sand (a pile, a cone and a falling thread).
+- **Long Brews**: a round flask of orange brew with a yellow lightning bolt
+  on it and a cork. *Call:* its glass is tinted like the brew below the
+  brew's level and more see-through (0.72) than the hourglass's (0.55), so
+  the brew keeps its colour through it.
+- **Big Market**: a small stall: a plank counter with a crossed-hammers
+  plaque, a red and cream awning on posts, a brass lantern on an iron arm,
+  three little bottles and a box of greens.
+
+*Calls:* the potions standing in the packs are the game's own bottles
+(Shared.ShopAsset kinds, the same as the market's), and only kinds the
+pack holds (crate: Luck, Power, Haste; chest: Luck, Twin, Reach). In the
+offline render they look paler than the reference's bottles; they were
+kept as they are so they match the market's. Atlases: the stall's 98
+texels a stud, the packs' 69, the passes' 87; ten meshes, 55,394
+triangles, the largest (the awning) 17,424.
+
+In the game: tools/stall/upload.py uploaded the three atlases (stall
+90241678257658, packs 124120408505932, passes 82021570525640, in Roblox's
+moderation review when uploaded) and the model (139870129072938; the
+first try came back "Unknown Error" from Roblox, the second went through)
+and wrote Shared.StallAsset. Server.Systems.StallMeshes loads the model
+into ReplicatedStorage.StallMeshes (the same way ShopMeshes does), each
+part wearing its own atlas, the glass see-through. Client.StallModels
+shows each thing in a ViewportFrame over its picture, from its stored
+camera, in the shop's light, and hides the picture once it is in; the
+pictures stay if the model never comes. *Call:* a pack waits for the
+shop's bottles too, and keeps its picture if they never come (an empty
+crate would say less than the drawing). The older crate and chest
+(ShopModels.pack, plaza atlas) are no longer shown; their meshes stay in
+the shop's model. Shared.StallAsset has a spec (names, bounds, atlases,
+every view framed to its picture's box, the packs' potions).
+
+Not tested in Studio: the models were checked in offline renders next to
+the pictures they replace (same cameras, same light, no Roblox shading),
+plus the Lune specs and the Rojo build; how they sit on the live pages has
+not been seen.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

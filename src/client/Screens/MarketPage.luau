@@ -39,6 +39,7 @@ local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local Actions = require(Client.Actions)
 local ShopModels = require(Client.ShopModels)
+local StallModels = require(Client.StallModels)
 local Flourish = require(Client.Flourish)
 local Tooltip = require(Client.Tooltip)
 local Kit = require(script.Parent.Kit)
@@ -150,6 +151,24 @@ local function picture(parent: GuiObject, name: string, at: Rect, z: number): Im
 			Parent = parent,
 		})
 	) :: ImageLabel
+end
+
+-- Thing `key`'s 3D model (Client.StallModels: the stall, the packs and the
+-- passes, modelled and painted for the game) at `at` in `rect`'s pixels,
+-- the box of the picture `flat` it takes the place of once it is in.
+local function model3D(
+	parent: GuiObject,
+	rect: Rect,
+	key: string,
+	at: Rect,
+	z: number,
+	flat: GuiObject?
+)
+	local holder = Kit.box(parent, rect, at.x0, at.y0, at.x1, at.y1, {
+		Name = key,
+		ZIndex = z,
+	})
+	StallModels.show(holder, key, flat)
 end
 
 local function stockClock(parent: Frame): Frame
@@ -303,8 +322,24 @@ local function buildOffers(parent: Frame)
 		Parent = back,
 	})
 	refs.board = stockClock(parent)
-	picture(parent, "RefAwning", at(AWNING_AT), 3)
-	picture(parent, "RefShelf", at(SHELF_AT), 3)
+	-- the awning and the shelf modelled (request: "model the bunting and the
+	-- shelf yourself, with appropriate textures"), the pictures until then
+	model3D(
+		parent,
+		SHEET,
+		"StallAwning",
+		at(AWNING_AT),
+		3,
+		picture(parent, "RefAwning", at(AWNING_AT), 3)
+	)
+	model3D(
+		parent,
+		SHEET,
+		"StallShelf",
+		at(SHELF_AT),
+		3,
+		picture(parent, "RefShelf", at(SHELF_AT), 3)
+	)
 	for slot, R in OFFERS do
 		local c = CENTRES[slot]
 		local function col(dx0: number, y0: number, dx1: number, y1: number): Rect
@@ -517,7 +552,10 @@ end
 -- Passes" between gold lines; the passes in four columns, each its picture
 -- (RefPass*), name, what it does and price, gold dividers between.
 local PACK_PICTURE = { "RefPackStarter", "RefPackBundle" }
-local PACK_MODEL: { [number]: ShopModels.Pack } = { "StarterPack", "ForgerBundle" }
+-- their 3D models (Client.StallModels; request: "do the same with the
+-- packs and gamepasses, modelling them with appropriate textures and edge
+-- weathering"), in the pictures' places once they are in
+local PACK_MODEL = { "PackStarter", "PackBundle" }
 local PACK_AT = { { 282, 160, 548, 404 }, { 926, 155, 1218, 400 } }
 -- each bundle: its picture's left edge, the middle of its words and its
 -- right edge
@@ -529,6 +567,12 @@ local PASS_PICTURE: { [string]: string } = {
 	money = "RefPassHourglass",
 	brew = "RefPassPotion",
 	stock = "RefPassStall",
+}
+local PASS_MODEL: { [string]: string } = {
+	vip = "PassVip",
+	money = "PassMoney",
+	brew = "PassBrew",
+	stock = "PassStock",
 }
 local PASS_AT: { [string]: { number } } = {
 	vip = { 372, 452, 524, 564 },
@@ -634,14 +678,15 @@ local function ruleOnScreen(parent: GuiObject, x0: number, x1: number, y: number
 	Kit.fade(parent, SHEET, at.x0, at.x1, at.y0).BackgroundTransparency = 0.12
 end
 
--- A bundle's picture: the reference's own (RefPack*), or the pack's 3D
--- model (Client.ShopModels) while that is not uploaded.
+-- A bundle's picture: the reference's own (RefPack*), and in its place
+-- once it is in, the pack's 3D model with its potions standing in it.
 local function bundlePicture(body: Frame, R: Rect, index: number)
 	local name = PACK_PICTURE[index]
+	local box = PACK_AT[index]
+	local at = onScreen(box[1], box[2], box[3], box[4])
+	local flat: ImageLabel? = nil
 	if TextureIds[name] then
-		local box = PACK_AT[index]
-		local at = onScreen(box[1], box[2], box[3], box[4])
-		UI.new(
+		flat = UI.new(
 			"ImageLabel",
 			Forge.box(R, at.x0, at.y0, at.x1, at.y1, {
 				Name = "PackPicture",
@@ -651,16 +696,9 @@ local function bundlePicture(body: Frame, R: Rect, index: number)
 				ZIndex = 4,
 				Parent = body,
 			})
-		)
-		return
+		) :: ImageLabel
 	end
-	local box = PACK_AT[index]
-	local at = onScreen(box[1], box[2], box[3], box[4])
-	local model = Kit.box(body, R, at.x0, at.y0, at.x1, at.y1, {
-		Name = "PackModel",
-		ZIndex = 4,
-	})
-	ShopModels.pack(model, PACK_MODEL[index], (at.x1 - at.x0) / (at.y1 - at.y0))
+	model3D(body, R, PACK_MODEL[index], at, 4, flat)
 end
 
 -- The passes in the reference's order (VIP first), then any others.
@@ -755,8 +793,12 @@ local function buildMain(parent: Frame)
 			uprightOnScreen(parent, (cx + passMiddle(i - 1, #passes)) / 2, 466, 706)
 		end
 		local pictureName = PASS_PICTURE[def.id]
+		local box, key = PASS_AT[def.id], PASS_MODEL[def.id]
 		if pictureName and TextureIds[pictureName] then
-			refPicture(parent, pictureName, PASS_AT[def.id], 3)
+			local flat = refPicture(parent, pictureName, box, 3)
+			if key then
+				model3D(parent, SHEET, key, onScreen(box[1], box[2], box[3], box[4]), 3, flat)
+			end
 		else
 			local at = onScreen(cx - 48, 462, cx + 48, 558)
 			Forge.refIcon(def.icon, SHEET, at.x0, at.y0, at.x1, at.y1, {
