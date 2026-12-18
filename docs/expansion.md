@@ -7798,6 +7798,61 @@ new images were in Roblox's moderation review when uploaded.
 Not tested in Studio: checked on the painted maps only, plus the Lune
 specs and the Rojo build; the heads have not been seen on the bench.
 
+### Market stall centred, bottles on the shelf, the 3D wheel, combo flame, search text
+
+Requests, verbatim:
+
+- "it isnt centered, and the potions float instead of resting on the shelf, and they dont have any shadows"
+- "use the 3d model for the wheel. also, the blessing potion roll should show its model, not the cut sprite"
+- "remove the flame streak below combo"
+- "the font here is too small" (the "Search materials..." box)
+
+What changed:
+
+- **Market stall centred.** The awning's box was cut from the reference
+  at 286–1534 (its middle at 910) and the shelf's at 303–1603 (953), while
+  the four offers stood about 960. All of them now centre on the middle of
+  the stage right of the sidebar, (226 + 1672) / 2 = 949 in the
+  reference's pixels: the awning 174 px past the outer bottles on each
+  side, the shelf 200. The awning, shelf and shop backdrop keep their
+  widths (so the models' views still fit their boxes). *Call:* the offers
+  moved 11 px left with them, so the whole stall is centred, not only the
+  awning over the bottles.
+- **Bottles stand on the shelf.** Seen through its camera, the shelf
+  model's top runs from 489.5 (its back edge) to 520.6 (its front edge) in
+  the reference's pixels; the bottles' feet stood at 492, on the back
+  edge, so they looked to hover behind the plank. *Call:* a foot now
+  stands 60% of the way forward, at 508 (the bottles, their glow and the
+  sold-out stamp moved 16 px down).
+- **Bottle shadows.** The bottles and the shelf are separate 3D views, so
+  neither casts a shadow on the other. Each bottle now has a soft dark
+  shadow on the plank under its foot, made the way the Hammer page's floor
+  shadow is (Kit.glow in near-black): *call:* a broad soft one 164 px wide
+  and a darker 104 px one right under the foot.
+- **The 3D wheel.** The wheel's model was loading, but the page never
+  showed it. The server fills ReplicatedStorage.WheelMeshes and then
+  parents it, but the folder reaches the client a moment before its parts
+  do (the shop's and the hammers' watchers already wait for this). The
+  wheel page looked for the parts once, the moment the folder appeared,
+  found none, gave up and kept the flat wheel. It now waits until every
+  part is in. Last time the flat wheel was put down to the later model's
+  shape; that guess was wrong, and this is why the old model never showed
+  either.
+- **Blessing prize.** A Blessing won on the wheel now shows its own 3D
+  bottle in the prize reveal, like every other prize, instead of the
+  winged bottle cut from the reference (RefPrizeWings, no longer used).
+- **Combo.** The flame streak under the combo count is gone (the
+  RefComboFlame texture is no longer used); the count keeps its dark
+  smudge.
+- **Search box.** "Search materials..." and what you type are drawn at
+  26 reference px (Forge.textSize), not TextScaled, which drew the
+  placeholder small.
+
+Not tested in Studio: the wheel fix follows from the code and from how the
+other model folders arrive, but whether the wheel model now shows, and how
+the bottles and their shadows sit on the shelf, have not been seen in
+Studio.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

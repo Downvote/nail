@@ -3,7 +3,7 @@
 -- with every strike) in the mockup's dark plum glass, with AUTO beside it
 -- (the same glass while off, yellow while on), and the last hit's judgement
 -- bouncing in at the top centre. The slanted combo count sits top right
--- over the work reference's flame; in the bottom-right corner, the bench's
+-- (no flame under it); in the bottom-right corner, the bench's
 -- luck (a green clover and "LUCK x2.4") on the soft dark box the coins and
 -- potions have. There is no
 -- timing indicator: you read the swing off the hammer itself. There are no runs: the bench is always there, and you can
@@ -23,8 +23,6 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Format = require(Shared.Logic.Format)
-
-local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
@@ -300,9 +298,10 @@ local function build()
 
 	-- Combo: like the work reference, slanted display text, a cream "Combo"
 	-- over a gold count, each with a dark outline and a hard shadow, on a
-	-- dark smudge, with the reference's flame sweeping under the count (no
-	-- bar). It has no timer: only a miss or a lost nail ends it. Top right,
-	-- clear of the coins above it (Wallet).
+	-- dark smudge (no bar, and no flame sweeping under the count: request
+	-- "remove the flame streak below combo"). It has no timer: only a miss
+	-- or a lost nail ends it. Top right, clear of the coins above it
+	-- (Wallet).
 	local combo = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
 		BackgroundTransparency = 1,
@@ -326,16 +325,6 @@ local function build()
 			"UIGradient",
 			{ Type = Enum.GradientType.Radial, Transparency = Forge.softFalloff(0.3) }
 		),
-	})
-	UI.new("ImageLabel", {
-		Name = "Flame",
-		Position = UDim2.fromScale(-0.35, 0.44),
-		Size = UDim2.fromScale(1.44, 0.75),
-		BackgroundTransparency = 1,
-		Image = TextureIds.RefComboFlame or "",
-		ScaleType = Enum.ScaleType.Stretch,
-		ZIndex = 1,
-		Parent = combo,
 	})
 	-- the lettering is the zoomed display text (Forge.display), as it is
 	-- bigger than Roblox draws scaled text

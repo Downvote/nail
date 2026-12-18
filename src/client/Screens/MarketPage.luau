@@ -67,7 +67,10 @@ local PLACE = rect(38, -55, 1635, 813)
 local function onScreen(x0: number, y0: number, x1: number, y1: number): Rect
 	return Kit.fromScreen(PLACE, SHEET, x0, y0, x1, y1)
 end
-local COLUMN_MIDDLE, COLUMN_GAP, COLUMN_HALF = 960, 300, 150
+-- the offers' columns, centred on the middle of the stage (right of the
+-- sidebar), as the stall over them is (request: "it isnt centered")
+local COLUMN_MIDDLE = (Forge.SIDEBAR_WIDTH + Kit.SCREEN.x1) / 2
+local COLUMN_GAP, COLUMN_HALF = 300, 150
 local OFFER_Y0, OFFER_Y1 = 256, 772
 local CENTRES: { number } = {}
 local OFFERS: { Rect } = {}
@@ -231,13 +234,28 @@ end
 -- Potions: the stall and the offers
 ---------------------------------------------------------------------------
 -- The stall (RefAwning, RefShelf: cut from the reference), and the dark
--- shop behind it, fading out at its sides.
-local AWNING_AT = { 286, 172, 1534, 272 }
-local SHELF_AT = { 303, 486, 1603, 650 }
-local SHOP_AT = { 290, 240, 1600, 560 }
+-- shop behind it, fading out at its sides: each as wide as the reference
+-- has it, centred over the offers.
+local function centred(half: number, y0: number, y1: number): { number }
+	return { COLUMN_MIDDLE - half, y0, COLUMN_MIDDLE + half, y1 }
+end
+local AWNING_AT = centred(624, 172, 272)
+local SHELF_AT = centred(650, 486, 650)
+local SHOP_AT = centred(655, 240, 560)
 local SHOP = { color = Color3.fromHex("#120E14"), see = 0.38 }
--- a bottle's box about its column's centre, its foot on the shelf
-local BOTTLE_HALF, BOTTLE_Y0, BOTTLE_Y1 = 112, 258, 506
+-- a bottle's box about its column's centre, its foot on the shelf's top
+-- (request: "the potions float instead of resting on the shelf"): the
+-- shelf model's top shows from 489.5 (its back edge, 2% down the shelf's
+-- box) to 520.6 (its front edge, 21% down; tools/stall/models.py's shelf
+-- view), and a foot stands 60% of the way forward, at 508
+local BOTTLE_HALF, BOTTLE_Y0, BOTTLE_Y1 = 112, 274, 522
+local FOOT_DROP = 16 -- how much lower that is than the bottles stood before
+-- each bottle's shadow on the shelf's top (request: "they dont have any
+-- shadows"): the bottle and the shelf are drawn apart, so neither casts
+-- one; a broad soft one about its foot and a darker one right under it
+local SHADOW = Color3.fromHex("#0B0604")
+local SHADOW_SOFT = { box = { -82, 492, 82, 516 }, strength = 0.55 }
+local SHADOW_CORE = { box = { -52, 500, 52, 512 }, strength = 0.6 }
 -- how far down its box a bottle's foot stands (Client.ShopModels frames
 -- every bottle the same way)
 local BOTTLE_FOOT = 0.944
@@ -348,14 +366,20 @@ local function buildOffers(parent: Frame)
 		local body =
 			Kit.box(parent, SHEET, R.x0, R.y0, R.x1, R.y1, { Name = `Offer{slot}`, ZIndex = 4 })
 		local card: { [string]: any } = {}
-		card.glow = Kit.glow(body, R, col(-122, 262, 122, 490), CREAM, 0.2, 3)
+		card.glow =
+			Kit.glow(body, R, col(-122, 262 + FOOT_DROP, 122, 490 + FOOT_DROP), CREAM, 0.2, 3)
+		for _, shade in { SHADOW_SOFT, SHADOW_CORE } do
+			local b = shade.box
+			Kit.glow(body, R, col(b[1], b[2], b[3], b[4]), SHADOW, shade.strength, 3).Name =
+				"Shadow"
+		end
 		card.icon = Kit.potionIcon(body, R, col(-BOTTLE_HALF, BOTTLE_Y0, BOTTLE_HALF, BOTTLE_Y1))
 		standOnFoot(card.icon)
 		card.home = card.icon.Position
 		card.icon.ChildAdded:Connect(function()
 			dimBottle(card.icon, card.icon:GetAttribute("Dimmed") == true)
 		end)
-		card.stamp = stamp(body, R, col(-104, 330, 104, 392))
+		card.stamp = stamp(body, R, col(-104, 330 + FOOT_DROP, 104, 392 + FOOT_DROP))
 		local name = col(-COLUMN_HALF, 562, COLUMN_HALF, 608)
 		card.name = Kit.word(body, R, name.x0, name.y0, name.x1, name.y1, {
 			Name = "Name",

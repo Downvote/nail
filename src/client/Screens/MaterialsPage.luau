@@ -196,13 +196,14 @@ local function buildFilters(sheet: Frame)
 			PlaceholderColor3 = Color3.fromHex("#C7A597"),
 			Text = "",
 			TextColor3 = CREAM,
-			TextScaled = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 4,
 			Parent = search,
 		})
 	) :: TextBox
-	Forge.textCap(box :: any, 25)
+	-- a set size, not TextScaled, which drew the placeholder small (request:
+	-- "the font here is too small")
+	Forge.textSize(box :: any, 26, 18)
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		local text = string.lower((string.gsub(box.Text, "^%s*(.-)%s*$", "%1")))
 		if text ~= query then

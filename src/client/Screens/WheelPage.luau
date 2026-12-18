@@ -493,23 +493,65 @@ local function showModel(folder: Instance)
 	dirty = true
 end
 
--- Shows the model as soon as the server has it.
+-- Whether every part of the model is in `folder` yet.
+local function complete(folder: Instance): boolean
+	for _, spec in WheelAsset.parts do
+		if not folder:FindFirstChild(spec.name) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Shows the model as soon as the server has it: once every part is in.
+-- The folder reaches this client a moment before its parts do (the server
+-- fills it before it parents it, but its children replicate after it, as
+-- the shop's and the hammers' meshes do), so the parts are waited for
+-- rather than looked for once when the folder appears.
 local function watchModel()
+	local connections: { RBXScriptConnection } = {}
+	local function done()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		table.clear(connections)
+	end
+	local function try(folder: Instance)
+		if model or not complete(folder) then
+			return
+		end
+		done()
+		showModel(folder)
+	end
+	local function watch(folder: Instance)
+		if not folder:IsA("Folder") then
+			return
+		end
+		table.insert(
+			connections,
+			folder.ChildAdded:Connect(function()
+				try(folder)
+			end)
+		)
+		try(folder)
+	end
+	table.insert(
+		connections,
+		ReplicatedStorage.ChildAdded:Connect(function(child)
+			if child.Name == "WheelMeshes" then
+				watch(child)
+			end
+		end)
+	)
+	-- the server gave up on it: the flat wheel stays
+	table.insert(
+		connections,
+		ReplicatedStorage:GetAttributeChangedSignal("WheelMeshesError"):Connect(done)
+	)
 	local folder = ReplicatedStorage:FindFirstChild("WheelMeshes")
 	if folder then
-		showModel(folder)
-		return
+		watch(folder)
 	end
-	local connection: RBXScriptConnection? = nil
-	connection = ReplicatedStorage.ChildAdded:Connect(function(child)
-		if child.Name == "WheelMeshes" and child:IsA("Folder") and not model then
-			if connection then
-				connection:Disconnect()
-			end
-			-- the server fills the folder before it parents it
-			showModel(child)
-		end
-	end)
 end
 
 -- How bright bulb j is now (0..1).
@@ -836,8 +878,9 @@ local revealToken = 0
 -- After the reference: no card, the prize over the wheel's middle in a
 -- burst of its light, under it a navy ribbon (RefPrizeRibbon) with its
 -- tier and chance, its name, what it does and that it went to your
--- potions. A Blessing shows the reference's own winged bottle
--- (RefPrizeWings); any other prize its own bottle (*call*).
+-- potions. Every prize shows its own bottle model, a Blessing too
+-- (request: "the blessing potion roll should show its model, not the cut
+-- sprite").
 local function buildReveal(sheet: Frame)
 	local C = onScreen(400, 260, 790, 680)
 	local holder = Kit.box(sheet, SHEET, C.x0, C.y0, C.x1, C.y1, { Name = "Reveal", ZIndex = 40 })
@@ -857,18 +900,6 @@ local function buildReveal(sheet: Frame)
 		Name = "Burst",
 		ZIndex = 42,
 	})
-	local wings = inC(484, 322, 712, 492)
-	refs.revealWings = UI.new(
-		"ImageLabel",
-		Forge.box(C, wings.x0, wings.y0, wings.x1, wings.y1, {
-			Name = "Wings",
-			BackgroundTransparency = 1,
-			Image = TextureIds.RefPrizeWings or "",
-			ScaleType = Enum.ScaleType.Fit,
-			ZIndex = 44,
-			Parent = holder,
-		})
-	)
 	refs.revealIcon = Kit.potionIcon(holder, C, inC(520, 330, 660, 505))
 	refs.revealIcon.ZIndex = 44
 	local ribbon = inC(410, 540, 785, 665)
@@ -946,10 +977,7 @@ local function reveal(potion: PotionDef, count: number)
 	local rare = Wheel.chance(landing.index) <= TOP.chance
 	refs.revealGlow.BackgroundColor3 = if rare then FLASH else Kit.kindColor(potion.kind)
 	Kit.potionKind(refs.revealIcon, potion.kind)
-	-- a Blessing shows the reference's winged bottle, any other prize its own
-	local winged = potion.kind == "blessing"
-	refs.revealWings.Visible = winged
-	refs.revealIcon.Visible = not winged
+	refs.revealIcon.Visible = true
 	refs.revealTier.Text = if rare
 		then `{Config.POTION_TIERS[potion.tier].id} · {Wheel.percent(Wheel.chance(landing.index))} prize!`
 		else Config.POTION_TIERS[potion.tier].id
