@@ -64,4 +64,14 @@ function LowGraphics.bakedLook(level: number, touchOnly: boolean, settings: Sett
 	return level < s.none
 end
 
+-- Whether the lamps and the key light over the bench cast shadows, and the
+-- forge's light wavers, at `level`: only where Roblox draws Future's
+-- shadows (where bakedLook doesn't bake). Below that it lights lamps the
+-- coarse way, in blocks a few studs across: a shadow there jumps from
+-- block to block with every sway of the hammer, and a wavering lamp
+-- re-lights its blocks every frame.
+function LowGraphics.lightShadows(level: number, touchOnly: boolean, settings: Settings?): boolean
+	return not LowGraphics.bakedLook(level, touchOnly, settings)
+end
+
 return LowGraphics

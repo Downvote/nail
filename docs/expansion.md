@@ -7942,6 +7942,28 @@ The pictures are in `assets/promo/`: `icon.png` (1024²), `icon-512.png` and `th
 
 Not tested in Studio: nothing here is game code. The pictures were drawn offline in a browser, not by Roblox, and haven't been uploaded to the game's page.
 
+### The sun notice, the courtyard falling back, the flashing shadow
+
+Request (with a screenshot of the Studio notice "the sun is 33 degrees from where the low-graphics courtyard has it"): "what is this? also, it seems like the courtyard disappears to become the fallback one in lower graphics, and there is a constant shadow that flashes across the screen"
+
+- **The notice.** The low-graphics courtyard was baked for my estimate of the sun's direction, as the last section says. Studio measured the real one at the place's ClockTime 14 and latitude 18: (-0.4977, 0.8620, -0.0958), 59.5 degrees up, to the bench camera's left and a little ahead of it. My estimate was 33 degrees off, so the baked shadows fell where the live sun doesn't cast them. The notice is Studio-only and says how to bake again.
+  - Baked again for the measured sun, which is now `future.py`'s default (*call*): 23 meshes, 299,998 triangles, 9.9 MB, uploaded as asset 88879119997561 (moderation: Approved). `Shared.CourtyardAsset` has the new asset, sun and parts, so the notice should no longer show.
+  - The paving round the bench comes out at 0.92 of white (it was 1.09), so the bench is dimmed a little more to match.
+  - `tools/courtyard/upload.py` now writes the lamps one field a line, as stylua lays them out, so the format check passes after an upload.
+- **The courtyard falling back.** I couldn't see it happen, so this fixes the two ways I found it could:
+  - Moving the slider across the low-graphics line rebuilt the courtyard by clearing it first and then loading the other copy. While the other copy's 10 MB loaded, the part-built stand-in showed. Now the copy on screen stays until the other has loaded, and they swap in the same frame. Stepping the slider across several levels on the same side no longer starts another load.
+  - If the baked copy couldn't load (on the server, or its meshes on the client), the live copy showed with nothing said. Now, in Studio only, a notice on screen and a warning in Output say why, and Output says which copy shows at which graphics level (*call*: Studio only, as players can't act on it).
+- **The flashing shadow.** My guess at the cause, not confirmed: below the line where Roblox draws Future's shadows, it lights lamps the coarse way, in blocks a few studs across. The warm key light over the bench casts shadows, so the swaying hammer's shadow jumps from block to block. The lanterns and the forge cast shadows over the live copy too, and the forge's light wavers every frame, which re-lights its blocks every frame.
+  - Now lamps and the key light cast shadows only at the levels that show the live copy, and the forge holds steady at the others (*call*: the same line as the baked look, `Shared.Logic.LowGraphics.lightShadows`, with specs). They change over as the slider moves.
+- Checked offline with a mock of Roblox that runs the real `CourtyardMesh` and `LowGraphics` controllers (a one-off, not kept): the slider going down and back up, a change in the middle of a load, starting at low graphics, and the baked copy failing on the client or on the server. In each the stand-in never showed, only one copy showed, and the shadows, the even light and the forge followed the slider.
+
+Not tested in Studio:
+- whether the flashing shadow is gone, and whether my guess at its cause is right;
+- whether the baked copy loads in Studio and in a live server (if not, the Studio notice says why);
+- the new bake's look next to the highest graphics.
+
+If either still happens, the Output lines that start with [CourtyardMesh] or [CourtyardAsset] will say which copy showed and why.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

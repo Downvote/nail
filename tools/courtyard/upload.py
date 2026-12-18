@@ -182,11 +182,16 @@ def write_module(ledger: dict) -> None:
     ]
     for lamp in model.get("lights", []):
         r, g, b = lamp["color"]
-        lines.append(
-            f"\t\t{{ kind = \"{lamp['kind']}\", position = {vector(lamp['pos'])}, "
-            f"color = Color3.new({r:.6g}, {g:.6g}, {b:.6g}), brightness = {lamp['brightness']:.6g}, "
-            f"range = {lamp['range']:.6g} }},"
-        )
+        # One field a line, as stylua lays them out.
+        lines += [
+            "\t\t{",
+            f"\t\t\tkind = \"{lamp['kind']}\",",
+            f"\t\t\tposition = {vector(lamp['pos'])},",
+            f"\t\t\tcolor = Color3.new({r:.6g}, {g:.6g}, {b:.6g}),",
+            f"\t\t\tbrightness = {lamp['brightness']:.6g},",
+            f"\t\t\trange = {lamp['range']:.6g},",
+            "\t\t},",
+        ]
     lines += [
         "\t} :: { Light },",
         "}",

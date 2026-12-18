@@ -93,6 +93,33 @@ return function(T)
 		end)
 	end)
 
+	describe("lightShadows", function()
+		it("casts lamp shadows only where Roblox draws Future's shadows", function()
+			for level = 1, 5 do
+				expect(LowGraphics.lightShadows(level, false, S)).toBe(false)
+			end
+			for level = 6, 10 do
+				expect(LowGraphics.lightShadows(level, false, S)).toBe(true)
+				expect(LowGraphics.lightShadows(level, true, S)).toBe(true)
+			end
+		end)
+
+		it("on Automatic casts them except on touch-only devices", function()
+			expect(LowGraphics.lightShadows(0, false, S)).toBe(true)
+			expect(LowGraphics.lightShadows(0, true, S)).toBe(false)
+		end)
+
+		it("never casts them where the baked courtyard shows", function()
+			for level = 0, 10 do
+				for _, touch in { false, true } do
+					expect(LowGraphics.lightShadows(level, touch)).toBe(
+						not LowGraphics.bakedLook(level, touch)
+					)
+				end
+			end
+		end)
+	end)
+
 	describe("the game's settings", function()
 		it("dim, but never to dark", function()
 			local G = Config.LOW_GRAPHICS

@@ -82,6 +82,13 @@ function LowGraphics.bakedLook(): boolean
 	return LowGraphicsLogic.bakedLook(LowGraphics.level(), touchOnly)
 end
 
+-- Whether lamps cast shadows and the forge wavers here (Roblox draws their
+-- shadows finely).
+function LowGraphics.lightShadows(): boolean
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	return LowGraphicsLogic.lightShadows(LowGraphics.level(), touchOnly)
+end
+
 -- Calls `fn` whenever the graphics slider moves.
 function LowGraphics.onChange(fn: () -> ())
 	table.insert(listeners, fn)

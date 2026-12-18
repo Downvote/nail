@@ -88,12 +88,14 @@ BRIGHTNESS = 3.0
 AMBIENT = lin([0.3, 0.24, 0.34])
 OUTDOOR = lin([0.56, 0.44, 0.54])
 ENV_DIFFUSE = 0.6
-# Estimates where Roblox publishes no numbers: the sun's direction at
-# ClockTime 14 and GeographicLatitude 18 (51 degrees up, behind the bench
-# camera's left shoulder; the camera looks along -Z), its colour in the
+# The sun's direction at ClockTime 14 and GeographicLatitude 18, as
+# Lighting:GetSunDirection() gives it in Studio: 59.5 degrees up, to the
+# bench camera's left and a little ahead of it (the camera looks along -Z).
+# The game checks the sun against it and says so in Studio if it moves.
+SUN = np.array([-0.4977, 0.8620, -0.0958]) / np.linalg.norm([-0.4977, 0.8620, -0.0958])
+# Estimates where Roblox publishes no numbers: the sun's colour in the
 # early afternoon, its light per unit of Brightness, and the default sky's
-# colours. The game checks the sun against Lighting:GetSunDirection().
-SUN = np.array([-0.42, 0.78, 0.46]) / np.linalg.norm([-0.42, 0.78, 0.46])
+# colours.
 SUN_COLOUR = np.array([1.0, 0.94, 0.84])
 SUN_PER_BRIGHTNESS = 0.6
 ZENITH = lin([0.36, 0.56, 0.92])

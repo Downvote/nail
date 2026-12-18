@@ -45,16 +45,21 @@
 -- is drawn at its strength under the live light. This client shows it
 -- when Client.Controllers.LowGraphics says so (below Config.LOW_GRAPHICS
 -- .none with the slider set by hand; on Automatic on touch-only devices),
--- and the live one if that copy can't be loaded. Moving the slider across
--- puts the other copy up. In Studio it warns when the sun isn't where the
--- copy was baked for.
+-- and the live one if that copy can't be loaded (in Studio it says why on
+-- screen). Moving the slider across puts the other copy up: the one
+-- showing stays until the other has loaded, so the stand-in never shows in
+-- between. In Studio it warns when the sun isn't where the copy was baked
+-- for.
 --
 -- Either way a warm key light over the bench (in place of the bench's fill
 -- and rim lights) gives the plank, the hammer and you their shape.
 --
 -- At low graphics the lamps and the key light dim by Lighting's LampScale
 -- (Client.Controllers.LowGraphics): Roblox then lights them the coarse way,
--- which reaches much further and brighter.
+-- which reaches much further and brighter. There they cast no shadows and
+-- the forge doesn't waver (LowGraphics.lightShadows): drawn the coarse
+-- way, a shadow jumps in blocks a few studs across with every sway of the
+-- hammer, and a wavering lamp re-lights its blocks every frame.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
@@ -87,8 +92,12 @@ local dimmed: { [SurfaceGui]: number } = {}
 local look = ""
 local live = false
 -- the copy with the highest graphics' light baked in failed to load here:
--- the live copy shows from then on
+-- the live copy shows from then on (bakedWhy says why)
 local bakedBroken = false
+local bakedWhy = ""
+-- while a courtyard is being loaded to replace the one showing (or none):
+-- whether it is the copy with the highest graphics' light baked in
+local loadingBaked: boolean? = nil
 
 local MODEL_NAME = "CourtyardModel"
 local ERROR_ATTRIBUTE = "CourtyardModelError"
@@ -131,20 +140,29 @@ local LAMP_GAIN = 0.75
 local FORGE_FLICKER = 0.2
 local flicker: RBXScriptConnection? = nil
 -- the lamps and key light hung, each with its brightness before
--- LowGraphics' dimming
+-- LowGraphics' dimming, and those that cast shadows where Roblox draws
+-- them finely
 local lamps: { [Light]: number } = {}
+local shadowed: { [Light]: boolean } = {}
 local lampScale = 1
+-- whether Roblox draws lamps' shadows finely here (LowGraphics.lightShadows)
+local fine = true
 
--- Hangs `light` at `brightness`, dimmed as low graphics ask.
-local function lamp(light: Light, brightness: number)
+-- Hangs `light` at `brightness`, dimmed as low graphics ask, casting
+-- shadows if `shadows` and they are drawn finely.
+local function lamp(light: Light, brightness: number, shadows: boolean)
 	lamps[light] = brightness
+	shadowed[light] = shadows
 	light.Brightness = brightness * lampScale
+	light.Shadows = shadows and fine
 end
 
 local function dimLamps()
 	lampScale = LowGraphics.lampScale()
+	fine = LowGraphics.lightShadows()
 	for light, brightness in lamps do
 		light.Brightness = brightness * lampScale
+		light.Shadows = shadowed[light] == true and fine
 	end
 end
 
@@ -208,6 +226,7 @@ local function clear()
 		flicker = nil
 	end
 	table.clear(lamps)
+	table.clear(shadowed)
 	for inst in hidden do
 		if inst:IsA("BasePart") or inst:IsA("Decal") then
 			inst.LocalTransparencyModifier = 0
@@ -269,10 +288,9 @@ local function lightBench(station: Instance, model: Model, nail: BasePart)
 	spot.Face = Enum.NormalId.Front
 	spot.Color = KEY_COLOR
 	-- over the Future bake, at its live strength once the exposure is put back
-	lamp(spot, KEY_BRIGHTNESS / (if look == "futureBaked" then exposure() else 1))
+	lamp(spot, KEY_BRIGHTNESS / (if look == "futureBaked" then exposure() else 1), true)
 	spot.Range = KEY_RANGE
 	spot.Angle = KEY_ANGLE
-	spot.Shadows = true
 	spot.Parent = key
 	key.Parent = model
 	local sheet = station:FindFirstChild("Backdrop")
@@ -287,7 +305,8 @@ end
 -- model (so they go with it). Lit live, they are the courtyard's only
 -- lamplight: full strength, and each casts shadows (a lantern's glass is
 -- fire-and-glass, which casts none, so its light gets out). Over a bake
--- only the forge's casts shadows, the lanterns' being baked in.
+-- only the forge's casts shadows, the lanterns' being baked in. At low
+-- graphics none does (dimLamps).
 local function hangLights(model: Model, origin: Vector3)
 	local forges: { PointLight } = {}
 	local forgeBrightness = 0
@@ -305,9 +324,8 @@ local function hangLights(model: Model, origin: Vector3)
 		local light = Instance.new("PointLight")
 		local brightness = spec.brightness * (if live then 1 else LAMP_GAIN)
 		light.Color = spec.color
-		lamp(light, brightness)
+		lamp(light, brightness, live or spec.kind == "forge")
 		light.Range = spec.range
-		light.Shadows = live or spec.kind == "forge"
 		light.Parent = holder
 		holder.Parent = model
 		if spec.kind == "forge" then
@@ -319,6 +337,9 @@ local function hangLights(model: Model, origin: Vector3)
 		return
 	end
 	flicker = RunService.Heartbeat:Connect(function()
+		if not fine then
+			return -- steady at low graphics (dimLamps set it)
+		end
 		local t = os.clock()
 		local wave = math.noise(t * 1.3, 0.37) + 0.5 * math.noise(t * 6.1, 4.71)
 		local brightness = forgeBrightness * lampScale * (1 + FORGE_FLICKER * wave)
@@ -328,20 +349,40 @@ local function hangLights(model: Model, origin: Vector3)
 	end)
 end
 
+-- the notices on screen in Studio, one under another
+local noticeList: Frame? = nil
+
 -- In Studio, shows `text` on screen for a while: the output window is
 -- easy to miss.
 local function onScreen(text: string)
 	if not RunService:IsStudio() then
 		return
 	end
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "CourtyardMeshNotice"
-	gui.DisplayOrder = 100
-	gui.ResetOnSpawn = false
+	local list = noticeList
+	if not list or not list.Parent then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "CourtyardMeshNotice"
+		gui.DisplayOrder = 100
+		gui.ResetOnSpawn = false
+		local frame = Instance.new("Frame")
+		frame.AnchorPoint = Vector2.new(0.5, 0)
+		frame.Position = UDim2.new(0.5, 0, 0, 8)
+		frame.Size = UDim2.new(0.6, 0, 0, 0)
+		frame.AutomaticSize = Enum.AutomaticSize.Y
+		frame.BackgroundTransparency = 1
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 6)
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Parent = frame
+		frame.Parent = gui
+		gui.Parent = localPlayer:WaitForChild("PlayerGui")
+		noticeList = frame
+		list = frame
+	end
+	assert(list)
 	local label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.new(0.5, 0, 0, 8)
-	label.Size = UDim2.new(0.6, 0, 0, 0)
+	label.LayoutOrder = #list:GetChildren()
+	label.Size = UDim2.new(1, 0, 0, 0)
 	label.AutomaticSize = Enum.AutomaticSize.Y
 	label.BackgroundColor3 = Color3.fromRGB(60, 20, 20)
 	label.BackgroundTransparency = 0.15
@@ -356,10 +397,9 @@ local function onScreen(text: string)
 	pad.PaddingLeft = UDim.new(0, 10)
 	pad.PaddingRight = UDim.new(0, 10)
 	pad.Parent = label
-	label.Parent = gui
-	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+	label.Parent = list
 	task.delay(30, function()
-		gui:Destroy()
+		label:Destroy()
 	end)
 end
 
@@ -443,16 +483,37 @@ local function source(mine: number): (Model?, string?)
 	return nil, nil
 end
 
+-- No courtyard shows: the stand-in scenery comes back, and Studio says why.
 local function fail(reason: string)
+	clear()
 	warn(`[CourtyardMesh] kept the stand-in scenery: {reason}`)
 	notice(reason)
 end
 
+-- Why the copy with the highest graphics' light baked in isn't the one
+-- showing although this graphics level wants it, or nil.
+local function bakedMissing(): string?
+	if look == "futureBaked" or not bakeOffered() or not LowGraphics.bakedLook() then
+		return nil
+	end
+	if bakedBroken then
+		return bakedWhy
+	end
+	local err = ReplicatedStorage:GetAttribute(BAKED_ERROR)
+	return if typeof(err) == "string" then `the server couldn't load it: {err}` else nil
+end
+
 local refresh: () -> ()
 
+-- Puts up the courtyard this client wants round `station`. The one showing
+-- (if any) stays until this one has loaded.
 local function build(station: Instance, mine: number): boolean
 	local nail = station:WaitForChild("NailPoint", 30)
-	if not nail or not nail:IsA("BasePart") or mine ~= token then
+	if mine ~= token then
+		return false
+	elseif not nail or not nail:IsA("BasePart") then
+		clear()
+		warn(`[CourtyardMesh] kept the stand-in scenery: {station.Name} has no NailPoint`)
 		return false
 	end
 	local model, why = source(mine)
@@ -486,17 +547,19 @@ local function build(station: Instance, mine: number): boolean
 				", "
 			)}`
 		if model.Name == BAKED_NAME then
-			-- the live copy may still load: show that for good instead
+			-- the live copy may still load: show that for good instead (and
+			-- say why once it shows)
 			bakedBroken = true
-			warn(
-				`[CourtyardMesh] the low-graphics courtyard didn't load, showing the live one: {why}`
-			)
+			bakedWhy = why
 			refresh()
 		else
 			fail(why)
 		end
 		return false
 	end
+	-- the courtyard showing goes only now, in the same frame as this one
+	-- comes, so the stand-in never shows in between
+	clear()
 	-- the parts sit round the world origin as if it were the bench's
 	debug.profilebegin("CourtyardMesh.place")
 	local copy = model:Clone()
@@ -517,7 +580,18 @@ local function build(station: Instance, mine: number): boolean
 	if not State.outside and not live then
 		evenLight()
 	end
-	print(`[CourtyardMesh] showing the courtyard round {station.Name} ({look})`)
+	print(
+		`[CourtyardMesh] showing the courtyard round {station.Name} ({look}, graphics level {LowGraphics.level()})`
+	)
+	local missing = bakedMissing()
+	if missing then
+		warn(
+			`[CourtyardMesh] the low-graphics courtyard didn't load, showing the live one: {missing}`
+		)
+		onScreen(
+			`Studio only: the low-graphics courtyard didn't load, so the live one shows. {missing}`
+		)
+	end
 	-- the slider moved across while this copy loaded: the other one goes up
 	if bakeOffered() and wantBaked() ~= (look == "futureBaked") then
 		refresh()
@@ -528,19 +602,28 @@ end
 function refresh()
 	token += 1
 	local mine = token
-	clear()
 	local name = localPlayer:GetAttribute("Station")
 	if typeof(name) ~= "string" then
+		loadingBaked = nil
+		clear()
 		return
 	end
+	-- what shows stays until its replacement has loaded (build)
+	loadingBaked = wantBaked()
 	task.spawn(function()
 		local stations = Workspace:WaitForChild("Stations", 30)
 		local station = if stations then stations:WaitForChild(name, 30) else nil
-		if station and mine == token then
+		if mine ~= token then
+			return
+		end
+		if station then
 			build(station, mine)
+		else
+			clear()
 		end
 		if mine == token then
 			builtFor = mine
+			loadingBaked = nil
 		end
 	end)
 end
@@ -556,9 +639,18 @@ function CourtyardMesh.start()
 	localPlayer:GetAttributeChangedSignal("Station"):Connect(refresh)
 	Lighting:GetAttributeChangedSignal(LowGraphics.LAMP_ATTRIBUTE):Connect(dimLamps)
 	dimLamps()
-	-- the slider moved across: the other copy goes up
+	-- the slider moved: lamp shadows on or off, and if it moved across, the
+	-- other copy goes up (unless it is already loading)
 	LowGraphics.onChange(function()
-		if shown and bakeOffered() and wantBaked() ~= (look == "futureBaked") then
+		dimLamps()
+		if not bakeOffered() then
+			return
+		end
+		local have = if loadingBaked ~= nil
+			then loadingBaked
+			elseif shown then look == "futureBaked"
+			else nil
+		if have ~= nil and wantBaked() ~= have then
 			refresh()
 		end
 	end)
