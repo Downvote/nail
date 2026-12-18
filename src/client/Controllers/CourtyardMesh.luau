@@ -74,6 +74,7 @@ local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
 local State = require(script.Parent.Parent.State)
 local BenchTone = require(script.Parent.BenchTone)
 local StudioCount = require(script.Parent.Parent.StudioCount)
+local MotionLog = require(script.Parent.Parent.MotionLog)
 local LowGraphics = require(script.Parent.LowGraphics)
 local BakeRules = require(ReplicatedStorage.Shared.Logic.LowGraphics)
 
@@ -444,13 +445,16 @@ local function statusText(): string
 		else "not dimmed"
 	return string.format(
 		"Studio · courtyard: %s · graphics: %s · bench looks %s (%d looks) · lamps x%.2f\n"
-			.. "since joining: %s",
+			.. "since joining: %s\n"
+			.. "in view: %s",
 		copy,
 		graphics,
 		bench,
 		BenchTone.count(),
 		LowGraphics.lampScale(),
-		StudioCount.text({ "lighting", "hammer", "courtyard" })
+		StudioCount.text({ "lighting", "hammer", "courtyard" }),
+		-- what moved across the view or came into it (Client.Controllers.StudioWatch)
+		MotionLog.text(os.clock())
 	)
 end
 

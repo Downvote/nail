@@ -8029,6 +8029,25 @@ Not tested in Studio:
 - whether the flicker is gone at the highest graphics with the break pieces' shadows off;
 - what the flicker at level 3 is (the counters are there to tell).
 
+### The dark shape that sweeps across: Studio names what moves into view
+
+Request: a Studio screenshot at graphics level 9 with the new status line ("... since joining: lighting 42 (OutdoorAmbient, 50s ago) · hammer 2 (121s ago) · courtyard 4 (CourtyardModel, 50s ago)", AUTO off) and "the flashing looks like this"; asked what it looks like and when, the answers were "Dark shape sweeps" and "Also when idle".
+
+- **What the screenshot rules out.** Nothing the status line counts had changed for 50 s or more when it was taken, so the flash isn't the light being changed, the hammer being rebuilt or the courtyard being put up again. The sky is the same colour as in the earlier shots, so it isn't a grade or a veil over the whole screen. The scene is brighter than at level 3, which is the live look at level 9, as it should be.
+- **What "also when idle" rules out.** With AUTO off and no strikes, nothing breaks, so the break pieces whose shadows were switched off one section up can't be it (that change stays: it does no harm). The bench camera only moves with strikes and combo zoom, so an idle sweep isn't the camera's shake.
+- **Reading the code again found nothing that would sweep a dark shape across the view every few seconds.** Also ruled out this time: the texture preloader's specks (0.002 studs, nearly see-through, no shadow), the ambience haze (4–7% opaque, drifting slowly), the twinkles, the backdrop, the loading screen (once), the tutorial (finished), the smear copies (strikes only), the boss highlights (bosses are off), the live material overlays (slow drift), the forge flicker (light only, highest graphics) and the server's loops (they don't touch the world).
+- **So Studio now names whatever moves into view** (`Client.Controllers.StudioWatch` and `Client.MotionLog`, with specs; *call*). It runs only in Studio with `Config.STUDIO_LIGHT_STATUS`, and watches:
+  - every part in the Workspace big enough to see (4% of the view's height): one that moves while in view, comes into view, or stops being see-through there;
+  - every picture or frame on a ScreenGui covering 8% of the screen or more: one that shows, moves or changes size;
+  - particles, beams, trails, fire and smoke put in the Workspace in view;
+  - the camera itself turning, moving or zooming (what it brings into view then isn't counted on its own, so a strike's shake or the join doesn't flood the list).
+  A thing that keeps moving counts as one sweep until it has been still for half a second. The status line has a third row, for example "in view: Cloud.Shadow came into view 3x (0.4s ago) · Bench.Hammer moved 12x (2.1s ago)", latest first, five at most. Each new sweep is also printed to the Output as "[StudioWatch] 312.4 s: Cloud.Shadow came into view" (once every 2 s at most for one name). Whatever shows "0.xs ago" right after the shape sweeps past, with a count that climbs with each sweep, is the cause.
+- Checked with the specs (six new ones for the sweep counting), the offline run of the real CourtyardMesh against a mock of Roblox (all six cases; the third row reads "nothing has moved or come into view") and a new offline run of the real StudioWatch: a hammer moving, a large part added, a see-through part turning solid, a full-screen frame showing, an emitter, a camera turn and zoom, and parts removed mid-scan are each named once; a speck, a part behind the camera, a small chip and the status line itself are not.
+
+Not tested in Studio:
+- what the dark shape is (the third row and the Output are there to tell);
+- how much the watch costs per frame with every part of the courtyard (a third of them are looked at each frame; Studio only).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
