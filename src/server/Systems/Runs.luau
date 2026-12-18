@@ -86,6 +86,8 @@ local function sendUpdate(
 			owed = nil
 		end
 		local left = Run.fortuneLeft(session.state)
+		-- pity's count goes on in the next session
+		profile.pity = session.state.pity or 0
 		profile.fortune = if owed
 			then owed
 			elseif left > 0 then {
@@ -168,7 +170,7 @@ local function ensure(player: Player): Session?
 	end)
 	local now = Workspace:GetServerTimeNow()
 	local session: Session = {
-		state = Run.new(now, stats, seed),
+		state = Run.new(now, stats, seed, profile.pity),
 		hammer = hammer,
 		stats = stats,
 	}

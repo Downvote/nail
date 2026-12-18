@@ -7450,6 +7450,110 @@ the specks hold; rarest first since those are what you'd put on.
 Not tested in Studio or in a live game: none of the above has been seen
 running. The ribbon's new picture shows only once Roblox's review passes.
 
+### Pity: a material rarer than the socket after a dry spell
+
+Request: "add a pity system, such that after a few materials, the player
+is guaranteed to get a material that is rarer than the one in their socket
+if they havent already. Make the pity easy to hit with a low rarity
+material, and harder as the player gets rarer and rarer materials. Balance
+it in a way that dosent cause progression to change that much"
+
+**How it works** (Logic/Pity, Config.PITY). Pity counts nails in a row
+with nothing rarer than the hammer's socket. When the count reaches the
+socket's limit, that nail is owed: it is rarer than the socket. The limit
+is `stretch` times the number of nails the hammer's own luck needs on
+average to find something rarer than the socket (the next material up's
+chance divided by the hammer's luck), rounded up. The stretch is 1.5 for
+sockets of 1 in 10 or commoner. It rises evenly, decade by decade, to 4 at
+1 in 100M. So a low-rarity socket is owed one after a few nails, and a
+rare one only after a long dry spell:
+
+| socket (full luck) | hammer luck | average wait | stretch | limit |
+|---|---|---|---|---|
+| Birch, 1 in 9 (the starter) | 1.1 | 9 | 1.5 | 14 |
+| 1 in 100 | 3.4 | 31 | 1.86 | 59 |
+| 1 in 1,000 | 13 | 78 | 2.21 | 173 |
+| 1 in 10,000 | 61 | 170 | 2.57 | 438 |
+| 1 in 100,000 | 305 | 338 | 2.93 | 990 |
+| 1 in 1M | 1,603 | 630 | 3.29 | 2,071 |
+| 1 in 10M | 8,745 | 1,155 | 3.64 | 4,208 |
+
+A dry spell that long happens about e^-stretch of the time: 22% of the
+time at the start, 2% at the top. Pity catches bad luck. It isn't a second
+source of finds.
+
+**The owed nail.** It's rolled from its usual draw, so it comes out like a
+natural find rarer than the socket, but only between the next material up
+and 3 times as rare as that (`reach`). The exception is when the draw at
+the bench's own luck lands further out; then that draw is kept. *call*:
+without the cap, 1 owed nail in 10 would land 10 times past the next
+material, and 1 in 100 a hundred times past it. Those would be the
+jackpots that speed up the whole climb, and the steep difficulty past the
+hammer's rarity makes them close to unbreakable.
+
+**The count.**
+- A nail rarer than the socket starts the count again, whether it's
+  broken or snapped. Any other nail adds one.
+- *call*: pity guarantees that a rarer nail comes up, not the skill to
+  break it. With snapped rarer nails counted as dry, the simulation's
+  players got about one more try for every rare nail they snapped. They
+  snap almost as many rarer-than-socket nails (34 each) as they break (39
+  each), so the climb sped up about twofold.
+- The materials are rolled 5 ahead, so each queued nail is rolled with the
+  count it will come after. Changing the socket rolls the queue again from
+  the same draws (Run.equip).
+- Potions don't change the limit, which comes from the hammer's own luck;
+  they only make a dry spell less likely. *call*.
+- A Fortune's nails come out as they were rolled.
+- *call*: a lost nail bought back with Robux (Run.retry) isn't counted
+  ahead, so after one the owed nail can come a nail late.
+- The count is kept in the profile between sessions (profile.pity, capped
+  at 1M, 0 for old profiles; no version bump, like `fortune`). Run.new
+  takes it.
+
+**On the HUD.** A small "PITY 7/14" line sits over the luck pill: which
+nail of the dry spell the one on the bench is, and the limit. It turns
+gold on the owed nail. *call*: no other UI, no banner when pity pays out.
+The owed nail is a normal find with its usual rarity banner.
+
+**Balance.** I compared runs with pity off and on in the progression
+simulator: the same players, potions bought, the daily wheel, best build
+kept. The figures are medians of the rarest find so far.
+
+| daily, 2 h a day, 40 players | 1 h | day 1 | day 3 | day 5 | day 7 |
+|---|---|---|---|---|---|
+| pity off | 1 in 604 | 1 in 2.0K | 1 in 24K | 1 in 90K | 1 in 190K |
+| pity on | 1 in 809 | 1 in 2.8K | 1 in 26K | 1 in 103K | 1 in 235K |
+| pity on, first draft | 1 in 1.2K | 1 in 4.8K | 1 in 43K | 1 in 134K | 1 in 300K |
+
+| nonstop, 20 players | 1 h | 12 h | day 1 | day 3 | day 7 |
+|---|---|---|---|---|---|
+| pity off | 1 in 462 | 1 in 169K | 1 in 525K | 1 in 13.4M | 1 in 99M |
+| pity on | 1 in 869 | 1 in 180K | 1 in 820K | 1 in 12.9M | 1 in 99M |
+
+- Pity owes 6 nails per daily player over the 14 hours, and supplies 14%
+  of their finds rarer than the socket. For a nonstop player over the
+  week, it's 9 nails and 10%.
+- From day 2 on, the difference is about as big as the difference between
+  two random seeds with pity off. One seed's day 7 was 1 in 197K, the
+  other's 1 in 190K, and hammer luck was 390 against 335.
+- The first hour is a little quicker because pity is generous there, as
+  asked.
+- The first draft gave snapped rarer nails a second chance and let the
+  owed nail land anywhere past the socket. It made the rarest find 1.5 to
+  2.4 times as rare at every point, and pity supplied 45% of the rarer
+  finds.
+
+Specs: tests/specs/Pity.spec.luau covers the limit and its growth, potions
+leaving it alone, the owed nail landing past the socket but not far past
+it, no dry spell running past the limit over 3,600 nails, pity changing
+only the nails it owes, the count over finds, sessions and lost nails, and
+the HUD numbers.
+
+**Not tested in Studio:**
+- The PITY label's place over the luck pill on real screens.
+- Saving the count over a rejoin.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

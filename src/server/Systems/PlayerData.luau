@@ -30,6 +30,9 @@ local STORE_NAME = "NailProfiles_v1"
 -- belongs to a server that died without releasing it.
 local LOCK_STALE_SECONDS = Config.AUTOSAVE_INTERVAL + 30
 local LOAD_ATTEMPTS = 8 -- about 40 s of backoff while another server releases
+-- pity's count can't usefully pass the longest limit there is (a few
+-- tens of thousands of nails); this only keeps a bad value small
+local PITY_MAX = 1e6
 
 type Session = {
 	profile: Profile,
@@ -74,6 +77,7 @@ local function defaultProfile(): Profile
 		potions = {},
 		active = {},
 		lastSeen = 0,
+		pity = 0,
 		market = { rotation = 0, bought = {} },
 		starters = {},
 		passes = {},
@@ -585,6 +589,8 @@ local function sanitize(raw: any): Profile
 	profile.starters = flags(raw.starters, Config.STARTER_PACK_BY_ID)
 	profile.passes = flags(raw.passes, Config.PASS_BY_ID)
 	profile.lastSeen = nonNegative(raw.lastSeen, 0)
+	-- pity's count: a whole number of nails (none for a profile from before it)
+	profile.pity = math.min(math.floor(nonNegative(raw.pity, 0)), PITY_MAX)
 	local fortune = raw.fortune
 	if
 		type(fortune) == "table"

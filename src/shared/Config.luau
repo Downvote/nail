@@ -9406,6 +9406,27 @@ function Config.hammerLuck(chance: number): number
 		* Config.HAMMER_LUCK_GROWTH ^ (d - 1)
 	return math.max(1, c / nails)
 end
+
+-- Pity (Logic/Pity): after enough nails in a row with nothing rarer than
+-- the hammer's socket, the next one is. "Enough" is `stretch` times the
+-- nails the hammer's own luck takes on average to turn one up, rounded up:
+-- `early` times for a socket of 1 in 10^fromDecade or commoner, rising
+-- evenly (in decades) to `late` times at 1 in 10^toDecade and rarer. So
+-- the starter's socket (Birch, 1 in 9) is owed one after 14 nails, a
+-- 1 in 10,000 socket after about 440, a 1 in 100,000 one after about a
+-- thousand (at their full luck). A streak that long comes
+-- about e^-stretch of the time (22% early, 2% at the top), so pity mostly
+-- rescues bad luck. The owed nail lands within `reach` times the next
+-- material up from the socket (unless its draw was luckier anyway), so it
+-- doesn't hand out the far finds that set the climb's pace.
+Config.PITY = {
+	enabled = true,
+	early = 1.5,
+	late = 4,
+	fromDecade = 1,
+	toDecade = 8,
+	reach = 3,
+}
 Config.HAMMER_COMBO_GAIN = 0.3
 
 -- Two significant figures, so stats read cleanly.

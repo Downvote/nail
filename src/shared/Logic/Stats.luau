@@ -11,6 +11,8 @@ local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
 local Hammers = require(script.Parent.Hammers)
 local Potions = require(script.Parent.Potions)
+local Parts = require(script.Parent.Parts)
+local Pity = require(script.Parent.Pity)
 
 type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
@@ -74,6 +76,14 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 	local base = clean(power)
 	local window = if stats.control then math.max(1, stats.control) else Stats.window(base)
 	local reach = b.reach or 1
+	-- pity goes by the socket and the luck it gives on its own (potions
+	-- make a dry spell less likely, not shorter)
+	local parts = template.parts
+	local socket = if parts then Parts.parse(parts.socket) else nil
+	local socketChance = if socket then socket.chance else nil
+	local pityLimit = if socketChance
+		then Pity.limit(socketChance, math.max(1, stats.luck))
+		else nil
 	return {
 		strike = Stats.multiplier(total),
 		window = window,
@@ -88,6 +98,8 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 		swayMult = if b.haste > 1 then b.haste else nil,
 		autoCapMult = if reach > 1 then reach else nil,
 		autoOneShot = if b.sledge > 0 then true else nil,
+		socket = socketChance,
+		pityLimit = pityLimit,
 	}
 end
 

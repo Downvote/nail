@@ -40,6 +40,11 @@ export type RunStats = {
 	swayMult: number?, -- the hammer sways this many times as fast (Haste)
 	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Auto Reach)
 	autoOneShot: boolean?, -- every AUTO strike drives its nail home (Sledge)
+	-- pity (Logic/Pity): the socket's rarity (1 in socket), and how many
+	-- nails in a row may come without one rarer than it (the last of them
+	-- owed one). Nil: no pity
+	socket: number?,
+	pityLimit: number?,
 }
 
 export type RarityDef = {
@@ -148,6 +153,9 @@ export type Profile = {
 	-- the Fortune nails still to come and their luck, kept for the next
 	-- session if this one ends first (Systems/Runs)
 	fortune: { luck: number, nails: number, drawn: { string }? }?,
+	-- pity: nails in a row, none of them rarer than the socket
+	-- (RunState.pity), for the next session
+	pity: number?,
 	market: MarketPurchases,
 	starters: { [string]: boolean }, -- starter packs bought
 	passes: { [string]: boolean }, -- game passes owned (checked again at every join)
@@ -309,6 +317,9 @@ export type RunState = {
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
+	-- pity (Logic/Pity): nails in a row, broken or lost, none of them rarer
+	-- than the socket (kept with the profile between sessions). Nil: 0
+	pity: number?,
 	lostMaterial: string?, -- the material of the last nail lost
 	swayMult: number?, -- the sway's speed from potions (Run.equip; nil: 1)
 	-- Fortune: its nails are rolled with at least fortuneLuck. fortuneOwed:

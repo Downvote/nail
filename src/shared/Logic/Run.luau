@@ -16,6 +16,7 @@ local Types = require(script.Parent.Parent.Types)
 local Materials = require(script.Parent.Materials)
 local Boss = require(script.Parent.Boss)
 local Rng = require(script.Parent.Rng)
+local Pity = require(script.Parent.Pity)
 
 type RunState = Types.RunState
 type RunStats = Types.RunStats
@@ -50,26 +51,62 @@ function Run.luck(_state: RunState, stats: RunStats, _t: number): number
 	return math.max(1, stats.luck)
 end
 
+-- Whether a material is rarer than the hammer's socket (Logic/Pity).
+local function pityRarer(stats: RunStats, materialId: string): boolean
+	return Pity.rarer(Materials.get(materialId).chance, stats.socket)
+end
+
+-- Pity: how many nails in a row with nothing rarer than the socket the
+-- nail at `index` comes after (0: the one on the bench; i: upcoming[i]).
+-- A rarer one starts the count again whether it is broken or lost, so the
+-- queue knows this ahead (until the socket changes: Run.equip rolls again).
+local function dryBefore(state: RunState, stats: RunStats, index: number): number
+	local dry = state.pity or 0
+	for i = 0, index - 1 do
+		local id = if i == 0 then state.material else state.upcoming[i]
+		dry = if id and pityRarer(stats, id) then 0 else dry + 1
+	end
+	return dry
+end
+
 -- The material of the nail at `level`, rolled at t with the luck the bench
--- has then (at least a Fortune's, for a Fortune nail).
+-- has then (at least a Fortune's, for a Fortune nail). After `dry` nails
+-- in a row with nothing rarer than the socket, pity may owe this one: then
+-- its draw lands past the socket (Pity.owed).
 local function rollAt(
 	state: RunState,
 	stats: RunStats,
 	t: number,
 	level: number,
-	fortune: boolean?
+	fortune: boolean?,
+	dry: number?
 ): string
 	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
 	local luck = Run.luck(state, stats, t)
 	if fortune then
 		luck = math.max(luck, state.fortuneLuck or 0)
 	end
+	local socket = stats.socket
+	if socket and dry and Pity.due(dry, stats.pityLimit) then
+		return Pity.owed(u, luck, socket).id
+	end
 	return Materials.roll(luck, u).id
 end
 
 -- The material the nail at the state's current level is made of.
 function Run.rollMaterial(state: RunState, stats: RunStats, t: number): string
-	return rollAt(state, stats, t, state.level)
+	return rollAt(state, stats, t, state.level, false, dryBefore(state, stats, 0))
+end
+
+-- Pity as the bench shows it: which nail of the dry spell the one on the
+-- bench is (1 right after one rarer than the socket came, broken or lost) and
+-- the limit, the nail pity owes one at. Nil when there's no pity.
+function Run.pityProgress(state: RunState, stats: RunStats): (number?, number?)
+	local limit = stats.pityLimit
+	if not limit then
+		return nil, nil
+	end
+	return math.min((state.pity or 0) + 1, limit), limit
 end
 
 -- Which queued nails are a Fortune's (`fortuneQueue[i]` for `upcoming[i]`),
@@ -95,7 +132,8 @@ local function fillQueue(state: RunState, stats: RunStats, t: number)
 		if fortune then
 			state.fortuneOwed = owed - 1
 		end
-		table.insert(state.upcoming, rollAt(state, stats, t, level, fortune))
+		local dry = dryBefore(state, stats, #state.upcoming + 1)
+		table.insert(state.upcoming, rollAt(state, stats, t, level, fortune, dry))
 		table.insert(marks, fortune)
 	end
 end
@@ -359,8 +397,9 @@ local function setUpNail(state: RunState, at: number)
 	state.boss = if material.boss then Boss.new(material.boss, bossSeed(state), at) else nil
 end
 
--- A fresh bench starting now, its first nail rolled from `seed`.
-function Run.new(now: number, stats: RunStats, seed: number): RunState
+-- A fresh bench starting now, its first nail rolled from `seed`; `pity`
+-- carries on a count from an earlier bench (Logic/Pity).
+function Run.new(now: number, stats: RunStats, seed: number, pity: number?): RunState
 	local state: RunState = {
 		active = true,
 		seed = seed,
@@ -384,6 +423,7 @@ function Run.new(now: number, stats: RunStats, seed: number): RunState
 		upcoming = {},
 		fortuneQueue = {},
 		swayMult = stats.swayMult,
+		pity = math.max(0, math.floor(pity or 0)),
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)
@@ -412,13 +452,14 @@ function Run.clone(state: RunState): RunState
 end
 
 -- Rolls the queue behind the current nail again, from the same draws, with
--- the luck the bench has now (after an equip). A Fortune's nails, once
--- rolled, stay what they came out as.
+-- the luck (and the socket, for pity) the bench has now (after an equip).
+-- A Fortune's nails, once rolled, stay what they came out as.
 local function reroll(state: RunState, stats: RunStats, t: number)
 	local marks = fortuneMarks(state)
 	for i in state.upcoming do
 		if not marks[i] then
-			state.upcoming[i] = rollAt(state, stats, t, state.level + i)
+			state.upcoming[i] =
+				rollAt(state, stats, t, state.level + i, false, dryBefore(state, stats, i))
 		end
 	end
 	fillQueue(state, stats, t)
@@ -461,7 +502,7 @@ function Run.fortune(
 		local id = drawn and drawn[i]
 		state.upcoming[i] = if id and Materials.exists(id)
 			then id
-			else rollAt(state, stats, t, state.level + i, true)
+			else rollAt(state, stats, t, state.level + i, true, dryBefore(state, stats, i))
 		marks[i] = true
 		owed -= 1
 		i += 1
@@ -598,9 +639,11 @@ local function advance(state: RunState, stats: RunStats, t: number)
 end
 
 -- The current nail is done: its material is found and the next one comes.
--- (Depth is the caller's.)
+-- (Depth is the caller's.) Pity's count starts again on one rarer than
+-- the socket, and goes on on any other.
 local function breakNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	table.insert(outcome.found, state.material)
+	state.pity = if pityRarer(stats, state.material) then 0 else (state.pity or 0) + 1
 	outcome.nailCompleted = true
 	outcome.nailsDriven += 1
 	state.nailsDriven += 1
@@ -646,6 +689,11 @@ end
 
 -- The current nail snapped (or a boss tore it out): it's lost, with
 -- nothing found. The combo goes with it, and the next nail comes after the snapped one has been seen to go.
+--
+-- Pity counts a lost nail as it would a broken one: one rarer than the
+-- socket came, so its count starts again; any other goes on. (Pity owes a
+-- rarer nail, not the skill to break it: were a lost one to count as dry,
+-- each snapped find would come back as one more chance at it.)
 local function loseNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	outcome.snapped = true
 	state.comboFill = 0
@@ -653,6 +701,7 @@ local function loseNail(state: RunState, stats: RunStats, t: number, outcome: St
 	state.lost = state.level
 	state.lostMaterial = state.material
 	state.lostFortune = state.fortuneHere == true
+	state.pity = if pityRarer(stats, state.material) then 0 else (state.pity or 0) + 1
 	advance(state, stats, t)
 	nextNail(state, t, Config.SNAP_BREATHER)
 end
