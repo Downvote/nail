@@ -7919,6 +7919,29 @@ Not tested in Studio:
 
 The comparison pictures were drawn offline in a browser, not by Roblox.
 
+### Game icon and thumbnail
+
+Request (with two pictures, an icon and a thumbnail): "Recreate this thumbnail and icon with our ingame textures and your own visual flair as closely as possible"
+
+The pictures are in `assets/promo/`: `icon.png` (1024²), `icon-512.png` and `thumbnail.png` (1920×1080). The tools that draw them are in `tools/promo/` (its README says how to run them). Nothing there is loaded by the game.
+
+- **The icon.** Like the reference: a big hammer comes down diagonally and drives a steel nail into an amethyst slab, with a yellow starburst, orange sparks and amethyst chips, on a blue ground with cyan motion swooshes and ink outlines.
+  - The hammer is modelled after the reference (`tools/promo/meshes.py`, *call*): an octagonal granite head, gold bands, an amethyst collar and pommel, and a twelve-sided leather grip. Every face is painted from the game's own slab tops (granite, gold, leather, amethyst), with the material cubes' edge wear on its turns, as the game's hammer parts are.
+  - The nail and the slab are the game's own meshes and maps. The slab is tipped toward the camera so its top shows (*call*).
+  - The gold is polished more than in the game (*call*), as the reference's bands shine. The granite is toned to a mid grey so the head reads against the blue (*call*).
+  - The handle leans away from the camera so the pommel stays inside the icon (*call*).
+- **The thumbnail.** Like the reference: the courtyard blurred behind, the huge hammer striking the nail into the amethyst slab at the lower left with a burst, sparks and chips, a gold swing trail arcing over, and a blocky, grinning smith on the right gripping the handle.
+  - The smith is my own model (`tools/promo/avatar.py`, *call*), after the reference's look: brown spiky hair, goggles, a teal shirt, a leather apron with a pocket and rivets, a belt with a gold buckle and a holster with a small hammer and a chisel. It is painted from the game's slab tops too (*call*): starsilk recoloured for the shirt and trousers, hide for the apron, leather for the straps and belt, foxspiritfur for the hair, seaglass for the lenses, gold, iron and oak for the buckle and tools. The skin is a plain colour (*call*), as no slab top reads as skin. The face is painted on.
+  - The courtyard behind is the game's courtyard as the highest graphics would draw it (the Future-look renderer from the last section), with the game's painted sky (`Backdrop.png`). It is brightened and warmed to an afternoon look before the blur (*call*).
+  - The hammer is lifted a hair off the nail (*call*), so the nail's head shows under it.
+- **Both.**
+  - The burst and the twinkles are the game's own effect textures (*call*).
+  - The swooshes and the swing trail stay (*call*), as both references have them. They are motion lines behind and round the action. No material has glowing streaks or cracks.
+  - There is no text on either picture (*call*), as the game has no title art and the references show none.
+  - The renders are three.js in a headless browser (`tools/promo/render.cjs`), with a part-id pass. `tools/promo/compose.py` uses it to outline, grade and light each part.
+
+Not tested in Studio: nothing here is game code. The pictures were drawn offline in a browser, not by Roblox, and haven't been uploaded to the game's page.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
