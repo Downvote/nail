@@ -7552,7 +7552,7 @@ nails.
 
 **Not tested in Studio:** saving the count over a rejoin.
 
-### Corner props, title pictures and swooshes gone; no pity countdown
+### Corner props and page titles gone; no pity countdown
 
 Requests:
 - "could you remove these?" With it came eight crops:
@@ -7565,6 +7565,7 @@ Requests:
   - the "Potions" title with its flask and swoosh
   - two orange swooshes on their own
 - "also, remove the pity countdown"
+- then, asked whether the title words should go too: "Remove the words"
 
 **Corner props.** Every corner prop is gone from every page: the crate,
 the anvils, the anvil on a stump and the hammer on an anvil. The Market's
@@ -7573,22 +7574,19 @@ them. The prop layer in Controllers/Menu and the code that sized and faded
 it went as well.
 
 **Titles.**
-- The anvil left of "Materials", the flask left of "Potions", and the
-  orange swoosh under them and under "Daily Wheel" are gone. Kit.title now
-  draws just the lettering.
-- *call*: the words themselves stay. Your two crops with words also had a
-  picture and a swoosh in them, and the swoosh-only crop kept clear of
-  "Daily Wheel", so I took the pictures and swooshes to be what you meant.
-  Say if the titles should go too.
-- *call*: "Materials" and "Potions" now start where their pictures did,
-  so they don't sit after an empty gap.
+- The Materials, Potions and Daily Wheel titles are gone entirely: the
+  anvil, the flask, the orange swooshes and then the words. Kit.title and
+  its lettering style went with them, since no page uses them now.
+- *call*: the pages stay where they were. Where the titles stood, the top
+  of each page is now empty.
 - The images stay uploaded and listed in TextureIds and the texture
   manifest, unused, in case they're wanted back.
 
 **Pity countdown.** The "PITY 7/14" line over the luck pill is gone, and
 so is Run.pityProgress, which only it used. Pity itself works as before.
 
-**Not checked in Studio:** how the three titles look in their new places.
+**Not checked in Studio:** how the three pages look with the space where
+their titles were.
 
 ## Not done / limits
 

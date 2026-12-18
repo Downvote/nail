@@ -167,47 +167,6 @@ function Kit.fromScreen(
 	return Forge.rect(x(x0), y(y0), x(x1), y(y1))
 end
 
--- A page's title: big cream lettering (the references had a picture left
--- of it and an orange swoosh under it; both taken off on request). Its box
--- is in the references' whole-screen pixels; `place` and `sheet` as for
--- Kit.fromScreen.
-export type TitleSpec = {
-	text: string,
-	at: { number },
-}
-
--- the titles' lettering: cream, a dark brown outline, a warm brown
--- extrusion and a soft shadow (the references' "Potions", "Materials")
-Kit.TITLE_STYLE = {
-	fill = ColorSequence.new(Color3.fromHex("#FFF8EC"), Color3.fromHex("#F2D7B4")),
-	outline = 3,
-	outlineColor = Color3.fromHex("#2B1A12"),
-	extrude = Color3.fromHex("#A56E45"),
-	depth = 4,
-	shadow = 4,
-	shadowTransparency = 0.45,
-}
-
-function Kit.title(parent: GuiObject, sheet: Rect, place: Rect, spec: TitleSpec): Frame
-	local holder = Kit.box(parent, sheet, sheet.x0, sheet.y0, sheet.x1, sheet.y1, {
-		Name = "Title",
-		ZIndex = 3,
-	})
-	local box = spec.at
-	local r = Kit.fromScreen(place, sheet, box[1], box[2], box[3], box[4])
-	Forge.display(
-		Forge.box(sheet, r.x0, r.y0, r.x1, r.y1, {
-			Name = "Word",
-			Text = spec.text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 4,
-			Parent = holder,
-		}),
-		Kit.TITLE_STYLE
-	)
-	return holder
-end
-
 -- A plain frame at a reference box (see-through unless props say).
 function Kit.box(
 	parent: GuiObject,

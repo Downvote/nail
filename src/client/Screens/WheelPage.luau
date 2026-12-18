@@ -1,6 +1,7 @@
 --!strict
 -- The Daily Wheel page, standing straight on the blurred, darkened scene
--- like the other pages, under its title (after the reference): the wheel on the left (its twelve prizes, each with its flask, its chance and how many),
+-- like the other pages, with no title: the wheel on the left (its
+-- twelve prizes, each with its flask, its chance and how many),
 -- and on the right the spins left today, SPIN, the VIP pass (two spins a
 -- day) and the list of prizes.
 --
@@ -962,11 +963,6 @@ end
 function WheelPage.build(root: Frame)
 	pageRoot = root
 	local sheet = Kit.sheet(root, SHEET)
-	-- the reference's title (its swoosh taken off)
-	Kit.title(sheet, SHEET, PLACE, {
-		text = "Daily Wheel",
-		at = { 304, 62, 686, 122 },
-	})
 	buildWheel(sheet)
 	buildSide(sheet)
 	buildPrizes(sheet)

@@ -1,6 +1,6 @@
 --!strict
 -- The Potions page, after its reference: standing straight on the blurred,
--- darkened scene (no box round it), under its title ("Potions"):
+-- darkened scene (no box round it), with no title:
 --   Owned Potions: a row for each potion you hold, strongest first: its
 --   flask, its name in its tier's colour, what it does, how many, and a
 --   button to drink it.
@@ -38,7 +38,7 @@ local CREAM, MUTED, GOLD = Kit.CREAM, Kit.MUTED, Kit.GOLD
 
 local SHEET = rect(38, 30, 1635, 898)
 -- where it stands on the stage: lifted so the list sits in the middle of
--- the screen, its title above it
+-- the screen
 local PLACE = rect(38, -82, 1635, 786)
 local ROW = rect(0, 0, 1540, 86) -- a row of what you hold
 -- the dark band behind the list: its colour and how see-through
@@ -237,12 +237,8 @@ local function buildHeld(sheet: Frame)
 		end,
 		22
 	)
-	-- the title, and the caption over the list, where the reference has them
-	-- (where the reference's began; its flask and swoosh taken off)
-	Kit.title(sheet, SHEET, PLACE, {
-		text = "Potions",
-		at = { 316, 16, 666, 112 },
-	})
+	-- the caption over the list, where the reference has it (no title:
+	-- taken off on request)
 	local flask = Kit.fromScreen(PLACE, SHEET, 296, 140, 328, 180)
 	Forge.refIcon("potion", SHEET, flask.x0, flask.y0, flask.x1, flask.y1, {
 		Color = CREAM,

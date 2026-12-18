@@ -1,6 +1,6 @@
 --!strict
 -- The Materials page, after its reference: one big sheet with a peach rim.
--- Its title (just the word); then how many
+-- No title (taken off on request); first how many
 -- kinds you have (no Sort pill: request "Remove the sort by button in
 -- materials"; always rarest first), then the filter pills (All, Head, Handle,
 -- Socket: the slot a material is best in, all-rounders in every one) and a
@@ -116,11 +116,6 @@ end
 -- The header, the filters and the search box
 ---------------------------------------------------------------------------
 local function buildHeader(sheet: Frame)
-	-- the title, where the reference's began (its anvil and swoosh taken off)
-	Kit.title(sheet, SHEET, PLACE, {
-		text = "Materials",
-		at = { 186, 14, 580, 94 },
-	})
 	-- how many kinds you have, quietly beside the filters
 	Kit.icon("layers", sheet, SHEET, 726, 168, 762, 204, PEACH)
 	refs.kinds = Kit.word(sheet, SHEET, 774, 170, 1004, 202, {
