@@ -76,28 +76,6 @@ local DIM = { left = 0.6, quarter = 0.72, right = 0.74 }
 -- corner in UiShade's own pixels.
 local BACKDROP =
 	{ color = Color3.fromHex("#0B0503"), strength = 0.4, pad = 48, feather = 96, native = 128 }
--- Foreground props at the screen's corners, after the references (cut
--- from them: tools/ui_art): each page has its own, faded in with it.
--- Boxes are in the references' whole-screen pixels (1672 x 941), scaled
--- by the screen's height; a box with `right` keeps its distance from the
--- screen's right edge instead of its left.
-type PropSpec = { image: string, x0: number, y0: number, x1: number, y1: number, right: boolean? }
-local PROPS: { [string]: { PropSpec } } = {
-	potions = {
-		{ image = "RefPropCrate", x0 = 0, y0 = 752, x1 = 418, y1 = 941 },
-		{ image = "RefPropAnvilStump", x0 = 1170, y0 = 712, x1 = 1620, y1 = 941, right = true },
-	},
-	materials = { { image = "RefPropHotAnvil", x0 = 0, y0 = 748, x1 = 500, y1 = 941 } },
-	hammer = { { image = "RefPropHotAnvil", x0 = -20, y0 = 790, x1 = 480, y1 = 983 } },
-	["market:potions"] = {
-		{ image = "RefPropStumpAnvil", x0 = 1205, y0 = 745, x1 = 1672, y1 = 941, right = true },
-	},
-	["market:robux"] = { { image = "RefPropAnvilHammer", x0 = 0, y0 = 766, x1 = 440, y1 = 941 } },
-	wheel = {
-		{ image = "RefPropStumpAnvil", x0 = 1400, y0 = 780, x1 = 1867, y1 = 976, right = true },
-	},
-}
-local SCREEN_REF = { w = 1672, h = 941 }
 -- A living backdrop (the mockups' M5; request: "Polish everything even
 -- further, with more flavour to it"): over the dark box and under the
 -- page, a warm glow breathes at the left, bottom and right edges, as if a
@@ -204,9 +182,6 @@ local warm: Frame -- the warm edges and the embers
 local warmEdges: { Frame } = {}
 local embers: { ImageLabel } = {}
 local warmth: NumberValue -- how much of the warm layer shows (0..1), eased with the menu
-local propLayer: Frame -- the corner props, over the warm layer
-local propImages: { [string]: { { label: ImageLabel, spec: PropSpec } } } = {}
-local shownProps = "" -- the PROPS key showing
 -- where the pages draw: the union of every page's sheet, as fractions of
 -- the stage (x0, y0, x1, y1)
 local pagesSpan = { 0, 0, 1, 1 }
@@ -869,73 +844,6 @@ local function buildDim()
 		}) :: ImageLabel
 	end
 	warmth = UI.new("NumberValue", { Name = "Warmth", Value = 0, Parent = warm }) :: NumberValue
-	propLayer = UI.new("Frame", {
-		Name = "Props",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		ZIndex = 5,
-		Parent = dimGui,
-	}) :: Frame
-	for key, specs in PROPS do
-		local list = {}
-		for i, spec in specs do
-			local label = UI.new("ImageLabel", {
-				Name = `{key}{i}`,
-				BackgroundTransparency = 1,
-				Image = TextureIds[spec.image] or "",
-				ImageTransparency = 1,
-				Visible = false,
-				ZIndex = 5,
-				Parent = propLayer,
-			}) :: ImageLabel
-			table.insert(list, { label = label, spec = spec })
-		end
-		propImages[key] = list
-	end
-end
-
--- Sizes the corner props to the screen.
-local function placeProps()
-	local size = dimGui.AbsoluteSize
-	local k = size.Y / SCREEN_REF.h
-	for _, list in propImages do
-		for _, prop in list do
-			local spec = prop.spec
-			local w, h = (spec.x1 - spec.x0) * k, (spec.y1 - spec.y0) * k
-			local x = if spec.right then size.X - (SCREEN_REF.w - spec.x0) * k else spec.x0 * k
-			prop.label.Position = UDim2.fromOffset(x, spec.y0 * k)
-			prop.label.Size = UDim2.fromOffset(w, h)
-		end
-	end
-end
-
--- Which page's props show: the open tab's (the Market's by its view).
-local function propsKey(): string
-	local tab = State.tab
-	if tab == "market" then
-		return `market:{MarketPage.view()}`
-	end
-	return if tab == "work" then "" else tab
-end
-
--- Fades the open page's props in and the rest out.
-local function showProps()
-	local key = propsKey()
-	if key == shownProps then
-		return
-	end
-	shownProps = key
-	for id, list in propImages do
-		local on = id == key
-		for _, prop in list do
-			if on then
-				prop.label.Visible = true
-			end
-			TweenService
-				:Create(prop.label, UI.Tweens.smooth, { ImageTransparency = if on then 0 else 1 })
-				:Play()
-		end
-	end
 end
 
 -- The warm edges breathe and the embers rise, while a menu shows.
@@ -1146,8 +1054,6 @@ function Menu.init()
 		frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBackdrop)
 	end
 	placeBackdrop()
-	dimGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeProps)
-	placeProps()
 	-- fetch the box's image now, so it is in by the first time a menu opens
 	task.spawn(function()
 		pcall(function()
@@ -1203,7 +1109,6 @@ function Menu.start()
 		breathe(newBadge, t)
 		breathe(wheelBadge, t)
 		drawWarm(t)
-		showProps()
 		-- a new wheel day brings the "!" back
 		local second = math.floor(t)
 		if second ~= badgeSecond then

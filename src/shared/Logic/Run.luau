@@ -98,17 +98,6 @@ function Run.rollMaterial(state: RunState, stats: RunStats, t: number): string
 	return rollAt(state, stats, t, state.level, false, dryBefore(state, stats, 0))
 end
 
--- Pity as the bench shows it: which nail of the dry spell the one on the
--- bench is (1 right after one rarer than the socket came, broken or lost) and
--- the limit, the nail pity owes one at. Nil when there's no pity.
-function Run.pityProgress(state: RunState, stats: RunStats): (number?, number?)
-	local limit = stats.pityLimit
-	if not limit then
-		return nil, nil
-	end
-	return math.min((state.pity or 0) + 1, limit), limit
-end
-
 -- Which queued nails are a Fortune's (`fortuneQueue[i]` for `upcoming[i]`),
 -- made to match the queue if a state lacks it.
 local function fortuneMarks(state: RunState): { boolean }

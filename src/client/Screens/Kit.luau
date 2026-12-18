@@ -16,7 +16,6 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
 local Materials = require(Shared.Logic.Materials)
 local Parts = require(Shared.Logic.Parts)
-local TextureIds = require(Shared.TextureIds)
 
 local Client = script.Parent.Parent
 local UI = require(Client.UI)
@@ -168,17 +167,13 @@ function Kit.fromScreen(
 	return Forge.rect(x(x0), y(y0), x(x1), y(y1))
 end
 
--- A page's title after the references: an optional picture (a TextureIds
--- name) left of big cream lettering, an orange swoosh under it. Boxes are
--- in the references' whole-screen pixels; `place` and `sheet` as for
+-- A page's title: big cream lettering (the references had a picture left
+-- of it and an orange swoosh under it; both taken off on request). Its box
+-- is in the references' whole-screen pixels; `place` and `sheet` as for
 -- Kit.fromScreen.
 export type TitleSpec = {
 	text: string,
 	at: { number },
-	swoosh: string,
-	swooshAt: { number },
-	picture: string?,
-	pictureAt: { number }?,
 }
 
 -- the titles' lettering: cream, a dark brown outline, a warm brown
@@ -198,28 +193,8 @@ function Kit.title(parent: GuiObject, sheet: Rect, place: Rect, spec: TitleSpec)
 		Name = "Title",
 		ZIndex = 3,
 	})
-	local function at(box: { number }): Rect
-		return Kit.fromScreen(place, sheet, box[1], box[2], box[3], box[4])
-	end
-	local function picture(name: string, box: { number }, z: number)
-		local r = at(box)
-		UI.new(
-			"ImageLabel",
-			Forge.box(sheet, r.x0, r.y0, r.x1, r.y1, {
-				Name = name,
-				BackgroundTransparency = 1,
-				Image = TextureIds[name] or "",
-				ScaleType = Enum.ScaleType.Fit,
-				ZIndex = z,
-				Parent = holder,
-			})
-		)
-	end
-	picture(spec.swoosh, spec.swooshAt, 3)
-	if spec.picture and spec.pictureAt then
-		picture(spec.picture, spec.pictureAt, 5)
-	end
-	local r = at(spec.at)
+	local box = spec.at
+	local r = Kit.fromScreen(place, sheet, box[1], box[2], box[3], box[4])
 	Forge.display(
 		Forge.box(sheet, r.x0, r.y0, r.x1, r.y1, {
 			Name = "Word",

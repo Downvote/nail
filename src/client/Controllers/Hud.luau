@@ -5,7 +5,7 @@
 -- bouncing in at the top centre. The slanted combo count sits top right
 -- over the work reference's flame; in the bottom-right corner, the bench's
 -- luck (a green clover and "LUCK x2.4") on the soft dark box the coins and
--- potions have, with pity's count over it ("PITY 7/14"). There is no
+-- potions have. There is no
 -- timing indicator: you read the swing off the hammer itself. There are no runs: the bench is always there, and you can
 -- strike whenever you like.
 -- There is no way out to the plaza from here any more (its button is gone;
@@ -94,8 +94,6 @@ local ROW = {
 }
 -- the luck's cream lettering and green clover
 local LUCK_INK = Color3.fromHex("#F8EAC9")
--- pity's count on the nail it owes one rarer than the socket
-local PITY_OWED = Color3.fromHex("#FED33C")
 local CLOVER = Color3.fromHex("#4BD13A")
 -- Every strike shakes STRIKE and sets it wobbling: it jolts about for a
 -- moment while it rocks side to side, each swing smaller, and settles. The
@@ -296,21 +294,6 @@ local function build()
 		Size = UDim2.fromScale(0.7, 0.74),
 		TextColor3 = LUCK_INK,
 		Text = "LUCK ×1.0",
-		ZIndex = 2,
-		Parent = luck,
-	}, 2)
-	-- Pity (Logic/Pity), just over the luck's lettering and lined up with
-	-- it, a little smaller: which nail of a dry spell the one on the bench
-	-- is, out of the nail pity owes one rarer than the socket at. Gold on
-	-- that nail. Shown and hidden with the luck.
-	local pityValue = Forge.label({
-		Name = "Pity",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0.26, 0.04),
-		Size = UDim2.fromScale(0.7, 0.56),
-		TextColor3 = LUCK_INK,
-		Text = "",
-		Visible = false,
 		ZIndex = 2,
 		Parent = luck,
 	}, 2)
@@ -669,7 +652,6 @@ local function build()
 		judgementWord = judgementWord,
 		luck = luck,
 		luckValue = luckValue,
-		pityValue = pityValue,
 		combo = combo,
 		comboCount = comboCount,
 		comboUp = comboUp,
@@ -916,15 +898,6 @@ local function onFrame(dt: number)
 
 	-- The bench's luck: the hammer's own, with Luck potions and VIP
 	setText(refs.luckValue, `LUCK {times(Run.luck(run, stats, now))}`)
-	-- Pity: this nail of the dry spell, of the one it owes one rarer than
-	-- the socket at
-	local pityAt, pityLimit = Run.pityProgress(run, stats)
-	local pityValue: TextLabel = refs.pityValue
-	pityValue.Visible = pityAt ~= nil
-	if pityAt and pityLimit then
-		setText(pityValue, `PITY {Format.grouped(pityAt)}/{Format.grouped(pityLimit)}`)
-		pityValue.TextColor3 = if pityAt >= pityLimit then PITY_OWED else LUCK_INK
-	end
 
 	-- AUTO's caption: how rare a nail it takes, or that this one is yours
 	local waiting = State.auto and not Run.canAuto(run, stats)

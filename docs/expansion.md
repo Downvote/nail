@@ -7511,10 +7511,10 @@ hammer's rarity makes them close to unbreakable.
   at 1M, 0 for old profiles; no version bump, like `fortune`). Run.new
   takes it.
 
-**On the HUD.** A small "PITY 7/14" line sits over the luck pill: which
-nail of the dry spell the one on the bench is, and the limit. It turns
-gold on the owed nail. *call*: no other UI, no banner when pity pays out.
-The owed nail is a normal find with its usual rarity banner.
+**On the HUD.** Nothing. A "PITY 7/14" countdown over the luck pill came
+first and was then taken off on request (see the next section), so pity
+works unseen. The owed nail is a normal find with its usual rarity
+banner.
 
 **Balance.** I compared runs with pity off and on in the progression
 simulator: the same players, potions bought, the daily wheel, best build
@@ -7547,12 +7547,48 @@ kept. The figures are medians of the rarest find so far.
 Specs: tests/specs/Pity.spec.luau covers the limit and its growth, potions
 leaving it alone, the owed nail landing past the socket but not far past
 it, no dry spell running past the limit over 3,600 nails, pity changing
-only the nails it owes, the count over finds, sessions and lost nails, and
-the HUD numbers.
+only the nails it owes, and the count over finds, sessions and lost
+nails.
 
-**Not tested in Studio:**
-- The PITY label's place over the luck pill on real screens.
-- Saving the count over a rejoin.
+**Not tested in Studio:** saving the count over a rejoin.
+
+### Corner props, title pictures and swooshes gone; no pity countdown
+
+Requests:
+- "could you remove these?" With it came eight crops:
+  - the glowing anvil at the bottom left of the Materials and Hammer pages
+    (two crops)
+  - the crate of glowing stones and the anvil on a stump at the Potions
+    page's bottom corners
+  - the hammer on a glowing anvil beside the Robux Shop
+  - the "Materials" title with its anvil and swoosh
+  - the "Potions" title with its flask and swoosh
+  - two orange swooshes on their own
+- "also, remove the pity countdown"
+
+**Corner props.** Every corner prop is gone from every page: the crate,
+the anvils, the anvil on a stump and the hammer on an anvil. The Market's
+potion shop and the Daily Wheel had a stump anvil too, which goes with
+them. The prop layer in Controllers/Menu and the code that sized and faded
+it went as well.
+
+**Titles.**
+- The anvil left of "Materials", the flask left of "Potions", and the
+  orange swoosh under them and under "Daily Wheel" are gone. Kit.title now
+  draws just the lettering.
+- *call*: the words themselves stay. Your two crops with words also had a
+  picture and a swoosh in them, and the swoosh-only crop kept clear of
+  "Daily Wheel", so I took the pictures and swooshes to be what you meant.
+  Say if the titles should go too.
+- *call*: "Materials" and "Potions" now start where their pictures did,
+  so they don't sit after an empty gap.
+- The images stay uploaded and listed in TextureIds and the texture
+  manifest, unused, in case they're wanted back.
+
+**Pity countdown.** The "PITY 7/14" line over the luck pill is gone, and
+so is Run.pityProgress, which only it used. Pity itself works as before.
+
+**Not checked in Studio:** how the three titles look in their new places.
 
 ## Not done / limits
 

@@ -962,12 +962,10 @@ end
 function WheelPage.build(root: Frame)
 	pageRoot = root
 	local sheet = Kit.sheet(root, SHEET)
-	-- the reference's title, its swoosh under it
+	-- the reference's title (its swoosh taken off)
 	Kit.title(sheet, SHEET, PLACE, {
 		text = "Daily Wheel",
 		at = { 304, 62, 686, 122 },
-		swoosh = "RefSwooshWheel",
-		swooshAt = { 318, 132, 664, 176 },
 	})
 	buildWheel(sheet)
 	buildSide(sheet)

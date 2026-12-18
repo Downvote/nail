@@ -927,11 +927,6 @@ function MarketPage.build(root: Frame)
 	Kit.moveTo(sheet, PLACE)
 end
 
--- The view showing: the potion shop or the Robux Shop.
-function MarketPage.view(): View
-	return view
-end
-
 function MarketPage.refresh(profile: Profile)
 	profileNow = profile
 	local now = Workspace:GetServerTimeNow()

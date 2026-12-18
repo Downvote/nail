@@ -1,7 +1,6 @@
 --!strict
 -- The Potions page, after its reference: standing straight on the blurred,
--- darkened scene (no box round it), under its title (a flask, "Potions"
--- and an orange swoosh):
+-- darkened scene (no box round it), under its title ("Potions"):
 --   Owned Potions: a row for each potion you hold, strongest first: its
 --   flask, its name in its tier's colour, what it does, how many, and a
 --   button to drink it.
@@ -239,13 +238,10 @@ local function buildHeld(sheet: Frame)
 		22
 	)
 	-- the title, and the caption over the list, where the reference has them
+	-- (where the reference's began; its flask and swoosh taken off)
 	Kit.title(sheet, SHEET, PLACE, {
 		text = "Potions",
-		at = { 440, 16, 790, 112 },
-		swoosh = "RefSwooshPotions",
-		swooshAt = { 446, 104, 742, 132 },
-		picture = "RefTitlePotion",
-		pictureAt = { 316, 3, 438, 137 },
+		at = { 316, 16, 666, 112 },
 	})
 	local flask = Kit.fromScreen(PLACE, SHEET, 296, 140, 328, 180)
 	Forge.refIcon("potion", SHEET, flask.x0, flask.y0, flask.x1, flask.y1, {
