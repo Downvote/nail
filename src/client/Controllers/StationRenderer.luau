@@ -36,7 +36,6 @@ local RunController = require(script.Parent.RunController)
 local Ambience = require(script.Parent.Ambience)
 local TexturePreload = require(script.Parent.TexturePreload)
 local Sounds = require(script.Parent.Parent.Sounds)
-local StudioCount = require(script.Parent.Parent.StudioCount)
 
 type StrikeOutcome = Types.StrikeOutcome
 type MaterialDef = Types.MaterialDef
@@ -908,9 +907,6 @@ local function buildHammer(view: View)
 		return
 	end
 	view.hammerKey = key
-	if mine then
-		StudioCount.bump("hammer") -- Studio's status line
-	end
 	-- a hammer still waiting keeps its deadline when a newer one replaces it
 	local deadline = if view.nextHammer then view.nextUntil else os.clock() + PAINT_WAIT
 	dropNextHammer(view)

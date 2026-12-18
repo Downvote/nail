@@ -185,18 +185,6 @@ local function reshade()
 	end
 end
 
--- How many looks in the world it is dimming now (Studio's status line,
--- Client.Controllers.CourtyardMesh).
-function BenchTone.count(): number
-	local n = 0
-	for look in tracked do
-		if inWorld(look) then
-			n += 1
-		end
-	end
-	return n
-end
-
 function BenchTone.start()
 	Workspace.DescendantAdded:Connect(consider)
 	for _, inst in Workspace:GetDescendants() do

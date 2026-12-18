@@ -8123,6 +8123,17 @@ Not tested in Studio:
 - that the sweep is gone and the card's words show; Roblox's layout can't run here, and how the card and featherbox chased each other's size is inferred from the code and the recording, not watched;
 - `/tutorial` itself.
 
+### Studio status line removed
+
+Request: "you can remove this now" (with a screenshot of the Studio line at the bottom left)
+
+- **Removed:** the line at the bottom left in Studio that said how the courtyard was lit, the graphics level, the bench dimming, what changed since joining and what came over the screen (`CourtyardStatus`, in `Client.Controllers.CourtyardMesh`), and its switch `Config.STUDIO_LIGHT_STATUS`.
+- *Call*: what only fed that line goes too: `Client.StudioCount` (the "since joining" counts), `Client.MotionLog` (the "over the screen" list), `Client.Controllers.StudioWatch` (the per-frame screen check), `BenchTone.count`, and their two specs. So nothing of it runs in Studio any more, either.
+- *Call*: the red notices at the top of the screen in Studio stay. They show only when the courtyard's meshes fail to load or the sun isn't where the low-graphics copy was baked for.
+- **Checks run:** specs (4,646 passed, 0 failed; the 9 fewer were the removed helpers' own) and the formatter.
+
+Not tested in Studio: that the line is gone (no other code refers to it, so nothing should be left that draws it).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

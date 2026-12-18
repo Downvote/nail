@@ -49,8 +49,7 @@
 -- screen). Moving the slider across puts the other copy up: the one
 -- showing stays until the other has loaded, so the stand-in never shows in
 -- between. In Studio it warns when the sun isn't where the copy was baked
--- for, and a line at the bottom left says how the courtyard is lit
--- (Config.STUDIO_LIGHT_STATUS).
+-- for.
 --
 -- Either way a warm key light over the bench (in place of the bench's fill
 -- and rim lights) gives the plank, the hammer and you their shape.
@@ -73,8 +72,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
 local State = require(script.Parent.Parent.State)
 local BenchTone = require(script.Parent.BenchTone)
-local StudioCount = require(script.Parent.Parent.StudioCount)
-local MotionLog = require(script.Parent.Parent.MotionLog)
 local LowGraphics = require(script.Parent.LowGraphics)
 local BakeRules = require(ReplicatedStorage.Shared.Logic.LowGraphics)
 
@@ -417,82 +414,6 @@ local function notice(reason: string)
 	)
 end
 
--- In Studio, a line at the bottom left saying how the courtyard is lit
--- now (Config.STUDIO_LIGHT_STATUS): a screenshot then says which case it is.
-local statusLabel: TextLabel? = nil
-local function statusText(): string
-	local copy = if look == "futureBaked"
-		then "baked look"
-		elseif look == "future" then "live light"
-		elseif look == "baked" then "painted bake"
-		else "part-built stand-in"
-	if loadingBaked ~= nil then
-		copy ..= `, loading the {if loadingBaked then "baked" else "live"} copy`
-	end
-	local serverError = ReplicatedStorage:GetAttribute(BAKED_ERROR)
-	if bakedBroken then
-		copy ..= ` (the baked copy didn't load: {bakedWhy})`
-	elseif type(serverError) == "string" then
-		copy ..= ` (the server couldn't load the baked copy: {serverError})`
-	end
-	local level = LowGraphics.level()
-	local graphics = if level <= 0 then "Automatic" else `{level} (set by hand)`
-	local scale = Lighting:GetAttribute(BenchTone.SCALE_ATTRIBUTE)
-	local gain = Lighting:GetAttribute(BenchTone.GAIN_ATTRIBUTE)
-	local bench = if type(scale) == "number"
-		then string.format("dimmed x%.2f", scale)
-		elseif type(gain) == "number" then string.format("gain %.2f", gain)
-		else "not dimmed"
-	return string.format(
-		"Studio · courtyard: %s · graphics: %s · bench looks %s (%d looks) · lamps x%.2f\n"
-			.. "since joining: %s\n"
-			.. "over the screen: %s",
-		copy,
-		graphics,
-		bench,
-		BenchTone.count(),
-		LowGraphics.lampScale(),
-		StudioCount.text({ "lighting", "hammer", "courtyard" }),
-		-- what came over the screen (Client.Controllers.StudioWatch)
-		MotionLog.text(os.clock())
-	)
-end
-
-local function showStatus()
-	local label = statusLabel
-	if not label or not label.Parent then
-		local gui = Instance.new("ScreenGui")
-		gui.Name = "CourtyardStatus"
-		gui.DisplayOrder = 100
-		gui.ResetOnSpawn = false
-		gui.IgnoreGuiInset = true
-		local made = Instance.new("TextLabel")
-		made.AnchorPoint = Vector2.new(0, 1)
-		made.Position = UDim2.new(0, 6, 1, -6)
-		made.Size = UDim2.new(0.7, 0, 0, 0)
-		made.AutomaticSize = Enum.AutomaticSize.Y
-		made.BackgroundColor3 = Color3.new(0, 0, 0)
-		made.BackgroundTransparency = 0.35
-		made.TextColor3 = Color3.new(1, 1, 1)
-		made.TextXAlignment = Enum.TextXAlignment.Left
-		made.TextWrapped = true
-		made.TextSize = 13
-		made.Font = Enum.Font.GothamMedium
-		local pad = Instance.new("UIPadding")
-		pad.PaddingTop = UDim.new(0, 3)
-		pad.PaddingBottom = UDim.new(0, 3)
-		pad.PaddingLeft = UDim.new(0, 6)
-		pad.PaddingRight = UDim.new(0, 6)
-		pad.Parent = made
-		made.Parent = gui
-		gui.Parent = localPlayer:WaitForChild("PlayerGui")
-		statusLabel = made
-		label = made
-	end
-	assert(label)
-	label.Text = statusText()
-end
-
 -- Whether the server loads the copy with the highest graphics' light baked
 -- in (Server.Systems.CourtyardAsset asks the same).
 local function bakeOffered(): boolean
@@ -602,7 +523,6 @@ local function build(station: Instance, mine: number): boolean
 		fail(why or "no model")
 		return false
 	end
-	StudioCount.bump("courtyard", model.Name) -- Studio's status line
 	-- every mesh and the texture load before any is shown (an asset still in
 	-- moderation loads as nothing)
 	local failed: { string } = {}
@@ -735,23 +655,6 @@ function CourtyardMesh.start()
 		end
 	end)
 	checkSun()
-	if RunService:IsStudio() and Config.STUDIO_LIGHT_STATUS then
-		-- every change to the Lighting service, for the status line: if the
-		-- light changes every few seconds, the count climbs and the last one
-		-- is always just now
-		Lighting.Changed:Connect(function(property: string)
-			StudioCount.bump("lighting", property)
-		end)
-		Lighting.AttributeChanged:Connect(function(attribute: string)
-			StudioCount.bump("lighting", attribute)
-		end)
-		task.spawn(function()
-			while true do
-				showStatus()
-				task.wait(0.5)
-			end
-		end)
-	end
 	-- the plaza is lit by the plain sky; the bench gets its even light back
 	State.OutsideChanged:Connect(function(outside: boolean)
 		if outside then

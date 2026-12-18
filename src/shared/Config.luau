@@ -212,16 +212,6 @@ Config.COURTYARD_LIGHT = "future" :: "future" | "baked"
 Config.COURTYARD_LOW_BAKE = true
 
 ---------------------------------------------------------------------------
--- In Studio only, a line at the bottom left says how the courtyard is lit
--- right now: which copy shows (or is loading, or why the baked one
--- failed), the graphics level the game reads, how far the looks on the
--- bench are dimmed and on how many, and the lamps' scale
--- (Client.Controllers.CourtyardMesh). A screenshot then says which case it
--- is. *Call*; false hides it.
----------------------------------------------------------------------------
-Config.STUDIO_LIGHT_STATUS = true
-
----------------------------------------------------------------------------
 -- Lower graphics (Client.Controllers.LowGraphics, Shared.Logic.LowGraphics;
 -- requests: "at lower graphic settings, everything looks too bright",
 -- "starting at this graphic quality [6], it seems like everything becomes
