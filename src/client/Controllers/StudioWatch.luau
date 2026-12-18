@@ -16,8 +16,18 @@
 --           in view
 --   camera  the camera itself turning, moving or zooming; what it brings
 --           into view then isn't counted on its own
+--   over    every frame, what is drawn at a few points down the middle of
+--           the screen (POINTS): anything on the game's screens that starts
+--           drawing over one, however small or brief. A recording showed
+--           the shape darkening the HUD, the coins and the sidebar but not
+--           Roblox's own buttons at the top left, so it is drawn on a
+--           screen, over the game's own; this names that screen and frame.
+--           (A screen a Studio plugin draws can't be seen from here: if
+--           nothing shows in this row as the shape sweeps past, that's the
+--           sign.)
 -- It costs a millisecond or two a frame, so it never runs outside Studio.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -39,6 +49,17 @@ local PRINT_GAP = 2 -- seconds between Output lines for one name
 local PRUNE_EVERY = 10 -- seconds
 local OWN_GUI = "CourtyardStatus" -- the status line itself
 local CAMERA_MOVE = 0.01 -- studs, or the same in turn (radians), or degrees of zoom
+-- the points looked at every frame, as shares of the screen's width and
+-- height: the shape in the recording crossed the top third, then the middle,
+-- then spread along the bottom
+local POINTS = {
+	{ 0.5, 0.15 },
+	{ 0.5, 0.4 },
+	{ 0.5, 0.65 },
+	{ 0.3, 0.8 },
+	{ 0.7, 0.8 },
+}
+local PATH_DEPTH = 4 -- names in a frame's label, counting up from it
 
 type PartSeen = { id: string, label: string, pos: Vector3, shown: boolean }
 type GuiSeen = { id: string, label: string, pos: Vector2, size: Vector2, shown: boolean }
@@ -52,6 +73,11 @@ local printed: { [string]: number } = {}
 local lastView: CFrame? = nil
 local lastFov = 0
 local quietFor = 0 -- looks left in which a part coming into view is the camera's doing
+-- what drew over one of the POINTS, and the frame it last did (weak: a frame
+-- that goes away is forgotten)
+local drewAt: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
+local overIds: { [GuiObject]: string } = setmetatable({}, { __mode = "k" }) :: any
+local frameCount = 0
 
 local function newId(): string
 	nextId += 1
@@ -161,6 +187,9 @@ local function guiShown(gui: GuiObject): boolean
 		draws = draws or (gui.Image ~= "" and gui.ImageTransparency < SEE_THROUGH)
 	elseif gui:IsA("CanvasGroup") then
 		draws = gui.GroupTransparency < SEE_THROUGH
+	elseif gui:IsA("ViewportFrame") then
+		-- a 3D picture: whatever is in it can be drawn
+		draws = gui.ImageTransparency < SEE_THROUGH
 	end
 	if not draws then
 		return false
@@ -179,32 +208,67 @@ local function guiShown(gui: GuiObject): boolean
 	return false
 end
 
+-- One id for a frame, however it's noticed (so it's one sweep, not two).
+local function guiId(gui: GuiObject): string
+	local id = overIds[gui]
+	if not id then
+		id = newId()
+		overIds[gui] = id
+	end
+	return id
+end
+
+-- "Menu.Sidebar.Backdrop": the frame's screen and the frames it sits in,
+-- PATH_DEPTH names at most counting up from it.
+local function guiLabel(gui: GuiObject): string
+	local names = { gui.Name }
+	local node = gui.Parent
+	while node and not node:IsA("PlayerGui") and #names < PATH_DEPTH do
+		table.insert(names, 1, node.Name)
+		if node:IsA("LayerCollector") then
+			break
+		end
+		node = node.Parent
+	end
+	return table.concat(names, ".")
+end
+
+-- The ScreenGui `gui` is on, unless it's the status line's own.
+local function screenOf(gui: GuiObject): ScreenGui?
+	local layer = gui:FindFirstAncestorWhichIsA("LayerCollector")
+	if layer and layer:IsA("ScreenGui") and layer.Name ~= OWN_GUI then
+		return layer
+	end
+	return nil
+end
+
+-- Adds `gui` to the big pictures and frames if it's big enough; `known`:
+-- it was there at the start, so showing then isn't news.
+local function consider(gui: GuiObject, area: number, known: boolean): boolean
+	local size = gui.AbsoluteSize
+	if not screenOf(gui) or size.X * size.Y < GUI_MIN_SHARE * area then
+		return false
+	end
+	if not guis[gui] then
+		guis[gui] = {
+			id = guiId(gui),
+			label = guiLabel(gui),
+			pos = gui.AbsolutePosition,
+			size = size,
+			shown = known and guiShown(gui),
+		}
+	end
+	return true
+end
+
 -- Rounds up the pictures and frames on ScreenGuis big enough to count.
 local function listGuis(playerGui: Instance, camera: Camera)
 	local viewport = camera.ViewportSize
 	local area = viewport.X * viewport.Y
 	local keep: { [GuiObject]: true } = {}
 	for _, gui in playerGui:GetDescendants() do
-		if gui:IsA("GuiObject") then
-			local layer = gui:FindFirstAncestorWhichIsA("LayerCollector")
-			local size = gui.AbsoluteSize
-			if
-				layer
-				and layer:IsA("ScreenGui")
-				and layer.Name ~= OWN_GUI
-				and size.X * size.Y >= GUI_MIN_SHARE * area
-			then
-				keep[gui] = true
-				if not guis[gui] then
-					guis[gui] = {
-						id = newId(),
-						label = `{layer.Name}.{gui.Name}`,
-						pos = gui.AbsolutePosition,
-						size = size,
-						shown = guiShown(gui),
-					}
-				end
-			end
+		if gui:IsA("GuiObject") and consider(gui, area, true) then
+			keep[gui] = true
 		end
 	end
 	for gui in guis do
@@ -234,6 +298,26 @@ local function scanGuis(now: number)
 			seen.pos = pos
 			seen.size = size
 			seen.shown = shown
+		end
+	end
+end
+
+-- What starts drawing at one of the POINTS this frame: noted, unless it
+-- drew there last frame too. The first look only learns what's there.
+local function scanPoints(playerGui: PlayerGui, camera: Camera, now: number)
+	frameCount += 1
+	local viewport = camera.ViewportSize
+	local inset = GuiService:GetGuiInset()
+	for _, point in POINTS do
+		local x, y = viewport.X * point[1], viewport.Y * point[2] - inset.Y
+		for _, gui in playerGui:GetGuiObjectsAtPosition(x, y) do
+			if drewAt[gui] ~= frameCount and screenOf(gui) and guiShown(gui) then
+				local last = drewAt[gui]
+				drewAt[gui] = frameCount
+				if frameCount > 1 and (not last or last < frameCount - 1) then
+					note(guiId(gui), guiLabel(gui), "came over the screen", now)
+				end
+			end
 		end
 	end
 end
@@ -287,7 +371,19 @@ function StudioWatch.start()
 			task.defer(effectAdded, instance)
 		end
 	end)
-	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	-- a frame made and gone within a second would slip between two rounds up
+	playerGui.DescendantAdded:Connect(function(instance: Instance)
+		if instance:IsA("GuiObject") then
+			-- sized once it's laid out
+			task.defer(function()
+				local cam = Workspace.CurrentCamera
+				if cam and instance.Parent then
+					consider(instance, cam.ViewportSize.X * cam.ViewportSize.Y, false)
+				end
+			end)
+		end
+	end)
 	local listedAt = -math.huge
 	local prunedAt = os.clock()
 	-- after the bench camera (Client.Controllers.RunController) has moved
@@ -319,6 +415,7 @@ function StudioWatch.start()
 		scanParts(cam, now)
 		quietFor -= 1
 		scanGuis(now)
+		scanPoints(playerGui, cam, now)
 		if now - prunedAt >= PRUNE_EVERY then
 			prunedAt = now
 			MotionLog.prune(now)

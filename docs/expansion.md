@@ -8048,6 +8048,26 @@ Not tested in Studio:
 - what the dark shape is (the third row and the Output are there to tell);
 - how much the watch costs per frame with every part of the courtyard (a third of them are looked at each frame; Studio only).
 
+### The recording of the sweep: a dark shape drawn over the game's own screens
+
+Request: a 0.64 s screen recording of the sweep (no words), at graphics level 9, AUTO off, made with the build before the status line's "in view" row.
+
+- **What the recording shows, frame by frame** (measured against its first frame):
+  - frames 3–4: everything in the top third of the screen, from just under the top edge to a hard line 35% of the way down, at about a third of its brightness, all the way across;
+  - frame 5: instead, a soft-edged dark column down the middle, from a third of the way down to the bottom, about 40% as bright at its centre;
+  - frames 7–18: it sinks and spreads along the bottom of the screen and fades, still about 10% dark after half a second.
+- **It is drawn over the game's screens, not in the 3D scene.** As it passes, the coin pill, the material's pill, the sidebar's icons and STRIKE's lettering all darken by the same amount as the sky and the slab behind them (STRIKE's lettering goes grey in the recording for that reason). A shadow or a light going down in the scene can't darken the screens drawn over it. Roblox's own buttons at the top left don't darken, so it is drawn under them. That rules out every shadow and light looked at in the last four sections.
+- **Reading the code didn't find it.** The sidebar is on the highest of the game's usual screens (Menu, layer 10), so whatever this is draws above that: the screens there are the moments' layer (Flourish, 14: only when something is bought, combined, drunk or spun), the tooltip (16: a small chip), the first-join tutorial (20: once, and finished), the black fade for the plaza (100: uniform, and only when you go out) and the loading screen (1000: once, at join). None of these shapes or times match. A Studio plugin can also draw a screen there.
+- **So the watcher now looks for it directly** (`Client.Controllers.StudioWatch`; *call*):
+  - every frame it asks what is drawn at five points: three down the middle (15%, 40% and 65% of the way down) and two along the bottom (30% and 70% across, 80% down). Anything on the game's screens that starts drawing over one of them is noted as "came over the screen", with its screen and the frames it sits in ("Menu.Stage.Backdrop"), however small or brief;
+  - a frame added to the screens is checked as soon as it's laid out, so one made and gone within a second is caught too (before, the big frames were only rounded up once a second);
+  - 3D pictures (ViewportFrames) count as drawing.
+  If the row names nothing as the shape passes, it isn't on the game's screens: then it is Studio's, or a plugin's.
+- Checked with the specs and the offline run of the real StudioWatch: a shade over the top third that is made and gone within six frames and a 3D picture that shows are each named once, and the earlier cases still pass.
+
+Not tested in Studio:
+- what the shape is (this build's "in view" row, or the "[StudioWatch]" lines in the Output, will name it).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
