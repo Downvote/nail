@@ -27,31 +27,71 @@ return function(T)
 			expect(Tutorial.STEPS[1].waitFor).toBe("strike")
 		end)
 
+		it("says the user's lines, in order, with no titles", function()
+			local lines = {
+				"Tap strike when the hammer is directly above the nail!",
+				"Breaking slabs gives you materials to upgrade your hammer and lets you earn coins.\nRarer slabs are harder to break.",
+				"Press AUTO! It breaks materials which are common, based on your luck stat.",
+				"In the hammer tab:\nMaterials you break can be used to upgrade your hammer! The rarer they are, the better their stats.",
+				"For now, here are 3 materials you can use. Click Auto add to add them to your hammer, then click Combine!",
+				"That's the main gameplay! You can also check the market and the wheel to buy or roll potions.\nYou get one roll every day, so be sure to check it out daily!",
+			}
+			expect(#Tutorial.STEPS).toBe(#lines)
+			local seen = {}
+			for i, step in Tutorial.STEPS do
+				expect(Tutorial.plain(step.text)).toBe(lines[i])
+				expect((step :: any).title).toBe(nil)
+				expect(seen[step.id]).toBe(nil)
+				seen[step.id] = true
+			end
+		end)
+
 		it("moves on when the player does what a step asks", function()
 			local strike = indexOf("strike")
 			expect(Tutorial.advance(strike, "strike")).toBe(strike + 1)
-			local drive = indexOf("drive")
-			expect(Tutorial.advance(drive, "nail")).toBe(drive + 1)
+			local slab = indexOf("break")
+			expect(Tutorial.advance(slab, "nail")).toBe(slab + 1)
+			local auto = indexOf("auto")
+			expect(Tutorial.advance(auto, "auto")).toBe(auto + 1)
+			local build = indexOf("build")
+			expect(Tutorial.advance(build, "combine")).toBe(build + 1)
 		end)
 
 		it("ignores anything else on a step that waits", function()
 			local strike = indexOf("strike")
 			expect(Tutorial.advance(strike, "next")).toBe(strike)
 			expect(Tutorial.advance(strike, "nail")).toBe(strike)
-			local drive = indexOf("drive")
-			expect(Tutorial.advance(drive, "strike")).toBe(drive)
+			local slab = indexOf("break")
+			expect(Tutorial.advance(slab, "strike")).toBe(slab)
+			expect(Tutorial.advance(slab, "next")).toBe(slab)
+			local build = indexOf("build")
+			expect(Tutorial.advance(build, "next")).toBe(build)
+			expect(Tutorial.advance(build, "tab", "hammer")).toBe(build)
+			expect(Tutorial.hasNext(Tutorial.STEPS[build], "hammer")).toBe(false)
 		end)
 
-		it("waits for the right tab", function()
+		it("lets the AUTO step go on with Next too", function()
+			local auto = indexOf("auto")
+			expect(Tutorial.advance(auto, "next")).toBe(auto + 1)
+			expect(Tutorial.advance(auto, "strike")).toBe(auto)
+			expect(Tutorial.hasNext(Tutorial.STEPS[auto], "work")).toBe(true)
+		end)
+
+		it("shows Next on the Hammer step only once the Hammer tab is open", function()
 			local hammer = indexOf("hammer")
-			expect(Tutorial.advance(hammer, "tab", "materials")).toBe(hammer)
-			expect(Tutorial.advance(hammer, "tab", "hammer")).toBe(hammer + 1)
+			local step = Tutorial.STEPS[hammer]
+			expect(step.tab).toBe("hammer")
+			expect(Tutorial.hasNext(step, "work")).toBe(false)
+			expect(Tutorial.hasNext(step, "materials")).toBe(false)
+			expect(Tutorial.hasNext(step, "hammer")).toBe(true)
+			expect(Tutorial.advance(hammer, "next")).toBe(hammer + 1)
 		end)
 
 		it("moves a step that only tells on with Next", function()
-			local find = indexOf("find")
-			expect(Tutorial.advance(find, "strike")).toBe(find)
-			expect(Tutorial.advance(find, "next")).toBe(find + 1)
+			local more = indexOf("more")
+			expect(Tutorial.hasNext(Tutorial.STEPS[more], "hammer")).toBe(true)
+			expect(Tutorial.advance(more, "strike")).toBe(more)
+			expect(Tutorial.advance(more, "next")).toBe(more + 1)
 		end)
 
 		it("ends after the last step", function()
@@ -62,24 +102,33 @@ return function(T)
 			expect(Tutorial.advance(last + 1, "next")).toBe(last + 1)
 		end)
 
-		it("gives every step a title, words and a place", function()
-			local seen = {}
+		it("gives three materials on the build step, which Auto Add puts in", function()
+			local Build = T.requireSrc("shared/Logic/Build")
+			local Parts = T.requireSrc("shared/Logic/Parts")
+			local Config = T.requireSrc("shared/Config")
+			local gifts = 0
 			for _, step in Tutorial.STEPS do
-				expect(#step.title > 0).toBe(true)
-				expect(#step.text > 0).toBe(true)
-				expect(step.where == "top" or step.where == "bottom").toBe(true)
-				expect(seen[step.id]).toBe(nil)
-				seen[step.id] = true
-				if step.waitFor == "tab" then
-					expect(type(step.tab)).toBe("string")
+				if step.gift then
+					gifts += 1
+					expect(step.waitFor).toBe("combine")
+					expect(step.tab).toBe("hammer")
 				end
 			end
-		end)
-
-		it("keeps every line short", function()
-			for _, step in Tutorial.STEPS do
-				expect(#Tutorial.plain(step.text) <= 72).toBe(true)
-				expect(#step.title <= 16).toBe(true)
+			expect(gifts).toBe(1)
+			expect(#Tutorial.GIFT).toBe(3)
+			local stash = {}
+			for _, key in Tutorial.GIFT do
+				expect(Parts.valid(key)).toBe(true)
+				stash[key] = 1
+			end
+			-- a new player's hammer: every slot empty (the starter's parts)
+			local picks = Build.autoPicks({ hammer = {}, materials = stash } :: any)
+			for i, slot in Parts.SLOTS do
+				local key = Tutorial.GIFT[i]
+				expect(picks[slot]).toBe(key)
+				expect(Parts.score(key, slot)).toBeGreaterThan(
+					Parts.score(Config.STARTER_BUILD[slot], slot)
+				)
 			end
 		end)
 
@@ -94,6 +143,8 @@ return function(T)
 			expect(Tutorial.rich("1 < 2 & *x*", "FFD040")).toBe(
 				'1 &lt; 2 &amp; <font color="#FFD040">x</font>'
 			)
+			-- a newline starts a new line
+			expect(Tutorial.rich("One.\nTwo.", "FFD040")).toBe("One.<br />Two.")
 			expect(Tutorial.plain("Tap *STRIKE* now.")).toBe("Tap STRIKE now.")
 		end)
 

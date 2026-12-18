@@ -31,7 +31,6 @@ local Client = script.Parent.Parent
 local Forge = require(Client.Forge)
 local UI = require(Client.UI)
 local Actions = require(Client.Actions)
-local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
@@ -295,10 +294,10 @@ function HammerPage.build(page: Frame, changed: () -> ())
 		function()
 			local profile = profileNow
 			if profile and Build.canSet(profile, draft) then
-				Sounds.play("anvil")
 				-- the hammer springs as it is forged: a flash and a burst of
 				-- sparks off it and a short shake (the new one drops in when
-				-- the server answers)
+				-- the server answers). No sound (request: "Remove the sound
+				-- when combining hammer").
 				Motion.bounce(refs.preview, 1.1)
 				Flourish.burst(Flourish.point(refs.preview, 0.5, 0.42), { count = 34 })
 				Flourish.shake(refs.preview, 7, 0.32)

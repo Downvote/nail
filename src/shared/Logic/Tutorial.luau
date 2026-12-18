@@ -1,94 +1,102 @@
 --!strict
 -- The tutorial a new player gets on their first join: a short card for each
 -- step, with a gold ring round what it is about. A step moves on when the
--- player does what it asks (strikes, drives a nail home, opens a tab), or
--- with its Next button when it only tells something. Skip ends it at any
--- point. Once it ends the server marks the profile (tutorialDone) and it
--- never shows again; leaving part way starts it over next time. While a
--- step that asks for strikes is up, a ring closes on the nail's head and
--- meets it as the hammer passes over it (Tutorial.cue): strike then.
--- Pure: Client.Controllers.Tutorial shows it.
+-- player does what it asks (strikes, breaks a slab, turns AUTO on, opens a
+-- tab, combines a hammer), or with its Next button when it only tells
+-- something. Skip ends it at any point. Once it ends the server marks the
+-- profile (tutorialDone) and it never shows again; leaving part way starts
+-- it over next time. While a step that asks for strikes is up, a ring
+-- closes on the nail's head and meets it as the hammer passes over it
+-- (Tutorial.cue): strike then. The step that asks for Auto Add and Combine
+-- comes with three materials to build with (Tutorial.GIFT, given once by
+-- Server.Systems.Tutorial). The lines are the user's own (request: "the
+-- tutorial steps should be as such, and remove the titles of tutorial
+-- steps"). Pure: Client.Controllers.Tutorial shows it.
 
 local Tutorial = {}
 
--- What the player did: struck, drove a nail home, opened a tab, or pressed
--- the card's Next.
-export type Event = "strike" | "nail" | "tab" | "next"
+-- What the player did: struck, broke a slab (drove its nail home), turned
+-- AUTO on, opened a tab, combined a hammer, or pressed the card's Next.
+export type Event = "strike" | "nail" | "auto" | "tab" | "combine" | "next"
 
 export type Step = {
 	id: string,
-	title: string,
-	-- one short line; *words* between stars are picked out in gold
-	-- (Tutorial.rich)
+	-- the step's words, no title; *words* between stars are picked out in
+	-- gold and a newline starts a new line (Tutorial.rich)
 	text: string,
-	-- what the ring goes round (Client.Controllers.Tutorial finds it):
-	-- "strike", "auto", "autoAdd" or "tab:<id>"; nil for no ring
-	target: string?,
+	-- what the rings go round (Client.Controllers.Tutorial finds them):
+	-- "strike", "auto", "build" (Auto Add, or Combine once it can be
+	-- pressed) or "tab:<id>"; nil for none
+	targets: { string }?,
 	-- what moves it on; nil: its Next button
 	waitFor: Event?,
-	tab: string?, -- with waitFor "tab": the tab that has to open
-	where: "top" | "bottom", -- where the card sits: top centre, or bottom
-	-- centre on a page whose top is busy
+	-- with waitFor: its Next button moves it on as well
+	orNext: boolean?,
+	-- with waitFor "tab": the tab that has to open. Otherwise the page the
+	-- step is about: until it's open the ring goes round its tab instead
+	-- and there is no Next.
+	tab: string?,
 	cue: boolean?, -- the ring that closes on the nail when to strike
+	gift: boolean?, -- the server gives Tutorial.GIFT as it shows (once ever)
 }
 
 local STEPS: { Step } = {
 	{
 		id = "strike",
-		title = "Strike!",
-		text = "Tap *STRIKE* as the rings meet.",
-		target = "strike",
+		text = "Tap *strike* when the hammer is directly above the nail!",
+		targets = { "strike" },
 		waitFor = "strike",
-		where = "top",
 		cue = true,
 	},
 	{
-		id = "drive",
-		title = "Drive it home",
-		text = "Centred hits build a *combo*. Three glancing hits snap the nail.",
-		target = "strike",
+		id = "break",
+		text = "Breaking slabs gives you *materials* to upgrade your hammer and lets you earn *coins*.\nRarer slabs are harder to break.",
+		targets = { "strike" },
 		waitFor = "nail",
-		where = "top",
 		cue = true,
-	},
-	{
-		id = "find",
-		title = "Break the slab",
-		text = "Keep its *material* and earn *coins*. Rarer slabs are harder.",
-		where = "top",
 	},
 	{
 		id = "auto",
-		title = "AUTO",
-		text = "*AUTO* strikes common nails for you.",
-		target = "auto",
-		where = "top",
+		text = "Press *AUTO*! It breaks materials which are common, based on your *luck* stat.",
+		targets = { "auto" },
+		waitFor = "auto",
+		orNext = true,
 	},
 	{
 		id = "hammer",
-		title = "Your hammer",
-		text = "Open the *Hammer* tab.",
-		target = "tab:hammer",
-		waitFor = "tab",
+		text = "In the *hammer* tab:\nMaterials you break can be used to upgrade your hammer! The rarer they are, the better their stats.",
 		tab = "hammer",
-		where = "top",
 	},
 	{
-		id = "parts",
-		title = "Build it",
-		text = "Tap *Auto Add*, then *Combine*.",
-		target = "autoAdd",
-		where = "bottom",
+		id = "build",
+		text = "For now, here are *3 materials* you can use. Click *Auto add* to add them to your hammer, then click *Combine*!",
+		targets = { "build" },
+		waitFor = "combine",
+		tab = "hammer",
+		gift = true,
 	},
 	{
 		id = "more",
-		title = "Extras",
-		text = "*Potions* boost you, the *Market* sells them, the *Wheel* spins daily.",
-		target = "tab:wheel",
-		where = "top",
+		text = "That's the main gameplay! You can also check the *market* and the *wheel* to buy or roll potions.\nYou get one roll every day, so be sure to check it out daily!",
+		targets = { "tab:market", "tab:wheel" },
 	},
 }
 Tutorial.STEPS = STEPS
+
+-- The three materials the "build" step hands over, one for each slot of the
+-- hammer: a head (Steel, power), a handle (Bamboo, control) and a socket
+-- (Brass, luck), each the best of the three in its own slot and better
+-- than the starter hammer's part there, so Auto Add puts all three in.
+Tutorial.GIFT = table.freeze({ "steel", "bamboo", "brass" })
+
+-- Whether a step's Next button shows: a step that only tells, or one that
+-- also takes Next, once the page it is about (if any) is open.
+function Tutorial.hasNext(step: Step, tabOpen: string?): boolean
+	if step.waitFor ~= nil and not step.orNext then
+		return false
+	end
+	return step.tab == nil or step.waitFor == "tab" or tabOpen == step.tab
+end
 
 -- Whether a player with this profile gets the tutorial: only a profile
 -- that says it hasn't been done (one saved before the tutorial existed
@@ -104,8 +112,11 @@ function Tutorial.advance(index: number, event: Event, tab: string?): number
 	if not step then
 		return index
 	end
+	if event == "next" and (step.waitFor == nil or step.orNext) then
+		return index + 1
+	end
 	if step.waitFor == nil then
-		return if event == "next" then index + 1 else index
+		return index
 	end
 	if event ~= step.waitFor then
 		return index
@@ -121,11 +132,13 @@ function Tutorial.finished(index: number): boolean
 	return index > #STEPS
 end
 
--- A step's line as rich text: *words* in `gold` (a hex colour such as
--- "FFD040"), anything that would read as markup kept as plain text.
+-- A step's words as rich text: *words* in `gold` (a hex colour such as
+-- "FFD040"), a newline as a line break, anything that would read as markup
+-- kept as plain text.
 function Tutorial.rich(text: string, gold: string): string
 	local safe = string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
-	return (string.gsub(safe, "%*([^%*]+)%*", `<font color="#{gold}">%1</font>`))
+	local lit = string.gsub(safe, "%*([^%*]+)%*", `<font color="#{gold}">%1</font>`)
+	return (string.gsub(lit, "\n", "<br />"))
 end
 
 -- A step's line with the stars taken out (what it reads as).

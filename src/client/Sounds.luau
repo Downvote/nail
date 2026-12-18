@@ -102,15 +102,15 @@ local CUES: { [string]: Cue } = {
 -- The menus' own sounds, from the mockups' sound tour (synthesised by
 -- tools/sounds/synth.py, uploaded by tools/sounds/upload.py into
 -- Shared.SoundIds): a bottle's clink as a potion is drunk, coins as one is
--- bought, an anvil's ping as a hammer is combined, the wheel ticking past
--- its pegs and a chime as it stops. Buttons, tabs and menus make no sound
+-- bought, the wheel ticking past its pegs and a chime as it stops.
+-- Combining a hammer makes no sound (request: "Remove the sound when
+-- combining hammer"); its anvil ping stays in SoundIds, unused. Buttons, tabs and menus make no sound
 -- of their own (request: "remove the sounds when interacting with
 -- buttons/switching between menus"). Until a sound's upload is in SoundIds
 -- its cue plays `instead`.
 local OWN: { { cue: string, file: string, volume: number, instead: string } } = {
 	{ cue = "clink", file = "potion_clink", volume = 0.42, instead = "click" },
 	{ cue = "jingle", file = "coin_jingle", volume = 0.42, instead = "coin" },
-	{ cue = "anvil", file = "anvil_ping", volume = 0.38, instead = "tink" },
 	{ cue = "tick", file = "wheel_tick", volume = 0.34, instead = "click" },
 	{ cue = "chime", file = "wheel_win_chime", volume = 0.48, instead = "reward" },
 	-- the polish pass (request: "Do 1-8"): the Market's restock bell, a

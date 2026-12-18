@@ -18,6 +18,7 @@ export type EventName =
 	| "CheckGroup" -- () look again whether the player joined the group (AUTO)
 	| "SpinWheel" -- () spin the Daily Wheel (Systems/Wheel)
 	| "TutorialDone" -- () the first-join tutorial was finished or skipped (Systems/Tutorial)
+	| "TutorialGift" -- () the tutorial reached its build step: its three materials, once (Systems/Tutorial)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "RunUpdate" -- (RunUpdate)
@@ -37,6 +38,7 @@ local NAMES: { EventName } = {
 	"CheckGroup",
 	"SpinWheel",
 	"TutorialDone",
+	"TutorialGift",
 	"Profile",
 	"RunUpdate",
 	"Notice",

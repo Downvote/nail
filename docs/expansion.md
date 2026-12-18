@@ -8200,6 +8200,53 @@ Not tested in Studio:
 - that the dark covers the whole screen, the top bar included;
 - that a tap closes it, and that changing tabs closes it.
 
+### Tutorial: your six lines, no titles, three starter materials, a bigger card
+
+Requests:
+- "Remove the sound when combining hammer"
+- "the tutorial steps should be as such, and remove the titles of tutorial steps: Tap strike when the hammer is directly above the nail! / Breaking slabs gives you materials to upgrade your hammer and lets you earn coins. Rarer slabs are harder to break. / Press AUTO! It breaks materials which are common, based on your luck stat. / In the hammer tab: Materials you break can be used to upgrade your hammer! The rarer they are, the better their stats. / For now, here are 3 materials you can use. Click  Auto add to add them to your hammer, then click Combine! / That's the main gameplay! You can also check the market and the wheel to buy or roll potions. You get one roll every day, so be sure to check it out daily!" (line breaks shown here as " / ")
+- "also, make the featherboxing and font of the tutorial bigger"
+
+**Combining is silent.** The anvil ping no longer plays when you press Combine (`Client.Screens.HammerPage`). Its cue is gone from `Client.Sounds`; the sound's id stays in `SoundIds`, unused. The Combine burst you see is unchanged.
+
+**The steps** (`Shared.Logic.Tutorial.STEPS`) are now your six lines, in your order, with no titles. Each step's line breaks are where you put them. The gold words are marked with stars and drawn in gold.
+
+| # | Line | Ring on | Moves on when |
+|---|------|---------|---------------|
+| 1 | Tap *strike* when the hammer is directly above the nail! | STRIKE, plus the hit ring on the nail | you strike |
+| 2 | Breaking slabs gives you *materials* … Rarer slabs are harder to break. | STRIKE, plus the hit ring | the slab breaks |
+| 3 | Press *AUTO*! It breaks materials which are common, based on your *luck* stat. | AUTO | AUTO turns on, or you press Next |
+| 4 | In the *hammer* tab: Materials you break can be used … | the Hammer tab | you press Next (it shows once the Hammer tab is open) |
+| 5 | For now, here are *3 materials* you can use. Click *Auto add* …, then click *Combine*! | Auto Add, then Combine once it can be pressed | your hammer's parts change |
+| 6 | That's the main gameplay! … be sure to check it out daily! | the Market and Wheel tabs | you press Done |
+
+- *Call*: step 2 waits for the slab to break. It describes what breaking gives you, so it stays up while you finish the slab.
+- *Call*: step 3 also takes Next, so a player who can't use AUTO yet (it needs the group) isn't stuck.
+- *Call*: "In the hammer tab:" is kept as the first line of step 4. While the Hammer tab is closed, the ring is on the tab and there is no Next. Once it's open, the card moves up over the page and Next shows. If you leave the Hammer tab during steps 4 or 5, the ring goes back to the tab.
+- *Call*: your double space in "Click  Auto add" became one space, and trailing spaces were dropped. Your casing is kept ("strike", "Auto add", "hammer", "market", "wheel"), with the gold marking added.
+
+**The three materials.**
+- *Call*: Steel (1 in 10, Power 52), Bamboo (1 in 11, Control x1.08) and Brass (1 in 24, Luck x1.7). Each is common, and each beats the starter part in its own slot (Pine, Balsa, Birch), so Auto Add puts all three in. A spec checks this with `Build.autoPicks`.
+- The server gives them (`Server.Systems.Tutorial`, the new `TutorialGift` event) when step 5 shows, once per player, and only while the tutorial isn't done. The profile remembers it (`tutorialGift`). It goes into your stash and into what you've found, like a break would.
+- *Call*: no profile version bump; an old save reads as "not given yet".
+- The Studio `/tutorial` command now also clears `tutorialGift`, so the gift can be tested again.
+
+**Bigger card and featherbox** (`Client.Controllers.Tutorial`):
+- The lettering is 30 reference pixels (it was smaller), never under 15 on screen. The card is 40% of the screen wide on the bench, between 340 and 780 pixels.
+- The featherbox reaches 0.4 of the card's height past it on every side, fades over 0.62 of the height, and is 76% dark at its middle.
+- *Call*: over a menu page the card sits at the top of the screen (1% down) and is 46% of the screen wide, over the Hammer page's three slots. At 40% wide, the last step's line and Done ran over the slots' names.
+- With the titles gone, the card is just the dots, the words, and Next or Done where a step has one.
+
+**Checks run:** specs (4,650 passed, 0 failed; they cover your lines in order with no titles, each step's trigger, Next only on the Hammer tab for step 4, the three materials beating the starter parts, and line breaks) and the formatter. Preview: an HTML mock of the card at the game's sizes over a bench frame and an older Hammer page render. It is not a Studio capture.
+
+Not tested in Studio:
+- the card's size, look and featherbox on real screens, phones included;
+- where it sits over the Hammer, Market and Wheel pages;
+- the three materials arriving, and Auto Add then Combine moving step 5 on;
+- the rings on the Hammer, Market and Wheel tabs;
+- the line breaks inside a step;
+- that Combine is now silent.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

@@ -163,6 +163,7 @@ export type Profile = {
 	receipts: { string }, -- Robux purchase ids granted, newest last (Config.RECEIPTS_KEPT)
 	wheel: WheelState, -- the Daily Wheel (Logic/Wheel)
 	tutorialDone: boolean, -- the first-join tutorial was finished or skipped (Logic/Tutorial)
+	tutorialGift: boolean, -- the tutorial's three materials were given (Logic/Tutorial.GIFT)
 }
 
 -- The Daily Wheel's tally for a player: the wheel day (Logic/Wheel.day) of

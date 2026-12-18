@@ -85,6 +85,7 @@ local function defaultProfile(): Profile
 		receipts = {},
 		wheel = { day = 0, used = 0, spins = 0 },
 		tutorialDone = false, -- a new player gets the tutorial (Logic/Tutorial)
+		tutorialGift = false, -- and its three materials once (Systems/Tutorial)
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -673,6 +674,7 @@ local function sanitize(raw: any): Profile
 	end
 
 	profile.tutorialDone = raw.tutorialDone == true
+	profile.tutorialGift = raw.tutorialGift == true
 
 	return profile
 end

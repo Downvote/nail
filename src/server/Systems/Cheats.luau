@@ -215,6 +215,7 @@ local COMMANDS: { [string]: Handler } = {
 			return
 		end
 		profile.tutorialDone = false
+		profile.tutorialGift = false -- and its materials again
 		PlayerData.pushProfile(player)
 		player:SetAttribute("TutorialReplay", os.clock())
 	end,

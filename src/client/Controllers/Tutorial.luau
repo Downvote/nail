@@ -2,14 +2,18 @@
 -- The first-join tutorial (Shared.Logic.Tutorial has the steps): once the
 -- loading screen has gone, a new player gets a card at the top of the
 -- screen, on the soft dark featherbox the HUD uses (Forge.shade): a row of
--- dots for how far along it is, the step's title, one short line with its
--- key words in gold, Next where the step only tells, and a small Skip in
--- the corner. A gold ring pulses round what the step is about (STRIKE,
--- AUTO, a sidebar tab, Auto Add), following it as it moves, and hides while
--- that isn't on screen. A step that asks for something moves on when the
--- player does it. At the end, or on Skip, the server is told (TutorialDone)
--- and the profile keeps it, so it never shows again. In Studio, /tutorial
--- (Systems/Cheats) shows it again from the start.
+-- dots for how far along it is, the step's words (no title) with their key
+-- words in gold, Next where the step only tells, and a small Skip in the
+-- corner. On the bench the card sits under the rarity banner; with a menu
+-- page open it sits higher, over the page's left part. Gold rings pulse
+-- round what the step is about (STRIKE, AUTO, sidebar tabs, Auto Add and
+-- then Combine), following them as they move, and hide while they aren't
+-- on screen; a step about a page rings that page's tab until it's open. A
+-- step that asks for something moves on when the player does it. The build
+-- step asks the server for its three materials (TutorialGift). At the end,
+-- or on Skip, the server is told (TutorialDone) and the profile keeps it,
+-- so it never shows again. In Studio, /tutorial (Systems/Cheats) shows it
+-- again from the start.
 --
 -- The hit ring (only while a step asks for strikes, so only in the
 -- tutorial): a thin gold ring round your nail's head, and a second ring
@@ -43,17 +47,24 @@ local RC = Forge.REF_C
 
 local LOAD_WAIT = 75 -- seconds to wait for the loading screen at most
 local START_DELAY = 1 -- seconds after it goes before the first card
-local CARD_WIDTH = 0.3 -- of the screen's width
-local CARD_MIN, CARD_MAX = 280, 540 -- its width in pixels at least and most
+-- The card and its featherbox, larger than they were (request: "make the
+-- featherboxing and font of the tutorial bigger"): its width (of the
+-- screen's, at least and at most so many pixels), and the featherbox
+-- reaching further past it.
+local CARD_WIDTH = 0.4
+local CARD_MIN, CARD_MAX = 340, 780
 local CARD_TOP = 0.17 -- of the screen's height: under the rarity banner
-local CARD_FOOT = 0.975 -- for a card at the bottom
-local SHADE = { pad = 0.28, feather = 0.55, strength = 0.72 }
+-- with a menu page open: at the top, its middle over the Hammer page's
+-- three slots (Head, Handle, Socket) and as wide as them, so the longest
+-- line and its Done stay above the slots' names (call)
+local PAGE_TOP, PAGE_X, PAGE_WIDTH = 0.01, 0.4, 0.46
+local SHADE = { pad = 0.4, feather = 0.62, strength = 0.76 }
 -- in reference pixels (Forge.k): the lettering, the Next pill's height,
 -- the dots (a dot, the current one's length, the gap) and Skip's height
-local TITLE_SIZE, BODY_SIZE, NEXT_HEIGHT = 36, 23, 38
-local DOT, DOT_ON, DOT_GAP = 8, 24, 7
-local SKIP_HEIGHT = 26
-local SKIP_MIN = 20 -- pixels: Skip stays readable on small screens
+local BODY_SIZE, BODY_MIN, NEXT_HEIGHT = 30, 15, 46
+local DOT, DOT_ON, DOT_GAP = 10, 30, 9
+local SKIP_HEIGHT = 30
+local SKIP_MIN = 22 -- pixels: Skip stays readable on small screens
 local GOLD_HEX = RC.goldText:ToHex() -- the line's key words
 local DOT_TWEEN = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- the hit ring: its radius round the nail's head, in studs, and at least
@@ -69,18 +80,23 @@ local RING_GOLD = RC.gold
 
 local gui: ScreenGui? = nil
 local card: Frame
-local title: TextLabel
 local body: TextLabel
 local dots: { Frame } = {}
 local skipButton: TextButton
 local nextButton: TextButton
 local foot: Frame
-local ring: Frame
-local ringStroke: UIStroke
-local ringCorner: UICorner
-local glow: Frame
-local glowStroke: UIStroke
-local glowCorner: UICorner
+-- the pulsing rings, one for each thing a step points at (two at most):
+-- a gold outline and its soft glow
+type Halo = {
+	ring: Frame,
+	ringStroke: UIStroke,
+	ringCorner: UICorner,
+	glow: Frame,
+	glowStroke: UIStroke,
+	glowCorner: UICorner,
+}
+local HALOS = 2
+local halos: { Halo } = {}
 -- the hit ring's screen: the head ring, its light, the closing ring and
 -- the word
 local cueGui: ScreenGui? = nil
@@ -94,6 +110,9 @@ local cueWordStroke: UIStroke?
 local index = 0
 local over = false
 local sizedFor = -1 -- the Forge.k the lettering was last sized for
+-- the hammer's parts as the build step began: Combine has worked once
+-- they're different
+local hammerWas = ""
 local connections: { any } = {} -- RBXScriptConnections and Signal connections
 
 -- What a step's ring goes round, if it's there.
@@ -109,9 +128,10 @@ local function findTarget(name: string?): GuiObject?
 	if name == "strike" or name == "auto" then
 		local hud = playerGui:FindFirstChild("Hud")
 		found = hud and hud:FindFirstChild(if name == "strike" then "Strike" else "Auto")
-	elseif name == "autoAdd" then
+	elseif name == "autoAdd" or name == "combine" then
 		local menus = playerGui:FindFirstChild("Menus")
-		found = menus and menus:FindFirstChild("Auto Add", true)
+		found = menus
+			and menus:FindFirstChild(if name == "combine" then "Combine" else "Auto Add", true)
 	elseif string.sub(name, 1, 4) == "tab:" then
 		local menu = playerGui:FindFirstChild("Menu")
 		found = menu and menu:FindFirstChild(`{string.sub(name, 5)}Hit`, true)
@@ -119,22 +139,45 @@ local function findTarget(name: string?): GuiObject?
 	return if found and found:IsA("GuiObject") then found else nil
 end
 
--- The step's target, found once and kept while it's still on the screen's
--- tree; looked for again at most every LOOK_AGAIN seconds while it isn't
--- there (the deep search over the menus is too costly for every frame).
+-- A target, found once and kept while it's still on the screen's tree;
+-- looked for again at most every LOOK_AGAIN seconds while it isn't there
+-- (the deep search over the menus is too costly for every frame).
 local LOOK_AGAIN = 0.5
-local kept: { name: string?, inst: GuiObject?, at: number } =
-	{ name = nil, inst = nil, at = -math.huge }
-local function targetOf(name: string?): GuiObject?
-	if kept.name == name and kept.inst and kept.inst:IsDescendantOf(player) then
-		return kept.inst
+local kept: { [string]: { inst: GuiObject?, at: number } } = {}
+local function targetOf(name: string): GuiObject?
+	local entry = kept[name]
+	if entry and entry.inst and entry.inst:IsDescendantOf(player) then
+		return entry.inst
 	end
 	local now = os.clock()
-	if kept.name == name and now - kept.at < LOOK_AGAIN then
+	if entry and now - entry.at < LOOK_AGAIN then
 		return nil
 	end
-	kept.name, kept.inst, kept.at = name, findTarget(name), now
-	return kept.inst
+	local inst = findTarget(name)
+	kept[name] = { inst = inst, at = now }
+	return inst
+end
+
+-- What a ring named `name` goes round: "build" is Auto Add until Combine
+-- can be pressed (it has a new hammer to make), then Combine.
+local function resolve(name: string): GuiObject?
+	if name == "build" then
+		local combine = targetOf("combine")
+		if combine and combine.Active then
+			return combine
+		end
+		return targetOf("autoAdd")
+	end
+	return targetOf(name)
+end
+
+-- What the step's rings go round now: a step about a page that isn't open
+-- rings that page's tab instead.
+local function ringNames(step: Logic.Step): { string }?
+	if step.tab and step.waitFor ~= "tab" and State.tab ~= step.tab then
+		return { `tab:{step.tab}` }
+	end
+	return step.targets
 end
 
 -- Whether `target` is on screen: it and everything it sits in shown.
@@ -174,22 +217,45 @@ local function finish()
 	local screen = gui
 	gui = nil
 	if screen then
-		ring.Visible = false
-		glow.Visible = false
+		for _, halo in halos do
+			halo.ring.Visible = false
+			halo.glow.Visible = false
+		end
 		Motion.fadeOut(card, function()
 			screen:Destroy()
 		end)
 	end
 end
 
-local function place(step: Logic.Step)
-	if step.where == "bottom" then
-		card.AnchorPoint = Vector2.new(0.5, 1)
-		card.Position = UDim2.fromScale(0.5, CARD_FOOT)
-	else
-		card.AnchorPoint = Vector2.new(0.5, 0)
-		card.Position = UDim2.fromScale(0.5, CARD_TOP)
+-- The card's width: wider over a menu page.
+local function cardWidth(): number
+	return if State.tab == "work" then CARD_WIDTH else PAGE_WIDTH
+end
+
+-- The card under the rarity banner on the bench, higher, wider and to the
+-- left over a menu page.
+local function place()
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Position = if State.tab == "work"
+		then UDim2.fromScale(0.5, CARD_TOP)
+		else UDim2.fromScale(PAGE_X, PAGE_TOP)
+	card.Size = UDim2.new(cardWidth(), 0, 0, card.Size.Y.Offset)
+end
+
+-- The hammer's parts, to tell when Combine has changed them.
+local function hammerKey(): string
+	local profile = State.profile
+	if not profile then
+		return ""
 	end
+	local hammer = profile.hammer :: any
+	return `{hammer.head or ""}/{hammer.handle or ""}/{hammer.socket or ""}`
+end
+
+-- The Next button, where the step has one (once its page is open).
+local function showFoot()
+	local step = Logic.STEPS[index]
+	foot.Visible = step ~= nil and Logic.hasNext(step, State.tab)
 end
 
 local advance: (event: Logic.Event, tab: string?) -> ()
@@ -220,14 +286,19 @@ local function show(i: number)
 		return
 	end
 	local step = Logic.STEPS[i]
-	title.Text = step.title
 	body.Text = Logic.rich(step.text, GOLD_HEX)
 	paintDots(true)
 	-- a step that waits for the player has no button: the foot goes
-	foot.Visible = step.waitFor == nil
+	showFoot()
 	nextButton.Text = if i == #Logic.STEPS then "Done" else "Next"
-	place(step)
+	place()
 	Motion.bounce(card, 0.94)
+	if step.waitFor == "combine" then
+		hammerWas = hammerKey()
+	end
+	if step.gift then
+		Net.event("TutorialGift"):FireServer()
+	end
 	-- a step asking for the tab that's already open is done already
 	if step.waitFor == "tab" and State.tab == step.tab then
 		task.defer(advance, "tab", State.tab)
@@ -251,8 +322,7 @@ local function sizeText()
 		return
 	end
 	sizedFor = k
-	title.TextSize = math.max(16, math.floor(TITLE_SIZE * k))
-	body.TextSize = math.max(13, math.floor(BODY_SIZE * k))
+	body.TextSize = math.max(BODY_MIN, math.floor(BODY_SIZE * k))
 	local tall = math.max(28, math.floor(NEXT_HEIGHT * k))
 	foot.Size = UDim2.new(1, 0, 0, tall + math.floor(4 * k))
 	nextButton.Size = UDim2.fromOffset(math.floor(tall * 3.2), tall)
@@ -260,7 +330,7 @@ local function sizeText()
 	skipButton.Size = UDim2.fromOffset(math.floor(skipTall * 2.6), skipTall)
 	local row = dots[1] and dots[1].Parent
 	if row and row:IsA("Frame") then
-		row.Size = UDim2.new(1, 0, 0, math.max(6, math.floor(DOT * k)) + math.floor(2 * k))
+		row.Size = UDim2.new(1, 0, 0, math.max(7, math.floor(DOT * k)) + math.floor(2 * k))
 		local list = row:FindFirstChildOfClass("UIListLayout")
 		if list then
 			list.Padding = UDim.new(0, math.floor(DOT_GAP * k))
@@ -359,24 +429,28 @@ local function follow(dt: number)
 	clock += dt
 	local step = Logic.STEPS[index]
 	updateCue(step)
-	local target = step and targetOf(step.target)
-	if not target or not shown(target) then
-		ring.Visible = false
-		glow.Visible = false
-		return
-	end
+	local names = step and ringNames(step)
 	local k = Forge.k
-	local size = target.AbsoluteSize
-	local at = target.AbsolutePosition
-	wrap(ring, ringCorner, at, size, RING_GAP * k)
-	wrap(glow, glowCorner, at, size, (RING_GAP + GLOW_GAP) * k)
 	local wave = 0.5 + 0.5 * math.sin(clock * RING_PULSE * 2 * math.pi)
-	ringStroke.Thickness = (3 + 2 * wave) * k
-	ringStroke.Transparency = 0.05 + 0.35 * (1 - wave)
-	glowStroke.Thickness = (6 + 6 * wave) * k
-	glowStroke.Transparency = 0.82 - 0.12 * wave
-	ring.Visible = true
-	glow.Visible = true
+	for i, halo in halos do
+		local name = names and names[i]
+		local target = name and resolve(name)
+		if not target or not shown(target) then
+			halo.ring.Visible = false
+			halo.glow.Visible = false
+			continue
+		end
+		local size = target.AbsoluteSize
+		local at = target.AbsolutePosition
+		wrap(halo.ring, halo.ringCorner, at, size, RING_GAP * k)
+		wrap(halo.glow, halo.glowCorner, at, size, (RING_GAP + GLOW_GAP) * k)
+		halo.ringStroke.Thickness = (3 + 2 * wave) * k
+		halo.ringStroke.Transparency = 0.05 + 0.35 * (1 - wave)
+		halo.glowStroke.Thickness = (6 + 6 * wave) * k
+		halo.glowStroke.Transparency = 0.82 - 0.12 * wave
+		halo.ring.Visible = true
+		halo.glow.Visible = true
+	end
 end
 
 local function button(props: { [string]: any }): TextButton
@@ -430,8 +504,19 @@ local function build()
 		}) :: UIStroke
 		return frame, stroke, corner
 	end
-	glow, glowStroke, glowCorner = outline("Glow", 1)
-	ring, ringStroke, ringCorner = outline("Ring", 2)
+	table.clear(halos)
+	for i = 1, HALOS do
+		local glow, glowStroke, glowCorner = outline(`Glow{i}`, 1)
+		local ring, ringStroke, ringCorner = outline(`Ring{i}`, 2)
+		table.insert(halos, {
+			ring = ring,
+			ringStroke = ringStroke,
+			ringCorner = ringCorner,
+			glow = glow,
+			glowStroke = glowStroke,
+			glowCorner = glowCorner,
+		})
+	end
 
 	-- The card holds the featherbox (Forge.shade) and, over it, the words
 	-- in a frame of their own that grows to fit them; the card is as tall
@@ -469,12 +554,12 @@ local function build()
 		FillDirection = Enum.FillDirection.Vertical,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 6),
+		Padding = UDim.new(0, 10),
 		Parent = content,
 	})
 	UI.new("UIPadding", {
-		PaddingTop = UDim.new(0, 8),
-		PaddingBottom = UDim.new(0, 8),
+		PaddingTop = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 10),
 		Parent = content,
 	})
 	-- the card as tall as its words, unscaled (Motion.bounce scales the card)
@@ -483,13 +568,13 @@ local function build()
 		local k = if bounce and bounce.Scale > 0 then bounce.Scale else 1
 		local tall = math.ceil(content.AbsoluteSize.Y / k)
 		if card.Size.Y.Offset ~= tall then
-			card.Size = UDim2.new(CARD_WIDTH, 0, 0, tall)
+			card.Size = UDim2.new(cardWidth(), 0, 0, tall)
 		end
 	end
 	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCard)
 	fitCard()
 
-	-- the dots: one a step, in a row over the title
+	-- the dots: one a step, in a row over the words
 	local row = UI.new("Frame", {
 		Name = "Dots",
 		Size = UDim2.new(1, 0, 0, DOT),
@@ -522,20 +607,8 @@ local function build()
 		table.insert(dots, dot)
 	end
 
-	title = Forge.label({
-		Name = "Title",
-		Size = UDim2.fromScale(1, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		TextColor3 = RC.goldText,
-		TextScaled = false,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextWrapped = true,
-		LayoutOrder = 2,
-		ZIndex = 4,
-		Parent = content,
-	}, 2)
-
-	-- one short line, its key words in gold (Logic.rich)
+	-- the step's words, no title (request: "remove the titles of tutorial
+	-- steps"), their key words in gold (Logic.rich)
 	body = Forge.label({
 		Name = "Body",
 		Size = UDim2.fromScale(1, 0),
@@ -662,7 +735,8 @@ local function begin()
 	over = false
 	index = 0
 	sizedFor = -1
-	kept.name, kept.inst, kept.at = nil, nil, -math.huge
+	table.clear(kept)
+	hammerWas = ""
 	build()
 	table.insert(
 		connections,
@@ -681,7 +755,27 @@ local function begin()
 	table.insert(
 		connections,
 		State.TabChanged:Connect(function(tab)
+			place()
+			showFoot()
 			advance("tab", tab)
+		end)
+	)
+	table.insert(
+		connections,
+		State.AutoChanged:Connect(function(on)
+			if on then
+				advance("auto")
+			end
+		end)
+	)
+	-- the hammer's parts changed while the build step waits: Combine worked
+	table.insert(
+		connections,
+		State.ProfileChanged:Connect(function()
+			local step = Logic.STEPS[index]
+			if step and step.waitFor == "combine" and hammerKey() ~= hammerWas then
+				advance("combine")
+			end
 		end)
 	)
 	table.insert(connections, RunService.Heartbeat:Connect(follow))
