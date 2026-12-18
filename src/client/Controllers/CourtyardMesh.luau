@@ -35,6 +35,10 @@
 --
 -- Either way a warm key light over the bench (in place of the bench's fill
 -- and rim lights) gives the plank, the hammer and you their shape.
+--
+-- At low graphics the lamps and the key light dim by Lighting's LampScale
+-- (Client.Controllers.LowGraphics): Roblox then lights them the coarse way,
+-- which reaches much further and brighter.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
@@ -46,6 +50,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local CourtyardAsset = require(ReplicatedStorage.Shared.CourtyardAsset)
 local State = require(script.Parent.Parent.State)
+local LowGraphics = require(script.Parent.LowGraphics)
 
 local CourtyardMesh = {}
 
@@ -89,6 +94,23 @@ local LAMP_GAIN = 0.75
 -- quicker flutter on top.
 local FORGE_FLICKER = 0.2
 local flicker: RBXScriptConnection? = nil
+-- the lamps and key light hung, each with its brightness before
+-- LowGraphics' dimming
+local lamps: { [Light]: number } = {}
+local lampScale = 1
+
+-- Hangs `light` at `brightness`, dimmed as low graphics ask.
+local function lamp(light: Light, brightness: number)
+	lamps[light] = brightness
+	light.Brightness = brightness * lampScale
+end
+
+local function dimLamps()
+	lampScale = LowGraphics.lampScale()
+	for light, brightness in lamps do
+		light.Brightness = brightness * lampScale
+	end
+end
 
 -- Lighting's properties by name
 local lighting = Lighting :: any
@@ -139,6 +161,7 @@ local function clear()
 		flicker:Disconnect()
 		flicker = nil
 	end
+	table.clear(lamps)
 	for inst in hidden do
 		if inst:IsA("BasePart") or inst:IsA("Decal") then
 			inst.LocalTransparencyModifier = 0
@@ -199,7 +222,7 @@ local function lightBench(station: Instance, model: Model, nail: BasePart)
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Front
 	spot.Color = KEY_COLOR
-	spot.Brightness = KEY_BRIGHTNESS
+	lamp(spot, KEY_BRIGHTNESS)
 	spot.Range = KEY_RANGE
 	spot.Angle = KEY_ANGLE
 	spot.Shadows = true
@@ -221,9 +244,9 @@ end
 local function hangLights(model: Model, origin: Vector3)
 	local forges: { PointLight } = {}
 	local forgeBrightness = 0
-	for _, lamp in CourtyardAsset.lights do
+	for _, spec in CourtyardAsset.lights do
 		local holder = Instance.new("Part")
-		holder.Name = if lamp.kind == "forge" then "ForgeLight" else "LanternLight"
+		holder.Name = if spec.kind == "forge" then "ForgeLight" else "LanternLight"
 		holder.Size = Vector3.new(0.2, 0.2, 0.2)
 		holder.Transparency = 1
 		holder.Anchored = true
@@ -231,17 +254,18 @@ local function hangLights(model: Model, origin: Vector3)
 		holder.CanQuery = false
 		holder.CanTouch = false
 		holder.CastShadow = false
-		holder.Position = origin + lamp.position
+		holder.Position = origin + spec.position
 		local light = Instance.new("PointLight")
-		light.Color = lamp.color
-		light.Brightness = lamp.brightness * (if live then 1 else LAMP_GAIN)
-		light.Range = lamp.range
-		light.Shadows = live or lamp.kind == "forge"
+		local brightness = spec.brightness * (if live then 1 else LAMP_GAIN)
+		light.Color = spec.color
+		lamp(light, brightness)
+		light.Range = spec.range
+		light.Shadows = live or spec.kind == "forge"
 		light.Parent = holder
 		holder.Parent = model
-		if lamp.kind == "forge" then
+		if spec.kind == "forge" then
 			table.insert(forges, light)
-			forgeBrightness = light.Brightness
+			forgeBrightness = brightness
 		end
 	end
 	if #forges == 0 then
@@ -250,7 +274,7 @@ local function hangLights(model: Model, origin: Vector3)
 	flicker = RunService.Heartbeat:Connect(function()
 		local t = os.clock()
 		local wave = math.noise(t * 1.3, 0.37) + 0.5 * math.noise(t * 6.1, 4.71)
-		local brightness = forgeBrightness * (1 + FORGE_FLICKER * wave)
+		local brightness = forgeBrightness * lampScale * (1 + FORGE_FLICKER * wave)
 		for _, light in forges do
 			light.Brightness = brightness
 		end
@@ -397,6 +421,8 @@ end
 
 function CourtyardMesh.start()
 	localPlayer:GetAttributeChangedSignal("Station"):Connect(refresh)
+	Lighting:GetAttributeChangedSignal(LowGraphics.LAMP_ATTRIBUTE):Connect(dimLamps)
+	dimLamps()
 	-- the plaza is lit by the plain sky; the bench gets its even light back
 	State.OutsideChanged:Connect(function(outside: boolean)
 		if outside then

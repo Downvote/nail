@@ -118,7 +118,6 @@ local function setView(id: View)
 		return
 	end
 	view = id
-	Sounds.play("click", 1.4)
 	styleViews()
 	Motion.unhover(if id == "potions" then refs.robuxView else refs.potionsView)
 	refs.potionsView.Visible = id == "potions"

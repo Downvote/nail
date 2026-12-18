@@ -23,7 +23,6 @@ local Client = script.Parent.Parent
 local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
-local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local HammerModel = require(Client.HammerModel)
 local Screens = Client.Screens
@@ -47,6 +46,10 @@ type TabParts = {
 	divider: Frame?, -- the faint line under the row
 	peek: Frame, -- the word's tag beside the narrow banner
 	peekLabel: TextLabel,
+	-- the word's own outline: a UIStroke still draws with its text at
+	-- TextTransparency 1, so it fades with the tag (request: "remove the
+	-- text while in work")
+	peekLabelRim: UIStroke?,
 	peekRim: UIStroke?,
 	top: number, -- reference px from the first row's top
 }
@@ -129,7 +132,8 @@ local WARM_EDGES = {
 -- the screen), its rows one per tab, icon then word, with faint lines
 -- between them, and a swallowtail foot over a gold band. The open tab's row
 -- wears a gold ribbon tag that sticks out past both sides of the banner,
--- its right end coming to a point; the ribbon slides from row to row,
+-- its right end cut flat (request: "make the yellow highlight's right edge
+-- a flat edge instead"); the ribbon slides from row to row,
 -- easing in and out. On the menu pages the banner is wide and every row
 -- shows its word; on the bench it is narrow and shows icons only, and a
 -- row under the mouse shows its word on a small tag beside the banner.
@@ -153,7 +157,7 @@ local KNOB_DOWN = 19 -- and below the cloth's top
 local ROPE = 9
 local RIBBON_HEIGHT = 78
 local RIBBON_OUT = 8 -- how far the ribbon starts left of the banner
-local RIBBON_POINT = 28 -- how far its point runs past the banner's right edge
+local RIBBON_PAST = 12 -- how far its flat end runs past the banner's right edge
 local ICON_LEFT = 25 -- from the banner's left edge
 local LABEL_LEFT = 89
 local PEEK_GAP = 10 -- the word tag beside the narrow banner
@@ -161,7 +165,7 @@ local PEEK_GAP = 10 -- the word tag beside the narrow banner
 local CLOTH_SLICE = 210 / 256
 local OPEN_INK = Color3.fromHex("#451A06")
 local NAV_HEIGHT = BANNER_HEAD + #TABS * ROW_HEIGHT + BANNER_FOOT - FOOT_OVER
-local NAV_WIDTH = BANNER_LEFT + BANNER_OPEN + RIBBON_POINT + 8
+local NAV_WIDTH = BANNER_LEFT + BANNER_OPEN + RIBBON_PAST + 8
 type Look = { ink: Color3, outline: Color3, wash: number }
 local LOOKS: { [string]: Look } = {
 	rest = { ink = Forge.REF_C.cream, outline = Color3.fromHex("#101423"), wash = 1 },
@@ -169,10 +173,10 @@ local LOOKS: { [string]: Look } = {
 	hover = { ink = Color3.new(1, 1, 1), outline = Color3.fromHex("#101423"), wash = 0.88 },
 }
 local HOVER_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
--- a tab's icon rocks this far (degrees) under the mouse, and springs from
--- this much bigger as its page opens
+-- a tab's icon rocks this far (degrees) under the mouse; it keeps its size
+-- as its page opens (request: "the sidebar when first opening compresses
+-- the icons": it sprang from bigger and shrank back)
 local ICON_WIGGLE = 12
-local ICON_BOUNCE = 1.22
 -- a "!" breathes: this much bigger at its fullest, this many times a second
 local BADGE_BREATH = 0.09
 local BADGE_RATE = 0.8
@@ -221,7 +225,6 @@ local banner: BannerParts
 local navK = 1 -- screen px per reference px
 local noticeToken = 0
 local libraryPending = false
-local shownTab = "work" -- the tab layout() last showed
 
 ---------------------------------------------------------------------------
 -- Building
@@ -301,6 +304,9 @@ local function applyTab(id: string, info: TweenInfo?)
 		UDim2.fromOffset((BANNER_LEFT + width + PEEK_GAP) * k, top + ROW_HEIGHT * k / 2)
 	set(tab.peek, info, { BackgroundTransparency = if peek then 0.08 else 1 })
 	set(tab.peekLabel, info, { TextTransparency = if peek then 0 else 1 })
+	if tab.peekLabelRim then
+		set(tab.peekLabelRim, info, { Transparency = if peek then 0 else 1 })
+	end
 	if tab.peekRim then
 		set(tab.peekRim, info, { Transparency = if peek then 0 else 1 })
 	end
@@ -312,7 +318,7 @@ local function applyTab(id: string, info: TweenInfo?)
 				(BANNER_LEFT - RIBBON_OUT) * k,
 				top + (ROW_HEIGHT - RIBBON_HEIGHT) * k / 2
 			),
-			Size = UDim2.fromOffset((width + RIBBON_OUT + RIBBON_POINT) * k, RIBBON_HEIGHT * k),
+			Size = UDim2.fromOffset((width + RIBBON_OUT + RIBBON_PAST) * k, RIBBON_HEIGHT * k),
 		})
 		highlight.SliceScale = RIBBON_HEIGHT * k / 160
 	end
@@ -508,6 +514,10 @@ local function buildNav()
 			ZIndex = 9,
 			Parent = peek,
 		}, 2, LOOKS.rest.outline)
+		local peekLabelRim = peekLabel:FindFirstChildOfClass("UIStroke")
+		if peekLabelRim then
+			peekLabelRim.Transparency = 1
+		end
 		local hit = UI.new("TextButton", {
 			Name = `{tab.id}Hit`,
 			AutoButtonColor = false,
@@ -537,12 +547,9 @@ local function buildNav()
 			end
 		end)
 		hit.Activated:Connect(function()
-			-- a wooden knock, then the page's own note (Client.Sounds.tab)
 			if State.tab ~= tab.id then
-				Sounds.tab(tab.id)
 				State.setTab(tab.id)
 			elseif tab.id ~= "work" then
-				Sounds.tab("work")
 				State.setTab("work")
 			end
 		end)
@@ -557,6 +564,7 @@ local function buildNav()
 			divider = divider,
 			peek = peek,
 			peekLabel = peekLabel,
+			peekLabelRim = peekLabelRim,
 			peekRim = peekRim,
 			top = top,
 		}
@@ -617,7 +625,7 @@ local function placeNav()
 		applyTab(id)
 	end
 	-- the pages stand where they did beside the old sidebar (the references
-	-- keep them there; the ribbon's point reaches a little past it)
+	-- keep them there; the ribbon's end reaches a little past it)
 	local right = (
 		if menuGui.AbsoluteSize.X > height * 1.42
 			then Forge.SIDEBAR_WIDTH
@@ -1008,8 +1016,7 @@ local function updateBlur()
 end
 
 -- The open tab's page deals its blocks in (a row at a time, each fading
--- in as it rises into place) while the page it left fades out; opening
--- the menu from the bench gives a soft whoosh, and the tab's icon springs.
+-- in as it rises into place) while the page it left fades out.
 local function layout()
 	for id, page in pages do
 		local show = State.tab == id
@@ -1026,16 +1033,6 @@ local function layout()
 			Motion.unhover(page)
 			Motion.fadeOut(page)
 		end
-	end
-	if State.tab ~= shownTab then
-		if shownTab == "work" and State.tab ~= "work" then
-			Sounds.play("whoosh", 1.3, 0.35)
-		end
-		local tab = tabs[State.tab]
-		if tab and State.tab ~= "work" then
-			Motion.bounce(tab.icon, ICON_BOUNCE)
-		end
-		shownTab = State.tab
 	end
 	styleTabs()
 	updateBlur()

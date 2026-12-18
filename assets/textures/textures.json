@@ -676,7 +676,7 @@
     "baseMaterial": null,
     "studsPerTile": null,
     "pattern": "Organic",
-    "description": "Gold ribbon tag with a pointed right end and a fold at the left (the open sidebar row), 512x160. SliceCenter 48,40,420,120.",
+    "description": "Gold ribbon tag with a flat right end and a fold at the left (the open sidebar row), 512x160. SliceCenter 48,40,420,120.",
     "source": "UI/Reference screens (tools/ui_art)"
   },
   {

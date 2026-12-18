@@ -242,13 +242,14 @@ def paint_banner_foot() -> tuple[np.ndarray, np.ndarray]:
 # --- the open row's gold ribbon tag -------------------------------------------
 # Potions ref, x 10-258, y 393-470: gold with a crease a third of the way
 # down (#B67412), a darker band at the middle (#D98D06), #FDA705 below,
-# #CA6002 at the bottom and a dark edge #3E180C; the right end comes to a
-# point (x 225-258) and the left end folds back under (darker, bottom-left).
+# #CA6002 at the bottom and a dark edge #3E180C; the left end folds back
+# under (darker, bottom-left). The reference's right end comes to a point
+# (x 225-258); here it is cut flat, its corners just eased (request: "make
+# the yellow highlight's right edge a flat edge instead").
 # 512 x 160; SliceCenter (48, 40, 420, 120).
 def paint_ribbon() -> tuple[np.ndarray, np.ndarray]:
     w, h = 512, 160
-    pt = 74
-    body = [(18, 6), (w - pt, 6), (w - 4, h / 2), (w - pt, h - 10), (18, h - 10)]
+    body = [(18, 6), (w - 10, 6), (w - 6, 10), (w - 6, h - 14), (w - 10, h - 10), (18, h - 10)]
     fold = [(0, h - 40), (30, h - 40), (30, h), (14, h)]
     bm = mask_from(poly(body), w, h)
     fm = mask_from(poly(fold), w, h)
@@ -585,7 +586,7 @@ PIECES: dict[str, tuple] = {
     "RefBannerFoot": (paint_banner_foot,
                       "The sidebar banner's swallowtail foot: navy cloth with a V notch over a gold band, 256x160, stretched."),
     "RefRibbon": (paint_ribbon,
-                  "Gold ribbon tag with a pointed right end and a fold at the left (the open sidebar row), 512x160. "
+                  "Gold ribbon tag with a flat right end and a fold at the left (the open sidebar row), 512x160. "
                   "SliceCenter 48,40,420,120."),
     "RefCard": (paint_card,
                 "Dark navy card with a light steel-blue rim (material cards), 256x256. SliceCenter 32,32,224,224."),

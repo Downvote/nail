@@ -37,6 +37,7 @@ local Motion = require(Client.Motion)
 local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
 local Picker = require(script.Parent.Picker)
+local TexturePreload = require(Client.Controllers.TexturePreload)
 
 type Profile = Types.Profile
 type Slot = Types.Slot
@@ -121,6 +122,9 @@ end
 
 local function choose(slot: Slot, key: string?)
 	(draft :: any)[slot] = key
+	if key then
+		TexturePreload.want({ key })
+	end
 	onChange()
 end
 
@@ -163,7 +167,6 @@ local function buildSlot(sheet: Frame, slot: Slot)
 	local hit = Kit.hit(body, function()
 		local profile = profileNow
 		if profile then
-			Sounds.play("click", 1.5)
 			Picker.open(slot, profile, draft)
 		end
 	end)
@@ -306,8 +309,6 @@ function HammerPage.build(page: Frame, changed: () -> ())
 				Flourish.shake(refs.preview, 7, 0.32)
 				combinedAt = Motion.clock()
 				Actions.combine(table.clone(draft))
-			else
-				Sounds.play("click", 0.8)
 			end
 		end,
 		30,
@@ -328,10 +329,8 @@ function HammerPage.build(page: Frame, changed: () -> ())
 			end
 			local picks = Build.autoPicks(profile)
 			if sameAs(picks, draft) then
-				Sounds.play("click", 0.8)
 				return
 			end
-			Sounds.play("click", 1.6)
 			-- each slot whose part changes springs as it fills
 			for _, slot in Parts.SLOTS do
 				if (picks :: any)[slot] ~= (draft :: any)[slot] then
@@ -339,6 +338,14 @@ function HammerPage.build(page: Frame, changed: () -> ())
 				end
 			end
 			draft = picks
+			local keys: { string } = {}
+			for _, slot in Parts.SLOTS do
+				local key = (picks :: any)[slot]
+				if type(key) == "string" then
+					table.insert(keys, key)
+				end
+			end
+			TexturePreload.want(keys)
 			onChange()
 		end,
 		18,
@@ -503,7 +510,6 @@ function HammerPage.frame(t: number)
 		fall = over
 		if not dropLanded and since >= Float.DROP.time then
 			dropLanded = true
-			Sounds.play("stoneTap", 0.8)
 			local floor = Flourish.point(refs.shadow)
 			Flourish.dust(floor, refs.preview.AbsoluteSize.X * 0.9)
 		end

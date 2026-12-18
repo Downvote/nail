@@ -19,7 +19,6 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Cascade = require(ReplicatedStorage.Shared.Logic.Cascade)
-local Sounds = require(script.Parent.Sounds)
 
 local Motion = {}
 
@@ -54,9 +53,6 @@ local LIFT_MIN, LIFT_MAX = 2, 6
 -- and its shadow darkens by this much
 local SHADOW_DEEPEN = 0.15
 -- the hover tick: no more often than this (seconds), soft and high
-local TICK_GAP = 0.07
-local TICK_PITCH = 2.1
-local TICK_VOLUME = 0.16
 
 local FAST = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local FLASH = TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -483,15 +479,6 @@ function Motion.unhover(root: Instance)
 	end
 end
 
-local lastTick = 0
-local function tick()
-	local now = Motion.clock()
-	if now - lastTick >= TICK_GAP then
-		lastTick = now
-		Sounds.play("click", TICK_PITCH, TICK_VOLUME)
-	end
-end
-
 -- Puts `layer` under everything else in `parent` (it still draws over
 -- the parent's own fill: children always do).
 local function under(layer: GuiObject, parent: Instance)
@@ -572,9 +559,6 @@ function Motion.button(button: GuiButton)
 			return
 		end
 		over = true
-		if button.Active then
-			tick()
-		end
 		refresh(FAST)
 	end)
 	button.MouseLeave:Connect(function()
@@ -604,7 +588,6 @@ export type HoverOptions = {
 	onEnter: (() -> ())?,
 	onLeave: (() -> ())?,
 	icon: GuiObject?, -- grows a little under the mouse
-	tick: boolean?, -- false: no tick (default true)
 }
 
 local ICON_GROW = 1.07
@@ -667,9 +650,6 @@ function Motion.card(holder: GuiObject, trigger: GuiObject?, options: HoverOptio
 			return
 		end
 		over = true
-		if o.tick ~= false then
-			tick()
-		end
 		refresh(FAST)
 		hoverIcon(o.icon, true)
 		if o.onEnter then
@@ -757,9 +737,6 @@ function Motion.row(frame: GuiObject, trigger: GuiObject?, options: HoverOptions
 			return
 		end
 		over = true
-		if o.tick ~= false then
-			tick()
-		end
 		shade(FAST)
 		hoverIcon(o.icon, true)
 		if o.onEnter then

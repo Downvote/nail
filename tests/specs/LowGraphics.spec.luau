@@ -1,11 +1,12 @@
--- Lower graphics: the scene's light dims only when the slider is set low by
--- hand, fully at the lowest levels, less on the way up, never on Automatic.
+-- Lower graphics: the scene's light (sun, outdoor ambient, lamps) dims only
+-- when the slider is set low by hand, fully at the lowest levels, less on
+-- the way up, never on Automatic.
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local LowGraphics = T.requireSrc("shared/Logic/LowGraphics")
 	local Config = T.requireSrc("shared/Config")
 
-	local S = { full = 3, none = 6, sun = 0.5, outdoor = 0.8 }
+	local S = { full = 3, none = 6, sun = 0.5, outdoor = 0.8, lamps = 0.4 }
 
 	describe("share", function()
 		it("leaves Automatic alone", function()
@@ -29,21 +30,24 @@ return function(T)
 
 	describe("scales", function()
 		it("are the settings' own at the lowest level and 1 at high levels", function()
-			local sun, outdoor = LowGraphics.scales(1, S)
+			local sun, outdoor, lamps = LowGraphics.scales(1, S)
 			expect(sun).toBe(0.5)
 			expect(outdoor).toBe(0.8)
-			sun, outdoor = LowGraphics.scales(10, S)
+			expect(lamps).toBe(0.4)
+			sun, outdoor, lamps = LowGraphics.scales(10, S)
 			expect(sun).toBe(1)
 			expect(outdoor).toBe(1)
+			expect(lamps).toBe(1)
 		end)
 
 		it("never brighten, and only ever dim as the level falls", function()
-			local lastSun, lastOutdoor = 0, 0
+			local lastSun, lastOutdoor, lastLamps = 0, 0, 0
 			for level = 1, 10 do
-				local sun, outdoor = LowGraphics.scales(level)
+				local sun, outdoor, lamps = LowGraphics.scales(level)
 				expect(sun >= lastSun and sun <= 1).toBe(true)
 				expect(outdoor >= lastOutdoor and outdoor <= 1).toBe(true)
-				lastSun, lastOutdoor = sun, outdoor
+				expect(lamps >= lastLamps and lamps <= 1).toBe(true)
+				lastSun, lastOutdoor, lastLamps = sun, outdoor, lamps
 			end
 		end)
 	end)
@@ -54,6 +58,16 @@ return function(T)
 			expect(G.full >= 1 and G.full < G.none and G.none <= 10).toBe(true)
 			expect(G.sun > 0.3 and G.sun < 1).toBe(true)
 			expect(G.outdoor > 0.3 and G.outdoor < 1).toBe(true)
+			expect(G.lamps > 0.2 and G.lamps < 1).toBe(true)
+		end)
+
+		it("dim at the levels the player found too bright, not at 7 and up", function()
+			for level = 1, 6 do
+				expect(LowGraphics.share(level)).toBe(1)
+			end
+			for level = 7, 10 do
+				expect(LowGraphics.share(level)).toBe(0)
+			end
 		end)
 	end)
 end

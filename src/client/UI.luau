@@ -6,7 +6,6 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
-local Sounds = require(script.Parent.Sounds)
 local Motion = require(script.Parent.Motion)
 
 local UI = {}
@@ -171,7 +170,6 @@ function UI.button(
 	end)
 	button.Activated:Connect(function()
 		if enabled then
-			Sounds.play("click", 1.3)
 			onClick()
 		end
 	end)

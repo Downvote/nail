@@ -8,9 +8,18 @@
 -- by a warm part: a speck of the slab mesh just in front of the camera, in
 -- the corner of the view, too small and too faint to see but drawn every
 -- frame. Warm looks: the slab on the bench and the queue behind it, the
--- hammers those materials drop, the equipped hammer, and the slabs a fresh
--- bench is likeliest to open on. A look no longer wanted stays worn a while
+-- hammers those materials drop, the equipped hammer, the parts you have
+-- that you're likeliest to put on it, and the slabs a fresh bench is
+-- likeliest to open on. A look no longer wanted stays worn a while
 -- (WARM_KEEP) before its speck goes.
+--
+-- Hammer parts (request: "could you preload hammer parts of materials so
+-- that the hammer doesn't need to be textureless for a while after
+-- switching parts?"): the looks your rarest OWNED_WARM parts wear on the
+-- hammer stay worn all the time, and the next OWNED_FETCH have their
+-- images fetched; a part the Hammer tab asks for (TexturePreload.want: one
+-- looked at in the chooser, or put in the draft) is worn at once and kept
+-- worn for PICKED_KEEP seconds after.
 --
 -- The images are also fetched by content id (Shared.LookMaps), the slab on
 -- the bench first and then the queue in order, and the equipped hammer's
@@ -35,6 +44,7 @@ local SlabSkin = require(Shared.SlabSkin)
 local Parts = require(Shared.Logic.Parts)
 local PaintWait = require(Shared.Logic.PaintWait)
 local Hammers = require(Shared.Logic.Hammers)
+local Build = require(Shared.Logic.Build)
 local Materials = require(Shared.Logic.Materials)
 local Sounds = require(script.Parent.Parent.Sounds)
 local State = require(script.Parent.Parent.State)
@@ -55,6 +65,12 @@ local WARM_TRANSPARENCY = 0.98
 local WARM_SETTLE = 0.35 -- seconds a look is drawn before a slab in it drops
 local WARM_KEEP = 30 -- seconds a look no longer wanted stays worn
 local REFRESH = 2 -- seconds between checks for looks still to wear
+-- the parts you have, rarest first: this many kept worn, this many more
+-- with their images fetched
+local OWNED_WARM = 16
+local OWNED_FETCH = 64
+-- a part the Hammer tab asked for stays worn this long (seconds)
+local PICKED_KEEP = 120
 
 ---------------------------------------------------------------------------
 -- Fetching images by id
@@ -204,6 +220,26 @@ local function wearPart(materialId: string)
 	end
 end
 
+-- What a hammer part in `materialId` wears (Client.HammerModel's basic
+-- hammer): its look of the hammer's own on the worn meshes, its slab look
+-- where a part has none; its cube shows in the Hammer tab. `full` wears
+-- both looks, else only the one it mostly wears (the other's images are
+-- fetched).
+local function hammerPart(materialId: string, full: boolean)
+	fetch(cubeMaps(materialId))
+	fetch(slabMaps(materialId))
+	local own = SlabSkin.partLook(materialId) ~= nil
+	if own then
+		wearPart(materialId)
+	end
+	if full or not own then
+		wearSlab(materialId)
+	end
+end
+
+-- parts the Hammer tab asked for, by material, and when
+local picked: { [string]: number } = {}
+
 local function wearHammer(templateId: string)
 	local info = HammerMesh.hammers[templateId]
 	if not info then
@@ -342,10 +378,49 @@ local function refresh()
 			end
 		end
 	end
+	if profile and Config.BASIC_HAMMER then
+		-- the parts you have, rarest first: what you'd likeliest put on
+		for n, key in Parts.sorted(Build.pool(profile)) do
+			if n > OWNED_WARM + OWNED_FETCH then
+				break
+			end
+			local mat = Parts.parse(key)
+			if mat then
+				if n <= OWNED_WARM then
+					hammerPart(mat.id, false)
+				else
+					fetch(cubeMaps(mat.id))
+					fetch(slabMaps(mat.id))
+					fetch(LookMaps.parts[baseId(mat.id)])
+				end
+			end
+		end
+	end
+	local now = os.clock()
+	for id, at in picked do
+		if now - at > PICKED_KEEP then
+			picked[id] = nil
+		else
+			hammerPart(id, true)
+		end
+	end
 	for n, id in openingList do
 		fetch(slabMaps(id))
 		if n <= OPENING_WARM then
 			wearSlab(id)
+		end
+	end
+end
+
+-- The Hammer tab is about to show parts `keys` (looked at in the chooser,
+-- or put in the draft): wear their looks now, and keep them worn a while.
+function TexturePreload.want(keys: { string })
+	local now = os.clock()
+	for _, key in keys do
+		local mat = Parts.parse(key)
+		if mat then
+			picked[mat.id] = now
+			hammerPart(mat.id, true)
 		end
 	end
 end

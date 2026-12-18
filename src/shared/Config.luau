@@ -196,23 +196,29 @@ Config.COURTYARD_LIGHT = "future" :: "future" | "baked"
 
 ---------------------------------------------------------------------------
 -- Lower graphics (Client.Controllers.LowGraphics, Shared.Logic.LowGraphics;
--- request: "at lower graphic settings, everything looks too bright").
--- At low graphics Roblox draws no shadows and drops post effects, so the
--- courtyard under its roofs gets the whole sun and the outdoor ambient, as
--- if it stood in the open. When the player's graphics slider is set by hand
--- to `full` or lower, the sun (Lighting.Brightness) and the outdoor ambient
--- are scaled by `sun` and `outdoor`; between `full` and `none` by a share
--- of that, and from `none` up not at all. "Automatic" is left alone: a
--- LocalScript can't read the level Roblox picks then.
--- The levels and both scales are estimates made outside Studio (Roblox
--- doesn't document which levels lose shadows): raise `sun` and `outdoor`
--- if low graphics now look too dark, lower them if still too bright.
+-- requests: "at lower graphic settings, everything looks too bright",
+-- "starting at this graphic quality [6], it seems like everything becomes
+-- too bright", "level 3 looks like this, too bright too").
+-- Below a graphics level Roblox stops drawing Future lighting: no shadows,
+-- no post effects, and lamps lit the coarse way, which reaches much
+-- further and brighter. The courtyard under its roofs then gets the whole
+-- sun and outdoor ambient, as if it stood in the open, and its lanterns,
+-- forge and the bench's key light wash everything warm. When the player's
+-- graphics slider is set by hand to `full` or lower, the sun
+-- (Lighting.Brightness), the outdoor ambient and those lamps are scaled by
+-- `sun`, `outdoor` and `lamps`; between `full` and `none` by a share of
+-- that, and from `none` up not at all. The player saw it too bright from 6
+-- down and right at 7, so it switches between 6 and 7. "Automatic" is left
+-- alone: a LocalScript can't read the level Roblox picks then.
+-- The scales are estimates made outside Studio: raise them if low graphics
+-- now look too dark, lower them if still too bright.
 ---------------------------------------------------------------------------
 Config.LOW_GRAPHICS = {
-	full = 3,
-	none = 6,
-	sun = 0.55,
-	outdoor = 0.7,
+	full = 6,
+	none = 7,
+	sun = 0.45,
+	outdoor = 0.6,
+	lamps = 0.4,
 }
 
 ---------------------------------------------------------------------------

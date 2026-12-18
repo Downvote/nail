@@ -17,7 +17,6 @@ local TextureIds = require(Shared.TextureIds)
 local SkinLook = require(Shared.Logic.SkinLook)
 
 local UI = require(script.Parent.UI)
-local Sounds = require(script.Parent.Sounds)
 local Motion = require(script.Parent.Motion)
 local HammerModel = require(script.Parent.HammerModel)
 local TexturePreload = require(script.Parent.Controllers.TexturePreload)
@@ -879,7 +878,6 @@ function Forge.button(
 	end)
 	button.Activated:Connect(function()
 		if enabled then
-			Sounds.play("click", 1.3)
 			onClick()
 		end
 	end)
@@ -2301,7 +2299,6 @@ function Forge.pill(
 	end)
 	button.Activated:Connect(function()
 		if enabled and onClick then
-			Sounds.play("click", 1.3)
 			onClick()
 		end
 	end)

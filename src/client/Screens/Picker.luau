@@ -28,9 +28,9 @@ local Parts = require(Shared.Logic.Parts)
 local Client = script.Parent.Parent
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
-local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local Kit = require(script.Parent.Kit)
+local TexturePreload = require(Client.Controllers.TexturePreload)
 
 type Profile = Types.Profile
 type Slot = Types.Slot
@@ -71,8 +71,9 @@ end
 
 local function focus(key: string)
 	if focused ~= key then
-		Sounds.play("click", 1.5)
 		focused = key
+		-- its paint starts in before it can be picked
+		TexturePreload.want({ key })
 		Picker.show()
 	end
 end
@@ -230,7 +231,6 @@ function Picker.build(
 		}),
 		"chip",
 		function()
-			Sounds.play("click", 1.1)
 			Picker.close()
 		end,
 		16
@@ -308,13 +308,10 @@ function Picker.build(
 				return
 			end
 			if (draft :: any)[slot] == key then
-				Sounds.play("click", 1.1)
 				choose(slot, nil)
 			elseif free(key) > 0 then
-				Sounds.play("click", 1.6)
 				choose(slot, key)
 			else
-				Sounds.play("click", 0.8)
 				return
 			end
 			Picker.close()

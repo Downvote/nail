@@ -28,7 +28,6 @@ local Client = script.Parent.Parent
 local State = require(Client.State)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
-local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
@@ -107,7 +106,6 @@ local RESHOW: Motion.ShowOptions = { rise = 0.012, maxDelay = 0.1, duration = 0.
 
 local function pick(key: string)
 	if selected ~= key then
-		Sounds.play("stoneTap", 1.05)
 		selected = key
 		onChange()
 		Motion.cascade(refs.detail, RESHOW)
@@ -414,7 +412,6 @@ local function stepFlips()
 				Motion.bounce(card.body, 1.07)
 				Motion.bounce(card.newTag, 1.3)
 				Flourish.ring(card.holder, Kit.rarityText(key), 24)
-				Sounds.play("stoneTap", 1.2 + 0.1 * math.random())
 			end
 		end
 	end

@@ -7196,6 +7196,9 @@ What changed:
 Not tested in Studio or in a live game: how dark levels 1 to 5 now look is
 unseen.
 
+Since retuned (levels 1 to 6, stronger scales, the lamps dimmed too): see
+"Sidebar fixes, quieter menus, low graphics again, hammer parts preloaded".
+
 ### Fix: the strike played a default sound before the material's
 
 Request: "for the hammering in sound, it seems like the hammer makes the
@@ -7343,6 +7346,91 @@ What changed (tools/slabs/meshy_fit.py --shape):
   "Six thin slabs" above), then recoloured again. The 676 game materials
   whose slab and hammer maps come from them were painted again, all 690
   cubes were painted again, and everything was toned and uploaded.
+
+### Sidebar fixes, quieter menus, low graphics again, hammer parts preloaded
+
+Requests:
+
+- "remove the text while in work, and make the yellow highlight's right
+  edge a flat edge instead" (with a screenshot of the narrow sidebar with
+  the tabs' words beside it)
+- "also, the sidebar when first opening compresses the icons"
+- "starting at this graphic quality, it seems like everything becomes too
+  bright" (graphics slider at 6) and "level 3 looks like this, too bright
+  too" (a screenshot of the bench washed in warm light)
+- "also, remove the sounds when interacting with buttons/switching between
+  menus"
+- "could you preload hammer parts of materials so that the hammer dosent
+  need to be textureless for awhile after switching parts?"
+
+**Words in Work.** On the bench the sidebar is narrow and shows icons only;
+a word shows on a small tag only under the mouse. The tag's word faded, but
+its outline (a UIStroke) didn't: Roblox draws a text stroke even when the
+text itself is fully transparent, so every tab's word showed as dark
+outlined letters. The outline now fades with the tag, and starts hidden.
+
+**Flat ribbon.** The gold ribbon on the open tab (RefRibbon,
+tools/ui_art/refart.py) is painted with a flat right end, its corners just
+eased, and uploaded again (rbxassetid://105033201241397; Roblox was still
+reviewing it when this was written, so it may show blank for a while).
+*call*: it now runs 12 reference pixels past the banner's right edge (the
+point ran 28), a little more than it starts left of it (8), so it still
+reads as a tag sticking out.
+
+**Icons on opening.** As a menu opened, its tab's icon jumped to 122% and
+sprang back with an overshoot, so it visibly shrank as the sidebar
+widened. *call*: that spring is gone; the icon keeps its size and only
+the ribbon slides. Nothing else in the sidebar's code changes an icon's
+size on opening (its size is set from the screen, not from the banner's
+width), so this is my best reading of "compresses"; if the icons still
+squash, a short clip would show which part does it.
+
+**Low graphics, again.** At the levels the player tried (6 and 3) the
+scene was still too bright. Developers report that below a graphics level
+Roblox stops drawing Future lighting and lights lamps the coarse way,
+which reaches further and much brighter; the screenshot at 3 is washed
+warm, like the courtyard's eight lanterns, forge and the bench's key light
+lighting everything. So:
+
+- Config.LOW_GRAPHICS: full dimming at levels 1 to 6, none from 7 (the
+  player saw 6 too bright and 7 fine). The sun x0.45 (was 0.55), the
+  outdoor ambient x0.6 (was 0.7), and new, the courtyard's lamps x0.4.
+  *call*: the scales are estimates made outside Studio.
+- Client.Controllers.LowGraphics sets Lighting's LampScale attribute;
+  Client.Controllers.CourtyardMesh keeps each lantern's, the forge's and
+  the key light's own brightness and multiplies by it, following the
+  slider as it moves (the forge's flicker included). The lamps dim in the
+  baked courtyard too.
+- tests/specs/LowGraphics.spec.luau checks the lamps' scale and that the
+  game dims at 1 to 6 and not at 7 to 10.
+- Not dimmed: the bench's fill and rim lights and the stand-in courtyard's
+  lamps, which only show when the courtyard model fails to load.
+
+**Quiet buttons and menus.** No sound now from: any button press
+(UI.button, Forge's buttons), the soft tick as the mouse comes over a
+button or card (Client.Motion), a sidebar tab (its knock and page note,
+Sounds.tab, removed), opening the menu from the bench (the whoosh),
+switching the Market's views, choosing in the parts chooser, the Hammer
+tab's slots and Auto Add, a refused press, AUTO, the home button, the
+wallet button, picking a material card, the new-card flip and the
+hammer's landing as the Hammer tab opens. *call*: the sounds of what a
+press does, not of the press, stay: the anvil as a hammer is combined,
+coins as a potion is bought, the clink as one is drunk, the Market's
+restock bell and sold-out stamp, and the Daily Wheel (its spin, pegs and
+prizes). The strike, finds and the music are untouched.
+
+**Hammer parts preloaded.** A part's look only comes in once something
+wearing it is drawn, so a part just put on showed bare until then.
+Client.Controllers.TexturePreload now also keeps worn, on its invisible
+specks by the camera: the looks your 16 rarest parts wear on the hammer
+(its look of the hammer's own, or its slab look where it has none), and
+fetches the images of the next 64. A part the Hammer tab asks for (looked
+at in the chooser, put in a slot, or by Auto Add) is worn at once, both
+looks, and kept worn for two minutes. *call*: 16 and 64 cap the memory
+the specks hold; rarest first since those are what you'd put on.
+
+Not tested in Studio or in a live game: none of the above has been seen
+running. The ribbon's new picture shows only once Roblox's review passes.
 
 ## Not done / limits
 
