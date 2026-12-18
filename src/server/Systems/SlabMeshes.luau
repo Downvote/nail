@@ -123,6 +123,9 @@ function SlabMeshes.start()
 				folder = nil
 			end
 			if folder then
+				-- clients count its pieces in (Client.Controllers.Loader): it
+				-- arrives before they do
+				folder:SetAttribute("Expected", #folder:GetDescendants())
 				folder.Parent = ReplicatedStorage
 				print(`[SlabMeshes] loaded the block meshes ({#SlabAsset.parts})`)
 				redress()

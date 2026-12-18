@@ -572,6 +572,30 @@ function TexturePreload.looksIn(looks: { Look }): boolean
 	return true
 end
 
+-- Whether your bench can be seen at join: the block's material and the
+-- held hammer's looks have their paint in. False until your save and your
+-- bench have come. The loading screen waits for it
+-- (Client.Controllers.Loader).
+function TexturePreload.benchReady(): boolean
+	local state, profile = State.run, State.profile
+	if not state or not profile then
+		return false
+	end
+	if not TexturePreload.ready(state.material) then
+		return false
+	end
+	if Config.BASIC_HAMMER then
+		local equipped = Hammers.equipped(profile)
+		for _, slot in { equipped.head, equipped.handle, equipped.socket } do
+			local mat = Parts.parse(slot)
+			if mat and not partReady(mat.id) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 function TexturePreload.start()
 	State.RunChanged:Connect(refresh)
 	State.ProfileChanged:Connect(refresh)

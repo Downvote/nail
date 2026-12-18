@@ -7852,6 +7852,20 @@ Seen in Studio by the user afterwards: "Wheel shows now". Not yet seen in
 Studio: how the bottles and their shadows sit on the shelf, the combo
 without its flame and the search box's text.
 
+### No plus between the slots; a loading screen at join
+
+Request: "remove the + inbetween the parts. also make a loading screen when the player joins to load in the required elements and the menu elements"
+
+- **Hammer page.** The two gold + marks between Head, Handle and Socket are gone. The big + inside an empty slot stays: it is the slot's own button, not the mark between slots (*call*).
+- **Loading screen** (`src/first/LoadingScreen.client.luau`, mapped into ReplicatedFirst). It runs before anything else arrives and replaces Roblox's default screen. It uses only built-in fonts (Fredoka One, Nunito) and plain frames, so it has nothing of its own to load (*call*). It shows a dark warm backdrop with a soft gold glow, a line saying what is loading, a gold bar and a percentage. When loading ends it fades out over 0.6 s.
+- **What it waits for** (`Client.Controllers.Loader`, `Shared.Logic.Loading` with a spec). Three parts load side by side, and the bar is their weighted sum (*call*: courtyard 35%, bench 25%, menus 40%):
+  - **Loading the courtyard.** The server's model folders: the courtyard, the slab meshes, the shop bottles and packs, the market stall, the wheel, and (with the basic hammer off) the hammer and socket meshes. A folder reaches the client before its pieces do (the wheel bug), so each server loader now writes its piece count into an `Expected` attribute before sending it. The client waits for that many, or for the load's error attribute, then fetches the folder's meshes and textures.
+  - **Loading your bench.** Your save and bench, then the block's paint and the held hammer's three looks (`TexturePreload.benchReady`).
+  - **Loading the menus.** Every screen's images (all pages are built at start), the UI sprites, and the cubes of your 24 rarest parts (*call*). They are fetched six at a time, so the bar moves in steps.
+- **Never stuck** (*calls*): the bar only moves forward and runs at most 1.6 bar-widths a second. The screen goes after 45 s whatever is still out. A Skip button shows after 15 s. If the main client fails, the screen goes after 60 s anyway.
+
+Not tested in Studio: the loading screen's look, how long it takes on a real join, and that the Expected counts match what reaches the client. Not checked either: the Hammer page without the plus marks.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

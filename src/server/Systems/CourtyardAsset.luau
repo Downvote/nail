@@ -192,6 +192,9 @@ function CourtyardAssetSystem.start()
 				model = nil
 			end
 			if model then
+				-- clients count its pieces in (Client.Controllers.Loader): it
+				-- arrives before they do
+				model:SetAttribute("Expected", #model:GetDescendants())
 				model.Parent = ReplicatedStorage
 				print(`[CourtyardAsset] loaded the courtyard ({#CourtyardAsset.parts} meshes)`)
 				return

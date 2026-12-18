@@ -1,6 +1,6 @@
 --!strict
 -- The Hammer page, after the "Build a Hammer" reference: on the left the
--- three slots (Head + Handle + Socket) standing on the scene with no boxes,
+-- three slots (Head, Handle, Socket) standing on the scene with no boxes,
 -- each its word over a picture of the part itself in its material, its
 -- material's name and what it gives under it, then a gold line and
 -- Combine and Auto Add; on the right the hammer the slots make: its big
@@ -282,10 +282,7 @@ function HammerPage.build(page: Frame, changed: () -> ())
 	for _, slot in Parts.SLOTS do
 		buildSlot(sheet, slot)
 	end
-	for _, x in { 549, 805 } do
-		local mark = onScreen(x - 22, 389, x + 22, 433)
-		Kit.icon("plus", sheet, SHEET, mark.x0, mark.y0, mark.x1, mark.y1, CREAM)
-	end
+	-- no plus between the slots (request: "remove the + inbetween the parts")
 	local line = onScreen(258, 632, 1040, 632)
 	Kit.rule(sheet, SHEET, line.x0, line.x1, line.y0)
 

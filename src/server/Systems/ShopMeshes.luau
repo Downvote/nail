@@ -134,6 +134,9 @@ function ShopMeshes.start()
 		end
 	end
 	if why == "" then
+		-- clients count its pieces in (Client.Controllers.Loader): it
+		-- arrives before they do
+		folder:SetAttribute("Expected", #folder:GetDescendants())
 		folder.Parent = ReplicatedStorage
 		print(`[ShopMeshes] loaded {#folder:GetChildren()} shop meshes`)
 	else

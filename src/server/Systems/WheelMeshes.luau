@@ -112,6 +112,9 @@ function WheelMeshes.start()
 		end
 	end
 	if why == "" then
+		-- clients count its pieces in (Client.Controllers.Loader): it
+		-- arrives before they do
+		folder:SetAttribute("Expected", #folder:GetDescendants())
 		folder.Parent = ReplicatedStorage
 		print(`[WheelMeshes] loaded {#folder:GetChildren()} wheel meshes`)
 	else

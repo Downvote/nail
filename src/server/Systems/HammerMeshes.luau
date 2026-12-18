@@ -161,6 +161,9 @@ function HammerMeshes.start()
 	end
 	local loaded = #folder:GetChildren()
 	if loaded > 0 then
+		-- clients count its pieces in (Client.Controllers.Loader): it
+		-- arrives before they do
+		folder:SetAttribute("Expected", #folder:GetDescendants())
 		folder.Parent = ReplicatedStorage
 		print(`[HammerMeshes] loaded {loaded} of {#HammerMesh.parts} hammer meshes`)
 	else
