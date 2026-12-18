@@ -76,9 +76,62 @@ return function(T)
 			end
 		end)
 
-		it("counts the steps", function()
-			expect(Tutorial.counter(1)).toBe(`1 / {#Tutorial.STEPS}`)
-			expect(Tutorial.counter(99)).toBe(`{#Tutorial.STEPS} / {#Tutorial.STEPS}`)
+		it("keeps every line short", function()
+			for _, step in Tutorial.STEPS do
+				expect(#Tutorial.plain(step.text) <= 72).toBe(true)
+				expect(#step.title <= 16).toBe(true)
+			end
+		end)
+
+		it("picks out starred words in gold", function()
+			expect(Tutorial.rich("Tap *STRIKE* now.", "FFD040")).toBe(
+				'Tap <font color="#FFD040">STRIKE</font> now.'
+			)
+			expect(Tutorial.rich("*a* and *b*", "FFD040")).toBe(
+				'<font color="#FFD040">a</font> and <font color="#FFD040">b</font>'
+			)
+			-- markup in the words stays plain text
+			expect(Tutorial.rich("1 < 2 & *x*", "FFD040")).toBe(
+				'1 &lt; 2 &amp; <font color="#FFD040">x</font>'
+			)
+			expect(Tutorial.plain("Tap *STRIKE* now.")).toBe("Tap STRIKE now.")
+		end)
+
+		it("shows the hit ring only on the steps that ask for strikes", function()
+			for _, step in Tutorial.STEPS do
+				local strikes = step.waitFor == "strike" or step.waitFor == "nail"
+				expect(step.cue == true).toBe(strikes)
+			end
+		end)
+
+		it("closes the ring on the nail as the hammer passes over it", function()
+			local lead, flash, spread = Tutorial.CUE_LEAD, Tutorial.CUE_FLASH, Tutorial.CUE_SPREAD
+			-- too early: nothing yet
+			local early = Tutorial.cue(lead + 0.1)
+			expect(early.ring).toBe(0)
+			expect(early.lit).toBe(0)
+			-- it shows full size and faint, and closes at an even speed
+			local first = Tutorial.cue(lead)
+			expect(first.scale).toBeNear(1 + spread, 1e-9)
+			expect(first.ring).toBe(0)
+			local half = Tutorial.cue(lead / 2)
+			expect(half.scale).toBeNear(1 + spread / 2, 1e-9)
+			-- they meet with the head ring lit: strike now
+			local now = Tutorial.cue(0)
+			expect(now.scale).toBe(1)
+			expect(now.ring).toBe(1)
+			expect(now.lit).toBe(1)
+			-- the light fades just after, then it's gone
+			local after = Tutorial.cue(-flash / 2)
+			expect(after.lit).toBeNear(0.5, 1e-9)
+			expect(Tutorial.cue(-flash - 0.01).ring).toBe(0)
+			-- always closing, never opening, on the way in
+			local last = math.huge
+			for i = 0, 60 do
+				local cue = Tutorial.cue(lead * (1 - i / 60))
+				expect(cue.scale <= last).toBe(true)
+				last = cue.scale
+			end
 		end)
 	end)
 end

@@ -4,7 +4,9 @@
 -- player does what it asks (strikes, drives a nail home, opens a tab), or
 -- with its Next button when it only tells something. Skip ends it at any
 -- point. Once it ends the server marks the profile (tutorialDone) and it
--- never shows again; leaving part way starts it over next time.
+-- never shows again; leaving part way starts it over next time. While a
+-- step that asks for strikes is up, a ring closes on the nail's head and
+-- meets it as the hammer passes over it (Tutorial.cue): strike then.
 -- Pure: Client.Controllers.Tutorial shows it.
 
 local Tutorial = {}
@@ -16,6 +18,8 @@ export type Event = "strike" | "nail" | "tab" | "next"
 export type Step = {
 	id: string,
 	title: string,
+	-- one short line; *words* between stars are picked out in gold
+	-- (Tutorial.rich)
 	text: string,
 	-- what the ring goes round (Client.Controllers.Tutorial finds it):
 	-- "strike", "auto", "autoAdd" or "tab:<id>"; nil for no ring
@@ -25,42 +29,45 @@ export type Step = {
 	tab: string?, -- with waitFor "tab": the tab that has to open
 	where: "top" | "bottom", -- where the card sits: top centre, or bottom
 	-- centre on a page whose top is busy
+	cue: boolean?, -- the ring that closes on the nail when to strike
 }
 
 local STEPS: { Step } = {
 	{
 		id = "strike",
-		title = "Strike",
-		text = "The hammer swings over the nail. Press STRIKE when it's right over the nail's head.",
+		title = "Strike!",
+		text = "Tap *STRIKE* as the rings meet.",
 		target = "strike",
 		waitFor = "strike",
 		where = "top",
+		cue = true,
 	},
 	{
 		id = "drive",
 		title = "Drive it home",
-		text = "Every hit drives the nail deeper. Hits right over the head build your combo; three off-centre hits snap the nail.",
+		text = "Centred hits build a *combo*. Three glancing hits snap the nail.",
 		target = "strike",
 		waitFor = "nail",
 		where = "top",
+		cue = true,
 	},
 	{
 		id = "find",
-		title = "Materials",
-		text = "A nail driven home breaks the slab: you keep its material and earn coins. Rarer materials are harder to nail.",
+		title = "Break the slab",
+		text = "Keep its *material* and earn *coins*. Rarer slabs are harder.",
 		where = "top",
 	},
 	{
 		id = "auto",
 		title = "AUTO",
-		text = "AUTO strikes for you on common nails. Rarer ones wait for you.",
+		text = "*AUTO* strikes common nails for you.",
 		target = "auto",
 		where = "top",
 	},
 	{
 		id = "hammer",
 		title = "Your hammer",
-		text = "Open the Hammer tab.",
+		text = "Open the *Hammer* tab.",
 		target = "tab:hammer",
 		waitFor = "tab",
 		tab = "hammer",
@@ -69,14 +76,14 @@ local STEPS: { Step } = {
 	{
 		id = "parts",
 		title = "Build it",
-		text = "The Head gives power, the Handle control and the Socket luck. Auto Add picks your best materials; Combine makes the hammer.",
+		text = "Tap *Auto Add*, then *Combine*.",
 		target = "autoAdd",
 		where = "bottom",
 	},
 	{
 		id = "more",
-		title = "Potions, Market, Wheel",
-		text = "Drink potions for a boost, buy more at the Market, and spin the Wheel every day.",
+		title = "Extras",
+		text = "*Potions* boost you, the *Market* sells them, the *Wheel* spins daily.",
 		target = "tab:wheel",
 		where = "top",
 	},
@@ -114,9 +121,55 @@ function Tutorial.finished(index: number): boolean
 	return index > #STEPS
 end
 
--- "2 / 7": how far along it is.
-function Tutorial.counter(index: number): string
-	return `{math.clamp(index, 1, #STEPS)} / {#STEPS}`
+-- A step's line as rich text: *words* in `gold` (a hex colour such as
+-- "FFD040"), anything that would read as markup kept as plain text.
+function Tutorial.rich(text: string, gold: string): string
+	local safe = string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
+	return (string.gsub(safe, "%*([^%*]+)%*", `<font color="#{gold}">%1</font>`))
+end
+
+-- A step's line with the stars taken out (what it reads as).
+function Tutorial.plain(text: string): string
+	return (string.gsub(text, "%*", ""))
+end
+
+---------------------------------------------------------------------------
+-- The hit ring
+---------------------------------------------------------------------------
+-- A ring closes on the nail's head, at an even speed so it can be read
+-- ahead, and meets it as the hammer is right over the head
+-- (Run.nextCentre): the moment to strike. It shows from CUE_LEAD seconds
+-- before, starts CUE_SPREAD times the head ring's size larger, and the
+-- head ring lights as they meet and fades CUE_FLASH seconds after.
+Tutorial.CUE_LEAD = 0.6
+Tutorial.CUE_SPREAD = 2.2
+Tutorial.CUE_FLASH = 0.22
+local CUE_FADE_IN = 0.35 -- of the lead: the closing ring fades in over this
+local CUE_LIGHT = 0.15 -- seconds before the meeting the head ring starts to light
+
+export type Cue = {
+	scale: number, -- the closing ring's size, in head rings (1: they meet)
+	ring: number, -- how solid the closing ring is (0 hidden .. 1)
+	lit: number, -- how lit the head ring is (0 .. 1: strike now)
+}
+
+-- The ring `remaining` seconds before the hammer is over the head
+-- (negative: that long after).
+function Tutorial.cue(remaining: number): Cue
+	local lead, flash = Tutorial.CUE_LEAD, Tutorial.CUE_FLASH
+	if remaining > lead or remaining < -flash then
+		return { scale = 1 + Tutorial.CUE_SPREAD, ring = 0, lit = 0 }
+	end
+	if remaining >= 0 then
+		local u = remaining / lead -- 1 as it shows .. 0 as they meet
+		return {
+			scale = 1 + Tutorial.CUE_SPREAD * u,
+			ring = math.clamp((1 - u) / CUE_FADE_IN, 0, 1),
+			lit = math.clamp(1 - remaining / CUE_LIGHT, 0, 1),
+		}
+	end
+	local after = 1 + remaining / flash -- 1 as they meet .. 0 once faded
+	return { scale = 1, ring = after, lit = after }
 end
 
 return Tutorial

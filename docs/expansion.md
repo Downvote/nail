@@ -8134,6 +8134,37 @@ Request: "you can remove this now" (with a screenshot of the Studio line at the 
 
 Not tested in Studio: that the line is gone (no other code refers to it, so nothing should be left that draws it).
 
+### Tutorial: shorter lines, a neater card, and a hit ring on the nail
+
+Request: "Can you make the tutorial lines more concise and look better? For the nail hitting, make a temporary indicator for hit"
+
+- **Shorter lines:** every step is now a short title and one short line (the spec holds each line to 72 characters and each title to 16). The key words in a line are marked with stars in `Shared.Logic.Tutorial` and drawn in gold (`Tutorial.rich`, which also escapes `&`, `<` and `>`).
+  - Strike!: "Tap STRIKE as the rings meet."
+  - Drive it home: "Centred hits build a combo. Three glancing hits snap the nail."
+  - Break the slab: "Keep its material and earn coins. Rarer slabs are harder."
+  - AUTO: "AUTO strikes common nails for you."
+  - Your hammer: "Open the Hammer tab."
+  - Build it: "Tap Auto Add, then Combine."
+  - Extras: "Potions boost you, the Market sells them, the Wheel spins daily."
+- **The card:**
+  - A row of dots over the title shows how far along you are: the steps you've done in dim gold, this one a longer gold bar, and the rest faint. The bar slides when the step changes.
+  - *Call*: the "3 / 7" counter is gone, replaced by the dots.
+  - *Call*: Skip is a small quiet word in the card's top corner, not a button in the foot. It is never smaller than 20 pixels, so it stays readable on phones.
+  - *Call*: the Next pill is centred under the line. A step that waits for you to do something has no foot at all, so the card is shorter.
+- **The hit ring** (`Client.Controllers.Tutorial`, `Shared.Logic.Tutorial.cue`):
+  - A thin gold ring sits round your nail's head, and a second ring closes on it at an even speed. They meet just as the hammer is right over the head; then the head's ring lights up, a soft gold light fills it and "HIT!" pops above it. All of that fades in the next 0.22 s.
+  - The timing is `Run.nextCentre`, the same moment AUTO strikes at.
+  - Each gold line has a darker line under it, so the rings read over the bright sky behind the nail.
+- *Call*: "temporary" means the ring shows only on the two steps that ask for strikes (Strike! and Drive it home), and only while you're at the bench with your nail showing. It goes away for good when the tutorial ends or is skipped.
+- *Call*: the ring starts closing 0.6 s before the moment. A cue you react to would make you late, because the Perfect window is only about a tenth of a second.
+- `StationRenderer.myNailHead()` gives where your nail's head is (nil while the nail isn't shown or in a boss fight). The ring is drawn on a screen of its own (`TutorialCue`, under the card) that takes no clicks.
+- **Checks run:** specs (4,649 passed, 0 failed; new ones cover the line lengths, the gold words and the ring's timing) and the formatter. Preview: an HTML mock of the card and ring over a game frame. It is not a Studio capture.
+
+Not tested in Studio:
+- how the dots, the Skip word and the ring look on real screens;
+- that the ring sits exactly on the head from the bench camera;
+- that it meets the hammer's pass by eye.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

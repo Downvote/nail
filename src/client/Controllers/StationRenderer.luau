@@ -3290,6 +3290,18 @@ local function onLocalStrike(outcome: StrikeOutcome)
 	end
 end
 
+-- Where your own nail's head is, as last drawn; nil while the nail isn't
+-- standing whole (between nails) or your bench isn't drawn yet. The
+-- tutorial's hit ring sits on it (Client.Controllers.Tutorial).
+function StationRenderer.myNailHead(): Vector3?
+	for station, view in views do
+		if isMine(station) then
+			return if view.nailShown == 2 and not view.boss then nailHeadPosition(view) else nil
+		end
+	end
+	return nil
+end
+
 ---------------------------------------------------------------------------
 -- Lifecycle
 ---------------------------------------------------------------------------
