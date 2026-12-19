@@ -26,7 +26,7 @@ export type View = { parts: { string }, eye: Vector3, look: Vector3, fov: number
 export type Potion = { kind: string, at: Vector3, turn: Vector3, scale: number }
 
 return {
-	assetId = 139870129072938,
+	assetId = 109046133929761,
 	textures = {
 		stall = "rbxassetid://90241678257658",
 		packs = "rbxassetid://124120408505932",

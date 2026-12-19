@@ -20,7 +20,7 @@ export type Part = {
 }
 
 return {
-	assetId = 131690600332841,
+	assetId = 124494908717986,
 	size = Vector3.new(7.92, 0.42, 3.28),
 	parts = {
 		{

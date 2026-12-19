@@ -1,42 +1,82 @@
 {
   "anvil_ping": {
-    "assetId": "91836786750387",
-    "sha256": "e39a152957ddd673950821d4404620b7f75722317d039f74cc3715185b4e2807"
+    "assetId": "121593113455400",
+    "sha256": "e39a152957ddd673950821d4404620b7f75722317d039f74cc3715185b4e2807",
+    "userAssetId": "91836786750387",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "coin_jingle": {
-    "assetId": "138400293379114",
-    "sha256": "27dec8003a8deb24281c0a3c77d065bbef43dc68eaccbeb6944e26fc28137853"
+    "assetId": "98123574744222",
+    "sha256": "27dec8003a8deb24281c0a3c77d065bbef43dc68eaccbeb6944e26fc28137853",
+    "userAssetId": "138400293379114",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "materials_stone_tap": {
-    "assetId": "82167333838123",
-    "sha256": "d3d637e5d012cc0327ee14058baf110ae60f0d2612e8ea9cebd4866b8f6d55b0"
+    "assetId": "86020517401369",
+    "sha256": "d3d637e5d012cc0327ee14058baf110ae60f0d2612e8ea9cebd4866b8f6d55b0",
+    "userAssetId": "82167333838123",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "potion_clink": {
-    "assetId": "112378370444050",
-    "sha256": "fe1052d843920d29e7c7b12a620be95a3e4bf7c7805f4a9b632f1d4a391ccef8"
+    "assetId": "74523343128534",
+    "sha256": "fe1052d843920d29e7c7b12a620be95a3e4bf7c7805f4a9b632f1d4a391ccef8",
+    "userAssetId": "112378370444050",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "tab_knock": {
-    "assetId": "118392628458878",
-    "sha256": "26d17a495c1976180a5fde4c906b216643cf8848cf66cc1a0965aac5c877d394"
+    "assetId": "134949429619698",
+    "sha256": "26d17a495c1976180a5fde4c906b216643cf8848cf66cc1a0965aac5c877d394",
+    "userAssetId": "118392628458878",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "wheel_tick": {
-    "assetId": "71397945320028",
-    "sha256": "2aa775754467e76562719fa8fdc7a0d140554edf0981791d8fe1cc85b8b93d9c"
+    "assetId": "104861362752891",
+    "sha256": "2aa775754467e76562719fa8fdc7a0d140554edf0981791d8fe1cc85b8b93d9c",
+    "userAssetId": "71397945320028",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "wheel_win_chime": {
-    "assetId": "74188687738064",
-    "sha256": "a085bf290ad12107b5a98a5cbd7f0289b93c2b4b5a67e0b21d537fb5b5da15f5"
+    "assetId": "78561676243032",
+    "sha256": "a085bf290ad12107b5a98a5cbd7f0289b93c2b4b5a67e0b21d537fb5b5da15f5",
+    "userAssetId": "74188687738064",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "prize_fanfare": {
-    "assetId": "73067222203691",
-    "sha256": "dc6a68d831f2740181b1195725a0984ea11d1666057f99bed16ecdff12453af3"
+    "assetId": "120546025429723",
+    "sha256": "dc6a68d831f2740181b1195725a0984ea11d1666057f99bed16ecdff12453af3",
+    "userAssetId": "73067222203691",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "shop_bell": {
-    "assetId": "79617778098929",
-    "sha256": "88a8fdf8f54d8c7b2aed68582dcf0ef87a2ec7b0ce1362e0bcee241c9615de2b"
+    "assetId": "81955591057332",
+    "sha256": "88a8fdf8f54d8c7b2aed68582dcf0ef87a2ec7b0ce1362e0bcee241c9615de2b",
+    "userAssetId": "79617778098929",
+    "creator": {
+      "groupId": "129934499"
+    }
   },
   "sold_stamp": {
-    "assetId": "107138840822870",
-    "sha256": "649333bfe7c816698bffc3ae4e6dae0476c3a41b6e783f6289261f2db9e65231"
+    "assetId": "126491630180585",
+    "sha256": "649333bfe7c816698bffc3ae4e6dae0476c3a41b6e783f6289261f2db9e65231",
+    "userAssetId": "107138840822870",
+    "creator": {
+      "groupId": "129934499"
+    }
   }
 }

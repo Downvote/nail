@@ -8635,6 +8635,84 @@ their request budgets; usernames from `GetNameFromUserIdAsync`; the 3D
 cubes and hammer previews inside the rows and the Best Hammer card;
 the new icon atlas once moderation passes; the tab on a real phone.
 
+### Models and sounds owned by the group
+
+> "in the live game, the textures and models arent showing"
+
+The cause: the live experience belongs to a Roblox group (129934499),
+while every model and sound was uploaded under the user's own account.
+The server loads its models with `AssetService:LoadAssetAsync` /
+`InsertService:LoadAsset`, and those only hand over models owned by the
+experience's own creator. In a group game they fail, and each system
+keeps its stand-in scenery (the `[CourtyardAsset] couldn't load asset …`
+style warnings). The textures disappeared with the models, because they
+are painted onto the models' MeshParts. Roblox audio is private to its
+uploader's own experiences in the same way, so the ten menu sounds would
+have been silent too. In Studio the place runs as the user, which is why
+everything looked right there.
+
+The fix: the same files were uploaded again with
+`creationContext.creator.groupId = "129934499"` through the Open Cloud
+Assets API, and the game now points at those copies.
+
+- 44 models, every one the game loads:
+  - slab block, bench tray, hammer sockets and Meshy hammer sets 1 to 27;
+  - courtyard (baked), courtyard (live light) and courtyard (Future look);
+  - stall, shop, daily wheel, plaza and plaza props;
+  - the six bosses.
+- 10 sounds: every entry of `SoundIds`.
+- Each upload went from the exact file of the first upload. The files'
+  SHA-256 hashes match the ledgers, so the group copies are the same
+  bytes Roblox imported before. Every copy reports creator
+  `groupId 129934499` and moderation `Approved`.
+- The ids changed in BossMesh, CourtyardAsset (3), HammerMesh (27),
+  PlazaAsset (2), ShopAsset, SlabAsset, SocketMesh, StallAsset,
+  TrayAsset, WheelAsset and SoundIds. Each old id appeared once and was
+  replaced once. The built place file holds none of the old ids.
+- The tool ledgers now record the group copy as `assetId`, with
+  `creator {groupId}`, and keep the user's copy as `userAssetId`. A later
+  run of a tool's upload with `--group-id 129934499` skips these files.
+  A run with `--user-id` would upload user copies again.
+
+Calls:
+
+- *call*: the six bosses were re-uploaded too, although bosses are
+  switched off (`Config.BOSSES_ENABLED = false`), so switching them back
+  on works in the group game.
+- *call*: `hammers.fbx` (133226933303540) was left alone: nothing in
+  `src` uses it. HammerLibrary's Creator Store hammers are switched off
+  (`HammerAssets.ENABLED = false`) and were not touched.
+- *call*: images were not re-uploaded. According to the
+  [asset privacy docs](https://create.roblox.com/docs/projects/assets/privacy)
+  and the
+  [full release post](https://devforum.roblox.com/t/full-release-privacy-for-newly-created-image-mesh-and-decal-assets/4620416),
+  images, decals and meshes from accounts created before May 2026 are
+  "Open Use" by default, usable in any experience. Only accounts with
+  Asset Privacy turned on create them as Restricted. The setting is in
+  Creator Dashboard → Settings → Advanced → Asset Privacy. If it is on,
+  the images need the same treatment as the models.
+- Three of the files were no longer in `tools/*/out`:
+  - the wheel's `out/wheel.fbx` held a later, discarded draft. Running
+    `tools/wheel/wheel.py` again gave back the uploaded file
+    byte for byte;
+  - the three courtyard FBX files came from earlier bakes kept outside
+    the repo, matched by hash.
+- One upload (Meshy hammer set 1) first came back with Roblox's
+  "Unknown Error" and went through on a second try.
+- A test image, "Nail group upload check" (72506100488637), was made in
+  the group to confirm the key can upload for it. Nothing uses it.
+
+**Checks run:** `lune run tests/run`: 4672 passed, 0 failed;
+`stylua --check src tests` OK; `rojo build` OK; a scan of `nail.rbxlx`
+found all 54 new ids and none of the 54 old ones; the Assets API
+reported group ownership and moderation `Approved` for each of the 54
+new assets.
+Not tested in Studio: loading the group copies in the group experience
+itself (Roblox's asset delivery refuses this key, so the imported models
+could not be fetched and compared part by part); the sounds playing; the
+images in the live group game.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

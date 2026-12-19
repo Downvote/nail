@@ -21,7 +21,7 @@ export type Part = {
 }
 
 return {
-	assetId = 96039902040342,
+	assetId = 81126362985719,
 	part = {
 		name = "BenchTray",
 		triangles = 2642,

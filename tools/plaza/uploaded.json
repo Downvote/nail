@@ -1,8 +1,8 @@
 {
  "Nail Plaza": {
-  "assetId": "101898308003488",
+  "assetId": "97768840722044",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "plaza.fbx",
   "meshes": [
@@ -547,7 +547,8 @@
     "triangles": 6064
    }
   ],
-  "sha256": "0b1d829b638173721a6f7541e43c49f3fbc3be4df2b14ea8f58124d048c4f3a7"
+  "sha256": "0b1d829b638173721a6f7541e43c49f3fbc3be4df2b14ea8f58124d048c4f3a7",
+  "userAssetId": "101898308003488"
  },
  "Nail Plaza Atlas": {
   "assetId": "79720827187155",
@@ -566,9 +567,9 @@
   "sha256": "9c97befdbc0a6640208c9b3ec2f88f0c6e169efe5fb093d638a1ee78cc2650e2"
  },
  "Nail Plaza Props": {
-  "assetId": "91107054719009",
+  "assetId": "71214451341804",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "props.fbx",
   "props": [
@@ -3377,7 +3378,8 @@
     "triangles": 648
    }
   ],
-  "sha256": "6c00eafc019c2750fa6f27e3658c0e7bb79db5660a60fc7b8ae67a702b8d31e4"
+  "sha256": "6c00eafc019c2750fa6f27e3658c0e7bb79db5660a60fc7b8ae67a702b8d31e4",
+  "userAssetId": "91107054719009"
  },
  "Nail Plaza Water Fall": {
   "assetId": "123531020604947",

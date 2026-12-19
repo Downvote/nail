@@ -8,9 +8,9 @@
   "sha256": "ab3ec177ca27d34234816d1fc6b2bc3f4706ff8ac3d45f262b6666b10ede93d5"
  },
  "Nail Shop Models": {
-  "assetId": "107780992602095",
+  "assetId": "129157177021957",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "shop.fbx",
   "sha256": "610a87b69cf02d1216ead13746b1da9865da3c23b8d147fd31daa909950ff33d",
@@ -899,6 +899,7 @@
      ]
     }
    }
-  }
+  },
+  "userAssetId": "107780992602095"
  }
 }

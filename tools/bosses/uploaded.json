@@ -720,51 +720,57 @@
   "sha256": "1e7036ebf17e0611aa6b344ac2c65b673b48235152d61a8d1cd53e54ab79691a"
  },
  "Nail Boss dragon": {
-  "assetId": "74087550961223",
+  "assetId": "79358250496356",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "boss_dragon.fbx",
-  "sha256": "73e1321d5997741f4276a1d46063944e85ee83074cbbd7788afaf038633a8ef8"
+  "sha256": "73e1321d5997741f4276a1d46063944e85ee83074cbbd7788afaf038633a8ef8",
+  "userAssetId": "74087550961223"
  },
  "Nail Boss golem": {
-  "assetId": "72742174593185",
+  "assetId": "121712064127074",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "boss_golem.fbx",
-  "sha256": "824f6739df97ed1295130c34f079a9e260e83c4a3dc24db96321ea2faa9af785"
+  "sha256": "824f6739df97ed1295130c34f079a9e260e83c4a3dc24db96321ea2faa9af785",
+  "userAssetId": "72742174593185"
  },
  "Nail Boss guardian": {
-  "assetId": "107974067953984",
+  "assetId": "130000593473094",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "boss_guardian.fbx",
-  "sha256": "69a279c65dd1d41042abbfab42c5f29b66bdee6953e9216e40cb7717d6798415"
+  "sha256": "69a279c65dd1d41042abbfab42c5f29b66bdee6953e9216e40cb7717d6798415",
+  "userAssetId": "107974067953984"
  },
  "Nail Boss serpent": {
-  "assetId": "121379332583824",
+  "assetId": "118048259584567",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "boss_serpent.fbx",
-  "sha256": "bc68ab1e906d0d06d4ca4c593171b456b6dd662a3ff6ccfbbf2878d1e51f34ef"
+  "sha256": "bc68ab1e906d0d06d4ca4c593171b456b6dd662a3ff6ccfbbf2878d1e51f34ef",
+  "userAssetId": "121379332583824"
  },
  "Nail Boss titan": {
-  "assetId": "96504230783115",
+  "assetId": "118643231391986",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "boss_titan.fbx",
-  "sha256": "815ea40d3995fb2699a2b2e5906197719920359a0a1b1afeff57f2de623dfedf"
+  "sha256": "815ea40d3995fb2699a2b2e5906197719920359a0a1b1afeff57f2de623dfedf",
+  "userAssetId": "96504230783115"
  },
  "Nail Boss treant": {
-  "assetId": "135738015023347",
+  "assetId": "127865020636239",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "boss_treant.fbx",
-  "sha256": "bb62b0181e769975c7fc99f747990803e30242ad2fab886eca1530f4f1f9e7dc"
+  "sha256": "bb62b0181e769975c7fc99f747990803e30242ad2fab886eca1530f4f1f9e7dc",
+  "userAssetId": "135738015023347"
  }
 }

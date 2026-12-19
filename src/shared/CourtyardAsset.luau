@@ -44,8 +44,8 @@ export type Light = {
 }
 
 return {
-	assetId = 80754241078558,
-	plainAssetId = 119360816829402,
+	assetId = 130173325650698,
+	plainAssetId = 77178664555943,
 	textureId = "rbxassetid://137310328726630",
 	NAIL = Vector3.new(0, 2.42, 0),
 	parts = {
@@ -198,7 +198,7 @@ return {
 		exposure = 2,
 	},
 	future = {
-		assetId = 88879119997561,
+		assetId = 83381959100020,
 		exposure = 2,
 		sun = Vector3.new(-0.497718, 0.862031, -0.095804),
 		bench = 0.9187,

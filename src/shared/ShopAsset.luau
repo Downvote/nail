@@ -29,7 +29,7 @@ export type Potion = { kind: string, at: Vector3, turn: Vector3, scale: number }
 export type View = { min: Vector3, max: Vector3 }
 
 return {
-	assetId = 107780992602095,
+	assetId = 129157177021957,
 	textureId = "rbxassetid://77331820950380",
 	parts = {
 		{

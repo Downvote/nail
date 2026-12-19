@@ -1,8 +1,8 @@
 {
  "Nail Bench Tray": {
-  "assetId": "96039902040342",
+  "assetId": "81126362985719",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "tray.fbx",
   "sha256": "92b311e8b7ea698244b4b0da17afd78f10640d2368ab945859cbc8a0f935dfbc",
@@ -33,7 +33,8 @@
     "triangles": 2642
    },
    "rim": 1.08
-  }
+  },
+  "userAssetId": "96039902040342"
  },
  "Nail Bench Tray Color": {
   "assetId": "137222409394831",

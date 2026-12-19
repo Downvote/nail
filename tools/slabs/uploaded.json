@@ -17984,9 +17984,9 @@
   "sha256": "25cae3fa19a1b16096833f757c07338deb5bc74b4919509e5a07cf7572b91638"
  },
  "Nail Slab Block": {
-  "assetId": "131690600332841",
+  "assetId": "124494908717986",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "block.fbx",
   "meshes": [
@@ -18808,7 +18808,8 @@
    7.92,
    0.42,
    3.28
-  ]
+  ],
+  "userAssetId": "131690600332841"
  },
  "Nail_Color": {
   "assetId": "118298580016041",

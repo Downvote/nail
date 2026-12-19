@@ -25,7 +25,7 @@ export type Part = {
 }
 
 return {
-	assetId = 88884408636184,
+	assetId = 125863327196760,
 	textureId = "rbxassetid://89236922480829",
 	parts = {
 		{

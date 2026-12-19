@@ -1,8 +1,8 @@
 {
  "Nail Courtyard": {
-  "assetId": "80754241078558",
+  "assetId": "130173325650698",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "courtyard.fbx",
   "light": {
@@ -456,12 +456,13 @@
    2.42,
    0.0
   ],
-  "sha256": "e0adfc42805d3f423d7dd2da007a592a7b815a9da288c80dd31c46422714ee83"
+  "sha256": "e0adfc42805d3f423d7dd2da007a592a7b815a9da288c80dd31c46422714ee83",
+  "userAssetId": "80754241078558"
  },
  "Nail Courtyard (Future look)": {
-  "assetId": "88879119997561",
+  "assetId": "83381959100020",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "future.fbx",
   "light": {
@@ -824,15 +825,17 @@
     "triangles": 10642
    }
   ],
-  "sha256": "d9e76187ddc7b092336cd952939301204ea0884229c751f27c6e4c4c095a0b79"
+  "sha256": "d9e76187ddc7b092336cd952939301204ea0884229c751f27c6e4c4c095a0b79",
+  "userAssetId": "88879119997561"
  },
  "Nail Courtyard (live light)": {
-  "assetId": "119360816829402",
+  "assetId": "77178664555943",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "courtyard_plain.fbx",
-  "sha256": "f2bd3e5b87706e62eef196aed6be599c3d889cda6dce39090f16769ebf16637d"
+  "sha256": "f2bd3e5b87706e62eef196aed6be599c3d889cda6dce39090f16769ebf16637d",
+  "userAssetId": "119360816829402"
  },
  "Nail Courtyard Atlas": {
   "assetId": "137310328726630",

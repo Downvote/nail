@@ -32,7 +32,7 @@ export type Fit = {
 }
 
 return {
-	assetId = 76118516577603,
+	assetId = 100889896361584,
 	c0 = 0.25,
 	height = 0.36,
 	grow = 1.1,

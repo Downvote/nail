@@ -1,8 +1,8 @@
 {
  "Nail Daily Wheel": {
-  "assetId": "88884408636184",
+  "assetId": "125863327196760",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "wheel.fbx",
   "sha256": "de3fe2d60c6d96a7ac5055bc2d399d4d054883e833f763d0d49770dc507c1929",
@@ -127,7 +127,8 @@
     "halfWidth": 5.3,
     "y": 0.15
    }
-  }
+  },
+  "userAssetId": "88884408636184"
  },
  "Nail Daily Wheel Atlas": {
   "assetId": "89236922480829",

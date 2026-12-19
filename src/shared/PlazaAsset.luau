@@ -38,8 +38,8 @@ export type Prop = {
 }
 
 return {
-	envAssetId = 101898308003488,
-	propsAssetId = 91107054719009,
+	envAssetId = 97768840722044,
+	propsAssetId = 71214451341804,
 	textureId = "rbxassetid://79720827187155",
 	envTextureId = "rbxassetid://136815671052350",
 	water = {

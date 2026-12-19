@@ -24,9 +24,9 @@
   "sha256": "28b4b579b931dcfd6e4f621119682d58f3c2e924842588348435a426d47d03a5"
  },
  "Nail Stall Models": {
-  "assetId": "139870129072938",
+  "assetId": "109046133929761",
   "creator": {
-   "userId": "1318912878"
+   "groupId": "129934499"
   },
   "file": "stall.fbx",
   "sha256": "29cb0b9a20d6a6fc4bd2ba5720dce519556d2d990f9f9c87808d41896c0bc503",
@@ -473,6 +473,7 @@
      ]
     }
    }
-  }
+  },
+  "userAssetId": "139870129072938"
  }
 }

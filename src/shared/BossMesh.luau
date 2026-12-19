@@ -30,7 +30,7 @@ export type Info = {
 
 return {
 	dragon = {
-		assetId = 74087550961223,
+		assetId = 79358250496356,
 		colorMaps = {
 			Boss_dragon_A = "rbxassetid://109940578810808",
 			Boss_dragon_B = "rbxassetid://127217347884465",
@@ -298,7 +298,7 @@ return {
 		},
 	},
 	golem = {
-		assetId = 72742174593185,
+		assetId = 121712064127074,
 		colorMaps = {
 			Boss_golem_A = "rbxassetid://106189115087745",
 			Boss_golem_B = "rbxassetid://135980284077905",
@@ -525,7 +525,7 @@ return {
 		},
 	},
 	guardian = {
-		assetId = 107974067953984,
+		assetId = 130000593473094,
 		colorMaps = {
 			Boss_guardian_A = "rbxassetid://121749301558604",
 			Boss_guardian_B = "rbxassetid://112571169761744",
@@ -779,7 +779,7 @@ return {
 		},
 	},
 	serpent = {
-		assetId = 121379332583824,
+		assetId = 118048259584567,
 		colorMaps = {
 			Boss_serpent_A = "rbxassetid://86853178909598",
 			Boss_serpent_B = "rbxassetid://136467020593494",
@@ -956,7 +956,7 @@ return {
 		},
 	},
 	titan = {
-		assetId = 96504230783115,
+		assetId = 118643231391986,
 		colorMaps = {
 			Boss_titan_A = "rbxassetid://135432239443265",
 			Boss_titan_B = "rbxassetid://88161285301905",
@@ -1161,7 +1161,7 @@ return {
 		},
 	},
 	treant = {
-		assetId = 135738015023347,
+		assetId = 127865020636239,
 		colorMaps = {
 			Boss_treant_A = "rbxassetid://101687282542175",
 			Boss_treant_B = "rbxassetid://132858724441457",
