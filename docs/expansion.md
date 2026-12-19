@@ -8989,6 +8989,91 @@ spec reads the share from Config); `stylua --check src tests` OK;
 `rojo build` OK, and the place file holds `AUTO_SHARE = 0.8`.
 Not tested in Studio: how AUTO feels at the new reach in play.
 
+### Gameplay trailer (video thumbnail)
+
+Requests: "make a video showing the main gameplay of the game. make it
+snappy and concise, showing the hammering mechanic first, with flashy
+transitions. reference other roblox game thumbnail videos for reference"
+and "remember to make the video accurate to roblox, using the icons
+already in game and the future shading at max graphics roblox uses".
+
+- The video: `trailer.mp4`, 19.5 s, 1920 x 1080, 30 fps, H.264 (yuv420p),
+  no sound, 20 MB. *call*: sent to you, not committed; it is seven
+  times the size of the largest file in the repository, and the tools
+  below rebuild it. Roblox takes video thumbnails of up to 30 s of real gameplay,
+  with light editing and few words on screen; no calls to action, no
+  speech, no music with lyrics
+  ([thumbnail rules](https://create.roblox.com/docs/production/publishing/thumbnails)).
+- The shots, hammering first:
+  1. open (3.5 s): three Perfects drive an oak nail, the block bursts, a
+     Gold block drops in.
+  2. gold, amethyst, emerald (1.3 s each): each last blow, the burst and
+     the next, rarer block landing, with the rarity banner for each find.
+  3. forge (2.4 s): the Hammer page. The pointer presses Auto Add (the
+     slots fill with Diamond, Sapphire and Diamond), then Combine.
+  4. new (2.45 s): the new hammer on Diamond; a Mythic drops in.
+  5. wheel (1.8 s): the Daily Wheel spins and lands on a prize.
+  6. divine (2.95 s): the Mythic's last blow in slow motion, the burst, a
+     Divine block lands.
+  7. end (2.5 s): the game's icon and name.
+- How it is made: offline, from the game's own code, meshes and maps,
+  not captured in Roblox. The bench frames are drawn as Technology Future
+  at the highest graphics draws them (the place's own Lighting, the sun
+  where Studio measured it, the key spot, shadows, depth of field), with
+  the swing, smear, impact effects, camera punch and shake timed by the
+  client's constants (`tools/promo/trailer`: stage, court, scene, play,
+  fx, shoot, cut, edit). The HUD and the menu shots are the client's own
+  GUI code laid out by a scratch UI harness and drawn by its renderer, so
+  every icon is the game's. That harness is not in the repo; the README's
+  "Gameplay trailer" section says so.
+- The HUD's LUCK pill and AUTO's "up to 1 in N" are the client's own
+  numbers for the hammer in each take: the Granite/Oak/Amethyst hammer
+  before the forge (LUCK x2.4, up to 1 in 11) and the forged
+  Diamond/Sapphire/Diamond one after it (LUCK x8.9, up to 1 in 43), at
+  the 80% AUTO threshold. The first cut used the old hammer's HUD all the
+  way through, and numbers from the 90% threshold.
+- *call*: no audio at all. The rules forbid speech and music with
+  lyrics, and a silent clip needs no music cleared.
+- *call*: four short captions in the game's display lettering ("Time
+  every strike", "Break rarer slabs", "Forge stronger hammers", "Daily
+  wheel"), sprung in like the judgement. The forge's sits under the
+  Combine button; at the top it ran into the hammer's name. Fredoka
+  One's file here is broken, so the words are Fredoka at weight 600, as the UI renderer
+  draws it.
+- *call*: cuts between bench shots are a short white flash with a zoom
+  that settles; the menus come and go with a whip pan; the end card fades
+  in. The wheel shot jumps from the start of the spin to its win, hidden
+  under a flash.
+- *call*: a desktop pointer is drawn on the menu shots so the presses
+  read; it is not part of the game's GUI.
+- *call*: the forge shot presses Auto Add, then Combine, and the part
+  pictures change to the materials added (Diamond, Sapphire, Diamond).
+- *call*: the Divine find at the end is Halo Nebula (1 in 24,800,000),
+  after Supernova (Mythic, 1 in 510,000).
+- *call*: Roblox has no motion blur, so the swing shows only the game's own
+  smear copies.
+- *call*: the slow motion on the Divine blow plays real in-between moments
+  of the take (posed and drawn), not blended frames.
+- *call*: the combo's "Combo Up" chevrons beside the count are left out;
+  the count, its pop and the judgement word are the game's.
+
+**Checks run:** every planned bench frame rendered (386, three workers);
+the menu clips redrawn with the right hammer card; test frames looked at
+for every cut (the whips into and out of the forge, Auto Add and Combine
+under the pointer, the wheel's spin, flash and win, the cut into the
+Divine blow, the Halo Nebula banner, the end card). Two `edit.py` bugs
+fixed on the way: a whip asked for a bench frame between the rendered
+ones (now the nearest rendered one), and the end card's lettering was
+not given its time. The encode: `ffprobe` reads H.264, yuv420p,
+1920 x 1080, 30/1 fps, 585 frames, 19.5 s, no audio stream; seven frames
+across it pulled back out and looked at. `python3 -m py_compile` on the
+eight scripts OK.
+Not tested in Studio: the trailer is not a capture of the game running in
+Roblox, so it can differ from it in small ways (exact Future lighting,
+shadow softness, particle counts). For an upload that must be strictly
+"authentic gameplay", record the same moments in Studio at graphics level
+10.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

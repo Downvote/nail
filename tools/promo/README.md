@@ -69,3 +69,45 @@ lettering is Fredoka, and with its variable font the Bold instance is
 used. `--reuse` keeps the renders already in the work folder and `--only`
 draws just the icons named. It needs Node on the PATH and takes about a
 minute.
+
+## Gameplay trailer
+
+`trailer/` renders a ≤30 s gameplay video (1920×1080, 30 fps, H.264, no
+sound) for the experience's video thumbnail, offline, from the game's own
+meshes, maps, constants and client UI code. It is not a capture from
+Roblox: the bench is drawn as the highest graphics draw it (Technology
+Future with the place's Lighting), and every moving piece follows the
+client's rules and numbers.
+
+| Tool | What it does |
+|------|--------------|
+| `stage.py` | The bench camera (RunController's) and the place's light under Future |
+| `court.py` | The courtyard behind the bench, drawn by `tools/courtyard/futurelook.cjs`, with and without the sun |
+| `scene.py` | The bench in motion: stone, tray, block, nail and the basic hammer in a build's parts, lit and shadowed |
+| `play.py` | The takes: each strike a Perfect, stepped at 600 Hz by StationRenderer's swing, depth, split and landing rules |
+| `fx.py` | The impact effects as StationRenderer plays them: sparks, dust, spurt, star, twinkles, flash, burst chips, landing dust |
+| `shoot.py` | The bench frames: a take posed and rendered, with the game's smear copies and Lighting's bloom and colour correction |
+| `cut.py` | The cut: which shot plays when, and which take moment each frame shows (one slow-motion stretch) |
+| `edit.py` | The edit: the HUD over the bench frames, the menu clips, captions, transitions, the end card, piped to ffmpeg |
+
+Running it, from the repository root (`FBAKE` is `tools/courtyard/future.py`'s
+work folder, `VID` any scratch folder):
+
+```bash
+python3 tools/promo/trailer/court.py "$FBAKE" "$VID/court/court.npz"
+python3 tools/promo/trailer/cut.py "$VID/frames"
+python3 tools/promo/trailer/shoot.py "$VID/court/court.npz" "$VID/frames/plan.json" 0 3
+python3 tools/promo/trailer/edit.py "$VID" "$FONTS" assets/promo/icon-512.png trailer.mp4
+```
+
+`shoot.py` takes a worker number and a worker count, so three can run side
+by side (`0 3`, `1 3`, `2 3`); each frame takes about 17 s. `FONTS` holds
+`Fredoka.ttf` (the variable font; drawn at weight 600, as the UI renderer
+draws Fredoka One).
+
+The HUD and menu layers `edit.py` reads (`$VID/ui/hud_c<N>_{black,white}.png`,
+`hudA_*` and `hudB_*` (the HUD with each take's hammer equipped), `judge_*`, `$VID/hud/<material>_*` and the menu frames in `$VID/seq/`) come
+from the offline UI harness used for the menu previews (the client code run
+under Lune, drawn by a headless-browser renderer, each layer once on black
+and once on white for its alpha). That harness is scratch tooling and is
+not in the repository; without it, only the bench frames can be remade.
