@@ -8359,6 +8359,30 @@ Nine 512x512 icons in `assets/promo/store/`, drawn by the new `tools/promo/store
 - Nothing in the game loads these files. Upload each one by hand on the Creator Dashboard (Monetization → Passes or Developer Products).
 
 
+### Wider featherbox fade; flat store icons
+
+Request: "Make the featherbox blur radius bigger. Also, no gradients or shadows for the icons"
+
+**Featherboxes.** Every featherbox's soft edge is now about twice as wide.
+- The small featherboxes all come from `Forge.shade`: the luck box, the tutorial card, the sidebar's hover label, the Hammer page's part boxes, the wheel prize, the market timer and the rarity banner. Their fade is now `SHADE_BLUR` (2) times what each one's `feather` gave before.
+- The extra width goes outward: each box reaches further past what it covers by as much as its fade grew. The fully dark middle still starts where it did, so the words stay as readable as before and only the soft edge spreads.
+- Where a fade already reached half the box (the short top and bottom of a wide box such as the rarity banner), it grows with the box instead, about 1.6 times.
+- *Call*: the menus' big backdrop featherbox counts as a featherbox too. Its fade goes from 96 to 154 reference pixels (1.6 times), and its pad from 48 to 88 so its dark middle still covers the sidebar and the page.
+- Checked in offline renders at 1920x1080: the banner's edge is clearly softer and wider. The luck box's wider fade mostly runs off the corner of the screen.
+
+**Store icons** (`assets/promo/store/`, `tools/promo/store_icons.py`). Redrawn without any gradient or shadow:
+- each background is one flat colour (purple, green, blue, teal, red, magenta, and green, orange or blue for the three retry tiers);
+- the soft glow behind each model and the shadow under it are gone;
+- the "2x" and the retry arrow are flat gold;
+- the dark ink line round each model stays: it is an outline, not a shadow.
+- The ink line is now drawn only outside each model. Before, it showed through the flask's clear glass as a dark ring.
+- The 3D models keep their own lighting, which is part of how they look, not a gradient added to the icon.
+
+**Checks run:** specs (4,652 passed, 0 failed) and the formatter.
+
+Not tested in Studio: how the wider fades look on real screens, and whether a wider box now overlaps anything next to it (the sidebar's hover label beside the banner, the timer beside the Robux Shop pill).
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

@@ -22,10 +22,12 @@ or product in Shared.Config (PASSES, STARTER_PACKS, RETRY_PRODUCTS).
 The shop's models are built and baked by tools/stall/models.py and drawn by
 tools/shop/viewport.cjs, in the light of the game's ViewportFrames. The
 nail and slab are tools/promo/meshes.py's, drawn by tools/promo/render.cjs
-with the game's own maps. Each icon is then laid out here: a round
-gradient in its own colour, a soft round glow behind the model, a dark ink
-line round it and a soft shadow under it. Everything that matters stays
-inside the middle circle, as Roblox shows pass icons round.
+with the game's own maps. Each icon is then laid out here: one flat
+colour of its own behind the model and a dark ink line round it, with no
+gradients, glows or shadows (request: "no gradients or shadows for the
+icons"); the gold of the "2x" and the retry arrow is flat too. Everything
+that matters stays inside the middle circle, as Roblox shows pass icons
+round.
 
     python3 tools/promo/store_icons.py WORK OUT --promo PROMO --three THREE --font FONT
 
@@ -48,7 +50,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -57,18 +59,19 @@ RENDER = HERE / "render.cjs"
 SIZE = 1024  # drawn at this size, saved at OUT_SIZE
 OUT_SIZE = 512
 INK = (42, 20, 10)
+GOLD_FLAT = "#FFC93A"  # the "2x" and the retry arrow
 
-# each icon's background: middle and rim colours of its round gradient
+# each icon's flat background colour
 BACK = {
-    "pass_vip": ("#8A5AD6", "#22103F"),
-    "pass_money": ("#49B054", "#0F3515"),
-    "pass_brew": ("#3C7FD4", "#0D2146"),
-    "pass_stock": ("#2BA39C", "#0A3331"),
-    "product_starter": ("#D2594A", "#45110F"),
-    "product_forger": ("#C05AA8", "#3A1032"),
-    "product_retry1": ("#38B07C", "#0C3524"),
-    "product_retry2": ("#F08A38", "#4A1A06"),
-    "product_retry3": ("#4C82EE", "#0E1D52"),
+    "pass_vip": "#6E43B8",
+    "pass_money": "#3A9447",
+    "pass_brew": "#2F68B8",
+    "pass_stock": "#218A84",
+    "product_starter": "#B8463A",
+    "product_forger": "#A4468F",
+    "product_retry1": "#2C9468",
+    "product_retry2": "#D9752A",
+    "product_retry3": "#3D6BD6",
 }
 # the retry tiers' slabs (assets/maps/slabs), commoner to rarer
 RETRY_SLABS = {"product_retry1": "Emerald", "product_retry2": "Supernova", "product_retry3": "Starsapphire"}
@@ -184,25 +187,10 @@ def hex_rgb(h: str) -> np.ndarray:
     return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 
 
-def background(middle: str, rim: str) -> Image.Image:
-    """A round gradient: `middle` a little above the centre, `rim` at the
-    corners, eased so most of the square is the brighter middle."""
-    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(float) / SIZE
-    d = np.clip(np.hypot(x - 0.5, y - 0.44) / 0.72, 0, 1) ** 1.6
-    c = hex_rgb(middle)[None, None] * (1 - d[..., None]) + hex_rgb(rim)[None, None] * d[..., None]
-    return Image.fromarray(c.clip(0, 255).astype(np.uint8), "RGB").convert("RGBA")
-
-
-def round_glow(color: str, radius: float, strength: float) -> Image.Image:
-    """A soft round light behind the model (round only: no rays)."""
-    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(float) / SIZE
-    d = np.clip(np.hypot(x - 0.5, y - 0.48) / radius, 0, 1)
-    a = (1 - d) ** 2 * strength
-    rgb = np.minimum(hex_rgb(color) * 0.35 + 255 * 0.65, 255)
-    img = np.zeros((SIZE, SIZE, 4), np.uint8)
-    img[..., :3] = rgb.astype(np.uint8)
-    img[..., 3] = (a * 255).astype(np.uint8)
-    return Image.fromarray(img, "RGBA")
+def background(color: str) -> Image.Image:
+    """One flat colour: no gradient (request: "no gradients or shadows for
+    the icons")."""
+    return Image.new("RGBA", (SIZE, SIZE), tuple(int(v) for v in hex_rgb(color)) + (255,))
 
 
 def fitted(model: Image.Image, box_w: float, box_h: float, centre: tuple[float, float]) -> tuple[Image.Image, tuple]:
@@ -216,37 +204,24 @@ def fitted(model: Image.Image, box_w: float, box_h: float, centre: tuple[float, 
 
 
 def inked(model: Image.Image, at: tuple, width: int) -> Image.Image:
-    """A dark line round the model's outline, under it."""
+    """A dark line round the model's outline, under it, and only outside
+    it: see-through glass shows the background, not the line, so a bottle
+    gets no dark ring inside its edge."""
     a = Image.new("L", (SIZE, SIZE), 0)
     a.paste(model.getchannel("A"), at)
-    a = a.filter(ImageFilter.MaxFilter(width * 2 + 1)).filter(ImageFilter.GaussianBlur(1.2))
+    covered = a.point(lambda v: 255 if v > 8 else 0)
+    line = a.filter(ImageFilter.MaxFilter(width * 2 + 1)).filter(ImageFilter.GaussianBlur(1.2))
+    line = ImageChops.subtract(line, covered.filter(ImageFilter.GaussianBlur(0.8)))
     ink = Image.new("RGBA", (SIZE, SIZE), INK + (0,))
-    ink.putalpha(a.point(lambda v: int(v * 0.92)))
+    ink.putalpha(line.point(lambda v: int(v * 0.92)))
     return ink
 
 
-def contact_shadow(model: Image.Image, at: tuple) -> Image.Image:
-    w = model.width * 0.78
-    cx, by = at[0] + model.width / 2, at[1] + model.height
-    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    ImageDraw.Draw(img).ellipse([cx - w / 2, by - 0.035 * SIZE, cx + w / 2, by + 0.025 * SIZE], fill=(8, 4, 2, 120))
-    return img.filter(ImageFilter.GaussianBlur(0.02 * SIZE))
-
-
-def gold_fill(mask: Image.Image, top: float, bottom: float) -> Image.Image:
-    """Gold, light at `top` to deep at `bottom` (shares of the icon), in `mask`."""
-    y = np.linspace(0, 1, SIZE)[:, None]
-    t = np.clip((y - top) / max(bottom - top, 1e-3), 0, 1)
-    stops = [(0.0, "#FFF4C8"), (0.45, "#FFC93A"), (1.0, "#C9780F")]
-    rgb = np.zeros((SIZE, 1, 3))
-    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
-        s = np.clip((t - t0) / (t1 - t0), 0, 1)
-        inside = (t >= t0) & (t <= t1)
-        rgb = np.where(inside[..., None], hex_rgb(c0) * (1 - s[..., None]) + hex_rgb(c1) * s[..., None], rgb)
-    img = np.zeros((SIZE, SIZE, 4), np.uint8)
-    img[..., :3] = np.broadcast_to(rgb, (SIZE, SIZE, 3)).astype(np.uint8)
-    img[..., 3] = np.array(mask)
-    return Image.fromarray(img, "RGBA")
+def gold_fill(mask: Image.Image) -> Image.Image:
+    """Flat gold in `mask` (no gradient)."""
+    img = Image.new("RGBA", (SIZE, SIZE), tuple(int(v) for v in hex_rgb(GOLD_FLAT)) + (0,))
+    img.putalpha(mask)
+    return img
 
 
 def retry_arrow() -> Image.Image:
@@ -274,7 +249,7 @@ def retry_arrow() -> Image.Image:
     ink = mask.filter(ImageFilter.MaxFilter(2 * round(0.012 * SIZE) + 1))
     out = Image.new("RGBA", (SIZE, SIZE), INK + (0,))
     out.putalpha(ink)
-    out.alpha_composite(gold_fill(mask, 0.12, 0.88))
+    out.alpha_composite(gold_fill(mask))
     return out
 
 
@@ -291,7 +266,7 @@ def two_x(font: Path) -> Image.Image:
     ink = layer.filter(ImageFilter.MaxFilter(2 * round(0.016 * SIZE) + 1))
     out = Image.new("RGBA", (SIZE, SIZE), INK + (0,))
     out.putalpha(ink)
-    out.alpha_composite(gold_fill(layer, 0.4, 0.6))
+    out.alpha_composite(gold_fill(layer))
     moved = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     moved.alpha_composite(out, (round(0.2 * SIZE), round(0.24 * SIZE)))
     return moved
@@ -299,13 +274,10 @@ def two_x(font: Path) -> Image.Image:
 
 def compose(name: str, model: Image.Image, box: tuple[float, float], centre=(0.5, 0.52),
             under: Image.Image | None = None, over: Image.Image | None = None) -> Image.Image:
-    middle, rim = BACK[name]
-    icon = background(middle, rim)
-    icon.alpha_composite(round_glow(middle, 0.46, 0.55))
+    icon = background(BACK[name])
     if under is not None:
         icon.alpha_composite(under)
     m, at = fitted(model, box[0], box[1], centre)
-    icon.alpha_composite(contact_shadow(m, at))
     icon.alpha_composite(inked(m, at, round(0.008 * SIZE)))
     icon.alpha_composite(m, at)
     if over is not None:
