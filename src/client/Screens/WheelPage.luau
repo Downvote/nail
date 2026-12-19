@@ -686,9 +686,10 @@ local function fillSide()
 	refs.setSpin(ready)
 	local vip = profile.passes.vip == true
 	refs.vipBuy.Visible = not vip
-	refs.vipText.Text = if vip
-		then "Yours: x1.2 luck, 2 spins a day"
-		else "x1.2 luck, 2 spins a day"
+	-- on a phone only the spins (the line at the floor size would run under
+	-- the price; request "Fix all 3", a call)
+	local perks = if refs.vipSmall then "2 spins a day" else "x1.2 luck, 2 spins a day"
+	refs.vipText.Text = if vip then `Yours: {perks}` else perks
 end
 
 local function onSpin()
@@ -778,6 +779,10 @@ local function buildSide(sheet: Frame)
 		end,
 		20
 	)
+	Kit.whenCompact(body, function(small)
+		refs.vipSmall = small
+		fillSide()
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -838,18 +843,24 @@ local function buildPrizes(sheet: Frame)
 				ShopModels.twirl(bottle)
 			end,
 		})
-		local name = Kit.shortName(potion)
-		if segment(i).count > 1 then
-			name ..= ` <font color="{Kit.hex(GOLD)}">×{segment(i).count}</font>`
-		end
+		local count = if segment(i).count > 1
+			then ` <font color="{Kit.hex(GOLD)}">×{segment(i).count}</font>`
+			else ""
 		-- its name in its tier's colour, then what it does
 		local n = inRow(62, -16, ROW_W - 64, 13)
-		Kit.word(holder, B, n.x0, n.y0, n.x1, n.y1, {
-			Text = name,
+		local nameLabel = Kit.word(holder, B, n.x0, n.y0, n.x1, n.y1, {
+			Text = Kit.shortName(potion) .. count,
 			RichText = true,
 			TextColor3 = Kit.tierColor(potion.tier),
 			ZIndex = 4,
 		}, 1.4)
+		-- on a phone the floor-sized words outgrow the row: the kind alone
+		-- ("Twin Finds", not "Twin Finds Potion"; request "Fix all 3", a call)
+		local kind = Config.POTION_KIND_BY_ID[potion.kind]
+		local kindName = if kind then kind.name else potion.kind
+		Kit.whenCompact(holder, function(small)
+			nameLabel.Text = (if small then kindName else Kit.shortName(potion)) .. count
+		end)
 		Kit.soft(holder, B, inRow(62, 12, ROW_W - 30, 33), 21, {
 			Text = Potions.brief(potion),
 			TextColor3 = CREAM,
@@ -865,7 +876,14 @@ local function buildPrizes(sheet: Frame)
 		pct.Name = "Chance"
 		if Potions.wheelOnly(potion) then
 			local m = inRow(ROW_W - 26, 12, ROW_W - 4, 34)
-			Kit.icon("sparkle", holder, B, m.x0, m.y0, m.x1, m.y1, Kit.RULE_BRIGHT)
+			local mark = Kit.icon("sparkle", holder, B, m.x0, m.y0, m.x1, m.y1, Kit.RULE_BRIGHT)
+			-- on a phone the floor-sized line under the name runs under the
+			-- mark: it moves up beside the chance (a call)
+			local up = inRow(ROW_W - 100, -12, ROW_W - 78, 10)
+			local low, high = mark.Position, Forge.at(B, up.x0, up.y0, up.x1, up.y1)
+			Kit.whenCompact(holder, function(small)
+				mark.Position = if small then high else low
+			end)
 		end
 	end
 end

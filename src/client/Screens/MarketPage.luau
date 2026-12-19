@@ -598,6 +598,15 @@ local PASS_MODEL: { [string]: string } = {
 	brew = "PassBrew",
 	stock = "PassStock",
 }
+-- On a phone (Kit.COMPACT) a pass's line, held at the text floor
+-- (Forge.TEXT_FLOOR), takes two lines (VIP's, three): the price drops
+-- PASS_DROP reference px to make room, and VIP's line is a shorter one.
+-- Request "Fix all 3"; both are calls.
+local PASS_DROP = 26
+local PASS_BRIEF: { [string]: string } = {
+	vip = "x1.2 luck and two wheel spins a day.",
+}
+
 local PASS_AT: { [string]: { number } } = {
 	vip = { 372, 452, 524, 564 },
 	money = { 716, 452, 822, 568 },
@@ -843,7 +852,7 @@ local function buildMain(parent: Frame)
 			}),
 			{ outline = 2, depth = 3, shadow = 3, shadowTransparency = 0.45 }
 		)
-		soft(parent, SHEET, onScreen(cx - 160, 601, cx + 160, 650), 22, {
+		local blurb = soft(parent, SHEET, onScreen(cx - 160, 601, cx + 160, 650), 22, {
 			Text = def.description,
 			TextColor3 = CREAM,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -862,6 +871,18 @@ local function buildMain(parent: Frame)
 		)
 		priceButton(button, robux(def.robux), true)
 		passRows[def.id] = { button = button, setEnabled = setEnabled }
+
+		local blurbAt, blurbSize, buttonAt = blurb.Position, blurb.Size, button.Position
+		local tall = onScreen(cx - 160, 601, cx + 160, 650 + PASS_DROP)
+		local tallAt, tallSize = Forge.at(SHEET, tall.x0, tall.y0, tall.x1, tall.y1)
+		local low = onScreen(cx - 105, 657 + PASS_DROP, cx + 105, 707 + PASS_DROP)
+		local lowAt = Forge.at(SHEET, low.x0, low.y0, low.x1, low.y1)
+		Kit.whenCompact(parent, function(small)
+			blurb.Text = if small then PASS_BRIEF[def.id] or def.description else def.description
+			blurb.Position = if small then tallAt else blurbAt
+			blurb.Size = if small then tallSize else blurbSize
+			button.Position = if small then lowAt else buttonAt
+		end)
 	end
 end
 

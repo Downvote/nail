@@ -146,7 +146,7 @@ local function buildFilters(sheet: Frame)
 		local at = rect(spec.x0, FILTER_Y0, spec.x1, FILTER_Y1)
 		local iconAt = if spec.icon then rect(spec.x0 + 24, 167, spec.x0 + 60, 203) else nil
 		local textAt = if spec.icon then rect(spec.x0 + 72, 170, spec.x1 - 12, 201) else nil
-		local button, glyph = Kit.pill(sheet, SHEET, at, spec.text, "chip", function()
+		local function choose()
 			if filter ~= spec.id then
 				filter = spec.id
 				grid.scroll.CanvasPosition = Vector2.zero
@@ -154,7 +154,11 @@ local function buildFilters(sheet: Frame)
 				onChange()
 				Motion.cascade(grid.scroll, REDEAL)
 			end
-		end, 27, spec.icon, iconAt, textAt)
+		end
+		local button, glyph =
+			Kit.pill(sheet, SHEET, at, spec.text, "chip", choose, 27, spec.icon, iconAt, textAt)
+		-- a finger-sized place to tap round it on a phone
+		Forge.reach(button, choose)
 		local label = button:FindFirstChild("Label") :: TextLabel
 		if not spec.icon then
 			label.Size = UDim2.fromScale(0.6, 0.58)
@@ -204,6 +208,11 @@ local function buildFilters(sheet: Frame)
 	-- a set size, not TextScaled, which drew the placeholder small (request:
 	-- "the font here is too small")
 	Forge.textSize(box :: any, 26, 18)
+	-- a tap anywhere on the box (a finger's height at least) starts typing
+	-- (request: "Fix all 3", the second being things too small to tap)
+	Forge.reach(box, function()
+		box:CaptureFocus()
+	end)
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		local text = string.lower((string.gsub(box.Text, "^%s*(.-)%s*$", "%1")))
 		if text ~= query then
@@ -532,6 +541,7 @@ local function buildDetail(sheet: Frame)
 				ZIndex = 4,
 			}, 1),
 		}
+		refs.others[i].titleAt = refs.others[i].title.Position
 	end
 	refs.empty = Kit.word(panel, R, 1070, 456, 1586, 556, {
 		Name = "Empty",
@@ -546,6 +556,15 @@ local function buildDetail(sheet: Frame)
 end
 
 local SHOWN_WITH_ONE = { "slabGlow", "rarity", "slotTag", "specialtyTag", "statBox" }
+
+-- On a phone (Kit.COMPACT) the text floor (Forge.TEXT_FLOOR) leaves the
+-- panel too narrow for "Transcendent · 1 in 94,000,000" or a slot's line
+-- under its title: the rarity alone shows (its card gives the odds) and
+-- each other-slot title sits alone, centred in its row. Request "Fix all
+-- 3"; a call.
+local small = false -- the page is compact (Kit.whenCompact)
+-- how far a row's title moves down to sit centred once its line is hidden
+local CENTRED_TITLE = 14 / 82
 
 local function showDetail()
 	local key = selected
@@ -572,7 +591,9 @@ local function showDetail()
 
 	refs.name.Text = Parts.name(key)
 	refs.name.TextColor3 = CREAM
-	refs.rarity.Text = `{rarityId} · {Format.chance(Parts.chance(key))}`
+	refs.rarity.Text = if small
+		then rarityId
+		else `{rarityId} · {Format.chance(Parts.chance(key))}`
 	refs.rarity.TextColor3 = tone
 
 	local best = Kit.bestSlot(key)
@@ -607,6 +628,9 @@ local function showDetail()
 		Forge.setIcon(row.icon, Kit.SLOT_ICON[slot])
 		row.title.Text = `As a {Parts.SLOT_NAMES[slot]} · {name} {value2}`
 		row.text.Text = Kit.SLOT_DOES[slot]
+		row.text.Visible = not small
+		local at = row.titleAt :: UDim2
+		row.title.Position = if small then at + UDim2.fromScale(0, CENTRED_TITLE) else at
 	end
 end
 
@@ -621,6 +645,7 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 	-- the grid reaches past the cards so the rare cards' outer glow isn't cut off
 	grid = Kit.grid(sheet, SHEET, rect(44, 226, 1004, 930), {
 		columns = 4,
+		compactColumns = 3,
 		cardW = 226,
 		cardH = 214,
 		gapX = 15,
@@ -641,6 +666,11 @@ function MaterialsPage.build(root: Frame, changed: () -> ())
 	Forge.textSize(refs.listEmpty, 28)
 	buildDetail(sheet)
 	Kit.moveTo(sheet, PLACE)
+	-- a phone, or a window resized past the compact scale
+	Kit.whenCompact(sheet, function(now)
+		small = now
+		showDetail()
+	end)
 	-- new finds' cards turn over while the page shows
 	RunService.Heartbeat:Connect(function()
 		if root.Visible and sheet.Visible then

@@ -8397,6 +8397,56 @@ Request: "Still, make the featherboxes as big as they were, just start the blurr
 Not tested in Studio: whether the words on the shortest boxes (the hover label, the banner) still read well with the fade reaching their middle.
 
 
+### Phones and tablets: open sidebar at the bench, readable text, tap targets, iPad height
+
+Request: "Fix all 3, and make the sidebar expanded even when in work screen on mobile/tablet"
+
+The three were the problems found in the mobile and tablet check: menu text too small on phones (7 to 8 pt), buttons too small to tap on phones, and iPad menus using only about two-thirds of the screen's height with the sidebar about 1.5 times the page's scale. Previews were rendered offline at 750x390 (a phone in landscape), 1180x820 (an iPad in landscape) and 1920x1080, with touch input turned on for the first two.
+
+**Sidebar open at the bench on touch screens** (`Menu`)
+- On a screen with touch and no mouse, the sidebar shows its open banner, icons and words, on the Work tab too. Before, the bench kept the narrow icon-only ribbon there.
+- Touch screens skip the hover-to-open, since there is no hover.
+- A tablet that gains or loses a mouse lays the menu out again.
+- The open banner reaches down over the bottom-left corner on a phone, so the bench's potion chips now start right of it (`State.setNav` tells `Wallet` where the banner ends).
+
+**No menu text under 11 pt** (`Forge`, `Menu`, `Wallet`, `Hud`)
+- `Forge.TEXT_FLOOR` = 11. Every label in the menus, the wallet and the bench screen is held at 11 pt or more. That covers fitted text, set sizes and scaled text (which gets a minimum size), including labels made later, such as list cards. *Call*: 11 pt, Apple's smallest recommended size.
+- Bigger text needs room on a phone, so when a page is drawn at under half the references' height (`Kit.COMPACT` = 0.5, a phone) a few pages change:
+  - Materials: 3 bigger cards a row instead of 4 (*call*), so names and stats fit.
+  - Materials detail and the slot picker: the rarity line shows the rarity alone ("Transcendent"), without "· 1 in N" (*call*).
+  - Materials detail: the other two slots' rows show their titles only, centred, without their description lines (*call*).
+  - Wheel prizes: each name is the potion kind alone ("Luck", "Blessing") with its count, not the full potion name. The wheel-only sparkle moves up beside the name so it no longer covers the time (*call*).
+  - Wheel VIP line: "2 spins a day" instead of "x1.2 luck, 2 spins a day" (*call*; the Robux Shop still says both).
+  - Robux Shop passes: the price button drops 26 reference px (`PASS_DROP`) to make room for two lines. VIP's line is shortened to "x1.2 luck and two wheel spins a day." (*call*).
+- Checked: at 750x390 no text on any of the 8 previewed screens is under 11 pt. The one exception the preview flags is the Materials search box, drawn at 9 pt because the preview squeezes text into its 13 pt tall box; the game draws it at 11.
+
+**Tap targets of at least 44 pt** (`Forge.TAP_MIN`, `Forge.reach`)
+- *Call*: 44 pt, Apple's minimum (Android asks for 48 dp, about the same on these screens).
+- `Forge.reach` puts an invisible button behind a small control that reaches at least 44 pt each way round its middle. It is used for:
+  - the slot picker's close X;
+  - the Materials filter pills (All, Head, Handle, Socket);
+  - both search boxes (Materials and the slot picker): a tap anywhere near the box puts the cursor in it.
+- The bench's potion chips are at least 44 pt wide on a phone, with their bottle and time grown to match.
+- The chips now run up to STRIKE's real left edge, worked out from how `Hud` sizes STRIKE. Before, they stopped at an older reference's edge. On the phone, 3 chips now fit in a row beside the open sidebar, where 2 did before. On a computer this only matters with 6 or more chips (one row instead of two).
+
+**iPad: pages fill the height, sidebar in proportion** (`Menu`, `Kit`)
+- The sidebar is never drawn at more than 1.16 times the pages' scale (`NAV_PAGE`, *call*); it was about 1.5 times on an iPad.
+- On a screen taller than the references' shape, the pages start a quarter of the spare height down from the top (`TALL_TOP` = 0.25, *call*), and every list runs on down to use the rest (more rows, same card size).
+- The Hammer, Market and Wheel pages, which aren't lists, stay centred (`CENTRED_PAGES`).
+- Computers and phones have no spare height, so nothing changes there.
+
+**Checks run:** specs (4,652 passed, 0 failed) and the formatter. Offline previews:
+- phone 750x390: all 8 screens;
+- iPad 1180x820: the bench, Materials, the picker, Potions, Hammer, the Wheel and the Robux Shop;
+- 1920x1080: the bench, Market, Materials, the Wheel and the Robux Shop, to check nothing moved on a computer.
+
+Not tested in Studio or on real devices:
+- how the 11 pt floor reads on a real phone;
+- whether the invisible tap areas catch taps meant for something next to them;
+- the sidebar switching when a tablet's mouse is connected or removed;
+- notched phones, whose safe areas the previews don't model.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

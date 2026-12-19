@@ -631,16 +631,91 @@ export type GridSpec = {
 	gapX: number,
 	gapY: number,
 	top: number, -- room above the first row (reference px)
+	-- fewer, bigger cards on a phone (a compact page, Kit.COMPACT), so
+	-- names held at the text floor (Forge.TEXT_FLOOR) still fit a card
+	compactColumns: number?,
 	make: (scroll: ScrollingFrame, index: number) -> Card,
 	fill: (card: Card, key: string) -> (),
 }
 export type Grid = {
 	scroll: ScrollingFrame,
 	rect: Rect, -- the scroll's box, reference px
+	parent: Rect, -- the box of what it sits in, reference px
 	spec: GridSpec,
 	cards: { Card },
 	keys: { string },
 }
+
+-- Below this scale a page is compact (a phone: 0.39 on a 390 pt tall
+-- one; an iPad's is 0.61). Request "Fix all 3"; the 0.5 is a call.
+Kit.COMPACT = 0.5
+
+-- A grid's columns and card cell (reference px) at scale `k`: on a compact
+-- page a grid with compactColumns shows that many, each card grown so the
+-- row still spans the grid.
+function Kit.cells(spec: GridSpec, k: number): (number, number, number, number, number)
+	local compact = spec.compactColumns
+	if compact and k > 0 and k < Kit.COMPACT then
+		local grow = spec.columns / compact
+		return compact, spec.cardW * grow, spec.cardH * grow, spec.gapX * grow, spec.gapY * grow
+	end
+	return spec.columns, spec.cardW, spec.cardH, spec.gapX, spec.gapY
+end
+
+-- Every grid, so a tall screen can lengthen them all (Kit.setSpare).
+local grids: { Grid } = {}
+-- How far (reference px) a grid may run on below where it ends on a screen
+-- of the references' shape: the height a tall screen (an iPad) has spare
+-- under the pages (Menu).
+local spare = 0
+
+-- The page `scroll` is on, as the stage holds it (Menu).
+local function pageOf(scroll: Instance): GuiObject?
+	local node: Instance? = scroll
+	while node and node.Parent do
+		if node.Parent.Name == "Stage" and node:IsA("GuiObject") then
+			return node
+		end
+		node = node.Parent
+	end
+	return nil
+end
+
+-- Calls `apply(true)` while `object`'s page is compact (a phone, under
+-- Kit.COMPACT) and `apply(false)` while it isn't: once its size is known,
+-- then each time a turn or a resize crosses the line. `object` must already
+-- sit on a page (Menu builds the pages on the stage first).
+function Kit.whenCompact(object: Instance, apply: (boolean) -> ())
+	local page = pageOf(object)
+	if not page then
+		return
+	end
+	local last: boolean? = nil
+	local function check()
+		local height = page.AbsoluteSize.Y
+		if height <= 0 then
+			return
+		end
+		local now = height / Forge.SCREEN.y1 < Kit.COMPACT
+		if now ~= last then
+			last = now
+			apply(now)
+		end
+	end
+	page:GetPropertyChangedSignal("AbsoluteSize"):Connect(check)
+	check()
+end
+
+-- A grid's box with the spare height added, less however far its page
+-- was moved down to stay centred (a page with no list is).
+local function stretch(grid: Grid)
+	local at, parent = grid.rect, grid.parent
+	local page = pageOf(grid.scroll)
+	local moved = if page then page.Position.Y.Scale * Forge.SCREEN.y1 else 0
+	local extra = math.max(spare - moved, 0)
+	local w, h = parent.x1 - parent.x0, parent.y1 - parent.y0
+	grid.scroll.Size = UDim2.fromScale((at.x1 - at.x0) / w, (at.y1 - at.y0 + extra) / h)
+end
 
 -- A grid of cards at `at` in `rect`.
 function Kit.grid(parent: GuiObject, rect: Rect, at: Rect, spec: GridSpec): Grid
@@ -659,18 +734,25 @@ function Kit.grid(parent: GuiObject, rect: Rect, at: Rect, spec: GridSpec): Grid
 			Parent = parent,
 		})
 	) :: ScrollingFrame
-	local grid: Grid = { scroll = scroll, rect = at, spec = spec, cards = {}, keys = {} }
+	local grid: Grid =
+		{ scroll = scroll, rect = at, parent = rect, spec = spec, cards = {}, keys = {} }
 	local rows = math.ceil((at.y1 - at.y0) / (spec.cardH + spec.gapY)) + 1
 	for i = 1, rows * spec.columns do
 		grid.cards[i] = spec.make(scroll, i)
 	end
+	table.insert(grids, grid)
+	stretch(grid)
 	local previous = -1
 	local function layout()
 		previous = -1
 		Kit.layout(grid)
 	end
 	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-		local step = scroll.AbsoluteSize.Y * (spec.cardH + spec.gapY) / (at.y1 - at.y0)
+		-- cards keep the size the grid's width gives them (a lengthened
+		-- grid shows more rows, not bigger cards)
+		local k = scroll.AbsoluteSize.X / (at.x1 - at.x0)
+		local _, _, cardH, _, gapY = Kit.cells(spec, k)
+		local step = k * (cardH + gapY)
 		if step <= 0 then
 			return
 		end
@@ -684,19 +766,48 @@ function Kit.grid(parent: GuiObject, rect: Rect, at: Rect, spec: GridSpec): Grid
 	return grid
 end
 
+-- Lets every grid run on `extra` reference px below where it ends (a
+-- tall screen's spare height; 0 on a screen of the references' shape).
+-- Call once the pages are where they stand.
+function Kit.setSpare(extra: number)
+	spare = math.max(extra, 0)
+	for _, grid in grids do
+		stretch(grid)
+	end
+end
+
 -- Points a grid's pooled cards at the keys in view.
 function Kit.layout(grid: Grid)
 	local scroll, rect, spec = grid.scroll, grid.rect, grid.spec
-	local k = scroll.AbsoluteSize.Y / (rect.y1 - rect.y0)
+	local k = scroll.AbsoluteSize.X / (rect.x1 - rect.x0)
 	if k <= 0 then
 		return
 	end
-	local columns = spec.columns
-	local stepX, stepY = spec.cardW + spec.gapX, (spec.cardH + spec.gapY) * k
+	local columns, cardW, cardH, gapX, gapY = Kit.cells(spec, k)
+	local stepX, stepY = cardW + gapX, (cardH + gapY) * k
+	-- enough pooled cards for every row a lengthened grid shows
+	local need = (math.ceil(scroll.AbsoluteSize.Y / stepY) + 1) * columns
+	if #grid.cards < need then
+		while #grid.cards < need do
+			local i = #grid.cards + 1
+			grid.cards[i] = spec.make(scroll, i)
+			Forge.flatten(grid.cards[i].holder)
+		end
+		-- the new cards lose their inner borders as the first ones did
+		-- (Menu flattens the whole menu once it is built)
+		local node: Instance? = scroll
+		while node do
+			if node:GetAttribute("Bordered") == true then
+				Forge.flatten(node)
+				break
+			end
+			node = node.Parent
+		end
+	end
 	local rows = math.ceil(#grid.keys / columns)
-	scroll.CanvasSize = UDim2.fromOffset(0, (spec.top + spec.gapY) * k + rows * stepY)
+	scroll.CanvasSize = UDim2.fromOffset(0, (spec.top + gapY) * k + rows * stepY)
 	local firstRow = math.max(0, math.floor(scroll.CanvasPosition.Y / stepY))
-	local left = ((rect.x1 - rect.x0) - columns * spec.cardW - (columns - 1) * spec.gapX) / 2
+	local left = ((rect.x1 - rect.x0) - columns * cardW - (columns - 1) * gapX) / 2
 	for i, card in grid.cards do
 		local index = firstRow * columns + i
 		local key = grid.keys[index]
@@ -707,7 +818,7 @@ function Kit.layout(grid: Grid)
 			local row = (index - 1) // columns
 			card.holder.Position =
 				UDim2.fromOffset((left + column * stepX) * k, spec.top * k + row * stepY)
-			card.holder.Size = UDim2.fromOffset(spec.cardW * k, spec.cardH * k)
+			card.holder.Size = UDim2.fromOffset(cardW * k, cardH * k)
 			spec.fill(card, key)
 		end
 	end

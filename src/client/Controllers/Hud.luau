@@ -972,6 +972,7 @@ end
 function Hud.init()
 	build()
 	Forge.flatten(gui) -- no borders inside borders
+	Forge.floorText(gui) -- no lettering under 11 pt, on a phone too
 	State.Struck:Connect(onStruck)
 	State.ServerOutcome:Connect(onServerOutcome)
 	State.TabChanged:Connect(layout)

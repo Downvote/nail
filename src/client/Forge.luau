@@ -1560,6 +1560,12 @@ end
 -- Pixel sizes that follow the screen: reference pixels times Forge.k (the
 -- screen's height over the reference's). Weak keys: destroyed ones drop out.
 Forge.k = 1
+-- The smallest lettering, in points, however small the screen. A phone
+-- draws the menus at about 0.4 of a computer's size, which took their
+-- small lines down to 7 pt (request: "Fix all 3", the first being menu
+-- text too small on phones). 11 pt is Apple's smallest recommended size
+-- (a call). Lines on a computer are bigger than this already.
+Forge.TEXT_FLOOR = 11
 -- Forge.k as a function, for Client.Skin
 function Forge.scale(): number
 	return Forge.k
@@ -1582,7 +1588,7 @@ local function fitText(label: TextLabel)
 	if not want then
 		return
 	end
-	local floor = math.max(1, math.floor(want.min * Forge.k))
+	local floor = math.max(Forge.TEXT_FLOOR, math.floor(want.min * Forge.k))
 	label.TextSize = math.max(floor, math.floor(want.size * Forge.k))
 	while not label.TextFits and label.TextSize > floor do
 		label.TextSize -= 1
@@ -1616,7 +1622,7 @@ function Forge.setScale(k: number)
 		image.SliceScale = ratio * k
 	end
 	for cap, size in scaledCaps do
-		cap.MaxTextSize = math.max(1, math.floor(size * k))
+		cap.MaxTextSize = math.max(Forge.TEXT_FLOOR, math.floor(size * k))
 	end
 	for label in scaledSizes do
 		fitText(label)
@@ -1627,12 +1633,68 @@ end
 -- line in a box made for several reads at the size the longer ones do.
 function Forge.textCap(label: TextLabel, size: number): UITextSizeConstraint
 	local cap = UI.new("UITextSizeConstraint", {
-		MaxTextSize = math.max(1, math.floor(size * Forge.k)),
-		MinTextSize = 1,
+		MaxTextSize = math.max(Forge.TEXT_FLOOR, math.floor(size * Forge.k)),
+		MinTextSize = Forge.TEXT_FLOOR,
 		Parent = label,
 	}) :: UITextSizeConstraint
 	scaledCaps[cap] = size
 	return cap
+end
+
+-- Holds one text object's lettering at Forge.TEXT_FLOOR or above: a
+-- fitted one (TextScaled) through its size constraint, one of a set size
+-- through that size.
+local function floorOne(object: Instance)
+	if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then
+		return
+	end
+	local text = object :: TextLabel
+	local floor = Forge.TEXT_FLOOR
+	if text.TextScaled then
+		local cap = text:FindFirstChildOfClass("UITextSizeConstraint")
+		if cap then
+			cap.MinTextSize = math.max(cap.MinTextSize, floor)
+			cap.MaxTextSize = math.max(cap.MaxTextSize, floor)
+		else
+			UI.new(
+				"UITextSizeConstraint",
+				{ MinTextSize = floor, MaxTextSize = 100, Parent = text }
+			)
+		end
+	elseif text.TextSize < floor then
+		text.TextSize = floor
+	end
+end
+
+local floored: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- floorOne, and again whenever its set size is changed.
+local function watchFloor(object: Instance)
+	floorOne(object)
+	if floored[object] then
+		return
+	end
+	if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then
+		floored[object] = true
+		object:GetPropertyChangedSignal("TextSize"):Connect(function()
+			if not object.TextScaled and object.TextSize < Forge.TEXT_FLOOR then
+				object.TextSize = Forge.TEXT_FLOOR
+			end
+		end)
+	end
+end
+
+-- Holds all the lettering under `root` at Forge.TEXT_FLOOR or above, and
+-- whatever is added under it later (cards a list makes, lines a page
+-- writes).
+function Forge.floorText(root: Instance)
+	for _, object in root:GetDescendants() do
+		watchFloor(object)
+	end
+	root.DescendantAdded:Connect(function(object)
+		-- once whoever made it has given it its own size constraint
+		task.defer(watchFloor, object)
+	end)
 end
 
 -- Sets a label's lettering to `size` reference pixels, following the
@@ -2325,6 +2387,57 @@ function Forge.pill(
 			button.Active = value
 			label.TextTransparency = if value then 0 else 0.3
 		end
+end
+
+-- The smallest a button is to a finger, in points: Apple asks 44, Google
+-- 48 dp (request: "Fix all 3", the second being buttons too small to tap
+-- on a phone; 44 is a call).
+Forge.TAP_MIN = 44
+
+-- Lets a finger hit `button` anywhere in a box at least Forge.TAP_MIN
+-- points each way round its middle, calling `onTap`: an invisible button
+-- behind it (under it, so the button keeps its own presses), as big as
+-- the button and no smaller than that. It follows the button's size.
+-- `button` may be a search box too, `onTap` then putting the cursor in it.
+function Forge.reach(button: GuiObject, onTap: () -> ()): TextButton
+	local reach = UI.new("TextButton", {
+		Name = button.Name .. "Reach",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		Text = "",
+		TextTransparency = 1,
+		AutoButtonColor = false,
+		Selectable = false,
+		ZIndex = math.max(1, button.ZIndex - 1),
+		Parent = button.Parent,
+	}) :: TextButton
+	local function fit()
+		local p, size, a = button.Position, button.Size, button.AnchorPoint
+		local abs = button.AbsoluteSize
+		local padX = math.max(0, Forge.TAP_MIN - abs.X)
+		local padY = math.max(0, Forge.TAP_MIN - abs.Y)
+		reach.Position = UDim2.new(
+			p.X.Scale + (0.5 - a.X) * size.X.Scale,
+			p.X.Offset + (0.5 - a.X) * size.X.Offset,
+			p.Y.Scale + (0.5 - a.Y) * size.Y.Scale,
+			p.Y.Offset + (0.5 - a.Y) * size.Y.Offset
+		)
+		reach.Size =
+			UDim2.new(size.X.Scale, size.X.Offset + padX, size.Y.Scale, size.Y.Offset + padY)
+	end
+	button:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	reach.Visible = button.Visible
+	button:GetPropertyChangedSignal("Visible"):Connect(function()
+		reach.Visible = button.Visible
+	end)
+	reach.Activated:Connect(function()
+		-- a button switched off keeps its taps; a search box takes them all
+		if button.Active or not button:IsA("GuiButton") then
+			onTap()
+		end
+	end)
+	return reach
 end
 
 -- A highlight that slides from button to button in a row (the open tab, the

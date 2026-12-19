@@ -31,6 +31,7 @@ local Inventory = require(Screens.Inventory)
 local MarketPage = require(Screens.MarketPage)
 local PotionsPage = require(Screens.PotionsPage)
 local WheelPage = require(Screens.WheelPage)
+local Kit = require(Screens.Kit)
 
 type Tab = State.Tab
 type TabParts = {
@@ -170,6 +171,16 @@ local BADGE_RATE = 0.8
 -- The pages' content stops above where the references' tab bar was (this
 -- far down the reference): that part of the stage is centred on screen.
 local CONTENT_BOTTOM = Forge.CONTENT_BOTTOM
+-- On a screen taller than the pages' shape (an iPad) the pages are as big
+-- as its width allows. The sidebar then keeps the size it has beside them
+-- on a computer (1.16 times the pages' scale there), not one for the full
+-- height; the pages stand this share of the height left over from the top
+-- (half: centred), and their lists run on down into the rest. Pages with
+-- no list stay centred. (Request: "Fix all 3", the third being iPad menus
+-- that used two-thirds of the height. Both numbers are calls.)
+local NAV_PAGE = 1.16
+local TALL_TOP = 0.25
+local CENTRED_PAGES = { "hammer", "market", "wheel" }
 
 local Menu = {}
 
@@ -258,9 +269,21 @@ local function lookOf(id: string): Look
 	return LOOKS.rest
 end
 
--- Whether the banner is wide (the menu pages, on a screen wide enough)
--- or narrow (the bench).
+-- A phone or tablet: a touch screen and no mouse. Asked each time, as a
+-- tablet can gain or lose a mouse while playing.
+local function touchOnly(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+end
+
+-- Whether the banner is wide, with each tab's word (the menu pages, on a
+-- screen wide enough), or narrow, icons only (the bench). On a touch
+-- screen it is always wide, on every tab and screen shape (request: "make
+-- the sidebar expanded even when in work screen on mobile/tablet"): there
+-- is no mouse to hover a tab and see its word.
 local function wideBanner(): boolean
+	if touchOnly() then
+		return true
+	end
 	return State.tab ~= "work" and menuGui.AbsoluteSize.X > menuGui.AbsoluteSize.Y * 1.42
 end
 
@@ -457,7 +480,6 @@ local function buildNav()
 		Parent = nav,
 	}) :: ImageLabel
 
-	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	for i, tab in TABS do
 		local top = (i - 1) * ROW_HEIGHT
 		local wash = UI.new("Frame", {
@@ -540,7 +562,7 @@ local function buildNav()
 			Forge.recolorIcon(glyph, ink.Value)
 		end)
 		hit.MouseEnter:Connect(function()
-			if not touchOnly and not hovered[tab.id] then
+			if not touchOnly() and not hovered[tab.id] then
 				hovered[tab.id] = true
 				applyTab(tab.id, HOVER_TWEEN)
 				Motion.wiggle(glyph, ICON_WIGGLE)
@@ -608,10 +630,16 @@ end
 -- Sizes the sidebar and its rows to the screen, and the pages' area
 -- beside it.
 local function placeNav()
-	local height = menuGui.AbsoluteSize.Y
+	local width, height = menuGui.AbsoluteSize.X, menuGui.AbsoluteSize.Y
+	-- the pages stand where they did beside the old sidebar (the references
+	-- keep them there; the ribbon's end reaches a little past it)
+	local rightRef = if width > height * 1.42 or touchOnly()
+		then Forge.SIDEBAR_WIDTH
+		else BANNER_LEFT + BANNER_NARROW + 14
 	local k = math.min(
 		math.max(height / REF.y1, math.min(0.54, height * 0.74 / NAV_HEIGHT)),
-		menuGui.AbsoluteSize.X / 980
+		width / 980,
+		width * NAV_PAGE / (REF.x1 + rightRef * NAV_PAGE)
 	)
 	navK = k
 	-- the cloth as high as the references hang it, or the banner centred
@@ -631,15 +659,23 @@ local function placeNav()
 	for id in tabs do
 		applyTab(id)
 	end
-	-- the pages stand where they did beside the old sidebar (the references
-	-- keep them there; the ribbon's end reaches a little past it)
-	local right = (
-		if menuGui.AbsoluteSize.X > height * 1.42
-			then Forge.SIDEBAR_WIDTH
-			else BANNER_LEFT + BANNER_NARROW + 14
-	) * k
+	local right = rightRef * k
+	-- the swallowtail's tips reach the frame's foot
+	State.setNav(right, top + NAV_HEIGHT * k)
 	stageArea.Position = UDim2.fromOffset(right, 0)
 	stageArea.Size = UDim2.new(1, -right, 1, 0)
+	-- the height a tall screen has over the pages' shape (none on a
+	-- computer or a phone)
+	local pageH = math.min(height, (width - right) * REF.y1 / REF.x1)
+	local slack = math.max(height - pageH, 0)
+	local pageK = pageH / REF.y1
+	local lift = slack * (0.5 - TALL_TOP)
+	stage.Position = UDim2.new(0.5, 0, 0.5, -lift)
+	local down = if pageK > 0 then lift / pageK / REF.y1 else 0
+	for _, id in CENTRED_PAGES do
+		pages[id].Position = UDim2.fromScale(0, down)
+	end
+	Kit.setSpare(if pageK > 0 then slack * (1 - TALL_TOP) / pageK else 0)
 end
 
 -- The box `frame` covers as fractions of the stage, from the scale layout
@@ -665,7 +701,8 @@ local function measurePages()
 	local span = { math.huge, math.huge, -math.huge, -math.huge }
 	for _, page in pages do
 		for _, sheet in page:GetDescendants() do
-			if sheet.Name == "Sheet" and sheet:IsA("GuiObject") then
+			-- a list run on down on a tall screen reaches past its sheet
+			if (sheet.Name == "Sheet" or sheet.Name == "Grid") and sheet:IsA("GuiObject") then
 				local x0, y0, x1, y1 = onStage(sheet)
 				span = {
 					math.min(span[1], x0),
@@ -1059,7 +1096,19 @@ function Menu.init()
 	buildNav()
 	buildNotice()
 	Forge.flatten(gui) -- no borders inside borders
-	menuGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeNav)
+	-- no lettering under 11 pt, on a phone too
+	Forge.floorText(gui)
+	Forge.floorText(menuGui)
+	-- the sidebar, the pages' stage and the lists' length, then the
+	-- backdrop round where the pages now draw
+	local function relayout()
+		placeNav()
+		measurePages()
+		placeBackdrop()
+	end
+	menuGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
+	-- a tablet that gains or loses a mouse swaps the bench's banner
+	UserInputService:GetPropertyChangedSignal("MouseEnabled"):Connect(relayout)
 	placeNav()
 	measurePages()
 	for _, frame: GuiBase2d in { nav, stage, dimGui } do

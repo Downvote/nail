@@ -58,12 +58,25 @@ local State = {
 	WheelSpun = Signal.new() :: Signal.Signal<number, string, number>,
 	-- AUTO was pressed by a player who has to join the group first
 	AutoLocked = Signal.new() :: Signal.Signal<>,
+	-- The sidebar's right edge and lowest point, in pixels from the
+	-- top-left of the screen's safe area (Menu): what sits along the bottom
+	-- left (Wallet's potion chips) keeps clear of it.
+	navRight = 0,
+	navBottom = 0,
+	NavMoved = Signal.new() :: Signal.Signal<>,
 }
 
 function State.setTab(tab: Tab)
 	if State.tab ~= tab then
 		State.tab = tab
 		State.TabChanged:Fire(tab)
+	end
+end
+
+function State.setNav(right: number, bottom: number)
+	if State.navRight ~= right or State.navBottom ~= bottom then
+		State.navRight, State.navBottom = right, bottom
+		State.NavMoved:Fire()
 	end
 end
 

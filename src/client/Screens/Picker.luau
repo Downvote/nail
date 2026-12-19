@@ -54,6 +54,9 @@ local choose: (slot: Slot, key: string?) -> () = function(_: Slot, _: string?) e
 
 local refs: { [string]: any } = {}
 local grid: Kit.Grid
+-- On a phone (Kit.COMPACT) the line under the name shows the rarity alone,
+-- as the Materials page does, so it fits at the text floor.
+local small = false
 local root: Frame
 local behind: GuiObject? = nil -- the sheet it stands in for while open
 
@@ -214,6 +217,11 @@ function Picker.build(
 		ZIndex = 5,
 		Parent = search,
 	})
+	-- a tap anywhere on the box (a finger's height at least) starts typing
+	-- (request: "Fix all 3", the second being things too small to tap)
+	Forge.reach(refs.query, function()
+		refs.query:CaptureFocus()
+	end)
 	refs.query:GetPropertyChangedSignal("Text"):Connect(function()
 		if root.Visible then
 			grid.scroll.CanvasPosition = Vector2.zero
@@ -236,6 +244,10 @@ function Picker.build(
 		16
 	)
 	Kit.icon("close", close, closeRect, 1513, 57, 1549, 93)
+	-- a finger-sized place to tap round it on a phone
+	Forge.reach(close, function()
+		Picker.close()
+	end)
 
 	grid = Kit.grid(sheet, POP, rect(26, 140, 1094, 728), {
 		columns = 6,
@@ -319,6 +331,12 @@ function Picker.build(
 		24
 	)
 	Kit.moveTo(sheet, place)
+	Kit.whenCompact(side, function(now)
+		small = now
+		if root and root.Visible then
+			Picker.show()
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -355,7 +373,9 @@ function Picker.show()
 	local tone = Kit.rarityText(key)
 	refs.name.Text = Parts.name(key)
 	refs.name.TextColor3 = Kit.rarityText(key)
-	refs.rarity.Text = `{Kit.rarity(key)} · {Format.chance(Parts.chance(key))}`
+	refs.rarity.Text = if small
+		then Kit.rarity(key)
+		else `{Kit.rarity(key)} · {Format.chance(Parts.chance(key))}`
 	refs.rarity.TextColor3 = tone
 	refs.glow.BackgroundColor3 = tone
 	Kit.slab(refs.slab, key, 1.8, true)
@@ -397,12 +417,13 @@ function Picker.open(which: Slot, profile: Profile, picks: Picks, preview: strin
 	Picker.show()
 	local index = if focused then table.find(grid.keys, focused) else nil
 	if index then
-		local spec = grid.spec
-		local factor = grid.scroll.AbsoluteSize.Y / (grid.rect.y1 - grid.rect.y0)
-		local row = (index - 1) // spec.columns
+		-- (the width gives the scale: a tall screen lengthens the grid)
+		local factor = grid.scroll.AbsoluteSize.X / (grid.rect.x1 - grid.rect.x0)
+		local columns, _, cardH, _, gapY = Kit.cells(grid.spec, factor)
+		local row = (index - 1) // columns
 		local last = math.max(0, grid.scroll.CanvasSize.Y.Offset - grid.scroll.AbsoluteSize.Y)
 		grid.scroll.CanvasPosition =
-			Vector2.new(0, math.clamp(row * (spec.cardH + spec.gapY) * factor, 0, last))
+			Vector2.new(0, math.clamp(row * (cardH + gapY) * factor, 0, last))
 	end
 	Motion.cascade(root)
 end

@@ -44,9 +44,12 @@ local Tooltip = require(Client.Tooltip)
 local Wallet = {}
 
 local CHIP_GAP = 8
--- STRIKE's left edge (Hud's ROW), in the reference's pixels left of the
--- screen's middle: the chips stop short of it
-local STRIKE_LEFT = 107 + 483 / 2
+-- STRIKE as Hud sizes it, centred on the screen: 0.24 of the screen's
+-- width wide, 0.126 of its height tall, 3.35 times as wide as tall, at most
+-- 450 by 132. The chips stop short of its left edge. (They used to stop at
+-- an older reference's edge, 348.5 of its pixels left of the middle, which
+-- left a phone room for only two chips beside the open sidebar.)
+local HUD_STRIKE = { w = 0.24, h = 0.126, aspect = 3.35, maxW = 450, maxH = 132 }
 local GLASS = Color3.fromHex("#F4E9F0")
 -- The coin pill, after the references: in their whole-screen pixels
 -- (1672 x 941, scaled by the screen's height) this wide and tall, this far
@@ -163,9 +166,28 @@ local function place()
 	coinsPill.Size = UDim2.fromOffset(COIN_PILL.w * k, COIN_PILL.h * k)
 	coinsPill.Position = UDim2.new(1, -COIN_PILL.right * k, 0, COIN_PILL.top * k)
 	coinIcon.Position = UDim2.new(0, COIN_PILL.h * k * 0.5 + 4 * k, 0.5, 0)
-	chipW, chipH = 72 * k, 104 * k
+	-- a chip is a finger's width at least (Forge.TAP_MIN), its bottle and
+	-- time growing with it, on a phone (request: "Fix all 3", the second
+	-- being buttons too small to tap)
+	local chipK = math.max(k, Forge.TAP_MIN / 72)
+	chipW, chipH = 72 * chipK, 104 * chipK
 	chipX, chipLift = 24 * k, 36 * k
-	local strikeLeft = size.X / 2 - STRIKE_LEFT * k
+	-- where the sidebar hangs down past the chips' tops (a phone, its
+	-- banner open at the bench: request "make the sidebar expanded even
+	-- when in work screen on mobile/tablet"), they start right of it
+	if State.navBottom > size.Y - chipLift - chipH then
+		chipX = math.max(chipX, State.navRight + CHIP_GAP)
+	end
+	-- the whole screen's height stands in for Hud's (which leaves out the
+	-- top bar), so STRIKE comes out a touch wider than it is, never narrower
+	local tall = size.Y + gui.AbsolutePosition.Y
+	local strikeW = math.min(
+		HUD_STRIKE.w * size.X,
+		HUD_STRIKE.aspect * HUD_STRIKE.h * tall,
+		HUD_STRIKE.maxW,
+		HUD_STRIKE.aspect * HUD_STRIKE.maxH
+	)
+	local strikeLeft = size.X / 2 - strikeW / 2
 	chipCols =
 		math.max(1, math.floor((strikeLeft - 2 * CHIP_GAP - chipX + CHIP_GAP) / (chipW + CHIP_GAP)))
 	for _, chip in chips do
@@ -567,7 +589,9 @@ function Wallet.init()
 	buildRetry()
 	buildGroup()
 	Forge.flatten(gui)
+	Forge.floorText(gui) -- no lettering under 11 pt, on a phone too
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	State.NavMoved:Connect(place)
 	place()
 	State.TabChanged:Connect(layout)
 	State.OutsideChanged:Connect(layout)
