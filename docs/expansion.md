@@ -9592,6 +9592,74 @@ Not tested in Studio: the picture is rendered offline (an estimate of
 Future lighting), not captured in Roblox. Not uploaded to the
 experience.
 
+### Path-traced hammer-only thumbnail
+
+Request: "polish it further , detail it more,  just for this scene,
+render it like a professional render"
+
+- New picture `assets/promo/thumbnail_pov_pro.png` (1920 x 1080): the
+  hammer-only blow from the same eye, path-traced. `thumbnail_pov.png`
+  and `thumbnail_pov_nohand.png` stay as they were.
+- New `tools/promo/pov_pro.py` exports the scene (the same courtyard,
+  bench, tray, amethyst slab, nail, debris heap and diamond hammer, with
+  their colour, normal, roughness, metalness and glow maps) and finishes
+  the render. New `tools/promo/pov_cycles.py` runs inside Blender's Python
+  module and renders it with Cycles.
+- *call*: Blender's Cycles path tracer. The trailer's rasteriser lights
+  each surface once; Cycles lets light bounce off the wood and stone,
+  gives soft sun and spot shadows, contact shadows under the hammer and
+  chips, and real reflections. It runs offline from `pip install bpy`.
+- *call*: lights fall off as Roblox's do. A light node cancels the
+  square law and puts in `(1 - (d / range)^2)^2`, so the forge and
+  lanterns are as bright on the nearby stone as in the game. The fire
+  and lamp glass glow, but they do not light the yard themselves: the
+  game's lights do that. The sun's disc is 1.5° across, for soft edges.
+- *call*, detail for this picture only (nothing in the game changes):
+  - rounded edges in the shading (Cycles' bevel) on the hammer, nail,
+    slab, tray, bench stone and the courtyard, so edges catch the light;
+  - relief from the slab's and hammer's normal maps, and a bump from the
+    courtyard's painted atlas;
+  - a clear coat on the polished amethyst and a lighter one on the
+    hammer;
+  - 26 amethyst chips knocked off by the blow, in the air round the
+    nail, and 20 lying on the slab;
+  - a lens focused on the nail head, the knob near the eye a touch soft.
+- *call*: no dust in the air. A first full render had 70 motes between
+  the eye and the forge; at this size they read as white specks on the
+  lens, so they came out.
+- *call*: the game's look stays. The courtyard keeps its haze and the
+  game's depth-of-field blur past the bench, the painted sky stays clear,
+  the game's impact effects (star, Perfect twinkles, ring, sparks, grit)
+  go on over the render against its depth, then the trailer's bloom and
+  grade, a light vignette and grain, and pov.py's 9° turn. Exposure is
+  0.9, because the bounced light lifts the picture over the game's frame.
+- *call*: Blender 5.3 no longer writes the Position pass to the EXR, so
+  a second one-sample render with an override material that outputs each
+  surface's position gives the depth for the haze, the blur and the
+  effects.
+- `pov.py` gained `setup()`, which sets the camera and builds the
+  courtyard render; its own pictures are unchanged.
+- `tools/promo/README.md` gives the setup and the command.
+
+**Checks run:**
+- Two 640 x 360 test renders, measured region by region against
+  `thumbnail_pov_nohand.png`. The first was too hot round the forge and
+  lanterns (the square law, and the fire lighting the yard twice), which
+  led to the Roblox falloff and the glow parts that light nothing.
+- The full 1920 x 1080 render (256 samples, denoised, 38 minutes), looked
+  at whole and in 1:1 crops of the head and nail, the knob, the forge,
+  the tray front and the sky. The first full render had the motes; the
+  final one has none (open sky: 32 speck pixels before, 0 after).
+- `pov.py small nohand` after the `setup()` refactor gives a picture
+  identical, pixel for pixel, to the one from before it.
+- `python3 -m py_compile` passes on `pov.py`, `pov_pro.py` and (with
+  Blender's Python) `pov_cycles.py`. `stylua --check src tests` passes;
+  no game code changed, so the specs were not run.
+
+Not tested in Studio: the picture is rendered offline, not captured in
+Roblox, and it shows more than the game draws (bounced light, chips,
+the lens). Not uploaded to the experience.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

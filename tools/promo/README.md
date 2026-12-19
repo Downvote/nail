@@ -143,3 +143,33 @@ same eye with the hammer alone, its end knob in view. That draws
 ```bash
 python3 -I tools/promo/pov.py assets/promo/thumbnail_pov_nohand.png "$WORK/pov" "$FBAKE" nohand
 ```
+
+### The path-traced version
+
+`pov_pro.py` renders the hammer-only blow again as a finished, path-traced
+picture, `assets/promo/thumbnail_pov_pro.png`. It hands the same scene
+(courtyard, bench, tray, amethyst slab, nail, debris and the diamond
+hammer, with their maps) to Blender's Cycles through `pov_cycles.py`, so
+light bounces, shadows are soft, the forge and lanterns light the stone
+the way Roblox's lights do (their falloff, not the square law), and the
+lens focuses on the nail. For this picture only it adds rounded edges in
+the shading, relief from the normal maps and the courtyard atlas, a clear
+coat on the amethyst and the hammer, amethyst chips in the air and on
+the slab. The game's impact effects, the trailer's
+grade, a light vignette and grain, and pov.py's turn go on afterwards.
+
+It needs a Python with Blender's module and OpenEXR (Blender 5.3 was
+used):
+
+```bash
+python3 -m venv "$WORK/bpy" && "$WORK/bpy/bin/pip" install bpy OpenEXR
+```
+
+```bash
+python3 -I tools/promo/pov_pro.py assets/promo/thumbnail_pov_pro.png "$WORK/pov" "$FBAKE" "$WORK/bpy/bin/python"
+```
+
+Add `small` for a 640×360 test (about two and a half minutes). The full
+picture takes about 40 minutes on four cores. Samples, exposure, bevel
+radii, coats, chip counts, the aperture and the grain are constants at
+the top of `pov_pro.py`.

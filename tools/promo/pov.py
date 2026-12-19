@@ -264,7 +264,10 @@ def turn_and_crop(img: np.ndarray, out: tuple[int, int]) -> np.ndarray:
     return cv2.warpAffine(img, M_, out, flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
 
 
-def main(out: Path, work: Path, fbake: Path, small: bool = False, hand: bool = True) -> None:
+def setup(work: Path, fbake: Path, small: bool = False):
+    """The pose and the camera (stage.py's EYE, LOOK, FOV, W, H set for the
+    padded canvas), and the courtyard render for it (made once, kept in
+    WORK): (pose, court npz, picture size, supersampling)."""
     size = (640, 360) if small else OUT
     W, H = int(round(size[0] * PAD)), int(round(size[1] * PAD))
     pose = Pose()
@@ -279,6 +282,12 @@ def main(out: Path, work: Path, fbake: Path, small: bool = False, hand: bool = T
     court = work / f"court_{key}.npz"
     if not court.exists():
         C.main(fbake, court)
+    return pose, court, size, ss
+
+
+def main(out: Path, work: Path, fbake: Path, small: bool = False, hand: bool = True) -> None:
+    pose, court, size, ss = setup(work, fbake, small)
+    W, H = L.W, L.H
     bench = PovBench(court, pose, ss, hand)
     img, dz = bench.render({"slab": SLAB, "depth": DEPTH, "nail": True, "hammer": HAMMER}, size=(W, H))
     img = img.astype(np.float32)
