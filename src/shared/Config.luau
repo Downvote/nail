@@ -9936,8 +9936,9 @@ Config.MARKET = { rotation = 1800, slots = 4, seed = 7331, tries = 3 }
 -- An id of 0 means not made yet: the buy button says so outside Studio,
 -- and in Studio it grants at once for testing (Systems/Store).
 ---------------------------------------------------------------------------
--- The group to join to use AUTO (0: no group yet; AUTO is free for all).
-Config.GROUP_ID = 0
+-- The group to join to use AUTO (0 would make AUTO free for all). It is the
+-- group that owns the experience (request: "Require group join").
+Config.GROUP_ID = 129934499
 
 -- Game passes: bought once, kept for good. The lines are the user's
 -- ("change these descriptions to: ...").

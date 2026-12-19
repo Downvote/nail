@@ -8892,6 +8892,44 @@ receipts granting their contents, and pass ownership on join.
 Not tested in Studio: a slab and a hammer of an effect material (molten,
 emerald) on the bench, to see that nothing drifts off them.
 
+### AUTO needs the group; borderless join and revive cards
+
+> "Require group join"
+
+(the answer to: should AUTO require joining group 129934499?)
+
+- `Config.GROUP_ID` is now 129934499, the group that owns the
+  experience. The gate built earlier (see "The group gate for AUTO") is
+  now on:
+  - Pressing AUTO before joining shows the "Join to use AUTO" card.
+  - Its Join Group button opens Roblox's own join prompt. The server
+    then checks again (`GroupService:GetGroupsAsync`), and AUTO turns on
+    once you're in.
+  - The server refuses AUTO strikes from anyone not in the group.
+- The tutorial's "Press *AUTO*!" step still has its Next button
+  (`orNext`). A player who doesn't join can move on; a player who joins
+  moves on as AUTO turns on.
+- *call*: the join card and the revive offer card ("Retry the nail?")
+  are now plain dark rounded boxes with no gold rim or glow, like the
+  tooltips (request: "for boxes like these, remove the borders"). Until
+  now the join card never showed, because the gate was off.
+- The group has to let people join. If it is set to approve requests by
+  hand, the prompt only sends a request, and AUTO stays locked until the
+  request is accepted.
+- Membership is checked when the player joins the server and when Join
+  Group is pressed. Someone who joins the group on the website while
+  playing gets AUTO after pressing AUTO, then Join Group (which checks
+  again), or after rejoining.
+
+**Checks run:** `lune run tests/run`: 4673 passed, 0 failed;
+`stylua --check src tests` OK; `rojo build` OK; offline renders of the
+join card and the revive card.
+Not tested in Studio: the real join prompt, the `GetGroupsAsync` check,
+and a player joining the group mid-game. In a Studio test server, the
+players (Player1, Player2) have no real account, so for them AUTO stays
+locked.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -9121,11 +9159,10 @@ emerald) on the bench, to see that nothing drifts off them.
   Studio. The pure logic is covered by specs. The server and client code
   was only read through, and the Market page and the bench's new cards
   were never seen on a screen.
-- Every game pass and developer product id is 0 (Config.PASSES,
-  PACK_PRODUCTS, STARTER_PACKS, RETRY_PRODUCTS). Each must be created on
-  the Creator Dashboard (Monetization) and its id put in Config before
-  anything can be bought in a live game. The group gate waits for
-  Config.GROUP_ID the same way.
+- The game pass and developer product ids are the dashboard's
+  (Config.PASSES, STARTER_PACKS, RETRY_PRODUCTS), and Config.GROUP_ID is
+  129934499. None of these purchases, or the join prompt, has been tried
+  in a live server.
 - Prices, potion strengths, coin pay and pack odds are first guesses, not
   balanced by play.
 - Potions have one vector flask icon tinted per kind, and opening a pack

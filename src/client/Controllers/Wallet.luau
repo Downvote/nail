@@ -321,17 +321,23 @@ local function chipFor(kind: string): PotionChip
 	return chip
 end
 
+-- A plain dark rounded box with no rim or glow, like the hover tooltips
+-- (request: "for boxes like these, remove the borders").
 local function card(name: string, scaleX: number, aspect: number, maxX: number): Frame
-	local frame = Forge.goldPanel({
+	local frame = UI.new("Frame", {
 		Name = name,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(0.975, 0.56),
 		Size = UDim2.fromScale(scaleX, scaleX),
 		SizeConstraint = Enum.SizeConstraint.RelativeXX,
+		BackgroundColor3 = Color3.fromHex("#24140E"),
+		BackgroundTransparency = 0.06,
+		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 5,
 		Parent = bench,
-	}, 22)
+	}) :: Frame
+	Forge.corner(frame, 22)
 	UI.new("UIAspectRatioConstraint", { AspectRatio = aspect, Parent = frame })
 	UI.new("UISizeConstraint", { MaxSize = Vector2.new(maxX, maxX / aspect), Parent = frame })
 	return frame
