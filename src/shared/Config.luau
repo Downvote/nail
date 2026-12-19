@@ -298,8 +298,13 @@ Config.ONE_HIT_DECADES = 1.5
 ---------------------------------------------------------------------------
 -- Rarities, by chance: a material is the first rarity whose `below` its
 -- chance is under. A hammer has its material's rarity. Each rarity up to
--- Cosmic spans a decade; above a million they span half a decade (request:
--- "make more materials and rarities, up to 100 million").
+-- Mythic spans a decade (request: "make more materials and rarities, up to
+-- 100 million"). Above a million the materials are spread evenly up to 1
+-- in 400 million (request: "could you spread out the materials more in
+-- terms of rarity? so that you get up to 1 in 400m"), and the four
+-- rarities above Mythic moved with them so every material kept its own:
+-- Cosmic to 3.75 million, Ethereal to 16.3 million, Divine to 77 million,
+-- Transcendent past that (they were 3, 10 and 30 million).
 ---------------------------------------------------------------------------
 Config.RARITIES = {
 	{ id = "Common", order = 1, color = "#B6A6AA", below = 10 },
@@ -308,9 +313,9 @@ Config.RARITIES = {
 	{ id = "Epic", order = 4, color = "#C77DFF", below = 10000 },
 	{ id = "Legendary", order = 5, color = "#FFB347", below = 100000 },
 	{ id = "Mythic", order = 6, color = "#FF4D6D", below = 1000000 },
-	{ id = "Cosmic", order = 7, color = "#A66BFF", below = 3000000 },
-	{ id = "Ethereal", order = 8, color = "#7FE8D8", below = 10000000 },
-	{ id = "Divine", order = 9, color = "#FFE27A", below = 30000000 },
+	{ id = "Cosmic", order = 7, color = "#A66BFF", below = 3750000 },
+	{ id = "Ethereal", order = 8, color = "#7FE8D8", below = 16300000 },
+	{ id = "Divine", order = 9, color = "#FFE27A", below = 77000000 },
 	{ id = "Transcendent", order = 10, color = "#FFB8F4", below = math.huge },
 } :: { RarityDef }
 
@@ -4340,7 +4345,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"moondust",
 		"Moon Dust",
-		1010000,
+		1020000,
 		"cosmic",
 		"#B4B0AA",
 		"stone",
@@ -4353,7 +4358,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"regolith",
 		"Regolith",
-		1020000,
+		1030000,
 		"stone",
 		"#8A7A68",
 		"stone",
@@ -4366,7 +4371,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"craterwood",
 		"Craterwood",
-		1030000,
+		1050000,
 		"wood",
 		"#A49A90",
 		"wood",
@@ -4379,7 +4384,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"meteornickel",
 		"Meteor Nickel",
-		1050000,
+		1070000,
 		"metal",
 		"#8C9098",
 		"metal",
@@ -4392,7 +4397,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"comaice",
 		"Coma Ice",
-		1060000,
+		1090000,
 		"elemental",
 		"#B8D4E2",
 		"crystal",
@@ -4405,7 +4410,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"tardigrade",
 		"Tardigrade Hide",
-		1080000,
+		1100000,
 		"organic",
 		"#C4A484",
 		"wood",
@@ -4418,7 +4423,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"celestite",
 		"Celestite",
-		1100000,
+		1120000,
 		"gem",
 		"#8EC4EA",
 		"crystal",
@@ -4431,7 +4436,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"marebasalt",
 		"Mare Basalt",
-		1110000,
+		1140000,
 		"stone",
 		"#3E3C46",
 		"stone",
@@ -4444,7 +4449,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"asteroidrubble",
 		"Asteroid Rubble",
-		1120000,
+		1160000,
 		"cosmic",
 		"#6E5E50",
 		"stone",
@@ -4457,7 +4462,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"orbitalfoil",
 		"Orbital Foil",
-		1140000,
+		1180000,
 		"metal",
 		"#D8A838",
 		"metal",
@@ -4470,7 +4475,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"sunspotmaple",
 		"Sunspot Maple",
-		1160000,
+		1200000,
 		"wood",
 		"#C04A28",
 		"wood",
@@ -4483,7 +4488,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"redplanetrock",
 		"Red Planet Rock",
-		1170000,
+		1220000,
 		"stone",
 		"#B5532E",
 		"stone",
@@ -4496,7 +4501,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"nitrogenice",
 		"Nitrogen Ice",
-		1190000,
+		1240000,
 		"elemental",
 		"#E4BEC6",
 		"crystal",
@@ -4509,7 +4514,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"asteroidreef",
 		"Asteroid Reef",
-		1200000,
+		1260000,
 		"organic",
 		"#3AA89A",
 		"stone",
@@ -4522,7 +4527,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"jovianagate",
 		"Jovian Agate",
-		1220000,
+		1280000,
 		"gem",
 		"#D0905A",
 		"crystal",
@@ -4535,7 +4540,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"moonlet",
 		"Moonlet",
-		1240000,
+		1300000,
 		"cosmic",
 		"#C2B8AA",
 		"stone",
@@ -4548,7 +4553,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"icemoonfir",
 		"Icemoon Fir",
-		1250000,
+		1320000,
 		"wood",
 		"#8EAAB8",
 		"wood",
@@ -4561,7 +4566,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"impactbreccia",
 		"Impact Breccia",
-		1270000,
+		1340000,
 		"stone",
 		"#7E6A5E",
 		"stone",
@@ -4574,7 +4579,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"impactglass",
 		"Impact Glass",
-		1290000,
+		1360000,
 		"stone",
 		"#33452E",
 		"crystal",
@@ -4587,7 +4592,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starshiphull",
 		"Starship Hull",
-		1300000,
+		1390000,
 		"metal",
 		"#8C96A4",
 		"metal",
@@ -4600,7 +4605,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"gravitystone",
 		"Gravity Stone",
-		1330000,
+		1410000,
 		"stone",
 		"#9A7E50",
 		"stone",
@@ -4613,7 +4618,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"olivinemeteor",
 		"Olivine Meteor",
-		1340000,
+		1430000,
 		"metal",
 		"#6E6862",
 		"metal",
@@ -4627,7 +4632,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"lunargeode",
 		"Lunar Geode",
-		1360000,
+		1460000,
 		"stone",
 		"#9AA2B4",
 		"stone",
@@ -4641,7 +4646,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"comettail",
 		"Comet Tail",
-		1380000,
+		1480000,
 		"cosmic",
 		"#9AD4F0",
 		"crystal",
@@ -4655,7 +4660,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"moonmoth",
 		"Moon Moth",
-		1400000,
+		1510000,
 		"organic",
 		"#B4D89A",
 		"wood",
@@ -4669,7 +4674,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cometperidot",
 		"Comet Peridot",
-		1420000,
+		1530000,
 		"gem",
 		"#7CC83A",
 		"crystal",
@@ -4683,7 +4688,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starfallcedar",
 		"Starfall Cedar",
-		1440000,
+		1560000,
 		"wood",
 		"#6E3E2A",
 		"wood",
@@ -4697,7 +4702,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"sulfurlava",
 		"Sulfur Lava",
-		1460000,
+		1580000,
 		"elemental",
 		"#E2C02A",
 		"stone",
@@ -4711,7 +4716,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"bluemoon",
 		"Blue Moon",
-		1480000,
+		1610000,
 		"cosmic",
 		"#5A8AE0",
 		"stone",
@@ -4725,7 +4730,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"moonsilver",
 		"Moonsilver",
-		1500000,
+		1630000,
 		"metal",
 		"#C4CCDA",
 		"metal",
@@ -4739,7 +4744,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starjelly",
 		"Starjelly",
-		1520000,
+		1660000,
 		"organic",
 		"#7A6AE8",
 		"crystal",
@@ -4753,7 +4758,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starsapphire",
 		"Star Sapphire",
-		1540000,
+		1690000,
 		"gem",
 		"#2A48B8",
 		"crystal",
@@ -4767,7 +4772,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"crescentmarble",
 		"Crescent Marble",
-		1560000,
+		1720000,
 		"stone",
 		"#DEDAE6",
 		"stone",
@@ -4781,7 +4786,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"methanelake",
 		"Methane Lake",
-		1580000,
+		1740000,
 		"elemental",
 		"#C88432",
 		"crystal",
@@ -4795,7 +4800,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"moonvine",
 		"Moonvine",
-		1600000,
+		1770000,
 		"wood",
 		"#6E8C82",
 		"wood",
@@ -4809,7 +4814,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"bloodmoon",
 		"Blood Moon",
-		1630000,
+		1800000,
 		"cosmic",
 		"#8E1E2A",
 		"stone",
@@ -4823,7 +4828,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starcoreiron",
 		"Starcore Iron",
-		1650000,
+		1830000,
 		"metal",
 		"#7D3A2D",
 		"metal",
@@ -4837,7 +4842,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"shootingstarfish",
 		"Shooting Starfish",
-		1670000,
+		1860000,
 		"organic",
 		"#F07E3A",
 		"stone",
@@ -4851,7 +4856,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starruby",
 		"Star Ruby",
-		1700000,
+		1890000,
 		"gem",
 		"#C42040",
 		"crystal",
@@ -4865,7 +4870,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"protostar",
 		"Protostar",
-		1720000,
+		1920000,
 		"cosmic",
 		"#B8664A",
 		"crystal",
@@ -4879,7 +4884,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pulsarpine",
 		"Pulsar Pine",
-		1740000,
+		1960000,
 		"wood",
 		"#2E4A5E",
 		"wood",
@@ -4893,7 +4898,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"glassrain",
 		"Glass Rain",
-		1770000,
+		1990000,
 		"elemental",
 		"#2A70C0",
 		"crystal",
@@ -4907,7 +4912,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wishstone",
 		"Wishstone",
-		1800000,
+		2020000,
 		"stone",
 		"#3E4E8A",
 		"stone",
@@ -4921,7 +4926,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starlingplume",
 		"Starling Plume",
-		1820000,
+		2060000,
 		"organic",
 		"#2C3048",
 		"wood",
@@ -4935,7 +4940,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"moonopal",
 		"Moon Opal",
-		1840000,
+		2090000,
 		"gem",
 		"#DCE2F2",
 		"crystal",
@@ -4949,7 +4954,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"redgiant",
 		"Red Giant",
-		1870000,
+		2120000,
 		"cosmic",
 		"#E0502A",
 		"crystal",
@@ -4963,7 +4968,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"orrerybrass",
 		"Orrery Brass",
-		1900000,
+		2160000,
 		"metal",
 		"#C8963A",
 		"metal",
@@ -4977,7 +4982,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ionstorm",
 		"Ion Storm",
-		1920000,
+		2190000,
 		"elemental",
 		"#4A4AB0",
 		"stone",
@@ -4991,7 +4996,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"meteormangrove",
 		"Meteor Mangrove",
-		1950000,
+		2230000,
 		"wood",
 		"#5A4632",
 		"wood",
@@ -5005,7 +5010,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starwhalehide",
 		"Starwhale Hide",
-		1970000,
+		2270000,
 		"organic",
 		"#2A3A6A",
 		"wood",
@@ -5019,7 +5024,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"signalquartz",
 		"Signal Quartz",
-		2000000,
+		2300000,
 		"gem",
 		"#B8A0F0",
 		"crystal",
@@ -5033,7 +5038,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"whitedwarf",
 		"White Dwarf",
-		2030000,
+		2340000,
 		"cosmic",
 		"#E4EAF4",
 		"crystal",
@@ -5047,7 +5052,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starspidersilk",
 		"Star Spider Silk",
-		2060000,
+		2380000,
 		"organic",
 		"#D8D0E8",
 		"wood",
@@ -5061,7 +5066,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"neutronium",
 		"Neutronium",
-		2080000,
+		2420000,
 		"metal",
 		"#5A6A8E",
 		"metal",
@@ -5075,7 +5080,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"prominence",
 		"Prominence",
-		2100000,
+		2460000,
 		"elemental",
 		"#E8601A",
 		"crystal",
@@ -5089,7 +5094,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"eclipseebony",
 		"Eclipse Ebony",
-		2140000,
+		2500000,
 		"wood",
 		"#2E2226",
 		"wood",
@@ -5103,7 +5108,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"rosenebula",
 		"Rose Nebula",
-		2170000,
+		2540000,
 		"cosmic",
 		"#E05A8A",
 		"crystal",
@@ -5117,7 +5122,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starlitspinel",
 		"Starlit Spinel",
-		2200000,
+		2580000,
 		"gem",
 		"#C83AB0",
 		"crystal",
@@ -5131,7 +5136,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"alienalloy",
 		"Alien Alloy",
-		2230000,
+		2630000,
 		"metal",
 		"#2E9A5E",
 		"metal",
@@ -5145,7 +5150,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"binarystar",
 		"Binary Star",
-		2260000,
+		2670000,
 		"cosmic",
 		"#F0C84A",
 		"crystal",
@@ -5159,7 +5164,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cometeel",
 		"Comet Eel",
-		2300000,
+		2710000,
 		"organic",
 		"#24506E",
 		"stone",
@@ -5173,7 +5178,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starsignstone",
 		"Starsign Stone",
-		2330000,
+		2760000,
 		"stone",
 		"#22305E",
 		"stone",
@@ -5187,7 +5192,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"solarwind",
 		"Solar Wind",
-		2360000,
+		2800000,
 		"elemental",
 		"#F2D27A",
 		"crystal",
@@ -5201,7 +5206,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"nebulawillow",
 		"Nebula Willow",
-		2400000,
+		2850000,
 		"wood",
 		"#8E4AA0",
 		"wood",
@@ -5215,7 +5220,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pulsar",
 		"Pulsar",
-		2420000,
+		2900000,
 		"cosmic",
 		"#3A5AD8",
 		"crystal",
@@ -5229,7 +5234,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"icegiantzircon",
 		"Ice Giant Zircon",
-		2460000,
+		2950000,
 		"gem",
 		"#2AB0C4",
 		"crystal",
@@ -5243,7 +5248,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starplasma",
 		"Star Plasma",
-		2490000,
+		2990000,
 		"elemental",
 		"#D83A9A",
 		"crystal",
@@ -5257,7 +5262,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"golemstone",
 		"Golem Stone",
-		2500000,
+		3000000,
 		"stone",
 		"#8A8A94",
 		"stone",
@@ -5271,7 +5276,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"catseyenebula",
 		"Cat's Eye Nebula",
-		2530000,
+		3040000,
 		"cosmic",
 		"#2E9A80",
 		"crystal",
@@ -5285,7 +5290,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"darknebula",
 		"Dark Nebula",
-		2560000,
+		3090000,
 		"cosmic",
 		"#3E2C2A",
 		"crystal",
@@ -5299,7 +5304,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"galaxybonsai",
 		"Galaxy Bonsai",
-		2600000,
+		3150000,
 		"wood",
 		"#3A2E5E",
 		"wood",
@@ -5313,7 +5318,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"magnetar",
 		"Magnetar",
-		2630000,
+		3200000,
 		"cosmic",
 		"#6A3AD8",
 		"crystal",
@@ -5327,7 +5332,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cosmiceggshell",
 		"Cosmic Eggshell",
-		2670000,
+		3250000,
 		"organic",
 		"#E8D8B0",
 		"crystal",
@@ -5341,7 +5346,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"kilonovagold",
 		"Kilonova Gold",
-		2700000,
+		3300000,
 		"metal",
 		"#F0B42A",
 		"metal",
@@ -5355,7 +5360,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"diamondplanet",
 		"Diamond Planet",
-		2740000,
+		3360000,
 		"gem",
 		"#D4ECFA",
 		"crystal",
@@ -5369,7 +5374,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"bluegiantflame",
 		"Blue Giant Flame",
-		2800000,
+		3410000,
 		"elemental",
 		"#3A7AFF",
 		"crystal",
@@ -5383,7 +5388,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"darkmatter",
 		"Dark Matter",
-		2820000,
+		3470000,
 		"cosmic",
 		"#2A2A40",
 		"stone",
@@ -5397,7 +5402,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cosmicweb",
 		"Cosmic Web",
-		2860000,
+		3530000,
 		"cosmic",
 		"#24365E",
 		"stone",
@@ -5411,7 +5416,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wormhole",
 		"Wormhole",
-		2900000,
+		3590000,
 		"cosmic",
 		"#3A1A6A",
 		"crystal",
@@ -5425,7 +5430,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"quasar",
 		"Quasar",
-		2940000,
+		3640000,
 		"cosmic",
 		"#F8D070",
 		"crystal",
@@ -5439,7 +5444,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"galacticcore",
 		"Galactic Core",
-		2980000,
+		3700000,
 		"cosmic",
 		"#F0B86A",
 		"crystal",
@@ -5454,7 +5459,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostbirch",
 		"Ghost Birch",
-		3000000,
+		3770000,
 		"wood",
 		"#D6DCE4",
 		"wood",
@@ -5467,7 +5472,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mistslate",
 		"Mistslate",
-		3060000,
+		3830000,
 		"stone",
 		"#5E6878",
 		"stone",
@@ -5480,7 +5485,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostiron",
 		"Ghost Iron",
-		3100000,
+		3890000,
 		"metal",
 		"#9AA2AE",
 		"metal",
@@ -5493,7 +5498,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wraithbone",
 		"Wraithbone",
-		3140000,
+		3960000,
 		"organic",
 		"#D2CFC0",
 		"stone",
@@ -5506,7 +5511,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mistfrost",
 		"Mistfrost",
-		3200000,
+		4020000,
 		"elemental",
 		"#B0C8D8",
 		"crystal",
@@ -5519,7 +5524,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostquartz",
 		"Ghost Quartz",
-		3230000,
+		4090000,
 		"gem",
 		"#E2E6F0",
 		"crystal",
@@ -5532,7 +5537,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"limbodust",
 		"Limbo Dust",
-		3270000,
+		4150000,
 		"cosmic",
 		"#8A8098",
 		"stone",
@@ -5545,7 +5550,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mistwillow",
 		"Mistwillow",
-		3300000,
+		4220000,
 		"wood",
 		"#8E9E88",
 		"wood",
@@ -5558,7 +5563,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mistsilver",
 		"Mistsilver",
-		3360000,
+		4290000,
 		"metal",
 		"#B8C6D0",
 		"metal",
@@ -5571,7 +5576,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostmarble",
 		"Ghostmarble",
-		3400000,
+		4360000,
 		"stone",
 		"#C8D4CC",
 		"stone",
@@ -5584,7 +5589,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostmothwing",
 		"Ghostmoth Wing",
-		3450000,
+		4440000,
 		"organic",
 		"#B8A898",
 		"wood",
@@ -5597,7 +5602,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"fogbank",
 		"Fogbank",
-		3500000,
+		4510000,
 		"elemental",
 		"#9CA4AC",
 		"stone",
@@ -5610,7 +5615,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"phantomberyl",
 		"Phantom Beryl",
-		3550000,
+		4580000,
 		"gem",
 		"#8AD0C0",
 		"crystal",
@@ -5623,7 +5628,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hushstone",
 		"Hushstone",
-		3600000,
+		4660000,
 		"stone",
 		"#A8B8AE",
 		"stone",
@@ -5636,7 +5641,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"phantompewter",
 		"Phantom Pewter",
-		3640000,
+		4740000,
 		"metal",
 		"#8A9A92",
 		"metal",
@@ -5649,7 +5654,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cloudcedar",
 		"Cloud Cedar",
-		3700000,
+		4810000,
 		"wood",
 		"#B98A6A",
 		"wood",
@@ -5662,7 +5667,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"gossamer",
 		"Gossamer",
-		3740000,
+		4890000,
 		"organic",
 		"#DCE2EE",
 		"wood",
@@ -5675,7 +5680,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hollowecho",
 		"Hollow Echo",
-		3800000,
+		4970000,
 		"stone",
 		"#A89C84",
 		"stone",
@@ -5688,7 +5693,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"rattlechain",
 		"Rattlechain",
-		3840000,
+		5060000,
 		"metal",
 		"#7A6458",
 		"metal",
@@ -5701,7 +5706,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dreamchalk",
 		"Dreamchalk",
-		3900000,
+		5140000,
 		"stone",
 		"#EACCE0",
 		"stone",
@@ -5714,7 +5719,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostcoral",
 		"Ghostcoral",
-		3950000,
+		5220000,
 		"organic",
 		"#E8C8C4",
 		"stone",
@@ -5727,7 +5732,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wraithsteel",
 		"Wraithsteel",
-		4000000,
+		5310000,
 		"metal",
 		"#5A6470",
 		"metal",
@@ -5740,7 +5745,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"soulmaple",
 		"Soul Maple",
-		4050000,
+		5400000,
 		"wood",
 		"#C8503A",
 		"wood",
@@ -5753,7 +5758,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"spiritcairn",
 		"Spirit Cairn",
-		4100000,
+		5490000,
 		"stone",
 		"#6E8A6A",
 		"stone",
@@ -5766,7 +5771,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dreamfleece",
 		"Dreamfleece",
-		4160000,
+		5580000,
 		"organic",
 		"#F0D0C8",
 		"wood",
@@ -5779,7 +5784,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"whispersteel",
 		"Whispersteel",
-		4200000,
+		5670000,
 		"metal",
 		"#4E6A6E",
 		"metal",
@@ -5792,7 +5797,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dewlight",
 		"Dewlight",
-		4300000,
+		5760000,
 		"elemental",
 		"#9CD88A",
 		"crystal",
@@ -5806,7 +5811,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mistopal",
 		"Mist Opal",
-		4330000,
+		5860000,
 		"gem",
 		"#C8E0D0",
 		"crystal",
@@ -5820,7 +5825,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wispwood",
 		"Wispwood",
-		4400000,
+		5960000,
 		"wood",
 		"#3A5A3A",
 		"wood",
@@ -5834,7 +5839,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"etherglass",
 		"Etherglass",
-		4450000,
+		6050000,
 		"cosmic",
 		"#A8D0F0",
 		"crystal",
@@ -5848,7 +5853,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wispcap",
 		"Wispcap",
-		4500000,
+		6150000,
 		"organic",
 		"#6A5A48",
 		"wood",
@@ -5862,7 +5867,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostflame",
 		"Ghostflame",
-		4600000,
+		6260000,
 		"elemental",
 		"#3AA8A0",
 		"crystal",
@@ -5876,7 +5881,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghosttear",
 		"Ghost Tear",
-		4630000,
+		6360000,
 		"gem",
 		"#A8E0F0",
 		"crystal",
@@ -5890,7 +5895,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wispstone",
 		"Wispstone",
-		4700000,
+		6460000,
 		"stone",
 		"#5A7A60",
 		"stone",
@@ -5904,7 +5909,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wispcopper",
 		"Wispcopper",
-		4760000,
+		6570000,
 		"metal",
 		"#D07A4A",
 		"metal",
@@ -5918,7 +5923,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wisplantern",
 		"Wisplantern Wood",
-		4800000,
+		6680000,
 		"wood",
 		"#8A4E2A",
 		"wood",
@@ -5932,7 +5937,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"fireflyamber",
 		"Firefly Amber",
-		4900000,
+		6790000,
 		"organic",
 		"#D87A20",
 		"crystal",
@@ -5946,7 +5951,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"candlestone",
 		"Candlestone",
-		4950000,
+		6900000,
 		"stone",
 		"#E8D0A0",
 		"stone",
@@ -5960,7 +5965,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"guardianiron",
 		"Guardian Iron",
-		5000000,
+		6980000,
 		"metal",
 		"#5A5560",
 		"metal",
@@ -5974,7 +5979,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"lanternbrass",
 		"Lanternbrass",
-		5020000,
+		7010000,
 		"metal",
 		"#C89A3A",
 		"metal",
@@ -5988,7 +5993,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"bansheegale",
 		"Banshee Gale",
-		5100000,
+		7130000,
 		"elemental",
 		"#6A7890",
 		"stone",
@@ -6002,7 +6007,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostjelly",
 		"Ghostjelly",
-		5160000,
+		7250000,
 		"organic",
 		"#C0B8F0",
 		"crystal",
@@ -6016,7 +6021,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostroot",
 		"Ghostroot",
-		5200000,
+		7370000,
 		"wood",
 		"#B6B2C6",
 		"wood",
@@ -6030,7 +6035,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostnebula",
 		"Ghost Nebula",
-		5300000,
+		7490000,
 		"cosmic",
 		"#5A9A80",
 		"crystal",
@@ -6044,7 +6049,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hauntwood",
 		"Hauntwood",
-		5400000,
+		7610000,
 		"wood",
 		"#4A3E52",
 		"wood",
@@ -6058,7 +6063,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mastfire",
 		"Mastfire",
-		5440000,
+		7740000,
 		"elemental",
 		"#3A4A8A",
 		"metal",
@@ -6072,7 +6077,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"soulgarnet",
 		"Soul Garnet",
-		5500000,
+		7870000,
 		"gem",
 		"#8A2038",
 		"crystal",
@@ -6086,7 +6091,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"gloamstone",
 		"Gloamstone",
-		5600000,
+		8000000,
 		"stone",
 		"#3E3458",
 		"stone",
@@ -6100,7 +6105,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"gloamsteel",
 		"Gloamsteel",
-		5700000,
+		8130000,
 		"metal",
 		"#4A4A7A",
 		"metal",
@@ -6114,7 +6119,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"slumberwood",
 		"Slumberwood",
-		5740000,
+		8260000,
 		"wood",
 		"#9C88C0",
 		"wood",
@@ -6128,7 +6133,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"slumberhoney",
 		"Slumber Honey",
-		5800000,
+		8400000,
 		"organic",
 		"#F0C060",
 		"crystal",
@@ -6142,7 +6147,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"slumbersapphire",
 		"Slumber Sapphire",
-		5900000,
+		8540000,
 		"gem",
 		"#3A4AB8",
 		"crystal",
@@ -6156,7 +6161,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"lullabystone",
 		"Lullaby Stone",
-		6000000,
+		8680000,
 		"stone",
 		"#C8A8C8",
 		"stone",
@@ -6170,7 +6175,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dreamsnow",
 		"Dreamsnow",
-		6060000,
+		8820000,
 		"elemental",
 		"#F0D0E0",
 		"crystal",
@@ -6184,7 +6189,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"astralmist",
 		"Astral Mist",
-		6100000,
+		8970000,
 		"cosmic",
 		"#6A4AB0",
 		"crystal",
@@ -6198,7 +6203,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"glowwormoak",
 		"Glowworm Oak",
-		6200000,
+		9120000,
 		"wood",
 		"#4A3A2C",
 		"wood",
@@ -6212,7 +6217,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ghostowlplume",
 		"Ghost Owl Plume",
-		6300000,
+		9270000,
 		"organic",
 		"#D8B890",
 		"wood",
@@ -6226,7 +6231,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"spiritspark",
 		"Spirit Spark",
-		6400000,
+		9420000,
 		"elemental",
 		"#6A5AC8",
 		"crystal",
@@ -6240,7 +6245,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dawnwood",
 		"Dawnwood",
-		6500000,
+		9570000,
 		"wood",
 		"#E8A890",
 		"wood",
@@ -6254,7 +6259,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dawnspinel",
 		"Dawn Spinel",
-		6600000,
+		9730000,
 		"gem",
 		"#F06A7A",
 		"crystal",
@@ -6268,7 +6273,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dawnsilver",
 		"Dawnsilver",
-		6650000,
+		9890000,
 		"metal",
 		"#E8C8C0",
 		"metal",
@@ -6282,7 +6287,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"sunshower",
 		"Sunshower",
-		6700000,
+		10100000,
 		"elemental",
 		"#F0D878",
 		"crystal",
@@ -6296,7 +6301,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"sunbeamtopaz",
 		"Sunbeam Topaz",
-		6800000,
+		10200000,
 		"gem",
 		"#F8C040",
 		"crystal",
@@ -6310,7 +6315,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cradlemoon",
 		"Cradle Moon",
-		6900000,
+		10400000,
 		"cosmic",
 		"#E8E0C0",
 		"crystal",
@@ -6324,7 +6329,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"musicboxgold",
 		"Music Box Gold",
-		7000000,
+		10600000,
 		"metal",
 		"#E0B050",
 		"metal",
@@ -6338,7 +6343,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"nightmarehide",
 		"Nightmare Hide",
-		7100000,
+		10700000,
 		"organic",
 		"#4A2A4A",
 		"wood",
@@ -6352,7 +6357,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"veilscry",
 		"Veilscry Stone",
-		7200000,
+		10900000,
 		"stone",
 		"#2D4A5D",
 		"stone",
@@ -6366,7 +6371,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"oracleopal",
 		"Oracle Opal",
-		7300000,
+		11100000,
 		"gem",
 		"#6A4A9A",
 		"crystal",
@@ -6380,7 +6385,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dreamcomet",
 		"Dreamcomet",
-		7400000,
+		11300000,
 		"cosmic",
 		"#E89AC0",
 		"crystal",
@@ -6394,7 +6399,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"thresholdstone",
 		"Threshold Stone",
-		7500000,
+		11500000,
 		"stone",
 		"#C8A890",
 		"stone",
@@ -6408,7 +6413,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"veilwood",
 		"Veilwood",
-		7600000,
+		11700000,
 		"wood",
 		"#B0C8B8",
 		"wood",
@@ -6422,7 +6427,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"twilighttide",
 		"Twilight Tide",
-		7700000,
+		11800000,
 		"elemental",
 		"#2A6A8A",
 		"crystal",
@@ -6436,7 +6441,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"borealbronze",
 		"Boreal Bronze",
-		7800000,
+		12000000,
 		"metal",
 		"#9A7A4A",
 		"metal",
@@ -6450,7 +6455,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"auroraice",
 		"Aurora Ice",
-		7900000,
+		12200000,
 		"elemental",
 		"#9AE8E0",
 		"crystal",
@@ -6464,7 +6469,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"borealite",
 		"Borealite",
-		8000000,
+		12400000,
 		"gem",
 		"#C84A7A",
 		"crystal",
@@ -6478,7 +6483,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"foxspiritfur",
 		"Foxspirit Fur",
-		8100000,
+		12600000,
 		"organic",
 		"#E07A3A",
 		"wood",
@@ -6492,7 +6497,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pixieglass",
 		"Pixie Glass",
-		8200000,
+		12900000,
 		"gem",
 		"#B8F0D0",
 		"crystal",
@@ -6506,7 +6511,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"skywhalehide",
 		"Skywhale Hide",
-		8300000,
+		13100000,
 		"organic",
 		"#6A8AB8",
 		"stone",
@@ -6520,7 +6525,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"moonbow",
 		"Moonbow",
-		8500000,
+		13300000,
 		"elemental",
 		"#D8C8F0",
 		"crystal",
@@ -6534,7 +6539,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"emberwisp",
 		"Ember Wisp",
-		8600000,
+		13500000,
 		"elemental",
 		"#A83A20",
 		"stone",
@@ -6548,7 +6553,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"soulfireopal",
 		"Soulfire Opal",
-		8700000,
+		13700000,
 		"gem",
 		"#2D3A6D",
 		"crystal",
@@ -6562,7 +6567,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wishlight",
 		"Wishlight",
-		8800000,
+		14000000,
 		"cosmic",
 		"#F0D060",
 		"crystal",
@@ -6576,7 +6581,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dreamgatestone",
 		"Dreamgate Stone",
-		8900000,
+		14200000,
 		"stone",
 		"#A85A88",
 		"stone",
@@ -6590,7 +6595,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"luciddiamond",
 		"Lucid Diamond",
-		9000000,
+		14400000,
 		"gem",
 		"#C8D8FF",
 		"crystal",
@@ -6604,7 +6609,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pocketmoon",
 		"Pocket Moon",
-		9200000,
+		14700000,
 		"cosmic",
 		"#7AA0E8",
 		"stone",
@@ -6618,7 +6623,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starwell",
 		"Starwell",
-		9300000,
+		14900000,
 		"cosmic",
 		"#1E3A6A",
 		"stone",
@@ -6632,7 +6637,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"twilightrift",
 		"Twilight Rift",
-		9400000,
+		15100000,
 		"cosmic",
 		"#6A3A8A",
 		"crystal",
@@ -6646,7 +6651,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"afterglow",
 		"Afterglow",
-		9500000,
+		15400000,
 		"cosmic",
 		"#F08A5A",
 		"crystal",
@@ -6660,7 +6665,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"auroraveil",
 		"Aurora Veil",
-		9700000,
+		15600000,
 		"cosmic",
 		"#1E5A50",
 		"crystal",
@@ -6674,7 +6679,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"worldseam",
 		"Worldseam",
-		9800000,
+		15900000,
 		"cosmic",
 		"#2A2A5A",
 		"stone",
@@ -6688,7 +6693,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"worldtree",
 		"Worldtree Bark",
-		9900000,
+		16200000,
 		"wood",
 		"#7A5A34",
 		"wood",
@@ -6703,7 +6708,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"serpentcrystal",
 		"Serpent Crystal",
-		10000000,
+		16300000,
 		"gem",
 		"#8A7AFF",
 		"crystal",
@@ -6717,7 +6722,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"templecedar",
 		"Temple Cedar",
-		10100000,
+		16400000,
 		"wood",
 		"#A8603E",
 		"wood",
@@ -6730,7 +6735,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"altargranite",
 		"Altar Granite",
-		10200000,
+		16700000,
 		"stone",
 		"#8C7C84",
 		"stone",
@@ -6743,7 +6748,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"bellbronze",
 		"Bellbronze",
-		10300000,
+		17000000,
 		"metal",
 		"#B07A3E",
 		"metal",
@@ -6756,7 +6761,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dovedown",
 		"Dove Down",
-		10400000,
+		17300000,
 		"organic",
 		"#D4D0DC",
 		"wood",
@@ -6769,7 +6774,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"sacredolive",
 		"Sacred Olive",
-		10500000,
+		17500000,
 		"wood",
 		"#7A8A44",
 		"wood",
@@ -6783,7 +6788,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"templepillar",
 		"Temple Pillar",
-		10700000,
+		17800000,
 		"stone",
 		"#E2D6BE",
 		"stone",
@@ -6796,7 +6801,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"censerbrass",
 		"Censer Brass",
-		10800000,
+		18100000,
 		"metal",
 		"#A88038",
 		"metal",
@@ -6809,7 +6814,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"relicbone",
 		"Relic Bone",
-		10900000,
+		18400000,
 		"organic",
 		"#E0CCA0",
 		"stone",
@@ -6822,7 +6827,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"nimbusstone",
 		"Nimbus Stone",
-		11000000,
+		18700000,
 		"elemental",
 		"#BBC4DB",
 		"stone",
@@ -6836,7 +6841,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cherubquartz",
 		"Cherub Quartz",
-		11200000,
+		19000000,
 		"gem",
 		"#F4C4D0",
 		"crystal",
@@ -6849,7 +6854,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"skypine",
 		"Skypine",
-		11300000,
+		19400000,
 		"wood",
 		"#6AA898",
 		"wood",
@@ -6862,7 +6867,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"covenantslate",
 		"Covenant Slate",
-		11400000,
+		19700000,
 		"stone",
 		"#3E6A6A",
 		"stone",
@@ -6875,7 +6880,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"domecopper",
 		"Dome Copper",
-		11600000,
+		20000000,
 		"metal",
 		"#4FAE96",
 		"metal",
@@ -6888,7 +6893,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"heraldconch",
 		"Herald Conch",
-		11700000,
+		20300000,
 		"organic",
 		"#F0A4B4",
 		"crystal",
@@ -6901,7 +6906,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"zephyrstone",
 		"Zephyr Stone",
-		11800000,
+		20700000,
 		"elemental",
 		"#A8DCCC",
 		"stone",
@@ -6914,7 +6919,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"vesperamethyst",
 		"Vesper Amethyst",
-		12000000,
+		21000000,
 		"gem",
 		"#7A4AB8",
 		"crystal",
@@ -6928,7 +6933,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mannabark",
 		"Manna Bark",
-		12100000,
+		21400000,
 		"wood",
 		"#C2AE84",
 		"wood",
@@ -6941,7 +6946,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"shrinealabaster",
 		"Shrine Alabaster",
-		12200000,
+		21700000,
 		"stone",
 		"#EADCC6",
 		"stone",
@@ -6954,7 +6959,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"trumpetbrass",
 		"Trumpet Brass",
-		12400000,
+		22100000,
 		"metal",
 		"#E0B03A",
 		"metal",
@@ -6967,7 +6972,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"skysteedhide",
 		"Skysteed Hide",
-		12500000,
+		22400000,
 		"organic",
 		"#C8CCD8",
 		"wood",
@@ -6980,7 +6985,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"holysnow",
 		"Holy Snow",
-		12700000,
+		22800000,
 		"elemental",
 		"#EEF0F6",
 		"crystal",
@@ -6993,7 +6998,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"edenjade",
 		"Eden Jade",
-		12800000,
+		23200000,
 		"gem",
 		"#319A61",
 		"crystal",
@@ -7006,7 +7011,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"oasispalm",
 		"Oasis Palm",
-		13000000,
+		23600000,
 		"wood",
 		"#C89858",
 		"wood",
@@ -7019,7 +7024,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"skystairslate",
 		"Skystair Slate",
-		13100000,
+		23900000,
 		"stone",
 		"#6E7C98",
 		"stone",
@@ -7032,7 +7037,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"angelsilver",
 		"Angelsilver",
-		13300000,
+		24300000,
 		"metal",
 		"#C8D2E4",
 		"metal",
@@ -7045,7 +7050,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"sunwheelbeetle",
 		"Sunwheel Beetle",
-		13400000,
+		24700000,
 		"organic",
 		"#7A9A30",
 		"stone",
@@ -7058,7 +7063,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"heavenhail",
 		"Heaven Hail",
-		13600000,
+		25200000,
 		"elemental",
 		"#9CC0E4",
 		"crystal",
@@ -7072,7 +7077,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wingwood",
 		"Wingwood",
-		13700000,
+		25600000,
 		"wood",
 		"#E0D4BC",
 		"wood",
@@ -7085,7 +7090,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cloudmarble",
 		"Cloudmarble",
-		13900000,
+		26000000,
 		"stone",
 		"#DFE2F1",
 		"stone",
@@ -7099,7 +7104,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"aegisplate",
 		"Aegis Plate",
-		14000000,
+		26400000,
 		"metal",
 		"#7A92C0",
 		"metal",
@@ -7112,7 +7117,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"goldenfleece",
 		"Golden Fleece",
-		14200000,
+		26900000,
 		"organic",
 		"#E4AE3E",
 		"wood",
@@ -7125,7 +7130,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starriversilt",
 		"Star River Silt",
-		14400000,
+		27300000,
 		"cosmic",
 		"#3E4A9A",
 		"stone",
@@ -7139,7 +7144,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"lotuswood",
 		"Lotuswood",
-		14600000,
+		27700000,
 		"wood",
 		"#F0C0CC",
 		"wood",
@@ -7153,7 +7158,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"votivestone",
 		"Votive Stone",
-		14700000,
+		28200000,
 		"stone",
 		"#6A5A50",
 		"stone",
@@ -7167,7 +7172,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"templeelectrum",
 		"Temple Electrum",
-		14900000,
+		28700000,
 		"metal",
 		"#CEC27A",
 		"metal",
@@ -7181,7 +7186,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"angeltear",
 		"Angel Tear",
-		15000000,
+		29100000,
 		"gem",
 		"#A4D4F0",
 		"crystal",
@@ -7195,7 +7200,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"edenloam",
 		"Eden Loam",
-		15300000,
+		29600000,
 		"elemental",
 		"#6A4A2E",
 		"stone",
@@ -7209,7 +7214,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"whitehartantler",
 		"Whitehart Antler",
-		15400000,
+		30100000,
 		"organic",
 		"#EDE0C8",
 		"stone",
@@ -7222,7 +7227,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"omencomet",
 		"Omen Comet",
-		15600000,
+		30600000,
 		"cosmic",
 		"#4AB0D0",
 		"crystal",
@@ -7236,7 +7241,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"lyrewood",
 		"Lyrewood",
-		15800000,
+		31100000,
 		"wood",
 		"#8A78B4",
 		"wood",
@@ -7250,7 +7255,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pearlgate",
 		"Pearlgate",
-		16000000,
+		31600000,
 		"stone",
 		"#EEE2E8",
 		"stone",
@@ -7264,7 +7269,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"angelplume",
 		"Angel Plume",
-		16200000,
+		32200000,
 		"organic",
 		"#F2EADC",
 		"wood",
@@ -7278,7 +7283,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"blessedice",
 		"Blessed Ice",
-		16300000,
+		32700000,
 		"elemental",
 		"#B4E2F6",
 		"crystal",
@@ -7292,7 +7297,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"cherubrosegold",
 		"Cherub Rose Gold",
-		16500000,
+		33200000,
 		"metal",
 		"#E4A08E",
 		"metal",
@@ -7306,7 +7311,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"psalmopal",
 		"Psalm Opal",
-		16700000,
+		33800000,
 		"gem",
 		"#8ED8C8",
 		"crystal",
@@ -7320,7 +7325,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"elysiumdust",
 		"Elysium Dust",
-		17000000,
+		34300000,
 		"cosmic",
 		"#B8D890",
 		"stone",
@@ -7334,7 +7339,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"nectarwood",
 		"Nectarwood",
-		17100000,
+		34900000,
 		"wood",
 		"#DC9636",
 		"wood",
@@ -7348,7 +7353,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"prophetstone",
 		"Prophet Stone",
-		17300000,
+		35500000,
 		"stone",
 		"#4E5C7C",
 		"stone",
@@ -7362,7 +7367,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"angelhair",
 		"Angel Hair",
-		17500000,
+		36100000,
 		"organic",
 		"#F0DA9A",
 		"wood",
@@ -7375,7 +7380,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"skyriver",
 		"Skyriver",
-		17700000,
+		36700000,
 		"elemental",
 		"#3A96DC",
 		"crystal",
@@ -7389,7 +7394,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"seraphsteel",
 		"Seraph Steel",
-		18000000,
+		37300000,
 		"metal",
 		"#B4C0D6",
 		"metal",
@@ -7403,7 +7408,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"fountainberyl",
 		"Fountain Beryl",
-		18100000,
+		37900000,
 		"gem",
 		"#38C4BA",
 		"crystal",
@@ -7417,7 +7422,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"rosemoon",
 		"Rose Moon",
-		18400000,
+		38500000,
 		"cosmic",
 		"#F0C0D4",
 		"crystal",
@@ -7431,7 +7436,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"haloash",
 		"Halo Ash",
-		18600000,
+		39100000,
 		"wood",
 		"#D8C8A6",
 		"wood",
@@ -7445,7 +7450,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"sanctumstone",
 		"Sanctum Stone",
-		18800000,
+		39800000,
 		"stone",
 		"#D6C49C",
 		"stone",
@@ -7459,7 +7464,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ambrosiacomb",
 		"Ambrosia Comb",
-		19000000,
+		40400000,
 		"organic",
 		"#EEA42E",
 		"crystal",
@@ -7473,7 +7478,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"rainbowspan",
 		"Rainbow Span",
-		19200000,
+		41100000,
 		"elemental",
 		"#B48AE0",
 		"crystal",
@@ -7487,7 +7492,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"halogold",
 		"Halo Gold",
-		19400000,
+		41800000,
 		"metal",
 		"#F0C03E",
 		"metal",
@@ -7501,7 +7506,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hymnalquartz",
 		"Hymnal Quartz",
-		19700000,
+		42500000,
 		"gem",
 		"#C8B8EE",
 		"crystal",
@@ -7515,7 +7520,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"seventhheaven",
 		"Seventh Heaven",
-		20000000,
+		43200000,
 		"cosmic",
 		"#8AA6EE",
 		"stone",
@@ -7529,7 +7534,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"seraphmarble",
 		"Seraph Marble",
-		20100000,
+		43900000,
 		"stone",
 		"#F0EAE0",
 		"stone",
@@ -7542,7 +7547,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"paradisesilk",
 		"Paradise Silk",
-		20400000,
+		44600000,
 		"organic",
 		"#E88CB8",
 		"wood",
@@ -7555,7 +7560,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"glorycloud",
 		"Glory Cloud",
-		20600000,
+		45300000,
 		"elemental",
 		"#F2C88E",
 		"stone",
@@ -7569,7 +7574,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"heavensapphire",
 		"Heaven Sapphire",
-		20800000,
+		46100000,
 		"gem",
 		"#3A76E6",
 		"crystal",
@@ -7583,7 +7588,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dawnstar",
 		"Dawnstar",
-		21000000,
+		46900000,
 		"cosmic",
 		"#E8B4D4",
 		"crystal",
@@ -7597,7 +7602,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"gloryroot",
 		"Gloryroot",
-		21300000,
+		47600000,
 		"wood",
 		"#7A5636",
 		"wood",
@@ -7611,7 +7616,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"reliquarystone",
 		"Reliquary Stone",
-		21600000,
+		48400000,
 		"stone",
 		"#8A3044",
 		"stone",
@@ -7625,7 +7630,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"godseyeagate",
 		"Godseye Agate",
-		21800000,
+		49200000,
 		"gem",
 		"#2E7A8A",
 		"crystal",
@@ -7639,7 +7644,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"grailgold",
 		"Grail Gold",
-		22000000,
+		50000000,
 		"metal",
 		"#E2A43A",
 		"metal",
@@ -7653,7 +7658,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"heavenpearl",
 		"Heaven Pearl",
-		22300000,
+		50800000,
 		"organic",
 		"#F0E6F2",
 		"crystal",
@@ -7667,7 +7672,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"zenithglass",
 		"Zenith Glass",
-		22600000,
+		51700000,
 		"cosmic",
 		"#86CCEE",
 		"crystal",
@@ -7681,7 +7686,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"miraclediamond",
 		"Miracle Diamond",
-		22900000,
+		52500000,
 		"gem",
 		"#E2EEFA",
 		"crystal",
@@ -7695,7 +7700,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wrathcloud",
 		"Wrathcloud",
-		23000000,
+		53400000,
 		"elemental",
 		"#5A4E9A",
 		"stone",
@@ -7709,7 +7714,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"edenwood",
 		"Edenwood",
-		23400000,
+		54300000,
 		"wood",
 		"#6E9244",
 		"wood",
@@ -7723,7 +7728,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"sunshrinestone",
 		"Sunshrine Stone",
-		23700000,
+		55200000,
 		"stone",
 		"#E8B860",
 		"stone",
@@ -7737,7 +7742,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"daybreaktopaz",
 		"Daybreak Topaz",
-		24000000,
+		56100000,
 		"gem",
 		"#F49A50",
 		"crystal",
@@ -7751,7 +7756,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"boltforgediron",
 		"Boltforged Iron",
-		24200000,
+		57000000,
 		"metal",
 		"#4A5A8E",
 		"metal",
@@ -7765,7 +7770,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"paradiseplume",
 		"Paradise Plume",
-		24500000,
+		58000000,
 		"organic",
 		"#E84A7A",
 		"wood",
@@ -7779,7 +7784,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"halonebula",
 		"Halo Nebula",
-		24800000,
+		58900000,
 		"cosmic",
 		"#DE78AE",
 		"crystal",
@@ -7793,7 +7798,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dragonscale",
 		"Dragonscale",
-		25000000,
+		59600000,
 		"organic",
 		"#B8303A",
 		"stone",
@@ -7807,7 +7812,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"solidsunbeam",
 		"Solid Sunbeam",
-		25100000,
+		59900000,
 		"elemental",
 		"#FFE07A",
 		"crystal",
@@ -7821,7 +7826,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"goldenbough",
 		"Golden Bough",
-		25400000,
+		60900000,
 		"wood",
 		"#C48A2C",
 		"wood",
@@ -7835,7 +7840,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"thronestone",
 		"Thronestone",
-		25700000,
+		61900000,
 		"stone",
 		"#5A3C80",
 		"stone",
@@ -7849,7 +7854,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"crownemerald",
 		"Crown Emerald",
-		26000000,
+		62900000,
 		"gem",
 		"#22A862",
 		"crystal",
@@ -7863,7 +7868,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"chariotgold",
 		"Chariot Gold",
-		26300000,
+		63900000,
 		"metal",
 		"#E2782E",
 		"metal",
@@ -7877,7 +7882,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"spheresong",
 		"Spheresong",
-		26600000,
+		65000000,
 		"cosmic",
 		"#4A3C9E",
 		"stone",
@@ -7891,7 +7896,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"seraphflame",
 		"Seraph Flame",
-		27000000,
+		66100000,
 		"elemental",
 		"#F0582A",
 		"stone",
@@ -7905,7 +7910,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"throneruby",
 		"Throne Ruby",
-		27200000,
+		67200000,
 		"gem",
 		"#C61E3A",
 		"crystal",
@@ -7919,7 +7924,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"godforgeiron",
 		"Godforge Iron",
-		27500000,
+		68300000,
 		"metal",
 		"#5E5050",
 		"metal",
@@ -7933,7 +7938,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"starcrown",
 		"Starcrown",
-		27800000,
+		69400000,
 		"cosmic",
 		"#2A3A80",
 		"stone",
@@ -7947,7 +7952,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"godhearth",
 		"Godhearth",
-		28000000,
+		70500000,
 		"elemental",
 		"#C4462A",
 		"stone",
@@ -7961,7 +7966,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ardentspinel",
 		"Ardent Spinel",
-		28500000,
+		71700000,
 		"gem",
 		"#EE5A7C",
 		"crystal",
@@ -7975,7 +7980,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"empyreanore",
 		"Empyrean Ore",
-		28800000,
+		72900000,
 		"cosmic",
 		"#D24A9A",
 		"metal",
@@ -7989,7 +7994,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"firmamentstone",
 		"Firmament Stone",
-		29000000,
+		74100000,
 		"cosmic",
 		"#2C50A8",
 		"stone",
@@ -8003,7 +8008,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"suncrown",
 		"Suncrown",
-		29500000,
+		75300000,
 		"cosmic",
 		"#F89430",
 		"crystal",
@@ -8017,7 +8022,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"choirnebula",
 		"Choir Nebula",
-		29800000,
+		76600000,
 		"cosmic",
 		"#7448D4",
 		"crystal",
@@ -8032,7 +8037,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"bedrockzero",
 		"Bedrock Zero",
-		30000000,
+		77800000,
 		"stone",
 		"#5C5650",
 		"stone",
@@ -8045,7 +8050,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"clockringoak",
 		"Clockring Oak",
-		30500000,
+		79100000,
 		"wood",
 		"#A0683C",
 		"wood",
@@ -8058,7 +8063,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"neverruststeel",
 		"Neverrust Steel",
-		31000000,
+		80400000,
 		"metal",
 		"#9EA6B2",
 		"metal",
@@ -8071,7 +8076,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"axiomstone",
 		"Axiom Stone",
-		31300000,
+		81700000,
 		"stone",
 		"#DBD0EB",
 		"stone",
@@ -8084,7 +8089,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"chickenoregg",
 		"Chicken or Egg",
-		31700000,
+		83100000,
 		"organic",
 		"#EAD9B5",
 		"wood",
@@ -8097,7 +8102,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pausedrain",
 		"Paused Rain",
-		32000000,
+		84500000,
 		"elemental",
 		"#5E94C8",
 		"crystal",
@@ -8111,7 +8116,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hindsightquartz",
 		"Hindsight Quartz",
-		32400000,
+		85900000,
 		"gem",
 		"#C8B0E0",
 		"crystal",
@@ -8124,7 +8129,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pendulumbronze",
 		"Pendulum Bronze",
-		33000000,
+		87300000,
 		"metal",
 		"#A86A32",
 		"metal",
@@ -8137,7 +8142,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"foreverwood",
 		"Foreverwood",
-		33200000,
+		88700000,
 		"wood",
 		"#B5A68C",
 		"wood",
@@ -8150,7 +8155,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"fateweaversilk",
 		"Fateweaver Silk",
-		33600000,
+		90200000,
 		"organic",
 		"#D88AA0",
 		"wood",
@@ -8163,7 +8168,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"entropyash",
 		"Entropy Ash",
-		34000000,
+		91700000,
 		"elemental",
 		"#8C8890",
 		"stone",
@@ -8176,7 +8181,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"momentgarnet",
 		"Moment Garnet",
-		34400000,
+		93200000,
 		"gem",
 		"#A82A40",
 		"crystal",
@@ -8189,7 +8194,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"blankslate",
 		"Blank Slate",
-		35000000,
+		94700000,
 		"stone",
 		"#5E6E80",
 		"stone",
@@ -8202,7 +8207,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hourglassbamboo",
 		"Hourglass Bamboo",
-		35200000,
+		96300000,
 		"wood",
 		"#D6BE6E",
 		"wood",
@@ -8215,7 +8220,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"clockspringbrass",
 		"Clockspring Brass",
-		35700000,
+		97900000,
 		"metal",
 		"#D0A040",
 		"metal",
@@ -8228,7 +8233,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"primevalmoss",
 		"Primeval Moss",
-		36000000,
+		99500000,
 		"organic",
 		"#5A8A44",
 		"wood",
@@ -8241,7 +8246,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"strataofages",
 		"Strata of Ages",
-		36500000,
+		101000000,
 		"stone",
 		"#C0784A",
 		"stone",
@@ -8254,7 +8259,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"endlesstide",
 		"Endless Tide",
-		37000000,
+		103000000,
 		"elemental",
 		"#2A8AA6",
 		"crystal",
@@ -8268,7 +8273,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"fourfoldtimber",
 		"Fourfold Timber",
-		37400000,
+		104000000,
 		"wood",
 		"#9A7AB8",
 		"wood",
@@ -8281,7 +8286,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"paradoxiron",
 		"Paradox Iron",
-		38000000,
+		106000000,
 		"metal",
 		"#6A5A8A",
 		"metal",
@@ -8294,7 +8299,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"multiversefoam",
 		"Multiverse Foam",
-		38300000,
+		108000000,
 		"cosmic",
 		"#7AB8D8",
 		"crystal",
@@ -8308,7 +8313,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"ouroborosscale",
 		"Ouroboros Scale",
-		38800000,
+		110000000,
 		"organic",
 		"#3E8A52",
 		"stone",
@@ -8321,7 +8326,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"paradoxpine",
 		"Paradox Pine",
-		39000000,
+		112000000,
 		"wood",
 		"#3E7A4E",
 		"wood",
@@ -8334,7 +8339,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"echogranite",
 		"Echo Granite",
-		39700000,
+		113000000,
 		"stone",
 		"#7E7A8A",
 		"stone",
@@ -8348,7 +8353,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mobiussteel",
 		"Mobius Steel",
-		40000000,
+		115000000,
 		"metal",
 		"#7EA2C0",
 		"metal",
@@ -8361,7 +8366,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hourglasstopaz",
 		"Hourglass Topaz",
-		40700000,
+		117000000,
 		"gem",
 		"#EE9E2E",
 		"crystal",
@@ -8375,7 +8380,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"firstwind",
 		"Firstwind",
-		41000000,
+		119000000,
 		"elemental",
 		"#A8E4D2",
 		"crystal",
@@ -8389,7 +8394,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"primordialsoup",
 		"Primordial Soup",
-		41600000,
+		121000000,
 		"organic",
 		"#8AB044",
 		"crystal",
@@ -8403,7 +8408,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wormholestone",
 		"Wormhole Stone",
-		42000000,
+		123000000,
 		"cosmic",
 		"#2E3E70",
 		"stone",
@@ -8417,7 +8422,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"timelessnautilus",
 		"Timeless Nautilus",
-		42600000,
+		125000000,
 		"organic",
 		"#E6B48A",
 		"crystal",
@@ -8430,7 +8435,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"lastsundial",
 		"Last Sundial",
-		43000000,
+		127000000,
 		"stone",
 		"#C89A4A",
 		"stone",
@@ -8444,7 +8449,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"zeropointalloy",
 		"Zero Point Alloy",
-		43700000,
+		129000000,
 		"metal",
 		"#5A8C9C",
 		"metal",
@@ -8458,7 +8463,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"multiversemaple",
 		"Multiverse Maple",
-		44000000,
+		131000000,
 		"wood",
 		"#C8582A",
 		"wood",
@@ -8471,7 +8476,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"possibilityopal",
 		"Possibility Opal",
-		44700000,
+		134000000,
 		"gem",
 		"#A6D8C8",
 		"crystal",
@@ -8485,7 +8490,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"primalspark",
 		"Primal Spark",
-		45000000,
+		136000000,
 		"elemental",
 		"#F0C43A",
 		"stone",
@@ -8499,7 +8504,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"worldcornerstone",
 		"World Cornerstone",
-		46000000,
+		138000000,
 		"stone",
 		"#A8A098",
 		"stone",
@@ -8512,7 +8517,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"chronomothwing",
 		"Chronomoth Wing",
-		46400000,
+		140000000,
 		"organic",
 		"#A8D88A",
 		"wood",
@@ -8526,7 +8531,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"infinitychain",
 		"Infinity Chain",
-		47000000,
+		143000000,
 		"metal",
 		"#6A7AA0",
 		"metal",
@@ -8540,7 +8545,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hypercubegem",
 		"Hypercube Gem",
-		47500000,
+		145000000,
 		"gem",
 		"#3AA8B8",
 		"crystal",
@@ -8554,7 +8559,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"missingtexture",
 		"Missing Texture",
-		48000000,
+		147000000,
 		"cosmic",
 		"#C43AC4",
 		"stone",
@@ -8568,7 +8573,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"memorywood",
 		"Memorywood",
-		48600000,
+		150000000,
 		"wood",
 		"#B07A8A",
 		"wood",
@@ -8582,7 +8587,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"silencestone",
 		"Silence Stone",
-		49000000,
+		152000000,
 		"stone",
 		"#6A8A9C",
 		"stone",
@@ -8596,7 +8601,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"stillfire",
 		"Stillfire",
-		50000000,
+		155000000,
 		"elemental",
 		"#E8702A",
 		"crystal",
@@ -8610,7 +8615,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"constantalloy",
 		"Constant Alloy",
-		50400000,
+		157000000,
 		"metal",
 		"#B4B2C4",
 		"metal",
@@ -8623,7 +8628,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"memorycoral",
 		"Memory Coral",
-		51000000,
+		160000000,
 		"organic",
 		"#E8806A",
 		"stone",
@@ -8636,7 +8641,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"eternitysapphire",
 		"Eternity Sapphire",
-		51600000,
+		163000000,
 		"gem",
 		"#2D4ACB",
 		"crystal",
@@ -8650,7 +8655,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"eyeofthestorm",
 		"Eye of the Storm",
-		52000000,
+		165000000,
 		"elemental",
 		"#5A6A8C",
 		"stone",
@@ -8664,7 +8669,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"firsttick",
 		"First Tick",
-		53000000,
+		168000000,
 		"cosmic",
 		"#E8D49A",
 		"crystal",
@@ -8678,7 +8683,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"evermoreash",
 		"Evermore Ash",
-		53500000,
+		171000000,
 		"wood",
 		"#CBB89B",
 		"wood",
@@ -8692,7 +8697,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"fortuneemerald",
 		"Fortune Emerald",
-		54000000,
+		174000000,
 		"gem",
 		"#2AB86A",
 		"crystal",
@@ -8706,7 +8711,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"truthstone",
 		"Truthstone",
-		55000000,
+		176000000,
 		"stone",
 		"#CDE2EA",
 		"stone",
@@ -8720,7 +8725,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"bottledlightning",
 		"Bottled Lightning",
-		55400000,
+		179000000,
 		"elemental",
 		"#6070E8",
 		"crystal",
@@ -8734,7 +8739,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"multiversealloy",
 		"Multiverse Alloy",
-		56000000,
+		182000000,
 		"metal",
 		"#B87A8A",
 		"metal",
@@ -8748,7 +8753,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"everspore",
 		"Everspore",
-		57000000,
+		185000000,
 		"organic",
 		"#7A5AA0",
 		"wood",
@@ -8762,7 +8767,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dimensionprism",
 		"Dimension Prism",
-		57400000,
+		188000000,
 		"gem",
 		"#B8C8F0",
 		"crystal",
@@ -8776,7 +8781,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"seedofseeds",
 		"Seed of Seeds",
-		58000000,
+		191000000,
 		"wood",
 		"#6A8A3A",
 		"wood",
@@ -8790,7 +8795,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"primordialclay",
 		"Primordial Clay",
-		59000000,
+		195000000,
 		"elemental",
 		"#B8704A",
 		"stone",
@@ -8803,7 +8808,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"clockheartgold",
 		"Clockheart Gold",
-		59500000,
+		198000000,
 		"metal",
 		"#DAA840",
 		"metal",
@@ -8817,7 +8822,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"monolithofages",
 		"Monolith of Ages",
-		60000000,
+		201000000,
 		"stone",
 		"#3D344B",
 		"stone",
@@ -8831,7 +8836,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pocketuniverse",
 		"Pocket Universe",
-		61000000,
+		204000000,
 		"cosmic",
 		"#3D2A7D",
 		"crystal",
@@ -8845,7 +8850,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"eyeofages",
 		"Eye of Ages",
-		62000000,
+		208000000,
 		"organic",
 		"#3A8A8A",
 		"stone",
@@ -8859,7 +8864,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"timestream",
 		"Timestream",
-		62400000,
+		211000000,
 		"elemental",
 		"#48C8A0",
 		"crystal",
@@ -8873,7 +8878,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"wishingdiamond",
 		"Wishing Diamond",
-		63000000,
+		215000000,
 		"gem",
 		"#F8D4E4",
 		"crystal",
@@ -8887,7 +8892,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"quantumcopper",
 		"Quantum Copper",
-		64000000,
+		218000000,
 		"metal",
 		"#CB6841",
 		"metal",
@@ -8901,7 +8906,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"aeonsequoia",
 		"Aeon Sequoia",
-		65000000,
+		222000000,
 		"wood",
 		"#A0482A",
 		"wood",
@@ -8915,7 +8920,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"spacetimefabric",
 		"Spacetime Fabric",
-		65500000,
+		226000000,
 		"cosmic",
 		"#2A3A7A",
 		"crystal",
@@ -8929,7 +8934,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"undyingflame",
 		"Undying Flame",
-		66000000,
+		229000000,
 		"elemental",
 		"#FF6A3A",
 		"crystal",
@@ -8943,7 +8948,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"aeonheart",
 		"Aeon Heart",
-		67000000,
+		233000000,
 		"organic",
 		"#A83A4A",
 		"wood",
@@ -8957,7 +8962,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"mirrorworldgem",
 		"Mirrorworld Gem",
-		68000000,
+		237000000,
 		"gem",
 		"#A8B8C8",
 		"crystal",
@@ -8971,7 +8976,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"nowsilver",
 		"Nowsilver",
-		69000000,
+		241000000,
 		"metal",
 		"#C2CCD6",
 		"metal",
@@ -8985,7 +8990,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"destinymarble",
 		"Destiny Marble",
-		69500000,
+		245000000,
 		"stone",
 		"#E6C2CE",
 		"stone",
@@ -8999,7 +9004,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"dawnscarab",
 		"Dawn Scarab",
-		70000000,
+		249000000,
 		"organic",
 		"#2D8A6D",
 		"stone",
@@ -9012,7 +9017,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"twinworldstone",
 		"Twinworld Stone",
-		71000000,
+		253000000,
 		"cosmic",
 		"#4AA8A8",
 		"stone",
@@ -9026,7 +9031,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"everbranch",
 		"Everbranch",
-		72000000,
+		257000000,
 		"wood",
 		"#6AA84A",
 		"wood",
@@ -9040,7 +9045,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"absolutezero",
 		"Absolute Zero",
-		73000000,
+		261000000,
 		"elemental",
 		"#A8D8F0",
 		"crystal",
@@ -9054,7 +9059,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"purethought",
 		"Pure Thought",
-		74000000,
+		266000000,
 		"gem",
 		"#F0A8C8",
 		"crystal",
@@ -9068,7 +9073,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"worldturtleshell",
 		"Worldturtle Shell",
-		75000000,
+		270000000,
 		"organic",
 		"#6A8A5A",
 		"stone",
@@ -9081,7 +9086,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"fourthwall",
 		"Fourth Wall",
-		76000000,
+		275000000,
 		"stone",
 		"#CABCA8",
 		"stone",
@@ -9095,7 +9100,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"timelineknot",
 		"Timeline Knot",
-		76500000,
+		279000000,
 		"cosmic",
 		"#8A5AC8",
 		"crystal",
@@ -9109,7 +9114,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"crossroadsoak",
 		"Crossroads Oak",
-		77000000,
+		284000000,
 		"wood",
 		"#906A50",
 		"wood",
@@ -9123,7 +9128,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"worldcoremagma",
 		"Worldcore Magma",
-		78000000,
+		288000000,
 		"elemental",
 		"#E8501A",
 		"stone",
@@ -9137,7 +9142,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"kaleidoscopegem",
 		"Kaleidoscope Gem",
-		79000000,
+		293000000,
 		"gem",
 		"#9A4AE0",
 		"crystal",
@@ -9151,7 +9156,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"paradoxgeode",
 		"Paradox Geode",
-		80000000,
+		298000000,
 		"stone",
 		"#6D5A7D",
 		"stone",
@@ -9165,7 +9170,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"hyperspaceglass",
 		"Hyperspace Glass",
-		81000000,
+		303000000,
 		"cosmic",
 		"#4A7AE8",
 		"crystal",
@@ -9179,7 +9184,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"omnigem",
 		"Omnigem",
-		82000000,
+		308000000,
 		"gem",
 		"#E83A8A",
 		"crystal",
@@ -9193,7 +9198,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"infinitebanyan",
 		"Infinite Banyan",
-		83000000,
+		313000000,
 		"wood",
 		"#7D5A3D",
 		"wood",
@@ -9207,7 +9212,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"singularityseed",
 		"Singularity Seed",
-		84000000,
+		318000000,
 		"cosmic",
 		"#4A1E4A",
 		"crystal",
@@ -9221,7 +9226,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"primordialruby",
 		"Primordial Ruby",
-		85000000,
+		323000000,
 		"gem",
 		"#E03050",
 		"crystal",
@@ -9235,7 +9240,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"worldsedge",
 		"World's Edge",
-		86000000,
+		329000000,
 		"cosmic",
 		"#5A7A9A",
 		"stone",
@@ -9249,7 +9254,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"omegaplatinum",
 		"Omega Platinum",
-		87000000,
+		334000000,
 		"metal",
 		"#D8D0C0",
 		"metal",
@@ -9263,7 +9268,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"bigbangember",
 		"Big Bang Ember",
-		88000000,
+		340000000,
 		"elemental",
 		"#FF8A3A",
 		"crystal",
@@ -9277,7 +9282,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"tabletoflaws",
 		"Tablet of Laws",
-		89000000,
+		345000000,
 		"stone",
 		"#4A6A6A",
 		"stone",
@@ -9291,7 +9296,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"worldegg",
 		"World Egg",
-		90000000,
+		351000000,
 		"organic",
 		"#F2C66A",
 		"crystal",
@@ -9305,7 +9310,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"firstgold",
 		"Firstgold",
-		91000000,
+		357000000,
 		"metal",
 		"#F0B040",
 		"metal",
@@ -9319,7 +9324,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"idealdiamond",
 		"Ideal Diamond",
-		93000000,
+		363000000,
 		"gem",
 		"#D8F0F8",
 		"crystal",
@@ -9333,7 +9338,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"lasttreeleft",
 		"Last Tree Left",
-		94000000,
+		369000000,
 		"wood",
 		"#4A7A5A",
 		"wood",
@@ -9347,7 +9352,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"pureluck",
 		"Pure Luck",
-		95000000,
+		375000000,
 		"cosmic",
 		"#3ACB6A",
 		"crystal",
@@ -9361,7 +9366,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"everythingstone",
 		"Everything Stone",
-		96000000,
+		381000000,
 		"cosmic",
 		"#6A5AE0",
 		"stone",
@@ -9375,7 +9380,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"infinitum",
 		"Infinitum",
-		97000000,
+		387000000,
 		"cosmic",
 		"#E8A8E8",
 		"crystal",
@@ -9389,7 +9394,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"omniverseheart",
 		"Omniverse Heart",
-		98000000,
+		394000000,
 		"cosmic",
 		"#E04A7A",
 		"crystal",
@@ -9403,7 +9408,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"originpoint",
 		"Origin Point",
-		99000000,
+		400000000,
 		"cosmic",
 		"#F8D890",
 		"crystal",
@@ -9417,7 +9422,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 	m(
 		"titanobsidian",
 		"Titan Obsidian",
-		100000000,
+		500000000,
 		"stone",
 		"#1A1020",
 		"crystal",
@@ -9473,7 +9478,8 @@ Config.LUCK_SHARE_MILLION = 0.03
 -- something at least as rare as itself: LUCK_RARER_SHARE up to 1 in
 -- LUCK_SHARE_KNEE, then down evenly in decades through LUCK_SHARE_MILLION
 -- at 1 in a million and on at the same rate (5.5 times less a decade:
--- 0.55% at 1 in 10 million, 0.1% at 1 in 100 million).
+-- 0.55% at 1 in 10 million, 0.1% at 1 in 100 million, 0.036% at 1 in 400
+-- million).
 function Config.luckShare(chance: number): number
 	local top = Config.LUCK_RARER_SHARE
 	local knee = math.log10(Config.LUCK_SHARE_KNEE)
@@ -9764,15 +9770,18 @@ Config.WINDOW_MAX = 2.2
 -- the nail's own tightening (WINDOW_PER_DECADE), at most CONTROL_MAX:
 --   control = 1 + CONTROL_SCALE * log10(1 + power / 10)
 -- (1 in 100: x1.15, 1 in 10,000: x1.29, 1 in a million: x1.43, 1 in 100
--- million x1.58).
+-- million x1.58, 1 in 400 million x1.62). The cap sits just past the
+-- rarest handle's, so no handle reaches it (1.6 until the rarest went
+-- from 1 in 99 million to 1 in 400 million).
 Config.CONTROL_SCALE = 0.1
-Config.CONTROL_MAX = 1.6
+Config.CONTROL_MAX = 1.65
 
 ---------------------------------------------------------------------------
 -- Money: every material broken pays coins, rarer ones more:
 --   coins = COIN_BASE * chance ^ COIN_EXP, rounded
 -- (1 in 2: 13, 1 in 100: 63, 1 in 10,000: 398, 1 in a million: 2,512, 1 in
--- 100 million: 15,849). The 2x Money pass and Midas potions multiply it.
+-- 100 million: 15,849, 1 in 400 million: 27,595). The 2x Money pass and
+-- Midas potions multiply it.
 ---------------------------------------------------------------------------
 Config.COIN_BASE = 10
 Config.COIN_EXP = 0.4

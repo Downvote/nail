@@ -95,7 +95,8 @@ function MaterialLive.phase(id: string): number
 	return (h % 1000) / 1000
 end
 
--- 0 for the commonest materials, 1 for the rarest (1 in 100 million).
+-- 0 for the commonest materials, 1 from 1 in 100 million up (the rarest
+-- are 1 in 400 million: past 100 million they all look their rarest).
 local function rarity(chance: number): number
 	return math.clamp(math.log10(math.max(chance, 1)) / 8, 0, 1)
 end

@@ -9394,6 +9394,107 @@ The table comes from a scratch probe over `Materials.odds` and
 Not tested in Studio: how the late game feels with the lower luck past
 1 in 500,000.
 
+### Rarity: materials past 1 in a million spread evenly up to 1 in 400 million
+
+Request: "could you spread out the materials more in terms of rarity? so
+that you get up to 1 in 400m"
+
+- The 366 materials in play from 1 in a million up used to fit between
+  1 in a million and 1 in 99 million (Origin Point), with uneven steps:
+  from 0.4% to 2.4% rarer than the one before. They now reach Origin
+  Point at exactly 1 in 400 million, each one about 1.65% rarer than the
+  one before it, which puts about 70 materials in every half decade.
+
+  | Chance band | Materials before | Now |
+  |---|---|---|
+  | 1 in 1M – 2M | 50 | 42 |
+  | 2M – 5M | 68 | 56 |
+  | 5M – 10M | 52 | 42 |
+  | 10M – 20M | 59 | 42 |
+  | 20M – 50M | 78 | 56 |
+  | 50M – 100M | 59 | 43 |
+  | 100M – 200M | 0 | 42 |
+  | 200M – 400M | 0 | 43 |
+- Examples, old → new:
+
+  | Material | Was | Now |
+  |---|---|---|
+  | Moondust | 1 in 1.01M | 1 in 1.02M |
+  | Craterwood | 1 in 1.03M | 1 in 1.05M |
+  | White Dwarf | 1 in 2.03M | 1 in 2.34M |
+  | Ghostflame | 1 in 4.6M | 1 in 6.26M |
+  | Bellbronze | 1 in 10.3M | 1 in 17M |
+  | Last Tree Left | 1 in 94M | 1 in 369M |
+  | Omniverse Heart | 1 in 98M | 1 in 394M |
+  | Origin Point | 1 in 99M | 1 in 400M |
+
+- *call*: everything commoner than 1 in a million is unchanged. The bunching
+  was only above a million, and the early game was tuned last round.
+- *call*: the new chances are rounded to 3 significant figures (1,050,000;
+  369,000,000) so they read cleanly in the menus. The order is unchanged.
+- *call*: the five boss materials moved with their neighbours: Golem Stone
+  1 in 3M, Guardian Iron 1 in 6.98M, Serpent Crystal 1 in 16.3M, Dragon
+  Scale 1 in 59.6M. Titan Obsidian goes from 1 in 100M to 1 in 500M, so it
+  stays rarer than anything in play. Bosses are still off.
+- *call*: the four rarities above Mythic moved with the materials so that
+  no material changes rarity: Cosmic now ends at 3.75 million (was 3),
+  Ethereal at 16.3 million (was 10), Divine at 77 million (was 30), and
+  Transcendent is everything past that. They hold 80, 90, 95 and 101
+  materials (Mythic 75).
+- *call*: `CONTROL_MAX` goes from 1.6 to 1.65. The rarest control handle
+  now reaches about x1.62, so the old cap would have clipped it.
+- Unchanged: the luck curve per decade (`luckShare`: 5% to 1 in 500,000,
+  3% at a million, about 5.5 times less each decade past it; 0.036% at
+  1 in 400 million), pity's rule, coins per break (`Market.pay`: 27,595 at
+  1 in 400 million), and `MaterialLive` (every material from 1 in 100
+  million up shows its rarest look).
+- Leaderboard: a Best Material score saved before this change no longer
+  matches its material's new chance. The board already falls back to
+  showing the score's rarity in that case, so old scores still show, just
+  without the material name, until that player finds something new.
+- What it does to the late game (luck sockets only, from the game's own
+  `Materials.odds` and `Pity.limit`):
+
+  | Socket | Luck | Finds rarer than itself | Nails per rarer find | Pity after |
+  |---|---|---|---|---|
+  | Craterwood (1 in 1.05M) | ×30,000 | 2.8% | 36 | 118 |
+  | White Dwarf (1 in 2.34M) | ×38,000 | 1.6% | 63 | 215 |
+  | Ghostflame (1 in 6.26M) | ×49,000 | 0.77% | 130 | 464 |
+  | Bellbronze (1 in 17M) | ×63,000 | 0.36% | 275 | 1,023 |
+  | Omniverse Heart (1 in 394M) | ×140,000 | 0.035% | 2,857 | 11,429 |
+
+  Origin Point is the rarest, so it has no pity.
+- How long the climb now takes, from the progression sim (20 players,
+  timing spread 50 ms, AUTO and Auto Add on, buying every restock and
+  spinning the wheel, no Robux). Medians, playing 2 hours a day with
+  potions:
+
+  | First find at least | Before | Now |
+  |---|---|---|
+  | 1 in a million | 1.9 h | 1.9 h |
+  | 1 in 10 million | 4.4 h | 3.9 h |
+  | 1 in 90–100 million | 12.8 h | 18.8 h |
+  | 1 in 200 million | – | 25.9 h |
+  | the top (1 in 390 million or rarer) | 12.8 h (5.7–21) | 35.2 h (22.8–63) |
+
+  90% of the materials found: about 39 h before, 69.5 h now. Nonstop
+  without potions the top now takes 42 h (25–76), against 14.6 h before.
+  Everything up to about 1 in 10 million takes about as long as before.
+
+**Checks run:** `lune run tests/run`: 4679 passed, 0 failed. Changed and
+new specs:
+- 690 materials, commonest first, the last in play is Origin Point at
+  1 in 400,000,000, Titan Obsidian last at 1 in 500,000,000;
+- every material in play from 1 in a million up is 0.8% to 2.5% rarer
+  than the one before, there are 365 such steps, and each half decade from
+  1 in a million holds 68 to 73 materials;
+- the rarity counts above (75, 80, 90, 95, 101).
+
+A scratch script checked that no material changed rarity (0 of 690).
+`stylua --check src tests` OK; `rojo build` OK.
+Not tested in Studio: how the menus look with 9-digit chances, and how
+long the top feels in real play.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
