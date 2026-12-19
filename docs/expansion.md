@@ -9565,6 +9565,33 @@ Not tested in Studio: the picture is rendered offline (an estimate of
 Future lighting), not captured in Roblox.
 
 
+### First-person thumbnail without the hand
+
+Request: "make a version without the sleeve and hand in view, just the
+hammer"
+
+- New picture `assets/promo/thumbnail_pov_nohand.png` (1920 x 1080). It
+  is the first-person thumbnail's blow, from the same eye, with the
+  sleeve, cuff and fist left out. `thumbnail_pov.png` stays as it was.
+- `tools/promo/pov.py` takes a new `nohand` word after its folders.
+  Without it, the script draws the arm as before.
+- *call*: the camera, pose, moment, hammer, slab, effects and the 9°
+  turn are all kept, so the two pictures match apart from the arm. With
+  the fist gone, the whole hammer shows, from its face on the nail to
+  the end knob near the eye. The bench hammer has no hand in the game
+  either.
+- `tools/promo/README.md` gives the command for this version.
+
+**Checks run:**
+- A 640 x 360 test render, then the 1920 x 1080 picture, looked at whole
+  and in a 1:1 crop of the knob, where the fist used to be. The knob is
+  whole, with nothing cut off.
+- `python3 -m py_compile` passes on `pov.py`.
+
+Not tested in Studio: the picture is rendered offline (an estimate of
+Future lighting), not captured in Roblox. Not uploaded to the
+experience.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

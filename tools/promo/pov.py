@@ -16,12 +16,15 @@ colour correction (shoot.post). Only the camera is new: the player's eye
 behind and to the left of their fist, a field of view near the bench
 camera's, turned about its own axis for a Dutch angle.
 
-    python3 -I tools/promo/pov.py OUT.png WORK FBAKE [small]
+    python3 -I tools/promo/pov.py OUT.png WORK FBAKE [small] [nohand]
 
 WORK holds the courtyard render for this camera (made once, kept);
 FBAKE is tools/courtyard/future.py's work folder (court.py reuses its
-cached sky visibility). "small" draws a quick 640 x 360 test. An
-estimate of the look, not Roblox's renderer.
+cached sky visibility). "small" draws a quick 640 x 360 test; "nohand"
+leaves the sleeve and fist out (request: "make a version without the
+sleeve and hand in view, just the hammer"), the hammer alone at the
+same blow from the same eye. An estimate of the look, not Roblox's
+renderer.
 """
 from __future__ import annotations
 
@@ -199,11 +202,13 @@ def clip_near(tri, uv, vn, eye, f, zmin=0.08):
 
 # ------------------------------------------------------------------ frame
 class PovBench(SC.Bench):
-    """scene.Bench with the hammer in the player's fist and their arm."""
+    """scene.Bench with the hammer in the player's fist and their arm
+    (without the arm when `hand` is off)."""
 
-    def __init__(self, court: Path, pose: Pose, ss: int):
+    def __init__(self, court: Path, pose: Pose, ss: int, hand: bool = True):
         super().__init__(court, ss)
         self.pose = pose
+        self.hand = hand
         cloth = AV.MATERIALS["shirt"]
         skin = AV.MATERIALS["skin"]
         self.arm_mats = {
@@ -216,6 +221,8 @@ class PovBench(SC.Bench):
         p = self.pose
         for hp, huv, hvn, mat in self.hammer(spec["hammer"]):
             objs.append((hp @ p.R.T + p.head, huv, hvn @ p.R.T, mat, True))
+        if not self.hand:
+            return objs
         f = L.basis(L.EYE, L.LOOK)[0]
         for tri, uv, vn, mat in arm_parts(p):
             tri, uv, vn = clip_near(tri, uv, vn, L.EYE, f)
@@ -257,7 +264,7 @@ def turn_and_crop(img: np.ndarray, out: tuple[int, int]) -> np.ndarray:
     return cv2.warpAffine(img, M_, out, flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
 
 
-def main(out: Path, work: Path, fbake: Path, small: bool = False) -> None:
+def main(out: Path, work: Path, fbake: Path, small: bool = False, hand: bool = True) -> None:
     size = (640, 360) if small else OUT
     W, H = int(round(size[0] * PAD)), int(round(size[1] * PAD))
     pose = Pose()
@@ -272,7 +279,7 @@ def main(out: Path, work: Path, fbake: Path, small: bool = False) -> None:
     court = work / f"court_{key}.npz"
     if not court.exists():
         C.main(fbake, court)
-    bench = PovBench(court, pose, ss)
+    bench = PovBench(court, pose, ss, hand)
     img, dz = bench.render({"slab": SLAB, "depth": DEPTH, "nail": True, "hammer": HAMMER}, size=(W, H))
     img = img.astype(np.float32)
     cam = FX.Cam(W, H)
@@ -284,4 +291,5 @@ def main(out: Path, work: Path, fbake: Path, small: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), len(sys.argv) > 4 and sys.argv[4] == "small")
+    flags = sys.argv[4:]
+    main(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), "small" in flags, "nohand" not in flags)

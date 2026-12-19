@@ -135,3 +135,11 @@ Add `small` after the folders for a 640×360 test, which takes about a
 minute and a half. The full picture takes a few minutes. The pose, the
 camera, the moment and the materials are constants at the top of the
 file.
+
+Add `nohand` to leave the sleeve and fist out: the same blow from the
+same eye with the hammer alone, its end knob in view. That draws
+`assets/promo/thumbnail_pov_nohand.png`:
+
+```bash
+python3 -I tools/promo/pov.py assets/promo/thumbnail_pov_nohand.png "$WORK/pov" "$FBAKE" nohand
+```
