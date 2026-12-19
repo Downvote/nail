@@ -11,6 +11,12 @@ return function(T)
 		return type(s) == "string" and string.match(s, "^#%x%x%x%x%x%x$") ~= nil
 	end
 
+	describe("the switch", function()
+		it("is off: no material makes particles", function()
+			expect(MaterialFx.ON).toBe(false)
+		end)
+	end)
+
 	describe("the table", function()
 		it("names only real materials", function()
 			for id in MaterialFx.BY_ID do

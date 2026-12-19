@@ -11,6 +11,12 @@ local TextureIds = require(Shared.TextureIds)
 
 local MaterialAura = {}
 
+-- no layers at all while the effects are switched off (MaterialFx.ON)
+local NONE: { MaterialFx.Layer } = {}
+local function layersOf(materialId: string): { MaterialFx.Layer }
+	return if MaterialFx.ON then MaterialFx.layers(materialId) else NONE
+end
+
 -- the longest any layer's particles live, so a retired aura's last
 -- particles can finish before it goes
 local LONGEST = 6
@@ -64,7 +70,7 @@ end
 -- part's own axes point; rising kinds rise in the world.
 function MaterialAura.onPart(part: BasePart, materialId: string): { ParticleEmitter }
 	local out = {}
-	local layers = MaterialFx.layers(materialId)
+	local layers = layersOf(materialId)
 	if #layers == 0 then
 		return out
 	end
@@ -102,7 +108,7 @@ end
 -- `parent` must be in the Workspace.
 function MaterialAura.onSlab(block: BasePart, materialId: string, parent: Instance): Aura
 	local aura: Aura = { emitters = {}, fields = {} }
-	local layers = MaterialFx.layers(materialId)
+	local layers = layersOf(materialId)
 	if #layers == 0 then
 		return aura
 	end

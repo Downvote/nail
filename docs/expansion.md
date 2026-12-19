@@ -8863,6 +8863,35 @@ seven ids); the pass ids checked against Roblox as above.
 Not tested in Studio: a test purchase of each pass and product, the
 receipts granting their contents, and pass ownership on join.
 
+### No particle effects on any material
+
+> "also, remove all particle effects from all materials"
+
+- **Materials' own effects** (`Shared.MaterialFx`): these are the flames off
+  molten stone, emerald's mist, motes over mossy materials, gem glints
+  and the rest, on the slab at the bench and on a hammer's head, handle
+  and socket. They are switched off by a new `MaterialFx.ON = false`.
+  While it is off, `Client.MaterialAura` makes no emitters and no
+  emission boxes.
+- **Hammer template auras** (`HammerModel`): these are the old template
+  hammers' sparks, frost, motes, starlight and wisps. They are switched
+  off too (`AURA_PARTICLES = false`); their glow lights stay.
+- *call*: the data is kept (the effects table and its spec), so the
+  effects can come back with one switch. A new spec checks the switch
+  is off.
+- *call*: particles that are not a material's own stay. These are the
+  strike's sparks and dust puff, the miss puff, the dust a block throws
+  as it lands, the debris grit, and the courtyard's floating dust motes
+  and twinkles. They are effects of hitting and of the scene, not of a
+  material.
+- The material looks that are not particles stay as they were: shifting
+  colour, faint glow, animated overlay and see-through slabs.
+
+**Checks run:** `lune run tests/run`: 4673 passed, 0 failed (one new);
+`stylua --check src tests` OK; `rojo build` OK.
+Not tested in Studio: a slab and a hammer of an effect material (molten,
+emerald) on the bench, to see that nothing drifts off them.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

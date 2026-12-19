@@ -11,6 +11,11 @@
 
 local MaterialFx = {}
 
+-- Switched off (request: "remove all particle effects from all
+-- materials"): while this is false MaterialAura makes no emitters, on a
+-- slab or on a hammer part. The table below is kept, so it can come back.
+MaterialFx.ON = false
+
 export type Kind =
 	"flames"
 	| "embers"

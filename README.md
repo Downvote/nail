@@ -68,7 +68,7 @@ Each hammer has 51 to 81 parts, and the menu previews leave out the finest detai
 
 The game used to draw the hammers with models from the Roblox Creator Store. That code is still there but switched off: `HammerAssets.ENABLED = false` in `src/shared/HammerAssets.luau`. With the switch off, the server loads no models and every client draws the built-in designs. Set it to `true` to go back to the Creator Store models (`src/server/Systems/HammerLibrary.luau` loads them, works out where the head, face and grip are, and publishes them to `ReplicatedStorage.HammerModels`; loading models you don't own needs *Game Settings → Security → Allow Loading Third Party Assets* in a published place). The model list stays in `HammerAssets.luau`.
 
-Rarer templates keep their auras: sparks and light for the Thunder Maul, frost for the Featherstrike, golden motes for the Titan's Gavel, starlight for the Starforged Hammer and violet wisps for the Void Breaker.
+Rarer templates keep their auras' glow lights. Their particles (the Thunder Maul's sparks, the Featherstrike's frost, the Titan's Gavel's golden motes, the Starforged Hammer's starlight and the Void Breaker's violet wisps) are switched off, like every material's own particle effects (`Shared.MaterialFx.ON`).
 
 Mutations show on the model too. Heavy adds iron collars, Giant makes the hammer bigger, Swift adds stripes and a swing trail, Charged adds copper coils and sparks, and Steady adds a stitched leather grip. Golden turns the metal gold, Titanic adds glowing cracks and embers, Overclocked makes the face glow red hot, and Prismatic adds a rainbow band. The same models appear in the menus as 3D previews, and the larger ones turn slowly.
 

@@ -595,7 +595,14 @@ local function glowLight(b: Builder, color: string, range: number, brightness: n
 	})
 end
 
+-- Switched off with the materials' own effects (request: "remove all
+-- particle effects from all materials"); the auras keep their glow light.
+local AURA_PARTICLES = false
+
 local function particles(b: Builder, props: { [string]: any })
+	if not AURA_PARTICLES then
+		return
+	end
 	local defaults: { [string]: any } = {
 		Texture = SPARKLE,
 		LightEmission = 1,
