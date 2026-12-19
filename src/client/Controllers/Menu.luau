@@ -75,10 +75,12 @@ local DIM = { left = 0.6, quarter = 0.72, right = 0.74 }
 -- `pad` reference px more, fading out over `feather` from its rim.
 -- `strength` is how dark its middle is (0..1); `native` is the fade's
 -- corner in UiShade's own pixels. The fade is 1.6 times as wide as it was
--- (96 px; request: "Make the featherbox blur radius bigger"), and the pad
--- grew by 40 px so the dark middle still covers what it did.
+-- (96 px; request: "Make the featherbox blur radius bigger") and reaches
+-- further in, while the box keeps its old size (pad 48; request: "Still,
+-- make the featherboxes as big as they were, just start the blurring
+-- closer to the center").
 local BACKDROP =
-	{ color = Color3.fromHex("#0B0503"), strength = 0.4, pad = 88, feather = 154, native = 128 }
+	{ color = Color3.fromHex("#0B0503"), strength = 0.4, pad = 48, feather = 154, native = 128 }
 -- A living backdrop (the mockups' M5; request: "Polish everything even
 -- further, with more flavour to it"): over the dark box and under the
 -- page, a warm glow breathes at the left, bottom and right edges, as if a

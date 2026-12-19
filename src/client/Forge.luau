@@ -1923,14 +1923,13 @@ Forge.RIM_BRIGHT = ColorSequence.new({
 --
 -- Every featherbox's fade is SHADE_BLUR (twice) as wide as its `feather`
 -- alone would make it (request: "Make the featherbox blur radius
--- bigger"). The extra width is added outside: the box reaches further
--- past the target by as much as its fade grew, so the fully dark middle
--- still starts where it did and only the soft edge spreads. Where the
--- fade is already as wide as half the box (a short box's top and bottom),
--- it grows with the box instead, by a little less.
+-- bigger"). The box stays the size `pad` gives it and the fade reaches
+-- further in, so the soft edge starts closer to the middle (request:
+-- "Still, make the featherboxes as big as they were, just start the
+-- blurring closer to the center"). A fade can't be wider than half the
+-- box, so a short box's top and bottom fade from its middle line.
 Forge.SHADE_COLOR = Color3.fromHex("#0B0503")
 local SHADE_NATIVE = 128 -- the fade's corner in UiShadeRound's own px
-local SHADE_FADES = 0.6 -- the share of that corner UiShadeRound fades over
 local SHADE_BLUR = 2
 -- the bench screen's luck (Hud)
 Forge.HUD_SHADE = { pad = 0.45, feather = 0.7, strength = 0.62 }
@@ -1953,14 +1952,11 @@ function Forge.shade(target: GuiObject, pad: number, feather: number, strength: 
 	}) :: ImageLabel
 	local function fit()
 		local size = target.AbsoluteSize
-		-- the corner `feather` alone would give (no wider than half the box)
-		local reach = pad * size.Y
-		local base = math.min(feather * size.Y, size.X / 2 + reach, size.Y / 2 + reach)
-		-- the box reaches out by as much as the fade grows
-		local m = reach + (SHADE_BLUR - 1) * SHADE_FADES * base
+		local m = pad * size.Y
 		local w, h = size.X + 2 * m, size.Y + 2 * m
 		image.Size = UDim2.new(1, 2 * m, 1, 2 * m)
-		local corner = math.min(SHADE_BLUR * base, w / 2, h / 2)
+		-- the fade's corners can't be wider than half the box
+		local corner = math.min(SHADE_BLUR * feather * size.Y, w / 2, h / 2)
 		image.SliceScale = math.max(corner, 1) / SHADE_NATIVE
 	end
 	target:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)

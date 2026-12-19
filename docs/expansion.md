@@ -8383,6 +8383,20 @@ Request: "Make the featherbox blur radius bigger. Also, no gradients or shadows 
 Not tested in Studio: how the wider fades look on real screens, and whether a wider box now overlaps anything next to it (the sidebar's hover label beside the banner, the timer beside the Robux Shop pill).
 
 
+### Featherboxes at their old size, fading from further in
+
+Request: "Still, make the featherboxes as big as they were, just start the blurring closer to the center"
+
+- `Forge.shade` (the luck box, the tutorial card, the sidebar's hover label, the Hammer page's part boxes, the wheel prize, the market timer and the rarity banner): each box is again exactly as big as its `pad` makes it, as before the wider fade. Its fade keeps the doubled width (`SHADE_BLUR`, 2 times its `feather`), but the extra width now goes inward, so the soft edge starts closer to the middle and ends at the same outer edge as before.
+- A fade can't be wider than half the box. On a short box (the rarity banner's top and bottom) it now fades from the middle line out.
+- The menus' big backdrop featherbox: its pad is back to 48 reference pixels (it was 88), so it covers the same height as before. Its fade stays at 154 pixels and so starts further in from the top and bottom edges.
+- Checked in offline renders at 1920x1080 against the earlier ones: the rarity banner's box starts and ends on the same rows and columns as before the wider fade, with a softer, longer fade inside it. The middle behind the words stays as dark as it was.
+
+**Checks run:** the formatter. No spec covers `Forge.shade` (it only draws).
+
+Not tested in Studio: whether the words on the shortest boxes (the hover label, the banner) still read well with the fade reaching their middle.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
