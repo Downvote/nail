@@ -444,7 +444,7 @@ local function build()
 
 	-- AUTO, right of STRIKE: the hammer strikes by itself each time it's
 	-- right over the head (always a Perfect), on nails as common as its cap
-	-- (Run.autoCap: the commonest Config.AUTO_SHARE of what it finds), and leaves
+	-- (Run.autoCap: the commonest nine in ten of what it finds), and leaves
 	-- the combo as it is. A rarer nail waits for you. Yellow while it's on;
 	-- while it's off, the same dark glass and cream lettering as STRIKE.
 	-- Either way a light yellow rim, and STRIKE's soft shadow under it.
