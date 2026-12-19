@@ -8930,6 +8930,36 @@ players (Player1, Player2) have no real account, so for them AUTO stays
 locked.
 
 
+### Tutorial rings the sidebar tabs again
+
+Request: "this step should highlight the hammer icon" (with a screenshot
+of the step "Materials you break can be used to upgrade your hammer! …
+Click the hammer tab.", where no ring showed round the sidebar's Hammer
+tab).
+
+- Cause: the tutorial looked for a tab's button (`hammerHit`,
+  `marketHit`, `wheelHit`) on the `Menu` screen. The sidebar moved to
+  the `Menus` screen some time ago, and `Menu` now holds only the notice
+  line, so the lookup always came back empty and no tab ring was drawn.
+  This hit the Hammer step and the last step's Market and Wheel rings.
+  The Combine and Auto Add rings were not affected, because they were
+  already looked up on `Menus`.
+- Fix: `Client.Controllers.Tutorial` now finds a tab's button at
+  `Menus/Sidebar/<id>Hit`. The gold ring wraps that tab's row, so on the
+  narrow sidebar it frames the hammer icon.
+- *call*: rings are now placed from the tutorial screen's own corner
+  (target position minus the screen's `AbsolutePosition`). The sidebar's
+  screen reaches the device edge while the tutorial's screen keeps clear
+  of the top bar, and this keeps a ring on its target whatever insets
+  the two screens use.
+
+**Checks run:** `lune run tests/run`: 4673 passed, 0 failed;
+`stylua --check src tests` OK; `rojo build` OK; a harness dump of the
+menu confirms the path `Menus/Sidebar/hammerHit` and that `Menu` holds
+no sidebar.
+Not tested in Studio: the ring itself on the Hammer, Market and Wheel
+tabs, and where it sits on a phone or a notched screen.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

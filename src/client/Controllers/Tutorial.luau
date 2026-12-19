@@ -137,8 +137,14 @@ local function findTarget(name: string?): GuiObject?
 		found = menus
 			and menus:FindFirstChild(if name == "combine" then "Combine" else "Auto Add", true)
 	elseif string.sub(name, 1, 4) == "tab:" then
-		local menu = playerGui:FindFirstChild("Menu")
-		found = menu and menu:FindFirstChild(`{string.sub(name, 5)}Hit`, true)
+		-- the sidebar is on the Menus screen (Client.Controllers.Menu's
+		-- menuGui), each tab's <id>Hit button over its row; it was looked
+		-- for on the Menu screen, which holds only the notice, so no tab
+		-- was ever ringed (request: "this step should highlight the hammer
+		-- icon")
+		local menus = playerGui:FindFirstChild("Menus")
+		local sidebar = menus and menus:FindFirstChild("Sidebar")
+		found = sidebar and sidebar:FindFirstChild(`{string.sub(name, 5)}Hit`)
 	end
 	return if found and found:IsA("GuiObject") then found else nil
 end
@@ -455,6 +461,9 @@ local function follow(dt: number)
 	local names = step and ringNames(step)
 	local k = Forge.k
 	local wave = 0.5 + 0.5 * math.sin(clock * RING_PULSE * 2 * math.pi)
+	-- targets sit on screens with other insets (the sidebar's Menus screen
+	-- runs to the device's edge), so place rings from this screen's corner
+	local origin = if gui then gui.AbsolutePosition else Vector2.zero
 	for i, halo in halos do
 		local name = names and names[i]
 		local target = name and resolve(name)
@@ -464,7 +473,7 @@ local function follow(dt: number)
 			continue
 		end
 		local size = target.AbsoluteSize
-		local at = target.AbsolutePosition
+		local at = target.AbsolutePosition - origin
 		wrap(halo.ring, halo.ringCorner, at, size, RING_GAP * k)
 		wrap(halo.glow, halo.glowCorner, at, size, (RING_GAP + GLOW_GAP) * k)
 		halo.ringStroke.Thickness = (3 + 2 * wave) * k
