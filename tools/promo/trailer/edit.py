@@ -19,19 +19,22 @@ piped to ffmpeg (H.264, yuv420p, 30 fps, 1920 x 1080, no sound).
                             1 over UI.Tweens.smooth)
                all of them one LATENCY after the strike, when the server's
                answer reaches the client
-  menu shots   the Hammer page's Auto Add and Combine, and the Daily Wheel's
-               spin and win, frame by frame from the UI harness (MOTION_AT /
-               AHEAD), with the desktop pointer that presses the buttons
+  menu shot    the Hammer page's Auto Add and Combine, frame by frame from
+               the UI harness (MOTION_AT / AHEAD), with the desktop pointer
+               that presses the buttons
   captions     a few words in the game's display lettering (Fredoka One,
                drawn as the UI renderer draws it: Fredoka.ttf at 600;
                light fill, dark ink, on the combo's dark smudge), sprung in
                like the judgement
   transitions  a white flash and a zoom settling on the cuts between bench
-               shots, a whip pan into and out of the menus, a fade into the
-               end card (the game's icon and name)
+               shots, a whip pan into and out of the menu
 
-    python3 edit.py <vid dir> <fonts dir> <icon.png> <out.mp4>
-    python3 edit.py <vid dir> <fonts dir> <icon.png> --png <dir> <frame> ...
+The daily wheel and the end card (the game's icon and name) were cut
+(request: "remove the daily wheel part, and for the ending part with the
+icon and name"): the video ends on the Divine landing.
+
+    python3 edit.py <vid dir> <fonts dir> <out.mp4>
+    python3 edit.py <vid dir> <fonts dir> --png <dir> <frame> ...
 
 <vid dir> holds frames/ (shoot.py), ui/ (hud_c<N>, hudA/hudB and judge mattes),
 hud/ (a matte per material, for its banner) and seq/ (the menu frames).
@@ -93,7 +96,7 @@ JUDGE_ANCHOR = (961, 196)  # the judgement frame's AnchorPoint (0.5, 0)
 BANNER_MID_Y = 76  # (TOP + height / 2) * scale
 
 # cut i -> i + 1: how the shots meet
-CUTS = ["flash", "flash", "flash", "whip", "whip", "whip", "flash", "fade"]
+CUTS = ["flash", "flash", "flash", "whip", "whip", "flash"]
 WHIP = 0.14  # seconds each side of the cut
 FLASH_IN, FLASH_ZOOM, FLASH_WHITE = 0.3, 0.08, 0.65
 
@@ -103,18 +106,15 @@ CAPTIONS = {
     "gold": ("Break rarer slabs", 0.08, 1.2, (520, 600)),
     # under the Combine button: at the top it ran into the hammer's name
     "forge": ("Forge stronger hammers", 0.12, 2.25, (810, 990)),
-    "wheel": ("Daily wheel", 0.1, 1.65, (720, 150)),
 }
 
 # menu shots: (seconds into the shot, frame name or (prefix, first k, rate))
 # forge: ham_old (Granite Hammer equipped), Auto Add pressed (auto_000..),
 # then Combine pressed (comb_000..), each clip at 30 fps from its press
 FORGE = {"auto": 0.36, "auto_n": 19, "comb": 0.92, "comb_n": 37}
-WHEEL = {"idle": 0.25, "spin": 21, "won": 25}  # wheel_idle, spin_000.., won_000..
 # the pointer: (time, x, y) waypoints and its presses, per menu shot
 POINTER = {
     "forge": ([(0.0, 1190, 700), (0.30, 1052, 846), (0.5, 1050, 848), (0.84, 642, 850), (2.4, 636, 854)], (0.36, 0.92)),
-    "wheel": ([(0.0, 1180, 520), (0.18, 1220, 292), (1.8, 1226, 300)], (0.22,)),
 }
 
 
@@ -449,11 +449,10 @@ def pointer_at(path, presses, v):
 
 # ------------------------------------------------------------------ the edit
 class Editor:
-    def __init__(self, vid: Path, fonts: Path, icon: Path):
+    def __init__(self, vid: Path, fonts: Path):
         self.vid = vid
         self.hud = Hud(vid)
         self.letters = Letters(fonts)
-        self.icon = icon
         import shoot as SH  # the takes, as rendered
         self.takes = {name: SH.make_take(name) for name in SH.TAKES}
         self.timeline = CUT.timeline()
@@ -484,66 +483,19 @@ class Editor:
             t = CUT.take_time(s, v)
             img = zoom(self.image(str(self.vid / "frames" / CUT.bench_name(s["take"], t))), z).copy()
             img = self.hud.draw(img, self.takes[s["take"]], t, s["take"])
-        elif s["name"] == "forge":
+        else:  # the forge
             if v < FORGE["auto"]:
                 img = self.seq("ham_old")
             elif v < FORGE["comb"]:
                 img = self.seq(f"auto_{min(int((v - FORGE['auto']) * FPS), FORGE['auto_n'] - 1):03d}")
             else:
                 img = self.seq(f"comb_{min(int((v - FORGE['comb']) * FPS), FORGE['comb_n'] - 1):03d}")
-        elif s["name"] == "wheel":
-            spin_end = WHEEL["idle"] + WHEEL["spin"] / FPS
-            if v < WHEEL["idle"]:
-                img = self.seq("wheel_idle")
-            elif v < spin_end:
-                img = self.seq(f"spin_{min(int((v - WHEEL['idle']) * FPS), WHEEL['spin'] - 1):03d}")
-            else:
-                k = min(int((v - spin_end) * FPS), WHEEL["won"] - 1)
-                img = self.seq(f"won_{k:03d}")
-                # the spin's middle left out: a flash over the jump
-                if v - spin_end < 0.15:
-                    img = img * (1 - 0.5 * (1 - (v - spin_end) / 0.15)) + 0.5 * (1 - (v - spin_end) / 0.15)
-        else:
-            img = self.end_card(v)
         if kind != "bench":
             img = zoom(img, z)
         if s["name"] in POINTER:
             path, presses = POINTER[s["name"]]
             img = draw_pointer(img, *pointer_at(path, presses, v))
         return img
-
-    def end_card(self, v: float) -> np.ndarray:
-        still = self.image(str(self.vid / "frames" / "still_B_05900.png"))
-        z = 1.0 + 0.04 * v / 2.5
-        M = grow(z, W / 2, H / 2)[:2]
-        bg = cv2.warpAffine(still, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-        bg = cv2.GaussianBlur(bg, (0, 0), 16) * 0.5
-        img = self.icon_card(bg, v)
-        return self.letters.draw(img, "Hammertime!", 150, (960, 800), 0.38, 99, v, tilt=-4,
-                                 colours=("#FFF3C4", "#FFB21E"), smudge=False)
-
-    def icon_card(self, img, v):
-        if v < 0.15:
-            return img
-        icon = self.icon_rgba()
-        tt = v - 0.15
-        spring = math.exp(-tt / JUDGE_SETTLE) * math.cos(2 * math.pi * JUDGE_RATE * tt)
-        s = 1 - (1 - JUDGE_START) * spring
-        h, w = icon[1].shape
-        cx, cy = 960, 430
-        img = radial(img, cx, cy, 330 * s, hexc("#FFD86A"), min(1.0, tt / 0.25) * 0.55, 0.35)
-        M = turn(3 * spring, cx, cy) @ grow(s, cx, cy) @ move(cx - w / 2, cy - h / 2)
-        out = cv2.warpAffine(np.dstack(icon), M[:2], (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
-        return over(img, out[..., :3], out[..., 3])
-
-    @lru_cache(maxsize=1)
-    def icon_rgba(self):
-        size = 400
-        rgb = np.asarray(Image.open(self.icon).convert("RGB").resize((size, size), Image.LANCZOS), np.float32) / 255
-        mask = Image.new("L", (size * 4, size * 4))
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, size * 4 - 1, size * 4 - 1), radius=int(size * 4 * 0.18), fill=255)
-        a = np.asarray(mask.resize((size, size), Image.LANCZOS), np.float32) / 255
-        return rgb * a[..., None], a
 
     def captioned(self, s: dict, v: float, img: np.ndarray) -> np.ndarray:
         if s["name"] in CAPTIONS:
@@ -581,10 +533,6 @@ class Editor:
         if k > 0 and CUTS[k - 1] == "flash" and v < 0.2:
             white = FLASH_WHITE * (1 - v / 0.2)
             img = img * (1 - white) + white
-        # the end card fades in over the last moments
-        if k < len(CUTS) and CUTS[k] == "fade" and s["end"] - g < 0.3:
-            u = 1 - (s["end"] - g) / 0.3
-            img = img * (1 - u) + self.full(k + 1, 0.0) * u
         return img
 
     def whip(self, c: int, g: float, T: float) -> np.ndarray:
@@ -623,16 +571,16 @@ def to8(img):
 
 
 def main():
-    vid, fonts, icon = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-    ed = Editor(vid, fonts, icon)
-    if sys.argv[4] == "--png":
-        out = Path(sys.argv[5])
+    vid, fonts = Path(sys.argv[1]), Path(sys.argv[2])
+    ed = Editor(vid, fonts)
+    if sys.argv[3] == "--png":
+        out = Path(sys.argv[4])
         out.mkdir(parents=True, exist_ok=True)
-        for i in (int(x) for x in sys.argv[6:]):
+        for i in (int(x) for x in sys.argv[5:]):
             Image.fromarray(to8(ed.frame(i))).save(out / f"f{i:04d}.png")
             print("frame", i)
         return
-    mp4 = Path(sys.argv[4])
+    mp4 = Path(sys.argv[3])
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
            "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "16",
            "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", str(mp4)]

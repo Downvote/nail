@@ -16,8 +16,11 @@ from pathlib import Path
 
 FPS = 30
 
-# kind "bench": take t0..t1; kind "ui": a menu moment; "end": the end card
-# (edit.py lays the captions, the menu frames and the transitions over these)
+# kind "bench": take t0..t1; kind "ui": a menu moment (edit.py lays the
+# captions, the menu frames and the transitions over these). The daily wheel
+# and the end card (the icon and name) were cut (request: "remove the daily
+# wheel part, and for the ending part with the icon and name"): the video
+# ends on the Divine landing.
 SHOTS = [
     # the hammering first: three Perfects drive the oak nail, the block bursts, gold drops in
     {"name": "open", "kind": "bench", "take": "A", "t0": 0.0, "t1": 3.5},
@@ -29,12 +32,9 @@ SHOTS = [
     {"name": "forge", "kind": "ui", "dur": 2.4},
     # the new hammer on diamond; a Mythic drops in
     {"name": "new", "kind": "bench", "take": "B", "t0": 0.15, "t1": 2.6},
-    # the daily wheel: the spin's start, then its win
-    {"name": "wheel", "kind": "ui", "dur": 1.8},
     # the Mythic's last blow in slow motion, the burst, a Divine lands
     {"name": "divine", "kind": "bench", "take": "B", "t0": 3.55, "t1": 5.9,
      "slow": (3.80, 4.00, 0.25)},
-    {"name": "end", "kind": "end", "dur": 2.5},
 ]
 
 
@@ -97,8 +97,8 @@ def plan(out_dir: Path) -> list:
         t = take_time(s, v)
         name = bench_name(s["take"], t)
         seen[name] = {"take": s["take"], "t": round(t, 4), "out": str(out_dir / name)}
-    # stills behind the menus and the end card (no effects)
-    for take, t in (("A", 3.6), ("B", 5.9)):
+    # the still behind the menus (no effects)
+    for take, t in (("A", 3.6),):
         name = "still_" + bench_name(take, t)
         seen[name] = {"take": take, "t": t, "out": str(out_dir / name), "fx": False}
     return list(seen.values())

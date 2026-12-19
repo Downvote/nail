@@ -88,7 +88,7 @@ client's rules and numbers.
 | `fx.py` | The impact effects as StationRenderer plays them: sparks, dust, spurt, star, twinkles, flash, burst chips, landing dust |
 | `shoot.py` | The bench frames: a take posed and rendered, with the game's smear copies and Lighting's bloom and colour correction |
 | `cut.py` | The cut: which shot plays when, and which take moment each frame shows (one slow-motion stretch) |
-| `edit.py` | The edit: the HUD over the bench frames, the menu clips, captions, transitions, the end card, piped to ffmpeg |
+| `edit.py` | The edit: the HUD over the bench frames, the forge's menu clip, captions, transitions, piped to ffmpeg |
 
 Running it, from the repository root (`FBAKE` is `tools/courtyard/future.py`'s
 work folder, `VID` any scratch folder):
@@ -97,7 +97,7 @@ work folder, `VID` any scratch folder):
 python3 tools/promo/trailer/court.py "$FBAKE" "$VID/court/court.npz"
 python3 tools/promo/trailer/cut.py "$VID/frames"
 python3 tools/promo/trailer/shoot.py "$VID/court/court.npz" "$VID/frames/plan.json" 0 3
-python3 tools/promo/trailer/edit.py "$VID" "$FONTS" assets/promo/icon-512.png trailer.mp4
+python3 tools/promo/trailer/edit.py "$VID" "$FONTS" trailer.mp4
 ```
 
 `shoot.py` takes a worker number and a worker count, so three can run side

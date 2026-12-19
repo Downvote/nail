@@ -9096,13 +9096,46 @@ Request: "double the time of all auto reach potions".
   stretches it by 1.5x on top. Prices and how often the market stocks it
   are unchanged.
 - The gameplay trailer's wheel shot was drawn before this, so its prize
-  list still says "8 min" for Auto Reach (small text, under a second on
-  screen).
+  list still said "8 min" for Auto Reach (small text, under a second on
+  screen). The wheel shot has since been cut (see "Trailer: no daily
+  wheel, no end card").
 
 **Checks run:** `lune run tests/run`: 4673 passed, 0 failed (the Auto
 Reach specs now expect 4 and 40 minutes and the new labels);
 `stylua --check src tests` OK; `rojo build` OK.
 Not tested in Studio: the new times on the market and wheel pages.
+
+### Trailer: no daily wheel, no end card
+
+Requests: "remove the daily wheel part, and for the ending part with the
+icon and name", then "for the video".
+
+- *call*: read as removing both from the gameplay trailer: the Daily Wheel
+  shot (1.8 s) and the end card with the game's icon and name (2.5 s).
+- The video is now 15.2 s (456 frames; was 19.5 s), still 1920 x 1080,
+  30 fps, H.264, no sound. The shots: open, gold, amethyst, emerald,
+  forge, new, divine.
+- The cut from the new hammer on Diamond into the Divine blow is now a
+  white flash, like the other cuts between bench shots (it was a whip pan
+  into the wheel). The "Daily wheel" caption is gone with its shot.
+- *call*: no fade-out. The video stops on the Divine block (Halo Nebula,
+  1 in 24,800,000) with its banner up and the hammer raised.
+- `edit.py` no longer takes the icon (`edit.py <vid> <fonts> <out.mp4>`);
+  `cut.py` no longer plans the still behind the wheel and end card. The
+  README's commands match.
+- The Auto Reach "8 min" on the wheel's prize list (see "Auto Reach
+  potions last twice as long") is gone with the wheel shot.
+- *call*: the new MP4 is sent to you, not committed, like the first.
+
+**Checks run:** the new timeline printed and every bench frame it needs
+found among the ones already rendered (385, none missing); ten test
+frames looked at (the whip out of the forge, the new flash cut into the
+Divine blow, the last frame); `ffprobe` on the encode reads H.264,
+yuv420p, 1920 x 1080, 30/1 fps, 456 frames, 15.2 s, 17 MB, no audio
+stream; six frames across it pulled back out and looked at;
+`python3 -m py_compile` on `cut.py` and `edit.py` OK.
+Not tested in Studio: like the first cut, the video is rendered offline,
+not captured in Roblox.
 
 ## Not done / limits
 
