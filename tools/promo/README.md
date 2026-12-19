@@ -155,8 +155,25 @@ the way Roblox's lights do (their falloff, not the square law), and the
 lens focuses on the nail. For this picture only it adds rounded edges in
 the shading, relief from the normal maps and the courtyard atlas, a clear
 coat on the amethyst and the hammer, amethyst chips in the air and on
-the slab. The game's impact effects, the trailer's
-grade, a light vignette and grain, and pov.py's turn go on afterwards.
+the slab.
+
+A second, quick Cycles pass renders the courtyard's haze on its own, lit
+by each group of lights (sun, key, forge, lanterns), with every surface
+black so it only hides and shades. `pov_post.py` then finishes the
+picture:
+
+- the haze, thickest on the ground and thinning with height: it dims the
+  far courtyard and adds the light it scatters (a warm glow round the
+  forge and lanterns with the posts' shadows through it), the sky kept
+  nearly clear, and the game's own Atmosphere over it;
+- embers from the forge as out-of-focus discs, hidden behind nearer
+  things;
+- the game's far blur, impact effects, bloom and tone curve, and pov.py's
+  turn;
+- clarity and sharpening where the picture is in focus, light on the
+  blow, cool shadows and warm highlights, vibrance, halation round the
+  brightest highlights, a touch of lens fringing at the corners, a
+  vignette and a fine grain. No streak or star filters.
 
 It needs a Python with Blender's module and OpenEXR (Blender 5.3 was
 used):
@@ -169,7 +186,14 @@ python3 -m venv "$WORK/bpy" && "$WORK/bpy/bin/pip" install bpy OpenEXR
 python3 -I tools/promo/pov_pro.py assets/promo/thumbnail_pov_pro.png "$WORK/pov" "$FBAKE" "$WORK/bpy/bin/python"
 ```
 
-Add `small` for a 640×360 test (about two and a half minutes). The full
-picture takes about 40 minutes on four cores. Samples, exposure, bevel
-radii, coats, chip counts, the aperture and the grain are constants at
-the top of `pov_pro.py`.
+Add `small` for a 640×360 test (about three minutes). The full picture
+takes about 45 minutes on four cores, the haze pass about 6 of them.
+Samples, bevel radii, coats, chip counts and the aperture are constants
+at the top of `pov_pro.py`; exposure, the haze's density and each light's
+share of it, the embers and every step of the photographic pass are at
+the top of `pov_post.py`. To try other settings without rendering again
+(about ten seconds), re-finish the kept render:
+
+```bash
+python3 -I tools/promo/pov_post.py assets/promo/thumbnail_pov_pro.png "$WORK/pov" "$FBAKE"
+```

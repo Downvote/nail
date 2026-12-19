@@ -9660,6 +9660,100 @@ Not tested in Studio: the picture is rendered offline, not captured in
 Roblox, and it shows more than the game draws (bounced light, chips,
 the lens). Not uploaded to the experience.
 
+### Thumbnail post-processing: haze, embers, grade and lens
+
+Request: "add after effects, more post processing, filters, fog, and
+everything possible to make it as polished as possible for the thumbnail"
+
+- `assets/promo/thumbnail_pov_pro.png` is replaced by the finished
+  version (1920 x 1080). The clean render before this pass is in the
+  previous commit (ad3f0c2).
+- New `tools/promo/pov_post.py` holds every finishing step. `pov_pro.py`
+  calls it after rendering, and it can also re-finish the kept render on
+  its own in about ten seconds, so settings can change without a
+  45-minute render.
+- *call*: the fog is real volumetric haze, path-traced. `pov_cycles.py`
+  gained a "fog" mode. It renders the haze alone at half size: 0.02 per
+  stud on the ground, thinning by e every 10 studs up, inside a box round
+  the courtyard. Every surface is black, so it only hides and shades.
+  There is one picture per light group (sun, key, forge, lanterns), so
+  each group's share can be set afterwards. The haze is lit with the
+  scene's own shadows: the forge's glow has the posts' shadows through
+  it, and the air under the roofs is darker than the sunlit yard.
+  - Blender 5 writes no light-group passes into a still, so each group is
+    its own render with the other lights off.
+  - A world volume stretches to the sun and swallows its light, so the
+    haze is a box instead.
+  - The pass takes about 6 minutes.
+- *call*: how the haze goes on (`pov_post.py`):
+  - it dims each pixel by the haze between the eye and the surface,
+    worked out exactly for the falling density;
+  - it adds the scattered light, scaled up to full size with each
+    surface's depth, so the haze behind the hammer does not halo its
+    edges;
+  - the haze is 0.4 as thick as the rendered one;
+  - the forge and lanterns count for more than the sun (2.2 and 1.8 to
+    0.7), for warm pools of light over a flat milky veil;
+  - the painted sky takes only 6% of the haze, so it stays blue;
+  - the game's own Atmosphere is kept as well.
+- *call*: 26 embers rise from the forge's mouth, at most 5 studs up, so
+  they stay under its roof. Each is drawn as the lens would see it out of
+  focus: a soft disc as wide as the game's far blur at its depth, with a
+  slightly brighter rim, and the larger ones dimmer. Each one is cut where
+  something nearer stands in front. They are not the specks the last
+  render dropped: at 1:1 they read as bokeh.
+- *call*: the game's far blur, impact effects, bloom and tone curve run
+  as before, but kept in floats, not rounded to 8 bits, before the
+  photographic pass. After pov.py's 9° turn:
+  - clarity (local contrast in the mid tones) and a fine sharpening,
+    weighted to what is in focus round the nail;
+  - a soft light on the blow and the hammer head;
+  - cool shadows and slightly warm highlights;
+  - vibrance for the duller colours;
+  - halation round the brightest highlights;
+  - a touch of chromatic aberration toward the corners (about a pixel);
+  - a vignette and a fine, slightly soft grain, heavier in the darks.
+- *call*: no anamorphic streaks, star filters, lens dirt or light leaks.
+  The streak rule rules out the first two, and the other two read as
+  dirt on a small thumbnail. The game's own impact star is the only star.
+- Exposure (0.9) moved from `pov_pro.py` to `pov_post.py`, with the rest
+  of the finishing settings. Light records in the scene bundle now carry
+  their group.
+- `tools/promo/README.md` describes the new pass and the re-finish
+  command.
+
+**Checks run:**
+- The haze pass at quarter size first, each group looked at alone. The
+  first try used a world volume, and the sun's share came out black,
+  which led to the box. The next looked at uniform fog, which led to the
+  thinning with height.
+- The full haze pass (192 samples, denoised, 344 s) over the kept
+  38-minute render. Four rounds of settings were each looked at whole and
+  in 1:1 crops (the forge, the hammer head, the top-right sky and roof)
+  against the previous picture:
+  - the first haze was milky in the background and cream on the clouds,
+    so the haze was thinned and the lamps given more weight;
+  - the first embers rose above the roof line, so they were kept lower;
+  - halation and the warm highlights were eased.
+- Region means in sRGB (old to new):
+  - forge (246, 156, 88) to (254, 183, 101);
+  - hammer head (214, 174, 191) to (234, 185, 201);
+  - sky (44, 159, 235) to (39, 148, 221), with the vignette;
+  - cloud (221, 235, 234) to (229, 236, 224);
+  - whole picture (160, 104, 105) to (167, 114, 112).
+- `pov_pro.py small` end to end with the new code: export, beauty
+  render, haze pass through the new command line, and finish, in 170 s.
+  Its haze means match the full-size pass to 3 decimals. The committed
+  picture is byte-identical to the last test output from the same
+  settings.
+- `python3 -m py_compile` passes on `pov_pro.py` and `pov_post.py`, and
+  (with Blender's Python) on `pov_cycles.py`. `stylua --check src tests`
+  passes. No game code changed, so the specs were not run.
+
+Not tested in Studio: the picture is rendered and finished offline, and
+it shows more than the game draws (volumetric haze, embers, lens
+effects). Not uploaded to the experience.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

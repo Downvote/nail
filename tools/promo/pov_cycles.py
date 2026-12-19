@@ -2,11 +2,20 @@
 Runs under a Python with Blender's module (bpy) and OpenEXR:
 
     BPY_PYTHON tools/promo/pov_cycles.py BUNDLE OUT.npz [SAMPLES]
+    BPY_PYTHON tools/promo/pov_cycles.py BUNDLE FOG.npz fog DENSITY HEIGHT SAMPLES PERCENT
 
 BUNDLE is pov_pro.py's folder (scene.json, an .npz per object, the maps);
 OUT.npz gets "beauty" (linear radiance, the units the trailer's light
 uses: a white face under light of strength E looks E) and "position" (the
 world point each pixel shows, in game coordinates; inf where nothing).
+
+With "fog", FOG.npz gets instead the light a thin haze (DENSITY per stud
+on the ground, thinning by e every HEIGHT studs up) scatters toward the
+camera, one picture per group of lights
+("sun", "key", "forge", "lantern"), at PERCENT of the canvas: the sun's shafts
+between the beams and the glow round each lamp, shadowed by everything
+in the scene. Surfaces are black in it, so they only hide and shade;
+pov_post.py adds it to the render.
 
 Game coordinates are Y up; Blender's are Z up: (x, y, z) -> (x, -z, y).
 """
@@ -24,8 +33,13 @@ from mathutils import Matrix, Vector
 BUNDLE = Path(sys.argv[1])
 OUT = Path(sys.argv[2])
 S = json.loads((BUNDLE / "scene.json").read_text())
-if len(sys.argv) > 3:  # a quick look with fewer samples
+FOG = len(sys.argv) > 3 and sys.argv[3] == "fog"
+if len(sys.argv) > 3 and not FOG:  # a quick look with fewer samples
     S["samples"] = int(sys.argv[3])
+# the haze's scattering: forward a little, as dust and smoke scatter
+FOG_ANISOTROPY = 0.35
+# the haze's box (game coordinates): the courtyard and the air over it
+FOG_BOX = ((-160.0, -2.0, -90.0), (160.0, 45.0, 60.0))
 
 
 def g2b(p) -> np.ndarray:
@@ -293,6 +307,7 @@ def lights():
     ob = bpy.data.objects.new("Sun", ld)
     bpy.context.scene.collection.objects.link(ob)
     aim(ob, np.zeros(3), -np.asarray(s["dir"]))
+    ob.lightgroup = "sun"
     for k, lt in enumerate(S["lights"]):
         if lt["kind"] == "spot":
             ld = bpy.data.lights.new(f"Key{k}", "SPOT")
@@ -307,6 +322,7 @@ def lights():
             roblox_falloff(ld, lt["range"])
         ob = bpy.data.objects.new(ld.name, ld)
         bpy.context.scene.collection.objects.link(ob)
+        ob.lightgroup = lt.get("group", "key" if lt["kind"] == "spot" else "lantern")
         target = np.asarray(lt.get("target", np.asarray(lt["pos"]) - [0, 1, 0]))
         aim(ob, np.asarray(lt["pos"]), target - np.asarray(lt["pos"]))
 
@@ -429,6 +445,74 @@ def render() -> None:
     print("wrote", OUT, beauty.shape)
 
 
+def fog(density: float, height: float, samples: int, percent: int) -> None:
+    sc = bpy.context.scene
+    # every surface black: it hides the air behind it and casts its shadow
+    m, mt, mo = new_material("Black")
+    em = node(mt, "ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 0.0
+    mt.links.new(em.outputs[0], mo.inputs["Surface"])
+    for ob in list(sc.objects):
+        if ob.type == "MESH":
+            ob.data.materials.clear()
+            ob.data.materials.append(m)
+    # the air: a haze in a box round the courtyard (a world volume would
+    # stretch to the sun and swallow its light), lit only by the lights
+    sc.world = None
+    lo, hi = g2b(np.array(FOG_BOX[0])), g2b(np.array(FOG_BOX[1]))
+    bpy.ops.mesh.primitive_cube_add(size=1.0)
+    box = bpy.context.active_object
+    box.location = Vector(((lo + hi) / 2).tolist())
+    box.scale = Vector(np.abs(hi - lo).tolist())
+    vm, vt, vo = new_material("Haze")
+    vs = node(vt, "ShaderNodeVolumeScatter")
+    vs.inputs["Anisotropy"].default_value = FOG_ANISOTROPY
+    vt.links.new(vs.outputs[0], vo.inputs["Volume"])
+    # thickest on the ground, thinning with height: density exp(-y / height)
+    geo = node(vt, "ShaderNodeNewGeometry")
+    sep = node(vt, "ShaderNodeSeparateXYZ")
+    vt.links.new(geo.outputs["Position"], sep.inputs[0])
+    up = node(vt, "ShaderNodeMath", operation="MAXIMUM")
+    vt.links.new(sep.outputs["Z"], up.inputs[0])
+    up.inputs[1].default_value = 0.0
+    k = node(vt, "ShaderNodeMath", operation="MULTIPLY")
+    vt.links.new(up.outputs[0], k.inputs[0])
+    k.inputs[1].default_value = -1.0 / height
+    ex = node(vt, "ShaderNodeMath", operation="EXPONENT")
+    vt.links.new(k.outputs[0], ex.inputs[0])
+    dn = node(vt, "ShaderNodeMath", operation="MULTIPLY")
+    vt.links.new(ex.outputs[0], dn.inputs[0])
+    dn.inputs[1].default_value = density
+    vt.links.new(dn.outputs[0], vs.inputs["Density"])
+    box.data.materials.append(vm)
+    box.visible_shadow = False
+    settings(samples, False)
+    cy = sc.cycles
+    # the haze is smooth: the denoiser on its colour alone (the surfaces,
+    # all black, have no albedo or normals worth guiding it)
+    cy.use_denoising = cy.use_adaptive_sampling = True
+    cy.adaptive_threshold = 0.01
+    cy.denoiser = "OPENIMAGEDENOISE"
+    cy.denoising_input_passes = "RGB"
+    cy.max_bounces = cy.diffuse_bounces = cy.glossy_bounces = cy.volume_bounces = 0
+    cy.transmission_bounces = 0
+    cy.transparent_max_bounces = 4
+    sc.render.resolution_percentage = percent
+    # one render per group, the other lights off (Blender 5 writes no
+    # light group passes into the still)
+    got = {}
+    lamps = [o for o in sc.objects if o.type == "LIGHT"]
+    for g in ("sun", "key", "forge", "lantern"):
+        for o in lamps:
+            o.hide_render = o.lightgroup != g
+        got[g] = shoot(OUT.with_name(f"{OUT.stem}_{g}.exr"))
+    np.savez(OUT, density=density, height=height, **got)
+    print("wrote", OUT, got["sun"].shape)
+
+
 if __name__ == "__main__":
     build()
-    render()
+    if FOG:
+        fog(float(sys.argv[4]), float(sys.argv[5]), int(sys.argv[6]), int(sys.argv[7]))
+    else:
+        render()

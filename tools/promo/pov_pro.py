@@ -20,10 +20,14 @@ real lights, and a lens. Detail added for this picture only:
   - a lens: the eye focused on the nail, the knob near it a touch soft,
     the courtyard behind blurred as the game's depth of field blurs it.
 
-The game's own impact effects (fx.py: the star, the Perfect twinkles, the
-ring, the sparks and grit) go over the render, against its depth, then
-the trailer's bloom and grade (shoot.post), a little vignette and grain,
-and pov.py's 9 degree turn.
+A second, quick pass renders the haze in the courtyard alone, lit by
+each group of lights (pov_cycles.py's "fog"). pov_post.py then finishes
+the picture: the haze and the game's Atmosphere, embers from the forge,
+the game's far blur and impact effects (fx.py: the star, the Perfect
+twinkles, the ring, the sparks and grit) against the render's depth, the
+trailer's bloom and tone curve, pov.py's 9 degree turn, and a photographic
+pass (clarity, dodge and burn, a grade, halation, lens fringes, vignette,
+grain). pov_post.py can re-finish the kept render on its own.
 
     python3 -I tools/promo/pov_pro.py OUT.png WORK FBAKE BPY_PYTHON [small]
 
@@ -31,8 +35,8 @@ WORK is pov.py's (its courtyard render for this camera is reused);
 FBAKE is tools/courtyard/future.py's work folder; BPY_PYTHON is a Python
 with Blender's module and OpenEXR (`python3 -m venv V && V/bin/pip
 install bpy OpenEXR`; Blender 5.3 was used). "small" renders a 640 x 360
-test (about two and a half minutes). The full picture takes about 40
-minutes on four cores.
+test (about three minutes). The full picture takes about 45 minutes on
+four cores (the haze pass about 6 of them).
 """
 from __future__ import annotations
 
@@ -54,10 +58,9 @@ from scipy.spatial.transform import Rotation  # noqa: E402
 
 import stage as L  # noqa: E402  (first: it puts tools/slabs and friends on the path)
 import court as C  # noqa: E402
-import fx as FX  # noqa: E402
 import pov as POV  # noqa: E402
+import pov_post as PP  # noqa: E402
 import scene as SC  # noqa: E402
-import shoot as SH  # noqa: E402
 
 ROOT = HERE.parents[1]
 CYCLES = HERE / "pov_cycles.py"
@@ -69,10 +72,6 @@ SAMPLES, SAMPLES_SMALL = 256, 96
 # pixels, the nail 9 off is sharp); the courtyard past 16 studs gets the
 # game's own far blur afterwards (court.far_blur)
 APERTURE = 0.012
-# exposure on the render before the trailer's grade: light bouncing off the
-# warm wood and stone (which the game's flat ambient leaves out) lifts the
-# picture, so it comes down a little to sit where the game's frame does
-EXPOSURE = 0.9
 # rounded edges (bevel radius, studs)
 BEVEL = {"hammer": 0.035, "nail": 0.012, "slab": 0.03, "tray": 0.04, "stone": 0.05, "offcut": 0.03,
          "debris": 0.01, "chip": 0.006, "court": 0.035}
@@ -85,7 +84,6 @@ CHIPS_FLYING, CHIPS_LYING = 26, 20
 # curve with a light node, so a lamp is as bright up close as in the game
 LAMP_RADIUS, KEY_RADIUS = 0.25, 0.6
 SUN_ANGLE = 1.5  # degrees across the sun's disc (soft shadow edges)
-VIGNETTE, GRAIN = 0.16, 0.012
 
 
 def lin_png(path: Path) -> np.ndarray:
@@ -284,10 +282,12 @@ def export(work: Path, fbake: Path, small: bool) -> tuple[Path, tuple[int, int]]
     lights = [{"kind": "spot", "pos": L.KEY_POS.tolist(), "target": L.NAIL.tolist(),
                "colour": L.lin(L.hexc(L.KEY_COLOUR)).tolist(), "range": float(L.KEY_RANGE),
                "power": 4 * math.pi * math.pi * L.KEY_GAIN,
-               "size": math.degrees(2 * (L.KEY_HALF + math.radians(6))), "blend": 0.3, "radius": KEY_RADIUS}]
+               "size": math.degrees(2 * (L.KEY_HALF + math.radians(6))), "blend": 0.3, "radius": KEY_RADIUS,
+               "group": "key"}]
     for lt in bench_lights():
         lights.append({"kind": "point", "pos": lt["pos"], "colour": lt["color"], "radius": LAMP_RADIUS,
-                       "range": float(lt["range"]), "power": 4 * math.pi * math.pi * lt["brightness"]})
+                       "range": float(lt["range"]), "power": 4 * math.pi * math.pi * lt["brightness"],
+                       "group": lt["kind"]})
     f = L.basis(L.EYE, L.LOOK)[0]
     b.write({
         "camera": {"eye": L.EYE.tolist(), "look": L.LOOK.tolist(), "fov": float(L.FOV), "w": L.W, "h": L.H,
@@ -313,43 +313,15 @@ def bench_lights() -> list[dict]:
 
 
 # ------------------------------------------------------------------ finish
-def finish(render: Path, size: tuple[int, int], out: Path) -> None:
-    got = np.load(render)
-    img = got["beauty"].astype(np.float32) * EXPOSURE
-    pos = got["position"].astype(np.float64)
-    H, W = img.shape[:2]
-    assert (W, H) == (L.W, L.H), "the render is for another canvas"
-    f = L.basis(L.EYE, L.LOOK)[0]
-    rel = pos - L.EYE
-    dz = (rel @ f).astype(np.float32)
-    dz = np.where(np.isfinite(dz) & (dz > 0.01), dz, 1000.0).astype(np.float32)
-    # the Atmosphere's haze, as futurelook.cjs puts it on the courtyard
-    dist = np.linalg.norm(rel, axis=-1)
-    fog = 1 - np.exp(-np.where(np.isfinite(dist), dist, 0) * C.F.FOG_DENSITY)
-    # the painted sky stays clear, as court.py draws it
-    fog = np.where(np.abs(pos[..., 2] - C.SHEET_Z) < 0.5, 0.0, fog)[..., None]
-    img = img * (1 - fog) + C.F.FOG_COLOUR.astype(np.float32) * fog
-    # the game's depth of field past the sharp band (court.py's far blur)
-    img = C.far_blur([img.astype(np.float32)], dz)[0]
-    POV.effects().draw(FX.Cam(W, H), img, dz, FX.pixel_dirs(W, H), POV.T_FX)
-    pic = SH.post(img).astype(np.float32) / 255
-    # a lens: a soft vignette and a fine grain
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    rr = np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2)) / math.sqrt(2)
-    pic *= (1 - VIGNETTE * rr[..., None] ** 2.2)
-    grain = np.random.default_rng(5).normal(0, GRAIN, (H, W, 1)).astype(np.float32)
-    pic = np.clip(pic + grain * (0.35 + 0.65 * (1 - pic.mean(-1, keepdims=True))), 0, 1)
-    pic = POV.turn_and_crop((pic * 255).round().astype(np.uint8), size)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(pic).save(out)
-    print("wrote", out)
-
-
 def main(out: Path, work: Path, fbake: Path, bpy_python: str, small: bool) -> None:
     bundle, size = export(work, fbake, small)
-    render = bundle.parent / "render.npz"
+    render, fog = bundle.parent / "render.npz", bundle.parent / "fog.npz"
     subprocess.run([bpy_python, str(CYCLES), str(bundle), str(render)], check=True)
-    finish(render, size, out)
+    # the haze alone, lit by each group of lights (pov_post.py adds it)
+    samples = PP.FOG_SAMPLES_SMALL if small else PP.FOG_SAMPLES
+    subprocess.run([bpy_python, str(CYCLES), str(bundle), str(fog), "fog", str(PP.FOG_DENSITY),
+                    str(PP.FOG_HEIGHT), str(samples), str(PP.FOG_PERCENT)], check=True)
+    PP.finish(render, fog, bundle, size, out)
 
 
 if __name__ == "__main__":
