@@ -8776,6 +8776,42 @@ categories and lengths, so a cut point or volume may need nudging.
 The live textures were confirmed by the user, not by a check from here.
 
 
+### Game pass lines in the user's words; tooltips without the gold rim
+
+> "change these descriptions to:  VIP: x1.2 Final Luck, +1 Daily Spin 2x Money: Gain twice as much gold. Long brews: Potions last 1.5x Longer. Big Market: Market Stock is Doubled. Also, for boxes like these, remove the borders"
+
+**Pass lines** (`Config.PASSES`, shown under each pass in the Robux Shop):
+
+| Pass | Was | Now |
+|---|---|---|
+| VIP | x1.2 luck on every nail and two Daily Wheel spins a day. | x1.2 Final Luck, +1 Daily Spin |
+| 2x Money | Every break pays twice the coins. | Gain twice as much gold. |
+| Long Brews | Every potion lasts half as long again. | Potions last 1.5x Longer. |
+| Big Market | Twice the market's stock of every offer. | Market Stock is Doubled. |
+
+- *call*: the lines are copied as written, capitals and full stops
+  included (VIP's has none). "gold" is kept, though the game calls its
+  money coins elsewhere.
+- VIP's shorter phone line (`PASS_BRIEF` in `MarketPage`, "x1.2 luck and
+  two wheel spins a day.") is gone: every line is short now, so phones
+  show the same words. The price still drops `PASS_DROP` on phones, in
+  case a line wraps.
+
+**Tooltips** (`Client.Tooltip`): the two boxes in the screenshots are the
+same tooltip, over a potion chip at the bench and over a bottle in a
+Robux Shop bundle. Its gold `UIStroke` is removed; it is now the plain dark
+rounded box.
+
+- *call*: only the rim goes. The box is not made a featherbox, because
+  it sits over busy art and the words need a solid backing.
+- No other hover box has a rim. The sidebar's hover label is already a
+  featherbox.
+
+**Checks run:** `lune run tests/run`: 4672 passed, 0 failed;
+`stylua --check src tests` OK; `rojo build` OK (the place file holds the
+four new lines); offline renders of the Robux Shop and both tooltips.
+Not tested in Studio: the shop and tooltips on a real screen and phone.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

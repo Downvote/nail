@@ -599,13 +599,10 @@ local PASS_MODEL: { [string]: string } = {
 	stock = "PassStock",
 }
 -- On a phone (Kit.COMPACT) a pass's line, held at the text floor
--- (Forge.TEXT_FLOOR), takes two lines (VIP's, three): the price drops
--- PASS_DROP reference px to make room, and VIP's line is a shorter one.
--- Request "Fix all 3"; both are calls.
+-- (Forge.TEXT_FLOOR), can take two lines: the price drops PASS_DROP
+-- reference px to make room (request "Fix all 3"; a call). VIP's
+-- shorter phone line is gone: every line is short now.
 local PASS_DROP = 26
-local PASS_BRIEF: { [string]: string } = {
-	vip = "x1.2 luck and two wheel spins a day.",
-}
 
 local PASS_AT: { [string]: { number } } = {
 	vip = { 372, 452, 524, 564 },
@@ -878,7 +875,6 @@ local function buildMain(parent: Frame)
 		local low = onScreen(cx - 105, 657 + PASS_DROP, cx + 105, 707 + PASS_DROP)
 		local lowAt = Forge.at(SHEET, low.x0, low.y0, low.x1, low.y1)
 		Kit.whenCompact(parent, function(small)
-			blurb.Text = if small then PASS_BRIEF[def.id] or def.description else def.description
 			blurb.Position = if small then tallAt else blurbAt
 			blurb.Size = if small then tallSize else blurbSize
 			button.Position = if small then lowAt else buttonAt

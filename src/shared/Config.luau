@@ -9935,12 +9935,13 @@ Config.MARKET = { rotation = 1800, slots = 4, seed = 7331, tries = 3 }
 -- The group to join to use AUTO (0: no group yet; AUTO is free for all).
 Config.GROUP_ID = 0
 
--- Game passes: bought once, kept for good.
+-- Game passes: bought once, kept for good. The lines are the user's
+-- ("change these descriptions to: ...").
 Config.PASSES = {
 	{
 		id = "money",
 		name = "2x Money",
-		description = "Every break pays twice the coins.",
+		description = "Gain twice as much gold.",
 		icon = "coin",
 		gamePassId = 0,
 		robux = 199,
@@ -9948,7 +9949,7 @@ Config.PASSES = {
 	{
 		id = "brew",
 		name = "Long Brews",
-		description = "Every potion lasts half as long again.",
+		description = "Potions last 1.5x Longer.",
 		icon = "star",
 		gamePassId = 0,
 		robux = 149,
@@ -9956,7 +9957,7 @@ Config.PASSES = {
 	{
 		id = "stock",
 		name = "Big Market",
-		description = "Twice the market's stock of every offer.",
+		description = "Market Stock is Doubled.",
 		icon = "cubes",
 		gamePassId = 0,
 		robux = 249,
@@ -9964,7 +9965,7 @@ Config.PASSES = {
 	{
 		id = "vip",
 		name = "VIP",
-		description = "x1.2 luck on every nail and two Daily Wheel spins a day.",
+		description = "x1.2 Final Luck, +1 Daily Spin",
 		icon = "crown",
 		gamePassId = 0,
 		robux = 299,

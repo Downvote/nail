@@ -7,6 +7,8 @@
 --
 -- It draws on a layer of its own over every menu, placed over what it
 -- tells of (under it when there is no room above), kept on the screen.
+-- A plain dark rounded box with no rim (request: "for boxes like
+-- these, remove the borders").
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -30,7 +32,6 @@ local REFRESH = 0.2
 -- how long a tap shows it for on a touch screen (seconds)
 local TAP_TIME = 3
 local FILL = Color3.fromHex("#24140E")
-local RIM = Color3.fromHex("#D9A54E")
 local CREAM = Color3.fromHex("#FFF1DC")
 
 local layer: Frame? = nil
@@ -68,12 +69,6 @@ local function surface(): Frame
 		Parent = frame,
 	}, {
 		UI.corner(0.18),
-		UI.new("UIStroke", {
-			Color = RIM,
-			Thickness = 1.5,
-			Transparency = 0.25,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}),
 	}) :: Frame
 	scale = UI.new("UIScale", { Parent = box }) :: UIScale
 	title = Forge.label({
