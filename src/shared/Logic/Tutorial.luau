@@ -7,7 +7,9 @@
 -- profile (tutorialDone) and it never shows again; leaving part way starts
 -- it over next time. While a step that asks for strikes is up, a ring
 -- closes on the nail's head and meets it as the hammer passes over it
--- (Tutorial.cue): strike then. The step that asks for Auto Add and Combine
+-- (Tutorial.cue): strike then. The first step counts only your own hit
+-- with the hammer over the nail (Tutorial.strikeCounts), and every step
+-- stays up Tutorial.READ_TIME before it can move on. The step that asks for Auto Add and Combine
 -- comes with three materials to build with (Tutorial.GIFT, given once by
 -- Server.Systems.Tutorial). The lines are the user's own (request: "the
 -- tutorial steps should be as such, and remove the titles of tutorial
@@ -62,9 +64,14 @@ local STEPS: { Step } = {
 		waitFor = "auto",
 		orNext = true,
 	},
+	-- no "In the hammer tab:" and no Next: it moves on as the Hammer tab
+	-- opens (request: "For the hammer step, no need for "in the hammer
+	-- tab:", or the next button")
 	{
 		id = "hammer",
-		text = "In the *hammer* tab:\nMaterials you break can be used to upgrade your hammer! The rarer they are, the better their stats.",
+		text = "Materials you break can be used to upgrade your hammer! The rarer they are, the better their stats. Click the *hammer* tab.",
+		targets = { "tab:hammer" },
+		waitFor = "tab",
 		tab = "hammer",
 	},
 	{
@@ -96,6 +103,32 @@ function Tutorial.hasNext(step: Step, tabOpen: string?): boolean
 		return false
 	end
 	return step.tab == nil or step.waitFor == "tab" or tabOpen == step.tab
+end
+
+-- How long (seconds) a step stays up before anything can move it on, so
+-- its line can be read: a strike that comes sooner doesn't count, and
+-- anything else that comes sooner moves it on once the time is up (Next
+-- is a button the player pressed, so it always counts).
+Tutorial.READ_TIME = 2
+
+-- Whether `event`, `shownFor` seconds after the step came up, counts now
+-- ("now"), once READ_TIME is up ("later"), or not at all ("drop").
+function Tutorial.timing(event: Event, shownFor: number): "now" | "later" | "drop"
+	if event == "next" or shownFor >= Tutorial.READ_TIME then
+		return "now"
+	end
+	return if event == "strike" then "drop" else "later"
+end
+
+-- Whether a strike counts for the first step ("Tap strike when the hammer
+-- is directly above the nail!"): your own tap, not AUTO's, that lands with
+-- the hammer over the nail (Perfect or Good). A miss or an off-centre hit
+-- leaves the line up.
+function Tutorial.strikeCounts(outcome: { quality: string, auto: boolean? }): boolean
+	if outcome.auto == true then
+		return false
+	end
+	return outcome.quality == "Perfect" or outcome.quality == "Good"
 end
 
 -- Whether a player with this profile gets the tutorial: only a profile

@@ -27,12 +27,37 @@ return function(T)
 			expect(Tutorial.STEPS[1].waitFor).toBe("strike")
 		end)
 
+		it("moves the first step on only with your own hit over the nail", function()
+			expect(Tutorial.strikeCounts({ quality = "Perfect", auto = false })).toBe(true)
+			expect(Tutorial.strikeCounts({ quality = "Good", auto = false })).toBe(true)
+			-- a miss or an off-centre hit leaves the line up
+			expect(Tutorial.strikeCounts({ quality = "Off", auto = false })).toBe(false)
+			expect(Tutorial.strikeCounts({ quality = "Miss", auto = false })).toBe(false)
+			-- AUTO's strikes aren't yours
+			expect(Tutorial.strikeCounts({ quality = "Perfect", auto = true })).toBe(false)
+		end)
+
+		it("keeps each step up long enough to read", function()
+			expect(Tutorial.READ_TIME >= 1.5).toBe(true)
+			-- a strike before then doesn't count at all
+			expect(Tutorial.timing("strike", 0)).toBe("drop")
+			expect(Tutorial.timing("strike", Tutorial.READ_TIME - 0.1)).toBe("drop")
+			expect(Tutorial.timing("strike", Tutorial.READ_TIME)).toBe("now")
+			-- anything else counts once the time is up
+			for _, event in { "nail", "auto", "tab", "combine" } do
+				expect(Tutorial.timing(event :: any, 0.5)).toBe("later")
+				expect(Tutorial.timing(event :: any, Tutorial.READ_TIME + 1)).toBe("now")
+			end
+			-- Next is a button you pressed: it counts at once
+			expect(Tutorial.timing("next", 0)).toBe("now")
+		end)
+
 		it("says the user's lines, in order, with no titles", function()
 			local lines = {
 				"Tap strike when the hammer is directly above the nail!",
 				"Breaking slabs gives you materials to upgrade your hammer and lets you earn coins.\nRarer slabs are harder to break.",
 				"Press AUTO! It breaks materials which are common, based on your luck stat.",
-				"In the hammer tab:\nMaterials you break can be used to upgrade your hammer! The rarer they are, the better their stats.",
+				"Materials you break can be used to upgrade your hammer! The rarer they are, the better their stats. Click the hammer tab.",
 				"For now, here are 3 materials you can use. Click Auto add to add them to your hammer, then click Combine!",
 				"That's the main gameplay! You can also check the market and the wheel to buy or roll potions.\nYou get one roll every day, so be sure to check it out daily!",
 			}
@@ -53,6 +78,8 @@ return function(T)
 			expect(Tutorial.advance(slab, "nail")).toBe(slab + 1)
 			local auto = indexOf("auto")
 			expect(Tutorial.advance(auto, "auto")).toBe(auto + 1)
+			local hammer = indexOf("hammer")
+			expect(Tutorial.advance(hammer, "tab", "hammer")).toBe(hammer + 1)
 			local build = indexOf("build")
 			expect(Tutorial.advance(build, "combine")).toBe(build + 1)
 		end)
@@ -77,14 +104,19 @@ return function(T)
 			expect(Tutorial.hasNext(Tutorial.STEPS[auto], "work")).toBe(true)
 		end)
 
-		it("shows Next on the Hammer step only once the Hammer tab is open", function()
+		it("moves the Hammer step on as the Hammer tab opens, with no Next", function()
 			local hammer = indexOf("hammer")
 			local step = Tutorial.STEPS[hammer]
 			expect(step.tab).toBe("hammer")
-			expect(Tutorial.hasNext(step, "work")).toBe(false)
-			expect(Tutorial.hasNext(step, "materials")).toBe(false)
-			expect(Tutorial.hasNext(step, "hammer")).toBe(true)
-			expect(Tutorial.advance(hammer, "next")).toBe(hammer + 1)
+			expect(step.waitFor).toBe("tab")
+			-- its ring goes round the Hammer tab
+			expect(step.targets and step.targets[1]).toBe("tab:hammer")
+			for _, tab in { "work", "materials", "hammer" } do
+				expect(Tutorial.hasNext(step, tab)).toBe(false)
+			end
+			expect(Tutorial.advance(hammer, "next")).toBe(hammer)
+			expect(Tutorial.advance(hammer, "tab", "materials")).toBe(hammer)
+			expect(Tutorial.advance(hammer, "tab", "hammer")).toBe(hammer + 1)
 		end)
 
 		it("moves a step that only tells on with Next", function()

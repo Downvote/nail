@@ -109,6 +109,10 @@ local cueWord: TextLabel
 local cueWordStroke: UIStroke?
 local index = 0
 local over = false
+local shownAt = 0 -- os.clock() when this step came up
+-- an event that came before the step had been up Logic.READ_TIME: it
+-- counts once that time is up
+local held: { event: Logic.Event, tab: string? }? = nil
 local sizedFor = -1 -- the Forge.k the lettering was last sized for
 -- the hammer's parts as the build step began: Combine has worked once
 -- they're different
@@ -281,6 +285,8 @@ end
 
 local function show(i: number)
 	index = i
+	shownAt = os.clock()
+	held = nil
 	if Logic.finished(i) then
 		finish()
 		return
@@ -307,6 +313,23 @@ end
 
 advance = function(event: Logic.Event, tab: string?)
 	if over or index < 1 then
+		return
+	end
+	local when = Logic.timing(event, os.clock() - shownAt)
+	if when == "drop" then
+		return
+	elseif when == "later" then
+		if Logic.advance(index, event, tab) ~= index and held == nil then
+			held = { event = event, tab = tab }
+			local at = index
+			task.delay(shownAt + Logic.READ_TIME - os.clock() + 0.05, function()
+				local wait = held
+				if wait and index == at and not over then
+					held = nil
+					advance(wait.event, wait.tab)
+				end
+			end)
+		end
 		return
 	end
 	local after = Logic.advance(index, event, tab)
@@ -740,8 +763,10 @@ local function begin()
 	build()
 	table.insert(
 		connections,
-		State.Struck:Connect(function()
-			advance("strike")
+		State.Struck:Connect(function(outcome)
+			if Logic.strikeCounts(outcome) then
+				advance("strike")
+			end
 		end)
 	)
 	table.insert(

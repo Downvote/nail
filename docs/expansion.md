@@ -8247,6 +8247,36 @@ Not tested in Studio:
 - the line breaks inside a step;
 - that Combine is now silent.
 
+### Tutorial: the first step can't be skipped; the hammer step opens the tab
+
+Requests:
+- "The first tip, the one about breaking when the hammer is right above is skipped"
+- "For the hammer step, no need for "in the hammer tab:", or the next button. Write after "..better they are. Click the hammer tab.""
+
+**Why the first step went by.** Step 1 waits for a strike, and until now any strike counted (`Client.Controllers.Tutorial`). That included:
+- AUTO's strikes: if AUTO was on (for example when replaying with `/tutorial`), its next strike moved step 1 on at once;
+- a tap that came right as the card showed, from a player already hammering away, before the line could be read;
+- a miss.
+
+I couldn't see which of these you hit, because this wasn't run in Studio, so the fix covers all three (`Shared.Logic.Tutorial`):
+- **Only your own hit over the nail counts for step 1** (`Tutorial.strikeCounts`): your tap, not AUTO's, landing Perfect or Good. A miss or an off-centre hit leaves the line up, so the step teaches the timing it describes.
+- **Every step stays up at least 2 seconds** (`Tutorial.READ_TIME`, `Tutorial.timing`):
+  - a strike in that time doesn't count;
+  - anything else in that time (a slab breaking, AUTO turning on, a tab opening, Combine) moves the step on once the 2 seconds are up, so it isn't lost;
+  - Next and Done count at once, since you pressed them.
+- *Call*: 2 seconds, about the time it takes to read the longer lines.
+
+**The hammer step** now reads: "Materials you break can be used to upgrade your hammer! The rarer they are, the better their stats. Click the *hammer* tab."
+- "In the hammer tab:" and the Next button are gone. The ring goes round the Hammer tab, and opening the tab moves on to the three-materials step.
+- *Call*: your note said "..better they are"; the line still ends "the better their stats.", as before, with "Click the hammer tab." after it.
+
+**Checks run:** specs (4,652 passed, 0 failed; new ones cover the hit that counts for step 1, the 2-second hold, and the hammer step moving on when the Hammer tab opens with no Next) and the formatter.
+
+Not tested in Studio:
+- that step 1 now stays up until a centred tap;
+- the 2-second hold on every step;
+- the ring round the Hammer tab and the move to the next step when it opens.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
