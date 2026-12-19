@@ -45,6 +45,22 @@ function Format.chance(chance: number): string
 	return "1 in " .. Format.grouped(chance)
 end
 
+-- AUTO's caption, how rare a nail it takes ("up to 1 in 2,500"), in at
+-- most `room` characters where it can: without "up to", then with the
+-- number short ("1 in 12M"). A phone's AUTO button has room for about 13
+-- characters of 11 pt lettering; a computer's for about 40.
+function Format.reachCaption(reach: number, room: number): string
+	local plain = Format.chance(reach)
+	local full = "up to " .. plain
+	if #full <= room then
+		return full
+	end
+	if #plain <= room then
+		return plain
+	end
+	return "1 in " .. Format.short(reach)
+end
+
 -- Three significant figures and a suffix: 520000 -> "520K",
 -- 4900000 -> "4.9M", 12345678 -> "12.3M"
 function Format.short(n: number): string

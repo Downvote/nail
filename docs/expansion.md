@@ -9754,6 +9754,104 @@ Not tested in Studio: the picture is rendered and finished offline, and
 it shows more than the game draws (volumetric haze, embers, lens
 effects). Not uploaded to the experience.
 
+### Phones: the luck value and AUTO's reach cut off
+
+Request: "Luck dosent show on mobile, and the auto threshold dosent
+either, it just says "1 in""
+
+Cause: the 11 pt text floor from the phone pass (1e667c1, "no menu line
+under 11 pt") gave every fitted (TextScaled) label a size constraint with
+a minimum of 11. On a phone the bench's lines are smaller than one line
+of 11 pt needs:
+
+- AUTO's caption box is about 63 x 10 px;
+- the luck line is about 63-67 x 15 px.
+
+Held at 11 pt, Roblox wraps the text. It then leaves out every line after
+the first that runs past the bottom of the box. So "up to 1 in 2,500"
+showed as "up to 1 in", and "LUCK x1,250" showed as "LUCK" without its
+value. Short values ("LUCK x2.8", "up to 1 in 14") still fit, which is
+why this only shows once luck and AUTO's reach grow.
+
+Measured in the real fonts at 11 px (Chromium, Fredoka One and Roboto
+Condensed Bold):
+
+| Text | Width |
+|---|---|
+| "LUCK x2.8" | 52.7 px |
+| "LUCK x1,250" | 63.7 px |
+| "LUCK x99,999" | 69.2 px |
+| "up to 1 in 2,500" | 71.8 px |
+| "up to 1 in 12,000,000" | 96.6 px |
+| "1 in 2,500" | 44.9 px |
+| "1 in 250,000" | 55.9 px |
+
+Fixes:
+
+- *call*: the floor no longer cuts lines anywhere in the game, not just
+  on the bench (`Forge.floorOne`). Each fitted label's text is measured
+  at the floor (TextService:GetTextBoundsAsync, in the label's own font,
+  wrapped to its width). While it would need more lines than the box
+  holds, the minimum is lifted: Roblox draws it smaller, but whole.
+  Where the text fits at 11 pt, the floor stays.
+  - It is checked again when the text, the font or the box size changes.
+  - The box check waits 0.1 s, so a card's hover lift isn't measured
+    every frame.
+  - A single word wider than its box (one line, nothing to cut) keeps
+    the floor and runs a little past the box, as before.
+  - Removing the minimum outright was tried first. It took 35 menu
+    lines on a phone (33 counts and power lines in the picker, and the
+    Materials page's "Handle" and "Socket") down to 7-10 px. Their text
+    was never cut, so they keep 11 pt.
+- *call*: the bench's luck box keeps at least 0.46 of its computer size
+  (`LUCK_MIN_SCALE`). The phone's 0.39 made its line about 63 px wide;
+  at 0.46 it is 74 px, so "LUCK x99,999" fits on one line at 11 pt. It
+  still grows from the same corner. A computer's is unchanged.
+- *call*: on a small AUTO button (a caption line under 13 px; a phone's
+  is about 39 px tall), the caption gets a taller line:
+  - the word "AUTO": from 44% to 40% of the button's height;
+  - the caption: from 24% to 36% of the height, and from 86% to 94% of
+    the width.
+  Computers keep the old proportions (`fitAuto`).
+- *call*: the caption says what fits on its line at 11 pt
+  (`Format.reachCaption`), in this order:
+  1. "up to 1 in 2,500";
+  2. without "up to": "1 in 2,500";
+  3. with a short number: "1 in 12M".
+
+  A phone has room for about 13 characters, a computer for about 40, so
+  computers still read "up to 1 in ...".
+- New spec `tests/specs/Format.spec.luau`: the three forms, and that
+  every reach up to 1 in a billion gives a caption of at most 13
+  characters that still has its number.
+
+**Checks run:**
+- Specs: 4683 passed, 0 failed. `stylua --check src tests` passes.
+- The UI emulator (Lune) with a renderer that copies Roblox's rule for
+  dropping wrapped lines. Phone, touch, 750 x 390:
+  - committed code with "up to 1 in 2,500": the renderer dropped the
+    number and showed "up to 1 in", the reported fault;
+  - fixed code: the luck at 16 px in a 74 x 16 box, the caption at 13 px
+    in a 69 x 15 box;
+  - fixed code with "LUCK x99,999" and "1 in 250,000": luck 12 px and
+    caption 13 px, each on one line;
+  - "LUCK x1,250" with "1 in 2,500", and "LUCK x1.2M" with "1 in 12M":
+    no dropped lines.
+- 667 x 375: luck 16 px, caption 13 px. 568 x 320: the caption shortens
+  to "1 in 14" at 12 px, and the luck is 16 px.
+- Committed AUTO and luck layout with the line guard alone, at
+  "LUCK x99,999" / "up to 1 in 12,000,000": the guard lifted both
+  minimums, and both lines showed whole (no dropped line).
+- All 12 screens on a phone (work, hammer, materials, picker, potions,
+  market, robux, wheel, stats, board, retry, group): no dropped lines,
+  and no text under 11 px, the same as before the change.
+- Computer, 1600 x 900: the luck, AUTO and caption render exactly as
+  before (33, 47 and 25 px).
+
+Not tested in Studio or on a real phone: the emulator's text widths are
+estimates, and the guard's measuring call was stubbed there. Real fonts
+were measured in Chromium.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

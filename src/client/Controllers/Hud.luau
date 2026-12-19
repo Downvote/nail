@@ -90,6 +90,20 @@ local ROW = {
 	comboRight = 42,
 	comboTop = 108,
 }
+-- On a small screen the luck box keeps at least this scale, so its line
+-- ("LUCK ×99,999" is the longest) fits in one line of 11 pt
+-- (Forge.TEXT_FLOOR). A phone's 0.39 made it 63 px wide: "LUCK ×1,250"
+-- wrapped and Roblox left out the value (request: "Luck dosent show on
+-- mobile"). A call: 0.46, 74 px.
+local LUCK_MIN_SCALE = 0.46
+-- AUTO's word and caption, as shares of the button: where it's roomy, and
+-- on a small button (a phone's is about 39 px tall), where the caption
+-- needs a taller line to fit 11 pt and the word gives up a little.
+local AUTO_ROOMY = { wordY = 0.13, wordH = 0.44, capY = 0.6, capW = 0.86, capH = 0.24 }
+local AUTO_SMALL = { wordY = 0.08, wordH = 0.4, capY = 0.52, capW = 0.94, capH = 0.36 }
+-- Roboto Condensed Bold's widest captions run about 0.43 of the lettering's
+-- size a character; with a margin, how many fit at 11 pt (Format.reachCaption)
+local CAPTION_EM = 0.45
 -- the luck's cream lettering and green clover
 local LUCK_INK = Color3.fromHex("#F8EAC9")
 local CLOVER = Color3.fromHex("#4BD13A")
@@ -140,6 +154,7 @@ local wobbleStart = 0 -- os.clock() STRIKE last started wobbling (0: still)
 local wobbleSide = 1
 local judgeStart = 0 -- os.clock() the judgement last bounced in (0: still)
 local judgeSide = 1
+local captionRoom = 40 -- characters of 11 pt that fit on AUTO's caption line
 
 local function setText(label: TextLabel, text: string)
 	if lastText[label] ~= text then
@@ -730,6 +745,26 @@ local function styleAuto()
 	refs.autoWord.TextColor3 = if on then Color3.fromHex("#3A2208") else C.cream
 end
 
+-- AUTO's word and caption for the button's size: a taller caption line on a
+-- small button, and how many characters of 11 pt fit across it.
+local function fitAuto()
+	local auto: GuiObject = refs.auto
+	local size = auto.AbsoluteSize
+	if size.Y <= 0 then
+		return -- not laid out yet
+	end
+	local shares = if size.Y * AUTO_ROOMY.capH < Forge.TEXT_FLOOR + 2
+		then AUTO_SMALL
+		else AUTO_ROOMY
+	local word: TextLabel = refs.autoWord
+	word.Position = UDim2.fromScale(0.5, shares.wordY)
+	word.Size = UDim2.fromScale(0.8, shares.wordH)
+	local caption: TextLabel = refs.autoCaption
+	caption.Position = UDim2.fromScale(0.5, shares.capY)
+	caption.Size = UDim2.fromScale(shares.capW, shares.capH)
+	captionRoom = math.max(9, math.floor(size.X * shares.capW / (Forge.TEXT_FLOOR * CAPTION_EM)))
+end
+
 -- Lays out the bench screen: shown on the Work tab, at the bench or (just
 -- the way back in) out in the plaza. The combo and the luck are sized and
 -- placed in the work reference's pixels, scaled by the screen's height.
@@ -746,8 +781,10 @@ local function layout()
 	combo.Size = UDim2.fromOffset(ROW.comboW * k, ROW.comboH * k)
 	combo.Position = UDim2.new(1, -ROW.comboRight * k, 0, math.max(0, ROW.comboTop * k - inset))
 	local luck: Frame = refs.luck
-	luck.Size = UDim2.fromOffset(ROW.luckW * k, ROW.luckH * k)
+	local luckK = math.max(k, LUCK_MIN_SCALE)
+	luck.Size = UDim2.fromOffset(ROW.luckW * luckK, ROW.luckH * luckK)
 	luck.Position = UDim2.new(1, -ROW.luckRight * k, 1, -ROW.luckFoot * k)
+	fitAuto()
 	refs.strike.Visible = not outside
 	refs.auto.Visible = not outside
 	luck.Visible = not outside
@@ -893,7 +930,7 @@ local function onFrame(dt: number)
 	local caption: TextLabel = refs.autoCaption
 	setText(
 		caption,
-		if waiting then "Your strike!" else `up to {Format.chance(Run.autoReach(stats))}`
+		if waiting then "Your strike!" else Format.reachCaption(Run.autoReach(stats), captionRoom)
 	)
 	caption.TextColor3 = if waiting
 		then AUTO_WAIT
@@ -972,11 +1009,12 @@ end
 function Hud.init()
 	build()
 	Forge.flatten(gui) -- no borders inside borders
-	Forge.floorText(gui) -- no lettering under 11 pt, on a phone too
+	Forge.floorText(gui) -- no set-size lettering under 11 pt, on a phone too
 	State.Struck:Connect(onStruck)
 	State.ServerOutcome:Connect(onServerOutcome)
 	State.TabChanged:Connect(layout)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	refs.auto:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitAuto) -- it follows STRIKE
 	State.OutsideChanged:Connect(layout)
 	State.AutoChanged:Connect(styleAuto)
 	-- at the bench the HUD shows notices; elsewhere the menu does

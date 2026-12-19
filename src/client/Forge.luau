@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -1641,9 +1642,117 @@ function Forge.textCap(label: TextLabel, size: number): UITextSizeConstraint
 	return cap
 end
 
+-- The floor a fitted label's size constraint holds it at (its own minimum
+-- if that was higher), for when wrapOk lets it go and takes it back.
+local floorMins: { [UITextSizeConstraint]: number } = setmetatable({}, { __mode = "k" }) :: any
+local wrapWatched: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local wrapQueued: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local wrapRounds: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+local wrapHeights: { [string]: number } = {}
+local wrapHeightCount = 0
+
+-- How tall `content` comes out at `size` in `font`, wrapped to `width`
+-- pixels (remembered; a guess if TextService can't say).
+local function wrappedHeight(content: string, font: Font, size: number, width: number): number
+	local key = `{font.Family}|{font.Weight.Value}|{font.Style.Value}|{size}|{width}|{content}`
+	local known = wrapHeights[key]
+	if known then
+		return known
+	end
+	local params = Instance.new("GetTextBoundsParams")
+	params.Text = content
+	params.Font = font
+	params.Size = size
+	params.Width = width
+	local ok, bounds = pcall(function()
+		return TextService:GetTextBoundsAsync(params)
+	end)
+	local height = if ok and bounds.Y > 0
+		then bounds.Y
+		else math.ceil((utf8.len(content) or #content) * size * 0.6 / math.max(width, 1)) * size
+	if wrapHeightCount > 4000 then
+		table.clear(wrapHeights)
+		wrapHeightCount = 0
+	end
+	wrapHeights[key] = height
+	wrapHeightCount += 1
+	return height
+end
+
+-- A fitted label held at the floor whose line is longer than its box at
+-- that size wraps, and Roblox leaves out every line after the first that
+-- runs past the box's foot: a phone showed "LUCK" without its value and
+-- AUTO's "up to 1 in" without the number (request: "Luck dosent show on
+-- mobile, and the auto threshold dosent either, it just says "1 in"").
+-- So while the floor would cut a line, it steps aside and Roblox draws
+-- the text smaller and whole; where the text fits at the floor, it holds.
+local function wrapOk(text: TextLabel)
+	wrapQueued[text] = nil
+	local round = (wrapRounds[text] or 0) + 1
+	wrapRounds[text] = round
+	local cap = text:FindFirstChildOfClass("UITextSizeConstraint")
+	local floor = if cap then floorMins[cap] else nil
+	if not (cap and floor and text.TextScaled) then
+		return
+	end
+	local box = text.AbsoluteSize
+	local padding = text:FindFirstChildOfClass("UIPadding")
+	local width, height = box.X, box.Y
+	if padding then
+		width -= padding.PaddingLeft.Scale * box.X + padding.PaddingLeft.Offset
+		width -= padding.PaddingRight.Scale * box.X + padding.PaddingRight.Offset
+		height -= padding.PaddingTop.Scale * box.Y + padding.PaddingTop.Offset
+		height -= padding.PaddingBottom.Scale * box.Y + padding.PaddingBottom.Offset
+	end
+	local content = text.ContentText
+	if width <= 0 or height <= 0 or content == "" then
+		return -- not laid out yet, or nothing to cut
+	end
+	local needed = wrappedHeight(content, text.FontFace, floor, math.floor(width))
+	if wrapRounds[text] ~= round or not cap.Parent then
+		return -- the text or box changed while it measured: a later round decides
+	end
+	-- lines at the floor, against the lines its box holds (the first always shows)
+	local lineHeight = floor * math.max(text.LineHeight, 0.5)
+	local lines = math.max(1, math.floor(needed / floor + 0.5))
+	local room = math.max(1, math.floor(height / lineHeight + 0.01))
+	cap.MinTextSize = if lines > room then 1 else floor
+end
+
+-- wrapOk once the text or box settles: at once for new text, a moment
+-- later for a box that's still moving (a card's hover lift).
+local function queueWrap(text: TextLabel, wait: number)
+	if wrapQueued[text] then
+		return
+	end
+	wrapQueued[text] = true
+	if wait > 0 then
+		task.delay(wait, wrapOk, text)
+	else
+		task.defer(wrapOk, text)
+	end
+end
+
+local function watchWrap(text: TextLabel)
+	queueWrap(text, 0)
+	if wrapWatched[text] then
+		return
+	end
+	wrapWatched[text] = true
+	text:GetPropertyChangedSignal("Text"):Connect(function()
+		queueWrap(text, 0)
+	end)
+	text:GetPropertyChangedSignal("FontFace"):Connect(function()
+		queueWrap(text, 0)
+	end)
+	text:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		queueWrap(text, 0.1)
+	end)
+end
+
 -- Holds one text object's lettering at Forge.TEXT_FLOOR or above: a
--- fitted one (TextScaled) through its size constraint, one of a set size
--- through that size.
+-- fitted one (TextScaled) through its size constraint, where that cuts no
+-- line (wrapOk), one of a set size through that size.
 local function floorOne(object: Instance)
 	if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then
 		return
@@ -1653,14 +1762,17 @@ local function floorOne(object: Instance)
 	if text.TextScaled then
 		local cap = text:FindFirstChildOfClass("UITextSizeConstraint")
 		if cap then
-			cap.MinTextSize = math.max(cap.MinTextSize, floor)
+			floorMins[cap] = math.max(floorMins[cap] or cap.MinTextSize, floor)
+			cap.MinTextSize = floorMins[cap]
 			cap.MaxTextSize = math.max(cap.MaxTextSize, floor)
 		else
-			UI.new(
+			cap = UI.new(
 				"UITextSizeConstraint",
 				{ MinTextSize = floor, MaxTextSize = 100, Parent = text }
-			)
+			) :: UITextSizeConstraint
+			floorMins[cap] = floor
 		end
+		watchWrap(text)
 	elseif text.TextSize < floor then
 		text.TextSize = floor
 	end
