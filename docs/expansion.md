@@ -9074,6 +9074,36 @@ shadow softness, particle counts). For an upload that must be strictly
 "authentic gameplay", record the same moments in Studio at graphics level
 10.
 
+### Auto Reach potions last twice as long
+
+Request: "double the time of all auto reach potions".
+
+- Every Auto Reach tier lasts twice as long; the strength stays x2 AUTO
+  reach (`Config.POTION_KINDS`, kind `reach`):
+
+  | Tier | Before | Now |
+  |---|---|---|
+  | Common | 2 min | 4 min |
+  | Uncommon | 3 min | 6 min |
+  | Rare | 5 min | 10 min |
+  | Epic | 8 min | 16 min |
+  | Legendary | 12 min | 24 min |
+  | Mythic | 20 min | 40 min |
+
+- The wheel's Auto Reach slice and the Forger's Bundle's one are Epic, so
+  they now give 16 minutes; every label (market, wheel, potions page,
+  hover chips) reads the time from the table. The Long Brews pass still
+  stretches it by 1.5x on top. Prices and how often the market stocks it
+  are unchanged.
+- The gameplay trailer's wheel shot was drawn before this, so its prize
+  list still says "8 min" for Auto Reach (small text, under a second on
+  screen).
+
+**Checks run:** `lune run tests/run`: 4673 passed, 0 failed (the Auto
+Reach specs now expect 4 and 40 minutes and the new labels);
+`stylua --check src tests` OK; `rojo build` OK.
+Not tested in Studio: the new times on the market and wheel pages.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

@@ -9812,13 +9812,15 @@ Config.POTION_KINDS = {
 		-- variants across tiers including common, tiers affecting duration
 		-- instead". x2 AUTO reach at every tier; a rarer one lasts longer.
 		-- Drinking one while another works adds its time, whatever their
-		-- tiers (Logic/Potions.drink: their strength is the same).
+		-- tiers (Logic/Potions.drink: their strength is the same). Every
+		-- tier lasts twice as long as it did (request: "double the time of
+		-- all auto reach potions"): 2 to 20 minutes was 4 to 40.
 		id = "reach",
 		name = "Auto Reach",
 		icon = "spark4",
 		color = "#5AA8FF",
 		cost = 1,
-		tiers = { { 2, 2 }, { 2, 3 }, { 2, 5 }, { 2, 8 }, { 2, 12 }, { 2, 20 } },
+		tiers = { { 2, 4 }, { 2, 6 }, { 2, 10 }, { 2, 16 }, { 2, 24 }, { 2, 40 } },
 	},
 	{
 		id = "midas",

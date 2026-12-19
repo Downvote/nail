@@ -135,13 +135,13 @@ return function(T)
 				expect(Potions.wheelOnly(potion)).toBe(false)
 				expect(Potions.atOnce(potion)).toBe(false)
 			end
-			expect(Config.POTION_BY_ID.reach1.minutes).toBe(2)
-			expect(Config.POTION_BY_ID.reach6.minutes).toBe(20)
+			expect(Config.POTION_BY_ID.reach1.minutes).toBe(4)
+			expect(Config.POTION_BY_ID.reach6.minutes).toBe(40)
 			expect(Config.POTION_BY_ID.reach1.price).toBe(Config.POTION_TIERS[1].price)
 			expect(Config.POTION_BY_ID.reach1.name).toBe("Common Auto Reach Potion")
-			expect(Potions.brief(Config.POTION_BY_ID.reach1)).toBe("x2 AUTO threshold · 2 min")
+			expect(Potions.brief(Config.POTION_BY_ID.reach1)).toBe("x2 AUTO threshold · 4 min")
 			expect(Potions.describe(Config.POTION_BY_ID.reach6)).toBe(
-				"AUTO rarity threshold doubled for 20 min."
+				"AUTO rarity threshold doubled for 40 min."
 			)
 			-- its own colour (a potion icon finds its kind by colour)
 			for _, kind in Config.POTION_KINDS do
@@ -224,7 +224,7 @@ return function(T)
 			end
 			expect(line("luck3")).toBe("x1.175 luck for 2.5 min.")
 			expect(line("power4")).toBe("x2 power for 3 min.")
-			expect(line("reach1")).toBe("AUTO rarity threshold doubled for 2 min.")
+			expect(line("reach1")).toBe("AUTO rarity threshold doubled for 4 min.")
 			expect(line("midas2")).toBe("x1.25 coins for 2 min.")
 			expect(line("haste3")).toBe("Hammer moves x1.075 faster for 1.5 min.")
 			expect(line("twin4")).toBe("12.5% chance to duplicate materials for 2 min.")
@@ -236,7 +236,7 @@ return function(T)
 			expect(line("blessing6")).toBe("Final luck x1.2 for 12 h.")
 			expect(line("blessing5")).toBe("Final luck x1.125 for 1 h.")
 			expect(Potions.describe(Config.POTION_BY_ID.reach1, { brew = true })).toBe(
-				`AUTO rarity threshold doubled for {2 * Config.PASS_BREW} min.`
+				`AUTO rarity threshold doubled for {4 * Config.PASS_BREW} min.`
 			)
 		end)
 	end)
