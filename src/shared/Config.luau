@@ -9447,8 +9447,13 @@ Config.HAMMER_POWER_EXP = 0.72
 -- itself about every
 -- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP * HAMMER_LUCK_GROWTH ^ (d - 1)
 -- nails, d = log10(X) (at least 1), but never more than 1 /
--- LUCK_RARER_SHARE (20): 8 at 1 in 10, 20 from about 1 in 45 on. So a
--- luck socket turns up something rarer than itself about 5% of the time.
+-- Config.luckShare(X): 8 at 1 in 10, 20 from about 1 in 45 to 1 in
+-- 500,000 (LUCK_RARER_SHARE, 5%), then more: about 33 at 1 in a million
+-- (LUCK_SHARE_MILLION, 3%), 180 at 1 in 10 million, 990 at 1 in 100
+-- million. So a luck socket turns up something rarer than itself about 5%
+-- of the time up to 1 in 500,000, about 3% at 1 in a million, and less
+-- past that (request: "the 5% luck buff should stop at around 500k. it
+-- drops to around 3% at 1m, and then falls more after 1m").
 -- Ten times rarer than itself takes ten times that many nails. Materials
 -- commoner than a hammer's luck stop coming up with it (equip a lesser one
 -- for those).
@@ -9461,6 +9466,24 @@ Config.HAMMER_LUCK_NAILS = 8
 Config.HAMMER_LUCK_EXP = 1.3
 Config.HAMMER_LUCK_GROWTH = 1.5
 Config.LUCK_RARER_SHARE = 0.05
+Config.LUCK_SHARE_KNEE = 500000
+Config.LUCK_SHARE_MILLION = 0.03
+
+-- The least share of nails on which a 1-in-`chance` luck socket finds
+-- something at least as rare as itself: LUCK_RARER_SHARE up to 1 in
+-- LUCK_SHARE_KNEE, then down evenly in decades through LUCK_SHARE_MILLION
+-- at 1 in a million and on at the same rate (5.5 times less a decade:
+-- 0.55% at 1 in 10 million, 0.1% at 1 in 100 million).
+function Config.luckShare(chance: number): number
+	local top = Config.LUCK_RARER_SHARE
+	local knee = math.log10(Config.LUCK_SHARE_KNEE)
+	local past = math.log10(math.max(1, chance)) - knee
+	if past <= 0 then
+		return top
+	end
+	local fall = math.log10(top / Config.LUCK_SHARE_MILLION) / (6 - knee)
+	return top * 10 ^ (-fall * past)
+end
 
 -- A 1-in-`chance` material's luck (above): 1 for anything commoner than
 -- HAMMER_LUCK_NAILS.
@@ -9470,7 +9493,7 @@ function Config.hammerLuck(chance: number): number
 	local nails = Config.HAMMER_LUCK_NAILS
 		* d ^ Config.HAMMER_LUCK_EXP
 		* Config.HAMMER_LUCK_GROWTH ^ (d - 1)
-	return math.max(1, c / math.min(nails, 1 / Config.LUCK_RARER_SHARE))
+	return math.max(1, c / math.min(nails, 1 / Config.luckShare(c)))
 end
 
 -- Pity (Logic/Pity): after enough nails in a row with nothing rarer than
@@ -9479,9 +9502,10 @@ end
 -- `early` times for a socket of 1 in 10^fromDecade or commoner, rising
 -- evenly (in decades) to `late` times at 1 in 10^toDecade and rarer. So
 -- the starter's socket (Birch, 1 in 9) is owed one after 14 nails, a
--- 1 in 10,000 socket after about 52, a 1 in 100,000 one after about 61
--- and a 1 in 100M one after about 81 (at their full luck; with
--- LUCK_RARER_SHARE a luck socket's own wait is about 20 nails). A streak
+-- 1 in 10,000 socket after about 52, a 1 in 100,000 one after about 61,
+-- a 1 in a million one after about 116 and a 1 in 100M one after about
+-- 4,000 (at their full luck; a luck socket's own wait is 1 /
+-- Config.luckShare: 20 nails up to 1 in 500,000, more past it). A streak
 -- that long comes about e^-stretch of the time (22% early, 2% at the
 -- top), so pity mostly rescues bad luck. The owed nail lands within `reach` times the next
 -- material up from the socket (unless its draw was luckier anyway), so it

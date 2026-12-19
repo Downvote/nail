@@ -9339,6 +9339,61 @@ Not tested in Studio: whether the flicker is gone on Flame Crystal and the
 other fire materials, and how the see-through glowing slabs look without
 their film.
 
+### Luck: 5% rarer finds only up to 1 in 500,000, then less
+
+Request: "the 5% luck buff should stop at around 500k. it drops to around
+3% at 1m, and then falls more after 1m".
+
+- `Config.luckShare(chance)` is now the share of nails on which a luck
+  socket finds something at least as rare as itself. It is 5%
+  (`LUCK_RARER_SHARE`) up to 1 in 500,000 (`LUCK_SHARE_KNEE`), 3% at 1 in
+  a million (`LUCK_SHARE_MILLION`), and falls on at that same rate: about
+  5.5 times less per decade, so 0.55% at 1 in 10 million and 0.1% at
+  1 in 100 million. `Config.hammerLuck` caps a socket's wait at
+  1 / luckShare nails instead of a flat 20.
+- Measured with the game's own `Materials.odds` (luck sockets, nothing
+  else on):
+
+  | Socket | Luck, last version → now | Finds rarer than itself, last version → now | Nails per rarer find | Pity after |
+  |---|---|---|---|---|
+  | Yesterwood (1 in 103,000) | ×5,200 → same | 4.8% → same | 21 | 61 |
+  | Magus Sapphire (1 in 460,000) | ×23,000 → same | 4.9% → same | 20 | 65 |
+  | Sunspot Stone (1 in 710,000) | ×35,500 → ×27,000 | about 5% → 3.7% | 27 | 88 |
+  | Craterwood (1 in 1.03M) | ×52,000 → ×30,000 | 5.0% → 2.9% | 35 | 116 |
+  | White Dwarf (1 in 2.03M) | ×101,000 → ×36,000 | about 5% → 1.8% | 57 | 195 |
+  | Ghostflame (1 in 4.6M) | ×230,000 → ×45,000 | about 5% → 0.97% | 103 | 363 |
+  | Bellbronze (1 in 10.3M) | ×520,000 → ×55,000 | 5.0% → 0.53% | 189 | 690 |
+  | Omniverse Heart (1 in 98M) | ×4.9M → ×100,000 | 4.9% → 0.10% | 990 | about 4,000 |
+
+  Every luck socket up to 1 in 500,000 still finds rarer 4.5% to 5.2% of
+  the time; those between 1 in 800,000 and 1 in 1.25 million find rarer
+  2.5% to 3.4% of the time.
+- *call*: past 1 in a million it keeps falling at the rate of the 5% → 3%
+  drop (5/3 every 0.3 decades, about 5.5 times a decade). It is still
+  never below what luck was before the 5% buff (0.05% at the top then,
+  0.10% now).
+- *call*: the drop starts smoothly at 1 in 500,000 (no step): 4.8% at
+  1 in 510,000, 3.7% at 1 in 710,000.
+- Pity follows luck, so past 1 in 500,000 it comes later: about 116 nails
+  at 1 in a million, about 4,000 at the top (it was 81).
+- The rarest material in play is Origin Point, 1 in 99 million (Titan
+  Obsidian, 1 in 100 million, is a boss material and bosses are off).
+
+**Checks run:** `lune run tests/run`: 4678 passed, 0 failed. The specs
+were changed first and failed before the change:
+- 20 nails from 1 in 100 to 1 in 500,000;
+- `luckShare` 5% at 1 in 500,000, 3% at 1 in a million, falling at the
+  same rate per decade past it, never rising;
+- every luck socket up to 1 in 500,000 finds rarer 4% to 5.5% of the
+  time, those around 1 in a million 2.2% to 3.6%, every one from 1 in
+  2 million under 3%, every one from 1 in 10 million under 1%;
+- never less luck than before the 5% buff.
+
+The table comes from a scratch probe over `Materials.odds` and
+`Pity.limit`. `stylua --check src tests` OK; `rojo build` OK.
+Not tested in Studio: how the late game feels with the lower luck past
+1 in 500,000.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
