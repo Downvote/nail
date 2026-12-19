@@ -8287,6 +8287,23 @@ Request: "Change the last line to "You can also check the market or the wheel to
 
 Not tested in Studio: how the shorter last card looks.
 
+### Sidebar: smaller gold knobs
+
+Request: "Make the yellow dots on the side bar slightly smaller"
+
+- The two gold knobs at the top of the sidebar banner (`Knob1`, `Knob2` in
+  `src/client/Controllers/Menu.luau`) are now 20 reference pixels across
+  instead of 25 (*call*: 20% smaller, which reads as "slightly" without
+  making them hard to see). They still scale with the screen height like
+  the rest of the banner.
+- The knobs stay where they were: their centres don't move, so the ropes
+  still tie to the middle of each knob. The change applies to both banner
+  sizes (the narrow bench banner and the wide menu banner) because both use
+  the same constant.
+- Checks: stylua clean. Not looked at in Studio: how the smaller knobs sit
+  against the banner's top edge and the ropes.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

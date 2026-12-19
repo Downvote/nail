@@ -130,7 +130,9 @@ local FOOT_OVER = 40 -- which starts this far above the last row's bottom
 local BANNER_TOP = 93 -- the cloth's top on a reference-shaped screen
 local ROD_OVER = 12 -- how far the rod runs past the banner each side
 local ROD_THICK = 12
-local KNOB = 25 -- the gold knobs the ropes tie to
+-- the gold knobs the ropes tie to (were 25; request: "Make the yellow
+-- dots on the side bar slightly smaller")
+local KNOB = 20
 local KNOB_IN = 26 -- a knob's centre from the banner's edge
 local KNOB_DOWN = 19 -- and below the cloth's top
 local ROPE = 9
