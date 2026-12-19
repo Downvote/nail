@@ -40,9 +40,13 @@ type Style = BannerStyles.Style
 local L = BannerStyles.LAYOUT
 local FONT = Forge.Fonts.round
 -- The banner is drawn at 1 banner pixel per screen pixel on a screen this
--- tall, and scaled with the screen's height (within limits).
+-- tall, and scaled with the screen's height (within limits). On a phone it
+-- follows the screen down as far as the name's lettering can go before it
+-- would read under Forge.TEXT_FLOOR (request: "Make the rarity bar
+-- smaller"); it used to stop at 0.55, a third bigger than a phone's
+-- height gives.
 local REF_HEIGHT = 880
-local MIN_SCALE, MAX_SCALE = 0.55, 1.6
+local MIN_SCALE, MAX_SCALE = Forge.TEXT_FLOOR / L.nameSize, 1.6
 local TOP = 30 -- banner pixels from the top of the screen to the pill
 local OFF = -(TOP + L.height + 90) -- where it waits, out of sight above
 local TEXT_INK = Color3.fromHex("#1A0E10")

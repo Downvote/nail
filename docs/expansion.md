@@ -8447,6 +8447,33 @@ Not tested in Studio or on real devices:
 - notched phones, whose safe areas the previews don't model.
 
 
+### Phone bench: smaller rarity banner, potions under the sidebar
+
+Request: "Make the rarity bar smaller, and the potions under the sidebar, you can make them smaller too"
+
+This was asked about the phone preview of the bench (750x390 pt, touch). *Call*: "under the sidebar" is read as below the open sidebar's swallowtail, in the bottom-left corner that was left empty, not just smaller chips where they were.
+
+**The preview drew the banner too big on a phone.** The offline preview never told the camera the phone's size, so the banner was scaled for a 1080-tall screen and only held back by its 56%-of-the-width cap (about 420 pt wide). In the game, the banner follows the camera's height, so a real phone drew it at its old floor of 0.55 (about 225 pt wide). The preview now sets the camera to the screen it draws, and the before and after pictures below both use it.
+
+**Rarity banner** (`RarityBanner`)
+- The banner's smallest scale is now `Forge.TEXT_FLOOR / L.nameSize` (11 / 27, about 0.41) instead of 0.55, so on a phone it follows the screen's height down: 0.44 on a 390-tall phone, about 182 by 28 pt (it was 225 by 35). *Call*: it stops where the material's name would fall under the 11 pt text floor, so the name stays readable; a 360-tall phone is just above that floor.
+- iPads (0.93) and computers (1.23 at 1080) are above both floors, so nothing changes there.
+
+**Potion chips under the open sidebar** (`Wallet`)
+- When the open sidebar reaches down past the chips' tops (a phone at the bench), the chips go under it, in the room between its swallowtail tips (4 pt gap, `UNDER_GAP`) and the row's usual foot, starting from the left edge as on a computer. Before, they started right of the sidebar.
+- They shrink to fit that room: on the phone about 29 by 42 pt (they were 44 by 64), bottle and time shrinking with them. The time stays at 11 pt or more.
+- *Call*: they still start a finger's width (44 pt, `Forge.TAP_MIN`) apart, so each time ("1:59:59" for the long potions) has room and a tap lands on the right chip, though the chips themselves are now narrower than 44 pt (the request allowed them smaller). With more chips the row runs on rightward along the bottom toward STRIKE, all 6 kinds fitting in one row on the phone.
+- *Call*: if there is too little room under the sidebar for a chip at 0.3 of its full size (`UNDER_MIN`), they go beside the sidebar as before.
+- Tablets and computers have room under where the sidebar ends, so their chips are where they were.
+
+**Checks run:** specs (4,652 passed, 0 failed) and the formatter. Offline previews of the bench, with the camera now set to each screen:
+- phone 750x390 (touch), before and after: banner 225x35 to 182x28 pt; chips from x 107 beside the sidebar to x 10 under it, their tops 4 pt below the swallowtail;
+- iPad 1180x820 (touch): the chips are in the same place and size as before;
+- 1920x1080: the banner and the chips are in the same place and size as before.
+
+Not tested in Studio or on real devices: how the smaller banner and chips read on a real phone; whether a tap between two chips picks the one meant; phones with notches, whose safe areas the previews don't model.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

@@ -44,6 +44,11 @@ local Tooltip = require(Client.Tooltip)
 local Wallet = {}
 
 local CHIP_GAP = 8
+-- Under the open sidebar (a phone at the bench), the chips shrink to fit
+-- between its swallowtail and the row's foot, this far below the tips;
+-- below this size (in shares of a reference chip) they go beside it instead.
+local UNDER_GAP = 4
+local UNDER_MIN = 0.3
 -- STRIKE as Hud sizes it, centred on the screen: 0.24 of the screen's
 -- width wide, 0.126 of its height tall, 3.35 times as wide as tall, at most
 -- 450 by 132. The chips stop short of its left edge. (They used to stop at
@@ -81,8 +86,9 @@ local coinsClock = os.clock()
 local COIN_BOUNCE = 1.3
 local chipRow: Frame
 -- where the chips go (set by place): the first one's left edge, how far
--- the row sits off the bottom, their size, and how many fit in a row
-local chipX, chipLift, chipW, chipH, chipCols = 0, 0, 1, 1, 1
+-- the row sits off the bottom, their size, how far apart they start, and
+-- how many fit in a row
+local chipX, chipLift, chipW, chipH, chipPitch, chipCols = 0, 0, 1, 1, 1, 1
 type PotionChip = { frame: Frame, icon: Frame, glow: Frame, time: TextLabel }
 local chips: { [string]: PotionChip } = {}
 local retry: Frame
@@ -149,8 +155,7 @@ end
 local function arrange(frame: Frame, index: number)
 	local col = (index - 1) % chipCols
 	local row = (index - 1) // chipCols
-	frame.Position =
-		UDim2.new(0, chipX + col * (chipW + CHIP_GAP), 1, -chipLift - row * (chipH + CHIP_GAP))
+	frame.Position = UDim2.new(0, chipX + col * chipPitch, 1, -chipLift - row * (chipH + CHIP_GAP))
 end
 
 -- Sizes and places the coins and the chips from the screen's height, in
@@ -172,11 +177,24 @@ local function place()
 	local chipK = math.max(k, Forge.TAP_MIN / 72)
 	chipW, chipH = 72 * chipK, 104 * chipK
 	chipX, chipLift = 24 * k, 36 * k
+	chipPitch = chipW + CHIP_GAP
 	-- where the sidebar hangs down past the chips' tops (a phone, its
 	-- banner open at the bench: request "make the sidebar expanded even
-	-- when in work screen on mobile/tablet"), they start right of it
+	-- when in work screen on mobile/tablet"), they go under it, smaller,
+	-- in the room between its swallowtail and the row's foot (request:
+	-- "Make the rarity bar smaller, and the potions under the sidebar,
+	-- you can make them smaller too"). They still start a finger's width
+	-- apart, so each time has room and a tap finds its chip. Too little
+	-- room under it, and they start right of it as before.
 	if State.navBottom > size.Y - chipLift - chipH then
-		chipX = math.max(chipX, State.navRight + CHIP_GAP)
+		local underK = (size.Y - chipLift - State.navBottom - UNDER_GAP) / 104
+		if underK >= UNDER_MIN then
+			chipK = math.min(chipK, underK)
+			chipW, chipH = 72 * chipK, 104 * chipK
+			chipPitch = math.max(chipW + CHIP_GAP, Forge.TAP_MIN)
+		else
+			chipX = math.max(chipX, State.navRight + CHIP_GAP)
+		end
 	end
 	-- the whole screen's height stands in for Hud's (which leaves out the
 	-- top bar), so STRIKE comes out a touch wider than it is, never narrower
@@ -189,9 +207,11 @@ local function place()
 	)
 	local strikeLeft = size.X / 2 - strikeW / 2
 	chipCols =
-		math.max(1, math.floor((strikeLeft - 2 * CHIP_GAP - chipX + CHIP_GAP) / (chipW + CHIP_GAP)))
+		math.max(1, math.floor((strikeLeft - 2 * CHIP_GAP - chipX - chipW + chipPitch) / chipPitch))
 	for _, chip in chips do
 		chip.frame.Size = UDim2.fromOffset(chipW, chipH)
+		-- the time under it may be wider than a small chip ("1:59:59")
+		chip.time.Size = UDim2.new(0, math.max(1.3 * chipW, chipPitch), 0.31, 0)
 	end
 end
 
