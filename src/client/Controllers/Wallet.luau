@@ -11,7 +11,7 @@
 --     how long it has left (Client.Tooltip);
 --   * when a nail is lost (Systems/Runs: "RetryOffer"), a card at the
 --     right asking whether to retry it: with a retry credit that covers
---     it, or for Robux (its rarity's band, Config.RETRY_PRODUCTS). It goes
+--     it, or for Robux (the one 9 R$ revive, Config.RETRY_PRODUCTS). It goes
 --     when its time is up, or when the server says the nail is back;
 --   * when AUTO is pressed before joining the group (Config.GROUP_ID), a
 --     card asking to join it, with Roblox's own join prompt behind it.

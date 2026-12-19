@@ -180,6 +180,40 @@ function Market.retryProduct(chance: number): RetryProductDef
 	return Config.RETRY_PRODUCTS[#Config.RETRY_PRODUCTS]
 end
 
+-- The three retry products there were, by the lost material's rarity,
+-- before they became one revive (Config.RETRY_PRODUCTS).
+Market.RETIRED_RETRIES = { "retry1", "retry2", "retry3" }
+
+-- Retry credits as saved, with any held for the retired products moved to
+-- the one revive. A new table; counts that aren't whole positive numbers
+-- are left for the profile's own check to drop.
+function Market.foldRetries(raw: any): { [string]: any }
+	local out: { [string]: any } = {}
+	if type(raw) ~= "table" then
+		return out
+	end
+	for id, count in raw do
+		out[id] = count
+	end
+	local into = Config.RETRY_PRODUCTS[1].id
+	for _, old in Market.RETIRED_RETRIES do
+		local count = out[old]
+		if old ~= into and count ~= nil then
+			out[old] = nil
+			if type(count) == "number" and count == count and count > 0 then
+				local held = out[into]
+				local base = if type(held) == "number"
+						and held == held
+						and held > 0
+					then held
+					else 0
+				out[into] = math.min(base + math.floor(math.min(count, 1e6)), 1e6)
+			end
+		end
+	end
+	return out
+end
+
 -- The retry credit to spend on a lost 1-in-`chance` material: the
 -- cheapest one held whose band covers it (a credit for rarer nails covers
 -- commoner ones too). Nil when none does.

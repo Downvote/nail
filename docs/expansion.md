@@ -8474,6 +8474,45 @@ This was asked about the phone preview of the bench (750x390 pt, touch). *Call*:
 Not tested in Studio or on real devices: how the smaller banner and chips read on a real phone; whether a tap between two chips picks the one meant; phones with notches, whose safe areas the previews don't model.
 
 
+### One 9 R$ revive; store icons on the game's materials, the revive etched
+
+Requests, in order:
+- "For the icons, make their background textures from the game"
+- "For the gamepasses and icons, make them etched into the material, with proper edge weathering. Also, only one rewind product is necessary, just make all of them one 9 robux revive"
+- "Never mind, just do etched for the rewind one"
+
+*Call*: the last message is read as taking back the etching for every icon but the revive. The first request still stands, so the other six keep their models and ink lines from before, now on a game material instead of a flat colour.
+
+**One revive instead of three retries** (`Config.RETRY_PRODUCTS`, `Logic.Market`, `PlayerData`)
+- Retrying a lost nail is now one developer product, `revive`, 9 R$, for a nail of any rarity. There were three, by the lost material's rarity: 9, 29 and 79 R$.
+- *Call*: the list keeps its rarity bands (`below`, here `math.huge`), so more tiers can come back without new code.
+- Profile v18: credits bought for any of the three old retries (`retry1`, `retry2`, `retry3`) become revive credits, one for one (`Market.foldRetries`, migration 17). Holding a credit for the dearest tier loses nothing, as the revive works on any nail. Before this, unknown ids were simply dropped.
+- *Call*: the game still says "Retry" ("Retry the nail?", "Retry · R$ 9", "Use Retry (n)"); "revive" is only the product's id and this icon's name.
+- Its `productId` is 0 like the others, so Studio grants it. To sell it, make one Developer Product at 9 R$ and put its id in `Config.RETRY_PRODUCTS`. If the three old products were made on the dashboard, take them off sale.
+
+**Store icons** (`tools/promo/store_icons.py`, `assets/promo/store/`)
+- Each background is the middle of a material's slab top, the same source the material cubes are cut from. *Call*: materials chosen near each icon's old flat colour, and calm enough not to fight the model:
+  - VIP on Timelineknot;
+  - 2x Money on Jade (turned a quarter round);
+  - Long Brews on Slumbersapphire;
+  - Big Market on Ghostflame;
+  - Starter Pack on Blazestone;
+  - Forger's Bundle on Soulstone.
+- These six are drawn as before: the model whole, a dark ink line round it, the "2x" in flat gold, with no gradients or shadows added. They stay opaque 512x512 squares, with everything inside the middle circle for the passes' round crop.
+- **The revive** (`product_revive.png`, new) is etched. The game's nail, tipped over, sits inside an arrow going round, and both are cut into a square tile of Methanelake.
+  - The cut: each outline is a steep wall. The inside is modelled from the nail's own render, cushioned from the wall in, with its light and dark details as low relief. The floor holds the dirt of age, darker than the face. A strip of face is left standing between the arrow and the nail.
+  - The edges: rubbed lighter in Methanelake's own orange, reaching in irregularly, with a faint dirty band just inside and the face's grain rubbed flatter there. This is the material cubes' wear, from `cubepaint.paint`. The rim is bevelled, a few shallow chips are knocked out of it (more at the corners), and the lip of the cut is rubbed in places.
+  - *Call*: one light from the top left makes the cut and the bevel read as relief. That is shading on the carved shape, not a shadow or gradient laid over the icon: flat parts of the face keep the material's colour, and there is no drop shadow or vignette. The earlier "no gradients or shadows" still holds for the other six.
+  - *Call*: the tile has rounded corners and clear corners and chips (the only icon with transparency), so the chips show as broken edge rather than as paint.
+  - *Call*: the arrow runs anticlockwise, read as a rewind.
+  - *Call*: Methanelake rather than Suncrown (the first orange tried): Suncrown's top has a seam across its middle.
+- The three old retry icons (`product_retry1.png` to `product_retry3.png`) are removed. The earlier "Store icons" sections above describe them and the flat colours; this section replaces both.
+- The tool has two new options: `--reuse` keeps renders already in the work folder, and `--only` draws just the icons named.
+
+**Checks run:** specs (4,653 passed, 0 failed, including new ones for one revive at every rarity, spending a revive credit, and folding the three old credits with junk values) and the formatter. The icon tool was run end to end with fresh renders (about 50 s). A contact sheet was checked at 288 px, at 120 and 60 px, and with the passes cropped round. The place file builds.
+
+Not tested in Studio: buying the revive and spending its credit on a lost nail, the v18 migration on a real saved profile (only the specs ran it), and how the icons look once uploaded (the Creator Dashboard's crop, and the purchase prompt's rounding of the revive's tile).
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

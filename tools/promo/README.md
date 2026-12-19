@@ -50,12 +50,15 @@ about a minute, the renders a few seconds each, and composing about 20 s.
 `store_icons.py` draws a 512x512 icon for each game pass and developer
 product in `Shared.Config` (PASSES, STARTER_PACKS, RETRY_PRODUCTS) into
 `assets/promo/store/`. The passes and packs are the Robux Shop's own models
-(`tools/stall/models.py`, drawn by `tools/shop/viewport.cjs`); the retry
-products are the game's nail in a small block of slab, drawn by
-`render.cjs` with the meshes from step 2 above. Nothing in the game loads
-these: upload each one by hand on the Creator Dashboard (Monetization →
-Passes or Developer Products). Everything that matters sits inside the
-middle circle, as Roblox shows pass icons round.
+(`tools/stall/models.py`, drawn by `tools/shop/viewport.cjs`), inked, on
+the middle of a game material's slab top (`tools/slabs/cubepaint.py`'s
+`slab_top`). The one revive is etched instead: the game's nail (drawn alone
+by `render.cjs` with the meshes from step 2 above) and an arrow round it are
+cut into a square tile of Methanelake, with the material cubes' edge wear,
+a bevelled rim and a few chips; outside the tile it is clear. Nothing in
+the game loads these: upload each one by hand on the Creator Dashboard
+(Monetization → Passes or Developer Products). Everything that matters
+sits inside the middle circle, as Roblox shows pass icons round.
 
 ```bash
 python3 tools/promo/store_icons.py "$WORK/icons" assets/promo/store --promo "$WORK" --three "$WORK/three/node_modules/three" --font Fredoka.ttf
@@ -63,4 +66,6 @@ python3 tools/promo/store_icons.py "$WORK/icons" assets/promo/store --promo "$WO
 
 `--font` is any TrueType font for the "2x" on 2x Money; the game's
 lettering is Fredoka, and with its variable font the Bold instance is
-used. It needs Node on the PATH and takes about a minute.
+used. `--reuse` keeps the renders already in the work folder and `--only`
+draws just the icons named. It needs Node on the PATH and takes about a
+minute.

@@ -19,6 +19,7 @@ local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Build = require(Shared.Logic.Build)
+local Market = require(Shared.Logic.Market)
 local Parts = require(Shared.Logic.Parts)
 local Potions = require(Shared.Logic.Potions)
 
@@ -487,6 +488,13 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 -- already, so they never get it.
 MIGRATIONS[16] = function(raw)
 	raw.tutorialDone = true
+	return raw
+end
+
+-- v18: the three retry products are one revive (Config.RETRY_PRODUCTS):
+-- credits held for any of them become credits for it.
+MIGRATIONS[17] = function(raw)
+	raw.retries = Market.foldRetries(raw.retries)
 	return raw
 end
 

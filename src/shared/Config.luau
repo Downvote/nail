@@ -90,7 +90,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 17
+Config.PROFILE_VERSION = 18
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -10003,14 +10003,16 @@ Config.STARTER_PACKS = {
 	},
 } :: { Types.StarterPackDef }
 
--- Retrying a lost nail: one product per band of its material's rarity
--- (`below`: chances under it). A retry bought is a credit; the lost nail
--- comes back at once if it was lost in the last RETRY_WINDOW seconds,
+-- Retrying a lost nail: one 9 R$ revive for a nail of any rarity
+-- (request: "only one rewind product is necessary, just make all of them
+-- one 9 robux revive"). There were three, by the lost material's rarity
+-- (9, 29 and 79 R$); credits bought for them carry over to this one
+-- (Market.foldRetries). The list keeps its bands (`below`: chances under
+-- it) in case more are wanted again. A retry bought is a credit; the lost
+-- nail comes back at once if it was lost in the last RETRY_WINDOW seconds,
 -- otherwise the credit waits for the next nail lost.
 Config.RETRY_PRODUCTS = {
-	{ id = "retry1", below = 1000, productId = 0, robux = 9 },
-	{ id = "retry2", below = 1000000, productId = 0, robux = 29 },
-	{ id = "retry3", below = math.huge, productId = 0, robux = 79 },
+	{ id = "revive", below = math.huge, productId = 0, robux = 9 },
 } :: { Types.RetryProductDef }
 Config.RETRY_WINDOW = 20
 -- no retry is offered for materials commoner than 1 in this (the next one

@@ -160,32 +160,45 @@ return function(T)
 	end)
 
 	describe("retries", function()
-		it("sells a lost nail's retry in its rarity's band", function()
-			local bands = Config.RETRY_PRODUCTS
-			expect(Market.retryProduct(Config.RETRY_MIN_CHANCE).id).toBe(bands[1].id)
-			expect(Market.retryProduct(bands[1].below - 1).id).toBe(bands[1].id)
-			expect(Market.retryProduct(bands[1].below).id).toBe(bands[2].id)
-			expect(Market.retryProduct(1e8).id).toBe(bands[#bands].id)
-			-- rarer bands cost more
-			for i = 2, #bands do
-				expect(bands[i].robux).toBeGreaterThan(bands[i - 1].robux)
+		it("sells one 9 R$ revive for a lost nail of any rarity", function()
+			local products = Config.RETRY_PRODUCTS
+			expect(#products).toBe(1)
+			local revive = products[1]
+			expect(revive.robux).toBe(9)
+			for _, chance in { Config.RETRY_MIN_CHANCE, 999, 1000, 1e6, 1e8, 1e12 } do
+				expect(Market.retryProduct(chance).id).toBe(revive.id)
 			end
 		end)
 
-		it("spends the cheapest credit that covers the nail", function()
-			local bands = Config.RETRY_PRODUCTS
-			local commonest, rarest = bands[1], bands[#bands]
-			-- no credits
+		it("spends a revive credit on a nail of any rarity", function()
+			local id = Config.RETRY_PRODUCTS[1].id
 			expect(Market.retryCredit({}, 50)).toBe(nil)
-			-- a credit for rarer nails covers a commoner one
-			expect(Market.retryCredit({ [rarest.id] = 1 }, 50)).toBe(rarest.id)
-			-- the cheapest that covers comes first
-			expect(Market.retryCredit({ [commonest.id] = 2, [rarest.id] = 1 }, 50)).toBe(
-				commonest.id
-			)
-			-- a credit for commoner nails doesn't cover a rarer one
-			expect(Market.retryCredit({ [commonest.id] = 5 }, 1e7)).toBe(nil)
-			expect(Market.retryCredit({ [commonest.id] = 5, [rarest.id] = 1 }, 1e7)).toBe(rarest.id)
+			expect(Market.retryCredit({ [id] = 0 }, 50)).toBe(nil)
+			expect(Market.retryCredit({ [id] = 1 }, 50)).toBe(id)
+			expect(Market.retryCredit({ [id] = 1 }, 1e8)).toBe(id)
+			-- the retired products' credits only count once folded in
+			expect(Market.retryCredit({ retry3 = 2 }, 50)).toBe(nil)
+		end)
+
+		it("folds credits for the three retired retries into the revive", function()
+			local id = Config.RETRY_PRODUCTS[1].id
+			local folded = Market.foldRetries({ retry1 = 2, retry2 = 1, retry3 = 3 })
+			expect(folded[id]).toBe(6)
+			expect(folded.retry1).toBe(nil)
+			expect(folded.retry2).toBe(nil)
+			expect(folded.retry3).toBe(nil)
+			-- added to revives already held; bad counts dropped, not added
+			local mixed =
+				Market.foldRetries({ [id] = 1, retry2 = 2.7, retry3 = -4, retry1 = 0 / 0 })
+			expect(mixed[id]).toBe(3)
+			expect(mixed.retry3).toBe(nil)
+			-- nothing saved, or nothing to fold
+			expect(next(Market.foldRetries(nil))).toBe(nil)
+			expect(Market.foldRetries({ [id] = 4 })[id]).toBe(4)
+			-- the saved table is left as it was
+			local saved = { retry1 = 1 }
+			Market.foldRetries(saved)
+			expect(saved.retry1).toBe(1)
 		end)
 	end)
 end
