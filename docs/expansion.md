@@ -9286,6 +9286,59 @@ probe that runs the game's own `Materials.odds` and `Pity.limit`.
 Not tested in Studio: how fast progression feels with the higher luck,
 and how the short luck reads in the pill.
 
+### Fix: fire materials (Flame Crystal and others) flickering
+
+Request: "same materials, like the flame crystals, seem to flicker".
+
+Not seen here (there's no Studio here). Reading the code, two things change
+from frame to frame on a Flame Crystal slab, and both are now gone:
+
+- **The fire glow fluttered on purpose.** `MaterialLive.level` drove the
+  "flame" pulse of 40 fire-type materials (fire, flame, lava, magma, ember,
+  sun, plasma, supernova…) with three quick waves, up to about 2 a second.
+  These moved the glow film and the light it casts on the bench by about a
+  third. It changed direction about 185 times a minute and jumped up to
+  0.07 between two of `LiveLook`'s redraws, which looks like a flicker.
+  Now a fire glow swells slowly and a little unevenly: two slow waves,
+  one at the material's own period (3–6 s) and one at about 1.6 times
+  that. It keeps about the same middle (0.85, was 0.82) and changes by at
+  most 0.013 per redraw.
+
+  | Material | Light on the bench, before → now | Direction changes a minute | Biggest jump per redraw |
+  |---|---|---|---|
+  | Flame Crystal | 0.39–0.60 → 0.42–0.60 | 182 → 38 | 0.072 → 0.013 |
+  | Magma | 0.38–0.59 → 0.41–0.59 | 191 → 26 | 0.071 → 0.008 |
+  | Supernova | 0.46–0.72 → 0.50–0.72 | 186 → 39 | 0.071 → 0.013 |
+
+- **A glow film over a see-through slab.** The glow is a Neon copy of the
+  part, a little larger and in the same place (`LiveShell`). Over a
+  see-through part (Flame Crystal is a crystal, 24% clear), that is two
+  see-through parts with one centre. Roblox sorts see-through parts as
+  whole parts, so it may draw them in either order from frame to frame,
+  and the glow can blink on and off (the same family of problem as the
+  earlier see-through fixes). `MaterialLive.film` now says which parts
+  get a film: glowing ones, but not see-through ones. `LiveLook.shell`
+  follows it, for slabs, hammer parts and menu previews.
+- *call*: fire glows keep moving, just slowly, instead of standing still,
+  so they still read as fire.
+- *call*: the 89 materials that glow and are see-through lose their glow
+  film. They keep the light they cast on what's round them, which shows
+  through the slab. In the menus, where there is no light, they show
+  without a glow.
+
+**Checks run:** `lune run tests/run`: 4677 passed, 0 failed. Two new
+specs, written first and failing before the fix:
+- no glow changes by more than 0.02 between two 20-a-second redraws (the
+  old fire flutter jumped 0.03 to 0.07);
+- no see-through material gets a glow film, every other glowing one does,
+  and Flame Crystal glows but has no film.
+
+The table comes from a scratch probe over `MaterialLive.level`, before and
+after. `stylua --check src tests` OK; `rojo build` OK.
+Not tested in Studio: whether the flicker is gone on Flame Crystal and the
+other fire materials, and how the see-through glowing slabs look without
+their film.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

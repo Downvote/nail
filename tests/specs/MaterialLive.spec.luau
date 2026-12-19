@@ -175,6 +175,48 @@ return function(T)
 			end
 		end)
 
+		it("never flickers: a glow moves slowly (request: some materials flicker)", function()
+			-- Client.LiveLook redraws 20 times a second; between two of its
+			-- steps no glow (fire's included) may change by more than 0.02
+			for id, live in MaterialLive.BY_ID do
+				local glow = live.glow
+				if glow then
+					local phase = MaterialLive.phase(id)
+					local last = MaterialLive.level(glow, 0, phase)
+					for step = 1, 600 do
+						local level = MaterialLive.level(glow, step / 20, phase)
+						if math.abs(level - last) > 0.02 then
+							error(`{id} ({glow.pulse}) jumps {math.abs(level - last)} in 1/20 s`)
+						end
+						last = level
+					end
+				end
+			end
+		end)
+
+		it("lays no glow film over a see-through material", function()
+			-- a film the same size and place as a see-through part is a second
+			-- see-through part on top of it, which Roblox may draw in either
+			-- order from frame to frame
+			local films, clearGlows = 0, 0
+			for _, live in MaterialLive.BY_ID do
+				if live.glow and live.clear then
+					clearGlows += 1
+					expect(MaterialLive.film(live)).toBe(false)
+				elseif live.glow then
+					films += 1
+					expect(MaterialLive.film(live)).toBe(true)
+				else
+					expect(MaterialLive.film(live)).toBe(false)
+				end
+			end
+			expect(clearGlows > 50).toBe(true)
+			expect(films > 150).toBe(true)
+			local flame = MaterialLive.get("flamecrystal")
+			expect(flame.glow ~= nil and flame.clear ~= nil).toBe(true)
+			expect(MaterialLive.film(flame)).toBe(false)
+		end)
+
 		it(
 			"gives no storm or lightning material a glow (request: remove the storm effect)",
 			function()

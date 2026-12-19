@@ -1,9 +1,9 @@
 --!strict
 -- Draws a material's life (Shared.MaterialLive) on a part made of it:
---   * a faint glow: a Neon film just over the part, breathing or fluttering
---     like a flame, and in the world a dim
---     PointLight of the same colour on what is round it. Even over the whole
---     part, so nothing glows in streaks;
+--   * a faint glow: a Neon film just over the part (not over a see-through
+--     one: MaterialLive.film), slowly breathing or swelling, and in the
+--     world a dim PointLight of the same colour on what is round it. Even
+--     over the whole part, so nothing glows in streaks;
 --   * a drifting overlay: soft clouds, round blobs or specks (white images,
 --     tinted) on each face as Textures, sliding slowly;
 --   * see-through: the part's Transparency (half as much on a hammer's
@@ -85,13 +85,13 @@ local function scaleOf(part: BasePart): number
 end
 
 -- A Neon film just over `part` for a glowing material (nil for one that
--- doesn't glow): a copy of its shape a little larger, see-through until the
--- glow fills it in. Client.HammerModel adds it to a hammer's own parts so it
+-- doesn't glow, or is see-through: MaterialLive.film): a copy of its shape a
+-- little larger, see-through until the glow fills it in. Client.HammerModel adds it to a hammer's own parts so it
 -- moves with them; a slab's is welded on (LiveLook.track).
 function LiveLook.shell(part: BasePart, materialId: string): BasePart?
 	local live = MaterialLive.get(materialId)
 	local glow = live and live.glow
-	if not glow then
+	if not live or not glow or not MaterialLive.film(live) then
 		return nil
 	end
 	local shell = part:Clone()

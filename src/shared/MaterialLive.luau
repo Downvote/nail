@@ -22,7 +22,8 @@ local MaterialLive = {}
 -- tints them; tools/textures/make_textures.py draws them).
 export type Drift = "LiveCloud" | "LiveBlobs" | "LiveSpecks"
 
--- How a glow moves: a slow breath or a flame's soft flutter.
+-- How a glow moves: a slow even breath, or a fire's slow uneven swell.
+-- Neither flickers (MaterialLive.level).
 export type Pulse = "breathe" | "flame"
 
 export type Shift = {
@@ -808,16 +809,29 @@ function MaterialLive.tint(shift: Shift, t: number, phase: number): (number, num
 end
 
 -- How bright a glow is at time `t`, 0..1 (times its strength when drawn).
+-- A fire's glow used to flutter: three quick waves, up to 2 a second,
+-- moving it and its light by a third, which read in the game as a flicker
+-- (request: "some materials, like the flame crystals, seem to flicker").
+-- Now it swells unevenly over seconds, two slow waves (its own period and
+-- about 1.6 times it), round the same middle as before.
 function MaterialLive.level(glow: Glow, t: number, phase: number): number
 	local x = t / glow.period + phase
+	local tau = 2 * math.pi
 	if glow.pulse == "flame" then
-		local tau = 2 * math.pi
-		local n = 0.5 * math.sin(t * 5.3 + phase * tau)
-			+ 0.3 * math.sin(t * 8.9 + phase * 11)
-			+ 0.2 * math.sin(t * 13.7 + phase * 23)
-		return math.clamp(0.82 + 0.18 * n, 0, 1)
+		local n = 0.6 * math.sin(x * tau) + 0.4 * math.sin(x * 0.62 * tau + 1.7)
+		return math.clamp(0.85 + 0.15 * n, 0, 1)
 	end
-	return 0.7 + 0.3 * (0.5 + 0.5 * math.sin(x * 2 * math.pi))
+	return 0.7 + 0.3 * (0.5 + 0.5 * math.sin(x * tau))
+end
+
+-- Whether a part of this material wears a glow film (Client.LiveLook.shell):
+-- a glowing one, unless it is see-through. The film is a copy of the part a
+-- little larger and in the same place; over a see-through part that makes
+-- two see-through parts with one centre, which Roblox sorts as whole parts
+-- and may draw in either order from frame to frame, so the glow can flicker
+-- on and off. A see-through glowing part keeps its light on what's round it.
+function MaterialLive.film(live: Live): boolean
+	return live.glow ~= nil and live.clear == nil
 end
 
 -- How many materials have each kind of life (for docs and tests).
