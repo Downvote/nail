@@ -9495,6 +9495,76 @@ A scratch script checked that no material changed rarity (0 of 690).
 Not tested in Studio: how the menus look with 9-digit chances, and how
 long the top feels in real play.
 
+### First-person thumbnail: the hammer in the player's hand
+
+Request: "Could you make a thumbnail using the ingame courtyard slab nail
+and hammer like  in work, but posed dramatically, and the hammer is in
+the player's hand in their pov?"
+
+- New picture `assets/promo/thumbnail_pov.png` (1920 x 1080), drawn by
+  the new `tools/promo/pov.py`. The first thumbnail (`thumbnail.png`,
+  the smith swinging) stays as it was.
+- The moment is a blow, seen through the player's eyes. The smith's teal
+  sleeve, rolled cuff and yellow fist reach in from the lower right,
+  using `avatar.py`'s sizes and materials. The fist grips the hammer at
+  the end of its handle. The hammer's face lands on the nail in an
+  amethyst slab on the bench, with the forge, lamps and sky behind.
+- Everything in the frame is the game's, as the trailer draws it:
+  - the courtyard as the highest graphics show it, with the depth of
+    field's far blur;
+  - the bench stone, tray, slab, nail and debris heap;
+  - the basic hammer in a build's parts, under the place's sun, key spot,
+    ambients and sky light, with shadows;
+  - the Perfect impact effects: star, twinkles, sparks, spurt, dust,
+    splinters, shock ring and flash light;
+  - Lighting's bloom and colour correction.
+- *call*: the hammer is the trailer's diamond build (diamond head,
+  sapphire handle, diamond socket). The starting oak handle was tried
+  first and blended into the tray's orange; the blue handle stands
+  clear. The slab is amethyst, as on the icon.
+- *call*: the moment is 0.04 s after a full-power Perfect that finishes
+  the nail, with the nail a bit over half in (depth 0.55).
+- *call*: the handle rises only 6° from the head to the fist, so the face
+  sits flat on the nail. The fist covers the handle's end knob, so
+  nothing pokes out behind it.
+- *call*: the sleeve is longer than an avatar's arm and runs off the
+  bottom-right corner, as first-person arms do in games. At a Roblox
+  arm's real 2 studs, the fist would sit outside the frame.
+- *call*: the field of view is 52° (the bench camera's is 48.7°), not
+  Roblox's default 70°. At 70° the hammer was small in the frame. The
+  picture is turned 9° clockwise, so the arm and handle rise toward the
+  head.
+- *call*: the star is drawn at 0.9 of the game's size and placed just
+  past the nail as seen from this camera. The game places it past the
+  nail as seen from the bench camera.
+- *call*: no smear copies. In a still, the game's see-through copies of
+  the swing looked like glass blocks over the head.
+- *call*: no text, no HUD and no ink outlines, unlike the first
+  thumbnail, so the picture reads as the game itself.
+- Trailer tools: `stage.py` has a `LOOK` point beside `EYE`, and
+  `court.py`, `scene.py` and `fx.py` aim the camera by it, so another
+  still can use another camera. The trailer's own camera still looks
+  straight down the bench, so its frames don't change.
+- `court.py` no longer fails when a camera sees no sky.
+- `tools/promo/README.md` has a section on `pov.py` with its command.
+- Not uploaded: the picture still has to be added to the experience's
+  thumbnails on the Creator Dashboard.
+
+**Checks run:**
+- `python3 -m py_compile` passes on `pov.py`.
+- A numeric check of the trailer's default camera: its projection and
+  pixel rays match the old fixed-direction code exactly (largest
+  difference 0.0).
+- Thirteen 640 x 360 test renders were looked at, across grip, arm angle,
+  camera position, field of view and hammer.
+- The final 1920 x 1080 picture was looked at whole and in two 1:1 crops
+  (the strike and the fist). The sleeve has no holes where it is cut at
+  the camera, and the turned corners show no mirrored edges.
+
+Not tested in Studio: the picture is rendered offline (an estimate of
+Future lighting), not captured in Roblox.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

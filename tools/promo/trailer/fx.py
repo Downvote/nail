@@ -81,9 +81,10 @@ class Cam:
         self.s = 0.5 * h / math.tan(math.radians(L.FOV) / 2)
 
     def proj(self, p):
+        f, r, u = L.basis(L.EYE, L.LOOK)
         d = np.asarray(p, dtype=np.float64) - L.EYE
-        cz = -d[..., 2]
-        return self.w / 2 + self.s * d[..., 0] / cz, self.h / 2 - self.s * d[..., 1] / cz, cz
+        cz = d @ f
+        return self.w / 2 + self.s * (d @ r) / cz, self.h / 2 - self.s * (d @ u) / cz, cz
 
 
 # ----------------------------------------------------------------- drawing
@@ -506,5 +507,6 @@ def pixel_dirs(w, h):
     """View rays per pixel, 1 along the view (as scene.py's)."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     s = 0.5 * h / math.tan(math.radians(L.FOV) / 2)
-    return np.stack([(xx - w / 2 + 0.5) / s, -(yy - h / 2 + 0.5) / s, -np.ones_like(xx)], -1)
+    f, r, u = (v.astype(np.float32) for v in L.basis(L.EYE, L.LOOK))
+    return ((xx - w / 2 + 0.5) / s)[..., None] * r + (-(yy - h / 2 + 0.5) / s)[..., None] * u + f
 

@@ -111,7 +111,7 @@ def draw(rows: np.ndarray, tmp: Path, W: int, H: int) -> dict[str, np.ndarray]:
     sun_e = (F.BRIGHTNESS * F.SUN_PER_BRIGHTNESS * F.SUN_COLOUR).tolist()
     for name, e in (("sun", sun_e), ("shade", [0.0, 0.0, 0.0])):
         job = {"data": "look.bin", "atlas": str(skin.ATLAS), "w": W, "h": H,
-               "eye": L.EYE.tolist(), "look": (L.EYE + [0, 0, -1]).tolist(), "fovy": L.FOV,
+               "eye": L.EYE.tolist(), "look": L.LOOK.tolist(), "fovy": L.FOV,
                "out": f"{name}.png", "alb": "alb.png",
                "light": {"sun": F.SUN.tolist(), "sun_e": e, "zenith": F.ZENITH.tolist(),
                          "horizon": F.HORIZON.tolist(), "ground": F.GROUND.tolist(),
@@ -141,6 +141,8 @@ def painted(img: np.ndarray, sky: np.ndarray, d: np.ndarray) -> tuple[np.ndarray
         if sky[k].sum() > 8:
             rows[k] = np.median(img[k][sky[k]], 0)
     ok = ~np.isnan(rows[:, 0])
+    if not ok.any():  # no sky in view (a camera looking down): nothing to blend
+        return paint, np.zeros((H, W, 1), np.float32), t
     for c in range(3):
         rows[:, c] = np.interp(np.arange(H), np.nonzero(ok)[0], rows[ok, c])
     skycol = np.broadcast_to(rows[:, None, :], img.shape)
@@ -158,11 +160,11 @@ def main(work: Path, out: Path) -> None:
     got = draw(rows, out.parent / (out.stem + "_job"), W, H)
     print("drawn", W, "x", H)
     tris = geo.p.astype(np.float64)
-    _, _, z = L.raster(tris, L.EYE, L.EYE + [0, 0, -1], W, H, L.FOV)
+    _, _, z = L.raster(tris, L.EYE, L.LOOK, W, H, L.FOV)
     sky = ~np.isfinite(z)
     print(f"courtyard covers {1 - sky.mean():.1%} of the frame")
     yy, xx = np.mgrid[0:H, 0:W]
-    f, r, u = L.basis(L.EYE, L.EYE + [0, 0, -1])
+    f, r, u = L.basis(L.EYE, L.LOOK)
     s = 0.5 * H / np.tan(np.radians(L.FOV) / 2)
     d = ((xx - W / 2 + 0.5) / s)[..., None] * r + (-(yy - H / 2 + 0.5) / s)[..., None] * u + f
     paint, a, t_sheet = painted(got["sun"], sky, d)

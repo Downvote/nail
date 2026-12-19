@@ -34,6 +34,9 @@ import future as F  # noqa: E402
 
 W, H = 1920, 1080
 EYE = np.array([0.0, 4.69, 12.1])
+# where the camera looks: level, straight down the bench (-Z); a still from
+# another camera (tools/promo/pov.py) sets EYE and LOOK together
+LOOK = EYE + np.array([0.0, 0.0, -1.0])
 FOV = 48.710235
 NAIL = np.array([0.0, 2.42, 0.0])
 BLOCK_Z = -0.4

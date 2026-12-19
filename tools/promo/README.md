@@ -81,7 +81,7 @@ client's rules and numbers.
 
 | Tool | What it does |
 |------|--------------|
-| `stage.py` | The bench camera (RunController's) and the place's light under Future |
+| `stage.py` | The bench camera (RunController's; `EYE` and `LOOK` can be set for another camera) and the place's light under Future |
 | `court.py` | The courtyard behind the bench, drawn by `tools/courtyard/futurelook.cjs`, with and without the sun |
 | `scene.py` | The bench in motion: stone, tray, block, nail and the basic hammer in a build's parts, lit and shadowed |
 | `play.py` | The takes: each strike a Perfect, stepped at 600 Hz by StationRenderer's swing, depth, split and landing rules |
@@ -111,3 +111,27 @@ from the offline UI harness used for the menu previews (the client code run
 under Lune, drawn by a headless-browser renderer, each layer once on black
 and once on white for its alpha). That harness is scratch tooling and is
 not in the repository; without it, only the bench frames can be remade.
+
+## First-person thumbnail
+
+`pov.py` draws `assets/promo/thumbnail_pov.png` (1920×1080): the moment
+of a blow seen through the player's eyes. The smith's teal sleeve, rolled
+cuff and yellow fist (`avatar.py`'s sizes and materials) reach in from the
+lower right, gripping the diamond hammer (diamond head, sapphire handle,
+diamond socket) at the end of its handle. Its face lands on the nail in an
+amethyst slab on the bench, with the game's Perfect impact effects. It
+reuses the trailer's pieces: the courtyard (`court.py`), the bench and the
+hammer under the place's light (`scene.py`), the effects (`fx.py`), and
+bloom and colour correction (`shoot.post`). Only the camera is new. It
+sits behind and to the left of the fist, at a 52° field of view, and the
+picture is turned 9° clockwise.
+
+```bash
+python3 -I tools/promo/pov.py assets/promo/thumbnail_pov.png "$WORK/pov" "$FBAKE"
+```
+
+The courtyard for the camera is drawn once into `$WORK/pov` and kept.
+Add `small` after the folders for a 640×360 test, which takes about a
+minute and a half. The full picture takes a few minutes. The pose, the
+camera, the moment and the materials are constants at the top of the
+file.

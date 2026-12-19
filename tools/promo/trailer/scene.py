@@ -207,7 +207,7 @@ class Bench:
         self.alb = got["alb"].astype(np.float32)
         self.zcourt = got["depth"]
         yy, xx = np.mgrid[0:self.HH, 0:self.WW]
-        f, r, u = L.basis(L.EYE, L.EYE + [0, 0, -1])
+        f, r, u = L.basis(L.EYE, L.LOOK)
         s = 0.5 * self.HH / np.tan(np.radians(L.FOV) / 2)
         dirs = ((xx - self.WW / 2 + 0.5) / s)[..., None] * r + (-(yy - self.HH / 2 + 0.5) / s)[..., None] * u + f
         self.dirs = dirs.astype(np.float32)
@@ -381,7 +381,7 @@ class Bench:
         P = np.concatenate([o[0] for o in objs])
         owner = np.concatenate([np.full(len(o[0]), k) for k, o in enumerate(objs)])
         first = np.cumsum([0] + [len(o[0]) for o in objs])
-        tid, bary, depth = L.raster(P, L.EYE, L.EYE + [0, 0, -1], WW, HH, L.FOV)
+        tid, bary, depth = L.raster(P, L.EYE, L.LOOK, WW, HH, L.FOV)
         cast = np.concatenate([np.full(len(o[0]), o[4]) for o in objs])
         # the key's shadow map, from what casts one
         key_t = L.NAIL
