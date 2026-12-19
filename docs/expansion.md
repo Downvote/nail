@@ -8764,6 +8764,8 @@ never live:
   the server size is 50.
 - A test script inside the live place, to load the old and new model
   ids side by side, was refused: the key lacks the Luau execution scope.
+- Confirmed: once the place was published, the user reported the live
+  game shows the new textures.
 
 **Checks run:** `lune run tests/run`: 4672 passed, 0 failed;
 `stylua --check src tests` OK; `rojo build` OK. The seven cues are
@@ -8771,8 +8773,7 @@ defined, and no code reads `SoundIds`.
 Not tested in Studio: none of the new takes was heard, because Creator
 Store audio can't be downloaded from here. The picks come from titles,
 categories and lengths, so a cut point or volume may need nudging.
-Also not tested: the models and textures in the live game once the
-place is published.
+The live textures were confirmed by the user, not by a check from here.
 
 
 ## Not done / limits
