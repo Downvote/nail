@@ -1,10 +1,12 @@
 --!strict
 -- The material on the block, shown at the top of the bench after the
 -- "Rarity Banner Designs" reference: a pill holding the slab, the
--- material's name and its odds ("✦ 1 in 2,500"), coloured by its rarity:
--- just the bar, its rim, fill and lettering (BannerStyles), no ornaments.
--- The rim is its only border: nothing inside it is outlined, and nothing
--- divides the name from the odds.
+-- material's name and its odds ("✦ 1 in 2,500"), coloured by its rarity
+-- (BannerStyles), no ornaments. It sits on the menus' soft dark featherbox
+-- (Forge.shade) instead of a bordered pill (request: "Could the top rarity
+-- box be featherboxed instead of a bordered box?"): no rim, no edge, no
+-- backing behind the odds. The rarity's rim colours now tint the odds'
+-- lettering instead, so the rarity still reads at a glance.
 --
 -- When the next nail brings a new material, the banner drops in from above;
 -- the same material again only gives a small pop. A rarer find (Epic and up)
@@ -45,7 +47,9 @@ local TOP = 30 -- banner pixels from the top of the screen to the pill
 local OFF = -(TOP + L.height + 90) -- where it waits, out of sight above
 local TEXT_INK = Color3.fromHex("#1A0E10")
 local TEXT_SHADE = Color3.fromHex("#12080A")
-local EDGE = Color3.fromHex("#170C10")
+-- the featherbox behind it, in shares of the bar's height (Forge.shade):
+-- a little darker than the HUD's luck box, as the sky behind it is bright
+local SHADE = { pad = 0.4, feather = 0.72, strength = 0.74 }
 
 local DROP = TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local LIFT = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -56,6 +60,10 @@ local GLOW_OUT = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.
 -- sits there, and the token of the latest change (a stale one gives way).
 type Shown = {
 	root: Frame,
+	-- the featherbox and the rarer finds' glow, behind the banner and kept
+	-- over its place in screen pixels (outside the banner's UIScale, which
+	-- would scale the featherbox's offsets twice)
+	back: Frame,
 	scale: UIScale,
 	materialId: string,
 	order: number,
@@ -114,27 +122,6 @@ local function sequence(colors: { string }): ColorSequence
 	return ColorSequence.new(keys)
 end
 
--- A rounded frame at `x, y` (banner pixels) of size `w, h`.
-local function pillFrame(
-	parent: GuiObject,
-	name: string,
-	x: number,
-	y: number,
-	w: number,
-	h: number,
-	z: number
-): Frame
-	return UI.new("Frame", {
-		Name = name,
-		Position = UDim2.fromOffset(x, y),
-		Size = UDim2.fromOffset(w, h),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		ZIndex = z,
-		Parent = parent,
-	}, { UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-end
-
 -- Lettering with the banner's dark outline and a shadow under it.
 local function letters(
 	parent: GuiObject,
@@ -142,10 +129,17 @@ local function letters(
 	size: number,
 	color: Color3,
 	x: number,
-	width: number
+	width: number,
+	tint: UIGradient?
 )
-	local function label(name: string, dy: number, fill: Color3, alpha: number, z: number)
-		UI.new("TextLabel", {
+	local function label(
+		name: string,
+		dy: number,
+		fill: Color3,
+		alpha: number,
+		z: number
+	): TextLabel
+		return UI.new("TextLabel", {
 			Name = name,
 			Position = UDim2.fromOffset(x, dy),
 			Size = UDim2.fromOffset(width + 6, L.height),
@@ -166,10 +160,13 @@ local function letters(
 				Transparency = math.max(alpha, 0.15),
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
 			}),
-		})
+		}) :: TextLabel
 	end
 	label("Shadow", L.textShadow, TEXT_SHADE, 0.45, 8)
-	label("Text", 0, color, 0, 9)
+	local text = label("Text", 0, color, 0, 9)
+	if tint then
+		tint.Parent = text
+	end
 end
 
 -- Builds the banner for `material` (its layout is BannerStyles.LAYOUT).
@@ -192,37 +189,25 @@ local function build(material: MaterialDef): Shown
 		+ L.chancePadRight
 		+ L.padRight
 
+	-- behind it, in screen pixels: the featherbox (and a rarer find's glow)
+	local back = UI.new("Frame", {
+		Name = "BannerBack",
+		AnchorPoint = Vector2.new(0.5, 0),
+		BackgroundTransparency = 1,
+		ZIndex = 1,
+		Parent = gui,
+	}) :: Frame
+	local shade = Forge.shade(back, SHADE.pad, SHADE.feather, SHADE.strength)
+	shade.ZIndex = 2
 	local root = UI.new("Frame", {
 		Name = "Banner",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Size = UDim2.fromOffset(W, H),
 		BackgroundTransparency = 1,
+		ZIndex = 2,
 		Parent = gui,
 	}) :: Frame
 	local scale = UI.new("UIScale", { Parent = root }) :: UIScale
-
-	-- the pill: shadow, dark edge, rim and fill
-	local rim, edge = style.rimWidth, L.edge
-	local shadow = pillFrame(
-		root,
-		"Shadow",
-		-rim - edge,
-		-rim - edge + 3,
-		W + 2 * (rim + edge),
-		H + 2 * (rim + edge),
-		2
-	)
-	shadow.BackgroundColor3 = Color3.new(0.04, 0.016, 0.024)
-	shadow.BackgroundTransparency = 0.55
-	pillFrame(root, "Edge", -rim - edge, -rim - edge, W + 2 * (rim + edge), H + 2 * (rim + edge), 3).BackgroundColor3 =
-		EDGE
-	local rimFrame = pillFrame(root, "Rim", -rim, -rim, W + 2 * rim, H + 2 * rim, 4)
-	UI.new(
-		"UIGradient",
-		{ Color = sequence(style.rim), Rotation = style.rimAngle, Parent = rimFrame }
-	)
-	local fill = pillFrame(root, "Fill", 0, 0, W, H, 5)
-	UI.new("UIGradient", { Color = sequence(style.fill), Rotation = 90, Parent = fill })
 
 	-- the slab and the name
 	local x = L.padLeft
@@ -238,10 +223,7 @@ local function build(material: MaterialDef): Shown
 	letters(root, material.name, L.nameSize, hex(style.name), x, nameW)
 	x += nameW + L.nameGap
 
-	-- the odds, on a darker backing with no rim
-	local chanceW2 = L.chancePadLeft + L.sparkSize + L.sparkGap + chanceW + L.chancePadRight
-	local chance = pillFrame(root, "Chance", x, (H - L.chanceH) / 2, chanceW2, L.chanceH, 6)
-	chance.BackgroundColor3 = hex(style.chanceFill)
+	-- the odds, lettered in the rarity's rim colours
 	local sparkX, sparkY = x + L.chancePadLeft, (H - L.sparkSize) / 2
 	-- the menus' four-point star, in the rarity's colour
 	local spark = Forge.icon("spark4", {
@@ -257,9 +239,10 @@ local function build(material: MaterialDef): Shown
 		root,
 		chanceText,
 		L.chanceSize,
-		hex(style.chance),
+		Color3.new(1, 1, 1),
 		sparkX + L.sparkSize + L.sparkGap,
-		chanceW
+		chanceW,
+		UI.new("UIGradient", { Color = sequence(style.rim), Rotation = style.rimAngle }) :: UIGradient
 	)
 
 	local offset = Instance.new("NumberValue")
@@ -268,6 +251,7 @@ local function build(material: MaterialDef): Shown
 	pop.Value = 1
 	return {
 		root = root,
+		back = back,
 		scale = scale,
 		materialId = material.id,
 		order = rarity.order,
@@ -282,8 +266,13 @@ local function place(banner: Shown, s: number)
 	if width > 0 then
 		s = math.min(s, width * 0.56 / math.max(1, banner.root.Size.X.Offset))
 	end
-	banner.scale.Scale = s * banner.pop.Value
-	banner.root.Position = UDim2.new(0.5, 0, 0, (TOP + banner.offset.Value) * s)
+	local size = s * banner.pop.Value
+	banner.scale.Scale = size
+	local position = UDim2.new(0.5, 0, 0, (TOP + banner.offset.Value) * s)
+	banner.root.Position = position
+	-- the UIScale grows the banner from its anchor, its top middle
+	banner.back.Position = position
+	banner.back.Size = UDim2.fromOffset(banner.root.Size.X.Offset * size, L.height * size)
 end
 
 -- Sends a banner up out of sight, then away.
@@ -291,6 +280,7 @@ local function lift(banner: Shown)
 	local tween = TweenService:Create(banner.offset, LIFT, { Value = OFF })
 	tween.Completed:Connect(function()
 		banner.root:Destroy()
+		banner.back:Destroy()
 		banner.offset:Destroy()
 		banner.pop:Destroy()
 	end)
@@ -306,17 +296,18 @@ end
 
 -- A soft round glow behind a rarer find as it lands.
 local function burst(banner: Shown, color: Color3)
-	local W = banner.root.Size.X.Offset
+	-- under the featherbox, in the back frame: sized by its width
 	local glow = UI.new("Frame", {
 		Name = "Burst",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(W / 2, L.height / 2),
-		Size = UDim2.fromOffset(W * 0.7, W * 0.7),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.7, 0.7),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX,
 		BackgroundColor3 = color,
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
-		ZIndex = 0,
-		Parent = banner.root,
+		ZIndex = 1,
+		Parent = banner.back,
 	}, {
 		UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		UI.new(
@@ -326,7 +317,7 @@ local function burst(banner: Shown, color: Color3)
 	})
 	local grow = TweenService:Create(glow, GLOW_IN, {
 		BackgroundTransparency = 0,
-		Size = UDim2.fromOffset(W * 1.25, W * 1.25),
+		Size = UDim2.fromScale(1.25, 1.25),
 	})
 	grow.Completed:Connect(function()
 		local fade = TweenService:Create(glow, GLOW_OUT, { BackgroundTransparency = 1 })

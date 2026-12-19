@@ -510,6 +510,16 @@
     "source": "UI/Other: soft shade"
   },
   {
+    "name": "UiShadeRound",
+    "file": "UiShadeRound.png",
+    "kind": "ui",
+    "baseMaterial": null,
+    "studsPerTile": null,
+    "pattern": "Organic",
+    "description": "White disc, 256x256: solid out to 40% of its radius, then the same soft shoulder as UiShade down to nothing at the rim. Used as a nine-slice (SliceCenter 127,127,129,129) and tinted dark: the featherboxes (Client.Forge.shade). Its corners are quarter discs with a solid middle, so a box drawn with it reads as a rounded rectangle with a soft edge rather than a blurred square (request: \"Make the featherboxes have rounded corners\").",
+    "source": "UI/Other: rounded soft shade"
+  },
+  {
     "name": "UiPanelStone",
     "file": "UiPanelStone.png",
     "kind": "ui",

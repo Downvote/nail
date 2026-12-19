@@ -1908,16 +1908,20 @@ Forge.RIM_BRIGHT = ColorSequence.new({
 })
 
 -- The menus' soft dark box (Menu's backdrop) behind something on the
--- bench screen instead of a dark pill: the UiShade image, a white disc
--- fading to nothing at its rim, drawn nine-slice so its middle is evenly
--- dark and only its edges fade. It goes inside `target`, under its other
+-- bench screen instead of a dark pill: the UiShadeRound image, a white disc
+-- solid out to 40% of its radius and fading to nothing at its rim, drawn
+-- nine-slice so its middle is evenly dark and only its edges fade. Its
+-- solid middle reaches into the corners, so the box reads as a rounded
+-- rectangle with a soft edge, not a blurred square (request: "Make the
+-- featherboxes have rounded corners"; UiShade, which fades from its very
+-- middle, still makes the menu's full-width box and the drop shadows). It goes inside `target`, under its other
 -- children (whose own background should be clear), reaching `pad` of the
 -- target's height past it on every side, fading out over `feather` of its
 -- height from its rim, `strength` dark in its middle (0..1); it follows
 -- the target's size. Roblox can't blur just part of the screen, so unlike
 -- the menus' it has no blur behind it.
 Forge.SHADE_COLOR = Color3.fromHex("#0B0503")
-local SHADE_NATIVE = 128 -- the fade's corner in UiShade's own px
+local SHADE_NATIVE = 128 -- the fade's corner in UiShadeRound's own px
 -- the bench screen's luck (Hud)
 Forge.HUD_SHADE = { pad = 0.45, feather = 0.7, strength = 0.62 }
 
@@ -1928,7 +1932,7 @@ function Forge.shade(target: GuiObject, pad: number, feather: number, strength: 
 		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Image = TextureIds.UiShade or "",
+		Image = TextureIds.UiShadeRound or TextureIds.UiShade or "",
 		ImageColor3 = Forge.SHADE_COLOR,
 		ImageTransparency = 1 - strength,
 		ScaleType = Enum.ScaleType.Slice,

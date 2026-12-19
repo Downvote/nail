@@ -8304,6 +8304,61 @@ Request: "Make the yellow dots on the side bar slightly smaller"
   against the banner's top edge and the ropes.
 
 
+### Rarity banner: a featherbox instead of the bordered pill
+
+Request: "Could the top rarity box be featherboxed instead of a bordered box?"
+
+- The banner at the top that names each find (`src/client/Controllers/RarityBanner.luau`) no longer has its pill: the dark shadow, the gold edge, the rarity-coloured rim and the fill are gone, along with the small backing pill behind "1 in N".
+- In their place is one soft featherbox (`Forge.shade`, the same dark fade as the luck box and the tutorial card) behind the rarity name and the odds. It is a little wider than the lettering and fades out on every side.
+- *Call*: the rim colours were what told rarities apart at a glance, so they now tint the "1 in N" lettering instead (the same gradient and angle the rim used). The rarity name keeps its own colours and sparkle.
+- *Call*: the featherbox sits outside the banner's scale, in its own frame that follows the banner's position, pop and slide. `Forge.shade` sizes its fade from the frame's on-screen size, so inside the scale its fade would have been scaled twice.
+- The burst glow on a rare find now spreads from the middle of the featherbox.
+- `src/client/BannerStyles.luau` keeps only what is still drawn: the rim colours and angle (now for the odds), the name colours and the sparkle.
+
+**Checks run:** specs (4,652 passed, 0 failed) and the formatter.
+
+Not tested in Studio: the featherbox behind the banner on real screens, how readable the tinted odds are over a bright scene, and the burst glow.
+
+### Featherboxes with rounded corners
+
+Request: "Make the featherboxes have rounded corners"
+
+- Every featherbox drawn by `Forge.shade` now uses a new image, `UiShadeRound` (`tools/textures/make_textures.py`, uploaded as rbxassetid://82881159355987, moderation approved). It is solid in the middle and fades out evenly from 40% of the way to the edge, so each corner fades along a curve instead of a square.
+- This covers the luck box, the tutorial card, the sidebar's hover label, the Hammer page's part boxes, the wheel prize, the market timer and the new rarity banner featherbox.
+- *Call*: two things keep the old fade (`UiShade`): the full-width menu backdrop, whose corners are off screen anyway, and the drop shadows under the shop models, which are shadows rather than featherboxes.
+- If the new image ever fails to load, `Forge.shade` falls back to the old square fade.
+- Checked in offline renders: the banner, the luck box and the market timer now show clearly rounded corners. The Hammer page's part boxes are faint in the render, so the change there can't be seen.
+
+**Checks run:** specs (4,652 passed, 0 failed) and the formatter.
+
+Not tested in Studio: all of the above on real screens.
+
+### Icons for the game passes and developer products
+
+Request: "Send me icons for the gamepasses and the dev products"
+
+Nine 512x512 icons in `assets/promo/store/`, drawn by the new `tools/promo/store_icons.py` from the game's own models and textures (the steps are in `tools/promo/README.md`):
+
+| File | Pass or product | Picture |
+|---|---|---|
+| `pass_vip.png` | VIP (299 R$) | the Robux Shop's gold crown, on purple |
+| `pass_money.png` | 2x Money (199 R$) | a heap of the shop's gold coins with a gold "2x", on green |
+| `pass_brew.png` | Long Brews (149 R$) | the shop's round flask, on blue |
+| `pass_stock.png` | Big Market (249 R$) | the shop's little market stall, on teal |
+| `product_starter.png` | Starter Pack (99 R$) | the open crate with its potions and coins, on red |
+| `product_forger.png` | Forger's Bundle (399 R$) | the open chest with its potions and coins, on magenta |
+| `product_retry1.png` | Retry, below 1 in 1,000 (9 R$) | the game's nail in an emerald block, a gold arrow round it, on green |
+| `product_retry2.png` | Retry, below 1 in 1M (29 R$) | the same in supernova, on orange |
+| `product_retry3.png` | Retry, rarer (79 R$) | the same in star sapphire, on blue |
+
+- Each icon has a round gradient in its own colour, a soft round glow behind the model (no rays), a dark ink line round the model and a soft shadow under it.
+- Everything that matters stays inside the middle circle, because Roblox shows pass icons round. This was checked with a round crop of all nine.
+- *Call*: 2x Money shows coins and "2x" instead of the hourglass the shop page uses for it, because coins say what the pass sells.
+- *Call*: the three retry products differ by slab and colour, going from a commoner material to a rarer one, with no numbers on them.
+- *Call*: in the retry pictures the nail's shank is drawn shorter so its tip doesn't poke out under the small block.
+- Nothing in the game loads these files. Upload each one by hand on the Creator Dashboard (Monetization → Passes or Developer Products).
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

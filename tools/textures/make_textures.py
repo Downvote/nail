@@ -2417,6 +2417,22 @@ def ui_shade(rng):
     return _grey(np.ones((256, 256), F32)), a.astype(F32)
 
 
+@texture("UiShadeRound", "ui", None, None, "Organic", "UI/Other: rounded soft shade",
+         "White disc, 256x256: solid out to 40% of its radius, then the same soft shoulder "
+         "as UiShade down to nothing at the rim. Used as a nine-slice (SliceCenter "
+         "127,127,129,129) and tinted dark: the featherboxes (Client.Forge.shade). Its "
+         "corners are quarter discs with a solid middle, so a box drawn with it reads as a "
+         "rounded rectangle with a soft edge rather than a blurred square (request: \"Make "
+         "the featherboxes have rounded corners\").",
+         size=(256, 256))
+def ui_shade_round(rng):
+    x, y = coords(256, 256)
+    t = np.clip(np.sqrt((x - 128) ** 2 + (y - 128) ** 2) / 127.0, 0, 1)
+    s = np.clip((t - 0.4) / 0.6, 0, 1)  # 0 at the solid middle's edge, 1 at the rim
+    a = np.exp(-2.6 * s * s) * (1 - s ** 4)
+    return _grey(np.ones((256, 256), F32)), a.astype(F32)
+
+
 def ui_frame_base(r=22):
     x, y = coords()
     sdf = rounded_rect_sdf(x, y, 4, 4, N - 4, N - 4, r)

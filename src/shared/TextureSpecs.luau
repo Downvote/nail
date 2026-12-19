@@ -77,6 +77,7 @@ TextureSpecs.UI = {
 	"UiPanelStone",
 	"UiPanelWood",
 	"UiShade",
+	"UiShadeRound",
 	"IconAtlas",
 	-- the mockups' surfaces (Client.Skin) and the Market's shelves and tags
 	"UiWood",

@@ -53,6 +53,7 @@ local TextureIds: { [string]: string } = {
 	UiBannerCream = "rbxassetid://91705691725066",
 	UiBannerRed = "rbxassetid://129920494971856",
 	UiShade = "rbxassetid://137553542318010",
+	UiShadeRound = "rbxassetid://82881159355987",
 	UiPanelStone = "rbxassetid://126713482024697",
 	UiPanelWood = "rbxassetid://98422743706236",
 	Backdrop = "rbxassetid://140268271320108",

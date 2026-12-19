@@ -44,3 +44,23 @@ because the backdrop reuses its cached sun and sky visibility.
 `shots.py` and `compose.py` take shot names after their arguments
 (`icon`, `thumb`) to do only those. The meshes take about 15 s, the avatar
 about a minute, the renders a few seconds each, and composing about 20 s.
+
+## Store icons for the passes and products
+
+`store_icons.py` draws a 512x512 icon for each game pass and developer
+product in `Shared.Config` (PASSES, STARTER_PACKS, RETRY_PRODUCTS) into
+`assets/promo/store/`. The passes and packs are the Robux Shop's own models
+(`tools/stall/models.py`, drawn by `tools/shop/viewport.cjs`); the retry
+products are the game's nail in a small block of slab, drawn by
+`render.cjs` with the meshes from step 2 above. Nothing in the game loads
+these: upload each one by hand on the Creator Dashboard (Monetization →
+Passes or Developer Products). Everything that matters sits inside the
+middle circle, as Roblox shows pass icons round.
+
+```bash
+python3 tools/promo/store_icons.py "$WORK/icons" assets/promo/store --promo "$WORK" --three "$WORK/three/node_modules/three" --font Fredoka.ttf
+```
+
+`--font` is any TrueType font for the "2x" on 2x Money; the game's
+lettering is Fredoka, and with its variable font the Bold instance is
+used. It needs Node on the PATH and takes about a minute.
