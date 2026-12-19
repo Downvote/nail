@@ -132,14 +132,26 @@ function Run.nail(state: RunState): NailDef
 end
 
 -- How deep a perfect hit with no combo drives a nail of a 1-in-`chance`
--- material with a hammer of rarity 1-in-`rank`, given `normal`, how deep
--- its strength drives it: a nail commoner than the hammer never in fewer
--- than Config.EASE_MIN_STRIKES hits, any other just as its strength does.
-function Run.ease(normal: number, rank: number, chance: number): number
+-- material with a hammer whose power stands at 1-in-`rank`, given
+-- `normal`, how deep its strength drives that nail, and `own`, how deep
+-- it drives a nail of its power's own rarity. A nail as rare as the power
+-- or rarer: just as its strength does. A commoner one goes deeper the
+-- commoner it is (request: "buff power's effectiveness, but only scaling
+-- based on how common the slab is compared to the player's power, such
+-- that common slabs get broken in one hit"): the hits fall evenly in log
+-- terms from those of the power's own rarity to one at
+-- Config.ONE_HIT_DECADES commoner, and never more than its strength alone
+-- would take.
+function Run.ease(normal: number, own: number, rank: number, chance: number): number
 	if chance >= rank then
 		return normal
 	end
-	return math.min(normal, 1 / Config.EASE_MIN_STRIKES)
+	local commoner = math.log10(rank / math.max(chance, 1))
+	if commoner >= Config.ONE_HIT_DECADES then
+		return math.max(normal, 1)
+	end
+	local least = math.clamp(own, 0, 1) ^ (1 - commoner / Config.ONE_HIT_DECADES)
+	return math.max(normal, least)
 end
 
 -- Seconds between finishing a nail and the next one swinging: the same for
@@ -322,11 +334,14 @@ function Run.strength(fill: number): number
 end
 
 -- Depth one hit drives, before its quality and bend: less for each decade
--- the nail is rarer than the hammer (Config.DEPTH_PER_GAP, Run.past).
+-- the nail is rarer than the hammer (Config.DEPTH_PER_GAP, Run.past), more
+-- the commoner it is than the hammer's power (Run.ease).
 local function hitDepth(nail: NailDef, stats: RunStats, strength: number): number
+	local rank = stats.rank or 1
 	local normal = Config.BASE_DEPTH * stats.strike / nail.hardness
+	local own = Config.BASE_DEPTH * stats.strike / Materials.hardnessAt(rank)
 	local past = Config.DEPTH_PER_GAP ^ Run.past(stats, nail)
-	return Run.ease(normal, stats.rank or 1, nail.material.chance) * past * strength
+	return Run.ease(normal, own, rank, nail.material.chance) * past * strength
 end
 
 -- Perfect strikes still needed to finish the current nail, at the combo

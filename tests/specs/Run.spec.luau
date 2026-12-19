@@ -699,24 +699,44 @@ return function(T)
 			expect(starter.rank).toBe(1)
 		end)
 
-		it("leaves nails as rare as it, or rarer, exactly as hard", function()
+		it("leaves nails as rare as its power, or rarer, exactly as hard", function()
 			for _, normal in { 0.001, 0.01, 0.2 } do
-				expect(Run.ease(normal, 1000, 1000)).toBe(normal)
-				expect(Run.ease(normal, 1000, 1e5)).toBe(normal)
-				expect(Run.ease(normal, 1, 1)).toBe(normal)
+				expect(Run.ease(normal, 0.08, 1000, 1000)).toBe(normal)
+				expect(Run.ease(normal, 0.08, 1000, 1e5)).toBe(normal)
+				expect(Run.ease(normal, 0.08, 1, 1)).toBe(normal)
 			end
 		end)
 
-		it("never drives a commoner nail in fewer than EASE_MIN_STRIKES perfect hits", function()
-			local most = 1 / Config.EASE_MIN_STRIKES
-			for _, normal in { 1e-3, 0.05, 0.5 } do
-				for _, rank in { 1e3, 1e6, 1e9 } do
-					for _, chance in { 1, 10, 100 } do
-						expect(Run.ease(normal, rank, chance)).toBe(math.min(normal, most))
+		it(
+			"drives a commoner nail deeper the commoner it is, in one hit from ONE_HIT_DECADES",
+			function()
+				local D = Config.ONE_HIT_DECADES
+				for _, own in { 0.02, 0.08, 0.3 } do
+					for _, rank in { 1e3, 1e6, 1e9 } do
+						-- just commoner than the power: as its own rarity
+						expect(Run.ease(0, own, rank, rank * 0.9999)).toBeNear(own, 1e-3)
+						-- the hits fall evenly in log terms
+						local half = Run.ease(0, own, rank, rank / 10 ^ (D / 2))
+						expect(half).toBeNear(math.sqrt(own), 1e-9)
+						local last = 0
+						for _, commoner in { 0.1, 0.4, 0.8, 1.2, D - 0.01 } do
+							local depth = Run.ease(0, own, rank, rank / 10 ^ commoner)
+							expect(depth > last).toBe(true)
+							expect(depth < 1).toBe(true)
+							last = depth
+						end
+						-- one hit at ONE_HIT_DECADES commoner and beyond
+						expect(Run.ease(0, own, rank, rank / 10 ^ D)).toBe(1)
+						expect(Run.ease(0, own, rank, 1)).toBe(1)
 					end
 				end
+				-- never shallower than its strength alone drives it
+				expect(Run.ease(0.5, 0.01, 1e6, 1e5)).toBe(0.5)
+				-- a power so strong it drives its own rarity in one hit drives
+				-- every commoner nail in one too
+				expect(Run.ease(0, 2, 1e6, 1e5)).toBe(1)
 			end
-		end)
+		)
 
 		it("drives commoner nails in fewer hits than its own, rarer ones in more", function()
 			local s = fresh(stats)
@@ -727,7 +747,6 @@ return function(T)
 			local own = left(Materials.get(hammer.id))
 			local commoner = left(materialOf(hammer.chance / 100, hammer.chance / 10))
 			local rarer = left(materialOf(hammer.chance * 10, hammer.chance * 100))
-			expect(commoner >= Config.EASE_MIN_STRIKES).toBe(true)
 			expect(commoner < own).toBe(true)
 			expect(rarer > own).toBe(true)
 			-- and a hammer of no rarity takes more still on the same nail
@@ -740,15 +759,20 @@ return function(T)
 		end)
 
 		it("takes more hits past its own rarity, the further past the more", function()
-			local above = table.clone(stats)
-			above.rank = 1e12 -- rarer than every material
+			-- the same strike with its power as rare as the nail: no gap to
+			-- pay for, and nothing commoner to ease
+			local function level(chance: number)
+				local with = table.clone(stats)
+				with.rank = chance
+				return with
+			end
 			local s = fresh(stats)
 			local function hits(material, with)
 				s.material = material.id
 				return Run.strikesLeft(s, with, s.swayStart)
 			end
 			local own = Materials.get(hammer.id)
-			expect(hits(own, stats)).toBe(hits(own, above))
+			expect(hits(own, stats)).toBe(hits(own, level(own.chance)))
 			local last = 1
 			for _, material in
 				{
@@ -762,7 +786,7 @@ return function(T)
 				expect(Run.gap(stats, nail)).toBeNear(gap)
 				expect(Run.past(stats, nail)).toBeNear(gap * gap / (gap + Config.GAP_EASE))
 				local past = Config.DEPTH_PER_GAP ^ Run.past(stats, nail)
-				local mine, easy = hits(material, stats), hits(material, above)
+				local mine, easy = hits(material, stats), hits(material, level(material.chance))
 				-- strikesLeft rounds up, so within a hit of the exact share
 				expect(mine >= (easy - 1) / past).toBe(true)
 				expect(mine <= math.ceil(easy / past)).toBe(true)
@@ -950,13 +974,36 @@ return function(T)
 			end
 		end)
 
-		it("still takes several hits on the commonest nail, whatever the hammer", function()
+		it("breaks a nail ONE_HIT_DECADES commoner than its power in one perfect hit", function()
 			local s = fresh(stats)
-			s.material = materialOf(1, 11).id
-			local legend = table.clone(stats)
-			legend.rank = 1e9
-			legend.strike *= 100
-			expect(Run.strikesLeft(s, legend, s.swayStart)).toBe(Config.EASE_MIN_STRIKES)
+			local function left(material)
+				s.material = material.id
+				return Run.strikesLeft(s, stats, s.swayStart)
+			end
+			local D = Config.ONE_HIT_DECADES
+			local rank = stats.rank
+			expect(left(materialOf(1, 11))).toBe(1)
+			expect(left(materialOf(rank / 10 ^ (D + 0.5), rank / 10 ^ D))).toBe(1)
+			-- a little commoner than the power still takes several
+			expect(left(materialOf(rank / 10 ^ 0.3, rank)) >= 6).toBe(true)
+			-- and the hits fall the commoner it gets
+			local last = math.huge
+			for _, commoner in { 0.25, 0.75, D } do
+				local hits = left(materialOf(rank / 10 ^ (commoner + 0.25), rank / 10 ^ commoner))
+				expect(hits <= last).toBe(true)
+				last = hits
+			end
+			-- the starter hammer's power is too common for any of it
+			local starterBuild = Stats.forTemplate(Build.template(Config.STARTER_BUILD))
+			local t = fresh(starterBuild)
+			local commonest = Materials.playable()[1]
+			for _, material in Materials.playable() do
+				if material.chance < commonest.chance then
+					commonest = material
+				end
+			end
+			t.material = commonest.id
+			expect(Run.strikesLeft(t, starterBuild, t.swayStart) > 3).toBe(true)
 		end)
 	end)
 end

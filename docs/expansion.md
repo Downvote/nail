@@ -9137,6 +9137,82 @@ stream; six frames across it pulled back out and looked at;
 Not tested in Studio: like the first cut, the video is rendered offline,
 not captured in Roblox.
 
+### Power: commoner slabs break in fewer hits, down to one
+
+Request: "buff power's effectiveness, but only scaling based on how common
+the slab is compared to the player's power, such that common slabs get
+broken in one hit".
+
+- Before: a slab commoner than the hammer's power (the rarity its head's
+  power stands at) never took fewer than 8 perfect hits with no combo, or
+  3 with a full combo, however common it was (`Config.EASE_MIN_STRIKES`).
+- Now (`Run.ease`, `Config.ONE_HIT_DECADES = 1.5`): the commoner the slab
+  is than the power, the deeper each hit goes. With no combo, the perfect
+  hits fall evenly in log terms from what a slab of the power's own rarity
+  takes (about 12) to one at 1.5 decades commoner (about 32 times
+  commoner). Anything commoner still also breaks in one hit. A strong hammer (power at 1 in 100,000):
+
+  | Slab | Commoner than the power | Hits before | Hits now |
+  |---|---|---|---|
+  | Soulsteel (1 in 100,000) | as rare | 13 | 13 |
+  | Oracle Stone (1 in 55,000) | 0.26 decades | 11 | 8 |
+  | Everfrost (1 in 31,000) | 0.51 | 9 | 6 |
+  | Mana Crystal (1 in 17,000) | 0.77 | 8 | 4 |
+  | Opal (1 in 10,000) | 1 | 8 | 3 |
+  | Cursed Stone (1 in 5,300) | 1.28 | 8 | 2 |
+  | Tourmaline (1 in 3,000) and commoner | 1.5+ | 8 | 1 |
+
+- Only commoner slabs change. A slab as rare as the power or rarer takes
+  exactly what it did. A hit is never weaker than before: where the hammer's strength alone would go deeper, it does.
+- Good and Off hits still drive 0.6 and 0.25 of a perfect one, so a
+  one-hit slab hit Good takes two. A combo still multiplies each hit.
+- *call*: one hit at 1.5 decades commoner. At 2 decades, a hammer whose power is
+  around 1 in 100 would still need two hits on every slab, so "common slabs in one hit" would not
+  show until much later. At 1 decade, almost nothing short of the
+  power's own band would take more than one hit.
+- *call*: the curve starts from what a slab of the power's own rarity
+  takes, so there is no jump at the power's rarity: just commoner costs
+  just fewer hits.
+- *call*: a Power potion raises the hammer's strength, so it lowers the
+  hits on commoner slabs too. The point where slabs become one-hit stays
+  at the head's own power rarity (as the rarer-slab penalty already did).
+- What a player sees, averaged over what their luck finds (perfect hits,
+  no combo; full combo in brackets), with all three parts from one
+  material:
+
+  | Hammer | Average hits before | Now | One-hit finds |
+  |---|---|---|---|
+  | Starter | 14.9 (5.6) | 13.0 (4.9) | 0% |
+  | Steel (1 in 10) | 12.2 (4.3) | 6.6 (2.8) | 0% |
+  | Mosswood (1 in 96) | 9.7 (3.4) | 2.6 (1.3) | 45% |
+  | Topaz (1 in 1,000) | 8.2 (3.1) | 1.6 (1.1) | 77% |
+  | Opal (1 in 10,000) | 8.1 (3.0) | 1.3 (1.1) | 90% |
+  | Soulsteel (1 in 100,000) | 8.0 (3.0) | 1.1 (1.0) | 95% |
+
+  From the mid game on, finds come several times as fast, at the bench and under AUTO,
+  so progression speeds up by about as much. Earlier
+  balance notes in this file assumed the old 8-hit floor.
+- *call*: the Sledge potion (every AUTO strike drives its nail home) is
+  left as it is. It now matters less, because most of what AUTO strikes is already one hit
+  for a mid-game hammer; it still helps on slabs within 1.5 decades of
+  the power.
+
+**Checks run:** `lune run tests/run`: 4673 passed, 0 failed. The specs for
+the old 8-hit floor are replaced by ones for the new curve:
+- untouched at the power's own rarity and rarer;
+- just commoner costs what the power's own rarity does;
+- the hits fall the commoner the slab, halfway in log terms at half of
+  ONE_HIT_DECADES;
+- one hit from ONE_HIT_DECADES on, never weaker than the strength alone;
+- the starter still takes several hits on the commonest slab.
+
+The rarer-slab spec now compares against the same strike with its power as
+rare as the nail. The tables above come from a scratch probe that runs the
+game's own `Run.strikesLeft`. `stylua --check src tests` OK; `rojo build`
+OK.
+Not tested in Studio: how the faster breaks feel at the bench, and the
+next slab's drop-in keeping up with one-hit breaks.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

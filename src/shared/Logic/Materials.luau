@@ -146,6 +146,12 @@ local function freshStrike(chance: number): number
 	return 1 + Config.POWER_MULT_SCALE * math.sqrt(power)
 end
 
+-- How hard a nail of a 1-in-`chance` material is (Config.NAIL), for any
+-- chance: Run asks it of the rarity a hammer's power stands at.
+function Materials.hardnessAt(chance: number): number
+	return freshStrike(chance) / freshStrike(1)
+end
+
 -- A nail of a material. How hard it is depends on the material alone (see
 -- Config.NAIL): never on how far into the run it is. Its timing window is
 -- tighter the rarer it is (Config.WINDOW_PER_DECADE), before the hammer's
@@ -154,7 +160,7 @@ function Materials.nail(materialId: string): NailDef
 	local material = Materials.get(materialId)
 	return {
 		material = material,
-		hardness = freshStrike(material.chance) / freshStrike(1),
+		hardness = Materials.hardnessAt(material.chance),
 		-- the same for every nail, whatever its rarity (Run.swayBase)
 		swayPeriod = Config.NAIL.swayPeriod,
 		-- a boss's fight keeps its own timing

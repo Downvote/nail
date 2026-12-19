@@ -123,7 +123,7 @@ Config.STATION_SPACING = 64
 -- HAMMER_POWER_EXP), the strike of a fresh hammer from that material. So a
 -- fresh hammer drives a nail of its own material in the same number of
 -- perfect hits whatever its rarity (about 12 with no combo), rarer ones in
--- more and commoner ones in fewer (never fewer than EASE_MIN_STRIKES).
+-- more and commoner ones in fewer (down to one: ONE_HIT_DECADES).
 ---------------------------------------------------------------------------
 Config.NAIL = { swayPeriod = 2.6, windowMult = 1, bendFactor = 0.7 }
 
@@ -281,12 +281,19 @@ Config.BAKED_BENCH = {
 ---------------------------------------------------------------------------
 
 ---------------------------------------------------------------------------
--- A hammer against nails commoner than itself (1 in chance < its rank):
--- it drives them more easily, by its strength alone, but never in fewer
--- than EASE_MIN_STRIKES perfect hits with no combo (a full combo triples a
--- hit, so even the commonest nail takes three).
+-- A hammer against nails commoner than its power (1 in chance < its rank):
+-- the commoner the nail, the deeper each hit drives it (Logic/Run.ease).
+-- The perfect hits it takes with no combo fall evenly in log terms from
+-- those a nail of the power's own rarity takes (about 12) to one at
+-- ONE_HIT_DECADES decades commoner (about 32 times), and stay at one
+-- beyond: a quarter of a decade commoner takes about 9, half 6, one 3,
+-- one and a quarter 2. Nails as rare as the power or rarer are untouched.
+-- Was: never fewer than 8 hits with no combo, however common (request:
+-- "buff power's effectiveness, but only scaling based on how common the
+-- slab is compared to the player's power, such that common slabs get
+-- broken in one hit").
 ---------------------------------------------------------------------------
-Config.EASE_MIN_STRIKES = 8
+Config.ONE_HIT_DECADES = 1.5
 
 ---------------------------------------------------------------------------
 -- Rarities, by chance: a material is the first rarity whose `below` its
