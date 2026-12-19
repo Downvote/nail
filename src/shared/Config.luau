@@ -9928,9 +9928,13 @@ Config.POTION_MAX_MINUTES = 60
 Config.MARKET = { rotation = 1800, slots = 4, seed = 7331, tries = 3 }
 
 ---------------------------------------------------------------------------
--- Robux. Every id below is 0 until the product or pass is made on Roblox
--- (Creator Dashboard: Monetization); with 0 the buy buttons say so outside
--- Studio, and in Studio they grant at once for testing (Systems/Shop).
+-- Robux. The ids and prices are the ones on the Creator Dashboard
+-- (request: "here are the passes and products and their ids, add them
+-- in"); the dashboard's names differ (Big Stock, Double Money, Longer
+-- Potions, Rewind) and the game keeps its own. A price here is only what
+-- the button shows: Roblox charges the dashboard's, so keep them equal.
+-- An id of 0 means not made yet: the buy button says so outside Studio,
+-- and in Studio it grants at once for testing (Systems/Store).
 ---------------------------------------------------------------------------
 -- The group to join to use AUTO (0: no group yet; AUTO is free for all).
 Config.GROUP_ID = 0
@@ -9943,32 +9947,32 @@ Config.PASSES = {
 		name = "2x Money",
 		description = "Gain twice as much gold.",
 		icon = "coin",
-		gamePassId = 0,
-		robux = 199,
+		gamePassId = 2130435585,
+		robux = 99,
 	},
 	{
 		id = "brew",
 		name = "Long Brews",
 		description = "Potions last 1.5x Longer.",
 		icon = "star",
-		gamePassId = 0,
-		robux = 149,
+		gamePassId = 2129497592,
+		robux = 49,
 	},
 	{
 		id = "stock",
 		name = "Big Market",
 		description = "Market Stock is Doubled.",
 		icon = "cubes",
-		gamePassId = 0,
-		robux = 249,
+		gamePassId = 2130045652,
+		robux = 99,
 	},
 	{
 		id = "vip",
 		name = "VIP",
 		description = "x1.2 Final Luck, +1 Daily Spin",
 		icon = "crown",
-		gamePassId = 0,
-		robux = 299,
+		gamePassId = 2128831619,
+		robux = 249,
 	},
 } :: { Types.PassDef }
 Config.PASS_MONEY = 2 -- coins times this with the 2x Money pass
@@ -9984,7 +9988,7 @@ Config.STARTER_PACKS = {
 	{
 		id = "starter",
 		name = "Starter Pack",
-		productId = 0,
+		productId = 3748056853,
 		robux = 99,
 		coins = 25000,
 		-- Haste where Control was (Control potions are gone); three
@@ -9995,8 +9999,8 @@ Config.STARTER_PACKS = {
 	{
 		id = "forger",
 		name = "Forger's Bundle",
-		productId = 0,
-		robux = 399,
+		productId = 3748057011,
+		robux = 199,
 		coins = 200000,
 		-- Auto Reach where Overdrive was (Overdrive potions are gone); three
 		-- Rare Power where its three Greater Potion Packs were
@@ -10004,16 +10008,17 @@ Config.STARTER_PACKS = {
 	},
 } :: { Types.StarterPackDef }
 
--- Retrying a lost nail: one 9 R$ revive for a nail of any rarity
--- (request: "only one rewind product is necessary, just make all of them
--- one 9 robux revive"). There were three, by the lost material's rarity
+-- Retrying a lost nail: one revive for a nail of any rarity (request:
+-- "only one rewind product is necessary, just make all of them one 9
+-- robux revive"; the dashboard's Rewind product costs 19 R$, so the
+-- button shows 19). There were three, by the lost material's rarity
 -- (9, 29 and 79 R$); credits bought for them carry over to this one
 -- (Market.foldRetries). The list keeps its bands (`below`: chances under
 -- it) in case more are wanted again. A retry bought is a credit; the lost
 -- nail comes back at once if it was lost in the last RETRY_WINDOW seconds,
 -- otherwise the credit waits for the next nail lost.
 Config.RETRY_PRODUCTS = {
-	{ id = "revive", below = math.huge, productId = 0, robux = 9 },
+	{ id = "revive", below = math.huge, productId = 3748057119, robux = 19 },
 } :: { Types.RetryProductDef }
 Config.RETRY_WINDOW = 20
 -- no retry is offered for materials commoner than 1 in this (the next one

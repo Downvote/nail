@@ -160,11 +160,11 @@ return function(T)
 	end)
 
 	describe("retries", function()
-		it("sells one 9 R$ revive for a lost nail of any rarity", function()
+		it("sells one 19 R$ revive for a lost nail of any rarity", function()
 			local products = Config.RETRY_PRODUCTS
 			expect(#products).toBe(1)
 			local revive = products[1]
-			expect(revive.robux).toBe(9)
+			expect(revive.robux).toBe(19)
 			for _, chance in { Config.RETRY_MIN_CHANCE, 999, 1000, 1e6, 1e8, 1e12 } do
 				expect(Market.retryProduct(chance).id).toBe(revive.id)
 			end

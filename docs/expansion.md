@@ -8812,6 +8812,57 @@ rounded box.
 four new lines); offline renders of the Robux Shop and both tooltips.
 Not tested in Studio: the shop and tooltips on a real screen and phone.
 
+### Game pass and dev product ids; prices from the dashboard; the white Roblox top bar
+
+> "here are the passes and products and their ids, add them in"
+
+The ids from the user's Creator Dashboard screenshots are in `Config`:
+
+| In game | Dashboard name | Kind | Id | Price (was) |
+|---|---|---|---|---|
+| VIP | VIP | game pass | 2128831619 | 249 R$ (299) |
+| Big Market | Big Stock | game pass | 2130045652 | 99 R$ (249) |
+| 2x Money | Double Money | game pass | 2130435585 | 99 R$ (199) |
+| Long Brews | Longer Potions | game pass | 2129497592 | 49 R$ (149) |
+| Starter Pack | Starter Pack | dev product | 3748056853 | 99 R$ (99) |
+| Forger's Bundle | Forger's Bundle | dev product | 3748057011 | 199 R$ (399) |
+| Revive | Rewind | dev product | 3748057119 | 19 R$ (9) |
+
+- *call*: the prices the buttons show are now the dashboard's. Roblox
+  charges what the dashboard says whatever the button reads, so a
+  mismatch would show players the wrong price. The revive was asked for
+  at 9 R$; the dashboard's Rewind is 19 R$, so the button says 19. The
+  `Market` spec now expects 19.
+- *call*: the game keeps its own names (Big Market, 2x Money, Long
+  Brews, Revive). Only the dashboard names show in Roblox's purchase
+  prompt.
+- The four pass ids were checked against Roblox
+  (`game-passes/v1/game-passes/{id}/product-info`). Each is for sale, owned by
+  group 129934499, at the price above. The three dev product ids could
+  not be checked: the key lacks the developer-product scope
+  ("Scope not authorized"). They are copied from the screenshot.
+- With real ids, buy buttons now open Roblox's purchase prompt. In
+  Studio that is a test purchase, so it no longer grants at once.
+  Ownership of the passes is read on join (`UserOwnsGamePassAsync`), so
+  passes bought on the website count too.
+
+> "also, the roblox menu becomes white, can it be black?"
+
+The game cannot recolour Roblox's own top bar: no code here touches
+`CoreGui` or the top bar, and Roblox gives developers no setting for its
+colour. A white bar with dark icons is Roblox's light theme. Roblox has
+been testing its light theme inside experiences for players whose app is
+set to Light (or System on a light device). The player can switch it back
+in Roblox's settings (Theme: Dark). Hiding the bar
+(`SetCoreGuiEnabled(Unibar, false)`) would also hide the menu and chat
+buttons, so it is not done.
+
+**Checks run:** `lune run tests/run`: 4672 passed, 0 failed;
+`stylua --check src tests` OK; `rojo build` OK (the place file holds all
+seven ids); the pass ids checked against Roblox as above.
+Not tested in Studio: a test purchase of each pass and product, the
+receipts granting their contents, and pass ownership on join.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
