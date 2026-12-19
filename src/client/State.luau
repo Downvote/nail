@@ -14,6 +14,7 @@ local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Stats = require(Shared.Logic.Stats)
+local Leaderboard = require(Shared.Logic.Leaderboard)
 
 type Profile = Types.Profile
 type RunState = Types.RunState
@@ -23,7 +24,7 @@ type RunStats = Types.RunStats
 type StrikeOutcome = Types.StrikeOutcome
 
 -- The sidebar's tabs. "work" is the bench itself.
-export type Tab = "work" | "hammer" | "materials" | "potions" | "market" | "wheel"
+export type Tab = "work" | "hammer" | "materials" | "potions" | "market" | "wheel" | "stats"
 
 local State = {
 	profile = nil :: Profile?,
@@ -58,6 +59,10 @@ local State = {
 	WheelSpun = Signal.new() :: Signal.Signal<number, string, number>,
 	-- AUTO was pressed by a player who has to join the group first
 	AutoLocked = Signal.new() :: Signal.Signal<>,
+	-- The leaderboards as the server last sent them (Systems/Leaderboards):
+	-- every board's rows, best first; empty until the first comes
+	boards = {} :: Leaderboard.Boards,
+	BoardsChanged = Signal.new() :: Signal.Signal<>,
 	-- The sidebar's right edge and lowest point, in pixels from the
 	-- top-left of the screen's safe area (Menu): what sits along the bottom
 	-- left (Wallet's potion chips) keeps clear of it.

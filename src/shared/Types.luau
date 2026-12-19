@@ -164,6 +164,9 @@ export type Profile = {
 	wheel: WheelState, -- the Daily Wheel (Logic/Wheel)
 	tutorialDone: boolean, -- the first-join tutorial was finished or skipped (Logic/Tutorial)
 	tutorialGift: boolean, -- the tutorial's three materials were given (Logic/Tutorial.GIFT)
+	-- the rarest hammer built, as its Build.key, for the Stats page and the
+	-- Best Hammer board (Logic/Leaderboard.note); nil until one is noted
+	bestHammer: string?,
 }
 
 -- The Daily Wheel's tally for a player: the wheel day (Logic/Wheel.day) of

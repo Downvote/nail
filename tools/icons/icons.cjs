@@ -536,6 +536,22 @@ const ICONS = {
 			fit: 22,
 		};
 	})(),
+	// The Stats tab: a winners' podium, the middle step tallest and the
+	// two beside it a shade and two shades deeper, a star over the middle
+	// one set apart from it by a gap.
+	podium: {
+		groups: [
+			[
+				fill(box(1.8, 14.4, 8.6, 22.2, [1.2, 0, 0, 1.2])),
+				fill(box(8.4, 10.6, 15.6, 22.2, [1.2, 1.2, 0, 0])),
+				fill(box(15.4, 16.6, 22.2, 22.2, [0, 1.2, 1.2, 0])),
+				shade(box(1.8, 14.4, 8.6, 22.2, [1.2, 0, 0, 1.2]), 0.16),
+				shade(box(15.4, 16.6, 22.2, 22.2, [0, 1.2, 1.2, 0]), 0.28),
+			],
+			apart(0.8, [fill(poly(star(12, 4.9, 5, 4.8, 2.2), 0.5))]),
+		],
+		fit: 22,
+	},
 	// the Materials search box's magnifier
 	search: {
 		groups: [[

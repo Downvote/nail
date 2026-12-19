@@ -38,6 +38,13 @@ function Sync.init()
 		State.Notice:Fire(message)
 	end)
 
+	Net.event("Leaderboards").OnClientEvent:Connect(function(boards: unknown)
+		if type(boards) == "table" then
+			State.boards = boards :: any
+			State.BoardsChanged:Fire()
+		end
+	end)
+
 	Net.event("RetryOffer").OnClientEvent:Connect(function(materialId: string, untilTime: number)
 		State.RetryOffered:Fire(materialId, untilTime)
 	end)

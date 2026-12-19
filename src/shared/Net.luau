@@ -25,6 +25,7 @@ export type EventName =
 	| "Notice" -- (message: string)
 	| "RetryOffer" -- (materialId: string, until: number) a nail was lost; it can be retried until server time `until`
 	| "WheelSpun" -- (segment: number, potionId: string, count: number) where the Daily Wheel stopped; segment 0: no spin (none left)
+	| "Leaderboards" -- (boards: Leaderboard.Boards) every board's rows, best first (Systems/Leaderboards)
 
 local NAMES: { EventName } = {
 	"Strike",
@@ -44,6 +45,7 @@ local NAMES: { EventName } = {
 	"Notice",
 	"RetryOffer",
 	"WheelSpun",
+	"Leaderboards",
 }
 
 local FOLDER_NAME = "Remotes"

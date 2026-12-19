@@ -14,6 +14,7 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Hammers = require(Shared.Logic.Hammers)
 local Build = require(Shared.Logic.Build)
+local Leaderboard = require(Shared.Logic.Leaderboard)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -39,6 +40,8 @@ local function changed(player: Player)
 	if not profile then
 		return
 	end
+	-- the Best Hammer board's: kept if it is the rarest built yet
+	Leaderboard.note(profile)
 	Stations.setHammer(player, Hammers.equipped(profile))
 	Runs.refresh(player)
 	PlayerData.pushProfile(player)

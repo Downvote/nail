@@ -31,6 +31,7 @@ local Inventory = require(Screens.Inventory)
 local MarketPage = require(Screens.MarketPage)
 local PotionsPage = require(Screens.PotionsPage)
 local WheelPage = require(Screens.WheelPage)
+local StatsPage = require(Screens.StatsPage)
 local Kit = require(Screens.Kit)
 
 type Tab = State.Tab
@@ -64,6 +65,7 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "potions", label = "Potions", icon = "potion" },
 	{ id = "market", label = "Market", icon = "stall" },
 	{ id = "wheel", label = "Wheel", icon = "wheel" },
+	{ id = "stats", label = "Stats", icon = "podium" },
 }
 local BLUR_SIZE = 12
 -- How dark the yard goes behind a page: see-through this much at the left
@@ -807,6 +809,7 @@ local function buildPages()
 	PotionsPage.build(pages.potions)
 	MarketPage.build(pages.market)
 	WheelPage.build(pages.wheel)
+	StatsPage.build(pages.stats)
 end
 
 -- The dark wash over the yard behind a page (with the blur), darkest at
@@ -960,6 +963,11 @@ local function opened(tab: string)
 		if State.profile then
 			WheelPage.refresh(State.profile)
 		end
+	elseif tab == "stats" then
+		StatsPage.opened()
+		if State.profile then
+			StatsPage.refresh(State.profile)
+		end
 	end
 end
 
@@ -1048,6 +1056,9 @@ local function onProfileChanged()
 		end
 		if pages.potions.Visible then
 			PotionsPage.refresh(profile)
+		end
+		if pages.stats.Visible then
+			StatsPage.refresh(profile)
 		end
 		-- the wheel's page keeps its profile even shut: a spin may land there
 		WheelPage.refresh(profile)
@@ -1140,6 +1151,9 @@ function Menu.init()
 	State.ProfileChanged:Connect(onProfileChanged)
 	State.Notice:Connect(onNotice)
 	State.WheelSpun:Connect(WheelPage.spun)
+	State.BoardsChanged:Connect(function()
+		StatsPage.boardsChanged(pages.stats)
+	end)
 	-- A hammer's Creator Store model has arrived: redraw the previews. They
 	-- arrive one by one on join, so redraw once for a burst of them.
 	HammerModel.LibraryChanged:Connect(function()

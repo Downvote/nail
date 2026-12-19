@@ -8559,6 +8559,82 @@ passes checked by eye (nothing clipped by the circle).
 Not tested in Studio: the 3D crown on the wheel's VIP card (model load,
 hover scale, phone size); the icons as Roblox shows them after upload.
 
+### Stats tab with a Leaderboard view
+
+> "Make a new tab, stats, with a subtab for leaderboard for Slabs Broken, Best Material, Best Hammer."
+
+A seventh sidebar tab, **Stats**, sits under Wheel. It has a new
+"podium" icon in the atlas and in the vector fallback. Two pills at the
+top switch between its views:
+
+- **Stats**: three cards. **Slabs Broken** shows your count in big gold
+  numbers, plus how many of the materials you have found. **Best
+  Material** shows the rarest material you have broken: its cube, its
+  name in its rarity's colour and "1 in X". **Best Hammer** shows the
+  rarest hammer you have forged: a 3D preview, its name and "1 in X".
+  Each card ends with "Rank #n" on that board, or "Not on the board yet".
+- **Leaderboard**: three board pills (Slabs Broken / Best Material /
+  Best Hammer) above a list of up to 50 rows. Each row shows the place
+  (gold, silver and bronze for the top three), the player's name (gold
+  for you), the material's cube or the hammer, its name in its rarity's
+  colour, and the value (a grouped count or "1 in X"). "Your rank: #n"
+  sits at the right end of the pills' row.
+
+How the boards work (`Server.Systems.Leaderboards`, pure logic in
+`Shared.Logic.Leaderboard` with `tests/specs/Leaderboard.spec.luau`):
+
+- *call*: each board is an OrderedDataStore, `NailBoard_v1_slabs`,
+  `_material` and `_hammer`, keyed by user id. A score only goes up:
+  `UpdateAsync` keeps the larger of the stored and new values.
+- *call*: Slabs = the sum of `profile.broken`. Best Material and Best
+  Hammer pack their rarity and identity into one whole number, so one
+  ordered store can rank them:
+  - material = `(level + 1) × 1024 + catalogue index`
+  - hammer = `(level + 1) × 1024³ + head × 1024² + handle × 1024 + socket`
+  - `level = round(log10(chance) × 10000)`
+  - On reading, a score whose level no longer matches its material or
+    hammer (after a catalogue change) shows only its rarity.
+- *call*: `profile.bestHammer` (a hammer key) is new. It is noted when
+  the inventory changes, so hammers forged before this update count only
+  once you hold one again.
+- *call*: writes happen at most every 120 s per player, plus when the
+  player leaves and at `BindToClose`. Reads of each board's top 50
+  happen every 60 s. The server merges in its live players' scores and
+  sends the boards to every client after each read, and to a player
+  when their profile loads. Studio never writes.
+- *call*: rows show Roblox usernames (`GetNameFromUserIdAsync`, cached
+  per server).
+- The client also merges its own live score, so your rank moves before
+  the next read. Without DataStore access, the boards list only the
+  players in this server.
+
+Layout:
+
+- *call*: the view pills follow the Market page's pattern, with the
+  sliding yellow highlight. The board pills sit flush with the list's
+  left edge.
+- *call*: the list stands on a dark band that fades at its ends and runs
+  to the bottom of the screen like the Potions list. The page is not
+  centred (it is not in `CENTRED_PAGES`).
+- The sidebar grows from six to seven tabs. On a 390-tall phone the nav
+  now ends at about y 344, and the potion chips stay clear of it.
+
+The icon atlas was regenerated with the podium glyph and re-uploaded
+(`IconAtlas` is now `rbxassetid://77438727667541`; moderation said
+"Reviewing" at upload).
+
+**Checks run:** `lune run tests/run`: 4672 passed, 0 failed (includes the
+new Leaderboard spec); `stylua --check src tests` OK; `rojo build` OK;
+offline renders of the Stats view and all three boards at 1920×1080,
+750×390 and 1180×820, and of the bench as a touch phone and tablet
+(7-tab sidebar, chips clear). These renders found two problems, both
+fixed: the rank line overlapped the list, and long names ran into the
+"1 in X" value.
+Not tested in Studio: real OrderedDataStores across several servers and
+their request budgets; usernames from `GetNameFromUserIdAsync`; the 3D
+cubes and hammer previews inside the rows and the Best Hammer card;
+the new icon atlas once moderation passes; the tab on a real phone.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

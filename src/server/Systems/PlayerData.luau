@@ -684,6 +684,11 @@ local function sanitize(raw: any): Profile
 	profile.tutorialDone = raw.tutorialDone == true
 	profile.tutorialGift = raw.tutorialGift == true
 
+	-- the rarest hammer built (Logic/Leaderboard): a build's key, or none
+	if type(raw.bestHammer) == "string" and Build.fromId(Build.PREFIX .. raw.bestHammer) then
+		profile.bestHammer = raw.bestHammer
+	end
+
 	return profile
 end
 

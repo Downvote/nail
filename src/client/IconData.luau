@@ -599,6 +599,7 @@ IconData.NAMES = {
 	"potion",
 	"stall",
 	"wheel",
+	"podium",
 	"crown",
 	"retry",
 	"robux",
@@ -1213,6 +1214,20 @@ DEFS.wheel = {
 			S(circle(cx, cy, 8.4), 2.2),
 			F(circ(cx, cy, 2.4), "line"),
 			F(box(12, 3.4, 3.6, 3.6, 45, 0.6), "line")
+		)
+	end,
+}
+
+-- the Stats tab: a winners' podium, the middle step tallest, a star over it
+DEFS.podium = {
+	accent = GOLD,
+	build = function()
+		return join(
+			F(rect(2.4, 13.6, 6.2, 8.2, 1.2), "line"),
+			F(rect(8.4, 9.8, 7.2, 12, 1.2)),
+			F(rect(15.4, 15.8, 6.2, 6, 1.2), "line"),
+			F(circ(12, 5.6, 2)),
+			S(poly(starPts(12, 5.4, 5, 4.3, 2, -90)), 1.4)
 		)
 	end,
 }
