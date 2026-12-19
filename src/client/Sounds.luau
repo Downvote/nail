@@ -1,7 +1,8 @@
 --!strict
 -- Sound effects, all from the Creator Store: free, public sound effects by
 -- Pro Sound Effects (a verified studio whose library is licensed for use in
--- any Roblox experience) and Roblox's own UI sounds. Nothing is uploaded.
+-- any Roblox experience), Roblox's own UI sounds and one APM sting (the
+-- top-prize harp, licensed the same way). Nothing is uploaded.
 --
 -- Each cue has a few takes. A play picks one at random (never the same take
 -- twice in a row) and varies its pitch a little, so repeated hits don't
@@ -17,7 +18,6 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local MaterialSound = require(ReplicatedStorage.Shared.MaterialSound)
-local SoundIds = require(ReplicatedStorage.Shared.SoundIds)
 
 type Take = MaterialSound.Take
 type Cue = MaterialSound.Cue
@@ -99,32 +99,69 @@ local CUES: { [string]: Cue } = {
 	},
 }
 
--- The menus' own sounds, from the mockups' sound tour (synthesised by
--- tools/sounds/synth.py, uploaded by tools/sounds/upload.py into
--- Shared.SoundIds): a bottle's clink as a potion is drunk, coins as one is
--- bought, the wheel ticking past its pegs and a chime as it stops.
--- Combining a hammer makes no sound (request: "Remove the sound when
--- combining hammer"); its anvil ping stays in SoundIds, unused. Buttons, tabs and menus make no sound
--- of their own (request: "remove the sounds when interacting with
--- buttons/switching between menus"). Until a sound's upload is in SoundIds
--- its cue plays `instead`.
-local OWN: { { cue: string, file: string, volume: number, instead: string } } = {
-	{ cue = "clink", file = "potion_clink", volume = 0.42, instead = "click" },
-	{ cue = "jingle", file = "coin_jingle", volume = 0.42, instead = "coin" },
-	{ cue = "tick", file = "wheel_tick", volume = 0.34, instead = "click" },
-	{ cue = "chime", file = "wheel_win_chime", volume = 0.48, instead = "reward" },
-	-- the polish pass (request: "Do 1-8"): the Market's restock bell, a
-	-- sold-out stamp and the Daily Wheel's top-prize fanfare
-	{ cue = "bell", file = "shop_bell", volume = 0.4, instead = "reward" },
-	{ cue = "stamp", file = "sold_stamp", volume = 0.5, instead = "thump" },
-	{ cue = "fanfare", file = "prize_fanfare", volume = 0.45, instead = "reward" },
+-- The menus' own sounds, soft and short, from the same libraries
+-- (request: "replace the menu sounds with suitable subtle ones from the
+-- roblox library"): a glass clink as a potion is drunk or a bottle is
+-- restocked, coins as one is bought, the Market's restock bell and its
+-- sold-out stamp, the Daily Wheel's pegs, the chime as it stops and a harp
+-- for a top prize. Combining a hammer makes no sound (request: "Remove the
+-- sound when combining hammer"), and neither do buttons, tabs and menus
+-- (request: "remove the sounds when interacting with buttons/switching
+-- between menus").
+CUES.clink = {
+	volume = 0.3,
+	length = 0.6,
+	takes = {
+		{ id = 9114596112, name = "Glass Clinks 11" },
+		{ id = 9114595903, name = "Glass Clinks 9" },
+		{ id = 9114597147, name = "Glass Clinks 30" },
+	},
 }
-for _, own in OWN do
-	local id = tonumber(string.match(SoundIds[own.file] or "", "(%d+)$") or "")
-	CUES[own.cue] = if id
-		then { volume = own.volume, takes = { { id = id, name = own.file } } }
-		else CUES[own.instead]
-end
+CUES.jingle = {
+	volume = 0.3,
+	length = 0.9,
+	takes = {
+		{ id = 9113849492, name = "Coins Or Keys Jingle 6" },
+		{ id = 9113849445, name = "Coins Or Keys Jingle 5" },
+	},
+}
+CUES.bell = {
+	volume = 0.25,
+	length = 1.6,
+	takes = {
+		{ id = 9119081659, name = "Shop Door Bell Small Ceramic Teapot 1" },
+	},
+}
+CUES.stamp = {
+	volume = 0.35,
+	takes = {
+		{ id = 9114873538, name = "Ink Stamp Action 14" },
+		{ id = 9114873540, name = "Ink Stamp Action 12" },
+	},
+}
+-- one peg passing the pointer: just the click, cut before anything after it
+CUES.tick = {
+	volume = 0.22,
+	length = 0.2,
+	takes = {
+		{ id = 9125655310, name = "Mechanism Wooden Jerks Single Clicks Smacks" },
+		{ id = 9125656072, name = "Mechanism Wooden Jerks Single Clicks Smacks" },
+	},
+}
+CUES.chime = {
+	volume = 0.3,
+	takes = {
+		{ id = 9116394545, name = "Magic Glows Soft Clusters Of Chiming Hits 1" },
+		{ id = 9116394876, name = "Magic Glows Soft Clusters Of Chiming Hits 2" },
+	},
+}
+-- a top prize: a short harp over the chime (APM, licensed like the music)
+CUES.fanfare = {
+	volume = 0.32,
+	takes = {
+		{ id = 125706237686412, name = "Glistening Harp - Sting" },
+	},
+}
 
 -- A blow into each material: its voice, and a quieter layer on top for
 -- fire, lightning, water and stars (Shared.MaterialSound decides which).

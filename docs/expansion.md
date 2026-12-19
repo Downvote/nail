@@ -8713,6 +8713,68 @@ could not be fetched and compared part by part); the sounds playing; the
 images in the live group game.
 
 
+### Menu sounds from the Creator Store; why the live textures were still missing
+
+> "replace the menu sounds with suitable subtle ones from the roblox library"
+
+> "replace the sound of winning a prize in the wheel too"
+
+> "also, the courtyard, hammers and slab textures still dont show"
+
+**Sounds.** The seven menu cues no longer play the synthesised uploads
+(`SoundIds`). Each one now plays free, public Creator Store sound
+effects, defined in Client.Sounds next to the others, with their titles:
+
+| cue | where | takes | volume |
+| --- | --- | --- | --- |
+| clink | drinking a potion; bottles on restock | Glass Clinks 11, 9, 30 (cut at 0.6 s) | 0.30 |
+| jingle | buying a potion | Coins Or Keys Jingle 6, 5 (cut at 0.9 s) | 0.30 |
+| bell | Market restock | Shop Door Bell Small Ceramic Teapot 1 (cut at 1.6 s) | 0.25 |
+| stamp | sold out | Ink Stamp Action 14, 12 | 0.35 |
+| tick | wheel pegs | Mechanism Wooden Jerks Single Clicks Smacks ×2 (cut at 0.2 s) | 0.22 |
+| chime | wheel prize | Magic Glows Soft Clusters Of Chiming Hits 1, 2 | 0.30 |
+| fanfare | wheel top prize (over the chime) | Glistening Harp - Sting | 0.32 |
+
+- *call*: every take is by Pro Sound Effects, except the harp, which is
+  by APM. Both are verified libraries that Roblox licenses for every
+  experience, the same sources as the game's hits and music. So they
+  play in a group-owned game with no permissions. Nothing was uploaded.
+- *call*: volumes are lower than the old cues (0.42–0.5 before), and
+  long takes are cut short with the existing fade.
+- *call*: the wheel prize keeps its shape: a chime on every prize, and
+  the harp on top for a top prize. Both are new sounds.
+- `src/shared/SoundIds.luau` is deleted, because nothing read it any
+  more. `tools/sounds/` stays for the record, marked retired. The ten
+  group audio uploads from the last section are now unused.
+- The search used the Creator Store's toolbox API (about 20,500
+  listings cached) and kept only free sound effects from Pro Sound
+  Effects, APM or Roblox, at most 3.5 s long (6 s for the prize).
+
+**Textures still missing.** Roblox's own records show that the fix was
+never live:
+
+- The group's only experience is "Hammertime! 🔨" (universe 10790527616,
+  place 121389737426507).
+- Open Cloud gives the place's last update as 09:37:41 UTC on 19 Dec.
+  The universe was created at 09:28.
+- The group copies were uploaded and the ids switched at 09:56 UTC, so
+  the live place still runs the old ids. Those are the models only the
+  personal account can load.
+- The place file has to be published over that place. Open Cloud says
+  the server size is 50.
+- A test script inside the live place, to load the old and new model
+  ids side by side, was refused: the key lacks the Luau execution scope.
+
+**Checks run:** `lune run tests/run`: 4672 passed, 0 failed;
+`stylua --check src tests` OK; `rojo build` OK. The seven cues are
+defined, and no code reads `SoundIds`.
+Not tested in Studio: none of the new takes was heard, because Creator
+Store audio can't be downloaded from here. The picks come from titles,
+categories and lengths, so a cut point or volume may need nudging.
+Also not tested: the models and textures in the live game once the
+place is published.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Upload the menus' own sounds (assets/sounds/*.wav) to Roblox as Audio.
 
+Retired: the menus now play Creator Store sounds (Client.Sounds), and
+nothing reads src/shared/SoundIds.luau any more. Kept for the record.
+
 Each .wav that tools/sounds/synth.py writes is uploaded with the Open Cloud
 Assets API, and src/shared/SoundIds.luau is rewritten to map each sound's
 name (the file's name without .wav) to its rbxassetid:// id; Client.Sounds
