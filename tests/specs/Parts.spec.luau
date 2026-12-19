@@ -11,18 +11,60 @@ return function(T)
 			return chance / Config.hammerLuck(chance)
 		end
 
-		it("takes longer to climb the rarer the hammer", function()
+		-- what it was before luck went up (request: "buff luck more, so that
+		-- you get rarer materials than what your socket is about 5% of the
+		-- time")
+		local function oldLuck(chance: number): number
+			local d = math.max(math.log10(math.max(1, chance)), 1)
+			return math.max(1, chance / (8 * d ^ 1.3 * 1.5 ^ (d - 1)))
+		end
+
+		it("finds something as rare as itself one nail in 20 from about 1 in 45 on", function()
+			local most = 1 / Config.LUCK_RARER_SHARE
+			expect(most).toBeNear(20, 1e-9)
 			expect(nails(10)).toBeNear(8, 0.01)
-			local prev, prevStep = nails(10), 0
-			for d = 2, 8 do
+			local prev = nails(10)
+			for d = 1, 8, 0.25 do
 				local n = nails(10 ^ d)
-				expect(n).toBeGreaterThan(prev)
-				-- and each decade adds more nails than the one before
-				expect(n - prev).toBeGreaterThan(prevStep)
-				prev, prevStep = n, n - prev
+				expect(n <= most + 1e-9).toBe(true)
+				expect(n >= prev - 1e-9).toBe(true)
+				prev = n
 			end
-			expect(nails(1e8)).toBeGreaterThan(1500)
+			for d = 2, 8 do
+				expect(nails(10 ^ d)).toBeNear(most, 1e-6)
+			end
 		end)
+
+		it("never gives less luck than it used to", function()
+			for d = 0, 8, 0.1 do
+				local chance = 10 ^ d
+				expect(Config.hammerLuck(chance) >= oldLuck(chance) - 1e-9).toBe(true)
+			end
+			-- and far more for a rare socket
+			expect(Config.hammerLuck(1e6) / oldLuck(1e6) > 30).toBe(true)
+		end)
+
+		it(
+			"makes a luck socket turn up something rarer than itself about 5% of the time",
+			function()
+				local Materials = T.requireSrc("shared/Logic/Materials")
+				local count = 0
+				for _, socket in Materials.playable() do
+					if socket.specialty == "luck" and socket.chance >= 50 and not socket.boss then
+						local luck = Parts.luck(socket.id)
+						local rarer = 0
+						for _, material in Materials.playable() do
+							if material.chance > socket.chance then
+								rarer += Materials.odds(material, luck)
+							end
+						end
+						expect(rarer > 0.04 and rarer < 0.055).toBe(true)
+						count += 1
+					end
+				end
+				expect(count > 100).toBe(true)
+			end
+		)
 
 		it("is the material's hammer's luck, and a luck socket's", function()
 			for _, material in Config.MATERIALS do

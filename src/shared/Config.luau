@@ -9443,17 +9443,24 @@ Config.HAMMER_POWER = 10
 Config.HAMMER_POWER_EXP = 0.72
 -- A hammer's luck is innate, from how rare it is (there's no climb as you
 -- break more). Since anything as rare as 1 in X comes up with chance
--- luck / X, a 1-in-X hammer finds a material as rare as itself about every
+-- luck / X, a 1-in-X hammer (or luck socket) finds a material as rare as
+-- itself about every
 -- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP * HAMMER_LUCK_GROWTH ^ (d - 1)
--- nails, d = log10(X) (at least 1): 8 at 1 in 10, 30 at 1 in 100, 75 at
--- 1,000, 164 at 10,000, 329 at 100,000, 622 at 1,000,000, 1,123 at 10
--- million and 1,957 at 100 million. The rarer the hammer, the longer
--- the climb to the next: ten times rarer than itself takes ten times
--- that many nails. Materials commoner than a hammer's luck stop coming
--- up with it (equip a lesser one for those).
+-- nails, d = log10(X) (at least 1), but never more than 1 /
+-- LUCK_RARER_SHARE (20): 8 at 1 in 10, 20 from about 1 in 45 on. So a
+-- luck socket turns up something rarer than itself about 5% of the time.
+-- Ten times rarer than itself takes ten times that many nails. Materials
+-- commoner than a hammer's luck stop coming up with it (equip a lesser one
+-- for those).
+-- Was: the nails grew with the rarity (30 at 1 in 100, 75 at 1,000, 164 at
+-- 10,000, 329 at 100,000, 622 at 1,000,000, 1,957 at 100 million), so a
+-- rare socket found something rarer than itself under 1% of the time
+-- (request: "buff luck more, so that you get rarer materials than what
+-- your socket is about 5% of the time").
 Config.HAMMER_LUCK_NAILS = 8
 Config.HAMMER_LUCK_EXP = 1.3
 Config.HAMMER_LUCK_GROWTH = 1.5
+Config.LUCK_RARER_SHARE = 0.05
 
 -- A 1-in-`chance` material's luck (above): 1 for anything commoner than
 -- HAMMER_LUCK_NAILS.
@@ -9463,7 +9470,7 @@ function Config.hammerLuck(chance: number): number
 	local nails = Config.HAMMER_LUCK_NAILS
 		* d ^ Config.HAMMER_LUCK_EXP
 		* Config.HAMMER_LUCK_GROWTH ^ (d - 1)
-	return math.max(1, c / nails)
+	return math.max(1, c / math.min(nails, 1 / Config.LUCK_RARER_SHARE))
 end
 
 -- Pity (Logic/Pity): after enough nails in a row with nothing rarer than
@@ -9472,10 +9479,11 @@ end
 -- `early` times for a socket of 1 in 10^fromDecade or commoner, rising
 -- evenly (in decades) to `late` times at 1 in 10^toDecade and rarer. So
 -- the starter's socket (Birch, 1 in 9) is owed one after 14 nails, a
--- 1 in 10,000 socket after about 440, a 1 in 100,000 one after about a
--- thousand (at their full luck). A streak that long comes
--- about e^-stretch of the time (22% early, 2% at the top), so pity mostly
--- rescues bad luck. The owed nail lands within `reach` times the next
+-- 1 in 10,000 socket after about 52, a 1 in 100,000 one after about 61
+-- and a 1 in 100M one after about 81 (at their full luck; with
+-- LUCK_RARER_SHARE a luck socket's own wait is about 20 nails). A streak
+-- that long comes about e^-stretch of the time (22% early, 2% at the
+-- top), so pity mostly rescues bad luck. The owed nail lands within `reach` times the next
 -- material up from the socket (unless its draw was luckier anyway), so it
 -- doesn't hand out the far finds that set the climb's pace.
 Config.PITY = {

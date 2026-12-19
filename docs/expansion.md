@@ -9213,6 +9213,79 @@ OK.
 Not tested in Studio: how the faster breaks feel at the bench, and the
 next slab's drop-in keeping up with one-hit breaks.
 
+### Luck: a luck socket finds something rarer than itself about 5% of the time
+
+Request: "buff luck more, so that you get rarer materials than what your
+socket is about 5% of the time".
+
+- Before: a hammer's luck (`Config.hammerLuck`) was its socket's rarity
+  divided by the nails it took on average to turn up something that rare.
+  Those nails grew with rarity: 8 at 1 in 10, 86 at 1 in 1,300, 163 at
+  1 in 9,500 and over 2,000 at 1 in 98M (measured, table below). So the
+  rarer the socket, the less often it found anything rarer than itself:
+  3.4% at 1 in 91, 0.6% at 1 in 9,500, 0.05% at the top.
+- Now (`Config.LUCK_RARER_SHARE = 0.05`): those nails never go above
+  1 / 0.05 = 20. From about 1 in 45 up, a luck socket finds something
+  rarer than itself one nail in 20. Measured with the game's own
+  `Materials.odds` over every luck-specialist material from 1 in 50 up
+  (221 sockets): 4.6% to 5.2%, 4.9% on average.
+
+  | Socket | Luck before | Luck now | Rarer than the socket, before | Now | Nails per rarer find, before | Now |
+  |---|---|---|---|---|---|---|
+  | Birch (1 in 9) | ×1.1 | ×1.1 | 11% | 11% | 9 | 9 |
+  | Silver (1 in 30) | ×1.86 | ×1.9 | 5.9% | 6.1% | 17 | 16 |
+  | Skyfall Pebble (1 in 91) | ×3.2 | ×4.5 | 3.4% | 4.7% | 30 | 21 |
+  | Water Crystal (1 in 1,300) | ×16 | ×65 | 1.2% | 4.8% | 86 | 21 |
+  | Pallasite (1 in 9,500) | ×59 | ×480 | 0.61% | 5.0% | 163 | 20 |
+  | Yesterwood (1 in 103,000) | ×311 | ×5,200 | 0.29% | 4.8% | 347 | 21 |
+  | Craterwood (1 in 1.03M) | ×1,640 | ×52,000 | 0.16% | 5.0% | 641 | 20 |
+  | Bellbronze (1 in 10.3M) | ×8,940 | ×520,000 | 0.09% | 5.0% | 1,163 | 20 |
+  | Omniverse Heart (1 in 98M) | ×48,300 | ×4.9M | 0.05% | 4.9% | 2,051 | 20 |
+
+- *call*: luck only goes up. The cap is `min(old nails, 20)`, so sockets
+  commoner than about 1 in 45, which already found rarer more often than
+  5% (Birch 11%), keep what they had rather than being cut to 5%.
+- *call*: a socket of a material that isn't a luck specialist still gives
+  half the bonus (`Config.PART_OFF`), so it finds rarer about 2.5% of the
+  time. The 5% is for a luck socket, the slot's own specialty.
+- *call*: potions, VIP (×1.2) and Blessing still multiply on top, so with
+  them the share goes above 5%.
+- Pity and AUTO follow luck, so they changed too:
+  - Pity (`Config.PITY`) owes a rarer nail after `stretch` times a
+    socket's own wait. That wait is now 20 nails or less, so a 1 in
+    10,000 socket is owed one after about 52 nails (was about 440), a
+    1 in 100,000 one after about 61 (was about a thousand), the top
+    socket after about 81. Birch stays at 14.
+  - AUTO still breaks the commonest 80% of finds by itself. With luck at
+    a twentieth of the socket's rarity, that now reaches materials about
+    a quarter as rare as a luck socket (Pallasite: up to about 1 in 2,400,
+    was 1 in 295).
+- *call*: luck from 100,000 up now shows short (`Format.short`): ×520K,
+  ×4.9M, instead of ×520,000. The pill at the bottom right scales its
+  text to fit, so the long form would have shrunk the whole pill's text.
+  Below 100,000 it reads as before (×1.9, ×65, ×5,200).
+- This is a large speed-up at the rare end, on top of the power buff above
+  (commoner slabs break in fewer hits): a late socket used to wait hundreds
+  to thousands of nails for anything rarer than itself and now waits about
+  20. Earlier progression notes in this file assumed the old luck.
+
+**Checks run:** `lune run tests/run`: 4675 passed, 0 failed. The spec
+"takes longer to climb the rarer the hammer" (which this request
+overrides) is replaced by three:
+- about 8 nails at 1 in 10, never more than 20, and 20 from 1 in 100 to
+  1 in 100M;
+- never less luck than the old formula, and more than 30 times it at
+  1 in a million;
+- every luck specialist from 1 in 50 up finds rarer than itself between
+  4% and 5.5% of the time (over 100 sockets).
+
+`Format.times` specs cover the short form (×100K, ×520K, ×1M, ×4.9M,
+×12.3M, ×1.5B) and the edges at 99,999. The table comes from a scratch
+probe that runs the game's own `Materials.odds` and `Pity.limit`.
+`stylua --check src tests` OK; `rojo build` OK.
+Not tested in Studio: how fast progression feels with the higher luck,
+and how the short luck reads in the pill.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

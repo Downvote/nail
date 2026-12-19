@@ -45,13 +45,34 @@ function Format.chance(chance: number): string
 	return "1 in " .. Format.grouped(chance)
 end
 
--- A luck multiplier: one decimal under ten, then whole and grouped:
--- 1.3 -> "x1.3", 24 -> "x24", 1250 -> "x1,250"
+-- Three significant figures and a suffix: 520000 -> "520K",
+-- 4900000 -> "4.9M", 12345678 -> "12.3M"
+function Format.short(n: number): string
+	local tier = 1
+	local value = math.abs(n)
+	while value >= 999.5 and tier < #SUFFIXES do
+		value /= 1000
+		tier += 1
+	end
+	local digits = if value >= 99.95 then 0 elseif value >= 9.995 then 1 else 2
+	local text = string.format("%." .. digits .. "f", value)
+	if digits > 0 then
+		text = (text:gsub("0+$", ""):gsub("%.$", ""))
+	end
+	return (if n < 0 then "-" else "") .. text .. SUFFIXES[tier]
+end
+
+-- A luck multiplier: one decimal under ten, then whole and grouped, then
+-- short from 100,000 (luck sockets reach millions; the pill stays short):
+-- 1.3 -> "x1.3", 24 -> "x24", 1250 -> "x1,250", 4900000 -> "x4.9M"
 function Format.times(x: number): string
 	if x < 10 then
 		return string.format("x%.1f", x)
 	end
-	return "x" .. Format.grouped(math.floor(x + 0.5))
+	if x < 99999.5 then
+		return "x" .. Format.grouped(math.floor(x + 0.5))
+	end
+	return "x" .. Format.short(x)
 end
 
 -- 1.3 -> "1.30x"
