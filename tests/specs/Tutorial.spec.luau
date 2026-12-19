@@ -59,7 +59,7 @@ return function(T)
 				"Press AUTO! It breaks materials which are common, based on your luck stat.",
 				"Materials you break can be used to upgrade your hammer! The rarer they are, the better their stats. Click the hammer tab.",
 				"For now, here are 3 materials you can use. Click Auto add to add them to your hammer, then click Combine!",
-				"That's the main gameplay! You can also check the market and the wheel to buy or roll potions.\nYou get one roll every day, so be sure to check it out daily!",
+				"You can also check the market or the wheel to get potions. You only get one spin a day, so check it daily!",
 			}
 			expect(#Tutorial.STEPS).toBe(#lines)
 			local seen = {}

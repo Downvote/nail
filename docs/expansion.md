@@ -8277,6 +8277,16 @@ Not tested in Studio:
 - the 2-second hold on every step;
 - the ring round the Hammer tab and the move to the next step when it opens.
 
+### Tutorial: the last step's new line
+
+Request: "Change the last line to "You can also check the market or the wheel to get potions. You only get one spin a day, so check it daily!""
+
+- The last step now reads exactly that (`Shared.Logic.Tutorial`). "That's the main gameplay!" and the line break are gone.
+- *Call*: "market" and "wheel" stay in gold, as before. The rings stay on the Market and Wheel tabs, and Done still ends the tutorial.
+- **Checks run:** specs (4,652 passed, 0 failed; the line-by-line spec has the new wording) and the formatter.
+
+Not tested in Studio: how the shorter last card looks.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

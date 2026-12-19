@@ -84,7 +84,10 @@ local STEPS: { Step } = {
 	},
 	{
 		id = "more",
-		text = "That's the main gameplay! You can also check the *market* and the *wheel* to buy or roll potions.\nYou get one roll every day, so be sure to check it out daily!",
+		-- request: "Change the last line to "You can also check the market
+		-- or the wheel to get potions. You only get one spin a day, so check
+		-- it daily!""
+		text = "You can also check the *market* or the *wheel* to get potions. You only get one spin a day, so check it daily!",
 		targets = { "tab:market", "tab:wheel" },
 	},
 }
