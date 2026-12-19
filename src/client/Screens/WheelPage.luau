@@ -57,6 +57,7 @@ local Forge = require(Client.Forge)
 local Sounds = require(Client.Sounds)
 local Motion = require(Client.Motion)
 local ShopModels = require(Client.ShopModels)
+local StallModels = require(Client.StallModels)
 local Actions = require(Client.Actions)
 local Flourish = require(Client.Flourish)
 local Kit = require(script.Parent.Kit)
@@ -753,8 +754,22 @@ local function buildSide(sheet: Frame)
 	local function inV(x0: number, y0: number, x1: number, y1: number): Rect
 		return onScreen(x0, y0, x1, y1)
 	end
-	local c = inV(1226, 234, 1272, 278)
-	local crown = Kit.icon("crown", body, V, c.x0, c.y0, c.x1, c.y1, Forge.ICON_GOLD)
+	-- its crown is the Robux Shop's (request: "Make the vip crown match the
+	-- one in the gamepass menu in the spins menu"): the shop's picture of
+	-- it, then its 3D model in that place once the model is in
+	-- (Client.StallModels: PassVip)
+	local c = inV(1220, 230, 1284, 282)
+	local crown = Kit.box(body, V, c.x0, c.y0, c.x1, c.y1, { Name = "Crown", ZIndex = 3 })
+	local flat = UI.new("ImageLabel", {
+		Name = "RefPassCrown",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = TextureIds.RefPassCrown or "",
+		ScaleType = Enum.ScaleType.Fit,
+		ZIndex = 3,
+		Parent = crown,
+	}) :: ImageLabel
+	StallModels.show(crown, "PassVip", flat)
 	-- the pass lifts under the mouse, its crown grows
 	Motion.card(vip, nil, { icon = crown })
 	local w = inV(1288, 228, 1420, 260)

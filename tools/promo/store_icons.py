@@ -382,7 +382,7 @@ def arrow_cover() -> np.ndarray:
     right pointing on round."""
     k = 4
     big = SIZE * k
-    cx, cy, r, w = 0.5 * big, 0.5 * big, 0.34 * big, 0.07 * big
+    cx, cy, r, w = 0.5 * big, 0.5 * big, 0.385 * big, 0.08 * big
     a0, a1 = math.radians(-52), math.radians(232)  # screen angles, clockwise from +x
     outer, inner = [], []
     for t in np.linspace(a0, a1, 160):
@@ -512,14 +512,16 @@ def main() -> None:
             path = nail_render(a.work, a.promo, a.three)
         pictures["product_revive"] = Image.open(path).convert("RGBA")
 
-    # name: (box (w, h), centre), as shares of the icon
+    # name: (box (w, h), centre), as shares of the icon. The packs fill
+    # their square nearly to its edge; the passes as much of it as the
+    # store's round crop of them leaves
     flat = {
-        "pass_vip": ((0.62, 0.56), (0.5, 0.52)),
-        "pass_money": ((0.68, 0.56), (0.47, 0.5)),
-        "pass_brew": ((0.5, 0.68), (0.5, 0.5)),
-        "pass_stock": ((0.62, 0.56), (0.5, 0.5)),
-        "product_starter": ((0.7, 0.64), (0.5, 0.52)),
-        "product_forger": ((0.72, 0.62), (0.5, 0.52)),
+        "pass_vip": ((0.78, 0.7), (0.5, 0.52)),
+        "pass_money": ((0.8, 0.66), (0.47, 0.49)),
+        "pass_brew": ((0.62, 0.84), (0.5, 0.5)),
+        "pass_stock": ((0.7, 0.63), (0.5, 0.52)),
+        "product_starter": ((0.92, 0.88), (0.5, 0.51)),
+        "product_forger": ((0.93, 0.88), (0.5, 0.51)),
     }
     wrote = []
     for name in ICONS:
@@ -529,7 +531,7 @@ def main() -> None:
         if name == "product_revive":
             # the arrow, then the nail tipped over inside it (last on top)
             cuts = [Cut(arrow_cover(), depth=DEPTH * 1.1),
-                    Cut(*placed(turned(pictures[name], -32), (0.36, 0.44), (0.5, 0.51)))]
+                    Cut(*placed(turned(pictures[name], -32), (0.41, 0.5), (0.5, 0.51)))]
             img = etched(name, cuts)
         else:
             box, centre = flat[name]

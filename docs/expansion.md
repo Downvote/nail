@@ -8513,6 +8513,52 @@ Requests, in order:
 
 Not tested in Studio: buying the revive and spending its credit on a lost nail, the v18 migration on a real saved profile (only the specs ran it), and how the icons look once uploaded (the Creator Dashboard's crop, and the purchase prompt's rounding of the revive's tile).
 
+### The wheel's VIP crown is the Robux Shop's; store icons fill their squares
+
+> "Make the vip crown  match the one in the gamepass menu in the spins menu"
+
+The VIP card on the Daily Wheel page drew the flat sidebar-style crown
+icon. It now shows the same crown as the VIP pass in the Robux Shop:
+the shop's picture of it (`RefPassCrown`) at first, then the shop's 3D
+`PassVip` model in its place once that model is in
+(`Client.StallModels.show`, as `MarketPage` does).
+
+- *call*: the crown's box is 1220..1284 × 230..282 on the reference
+  screen (a little larger than the old icon's 1226..1272 × 234..278), so
+  the model reads at the card's height; the "VIP" word still starts at
+  x 1288.
+- The card's hover still grows the crown (`Motion.card`'s `icon`).
+
+> "Make the icons fit the size of their background more, especially the square ones"
+
+`tools/promo/store_icons.py` places each model in a bigger box:
+
+| Icon | Was (w × h) | Now (w × h) |
+|---|---|---|
+| product_starter | 0.70 × 0.64 | 0.92 × 0.88 |
+| product_forger | 0.72 × 0.62 | 0.93 × 0.88 |
+| product_revive | ring r 0.34, w 0.07; nail 0.36 × 0.44 | ring r 0.385, w 0.08; nail 0.41 × 0.50 |
+| pass_vip | 0.62 × 0.56 | 0.78 × 0.70 |
+| pass_money | 0.68 × 0.56 | 0.80 × 0.66 |
+| pass_brew | 0.50 × 0.68 | 0.62 × 0.84 |
+| pass_stock | 0.62 × 0.56 | 0.70 × 0.63 |
+
+- *call*: the square dev products go nearly edge to edge, leaving room
+  for the ink line. The passes grow only as far as the store's round
+  crop allows. The stall pass stays smallest because its awning corner
+  and lantern reach the circle first.
+- *call*: the revive's arrow ring stays inside the bevelled rim. Its
+  head sits toward the top-right corner, where the tile has the most
+  room.
+- The seven PNGs in `assets/promo/store/` were redrawn with `--reuse`
+  (same renders, new placement).
+
+**Checks run:** `stylua --check src tests` OK; `rojo build` OK; icon tool
+re-run for all seven; contact sheet and large round crops of the four
+passes checked by eye (nothing clipped by the circle).
+Not tested in Studio: the 3D crown on the wheel's VIP card (model load,
+hover scale, phone size); the icons as Roblox shows them after upload.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
