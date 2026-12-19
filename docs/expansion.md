@@ -8960,6 +8960,35 @@ no sidebar.
 Not tested in Studio: the ring itself on the Hammer, Market and Wheel
 tabs, and where it sits on a phone or a notched screen.
 
+### AUTO threshold: the commonest 80% of finds
+
+Requests: "halve the auto threshold" (done, then "never mind, revert the
+auto threshold change", reverted), then "make it 80% of finds instead".
+
+- `Config.AUTO_SHARE` goes from 0.9 to 0.8. AUTO now hammers nails up to
+  the material that the commonest 80% of a hammer's finds lie under
+  (`Run.autoCap`), instead of 90%.
+- What it does to reach (measured with `Run.autoCap`'s roll):
+
+  | Hammer | Luck | Before (90%) | Now (80%) |
+  |---|---|---|---|
+  | Rusty (starter) | 1 | Steel, 1 in 10 | Brick, 1 in 5 |
+  | Aether | 410 | Cloudstone, 1 in 4,100 | Meteorite Iron, 1 in 2,000 |
+  | Celestial | 590 | Lanternwood, 1 in 5,800 | Basilisk Hide, 1 in 2,900 |
+  | Nebula | 1,400 | Lavacrystal, 1 in 14,000 | Peacock Plume, 1 in 6,800 |
+
+  Reach is about half what it was for every hammer.
+- Auto Reach potions still double the reach on top of this.
+- The tutorial's AUTO step moves on when AUTO is switched on, so it does
+  not depend on the reach. The gameplay trailer shows the AUTO button's
+  "up to 1 in N", so its HUD layers were rendered again at 80% (see the
+  trailer section).
+
+**Checks run:** `lune run tests/run`: 4673 passed, 0 failed (the AUTO
+spec reads the share from Config); `stylua --check src tests` OK;
+`rojo build` OK, and the place file holds `AUTO_SHARE = 0.8`.
+Not tested in Studio: how AUTO feels at the new reach in play.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

@@ -72,8 +72,9 @@ Config.START_DELAY = 1.5 -- seconds before the hammer starts swinging
 -- it comes up.
 Config.MATERIAL_QUEUE = 5
 -- AUTO hammers nails up to the material that the commonest AUTO_SHARE of
--- what the hammer finds lies below (Run.autoCap).
-Config.AUTO_SHARE = 0.9
+-- what the hammer finds lies below (Run.autoCap). Lowered from 0.9
+-- (request: "make it 80% of finds instead").
+Config.AUTO_SHARE = 0.8
 Config.RESUME_DELAY = 1 -- seconds after un-pausing before it swings again
 Config.NAIL_TRANSITION = 1.6 -- pause between nails
 Config.SNAP_BREATHER = 1.2 -- after a nail is lost, extra seconds before the next one comes
