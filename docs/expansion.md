@@ -10328,12 +10328,26 @@ should come within reach.
   takes two hits, as asked. The Anvil restores one-hit breaks. A Sledge
   potion's AUTO strike still drives its nail home.
 - **Slab Chute.** When AUTO breaks a slab, the next slab swings 0.35 s
-  later (`QUICK_SWAP`) instead of after the usual transition. On the bench:
-  - the block splits at once;
-  - the next slab is already resting, with no fall;
-  - a slab struck by hand still takes its usual breather.
+  later (`QUICK_SWAP`) instead of after the usual transition. On the bench
+  (`Controllers/StationRenderer`, the sweep):
+  - the two halves and the nail glide out over 0.32 s (`SWEEP_TIME`). The
+    halves slide 1.3 studs apart with a small hop and tilt, shrink a
+    little and fade out. The nail lifts and fades with them. Nothing is
+    left on the bench, and no piece can get stuck;
+  - a dust puff where the slab was, a soft snap and a light shake;
+  - the next slab pops in at once: it grows from 72% with a small
+    overshoot (0.26 s, `APPEAR_TIME`), lands with the landing dust and a
+    second puff, and flashes white (a Highlight that fades over 0.22 s)
+    with the forge's warm flash light;
+  - a slab struck by hand still splits, bursts and falls as before, with
+    its usual breather.
 
   The Chute can be switched off.
+  - *call*: the swept halves are anchored and animated rather than thrown
+    with physics, so they always leave the same way and can't catch on
+    the tray or the bench.
+  - *call*: the sweep's sounds and shake are softer than a hand break's,
+    because it repeats every few seconds while AUTO runs.
 - **Socket Lens.** AUTO reaches as far as your socket's rarity when that
   is past the usual threshold. It can be switched off.
 - **Dowsing Rod.** Choose a recipe on the Cauldron view. Its two
@@ -10536,7 +10550,7 @@ Not tested in Studio:
   at low graphics, the grow-in;
 - the theme grade and backdrop swap;
 - the Upgrades and Cauldron views and the welcome-back card in play;
-- the Chute's quick swap on the bench at a real frame rate.
+- the Chute's quick swap on the bench at a real frame rate, including the sweep (halves gliding out and fading, the new slab popping in with the flash and dust).
 
 
 ## Not done / limits

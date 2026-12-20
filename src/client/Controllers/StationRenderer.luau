@@ -132,6 +132,18 @@ local SPLIT_UP = { 13, 18 } -- and up
 local SPLIT_TOWARD = { -1, 2 } -- and toward the camera (no faster, so they stay behind the drawn-back hammer, CLEAR_MARGIN)
 local SPLIT_SPIN = { 7, 12 } -- rad/s it tips over, broken end up
 local NEXT_BLOCK_DELAY = 0.3 -- after the split
+-- The Slab Chute's sweep (AUTO with the chute on). The broken halves don't
+-- fly off under physics here, where the next slab is there at once and they
+-- caught on it or piled up on the bench (request: "the old slab parts
+-- disappearing instead of getting stuck"): they slide apart, tip, shrink
+-- and fade where they are. The next slab pops in with a flash and dust.
+local SWEEP_TIME = 0.32 -- the halves are gone after this
+local SWEEP_OUT = 1.3 -- studs each half slides out along the plank
+local SWEEP_TILT = 0.45 -- radians it tips, broken end up
+local APPEAR_TIME = 0.26 -- the next slab grows to full size over this
+local APPEAR_FROM = 0.72 -- its size as it starts (its foot stays on the plank)
+local APPEAR_FLASH = 0.22 -- its white flash fades over this
+local APPEAR_WHITE = Color3.fromHex("#FFF4DC")
 -- On your own bench the block there when you join, and each new hammer, wait
 -- unseen for their paint (Client.Controllers.TexturePreload) at most this
 -- long: drawn before its images are in, a painted part shows bare white,
@@ -276,6 +288,20 @@ type Split = {
 	halves: { SplitHalf },
 }
 
+-- One piece the Slab Chute sweeps away: anchored, posed each frame.
+type SweepPiece = {
+	box: Bevelled,
+	sizes: { Vector3 }, -- each part's full size
+	floors: { number }, -- and the clearness it starts at
+	from: CFrame,
+	side: number, -- -1 the left half, 1 the right, 0 the nail
+}
+
+type Sweep = {
+	start: number,
+	pieces: { SweepPiece },
+}
+
 type Jet = {
 	at: Attachment,
 	grit: ParticleEmitter,
@@ -388,6 +414,10 @@ type View = {
 	splitAt: number,
 	splitMaterial: string,
 	splits: { Split }, -- halves still tumbling (a new pair can burst before the last is gone)
+	sweeps: { Sweep }, -- halves the Slab Chute is still sweeping away
+	appear: Model?, -- holds the next slab while it pops in (Slab Chute)
+	appearGlow: Highlight?, -- its flash
+	appearSizes: { Vector3 }, -- its parts' full sizes
 	holdBlock: Bevelled?, -- the finished block, standing in until it splits
 	dropBlock: Bevelled?,
 	dropLanded: boolean, -- the next block has touched down (it may still bounce)
@@ -1235,6 +1265,10 @@ local function addStation(station: Instance)
 		splitAt = 0,
 		splitMaterial = Config.MATERIALS[1].id,
 		splits = {},
+		sweeps = {},
+		appear = nil,
+		appearGlow = nil,
+		appearSizes = {},
 		holdBlock = nil,
 		dropBlock = nil,
 		dropLanded = false,
@@ -2122,6 +2156,9 @@ local function clearDrop(view: View)
 		destroyBevelled(view.dropBlock)
 		view.dropBlock = nil
 	end
+	if view.appearGlow then
+		view.appearGlow.Enabled = false
+	end
 end
 
 -- The nail is finished, and the server has already dressed the real block
@@ -2147,6 +2184,45 @@ local function within(range: { number }): number
 	return range[1] + math.random() * (range[2] - range[1])
 end
 
+-- One half of the finished block (side -1 left, 1 right), placed where it
+-- sits in the whole: the box, where it is, and its size.
+local function buildHalf(
+	view: View,
+	side: number,
+	material: MaterialDef,
+	size: Vector3,
+	chamfer: number,
+	all: { Detail },
+	base: CFrame
+): (Bevelled, CFrame, Vector3)
+	local centre = side * size.X / 4
+	local cf = base * CFrame.new(centre, 0, 0)
+	-- each half keeps its side's detail, trimmed short of its ends (the
+	-- half runs 0.02 to size.X / 2 - 0.02 out from the middle)
+	local inner, outer = 0.04, size.X / 2 - 0.04
+	local details =
+		BlockLooks.cut(all, if side < 0 then -outer else inner, if side < 0 then -inner else outer)
+	for i, detail in details do
+		local moved = table.clone(detail)
+		moved.offset = CFrame.new(-centre, 0, 0) * detail.offset
+		details[i] = moved
+	end
+	local halfSize = Vector3.new(size.X / 2 - 0.04, size.Y, size.Z)
+	local name = if side < 0 then "LeftHalf" else "RightHalf"
+	-- the painted halves, broken faces and all, where the meshes are
+	-- loaded; else the part-built half in its look
+	local box = buildSkinned(
+		name,
+		if side < 0 then "BlockLeft" else "BlockRight",
+		view.splitMaterial,
+		size,
+		CFrame.new(centre, 0, 0),
+		view.folder
+	) or buildBevelled(name, halfSize, chamfer, material, details, view.folder)
+	placeBevelled(box, cf)
+	return box, cf, halfSize
+end
+
 -- Swap the finished block for two halves of it and burst them apart: each
 -- flies out along the plank and up, tipping over broken end first, and
 -- tumbles off the bench under physics. The nail pops out (a lost one's
@@ -2166,34 +2242,7 @@ local function splitBlock(view: View, now: number)
 	local all = BlockLooks.details(material, size, chamfer)
 	local halves: { SplitHalf } = {}
 	for _, side in { -1, 1 } do
-		local centre = side * size.X / 4
-		local cf = base * CFrame.new(centre, 0, 0)
-		-- each half keeps its side's detail, trimmed short of its ends (the
-		-- half runs 0.02 to size.X / 2 - 0.02 out from the middle)
-		local inner, outer = 0.04, size.X / 2 - 0.04
-		local details = BlockLooks.cut(
-			all,
-			if side < 0 then -outer else inner,
-			if side < 0 then -inner else outer
-		)
-		for i, detail in details do
-			local moved = table.clone(detail)
-			moved.offset = CFrame.new(-centre, 0, 0) * detail.offset
-			details[i] = moved
-		end
-		local halfSize = Vector3.new(size.X / 2 - 0.04, size.Y, size.Z)
-		local name = if side < 0 then "LeftHalf" else "RightHalf"
-		-- the painted halves, broken faces and all, where the meshes are
-		-- loaded; else the part-built half in its look
-		local box = buildSkinned(
-			name,
-			if side < 0 then "BlockLeft" else "BlockRight",
-			view.splitMaterial,
-			size,
-			CFrame.new(centre, 0, 0),
-			view.folder
-		) or buildBevelled(name, halfSize, chamfer, material, details, view.folder)
-		placeBevelled(box, cf)
+		local box, cf, halfSize = buildHalf(view, side, material, size, chamfer, all, base)
 
 		-- an unseen plain box carries the half through the air, its pieces
 		-- welded on, so it tumbles and lands as one
@@ -2250,6 +2299,119 @@ local function splitBlock(view: View, now: number)
 		Sounds.hit(material, 0.8)
 		Sounds.play("thump", 0.85)
 		RunController.addShake(0.4)
+	end
+end
+
+-- Places a box scaled by `s` about its centre, its glow shell with it.
+local function poseScaled(box: Bevelled, sizes: { Vector3 }, cf: CFrame, s: number)
+	for i, part in box.parts do
+		local size = sizes[i] * s
+		part.Size = size
+		local offset = box.offsets[i]
+		part.CFrame = cf * (offset.Rotation + offset.Position * s)
+		local shell = part:FindFirstChild(LiveLook.SHELL)
+		if shell and shell:IsA("BasePart") then
+			-- as LiveLook.shell grows it
+			local grow = math.clamp(math.min(size.X, size.Y, size.Z) * 0.08, 0.015, 0.05)
+			shell.Size = size + Vector3.one * grow
+		end
+	end
+end
+
+local function sweepPiece(box: Bevelled, from: CFrame, side: number): SweepPiece
+	local sizes, floors = {}, {}
+	for i, part in box.parts do
+		part.CastShadow = false -- (see looseNail)
+		sizes[i] = part.Size
+		floors[i] = math.max(LiveLook.floor(part), part.Transparency)
+	end
+	return { box = box, sizes = sizes, floors = floors, from = from, side = side }
+end
+
+-- The Slab Chute's sweep: the finished block becomes its two halves, which
+-- slide apart, tip, shrink and fade where they are (animateSweeps), with
+-- the flush nail rising out of them, and a puff of dust where it broke.
+local function sweepBlock(view: View, now: number)
+	local block = view.block
+	if not block then
+		return
+	end
+	clearHold(view)
+	local material = Materials.get(view.splitMaterial)
+	local size, chamfer = blockShape(block)
+	size = SlabSkin.sized(view.splitMaterial, size)
+	local base = block.CFrame
+	local all = BlockLooks.details(material, size, chamfer)
+	local pieces: { SweepPiece } = {}
+	for _, side in { -1, 1 } do
+		local box, cf = buildHalf(view, side, material, size, chamfer, all, base)
+		table.insert(pieces, sweepPiece(box, cf, side))
+	end
+	-- anchored copies of the nail, as it stands now
+	local parts = view.nailParts
+	if #parts > 0 then
+		local root = parts[1].CFrame
+		local nail: Bevelled = { parts = {}, offsets = {} }
+		for _, part in parts do
+			local copy = part:Clone()
+			copy:ClearAllChildren()
+			copy.Anchored = true
+			copy.CanCollide = false
+			copy.CanQuery = false
+			copy.CanTouch = false
+			copy.Parent = view.folder
+			table.insert(nail.parts, copy)
+			table.insert(nail.offsets, root:ToObjectSpace(part.CFrame))
+		end
+		table.insert(pieces, sweepPiece(nail, root, 0))
+	end
+	table.insert(view.sweeps, { start = now, pieces = pieces })
+	setBlockShown(view, false)
+
+	puff(view, view.nailPoint.Position - Vector3.new(0, size.Y * 0.3, 0), material, 18)
+	if isMine(view.station) then
+		-- softer than a split: AUTO with the chute sweeps one every second or so
+		Sounds.play("snap", 1.1, 0.45)
+		Sounds.hit(material, 0.9, 0.5)
+		RunController.addShake(0.12)
+	end
+end
+
+local function clearSweep(sweep: Sweep)
+	for _, piece in sweep.pieces do
+		destroyBevelled(piece.box)
+	end
+end
+
+-- Slides, tips, shrinks and fades the swept pieces; clears them once gone.
+local function animateSweeps(view: View, now: number)
+	local sweeps = view.sweeps
+	for i = #sweeps, 1, -1 do
+		local sweep = sweeps[i]
+		local t = (now - sweep.start) / SWEEP_TIME
+		if t >= 1 then
+			clearSweep(sweep)
+			table.remove(sweeps, i)
+		else
+			local out = 1 - (1 - t) ^ 3 -- fast, then easing off
+			local shrink = 1 - 0.6 * t * t
+			local fade = math.clamp((t - 0.15) / 0.85, 0, 1)
+			fade = fade * fade * (3 - 2 * fade)
+			for _, piece in sweep.pieces do
+				local cf = if piece.side == 0
+					then piece.from + Vector3.new(0, 0.8 * out, 0)
+					else piece.from * CFrame.new(
+						piece.side * SWEEP_OUT * out,
+						0.3 * math.sin(math.pi * t),
+						0
+					) * CFrame.Angles(0, 0, -piece.side * SWEEP_TILT * out)
+				poseScaled(piece.box, piece.sizes, cf, shrink)
+				for k, part in piece.box.parts do
+					local floor = piece.floors[k]
+					part.Transparency = floor + (1 - floor) * fade
+				end
+			end
+		end
 	end
 end
 
@@ -2369,6 +2531,81 @@ local function touchDown(view: View)
 		Sounds.play("thump", 1.1, 0.8)
 		Sounds.hit(material, 0.9, 0.6)
 		RunController.addShake(0.22)
+	end
+end
+
+-- The Slab Chute's next slab popping in, `t` seconds in: a stand-in grows
+-- from APPEAR_FROM to full size (a touch over, then back), its foot on the
+-- plank, under a white flash that fades. Returns how far its top is from
+-- where it will rest, for the nail.
+local function poseAppear(view: View, t: number): number
+	local block = view.block
+	if not block then
+		return 0
+	end
+	local stand = view.dropBlock
+	local holder = view.appear
+	if not holder then
+		holder = Instance.new("Model")
+		holder.Name = "Appearing"
+		holder.Parent = view.folder
+		view.appear = holder
+	end
+	local glow = view.appearGlow
+	if not glow then
+		glow = Instance.new("Highlight")
+		glow.Name = "AppearFlash"
+		glow.FillColor = APPEAR_WHITE
+		glow.OutlineColor = APPEAR_WHITE
+		glow.DepthMode = Enum.HighlightDepthMode.Occluded
+		glow.Enabled = false
+		glow.Adornee = holder
+		glow.Parent = holder
+		view.appearGlow = glow
+	end
+	if not stand then
+		stand = buildWholeBlock(view, "NextBlock", view.lastMaterial)
+		view.dropBlock = stand
+		if stand then
+			for i, part in stand.parts do
+				part.CastShadow = false -- (see poseDropBlock)
+				part.Parent = holder
+				view.appearSizes[i] = part.Size
+			end
+		end
+	end
+	if not stand then
+		return 0
+	end
+	local u = math.clamp(t / APPEAR_TIME, 0, 1)
+	-- back out: past full size, then settling to it
+	local c = 1.9
+	local back = 1 + (c + 1) * (u - 1) ^ 3 + c * (u - 1) ^ 2
+	local s = APPEAR_FROM + (1 - APPEAR_FROM) * back
+	local height = SlabSkin.sized(view.lastMaterial, blockShape(block)).Y
+	local drop = -(1 - s) * height
+	poseScaled(stand, view.appearSizes, block.CFrame * CFrame.new(0, drop / 2, 0), s)
+	local flash = math.clamp(t / APPEAR_FLASH, 0, 1)
+	glow.Enabled = flash < 1
+	glow.FillTransparency = 0.15 + 0.85 * flash
+	glow.OutlineTransparency = 0.35 + 0.65 * flash
+	return drop
+end
+
+-- The moment it starts to pop in: a light flash and the dust.
+local function popIn(view: View)
+	local material = Materials.get(view.lastMaterial)
+	landingDust(view, material)
+	local block = view.block
+	if block then
+		puff(view, block.Position, material, 10)
+		view.fx.WorldPosition = block.Position + Vector3.new(0, block.Size.Y / 2 + 0.3, 0)
+	end
+	view.flashAt = os.clock()
+	view.flashPower = 7
+	view.flash.Enabled = true
+	if isMine(view.station) then
+		Sounds.play("thump", 1.3, 0.4)
 	end
 end
 
@@ -3108,9 +3345,14 @@ local function updateView(view: View, now: number, serverNow: number)
 	refreshAura(view)
 	if view.splitAt > 0 and now >= view.splitAt then
 		view.splitAt = 0
-		splitBlock(view, now)
+		if view.quickDrop then
+			sweepBlock(view, now)
+		else
+			splitBlock(view, now)
+		end
 	end
 	animateSplit(view, now)
+	animateSweeps(view, now)
 
 	-- Nail
 	local depth, bend = visual.depth, visual.bend
@@ -3145,15 +3387,22 @@ local function updateView(view: View, now: number, serverNow: number)
 		else
 			local offset, touched, resting = dropOffsetAt(t)
 			if view.quickDrop then
-				offset, touched, resting = 0, true, true
+				-- the Slab Chute: no fall, it pops in where it rests
+				touched, resting = true, t >= APPEAR_TIME
 			end
 			if touched and not view.dropLanded then
 				view.dropLanded = true
-				touchDown(view)
+				if view.quickDrop then
+					popIn(view)
+				else
+					touchDown(view)
+				end
 			end
 			if resting then
 				view.dropStart = 0
 				landBlock(view)
+			elseif view.quickDrop then
+				dropOffset = poseAppear(view, t)
 			else
 				dropOffset = offset
 				poseDropBlock(view, dropOffset)
