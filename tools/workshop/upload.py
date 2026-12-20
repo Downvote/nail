@@ -3,7 +3,7 @@
 Roblox and write src/shared/WorkshopAsset.luau.
 
     python3 tools/workshop/props.py                    # out/workshop.fbx, workshop.json, workshop_atlas.png
-    python3 tools/workshop/themes.py                   # out/themes/Backdrop<Theme>.png
+    python3 tools/workshop/backdrops.py                # out/themes/Backdrop<Theme>.png
     ROBLOX_API_KEY=... python3 tools/workshop/upload.py upload --group-id 456
     python3 tools/workshop/upload.py write             # only rewrite the module
 
@@ -74,7 +74,7 @@ def write_module(ledger: dict) -> None:
         "-- where it stands in a bay (`at`, studs from the bay's origin under the",
         "-- nail), its turn about Y (`yaw`, degrees) and its lights (`at` from its",
         "-- foot, colour, brightness, range). `backdrops`: the forge themes' views",
-        "-- over the wall (tools/workshop/themes.py), by Config.THEMES' `backdrop`.",
+        "-- over the wall (tools/workshop/backdrops.py), by Config.THEMES' `backdrop`.",
         "",
         "export type Part = {",
         "\tname: string,",

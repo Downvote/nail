@@ -10427,8 +10427,31 @@ the courtyard's kit (no Meshy) and bakes them onto one atlas:
   lamp has its own PointLights.
 - Each prop is placed in the courtyard around the bench. A spec checks
   that each one stands inside the courtyard and off the bench stone.
-- `tools/workshop/themes.py` paints the six forge backdrops procedurally:
-  Autumn, Moonlit, Volcano, Frost Peaks, Canyon, Starfall.
+- `tools/workshop/backdrops.py` makes the six forge backdrops from
+  free-licensed photos (it replaced the old procedural painter):
+
+  | Theme | Source | Licence | Credit |
+  |---|---|---|---|
+  | Autumn (Ember) | [Eilenriede Park](https://polyhaven.com/a/eilenriede_park) | CC0 | Greg Zaal / Poly Haven |
+  | Moonlit | [Moonlit Golf](https://polyhaven.com/a/moonlit_golf) | CC0 | Greg Zaal / Poly Haven |
+  | Volcano | [Episode 58 lava fountaining, Kilauea summit](https://www.usgs.gov/media/images/episode-58-lava-fountaining-kilauea-summit-2) | Public domain (USGS) | USGS photo by M. Patrick |
+  | Frost Peaks | [Lago d'Isola](https://polyhaven.com/a/lago_disola) | CC0 | Andreas Mischok / Poly Haven |
+  | Canyon | [Herkulessaulen](https://polyhaven.com/a/herkulessaulen) | CC0 | Andreas Mischok / Poly Haven |
+  | Starfall | [Rogland Clear Night](https://polyhaven.com/a/rogland_clear_night) | CC0 | Greg Zaal / Poly Haven |
+
+  - Each panorama is reprojected as the bench camera sees it through the
+    gate. The USGS photo is scaled and placed, and its edges fade into its
+    own rim colour.
+  - A cartoon pass then makes each photo match the courtyard. It smooths
+    grain into big shapes and gives each shape one colour. It shades
+    light in soft steps, boosts the hues and colours the shadows.
+  - *call*: day skies (Autumn, Frost Peaks, Canyon) are swapped for the
+    game's own cartoon sky: the gradient and clouds of
+    `assets/textures/Backdrop.png`. Night skies get a clean gradient. The
+    photo's moon is redrawn as a clean disc, and its brightest stars as
+    clean dots.
+  - *call*: Autumn is viewed wider (zoom 0.6) so a tree line sits under
+    open sky instead of a wall of leaves.
 - `tools/workshop/upload.py` uploads the atlas, the six backdrops and the
   props model under the group, and writes `src/shared/WorkshopAsset.luau`:
   - every part's prop, kind and size;
@@ -10460,7 +10483,8 @@ Calls:
 - *call*: a theme changes no Atmosphere, so it cannot fight the plaza's or
   the boss arena's.
 - *call*: the theme's grade lifts while you are out in the plaza.
-- *call*: all six backdrops are painted by code, not generated.
+- *call*: all six backdrops come from free-licensed photos (see the table
+  above), cartoon-styled by code. None is generated or hand-painted.
 - *call*: a backdrop image still in moderation (or failing to load) leaves
   the plain backdrop, with a warning in the output.
 - *call*: a bought prop grows in (0.6 s, Back out); the props you already

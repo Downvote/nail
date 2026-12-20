@@ -9,7 +9,7 @@
 -- where it stands in a bay (`at`, studs from the bay's origin under the
 -- nail), its turn about Y (`yaw`, degrees) and its lights (`at` from its
 -- foot, colour, brightness, range). `backdrops`: the forge themes' views
--- over the wall (tools/workshop/themes.py), by Config.THEMES' `backdrop`.
+-- over the wall (tools/workshop/backdrops.py), by Config.THEMES' `backdrop`.
 
 export type Part = {
 	name: string,
@@ -29,12 +29,12 @@ return {
 	assetId = 114012979401490,
 	texture = "rbxassetid://100507827593666",
 	backdrops = {
-		BackdropEmber = "rbxassetid://126059603102589",
-		BackdropMoonlit = "rbxassetid://134887740884611",
-		BackdropVolcano = "rbxassetid://92632423558374",
-		BackdropFrost = "rbxassetid://73766811812357",
-		BackdropCanyon = "rbxassetid://117342742007087",
-		BackdropStarfall = "rbxassetid://108526871157059",
+		BackdropEmber = "rbxassetid://98227616742095",
+		BackdropMoonlit = "rbxassetid://95088257825527",
+		BackdropVolcano = "rbxassetid://96181595139967",
+		BackdropFrost = "rbxassetid://102204162368645",
+		BackdropCanyon = "rbxassetid://127024446054820",
+		BackdropStarfall = "rbxassetid://101222605806290",
 	} :: { [string]: string },
 	parts = {
 		{
