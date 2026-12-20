@@ -27,6 +27,7 @@ local Parts = require(Shared.Logic.Parts)
 local Stats = require(Shared.Logic.Stats)
 local Potions = require(Shared.Logic.Potions)
 local Market = require(Shared.Logic.Market)
+local Upgrades = require(Shared.Logic.Upgrades)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -117,19 +118,21 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 		return
 	end
 	local boosts = Potions.boosts(profile.active, Workspace:GetServerTimeNow(), profile.passes)
+	-- potions' and passes' coin multiplier, then the workshop's (Grindstone...)
+	local coinMult = boosts.coins * Upgrades.perks(profile).coins
 	local paid = false
 	for _, materialId in outcome.found do
 		local material = Config.MATERIAL_BY_ID[materialId]
 		local key = Drops.fromMaterial(player, materialId)
 		if key and material then
-			profile.coins += Market.pay(material.chance, boosts.coins)
+			profile.coins += Market.pay(material.chance, coinMult)
 			paid = true
 		end
 		-- a Twin potion: sometimes the material comes twice
 		if key and Drops.doubles(session.stats.doubleFind) then
 			local again = Drops.again(player, materialId)
 			if again and material then
-				profile.coins += Market.pay(material.chance, boosts.coins)
+				profile.coins += Market.pay(material.chance, coinMult)
 			end
 			PlayerData.pushProfile(player)
 		end

@@ -1,0 +1,1210 @@
+#!/usr/bin/env python3
+"""The workshop's upgrades as things in your courtyard (request: "permanent
+upgrades in your workshop, like an anvil, cauldron, statue, etc. that
+appear in your workshop when you buy them").
+
+Every upgrade with a `prop` (Shared.Config.UPGRADES) is modelled here with
+the market stall's charts and baked textures (tools/stall/stallgeo.py,
+stallbake.py, stalllook.py): wood grain, worn pale edges, shaded hollows,
+painted metal. Its glowing pieces (coals, brews, the moonstone, the forge
+heart, the eternal flame) are meshes of their own that the game shows as
+Neon in their colour (`glow`), some with a light; its glass pieces are
+see-through.
+
+Each prop stands on its foot (the middle of its base, its front toward
++Z) and has its place in a bench's courtyard (`at`, studs in the station's
+frame: the bench's origin on the ground, the camera looking down -Z; `yaw`,
+degrees about +Y), chosen so the bench camera sees it without it standing
+in the corridor's middle (tools/courtyard/build.py's layout).
+
+Writes tools/workshop/out/: workshop.fbx, workshop.json, workshop_atlas.png.
+
+    python3 tools/workshop/props.py [--preview DIR]
+
+--preview renders the courtyard with every prop in place from the bench
+camera and from above (tools/courtyard/preview.cjs), and each prop on its
+own (tools/shop/viewport.cjs).
+
+Needs numpy, scipy and Pillow; --preview needs Node, Playwright and cv2.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "stall"))
+sys.path.insert(0, str(ROOT / "tools" / "courtyard"))
+import stallbake as bake  # noqa: E402
+import fbx  # noqa: E402
+from stallgeo import Builder, Mesh  # noqa: E402
+from kit import Rx, Ry, Rz, T  # noqa: E402
+
+OUT = HERE / "out"
+ATLAS_SIZE = 2048
+GLASS = 0.5
+
+# ---------------------------------------------------------------- stuff
+
+OAK = {"light": "#D08544", "dark": "#7C3F1C", "raw": "#E9B57A", "rings": 2.6}
+PINE = {"light": "#D99A55", "dark": "#8C4E24", "raw": "#F0C690", "rings": 3.4}
+DARK_OAK = {"light": "#A65F2E", "dark": "#5A2B14", "raw": "#D69A62", "rings": 2.8}
+HAZEL = {"light": "#C9A06A", "dark": "#7D5A33", "raw": "#EBD2A6", "rings": 5.0}
+GOLD = {"color": "#E6A72E", "light": "#FFE7A1", "dark": "#93560F"}
+BRASS = {"color": "#C98F34", "light": "#F7D88E", "dark": "#7A4A14"}
+COPPER = {"color": "#C8693A", "light": "#FFC59A", "dark": "#6E2C12"}
+SILVER = {"color": "#B8BCC8", "light": "#F4F6FF", "dark": "#5C6070"}
+IRON = {"color": "#4B4541", "rust": "#7A4426", "bare": "#A39C93"}
+DARK_IRON = {"color": "#3C383A", "rust": "#6B3E26", "bare": "#A8A29A"}
+# the courtyard's lavender stone (tools/courtyard/props.py PAL["stone"])
+STONE = {"color": "#A690B0", "light": "#D6C6DC"}
+PALE_STONE = {"color": "#C7B6CB", "light": "#EDE2EF"}
+DARK_STONE = {"color": "#5E4A55", "light": "#9C8592"}
+SANDSTONE = {"color": "#D58F57", "light": "#F7CFA0"}
+BRICK = {"color": "#A9604C", "light": "#DDA08A"}
+CLAY = {"color": "#8E5A43"}
+LEATHER = {"color": "#5E3420"}
+
+# what glows, and in which colour (the game makes these Neon)
+GLOW: dict[str, str] = {}
+# where each prop's lights hang, from its foot
+LIGHTS: dict[str, list[dict]] = {}
+
+
+def light(prop: str, at, color: str, brightness: float, range_: float) -> None:
+    LIGHTS.setdefault(prop, []).append({"at": [float(v) for v in at], "color": color,
+                                        "brightness": brightness, "range": range_})
+
+
+def glow_mesh(name: str, color: str) -> tuple[Mesh, Builder]:
+    mesh = Mesh(name)
+    GLOW[name] = color
+    return mesh, Builder(mesh, "flat", {"color": "#FFFFFF", "ao": 0.0, "grime_width": 0.0}, group=name, wear=0.0)
+
+
+# ---------------------------------------------------------------- shapes
+
+
+def S(k: float) -> np.ndarray:
+    m = np.eye(4)
+    m[0, 0] = m[1, 1] = m[2, 2] = k
+    return m
+
+
+def sphere(b: Builder, m: np.ndarray, r: float, seg: int = 16, rings: int = 8) -> None:
+    prof = [(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(0, math.pi, rings + 1)]
+    prof[0] = (0.0, -r)
+    prof[-1] = (0.0, r)
+    b.lathe(m, prof, seg=seg)
+
+
+def torus(b: Builder, m: np.ndarray, R: float, r: float, seg: int = 32, rseg: int = 10) -> None:
+    """A ring round local y: its middle R from the axis, r thick."""
+    prof = [(R + r * math.cos(a), r * math.sin(a)) for a in np.linspace(-math.pi / 2, 1.5 * math.pi, rseg + 1)]
+    b.lathe(m, prof, seg=seg, cap_bottom=False, cap_top=False)
+
+
+def cylinder(b: Builder, m: np.ndarray, r: float, h: float, seg: int = 16) -> None:
+    b.lathe(m, [(r, 0.0), (r, h)], seg=seg)
+
+
+def rod(b: Builder, p0, p1, r: float, seg: int = 8) -> None:
+    b.tube(np.eye(4), [p0, p1], r, seg=seg)
+
+
+def flame(b: Builder, m: np.ndarray, r: float, h: float, seg: int = 9, twist: float = 0.0) -> None:
+    """A tongue of fire: round at its foot, drawn up to a point."""
+    prof = [(0.0, 0.0), (r * 0.7, 0.05 * h), (r, 0.2 * h), (r * 0.85, 0.45 * h), (r * 0.45, 0.75 * h),
+            (r * 0.12, 0.95 * h), (0.0, h)]
+    b.lathe(m @ Ry(twist), prof, seg=seg)
+
+
+def gem(b: Builder, m: np.ndarray, r: float, h: float, seg: int = 6) -> None:
+    """A crystal: a short point below, a long one above."""
+    b.lathe(m, [(0.0, -0.3 * h), (r, 0.0), (r * 0.9, 0.55 * h), (0.0, h)], seg=seg, sharp=(1, 2))
+
+
+def stones_ring(b: Builder, R: float, n: int, size: float, seed: int) -> None:
+    rng = np.random.default_rng(seed)
+    for k in range(n):
+        a = 2 * math.pi * (k + rng.uniform(-0.15, 0.15)) / n
+        s = size * rng.uniform(0.8, 1.15)
+        b.using(group=f"stone{seed}_{k}").box(T(R * math.sin(a), s * 0.42, R * math.cos(a)) @ Ry(math.degrees(a)),
+                                             (s, s * 0.85, s * 0.8), bevel=0.08)
+
+
+def logs(b: Builder, n: int, length: float, r: float, seed: int, y: float = 0.15) -> None:
+    rng = np.random.default_rng(seed)
+    for k in range(n):
+        a = math.pi * k / n + rng.uniform(-0.2, 0.2)
+        dx, dz = math.cos(a) * length / 2, math.sin(a) * length / 2
+        b.using(params=dict(DARK_OAK, seed=seed + k), group=f"log{seed}_{k}").tube(
+            np.eye(4), [(-dx, y + 0.02 * k, -dz), (dx, y + 0.02 * k, dz)], r, seg=7)
+
+
+def coals(b: Builder, R: float, n: int, y: float, seed: int, size: float = 0.16) -> None:
+    rng = np.random.default_rng(seed)
+    for k in range(n):
+        rr = R * math.sqrt(rng.uniform(0, 1))
+        a = rng.uniform(0, 2 * math.pi)
+        s = size * rng.uniform(0.7, 1.3)
+        gem(b, T(rr * math.sin(a), y, rr * math.cos(a)) @ Ry(rng.uniform(0, 360)) @ Rx(rng.uniform(-30, 30)),
+            s, s * 1.2, seg=5)
+
+
+# ================================================================ stage 1
+
+
+def anvil() -> list[Mesh]:
+    """A smith's anvil on a squat oak stump: flat face, a horn drooping to
+    a point, a heel, a broad foot and a narrow waist."""
+    mesh = Mesh("Anvil")
+    Builder(mesh, "wood", dict(DARK_OAK, seed=3), group="stump").lathe(
+        np.eye(4), [(0.8, 0.0), (0.84, 0.08), (0.76, 0.6), (0.74, 1.1), (0.7, 1.16), (0.0, 1.17)], seg=14,
+        sharp=(4,))
+    iron = Builder(mesh, "iron", dict(DARK_IRON, seed=4, wear_width=0.05), group="anvil")
+    y = 1.17
+    iron.box(T(0, y + 0.11, 0), (1.3, 0.22, 0.92), bevel=0.05)
+    iron.lathe(T(0, y + 0.22, 0) @ Ry(45) @ np.diag([1.55, 1, 1.0, 1]), [(0.5, 0.0), (0.32, 0.4)], seg=4,
+               cap_bottom=False, cap_top=False)
+    iron.box(T(-0.05, y + 0.62 + 0.22, 0), (1.9, 0.44, 0.8), bevel=0.05)
+    iron.box(T(-1.12, y + 0.7 + 0.22, 0), (0.36, 0.28, 0.6), bevel=0.04)
+    iron.tube(np.eye(4), [(0.88, y + 0.86, 0), (1.3, y + 0.86, 0), (1.72, y + 0.8, 0), (2.08, y + 0.7, 0)],
+              [0.3, 0.22, 0.12, 0.03], seg=12)
+    return [mesh]
+
+
+def chute() -> list[Mesh]:
+    """A slab chute: a boarded trough sloping down toward the bench (+Z its
+    low end, which rests on the bench's stone, 2 studs up), on two legs at
+    its high end, an iron lip where slabs slide off, one slab on its way
+    down."""
+    mesh = Mesh("Chute")
+    L, W, drop = 3.0, 1.1, 1.0
+    ang = math.degrees(math.atan2(drop, L))
+    low = 2.12
+    mid_y = low + drop / 2
+    tr = T(0, mid_y, 0) @ Rx(ang)
+    wood = Builder(mesh, "wood", dict(PINE), group="trough")
+    wood.using(params=dict(PINE, seed=1)).box(tr, (W, 0.12, L), bevel=0.03)
+    for side in (-1, 1):
+        wood.using(params=dict(PINE, seed=2 + side), group=f"side{side}").box(
+            tr @ T(side * (W / 2 + 0.05), 0.2, 0), (0.1, 0.46, L), bevel=0.03)
+    z = -L / 2 + 0.3
+    top = mid_y - math.tan(math.radians(ang)) * z - 0.08
+    for side in (-1, 1):
+        wood.using(params=dict(OAK, seed=7 + side), group=f"leg{side}").box(
+            T(side * (W / 2 - 0.1), top / 2, z), (0.16, top, 0.16), bevel=0.03)
+        wood.using(params=dict(OAK, seed=11 + side), group=f"brace{side}").box(
+            T(side * (W / 2 - 0.1), top * 0.55, z + 0.45) @ Rx(-50), (0.1, 1.1, 0.1), bevel=0.02)
+    wood.using(params=dict(OAK, seed=9), group="rail").box(T(0, top * 0.4, z), (W - 0.2, 0.12, 0.1), bevel=0.02)
+    Builder(mesh, "iron", dict(IRON, seed=2), group="lip").box(tr @ T(0, 0.08, L / 2 + 0.02), (W + 0.22, 0.2, 0.1),
+                                                               bevel=0.02)
+    Builder(mesh, "stone", dict(STONE, seed=5), group="slab").box(tr @ T(0, 0.25, -0.5), (0.8, 0.36, 0.95), bevel=0.06)
+    return [mesh]
+
+
+# ================================================================ stage 2
+
+
+def strongbox() -> list[Mesh]:
+    """A strongbox of dark oak with a rounded lid, iron bands and rivets
+    round it, a gold lock plate on its front."""
+    mesh = Mesh("Strongbox")
+    w, h, d = 1.6, 0.72, 1.05
+    Builder(mesh, "wood", dict(DARK_OAK, seed=1), group="box").box(T(0, h / 2, 0), (w, h, d), bevel=0.04)
+    R = d / 2
+
+    def lid(u, v):
+        a = math.pi * u
+        return (-w / 2 + w * v, h + 0.55 * R * math.sin(a), R * math.cos(a))
+
+    Builder(mesh, "wood", dict(DARK_OAK, seed=2), group="lid").grid(np.eye(4), lid, 16, 4, flip=True)
+    for sx in (-1, 1):
+        Builder(mesh, "wood", dict(DARK_OAK, seed=3), group=f"lidend{sx}").polygon(
+            np.eye(4), [(sx * w / 2, h + 0.55 * R * math.sin(math.pi * t), R * math.cos(math.pi * t))
+                        for t in (np.linspace(0, 1, 17) if sx > 0 else np.linspace(1, 0, 17))])
+    iron = Builder(mesh, "iron", dict(IRON, seed=6, wear_width=0.03), group="bands")
+    for x in (-0.55, 0.0, 0.55):
+        iron.using(group=f"band{x}").box(T(x, h / 2, 0), (0.12, h + 0.02, d + 0.04), bevel=0.02)
+
+        def strap(u, v, x=x):
+            a = math.pi * u
+            r = R + 0.02
+            return (x - 0.06 + 0.12 * v, h + 0.55 * r * math.sin(a) + 0.01, r * math.cos(a))
+
+        iron.using(group=f"strap{x}").grid(np.eye(4), strap, 14, 1, flip=True)
+    for x in (-0.55, 0.0, 0.55):
+        for y in (0.12, h - 0.12):
+            sphere(iron.using(group=f"rivet{x}{y}"), T(x, y, d / 2 + 0.03), 0.035, seg=6, rings=3)
+    Builder(mesh, "metal", dict(GOLD, seed=3, wear_width=0.02), group="lock").box(T(0, h - 0.18, d / 2 + 0.04),
+                                                                                (0.3, 0.36, 0.05), bevel=0.02)
+    Builder(mesh, "flat", {"color": "#2A1A12", "ao": 0.0}, group="keyhole", wear=0.0).box(
+        T(0, h - 0.22, d / 2 + 0.07), (0.05, 0.12, 0.01), bevel=0.0)
+    return [mesh]
+
+
+def brazier() -> list[Mesh]:
+    """The Ember Brazier: a wrought-iron bowl on three curled legs, heaped
+    with glowing coals, flames licking up."""
+    mesh = Mesh("Brazier")
+    iron = Builder(mesh, "iron", dict(DARK_IRON, seed=8), group="brazier")
+    top = 2.0
+    bowl = [(0.18, top - 0.55), (0.6, top - 0.42), (0.88, top - 0.15), (0.95, top), (0.9, top + 0.04),
+            (0.82, top - 0.06), (0.55, top - 0.3), (0.0, top - 0.36)]
+    iron.lathe(np.eye(4), bowl, seg=24, cap_bottom=True, sharp=(3, 4))
+    torus(iron.using(group="rim"), T(0, top, 0), 0.95, 0.05, seg=32, rseg=6)
+    for k in range(3):
+        a = math.radians(120 * k)
+        c, s = math.sin(a), math.cos(a)
+        path = [(0.25 * c, top - 0.5, 0.25 * s), (0.55 * c, top - 1.0, 0.55 * s), (0.62 * c, 0.5, 0.62 * s),
+                (0.72 * c, 0.12, 0.72 * s), (0.86 * c, 0.1, 0.86 * s), (0.9 * c, 0.24, 0.9 * s)]
+        iron.using(group=f"leg{k}").tube(np.eye(4), path, [0.07, 0.065, 0.06, 0.055, 0.05, 0.04], seg=8)
+    torus(iron.using(group="ring"), T(0, 0.75, 0), 0.6, 0.03, seg=24, rseg=5)
+    hot, hb = glow_mesh("BrazierGlow", "#FF7A2A")
+    hb.lathe(np.eye(4), [(0.0, top - 0.3), (0.8, top - 0.12), (0.55, top + 0.08), (0.0, top + 0.16)], seg=14)
+    coals(hb, 0.6, 10, top + 0.05, 3, 0.14)
+    fire, fb = glow_mesh("BrazierFlame", "#FFC24A")
+    for k, (x, z, h, r) in enumerate(((0.0, 0.0, 1.0, 0.3), (0.32, 0.15, 0.7, 0.2), (-0.28, 0.2, 0.62, 0.2),
+                                      (0.1, -0.3, 0.75, 0.22), (-0.2, -0.22, 0.5, 0.16))):
+        flame(fb, T(x, top + 0.05, z), r, h, twist=37 * k)
+    light("Brazier", (0, top + 0.8, 0), "#FF9A4A", 1.6, 14)
+    return [mesh, hot, fire]
+
+
+def grindstone(gold: bool = False) -> list[Mesh]:
+    """A grindstone: a stone wheel (gold, for the Gilded one) turning in
+    an oak frame over a water trough, a crank on its axle."""
+    name = "Goldstone" if gold else "Grindstone"
+    mesh = Mesh(name)
+    wood_p = dict(DARK_OAK if gold else OAK)
+    wood = Builder(mesh, "wood", wood_p, group="frame")
+    for z in (-0.42, 0.42):
+        wood.using(params=dict(wood_p, seed=int(10 + z * 10)), group=f"runner{z}").box(T(0, 0.12, z), (2.0, 0.24, 0.22),
+                                                                                       bevel=0.04)
+        for x in (-0.18,):
+            wood.using(params=dict(wood_p, seed=int(20 + z * 10)), group=f"post{z}").box(
+                T(x, 0.24 + 0.68, z), (0.2, 1.36, 0.2), bevel=0.04)
+    for x in (-0.8, 0.8):
+        wood.using(params=dict(wood_p, seed=int(30 + x * 10)), group=f"cross{x}").box(T(x, 0.3, 0), (0.2, 0.14, 1.06),
+                                                                                      bevel=0.03)
+    wood.using(params=dict(wood_p, seed=41), group="trough").box(T(0.0, 0.5, 0), (1.5, 0.36, 0.56), bevel=0.04)
+    Builder(mesh, "liquid", {"color": "#5E9BC4", "deep": "#2D5E86", "seed": 2, "ao": 0.2}, group="water",
+            wear=0.0).box(T(0.0, 0.69, 0), (1.36, 0.03, 0.44), bevel=0.0)
+    axle_y = 1.22
+    if gold:
+        wheel = Builder(mesh, "metal", dict(GOLD, seed=5, wear_width=0.03), group="wheel")
+    else:
+        wheel = Builder(mesh, "stone", {"color": "#B5A99F", "light": "#E2D9CF", "seed": 4}, group="wheel")
+    wheel.lathe(T(0, axle_y, 0) @ Rx(90),
+                [(0.0, -0.16), (0.86, -0.16), (0.92, -0.1), (0.92, 0.1), (0.86, 0.16), (0.0, 0.16)],
+                seg=32, sharp=(1, 2, 3, 4))
+    if gold:
+        g = Builder(mesh, "gem", {"color": "#E0405A", "light": "#FFC4CC", "dark": "#6E1424", "seed": 3, "ao": 0.2},
+                    group="gems", wear=0.0)
+        for sz in (-1, 1):
+            g.using(group=f"gem{sz}").lathe(T(0, axle_y, sz * 0.17) @ Rx(90 * sz),
+                                            [(0.0, 0.0), (0.16, 0.03), (0.1, 0.08), (0.0, 0.09)], seg=8)
+    metal = Builder(mesh, "iron", dict(IRON, seed=3), group="axle")
+    metal.tube(np.eye(4), [(0, axle_y, -0.6), (0, axle_y, 0.62)], 0.06, seg=8)
+    metal.using(group="crank").box(T(0, axle_y - 0.22, 0.62), (0.09, 0.5, 0.06), bevel=0.01)
+    Builder(mesh, "wood", dict(HAZEL, seed=5), group="handle").tube(
+        np.eye(4), [(0, axle_y - 0.45, 0.62), (0, axle_y - 0.45, 0.95)], 0.055, seg=8)
+    return [mesh]
+
+
+# ================================================================ stage 3
+
+
+def cauldron(name: str, scale: float, brew: str, gold_rim: bool = False, hearth: bool = False) -> list[Mesh]:
+    """A black iron cauldron on stubby legs over a log fire, brimming with a
+    glowing brew; the grand one on a round stone hearth with a gold rim."""
+    mesh = Mesh(name)
+    m0 = S(scale)
+    lift = 0.0
+    if hearth:
+        st = Builder(mesh, "stone", dict(STONE, seed=7), group="hearth")
+        st.lathe(np.eye(4), [(1.75, 0.0), (1.78, 0.32), (1.68, 0.4), (0.0, 0.41)], seg=10, sharp=(1, 2))
+        stones_ring(st, 1.45, 11, 0.42, 5)
+        lift = 0.41
+        m0 = T(0, lift, 0) @ S(scale)
+    iron = Builder(mesh, "iron", dict(DARK_IRON, seed=11, wear_width=0.03), group="pot")
+    pot = [(0.0, 0.5), (0.45, 0.52), (0.78, 0.72), (0.92, 1.02), (0.9, 1.3), (0.8, 1.5), (0.78, 1.58)]
+    iron.lathe(m0, pot, seg=28, cap_bottom=True, cap_top=False)
+    iron.using(group="inner").lathe(m0, [(0.71, 1.62), (0.72, 1.38)], seg=28, cap_bottom=False, cap_top=False)
+    rim = Builder(mesh, "metal", dict(GOLD, seed=4, wear_width=0.02), group="rim") if gold_rim else \
+        iron.using(group="rim")
+    torus(rim, m0 @ T(0, 1.6, 0), 0.76, 0.07, seg=32, rseg=8)
+    for k in range(3):
+        a = math.radians(120 * k + 30)
+        x, z = 0.55 * math.sin(a), 0.55 * math.cos(a)
+        iron.using(group=f"leg{k}").tube(m0, [(x * 0.9, 0.62, z * 0.9), (x, 0.3, z), (x * 1.1, 0.0, z * 1.1)],
+                                         [0.1, 0.09, 0.07], seg=8)
+    for sx in (-1, 1):
+        torus(iron.using(group=f"ear{sx}"), m0 @ T(sx * 0.9, 1.42, 0) @ Rz(90), 0.14, 0.03, seg=12, rseg=5)
+    logs(Builder(mesh, "wood", dict(DARK_OAK), group="logs"), 4, 1.3 * scale, 0.1 * scale, 31,
+         y=lift + 0.1 * scale)
+    brew_m, bb = glow_mesh(f"{name}Brew", brew)
+    bb.lathe(m0, [(0.0, 1.5), (0.72, 1.5), (0.0, 1.52)], seg=28, cap_bottom=False)
+    rng = np.random.default_rng(len(name))
+    for k in range(6):
+        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.1, 0.55)
+        sphere(bb, m0 @ T(r * math.sin(a), 1.52, r * math.cos(a)), rng.uniform(0.05, 0.11), seg=8, rings=4)
+    fire, fb = glow_mesh(f"{name}Fire", "#FF8A2A")
+    for k, (x, z, h) in enumerate(((0.0, 0.0, 0.55), (0.25, 0.1, 0.4), (-0.22, -0.12, 0.42), (0.05, -0.28, 0.35))):
+        flame(fb, m0 @ T(x, 0.12, z), 0.14, h, twist=40 * k)
+    light(name, (0, lift + 1.9 * scale, 0), brew, 1.3, 12 * scale)
+    return [mesh, brew_m, fire]
+
+
+def apprentice() -> list[Mesh]:
+    """The Clockwork Apprentice: a brass automaton on a round plinth, a
+    glowing window in its chest, round lamp eyes, a wind-up key and a gear
+    on its back, a little hammer raised in its right hand."""
+    mesh = Mesh("Apprentice")
+    brass = Builder(mesh, "metal", dict(BRASS, seed=1, wear_width=0.02), group="body")
+    Builder(mesh, "iron", dict(IRON, seed=2), group="plinth").lathe(
+        np.eye(4), [(0.62, 0.0), (0.64, 0.12), (0.56, 0.18), (0.0, 0.19)], seg=20, sharp=(1, 2))
+    for sx in (-1, 1):
+        x = sx * 0.2
+        brass.using(group=f"leg{sx}").tube(np.eye(4), [(x, 0.19, 0.05), (x * 1.1, 0.7, 0.0), (x, 1.2, 0.0)],
+                                           [0.12, 0.1, 0.11], seg=10)
+        sphere(brass.using(group=f"knee{sx}"), T(x * 1.1, 0.7, 0.02), 0.13, seg=10, rings=5)
+        brass.using(group=f"foot{sx}").box(T(x, 0.25, 0.1), (0.24, 0.14, 0.42), bevel=0.04)
+    brass.using(group="torso").lathe(np.eye(4), [(0.0, 1.15), (0.3, 1.18), (0.42, 1.4), (0.5, 1.8), (0.48, 2.1),
+                                                 (0.36, 2.28), (0.12, 2.34), (0.0, 2.35)], seg=20)
+    Builder(mesh, "iron", dict(IRON, seed=5), group="neck").tube(np.eye(4), [(0, 2.3, 0), (0, 2.5, 0)], 0.09)
+    sphere(brass.using(group="head"), T(0, 2.72, 0), 0.3, seg=16, rings=8)
+    brass.using(group="hat").lathe(T(0, 2.92, 0), [(0.2, 0.0), (0.2, 0.12), (0.06, 0.2), (0.0, 0.2)], seg=12)
+    # arms: the left hangs, the right holds a hammer up
+    for sx in (-1, 1):
+        sphere(brass.using(group=f"shoulder{sx}"), T(sx * 0.52, 2.05, 0), 0.14, seg=10, rings=5)
+    brass.using(group="larm").tube(np.eye(4), [(-0.56, 2.0, 0), (-0.66, 1.6, 0.05), (-0.62, 1.25, 0.12)],
+                                   [0.09, 0.08, 0.08], seg=8)
+    brass.using(group="rarm").tube(np.eye(4), [(0.56, 2.0, 0), (0.78, 2.2, 0.15), (0.72, 2.6, 0.25)],
+                                   [0.09, 0.08, 0.08], seg=8)
+    sphere(brass.using(group="lhand"), T(-0.62, 1.2, 0.12), 0.1, seg=8, rings=4)
+    sphere(brass.using(group="rhand"), T(0.72, 2.64, 0.25), 0.1, seg=8, rings=4)
+    Builder(mesh, "wood", dict(HAZEL, seed=2), group="hammer_handle").tube(
+        np.eye(4), [(0.72, 2.35, 0.25), (0.72, 3.15, 0.25)], 0.045, seg=8)
+    Builder(mesh, "iron", dict(DARK_IRON, seed=6), group="hammer_head").box(T(0.72, 3.18, 0.25), (0.42, 0.2, 0.2),
+                                                                           bevel=0.03)
+    # the gear and the key on its back
+    teeth = 12
+    poly = []
+    for k in range(teeth * 2):
+        a = math.pi * k / teeth
+        r = 0.42 if k % 2 == 0 else 0.34
+        for da in (-0.09, 0.09):
+            poly.append((r * math.cos(a + da), r * math.sin(a + da)))
+    brass.using(group="gear").prism(T(0, 1.75, -0.48) @ Ry(180), poly, 0.06, bevel=0.015)
+    Builder(mesh, "iron", dict(IRON, seed=8), group="key").tube(np.eye(4), [(0, 1.75, -0.5), (0, 1.75, -0.8)], 0.04)
+    torus(Builder(mesh, "iron", dict(IRON, seed=9), group="keybow"), T(0, 1.75, -0.86) @ Rx(90), 0.12, 0.035, seg=14,
+          rseg=5)
+    eyes, eb = glow_mesh("ApprenticeEyes", "#62F0FF")
+    for sx in (-1, 1):
+        sphere(eb, T(sx * 0.11, 2.75, 0.27), 0.06, seg=8, rings=4)
+    eb.lathe(T(0, 1.72, 0.43) @ Rx(90), [(0.0, 0.0), (0.16, 0.0), (0.16, 0.06), (0.0, 0.07)], seg=12)
+    return [mesh, eyes]
+
+
+def altar() -> list[Mesh]:
+    """The Moonstone Altar: a stepped stone altar, a silver crescent on its
+    face, two candles, and on top a silver cradle holding a glowing
+    moonstone."""
+    mesh = Mesh("Altar")
+    st = Builder(mesh, "stone", dict(PALE_STONE, seed=2), group="altar")
+    st.using(group="step0").box(T(0, 0.13, 0), (2.3, 0.26, 1.7), bevel=0.06)
+    st.using(group="step1").box(T(0, 0.38, 0), (1.9, 0.26, 1.38), bevel=0.06)
+    st.using(group="block").box(T(0, 0.98, 0), (1.45, 0.96, 1.02), bevel=0.05)
+    st.using(group="top").box(T(0, 1.54, 0), (1.7, 0.16, 1.24), bevel=0.05)
+    silver = Builder(mesh, "metal", dict(SILVER, seed=2, wear_width=0.02), group="silver")
+    moon = []
+    for a in np.linspace(math.radians(35), math.radians(325), 18):
+        moon.append((0.36 * math.cos(a), 0.36 * math.sin(a)))
+    for a in np.linspace(math.radians(318), math.radians(42), 14):
+        moon.append((0.14 + 0.27 * math.cos(a), 0.27 * math.sin(a)))
+    silver.using(group="crescent").prism(T(0, 1.0, 0.51) @ Rz(90), moon[::-1], 0.04, bevel=0.012)
+    silver.using(group="cradle").lathe(T(0, 1.62, 0), [(0.3, 0.0), (0.24, 0.06), (0.12, 0.12), (0.1, 0.24),
+                                                       (0.26, 0.36), (0.3, 0.42), (0.0, 0.3)], seg=16)
+    for k in range(4):
+        a = math.radians(90 * k + 45)
+        silver.using(group=f"prong{k}").tube(np.eye(4), [(0.27 * math.sin(a), 2.0, 0.27 * math.cos(a)),
+                                                         (0.3 * math.sin(a), 2.2, 0.3 * math.cos(a)),
+                                                         (0.18 * math.sin(a), 2.42, 0.18 * math.cos(a))], 0.025)
+    wax = Builder(mesh, "paint", {"color": "#F1E6CF", "seed": 3}, group="candles", wear=0.0)
+    for sx in (-1, 1):
+        cylinder(wax.using(group=f"candle{sx}"), T(sx * 0.62, 1.62, 0.25), 0.08, 0.38 + 0.08 * sx, seg=10)
+    orb, ob = glow_mesh("AltarGlow", "#BFD8FF")
+    sphere(ob, T(0, 2.24, 0), 0.3, seg=18, rings=9)
+    wick, wb = glow_mesh("AltarCandles", "#FFD27A")
+    for sx in (-1, 1):
+        flame(wb, T(sx * 0.62, 1.62 + 0.38 + 0.08 * sx + 0.02, 0.25), 0.05, 0.18)
+    light("Altar", (0, 2.3, 0), "#AFC8FF", 1.4, 12)
+    return [mesh, orb, wick]
+
+
+# ================================================================ stage 4
+
+
+BREWS = ["#E0453A", "#4FA8E0", "#7BD15A", "#E0B23A", "#B55AE0", "#3AD6B8", "#F07A2E", "#E85FA8"]
+
+
+def bottle(b: Builder, m: np.ndarray, kind: int, color: str, seed: int) -> None:
+    liq = b.using(look="liquid", params={"color": color, "deep": "#3A1E2E", "seed": seed, "ao": 0.3},
+                  group=f"bottle{seed}", wear=0.0)
+    if kind == 0:  # a round flask
+        prof = [(0.0, 0.0), (0.12, 0.01)] + [(0.2 * math.cos(a), 0.2 + 0.2 * math.sin(a))
+                                             for a in np.linspace(-1.0, 1.1, 7)] + [(0.07, 0.48), (0.07, 0.58)]
+    elif kind == 1:  # a tall bottle
+        prof = [(0.0, 0.0), (0.13, 0.0), (0.14, 0.38), (0.1, 0.48), (0.05, 0.54), (0.05, 0.66)]
+    else:  # a squat jar
+        prof = [(0.0, 0.0), (0.17, 0.0), (0.19, 0.12), (0.18, 0.3), (0.12, 0.36), (0.12, 0.42)]
+    liq.lathe(m, prof, seg=12, cap_top=False)
+    top = prof[-1]
+    b.using(look="cork", params={"color": "#B9875A", "seed": seed}, group=f"cork{seed}", wear=0.4).lathe(
+        m @ T(0, top[1] - 0.04, 0), [(top[0] * 0.95, 0.0), (top[0] * 1.15, 0.12), (0.0, 0.13)], seg=8)
+
+
+def potion_shelf() -> list[Mesh]:
+    """A Potion Shelf: an oak case of three shelves, crowded with flasks,
+    tall bottles and jars of every brew."""
+    mesh = Mesh("Shelf")
+    W, H, D = 2.6, 3.1, 0.72
+    wood = Builder(mesh, "wood", dict(OAK), group="case")
+    for sx in (-1, 1):
+        wood.using(params=dict(OAK, seed=2 + sx), group=f"side{sx}").box(T(sx * (W / 2 - 0.06), H / 2, 0),
+                                                                          (0.12, H, D), bevel=0.03)
+    for k, y in enumerate((0.12, 1.08, 2.04, H - 0.05)):
+        wood.using(params=dict(OAK, seed=10 + k), group=f"board{k}").box(T(0, y, 0.02), (W - 0.1, 0.1, D), bevel=0.02)
+    wood.using(params=dict(DARK_OAK, seed=20), group="back").box(T(0, H / 2, -D / 2 + 0.03), (W - 0.12, H - 0.1, 0.05),
+                                                                 bevel=0.0)
+    rng = np.random.default_rng(7)
+    seed = 0
+    for y in (0.17, 1.13, 2.09):
+        x = -W / 2 + 0.3
+        while x < W / 2 - 0.3:
+            kind = int(rng.integers(0, 3))
+            bottle(wood, T(x, y, rng.uniform(-0.12, 0.15)) @ Ry(rng.uniform(0, 360)), kind,
+                   BREWS[int(rng.integers(0, len(BREWS)))], seed)
+            seed += 1
+            x += rng.uniform(0.38, 0.52)
+    return [mesh]
+
+
+def dowsing() -> list[Mesh]:
+    """The Dowsing Rod: a forked hazel rod resting on a carved stand, a
+    teal crystal hanging from its fork."""
+    mesh = Mesh("Dowsing")
+    wood = Builder(mesh, "wood", dict(DARK_OAK, seed=2), group="stand")
+    wood.box(T(0, 0.08, 0), (0.8, 0.16, 0.8), bevel=0.04)
+    wood.using(group="post").lathe(np.eye(4), [(0.12, 0.16), (0.1, 0.5), (0.08, 1.4), (0.11, 1.5), (0.0, 1.52)],
+                                   seg=10)
+    for sz in (-1, 1):
+        wood.using(group=f"cradle{sz}").tube(np.eye(4), [(0, 1.48, 0), (0, 1.62, sz * 0.1), (0, 1.74, sz * 0.14)],
+                                             0.03, seg=6)
+    rod_b = Builder(mesh, "wood", dict(HAZEL, seed=4), group="rod")
+    y = 1.68
+    rod_b.tube(np.eye(4), [(0.95, y + 0.02, 0), (0.4, y, 0), (-0.1, y, 0)], [0.04, 0.045, 0.05], seg=8)
+    for sz in (-1, 1):
+        rod_b.using(group=f"prong{sz}").tube(np.eye(4), [(-0.1, y, 0), (-0.5, y + 0.02, sz * 0.16),
+                                                         (-0.9, y + 0.05, sz * 0.3)], [0.045, 0.04, 0.03], seg=8)
+    Builder(mesh, "flat", {"color": "#4A3A2A", "ao": 0.0}, group="thread", wear=0.0).tube(
+        np.eye(4), [(-0.1, y - 0.04, 0), (-0.1, y - 0.42, 0)], 0.012, seg=5, cap=False)
+    gem(Builder(mesh, "gem", {"color": "#27C6C0", "light": "#C8FFF8", "dark": "#0B5E66", "seed": 4, "ao": 0.2},
+                group="crystal", wear=0.0), T(-0.1, y - 0.62, 0), 0.1, 0.22, seg=6)
+    return [mesh]
+
+
+def still() -> list[Mesh]:
+    """The Copper Still: a copper pot over a brick firebox, its swan neck
+    running to a coil in an oak tub, a bottle filling under the spout."""
+    mesh = Mesh("Still")
+    br = Builder(mesh, "stone", dict(BRICK, seed=3), group="firebox")
+    br.box(T(0, 0.35, 0), (1.3, 0.7, 1.3), bevel=0.05)
+    Builder(mesh, "flat", {"color": "#22160F", "ao": 0.0}, group="mouth", wear=0.0).box(T(0, 0.3, 0.651),
+                                                                                       (0.5, 0.36, 0.01), bevel=0.0)
+    cu = Builder(mesh, "metal", dict(COPPER, seed=2, wear_width=0.02), group="pot")
+    cu.lathe(np.eye(4), [(0.0, 0.7), (0.5, 0.72), (0.62, 0.95), (0.6, 1.3), (0.42, 1.55), (0.2, 1.72),
+                         (0.13, 1.9), (0.12, 2.2), (0.0, 2.21)], seg=24)
+    torus(cu.using(group="band"), T(0, 1.15, 0), 0.62, 0.04, seg=28, rseg=6)
+    neck = [(0, 2.15, 0), (0.25, 2.4, 0), (0.6, 2.42, 0), (0.95, 2.25, 0), (1.25, 1.95, 0), (1.4, 1.75, 0)]
+    cu.using(group="neck").tube(np.eye(4), neck, [0.1, 0.08, 0.07, 0.06, 0.055, 0.05], seg=10)
+    tub = Builder(mesh, "wood", dict(OAK, seed=5), group="tub")
+    tub.lathe(T(1.45, 0, 0), [(0.48, 0.0), (0.52, 0.6), (0.5, 1.3), (0.0, 1.31)], seg=18, sharp=(3,))
+    for y in (0.25, 1.05):
+        torus(Builder(mesh, "iron", dict(IRON, seed=int(y * 10)), group=f"hoop{y}"), T(1.45, y, 0), 0.52, 0.03,
+              seg=24, rseg=5)
+    cu.using(group="spout").tube(np.eye(4), [(1.45, 0.35, 0.5), (1.45, 0.35, 0.75), (1.45, 0.26, 0.82)], 0.04, seg=8)
+    bottle(Builder(mesh, "liquid", {}, group="jug"), T(1.45, 0.0, 0.9), 0, "#E0B23A", 41)
+    fire, fb = glow_mesh("StillFire", "#FF8A2A")
+    fb.box(T(0, 0.27, 0.645), (0.44, 0.3, 0.01), bevel=0.0)
+    return [mesh, fire]
+
+
+def statue() -> list[Mesh]:
+    """The Smith's Statue: a stone smith in an apron on a tall plinth, his
+    hammer raised high, a gold plaque on the plinth."""
+    mesh = Mesh("Statue")
+    st = Builder(mesh, "stone", dict(STONE, seed=4), group="plinth")
+    st.box(T(0, 0.7, 0), (1.7, 1.4, 1.7), bevel=0.06)
+    st.using(group="cornice").box(T(0, 1.48, 0), (1.95, 0.16, 1.95), bevel=0.05)
+    st.using(group="base").box(T(0, 0.1, 0), (1.95, 0.2, 1.95), bevel=0.05)
+    Builder(mesh, "metal", dict(GOLD, seed=2, wear_width=0.02), group="plaque").box(T(0, 0.82, 0.86),
+                                                                                  (0.9, 0.42, 0.04), bevel=0.02)
+    fig = Builder(mesh, "stone", dict(PALE_STONE, seed=6, wear_width=0.03), group="figure")
+    y0 = 1.56
+    for sx in (-1, 1):
+        x = sx * 0.24
+        fig.using(group=f"boot{sx}").box(T(x, y0 + 0.1, 0.08), (0.3, 0.2, 0.5), bevel=0.05)
+        fig.using(group=f"leg{sx}").lathe(T(x, y0 + 0.18, 0), [(0.17, 0.0), (0.16, 0.6), (0.2, 1.05)], seg=12,
+                                          cap_bottom=False, cap_top=False)
+    fig.using(group="apron").lathe(np.eye(4), [(0.48, y0 + 0.62), (0.47, y0 + 1.1), (0.44, y0 + 1.4)], seg=16,
+                                   cap_bottom=True, cap_top=False)
+    torso = [(0.44, y0 + 1.3), (0.48, y0 + 1.7), (0.58, y0 + 2.2), (0.5, y0 + 2.45), (0.2, y0 + 2.6),
+             (0.0, y0 + 2.62)]
+    fig.using(group="torso").lathe(np.eye(4), torso, seg=16)
+    sphere(fig.using(group="head"), T(0, y0 + 2.92, 0.02), 0.3, seg=14, rings=8)
+    fig.using(group="beard").lathe(T(0, y0 + 2.86, 0.14) @ Rx(160), [(0.0, 0.0), (0.2, 0.05), (0.16, 0.3),
+                                                                     (0.0, 0.42)], seg=10)
+    for sx in (-1, 1):
+        sphere(fig.using(group=f"shoulder{sx}"), T(sx * 0.58, y0 + 2.3, 0), 0.18, seg=10, rings=5)
+    fig.using(group="larm").tube(np.eye(4), [(-0.62, y0 + 2.28, 0), (-0.72, y0 + 1.85, 0.08),
+                                             (-0.68, y0 + 1.45, 0.18)], [0.15, 0.13, 0.12], seg=10)
+    sphere(fig.using(group="lhand"), T(-0.68, y0 + 1.4, 0.2), 0.13, seg=10, rings=5)
+    fig.using(group="rarm").tube(np.eye(4), [(0.62, y0 + 2.28, 0), (0.95, y0 + 2.75, 0.05),
+                                             (0.84, y0 + 3.3, 0.1)], [0.15, 0.13, 0.12], seg=10)
+    sphere(fig.using(group="rhand"), T(0.84, y0 + 3.36, 0.1), 0.13, seg=10, rings=5)
+    fig.using(group="handle").tube(np.eye(4), [(0.84, y0 + 3.0, 0.1), (0.84, y0 + 4.05, 0.1)], 0.07, seg=8)
+    fig.using(group="hammer").box(T(0.84, y0 + 4.12, 0.1), (0.75, 0.36, 0.36), bevel=0.06)
+    return [mesh]
+
+
+# ================================================================ stage 5
+
+
+def scales() -> list[Mesh]:
+    """Haggler's Scales: a brass balance on a little oak table, one pan
+    weighed down with gold coins."""
+    mesh = Mesh("Scales")
+    wood = Builder(mesh, "wood", dict(OAK, seed=3), group="table")
+    wood.box(T(0, 1.02, 0), (1.5, 0.1, 0.95), bevel=0.03)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            wood.using(params=dict(OAK, seed=5 + sx + 2 * sz), group=f"leg{sx}{sz}").box(
+                T(sx * 0.62, 0.49, sz * 0.38), (0.1, 0.98, 0.1), bevel=0.02)
+    wood.using(group="stretcher").box(T(0, 0.3, 0), (1.24, 0.06, 0.06), bevel=0.01)
+    br = Builder(mesh, "metal", dict(BRASS, seed=4, wear_width=0.02), group="scale")
+    br.lathe(T(0, 1.07, 0), [(0.3, 0.0), (0.28, 0.06), (0.12, 0.1), (0.06, 0.2), (0.0, 0.21)], seg=16)
+    br.using(group="pillar").tube(np.eye(4), [(0, 1.25, 0), (0, 2.15, 0)], 0.04, seg=8)
+    tilt = math.radians(8)
+    half = 0.72
+    ends = [(-half * math.cos(tilt), 2.2 - half * math.sin(tilt)), (half * math.cos(tilt), 2.2 + half * math.sin(tilt))]
+    br.using(group="beam").tube(np.eye(4), [(ends[0][0], ends[0][1], 0), (0, 2.2, 0), (ends[1][0], ends[1][1], 0)],
+                                [0.025, 0.04, 0.025], seg=8)
+    sphere(br.using(group="pivot"), T(0, 2.22, 0), 0.07, seg=10, rings=5)
+    br.using(group="pointer").tube(np.eye(4), [(0, 2.22, 0), (0.04, 2.5, 0)], 0.015, seg=5)
+    for k, (x, y) in enumerate(ends):
+        pan_y = y - 0.62
+        for a in (0, 120, 240):
+            ar = math.radians(a)
+            br.using(group=f"chain{k}{a}").tube(np.eye(4), [(x, y, 0), (x + 0.2 * math.sin(ar), pan_y + 0.04,
+                                                                        0.2 * math.cos(ar))], 0.008, seg=4, cap=False)
+        br.using(group=f"pan{k}").lathe(T(x, pan_y, 0), [(0.0, 0.0), (0.16, 0.0), (0.24, 0.06), (0.25, 0.09),
+                                                         (0.22, 0.06), (0.0, 0.04)], seg=16, cap_top=False)
+    coin = Builder(mesh, "metal", dict(GOLD, seed=8, wear_width=0.01), group="coins")
+    rng = np.random.default_rng(3)
+    x, y = ends[0]
+    for k in range(6):
+        cylinder(coin.using(group=f"coin{k}"), T(x + rng.uniform(-0.06, 0.06), y - 0.58 + 0.03 * k,
+                                                 rng.uniform(-0.06, 0.06)) @ Rx(rng.uniform(-6, 6)), 0.08, 0.025,
+                 seg=12)
+    for k in range(4):
+        cylinder(coin.using(group=f"table_coin{k}"), T(0.35 + 0.1 * k, 1.07, 0.25 - 0.05 * k), 0.08, 0.025, seg=12)
+    return [mesh]
+
+
+def night_lantern() -> list[Mesh]:
+    """The Night Lantern: a tall wrought-iron lamp post with a four-paned
+    lantern burning a cold blue-white."""
+    mesh = Mesh("Lantern")
+    iron = Builder(mesh, "iron", dict(DARK_IRON, seed=3), group="post")
+    iron.lathe(np.eye(4), [(0.5, 0.0), (0.52, 0.12), (0.36, 0.22), (0.2, 0.4), (0.12, 0.6), (0.0, 0.62)], seg=16)
+    iron.using(group="pole").tube(np.eye(4), [(0, 0.5, 0), (0, 4.6, 0)], [0.09, 0.07], seg=10)
+    torus(iron.using(group="collar"), T(0, 2.2, 0), 0.1, 0.035, seg=14, rseg=5)
+    y0 = 4.6
+    iron.using(group="base").box(T(0, y0 + 0.04, 0), (0.62, 0.08, 0.62), bevel=0.02)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            iron.using(group=f"corner{sx}{sz}").box(T(sx * 0.27, y0 + 0.44, sz * 0.27), (0.06, 0.8, 0.06), bevel=0.0)
+    iron.using(group="roof").lathe(T(0, y0 + 0.84, 0) @ Ry(45), [(0.48, 0.0), (0.4, 0.08), (0.06, 0.4), (0.0, 0.42)],
+                                   seg=4, sharp=(1,))
+    sphere(iron.using(group="finial"), T(0, y0 + 1.32, 0), 0.06, seg=8, rings=4)
+    torus(iron.using(group="hook"), T(0, y0 + 1.46, 0) @ Rx(90), 0.08, 0.02, seg=12, rseg=4)
+    lamp, lb = glow_mesh("LanternGlow", "#CFE3FF")
+    lb.box(T(0, y0 + 0.44, 0), (0.48, 0.74, 0.48), bevel=0.02)
+    light("Lantern", (0, y0 + 0.45, 0), "#BFD6FF", 1.8, 18)
+    return [mesh, lamp]
+
+
+def forge_heart() -> list[Mesh]:
+    """The Volcanic Forge Heart: a crystal of living magma in an iron cage
+    on a basalt pedestal."""
+    mesh = Mesh("ForgeHeart")
+    st = Builder(mesh, "stone", dict(DARK_STONE, seed=3), group="pedestal")
+    st.lathe(np.eye(4) @ Ry(30), [(0.7, 0.0), (0.72, 0.2), (0.55, 0.3), (0.45, 0.9), (0.6, 1.05), (0.62, 1.2),
+                                  (0.0, 1.21)], seg=6, sharp=(1, 2, 3, 4, 5))
+    iron = Builder(mesh, "iron", dict(DARK_IRON, seed=4), group="cage")
+    torus(iron.using(group="ring0"), T(0, 1.24, 0), 0.46, 0.05, seg=24, rseg=6)
+    torus(iron.using(group="ring1"), T(0, 2.5, 0), 0.2, 0.05, seg=18, rseg=6)
+    for k in range(6):
+        a = math.radians(60 * k)
+        c, s = math.sin(a), math.cos(a)
+        iron.using(group=f"bar{k}").tube(np.eye(4), [(0.46 * c, 1.24, 0.46 * s), (0.56 * c, 1.8, 0.56 * s),
+                                                     (0.2 * c, 2.5, 0.2 * s)], 0.035, seg=6)
+    sphere(iron.using(group="knob"), T(0, 2.6, 0), 0.08, seg=8, rings=4)
+    heart, hb = glow_mesh("ForgeHeartGlow", "#FF5A1F")
+    gem(hb, T(0, 1.55, 0), 0.3, 0.85, seg=6)
+    for k in range(3):
+        a = math.radians(120 * k + 20)
+        gem(hb, T(0.22 * math.sin(a), 1.3, 0.22 * math.cos(a)) @ Rz(25 * math.cos(a)) @ Rx(25 * math.sin(a)),
+            0.12, 0.36, seg=5)
+    light("ForgeHeart", (0, 1.9, 0), "#FF6A2A", 2.0, 14)
+    return [mesh, heart]
+
+
+def horseshoe() -> list[Mesh]:
+    """The Lucky Horseshoe: a gold horseshoe nailed, points up, to an oak
+    shield hung on the gate's beam (its back on the beam: z = 0)."""
+    mesh = Mesh("Horseshoe")
+    shield = [(-0.75, 0.6), (0.75, 0.6), (0.75, -0.25), (0.45, -0.7), (0.0, -0.9), (-0.45, -0.7), (-0.75, -0.25)]
+    Builder(mesh, "wood", dict(OAK, seed=6), group="shield").prism(np.eye(4), shield, 0.12, bevel=0.03)
+    pts = [(0.34 * math.cos(a), -0.05 + 0.36 * math.sin(a), 0.17) for a in np.linspace(math.radians(-25),
+                                                                                         math.radians(205), 15)][::-1]
+    gold = Builder(mesh, "metal", dict(GOLD, seed=4, wear_width=0.02), group="shoe")
+    gold.tube(np.eye(4), [(x, -y - 0.1, z) for x, y, z in pts], 0.075, seg=8)
+    nails = Builder(mesh, "iron", dict(IRON, seed=5), group="nails")
+    for a in (-10, 30, 150, 190):
+        ar = math.radians(a)
+        sphere(nails.using(group=f"nail{a}"), T(0.34 * math.cos(ar), -(-0.05 + 0.36 * math.sin(ar)) - 0.1, 0.24),
+               0.03, seg=6, rings=3)
+    return [mesh]
+
+
+# ================================================================ stage 6
+
+
+def bellows() -> list[Mesh]:
+    """The Great Bellows: two oak boards with a leather wedge between,
+    an iron nozzle, on a low trestle, its handles toward the back."""
+    mesh = Mesh("Bellows")
+    L = 2.4
+    outline = []
+    for a in np.linspace(math.radians(70), math.radians(290), 13):
+        outline.append((-0.55 + 0.62 * math.cos(a), 0.62 * math.sin(a)))
+    outline += [(L - 0.9, -0.16), (L - 0.9, 0.16)]
+    outline = np.array(outline)[::-1]
+    base_y, nose_y, open_h = 0.95, 0.12, 0.85
+    wood = Builder(mesh, "wood", dict(DARK_OAK, seed=2), group="lower")
+
+    def board_m(top: bool) -> np.ndarray:
+        if not top:
+            return T(0, base_y, 0) @ Rx(-90)
+        lift = math.degrees(math.atan2(open_h - nose_y, L - 0.9 + 1.17))
+        return T(L - 0.9, base_y + nose_y, 0) @ Rz(lift) @ T(-(L - 0.9), 0, 0) @ Rx(-90)
+
+    wood.prism(board_m(False) @ T(0, 0, -0.08), outline, 0.08, bevel=0.02)
+    wood.using(params=dict(DARK_OAK, seed=3), group="upper").prism(board_m(True), outline, 0.08, bevel=0.02)
+    lo, hi = board_m(False), board_m(True)
+    per = np.concatenate([outline, outline[:1]])
+
+    def leather(u, v):
+        k = u * (len(per) - 1)
+        i = int(min(math.floor(k), len(per) - 2))
+        t = k - i
+        x, y = per[i] * (1 - t) + per[i + 1] * t
+        p0 = lo @ np.array([x, y, 0.0, 1.0])
+        p1 = hi @ np.array([x, y, 0.0, 1.0])
+        q = p0[:3] * (1 - v) + p1[:3] * v
+        bulge = 0.12 * math.sin(math.pi * v) * max(0.0, (L - 0.9 - x) / (L + 0.2))
+        c = np.array([x, q[1], -y])
+        d = c - np.array([-0.4, q[1], 0.0])
+        d[1] = 0
+        n = d / max(np.linalg.norm(d), 1e-6)
+        return tuple(q + n * bulge)
+
+    Builder(mesh, "cloth", dict(LEATHER, seed=4), group="leather", wear=0.3).grid(np.eye(4), leather, 40, 4,
+                                                                                    closed_u=True)
+    studs = Builder(mesh, "metal", dict(BRASS, seed=7), group="studs", wear=0.0)
+    for k in range(0, len(outline), 2):
+        x, y = outline[k]
+        for m in (lo, hi):
+            q = m @ np.array([x * 0.9 - 0.04, y * 0.9, 0.09 if m is hi else 0.0, 1.0])
+            sphere(studs.using(group=f"stud{k}{m is hi}"), T(*q[:3]), 0.035, seg=6, rings=3)
+    iron = Builder(mesh, "iron", dict(IRON, seed=5), group="nozzle")
+    iron.lathe(T(L - 0.9, base_y + 0.06, 0) @ Rz(-90), [(0.16, 0.0), (0.12, 0.5), (0.07, 0.9), (0.06, 1.05)],
+               seg=10, cap_bottom=False)
+    for hy, m in ((-0.05, lo), (0.1, hi)):
+        p = m @ np.array([-1.2, 0.0, hy, 1.0])
+        Builder(mesh, "wood", dict(HAZEL, seed=6), group=f"handle{hy}").tube(
+            np.eye(4), [(p[0] + 0.05, p[1], 0), (p[0] - 0.55, p[1] + 0.05 + hy, 0)], 0.06, seg=8)
+    tr = Builder(mesh, "wood", dict(OAK, seed=8), group="trestle")
+    for x in (-0.6, 0.9):
+        for sz in (-1, 1):
+            tr.using(params=dict(OAK, seed=9 + int(x * 10) + sz), group=f"tleg{x}{sz}").box(
+                T(x, base_y / 2 - 0.05, sz * 0.32) @ Rx(-12 * sz), (0.12, base_y, 0.12), bevel=0.02)
+        tr.using(params=dict(OAK, seed=12), group=f"tbar{x}").box(T(x, base_y - 0.12, 0), (0.16, 0.12, 0.86),
+                                                                  bevel=0.02)
+    return [mesh]
+
+
+WHEEL_COLOURS = ["#C9443A", "#EFE3C6", "#2C8E8E", "#E6A72E", "#C9443A", "#EFE3C6", "#2C8E8E", "#E6A72E"]
+
+
+def wheel_stand() -> list[Mesh]:
+    """The Fortune Wheel: a painted wheel of eight slices on an oak post,
+    gold pegs round its rim, a brass pointer at its top."""
+    mesh = Mesh("WheelStand")
+    wood = Builder(mesh, "wood", dict(OAK, seed=2), group="stand")
+    wood.box(T(0, 0.1, 0), (1.5, 0.2, 0.9), bevel=0.04)
+    wood.using(params=dict(OAK, seed=3), group="post").box(T(0, 1.3, -0.18), (0.22, 2.4, 0.22), bevel=0.04)
+    for sx in (-1, 1):
+        wood.using(params=dict(OAK, seed=4 + sx), group=f"brace{sx}").box(
+            T(sx * 0.32, 0.5, -0.18) @ Rz(-35 * sx), (0.12, 0.8, 0.12), bevel=0.02)
+    c = (0, 2.3, 0.0)
+    R = 1.1
+    for k in range(8):
+        a0, a1 = math.radians(45 * k), math.radians(45 * (k + 1))
+        poly = [(0.0, 0.0)] + [(R * math.sin(a), R * math.cos(a)) for a in np.linspace(a0, a1, 5)]
+        Builder(mesh, "paint", {"color": WHEEL_COLOURS[k], "under": "#C08A55", "seed": k}, group=f"slice{k}").prism(
+            T(*c) @ T(0, 0, -0.05), poly, 0.1, bevel=0.0)
+    gold = Builder(mesh, "metal", dict(GOLD, seed=3, wear_width=0.02), group="rim")
+    torus(gold, T(*c) @ Rx(90), R + 0.04, 0.07, seg=40, rseg=8)
+    for k in range(8):
+        a = math.radians(45 * k)
+        gold.using(group=f"spoke{k}").tube(np.eye(4), [(0, c[1], 0.07), (R * math.sin(a), c[1] + R * math.cos(a), 0.07)],
+                                           0.025, seg=5)
+        gold.using(group=f"peg{k}").tube(np.eye(4), [((R + 0.08) * math.sin(a), c[1] + (R + 0.08) * math.cos(a), 0.0),
+                                                     ((R + 0.08) * math.sin(a), c[1] + (R + 0.08) * math.cos(a), 0.16)],
+                                         0.035, seg=6)
+    gold.using(group="hub").lathe(T(*c) @ Rx(90), [(0.2, -0.12), (0.22, 0.1), (0.14, 0.2), (0.0, 0.22)], seg=14)
+    Builder(mesh, "metal", dict(BRASS, seed=5), group="pointer").prism(
+        T(0, c[1] + R + 0.02, 0.1), [(-0.13, 0.3), (0.13, 0.3), (0.0, -0.08)], 0.06, bevel=0.01)
+    return [mesh]
+
+
+def obelisk() -> list[Mesh]:
+    """The Frost Obelisk: a tall four-sided spire of blue ice on a stone
+    base, frost crystals round its foot, its tip burning cold."""
+    mesh = Mesh("Obelisk")
+    st = Builder(mesh, "stone", dict(PALE_STONE, seed=5), group="base")
+    st.box(T(0, 0.15, 0), (1.9, 0.3, 1.9), bevel=0.06)
+    st.using(group="base2").box(T(0, 0.45, 0), (1.4, 0.3, 1.4), bevel=0.06)
+    ice = Builder(mesh, "gem", {"color": "#9ED3F2", "light": "#F2FBFF", "dark": "#3F7FB2", "seed": 6, "ao": 0.25},
+                  group="spire", wear=0.0)
+    ice.lathe(T(0, 0.6, 0) @ Ry(45), [(0.58, 0.0), (0.4, 3.9), (0.0, 4.5)], seg=4, cap_bottom=False, sharp=(1,))
+    rng = np.random.default_rng(9)
+    for k in range(7):
+        a = 2 * math.pi * k / 7 + rng.uniform(-0.2, 0.2)
+        r = rng.uniform(0.55, 0.85)
+        gem(ice.using(group=f"shard{k}"), T(r * math.sin(a), 0.6, r * math.cos(a)) @ Ry(math.degrees(a)) @
+            Rx(rng.uniform(15, 35)), rng.uniform(0.09, 0.15), rng.uniform(0.35, 0.7), seg=5)
+    tip, tb = glow_mesh("ObeliskGlow", "#A8ECFF")
+    tb.lathe(T(0, 0.6 + 3.95, 0) @ Ry(45), [(0.38, 0.0), (0.0, 0.62)], seg=4, cap_bottom=True)
+    for k in range(4):
+        a = math.radians(90 * k)
+        tb.box(T(0.47 * math.sin(a), 1.6, 0.47 * math.cos(a)) @ Ry(90 * k), (0.12, 0.7, 0.02), bevel=0.0)
+    light("Obelisk", (0, 4.6, 0), "#9FE7FF", 1.6, 16)
+    return [mesh, tip]
+
+
+# ================================================================ stage 7
+
+
+def crucible() -> list[Mesh]:
+    """The Twin Crucible: two clay crucibles of molten metal on an iron
+    grate over glowing coals, a pair of tongs hung on it."""
+    mesh = Mesh("Crucible")
+    iron = Builder(mesh, "iron", dict(DARK_IRON, seed=3), group="frame")
+    W, D, top = 1.9, 0.9, 0.85
+    iron.box(T(0, 0.08, 0), (W, 0.16, D), bevel=0.03)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            iron.using(group=f"leg{sx}{sz}").box(T(sx * (W / 2 - 0.06), top / 2, sz * (D / 2 - 0.06)),
+                                                 (0.1, top, 0.1), bevel=0.02)
+    for k in range(7):
+        x = -W / 2 + 0.15 + k * (W - 0.3) / 6
+        iron.using(group=f"grate{k}").box(T(x, top, 0), (0.05, 0.05, D), bevel=0.0)
+    for sz in (-1, 1):
+        iron.using(group=f"rail{sz}").box(T(0, top, sz * (D / 2 - 0.04)), (W, 0.08, 0.08), bevel=0.01)
+    clay = Builder(mesh, "paint", dict(CLAY, seed=2, under="#C8A27F"), group="pots")
+    for k, sx in enumerate((-1, 1)):
+        clay.using(group=f"pot{k}").lathe(T(sx * 0.45, top + 0.03, 0),
+                                          [(0.0, 0.0), (0.22, 0.0), (0.34, 0.3), (0.36, 0.62), (0.3, 0.66),
+                                           (0.28, 0.6), (0.0, 0.55)], seg=16, sharp=(4,))
+    tongs = Builder(mesh, "iron", dict(IRON, seed=6), group="tongs")
+    for dz in (-0.04, 0.04):
+        tongs.using(group=f"tong{dz}").tube(np.eye(4), [(W / 2 + 0.06, 1.1, dz), (W / 2 + 0.1, 0.5, dz * 3),
+                                                        (W / 2 + 0.08, 0.15, dz * 1.5)], 0.025, seg=5)
+    melt, mb = glow_mesh("CrucibleGlow", "#FFB43A")
+    for sx in (-1, 1):
+        mb.lathe(T(sx * 0.45, top + 0.03, 0), [(0.0, 0.56), (0.29, 0.56), (0.0, 0.58)], seg=16, cap_bottom=False)
+    coal, cb = glow_mesh("CrucibleCoals", "#FF6A22")
+    coals(cb, 0.75, 14, 0.2, 5, 0.15)
+    light("Crucible", (0, 1.6, 0), "#FFAA44", 1.5, 12)
+    return [mesh, melt, coal]
+
+
+def lens() -> list[Mesh]:
+    """The Socket Lens: a great brass-ringed lens on a tripod, tilted to
+    look down at a hammer socket on a little stand in front of it."""
+    mesh, glass = Mesh("Lens"), Mesh("LensGlass", transparency=GLASS)
+    br = Builder(mesh, "metal", dict(BRASS, seed=3, wear_width=0.02), group="tripod")
+    hub = np.array([0.0, 1.7, 0.0])
+    for k in range(3):
+        a = math.radians(120 * k + 60)
+        br.using(group=f"leg{k}").tube(np.eye(4), [tuple(hub), (0.75 * math.sin(a), 0.0, 0.75 * math.cos(a))],
+                                       0.04, seg=6)
+    sphere(br.using(group="hub"), T(*hub), 0.09, seg=10, rings=5)
+    br.using(group="rod").tube(np.eye(4), [tuple(hub), (0, 2.2, 0)], 0.04, seg=8)
+    ring_m = T(0, 2.75, 0.05) @ Rx(70)
+    torus(br.using(group="ring"), ring_m, 0.62, 0.07, seg=36, rseg=8)
+    br.using(group="yoke").tube(np.eye(4), [(0, 2.2, 0), (0, 2.2, 0.05)], 0.05, seg=6)
+    Builder(glass, "glass", {"color": "#DFF3FF", "ao": 0.0}, group="glass", wear=0.0).lathe(
+        ring_m, [(0.0, -0.06), (0.4, -0.04), (0.6, 0.0), (0.4, 0.04), (0.0, 0.06)], seg=28, cap_bottom=False,
+        cap_top=False)
+    wood = Builder(mesh, "wood", dict(DARK_OAK, seed=4), group="stand")
+    wood.lathe(T(0, 0, 1.05), [(0.3, 0.0), (0.32, 0.1), (0.14, 0.2), (0.1, 0.9), (0.24, 1.0), (0.0, 1.01)], seg=12)
+    g = Builder(mesh, "gem", {"color": "#E0405A", "light": "#FFC4CC", "dark": "#6E1424", "seed": 2, "ao": 0.2},
+                group="socket_gem", wear=0.0)
+    Builder(mesh, "metal", dict(GOLD, seed=5), group="socket").lathe(
+        T(0, 1.01, 1.05), [(0.18, 0.0), (0.2, 0.1), (0.15, 0.16), (0.0, 0.12)], seg=12)
+    gem(g, T(0, 1.18, 1.05), 0.1, 0.18, seg=6)
+    return [mesh, glass]
+
+
+def sundial() -> list[Mesh]:
+    """The Canyon Sundial: a sandstone pedestal with a brass dial, its
+    hour marks and its tall gnomon."""
+    mesh = Mesh("Sundial")
+    st = Builder(mesh, "stone", dict(SANDSTONE, seed=4), group="pedestal")
+    st.lathe(np.eye(4) @ Ry(22.5), [(0.75, 0.0), (0.78, 0.2), (0.6, 0.3), (0.42, 0.5), (0.36, 0.9), (0.42, 1.1),
+                                    (0.66, 1.25), (0.7, 1.4), (0.0, 1.41)], seg=8, sharp=(1, 2, 7))
+    br = Builder(mesh, "metal", dict(BRASS, seed=3, wear_width=0.02), group="dial")
+    br.lathe(T(0, 1.41, 0), [(0.62, 0.0), (0.64, 0.04), (0.6, 0.07), (0.0, 0.07)], seg=32, sharp=(1,))
+    dark = Builder(mesh, "flat", {"color": "#5A3A1A", "ao": 0.0}, group="marks", wear=0.0)
+    for k in range(12):
+        a = math.radians(30 * k)
+        dark.box(T(0.5 * math.sin(a), 1.485, 0.5 * math.cos(a)) @ Ry(30 * k), (0.03, 0.01, 0.12), bevel=0.0)
+    br.using(group="gnomon").prism(T(0.015, 1.48, 0) @ Ry(90), [(-0.45, 0.0), (0.4, 0.0), (-0.45, 0.55)], 0.03,
+                                   bevel=0.0)
+    return [mesh]
+
+
+# ================================================================ stage 8
+
+
+def hourglass() -> list[Mesh]:
+    """The Hourglass of Ages: a tall hourglass in a dark oak frame with
+    brass rings, golden sand run halfway through."""
+    mesh, glass = Mesh("Hourglass"), Mesh("HourglassGlass", transparency=GLASS)
+    k = 1.7
+    wood = Builder(mesh, "wood", dict(DARK_OAK, seed=1), group="ends")
+    end = [(0.0, 0.0), (0.72, 0.0), (0.76, 0.03), (0.76, 0.11), (0.7, 0.15), (0.0, 0.16)]
+    wood.lathe(S(k), end, seg=24, sharp=(1, 2, 3, 4, 5))
+    wood.using(params=dict(DARK_OAK, seed=2), group="head").lathe(S(k) @ T(0, 1.96, 0) @ Rx(180), end, seg=24,
+                                                                  sharp=(1, 2, 3, 4, 5))
+    brass = Builder(mesh, "metal", dict(BRASS, wear_width=0.02, seed=5), group="brass")
+    brass.using(group="knob").lathe(S(k) @ T(0, 1.96, 0), [(0.0, 0.0), (0.12, 0.0), (0.1, 0.06), (0.05, 0.1),
+                                                          (0.0, 0.11)], seg=12, sharp=(1,))
+    for j, a in enumerate((60, 180, 300)):
+        ar = math.radians(a)
+        x, z = 0.6 * math.sin(ar), 0.6 * math.cos(ar)
+        wood.using(params=dict(OAK, seed=10 + j), group=f"post{j}").lathe(
+            S(k) @ T(x, 0.16, z), [(0.08, 0.0), (0.11, 0.05), (0.075, 0.14), (0.07, 1.5), (0.11, 1.59), (0.08, 1.64)],
+            seg=10, cap_bottom=False, cap_top=False)
+        for y in (0.4, 1.4):
+            brass.using(group=f"ring{j}{y}").lathe(S(k) @ T(x, y, z), [(0.07, -0.05), (0.1, -0.035), (0.1, 0.035),
+                                                                       (0.07, 0.05)], seg=10, cap_bottom=False,
+                                                   cap_top=False)
+
+    def bulb(y):
+        s = (y - 0.16) / 0.74 if y < 0.98 else (1.8 - y) / 0.74
+        s = min(max(s, 0.0), 1.0)
+        return 0.06 + 0.36 * math.sin(math.pi * (0.25 + 0.75 * s))
+
+    ys = np.linspace(0.16, 1.8, 33)
+    Builder(glass, "glass", {"color": "#E6F4F2", "ao": 0.0}, group="glass", wear=0.0).lathe(
+        S(k), [(bulb(y), y) for y in ys], seg=24, cap_bottom=False, cap_top=False)
+    sand = Builder(mesh, "sand", {"color": "#F2BE45", "seed": 6, "ao": 0.4}, group="sand", wear=0.0)
+    pile = [(0.0, 0.17)] + [(min(bulb(y) - 0.03, 0.34 * (1 - ((y - 0.17) / 0.32) ** 1.6) + 0.02), y)
+                            for y in np.linspace(0.18, 0.47, 9)] + [(0.0, 0.5)]
+    sand.lathe(S(k), pile, seg=20, cap_bottom=False, cap_top=False)
+    upper = [(0.0, 0.95)] + [(bulb(y) - 0.03, y) for y in np.linspace(0.97, 1.3, 8)] + [(0.18, 1.29), (0.0, 1.25)]
+    sand.using(group="sand_top").lathe(S(k), upper, seg=20, cap_bottom=False, cap_top=False)
+    sand.using(group="stream").tube(S(k), [(0, 0.96, 0), (0, 0.7, 0), (0, 0.47, 0)], 0.012, seg=6)
+    return [mesh, glass]
+
+
+def orrery() -> list[Mesh]:
+    """The Star Orrery: a brass orrery on a stepped stand, a glowing sun at
+    its heart and three ringed planets on their arms."""
+    mesh = Mesh("Orrery")
+    st = Builder(mesh, "stone", dict(DARK_STONE, color="#4E4466", light="#8E84A8", seed=2), group="stand")
+    st.lathe(np.eye(4) @ Ry(22.5), [(0.8, 0.0), (0.82, 0.22), (0.62, 0.3), (0.5, 0.8), (0.62, 0.9), (0.0, 0.91)],
+             seg=8, sharp=(1, 2, 3, 4))
+    br = Builder(mesh, "metal", dict(BRASS, seed=4, wear_width=0.02), group="orrery")
+    br.lathe(T(0, 0.91, 0), [(0.4, 0.0), (0.3, 0.12), (0.12, 0.2), (0.0, 0.21)], seg=16)
+    br.using(group="pole").tube(np.eye(4), [(0, 1.0, 0), (0, 2.3, 0)], 0.05, seg=8)
+    sun_y = 2.55
+    rings = [(0.75, 18, 0, "#5C8FE0"), (1.08, -12, 130, "#D9643A"), (1.42, 8, 250, "#3FBFA8")]
+    for j, (R, tilt, at, colour) in enumerate(rings):
+        m = T(0, sun_y, 0) @ Rx(tilt) @ Rz(tilt * 0.5)
+        torus(br.using(group=f"ring{j}"), m, R, 0.025, seg=48, rseg=5)
+        a = math.radians(at)
+        p = m @ np.array([R * math.sin(a), 0.0, R * math.cos(a), 1.0])
+        q = m @ np.array([0.18 * math.sin(a), 0.0, 0.18 * math.cos(a), 1.0])
+        br.using(group=f"arm{j}").tube(np.eye(4), [tuple(q[:3]), tuple(p[:3])], 0.018, seg=5)
+        planet = Builder(mesh, "gem", {"color": colour, "light": "#FFFFFF", "dark": "#202040", "seed": j, "ao": 0.2},
+                         group=f"planet{j}", wear=0.0)
+        sphere(planet, T(*p[:3]), 0.1 + 0.035 * j, seg=12, rings=6)
+        if j == 2:
+            torus(br.using(group="planet_ring"), T(*p[:3]) @ Rx(25), 0.26, 0.015, seg=20, rseg=4)
+    sun, sb = glow_mesh("OrreryGlow", "#FFE08A")
+    sphere(sb, T(0, sun_y, 0), 0.3, seg=18, rings=9)
+    for k in range(8):
+        a = math.radians(45 * k)
+        sb.lathe(T(0, sun_y, 0) @ Ry(45 * k) @ Rx(90) @ T(0, 0.26, 0), [(0.07, 0.0), (0.0, 0.2)], seg=4,
+                 cap_bottom=False)
+    light("Orrery", (0, sun_y, 0), "#FFE0A0", 1.6, 14)
+    return [mesh, sun]
+
+
+# ================================================================ stage 9
+
+
+def eternal_flame() -> list[Mesh]:
+    """The Eternal Flame: a fluted stone column with a gold bowl, a great
+    flame rising from it with a white-hot heart."""
+    mesh = Mesh("Flame")
+    st = Builder(mesh, "stone", dict(PALE_STONE, seed=7), group="column")
+    st.box(T(0, 0.15, 0), (1.7, 0.3, 1.7), bevel=0.06)
+    st.using(group="plinth").box(T(0, 0.48, 0), (1.3, 0.36, 1.3), bevel=0.06)
+    st.using(group="shaft").lathe(T(0, 0.66, 0), [(0.42, 0.0), (0.4, 0.15), (0.36, 0.3), (0.32, 2.2), (0.4, 2.35),
+                                                  (0.46, 2.5), (0.0, 2.51)], seg=12, sharp=(2, 3, 4))
+    gold = Builder(mesh, "metal", dict(GOLD, seed=3, wear_width=0.03), group="bowl")
+    top = 3.17
+    gold.lathe(T(0, top, 0), [(0.2, 0.0), (0.5, 0.1), (0.78, 0.3), (0.86, 0.45), (0.8, 0.48), (0.7, 0.36),
+                              (0.0, 0.3)], seg=24, sharp=(3, 4))
+    for k in range(8):
+        a = math.radians(45 * k)
+        gold.using(group=f"band{k}").box(T(0.335 * math.sin(a), 1.7, 0.335 * math.cos(a)) @ Ry(45 * k),
+                                         (0.08, 1.6, 0.04), bevel=0.0)
+    outer, ob = glow_mesh("FlameGlow", "#FF9A2A")
+    for k, (x, z, h, r) in enumerate(((0.0, 0.0, 2.1, 0.55), (0.3, 0.1, 1.4, 0.3), (-0.28, 0.12, 1.25, 0.3),
+                                      (0.05, -0.3, 1.5, 0.32), (-0.15, -0.2, 1.0, 0.25))):
+        flame(ob, T(x, top + 0.3, z), r, h, seg=10, twist=31 * k)
+    core, cb = glow_mesh("FlameCore", "#FFF2B8")
+    flame(cb, T(0, top + 0.32, 0.05), 0.3, 1.3, seg=9, twist=12)
+    light("Flame", (0, top + 1.3, 0), "#FFB45A", 2.4, 22)
+    return [mesh, outer, core]
+
+
+# ================================================================ the list
+
+# (prop id = Config.UPGRADES' `prop`, how to make it, its place in the
+# courtyard: x, y, z in the station's frame, yaw in degrees)
+PROPS = [
+    ("Anvil", anvil, (-5.0, 0.0, -4.9), 28),
+    ("Chute", chute, (5.4, 0.0, -1.5), -53),
+    ("Strongbox", strongbox, (3.9, 0.0, -4.7), -24),
+    ("Brazier", brazier, (-5.7, 0.0, -9.4), 0),
+    ("Grindstone", lambda: grindstone(False), (9.4, 0.0, -5.4), -50),
+    ("Cauldron", lambda: cauldron("Cauldron", 1.0, "#7CFF6A"), (9.6, 0.0, -8.8), -40),
+    ("Apprentice", apprentice, (5.6, 0.0, -8.8), -32),
+    ("Altar", altar, (-5.3, 0.0, -14.4), 30),
+    ("Shelf", potion_shelf, (10.6, 0.0, -14.0), -25),
+    ("Dowsing", dowsing, (-3.2, 0.0, -7.0), 20),
+    ("Still", still, (-9.6, 0.0, -21.6), 40),
+    ("Statue", statue, (-5.9, 0.0, -17.6), 25),
+    ("Scales", scales, (3.6, 0.0, -12.4), -25),
+    ("Lantern", night_lantern, (6.6, 0.0, -6.0), 0),
+    ("ForgeHeart", forge_heart, (-13.0, 0.0, -10.4), 40),
+    ("Horseshoe", horseshoe, (0.9, 6.0, -32.45), 0),
+    ("Cauldron2", lambda: cauldron("Cauldron2", 1.15, "#5AD8FF"), (10.0, 0.0, -11.8), -30),
+    ("Bellows", bellows, (-9.8, 0.0, -11.3), 180),
+    ("WheelStand", wheel_stand, (4.6, 0.0, -27.0), -15),
+    ("Obelisk", obelisk, (-6.0, 0.0, -29.4), 15),
+    ("Crucible", crucible, (-12.7, 2.84, -13.15), 0),
+    ("Lens", lens, (-3.4, 0.0, -11.6), 25),
+    ("Sundial", sundial, (3.2, 0.0, -24.8), -10),
+    ("Hourglass", hourglass, (5.7, 0.0, -15.6), -20),
+    ("Goldstone", lambda: grindstone(True), (-10.4, 0.0, -16.4), 60),
+    ("Orrery", orrery, (6.4, 0.0, -30.0), -20),
+    ("Cauldron3", lambda: cauldron("Cauldron3", 1.5, "#C77CFF", gold_rim=True, hearth=True), (-10.6, 0.0, -6.8),
+     30),
+    ("Flame", eternal_flame, (-3.6, 0.0, -27.0), 10),
+]
+
+
+def records(mesh: Mesh, uvs: dict, offset: np.ndarray) -> np.ndarray:
+    rows = []
+    for c in mesh.charts:
+        t = c.tri
+        p = c.p[t] + offset
+        vn = c.n[t]
+        fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+        fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
+        uv = uvs[id(c)][t]
+        r = np.zeros(len(t), fbx.SMOOTH_RECORD)
+        r["p"], r["vn"], r["n"], r["uv"] = p, vn, fn, uv
+        r["c"] = 1.0
+        rows.append(r)
+    return np.concatenate(rows)
+
+
+def placed(at, yaw: float) -> np.ndarray:
+    return T(*at) @ Ry(yaw)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", type=Path)
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    made = []
+    for i, (pid, make, at, yaw) in enumerate(PROPS):
+        meshes = make()
+        made.append((pid, meshes, at, yaw, np.array([(i % 7) * 14.0, 0.0, (i // 7) * 14.0])))
+    allmeshes = [m for _, ms, *_ in made for m in ms]
+    print(f"{len(made)} props, {len(allmeshes)} meshes")
+    baked = bake.bake(allmeshes, W=ATLAS_SIZE, H=ATLAS_SIZE, gutter=2)
+    Image.fromarray(baked.image).save(OUT / "workshop_atlas.png")
+    info = {"parts": [], "props": {}, "density": round(baked.density, 2)}
+    fbx_meshes = []
+    for pid, meshes, at, yaw, offset in made:
+        names = []
+        for m in meshes:
+            tris = records(m, baked.uvs, offset)
+            assert len(tris) <= fbx.MAX_TRIANGLES, f"{m.name} has {len(tris)} triangles"
+            fbx_meshes.append((m.name, tris))
+            lo = tris["p"].reshape(-1, 3).min(0)
+            hi = tris["p"].reshape(-1, 3).max(0)
+            kind = "Glow" if m.name in GLOW else ("Glass" if m.transparency > 0 else "Solid")
+            info["parts"].append({"name": m.name, "prop": pid, "kind": kind, "transparency": m.transparency,
+                                  "glow": GLOW.get(m.name), "triangles": int(len(tris)),
+                                  "min": lo.round(4).tolist(), "max": hi.round(4).tolist(),
+                                  "offset": offset.round(4).tolist()})
+            names.append(m.name)
+        info["props"][pid] = {"parts": names, "at": [float(v) for v in at], "yaw": float(yaw),
+                              "lights": LIGHTS.get(pid, [])}
+    total = sum(len(t) for _, t in fbx_meshes)
+    print(f"{len(fbx_meshes)} meshes, {total} triangles")
+    (OUT / "workshop.fbx").write_bytes(fbx.write_fbx(fbx.scene(fbx_meshes)))
+    (OUT / "workshop.json").write_text(json.dumps(info, indent=1) + "\n")
+    np.savez_compressed(OUT / "meshes.npz", **{name: t for name, t in fbx_meshes})
+    if a.preview:
+        preview(a.preview, made, baked)
+
+
+# ---------------------------------------------------------------- preview
+
+
+def preview(folder: Path, made, baked) -> None:
+    """The courtyard (its own atlas) with every prop in place (this atlas),
+    from the bench camera and from above, through the courtyard's preview
+    renderer: both atlases stacked into one picture, each set of corners'
+    UVs moved onto its half."""
+    import cv2
+
+    import build  # noqa: E402
+    import kit  # noqa: E402
+    import look  # noqa: E402
+    import skin  # noqa: E402
+
+    folder.mkdir(parents=True, exist_ok=True)
+    court = Image.open(skin.ATLAS).convert("RGB").resize((ATLAS_SIZE, ATLAS_SIZE))
+    mine = Image.fromarray(baked.image)
+    both = Image.new("RGB", (ATLAS_SIZE, ATLAS_SIZE * 2))
+    both.paste(mine, (0, 0))  # top half: v from 0.5 to 1
+    both.paste(court, (0, ATLAS_SIZE))  # bottom half: v from 0 to 0.5
+    both.save(folder / "atlas.png")
+    scene = build.courtyard()
+    rows = []
+    for part in scene.parts.values():
+        p, c = part.arrays()
+        if not len(p):
+            continue
+        p, c = build.finish(p, c, part.kind)
+        if part.glow is not None:
+            c = c * part.glow
+        n = np.repeat(kit.normals(p.astype(np.float64))[:, None, :], 3, axis=1)
+        g = np.full((len(p), 3, 1), 1.0 if part.kind == "Glow" else 0.0)
+        uv = part.uvs().copy()
+        uv[..., 1] *= 0.5
+        rows.append(np.concatenate([p, n, c, g, uv], axis=2).astype(np.float32))
+    # the bench's stone stack (Server.Systems.Stations STACK) and the block on it
+    bench = kit.Scene()
+    bp = bench.part("Bench")
+    y = 0.0
+    for w, h, d, x in ((10.2, 0.92, 5.4, 0.1), (8.6, 1.08, 3.6, 0.0)):
+        kit.block(bp, kit.T(x, y + h / 2, -0.4), (w, h, d), np.array([0.62, 0.6, 0.64]), c=0.06)
+        y += h
+    kit.block(bp, kit.T(0, 2.21, -0.4), (2.4, 0.42, 1.6), np.array([0.55, 0.5, 0.58]), c=0.05)
+    p, c = bp.arrays()
+    p, c = build.finish(p, c, bp.kind)
+    n = np.repeat(kit.normals(p.astype(np.float64))[:, None, :], 3, axis=1)
+    uv = bp.uvs().copy()
+    uv[..., 1] *= 0.5
+    rows.append(np.concatenate([p, n, c, np.zeros((len(p), 3, 1)), uv], axis=2).astype(np.float32))
+    lights = list(scene.lights)
+    for pid, meshes, at, yaw, _ in made:
+        m = placed(at, yaw)
+        for mesh in meshes:
+            if mesh.transparency > 0:
+                continue  # the courtyard renderer has no see-through
+            tris = records(mesh, baked.uvs, np.zeros(3))
+            p = tris["p"].reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+            n = tris["vn"].reshape(-1, 3) @ m[:3, :3].T
+            uv = tris["uv"].reshape(-1, 2).copy()
+            uv[:, 1] = 0.5 + 0.5 * uv[:, 1]
+            k = len(p)
+            if mesh.name in GLOW:
+                c = np.tile(np.array(list(bytes.fromhex(GLOW[mesh.name][1:])), float) / 255.0, (k, 1))
+                g = np.ones((k, 1))
+            else:
+                c = np.ones((k, 3))
+                g = np.zeros((k, 1))
+            rows.append(np.concatenate([p, n, c, g, uv], axis=1).reshape(-1, 3, 12).astype(np.float32))
+        for li in LIGHTS.get(pid, []):
+            q = m @ np.array([*li["at"], 1.0])
+            rgb = [int(li["color"][i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            lights.append({"kind": "point", "pos": [float(v) for v in q[:3]], "color": rgb,
+                           "brightness": li["brightness"], "range": li["range"]})
+    np.concatenate(rows).tofile(folder / "scene.bin")
+    views = []
+    for name in ("game", "top", "left", "right", "high"):
+        v = dict(look.VIEWS[name])
+        v["file"] = f"{name}.png"
+        v["eye"] = [float(x) for x in v["eye"]]
+        v["look"] = [float(x) for x in v["look"]]
+        views.append(v)
+    views.append({"file": "top_near.png", "eye": [0.0, 60.0, -12.0], "look": [0.0, 0.0, -12.01], "fovy": 45.0,
+                  "w": 1200, "h": 1200})
+    job = {"data": "scene.bin", "atlas": str(folder / "atlas.png"), "lights": lights, "views": views}
+    (folder / "job.json").write_text(json.dumps(job))
+    subprocess.run(["node", str(ROOT / "tools" / "courtyard" / "preview.cjs"), str(folder / "job.json")], check=True)
+    _ = cv2
+
+
+if __name__ == "__main__":
+    main()

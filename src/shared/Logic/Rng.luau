@@ -11,6 +11,7 @@ local Rng = {}
 Rng.MATERIAL = 1
 Rng.BOSS = 2
 Rng.MARKET = 3
+Rng.BOOST = 4 -- the Dowsing Rod's draw (Logic/Run)
 
 local TWO_32 = 4294967296
 

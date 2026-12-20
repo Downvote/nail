@@ -1,0 +1,1701 @@
+{
+ "Nail BackdropCanyon": {
+  "assetId": "117342742007087",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "BackdropCanyon.png",
+  "sha256": "0070ad1ceb5dca164189bd1d273550ce305f9a665a7c9838f9db70d01acf5cdb"
+ },
+ "Nail BackdropEmber": {
+  "assetId": "126059603102589",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "BackdropEmber.png",
+  "sha256": "0120596fc680d9e11c62a64856f5419c3f3f67c767cbabf1f55303f30888feed"
+ },
+ "Nail BackdropFrost": {
+  "assetId": "73766811812357",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "BackdropFrost.png",
+  "sha256": "bbadb35f2ae0e731a286e2a82a4b440d36531c22c927c7869a5d980b58dfe454"
+ },
+ "Nail BackdropMoonlit": {
+  "assetId": "134887740884611",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "BackdropMoonlit.png",
+  "sha256": "95a865e9bfc49f8407c5dc89073df92121d2c5d90f85e99ed2e7e5fe8ae5394e"
+ },
+ "Nail BackdropStarfall": {
+  "assetId": "108526871157059",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "BackdropStarfall.png",
+  "sha256": "39e2ec02ae8cb4a3070fa2efdc3bc1e69e6ac3cd11c561dfa9472e9c7c5717fc"
+ },
+ "Nail BackdropVolcano": {
+  "assetId": "92632423558374",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "BackdropVolcano.png",
+  "sha256": "85b27657206e9f444eee2bcf52a047bc6c493825d307b04775c807c063b4b4ab"
+ },
+ "Nail Workshop Atlas": {
+  "assetId": "100507827593666",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "workshop_atlas.png",
+  "sha256": "113032d90fdf997ce88b6b601e39fab50cb2d4a2d8c272ef5956594fe12c8acb"
+ },
+ "Nail Workshop Props": {
+  "assetId": "114012979401490",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "workshop.fbx",
+  "sha256": "bf7c9a584a460fd774e5b241d08401bc3c3300adc731ac6c02055028094ef878",
+  "summary": {
+   "parts": [
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      2.0880000591278076,
+      2.3299999237060547,
+      0.8399999737739563
+     ],
+     "min": [
+      -1.2999999523162842,
+      -0.0,
+      -0.8399999737739563
+     ],
+     "name": "Anvil",
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Anvil",
+     "transparency": 0.0,
+     "triangles": 470
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      14.65999984741211,
+      3.494499921798706,
+      1.551300048828125
+     ],
+     "min": [
+      13.34000015258789,
+      0.0,
+      -1.4327000379562378
+     ],
+     "name": "Chute",
+     "offset": [
+      14.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Chute",
+     "transparency": 0.0,
+     "triangles": 440
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      28.799999237060547,
+      1.0298000574111938,
+      0.6000000238418579
+     ],
+     "min": [
+      27.200000762939453,
+      -0.009999999776482582,
+      -0.5450000166893005
+     ],
+     "name": "Strongbox",
+     "offset": [
+      28.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Strongbox",
+     "transparency": 0.0,
+     "triangles": 618
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      42.99330139160156,
+      2.049999952316284,
+      0.9933000206947327
+     ],
+     "min": [
+      41.00669860839844,
+      0.058400001376867294,
+      -0.9933000206947327
+     ],
+     "name": "Brazier",
+     "offset": [
+      42.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Brazier",
+     "transparency": 0.0,
+     "triangles": 1474
+    },
+    {
+     "glow": "#FF7A2A",
+     "kind": "Glow",
+     "max": [
+      42.77989959716797,
+      2.240999937057495,
+      0.800000011920929
+     ],
+     "min": [
+      41.22010040283203,
+      1.7000000476837158,
+      -0.800000011920929
+     ],
+     "name": "BrazierGlow",
+     "offset": [
+      42.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Brazier",
+     "transparency": 0.0,
+     "triangles": 256
+    },
+    {
+     "glow": "#FFC24A",
+     "kind": "Glow",
+     "max": [
+      42.51490020751953,
+      3.049999952316284,
+      0.39890000224113464
+     ],
+     "min": [
+      41.52050018310547,
+      2.049999952316284,
+      -0.515999972820282
+     ],
+     "name": "BrazierFlame",
+     "offset": [
+      42.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Brazier",
+     "transparency": 0.0,
+     "triangles": 450
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      57.0,
+      2.140000104904175,
+      0.949999988079071
+     ],
+     "min": [
+      55.0,
+      0.0,
+      -0.6000000238418579
+     ],
+     "name": "Grindstone",
+     "offset": [
+      56.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Grindstone",
+     "transparency": 0.0,
+     "triangles": 964
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      70.93000030517578,
+      1.6699999570846558,
+      0.9200000166893005
+     ],
+     "min": [
+      69.07569885253906,
+      -0.012600000016391277,
+      -0.9200000166893005
+     ],
+     "name": "Cauldron",
+     "offset": [
+      70.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Cauldron",
+     "transparency": 0.0,
+     "triangles": 1496
+    },
+    {
+     "glow": "#7CFF6A",
+     "kind": "Glow",
+     "max": [
+      70.72000122070312,
+      1.6188000440597534,
+      0.7200000286102295
+     ],
+     "min": [
+      69.27999877929688,
+      1.4212000370025635,
+      -0.7200000286102295
+     ],
+     "name": "CauldronBrew",
+     "offset": [
+      70.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Cauldron",
+     "transparency": 0.0,
+     "triangles": 344
+    },
+    {
+     "glow": "#FF8A2A",
+     "kind": "Glow",
+     "max": [
+      70.38790130615234,
+      0.6700000166893005,
+      0.23999999463558197
+     ],
+     "min": [
+      69.64209747314453,
+      0.11999999731779099,
+      -0.4115999937057495
+     ],
+     "name": "CauldronFire",
+     "offset": [
+      70.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Cauldron",
+     "transparency": 0.0,
+     "triangles": 360
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      84.93000030517578,
+      3.2799999713897705,
+      0.6399999856948853
+     ],
+     "min": [
+      83.26020050048828,
+      -0.0,
+      -0.8949999809265137
+     ],
+     "name": "Apprentice",
+     "offset": [
+      84.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Apprentice",
+     "transparency": 0.0,
+     "triangles": 2164
+    },
+    {
+     "glow": "#62F0FF",
+     "kind": "Glow",
+     "max": [
+      84.16999816894531,
+      2.809999942779541,
+      0.5
+     ],
+     "min": [
+      83.83000183105469,
+      1.559999942779541,
+      0.20999999344348907
+     ],
+     "name": "ApprenticeEyes",
+     "offset": [
+      84.0,
+      0.0,
+      0.0
+     ],
+     "prop": "Apprentice",
+     "transparency": 0.0,
+     "triangles": 144
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      1.149999976158142,
+      2.4319000244140625,
+      14.850000381469727
+     ],
+     "min": [
+      -1.149999976158142,
+      0.0,
+      13.149999618530273
+     ],
+     "name": "Altar",
+     "offset": [
+      0.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Altar",
+     "transparency": 0.0,
+     "triangles": 1010
+    },
+    {
+     "glow": "#BFD8FF",
+     "kind": "Glow",
+     "max": [
+      0.29100000858306885,
+      2.5399999618530273,
+      14.29539966583252
+     ],
+     "min": [
+      -0.29100000858306885,
+      1.940000057220459,
+      13.70460033416748
+     ],
+     "name": "AltarGlow",
+     "offset": [
+      0.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Altar",
+     "transparency": 0.0,
+     "triangles": 288
+    },
+    {
+     "glow": "#FFD27A",
+     "kind": "Glow",
+     "max": [
+      0.6692000031471252,
+      2.2799999713897705,
+      14.300000190734863
+     ],
+     "min": [
+      -0.6692000031471252,
+      1.940000057220459,
+      14.20300006866455
+     ],
+     "name": "AltarCandles",
+     "offset": [
+      0.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Altar",
+     "transparency": 0.0,
+     "triangles": 180
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      15.300000190734863,
+      3.0999999046325684,
+      14.380000114440918
+     ],
+     "min": [
+      12.699999809265137,
+      0.0,
+      13.640000343322754
+     ],
+     "name": "Shelf",
+     "offset": [
+      14.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Shelf",
+     "transparency": 0.0,
+     "triangles": 2706
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      28.951499938964844,
+      1.7598999738693237,
+      14.399999618530273
+     ],
+     "min": [
+      27.090099334716797,
+      0.0,
+      13.600000381469727
+     ],
+     "name": "Dowsing",
+     "offset": [
+      28.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Dowsing",
+     "transparency": 0.0,
+     "triangles": 506
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      43.99850082397461,
+      2.485100030899048,
+      15.099800109863281
+     ],
+     "min": [
+      41.345401763916016,
+      -0.0,
+      13.345399856567383
+     ],
+     "name": "Still",
+     "offset": [
+      42.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Still",
+     "transparency": 0.0,
+     "triangles": 1864
+    },
+    {
+     "glow": "#FF8A2A",
+     "kind": "Glow",
+     "max": [
+      42.220001220703125,
+      0.41999998688697815,
+      14.649999618530273
+     ],
+     "min": [
+      41.779998779296875,
+      0.11999999731779099,
+      14.640000343322754
+     ],
+     "name": "StillFire",
+     "offset": [
+      42.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Still",
+     "transparency": 0.0,
+     "triangles": 12
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      57.21500015258789,
+      5.860000133514404,
+      14.975000381469727
+     ],
+     "min": [
+      55.025001525878906,
+      0.0,
+      13.024999618530273
+     ],
+     "name": "Statue",
+     "offset": [
+      56.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Statue",
+     "transparency": 0.0,
+     "triangles": 1432
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      70.96299743652344,
+      2.502000093460083,
+      14.475000381469727
+     ],
+     "min": [
+      69.03700256347656,
+      0.0,
+      13.524999618530273
+     ],
+     "name": "Scales",
+     "offset": [
+      70.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Scales",
+     "transparency": 0.0,
+     "triangles": 1408
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      84.5199966430664,
+      6.159999847412109,
+      14.520000457763672
+     ],
+     "min": [
+      83.4800033569336,
+      -0.0,
+      13.479999542236328
+     ],
+     "name": "Lantern",
+     "offset": [
+      84.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Lantern",
+     "transparency": 0.0,
+     "triangles": 612
+    },
+    {
+     "glow": "#CFE3FF",
+     "kind": "Glow",
+     "max": [
+      84.23999786376953,
+      5.409999847412109,
+      14.239999771118164
+     ],
+     "min": [
+      83.76000213623047,
+      4.670000076293945,
+      13.760000228881836
+     ],
+     "name": "LanternGlow",
+     "offset": [
+      84.0,
+      0.0,
+      14.0
+     ],
+     "prop": "Lantern",
+     "transparency": 0.0,
+     "triangles": 44
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      0.7200000286102295,
+      2.680000066757202,
+      28.62350082397461
+     ],
+     "min": [
+      -0.7200000286102295,
+      -0.0,
+      27.37649917602539
+     ],
+     "name": "ForgeHeart",
+     "offset": [
+      0.0,
+      0.0,
+      28.0
+     ],
+     "prop": "ForgeHeart",
+     "transparency": 0.0,
+     "triangles": 982
+    },
+    {
+     "glow": "#FF5A1F",
+     "kind": "Glow",
+     "max": [
+      0.2978000044822693,
+      2.4000000953674316,
+      28.343000411987305
+     ],
+     "min": [
+      -0.3292999863624573,
+      1.2020000219345093,
+      27.700000762939453
+     ],
+     "name": "ForgeHeartGlow",
+     "offset": [
+      0.0,
+      0.0,
+      28.0
+     ],
+     "prop": "ForgeHeart",
+     "transparency": 0.0,
+     "triangles": 84
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      14.75,
+      0.6000000238418579,
+      28.266000747680664
+     ],
+     "min": [
+      13.25,
+      -0.8999999761581421,
+      28.0
+     ],
+     "name": "Horseshoe",
+     "offset": [
+      14.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Horseshoe",
+     "transparency": 0.0,
+     "triangles": 594
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      29.069499969482422,
+      1.9205000400543213,
+      29.058000564575195
+     ],
+     "min": [
+      26.93709945678711,
+      -0.014499999582767487,
+      26.941999435424805
+     ],
+     "name": "Cauldron2",
+     "offset": [
+      28.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Cauldron2",
+     "transparency": 0.0,
+     "triangles": 1496
+    },
+    {
+     "glow": "#5AD8FF",
+     "kind": "Glow",
+     "max": [
+      28.827999114990234,
+      1.8732999563217163,
+      28.827999114990234
+     ],
+     "min": [
+      27.172000885009766,
+      1.6226999759674072,
+      27.172000885009766
+     ],
+     "name": "Cauldron2Brew",
+     "offset": [
+      28.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Cauldron2",
+     "transparency": 0.0,
+     "triangles": 344
+    },
+    {
+     "glow": "#FF8A2A",
+     "kind": "Glow",
+     "max": [
+      28.44610023498535,
+      0.7705000042915344,
+      28.275999069213867
+     ],
+     "min": [
+      27.58839988708496,
+      0.1379999965429306,
+      27.52669906616211
+     ],
+     "name": "Cauldron2Fire",
+     "offset": [
+      28.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Cauldron2",
+     "transparency": 0.0,
+     "triangles": 360
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      44.54999923706055,
+      1.1621999740600586,
+      28.71150016784668
+     ],
+     "min": [
+      40.25,
+      -0.0478999987244606,
+      27.29360008239746
+     ],
+     "name": "Bellows",
+     "offset": [
+      42.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Bellows",
+     "transparency": 0.0,
+     "triangles": 1296
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      57.21500015258789,
+      3.7200000286102295,
+      28.450000762939453
+     ],
+     "min": [
+      54.78499984741211,
+      0.0,
+      27.549999237060547
+     ],
+     "name": "WheelStand",
+     "offset": [
+      56.0,
+      0.0,
+      28.0
+     ],
+     "prop": "WheelStand",
+     "transparency": 0.0,
+     "triangles": 1536
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      70.94999694824219,
+      5.099999904632568,
+      28.950000762939453
+     ],
+     "min": [
+      69.02950286865234,
+      0.0,
+      26.914199829101562
+     ],
+     "name": "Obelisk",
+     "offset": [
+      70.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Obelisk",
+     "transparency": 0.0,
+     "triangles": 360
+    },
+    {
+     "glow": "#A8ECFF",
+     "kind": "Glow",
+     "max": [
+      70.4800033569336,
+      5.170000076293945,
+      28.479999542236328
+     ],
+     "min": [
+      69.5199966430664,
+      1.25,
+      27.520000457763672
+     ],
+     "name": "ObeliskGlow",
+     "offset": [
+      70.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Obelisk",
+     "transparency": 0.0,
+     "triangles": 62
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      85.07379913330078,
+      1.5399999618530273,
+      28.450000762939453
+     ],
+     "min": [
+      83.05000305175781,
+      0.0,
+      27.549999237060547
+     ],
+     "name": "Crucible",
+     "offset": [
+      84.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Crucible",
+     "transparency": 0.0,
+     "triangles": 804
+    },
+    {
+     "glow": "#FFB43A",
+     "kind": "Glow",
+     "max": [
+      84.73999786376953,
+      1.4600000381469727,
+      28.290000915527344
+     ],
+     "min": [
+      83.26000213623047,
+      1.440000057220459,
+      27.709999084472656
+     ],
+     "name": "CrucibleGlow",
+     "offset": [
+      84.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Crucible",
+     "transparency": 0.0,
+     "triangles": 64
+    },
+    {
+     "glow": "#FF6A22",
+     "kind": "Glow",
+     "max": [
+      84.88839721679688,
+      0.4171000123023987,
+      28.78569984436035
+     ],
+     "min": [
+      83.2135009765625,
+      0.1274999976158142,
+      27.19659996032715
+     ],
+     "name": "CrucibleCoals",
+     "offset": [
+      84.0,
+      0.0,
+      28.0
+     ],
+     "prop": "Crucible",
+     "transparency": 0.0,
+     "triangles": 280
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      0.6899999976158142,
+      3.398400068283081,
+      43.369998931884766
+     ],
+     "min": [
+      -0.6899999976158142,
+      -0.016100000590085983,
+      41.213401794433594
+     ],
+     "name": "Lens",
+     "offset": [
+      0.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Lens",
+     "transparency": 0.0,
+     "triangles": 1040
+    },
+    {
+     "glow": null,
+     "kind": "Glass",
+     "max": [
+      0.6000000238418579,
+      3.313800096511841,
+      42.25519943237305
+     ],
+     "min": [
+      -0.6000000238418579,
+      2.186199903488159,
+      41.84479904174805
+     ],
+     "name": "LensGlass",
+     "offset": [
+      0.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Lens",
+     "transparency": 0.5,
+     "triangles": 168
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      14.720600128173828,
+      2.0299999713897705,
+      42.72060012817383
+     ],
+     "min": [
+      13.279399871826172,
+      -0.0,
+      41.27939987182617
+     ],
+     "name": "Sundial",
+     "offset": [
+      14.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Sundial",
+     "transparency": 0.0,
+     "triangles": 484
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      29.29199981689453,
+      3.5190000534057617,
+      43.29199981689453
+     ],
+     "min": [
+      26.70800018310547,
+      0.0,
+      40.70800018310547
+     ],
+     "name": "Hourglass",
+     "offset": [
+      28.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Hourglass",
+     "transparency": 0.0,
+     "triangles": 2084
+    },
+    {
+     "glow": null,
+     "kind": "Glass",
+     "max": [
+      28.713699340820312,
+      3.059999942779541,
+      42.71369934082031
+     ],
+     "min": [
+      27.286300659179688,
+      0.2720000147819519,
+      41.28630065917969
+     ],
+     "name": "HourglassGlass",
+     "offset": [
+      28.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Hourglass",
+     "transparency": 0.5,
+     "triangles": 1536
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      43.0,
+      2.140000104904175,
+      42.95000076293945
+     ],
+     "min": [
+      41.0,
+      0.0,
+      41.400001525878906
+     ],
+     "name": "Goldstone",
+     "offset": [
+      42.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Goldstone",
+     "transparency": 0.0,
+     "triangles": 1028
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      57.440799713134766,
+      2.830899953842163,
+      43.4286994934082
+     ],
+     "min": [
+      54.39390182495117,
+      -0.0,
+      40.56919860839844
+     ],
+     "name": "Orrery",
+     "offset": [
+      56.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Orrery",
+     "transparency": 0.0,
+     "triangles": 2286
+    },
+    {
+     "glow": "#FFE08A",
+     "kind": "Glow",
+     "max": [
+      56.459999084472656,
+      2.8499999046325684,
+      42.459999084472656
+     ],
+     "min": [
+      55.540000915527344,
+      2.25,
+      41.540000915527344
+     ],
+     "name": "OrreryGlow",
+     "offset": [
+      56.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Orrery",
+     "transparency": 0.0,
+     "triangles": 320
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      71.69290161132812,
+      2.9149999618530273,
+      43.779998779296875
+     ],
+     "min": [
+      68.30709838867188,
+      -0.002400000113993883,
+      40.220001220703125
+     ],
+     "name": "Cauldron3",
+     "offset": [
+      70.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Cauldron3",
+     "transparency": 0.0,
+     "triangles": 2138
+    },
+    {
+     "glow": "#C77CFF",
+     "kind": "Glow",
+     "max": [
+      71.08000183105469,
+      2.8534998893737793,
+      43.08000183105469
+     ],
+     "min": [
+      68.91999816894531,
+      2.5264999866485596,
+      40.91999816894531
+     ],
+     "name": "Cauldron3Brew",
+     "offset": [
+      70.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Cauldron3",
+     "transparency": 0.0,
+     "triangles": 344
+    },
+    {
+     "glow": "#FF8A2A",
+     "kind": "Glow",
+     "max": [
+      70.58180236816406,
+      1.4149999618530273,
+      42.36000061035156
+     ],
+     "min": [
+      69.46320343017578,
+      0.5899999737739563,
+      41.3827018737793
+     ],
+     "name": "Cauldron3Fire",
+     "offset": [
+      70.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Cauldron3",
+     "transparency": 0.0,
+     "triangles": 360
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "max": [
+      84.86000061035156,
+      3.6500000953674316,
+      42.86000061035156
+     ],
+     "min": [
+      83.13999938964844,
+      0.0,
+      41.13999938964844
+     ],
+     "name": "Flame",
+     "offset": [
+      84.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Flame",
+     "transparency": 0.0,
+     "triangles": 756
+    },
+    {
+     "glow": "#FF9A2A",
+     "kind": "Glow",
+     "max": [
+      84.59230041503906,
+      5.570000171661377,
+      42.54999923706055
+     ],
+     "min": [
+      83.42289733886719,
+      3.4700000286102295,
+      41.390899658203125
+     ],
+     "name": "FlameGlow",
+     "offset": [
+      84.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Flame",
+     "transparency": 0.0,
+     "triangles": 500
+    },
+    {
+     "glow": "#FFF2B8",
+     "kind": "Glow",
+     "max": [
+      84.29979705810547,
+      4.789999961853027,
+      42.34339904785156
+     ],
+     "min": [
+      83.7146987915039,
+      3.490000009536743,
+      41.752899169921875
+     ],
+     "name": "FlameCore",
+     "offset": [
+      84.0,
+      0.0,
+      42.0
+     ],
+     "prop": "Flame",
+     "transparency": 0.0,
+     "triangles": 90
+    }
+   ],
+   "props": {
+    "Altar": {
+     "at": [
+      -5.3,
+      0.0,
+      -14.4
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        2.3,
+        0.0
+       ],
+       "brightness": 1.4,
+       "color": "#AFC8FF",
+       "range": 12
+      }
+     ],
+     "parts": [
+      "Altar",
+      "AltarGlow",
+      "AltarCandles"
+     ],
+     "yaw": 30.0
+    },
+    "Anvil": {
+     "at": [
+      -5.0,
+      0.0,
+      -4.9
+     ],
+     "lights": [],
+     "parts": [
+      "Anvil"
+     ],
+     "yaw": 28.0
+    },
+    "Apprentice": {
+     "at": [
+      5.6,
+      0.0,
+      -8.8
+     ],
+     "lights": [],
+     "parts": [
+      "Apprentice",
+      "ApprenticeEyes"
+     ],
+     "yaw": -32.0
+    },
+    "Bellows": {
+     "at": [
+      -9.8,
+      0.0,
+      -11.3
+     ],
+     "lights": [],
+     "parts": [
+      "Bellows"
+     ],
+     "yaw": 180.0
+    },
+    "Brazier": {
+     "at": [
+      -5.7,
+      0.0,
+      -9.4
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        2.8,
+        0.0
+       ],
+       "brightness": 1.6,
+       "color": "#FF9A4A",
+       "range": 14
+      }
+     ],
+     "parts": [
+      "Brazier",
+      "BrazierGlow",
+      "BrazierFlame"
+     ],
+     "yaw": 0.0
+    },
+    "Cauldron": {
+     "at": [
+      9.6,
+      0.0,
+      -8.8
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        1.9,
+        0.0
+       ],
+       "brightness": 1.3,
+       "color": "#7CFF6A",
+       "range": 12.0
+      }
+     ],
+     "parts": [
+      "Cauldron",
+      "CauldronBrew",
+      "CauldronFire"
+     ],
+     "yaw": -40.0
+    },
+    "Cauldron2": {
+     "at": [
+      10.0,
+      0.0,
+      -11.8
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        2.1849999999999996,
+        0.0
+       ],
+       "brightness": 1.3,
+       "color": "#5AD8FF",
+       "range": 13.799999999999999
+      }
+     ],
+     "parts": [
+      "Cauldron2",
+      "Cauldron2Brew",
+      "Cauldron2Fire"
+     ],
+     "yaw": -30.0
+    },
+    "Cauldron3": {
+     "at": [
+      -10.6,
+      0.0,
+      -6.8
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        3.26,
+        0.0
+       ],
+       "brightness": 1.3,
+       "color": "#C77CFF",
+       "range": 18.0
+      }
+     ],
+     "parts": [
+      "Cauldron3",
+      "Cauldron3Brew",
+      "Cauldron3Fire"
+     ],
+     "yaw": 30.0
+    },
+    "Chute": {
+     "at": [
+      5.4,
+      0.0,
+      -1.5
+     ],
+     "lights": [],
+     "parts": [
+      "Chute"
+     ],
+     "yaw": -53.0
+    },
+    "Crucible": {
+     "at": [
+      -12.7,
+      2.84,
+      -13.15
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        1.6,
+        0.0
+       ],
+       "brightness": 1.5,
+       "color": "#FFAA44",
+       "range": 12
+      }
+     ],
+     "parts": [
+      "Crucible",
+      "CrucibleGlow",
+      "CrucibleCoals"
+     ],
+     "yaw": 0.0
+    },
+    "Dowsing": {
+     "at": [
+      -3.2,
+      0.0,
+      -7.0
+     ],
+     "lights": [],
+     "parts": [
+      "Dowsing"
+     ],
+     "yaw": 20.0
+    },
+    "Flame": {
+     "at": [
+      -3.6,
+      0.0,
+      -27.0
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        4.47,
+        0.0
+       ],
+       "brightness": 2.4,
+       "color": "#FFB45A",
+       "range": 22
+      }
+     ],
+     "parts": [
+      "Flame",
+      "FlameGlow",
+      "FlameCore"
+     ],
+     "yaw": 10.0
+    },
+    "ForgeHeart": {
+     "at": [
+      -13.0,
+      0.0,
+      -10.4
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        1.9,
+        0.0
+       ],
+       "brightness": 2.0,
+       "color": "#FF6A2A",
+       "range": 14
+      }
+     ],
+     "parts": [
+      "ForgeHeart",
+      "ForgeHeartGlow"
+     ],
+     "yaw": 40.0
+    },
+    "Goldstone": {
+     "at": [
+      -10.4,
+      0.0,
+      -16.4
+     ],
+     "lights": [],
+     "parts": [
+      "Goldstone"
+     ],
+     "yaw": 60.0
+    },
+    "Grindstone": {
+     "at": [
+      9.4,
+      0.0,
+      -5.4
+     ],
+     "lights": [],
+     "parts": [
+      "Grindstone"
+     ],
+     "yaw": -50.0
+    },
+    "Horseshoe": {
+     "at": [
+      0.9,
+      6.0,
+      -32.45
+     ],
+     "lights": [],
+     "parts": [
+      "Horseshoe"
+     ],
+     "yaw": 0.0
+    },
+    "Hourglass": {
+     "at": [
+      5.7,
+      0.0,
+      -15.6
+     ],
+     "lights": [],
+     "parts": [
+      "Hourglass",
+      "HourglassGlass"
+     ],
+     "yaw": -20.0
+    },
+    "Lantern": {
+     "at": [
+      6.6,
+      0.0,
+      -6.0
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        5.05,
+        0.0
+       ],
+       "brightness": 1.8,
+       "color": "#BFD6FF",
+       "range": 18
+      }
+     ],
+     "parts": [
+      "Lantern",
+      "LanternGlow"
+     ],
+     "yaw": 0.0
+    },
+    "Lens": {
+     "at": [
+      -3.4,
+      0.0,
+      -11.6
+     ],
+     "lights": [],
+     "parts": [
+      "Lens",
+      "LensGlass"
+     ],
+     "yaw": 25.0
+    },
+    "Obelisk": {
+     "at": [
+      -6.0,
+      0.0,
+      -29.4
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        4.6,
+        0.0
+       ],
+       "brightness": 1.6,
+       "color": "#9FE7FF",
+       "range": 16
+      }
+     ],
+     "parts": [
+      "Obelisk",
+      "ObeliskGlow"
+     ],
+     "yaw": 15.0
+    },
+    "Orrery": {
+     "at": [
+      6.4,
+      0.0,
+      -30.0
+     ],
+     "lights": [
+      {
+       "at": [
+        0.0,
+        2.55,
+        0.0
+       ],
+       "brightness": 1.6,
+       "color": "#FFE0A0",
+       "range": 14
+      }
+     ],
+     "parts": [
+      "Orrery",
+      "OrreryGlow"
+     ],
+     "yaw": -20.0
+    },
+    "Scales": {
+     "at": [
+      3.6,
+      0.0,
+      -12.4
+     ],
+     "lights": [],
+     "parts": [
+      "Scales"
+     ],
+     "yaw": -25.0
+    },
+    "Shelf": {
+     "at": [
+      10.6,
+      0.0,
+      -14.0
+     ],
+     "lights": [],
+     "parts": [
+      "Shelf"
+     ],
+     "yaw": -25.0
+    },
+    "Statue": {
+     "at": [
+      -5.9,
+      0.0,
+      -17.6
+     ],
+     "lights": [],
+     "parts": [
+      "Statue"
+     ],
+     "yaw": 25.0
+    },
+    "Still": {
+     "at": [
+      -9.6,
+      0.0,
+      -21.6
+     ],
+     "lights": [],
+     "parts": [
+      "Still",
+      "StillFire"
+     ],
+     "yaw": 40.0
+    },
+    "Strongbox": {
+     "at": [
+      3.9,
+      0.0,
+      -4.7
+     ],
+     "lights": [],
+     "parts": [
+      "Strongbox"
+     ],
+     "yaw": -24.0
+    },
+    "Sundial": {
+     "at": [
+      3.2,
+      0.0,
+      -24.8
+     ],
+     "lights": [],
+     "parts": [
+      "Sundial"
+     ],
+     "yaw": -10.0
+    },
+    "WheelStand": {
+     "at": [
+      4.6,
+      0.0,
+      -27.0
+     ],
+     "lights": [],
+     "parts": [
+      "WheelStand"
+     ],
+     "yaw": -15.0
+    }
+   }
+  }
+ }
+}

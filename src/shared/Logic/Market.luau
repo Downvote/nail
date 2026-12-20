@@ -118,6 +118,13 @@ function Market.stock(offer: MarketOffer, passes: { [string]: boolean }?): numbe
 	return offer.stock * (if passes and passes.stock then Config.PASS_STOCK else 1)
 end
 
+-- What an offer costs with `discount` (0..1) off (Haggler's Scales), in
+-- whole coins.
+function Market.price(offer: MarketOffer, discount: number?): number
+	local off = math.clamp(discount or 0, 0, 0.9)
+	return math.max(1, math.floor(offer.price * (1 - off) + 0.5))
+end
+
 -- How many of an offer the player has bought this rotation.
 function Market.bought(profile: Profile, rotation: number, slot: number): number
 	local market = profile.market
@@ -138,12 +145,13 @@ end
 -- Buys one of slot `slot`'s potion at server time `now`: coins go, the
 -- potion comes. False and why when it can't: "slot", "stock" or "coins".
 -- `expected`: the potion the buyer saw in the slot; if the market has
--- restocked since, nothing is bought ("changed").
+-- restocked since, nothing is bought ("changed"). `discount`: Market.price.
 function Market.buy(
 	profile: Profile,
 	now: number,
 	slot: number,
-	expected: string?
+	expected: string?,
+	discount: number?
 ): (boolean, string?)
 	local rotation = Market.rotation(now)
 	local offer = Market.offers(rotation)[slot]
@@ -156,7 +164,8 @@ function Market.buy(
 	if Market.left(profile, rotation, offer) <= 0 then
 		return false, "stock"
 	end
-	if profile.coins < offer.price then
+	local price = Market.price(offer, discount)
+	if profile.coins < price then
 		return false, "coins"
 	end
 	if not profile.market or profile.market.rotation ~= rotation then
@@ -164,7 +173,7 @@ function Market.buy(
 	end
 	local key = tostring(slot)
 	profile.market.bought[key] = (profile.market.bought[key] or 0) + 1
-	profile.coins -= offer.price
+	profile.coins -= price
 	profile.potions[offer.potion] = (profile.potions[offer.potion] or 0) + 1
 	return true, nil
 end

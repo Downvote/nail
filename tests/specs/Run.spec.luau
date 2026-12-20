@@ -428,6 +428,8 @@ return function(T)
 		strong.rank = 1
 		-- strong enough for one blow to drive any nail, however far past it
 		strong.strike *= 1e4
+		-- and an Anvil, so nothing caps a blow at half a nail
+		strong.oneBlow = true
 
 		it("even a blow that drives a whole nail finishes only that one", function()
 			local s = fresh(strong)
@@ -451,6 +453,7 @@ return function(T)
 		local strong = table.clone(statsFor("titanobsidian", 1e6))
 		strong.rank = 1
 		strong.strike *= 1e4 -- one blow drives any nail
+		strong.oneBlow = true -- with the Anvil
 
 		it("keeps MATERIAL_QUEUE materials rolled ahead of the one on the bench", function()
 			local s = Run.new(NOW, starter, 77)
@@ -975,10 +978,19 @@ return function(T)
 		end)
 
 		it("breaks a nail ONE_HIT_DECADES commoner than its power in one perfect hit", function()
-			local s = fresh(stats)
+			-- with the Anvil (Config.HALF_BLOW caps a blow without it)
+			local anvil = table.clone(stats)
+			anvil.oneBlow = true
+			local s = fresh(anvil)
 			local function left(material)
 				s.material = material.id
-				return Run.strikesLeft(s, stats, s.swayStart)
+				return Run.strikesLeft(s, anvil, s.swayStart)
+			end
+			-- without it the same nail takes two
+			do
+				local bare = fresh(stats)
+				bare.material = materialOf(1, 11).id
+				expect(Run.strikesLeft(bare, stats, bare.swayStart)).toBe(2)
 			end
 			local D = Config.ONE_HIT_DECADES
 			local rank = stats.rank

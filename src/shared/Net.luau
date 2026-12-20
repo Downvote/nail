@@ -19,6 +19,10 @@ export type EventName =
 	| "SpinWheel" -- () spin the Daily Wheel (Systems/Wheel)
 	| "TutorialDone" -- () the first-join tutorial was finished or skipped (Systems/Tutorial)
 	| "TutorialGift" -- () the tutorial reached its build step: its three materials, once (Systems/Tutorial)
+	| "BuyUpgrade" -- (upgradeId: string) buy a workshop upgrade (Logic/Upgrades)
+	| "SetOption" -- (key: string, value: boolean | string) an upgrade's switch or choice (Systems/Upgrades)
+	| "StartBrew" -- (recipeId: string) start a brew in a free cauldron (Logic/Brewing)
+	| "CollectBrews" -- () bottle every finished brew into the potions held
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "RunUpdate" -- (RunUpdate)
@@ -26,6 +30,9 @@ export type EventName =
 	| "RetryOffer" -- (materialId: string, until: number) a nail was lost; it can be retried until server time `until`
 	| "WheelSpun" -- (segment: number, potionId: string, count: number) where the Daily Wheel stopped; segment 0: no spin (none left)
 	| "Leaderboards" -- (boards: Leaderboard.Boards) every board's rows, best first (Systems/Leaderboards)
+	| "UpgradeBought" -- (upgradeId: string) a workshop upgrade was just bought (its prop and theme appear)
+	| "WelcomeBack" -- (report: OfflineReport) what the workshop made while the player was away
+	| "BrewsBottled" -- (potions: {[potionId]: count}) finished brews just went into the potions held
 
 local NAMES: { EventName } = {
 	"Strike",
@@ -40,12 +47,19 @@ local NAMES: { EventName } = {
 	"SpinWheel",
 	"TutorialDone",
 	"TutorialGift",
+	"BuyUpgrade",
+	"SetOption",
+	"StartBrew",
+	"CollectBrews",
 	"Profile",
 	"RunUpdate",
 	"Notice",
 	"RetryOffer",
 	"WheelSpun",
 	"Leaderboards",
+	"UpgradeBought",
+	"WelcomeBack",
+	"BrewsBottled",
 }
 
 local FOLDER_NAME = "Remotes"

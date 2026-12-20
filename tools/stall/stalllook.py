@@ -222,6 +222,17 @@ def paint(look: str, P: np.ndarray, L: np.ndarray, N: np.ndarray, uv: np.ndarray
             inside = decal(mark, uv, prm)
             c = mix(c, col(prm.get("ink", "#D9481C")), inside)
         return np.clip(c, 0, 1)
+    if look == "stone":
+        # dressed stone, after the courtyard's: soft broad blotches, a fine
+        # grain, a few darker flecks; lighter on its tops
+        base = col(prm.get("color", "#A690B0"))
+        big = fbm(P * 1.3 + seed, 3, seed)
+        grain = noise(P * 22.0 + seed, seed + 2)
+        flecks = smooth(0.7, 0.8, noise(P * 9.0 + seed * 5, seed + 4))
+        c = base * (0.86 + 0.22 * big + 0.06 * (grain - 0.5))[:, None]
+        c *= (1 - 0.16 * flecks)[:, None]
+        c = mix(c, base * 1.12, 0.3 * smooth(0.6, 0.98, N[:, 1]))
+        return np.clip(c, 0, 1)
     if look == "flat":
         return np.tile(col(prm.get("color", "#FFFFFF")), (n, 1))
     raise ValueError(f"no look {look}")
@@ -243,6 +254,8 @@ def worn(look: str, c: np.ndarray, P: np.ndarray, prm: dict) -> np.ndarray:
         return np.clip(mix(c, col(prm.get("bare", "#9A948C")), 0.7), 0, 1)
     if look == "cork":
         return np.clip(c * 1.12, 0, 1)
+    if look == "stone":
+        return np.clip(mix(c, col(prm.get("light", "#D9CADF")), 0.5), 0, 1)
     return c
 
 

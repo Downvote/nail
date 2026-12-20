@@ -55,15 +55,22 @@ function Wheel.nextDay(now: number): number
 	return (Wheel.day(now) + 1) * Config.WHEEL.day
 end
 
--- Spins a day: more with the VIP pass.
-function Wheel.allowance(passes: { [string]: boolean }?): number
-	return if passes and passes.vip then Config.WHEEL.vipSpins else Config.WHEEL.spins
+-- Spins a day: more with the VIP pass, and `extra` more (the Fortune
+-- Wheel upgrade).
+function Wheel.allowance(passes: { [string]: boolean }?, extra: number?): number
+	local base = if passes and passes.vip then Config.WHEEL.vipSpins else Config.WHEEL.spins
+	return base + math.max(0, math.floor(extra or 0))
 end
 
 -- Spins left today.
-function Wheel.left(state: WheelState, now: number, passes: { [string]: boolean }?): number
+function Wheel.left(
+	state: WheelState,
+	now: number,
+	passes: { [string]: boolean }?,
+	extra: number?
+): number
 	local used = if state.day == Wheel.day(now) then state.used else 0
-	return math.max(0, Wheel.allowance(passes) - used)
+	return math.max(0, Wheel.allowance(passes, extra) - used)
 end
 
 -- A segment's chance, 0..1.
@@ -91,9 +98,10 @@ function Wheel.spin(
 	state: WheelState,
 	now: number,
 	passes: { [string]: boolean }?,
-	u: number
+	u: number,
+	extra: number?
 ): (number?, string?)
-	if Wheel.left(state, now, passes) < 1 then
+	if Wheel.left(state, now, passes, extra) < 1 then
 		return nil, "none"
 	end
 	local today = Wheel.day(now)

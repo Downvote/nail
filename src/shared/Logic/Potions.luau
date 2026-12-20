@@ -86,10 +86,13 @@ function Potions.realTime(kind: string): boolean
 	return def ~= nil and def.realTime == true
 end
 
--- The most seconds a potion's time may run to when topped up: the cap, or
--- twice its own time if that's longer (a Blessing lasts 12 hours).
-function Potions.cap(potion: PotionDef, passes: { [string]: boolean }?): number
-	return math.max(Config.POTION_MAX_MINUTES * 60, 2 * Potions.seconds(potion, passes))
+-- The most seconds a potion's time may run to when topped up: the cap
+-- (`minutes`, more with the Potion Shelf; Config.POTION_MAX_MINUTES if not
+-- given), or twice its own time if that's longer (a Blessing lasts 12
+-- hours).
+function Potions.cap(potion: PotionDef, passes: { [string]: boolean }?, minutes: number?): number
+	local cap = math.max(Config.POTION_MAX_MINUTES, minutes or 0)
+	return math.max(cap * 60, 2 * Potions.seconds(potion, passes))
 end
 
 -- Fortune works the moment it's drunk.
@@ -133,7 +136,8 @@ function Potions.drink(
 	active: { [string]: ActivePotion },
 	potion: PotionDef,
 	now: number,
-	passes: { [string]: boolean }?
+	passes: { [string]: boolean }?,
+	minutes: number?
 ): (boolean, string?)
 	if Potions.atOnce(potion) then
 		return false, "atOnce"
@@ -152,7 +156,7 @@ function Potions.drink(
 		from = now + kept
 	end
 	local ends = from + Potions.seconds(potion, passes)
-	if ends - now > Potions.cap(potion, passes) + 1e-6 then
+	if ends - now > Potions.cap(potion, passes, minutes) + 1e-6 then
 		return false, "full"
 	end
 	active[potion.kind] = { tier = tier, ends = ends }

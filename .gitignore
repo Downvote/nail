@@ -52,3 +52,6 @@ tools/wheel/out/
 # Refined slab tops cut from the slab sheet (tools/slabs/sheet_cut.py rebuilds them)
 tools/slabs/sheet_cache/
 tools/stall/out/
+# Workshop props, atlas, backdrops and FBX (tools/workshop/props.py and
+# themes.py rebuild them; tools/workshop/uploaded.json keeps the asset ids)
+tools/workshop/out/

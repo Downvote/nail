@@ -37,6 +37,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
 local Runs = require(script.Parent.Runs)
+local Upgrades = require(script.Parent.Upgrades)
 
 -- Add your own UserId here to use the commands in a live server.
 local DEV_USER_IDS: { [number]: true } = {}
@@ -200,6 +201,49 @@ local COMMANDS: { [string]: Handler } = {
 			profile.retries[product.id] = (profile.retries[product.id] or 0) + count
 		end
 		PlayerData.pushProfile(player)
+	end,
+
+	-- /upgrade anvil | all | none: workshop upgrades given outright (or all
+	-- taken away), nothing spent
+	upgrade = function(player, args)
+		local profile = PlayerData.get(player)
+		local id = string.lower(args[1] or "")
+		if not profile then
+			return
+		end
+		if id == "all" then
+			for _, def in Config.UPGRADES do
+				profile.upgrades[def.id] = true
+			end
+		elseif id == "none" then
+			table.clear(profile.upgrades)
+			table.clear(profile.options)
+		elseif Config.UPGRADE_BY_ID[id] then
+			profile.upgrades[id] = if profile.upgrades[id] then nil else true
+		else
+			local names = {}
+			for _, def in Config.UPGRADES do
+				table.insert(names, def.id)
+			end
+			notice(player, `Upgrades: all, none, {table.concat(names, ", ")}`)
+			return
+		end
+		Runs.refresh(player)
+		PlayerData.pushProfile(player)
+	end,
+
+	-- /away 8: the welcome back for 8 hours away (Strongbox, Apprentice)
+	away = function(player, args)
+		local hours = tonumber(args[1]) or 4
+		if hours ~= hours then
+			return
+		end
+		Upgrades.debugAway(player, math.clamp(hours, 0, 1000) * 3600)
+	end,
+
+	-- /brews: every brew in the cauldrons is done now
+	brews = function(player)
+		Upgrades.debugFinishBrews(player)
 	end,
 
 	resetdata = function(player)

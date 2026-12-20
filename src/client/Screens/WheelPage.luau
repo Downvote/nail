@@ -46,6 +46,7 @@ local Types = require(Shared.Types)
 local Potions = require(Shared.Logic.Potions)
 local Format = require(Shared.Logic.Format)
 local Wheel = require(Shared.Logic.Wheel)
+local Upgrades = require(Shared.Logic.Upgrades)
 local Float = require(Shared.Logic.Flourish)
 local WheelAsset = require(Shared.WheelAsset)
 local TextureIds = require(Shared.TextureIds)
@@ -664,7 +665,12 @@ end
 -- Spins, SPIN and VIP
 ---------------------------------------------------------------------------
 local function spinsLeft(profile: Profile): number
-	return Wheel.left(profile.wheel, Workspace:GetServerTimeNow(), profile.passes)
+	return Wheel.left(
+		profile.wheel,
+		Workspace:GetServerTimeNow(),
+		profile.passes,
+		Upgrades.perks(profile).spins
+	)
 end
 
 local function fillSide()
@@ -674,7 +680,7 @@ local function fillSide()
 	end
 	local now = Workspace:GetServerTimeNow()
 	local left = spinsLeft(profile)
-	local allowance = Wheel.allowance(profile.passes)
+	local allowance = Wheel.allowance(profile.passes, Upgrades.perks(profile).spins)
 	refs.spins.Text = if left > 0
 		then `<font color="{Kit.hex(GOLD)}">{left}</font> spin{if left == 1 then "" else "s"} left today`
 		else "No spins left today"

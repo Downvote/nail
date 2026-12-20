@@ -13,12 +13,15 @@ local Hammers = require(script.Parent.Hammers)
 local Potions = require(script.Parent.Potions)
 local Parts = require(script.Parent.Parts)
 local Pity = require(script.Parent.Pity)
+local Upgrades = require(script.Parent.Upgrades)
+local Brewing = require(script.Parent.Brewing)
 
 type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
 type RunStats = Types.RunStats
 type Boosts = Types.Boosts
 type Profile = Types.Profile
+type Perks = Types.Perks
 
 local Stats = {}
 
@@ -49,28 +52,54 @@ function Stats.forTemplate(template: HammerTemplate): RunStats
 end
 
 -- What the bench plays with an owned hammer, with the potions working
--- and the passes owned (Logic/Potions.boosts), if any.
-function Stats.forHammer(data: HammerData, boosts: Boosts?): RunStats
+-- and the passes owned (Logic/Potions.boosts) and the workshop upgrades
+-- bought (Logic/Upgrades.perks), if any.
+function Stats.forHammer(data: HammerData, boosts: Boosts?, perks: Perks?): RunStats
 	local template = Hammers.template(data)
-	return Stats.withPower(template, template.stats.power, boosts)
+	return Stats.withPower(template, template.stats.power, boosts, perks)
+end
+
+-- A profile's perks with the Dowsing Rod's materials filled in.
+function Stats.perks(profile: Profile): Perks
+	local perks = Upgrades.perks(profile)
+	perks.boosted = Brewing.boosted(profile, perks)
+	return perks
 end
 
 -- What the bench plays with for a profile at server time `now`: its
--- hammer, with its potions and passes.
+-- hammer, with its potions, passes and upgrades.
 function Stats.forProfile(profile: Profile, now: number): RunStats
 	return Stats.forHammer(
 		Hammers.equipped(profile),
-		Potions.boosts(profile.active, now, profile.passes)
+		Potions.boosts(profile.active, now, profile.passes),
+		Stats.perks(profile)
+	)
+end
+
+-- The same with no potions working (only the passes and upgrades): what
+-- the bench works with while its player is away (Logic/Offline).
+function Stats.idle(profile: Profile, now: number): RunStats
+	return Stats.forHammer(
+		Hammers.equipped(profile),
+		Potions.boosts({}, now, profile.passes),
+		Stats.perks(profile)
 	)
 end
 
 -- The same with the hammer's power given outright (tests, previews).
 -- Boosts multiply power before it becomes strike, and luck after. A Wheel
 -- Elixir multiplies luck and power over a Luck or Power potion, and a
--- Blessing multiplies the luck all that comes to (the final luck).
-function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts?): RunStats
+-- Blessing multiplies the luck all that comes to (the final luck), as do
+-- the workshop's luck shrines.
+function Stats.withPower(
+	template: HammerTemplate,
+	power: number,
+	boosts: Boosts?,
+	perks: Perks?
+): RunStats
 	local stats = template.stats
 	local b = boosts or Potions.none()
+	local p = perks or Upgrades.none()
 	local elixir = math.max(1, b.elixir or 1)
 	local total = clean(power) * math.max(1, b.power) * elixir
 	local base = clean(power)
@@ -84,22 +113,30 @@ function Stats.withPower(template: HammerTemplate, power: number, boosts: Boosts
 	local pityLimit = if socketChance
 		then Pity.limit(socketChance, math.max(1, stats.luck))
 		else nil
+	-- the Lucky Horseshoe: pity comes after a share of the nails
+	if pityLimit and p.pity < 1 then
+		pityLimit = math.max(2, math.ceil(pityLimit * math.max(0.05, p.pity) - 1e-9))
+	end
 	return {
 		strike = Stats.multiplier(total),
 		window = window,
 		luck = math.max(1, stats.luck) * math.max(1, b.luck) * elixir * math.max(
 			1,
 			b.blessing or 1
-		),
+		) * math.max(1, p.luck),
 		rank = math.max(1, template.rank or template.chance),
 		handleRank = math.max(1, template.handleRank or template.rank or template.chance),
 		comboGain = math.max(0, stats.comboGain),
-		doubleFind = math.clamp(b.twin, 0, 1),
+		doubleFind = math.clamp(b.twin + p.twin, 0, 1),
 		swayMult = if b.haste > 1 then b.haste else nil,
 		autoCapMult = if reach > 1 then reach else nil,
 		autoOneShot = if b.sledge > 0 then true else nil,
 		socket = socketChance,
 		pityLimit = pityLimit,
+		oneBlow = if p.oneBlow then true else nil,
+		quickSwap = if p.quickSwap then true else nil,
+		autoSocket = if p.autoSocket then true else nil,
+		boosted = if p.boosted and #p.boosted > 0 then p.boosted else nil,
 	}
 end
 

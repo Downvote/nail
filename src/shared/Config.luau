@@ -78,6 +78,17 @@ Config.AUTO_SHARE = 0.8
 Config.RESUME_DELAY = 1 -- seconds after un-pausing before it swings again
 Config.NAIL_TRANSITION = 1.6 -- pause between nails
 Config.SNAP_BREATHER = 1.2 -- after a nail is lost, extra seconds before the next one comes
+-- Without the Anvil (a workshop upgrade, Config.UPGRADES) no one blow
+-- drives more than this share of a nail, so even the commonest slab takes
+-- two (request: "reduce the previous buff such that it takes 2 hits to
+-- break common slabs before this upgrade"). A Sledge's AUTO strike still
+-- drives its nail home.
+Config.HALF_BLOW = 0.5
+-- With the Slab Chute, a slab AUTO breaks is swept off and the next one is
+-- swinging after this many seconds instead of NAIL_TRANSITION (request:
+-- "auto break slabs instantly and switch to the next without needing to
+-- wait for the slab animation to fall").
+Config.QUICK_SWAP = 0.35
 Config.NAIL_LENGTH_MM = 100
 
 -- How stale a client strike timestamp may be (seconds): a base allowance for
@@ -91,7 +102,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 18
+Config.PROFILE_VERSION = 19
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -12932,6 +12943,540 @@ Config.WHEEL = {
 }
 
 ---------------------------------------------------------------------------
+-- Workshop upgrades (Logic/Upgrades), bought for good on the Market's
+-- Upgrades tab with coins and materials; each puts its prop in the
+-- workshop (request: "in market, make an upgrades tab. this tab allows you
+-- to buy permanant upgrades in your workshop, like an anvil, cauldron,
+-- statue, etc. that appear in your workshop when you buy them").
+--
+-- Prices follow the progression simulation (nonstop play with potions,
+-- docs/expansion.md): an upgrade of `stage` n is meant to be bought at
+-- about the play time STAGE_HOURS[n] gives, so there is always one to work
+-- toward and never all at once (request: "balance them in a way that
+-- allows for all of these upgrades are something to work to in every
+-- single stage of gameplay, and not all in one shot"). Its coins are about
+-- a third of what a player has earned by then, and its materials come
+-- from the rarities they are finding then. A lot takes materials at least
+-- as rare as its rarity (of its family, if it names one): the commonest
+-- that will do and spare copies first, so a late player pays an early lot
+-- with what they have now. The materials stay in the collection.
+--
+-- The luck shrines (the major ones) each change the whole forge, its
+-- colours or where it stands (THEMES): x1.04 to x1.10, x1.64 all told.
+---------------------------------------------------------------------------
+Config.UPGRADE_STAGES = {
+	{ name = "First swings", hours = 0.15 },
+	{ name = "Apprentice", hours = 0.6 },
+	{ name = "Journeyman", hours = 2 },
+	{ name = "Smith", hours = 6 },
+	{ name = "Master", hours = 15 },
+	{ name = "Grandmaster", hours = 40 },
+	{ name = "Legend", hours = 100 },
+	{ name = "Mythsmith", hours = 200 },
+	{ name = "Forge-god", hours = 500 },
+}
+
+Config.UPGRADES = {
+	-- 1: the first minutes
+	{
+		id = "anvil",
+		name = "Anvil",
+		blurb = "Common slabs break in a single hit. Without it, no blow drives more than half a nail.",
+		stage = 1,
+		coins = 600,
+		lots = { { rarity = "Common", family = "stone", count = 12 } },
+		effect = { oneBlow = true },
+		prop = "Anvil",
+	},
+	{
+		id = "chute",
+		name = "Slab Chute",
+		blurb = "AUTO sweeps a broken slab away and the next one drops at once.",
+		stage = 1,
+		needs = { "anvil" },
+		coins = 2500,
+		lots = {
+			{ rarity = "Common", family = "wood", count = 25 },
+			{ rarity = "Uncommon", count = 10 },
+		},
+		effect = { quickSwap = true },
+		prop = "Chute",
+	},
+	-- 2: the first hour
+	{
+		id = "strongbox",
+		name = "Strongbox",
+		blurb = "Earn coins while you're away: the bench works on, one nail every 20 seconds, for up to 4 hours.",
+		stage = 2,
+		coins = 8000,
+		lots = {
+			{ rarity = "Uncommon", family = "metal", count = 15 },
+			{ rarity = "Rare", count = 8 },
+		},
+		effect = { offlineCoins = true },
+		prop = "Strongbox",
+	},
+	{
+		id = "brazier",
+		name = "Ember Brazier",
+		blurb = "x1.04 luck. Turns the forge to autumn.",
+		stage = 2,
+		coins = 25000,
+		lots = {
+			{ rarity = "Rare", family = "elemental", count = 10 },
+			{ rarity = "Rare", family = "wood", count = 10 },
+		},
+		effect = { luck = 1.04 },
+		prop = "Brazier",
+		theme = "ember",
+	},
+	{
+		id = "grindstone",
+		name = "Grindstone",
+		blurb = "+10% coins from every break.",
+		stage = 2,
+		coins = 45000,
+		lots = { { rarity = "Epic", family = "stone", count = 12 } },
+		effect = { coins = 1.1 },
+		prop = "Grindstone",
+	},
+	-- 3: Journeyman
+	{
+		id = "cauldron",
+		name = "Cauldron",
+		blurb = "Brew potions from your materials.",
+		stage = 3,
+		coins = 200000,
+		lots = {
+			{ rarity = "Epic", family = "metal", count = 15 },
+			{ rarity = "Legendary", family = "elemental", count = 10 },
+		},
+		effect = { brewing = true },
+		prop = "Cauldron",
+	},
+	{
+		id = "apprentice",
+		name = "Clockwork Apprentice",
+		blurb = "Keeps the materials of the nails worked while you're away, if AUTO could break them.",
+		stage = 3,
+		needs = { "strongbox" },
+		coins = 600000,
+		lots = {
+			{ rarity = "Legendary", family = "metal", count = 30 },
+			{ rarity = "Mythic", count = 10 },
+		},
+		effect = { offlineMaterials = true },
+		prop = "Apprentice",
+	},
+	{
+		id = "altar",
+		name = "Moonstone Altar",
+		blurb = "x1.05 luck. Moonlit night over the forge.",
+		stage = 3,
+		coins = 1200000,
+		lots = {
+			{ rarity = "Legendary", family = "gem", count = 25 },
+			{ rarity = "Mythic", family = "gem", count = 10 },
+		},
+		effect = { luck = 1.05 },
+		prop = "Altar",
+		theme = "moonlit",
+	},
+	-- 4: Smith
+	{
+		id = "shelf",
+		name = "Potion Shelf",
+		blurb = "Potions stack up to 90 minutes instead of 60.",
+		stage = 4,
+		coins = 2000000,
+		lots = {
+			{ rarity = "Legendary", family = "wood", count = 40 },
+			{ rarity = "Mythic", family = "organic", count = 20 },
+		},
+		effect = { potionMinutes = 90 },
+		prop = "Shelf",
+	},
+	{
+		id = "dowsing",
+		name = "Dowsing Rod",
+		blurb = "Pick a recipe at the Cauldron: its ingredients turn up twice as often.",
+		stage = 4,
+		needs = { "cauldron" },
+		coins = 3000000,
+		lots = {
+			{ rarity = "Mythic", family = "wood", count = 40 },
+			{ rarity = "Cosmic", count = 6 },
+		},
+		effect = { dowsing = true },
+		prop = "Dowsing",
+	},
+	{
+		id = "still",
+		name = "Copper Still",
+		blurb = "Brews take half as long.",
+		stage = 4,
+		needs = { "cauldron" },
+		coins = 4500000,
+		lots = {
+			{ rarity = "Mythic", family = "metal", count = 60 },
+			{ rarity = "Cosmic", count = 12 },
+		},
+		effect = { brewSpeed = 2 },
+		prop = "Still",
+	},
+	{
+		id = "statue",
+		name = "Smith's Statue",
+		blurb = "x1.05 luck.",
+		stage = 4,
+		coins = 7000000,
+		lots = {
+			{ rarity = "Mythic", family = "stone", count = 100 },
+			{ rarity = "Astral", count = 12 },
+		},
+		effect = { luck = 1.05 },
+		prop = "Statue",
+	},
+	-- 5: Master
+	{
+		id = "scales",
+		name = "Haggler's Scales",
+		blurb = "Market potions cost 15% less.",
+		stage = 5,
+		coins = 9000000,
+		lots = {
+			{ rarity = "Mythic", family = "metal", count = 150 },
+			{ rarity = "Cosmic", family = "gem", count = 25 },
+		},
+		effect = { discount = 0.15 },
+		prop = "Scales",
+	},
+	{
+		id = "lantern",
+		name = "Night Lantern",
+		blurb = "Time away counts for up to 12 hours.",
+		stage = 5,
+		needs = { "strongbox" },
+		coins = 12000000,
+		lots = {
+			{ rarity = "Cosmic", family = "elemental", count = 30 },
+			{ rarity = "Ethereal", count = 12 },
+		},
+		effect = { offlineHours = 12 },
+		prop = "Lantern",
+	},
+	{
+		id = "volcano",
+		name = "Volcanic Forge Heart",
+		blurb = "x1.07 luck. Moves the forge to the slopes of a volcano.",
+		stage = 5,
+		coins = 18000000,
+		lots = {
+			{ rarity = "Astral", family = "elemental", count = 25 },
+			{ rarity = "Celestial", count = 15 },
+		},
+		effect = { luck = 1.07 },
+		prop = "ForgeHeart",
+		theme = "volcano",
+	},
+	{
+		id = "horseshoe",
+		name = "Lucky Horseshoe",
+		blurb = "Pity comes a quarter sooner.",
+		stage = 5,
+		coins = 25000000,
+		lots = {
+			{ rarity = "Mythic", family = "metal", count = 250 },
+			{ rarity = "Ethereal", count = 25 },
+		},
+		effect = { pity = 0.75 },
+		prop = "Horseshoe",
+	},
+	-- 6: Grandmaster
+	{
+		id = "cauldron2",
+		name = "Second Cauldron",
+		blurb = "Brew two potions at once.",
+		stage = 6,
+		needs = { "cauldron" },
+		coins = 35000000,
+		lots = {
+			{ rarity = "Cosmic", family = "metal", count = 80 },
+			{ rarity = "Divine", count = 15 },
+		},
+		effect = { brewSlots = 1 },
+		prop = "Cauldron2",
+	},
+	{
+		id = "bellows",
+		name = "Great Bellows",
+		blurb = "The bench works twice as fast while you're away.",
+		stage = 6,
+		needs = { "strongbox" },
+		coins = 45000000,
+		lots = {
+			{ rarity = "Astral", family = "organic", count = 60 },
+			{ rarity = "Divine", count = 25 },
+		},
+		effect = { offlineRate = 2 },
+		prop = "Bellows",
+	},
+	{
+		id = "wheelstand",
+		name = "Fortune Wheel",
+		blurb = "+1 Daily Wheel spin every day.",
+		stage = 6,
+		coins = 55000000,
+		lots = {
+			{ rarity = "Ethereal", family = "wood", count = 40 },
+			{ rarity = "Exalted", count = 10 },
+		},
+		effect = { spins = 1 },
+		prop = "WheelStand",
+	},
+	{
+		id = "obelisk",
+		name = "Frost Obelisk",
+		blurb = "x1.07 luck. Moves the forge up among snowy peaks.",
+		stage = 6,
+		coins = 70000000,
+		lots = {
+			{ rarity = "Celestial", family = "gem", count = 40 },
+			{ rarity = "Exalted", count = 20 },
+		},
+		effect = { luck = 1.07 },
+		prop = "Obelisk",
+		theme = "frost",
+	},
+	-- 7: Legend
+	{
+		id = "crucible",
+		name = "Twin Crucible",
+		blurb = "+5% chance a break's material comes twice.",
+		stage = 7,
+		coins = 120000000,
+		lots = {
+			{ rarity = "Divine", family = "metal", count = 40 },
+			{ rarity = "Transcendent", count = 25 },
+		},
+		effect = { twin = 0.05 },
+		prop = "Crucible",
+	},
+	{
+		id = "lens",
+		name = "Socket Lens",
+		blurb = "AUTO reaches as far as your socket's rarity. You can switch it off.",
+		stage = 7,
+		coins = 180000000,
+		lots = {
+			{ rarity = "Exalted", family = "gem", count = 40 },
+			{ rarity = "Eternal", count = 15 },
+		},
+		effect = { autoSocket = true },
+		prop = "Lens",
+	},
+	{
+		id = "sundial",
+		name = "Canyon Sundial",
+		blurb = "x1.08 luck. Moves the forge into a red-rock canyon.",
+		stage = 7,
+		coins = 260000000,
+		lots = {
+			{ rarity = "Transcendent", family = "stone", count = 30 },
+			{ rarity = "Primordial", count = 8 },
+		},
+		effect = { luck = 1.08 },
+		prop = "Sundial",
+		theme = "canyon",
+	},
+	-- 8: Mythsmith
+	{
+		id = "hourglass",
+		name = "Hourglass of Ages",
+		blurb = "Time away counts for up to 24 hours.",
+		stage = 8,
+		needs = { "lantern" },
+		coins = 450000000,
+		lots = {
+			{ rarity = "Transcendent", family = "cosmic", count = 40 },
+			{ rarity = "Primordial", count = 20 },
+		},
+		effect = { offlineHours = 24 },
+		prop = "Hourglass",
+	},
+	{
+		id = "goldstone",
+		name = "Gilded Grindstone",
+		blurb = "+15% more coins from every break.",
+		stage = 8,
+		needs = { "grindstone" },
+		coins = 700000000,
+		lots = {
+			{ rarity = "Eternal", family = "metal", count = 25 },
+			{ rarity = "Infinite", count = 12 },
+		},
+		effect = { coins = 1.15 },
+		prop = "Goldstone",
+	},
+	{
+		id = "orrery",
+		name = "Star Orrery",
+		blurb = "x1.10 luck. Lifts the forge onto islands among the stars.",
+		stage = 8,
+		coins = 1100000000,
+		lots = {
+			{ rarity = "Primordial", family = "cosmic", count = 30 },
+			{ rarity = "Absolute", count = 12 },
+		},
+		effect = { luck = 1.1 },
+		prop = "Orrery",
+		theme = "starfall",
+	},
+	-- 9: Forge-god
+	{
+		id = "cauldron3",
+		name = "Grand Cauldron",
+		blurb = "Brew three potions at once.",
+		stage = 9,
+		needs = { "cauldron2" },
+		coins = 2500000000,
+		lots = {
+			{ rarity = "Infinite", family = "elemental", count = 30 },
+			{ rarity = "Omnipotent", count = 20 },
+		},
+		effect = { brewSlots = 1 },
+		prop = "Cauldron3",
+	},
+	{
+		id = "eternal",
+		name = "Eternal Flame",
+		blurb = "x1.05 luck and +10% coins.",
+		stage = 9,
+		coins = 5000000000,
+		lots = {
+			{ rarity = "Absolute", family = "elemental", count = 40 },
+			{ rarity = "Omnipotent", count = 40 },
+		},
+		effect = { luck = 1.05, coins = 1.1 },
+		prop = "Flame",
+	},
+} :: { Types.UpgradeDef }
+
+-- The forge themes the luck shrines unlock, picked on the Upgrades tab
+-- (Client/Controllers/Theme): a colour grade over the workshop, the sky's
+-- colours and the painting at the end of the yard (Shared/Textures
+-- `backdrop`). nil grade values leave the game's own.
+Config.THEMES = {
+	{
+		id = "ember",
+		name = "Autumn",
+		backdrop = "BackdropEmber",
+		tint = "#FFE2C2",
+		saturation = 0.1,
+		brightness = 0,
+		contrast = 0.04,
+		sky = { "#E98A4F", "#F6C892" },
+		fog = "#C9845A",
+	},
+	{
+		id = "moonlit",
+		name = "Moonlit",
+		backdrop = "BackdropMoonlit",
+		tint = "#AFC2FF",
+		saturation = -0.15,
+		brightness = -0.08,
+		contrast = 0.08,
+		sky = { "#141C3D", "#3E4C86" },
+		fog = "#28335E",
+	},
+	{
+		id = "volcano",
+		name = "Volcano",
+		backdrop = "BackdropVolcano",
+		tint = "#FFC6A8",
+		saturation = 0.05,
+		brightness = -0.03,
+		contrast = 0.1,
+		sky = { "#3A1612", "#B5462A" },
+		fog = "#6B2A1E",
+	},
+	{
+		id = "frost",
+		name = "Frost Peaks",
+		backdrop = "BackdropFrost",
+		tint = "#DDEBFF",
+		saturation = -0.1,
+		brightness = 0.02,
+		contrast = 0.02,
+		sky = { "#6F9BD6", "#DCE9F7" },
+		fog = "#B8CDE6",
+	},
+	{
+		id = "canyon",
+		name = "Canyon",
+		backdrop = "BackdropCanyon",
+		tint = "#FFD9B0",
+		saturation = 0.08,
+		brightness = 0.01,
+		contrast = 0.06,
+		sky = { "#4D8FD1", "#F2C98E" },
+		fog = "#D79A6A",
+	},
+	{
+		id = "starfall",
+		name = "Starfall",
+		backdrop = "BackdropStarfall",
+		tint = "#D2C4FF",
+		saturation = 0.05,
+		brightness = -0.06,
+		contrast = 0.12,
+		sky = { "#07061A", "#3A2370" },
+		fog = "#251A4D",
+	},
+}
+
+-- While away (Logic/Offline): with the Strongbox the bench works one nail
+-- every `every` seconds (the Great Bellows halves it) for up to `hours`
+-- hours away (the Night Lantern and Hourglass raise it); nothing counts
+-- under `least` seconds. Only nails AUTO could break count, rolled with
+-- the hammer's luck, the passes and the shrines (potions don't work
+-- while away). Every nail is rolled up to `rolls` (enough for the longest
+-- time away at the fastest rate); past that the rest are paid in proportion.
+Config.OFFLINE = { every = 20, hours = 4, least = 120, rolls = 10000 }
+
+-- The Cauldron (Logic/Brewing): every market potion has a recipe of two
+-- materials of its kind's families, from the rarities its tier lists
+-- (`bands`): `counts` copies of the commoner one and of the rarer one,
+-- plus `fee` of its market price in coins. It brews for `minutes` (by
+-- tier) in real time, while away too; `slots` at once to start with.
+Config.BREWING = {
+	fee = 0.2,
+	counts = { 3, 1 },
+	minutes = { 2, 5, 10, 20, 40, 80 },
+	slots = 1,
+	bands = {
+		{ "Epic" },
+		{ "Legendary" },
+		{ "Mythic" },
+		{ "Cosmic", "Astral" },
+		{ "Ethereal", "Celestial" },
+		{ "Divine", "Exalted" },
+	},
+	-- the families each kind's ingredients come from: the commoner one's,
+	-- then the rarer one's
+	families = {
+		luck = { "gem", "cosmic" },
+		power = { "metal", "stone" },
+		reach = { "elemental", "gem" },
+		midas = { "metal", "gem" },
+		haste = { "elemental", "organic" },
+		twin = { "organic", "wood" },
+		sledge = { "stone", "metal" },
+		fortune = { "cosmic", "gem" },
+	},
+}
+
+---------------------------------------------------------------------------
 -- Lookups by id
 ---------------------------------------------------------------------------
 local function index<T>(list: { T }): { [string]: T }
@@ -12952,5 +13497,7 @@ Config.POTION_BY_ID = index(Config.POTIONS)
 Config.PASS_BY_ID = index(Config.PASSES)
 Config.STARTER_PACK_BY_ID = index(Config.STARTER_PACKS)
 Config.RETRY_PRODUCT_BY_ID = index(Config.RETRY_PRODUCTS)
+Config.UPGRADE_BY_ID = index(Config.UPGRADES)
+Config.THEME_BY_ID = index(Config.THEMES)
 
 return deepFreeze(Config)

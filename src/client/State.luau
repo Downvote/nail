@@ -57,6 +57,12 @@ local State = {
 	-- The Daily Wheel stopped: (segment, potionId, count); segment 0: the
 	-- server gave no spin
 	WheelSpun = Signal.new() :: Signal.Signal<number, string, number>,
+	-- A workshop upgrade was just bought: (upgradeId)
+	UpgradeBought = Signal.new() :: Signal.Signal<string>,
+	-- What the workshop made while the player was away (Logic/Offline)
+	WelcomeBack = Signal.new() :: Signal.Signal<Types.OfflineReport>,
+	-- Finished brews went into the potions held: (potion id -> count)
+	BrewsBottled = Signal.new() :: Signal.Signal<{ [string]: number }>,
 	-- AUTO was pressed by a player who has to join the group first
 	AutoLocked = Signal.new() :: Signal.Signal<>,
 	-- The leaderboards as the server last sent them (Systems/Leaderboards):

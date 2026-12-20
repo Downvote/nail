@@ -45,6 +45,11 @@ export type RunStats = {
 	-- owed one). Nil: no pity
 	socket: number?,
 	pityLimit: number?,
+	-- workshop upgrades (Logic/Upgrades; nil: not owned or switched off)
+	oneBlow: boolean?, -- the Anvil: a blow may drive more than Config.HALF_BLOW of a nail
+	quickSwap: boolean?, -- the Slab Chute: a slab AUTO breaks is swept off and the next drops at once
+	autoSocket: boolean?, -- the Socket Lens: AUTO reaches as far as the socket's rarity too
+	boosted: { string }?, -- the Dowsing Rod: these materials come twice as often
 }
 
 export type RarityDef = {
@@ -167,6 +172,111 @@ export type Profile = {
 	-- the rarest hammer built, as its Build.key, for the Stats page and the
 	-- Best Hammer board (Logic/Leaderboard.note); nil until one is noted
 	bestHammer: string?,
+	-- workshop upgrades bought (Config.UPGRADES), the choices they give,
+	-- and the Cauldron's brews (Logic/Upgrades, Logic/Brewing)
+	upgrades: { [string]: boolean },
+	options: UpgradeOptions,
+	brews: { Brew },
+}
+
+-- The choices workshop upgrades give (Logic/Upgrades). A switch the
+-- player never touched is on.
+export type UpgradeOptions = {
+	quickSwap: boolean?, -- the Slab Chute's quick swap (nil: on)
+	autoSocket: boolean?, -- the Socket Lens's AUTO reach (nil: on)
+	theme: string?, -- the forge theme shown (Config.THEMES id; nil: the plain courtyard)
+	dowse: string?, -- the recipe the Dowsing Rod seeks (Config.RECIPES id; nil: none)
+}
+
+-- A potion brewing in the Cauldron: the recipe, and the server time it is
+-- ready (it brews on while its player is away).
+export type Brew = {
+	recipe: string,
+	ends: number,
+}
+
+-- One lot of materials an upgrade costs: `count` copies of materials at
+-- least as rare as `rarity` (a Config.RARITIES id), of `family` if given.
+export type UpgradeLot = {
+	rarity: string,
+	family: MaterialFamily?,
+	count: number,
+}
+
+-- What an upgrade does once bought. Multipliers stack by multiplying,
+-- added amounts by adding, caps by taking the highest.
+export type UpgradeEffect = {
+	luck: number?, -- the final luck times this
+	coins: number?, -- coins from breaks times this
+	twin: number?, -- added chance a break's material comes twice
+	oneBlow: boolean?,
+	quickSwap: boolean?,
+	autoSocket: boolean?,
+	dowsing: boolean?,
+	brewing: boolean?, -- the Cauldron: potions can be brewed
+	brewSlots: number?, -- more brews at once
+	brewSpeed: number?, -- brews take 1/this as long
+	offlineCoins: boolean?, -- coins for the nails worked while away
+	offlineMaterials: boolean?, -- the materials of those nails (only within AUTO's reach)
+	offlineRate: number?, -- nails worked while away times this
+	offlineHours: number?, -- hours away that count, raised to this
+	potionMinutes: number?, -- a potion's time stacks up to this many minutes
+	discount: number?, -- market prices this much lower (0..1)
+	pity: number?, -- pity comes after this share of the nails
+	spins: number?, -- more Daily Wheel spins a day
+}
+
+export type UpgradeDef = {
+	id: string,
+	name: string,
+	blurb: string, -- what it does, in a line
+	stage: number, -- the part of the game it is priced for (1: the first minutes)
+	needs: { string }?, -- upgrades to buy first
+	coins: number,
+	lots: { UpgradeLot },
+	effect: UpgradeEffect,
+	prop: string?, -- the model it puts in the workshop (Shared/WorkshopAsset)
+	theme: string?, -- the forge theme it unlocks (Config.THEMES)
+}
+
+-- Everything the upgrades bought add up to (Logic/Upgrades.perks).
+export type Perks = {
+	luck: number,
+	coins: number,
+	twin: number,
+	oneBlow: boolean,
+	quickSwap: boolean,
+	autoSocket: boolean,
+	dowsing: boolean,
+	brewing: boolean,
+	brewSlots: number,
+	brewSpeed: number,
+	offlineCoins: boolean,
+	offlineMaterials: boolean,
+	offlineRate: number,
+	offlineHours: number,
+	potionMinutes: number,
+	discount: number,
+	pity: number,
+	spins: number,
+	boosted: { string }?, -- the Dowsing Rod's materials (Logic/Brewing.boosted; nil: none)
+}
+
+-- A Cauldron recipe: the potion it brews, what goes in, and how long.
+export type RecipeDef = {
+	id: string, -- the potion's id
+	potion: string,
+	ingredients: { { material: string, count: number } },
+	coins: number,
+	seconds: number,
+}
+
+-- What the bench did while its player was away (Logic/Offline).
+export type OfflineReport = {
+	seconds: number, -- time away that counted
+	nails: number, -- nails worked
+	coins: number,
+	materials: { [string]: number }, -- material id -> copies
 }
 
 -- The Daily Wheel's tally for a player: the wheel day (Logic/Wheel.day) of
@@ -319,6 +429,7 @@ export type RunState = {
 	totalDepth: number, -- mm driven at this bench since joining
 	nailsDriven: number, -- nails driven home since joining
 	lost: number, -- the level of the last nail lost (snapped or torn out), 0 if none yet
+	swept: number?, -- the level of the last slab the Slab Chute swept off (Config.QUICK_SWAP); nil: none
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
@@ -357,6 +468,7 @@ export type StrikeOutcome = {
 	snapped: boolean, -- the nail was lost on this strike (snapped, or torn out): the next one comes
 	offs: number, -- off-centre hits on the struck nail so far, this one included
 	auto: boolean, -- AUTO struck it (the combo stays as it was)
+	quick: boolean?, -- the Slab Chute swept the broken slab off: the next one drops at once
 }
 
 -- Server -> client payloads

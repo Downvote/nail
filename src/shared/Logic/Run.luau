@@ -90,7 +90,51 @@ local function rollAt(
 	if socket and dry and Pity.due(dry, stats.pityLimit) then
 		return Pity.owed(u, luck, socket).id
 	end
+	local boosted = stats.boosted
+	if boosted then
+		local found = Run.dowse(boosted, luck, Rng.unit(state.seed, Rng.BOOST, level))
+		if found then
+			return found
+		end
+	end
 	return Materials.roll(luck, u).id
+end
+
+-- The Dowsing Rod: makes each of `ids` twice as likely as luck alone would
+-- (and the rest a little less, so the odds still add up to one). With
+-- p the odds of rolling any of them, a draw `u` under p / (1 + p) picks
+-- one of them by its own odds; past that the roll goes on as usual, where
+-- they can come up again: 2 p_i / (1 + p) each, against p_j / (1 + p)
+-- for any other.
+function Run.dowse(ids: { string }, luck: number, u: number): string?
+	local odds = table.create(#ids, 0)
+	local total = 0
+	for i, id in ids do
+		local material = Materials.get(id)
+		local p = if material then Materials.odds(material, luck) else 0
+		odds[i] = p
+		total += p
+	end
+	if total <= 0 then
+		return nil
+	end
+	local cut = total / (1 + total)
+	if u > cut then
+		return nil
+	end
+	local at = (u / cut) * total
+	for i, id in ids do
+		at -= odds[i]
+		if at <= 0 and odds[i] > 0 then
+			return id
+		end
+	end
+	for i = #ids, 1, -1 do
+		if odds[i] > 0 then
+			return ids[i]
+		end
+	end
+	return nil
 end
 
 -- The material the nail at the state's current level is made of.
@@ -353,6 +397,9 @@ function Run.strikesLeft(state: RunState, stats: RunStats, t: number): number
 	local strength = Run.strength(Run.comboFillAt(state, t))
 	local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
 	local each = hitDepth(Run.nail(state), stats, strength) * bentPenalty
+	if not stats.oneBlow then
+		each = math.min(each, Config.HALF_BLOW)
+	end
 	if each <= 0 then
 		return math.huge
 	end
@@ -593,9 +640,14 @@ function Run.autoCap(stats: RunStats): MaterialDef
 	return Materials.roll(math.max(1, stats.luck), 1 - Config.AUTO_SHARE)
 end
 
--- The rarest (1 in this) AUTO hammers: its cap, further with Auto Reach.
+-- The rarest (1 in this) AUTO hammers: its cap (at least the socket's
+-- rarity with the Socket Lens), further with Auto Reach.
 function Run.autoReach(stats: RunStats): number
-	return Run.autoCap(stats).chance * (stats.autoCapMult or 1)
+	local reach = Run.autoCap(stats).chance
+	if stats.autoSocket and stats.socket then
+		reach = math.max(reach, stats.socket)
+	end
+	return reach * (stats.autoCapMult or 1)
 end
 
 -- AUTO can hammer the nail on the bench (never a boss's).
@@ -655,9 +707,14 @@ local function breakNail(state: RunState, stats: RunStats, t: number, outcome: S
 end
 
 -- After the last nail a strike finished: the next one starts after its
--- breather (plus `extra`), at the same streak speed.
-local function nextNail(state: RunState, t: number, extra: number)
-	local start = t + extra + Run.breather(Materials.get(state.material))
+-- breather (plus `extra`), at the same streak speed. `quick`: the Slab
+-- Chute swept the last one off, so an ordinary nail swings almost at once.
+local function nextNail(state: RunState, t: number, extra: number, quick: boolean?)
+	local material = Materials.get(state.material)
+	local breather = if quick and not material.boss
+		then Config.QUICK_SWAP
+		else Run.breather(material)
+	local start = t + extra + breather
 	setUpNail(state, start)
 	Run.retimeSway(state, start, 0)
 end
@@ -763,6 +820,10 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
 		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
 		depthGained = hitDepth(nail, stats, strength) * qualityFactor * bentPenalty
+		-- without the Anvil no blow drives more than half a nail
+		if not stats.oneBlow then
+			depthGained = math.min(depthGained, Config.HALF_BLOW)
+		end
 		-- Sledge: an AUTO strike drives its nail home
 		if auto and stats.autoOneShot and quality ~= "Miss" then
 			depthGained = 1
@@ -783,10 +844,17 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	state.bend = newBend
 	state.depth = math.min(1, state.depth + depthGained)
 
-	-- Fully driven: next nail, a fresh material, a short breather.
+	-- Fully driven: next nail, a fresh material, a short breather (a very
+	-- short one when AUTO broke it and the Slab Chute is on).
 	if state.depth >= 1 - EPSILON then
+		local quick = auto and stats.quickSwap == true
+		local finished = state.level
 		breakNail(state, stats, t, outcome)
-		nextNail(state, t, 0)
+		if quick then
+			outcome.quick = true
+			state.swept = finished
+		end
+		nextNail(state, t, 0, quick)
 	end
 
 	return outcome

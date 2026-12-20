@@ -10225,6 +10225,296 @@ The take tools (`tools/promo/trailer/`):
 Not tested in Studio: the video is rendered offline, not captured in
 Roblox.
 
+### Workshop upgrades: an Upgrades tab, props in the workshop, forge themes, a Cauldron
+
+Request: "in market, make an upgrades tab. this tab allows you to buy
+permanant upgrades in your workshop, like an anvil, cauldron, statue, etc.
+that appear in your workshop when you buy them. some major ones that
+increase luck permanantly also alter the whole color scheme of your forge
+or change the background to different locations, like a volcano, etc.
+These upgrades usually offer QoL or different options/unlockables, like one
+allowing you to auto break slabs instantly and switch to the next without
+needing to wait for the slab animation to fall, another allowing you to
+break most common slabs in a single hit, (reduce the previous buff such
+that it takes 2 hits to break common slabs before this upgrade) another
+giving the option to raise auto threshold to the rarity of your socket
+material, another allowing you to double the chances of a selected
+potion's ingredient materials, one that unlocks potion crafting, one that
+unlocks offline money gain and one that unlocks offline material grinding
+(only below the auto threshold) and many more. these cost money and
+materials. balance them in a way that allows for all of these upgrades are
+something to work to in every single stage of gameplay, and not all in one
+shot".
+
+**What the player sees.**
+
+- The Market has four views: Potions, **Upgrades**, **Cauldron** and Robux
+  Shop.
+- The Upgrades view lists every upgrade. The ones still to buy come first,
+  by stage, then the ones you own. Each row shows:
+  - its name and stage;
+  - what it does;
+  - its price: coins and lots of materials, with how many of each you
+    hold (red when short);
+  - a Buy button. Once the upgrade is bought, the button becomes the
+    switch or choice it gives: the Chute and the Lens on or off, a
+    shrine's forge Show or Hide.
+- A bought upgrade's prop **grows into the workshop** around your bench.
+- A luck shrine also turns the forge to its theme: a colour grade and a
+  new painted backdrop behind the courtyard.
+- Coming back after time away with the Strongbox or the Clockwork
+  Apprentice shows a "Welcome back!" card. It lists the coins and
+  materials the bench made while you were gone.
+
+**The 28 upgrades.** There are nine stages. Each stage has a target play
+time: the hours of nonstop play, with potions, at which its upgrades
+should come within reach.
+
+| Stage | Hours |
+|---|---|
+| First swings | 0.15 |
+| Apprentice | 0.6 |
+| Journeyman | 2 |
+| Smith | 6 |
+| Master | 15 |
+| Grandmaster | 40 |
+| Legend | 100 |
+| Mythsmith | 200 |
+| Forge-god | 500 |
+
+| Upgrade | Stage | Coins | Materials (at least this rare) | Does |
+|---|---|---|---|---|
+| Anvil | 1 | 600 | 12 Common stone | Common slabs break in one hit |
+| Slab Chute (needs Anvil) | 1 | 2,500 | 25 Common wood, 10 Uncommon | AUTO sweeps a broken slab off; the next swings 0.35 s later |
+| Strongbox | 2 | 8,000 | 15 Uncommon metal, 8 Rare | Coins while away |
+| Ember Brazier | 2 | 25,000 | 10 Rare elemental, 10 Rare wood | x1.04 luck; Autumn forge |
+| Grindstone | 2 | 45,000 | 12 Epic stone | +10% coins |
+| Cauldron | 3 | 200,000 | 15 Epic metal, 10 Legendary elemental | Potion brewing |
+| Clockwork Apprentice (needs Strongbox) | 3 | 600,000 | 30 Legendary metal, 10 Mythic | Materials while away, only for nails AUTO could break |
+| Moonstone Altar | 3 | 1.2M | 25 Legendary gem, 10 Mythic gem | x1.05 luck; Moonlit forge |
+| Potion Shelf | 4 | 2M | 40 Legendary wood, 20 Mythic organic | Potions stack to 90 min (was 60) |
+| Dowsing Rod (needs Cauldron) | 4 | 3M | 40 Mythic wood, 6 Cosmic | Pick a recipe: its ingredients turn up twice as often |
+| Copper Still (needs Cauldron) | 4 | 4.5M | 60 Mythic metal, 12 Cosmic | Brews take half as long |
+| Smith's Statue | 4 | 7M | 100 Mythic stone, 12 Astral | x1.05 luck |
+| Haggler's Scales | 5 | 9M | 150 Mythic metal, 25 Cosmic gem | Market potions 15% cheaper |
+| Night Lantern (needs Strongbox) | 5 | 12M | 30 Cosmic elemental, 12 Ethereal | Time away counts up to 12 h |
+| Volcanic Forge Heart | 5 | 18M | 25 Astral elemental, 15 Celestial | x1.07 luck; Volcano forge |
+| Lucky Horseshoe | 5 | 25M | 250 Mythic metal, 25 Ethereal | Pity a quarter sooner |
+| Second Cauldron (needs Cauldron) | 6 | 35M | 80 Cosmic metal, 15 Divine | Two brews at once |
+| Great Bellows (needs Strongbox) | 6 | 45M | 60 Astral organic, 25 Divine | Twice as many nails while away |
+| Fortune Wheel | 6 | 55M | 40 Ethereal wood, 10 Exalted | +1 daily wheel spin |
+| Frost Obelisk | 6 | 70M | 40 Celestial gem, 20 Exalted | x1.07 luck; Frost Peaks forge |
+| Twin Crucible | 7 | 120M | 40 Divine metal, 25 Transcendent | +5% chance a break's material comes twice |
+| Socket Lens | 7 | 180M | 40 Exalted gem, 15 Eternal | AUTO reaches your socket's rarity (switchable) |
+| Canyon Sundial | 7 | 260M | 30 Transcendent stone, 8 Primordial | x1.08 luck; Canyon forge |
+| Hourglass of Ages (needs Lantern) | 8 | 450M | 40 Transcendent cosmic, 20 Primordial | Time away counts up to 24 h |
+| Gilded Grindstone (needs Grindstone) | 8 | 700M | 25 Eternal metal, 12 Infinite | +15% more coins |
+| Star Orrery | 8 | 1.1B | 30 Primordial cosmic, 12 Absolute | x1.10 luck; Starfall forge |
+| Grand Cauldron (needs Second) | 9 | 2.5B | 30 Infinite elemental, 20 Omnipotent | Three brews at once |
+| Eternal Flame | 9 | 5B | 40 Absolute elemental, 40 Omnipotent | x1.05 luck and +10% coins |
+
+- Paying for a lot: it takes materials at least as rare as its rarity (of
+  its family, if it names one). The commonest that will do go first, and
+  spare copies go before the last copy of a material. So a late player
+  pays an early lot with what they find now. The taken materials leave the
+  stash but stay in the collection.
+- The eight luck shrines (the major upgrades) multiply to **x1.64** luck
+  all told.
+
+**The bench changes the request named.**
+
+- **Two hits before the Anvil.** Without the Anvil, no single blow drives
+  more than half a nail (`Config.HALF_BLOW`). So even the commonest slab
+  takes two hits, as asked. The Anvil restores one-hit breaks. A Sledge
+  potion's AUTO strike still drives its nail home.
+- **Slab Chute.** When AUTO breaks a slab, the next slab swings 0.35 s
+  later (`QUICK_SWAP`) instead of after the usual transition. On the bench:
+  - the block splits at once;
+  - the next slab is already resting, with no fall;
+  - a slab struck by hand still takes its usual breather.
+
+  The Chute can be switched off.
+- **Socket Lens.** AUTO reaches as far as your socket's rarity when that
+  is past the usual threshold. It can be switched off.
+- **Dowsing Rod.** Choose a recipe on the Cauldron view. Its two
+  ingredients turn up twice as often.
+- **Cauldron (potion crafting).**
+  - Every market potion has a recipe: two materials from its kind's
+    families, in rarities set by its tier (3 of the commoner one and 1 of
+    the rarer one), plus 20% of its market price in coins.
+  - Brewing takes 2 to 80 minutes by tier, in real time, and keeps going
+    while you are away.
+  - The Copper Still halves the time. The Second Cauldron and the Grand
+    Cauldron add brew slots.
+- **Strongbox and Clockwork Apprentice (offline coins and materials).**
+  - The bench works on while you are away: one nail every 20 s (10 s with
+    the Bellows) for up to 4 hours (12 with the Lantern, 24 with the
+    Hourglass).
+  - Nothing counts under 2 minutes away.
+  - Only nails AUTO could break count, as asked. Each is rolled with the
+    hammer's luck, the passes and the shrines; potions don't work while
+    away.
+  - The Apprentice needs the Strongbox.
+
+**Balance.** A scratch simulation played four players nonstop for a week
+each (168 h), with market potions at every restock and the daily wheel.
+Each player bought upgrades as soon as they could afford them. Median
+time to buy each upgrade:
+
+| Upgrade | Median time |
+|---|---|
+| Anvil | 8 min |
+| Still | 3.8 h |
+| Statue | 5.1 h |
+| Scales | 6.7 h |
+| Lantern | 8.7 h |
+| Forge Heart | 11 h |
+| Horseshoe | 15 h |
+| Second Cauldron | 20 h |
+| Bellows | 26 h |
+| Wheel | 34 h |
+| Obelisk | 41 h |
+| Crucible | 52 h |
+| Lens | 68 h |
+| Sundial | 89 h |
+| Hourglass | 118 h |
+| Gilded Grindstone | 162 h (3 of 4 players) |
+
+The Orrery, the Grand Cauldron and the Eternal Flame were not reached in
+the week. They are for the Mythsmith and Forge-god stages.
+
+- An upgrade's coin price is about a third of what a player has earned by
+  its stage's hours.
+- Its materials come from the rarities a player finds at that point.
+- *call*: the stage hours were retuned to this spread, and the last five
+  prices were raised (Hourglass 450M, Gilded Grindstone 700M, Orrery 1.1B,
+  Grand Cauldron 2.5B, Eternal Flame 5B), so there is always one upgrade
+  to work toward and never a burst of them at once.
+
+**The props.** `tools/workshop/props.py` models all 28 props by hand with
+the courtyard's kit (no Meshy) and bakes them onto one atlas:
+
+| Prop | Upgrade |
+|---|---|
+| anvil on a stump | Anvil |
+| chute on legs | Slab Chute |
+| strongbox | Strongbox |
+| brazier | Ember Brazier |
+| grindstone | Grindstone |
+| cauldrons | Cauldron, Second Cauldron, Grand Cauldron |
+| clockwork apprentice | Clockwork Apprentice |
+| altar | Moonstone Altar |
+| shelf | Potion Shelf |
+| dowsing rod | Dowsing Rod |
+| still | Copper Still |
+| statue | Smith's Statue |
+| scales | Haggler's Scales |
+| lantern | Night Lantern |
+| forge heart | Volcanic Forge Heart |
+| horseshoe over the gate | Lucky Horseshoe |
+| bellows | Great Bellows |
+| wheel stand | Fortune Wheel |
+| obelisk | Frost Obelisk |
+| twin crucible | Twin Crucible |
+| lens | Socket Lens |
+| sundial | Canyon Sundial |
+| hourglass | Hourglass of Ages |
+| gilded grindstone | Gilded Grindstone |
+| orrery | Star Orrery |
+| eternal flame | Eternal Flame |
+
+- Fire, embers and lit glass are Neon parts. Each prop with a fire or a
+  lamp has its own PointLights.
+- Each prop is placed in the courtyard around the bench. A spec checks
+  that each one stands inside the courtyard and off the bench stone.
+- `tools/workshop/themes.py` paints the six forge backdrops procedurally:
+  Autumn, Moonlit, Volcano, Frost Peaks, Canyon, Starfall.
+- `tools/workshop/upload.py` uploads the atlas, the six backdrops and the
+  props model under the group, and writes `src/shared/WorkshopAsset.luau`:
+  - every part's prop, kind and size;
+  - each prop's spot and turn;
+  - its lights.
+
+  The ids are kept in `tools/workshop/uploaded.json`.
+- The server (`Systems/WorkshopMeshes`) fits the imported model into one
+  template Model per prop in `ReplicatedStorage.WorkshopMeshes`.
+- The client (`Controllers/Workshop`):
+  - clones the props you own around your bench, as the courtyard is built;
+  - grows a newly bought prop in;
+  - dims its lights at low graphics, as the courtyard's lamps are dimmed.
+- A forge theme:
+  - tweens a `ThemeGrade` colour correction (tint, saturation,
+    brightness, contrast) over 1.2 s;
+  - swaps the backdrop painting behind your bench for the theme's.
+
+  Buying a shrine shows its forge at once. On the Upgrades view, Show
+  picks any shrine's forge you own and Hide goes back to the plain
+  courtyard.
+
+Calls:
+
+- *call*: props and themes are drawn on the client, around your own bench
+  only, like the courtyard. Other players see their own. The server's
+  Upgrades system needs no prop code.
+- *call*: prop lights cast no shadows, to keep the cost down on phones.
+- *call*: a theme changes no Atmosphere, so it cannot fight the plaza's or
+  the boss arena's.
+- *call*: the theme's grade lifts while you are out in the plaza.
+- *call*: all six backdrops are painted by code, not generated.
+- *call*: a backdrop image still in moderation (or failing to load) leaves
+  the plain backdrop, with a warning in the output.
+- *call*: a bought prop grows in (0.6 s, Back out); the props you already
+  own are simply there when you join.
+- The Anvil is not back in front of the forge (that spot was cleared at
+  your request). The Anvil stands to the left of the bench, as an earned
+  prop.
+
+**Profile.** Profile version 19 adds `upgrades`, `options` (quickSwap,
+autoSocket, theme, dowse) and `brews`. Older profiles start with none.
+Studio cheats: `/upgrade <id|all|none>`, `/away <hours>` (the welcome back
+for that much time away), `/brews` (every brew done now).
+
+**Uploads** (group 129934499):
+
+| Asset | Id |
+|---|---|
+| Nail Workshop Props (Model) | 114012979401490 |
+| Nail Workshop Atlas | 100507827593666 |
+| Backdrop Autumn | 126059603102589 |
+| Backdrop Moonlit | 134887740884611 |
+| Backdrop Volcano | 92632423558374 |
+| Backdrop Frost Peaks | 73766811812357 |
+| Backdrop Canyon | 117342742007087 |
+| Backdrop Starfall | 108526871157059 |
+
+The model was approved. The atlas and the six backdrops were still in
+review at upload time.
+
+**Checks run:**
+
+- `lune run tests/run`: **5916 passed, 0 failed**. New specs:
+  - `Upgrades.spec` covers paying lots, perks, the half blow and the
+    Anvil, the Chute's quick swap (and the `swept` level the bench reads),
+    the Lens, the Dowsing Rod, brewing, and offline gains;
+  - `WorkshopAsset.spec` checks that every prop has a model and that every
+    theme has a backdrop. It also checks that every part is listed with a
+    valid kind, and that no prop stands outside the courtyard or on the
+    bench.
+- `stylua --check`: clean.
+- Every `.luau` file under `src` compiles (0 parse errors).
+- `rojo build`: built.
+- Offline renders of the props in place (top view and the game camera).
+  The six backdrops were checked on a contact sheet.
+
+Not tested in Studio:
+
+- the props in game: the importer's fit, how bright the Neon fires look
+  at low graphics, the grow-in;
+- the theme grade and backdrop swap;
+- the Upgrades and Cauldron views and the welcome-back card in play;
+- the Chute's quick swap on the bench at a real frame rate.
+
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -10614,3 +10904,10 @@ Roblox.
 - The new Potions, Market and Wheel icons were checked as drawn into the
   atlas (tinted the way the sidebar tints them), not in Studio. The
   re-uploaded atlas has passed Roblox's moderation.
+- The workshop upgrades are checked by the specs, a scratch balance
+  simulation and offline renders, not in Studio. Not yet seen: the props
+  as Roblox imports them (the loader warns and shows none if the fit
+  fails), Neon fire brightness at low graphics, the grow-in, the theme
+  grades and backdrops (the backdrops were in moderation when uploaded),
+  and the Upgrades and Cauldron views and the welcome-back card on a
+  phone.

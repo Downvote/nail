@@ -53,6 +53,24 @@ function Sync.init()
 		:Connect(function(segment: number, potionId: string, count: number)
 			State.WheelSpun:Fire(segment, potionId, count)
 		end)
+
+	Net.event("UpgradeBought").OnClientEvent:Connect(function(id: unknown)
+		if type(id) == "string" then
+			State.UpgradeBought:Fire(id)
+		end
+	end)
+
+	Net.event("WelcomeBack").OnClientEvent:Connect(function(report: unknown)
+		if type(report) == "table" then
+			State.WelcomeBack:Fire(report :: any)
+		end
+	end)
+
+	Net.event("BrewsBottled").OnClientEvent:Connect(function(potions: unknown)
+		if type(potions) == "table" then
+			State.BrewsBottled:Fire(potions :: any)
+		end
+	end)
 end
 
 function Sync.start()

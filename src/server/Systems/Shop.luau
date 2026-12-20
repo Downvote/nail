@@ -24,6 +24,7 @@ local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Market = require(Shared.Logic.Market)
 local Potions = require(Shared.Logic.Potions)
+local Upgrades = require(Shared.Logic.Upgrades)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -69,8 +70,14 @@ function Shop.drink(player: Player, potion: PotionDef): boolean
 			return false
 		end
 	else
-		local ok, why =
-			Potions.drink(profile.active, potion, Workspace:GetServerTimeNow(), profile.passes)
+		-- the Potion Shelf lets a timer fill further
+		local ok, why = Potions.drink(
+			profile.active,
+			potion,
+			Workspace:GetServerTimeNow(),
+			profile.passes,
+			Upgrades.perks(profile).potionMinutes
+		)
 		if not ok then
 			notice(
 				player,
@@ -132,7 +139,14 @@ local function onBuyPotion(player: Player, rawSlot: unknown, rawPotion: unknown)
 	if not slot or slot < 1 or not potion or not profile then
 		return
 	end
-	local ok, why = Market.buy(profile, Workspace:GetServerTimeNow(), slot, potion.id)
+	-- the Haggler's Scales take a share off every price
+	local ok, why = Market.buy(
+		profile,
+		Workspace:GetServerTimeNow(),
+		slot,
+		potion.id,
+		Upgrades.perks(profile).discount
+	)
 	if ok then
 		PlayerData.pushProfile(player)
 	elseif why == "coins" then

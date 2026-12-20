@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Potions = require(Shared.Logic.Potions)
 local WheelLogic = require(Shared.Logic.Wheel)
+local Upgrades = require(Shared.Logic.Upgrades)
 
 local ServerUtil = script.Parent.Parent.Util
 local RateLimit = require(ServerUtil.RateLimit)
@@ -32,7 +33,14 @@ local function onSpinWheel(player: Player)
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	local index = WheelLogic.spin(profile.wheel, now, profile.passes, draws:NextNumber())
+	-- the Fortune Wheel stand adds a spin a day
+	local index = WheelLogic.spin(
+		profile.wheel,
+		now,
+		profile.passes,
+		draws:NextNumber(),
+		Upgrades.perks(profile).spins
+	)
 	if not index then
 		-- the client is waiting to turn the wheel: tell it there's no spin
 		Net.event("WheelSpun"):FireClient(player, 0, "", 0)

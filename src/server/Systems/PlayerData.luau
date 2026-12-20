@@ -22,6 +22,7 @@ local Build = require(Shared.Logic.Build)
 local Market = require(Shared.Logic.Market)
 local Parts = require(Shared.Logic.Parts)
 local Potions = require(Shared.Logic.Potions)
+local Brewing = require(Shared.Logic.Brewing)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -34,6 +35,14 @@ local LOAD_ATTEMPTS = 8 -- about 40 s of backoff while another server releases
 -- pity's count can't usefully pass the longest limit there is (a few
 -- tens of thousands of nails); this only keeps a bad value small
 local PITY_MAX = 1e6
+-- brews kept: no more than every brewing upgrade's slots together
+local BREW_SLOTS_MAX = (function()
+	local n = Config.BREWING.slots
+	for _, def in Config.UPGRADES do
+		n += def.effect.brewSlots or 0
+	end
+	return n
+end)()
 
 type Session = {
 	profile: Profile,
@@ -44,6 +53,9 @@ type Session = {
 	releaseDone: boolean,
 	nextAutosave: number,
 	nailsValue: IntValue,
+	-- seconds since the profile was last played, until Systems/Upgrades
+	-- takes it for the welcome-back gains (PlayerData.takeAway)
+	away: number,
 }
 
 local PlayerData = {}
@@ -87,6 +99,9 @@ local function defaultProfile(): Profile
 		wheel = { day = 0, used = 0, spins = 0 },
 		tutorialDone = false, -- a new player gets the tutorial (Logic/Tutorial)
 		tutorialGift = false, -- and its three materials once (Systems/Tutorial)
+		upgrades = {}, -- workshop upgrades bought (Logic/Upgrades)
+		options = {}, -- the choices they give
+		brews = {}, -- the Cauldron's brews (Logic/Brewing)
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -498,6 +513,16 @@ MIGRATIONS[17] = function(raw)
 	return raw
 end
 
+-- v19: workshop upgrades (Config.UPGRADES), their options and the
+-- Cauldron's brews, all empty. (An `upgrades` field from v2's long-gone
+-- upgrades was refunded and dropped at v3; any left over is cleared.)
+MIGRATIONS[18] = function(raw)
+	raw.upgrades = {}
+	raw.options = {}
+	raw.brews = {}
+	return raw
+end
+
 local function migrate(raw: any): any
 	if type(raw) ~= "table" then
 		return raw
@@ -683,6 +708,41 @@ local function sanitize(raw: any): Profile
 
 	profile.tutorialDone = raw.tutorialDone == true
 	profile.tutorialGift = raw.tutorialGift == true
+
+	-- workshop upgrades: known ones only; options only of the right kinds
+	-- (a theme or recipe that no longer exists is dropped)
+	profile.upgrades = flags(raw.upgrades, Config.UPGRADE_BY_ID)
+	if type(raw.options) == "table" then
+		local o = raw.options
+		if o.quickSwap == false then
+			profile.options.quickSwap = false
+		end
+		if o.autoSocket == false then
+			profile.options.autoSocket = false
+		end
+		if type(o.theme) == "string" and Config.THEME_BY_ID[o.theme] then
+			profile.options.theme = o.theme
+		end
+		if type(o.dowse) == "string" and Brewing.recipe(o.dowse) then
+			profile.options.dowse = o.dowse
+		end
+	end
+	-- brews: known recipes with a finite end, no more than the most slots
+	if type(raw.brews) == "table" then
+		for _, brew in raw.brews do
+			if
+				type(brew) == "table"
+				and type(brew.recipe) == "string"
+				and Brewing.recipe(brew.recipe)
+				and type(brew.ends) == "number"
+				and brew.ends == brew.ends
+				and math.abs(brew.ends) < math.huge
+				and #profile.brews < BREW_SLOTS_MAX
+			then
+				table.insert(profile.brews, { recipe = brew.recipe, ends = brew.ends })
+			end
+		end
+	end
 
 	-- the rarest hammer built (Logic/Leaderboard): a build's key, or none
 	if type(raw.bestHammer) == "string" and Build.fromId(Build.PREFIX .. raw.bestHammer) then
@@ -899,8 +959,9 @@ local function startSession(player: Player, profile: Profile, lockId: string, pe
 	-- working move on past the time away (Systems/Shop keeps lastSeen).
 	-- A Blessing's runs on real time, away or not.
 	local now = Workspace:GetServerTimeNow()
+	local away = 0
 	if profile.lastSeen > 0 and now > profile.lastSeen then
-		local away = now - profile.lastSeen
+		away = now - profile.lastSeen
 		for kind, entry in profile.active do
 			if not Potions.realTime(kind) then
 				entry.ends += away
@@ -921,6 +982,7 @@ local function startSession(player: Player, profile: Profile, lockId: string, pe
 		nextAutosave = os.clock()
 			+ Config.AUTOSAVE_INTERVAL * (0.3 + 0.7 * (player.UserId % 97) / 97),
 		nailsValue = nailsValue,
+		away = away,
 	}
 	sessions[player] = session
 	sendProfile(player, profile)
@@ -988,6 +1050,17 @@ function PlayerData.get(player: Player): Profile?
 		return nil
 	end
 	return session.profile
+end
+
+-- The time away before this session (seconds), once: later calls get 0.
+function PlayerData.takeAway(player: Player): number
+	local session = sessions[player]
+	if not session or session.releasing then
+		return 0
+	end
+	local away = session.away
+	session.away = 0
+	return away
 end
 
 function PlayerData.pushProfile(player: Player)

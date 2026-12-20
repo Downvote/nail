@@ -123,4 +123,25 @@ function Actions.useRetry()
 	Net.event("UseRetry"):FireServer()
 end
 
+-- The workshop (Systems/Upgrades decides): buy an upgrade, set a switch
+-- or choice it gives, start a brew, bottle the finished ones.
+function Actions.buyUpgrade(id: string)
+	Net.event("BuyUpgrade"):FireServer(id)
+end
+
+function Actions.setOption(
+	key: "quickSwap" | "autoSocket" | "theme" | "dowse",
+	value: boolean | string
+)
+	Net.event("SetOption"):FireServer(key, value)
+end
+
+function Actions.startBrew(recipeId: string)
+	Net.event("StartBrew"):FireServer(recipeId)
+end
+
+function Actions.collectBrews()
+	Net.event("CollectBrews"):FireServer()
+end
+
 return Actions

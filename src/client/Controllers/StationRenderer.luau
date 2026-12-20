@@ -206,6 +206,7 @@ type Visual = {
 	pausedAt: number,
 	level: number, -- the nail being driven (finishing or losing one moves this on)
 	lost: number, -- the last nail lost (0: none)
+	swept: number, -- the last slab the Slab Chute swept off (0: none)
 	material: string,
 	boss: Types.BossState?, -- your own fight, when there is one
 }
@@ -390,6 +391,7 @@ type View = {
 	holdBlock: Bevelled?, -- the finished block, standing in until it splits
 	dropBlock: Bevelled?,
 	dropLanded: boolean, -- the next block has touched down (it may still bounce)
+	quickDrop: boolean, -- the Slab Chute swept the last one off: the next block is there at once
 	lastMaterial: string,
 	lastLevel: number,
 	-- what the nail showed last frame, and what to keep showing until impact
@@ -506,6 +508,7 @@ local function readVisual(view: View): Visual
 			pausedAt = run.pausedAt,
 			level = run.level,
 			lost = run.lost,
+			swept = run.swept or 0,
 			material = run.material,
 			boss = run.boss,
 		}
@@ -519,6 +522,7 @@ local function readVisual(view: View): Visual
 		pausedAt = attr(station, "PausedAt", 0),
 		level = attr(station, "Level", 1),
 		lost = attr(station, "Lost", 0),
+		swept = attr(station, "Swept", 0),
 		material = attr(station, "Material", Config.MATERIALS[1].id),
 	}
 end
@@ -1234,6 +1238,7 @@ local function addStation(station: Instance)
 		holdBlock = nil,
 		dropBlock = nil,
 		dropLanded = false,
+		quickDrop = false,
 		lastMaterial = attr(station, "Material", Config.MATERIALS[1].id),
 		lastLevel = attr(station, "Level", 1),
 		shownDepth = 0,
@@ -3059,13 +3064,18 @@ local function updateView(view: View, now: number, serverNow: number)
 	if visual.level ~= view.lastLevel or visual.material ~= view.lastMaterial then
 		if visual.level > view.lastLevel and visual.active then
 			local lost = visual.lost == view.lastLevel
+			-- the Slab Chute: the slab splits the moment the hammer lands
+			-- and the next is there at once, no flush, no fall
+			local swept = not lost and visual.swept == view.lastLevel
 			view.splitMaterial = if view.splitAt > 0 then view.splitMaterial else view.lastMaterial
 			holdFinishedBlock(view, view.splitMaterial)
 			view.lostHold = lost
-			view.splitAt = math.max(now, view.holdUntil) + (if lost then LOST_HOLD else FLUSH_TIME)
+			view.splitAt = math.max(now, view.holdUntil)
+				+ (if lost then LOST_HOLD elseif swept then 0 else FLUSH_TIME)
 			view.flushUntil = view.splitAt
 			view.clearSince = now
-			view.dropStart = view.splitAt + NEXT_BLOCK_DELAY
+			view.dropStart = view.splitAt + (if swept then 0 else NEXT_BLOCK_DELAY)
+			view.quickDrop = swept
 			view.dropGo = false
 			view.dropLanded = false
 			view.openingMaterial = visual.material -- its drop waits as is
@@ -3134,6 +3144,9 @@ local function updateView(view: View, now: number, serverNow: number)
 			nailHidden = true -- between the split and the next block
 		else
 			local offset, touched, resting = dropOffsetAt(t)
+			if view.quickDrop then
+				offset, touched, resting = 0, true, true
+			end
 			if touched and not view.dropLanded then
 				view.dropLanded = true
 				touchDown(view)
