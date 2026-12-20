@@ -10442,32 +10442,46 @@ the courtyard's kit (no Meshy) and bakes them onto one atlas:
 - Each prop is placed in the courtyard around the bench. A spec checks
   that each one stands inside the courtyard and off the bench stone.
 - `tools/workshop/backdrops.py` makes the six forge backdrops from free
-  cartoon backgrounds, used as drawn (they replaced the cartoon-filtered
-  photos, at your request: "find cartoonish backdrops, not filter them"):
+  cartoon backgrounds, used as drawn. All six are CraftPix.net art in one
+  painted style. Volcano, Autumn and Starfall were swapped at your
+  request ("volcano, autmn, starfall dont match") for art from the same
+  artist as Moonlit, Frost and Canyon:
 
   | Theme | Source | Licence | Credit |
   |---|---|---|---|
-  | Autumn (Ember) | [Cartoon Field Game Background](https://opengameart.org/content/cartoon-field-game-background), autumn version | CC0 | Segel2D, posted by hatmix on OpenGameArt |
+  | Autumn (Ember) | [Cartoon Forest 2D Backgrounds](https://opengameart.org/content/cartoon-forest-2d-backgrounds), BG_04 (red-orange forest with lanterns) | OGA-BY 3.0 | CraftPix.net |
   | Moonlit | [Horizontal 2D Backgrounds](https://opengameart.org/content/horizontal-2d-backgrounds), game_background_3 (night pine forest) | OGA-BY 3.0 | CraftPix.net |
-  | Volcano | [Volcano eruption clip art](https://publicdomainvectors.org/en/free-clipart/Volcano-eruption-clip-art/87306.html) | CC0 (public domain) | Public Domain Vectors |
+  | Volcano | [Level Map 2D Backgrounds](https://opengameart.org/content/level-map-2d-backgrounds), "lava fields": a sky layer and loose parts | OGA-BY 3.0 | CraftPix.net |
   | Frost Peaks | [Winter Holiday 2D Backgrounds](https://opengameart.org/content/winter-holiday-2d-backgrounds), BG_03 (snowy peaks over a village) | OGA-BY 3.0 | CraftPix.net |
   | Canyon | [Scrolling Desert Backgrounds](https://opengameart.org/content/scrolling-desert-backgrounds), set 1 (red-rock mesas) | OGA-BY 3.0 | CraftPix.net |
-  | Starfall | [Parallax 2D Backgrounds](https://opengameart.org/content/parallax-2d-backgrounds), platformer_background_2 (a castle on a cloud island among the stars) | OGA-BY 3.0 | CraftPix.net |
+  | Starfall | [Parallax 2D Backgrounds](https://opengameart.org/content/parallax-2d-backgrounds), platformer_background_2's layers (starry sky and cloud islands) | OGA-BY 3.0 | CraftPix.net |
 
-  - The script downloads each pack, reads the one picture it needs straight
-    from the zip, and draws the volcano vector (an Illustrator file saved
-    as PDF) with pypdfium2 or pdftoppm.
+  - The script downloads each pack and reads what it needs straight from
+    the zip.
+  - Four themes use one finished picture. Two are laid from their pack's
+    own layers, in order, on a 1920x1080 canvas:
+    - Starfall: the pack's sky, its three star layers and its three cloud
+      layers.
+    - Volcano: the lava pack's first sky, with the pack's own erupting
+      volcano in the middle, two lava islands above it, two cones at its
+      sides and two smoke trails across its foot.
   - Each picture is only scaled and placed: its ground line just under the
     far wall's top, its subject in the gap between the roofs. It repeats
-    sideways to fill the sheet (the volcano, which doesn't tile, is
+    sideways to fill the sheet (the volcano scene, which doesn't tile, is
     mirrored). Its colours are not changed and nothing is painted on.
-  - *call*: the volcano clip art's bottom 12% (the site's watermark, under
-    its ground line) is trimmed off; the far wall hid it anyway.
-  - *call*: Autumn is centred on its yellow tree, with the orange one
-    partly behind the left roof.
-  - OGA-BY 3.0 asks for credit: the five CraftPix pictures and the
-    Segel2D field are credited here and in `backdrops.py`. If you'd like
-    an in-game credits line too, it can go on a settings or about page.
+  - *call*: Starfall leaves out its pack's castle and path layers (the
+    candy castle was the part that didn't match), so the forge floats over
+    the cloud islands among the stars.
+  - *call*: no CraftPix pack has a side-on volcano landscape, so the
+    Volcano scene is put together from the lava pack's parts. Its sky is
+    cropped from the top so the crimson glow sits behind the volcano.
+  - *call*: Autumn uses the one red-orange forest of the four in its pack,
+    framed so its canopy fills the top of the view. (CraftPix's own
+    "Autumn" pack on OpenGameArt is a flat tileset, not this painted
+    style.)
+  - OGA-BY 3.0 asks for credit: CraftPix.net is credited here and in
+    `backdrops.py`. If you'd like an in-game credits line too, it can go on
+    a settings or about page.
 - `tools/workshop/upload.py` uploads the atlas, the six backdrops and the
   props model under the group, and writes `src/shared/WorkshopAsset.luau`:
   - every part's prop, kind and size;
@@ -10499,9 +10513,10 @@ Calls:
 - *call*: a theme changes no Atmosphere, so it cannot fight the plaza's or
   the boss arena's.
 - *call*: the theme's grade lifts while you are out in the plaza.
-- *call*: all six backdrops are cartoon art by other artists from free
-  sources (see the table above), placed and cropped by code but not
-  filtered, recoloured or painted on. None is generated or hand-painted.
+- *call*: all six backdrops are CraftPix.net cartoon art from free
+  sources (see the table above), placed, cropped and layered by code but
+  not filtered, recoloured or painted on. None is generated or
+  hand-painted.
 - *call*: a backdrop image still in moderation (or failing to load) leaves
   the plain backdrop, with a warning in the output.
 - *call*: a bought prop grows in (0.6 s, Back out); the props you already
@@ -10521,15 +10536,16 @@ for that much time away), `/brews` (every brew done now).
 |---|---|
 | Nail Workshop Props (Model) | 114012979401490 |
 | Nail Workshop Atlas | 100507827593666 |
-| Backdrop Autumn | 88360770356664 |
+| Backdrop Autumn | 137079301190962 |
 | Backdrop Moonlit | 107176462099961 |
-| Backdrop Volcano | 96636689210406 |
+| Backdrop Volcano | 112648504575677 |
 | Backdrop Frost Peaks | 126659503223084 |
 | Backdrop Canyon | 133457243376990 |
-| Backdrop Starfall | 126370635242113 |
+| Backdrop Starfall | 114629998492452 |
 
 The model was approved. The atlas and the six backdrops were still in
-review at upload time.
+review at upload time (Autumn, Volcano and Starfall were re-uploaded for
+the CraftPix art).
 
 **Checks run:**
 

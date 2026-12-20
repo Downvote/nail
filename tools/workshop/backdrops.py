@@ -3,13 +3,17 @@
 view over the courtyard wall that a theme upgrade (Config.THEMES) puts
 behind your bench in place of assets/textures/Backdrop.png.
 
-Every picture is a finished cartoon illustration from a free source
-(SOURCES, with its licence and credit): game backgrounds from OpenGameArt
-(CC0 or OGA-BY 3.0) and a vector from Public Domain Vectors (CC0). Each
-one is used as drawn. The script only scales it, places it so its ground
-line sits just under the courtyard's far wall and its subject in the gap
-between the roofs, and repeats it sideways (or mirrors it, if it doesn't
-tile) to fill the sheet. No colours are changed and nothing is painted on.
+Every picture is cartoon art by CraftPix.net from OpenGameArt (OGA-BY
+3.0; SOURCES has each pack, page and credit), all in the same painted
+style. Most are a finished background used as drawn. Two are put together
+from their own pack's layers instead: Starfall is its pack's starry sky,
+stars and clouds without the castle and path drawn in front, and Volcano
+is one of a lava map pack's skies with the pack's volcano, lava islands,
+cones and smoke trails set on it. The script scales the picture, places
+it so its ground line sits just under the courtyard's far wall and its
+subject in the gap between the roofs, and repeats it sideways (or mirrors
+it, if it doesn't tile) to fill the sheet. No colours are changed and
+nothing is painted on.
 
 Each sheet is 1024x384 like the stock one: 184x69 studs standing 78 studs
 behind the bench, its row 0 at y = 63 and the courtyard's ground (y = 0) at
@@ -25,10 +29,8 @@ below row ~350. Through the gap between the roofs it sees about columns
         # also out/themes/preview.png: each backdrop put in the sky of a
         # game-view render (props.py's preview, whose sky is flat blue)
 
-Downloads go to out/sources/ (gitignored). A zip's picture is read straight
-from the zip. The vector is an Adobe Illustrator file saved as PDF; it is
-drawn with pypdfium2 if that is installed, else with poppler's pdftoppm.
-Needs numpy, Pillow and OpenCV (cv2).
+Downloads go to out/sources/ (gitignored). Pictures and layers are read
+straight from the zips. Needs numpy, Pillow and OpenCV (cv2).
 """
 
 from __future__ import annotations
@@ -37,9 +39,6 @@ import argparse
 import io
 import math
 import os
-import shutil
-import subprocess
-import tempfile
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -67,14 +66,35 @@ VIEW_MID = 507.0  # the middle of the gap between the roofs (columns 285-729)
 WALL_ROW = 346.0  # just under the top of the far wall
 
 OGA = "https://opengameart.org/sites/default/files/"
+LAVA = "_PNG/"  # Level Map 2D Backgrounds: two maps' layers and loose parts
+PARTS = LAVA + "Parts/decorations/"
+STARFALL = "platformer_background_2/Layers/"
+
+
+@dataclass(frozen=True)
+class Layer:
+    """One of a pack's pictures laid on a theme's canvas, in order.
+
+    With no `box` it covers the whole canvas (scaled to fill it, the rest
+    cropped; `crop` says where the kept part sits, 0 = top, 1 = bottom).
+    With a box (centre x, bottom y, width) in canvas pixels it is scaled to
+    that width and stood with its bottom middle at that point. `flip`
+    mirrors it left to right."""
+
+    member: str
+    box: tuple[float, float, float] | None = None
+    crop: float = 0.5
+    flip: bool = False
 
 
 @dataclass(frozen=True)
 class Source:
     """One theme's picture and how it sits on the sheet.
 
-    `url` is the download (a zip, or a picture), `member` the file inside
-    a zip. The picture's full width spans `width` sheet pixels; the point
+    `url` is the download zip and `member` the picture inside it; or,
+    with `layers`, the picture is those layers laid on a `canvas`-sized
+    picture, first one at the back. The picture's full width spans `width`
+    sheet pixels; the point
     `centre` (fraction of its width) goes to the middle of the view and its
     ground line `ground` (fraction of its height) to WALL_ROW, so whatever
     stands on that ground shows over the wall. `trim` cuts fractions off
@@ -94,21 +114,22 @@ class Source:
     centre: float = 0.5
     trim: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
     wrap: str = "tile"
-    vector: bool = False
+    layers: tuple[Layer, ...] = ()
+    canvas: tuple[int, int] = (1920, 1080)
 
 
 SOURCES = [
     Source(
         "Ember",
-        "Cartoon Field Game Background (autumn)",
-        "https://opengameart.org/content/cartoon-field-game-background",
-        OGA + "free_background_field_autumn.zip",
-        "BACKGROUND FIELD AUTUMN/BACKGROUND_FIELD_AUTUMN.png",
-        "CC0",
-        "Segel2D, posted by hatmix on OpenGameArt",
-        width=600,
-        ground=0.83,
-        centre=0.6,
+        "Cartoon Forest 2D Backgrounds (autumn forest)",
+        "https://opengameart.org/content/cartoon-forest-2d-backgrounds",
+        OGA + "cartoon-forest-game-backgrounds.zip",
+        "PNG/Cartoon_Forest_BG_04/Cartoon_Forest_BG_04.png",
+        "OGA-BY 3.0",
+        "CraftPix.net",
+        width=500,
+        ground=0.9,
+        centre=0.42,
     ),
     Source(
         "Moonlit",
@@ -123,17 +144,25 @@ SOURCES = [
     ),
     Source(
         "Volcano",
-        "Volcano eruption clip art",
-        "https://publicdomainvectors.org/en/free-clipart/Volcano-eruption-clip-art/87306.html",
-        "https://publicdomainvectors.org/download/87306",
-        "erupting-volcano-publicdomainvectors.org.ai",
-        "CC0",
-        "Public Domain Vectors",
-        width=440,
-        ground=0.85,
-        trim=(0.0, 0.0, 0.0, 0.12),
+        "Level Map 2D Backgrounds (lava fields)",
+        "https://opengameart.org/content/level-map-2d-backgrounds",
+        OGA + "Level-Map-2D-Backgrounds.zip",
+        "",
+        "OGA-BY 3.0",
+        "CraftPix.net",
+        width=460,
+        ground=0.95,
         wrap="mirror",
-        vector=True,
+        layers=(
+            Layer(LAVA + "01/layers/l1_sky.png", crop=0.0),
+            Layer(PARTS + "part07.png", (520, 560, 330)),  # lava islands
+            Layer(PARTS + "part08.png", (1420, 500, 360)),
+            Layer(PARTS + "part31.png", (300, 1050, 520)),  # cones
+            Layer(PARTS + "part31.png", (1640, 1060, 480), flip=True),
+            Layer(PARTS + "part09.png", (960, 1040, 800)),  # the volcano
+            Layer(PARTS + "part34.png", (560, 900, 900)),  # smoke trails
+            Layer(PARTS + "part36.png", (1400, 840, 900)),
+        ),
     ),
     Source(
         "Frost",
@@ -159,15 +188,26 @@ SOURCES = [
     ),
     Source(
         "Starfall",
-        "Parallax 2D Backgrounds (castle among the stars)",
+        "Parallax 2D Backgrounds (sky, stars and clouds)",
         "https://opengameart.org/content/parallax-2d-backgrounds",
         OGA + "Parallax-2D-Backgrounds.zip",
-        "platformer_background_2/platformer_background_2.png",
+        "",
         "OGA-BY 3.0",
         "CraftPix.net",
-        width=520,
-        ground=0.75,
-        centre=0.42,
+        width=480,
+        ground=0.92,
+        layers=tuple(
+            Layer(STARFALL + name + ".png")
+            for name in (
+                "layer09_Sky",
+                "layer08_Stars_1",
+                "layer07_Stars_2",
+                "layer06_Stars_3",
+                "layer03_Clouds_3",
+                "layer02_Clouds_2",
+                "layer01_Clouds_1",
+            )
+        ),
     ),
 ]
 
@@ -188,45 +228,51 @@ def _get(url: str, dest: Path) -> None:
     os.replace(tmp, dest)
 
 
-def _draw_pdf(data: bytes, px: int) -> Image.Image:
-    """The first page of a PDF (an .ai saved PDF-compatible), about px wide."""
-    try:
-        import pypdfium2 as pdfium  # type: ignore
+def _zip(url: str) -> zipfile.ZipFile:
+    """A download in out/sources, fetched the first time."""
+    path = SOURCES_DIR / url.rstrip("/").rsplit("/", 1)[-1]
+    if not path.exists():
+        print(f"  downloading {url}")
+        _get(url, path)
+    return zipfile.ZipFile(path)
 
-        page = pdfium.PdfDocument(data)[0]
-        return page.render(scale=px / page.get_width()).to_pil().convert("RGB")
-    except ImportError:
-        pass
-    if not shutil.which("pdftoppm"):
-        raise SystemExit("drawing the vector needs pypdfium2 or poppler's pdftoppm")
-    with tempfile.TemporaryDirectory() as tmp:
-        pdf = Path(tmp) / "v.pdf"
-        pdf.write_bytes(data)
-        cmd = ["pdftoppm", "-png", "-singlefile", "-scale-to-x", str(px), "-scale-to-y", "-1"]
-        subprocess.run([*cmd, str(pdf), str(Path(tmp) / "v")], check=True)
-        return Image.open(Path(tmp) / "v.png").convert("RGB")
+
+def _read(zf: zipfile.ZipFile, member: str) -> Image.Image:
+    with Image.open(io.BytesIO(zf.read(member))) as im:
+        return im.convert("RGBA")
+
+
+def _lay(canvas: Image.Image, im: Image.Image, layer: Layer) -> Image.Image:
+    cw, ch = canvas.size
+    if layer.flip:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    if layer.box is None:
+        scale = max(cw / im.width, ch / im.height)
+        im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+        x = (im.width - cw) // 2
+        y = round((im.height - ch) * layer.crop)
+        im = im.crop((x, y, x + cw, y + ch))
+        return Image.alpha_composite(canvas, im)
+    cx, bottom, width = layer.box
+    im = im.resize((round(width), max(1, round(width * im.height / im.width))), Image.LANCZOS)
+    sheet = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    sheet.paste(im, (round(cx - im.width / 2), round(bottom - im.height)))
+    return Image.alpha_composite(canvas, sheet)
 
 
 def source_image(src: Source) -> Image.Image:
-    """The source picture as RGB, read from its download in out/sources."""
-    name = src.url.rstrip("/").rsplit("/", 1)[-1]
-    path = SOURCES_DIR / (name if "." in name else f"download_{name}.zip")
-    if not path.exists():
-        print(f"  downloading {src.url}")
-        _get(src.url, path)
-    if not zipfile.is_zipfile(path):
-        return Image.open(path).convert("RGB")
-    with zipfile.ZipFile(path) as zf:
-        data = zf.read(src.member)
-    if src.vector:
-        return _draw_pdf(data, 2400)
-    with Image.open(io.BytesIO(data)) as im:
-        if im.mode in ("RGBA", "LA", "P"):
-            im = im.convert("RGBA")
-            flat = Image.new("RGBA", im.size, (0, 0, 0, 255))
-            flat.alpha_composite(im)
-            im = flat
-        return im.convert("RGB")
+    """The theme's picture as RGB: the zip's picture, or its layers laid in
+    order on a black canvas (see through to black where none covers it)."""
+    with _zip(src.url) as zf:
+        if src.layers:
+            canvas = Image.new("RGBA", src.canvas, (0, 0, 0, 255))
+            for layer in src.layers:
+                canvas = _lay(canvas, _read(zf, layer.member), layer)
+            return canvas.convert("RGB")
+        im = _read(zf, src.member)
+    flat = Image.new("RGBA", im.size, (0, 0, 0, 255))
+    flat.alpha_composite(im)
+    return flat.convert("RGB")
 
 
 # --- placing ------------------------------------------------------------------
