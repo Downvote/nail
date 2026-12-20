@@ -12,6 +12,7 @@ are in `assets/promo/`. Nothing here is loaded by the game.
 | `shots.py` | Cameras, poses and lights, written as a render job |
 | `render.cjs` | Renders each shot's layers with three.js in headless Chromium: beauty passes and a part-id pass |
 | `compose.py` | Puts the layers together: background, swing trail, burst and sparks, ink outlines, grading, glow |
+| `framed.py`, `framed_compose.py` | The thumbnail framed as the top games frame theirs (`assets/promo/thumbnail_framed.png`; see below) |
 
 ## Running it
 
@@ -197,3 +198,42 @@ the top of `pov_post.py`. To try other settings without rendering again
 ```bash
 python3 -I tools/promo/pov_post.py assets/promo/thumbnail_pov_pro.png "$WORK/pov" "$FBAKE"
 ```
+
+## Framed thumbnail
+
+`framed.py` draws `assets/promo/thumbnail_framed.png` (1920×1080) in the
+framing the most-played games use. Its layout is Steal a Brainrot's
+thumbnail's, measured as fractions of the frame and kept, filled with the
+game's own things:
+
+| Where (x, y as fractions of the frame) | What |
+|---|---|
+| 0.14–0.86, 0.02–0.19 | The odds, "1 in 2,712,000,000", in white Fredoka (bold, width 78) with a dark outline and a drop shadow |
+| 0.03–0.40, 0.14–0.97 | The hero: a Crown Jewel slab (Omnipotent) hovering upright in a white glow with a rainbow rim, its name in white and OMNIPOTENT in a rainbow over its top |
+| 0.46–0.69, up to 0.70 | The bench's slab (Wishfall Sapphire) on the floor with the nail standing in it |
+| 0.69–0.94, 0.17–0.97 | The smith, full length, turned three-quarters toward the hero, holding the hammer up over the bench slab |
+
+Each box is solved for, not placed by eye: the camera's pitch and the
+avatar's spot so the avatar's body fills its box; the hero's size and spot
+so it fills its box; the bench slab's spot so its bottom sits where the
+reference's middle figure stands. The courtyard behind is drawn from the
+same camera, then graded to bright day under a clear sky, with the
+objects' shadows on its floor (render.cjs's shadow-catching floor).
+
+```bash
+python3 tools/promo/framed.py avatar "$WORK/framed"
+python3 tools/promo/framed.py job "$WORK/framed" "$WORK/three/node_modules/three"
+python3 tools/promo/backdrop.py "$FBAKE" "$WORK/framed/court" "framed:<the camera job printed>"
+NODE_PATH=$(npm root -g) node tools/promo/render.cjs "$WORK/framed/framed.json"
+python3 tools/promo/framed.py compose "$WORK/framed" "$FONTS" assets/promo
+```
+
+`$WORK/framed` needs `meshes.json` and the Hammer maps from step 2 above
+(copy or link them in). `FONTS` holds `Fredoka.ttf` (the variable font) and
+`FredokaOne-Regular.ttf`. The pose, the hero and bench materials, the boxes
+and the field of view are constants at the top of `framed.py`; the grade,
+the glow and the lettering are in `framed_compose.py`. The avatar takes
+about a minute; everything else a few seconds. It also writes a 768×432
+copy (`thumbnail_framed_768.png`), the size Roblox shows thumbnails at, to
+check the lettering reads.
+

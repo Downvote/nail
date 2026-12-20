@@ -10030,6 +10030,82 @@ colours, the 18-star row on the Hammer page, the 200 derived looks on the
 bench and in the menus, whether every upload clears review, and the
 hammer size cap at Celestial.
 
+### Thumbnail framed like the top games' thumbnails
+
+Request: "make a new thumbnail. reference other popular roblox games and
+copy their exact framing"
+
+`assets/promo/thumbnail_framed.png` (1920×1080, with a 768×432 copy for
+checking), drawn by `tools/promo/framed.py` and `framed_compose.py`.
+
+How the framing was chosen:
+- The most-played experiences at the time came from the year-end player
+  reports and the live search: Steal An Egg (about 812K playing),
+  Brookhaven, Blox Fruits, Murder Mystery 2, 99 Nights in the Forest,
+  Adopt Me!, Fisch, Bee Swarm Simulator, Steal a Brainrot, Fish It!,
+  Pet Simulator 99, Dress to Impress, Sol's RNG and Grow a Garden. Their
+  current thumbnails (two each, 28 in all; Blox Fruits and Adopt Me! show
+  the same picture twice) were downloaded at 768×432 and compared.
+- *call:* Steal a Brainrot's first thumbnail was copied, because its layout
+  sells a find, as this game does: a big number across the top, the
+  prized find on the left with its name and a rainbow rarity tag, a second
+  find in the middle, and the player on the right turned toward the find.
+  Its boxes were measured as fractions of the frame and kept exactly. Only
+  the framing was copied: none of its characters, art, text or logo.
+
+What is in each box (x, y as fractions of the frame):
+
+| Box | Reference | Here |
+|---|---|---|
+| 0.14–0.86, 0.02–0.19 | the money per second in white with a black outline | "1 in 2,712,000,000" in white Fredoka with a dark outline and a drop shadow |
+| 0.03–0.40, 0.14–0.97 | the prized find, its name, and SECRET in a rainbow | a Crown Jewel slab hovering upright, its name in white and OMNIPOTENT in a rainbow over its top |
+| 0.46–0.69, 0.22–0.70 | a second find standing further back | the bench's slab (Wishfall Sapphire) on the floor with the nail standing in it |
+| 0.69–0.94, 0.17–0.97 | the player, full length, turned three-quarters toward the find | the smith, full length, turned three-quarters toward the slab, holding the hammer up |
+
+Calls:
+- *call:* the hero is Crown Jewel (1 in 2,712,000,000, Omnipotent). Its
+  crimson faceted top reads as a precious stone even at the small size,
+  where the rarest material, Omega Point, is a pale lavender that washes
+  out. The number on top is its exact chance, as the reference shows an
+  exact number.
+- *call:* the middle find is the bench's own slab with the nail in it, so
+  the hammering is in the picture. It is placed a little left of the box's
+  middle so the hammer's pommel doesn't cover the nail.
+- *call:* the smith's right arm is held out with the hammer up, leaning
+  over the bench slab, and the left arm hangs. The reference's arms both
+  hang, so the box is fitted to the smith's body and the arm with the
+  hammer reaches past it toward the middle.
+- *call:* Omnipotent's light is white with a rainbow rim (as its banner):
+  a soft white glow and faint rays behind the hero, a rainbow glow hugging
+  its outline, and a few white four-point twinkles. The reference has
+  sparkles round its hero too.
+- *call:* the courtyard is graded to bright day under a clear blue sky,
+  because the reference is bright and the courtyard as max graphics draws
+  it is dusky.
+- *call:* the odds are set in Fredoka's narrower width (78), so the
+  18-character line stands taller in the same box.
+
+How each box is hit: nothing is placed by eye. The camera (5 studs up,
+42° field of view) has its pitch, and the smith its spot on the floor,
+solved so the smith's body fills its box. The hero's size and spot are
+solved so it fills its box, and the bench slab's spot so its bottom sits
+where the reference's middle figure stands. The courtyard behind is
+`backdrop.py`'s render from the same camera.
+
+Changes to shared promo tools:
+- `render.cjs`: a shot can have a `ground` floor that only catches
+  shadows, drawn alone in a new `shadow` pass. With `occlude` it also
+  hides what goes below the floor in the other passes, such as the nail's
+  tip under the bench slab. Old jobs don't set it and render as before.
+
+Checks run: the boxes the solver reports (body 0.687–0.943 × 0.173–0.97;
+hero 0.03–0.40 × 0.309–0.90; bench slab 0.45–0.65 × 0.51–0.70) and a
+side-by-side with the reference at 768×432, with its boxes drawn over
+both. Python byte-compiles and `node --check render.cjs` passes.
+
+Not done: it is not uploaded to the experience. Nothing in the game
+changed.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

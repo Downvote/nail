@@ -7,7 +7,10 @@
 // job.json: {three: path to the three package, meshes: meshes.json,
 //   maps: {name: path}, shots: [{name, size: [w, h], scale (supersample),
 //   camera: {pos, target, fov, roll}, objects: {...}, lights: {...},
-//   passes: [{name, show: [...], occlude: [...], mode: "beauty"|"id"}]}],
+//   passes: [{name, show: [...], occlude: [...], mode: "beauty"|"id"|"shadow"}],
+//   ground: {y, occlude} (optional: a floor that only catches the shown
+//   objects' shadows, drawn alone in "shadow" passes; with occlude, it
+//   hides what goes below it in the other passes)}],
 //   out: directory}
 "use strict";
 const fs = require("fs");
@@ -174,6 +177,20 @@ window.renderShot = async function (shot) {
     objects[name] = group;
   }
 
+  // an optional floor that only catches shadows, drawn in "shadow" passes
+  // (its alpha is how much light the objects take off the floor)
+  let ground = null;
+  let groundShadow = null;
+  if (shot.ground) {
+    groundShadow = new THREE.ShadowMaterial({ opacity: 1, color: 0x000000 });
+    ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundShadow);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = shot.ground.y ?? 0;
+    ground.receiveShadow = true;
+    ground.visible = false;
+    scene.add(ground);
+  }
+
   const cam = new THREE.PerspectiveCamera(shot.camera.fov, W / H, 0.05, 500);
   cam.position.set(...shot.camera.pos);
   const target = new THREE.Vector3(...shot.camera.target);
@@ -188,15 +205,23 @@ window.renderShot = async function (shot) {
 
   const idMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
+  const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const out = {};
   for (const pass of shot.passes) {
+    const shadow = pass.mode === "shadow";
+    if (ground) {
+      // in the other passes the floor, if asked, hides what goes below it
+      ground.visible = shadow || !!shot.ground.occlude;
+      ground.material = shadow ? groundShadow : depthOnly;
+      ground.renderOrder = shadow ? 0 : -1;
+    }
     for (const [name, g] of Object.entries(objects)) {
       const shown = pass.show.includes(name);
       const occl = (pass.occlude ?? []).includes(name);
       g.visible = shown || occl;
       g.traverse((m) => {
         if (!m.isMesh) return;
-        m.material = occl ? depthOnly : pass.mode === "id" ? idMat : m.userData.beauty;
+        m.material = shadow ? unseen : occl ? depthOnly : pass.mode === "id" ? idMat : m.userData.beauty;
         m.renderOrder = occl ? -1 : 0; // occluders fill the depth first
       });
     }
