@@ -29,12 +29,12 @@ return {
 	assetId = 114012979401490,
 	texture = "rbxassetid://100507827593666",
 	backdrops = {
-		BackdropEmber = "rbxassetid://98227616742095",
-		BackdropMoonlit = "rbxassetid://95088257825527",
-		BackdropVolcano = "rbxassetid://96181595139967",
-		BackdropFrost = "rbxassetid://102204162368645",
-		BackdropCanyon = "rbxassetid://127024446054820",
-		BackdropStarfall = "rbxassetid://101222605806290",
+		BackdropEmber = "rbxassetid://88360770356664",
+		BackdropMoonlit = "rbxassetid://107176462099961",
+		BackdropVolcano = "rbxassetid://96636689210406",
+		BackdropFrost = "rbxassetid://126659503223084",
+		BackdropCanyon = "rbxassetid://133457243376990",
+		BackdropStarfall = "rbxassetid://126370635242113",
 	} :: { [string]: string },
 	parts = {
 		{

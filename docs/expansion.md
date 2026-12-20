@@ -10441,31 +10441,33 @@ the courtyard's kit (no Meshy) and bakes them onto one atlas:
   lamp has its own PointLights.
 - Each prop is placed in the courtyard around the bench. A spec checks
   that each one stands inside the courtyard and off the bench stone.
-- `tools/workshop/backdrops.py` makes the six forge backdrops from
-  free-licensed photos (it replaced the old procedural painter):
+- `tools/workshop/backdrops.py` makes the six forge backdrops from free
+  cartoon backgrounds, used as drawn (they replaced the cartoon-filtered
+  photos, at your request: "find cartoonish backdrops, not filter them"):
 
   | Theme | Source | Licence | Credit |
   |---|---|---|---|
-  | Autumn (Ember) | [Eilenriede Park](https://polyhaven.com/a/eilenriede_park) | CC0 | Greg Zaal / Poly Haven |
-  | Moonlit | [Moonlit Golf](https://polyhaven.com/a/moonlit_golf) | CC0 | Greg Zaal / Poly Haven |
-  | Volcano | [Episode 58 lava fountaining, Kilauea summit](https://www.usgs.gov/media/images/episode-58-lava-fountaining-kilauea-summit-2) | Public domain (USGS) | USGS photo by M. Patrick |
-  | Frost Peaks | [Lago d'Isola](https://polyhaven.com/a/lago_disola) | CC0 | Andreas Mischok / Poly Haven |
-  | Canyon | [Herkulessaulen](https://polyhaven.com/a/herkulessaulen) | CC0 | Andreas Mischok / Poly Haven |
-  | Starfall | [Rogland Clear Night](https://polyhaven.com/a/rogland_clear_night) | CC0 | Greg Zaal / Poly Haven |
+  | Autumn (Ember) | [Cartoon Field Game Background](https://opengameart.org/content/cartoon-field-game-background), autumn version | CC0 | Segel2D, posted by hatmix on OpenGameArt |
+  | Moonlit | [Horizontal 2D Backgrounds](https://opengameart.org/content/horizontal-2d-backgrounds), game_background_3 (night pine forest) | OGA-BY 3.0 | CraftPix.net |
+  | Volcano | [Volcano eruption clip art](https://publicdomainvectors.org/en/free-clipart/Volcano-eruption-clip-art/87306.html) | CC0 (public domain) | Public Domain Vectors |
+  | Frost Peaks | [Winter Holiday 2D Backgrounds](https://opengameart.org/content/winter-holiday-2d-backgrounds), BG_03 (snowy peaks over a village) | OGA-BY 3.0 | CraftPix.net |
+  | Canyon | [Scrolling Desert Backgrounds](https://opengameart.org/content/scrolling-desert-backgrounds), set 1 (red-rock mesas) | OGA-BY 3.0 | CraftPix.net |
+  | Starfall | [Parallax 2D Backgrounds](https://opengameart.org/content/parallax-2d-backgrounds), platformer_background_2 (a castle on a cloud island among the stars) | OGA-BY 3.0 | CraftPix.net |
 
-  - Each panorama is reprojected as the bench camera sees it through the
-    gate. The USGS photo is scaled and placed, and its edges fade into its
-    own rim colour.
-  - A cartoon pass then makes each photo match the courtyard. It smooths
-    grain into big shapes and gives each shape one colour. It shades
-    light in soft steps, boosts the hues and colours the shadows.
-  - *call*: day skies (Autumn, Frost Peaks, Canyon) are swapped for the
-    game's own cartoon sky: the gradient and clouds of
-    `assets/textures/Backdrop.png`. Night skies get a clean gradient. The
-    photo's moon is redrawn as a clean disc, and its brightest stars as
-    clean dots.
-  - *call*: Autumn is viewed wider (zoom 0.6) so a tree line sits under
-    open sky instead of a wall of leaves.
+  - The script downloads each pack, reads the one picture it needs straight
+    from the zip, and draws the volcano vector (an Illustrator file saved
+    as PDF) with pypdfium2 or pdftoppm.
+  - Each picture is only scaled and placed: its ground line just under the
+    far wall's top, its subject in the gap between the roofs. It repeats
+    sideways to fill the sheet (the volcano, which doesn't tile, is
+    mirrored). Its colours are not changed and nothing is painted on.
+  - *call*: the volcano clip art's bottom 12% (the site's watermark, under
+    its ground line) is trimmed off; the far wall hid it anyway.
+  - *call*: Autumn is centred on its yellow tree, with the orange one
+    partly behind the left roof.
+  - OGA-BY 3.0 asks for credit: the five CraftPix pictures and the
+    Segel2D field are credited here and in `backdrops.py`. If you'd like
+    an in-game credits line too, it can go on a settings or about page.
 - `tools/workshop/upload.py` uploads the atlas, the six backdrops and the
   props model under the group, and writes `src/shared/WorkshopAsset.luau`:
   - every part's prop, kind and size;
@@ -10497,8 +10499,9 @@ Calls:
 - *call*: a theme changes no Atmosphere, so it cannot fight the plaza's or
   the boss arena's.
 - *call*: the theme's grade lifts while you are out in the plaza.
-- *call*: all six backdrops come from free-licensed photos (see the table
-  above), cartoon-styled by code. None is generated or hand-painted.
+- *call*: all six backdrops are cartoon art by other artists from free
+  sources (see the table above), placed and cropped by code but not
+  filtered, recoloured or painted on. None is generated or hand-painted.
 - *call*: a backdrop image still in moderation (or failing to load) leaves
   the plain backdrop, with a warning in the output.
 - *call*: a bought prop grows in (0.6 s, Back out); the props you already
@@ -10518,12 +10521,12 @@ for that much time away), `/brews` (every brew done now).
 |---|---|
 | Nail Workshop Props (Model) | 114012979401490 |
 | Nail Workshop Atlas | 100507827593666 |
-| Backdrop Autumn | 126059603102589 |
-| Backdrop Moonlit | 134887740884611 |
-| Backdrop Volcano | 92632423558374 |
-| Backdrop Frost Peaks | 73766811812357 |
-| Backdrop Canyon | 117342742007087 |
-| Backdrop Starfall | 108526871157059 |
+| Backdrop Autumn | 88360770356664 |
+| Backdrop Moonlit | 107176462099961 |
+| Backdrop Volcano | 96636689210406 |
+| Backdrop Frost Peaks | 126659503223084 |
+| Backdrop Canyon | 133457243376990 |
+| Backdrop Starfall | 126370635242113 |
 
 The model was approved. The atlas and the six backdrops were still in
 review at upload time.
