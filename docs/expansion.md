@@ -10439,6 +10439,82 @@ the courtyard's kit (no Meshy) and bakes them onto one atlas:
 
 - Fire, embers and lit glass are Neon parts. Each prop with a fire or a
   lamp has its own PointLights.
+
+**Detail pass on the props.** You asked to "detail and make the models of
+the upgrades look better, especially the robot". Seven props were
+remodelled by hand in `props.py` (no Meshy):
+
+- **Clockwork Apprentice.** It is now a brass-and-iron automaton:
+  - it stands on an iron gear plinth with a brass step;
+  - jointed legs with knee caps, gold-banded greaves, pistons and brass
+    boots;
+  - a riveted boiler body with:
+    - a glowing porthole in a bolted gold bezel;
+    - a pressure gauge;
+    - a belly vent;
+  - a domed head with:
+    - a visor;
+    - two glowing eyes in gold bezels;
+    - a grille mouth;
+    - ear gears;
+    - a little chimney;
+  - pauldrons with gold rims;
+  - a left hand with claws;
+  - a raised right arm holding a hammer;
+  - three gears and a wind-up key on its back;
+  - copper pipes down its sides.
+- **Strongbox.**
+  - It stands on a dark-oak plinth.
+  - Iron bands, rivets, corner brackets and a ring handle on each end.
+  - A gold shield lock plate with a keyhole.
+  - A hasp that follows the curved lid.
+  - A stack of coins on the lid and two coins on the floor.
+- **Smith's Statue.**
+  - A stepped plinth with a gold plaque and a hammer emblem.
+  - The smith now has boots, an apron with a bib and straps, a belt and
+    buckle, and rolled sleeves.
+  - The face has a beard, moustache, nose and two angled brows.
+  - One fist rests on the hip; the other raises the hammer.
+- **Great Bellows.**
+  - Thick boards.
+  - Pleated leather that bulges in three folds.
+  - A brass sunburst and studs on top.
+  - An iron hinge, a collared nozzle and turned handles.
+  - It rests on a sturdier trestle.
+- **Anvil.**
+  - The stump has two iron hoops.
+  - The anvil has feet, a waist, a step and a longer horn.
+  - A darker steel face with hardy and pritchel holes.
+  - A small hammer rests on the face and tongs lean on the stump.
+- **Lucky Horseshoe.**
+  - The oak shield now has an iron cap, a hanging ring and bolts.
+  - The shoe is a flat gold ∪ with heel calks and six nail heads.
+- **Dowsing Rod.**
+  - A turned post on a stepped base.
+  - Brass cradle prongs hold a forked hazel rod with leather grip wraps.
+  - A teal crystal hangs on a thread from the fork.
+  - Three found crystals and a brass compass sit on the step.
+
+Calls:
+
+- *call*: the other 21 props were left as they were; next to these seven
+  they already read well at the bench camera.
+- *call*: the Apprentice's porthole glows (a new Neon part,
+  `ApprenticeCore`, #FFB347) with a small warm light (brightness 0.8,
+  range 6), so it reads as running while you are away. Its eyes stay
+  cyan.
+- *call*: gears are built as three charts each (front, back, toothed
+  side) rather than one per tooth face. This keeps the atlas sharp.
+- Two old modelling bugs were fixed on the way:
+  - the Strongbox lid's ends were wound inside out, so they were see-through;
+  - the Bellows' top board tilted the wrong way and dipped through the
+    bottom one, and its leather faced inward.
+- Size: 28 props, 51 meshes, 60,824 triangles (was 40,638), 5,521 atlas
+  charts at 59.0 texels per stud (was 54.3). Every mesh is under the
+  importer's 19,000-triangle limit; the Apprentice is the largest at
+  about 13,000.
+- Every prop's place and footprint is unchanged.
+
 - Each prop is placed in the courtyard around the bench. A spec checks
   that each one stands inside the courtyard and off the bench stone.
 - `tools/workshop/backdrops.py` makes the six forge backdrops from free
@@ -10543,8 +10619,8 @@ for that much time away), `/brews` (every brew done now).
 
 | Asset | Id |
 |---|---|
-| Nail Workshop Props (Model) | 114012979401490 |
-| Nail Workshop Atlas | 100507827593666 |
+| Nail Workshop Props (Model) | 109480200579843 |
+| Nail Workshop Atlas | 100172643381738 |
 | Backdrop Autumn | 79437026753411 |
 | Backdrop Moonlit | 107176462099961 |
 | Backdrop Volcano | 89137735014509 |
@@ -10554,7 +10630,9 @@ for that much time away), `/brews` (every brew done now).
 
 The model was approved. The atlas and the six backdrops were still in
 review at upload time. Autumn, Volcano and Starfall were re-uploaded for
-the natural FreeSVG pictures.
+the natural FreeSVG pictures. The props model and atlas were re-uploaded
+for the detail pass. The new model was approved; the new atlas was still
+in review.
 
 **Checks run:**
 
@@ -10571,11 +10649,17 @@ the natural FreeSVG pictures.
 - `rojo build`: built.
 - Offline renders of the props in place (top view and the game camera).
   The six backdrops were checked on a contact sheet.
+- Detail pass: close-up renders of the seven remodelled props, before and
+  after, from four sides. Every check above was rerun after the
+  re-upload: 5916 specs passed, `stylua` is clean and the place builds.
 
 Not tested in Studio:
 
 - the props in game: the importer's fit, how bright the Neon fires look
   at low graphics, the grow-in;
+- the detailed props in game: the new model and atlas, the Apprentice's
+  glowing porthole and its light, and how the extra triangles run on a
+  phone;
 - the theme grade and backdrop swap;
 - the Upgrades and Cauldron views and the welcome-back card in play;
 - the Chute's quick swap on the bench at a real frame rate, including the sweep (halves gliding out and fading, the new slab popping in with the flash and dust).

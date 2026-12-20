@@ -165,21 +165,47 @@ def coals(b: Builder, R: float, n: int, y: float, seed: int, size: float = 0.16)
 
 
 def anvil() -> list[Mesh]:
-    """A smith's anvil on a squat oak stump: flat face, a horn drooping to
-    a point, a heel, a broad foot and a narrow waist."""
+    """A smith's anvil on a squat oak stump bound with iron hoops: a
+    polished steel face with a hardy hole and a pritchel hole, a step down
+    to a horn drooping to a point, a heel, a broad foot and a narrow
+    waist; a small hammer resting on its face, tongs leaning on the stump."""
     mesh = Mesh("Anvil")
     Builder(mesh, "wood", dict(DARK_OAK, seed=3), group="stump").lathe(
-        np.eye(4), [(0.8, 0.0), (0.84, 0.08), (0.76, 0.6), (0.74, 1.1), (0.7, 1.16), (0.0, 1.17)], seg=14,
+        np.eye(4), [(0.8, 0.0), (0.84, 0.08), (0.76, 0.6), (0.74, 1.1), (0.7, 1.16), (0.0, 1.17)], seg=16,
         sharp=(4,))
     iron = Builder(mesh, "iron", dict(DARK_IRON, seed=4, wear_width=0.05), group="anvil")
+    for k, (y, r) in enumerate(((0.3, 0.815), (0.95, 0.75))):
+        torus(iron.using(group=f"hoop{k}", params=dict(IRON, seed=7 + k)), T(0, y, 0), r, 0.035, seg=28, rseg=5)
     y = 1.17
-    iron.box(T(0, y + 0.11, 0), (1.3, 0.22, 0.92), bevel=0.05)
-    iron.lathe(T(0, y + 0.22, 0) @ Ry(45) @ np.diag([1.55, 1, 1.0, 1]), [(0.5, 0.0), (0.32, 0.4)], seg=4,
+    iron.box(T(0, y + 0.1, 0), (1.3, 0.2, 0.92), bevel=0.05)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            iron.using(group=f"foot{sx}{sz}").box(T(sx * 0.58, y + 0.06, sz * 0.4), (0.26, 0.12, 0.24), bevel=0.04)
+    iron.lathe(T(0, y + 0.2, 0) @ Ry(45) @ np.diag([1.55, 1, 1.0, 1]), [(0.5, 0.0), (0.32, 0.42)], seg=4,
                cap_bottom=False, cap_top=False)
     iron.box(T(-0.05, y + 0.62 + 0.22, 0), (1.9, 0.44, 0.8), bevel=0.05)
     iron.box(T(-1.12, y + 0.7 + 0.22, 0), (0.36, 0.28, 0.6), bevel=0.04)
-    iron.tube(np.eye(4), [(0.88, y + 0.86, 0), (1.3, y + 0.86, 0), (1.72, y + 0.8, 0), (2.08, y + 0.7, 0)],
-              [0.3, 0.22, 0.12, 0.03], seg=12)
+    iron.using(group="step").box(T(0.99, y + 0.83, 0), (0.24, 0.26, 0.66), bevel=0.04)
+    iron.using(group="horn").tube(np.eye(4), [(1.06, y + 0.84, 0), (1.38, y + 0.84, 0), (1.75, y + 0.78, 0),
+                                              (2.08, y + 0.68, 0)], [0.27, 0.2, 0.11, 0.03], seg=14)
+    steel = Builder(mesh, "metal", {"color": "#6A686E", "light": "#B4B2BA", "dark": "#3A383E", "seed": 6,
+                                    "wear_width": 0.02}, group="face")
+    steel.box(T(-0.1, y + 1.075, 0), (1.74, 0.035, 0.72), bevel=0.012)
+    dark = Builder(mesh, "flat", {"color": "#1C1612", "ao": 0.0}, group="holes", wear=0.0)
+    dark.box(T(-0.78, y + 1.094, 0.0), (0.12, 0.004, 0.12), bevel=0.0)
+    dark.using(group="pritchel").disc(T(-0.55, y + 1.094, 0.0), 0.035, 10)
+    # a small hammer resting on the face
+    Builder(mesh, "wood", dict(HAZEL, seed=8), group="rest_handle").tube(
+        np.eye(4), [(-0.25, y + 1.14, 0.12), (0.55, y + 1.14, 0.3)], 0.04, seg=8)
+    iron.using(group="rest_head", params=dict(IRON, seed=9)).box(T(-0.3, y + 1.19, 0.11) @ Ry(-12.7),
+                                                                 (0.14, 0.16, 0.34), bevel=0.03)
+    # tongs leaning on the stump
+    tongs = iron.using(group="tongs", params=dict(IRON, seed=10))
+    pivot = np.array([0.82, 0.72, 0.5])
+    for k, (foot, jaw) in enumerate((((1.14, 0.02, 0.36), (0.7, 1.0, 0.44)), ((1.2, 0.02, 0.58), (0.7, 1.0, 0.56)))):
+        f, j = np.array(foot), np.array(jaw)
+        tongs.using(group=f"tong{k}").tube(np.eye(4), [f, pivot, j], [0.025, 0.03, 0.022], seg=6)
+    sphere(tongs.using(group="tong_pin"), T(*pivot), 0.045, seg=8, rings=4)
     return [mesh]
 
 
@@ -217,25 +243,29 @@ def chute() -> list[Mesh]:
 
 
 def strongbox() -> list[Mesh]:
-    """A strongbox of dark oak with a rounded lid, iron bands and rivets
-    round it, a gold lock plate on its front."""
+    """A strongbox of dark oak with a rounded lid on a plinth rim: iron
+    bands and rivets round it, iron corner brackets, a ring handle on each
+    end, an iron trim where the lid shuts, a gold hasp and lock plate on its
+    front, a stack of gold coins on its lid and two by its foot."""
     mesh = Mesh("Strongbox")
     w, h, d = 1.6, 0.72, 1.05
-    Builder(mesh, "wood", dict(DARK_OAK, seed=1), group="box").box(T(0, h / 2, 0), (w, h, d), bevel=0.04)
+    wood = Builder(mesh, "wood", dict(DARK_OAK, seed=1), group="box")
+    wood.box(T(0, h / 2 + 0.04, 0), (w, h - 0.08, d), bevel=0.04)
+    wood.using(params=dict(DARK_OAK, seed=4), group="foot").box(T(0, 0.05, 0), (w + 0.08, 0.1, d + 0.08), bevel=0.03)
     R = d / 2
 
     def lid(u, v):
         a = math.pi * u
         return (-w / 2 + w * v, h + 0.55 * R * math.sin(a), R * math.cos(a))
 
-    Builder(mesh, "wood", dict(DARK_OAK, seed=2), group="lid").grid(np.eye(4), lid, 16, 4, flip=True)
+    wood.using(params=dict(DARK_OAK, seed=2), group="lid").grid(np.eye(4), lid, 16, 4, flip=True)
     for sx in (-1, 1):
-        Builder(mesh, "wood", dict(DARK_OAK, seed=3), group=f"lidend{sx}").polygon(
-            np.eye(4), [(sx * w / 2, h + 0.55 * R * math.sin(math.pi * t), R * math.cos(math.pi * t))
-                        for t in (np.linspace(0, 1, 17) if sx > 0 else np.linspace(1, 0, 17))])
+        ts = np.linspace(1, 0, 17) if sx > 0 else np.linspace(0, 1, 17)
+        wood.using(params=dict(DARK_OAK, seed=3), group=f"lidend{sx}").polygon(
+            np.eye(4), [(sx * w / 2, h + 0.55 * R * math.sin(math.pi * t), R * math.cos(math.pi * t)) for t in ts])
     iron = Builder(mesh, "iron", dict(IRON, seed=6, wear_width=0.03), group="bands")
     for x in (-0.55, 0.0, 0.55):
-        iron.using(group=f"band{x}").box(T(x, h / 2, 0), (0.12, h + 0.02, d + 0.04), bevel=0.02)
+        iron.using(group=f"band{x}").box(T(x, h / 2 + 0.04, 0), (0.12, h - 0.06, d + 0.04), bevel=0.02)
 
         def strap(u, v, x=x):
             a = math.pi * u
@@ -243,13 +273,57 @@ def strongbox() -> list[Mesh]:
             return (x - 0.06 + 0.12 * v, h + 0.55 * r * math.sin(a) + 0.01, r * math.cos(a))
 
         iron.using(group=f"strap{x}").grid(np.eye(4), strap, 14, 1, flip=True)
-    for x in (-0.55, 0.0, 0.55):
-        for y in (0.12, h - 0.12):
-            sphere(iron.using(group=f"rivet{x}{y}"), T(x, y, d / 2 + 0.03), 0.035, seg=6, rings=3)
-    Builder(mesh, "metal", dict(GOLD, seed=3, wear_width=0.02), group="lock").box(T(0, h - 0.18, d / 2 + 0.04),
-                                                                                (0.3, 0.36, 0.05), bevel=0.02)
-    Builder(mesh, "flat", {"color": "#2A1A12", "ao": 0.0}, group="keyhole", wear=0.0).box(
-        T(0, h - 0.22, d / 2 + 0.07), (0.05, 0.12, 0.01), bevel=0.0)
+        for y in (0.2, h - 0.12):
+            for sz in (-1, 1):
+                sphere(iron.using(group=f"rivet{x}{y}{sz}"), T(x, y, sz * (d / 2 + 0.03)), 0.035, seg=6, rings=3)
+    # the trim where the lid shuts
+    for sz in (-1, 1):
+        iron.using(group=f"trim_z{sz}").box(T(0, h, sz * (d / 2 + 0.015)), (w + 0.04, 0.06, 0.04), bevel=0.012)
+    for sx in (-1, 1):
+        iron.using(group=f"trim_x{sx}").box(T(sx * (w / 2 + 0.015), h, 0), (0.04, 0.06, d + 0.06), bevel=0.012)
+    # corner brackets, riveted
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cx, cz = sx * w / 2, sz * d / 2
+            iron.using(group=f"bracket_f{sx}{sz}").box(T(cx - sx * 0.08, h / 2 + 0.05, cz + sz * 0.012),
+                                                       (0.16, h - 0.1, 0.03), bevel=0.01)
+            iron.using(group=f"bracket_s{sx}{sz}").box(T(cx + sx * 0.012, h / 2 + 0.05, cz - sz * 0.08),
+                                                       (0.03, h - 0.1, 0.16), bevel=0.01)
+            for y in (0.22, h - 0.14):
+                sphere(iron.using(group=f"brivet{sx}{sz}{y}"), T(cx - sx * 0.08, y, cz + sz * 0.03), 0.025, seg=6,
+                       rings=3)
+    # a ring handle on each end
+    for sx in (-1, 1):
+        x = sx * (w / 2 + 0.03)
+        iron.using(group=f"handle_plate{sx}").box(T(x, h * 0.62, 0), (0.04, 0.12, 0.26), bevel=0.012)
+        torus(iron.using(group=f"handle{sx}"), T(x + sx * 0.03, h * 0.62 - 0.1, 0) @ Rz(90), 0.11, 0.022, seg=16,
+              rseg=5)
+    # the lock: a shield of gold with a keyhole, the hasp coming down from the lid
+    gold = Builder(mesh, "metal", dict(GOLD, seed=3, wear_width=0.02), group="lock")
+    plate = [(-0.16, 0.12), (0.16, 0.12), (0.16, -0.06), (0.0, -0.18), (-0.16, -0.06)]
+    gold.prism(T(0, h - 0.2, d / 2 + 0.02), plate, 0.04, bevel=0.012)
+
+    def hasp(u, v):
+        a = math.pi * 0.24 * u
+        r = R + 0.032
+        return (-0.075 + 0.15 * v, h + 0.55 * r * math.sin(a), r * math.cos(a))
+
+    gold.using(group="hasp").grid(np.eye(4), hasp, 6, 1, flip=True)
+    gold.using(group="hasp_tab").box(T(0, h - 0.035, R + 0.04), (0.15, 0.09, 0.025), bevel=0.008)
+    sphere(gold.using(group="hasp_pin"), T(0, h - 0.06, d / 2 + 0.07), 0.03, seg=8, rings=4)
+    dark = Builder(mesh, "flat", {"color": "#2A1A12", "ao": 0.0}, group="keyhole", wear=0.0)
+    dark.disc(T(0, h - 0.2, d / 2 + 0.061) @ Rx(90), 0.03, 10)
+    dark.using(group="keyslot").polygon(T(0, h - 0.2, d / 2 + 0.061), [(-0.012, 0.0, 0.0), (0.012, 0.0, 0.0),
+                                                                        (0.02, -0.08, 0.0), (-0.02, -0.08, 0.0)][::-1])
+    # coins: a stack on the lid, two by its foot
+    coin = Builder(mesh, "metal", dict(GOLD, seed=8, wear_width=0.01), group="coins")
+    rng = np.random.default_rng(5)
+    top = h + 0.55 * R
+    for k in range(5):
+        cylinder(coin.using(group=f"coin{k}"), T(-0.3 + rng.uniform(-0.02, 0.02), top - 0.01 + 0.032 * k,
+                                                 rng.uniform(-0.02, 0.02)) @ Ry(rng.uniform(0, 360)), 0.1, 0.03, seg=14)
+    cylinder(coin.using(group="coin_floor0"), T(0.55, 0.0, 0.66) @ Ry(20), 0.1, 0.03, seg=14)
+    cylinder(coin.using(group="coin_floor1"), T(0.4, 0.09, 0.62) @ Rz(70) @ Rx(10), 0.1, 0.03, seg=14)
     return [mesh]
 
 
@@ -366,55 +440,254 @@ def cauldron(name: str, scale: float, brew: str, gold_rim: bool = False, hearth:
     return [mesh, brew_m, fire]
 
 
+def gear_outline(teeth: int, r_out: float, r_in: float, tip: float = 0.35) -> list:
+    """A gear's outline (x, y), counter-clockwise: `teeth` flat-topped teeth
+    reaching r_out from a rim at r_in (`tip`: a tooth's top, as a share of
+    its pitch)."""
+    pts = []
+    pitch = 2 * math.pi / teeth
+    for k in range(teeth):
+        a = k * pitch
+        for da, r in ((-0.5 * pitch + 0.08 * pitch, r_in), (-tip * 0.5 * pitch - 0.06 * pitch, r_in),
+                      (-tip * 0.5 * pitch, r_out), (tip * 0.5 * pitch, r_out),
+                      (tip * 0.5 * pitch + 0.06 * pitch, r_in), (0.5 * pitch - 0.08 * pitch, r_in)):
+            pts.append((r * math.cos(a + da), r * math.sin(a + da)))
+    return pts
+
+
+def gear(b: Builder, m: np.ndarray, teeth: int, r_out: float, r_in: float, depth: float, hub: float,
+         hub_b: Builder | None = None) -> None:
+    """A gear lying in m's xy plane, pushed out `depth` along +z, with a
+    raised hub and four spokes' worth of bolts on its face."""
+    pts = gear_outline(teeth, r_out, r_in)
+    n = len(pts)
+    # three charts, not one per tooth face: the face, the back, the teeth's sides in one strip
+    b.polygon(m, [(x, y, depth) for x, y in pts])
+    b.polygon(m, [(x, y, 0.0) for x, y in pts[::-1]])
+    b.grid(m, lambda u, v: (*pts[int(round(u * n)) % n], depth * v), n, 1, closed_u=True, smooth=False)
+    if hub <= 0:
+        return
+    hb = hub_b or b
+    hb.using(group=b.group + "_hub").lathe(m @ T(0, 0, depth) @ Rx(90),
+                                           [(hub, -0.005), (hub, 0.03), (hub * 0.7, 0.05), (0.0, 0.05)], seg=12,
+                                           cap_bottom=False)
+    for k in range(4):
+        a = math.radians(90 * k + 45)
+        rr = (r_in + hub) * 0.5
+        sphere(hb.using(group=f"{b.group}_bolt{k}"), m @ T(rr * math.cos(a), rr * math.sin(a), depth), 0.022,
+               seg=6, rings=3)
+
+
 def apprentice() -> list[Mesh]:
-    """The Clockwork Apprentice: a brass automaton on a round plinth, a
-    glowing window in its chest, round lamp eyes, a wind-up key and a gear
-    on its back, a little hammer raised in its right hand."""
+    """The Clockwork Apprentice: a brass automaton on a geared plinth. A
+    riveted boiler of a body with a porthole in its chest (its furnace core
+    glowing inside) and a pressure gauge; a round helmet of a head with lamp
+    eyes in brass bezels, a mouth grille, gear ears and a little chimney;
+    jointed iron limbs in brass sleeves, pauldrons on its shoulders, clamp
+    hands, a hammer raised in its right; a wind-up key and gears on its
+    back, copper pipes round its sides."""
     mesh = Mesh("Apprentice")
     brass = Builder(mesh, "metal", dict(BRASS, seed=1, wear_width=0.02), group="body")
-    Builder(mesh, "iron", dict(IRON, seed=2), group="plinth").lathe(
-        np.eye(4), [(0.62, 0.0), (0.64, 0.12), (0.56, 0.18), (0.0, 0.19)], seg=20, sharp=(1, 2))
+    gold = Builder(mesh, "metal", dict(GOLD, seed=2, wear_width=0.015), group="trim")
+    copper = Builder(mesh, "metal", dict(COPPER, seed=3, wear_width=0.015), group="pipes")
+    iron = Builder(mesh, "iron", dict(DARK_IRON, seed=2, wear_width=0.03), group="joints")
+    dark = Builder(mesh, "flat", {"color": "#1E1714", "ao": 0.0}, group="slots", wear=0.0)
+
+    # the plinth: an iron gear lying flat, a brass step on it, a plaque
+    gear(iron.using(group="plinth"), T(0, 0, 0) @ Rx(-90), 22, 0.66, 0.6, 0.14, 0.0)
+    brass.using(group="step").lathe(T(0, 0.14, 0), [(0.52, 0.0), (0.52, 0.05), (0.48, 0.08), (0.0, 0.08)], seg=24,
+                                    cap_bottom=False)
+    for k in range(10):
+        a = math.radians(36 * k + 18)
+        sphere(gold.using(group=f"plinth_rivet{k}"), T(0.42 * math.sin(a), 0.22, 0.42 * math.cos(a)), 0.025,
+               seg=6, rings=3)
+
+    # legs: iron rods between brass joints, brass greaves, boots
+    foot_y = 0.22
     for sx in (-1, 1):
-        x = sx * 0.2
-        brass.using(group=f"leg{sx}").tube(np.eye(4), [(x, 0.19, 0.05), (x * 1.1, 0.7, 0.0), (x, 1.2, 0.0)],
-                                           [0.12, 0.1, 0.11], seg=10)
-        sphere(brass.using(group=f"knee{sx}"), T(x * 1.1, 0.7, 0.02), 0.13, seg=10, rings=5)
-        brass.using(group=f"foot{sx}").box(T(x, 0.25, 0.1), (0.24, 0.14, 0.42), bevel=0.04)
-    brass.using(group="torso").lathe(np.eye(4), [(0.0, 1.15), (0.3, 1.18), (0.42, 1.4), (0.5, 1.8), (0.48, 2.1),
-                                                 (0.36, 2.28), (0.12, 2.34), (0.0, 2.35)], seg=20)
-    Builder(mesh, "iron", dict(IRON, seed=5), group="neck").tube(np.eye(4), [(0, 2.3, 0), (0, 2.5, 0)], 0.09)
-    sphere(brass.using(group="head"), T(0, 2.72, 0), 0.3, seg=16, rings=8)
-    brass.using(group="hat").lathe(T(0, 2.92, 0), [(0.2, 0.0), (0.2, 0.12), (0.06, 0.2), (0.0, 0.2)], seg=12)
-    # arms: the left hangs, the right holds a hammer up
+        x = sx * 0.21
+        hip, knee, ankle = (x, 1.08, 0.0), (x * 1.05, 0.68, 0.05), (x, 0.4, 0.04)
+        iron.using(group=f"thigh{sx}").tube(np.eye(4), [hip, knee], 0.07, seg=10)
+        brass.using(group=f"thighguard{sx}").tube(np.eye(4), [(x, 1.0, 0.01), (x * 1.04, 0.8, 0.035)],
+                                                  [0.1, 0.105], seg=12)
+        sphere(brass.using(group=f"knee{sx}"), T(*knee), 0.11, seg=12, rings=6)
+        brass.using(group=f"kneecap{sx}").lathe(T(knee[0], knee[1], knee[2] + 0.07) @ Rx(90),
+                                                [(0.08, 0.0), (0.075, 0.04), (0.04, 0.07), (0.0, 0.075)], seg=10,
+                                                cap_bottom=False)
+        brass.using(group=f"greave{sx}").tube(np.eye(4), [(x * 1.04, 0.62, 0.05), (x, 0.44, 0.045)],
+                                              [0.1, 0.125], seg=12)
+        torus(gold.using(group=f"greave_band{sx}"), T(x, 0.47, 0.045), 0.125, 0.022, seg=16, rseg=5)
+        iron.using(group=f"piston{sx}").tube(np.eye(4), [(x + sx * 0.1, 1.02, -0.06), (x + sx * 0.12, 0.5, -0.04)],
+                                             0.028, seg=6)
+        sphere(iron.using(group=f"ankle{sx}"), T(*ankle), 0.08, seg=8, rings=4)
+        brass.using(group=f"boot{sx}").box(T(x, foot_y + 0.08, 0.08), (0.26, 0.16, 0.42), bevel=0.05)
+        brass.using(group=f"toe{sx}").lathe(T(x, foot_y, 0.29) @ S(1.0),
+                                            [(0.13, 0.0), (0.13, 0.06), (0.1, 0.13), (0.0, 0.15)], seg=12,
+                                            arc=(-90.0, 90.0), cap_bottom=False)
+        iron.using(group=f"sole{sx}").box(T(x, foot_y + 0.015, 0.1), (0.28, 0.03, 0.48), bevel=0.01)
+
+    # the hips: an iron skirt, a gold belt
+    iron.using(group="hips").lathe(np.eye(4), [(0.24, 0.98), (0.33, 1.02), (0.36, 1.12), (0.3, 1.2)], seg=20)
+    torus(gold.using(group="belt"), T(0, 1.13, 0), 0.355, 0.03, seg=24, rseg=5)
+
+    # the body: a riveted boiler
+    body = [(0.3, 1.16), (0.42, 1.24), (0.49, 1.42), (0.52, 1.75), (0.5, 2.08), (0.42, 2.24), (0.22, 2.31),
+            (0.0, 2.32)]
+    brass.using(group="boiler").lathe(np.eye(4), body, seg=28)
+    for y, r in ((1.42, 0.495), (2.08, 0.505)):
+        torus(iron.using(group=f"band{y}"), T(0, y, 0), r, 0.032, seg=32, rseg=6)
+        for k in range(14):
+            a = 2 * math.pi * (k + 0.5) / 14
+            if abs(math.sin(a)) < 0.45 and math.cos(a) > 0:
+                continue  # the porthole's side stays clear
+            sphere(gold.using(group=f"rivet{y}_{k}"), T((r + 0.03) * math.sin(a), y, (r + 0.03) * math.cos(a)),
+                   0.022, seg=6, rings=3)
+    # the porthole: an iron flange, a gold bezel with bolts, the core's glass
+    cy, pz = 1.75, 0.57
+    iron.using(group="flange").lathe(T(0, cy, pz - 0.17) @ Rx(90), [(0.27, 0.0), (0.27, 0.15), (0.25, 0.17),
+                                                                    (0.0, 0.17)], seg=24, sharp=(1,), cap_bottom=False)
+    torus(gold.using(group="bezel"), T(0, cy, pz) @ Rx(90), 0.19, 0.04, seg=28, rseg=8)
+    for k in range(8):
+        a = math.radians(45 * k + 22.5)
+        sphere(gold.using(group=f"bezel_bolt{k}"), T(0.247 * math.cos(a), cy + 0.247 * math.sin(a), pz), 0.018,
+               seg=6, rings=3)
+    # a pressure gauge up on the left of its chest
+    gm = T(0, 1.95, 0.0) @ Ry(-40) @ T(0, 0, 0.49) @ Rx(90)
+    gold.using(group="gauge").lathe(gm, [(0.09, -0.02), (0.095, 0.03), (0.08, 0.045), (0.07, 0.03), (0.0, 0.03)],
+                                    seg=16, cap_bottom=False)
+    Builder(mesh, "paint", {"color": "#F2E6C8", "seed": 9}, group="gauge_face", wear=0.0).disc(gm @ T(0, 0.032, 0),
+                                                                                               0.068, 16)
+    dark.using(group="needle").box(gm @ T(0.02, 0.036, -0.015) @ Ry(40), (0.07, 0.004, 0.012), bevel=0.0)
+    # a vent low on its belly
+    brass.using(group="vent").lathe(T(0, 0, 0), [(0.44, 1.27), (0.47, 1.27), (0.505, 1.4), (0.475, 1.4)], seg=10,
+                                    arc=(-28.0, 28.0), sharp=(1, 2, 3), cap_bottom=False, cap_top=False)
+    for k in range(4):
+        a = math.radians(-18 + 12 * k)
+        dark.using(group=f"vent_slot{k}").box(T(0.488 * math.sin(a), 1.335, 0.488 * math.cos(a)) @
+                                              Ry(math.degrees(a)) @ Rx(15), (0.03, 0.09, 0.02), bevel=0.0)
+
+    # the neck and the head: a round helmet
+    iron.using(group="neck").tube(np.eye(4), [(0, 2.28, 0), (0, 2.5, 0)], 0.1, seg=12)
+    torus(gold.using(group="collar"), T(0, 2.34, 0), 0.14, 0.035, seg=18, rseg=6)
+    head = [(0.0, 2.44), (0.2, 2.45), (0.29, 2.5), (0.33, 2.6), (0.34, 2.76), (0.31, 2.88), (0.22, 2.96),
+            (0.0, 2.99)]
+    brass.using(group="head").lathe(np.eye(4), head, seg=28)
+    torus(gold.using(group="brow"), T(0, 2.88, 0), 0.31, 0.022, seg=28, rseg=5)
+    for k in range(10):
+        a = 2 * math.pi * k / 10 + math.pi / 10
+        sphere(gold.using(group=f"crown_rivet{k}"), T(0.25 * math.sin(a), 2.94, 0.25 * math.cos(a)), 0.02,
+               seg=6, rings=3)
+    # the visor: a dark band round its face, the eyes' bezels on it
+    iron.using(group="visor").lathe(np.eye(4), [(0.33, 2.66), (0.355, 2.67), (0.355, 2.85), (0.33, 2.86)], seg=16,
+                                    arc=(-62.0, 62.0), sharp=(1, 2), cap_bottom=False, cap_top=False)
+    ey = 2.76
     for sx in (-1, 1):
-        sphere(brass.using(group=f"shoulder{sx}"), T(sx * 0.52, 2.05, 0), 0.14, seg=10, rings=5)
-    brass.using(group="larm").tube(np.eye(4), [(-0.56, 2.0, 0), (-0.66, 1.6, 0.05), (-0.62, 1.25, 0.12)],
-                                   [0.09, 0.08, 0.08], seg=8)
-    brass.using(group="rarm").tube(np.eye(4), [(0.56, 2.0, 0), (0.78, 2.2, 0.15), (0.72, 2.6, 0.25)],
-                                   [0.09, 0.08, 0.08], seg=8)
-    sphere(brass.using(group="lhand"), T(-0.62, 1.2, 0.12), 0.1, seg=8, rings=4)
-    sphere(brass.using(group="rhand"), T(0.72, 2.64, 0.25), 0.1, seg=8, rings=4)
+        a = sx * 21.0
+        em = T(0, ey, 0) @ Ry(a) @ T(0, 0, 0.355) @ Rx(90)
+        torus(gold.using(group=f"eye_bezel{sx}"), em, 0.075, 0.024, seg=18, rseg=6)
+    # the mouth: a grille under the visor
+    gm = T(0, 2.57, 0.315) @ Rx(22)
+    gold.using(group="grille").box(gm, (0.22, 0.09, 0.04), bevel=0.015)
+    for k in range(4):
+        dark.using(group=f"grille_slot{k}").box(gm @ T(-0.066 + 0.044 * k, 0, 0.021), (0.018, 0.058, 0.004),
+                                                bevel=0.0)
+    # ears: iron drums with brass gears on them
+    for sx in (-1, 1):
+        em = T(sx * 0.33, 2.74, 0) @ Ry(90 * sx)
+        iron.using(group=f"ear{sx}").lathe(em @ Rx(90), [(0.11, 0.0), (0.11, 0.05), (0.09, 0.07), (0.0, 0.07)],
+                                           seg=14, cap_bottom=False)
+        gear(brass.using(group=f"eargear{sx}"), em @ T(0, 0, 0.07), 8, 0.1, 0.075, 0.03, 0.03, hub_b=gold)
+    # a little chimney, a gold lip on it
+    ch = T(-0.1, 2.9, -0.1)
+    iron.using(group="chimney").lathe(ch, [(0.06, 0.0), (0.06, 0.2), (0.08, 0.22), (0.08, 0.27), (0.062, 0.27),
+                                           (0.062, 0.21)], seg=12, sharp=(2, 3, 4), cap_bottom=False)
+    torus(gold.using(group="chimney_lip"), ch @ T(0, 0.27, 0), 0.071, 0.014, seg=12, rseg=4)
+
+    # shoulders: iron balls under brass pauldrons
+    for sx in (-1, 1):
+        sh = (sx * 0.58, 2.08, 0.0)
+        sphere(iron.using(group=f"shoulder{sx}"), T(*sh), 0.13, seg=12, rings=6)
+        pm = T(sh[0], sh[1] + 0.02, sh[2]) @ Rz(-sx * 38)
+        brass.using(group=f"pauldron{sx}").lathe(pm, [(0.21, -0.04), (0.2, 0.04), (0.16, 0.11), (0.09, 0.16),
+                                                      (0.0, 0.175)], seg=16)
+        torus(gold.using(group=f"pauldron_rim{sx}"), pm @ T(0, -0.03, 0), 0.205, 0.02, seg=18, rseg=4)
+
+    def arm(sx: int, shoulder, elbow, wrist, tag: str) -> None:
+        iron.using(group=f"{tag}upper").tube(np.eye(4), [shoulder, elbow], 0.06, seg=8)
+        s, e = np.array(shoulder), np.array(elbow)
+        brass.using(group=f"{tag}sleeve").tube(np.eye(4), [s + (e - s) * 0.3, s + (e - s) * 0.8], [0.09, 0.085], seg=12)
+        sphere(brass.using(group=f"{tag}elbow"), T(*elbow), 0.095, seg=10, rings=5)
+        w = np.array(wrist)
+        brass.using(group=f"{tag}forearm").tube(np.eye(4), [e + (w - e) * 0.15, w], [0.085, 0.1], seg=12)
+        d = (w - e) / np.linalg.norm(w - e)
+        torus(gold.using(group=f"{tag}cuff"), _along(w - d * 0.03, d), 0.1, 0.02, seg=14, rseg=4)
+        iron.using(group=f"{tag}piston").tube(np.eye(4), [s + (e - s) * 0.25 + np.array([0, 0, -0.08]),
+                                                          e + (w - e) * 0.6 + np.array([0, 0, -0.08])], 0.022, seg=6)
+
+    # the left arm hangs, its claw open
+    arm(-1, (-0.62, 2.02, 0.0), (-0.72, 1.62, 0.06), (-0.68, 1.26, 0.15), "l")
+    lw = np.array((-0.68, 1.26, 0.15))
+    iron.using(group="lpalm").box(T(*(lw + (0, -0.07, 0.01))), (0.12, 0.1, 0.14), bevel=0.03)
+    for k, dz in enumerate((-0.04, 0.05)):
+        iron.using(group=f"lclaw{k}").tube(np.eye(4), [lw + (0.0, -0.1, dz), lw + (0.03, -0.2, dz * 1.4),
+                                                       lw + (0.07, -0.25, dz * 1.1)], [0.025, 0.022, 0.016], seg=6)
+    iron.using(group="lthumb").tube(np.eye(4), [lw + (0.05, -0.08, 0.0), lw + (0.1, -0.16, 0.0)], [0.024, 0.017],
+                                    seg=6)
+    # the right arm holds the hammer up
+    arm(1, (0.62, 2.02, 0.0), (0.88, 2.26, 0.12), (0.8, 2.62, 0.25), "r")
+    hx, hz = 0.79, 0.27
+    torus(iron.using(group="rgrip"), T(hx, 2.73, hz), 0.065, 0.04, seg=14, rseg=6)
+    iron.using(group="rpalm").box(T(hx + 0.06, 2.69, hz - 0.01), (0.08, 0.12, 0.12), bevel=0.03)
     Builder(mesh, "wood", dict(HAZEL, seed=2), group="hammer_handle").tube(
-        np.eye(4), [(0.72, 2.35, 0.25), (0.72, 3.15, 0.25)], 0.045, seg=8)
-    Builder(mesh, "iron", dict(DARK_IRON, seed=6), group="hammer_head").box(T(0.72, 3.18, 0.25), (0.42, 0.2, 0.2),
-                                                                           bevel=0.03)
-    # the gear and the key on its back
-    teeth = 12
-    poly = []
-    for k in range(teeth * 2):
-        a = math.pi * k / teeth
-        r = 0.42 if k % 2 == 0 else 0.34
-        for da in (-0.09, 0.09):
-            poly.append((r * math.cos(a + da), r * math.sin(a + da)))
-    brass.using(group="gear").prism(T(0, 1.75, -0.48) @ Ry(180), poly, 0.06, bevel=0.015)
-    Builder(mesh, "iron", dict(IRON, seed=8), group="key").tube(np.eye(4), [(0, 1.75, -0.5), (0, 1.75, -0.8)], 0.04)
-    torus(Builder(mesh, "iron", dict(IRON, seed=9), group="keybow"), T(0, 1.75, -0.86) @ Rx(90), 0.12, 0.035, seg=14,
-          rseg=5)
+        np.eye(4), [(hx, 2.45, hz), (hx, 3.18, hz)], 0.042, seg=10)
+    iron.using(group="hammer_head", params=dict(IRON, seed=6)).box(T(hx, 3.24, hz), (0.46, 0.22, 0.22), bevel=0.035)
+    for sx in (-1, 1):
+        gold.using(group=f"hammer_band{sx}").box(T(hx + sx * 0.16, 3.24, hz), (0.05, 0.25, 0.25), bevel=0.012)
+
+    # its back: a gear train and a wind-up key, copper pipes round the sides
+    gear(brass.using(group="backgear"), T(0, 1.8, -0.5) @ Ry(180), 16, 0.36, 0.31, 0.06, 0.09, hub_b=gold)
+    gear(iron.using(group="backgear2"), T(0.29, 1.4, -0.44) @ Ry(180) @ Rz(11), 9, 0.19, 0.155, 0.05, 0.05,
+         hub_b=gold)
+    gear(copper.using(group="backgear3"), T(-0.26, 2.12, -0.4) @ Ry(180) @ Rz(5), 8, 0.15, 0.12, 0.05, 0.04,
+         hub_b=gold)
+    ky = 1.8
+    iron.using(group="key").tube(np.eye(4), [(0, ky, -0.56), (0, ky, -0.86)], 0.04, seg=10)
+    torus(gold.using(group="key_collar"), T(0, ky, -0.62) @ Rx(90), 0.055, 0.022, seg=12, rseg=4)
+    for sy in (-1, 1):
+        torus(brass.using(group=f"key_bow{sy}"), T(0, ky + sy * 0.14, -0.9) @ Rz(90), 0.1, 0.038, seg=18, rseg=6)
+    sphere(brass.using(group="key_hub"), T(0, ky, -0.88), 0.06, seg=10, rings=5)
+    for sx in (-1, 1):
+        path = np.array([(sx * 0.34, 1.3, -0.26), (sx * 0.5, 1.42, -0.32), (sx * 0.56, 1.75, -0.3),
+                         (sx * 0.5, 2.05, -0.3), (sx * 0.32, 2.18, -0.24)])
+        copper.using(group=f"pipe{sx}").tube(np.eye(4), path, 0.035, seg=8)
+        for k in (1, 2):
+            at = (path[k] + path[k + 1]) / 2
+            torus(iron.using(group=f"pipe_clamp{sx}{k}"), _along(at, path[k + 1] - path[k]), 0.042, 0.014, seg=10,
+                  rseg=4)
+
+    # what glows: its lamp eyes and the core behind the porthole
     eyes, eb = glow_mesh("ApprenticeEyes", "#62F0FF")
     for sx in (-1, 1):
-        sphere(eb, T(sx * 0.11, 2.75, 0.27), 0.06, seg=8, rings=4)
-    eb.lathe(T(0, 1.72, 0.43) @ Rx(90), [(0.0, 0.0), (0.16, 0.0), (0.16, 0.06), (0.0, 0.07)], seg=12)
-    return [mesh, eyes]
+        em = T(0, ey, 0) @ Ry(sx * 21.0) @ T(0, 0, 0.34) @ Rx(90)
+        eb.lathe(em, [(0.062, 0.0), (0.06, 0.02), (0.045, 0.035), (0.0, 0.042)], seg=14, cap_bottom=False)
+    core, cb = glow_mesh("ApprenticeCore", "#FFB347")
+    cb.lathe(T(0, cy, pz - 0.02) @ Rx(90), [(0.17, 0.0), (0.165, 0.03), (0.12, 0.06), (0.0, 0.075)], seg=20,
+             cap_bottom=False)
+    light("Apprentice", (0, cy, 0.85), "#FFB347", 0.8, 6)
+    return [mesh, eyes, core]
+
+
+def _along(at, d) -> np.ndarray:
+    """A frame at `at` whose y axis runs along d (for a ring round a rod)."""
+    d = np.asarray(d, float)
+    d = d / np.linalg.norm(d)
+    ref = np.array([1.0, 0.0, 0.0]) if abs(d[0]) < 0.9 else np.array([0.0, 0.0, 1.0])
+    x = np.cross(d, ref)
+    x /= np.linalg.norm(x)
+    z = np.cross(x, d)
+    m = np.eye(4)
+    m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = x, d, z, np.asarray(at, float)
+    return m
 
 
 def altar() -> list[Mesh]:
@@ -502,26 +775,52 @@ def potion_shelf() -> list[Mesh]:
 
 
 def dowsing() -> list[Mesh]:
-    """The Dowsing Rod: a forked hazel rod resting on a carved stand, a
-    teal crystal hanging from its fork."""
+    """The Dowsing Rod: a forked hazel rod with leather grips resting in a
+    brass cradle on a turned oak post, a teal crystal in a brass cap
+    hanging from its fork; on the stepped base a brass compass and a
+    cluster of the crystals it found."""
     mesh = Mesh("Dowsing")
     wood = Builder(mesh, "wood", dict(DARK_OAK, seed=2), group="stand")
-    wood.box(T(0, 0.08, 0), (0.8, 0.16, 0.8), bevel=0.04)
-    wood.using(group="post").lathe(np.eye(4), [(0.12, 0.16), (0.1, 0.5), (0.08, 1.4), (0.11, 1.5), (0.0, 1.52)],
-                                   seg=10)
+    wood.box(T(0, 0.08, 0), (0.86, 0.16, 0.86), bevel=0.04)
+    wood.using(params=dict(DARK_OAK, seed=5), group="step").box(T(0, 0.21, 0), (0.62, 0.1, 0.62), bevel=0.03)
+    wood.using(group="post").lathe(np.eye(4), [(0.14, 0.26), (0.16, 0.32), (0.1, 0.42), (0.085, 0.9),
+                                               (0.12, 0.95), (0.085, 1.0), (0.075, 1.36), (0.12, 1.42),
+                                               (0.12, 1.48), (0.0, 1.5)], seg=14)
+    brass = Builder(mesh, "metal", dict(BRASS, seed=6, wear_width=0.015), group="brass")
+    torus(brass.using(group="collar"), T(0, 0.95, 0), 0.12, 0.025, seg=16, rseg=5)
     for sz in (-1, 1):
-        wood.using(group=f"cradle{sz}").tube(np.eye(4), [(0, 1.48, 0), (0, 1.62, sz * 0.1), (0, 1.74, sz * 0.14)],
-                                             0.03, seg=6)
+        brass.using(group=f"cradle{sz}").tube(np.eye(4), [(0, 1.46, 0), (0, 1.6, sz * 0.1), (0, 1.74, sz * 0.13)],
+                                              0.028, seg=6)
+        sphere(brass.using(group=f"cradle_tip{sz}"), T(0, 1.75, sz * 0.13), 0.035, seg=6, rings=3)
     rod_b = Builder(mesh, "wood", dict(HAZEL, seed=4), group="rod")
     y = 1.68
-    rod_b.tube(np.eye(4), [(0.95, y + 0.02, 0), (0.4, y, 0), (-0.1, y, 0)], [0.04, 0.045, 0.05], seg=8)
+    fx = -0.3
+    rod_b.tube(np.eye(4), [(0.9, y + 0.02, 0), (0.3, y, 0), (fx, y, 0)], [0.04, 0.045, 0.05], seg=8)
     for sz in (-1, 1):
-        rod_b.using(group=f"prong{sz}").tube(np.eye(4), [(-0.1, y, 0), (-0.5, y + 0.02, sz * 0.16),
-                                                         (-0.9, y + 0.05, sz * 0.3)], [0.045, 0.04, 0.03], seg=8)
+        rod_b.using(group=f"prong{sz}").tube(np.eye(4), [(fx, y, 0), (-0.62, y + 0.02, sz * 0.15),
+                                                         (-0.95, y + 0.05, sz * 0.28)], [0.045, 0.04, 0.03], seg=8)
+    grip = Builder(mesh, "cloth", dict(LEATHER, seed=6), group="grip", wear=0.3)
+    for k, x in enumerate((0.56, 0.64, 0.72, 0.8)):
+        torus(grip.using(group=f"wrap{k}"), T(x, y + 0.01 + 0.002 * k, 0) @ Rz(90), 0.046, 0.014, seg=12, rseg=4)
     Builder(mesh, "flat", {"color": "#4A3A2A", "ao": 0.0}, group="thread", wear=0.0).tube(
-        np.eye(4), [(-0.1, y - 0.04, 0), (-0.1, y - 0.42, 0)], 0.012, seg=5, cap=False)
-    gem(Builder(mesh, "gem", {"color": "#27C6C0", "light": "#C8FFF8", "dark": "#0B5E66", "seed": 4, "ao": 0.2},
-                group="crystal", wear=0.0), T(-0.1, y - 0.62, 0), 0.1, 0.22, seg=6)
+        np.eye(4), [(fx, y - 0.04, 0), (fx, y - 0.42, 0)], 0.012, seg=5, cap=False)
+    brass.using(group="cap").lathe(T(fx, y - 0.46, 0), [(0.06, 0.0), (0.07, 0.03), (0.03, 0.07), (0.0, 0.08)],
+                                   seg=8, cap_bottom=False)
+    teal = {"color": "#27C6C0", "light": "#C8FFF8", "dark": "#0B5E66", "seed": 4, "ao": 0.2}
+    crystals = Builder(mesh, "gem", teal, group="crystal", wear=0.0)
+    gem(crystals, T(fx, y - 0.66, 0), 0.1, 0.22, seg=6)
+    # the crystals it found, at its foot
+    for k, (x, z, s, tx, tz) in enumerate(((-0.28, 0.22, 0.09, -14, 10), (-0.2, 0.3, 0.065, 8, 22),
+                                           (-0.33, 0.12, 0.06, -26, -8))):
+        gem(crystals.using(group=f"found{k}"), T(x, 0.27, z) @ Rz(tx) @ Rx(tz), s, s * 2.4, seg=6)
+    # a brass compass on the step
+    cm = T(0.18, 0.26, 0.17)
+    brass.using(group="compass").lathe(cm, [(0.12, 0.0), (0.12, 0.04), (0.105, 0.05), (0.0, 0.04)], seg=16,
+                                       cap_bottom=False)
+    Builder(mesh, "paint", {"color": "#F2E6C8", "seed": 3}, group="compass_face", wear=0.0).disc(cm @ T(0, 0.042, 0),
+                                                                                                0.098, 16)
+    Builder(mesh, "flat", {"color": "#B83A2E", "ao": 0.0}, group="needle", wear=0.0).polygon(
+        cm @ T(0, 0.046, 0), [(0.0, 0.0, -0.08), (0.016, 0.0, 0.0), (0.0, 0.0, 0.08), (-0.016, 0.0, 0.0)][::-1])
     return [mesh]
 
 
@@ -552,40 +851,100 @@ def still() -> list[Mesh]:
 
 
 def statue() -> list[Mesh]:
-    """The Smith's Statue: a stone smith in an apron on a tall plinth, his
-    hammer raised high, a gold plaque on the plinth."""
+    """The Smith's Statue: a stone smith on a moulded plinth, a gold plaque
+    with a hammer on its front. Broad-chested in a leather apron belted over
+    his shirt, sleeves rolled, a cap on his head and a full beard; his left
+    fist on his hip, his right raising a hammer high."""
     mesh = Mesh("Statue")
     st = Builder(mesh, "stone", dict(STONE, seed=4), group="plinth")
-    st.box(T(0, 0.7, 0), (1.7, 1.4, 1.7), bevel=0.06)
-    st.using(group="cornice").box(T(0, 1.48, 0), (1.95, 0.16, 1.95), bevel=0.05)
+    st.box(T(0, 0.78, 0), (1.62, 1.16, 1.62), bevel=0.05)
     st.using(group="base").box(T(0, 0.1, 0), (1.95, 0.2, 1.95), bevel=0.05)
-    Builder(mesh, "metal", dict(GOLD, seed=2, wear_width=0.02), group="plaque").box(T(0, 0.82, 0.86),
-                                                                                  (0.9, 0.42, 0.04), bevel=0.02)
+    st.using(group="base2").box(T(0, 0.26, 0), (1.78, 0.12, 1.78), bevel=0.04)
+    st.using(group="cornice").box(T(0, 1.5, 0), (1.95, 0.14, 1.95), bevel=0.05)
+    st.using(group="cornice2").box(T(0, 1.39, 0), (1.76, 0.08, 1.76), bevel=0.03)
+    # a raised frame round the plaque, the plaque, a hammer on it
+    for k, (x, y, sw, sh) in enumerate(((0, 1.1, 1.12, 0.07), (0, 0.5, 1.12, 0.07), (-0.53, 0.8, 0.07, 0.67),
+                                        (0.53, 0.8, 0.07, 0.67))):
+        st.using(group=f"frame{k}").box(T(x, y, 0.82), (sw, sh, 0.06), bevel=0.02)
+    gold = Builder(mesh, "metal", dict(GOLD, seed=2, wear_width=0.02), group="plaque")
+    gold.box(T(0, 0.8, 0.82), (0.86, 0.44, 0.04), bevel=0.02)
+    emblem = gold.using(params={"color": "#A86A16", "light": "#E8B65A", "dark": "#6A3A08", "seed": 5,
+                                "wear_width": 0.01}, group="emblem")
+    emblem.box(T(0.04, 0.78, 0.85) @ Rz(-30), (0.05, 0.32, 0.025), bevel=0.008)
+    emblem.using(group="emblem_head").box(T(-0.04, 0.92, 0.85) @ Rz(-30), (0.2, 0.09, 0.03), bevel=0.01)
+
     fig = Builder(mesh, "stone", dict(PALE_STONE, seed=6, wear_width=0.03), group="figure")
-    y0 = 1.56
+    y0 = 1.57
+    flat_z = np.diag([1.0, 1.0, 0.8, 1.0])
+    # boots and legs, set apart
     for sx in (-1, 1):
-        x = sx * 0.24
-        fig.using(group=f"boot{sx}").box(T(x, y0 + 0.1, 0.08), (0.3, 0.2, 0.5), bevel=0.05)
-        fig.using(group=f"leg{sx}").lathe(T(x, y0 + 0.18, 0), [(0.17, 0.0), (0.16, 0.6), (0.2, 1.05)], seg=12,
-                                          cap_bottom=False, cap_top=False)
-    fig.using(group="apron").lathe(np.eye(4), [(0.48, y0 + 0.62), (0.47, y0 + 1.1), (0.44, y0 + 1.4)], seg=16,
-                                   cap_bottom=True, cap_top=False)
-    torso = [(0.44, y0 + 1.3), (0.48, y0 + 1.7), (0.58, y0 + 2.2), (0.5, y0 + 2.45), (0.2, y0 + 2.6),
-             (0.0, y0 + 2.62)]
-    fig.using(group="torso").lathe(np.eye(4), torso, seg=16)
-    sphere(fig.using(group="head"), T(0, y0 + 2.92, 0.02), 0.3, seg=14, rings=8)
-    fig.using(group="beard").lathe(T(0, y0 + 2.86, 0.14) @ Rx(160), [(0.0, 0.0), (0.2, 0.05), (0.16, 0.3),
-                                                                     (0.0, 0.42)], seg=10)
+        x = sx * 0.26
+        fig.using(group=f"boot{sx}").box(T(x, y0 + 0.11, 0.05), (0.3, 0.22, 0.46), bevel=0.07)
+        fig.using(group=f"toe{sx}").lathe(T(x, y0, 0.28), [(0.15, 0.0), (0.15, 0.08), (0.11, 0.17), (0.0, 0.2)],
+                                          seg=12, arc=(-90.0, 90.0), cap_bottom=False)
+        torus(fig.using(group=f"cuff{sx}"), T(x, y0 + 0.26, 0.02), 0.17, 0.04, seg=16, rseg=5)
+        fig.using(group=f"leg{sx}").tube(np.eye(4), [(x, y0 + 0.22, 0.02), (x * 0.95, y0 + 0.65, 0.02),
+                                                     (x * 0.85, y0 + 1.08, 0.0)], [0.16, 0.18, 0.21], seg=12)
+    # hips, chest, belt
+    fig.using(group="hips").lathe(flat_z, [(0.34, y0 + 0.95), (0.44, y0 + 1.05), (0.47, y0 + 1.3)], seg=18,
+                                  cap_top=False)
+    torso = [(0.47, y0 + 1.28), (0.52, y0 + 1.6), (0.62, y0 + 2.02), (0.64, y0 + 2.22), (0.55, y0 + 2.45),
+             (0.28, y0 + 2.6), (0.0, y0 + 2.63)]
+    fig.using(group="torso").lathe(flat_z, torso, seg=20)
+    torus(fig.using(group="belt"), flat_z @ T(0, y0 + 1.3, 0), 0.485, 0.05, seg=24, rseg=6)
+    fig.using(group="buckle").box(T(0, y0 + 1.3, 0.44), (0.18, 0.15, 0.06), bevel=0.02)
+    # the apron: a bib over the chest, a skirt hanging over the legs, straps over the shoulders
+    fig.using(group="bib").prism(T(0, y0 + 1.36, 0.385) @ Rx(8), [(-0.3, 0.0), (0.3, 0.0), (0.26, 0.82),
+                                                                  (-0.26, 0.82)], 0.05, bevel=0.015)
+    fig.using(group="skirt").prism(T(0, y0 + 1.28, 0.39) @ Rx(6), [(-0.44, -0.86), (0.44, -0.86), (0.38, 0.0),
+                                                                  (-0.38, 0.0)], 0.05, bevel=0.015)
     for sx in (-1, 1):
-        sphere(fig.using(group=f"shoulder{sx}"), T(sx * 0.58, y0 + 2.3, 0), 0.18, seg=10, rings=5)
-    fig.using(group="larm").tube(np.eye(4), [(-0.62, y0 + 2.28, 0), (-0.72, y0 + 1.85, 0.08),
-                                             (-0.68, y0 + 1.45, 0.18)], [0.15, 0.13, 0.12], seg=10)
-    sphere(fig.using(group="lhand"), T(-0.68, y0 + 1.4, 0.2), 0.13, seg=10, rings=5)
-    fig.using(group="rarm").tube(np.eye(4), [(0.62, y0 + 2.28, 0), (0.95, y0 + 2.75, 0.05),
-                                             (0.84, y0 + 3.3, 0.1)], [0.15, 0.13, 0.12], seg=10)
-    sphere(fig.using(group="rhand"), T(0.84, y0 + 3.36, 0.1), 0.13, seg=10, rings=5)
-    fig.using(group="handle").tube(np.eye(4), [(0.84, y0 + 3.0, 0.1), (0.84, y0 + 4.05, 0.1)], 0.07, seg=8)
-    fig.using(group="hammer").box(T(0.84, y0 + 4.12, 0.1), (0.75, 0.36, 0.36), bevel=0.06)
+        fig.using(group=f"strap{sx}").tube(np.eye(4), [(sx * 0.24, y0 + 2.14, 0.47), (sx * 0.3, y0 + 2.42, 0.41),
+                                                       (sx * 0.3, y0 + 2.6, 0.02)], 0.035, seg=6)
+    # neck, head, cap, face, beard
+    fig.using(group="neck").tube(np.eye(4), [(0, y0 + 2.55, 0), (0, y0 + 2.72, 0.02)], 0.17, seg=12)
+    hy = y0 + 2.94
+    sphere(fig.using(group="head"), T(0, hy, 0.02) @ np.diag([1.0, 1.08, 1.0, 1.0]), 0.29, seg=18, rings=9)
+    fig.using(group="cap").lathe(T(0, hy + 0.06, -0.01) @ Rx(-10), [(0.31, 0.0), (0.31, 0.07), (0.27, 0.16),
+                                                                    (0.15, 0.24), (0.0, 0.26)], seg=18)
+    fig.using(group="nose").lathe(T(0, hy - 0.02, 0.28) @ Rx(80), [(0.055, 0.0), (0.05, 0.06), (0.0, 0.1)], seg=8)
+    for sx in (-1, 1):
+        fig.using(group=f"brow{sx}").box(T(sx * 0.09, hy + 0.065, 0.28) @ Ry(sx * 14) @ Rz(-sx * 12) @ Rx(-12),
+                                         (0.14, 0.055, 0.08), bevel=0.022)
+    for sx in (-1, 1):
+        sphere(fig.using(group=f"ear{sx}"), T(sx * 0.29, hy - 0.01, 0.0) @ np.diag([0.5, 1.0, 0.8, 1.0]), 0.08,
+               seg=8, rings=4)
+    fig.using(group="moustache").tube(np.eye(4), [(-0.17, hy - 0.13, 0.2), (-0.07, hy - 0.08, 0.28),
+                                                  (0.07, hy - 0.08, 0.28), (0.17, hy - 0.13, 0.2)],
+                                      [0.03, 0.05, 0.05, 0.03], seg=8)
+    fig.using(group="beard").lathe(T(0, hy - 0.06, 0.1) @ Rx(165) @ np.diag([1.0, 1.0, 0.75, 1.0]),
+                                   [(0.0, -0.02), (0.27, 0.04), (0.27, 0.2), (0.2, 0.36), (0.09, 0.48),
+                                    (0.0, 0.52)], seg=14)
+    # shoulders and arms: sleeves rolled to the elbow
+    for sx in (-1, 1):
+        sphere(fig.using(group=f"shoulder{sx}"), T(sx * 0.6, y0 + 2.3, 0), 0.22, seg=12, rings=6)
+
+    def arm(tag: str, shoulder, elbow, wrist) -> None:
+        s, e, w = (np.array(v, float) for v in (shoulder, elbow, wrist))
+        fig.using(group=f"{tag}upper").tube(np.eye(4), [s, e], [0.17, 0.15], seg=12)
+        d = (e - s) / np.linalg.norm(e - s)
+        torus(fig.using(group=f"{tag}roll"), _along(s + (e - s) * 0.72, d), 0.165, 0.05, seg=16, rseg=6)
+        sphere(fig.using(group=f"{tag}elbow"), T(*e), 0.14, seg=10, rings=5)
+        fig.using(group=f"{tag}fore").tube(np.eye(4), [e, w], [0.14, 0.11], seg=12)
+
+    arm("l", (-0.64, y0 + 2.26, 0.0), (-0.94, y0 + 1.8, -0.06), (-0.58, y0 + 1.46, 0.14))
+    sphere(fig.using(group="lfist"), T(-0.52, y0 + 1.42, 0.17), 0.13, seg=10, rings=5)
+    arm("r", (0.64, y0 + 2.26, 0.0), (0.98, y0 + 2.74, 0.06), (0.86, y0 + 3.28, 0.1))
+    sphere(fig.using(group="rfist"), T(0.86, y0 + 3.36, 0.1), 0.135, seg=10, rings=5)
+    fig.using(group="rknuckles").box(T(0.8, y0 + 3.36, 0.18), (0.14, 0.2, 0.1), bevel=0.04)
+    # the hammer, raised high
+    fig.using(group="handle").tube(np.eye(4), [(0.86, y0 + 3.02, 0.1), (0.86, y0 + 4.06, 0.1)], [0.065, 0.06],
+                                   seg=10)
+    fig.using(group="hammer").box(T(0.86, y0 + 4.16, 0.1), (0.62, 0.34, 0.34), bevel=0.06)
+    for sx in (-1, 1):
+        fig.using(group=f"hammer_face{sx}").lathe(T(0.86 + sx * 0.31, y0 + 4.16, 0.1) @ Rz(-90 * sx),
+                                                  [(0.17, 0.0), (0.17, 0.05), (0.13, 0.09), (0.0, 0.09)], seg=12,
+                                                  cap_bottom=False)
     return [mesh]
 
 
@@ -684,19 +1043,34 @@ def forge_heart() -> list[Mesh]:
 
 def horseshoe() -> list[Mesh]:
     """The Lucky Horseshoe: a gold horseshoe nailed, points up, to an oak
-    shield hung on the gate's beam (its back on the beam: z = 0)."""
+    shield hung on the gate's beam (its back on the beam: z = 0): a flat
+    shoe with heel calks and six nails, the shield bolted at its corners
+    under an iron cap with a ring."""
     mesh = Mesh("Horseshoe")
     shield = [(-0.75, 0.6), (0.75, 0.6), (0.75, -0.25), (0.45, -0.7), (0.0, -0.9), (-0.45, -0.7), (-0.75, -0.25)]
     Builder(mesh, "wood", dict(OAK, seed=6), group="shield").prism(np.eye(4), shield, 0.12, bevel=0.03)
-    pts = [(0.34 * math.cos(a), -0.05 + 0.36 * math.sin(a), 0.17) for a in np.linspace(math.radians(-25),
-                                                                                         math.radians(205), 15)][::-1]
+    iron = Builder(mesh, "iron", dict(IRON, seed=5), group="cap")
+    iron.box(T(0, 0.57, 0.07), (1.58, 0.1, 0.16), bevel=0.02)
+    torus(iron.using(group="ring"), T(0, 0.72, 0.07) @ Rx(90), 0.08, 0.02, seg=12, rseg=4)
+    for k, (x, y) in enumerate(((-0.62, 0.38), (0.62, 0.38), (-0.5, -0.5), (0.5, -0.5))):
+        iron.using(group=f"bolt{k}").lathe(T(x, y, 0.12) @ Rx(90), [(0.05, 0.0), (0.045, 0.025), (0.0, 0.035)],
+                                           seg=8, cap_bottom=False)
+    cy, ro, ri = -0.05, 0.42, 0.27
+    ts = np.radians(np.linspace(-25, 205, 24))
+    shoe = [(ro * math.cos(t), cy - ro * math.sin(t)) for t in ts] + \
+           [(ri * math.cos(t), cy - ri * math.sin(t)) for t in ts[::-1]]
     gold = Builder(mesh, "metal", dict(GOLD, seed=4, wear_width=0.02), group="shoe")
-    gold.tube(np.eye(4), [(x, -y - 0.1, z) for x, y, z in pts], 0.075, seg=8)
-    nails = Builder(mesh, "iron", dict(IRON, seed=5), group="nails")
-    for a in (-10, 30, 150, 190):
-        ar = math.radians(a)
-        sphere(nails.using(group=f"nail{a}"), T(0.34 * math.cos(ar), -(-0.05 + 0.36 * math.sin(ar)) - 0.1, 0.24),
-               0.03, seg=6, rings=3)
+    gold.prism(T(0, 0, 0.12), shoe, 0.07, bevel=0.012)
+    rm = (ro + ri) / 2
+    for k, t in enumerate((-25, 205)):
+        tr = math.radians(t)
+        gold.using(group=f"calk{k}").box(T(rm * math.cos(tr), cy - rm * math.sin(tr) - 0.02, 0.2) @ Rz(90 - t),
+                                         (0.08, 0.17, 0.05), bevel=0.012)
+    nails = iron.using(group="nails", params=dict(DARK_IRON, seed=6))
+    for k, t in enumerate((10, 42, 72, 108, 138, 170)):
+        tr = math.radians(t)
+        nails.using(group=f"nail{k}").lathe(T(rm * math.cos(tr), cy - rm * math.sin(tr), 0.185) @ Rx(90),
+                                            [(0.032, 0.0), (0.028, 0.02), (0.0, 0.028)], seg=6, cap_bottom=False)
     return [mesh]
 
 
@@ -704,8 +1078,10 @@ def horseshoe() -> list[Mesh]:
 
 
 def bellows() -> list[Mesh]:
-    """The Great Bellows: two oak boards with a leather wedge between,
-    an iron nozzle, on a low trestle, its handles toward the back."""
+    """The Great Bellows: two thick oak boards hinged at the nose, the top
+    one lifted, a pleated leather bag between them, brass studs round the
+    top board and a brass sunburst on it, an iron nozzle with a brass
+    collar; on a braced trestle, its knobbed handles toward the back."""
     mesh = Mesh("Bellows")
     L = 2.4
     outline = []
@@ -713,19 +1089,21 @@ def bellows() -> list[Mesh]:
         outline.append((-0.55 + 0.62 * math.cos(a), 0.62 * math.sin(a)))
     outline += [(L - 0.9, -0.16), (L - 0.9, 0.16)]
     outline = np.array(outline)[::-1]
-    base_y, nose_y, open_h = 0.95, 0.12, 0.85
+    base_y, nose_y, open_h, th = 0.95, 0.12, 0.8, 0.11
     wood = Builder(mesh, "wood", dict(DARK_OAK, seed=2), group="lower")
+    nose = L - 0.9
 
     def board_m(top: bool) -> np.ndarray:
         if not top:
             return T(0, base_y, 0) @ Rx(-90)
-        lift = math.degrees(math.atan2(open_h - nose_y, L - 0.9 + 1.17))
-        return T(L - 0.9, base_y + nose_y, 0) @ Rz(lift) @ T(-(L - 0.9), 0, 0) @ Rx(-90)
+        lift = math.degrees(math.atan2(open_h - nose_y, nose + 1.17))
+        return T(nose, base_y + nose_y, 0) @ Rz(-lift) @ T(-nose, 0, 0) @ Rx(-90)
 
-    wood.prism(board_m(False) @ T(0, 0, -0.08), outline, 0.08, bevel=0.02)
-    wood.using(params=dict(DARK_OAK, seed=3), group="upper").prism(board_m(True), outline, 0.08, bevel=0.02)
     lo, hi = board_m(False), board_m(True)
+    wood.prism(lo @ T(0, 0, -th), outline, th, bevel=0.025)
+    wood.using(params=dict(DARK_OAK, seed=3), group="upper").prism(hi, outline, th, bevel=0.025)
     per = np.concatenate([outline, outline[:1]])
+    folds = 3
 
     def leather(u, v):
         k = u * (len(per) - 1)
@@ -735,35 +1113,58 @@ def bellows() -> list[Mesh]:
         p0 = lo @ np.array([x, y, 0.0, 1.0])
         p1 = hi @ np.array([x, y, 0.0, 1.0])
         q = p0[:3] * (1 - v) + p1[:3] * v
-        bulge = 0.12 * math.sin(math.pi * v) * max(0.0, (L - 0.9 - x) / (L + 0.2))
-        c = np.array([x, q[1], -y])
-        d = c - np.array([-0.4, q[1], 0.0])
-        d[1] = 0
+        reach = max(0.0, (nose - x) / (L + 0.2))
+        bulge = (0.03 + 0.09 * abs(math.sin(math.pi * folds * v))) * math.sin(math.pi * v) ** 0.5 * reach
+        d = np.array([x + 0.4, 0.0, -y])
         n = d / max(np.linalg.norm(d), 1e-6)
         return tuple(q + n * bulge)
 
-    Builder(mesh, "cloth", dict(LEATHER, seed=4), group="leather", wear=0.3).grid(np.eye(4), leather, 40, 4,
-                                                                                    closed_u=True)
-    studs = Builder(mesh, "metal", dict(BRASS, seed=7), group="studs", wear=0.0)
-    for k in range(0, len(outline), 2):
+    Builder(mesh, "cloth", dict(LEATHER, seed=4), group="leather", wear=0.3).grid(np.eye(4), leather, 44, 18,
+                                                                                    closed_u=True, flip=True)
+    brass = Builder(mesh, "metal", dict(BRASS, seed=7, wear_width=0.015), group="studs")
+    for k in range(0, len(outline), 1):
         x, y = outline[k]
-        for m in (lo, hi):
-            q = m @ np.array([x * 0.9 - 0.04, y * 0.9, 0.09 if m is hi else 0.0, 1.0])
-            sphere(studs.using(group=f"stud{k}{m is hi}"), T(*q[:3]), 0.035, seg=6, rings=3)
+        if x > nose - 0.3:
+            continue
+        q = hi @ np.array([-0.55 + (x + 0.55) * 0.88, y * 0.88, th, 1.0])
+        sphere(brass.using(group=f"stud{k}"), T(*q[:3]), 0.035, seg=6, rings=3)
+    # a sunburst on the top board
+    sun = []
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        r = 0.3 if k % 2 == 0 else 0.16
+        sun.append((-0.55 + r * math.cos(a), r * math.sin(a)))
+    brass.using(group="sunburst").prism(hi @ T(0, 0, th), sun, 0.025, bevel=0.008)
+    sphere(brass.using(group="sun_boss"), hi @ T(-0.55, 0, th + 0.02), 0.07, seg=10, rings=5)
+    # the hinge at the nose, the nozzle and its collar
     iron = Builder(mesh, "iron", dict(IRON, seed=5), group="nozzle")
-    iron.lathe(T(L - 0.9, base_y + 0.06, 0) @ Rz(-90), [(0.16, 0.0), (0.12, 0.5), (0.07, 0.9), (0.06, 1.05)],
-               seg=10, cap_bottom=False)
-    for hy, m in ((-0.05, lo), (0.1, hi)):
-        p = m @ np.array([-1.2, 0.0, hy, 1.0])
-        Builder(mesh, "wood", dict(HAZEL, seed=6), group=f"handle{hy}").tube(
-            np.eye(4), [(p[0] + 0.05, p[1], 0), (p[0] - 0.55, p[1] + 0.05 + hy, 0)], 0.06, seg=8)
+    iron.using(group="hinge").tube(np.eye(4), [(nose - 0.05, base_y + nose_y * 0.5, -0.22),
+                                               (nose - 0.05, base_y + nose_y * 0.5, 0.22)], 0.055, seg=10)
+    for sz in (-1, 1):
+        iron.using(group=f"hinge_strap{sz}").box(T(nose - 0.2, base_y + nose_y * 0.5, sz * 0.17),
+                                                 (0.34, nose_y + 2 * th + 0.02, 0.06), bevel=0.012)
+    iron.lathe(T(nose, base_y + 0.06, 0) @ Rz(-90), [(0.17, 0.0), (0.13, 0.5), (0.08, 0.9), (0.065, 1.05)],
+               seg=12, cap_bottom=False)
+    torus(brass.using(group="collar"), T(nose + 0.08, base_y + 0.06, 0) @ Rz(90), 0.165, 0.035, seg=18, rseg=5)
+    torus(brass.using(group="tip"), T(nose + 1.0, base_y + 0.06, 0) @ Rz(90), 0.07, 0.022, seg=12, rseg=4)
+    # handles out the back, knobs on their ends
+    for hy, m in ((-0.06, lo), (0.12, hi)):
+        p = m @ np.array([-1.15, 0.0, hy, 1.0])
+        a, b = (p[0] + 0.05, p[1], 0.0), (p[0] - 0.6, p[1] + 0.06 + hy, 0.0)
+        Builder(mesh, "wood", dict(HAZEL, seed=6), group=f"handle{hy}").tube(np.eye(4), [a, b], [0.065, 0.055],
+                                                                             seg=10)
+        sphere(Builder(mesh, "wood", dict(HAZEL, seed=7), group=f"knob{hy}"), T(*b), 0.09, seg=10, rings=5)
+    # the trestle
     tr = Builder(mesh, "wood", dict(OAK, seed=8), group="trestle")
     for x in (-0.6, 0.9):
         for sz in (-1, 1):
             tr.using(params=dict(OAK, seed=9 + int(x * 10) + sz), group=f"tleg{x}{sz}").box(
-                T(x, base_y / 2 - 0.05, sz * 0.32) @ Rx(-12 * sz), (0.12, base_y, 0.12), bevel=0.02)
-        tr.using(params=dict(OAK, seed=12), group=f"tbar{x}").box(T(x, base_y - 0.12, 0), (0.16, 0.12, 0.86),
-                                                                  bevel=0.02)
+                T(x, base_y / 2 - 0.08, sz * 0.32) @ Rx(-12 * sz), (0.14, base_y, 0.14), bevel=0.025)
+        tr.using(params=dict(OAK, seed=12), group=f"tbar{x}").box(T(x, base_y - 0.18, 0), (0.18, 0.14, 0.92),
+                                                                  bevel=0.025)
+    for sz in (-1, 1):
+        tr.using(params=dict(OAK, seed=15 + sz), group=f"rail{sz}").box(T(0.15, 0.32, sz * 0.38), (1.66, 0.1, 0.08),
+                                                                        bevel=0.02)
     return [mesh]
 
 
