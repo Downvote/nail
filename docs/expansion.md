@@ -10272,9 +10272,9 @@ should come within reach.
 
 | Stage | Hours |
 |---|---|
-| First swings | 0.15 |
-| Apprentice | 0.6 |
-| Journeyman | 2 |
+| First swings | 0.25 (was 0.15) |
+| Apprentice | 0.85 (was 0.6) |
+| Journeyman | 1.5 (was 2) |
 | Smith | 6 |
 | Master | 15 |
 | Grandmaster | 40 |
@@ -10282,16 +10282,20 @@ should come within reach.
 | Mythsmith | 200 |
 | Forge-god | 500 |
 
+The first eight prices and the first three stages' hours were changed
+later, so that the early upgrades come about 14 minutes apart (see
+"Luck and the early upgrades rebalanced" below).
+
 | Upgrade | Stage | Coins | Materials (at least this rare) | Does |
 |---|---|---|---|---|
 | Anvil | 1 | 600 | 12 Common stone | Common slabs break in one hit |
-| Slab Chute (needs Anvil) | 1 | 2,500 | 25 Common wood, 10 Uncommon | AUTO sweeps a broken slab off; the next swings 0.35 s later |
-| Strongbox | 2 | 8,000 | 15 Uncommon metal, 8 Rare | Coins while away |
-| Ember Brazier | 2 | 25,000 | 10 Rare elemental, 10 Rare wood | x1.04 luck; Autumn forge |
-| Grindstone | 2 | 45,000 | 12 Epic stone | +10% coins |
-| Cauldron | 3 | 200,000 | 15 Epic metal, 10 Legendary elemental | Potion brewing |
-| Clockwork Apprentice (needs Strongbox) | 3 | 600,000 | 30 Legendary metal, 10 Mythic | Materials while away, only for nails AUTO could break |
-| Moonstone Altar | 3 | 1.2M | 25 Legendary gem, 10 Mythic gem | x1.05 luck; Moonlit forge |
+| Slab Chute (needs Anvil) | 1 | 8,000 (was 2,500) | 25 Common wood, 10 Uncommon | AUTO sweeps a broken slab off; the next swings 0.35 s later |
+| Strongbox | 2 | 25,000 (was 8,000) | 15 Uncommon metal, 8 Rare | Coins while away |
+| Ember Brazier | 2 | 45,000 (was 25,000) | 10 Rare elemental, 10 Rare wood | x1.04 luck; Autumn forge |
+| Grindstone | 2 | 90,000 (was 45,000) | 12 Epic stone | +10% coins |
+| Cauldron | 3 | 150,000 (was 200,000) | 15 Epic metal, 10 Legendary elemental | Potion brewing |
+| Clockwork Apprentice (needs Strongbox) | 3 | 250,000 (was 600,000) | 30 Legendary metal, 10 Mythic | Materials while away, only for nails AUTO could break |
+| Moonstone Altar | 3 | 320,000 (was 1.2M) | 25 Legendary gem, 10 Mythic gem | x1.05 luck; Moonlit forge |
 | Potion Shelf | 4 | 2M | 40 Legendary wood, 20 Mythic organic | Potions stack to 90 min (was 60) |
 | Dowsing Rod (needs Cauldron) | 4 | 3M | 40 Mythic wood, 6 Cosmic | Pick a recipe: its ingredients turn up twice as often |
 | Copper Still (needs Cauldron) | 4 | 4.5M | 60 Mythic metal, 12 Cosmic | Brews take half as long |
@@ -10664,6 +10668,161 @@ Not tested in Studio:
 - the Upgrades and Cauldron views and the welcome-back card in play;
 - the Chute's quick swap on the bench at a real frame rate, including the sweep (halves gliding out and fading, the new slab popping in with the flash and dust).
 
+
+### Luck and the early upgrades rebalanced: as long to 1 in a million, an upgrade every 14 minutes
+
+Requests: "can you rebalance the luck from 1 to 1m such that the upgrades
+fit in, but players still take as long as before to go from 1 to 1m in
+terms of material rarity?" and "this should also spread the upgrades apart
+more from 1 to 1m".
+
+**What was wrong.** With the workshop upgrades, a player found their first
+1-in-a-million material after about 85 minutes of nonstop play, against
+104 minutes before the upgrades existed. Almost all of the gain came from the
+Slab Chute: the next slab swings 0.35 s after an AUTO break instead of
+after the 1.6 s transition. With the Chute's effect switched off in the
+simulation, it took 1.8 hours. The early upgrades were also uneven:
+the first five within 45 minutes, then gaps of 22 to 27 minutes before
+the Cauldron, the Apprentice and the Altar.
+
+**Luck.** `Config.LUCK_RARER_SHARE` is now **3.2%** (was 5%): up to
+1 in 500,000, a luck socket finds something at least as rare as itself
+on about one nail in 31 instead of one in 20. From 1 in 500,000 it eases
+to 3% at 1 in a million (`LUCK_SHARE_MILLION`, unchanged), and past a
+million nothing changed (`LUCK_SHARE_FALL` keeps the old slope).
+`Config.luckShare` was rewritten so that the share past a million no
+longer depends on `LUCK_RARER_SHARE` (same values as before, checked by
+the specs).
+
+| Luck socket | Luck, 5% → 3.2% | Finds rarer than itself | Nails per rarer find | Pity after |
+|---|---|---|---|---|
+| Water Crystal (1 in 1,300) | ×65 → ×42 | 4.8% → 3.1% | 21 → 32 | 47 → 73 |
+| Pallasite (1 in 9,500) | ×480 → ×300 | 5.0% → 3.1% | 20 → 32 | 52 → 83 |
+| Yesterwood (1 in 103,000) | ×5,200 → ×3,300 | 4.8% → 3.1% | 21 → 33 | 61 → 96 |
+| Magus Sapphire (1 in 460,000) | ×23,000 → ×15,000 | 4.9% → 3.2% | 20 → 31 | 65 → 100 |
+| Craterwood (1 in 1.05M) | ×30,000 → same | 2.8% → same | 36 | 118 |
+
+- *call*: this supersedes the earlier "about 5% of the time" for the
+  range below 1 in 500,000, which the user's new request asks to slow
+  back down. Every luck socket from 1 in 120 to 1 in 500,000 now finds
+  rarer 3.0% to 3.3% of the time.
+- *call*: the share was cut evenly over the whole range up to
+  1 in 500,000 rather than only at some rarities. The simulated times to
+  1 in 1,000, 10,000 and 100,000 stay close to the old ones too.
+
+**Prices of the first eight upgrades** (`Config.UPGRADES`), set so that a
+player saving for them buys one about every 14 minutes. Materials are
+unchanged, and they are ready before the coins for every one of them.
+
+| Upgrade | Coins, was → now | Bought at, was → now (median) | Rarest find by then, now |
+|---|---|---|---|
+| Anvil | 600 → same | 8 → 8 min | 1 in 50 |
+| Slab Chute | 2,500 → 8,000 | 13 → 22 min | 1 in 420 |
+| Strongbox | 8,000 → 25,000 | 22 → 37 min | 1 in 3,600 |
+| Ember Brazier | 25,000 → 45,000 | 34 → 50 min | 1 in 15,000 |
+| Grindstone | 45,000 → 90,000 | 45 → 64 min | 1 in 70,000 |
+| Cauldron | 200,000 → 150,000 | 67 → 77 min | 1 in 250,000 |
+| Clockwork Apprentice | 600,000 → 250,000 | 93 → 91 min | 1 in 580,000 |
+| Moonstone Altar | 1,200,000 → 320,000 | 120 → 106 min | 1 in 1.5M |
+| Potion Shelf (unchanged) | 2M | 153 → 149 min | 1 in 7M |
+
+Gaps between the eight, was: 5, 9, 12, 11, 22, 26, 27 minutes; now: 14,
+15, 13, 14, 13, 14, 15 minutes.
+
+- The Altar now comes about when the first 1-in-a-million find does.
+- The stage order still holds: stage 2's cheapest (25,000) is above
+  stage 1's dearest (8,000), stage 3's cheapest (150,000) above stage 2's
+  dearest (90,000), and the stage-4 Potion Shelf (2M) above the Altar.
+- *call*: the first three stages' hours (`UPGRADE_STAGES`, used for the
+  stage names on the Upgrades tab and the simulation's "aimed" column)
+  were moved to the new times: First swings 0.25 h (was 0.15),
+  Apprentice 0.85 h (was 0.6), Journeyman 1.5 h (was 2).
+- *call*: the Cauldron, Apprentice and Altar got cheaper, so that the
+  last three of the eight don't arrive late and bunched after 1 in a
+  million.
+
+**Time to the first find at least this rare** (nonstop play with potions
+from the market and the wheel, 60 players a run, two runs with different
+seeds; the mean of the two medians):
+
+| First find | Before upgrades | Upgrades, old luck and prices | Now |
+|---|---|---|---|
+| 1 in 100 | 11 min | 11 min | 11 min |
+| 1 in 1,000 | 26 min | 23 min | 29 min |
+| 1 in 10,000 | 46 min | 36 min | 45 min |
+| 1 in 100,000 | 71 min | 55 min | 67 min |
+| 1 in a million | 104 min | 85 min | 103 min |
+| 1 in 10 million | 151 min (12 of 60 players within 3 h) | 144 min (47 of 60) | 155 min (33 of 60) |
+
+Past a million luck is unchanged, so the upgrades still speed up the
+climb from there. That is outside this request, which covered 1 to 1M.
+
+- *call*: the simulated player saves every coin for the next upgrade it
+  can't yet afford, and buys market potions only from what is left over.
+  In these runs that meant no market potions: their potions came from the
+  daily wheel. A player who spends on potions buys the upgrades later.
+- "Before upgrades" is the old 5% luck with the Anvil owned from the
+  start (no two-hit rule) and nothing else bought, as the game was before
+  the upgrades.
+
+**Every upgrade, over a week** (24 players, nonstop with potions, 168 h;
+the earlier table in "Workshop upgrades" came from 4 players):
+
+| Upgrade | Median time bought | Earlier table |
+|---|---|---|
+| Anvil | 8 min | 8 min |
+| Slab Chute | 22 min | |
+| Strongbox | 37 min | |
+| Ember Brazier | 50 min | |
+| Grindstone | 63 min | |
+| Cauldron | 75 min | |
+| Clockwork Apprentice | 90 min | |
+| Moonstone Altar | 105 min | |
+| Potion Shelf | 2.5 h | |
+| Dowsing Rod | 3.3 h | |
+| Copper Still | 4.2 h | 3.8 h |
+| Smith's Statue | 5.6 h | 5.1 h |
+| Haggler's Scales | 7.1 h | 6.7 h |
+| Night Lantern | 9.1 h | 8.7 h |
+| Volcanic Forge Heart | 12 h | 11 h |
+| Lucky Horseshoe | 15 h | 15 h |
+| Second Cauldron | 21 h | 20 h |
+| Great Bellows | 27 h | 26 h |
+| Fortune Wheel | 34 h | 34 h |
+| Frost Obelisk | 43 h | 41 h |
+| Twin Crucible | 58 h | 52 h |
+| Socket Lens | 76 h | 68 h |
+| Canyon Sundial | 96 h | 89 h |
+| Hourglass of Ages | 125 h | 118 h |
+| Gilded Grindstone | 162 h (15 of 24 players) | 162 h (3 of 4) |
+
+The Orrery, the Grand Cauldron and the Eternal Flame are still past the
+week. The later upgrades come up to about 10% later than in the earlier
+table. Part of that is the smaller sample there. Part is that early finds
+are now commoner, so they bring fewer coins. In the same week run, the
+first 1 in 10 million came at 2.9 h and the first 1 in 100 million at
+9.1 h.
+
+**Checks run.**
+- `lune run tests/run`: 5916 passed, 0 failed. Specs changed in
+  `tests/specs/Parts.spec.luau`:
+  - 31.25 nails (3.2%) from about 1 in 115 to 1 in 500,000;
+  - `luckShare` 3.2% at 1 in 500,000;
+  - every luck socket from 1 in 120 to 1 in 500,000 finds rarer 2.6% to
+    3.7% of the time (measured 3.0% to 3.3%);
+  - a 1 in 100,000 socket still has over 10 times the luck it had before
+    the 5% buff.
+
+  The past-a-million checks are unchanged and pass. `Upgrades.spec` (each
+  stage dearer than the last) passes with the new prices.
+- `stylua --check src tests` OK; `rojo build` OK.
+- The simulations ran the game's own `Config` (no overrides) for "Now". A
+  scratch copy of the upgrade list was used to try prices, and a replica
+  of `hammerLuck` to try shares; with the final values, the replica's
+  results matched the game's exactly.
+
+**Not tested in Studio:** how the slower early finds and the new prices
+feel in play, and the Upgrades tab showing the new prices and stage names.
 
 ## Not done / limits
 

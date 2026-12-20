@@ -12281,13 +12281,20 @@ Config.HAMMER_POWER_EXP = 0.72
 -- itself about every
 -- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP * HAMMER_LUCK_GROWTH ^ (d - 1)
 -- nails, d = log10(X) (at least 1), but never more than 1 /
--- Config.luckShare(X): 8 at 1 in 10, 20 from about 1 in 45 to 1 in
--- 500,000 (LUCK_RARER_SHARE, 5%), then more: about 33 at 1 in a million
--- (LUCK_SHARE_MILLION, 3%), 180 at 1 in 10 million, 990 at 1 in 100
--- million. So a luck socket turns up something rarer than itself about 5%
--- of the time up to 1 in 500,000, about 3% at 1 in a million, and less
--- past that (request: "the 5% luck buff should stop at around 500k. it
--- drops to around 3% at 1m, and then falls more after 1m").
+-- Config.luckShare(X): 8 at 1 in 10, 30 at 1 in 100, 31 from about 1 in
+-- 110 to 1 in 500,000 (LUCK_RARER_SHARE, 3.2%), 33 at 1 in a million
+-- (LUCK_SHARE_MILLION, 3%), then more: 180 at 1 in 10 million, 990 at 1
+-- in 100 million. So a luck socket turns up something rarer than itself
+-- about 3.2% of the time up to 1 in 500,000, about 3% at 1 in a million,
+-- and less past that (request: "the 5% luck buff should stop at around
+-- 500k. it drops to around 3% at 1m, and then falls more after 1m").
+-- Was 5% (20 nails) up to 1 in 500,000: with the workshop upgrades (the
+-- Slab Chute above all) that took a player from their first find to 1 in
+-- a million in 85 minutes instead of the 104 it took before upgrades, so
+-- the share below a million came down until it takes as long again
+-- (request: "rebalance the luck from 1 to 1m such that the upgrades fit
+-- in, but players still take as long as before to go from 1 to 1m in
+-- terms of material rarity"); past a million nothing changed.
 -- Ten times rarer than itself takes ten times that many nails. Materials
 -- commoner than a hammer's luck stop coming up with it (equip a lesser one
 -- for those).
@@ -12299,25 +12306,31 @@ Config.HAMMER_POWER_EXP = 0.72
 Config.HAMMER_LUCK_NAILS = 8
 Config.HAMMER_LUCK_EXP = 1.3
 Config.HAMMER_LUCK_GROWTH = 1.5
-Config.LUCK_RARER_SHARE = 0.05
+Config.LUCK_RARER_SHARE = 0.032
 Config.LUCK_SHARE_KNEE = 500000
 Config.LUCK_SHARE_MILLION = 0.03
+-- Past a million the share falls this many decades per decade of rarity
+-- (5.5 times less a decade), the rate the old 5% -> 3% slope ran on at
+-- (kept when the share below a million came down to 3.2%).
+Config.LUCK_SHARE_FALL = math.log10(0.05 / 0.03) / math.log10(2)
 
 -- The least share of nails on which a 1-in-`chance` luck socket finds
 -- something at least as rare as itself: LUCK_RARER_SHARE up to 1 in
--- LUCK_SHARE_KNEE, then down evenly in decades through LUCK_SHARE_MILLION
--- at 1 in a million and on at the same rate (5.5 times less a decade:
--- 0.55% at 1 in 10 million, 0.1% at 1 in 100 million, 0.036% at 1 in 400
--- million).
+-- LUCK_SHARE_KNEE, then evenly in decades to LUCK_SHARE_MILLION at 1 in a
+-- million, and from there down by LUCK_SHARE_FALL (0.55% at 1 in 10
+-- million, 0.1% at 1 in 100 million, 0.036% at 1 in 400 million).
 function Config.luckShare(chance: number): number
 	local top = Config.LUCK_RARER_SHARE
+	local million = Config.LUCK_SHARE_MILLION
+	local d = math.log10(math.max(1, chance))
+	if d >= 6 then
+		return million * 10 ^ (-Config.LUCK_SHARE_FALL * (d - 6))
+	end
 	local knee = math.log10(Config.LUCK_SHARE_KNEE)
-	local past = math.log10(math.max(1, chance)) - knee
-	if past <= 0 then
+	if d <= knee then
 		return top
 	end
-	local fall = math.log10(top / Config.LUCK_SHARE_MILLION) / (6 - knee)
-	return top * 10 ^ (-fall * past)
+	return top * (million / top) ^ ((d - knee) / (6 - knee))
 end
 
 -- A 1-in-`chance` material's luck (above): 1 for anything commoner than
@@ -12337,10 +12350,10 @@ end
 -- `early` times for a socket of 1 in 10^fromDecade or commoner, rising
 -- evenly (in decades) to `late` times at 1 in 10^toDecade and rarer. So
 -- the starter's socket (Birch, 1 in 9) is owed one after 14 nails, a
--- 1 in 10,000 socket after about 52, a 1 in 100,000 one after about 61,
--- a 1 in a million one after about 116 and a 1 in 100M one after about
+-- 1 in 10,000 socket after about 84, a 1 in 100,000 one after about 95,
+-- a 1 in a million one after about 112 and a 1 in 100M one after about
 -- 4,000 (at their full luck; a luck socket's own wait is 1 /
--- Config.luckShare: 20 nails up to 1 in 500,000, more past it). A streak
+-- Config.luckShare: 31 nails up to 1 in 500,000, more past it). A streak
 -- that long comes about e^-stretch of the time (22% early, 2% at the
 -- top), so pity mostly rescues bad luck. The owed nail lands within `reach` times the next
 -- material up from the socket (unless its draw was luckier anyway), so it
@@ -12956,7 +12969,14 @@ Config.WHEEL = {
 -- allows for all of these upgrades are something to work to in every
 -- single stage of gameplay, and not all in one shot"). Its coins are about
 -- a third of what a player has earned by then, and its materials come
--- from the rarities they are finding then. A lot takes materials at least
+-- from the rarities they are finding then. The first eight (stages 1-3,
+-- Anvil to Moonstone Altar) are priced instead so that a player saving
+-- for them buys one about every 14 minutes on the way from their first
+-- find to 1 in a million (at 8, 22, 37, 50, 64, 77, 91 and 106 minutes in
+-- the simulation), the Altar about when 1 in a million first comes up
+-- (request: "this should also spread the upgrades apart more from 1 to
+-- 1m"). Was 600 / 2,500 / 8,000 / 25,000 / 45,000 / 200,000 / 600,000 /
+-- 1,200,000 coins, bought at 8, 13, 22, 34, 45, 67, 93 and 120 minutes. A lot takes materials at least
 -- as rare as its rarity (of its family, if it names one): the commonest
 -- that will do and spare copies first, so a late player pays an early lot
 -- with what they have now. The materials stay in the collection.
@@ -12965,9 +12985,9 @@ Config.WHEEL = {
 -- colours or where it stands (THEMES): x1.04 to x1.10, x1.64 all told.
 ---------------------------------------------------------------------------
 Config.UPGRADE_STAGES = {
-	{ name = "First swings", hours = 0.15 },
-	{ name = "Apprentice", hours = 0.6 },
-	{ name = "Journeyman", hours = 2 },
+	{ name = "First swings", hours = 0.25 },
+	{ name = "Apprentice", hours = 0.85 },
+	{ name = "Journeyman", hours = 1.5 },
 	{ name = "Smith", hours = 6 },
 	{ name = "Master", hours = 15 },
 	{ name = "Grandmaster", hours = 40 },
@@ -12994,7 +13014,7 @@ Config.UPGRADES = {
 		blurb = "AUTO sweeps a broken slab away and the next one drops at once.",
 		stage = 1,
 		needs = { "anvil" },
-		coins = 2500,
+		coins = 8000,
 		lots = {
 			{ rarity = "Common", family = "wood", count = 25 },
 			{ rarity = "Uncommon", count = 10 },
@@ -13008,7 +13028,7 @@ Config.UPGRADES = {
 		name = "Strongbox",
 		blurb = "Earn coins while you're away: the bench works on, one nail every 20 seconds, for up to 4 hours.",
 		stage = 2,
-		coins = 8000,
+		coins = 25000,
 		lots = {
 			{ rarity = "Uncommon", family = "metal", count = 15 },
 			{ rarity = "Rare", count = 8 },
@@ -13021,7 +13041,7 @@ Config.UPGRADES = {
 		name = "Ember Brazier",
 		blurb = "x1.04 luck. Turns the forge to autumn.",
 		stage = 2,
-		coins = 25000,
+		coins = 45000,
 		lots = {
 			{ rarity = "Rare", family = "elemental", count = 10 },
 			{ rarity = "Rare", family = "wood", count = 10 },
@@ -13035,7 +13055,7 @@ Config.UPGRADES = {
 		name = "Grindstone",
 		blurb = "+10% coins from every break.",
 		stage = 2,
-		coins = 45000,
+		coins = 90000,
 		lots = { { rarity = "Epic", family = "stone", count = 12 } },
 		effect = { coins = 1.1 },
 		prop = "Grindstone",
@@ -13046,7 +13066,7 @@ Config.UPGRADES = {
 		name = "Cauldron",
 		blurb = "Brew potions from your materials.",
 		stage = 3,
-		coins = 200000,
+		coins = 150000,
 		lots = {
 			{ rarity = "Epic", family = "metal", count = 15 },
 			{ rarity = "Legendary", family = "elemental", count = 10 },
@@ -13060,7 +13080,7 @@ Config.UPGRADES = {
 		blurb = "Keeps the materials of the nails worked while you're away, if AUTO could break them.",
 		stage = 3,
 		needs = { "strongbox" },
-		coins = 600000,
+		coins = 250000,
 		lots = {
 			{ rarity = "Legendary", family = "metal", count = 30 },
 			{ rarity = "Mythic", count = 10 },
@@ -13073,7 +13093,7 @@ Config.UPGRADES = {
 		name = "Moonstone Altar",
 		blurb = "x1.05 luck. Moonlit night over the forge.",
 		stage = 3,
-		coins = 1200000,
+		coins = 320000,
 		lots = {
 			{ rarity = "Legendary", family = "gem", count = 25 },
 			{ rarity = "Mythic", family = "gem", count = 10 },
