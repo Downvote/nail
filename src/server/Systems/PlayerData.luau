@@ -22,7 +22,6 @@ local Build = require(Shared.Logic.Build)
 local Market = require(Shared.Logic.Market)
 local Parts = require(Shared.Logic.Parts)
 local Potions = require(Shared.Logic.Potions)
-local Brewing = require(Shared.Logic.Brewing)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -35,14 +34,6 @@ local LOAD_ATTEMPTS = 8 -- about 40 s of backoff while another server releases
 -- pity's count can't usefully pass the longest limit there is (a few
 -- tens of thousands of nails); this only keeps a bad value small
 local PITY_MAX = 1e6
--- brews kept: no more than every brewing upgrade's slots together
-local BREW_SLOTS_MAX = (function()
-	local n = Config.BREWING.slots
-	for _, def in Config.UPGRADES do
-		n += def.effect.brewSlots or 0
-	end
-	return n
-end)()
 
 type Session = {
 	profile: Profile,
@@ -101,7 +92,6 @@ local function defaultProfile(): Profile
 		tutorialGift = false, -- and its three materials once (Systems/Tutorial)
 		upgrades = {}, -- workshop upgrades bought (Logic/Upgrades)
 		options = {}, -- the choices they give
-		brews = {}, -- the Cauldron's brews (Logic/Brewing)
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -523,6 +513,53 @@ MIGRATIONS[18] = function(raw)
 	return raw
 end
 
+-- v20: the Cauldron is gone, and the upgrades that only worked with it
+-- (the Dowsing Rod, the Copper Still, the Second and Grand Cauldrons); the
+-- Socket Lens took its place (request: "Remove cauldron. Instead, put the
+-- upgrade that lets you auto up to the socket rarity in its place"). Each
+-- one owned is refunded its coins at the price it first sold for (the
+-- materials it took are not given back); every brew, ready or not, is
+-- bottled into the potions held; the Rod's recipe goes.
+local REMOVED_UPGRADES: { [string]: number } = {
+	cauldron = 200000,
+	dowsing = 3000000,
+	still = 4500000,
+	cauldron2 = 35000000,
+	cauldron3 = 2500000000,
+}
+MIGRATIONS[19] = function(raw)
+	local refund = 0
+	if type(raw.upgrades) == "table" then
+		for id, price in REMOVED_UPGRADES do
+			if raw.upgrades[id] == true then
+				refund += price
+			end
+			raw.upgrades[id] = nil
+		end
+	end
+	if refund > 0 and type(raw.coins) == "number" and raw.coins == raw.coins then
+		raw.coins += refund
+	end
+	if type(raw.brews) == "table" then
+		if type(raw.potions) ~= "table" then
+			raw.potions = {}
+		end
+		for _, brew in raw.brews do
+			local id = if type(brew) == "table" then brew.recipe else nil
+			-- a recipe's id was its potion's
+			if type(id) == "string" and Config.POTION_BY_ID[id] then
+				local held = raw.potions[id]
+				raw.potions[id] = (if type(held) == "number" and held == held then held else 0) + 1
+			end
+		end
+	end
+	raw.brews = nil
+	if type(raw.options) == "table" then
+		raw.options.dowse = nil
+	end
+	return raw
+end
+
 local function migrate(raw: any): any
 	if type(raw) ~= "table" then
 		return raw
@@ -710,7 +747,7 @@ local function sanitize(raw: any): Profile
 	profile.tutorialGift = raw.tutorialGift == true
 
 	-- workshop upgrades: known ones only; options only of the right kinds
-	-- (a theme or recipe that no longer exists is dropped)
+	-- (a theme that no longer exists is dropped)
 	profile.upgrades = flags(raw.upgrades, Config.UPGRADE_BY_ID)
 	if type(raw.options) == "table" then
 		local o = raw.options
@@ -723,27 +760,7 @@ local function sanitize(raw: any): Profile
 		if type(o.theme) == "string" and Config.THEME_BY_ID[o.theme] then
 			profile.options.theme = o.theme
 		end
-		if type(o.dowse) == "string" and Brewing.recipe(o.dowse) then
-			profile.options.dowse = o.dowse
-		end
 	end
-	-- brews: known recipes with a finite end, no more than the most slots
-	if type(raw.brews) == "table" then
-		for _, brew in raw.brews do
-			if
-				type(brew) == "table"
-				and type(brew.recipe) == "string"
-				and Brewing.recipe(brew.recipe)
-				and type(brew.ends) == "number"
-				and brew.ends == brew.ends
-				and math.abs(brew.ends) < math.huge
-				and #profile.brews < BREW_SLOTS_MAX
-			then
-				table.insert(profile.brews, { recipe = brew.recipe, ends = brew.ends })
-			end
-		end
-	end
-
 	-- the rarest hammer built (Logic/Leaderboard): a build's key, or none
 	if type(raw.bestHammer) == "string" and Build.fromId(Build.PREFIX .. raw.bestHammer) then
 		profile.bestHammer = raw.bestHammer

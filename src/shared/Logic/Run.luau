@@ -90,51 +90,7 @@ local function rollAt(
 	if socket and dry and Pity.due(dry, stats.pityLimit) then
 		return Pity.owed(u, luck, socket).id
 	end
-	local boosted = stats.boosted
-	if boosted then
-		local found = Run.dowse(boosted, luck, Rng.unit(state.seed, Rng.BOOST, level))
-		if found then
-			return found
-		end
-	end
 	return Materials.roll(luck, u).id
-end
-
--- The Dowsing Rod: makes each of `ids` twice as likely as luck alone would
--- (and the rest a little less, so the odds still add up to one). With
--- p the odds of rolling any of them, a draw `u` under p / (1 + p) picks
--- one of them by its own odds; past that the roll goes on as usual, where
--- they can come up again: 2 p_i / (1 + p) each, against p_j / (1 + p)
--- for any other.
-function Run.dowse(ids: { string }, luck: number, u: number): string?
-	local odds = table.create(#ids, 0)
-	local total = 0
-	for i, id in ids do
-		local material = Materials.get(id)
-		local p = if material then Materials.odds(material, luck) else 0
-		odds[i] = p
-		total += p
-	end
-	if total <= 0 then
-		return nil
-	end
-	local cut = total / (1 + total)
-	if u > cut then
-		return nil
-	end
-	local at = (u / cut) * total
-	for i, id in ids do
-		at -= odds[i]
-		if at <= 0 and odds[i] > 0 then
-			return id
-		end
-	end
-	for i = #ids, 1, -1 do
-		if odds[i] > 0 then
-			return ids[i]
-		end
-	end
-	return nil
 end
 
 -- The material the nail at the state's current level is made of.

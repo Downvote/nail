@@ -21,8 +21,6 @@ export type EventName =
 	| "TutorialGift" -- () the tutorial reached its build step: its three materials, once (Systems/Tutorial)
 	| "BuyUpgrade" -- (upgradeId: string) buy a workshop upgrade (Logic/Upgrades)
 	| "SetOption" -- (key: string, value: boolean | string) an upgrade's switch or choice (Systems/Upgrades)
-	| "StartBrew" -- (recipeId: string) start a brew in a free cauldron (Logic/Brewing)
-	| "CollectBrews" -- () bottle every finished brew into the potions held
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "RunUpdate" -- (RunUpdate)
@@ -32,7 +30,6 @@ export type EventName =
 	| "Leaderboards" -- (boards: Leaderboard.Boards) every board's rows, best first (Systems/Leaderboards)
 	| "UpgradeBought" -- (upgradeId: string) a workshop upgrade was just bought (its prop and theme appear)
 	| "WelcomeBack" -- (report: OfflineReport) what the workshop made while the player was away
-	| "BrewsBottled" -- (potions: {[potionId]: count}) finished brews just went into the potions held
 
 local NAMES: { EventName } = {
 	"Strike",
@@ -49,8 +46,6 @@ local NAMES: { EventName } = {
 	"TutorialGift",
 	"BuyUpgrade",
 	"SetOption",
-	"StartBrew",
-	"CollectBrews",
 	"Profile",
 	"RunUpdate",
 	"Notice",
@@ -59,7 +54,6 @@ local NAMES: { EventName } = {
 	"Leaderboards",
 	"UpgradeBought",
 	"WelcomeBack",
-	"BrewsBottled",
 }
 
 local FOLDER_NAME = "Remotes"

@@ -51,10 +51,6 @@ function Upgrades.none(): Perks
 		oneBlow = false,
 		quickSwap = false,
 		autoSocket = false,
-		dowsing = false,
-		brewing = false,
-		brewSlots = Config.BREWING.slots,
-		brewSpeed = 1,
 		offlineCoins = false,
 		offlineMaterials = false,
 		offlineRate = 1,
@@ -96,18 +92,6 @@ function Upgrades.perks(profile: Profile?): Perks
 		if e.autoSocket then
 			perks.autoSocket = true
 		end
-		if e.dowsing then
-			perks.dowsing = true
-		end
-		if e.brewing then
-			perks.brewing = true
-		end
-		if e.brewSlots then
-			perks.brewSlots += e.brewSlots
-		end
-		if e.brewSpeed then
-			perks.brewSpeed *= e.brewSpeed
-		end
 		if e.offlineCoins then
 			perks.offlineCoins = true
 		end
@@ -136,7 +120,6 @@ function Upgrades.perks(profile: Profile?): Perks
 	local options = profile.options
 	perks.quickSwap = perks.quickSwap and Upgrades.switch(options, "quickSwap")
 	perks.autoSocket = perks.autoSocket and Upgrades.switch(options, "autoSocket")
-	perks.brewSlots = math.max(1, math.floor(perks.brewSlots))
 	return perks
 end
 

@@ -14,7 +14,6 @@ local Potions = require(script.Parent.Potions)
 local Parts = require(script.Parent.Parts)
 local Pity = require(script.Parent.Pity)
 local Upgrades = require(script.Parent.Upgrades)
-local Brewing = require(script.Parent.Brewing)
 
 type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
@@ -59,11 +58,9 @@ function Stats.forHammer(data: HammerData, boosts: Boosts?, perks: Perks?): RunS
 	return Stats.withPower(template, template.stats.power, boosts, perks)
 end
 
--- A profile's perks with the Dowsing Rod's materials filled in.
+-- A profile's perks (Logic/Upgrades.perks).
 function Stats.perks(profile: Profile): Perks
-	local perks = Upgrades.perks(profile)
-	perks.boosted = Brewing.boosted(profile, perks)
-	return perks
+	return Upgrades.perks(profile)
 end
 
 -- What the bench plays with for a profile at server time `now`: its
@@ -136,7 +133,6 @@ function Stats.withPower(
 		oneBlow = if p.oneBlow then true else nil,
 		quickSwap = if p.quickSwap then true else nil,
 		autoSocket = if p.autoSocket then true else nil,
-		boosted = if p.boosted and #p.boosted > 0 then p.boosted else nil,
 	}
 end
 

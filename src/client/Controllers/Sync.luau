@@ -65,12 +65,6 @@ function Sync.init()
 			State.WelcomeBack:Fire(report :: any)
 		end
 	end)
-
-	Net.event("BrewsBottled").OnClientEvent:Connect(function(potions: unknown)
-		if type(potions) == "table" then
-			State.BrewsBottled:Fire(potions :: any)
-		end
-	end)
 end
 
 function Sync.start()

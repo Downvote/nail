@@ -1,8 +1,7 @@
 --!strict
 -- The workshop's upgrades, server side: buying them (Logic/Upgrades), the
--- switches and choices they give (the Chute, the Lens, the forge's theme,
--- the Dowsing Rod's recipe), the Cauldron's brews (Logic/Brewing) and what
--- the Strongbox and Apprentice made while the player was away
+-- switches and choices they give (the Chute, the Lens, the forge's theme)
+-- and what the Strongbox and Apprentice made while the player was away
 -- (Logic/Offline). The client only asks; every price, material and time is
 -- the server's.
 
@@ -14,7 +13,6 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local UpgradeLogic = require(Shared.Logic.Upgrades)
-local Brewing = require(Shared.Logic.Brewing)
 local Offline = require(Shared.Logic.Offline)
 local Stats = require(Shared.Logic.Stats)
 local Run = require(Shared.Logic.Run)
@@ -70,8 +68,7 @@ local function onBuyUpgrade(player: Player, rawId: unknown)
 end
 
 -- (key, value): "quickSwap" / "autoSocket" take a boolean; "theme" a theme
--- the player owns, or "" for the plain courtyard; "dowse" a recipe, or ""
--- for none.
+-- the player owns, or "" for the plain courtyard.
 local function onSetOption(player: Player, rawKey: unknown, rawValue: unknown)
 	if not RateLimit.allow(player, "SetOption", 4, 8) then
 		return
@@ -82,7 +79,6 @@ local function onSetOption(player: Player, rawKey: unknown, rawValue: unknown)
 		return
 	end
 	local options = profile.options
-	local perks = UpgradeLogic.perks(profile)
 	if key == "quickSwap" or key == "autoSocket" then
 		if typeof(rawValue) ~= "boolean" then
 			return
@@ -106,65 +102,10 @@ local function onSetOption(player: Player, rawKey: unknown, rawValue: unknown)
 			end
 			options.theme = theme
 		end
-	elseif key == "dowse" then
-		if not perks.dowsing then
-			return
-		end
-		if rawValue == "" then
-			options.dowse = nil
-		else
-			local recipeId = Guard.id(rawValue, 32)
-			if not recipeId or not Brewing.recipe(recipeId) then
-				return
-			end
-			options.dowse = recipeId
-		end
-		Runs.refresh(player)
 	else
 		return
 	end
 	PlayerData.pushProfile(player)
-end
-
-local BREW_WHY: { [string]: string } = {
-	locked = "Build the Cauldron first",
-	slots = "Every cauldron is busy",
-	coins = "Not enough coins",
-	materials = "Not enough ingredients",
-}
-
-local function onStartBrew(player: Player, rawId: unknown)
-	if not RateLimit.allow(player, "StartBrew", 2, 4) then
-		return
-	end
-	local id = Guard.id(rawId, 32)
-	local profile = PlayerData.get(player)
-	if not id or not profile or not Brewing.recipe(id) then
-		return
-	end
-	local ok, why =
-		Brewing.start(profile, id, UpgradeLogic.perks(profile), Workspace:GetServerTimeNow())
-	if not ok then
-		notice(player, BREW_WHY[why or ""] or "That can't be brewed right now")
-		return
-	end
-	PlayerData.pushProfile(player)
-end
-
-local function onCollectBrews(player: Player)
-	if not RateLimit.allow(player, "CollectBrews", 2, 4) then
-		return
-	end
-	local profile = PlayerData.get(player)
-	if not profile then
-		return
-	end
-	local got = Brewing.collect(profile, Workspace:GetServerTimeNow())
-	if next(got) == nil then
-		return
-	end
-	PlayerData.pushProfile(player)
-	Net.event("BrewsBottled"):FireClient(player, got)
 end
 
 ---------------------------------------------------------------------------
@@ -205,8 +146,6 @@ end
 function Upgrades.init()
 	Net.event("BuyUpgrade").OnServerEvent:Connect(onBuyUpgrade)
 	Net.event("SetOption").OnServerEvent:Connect(onSetOption)
-	Net.event("StartBrew").OnServerEvent:Connect(onStartBrew)
-	Net.event("CollectBrews").OnServerEvent:Connect(onCollectBrews)
 	PlayerData.Loaded:Connect(function(player: Player, profile: Profile)
 		-- after the bench is up (Runs), so the client's first frames aren't
 		-- held up by the rolls
@@ -224,19 +163,6 @@ function Upgrades.debugAway(player: Player, seconds: number)
 	if profile then
 		welcomeBack(player, profile, seconds)
 	end
-end
-
--- QA only (Cheats): every brew in the cauldrons finishes now.
-function Upgrades.debugFinishBrews(player: Player)
-	local profile = PlayerData.get(player)
-	if not profile then
-		return
-	end
-	local now = Workspace:GetServerTimeNow()
-	for _, brew in profile.brews do
-		brew.ends = math.min(brew.ends, now)
-	end
-	PlayerData.pushProfile(player)
 end
 
 -- Every upgrade's id fits the remote's id guard.

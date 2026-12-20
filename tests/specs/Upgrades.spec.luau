@@ -1,12 +1,12 @@
 -- Workshop upgrades: the catalogue and its stages, perks, paying with
 -- coins and materials, what they do at the bench (Anvil, Slab Chute,
--- Socket Lens, Dowsing Rod, shrines), the Cauldron's recipes and brews,
--- and what the bench earns while its player is away.
+-- Socket Lens, shrines), and what the bench earns while its player is
+-- away. (The Cauldron and its brewing are gone: the Socket Lens took its
+-- place.)
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Config = T.requireSrc("shared/Config")
 	local Upgrades = T.requireSrc("shared/Logic/Upgrades")
-	local Brewing = T.requireSrc("shared/Logic/Brewing")
 	local Offline = T.requireSrc("shared/Logic/Offline")
 	local Materials = T.requireSrc("shared/Logic/Materials")
 	local Stats = T.requireSrc("shared/Logic/Stats")
@@ -31,7 +31,6 @@ return function(T)
 			active = {},
 			upgrades = upgrades,
 			options = {},
-			brews = {},
 		}
 	end
 
@@ -143,8 +142,6 @@ return function(T)
 				oneBlow = false,
 				quickSwap = false,
 				autoSocket = false,
-				dowsing = false,
-				brewing = false,
 				offlineCoins = false,
 				offlineMaterials = false,
 			}
@@ -159,6 +156,32 @@ return function(T)
 				assert(found, `no upgrade gives {key}`)
 			end
 		end)
+
+		-- request: "Remove cauldron. Instead, put the upgrade that lets
+		-- you auto up to the socket rarity in its place"
+		it("has no Cauldron, and the Socket Lens in its place", function()
+			for _, id in { "cauldron", "dowsing", "still", "cauldron2", "cauldron3" } do
+				expect(Config.UPGRADE_BY_ID[id]).toBe(nil)
+			end
+			for _, def in Config.UPGRADES do
+				for key in def.effect :: any do
+					expect(string.find(key, "brew") == nil and key ~= "dowsing").toBe(true)
+				end
+			end
+			local lens = Config.UPGRADE_BY_ID.lens
+			expect(lens.effect.autoSocket).toBe(true)
+			expect(lens.stage).toBe(3)
+			expect(lens.coins).toBe(150000)
+			-- the first of its stage, as the Cauldron was
+			for _, def in Config.UPGRADES do
+				if def.stage == 3 then
+					expect(def.coins >= lens.coins).toBe(true)
+				end
+			end
+			expect(Config.UPGRADE_BY_ID.orrery.stage).toBe(9)
+			expect((Config :: any).BREWING).toBe(nil)
+			expect(Config.PROFILE_VERSION).toBe(20)
+		end)
 	end)
 
 	describe("perks", function()
@@ -169,24 +192,21 @@ return function(T)
 			expect(perks.oneBlow).toBe(false)
 			expect(perks.potionMinutes).toBe(Config.POTION_MAX_MINUTES)
 			expect(perks.offlineHours).toBe(Config.OFFLINE.hours)
-			expect(perks.brewSlots).toBe(Config.BREWING.slots)
 		end)
 
-		it("multiply luck and coins, add slots and spins, take the highest cap", function()
+		it("multiply luck and coins, take the highest cap", function()
 			local all = {}
 			for _, def in Config.UPGRADES do
 				table.insert(all, def.id)
 			end
 			local perks = Upgrades.perks(profile(0, {}, all))
-			local luck, coins, slots = 1, 1, Config.BREWING.slots
+			local luck, coins = 1, 1
 			for _, def in Config.UPGRADES do
 				luck *= def.effect.luck or 1
 				coins *= def.effect.coins or 1
-				slots += def.effect.brewSlots or 0
 			end
 			expect(perks.luck).toBeNear(luck, 1e-9)
 			expect(perks.coins).toBeNear(coins, 1e-9)
-			expect(perks.brewSlots).toBe(slots)
 			expect(perks.offlineHours).toBe(24)
 			expect(perks.potionMinutes).toBe(90)
 			expect(perks.oneBlow and perks.quickSwap and perks.autoSocket).toBe(true)
@@ -352,41 +372,6 @@ return function(T)
 			expect(with.doubleFind).toBeNear(bare.doubleFind + 0.05, 1e-9)
 		end)
 
-		it("makes the dowsed materials twice as likely, and the rest a little less", function()
-			local luck = 50
-			-- two materials a little rarer than the luck
-			local ids = {}
-			for _, m in Materials.playable() do
-				if m.chance > 60 and #ids < 2 then
-					table.insert(ids, m.id)
-				end
-			end
-			local p = 0
-			for _, id in ids do
-				p += Materials.odds(Materials.get(id), luck)
-			end
-			local N = 200000
-			local hits, plain = 0, 0
-			local seed = 12345
-			local function u(): number
-				seed = (seed * 16807) % 2147483647
-				return seed / 2147483647
-			end
-			for _ = 1, N do
-				local id = Run.dowse(ids, luck, u()) or Materials.roll(luck, u()).id
-				if id == ids[1] or id == ids[2] then
-					hits += 1
-				end
-				local base = Materials.roll(luck, u()).id
-				if base == ids[1] or base == ids[2] then
-					plain += 1
-				end
-			end
-			local expected = 2 * p / (1 + p)
-			expect(hits / N).toBeNear(expected, 0.01)
-			expect(plain / N).toBeNear(p, 0.01)
-		end)
-
 		it("comes sooner with the Horseshoe", function()
 			local template = Config.HAMMER_BY_ID.rusty
 			local bare = statsFor("rusty")
@@ -414,88 +399,6 @@ return function(T)
 			local potion = Config.POTION_BY_ID.luck1
 			expect(Potions.cap(potion, nil)).toBe(Config.POTION_MAX_MINUTES * 60)
 			expect(Potions.cap(potion, nil, 90)).toBe(90 * 60)
-		end)
-	end)
-
-	describe("the Cauldron", function()
-		it(
-			"has a recipe for every market potion, from its kind's families and tier's rarities",
-			function()
-				local n = 0
-				for _, potion in Config.POTIONS do
-					local kind = Config.POTION_KIND_BY_ID[potion.kind]
-					local recipe = Brewing.recipe(potion.id)
-					if kind.wheelOnly then
-						expect(recipe).toBe(nil)
-						continue
-					end
-					assert(recipe, `no recipe for {potion.id}`)
-					n += 1
-					expect(#recipe.ingredients).toBe(2)
-					expect(recipe.ingredients[1].material ~= recipe.ingredients[2].material).toBe(
-						true
-					)
-					local band = {}
-					for _, r in Config.BREWING.bands[potion.tier] do
-						band[r] = true
-					end
-					for _, ingredient in recipe.ingredients do
-						local m = Materials.get(ingredient.material)
-						expect(band[Materials.rarity(m).id]).toBe(true)
-					end
-					local a = Materials.get(recipe.ingredients[1].material)
-					local b = Materials.get(recipe.ingredients[2].material)
-					expect(a.chance < b.chance).toBe(true)
-					expect(recipe.coins).toBe(math.floor(potion.price * Config.BREWING.fee + 0.5))
-					expect(recipe.seconds).toBe(Config.BREWING.minutes[potion.tier] * 60)
-				end
-				expect(n).toBe(#Brewing.recipes())
-			end
-		)
-
-		it(
-			"brews with the Cauldron: takes the ingredients, fills its slots, bottles when ready",
-			function()
-				local recipe = Brewing.recipe("luck2") :: any
-				local stash = {}
-				for _, ingredient in recipe.ingredients do
-					stash[ingredient.material] = ingredient.count * 2
-				end
-				local p = profile(recipe.coins * 2, stash, {})
-				local perks = Upgrades.perks(p)
-				expect(select(2, Brewing.start(p, "luck2", perks, NOW))).toBe("locked")
-				p.upgrades.cauldron = true
-				perks = Upgrades.perks(p)
-				expect(Brewing.start(p, "luck2", perks, NOW)).toBe(true)
-				expect(p.coins).toBe(recipe.coins)
-				expect(select(2, Brewing.start(p, "luck2", perks, NOW))).toBe("slots")
-				expect(Brewing.ready(p, NOW + recipe.seconds - 1)).toBe(0)
-				local out = Brewing.collect(p, NOW + recipe.seconds)
-				expect(out.luck2).toBe(1)
-				expect(p.potions.luck2).toBe(1)
-				expect(#p.brews).toBe(0)
-				-- the Still halves the time; a second cauldron brews alongside
-				p.upgrades.still = true
-				p.upgrades.cauldron2 = true
-				perks = Upgrades.perks(p)
-				expect(Brewing.seconds(recipe, perks)).toBe(recipe.seconds / 2)
-				expect(Brewing.start(p, "luck2", perks, NOW)).toBe(true)
-				expect(select(2, Brewing.start(p, "luck2", perks, NOW))).toBe("coins")
-			end
-		)
-
-		it("dowses the chosen recipe's ingredients with the Rod", function()
-			local p = profile(0, {}, { "cauldron" })
-			p.options.dowse = "power3"
-			expect(Brewing.boosted(p, Upgrades.perks(p))).toBe(nil)
-			p.upgrades.dowsing = true
-			local boosted = Brewing.boosted(p, Upgrades.perks(p)) :: any
-			local recipe = Brewing.recipe("power3") :: any
-			expect(boosted[1]).toBe(recipe.ingredients[1].material)
-			expect(boosted[2]).toBe(recipe.ingredients[2].material)
-			p.hammer = table.clone(Config.STARTER_BUILD)
-			local stats = Stats.forProfile(p, NOW)
-			expect(stats.boosted ~= nil).toBe(true)
 		end)
 	end)
 

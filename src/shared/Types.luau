@@ -49,7 +49,6 @@ export type RunStats = {
 	oneBlow: boolean?, -- the Anvil: a blow may drive more than Config.HALF_BLOW of a nail
 	quickSwap: boolean?, -- the Slab Chute: a slab AUTO breaks is swept off and the next drops at once
 	autoSocket: boolean?, -- the Socket Lens: AUTO reaches as far as the socket's rarity too
-	boosted: { string }?, -- the Dowsing Rod: these materials come twice as often
 }
 
 export type RarityDef = {
@@ -172,11 +171,10 @@ export type Profile = {
 	-- the rarest hammer built, as its Build.key, for the Stats page and the
 	-- Best Hammer board (Logic/Leaderboard.note); nil until one is noted
 	bestHammer: string?,
-	-- workshop upgrades bought (Config.UPGRADES), the choices they give,
-	-- and the Cauldron's brews (Logic/Upgrades, Logic/Brewing)
+	-- workshop upgrades bought (Config.UPGRADES) and the choices they give
+	-- (Logic/Upgrades)
 	upgrades: { [string]: boolean },
 	options: UpgradeOptions,
-	brews: { Brew },
 }
 
 -- The choices workshop upgrades give (Logic/Upgrades). A switch the
@@ -185,14 +183,6 @@ export type UpgradeOptions = {
 	quickSwap: boolean?, -- the Slab Chute's quick swap (nil: on)
 	autoSocket: boolean?, -- the Socket Lens's AUTO reach (nil: on)
 	theme: string?, -- the forge theme shown (Config.THEMES id; nil: the plain courtyard)
-	dowse: string?, -- the recipe the Dowsing Rod seeks (Config.RECIPES id; nil: none)
-}
-
--- A potion brewing in the Cauldron: the recipe, and the server time it is
--- ready (it brews on while its player is away).
-export type Brew = {
-	recipe: string,
-	ends: number,
 }
 
 -- One lot of materials an upgrade costs: `count` copies of materials at
@@ -212,10 +202,6 @@ export type UpgradeEffect = {
 	oneBlow: boolean?,
 	quickSwap: boolean?,
 	autoSocket: boolean?,
-	dowsing: boolean?,
-	brewing: boolean?, -- the Cauldron: potions can be brewed
-	brewSlots: number?, -- more brews at once
-	brewSpeed: number?, -- brews take 1/this as long
 	offlineCoins: boolean?, -- coins for the nails worked while away
 	offlineMaterials: boolean?, -- the materials of those nails (only within AUTO's reach)
 	offlineRate: number?, -- nails worked while away times this
@@ -247,10 +233,6 @@ export type Perks = {
 	oneBlow: boolean,
 	quickSwap: boolean,
 	autoSocket: boolean,
-	dowsing: boolean,
-	brewing: boolean,
-	brewSlots: number,
-	brewSpeed: number,
 	offlineCoins: boolean,
 	offlineMaterials: boolean,
 	offlineRate: number,
@@ -259,16 +241,6 @@ export type Perks = {
 	discount: number,
 	pity: number,
 	spins: number,
-	boosted: { string }?, -- the Dowsing Rod's materials (Logic/Brewing.boosted; nil: none)
-}
-
--- A Cauldron recipe: the potion it brews, what goes in, and how long.
-export type RecipeDef = {
-	id: string, -- the potion's id
-	potion: string,
-	ingredients: { { material: string, count: number } },
-	coins: number,
-	seconds: number,
 }
 
 -- What the bench did while its player was away (Logic/Offline).

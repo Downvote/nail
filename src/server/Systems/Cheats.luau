@@ -241,11 +241,6 @@ local COMMANDS: { [string]: Handler } = {
 		Upgrades.debugAway(player, math.clamp(hours, 0, 1000) * 3600)
 	end,
 
-	-- /brews: every brew in the cauldrons is done now
-	brews = function(player)
-		Upgrades.debugFinishBrews(player)
-	end,
-
 	resetdata = function(player)
 		PlayerData.reset(player)
 		Runs.debugReset(player)

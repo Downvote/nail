@@ -102,7 +102,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 19
+Config.PROFILE_VERSION = 20
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -12281,11 +12281,11 @@ Config.HAMMER_POWER_EXP = 0.72
 -- itself about every
 -- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP * HAMMER_LUCK_GROWTH ^ (d - 1)
 -- nails, d = log10(X) (at least 1), but never more than 1 /
--- Config.luckShare(X): 8 at 1 in 10, 30 at 1 in 100, 31 from about 1 in
--- 110 to 1 in 500,000 (LUCK_RARER_SHARE, 3.2%), 33 at 1 in a million
+-- Config.luckShare(X): 8 at 1 in 10, 29 from 1 in 100 to 1 in 500,000
+-- (LUCK_RARER_SHARE, 3.4%), 33 at 1 in a million
 -- (LUCK_SHARE_MILLION, 3%), then more: 180 at 1 in 10 million, 990 at 1
 -- in 100 million. So a luck socket turns up something rarer than itself
--- about 3.2% of the time up to 1 in 500,000, about 3% at 1 in a million,
+-- about 3.4% of the time up to 1 in 500,000, about 3% at 1 in a million,
 -- and less past that (request: "the 5% luck buff should stop at around
 -- 500k. it drops to around 3% at 1m, and then falls more after 1m").
 -- Was 5% (20 nails) up to 1 in 500,000: with the workshop upgrades (the
@@ -12294,7 +12294,12 @@ Config.HAMMER_POWER_EXP = 0.72
 -- the share below a million came down until it takes as long again
 -- (request: "rebalance the luck from 1 to 1m such that the upgrades fit
 -- in, but players still take as long as before to go from 1 to 1m in
--- terms of material rarity"); past a million nothing changed.
+-- terms of material rarity"); past a million nothing changed. It went
+-- to 3.2%, then back up to 3.4% when the Socket Lens took the Cauldron's
+-- place: AUTO strikes don't build the combo, so with AUTO on nails as rare
+-- as the socket a hand player's swings are weaker and the climb to a
+-- million took 5 minutes longer (request: "Remove cauldron. Instead, put
+-- the upgrade that lets you auto up to the socket rarity in its place").
 -- Ten times rarer than itself takes ten times that many nails. Materials
 -- commoner than a hammer's luck stop coming up with it (equip a lesser one
 -- for those).
@@ -12306,12 +12311,12 @@ Config.HAMMER_POWER_EXP = 0.72
 Config.HAMMER_LUCK_NAILS = 8
 Config.HAMMER_LUCK_EXP = 1.3
 Config.HAMMER_LUCK_GROWTH = 1.5
-Config.LUCK_RARER_SHARE = 0.032
+Config.LUCK_RARER_SHARE = 0.034
 Config.LUCK_SHARE_KNEE = 500000
 Config.LUCK_SHARE_MILLION = 0.03
 -- Past a million the share falls this many decades per decade of rarity
 -- (5.5 times less a decade), the rate the old 5% -> 3% slope ran on at
--- (kept when the share below a million came down to 3.2%).
+-- (kept when the share below a million changed).
 Config.LUCK_SHARE_FALL = math.log10(0.05 / 0.03) / math.log10(2)
 
 -- The least share of nails on which a 1-in-`chance` luck socket finds
@@ -12350,10 +12355,10 @@ end
 -- `early` times for a socket of 1 in 10^fromDecade or commoner, rising
 -- evenly (in decades) to `late` times at 1 in 10^toDecade and rarer. So
 -- the starter's socket (Birch, 1 in 9) is owed one after 14 nails, a
--- 1 in 10,000 socket after about 84, a 1 in 100,000 one after about 95,
+-- 1 in 10,000 socket after about 79, a 1 in 100,000 one after about 89,
 -- a 1 in a million one after about 112 and a 1 in 100M one after about
 -- 4,000 (at their full luck; a luck socket's own wait is 1 /
--- Config.luckShare: 31 nails up to 1 in 500,000, more past it). A streak
+-- Config.luckShare: 29 nails up to 1 in 500,000, more past it). A streak
 -- that long comes about e^-stretch of the time (22% early, 2% at the
 -- top), so pity mostly rescues bad luck. The owed nail lands within `reach` times the next
 -- material up from the socket (unless its draw was luckier anyway), so it
@@ -12972,11 +12977,16 @@ Config.WHEEL = {
 -- from the rarities they are finding then. The first eight (stages 1-3,
 -- Anvil to Moonstone Altar) are priced instead so that a player saving
 -- for them buys one about every 14 minutes on the way from their first
--- find to 1 in a million (at 8, 22, 37, 50, 64, 77, 91 and 106 minutes in
+-- find to 1 in a million (at 8, 22, 35, 48, 62, 76, 90 and 106 minutes in
 -- the simulation), the Altar about when 1 in a million first comes up
 -- (request: "this should also spread the upgrades apart more from 1 to
 -- 1m"). Was 600 / 2,500 / 8,000 / 25,000 / 45,000 / 200,000 / 600,000 /
--- 1,200,000 coins, bought at 8, 13, 22, 34, 45, 67, 93 and 120 minutes. A lot takes materials at least
+-- 1,200,000 coins, bought at 8, 13, 22, 34, 45, 67, 93 and 120 minutes.
+-- The sixth was the Cauldron; the Socket Lens took its place, price and
+-- lots (request: "Remove cauldron. Instead, put the upgrade that lets you
+-- auto up to the socket rarity in its place"), and the Apprentice and
+-- Altar came down (250,000 and 320,000 coins before) so they still come
+-- 14 minutes apart. A lot takes materials at least
 -- as rare as its rarity (of its family, if it names one): the commonest
 -- that will do and spare copies first, so a late player pays an early lot
 -- with what they have now. The materials stay in the collection.
@@ -13062,17 +13072,17 @@ Config.UPGRADES = {
 	},
 	-- 3: Journeyman
 	{
-		id = "cauldron",
-		name = "Cauldron",
-		blurb = "Brew potions from your materials.",
+		id = "lens",
+		name = "Socket Lens",
+		blurb = "AUTO reaches as far as your socket's rarity. You can switch it off.",
 		stage = 3,
 		coins = 150000,
 		lots = {
 			{ rarity = "Epic", family = "metal", count = 15 },
 			{ rarity = "Legendary", family = "elemental", count = 10 },
 		},
-		effect = { brewing = true },
-		prop = "Cauldron",
+		effect = { autoSocket = true },
+		prop = "Lens",
 	},
 	{
 		id = "apprentice",
@@ -13080,7 +13090,7 @@ Config.UPGRADES = {
 		blurb = "Keeps the materials of the nails worked while you're away, if AUTO could break them.",
 		stage = 3,
 		needs = { "strongbox" },
-		coins = 250000,
+		coins = 190000,
 		lots = {
 			{ rarity = "Legendary", family = "metal", count = 30 },
 			{ rarity = "Mythic", count = 10 },
@@ -13093,10 +13103,10 @@ Config.UPGRADES = {
 		name = "Moonstone Altar",
 		blurb = "x1.05 luck. Moonlit night over the forge.",
 		stage = 3,
-		coins = 320000,
+		coins = 215000,
 		lots = {
-			{ rarity = "Legendary", family = "gem", count = 25 },
-			{ rarity = "Mythic", family = "gem", count = 10 },
+			{ rarity = "Legendary", family = "gem", count = 18 },
+			{ rarity = "Mythic", family = "gem", count = 6 },
 		},
 		effect = { luck = 1.05 },
 		prop = "Altar",
@@ -13115,34 +13125,6 @@ Config.UPGRADES = {
 		},
 		effect = { potionMinutes = 90 },
 		prop = "Shelf",
-	},
-	{
-		id = "dowsing",
-		name = "Dowsing Rod",
-		blurb = "Pick a recipe at the Cauldron: its ingredients turn up twice as often.",
-		stage = 4,
-		needs = { "cauldron" },
-		coins = 3000000,
-		lots = {
-			{ rarity = "Mythic", family = "wood", count = 40 },
-			{ rarity = "Cosmic", count = 6 },
-		},
-		effect = { dowsing = true },
-		prop = "Dowsing",
-	},
-	{
-		id = "still",
-		name = "Copper Still",
-		blurb = "Brews take half as long.",
-		stage = 4,
-		needs = { "cauldron" },
-		coins = 4500000,
-		lots = {
-			{ rarity = "Mythic", family = "metal", count = 60 },
-			{ rarity = "Cosmic", count = 12 },
-		},
-		effect = { brewSpeed = 2 },
-		prop = "Still",
 	},
 	{
 		id = "statue",
@@ -13214,20 +13196,6 @@ Config.UPGRADES = {
 	},
 	-- 6: Grandmaster
 	{
-		id = "cauldron2",
-		name = "Second Cauldron",
-		blurb = "Brew two potions at once.",
-		stage = 6,
-		needs = { "cauldron" },
-		coins = 35000000,
-		lots = {
-			{ rarity = "Cosmic", family = "metal", count = 80 },
-			{ rarity = "Divine", count = 15 },
-		},
-		effect = { brewSlots = 1 },
-		prop = "Cauldron2",
-	},
-	{
 		id = "bellows",
 		name = "Great Bellows",
 		blurb = "The bench works twice as fast while you're away.",
@@ -13283,19 +13251,6 @@ Config.UPGRADES = {
 		prop = "Crucible",
 	},
 	{
-		id = "lens",
-		name = "Socket Lens",
-		blurb = "AUTO reaches as far as your socket's rarity. You can switch it off.",
-		stage = 7,
-		coins = 180000000,
-		lots = {
-			{ rarity = "Exalted", family = "gem", count = 40 },
-			{ rarity = "Eternal", count = 15 },
-		},
-		effect = { autoSocket = true },
-		prop = "Lens",
-	},
-	{
 		id = "sundial",
 		name = "Canyon Sundial",
 		blurb = "x1.08 luck. Moves the forge into a red-rock canyon.",
@@ -13338,11 +13293,12 @@ Config.UPGRADES = {
 		effect = { coins = 1.15 },
 		prop = "Goldstone",
 	},
+	-- 9: Forge-god
 	{
 		id = "orrery",
 		name = "Star Orrery",
 		blurb = "x1.10 luck. Sets the forge under a starry mountain sky.",
-		stage = 8,
+		stage = 9,
 		coins = 1100000000,
 		lots = {
 			{ rarity = "Primordial", family = "cosmic", count = 30 },
@@ -13351,21 +13307,6 @@ Config.UPGRADES = {
 		effect = { luck = 1.1 },
 		prop = "Orrery",
 		theme = "starfall",
-	},
-	-- 9: Forge-god
-	{
-		id = "cauldron3",
-		name = "Grand Cauldron",
-		blurb = "Brew three potions at once.",
-		stage = 9,
-		needs = { "cauldron2" },
-		coins = 2500000000,
-		lots = {
-			{ rarity = "Infinite", family = "elemental", count = 30 },
-			{ rarity = "Omnipotent", count = 20 },
-		},
-		effect = { brewSlots = 1 },
-		prop = "Cauldron3",
 	},
 	{
 		id = "eternal",
@@ -13463,38 +13404,6 @@ Config.THEMES = {
 -- while away). Every nail is rolled up to `rolls` (enough for the longest
 -- time away at the fastest rate); past that the rest are paid in proportion.
 Config.OFFLINE = { every = 20, hours = 4, least = 120, rolls = 10000 }
-
--- The Cauldron (Logic/Brewing): every market potion has a recipe of two
--- materials of its kind's families, from the rarities its tier lists
--- (`bands`): `counts` copies of the commoner one and of the rarer one,
--- plus `fee` of its market price in coins. It brews for `minutes` (by
--- tier) in real time, while away too; `slots` at once to start with.
-Config.BREWING = {
-	fee = 0.2,
-	counts = { 3, 1 },
-	minutes = { 2, 5, 10, 20, 40, 80 },
-	slots = 1,
-	bands = {
-		{ "Epic" },
-		{ "Legendary" },
-		{ "Mythic" },
-		{ "Cosmic", "Astral" },
-		{ "Ethereal", "Celestial" },
-		{ "Divine", "Exalted" },
-	},
-	-- the families each kind's ingredients come from: the commoner one's,
-	-- then the rarer one's
-	families = {
-		luck = { "gem", "cosmic" },
-		power = { "metal", "stone" },
-		reach = { "elemental", "gem" },
-		midas = { "metal", "gem" },
-		haste = { "elemental", "organic" },
-		twin = { "organic", "wood" },
-		sledge = { "stone", "metal" },
-		fortune = { "cosmic", "gem" },
-	},
-}
 
 ---------------------------------------------------------------------------
 -- Lookups by id

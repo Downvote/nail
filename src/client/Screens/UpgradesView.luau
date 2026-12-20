@@ -6,7 +6,7 @@
 -- and stage, what it does, its price (coins, and lots of materials with
 -- how many of each you have) and a button: Buy, or once bought the switch
 -- or choice it gives (the Chute and the Lens on or off, a shrine's forge
--- shown or not, the Dowsing Rod's recipe on the Cauldron view).
+-- shown or not).
 -- Every button only asks (Actions); the server decides (Systems/Upgrades).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,7 +42,6 @@ local ROW = rect(0, 0, 1540, 136)
 local profileNow: Profile? = nil
 local grid: Kit.Grid
 local refs: { [string]: any } = {}
-local openCauldron: () -> () = function() end
 
 -- The icon an upgrade goes by: what it does.
 local function iconOf(def: UpgradeDef): string
@@ -57,14 +56,10 @@ local function iconOf(def: UpgradeDef): string
 		return "chest"
 	elseif e.offlineMaterials then
 		return "cubes"
-	elseif e.brewing or e.brewSlots then
-		return "potion"
-	elseif e.brewSpeed or e.offlineRate then
+	elseif e.offlineRate then
 		return "bolt"
 	elseif e.offlineHours or e.potionMinutes then
 		return "clock"
-	elseif e.dowsing then
-		return "target"
 	elseif e.discount then
 		return "stall"
 	elseif e.pity then
@@ -143,14 +138,6 @@ local function control(profile: Profile, def: UpgradeDef): Control?
 				Actions.setOption("theme", if showing then "" else def.theme :: string)
 			end,
 		}
-	elseif def.effect.dowsing or def.effect.brewing then
-		return {
-			text = if def.effect.dowsing then "Choose" else "Brew",
-			on = true,
-			act = function()
-				openCauldron()
-			end,
-		}
 	end
 	return nil
 end
@@ -169,12 +156,6 @@ local function setting(profile: Profile, def: UpgradeDef): string
 	elseif def.theme then
 		local theme = Config.THEME_BY_ID[def.theme]
 		return `{if theme then theme.name else "Its"} forge: tap Show to see it.`
-	elseif def.effect.dowsing then
-		local recipe = options.dowse
-		local potion = recipe and Config.POTION_BY_ID[recipe]
-		return if potion
-			then `Dowsing for {Kit.shortName(potion)} ingredients.`
-			else "Pick a recipe on the Cauldron view."
 	end
 	return "In your workshop."
 end
@@ -345,9 +326,8 @@ end
 -- Building and refreshing
 ---------------------------------------------------------------------------
 -- Builds the view in `parent` (the Market's sheet, `sheet` its pixels);
--- the list fills `at` there. `cauldron` opens the Cauldron view.
-function UpgradesView.build(parent: Frame, sheet: Rect, at: Rect, cauldron: () -> ())
-	openCauldron = cauldron
+-- the list fills `at` there.
+function UpgradesView.build(parent: Frame, sheet: Rect, at: Rect)
 	local width = at.x1 - at.x0 - 12
 	grid = Kit.grid(parent, sheet, at, {
 		columns = 1,

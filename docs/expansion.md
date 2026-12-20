@@ -10284,7 +10284,10 @@ should come within reach.
 
 The first eight prices and the first three stages' hours were changed
 later, so that the early upgrades come about 14 minutes apart (see
-"Luck and the early upgrades rebalanced" below).
+"Luck and the early upgrades rebalanced" below). Later still, the
+Cauldron and the four upgrades that needed it were removed, and the
+Socket Lens took the Cauldron's slot at stage 3 (see "The Socket Lens in
+the Cauldron's place" below). The table is as it was then.
 
 | Upgrade | Stage | Coins | Materials (at least this rare) | Does |
 |---|---|---|---|---|
@@ -10824,6 +10827,206 @@ first 1 in 10 million came at 2.9 h and the first 1 in 100 million at
 **Not tested in Studio:** how the slower early finds and the new prices
 feel in play, and the Upgrades tab showing the new prices and stage names.
 
+### The Socket Lens in the Cauldron's place
+
+Request: "Remove cauldron. Instead, put the upgrade that lets you auto up
+to the socket rarity in its place".
+
+**What changed for the player.**
+
+- The Cauldron is gone, and so is potion brewing. The Market has three
+  views again: Potions, Upgrades and Robux Shop.
+- The **Socket Lens** (AUTO reaches as far as your socket's rarity, and
+  can be switched off) is now the sixth upgrade, in the Cauldron's slot:
+  stage 3, **150,000 coins** and the Cauldron's lots (15 Epic metal,
+  10 Legendary elemental). It was stage 7 at 180M coins, with 40 Exalted
+  gem and 15 Eternal.
+- The four upgrades that only worked with the Cauldron are gone too: the
+  Dowsing Rod, the Copper Still, the Second Cauldron and the Grand
+  Cauldron. That leaves 23 upgrades. The eight luck shrines are all still
+  there (x1.64 luck all told).
+- The Star Orrery moved from stage 8 to stage 9, so that stage 9 still
+  has two upgrades (the Orrery at 1.1B and the Eternal Flame at 5B).
+- The Clockwork Apprentice is now 190,000 coins (was 250,000). The
+  Moonstone Altar is now 215,000 coins (was 320,000), with 18 Legendary
+  gem and 6 Mythic gem (was 25 and 10).
+
+| Stage | Upgrades now |
+|---|---|
+| 1 | Anvil 600; Slab Chute 8,000 |
+| 2 | Strongbox 25,000; Ember Brazier 45,000; Grindstone 90,000 |
+| 3 | **Socket Lens 150,000**; Clockwork Apprentice 190,000; Moonstone Altar 215,000 |
+| 4 | Potion Shelf 2M; Smith's Statue 7M |
+| 5 | Haggler's Scales 9M; Night Lantern 12M; Volcanic Forge Heart 18M; Lucky Horseshoe 25M |
+| 6 | Great Bellows 45M; Fortune Wheel 55M; Frost Obelisk 70M |
+| 7 | Twin Crucible 120M; Canyon Sundial 260M |
+| 8 | Hourglass of Ages 450M; Gilded Grindstone 700M |
+| 9 | Star Orrery 1.1B; Eternal Flame 5B |
+
+Calls:
+
+- *call*: "Remove cauldron" was taken to mean brewing as a whole. The
+  Dowsing Rod, Still, Second and Grand Cauldrons did nothing without it,
+  so they went with it.
+- *call*: the Lens took the Cauldron's price and lots as well as its
+  slot, so that the eight early upgrades still come about 14 minutes apart.
+- *call*: the Lens works as before. AUTO strikes still don't build the
+  combo (see below).
+- *call*: the Cauldron, Second Cauldron, Grand Cauldron, Dowsing Rod and
+  Still props stay in `WorkshopAsset` (the uploaded props model), unused.
+  Nothing places them now. Re-uploading the model without them would only
+  save a little memory.
+- *call*: in the Market, Robux Shop moved left into the Cauldron pill's
+  place (x 785 to 1027) and the new-stock clock moved left beside it
+  (x 1043 to 1317), the same 16-pixel gap as before.
+
+**Why the luck share went back up a little.** With the Lens bought at
+about 75 minutes, the first 1-in-a-million find came 5 minutes later than
+with the Lens owned but switched off. The reason is the combo:
+
+- An AUTO strike never builds the combo (`Run.updateCombo` returns early
+  for them).
+- With the Lens on, every nail up to your socket's rarity is broken by
+  AUTO. The only nails left to strike by hand are rarer than the socket.
+  Those are the hardest, so they snap more often, and a snap resets the
+  combo. So the combo stays low and hand strikes are weaker.
+
+Simulated time to the first 1-in-a-million find (nonstop with potions,
+200 players a run, two seeds):
+
+| Simulation | 1 in a million | Players at 1 in 10 million by 3 h |
+|---|---|---|
+| Lens in the Cauldron's slot, owned but switched off, share 3.2% | 102 and 101 min | 116 and 121 of 200 |
+| Lens on, share 3.2%, old Apprentice and Altar prices | 107 and 107 min | 68 and 72 of 200 |
+| Lens on, and AUTO strikes on nails the Lens reaches build the combo | 94 min | about 185 of 200 |
+
+- *call*: the third option (letting those AUTO strikes build the combo)
+  was tried and rejected. It made the climb to a million 10 minutes
+  faster than before, which is what the last request undid.
+- *call*: instead, `Config.LUCK_RARER_SHARE` went from **3.2% to 3.4%**:
+  up to 1 in 500,000, a luck socket finds something at least as rare as
+  itself on about one nail in 29 (was 31). On two seeds, 3.4% gave 101
+  and 104 minutes and 3.6% gave 98 and 106, so 3.4% was kept. The share
+  from 1 in 500,000 to a million and past it is unchanged.
+- *call*: the Apprentice and the Altar came down in price, because with
+  the Lens on they were bought at 95 and 115 minutes instead of 90 and
+  105.
+
+**Result** (the game's own `Config`, nonstop with potions, 200 players
+a run, four seeds; the mean of the four medians; "before" is the last
+section's, from 60 players a run and two seeds):
+
+| First find at least | Before (last section) | Now |
+|---|---|---|
+| 1 in 1,000 | 29 min | 26.5 min |
+| 1 in 10,000 | 45 min | 44 min |
+| 1 in 100,000 | 67 min | 66 min |
+| 1 in a million | 103 min | **104 min** (101 to 107 by seed) |
+| 1 in 10 million | 33 of 60 players by 3 h (55%) | 81, 73, 85 and 88 of 200 by 3 h (41%) |
+
+| Upgrade | Bought at (median), before | Now |
+|---|---|---|
+| Anvil | 8 min | 8 min |
+| Slab Chute | 22 min | 22 min |
+| Strongbox | 37 min | 35 min |
+| Ember Brazier | 50 min | 48 min |
+| Grindstone | 64 min | 62.5 min |
+| Cauldron → **Socket Lens** | 77 min | 75.5 min |
+| Clockwork Apprentice | 91 min | 90.5 min |
+| Moonstone Altar | 106 min | 106 min |
+| Potion Shelf | 149 min | 160 min |
+
+- The first 1-in-a-million find is back at about 104 minutes, as asked
+  last time, and the early upgrades still come about 14 minutes apart.
+- Fewer players reach 1 in 10 million within 3 hours than before (41%
+  against 55%). Past a million, the Lens's weaker hand strikes still
+  slow the climb, and the luck share there was left as it was. That is
+  past the 1-to-1M range the last request covered. The Potion Shelf comes
+  about 10 minutes later for the same reason.
+
+**Every upgrade over a week** (24 players, nonstop with potions, 168 h;
+"before" is the last section's week run):
+
+| Upgrade | Median time bought, before | Now |
+|---|---|---|
+| Potion Shelf | 2.5 h | 2.8 h |
+| Smith's Statue | 5.6 h | 4.4 h |
+| Haggler's Scales | 7.1 h | 6.2 h |
+| Night Lantern | 9.1 h | 8.1 h |
+| Volcanic Forge Heart | 12 h | 11 h |
+| Lucky Horseshoe | 15 h | 14 h |
+| Great Bellows | 27 h | 20 h |
+| Fortune Wheel | 34 h | 27 h |
+| Frost Obelisk | 43 h | 35 h |
+| Twin Crucible | 58 h | 49 h |
+| Canyon Sundial | 96 h | 69 h |
+| Hourglass of Ages | 125 h | 96 h |
+| Gilded Grindstone | 162 h (15 of 24 players) | 138 h (24 of 24) |
+
+- The Orrery and the Eternal Flame are still past the week.
+- From the Bellows on, upgrades come 15% to 30% sooner than before. The
+  coins that went to the Dowsing Rod, Still and Second Cauldron (42.5M
+  together) and to the Lens's old price (180M) now go to the rest.
+- *call*: the later prices were left as they are. Every stage still has
+  an upgrade to work toward, one after another, and the gaps still grow
+  steadily (6 to 14 hours apart in the first day, a day or more apart
+  later). They can be raised to bring back the old times if you'd like.
+- Over the week, the simulated player struck only 0.1% of nails by hand:
+  with the Lens on, AUTO breaks everything up to the socket's rarity, and
+  past a million few finds are rarer than the socket.
+
+
+**Profiles.** `Config.PROFILE_VERSION` is now 20. The new migration
+(`MIGRATIONS[19]` in `Systems/PlayerData`):
+
+- refunds each removed upgrade a player owns, in coins, at the price it
+  first sold for: Cauldron 200,000, Dowsing Rod 3M, Copper Still 4.5M,
+  Second Cauldron 35M, Grand Cauldron 2.5B;
+- bottles every brew (ready or not) into the potions the player holds;
+- drops the brews list and the Dowsing Rod's chosen recipe.
+
+- *call*: the Cauldron is refunded at 200,000, its first price, though it
+  was 150,000 in the last version. Anyone who bought it at either price
+  gets at least what they paid.
+- *call*: the materials the removed upgrades took are not given back.
+  They were taken from the stash but stayed in the collection, so no
+  found material is lost.
+- A player who already owns the Socket Lens keeps it.
+
+The server's StartBrew and CollectBrews remotes, the `/brews` cheat, the
+`Logic/Brewing` module, the `CauldronView` screen and `Config.BREWING`
+are deleted. `Rng.BOOST` (the Dowsing Rod's stream) is gone, and its
+number is not reused. The Long Brews game pass is a different thing (it
+makes potions last longer) and is unchanged.
+
+**Checks run.**
+
+- `lune run tests/run`: **5913 passed, 0 failed**.
+  - Removed: the Cauldron's recipe and brewing specs, the Dowsing Rod's
+    spec, and the brew-slot perk checks.
+  - New in `Upgrades.spec`: no Cauldron or brewing upgrade is left; the
+    Lens gives `autoSocket` at stage 3 for 150,000 coins and is the
+    cheapest of its stage; the Orrery is at stage 9; `Config.BREWING` is
+    gone; the profile version is 20.
+  - `Parts.spec`: the share checks now expect 3.4% (about 29 nails).
+- A scratch run of the v20 migration on test profiles: coins 10 with the
+  Cauldron and the Dowsing Rod became 3,200,010; a brew of `luck2` was
+  added to the one `luck2` held (2), and a brew of `power3` became one
+  `power3`; a brew of an unknown recipe was dropped; `brews` and
+  `options.dowse` were cleared and the theme was kept. Odd inputs (an
+  `upgrades` that isn't a table, no potions table) didn't break it.
+- `stylua --check src tests`: clean. `rojo build`: built.
+- Offline renders (the client code run against a mock of Roblox, at
+  1920 x 1080): the Market's Potions view shows three pills with the
+  clock beside Robux Shop; the Upgrades view lists the Socket Lens sixth,
+  at Journeyman, for 150,000 coins.
+
+**Not tested in Studio:**
+
+- the Market's three pills and the moved clock in Studio, and on a phone;
+- the v20 migration on a real saved profile;
+- how the Lens feels at 75 minutes in play.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
@@ -11218,5 +11421,5 @@ feel in play, and the Upgrades tab showing the new prices and stage names.
   as Roblox imports them (the loader warns and shows none if the fit
   fails), Neon fire brightness at low graphics, the grow-in, the theme
   grades and backdrops (the backdrops were in moderation when uploaded),
-  and the Upgrades and Cauldron views and the welcome-back card on a
-  phone.
+  and the Upgrades view (the Cauldron view is gone) and the welcome-back
+  card on a phone.

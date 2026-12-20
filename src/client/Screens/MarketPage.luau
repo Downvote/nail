@@ -1,7 +1,7 @@
 --!strict
 -- The Market page, after its reference: standing straight on the blurred,
 -- darkened scene (no box round it), with no title (the sidebar's tab says
--- where you are). Four views, by the pills along the top:
+-- where you are). Three views, by the pills along the top:
 --   Potions: a stall after the reference (a teal and cream awning, one
 --   long shelf), the clock to new stock beside the view pills, the
 --   market's four offers along the shelf (Logic/Market: the same in
@@ -11,8 +11,9 @@
 --   What you hold is on the Potions page
 --   (Screens/PotionsPage).
 --   Upgrades: the workshop's permanent upgrades (Screens/UpgradesView).
---   Cauldron: brewing potions from materials, once the Cauldron is built
---   (Screens/CauldronView).
+--   (There was a Cauldron view for brewing; it went with the Cauldron:
+--   request "Remove cauldron. Instead, put the upgrade that lets you auto
+--   up to the socket rarity in its place".)
 --   Robux Shop, after its own reference: the two bundles (starter packs,
 --   each bought once) side by side and the game passes in a row of
 --   columns. (Potion packs are gone: request "Remove potion packs and the
@@ -48,7 +49,6 @@ local Flourish = require(Client.Flourish)
 local Tooltip = require(Client.Tooltip)
 local Kit = require(script.Parent.Kit)
 local UpgradesView = require(script.Parent.UpgradesView)
-local CauldronView = require(script.Parent.CauldronView)
 
 type Profile = Types.Profile
 type PotionDef = Types.PotionDef
@@ -85,7 +85,7 @@ for i = 1, Config.MARKET.slots do
 	OFFERS[i] = onScreen(CENTRES[i] - COLUMN_HALF, OFFER_Y0, CENTRES[i] + COLUMN_HALF, OFFER_Y1)
 end
 
-export type View = "potions" | "upgrades" | "cauldron" | "robux"
+export type View = "potions" | "upgrades" | "robux"
 local view: View = "potions"
 
 local profileNow: Profile? = nil
@@ -134,7 +134,7 @@ local function setView(id: View)
 	Motion.unhover(viewFrame(view))
 	view = id
 	styleViews()
-	for _, other in { "potions", "upgrades", "cauldron", "robux" } :: { View } do
+	for _, other in { "potions", "upgrades", "robux" } :: { View } do
 		viewFrame(other).Visible = other == id
 	end
 	if profileNow then
@@ -142,8 +142,6 @@ local function setView(id: View)
 	end
 	if id == "upgrades" then
 		UpgradesView.opened()
-	elseif id == "cauldron" then
-		CauldronView.opened()
 	end
 	-- the view it switched to deals its blocks in
 	Motion.cascade(viewFrame(id), SWITCH)
@@ -159,8 +157,8 @@ end
 -- removed, just put a timer next to Robux Shop with a featherbox behind
 -- it"). It shows with the potions, whose stock it counts down (*call*: not
 -- over the Robux Shop). It springs when new stock comes in, as the bell
--- rings.
-local CLOCK_AT = { 1278, 113, 1552, 161 }
+-- rings. (Moved left beside Robux Shop when the Cauldron's pill went.)
+local CLOCK_AT = { 1043, 113, 1317, 161 }
 local CLOCK_SHADE = { pad = 0.32, feather = 0.62, strength = 0.6 }
 
 local function picture(parent: GuiObject, name: string, at: Rect, z: number): ImageLabel
@@ -215,8 +213,9 @@ end
 
 -- The view pills where the Market reference has them, the open one gold
 -- and a little bigger.
--- (Upgrades and Cauldron between them: request "in market, make an
--- upgrades tab"; the Cauldron's brewing has a view of its own, *call*)
+-- (Upgrades between them: request "in market, make an upgrades tab"; the
+-- Cauldron's pill after it went with the Cauldron, and Robux Shop took its
+-- place, *call*)
 local function viewPill(id: View, text: string, icon: string, x0: number, x1: number)
 	return {
 		id = id,
@@ -230,8 +229,7 @@ end
 local VIEW_PILLS = {
 	viewPill("potions", "Potions", "potion", 317, 527),
 	viewPill("upgrades", "Upgrades", "home", 540, 772),
-	viewPill("cauldron", "Cauldron", "sparkle", 785, 1007),
-	viewPill("robux", "Robux Shop", "star", 1020, 1262),
+	viewPill("robux", "Robux Shop", "star", 785, 1027),
 }
 
 local function buildHeader(sheet: Frame)
@@ -966,30 +964,16 @@ function MarketPage.build(root: Frame)
 		ZIndex = 2,
 		Parent = sheet,
 	})
-	refs.cauldronView = UI.new("Frame", {
-		Name = "CauldronView",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Visible = false,
-		ZIndex = 2,
-		Parent = sheet,
-	})
 	-- the views, and the Robux Shop's main view, are groups: their blocks
 	-- deal in one by one
 	Motion.group(refs.potionsView)
 	Motion.group(refs.robuxView)
 	Motion.group(refs.upgradesView)
-	Motion.group(refs.cauldronView)
 	buildOffers(refs.potionsView)
 	buildRobux(refs.robuxView)
-	-- the two lists fill the stage under the pills
+	-- the upgrades list fills the stage under the pills
 	local listAt = onScreen(COLUMN_MIDDLE - 700, 194, COLUMN_MIDDLE + 700, 905)
-	UpgradesView.build(refs.upgradesView, SHEET, listAt, function()
-		setView("cauldron")
-	end)
-	CauldronView.build(refs.cauldronView, SHEET, listAt, function()
-		setView("upgrades")
-	end)
+	UpgradesView.build(refs.upgradesView, SHEET, listAt)
 	Motion.group(refs.robuxMain)
 	Kit.moveTo(sheet, PLACE)
 end
@@ -1002,8 +986,6 @@ function MarketPage.refresh(profile: Profile)
 		fillOffers(profile, now)
 	elseif view == "upgrades" then
 		UpgradesView.refresh(profile)
-	elseif view == "cauldron" then
-		CauldronView.refresh(profile)
 	else
 		fillRobux(profile)
 	end
@@ -1013,13 +995,6 @@ end
 function MarketPage.bought(id: string)
 	if view == "upgrades" then
 		UpgradesView.bought(id)
-	end
-end
-
--- Finished brews were just bottled ("BrewsBottled").
-function MarketPage.bottled(potions: { [string]: number })
-	if view == "cauldron" then
-		CauldronView.bottled(potions)
 	end
 end
 
@@ -1039,9 +1014,6 @@ function MarketPage.frame(root: Frame)
 		end
 	end
 	dropBottles()
-	if view == "cauldron" then
-		CauldronView.frame()
-	end
 	if clock ~= shownClock then
 		shownClock = clock
 		refs.clock.Text = `New stock in <font color="{Kit.hex(GOLD)}">{clock}</font>`

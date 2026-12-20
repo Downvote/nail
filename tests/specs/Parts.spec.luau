@@ -20,14 +20,15 @@ return function(T)
 		end
 
 		it(
-			"finds something as rare as itself one nail in about 31 from about 1 in 115 to 1 in 500,000",
+			"finds something as rare as itself one nail in about 29 from 1 in 100 to 1 in 500,000",
 			function()
 				-- request: "rebalance the luck from 1 to 1m such that the
 				-- upgrades fit in, but players still take as long as before
-				-- to go from 1 to 1m in terms of material rarity" (was 1 in 20)
+				-- to go from 1 to 1m in terms of material rarity" (was 1 in 20;
+				-- 1 in 31 until the Socket Lens took the Cauldron's place)
 				local most = 1 / Config.LUCK_RARER_SHARE
-				expect(Config.LUCK_RARER_SHARE).toBeNear(0.032, 1e-9)
-				expect(most).toBeNear(31.25, 1e-9)
+				expect(Config.LUCK_RARER_SHARE).toBeNear(0.034, 1e-9)
+				expect(most).toBeNear(1 / 0.034, 1e-9)
 				expect(Config.LUCK_SHARE_KNEE).toBe(500000)
 				expect(nails(10)).toBeNear(8, 0.01)
 				local prev = nails(10)
@@ -36,8 +37,8 @@ return function(T)
 					expect(n >= prev - 1e-9).toBe(true)
 					prev = n
 				end
-				expect(nails(100) < most).toBe(true)
-				for d = 2.1, math.log10(500000), 0.25 do
+				expect(nails(90) < most).toBe(true)
+				for d = 2, math.log10(500000), 0.25 do
 					expect(nails(10 ^ d)).toBeNear(most, 1e-6)
 				end
 				expect(nails(500000)).toBeNear(most, 1e-6)
@@ -47,7 +48,7 @@ return function(T)
 		it("then about one in 33 at 1 in a million, and fewer still past it", function()
 			-- request: "the 5% luck buff should stop at around 500k. it drops
 			-- to around 3% at 1m, and then falls more after 1m"
-			expect(Config.luckShare(500000)).toBeNear(0.032, 1e-9)
+			expect(Config.luckShare(500000)).toBeNear(0.034, 1e-9)
 			expect(Config.luckShare(1e6)).toBeNear(0.03, 1e-9)
 			expect(nails(1e6)).toBeNear(1 / 0.03, 1e-6)
 			-- on down at the same rate per decade (5/3 every 0.3 decades)
@@ -74,7 +75,7 @@ return function(T)
 		end)
 
 		it(
-			"makes a luck socket turn up something rarer than itself about 3.2% of the time to 1 in 500,000, about 3% at 1 in a million, less past it",
+			"makes a luck socket turn up something rarer than itself about 3.4% of the time to 1 in 500,000, about 3% at 1 in a million, less past it",
 			function()
 				local Materials = T.requireSrc("shared/Logic/Materials")
 				local knee, three, past = 0, 0, 0

@@ -61,8 +61,6 @@ local State = {
 	UpgradeBought = Signal.new() :: Signal.Signal<string>,
 	-- What the workshop made while the player was away (Logic/Offline)
 	WelcomeBack = Signal.new() :: Signal.Signal<Types.OfflineReport>,
-	-- Finished brews went into the potions held: (potion id -> count)
-	BrewsBottled = Signal.new() :: Signal.Signal<{ [string]: number }>,
 	-- AUTO was pressed by a player who has to join the group first
 	AutoLocked = Signal.new() :: Signal.Signal<>,
 	-- The leaderboards as the server last sent them (Systems/Leaderboards):
