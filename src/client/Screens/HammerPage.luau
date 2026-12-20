@@ -54,7 +54,7 @@ local SHEET = rect(168, 135, 1655, 845)
 local SCALE = (1635 - 38) / (SHEET.x1 - SHEET.x0)
 local PLACE =
 	rect(38, 417 - (SHEET.y1 - SHEET.y0) * SCALE / 2, 1635, 417 + (SHEET.y1 - SHEET.y0) * SCALE / 2)
-local STARS_MAX = 10
+local STARS_MAX = 18 -- one a rarity (Config.RARITIES)
 
 -- a box in the reference's whole-screen pixels, in the sheet's
 local function onScreen(x0: number, y0: number, x1: number, y1: number): Rect
@@ -395,7 +395,9 @@ local function showHammer()
 	refs.name.Text = template.name
 	-- the stars in a row under the name, centred as the reference's
 	local order = math.min(STARS_MAX, Hammers.rarityOrder(hammer))
-	local size = if order > 8 then 34 else 40
+	-- smaller stars for the rarest, so a row of 18 (Omnipotent) is no wider
+	-- than about 432 px of the reference
+	local size = if order > 8 then math.min(34, math.floor(432 / order)) else 40
 	local left = 1330 - order * size / 2
 	for i, star in refs.stars do
 		star.Visible = i <= order

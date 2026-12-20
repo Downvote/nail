@@ -77,11 +77,23 @@ local BannerStyles = {
 			name = "#FFF6EA",
 			spark = "#9FE8FF",
 		},
+		Astral = {
+			rim = { "#C8D0FF", "#7C8CFF", "#5A6AE0" },
+			rimAngle = 0,
+			name = "#F6F7FF",
+			spark = "#A8B4FF",
+		},
 		Ethereal = {
 			rim = { "#E2FFF6", "#7FE8D8", "#9FB8FF" },
 			rimAngle = 0,
 			name = "#F4FFFC",
 			spark = "#A8FFEE",
+		},
+		Celestial = {
+			rim = { "#E8F8FF", "#8FD8FF", "#6AA8F0" },
+			rimAngle = 0,
+			name = "#F6FCFF",
+			spark = "#B8E8FF",
 		},
 		Divine = {
 			rim = { "#FFFFFF", "#FFE27A", "#F2B23A", "#FFE27A", "#FFFFFF" },
@@ -89,11 +101,47 @@ local BannerStyles = {
 			name = "#FFFDF4",
 			spark = "#FFF0A0",
 		},
+		Exalted = {
+			rim = { "#FFE0C8", "#FF9466", "#FFD27A" },
+			rimAngle = 0,
+			name = "#FFF8F0",
+			spark = "#FFC09A",
+		},
 		Transcendent = {
 			rim = { "#FFB8F4", "#FFE7A0", "#BFFFD8", "#A8D8FF", "#D8B8FF" },
 			rimAngle = 0,
 			name = "#FFFFFF",
 			spark = "#FFE7A0",
+		},
+		Eternal = {
+			rim = { "#FFFFFF", "#F3E9C6", "#D8C08A", "#F3E9C6", "#FFFFFF" },
+			rimAngle = 0,
+			name = "#FFFDF6",
+			spark = "#FFF3D0",
+		},
+		Primordial = {
+			rim = { "#D8FFE0", "#5EE08A", "#2FA860", "#A8F0C0" },
+			rimAngle = 0,
+			name = "#F4FFF6",
+			spark = "#9CF0B8",
+		},
+		Infinite = {
+			rim = { "#FFD0F2", "#FF6FD8", "#B070FF", "#6FB8FF", "#FF6FD8" },
+			rimAngle = 0,
+			name = "#FFF4FC",
+			spark = "#FFA8E8",
+		},
+		Absolute = {
+			rim = { "#F0FFD0", "#C6FF4F", "#7FE85A", "#FFE27A", "#C6FF4F" },
+			rimAngle = 0,
+			name = "#FCFFF2",
+			spark = "#E0FF9A",
+		},
+		Omnipotent = {
+			rim = { "#FFFFFF", "#FFB8F4", "#A8D8FF", "#BFFFD8", "#FFE7A0", "#FFFFFF" },
+			rimAngle = 0,
+			name = "#FFFFFF",
+			spark = "#FFFFFF",
 		},
 	} :: { [string]: Style },
 }

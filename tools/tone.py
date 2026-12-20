@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SLABS = ROOT / "assets" / "maps" / "slabs"
 HAMMERS = ROOT / "assets" / "maps" / "hammers"
 HAMMER_MANIFEST = ROOT / "tools" / "hammers" / "out" / "meshy.json"
+DERIVED = ROOT / "tools" / "slabs" / "derived.json"
 OUT = ROOT / "src" / "shared" / "LookTone.luau"
 PERCENTILE = 90
 NAIL = ROOT / "assets" / "maps" / "nail" / "Nail_Color.png"
@@ -85,6 +86,12 @@ def hammers() -> dict[str, float]:
         path = HAMMERS / manifest["atlases"][entry["atlas"]]["maps"]["Color"]
         if path.exists():
             out[entry["id"]] = bright_end(np.asarray(Image.open(path).convert("RGB")).reshape(-1, 3))
+    # the materials past 1 in 400 million wear their base's hammer
+    # (tools/slabs/derived.json; tools/hammers/upload.py with_derived)
+    if DERIVED.exists():
+        for new, base in json.loads(DERIVED.read_text()).items():
+            if base in out:
+                out[new] = out[base]
     return out
 
 

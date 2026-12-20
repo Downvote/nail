@@ -76,6 +76,24 @@ def load_manifest() -> dict:
     }
 
 
+def with_derived(hammers: list[dict]) -> list[dict]:
+    """The hammers, and one for each material past 1 in 400 million
+    (tools/slabs/derived.json): no Meshy hammer was made for those, so each
+    wears its base material's meshes and atlas (the game draws every hammer
+    as the basic hammer anyway, Config.BASIC_HAMMER; this keeps them whole
+    if that is turned off)."""
+    derived = HERE.parent / "slabs" / "derived.json"
+    if not derived.exists():
+        return hammers
+    by_id = {h["id"]: h for h in hammers}
+    extra = [
+        {**by_id[base], "id": new}
+        for new, base in json.loads(derived.read_text()).items()
+        if new not in by_id and base in by_id
+    ]
+    return sorted(hammers + extra, key=lambda h: h["id"])
+
+
 def is_meshy(name: str) -> bool:
     return name.startswith("MeshyHammer_") or name.startswith("Nail Meshy Hammers")
 
@@ -167,7 +185,7 @@ def write_module(ledger: dict, manifest: dict, plan: list[dict]) -> None:
         ]
     lines += ["\t} :: { Part },", "\thammers = {"]
     atlas_names = [a["name"] for a in manifest["atlases"]]
-    for h in manifest["hammers"]:
+    for h in with_derived(manifest["hammers"]):
         x0, x1, hy, hz = h["body"]
         lines += [
             f"\t\t{h['id']} = {{",

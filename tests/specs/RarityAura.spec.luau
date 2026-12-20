@@ -44,15 +44,22 @@ return function(T)
 				expect(g >= last).toBe(true)
 				last = g
 			end
-			expect(aura("Transcendent").slabGlow).toBeNear(0.1 + 9 * 0.04)
+			expect(aura("Celestial").slabGlow).toBeNear(0.1 + 9 * 0.04)
+			-- and stop growing there, so the rarest don't wash the card out
+			expect(aura("Omnipotent").slabGlow).toBeNear(0.1 + 9 * 0.04)
+			expect(aura("Omnipotent").wash).toBeNear(0.16 + 0.02 * 9)
 		end)
 
-		it("gives the four rarest a thicker rim of several colours", function()
-			for _, id in { "Cosmic", "Ethereal", "Divine", "Transcendent" } do
-				local a = aura(id)
-				expect(#(a.rimColors :: { string }) >= 3).toBe(true)
-				expect(a.rimWidth).toBe(2.2)
+		it("gives every rarity past Mythic a thicker rim of several colours", function()
+			for _, r in Config.RARITIES do
+				if r.order > 6 then
+					local a = aura(r.id)
+					expect(#(a.rimColors :: { string }) >= 3).toBe(true)
+					expect(a.rimWidth).toBe(2.2)
+				end
 			end
+			expect(aura("Omnipotent").drift).toBe(30)
+			expect(aura("Eternal").drift).toBe(0)
 			expect(#(aura("Mythic").rimColors :: { string })).toBe(1)
 			expect(aura("Mythic").rimWidth).toBe(1.6)
 		end)

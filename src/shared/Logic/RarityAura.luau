@@ -9,21 +9,49 @@
 --   level 4+ (Legendary up): a soft glow round the whole card;
 --   level 5+ (Mythic up): the glows breathe;
 --   level 6+ (Cosmic up): a thicker rim of several colours whose hue
---     drifts (Ethereal's stays put but still brightens).
+--     drifts (Ethereal's, Celestial's and Eternal's stay put but still
+--     brighten).
+--
+-- The glows stop growing at level 9 (Celestial): past it, with 18
+-- rarities (request: "make more rarities in between the materials"), they
+-- would pass 0.5 and wash out the card; the rarer ones show it in their
+-- rims and how far those drift instead.
 --
 -- Request: "The glowing outlines on material tabs are good."
 
 local RIM_COLORS = {
 	Cosmic = { "#A66BFF", "#6E8BFF", "#D39BFF" },
+	Astral = { "#7C8CFF", "#C8D0FF", "#5A6AE0" },
 	Ethereal = { "#7FE8D8", "#F2FFFC", "#7FC8E8" },
+	Celestial = { "#8FD8FF", "#F0FAFF", "#6AA8F0" },
 	Divine = { "#FFE27A", "#FFF8D8", "#FFB347" },
+	Exalted = { "#FF9466", "#FFE0C8", "#FFD27A" },
 	Transcendent = { "#FFB8F4", "#C9B8FF", "#9FE8FF", "#FFF0A8", "#FFB8F4" },
+	Eternal = { "#F3E9C6", "#FFFFFF", "#D8C08A", "#FFFFFF", "#F3E9C6" },
+	Primordial = { "#5EE08A", "#D8FFE0", "#2FA860", "#A8F0C0" },
+	Infinite = { "#FF6FD8", "#B070FF", "#6FB8FF", "#FFD0F2", "#FF6FD8" },
+	Absolute = { "#C6FF4F", "#FFE27A", "#7FE85A", "#F0FFD0", "#C6FF4F" },
+	Omnipotent = { "#FFFFFF", "#FFB8F4", "#A8D8FF", "#BFFFD8", "#FFE7A0", "#FFFFFF" },
 }
+
+-- How far each rim's hue sways (degrees), from Cosmic up; 12 if not named.
+local DRIFT = {
+	Ethereal = 0,
+	Celestial = 0,
+	Eternal = 0,
+	Transcendent = 26,
+	Absolute = 18,
+	Infinite = 26,
+	Omnipotent = 30,
+}
+
+-- The level the glows stop growing at (Celestial's).
+local GLOW_CAP = 9
 
 local RarityAura = {}
 
 export type Aura = {
-	level: number, -- 0 (Common) .. 9 (Transcendent)
+	level: number, -- 0 (Common) .. 17 (Omnipotent)
 	color: string, -- the rarity's own colour
 	slabGlow: number?, -- the glow behind the slab: its middle's opacity
 	wash: number?, -- the wash at the card's foot: its opacity there
@@ -53,24 +81,21 @@ function RarityAura.of(rarities: { { id: string, order: number, color: string } 
 		end
 	end
 	local level = def.order - 1
+	local glow = math.min(level, GLOW_CAP)
 	local many = RIM_COLORS[def.id]
 	return {
 		level = level,
 		color = def.color,
-		slabGlow = if level >= 2 then 0.1 + level * 0.04 else nil,
-		wash = if level >= 3 then 0.16 + 0.02 * level else nil,
+		slabGlow = if level >= 2 then 0.1 + glow * 0.04 else nil,
+		wash = if level >= 3 then 0.16 + 0.02 * glow else nil,
 		washTop = 0.62,
 		outer = if level >= 4 then 0.32 else nil,
 		outerSize = 25,
 		rimColors = if many then many elseif level >= 2 then { def.color } else nil,
 		rimWidth = if many then 2.2 else 1.6,
-		rimAlpha = if many then 1 else math.min(1, 0.5 + 0.05 * (level - 2)),
+		rimAlpha = if many then 1 else math.min(1, 0.5 + 0.05 * (glow - 2)),
 		pulse = level >= 5,
-		drift = if level < 6
-			then 0
-			elseif def.id == "Transcendent" then 26
-			elseif def.id == "Ethereal" then 0
-			else 12,
+		drift = if level < 6 then 0 else DRIFT[def.id] or 12,
 		period = RarityAura.PERIOD,
 		driftPeriod = RarityAura.DRIFT_PERIOD,
 	}

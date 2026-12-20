@@ -958,8 +958,17 @@ end
 -- The rarity tag of the mockups: a pill with rounded ends in the rarity's
 -- colour, lit from the top, with white lettering. It is as wide
 -- as its word: give it a height (Size Y) and a position. Transcendent's tag
--- is violet in the mockups (its pink is for text and rims).
-local TAG_COLOR: { [string]: Color3 } = { Transcendent = Color3.fromHex("#9C62EA") }
+-- is violet in the mockups (its pink is for text and rims). The pale
+-- rarities' tags are a deeper shade of their colour, so the white word
+-- still reads on them.
+local TAG_COLOR: { [string]: Color3 } = {
+	Transcendent = Color3.fromHex("#9C62EA"),
+	Celestial = Color3.fromHex("#3F94D8"),
+	Eternal = Color3.fromHex("#B8962E"),
+	Primordial = Color3.fromHex("#2E9E5A"),
+	Absolute = Color3.fromHex("#6FA81E"),
+	Omnipotent = Color3.fromHex("#8A7CC8"),
+}
 
 local function tagColor(rarityId: string): Color3
 	return TAG_COLOR[rarityId] or Forge.rarityColor(rarityId)
@@ -2827,6 +2836,14 @@ local RARITY_TEXT: { [string]: string } = {
 	Ethereal = "#7FEADA",
 	Divine = "#FFE27A",
 	Transcendent = "#FFB4EC",
+	Astral = "#8E9CFF",
+	Celestial = "#9ADCFF",
+	Exalted = "#FF9A6A",
+	Eternal = "#F6EBC4",
+	Primordial = "#6AE894",
+	Infinite = "#FF7ADC",
+	Absolute = "#CCFF5A",
+	Omnipotent = "#FFFFFF",
 }
 function Forge.rarityText(rarityId: string): Color3
 	local hex = RARITY_TEXT[rarityId]

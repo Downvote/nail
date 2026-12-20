@@ -9852,6 +9852,184 @@ Not tested in Studio or on a real phone: the emulator's text widths are
 estimates, and the guard's measuring call was stubbed there. Real fonts
 were measured in Chromium.
 
+### 200 more materials, up to 1 in 3 billion, and 18 rarities
+
+Requests, in order:
+- "make more materials, up to 2b. how many materials would that be?"
+- "how many slabs per rarity?"
+- "make more rarities in between the materials, make it 200 new slabs instead"
+- "make it go for 1 to 3b instead"
+
+Read as: 200 new materials, from just past 1 in 400 million (the rarest
+until now, Origin Point) up to 1 in 3 billion, and more rarities so the
+top ones aren't 80–100 materials deep.
+
+**The materials** (`tools/add_materials3.py`, run once; `--check` prints
+the plan without writing):
+- 200 new, 1 in 404,000,000 to 1 in 3,000,000,000. Material *i* is
+  1 in 400 million × 7.5^(*i*/200): each about 1% rarer than the one
+  before. Rounded to three significant figures as the rest are, four from
+  a billion up (at three, two neighbours could round to the same chance).
+- *call*: the 690 already in the game keep their chances. Only the band
+  past 400 million is new, so nobody's finds move.
+- 28 or 29 in each of the seven families (stone, wood, metal, gem,
+  organic, elemental, cosmic), alternating through the band so no stretch
+  is all one family. Omega Point (cosmic) is last.
+- 98 were named and coloured by hand for the band's theme (Afterstone,
+  Everbronze, Moon Rabbit Fur, Worldquake Rock, Spare Universe, Omega
+  Point...); 102 more by family (Whisperwall, Treehouse Timber, Paladin
+  Plate, Owl Eye Topaz, Mermaid Scale, Waterfall Glass, Saturn Ring Ice...).
+  Each has an accent (its colour lightened), a specialty (the family's
+  least used one) and one or two MaterialFx entries (still off:
+  `MaterialFx.ON = false`). Descriptions aren't shown in the game.
+- *call*: 28 of the hand-picked colours matched one already in the game;
+  each was moved 2 or 3 steps (of 255) off it, so every material keeps a
+  shade of its own (BlockLooks.spec). The tool now refuses a taken colour.
+- *call*: Titan Obsidian, the boss-only material that sat past the rarest
+  (1 in 500 million), moved to 1 in 3,750,000,000 so it stays past it.
+  Bosses are still off.
+
+**Rarities**: 18 now (Config.RARITIES).
+- Common to Mythic are as they were (a decade each).
+- *call*: Cosmic, Ethereal, Divine and Transcendent (80–101 materials
+  each) were each split in two, the rarer half a new rarity: Astral,
+  Celestial, Exalted, Eternal. Each split falls at the middle material.
+- *call*: four new rarities over the 200, 50 each: Primordial, Infinite,
+  Absolute, Omnipotent.
+- A limit lies halfway (in log) between the last material of one rarity
+  and the first of the next, rounded to the fewest significant figures
+  that stay between them.
+- So some materials changed rarity name (Moon Dust is still Cosmic,
+  Pulsar Pine is now Astral), but none changed its chance.
+
+| Rarity | First | Last | Materials | Below |
+|---|---|---|---|---|
+| Cosmic | Moon Dust (1 in 1,020,000) | Protostar (1 in 1,920,000) | 40 | 1 in 1,940,000 |
+| Astral (new) | Pulsar Pine (1 in 1,960,000) | Galactic Core (1 in 3,700,000) | 40 | 1 in 3,750,000 |
+| Ethereal | Ghost Birch (1 in 3,770,000) | Mastfire (1 in 7,740,000) | 45 | 1 in 7,800,000 |
+| Celestial (new) | Soul Garnet (1 in 7,870,000) | Worldtree Bark (1 in 16,200,000) | 45 | 1 in 16,300,000 |
+| Divine | Temple Cedar (1 in 16,400,000) | Nectarwood (1 in 34,900,000) | 47 | 1 in 35,000,000 |
+| Exalted (new) | Prophet Stone (1 in 35,500,000) | Choir Nebula (1 in 76,600,000) | 48 | 1 in 77,000,000 |
+| Transcendent | Bedrock Zero (1 in 77,800,000) | Fortune Emerald (1 in 174,000,000) | 50 | 1 in 175,000,000 |
+| Eternal (new) | Truthstone (1 in 176,000,000) | Origin Point (1 in 400,000,000) | 51 | 1 in 402,000,000 |
+| Primordial (new) | Whisperwall (1 in 404,000,000) | Cradle Rock (1 in 662,000,000) | 50 | 1 in 665,000,000 |
+| Infinite (new) | Tailfire Iron (1 in 669,000,000) | Spectrolite (1 in 1,095,000,000) | 50 | 1 in 1,100,000,000 |
+| Absolute (new) | Pact Stone (1 in 1,107,000,000) | Northern Fire (1 in 1,813,000,000) | 50 | 1 in 1,820,000,000 |
+| Omnipotent (new) | Last Word Slate (1 in 1,831,000,000) | Omega Point (1 in 3,000,000,000) | 50 | – |
+
+(Below Cosmic: Common 8, Uncommon 47, Rare 59, Epic 57, Legendary 69,
+Mythic 75; 884 in play, 890 with the six boss-only ones.)
+
+What the new rarities look like (*calls*, colours picked to sit between
+their neighbours):
+- colours: Astral #7C8CFF (periwinkle), Celestial #8FD8FF (sky),
+  Exalted #FF9466 (coral), Eternal #F3E9C6 (ivory), Primordial #5EE08A
+  (green), Infinite #FF6FD8 (magenta), Absolute #C6FF4F (lime),
+  Omnipotent #FFFFFF (white, with a rainbow rim).
+- the find banner (Client.BannerStyles): a rim gradient, name and
+  sparkle colour for each.
+- material cards (Shared.Logic.RarityAura): every rarity past Mythic has
+  the thick rim of several colours. The glow behind the slab and the
+  wash stop growing at Celestial's (level 9); past it they'd pass 0.5
+  and wash the card out. The rarer ones show it in their rims instead:
+  how far the hue sways is 12° by default, 0 for Ethereal, Celestial and
+  Eternal (calm), 18 for Absolute, 26 for Transcendent and Infinite, 30
+  for Omnipotent.
+- text and tags (Client.Forge): a text colour for each; the pale ones
+  (Celestial, Eternal, Primordial, Absolute, Omnipotent) get a deeper tag
+  pill so the white word still reads.
+- hammer size (Hammers.size): it grew evenly from 1 (Common) to 1.35
+  (the top rarity). Spread over 18 rarities, every hammer under the top
+  would have been drawn smaller than before. *call*: it now reaches 1.35
+  at Celestial (the 10th) and stays there, so the old rarities' hammers
+  are about the size they were.
+- the Hammer page's stars (one a rarity): up to 18 now. Past the 8th
+  they shrink from 40 to 34 px and then to 432 / count, so 18 stars span
+  about 432 reference px.
+- a material rarer than every limit falls in the last rarity (it said
+  "Transcendent" by name).
+
+**Looks** (`tools/slabs/derive_looks.py`): no Meshy runs.
+- Each new material's look comes from the Meshy slab of a BASE material
+  of its own family (`tools/slabs/derived.json`). 98 bases were picked by
+  hand (Afterstone from Ruin Stone, Everbronze from Bronze, Moon Rabbit
+  Fur from Fur...); the other 102 are the fitted slab nearest in colour
+  among those not used yet (no base is used twice).
+- *call*: the base's colour map (slab and clean top) is moved onto the new
+  colour as the off-colour fix did (recolour.move, onto the colour 7
+  darker in L, not below 22, chroma × 0.9). Its normal, roughness and
+  metalness maps (shape, bumps, edge wear, shine) are the base's. So a
+  new material has its base's pattern in its own colour.
+- Then the usual pipeline: meshy_looks.py (slab, top and hammer part
+  maps), cubepaint.py (cubes), upload.py (under the group), lookmaps.py,
+  tone.py.
+- Hammer meshes: every hammer is drawn as the basic hammer
+  (Config.BASIC_HAMMER), wearing its materials' looks. HammerMesh still
+  lists a Meshy hammer for each (used only if that's turned off).
+  *call*: the 200 list their base's (tools/hammers/upload.py
+  `with_derived`); no new hammer meshes.
+
+**Balance past 1 in 400 million** (the formulas are unchanged):
+- a fresh hammer's power at 1 in 3 billion: about 66.6 million (Origin
+  Point's was 15.6 million).
+- coins for a break: 61,780 at 1 in 3 billion (27,595 at 400 million).
+- *call*: control's cap went from 1.65 to 1.70. The rarest control
+  specialist now reaches about 1.68; the cap sits just past it, as before.
+- MaterialLive: past 1 in 100 million every material already looks its
+  rarest, so nothing changes there.
+- the climb, simulated (the scratch progression sim, 12 players each,
+  nonstop play up to 3,000 h, with and without market potions; the same
+  sim as before with milestones out to 1 in 2.9 billion):
+
+  | first find at least | no potions (median) | potions every restock |
+  |---|---|---|
+  | 1 in 100 million | 15.5 h | 15.8 h |
+  | 1 in 390 million | 58 h | 42 h |
+  | 1 in 1 billion | 114 h | 81 h |
+  | 1 in 2 billion | 179 h | 145 h |
+  | 1 in 2.9 billion | 198 h | 173 h |
+
+  Hammer luck now climbs to about 620K (140K before: there were no
+  sockets past 1 in 400 million to build with). 90% of the 884 playable
+  materials takes about 300 to 350 h; nobody had all of them after 3,000 h
+  (99% took 1,350 to 1,900 h). The 390-million row was 42 h without
+  potions in the last run (20 players); 12 players and a new random
+  sequence move the medians a lot this far out, so read it as a range.
+  *Not simulated*: the 2-hours-a-day schedule to 3 billion. At 2 h a day,
+  173 h of play is about three months.
+
+**Fixes found by the checks:**
+- the 28 repeated colours (above).
+- Kraken Shell came out too dark to read (its slab's bright end 0.042;
+  the tone spec wants every slab above 0.05). *call*: its colour went from
+  #4A3A6A to #604E80, still a deep violet; re-derived, repainted and its
+  colour maps re-uploaded (0.072 now).
+- tools/tone.py gives the 200 new hammers their base hammer's tone, like
+  HammerMesh (`with_derived`).
+- the roll spec drew 1e-9 for the rarest material; at 1 in 3 billion that
+  is no longer rare enough, so it draws 1e-10.
+
+**Uploads:** 1,805 maps (slab, cube and hammer part colour, normal,
+roughness and the one metalness map) under group 129934499; 423 approved
+at once, the rest still in Roblox's review when the modules were written.
+Until a map clears review it shows blank (the game's usual wait for new
+uploads).
+
+**Checks run:**
+- full specs: 5,883 passed, 0 failed (Materials and RarityAura specs
+  updated for 18 rarities and 890 materials).
+- `stylua --check src tests`: clean.
+- `rojo build default.project.json -o nail.rbxlx`: builds.
+- `tools/add_materials3.py --check`: the plan still matches.
+- a contact sheet of 16 random new materials (slab, cube, hammer part,
+  base) looked right.
+
+**Not tested in Studio:** the new rarity banners, the aura rims on the
+material cards of the 12 tiers past Mythic, the Forge tags and text
+colours, the 18-star row on the Hammer page, the 200 derived looks on the
+bench and in the menus, whether every upload clears review, and the
+hammer size cap at Celestial.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

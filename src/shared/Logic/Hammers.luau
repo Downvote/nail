@@ -40,10 +40,17 @@ function Hammers.rarityOrder(data: HammerData): number
 	return Hammers.rarity(data).order
 end
 
--- How big it is drawn: a little bigger each rarity up (1 for Common, 1.35
--- for Transcendent).
+-- How big it is drawn: a little bigger each rarity up, from 1 for Common
+-- to 1.35 at the tenth rarity (Celestial) and every one past it. With 18
+-- rarities, spread over all of them the steps would be half as big and
+-- every hammer under the rarest drawn smaller than before; capped, they
+-- stay about as big as they were with ten.
+Hammers.SIZE_TOP = 10
 function Hammers.size(data: HammerData): number
-	return 1 + 0.35 * (Hammers.rarityOrder(data) - 1) / (#Config.RARITIES - 1)
+	return 1
+		+ 0.35
+			* math.min(Hammers.rarityOrder(data) - 1, Hammers.SIZE_TOP - 1)
+			/ (Hammers.SIZE_TOP - 1)
 end
 
 -- The material's own hammer (the design its head and handle are drawn
