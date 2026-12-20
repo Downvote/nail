@@ -10442,45 +10442,54 @@ the courtyard's kit (no Meshy) and bakes them onto one atlas:
 - Each prop is placed in the courtyard around the bench. A spec checks
   that each one stands inside the courtyard and off the bench stone.
 - `tools/workshop/backdrops.py` makes the six forge backdrops from free
-  cartoon backgrounds, used as drawn. All six are CraftPix.net art in one
-  painted style. Volcano, Autumn and Starfall were swapped at your
-  request ("volcano, autmn, starfall dont match") for art from the same
-  artist as Moonlit, Frost and Canyon:
+  cartoon backgrounds, used as drawn. Volcano, Autumn and Starfall were
+  swapped twice at your request ("volcano, autmn, starfall dont match",
+  then "those still dont match, find less fantasy like ones"). They are
+  now plain natural scenes with no glowing mushrooms, lanterns or floating
+  islands:
 
   | Theme | Source | Licence | Credit |
   |---|---|---|---|
-  | Autumn (Ember) | [Cartoon Forest 2D Backgrounds](https://opengameart.org/content/cartoon-forest-2d-backgrounds), BG_04 (red-orange forest with lanterns) | OGA-BY 3.0 | CraftPix.net |
+  | Autumn (Ember) | [Autumn Landscape with Lake and Golden Trees](https://freesvg.org/autumn-landscape-with-lake-and-golden-trees) (golden trees by a lake) | CC0 1.0 (public domain) | OpenClipart, via FreeSVG.org |
   | Moonlit | [Horizontal 2D Backgrounds](https://opengameart.org/content/horizontal-2d-backgrounds), game_background_3 (night pine forest) | OGA-BY 3.0 | CraftPix.net |
-  | Volcano | [Level Map 2D Backgrounds](https://opengameart.org/content/level-map-2d-backgrounds), "lava fields": a sky layer and loose parts | OGA-BY 3.0 | CraftPix.net |
+  | Volcano | [Erupting volcano in the distance](https://freesvg.org/erupting-volcano-in-the-distance) (a volcano over a green meadow) | CC0 1.0 (public domain) | publicdomainvectors.org, via FreeSVG.org |
   | Frost Peaks | [Winter Holiday 2D Backgrounds](https://opengameart.org/content/winter-holiday-2d-backgrounds), BG_03 (snowy peaks over a village) | OGA-BY 3.0 | CraftPix.net |
   | Canyon | [Scrolling Desert Backgrounds](https://opengameart.org/content/scrolling-desert-backgrounds), set 1 (red-rock mesas) | OGA-BY 3.0 | CraftPix.net |
-  | Starfall | [Parallax 2D Backgrounds](https://opengameart.org/content/parallax-2d-backgrounds), platformer_background_2's layers (starry sky and cloud islands) | OGA-BY 3.0 | CraftPix.net |
+  | Starfall | [Pine forest in the night](https://freesvg.org/pine-forest-in-the-night) (moon and stars over snowy peaks and pines) | CC0 1.0 (public domain) | publicdomainvectors.org, via FreeSVG.org |
 
-  - The script downloads each pack and reads what it needs straight from
-    the zip.
-  - Four themes use one finished picture. Two are laid from their pack's
-    own layers, in order, on a 1920x1080 canvas:
-    - Starfall: the pack's sky, its three star layers and its three cloud
-      layers.
-    - Volcano: the lava pack's first sky, with the pack's own erupting
-      volcano in the middle, two lava islands above it, two cones at its
-      sides and two smoke trails across its foot.
+  - The script downloads each CraftPix pack and reads its picture straight
+    from the zip.
+  - The three FreeSVG pictures are SVGs. The script fetches each one the
+    way the site's own download button does (with the item page as the
+    referrer). `tools/workshop/svg_raster.js` then draws it to a
+    2400-pixel PNG in headless Chromium. The SVG is shown as a plain image
+    with JavaScript off, so nothing in it runs. It needs Node and
+    Playwright.
   - Each picture is only scaled and placed: its ground line just under the
     far wall's top, its subject in the gap between the roofs. It repeats
-    sideways to fill the sheet (the volcano scene, which doesn't tile, is
-    mirrored). Its colours are not changed and nothing is painted on.
-  - *call*: Starfall leaves out its pack's castle and path layers (the
-    candy castle was the part that didn't match), so the forge floats over
-    the cloud islands among the stars.
-  - *call*: no CraftPix pack has a side-on volcano landscape, so the
-    Volcano scene is put together from the lava pack's parts. Its sky is
-    cropped from the top so the crimson glow sits behind the volcano.
-  - *call*: Autumn uses the one red-orange forest of the four in its pack,
-    framed so its canopy fills the top of the view. (CraftPix's own
-    "Autumn" pack on OpenGameArt is a flat tileset, not this painted
-    style.)
+    sideways to fill the sheet; the autumn and volcano pictures, which
+    don't tile, are mirrored. Its colours are not changed and nothing is
+    painted on. The FreeSVG pictures lose a 0.5% border, where the drawing
+    stops a few pixels short of its frame.
+  - *call*: Autumn is framed on the big golden tree at the picture's right.
+    The lake is behind the wall, so you see the golden trees and brush
+    under a clear sky.
+  - *call*: Volcano is the daytime volcano over a green meadow: its lava
+    and smoke, but no lava fields or floating rocks.
+  - *call*: Starfall is a real night sky over mountains and pines. It is
+    tiled rather than mirrored, because mirrored, the moon shows twice. Its
+    blurb is now "Sets the forge under a starry mountain sky." (it was
+    "Lifts the forge onto islands among the stars."). Volcano's blurb is
+    now "Moves the forge to the foot of a volcano." (it was "...to the
+    slopes of a volcano.").
+  - *call*: the three new pictures are flat vector cartoons rather than
+    CraftPix's soft painted style. None of OpenGameArt's painted packs has
+    a natural autumn, volcano or starry landscape without fantasy pieces.
+    The two publicdomainvectors pictures share one style, and the autumn
+    one is close to it.
   - OGA-BY 3.0 asks for credit: CraftPix.net is credited here and in
-    `backdrops.py`. If you'd like an in-game credits line too, it can go on
+    `backdrops.py`. The CC0 pictures need none, but their sources are
+    listed anyway. If you'd like an in-game credits line too, it can go on
     a settings or about page.
 - `tools/workshop/upload.py` uploads the atlas, the six backdrops and the
   props model under the group, and writes `src/shared/WorkshopAsset.luau`:
@@ -10513,10 +10522,10 @@ Calls:
 - *call*: a theme changes no Atmosphere, so it cannot fight the plaza's or
   the boss arena's.
 - *call*: the theme's grade lifts while you are out in the plaza.
-- *call*: all six backdrops are CraftPix.net cartoon art from free
-  sources (see the table above), placed, cropped and layered by code but
-  not filtered, recoloured or painted on. None is generated or
-  hand-painted.
+- *call*: all six backdrops are cartoon art from free sources (see the
+  table above): three by CraftPix.net and three public-domain pictures
+  from FreeSVG.org. Code only places and crops them; none is filtered,
+  recoloured or painted on, and none is generated or hand-painted.
 - *call*: a backdrop image still in moderation (or failing to load) leaves
   the plain backdrop, with a warning in the output.
 - *call*: a bought prop grows in (0.6 s, Back out); the props you already
@@ -10536,16 +10545,16 @@ for that much time away), `/brews` (every brew done now).
 |---|---|
 | Nail Workshop Props (Model) | 114012979401490 |
 | Nail Workshop Atlas | 100507827593666 |
-| Backdrop Autumn | 137079301190962 |
+| Backdrop Autumn | 79437026753411 |
 | Backdrop Moonlit | 107176462099961 |
-| Backdrop Volcano | 112648504575677 |
+| Backdrop Volcano | 89137735014509 |
 | Backdrop Frost Peaks | 126659503223084 |
 | Backdrop Canyon | 133457243376990 |
-| Backdrop Starfall | 114629998492452 |
+| Backdrop Starfall | 112069077946818 |
 
 The model was approved. The atlas and the six backdrops were still in
-review at upload time (Autumn, Volcano and Starfall were re-uploaded for
-the CraftPix art).
+review at upload time. Autumn, Volcano and Starfall were re-uploaded for
+the natural FreeSVG pictures.
 
 **Checks run:**
 

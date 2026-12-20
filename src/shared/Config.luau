@@ -13168,7 +13168,7 @@ Config.UPGRADES = {
 	{
 		id = "volcano",
 		name = "Volcanic Forge Heart",
-		blurb = "x1.07 luck. Moves the forge to the slopes of a volcano.",
+		blurb = "x1.07 luck. Moves the forge to the foot of a volcano.",
 		stage = 5,
 		coins = 18000000,
 		lots = {
@@ -13321,7 +13321,7 @@ Config.UPGRADES = {
 	{
 		id = "orrery",
 		name = "Star Orrery",
-		blurb = "x1.10 luck. Lifts the forge onto islands among the stars.",
+		blurb = "x1.10 luck. Sets the forge under a starry mountain sky.",
 		stage = 8,
 		coins = 1100000000,
 		lots = {

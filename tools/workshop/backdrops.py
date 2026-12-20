@@ -3,17 +3,15 @@
 view over the courtyard wall that a theme upgrade (Config.THEMES) puts
 behind your bench in place of assets/textures/Backdrop.png.
 
-Every picture is cartoon art by CraftPix.net from OpenGameArt (OGA-BY
-3.0; SOURCES has each pack, page and credit), all in the same painted
-style. Most are a finished background used as drawn. Two are put together
-from their own pack's layers instead: Starfall is its pack's starry sky,
-stars and clouds without the castle and path drawn in front, and Volcano
-is one of a lava map pack's skies with the pack's volcano, lava islands,
-cones and smoke trails set on it. The script scales the picture, places
-it so its ground line sits just under the courtyard's far wall and its
-subject in the gap between the roofs, and repeats it sideways (or mirrors
-it, if it doesn't tile) to fill the sheet. No colours are changed and
-nothing is painted on.
+Every picture is free cartoon art used as drawn (SOURCES has each one's
+page, licence and credit): three painted backgrounds by CraftPix.net from
+OpenGameArt (OGA-BY 3.0), and three plain natural scenes from FreeSVG.org
+(CC0 / public domain): golden autumn trees, a volcano over a green meadow,
+and pines and mountains under a starry sky. The script scales the picture,
+places it so its ground line sits just under the courtyard's far wall and
+its subject in the gap between the roofs, and repeats it sideways (or
+mirrors it, if it doesn't tile) to fill the sheet. No colours are changed
+and nothing is painted on.
 
 Each sheet is 1024x384 like the stock one: 184x69 studs standing 78 studs
 behind the bench, its row 0 at y = 63 and the courtyard's ground (y = 0) at
@@ -29,8 +27,9 @@ below row ~350. Through the gap between the roofs it sees about columns
         # also out/themes/preview.png: each backdrop put in the sky of a
         # game-view render (props.py's preview, whose sky is flat blue)
 
-Downloads go to out/sources/ (gitignored). Pictures and layers are read
-straight from the zips. Needs numpy, Pillow and OpenCV (cv2).
+Downloads go to out/sources/ (gitignored). Pictures are read straight from
+the zips; an SVG is drawn to a 2400-pixel PNG next to it by svg_raster.js
+(Node and Playwright's Chromium). Needs numpy, Pillow and OpenCV (cv2).
 """
 
 from __future__ import annotations
@@ -39,6 +38,7 @@ import argparse
 import io
 import math
 import os
+import subprocess
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -66,35 +66,18 @@ VIEW_MID = 507.0  # the middle of the gap between the roofs (columns 285-729)
 WALL_ROW = 346.0  # just under the top of the far wall
 
 OGA = "https://opengameart.org/sites/default/files/"
-LAVA = "_PNG/"  # Level Map 2D Backgrounds: two maps' layers and loose parts
-PARTS = LAVA + "Parts/decorations/"
-STARFALL = "platformer_background_2/Layers/"
-
-
-@dataclass(frozen=True)
-class Layer:
-    """One of a pack's pictures laid on a theme's canvas, in order.
-
-    With no `box` it covers the whole canvas (scaled to fill it, the rest
-    cropped; `crop` says where the kept part sits, 0 = top, 1 = bottom).
-    With a box (centre x, bottom y, width) in canvas pixels it is scaled to
-    that width and stood with its bottom middle at that point. `flip`
-    mirrors it left to right."""
-
-    member: str
-    box: tuple[float, float, float] | None = None
-    crop: float = 0.5
-    flip: bool = False
+FREESVG = "https://freesvg.org/"
+EDGE = (0.005, 0.005, 0.005, 0.005)  # an SVG's drawn edge is a few pixels short of its box
 
 
 @dataclass(frozen=True)
 class Source:
     """One theme's picture and how it sits on the sheet.
 
-    `url` is the download zip and `member` the picture inside it; or,
-    with `layers`, the picture is those layers laid on a `canvas`-sized
-    picture, first one at the back. The picture's full width spans `width`
-    sheet pixels; the point
+    `url` is the download zip and `member` the picture inside it, or with
+    `svg` the url is an SVG (fetched with `page` as the referrer, as the
+    site's own download link sends it). The picture's full width spans
+    `width` sheet pixels; the point
     `centre` (fraction of its width) goes to the middle of the view and its
     ground line `ground` (fraction of its height) to WALL_ROW, so whatever
     stands on that ground shows over the wall. `trim` cuts fractions off
@@ -114,22 +97,24 @@ class Source:
     centre: float = 0.5
     trim: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
     wrap: str = "tile"
-    layers: tuple[Layer, ...] = ()
-    canvas: tuple[int, int] = (1920, 1080)
+    svg: bool = False
 
 
 SOURCES = [
     Source(
         "Ember",
-        "Cartoon Forest 2D Backgrounds (autumn forest)",
-        "https://opengameart.org/content/cartoon-forest-2d-backgrounds",
-        OGA + "cartoon-forest-game-backgrounds.zip",
-        "PNG/Cartoon_Forest_BG_04/Cartoon_Forest_BG_04.png",
-        "OGA-BY 3.0",
-        "CraftPix.net",
-        width=500,
-        ground=0.9,
-        centre=0.42,
+        "Autumn Landscape with Lake and Golden Trees",
+        FREESVG + "autumn-landscape-with-lake-and-golden-trees",
+        FREESVG + "download/143929",
+        "",
+        "CC0 1.0 (public domain)",
+        "OpenClipart, via FreeSVG.org",
+        width=380,
+        ground=0.69,  # the far shore; the lake stays behind the wall
+        centre=0.86,  # the big golden tree on the right
+        trim=EDGE,
+        wrap="mirror",
+        svg=True,
     ),
     Source(
         "Moonlit",
@@ -144,25 +129,18 @@ SOURCES = [
     ),
     Source(
         "Volcano",
-        "Level Map 2D Backgrounds (lava fields)",
-        "https://opengameart.org/content/level-map-2d-backgrounds",
-        OGA + "Level-Map-2D-Backgrounds.zip",
+        "Erupting volcano in the distance",
+        FREESVG + "erupting-volcano-in-the-distance",
+        FREESVG + "download/206017",
         "",
-        "OGA-BY 3.0",
-        "CraftPix.net",
-        width=460,
-        ground=0.95,
+        "CC0 1.0 (public domain)",
+        "publicdomainvectors.org, via FreeSVG.org",
+        width=420,
+        ground=0.69,  # the hedge line at the volcano's foot
+        centre=0.48,
+        trim=EDGE,
         wrap="mirror",
-        layers=(
-            Layer(LAVA + "01/layers/l1_sky.png", crop=0.0),
-            Layer(PARTS + "part07.png", (520, 560, 330)),  # lava islands
-            Layer(PARTS + "part08.png", (1420, 500, 360)),
-            Layer(PARTS + "part31.png", (300, 1050, 520)),  # cones
-            Layer(PARTS + "part31.png", (1640, 1060, 480), flip=True),
-            Layer(PARTS + "part09.png", (960, 1040, 800)),  # the volcano
-            Layer(PARTS + "part34.png", (560, 900, 900)),  # smoke trails
-            Layer(PARTS + "part36.png", (1400, 840, 900)),
-        ),
+        svg=True,
     ),
     Source(
         "Frost",
@@ -188,26 +166,18 @@ SOURCES = [
     ),
     Source(
         "Starfall",
-        "Parallax 2D Backgrounds (sky, stars and clouds)",
-        "https://opengameart.org/content/parallax-2d-backgrounds",
-        OGA + "Parallax-2D-Backgrounds.zip",
+        "Pine forest in the night",
+        FREESVG + "pine-forest-in-the-night",
+        FREESVG + "download/200155",
         "",
-        "OGA-BY 3.0",
-        "CraftPix.net",
-        width=480,
-        ground=0.92,
-        layers=tuple(
-            Layer(STARFALL + name + ".png")
-            for name in (
-                "layer09_Sky",
-                "layer08_Stars_1",
-                "layer07_Stars_2",
-                "layer06_Stars_3",
-                "layer03_Clouds_3",
-                "layer02_Clouds_2",
-                "layer01_Clouds_1",
-            )
-        ),
+        "CC0 1.0 (public domain)",
+        "publicdomainvectors.org, via FreeSVG.org",
+        width=360,
+        ground=0.8,  # the pines' feet
+        centre=0.36,  # the moon over the snowy peak
+        trim=EDGE,
+        wrap="tile",  # mirrored, the moon shows twice at the left
+        svg=True,
     ),
 ]
 
@@ -215,10 +185,13 @@ SOURCES = [
 # --- fetching -----------------------------------------------------------------
 
 
-def _get(url: str, dest: Path) -> None:
+def _get(url: str, dest: Path, referer: str = "") -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
-    req = urllib.request.Request(url, headers={"User-Agent": AGENT})
+    headers = {"User-Agent": AGENT}
+    if referer:
+        headers["Referer"] = referer
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=600) as resp, open(tmp, "wb") as fh:
         while True:
             chunk = resp.read(1 << 20)
@@ -242,34 +215,29 @@ def _read(zf: zipfile.ZipFile, member: str) -> Image.Image:
         return im.convert("RGBA")
 
 
-def _lay(canvas: Image.Image, im: Image.Image, layer: Layer) -> Image.Image:
-    cw, ch = canvas.size
-    if layer.flip:
-        im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    if layer.box is None:
-        scale = max(cw / im.width, ch / im.height)
-        im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
-        x = (im.width - cw) // 2
-        y = round((im.height - ch) * layer.crop)
-        im = im.crop((x, y, x + cw, y + ch))
-        return Image.alpha_composite(canvas, im)
-    cx, bottom, width = layer.box
-    im = im.resize((round(width), max(1, round(width * im.height / im.width))), Image.LANCZOS)
-    sheet = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    sheet.paste(im, (round(cx - im.width / 2), round(bottom - im.height)))
-    return Image.alpha_composite(canvas, sheet)
+def _svg_png(src: Source) -> Path:
+    """The SVG in out/sources and its 2400-pixel PNG, made the first time."""
+    svg = SOURCES_DIR / ("freesvg-" + src.url.rstrip("/").rsplit("/", 1)[-1] + ".svg")
+    png = svg.with_suffix(".png")
+    if not svg.exists():
+        print(f"  downloading {src.url}")
+        _get(src.url, svg, referer=src.page)
+        if b"<svg" not in svg.read_bytes()[:4000]:
+            svg.unlink()
+            raise RuntimeError(f"{src.url} did not send an SVG")
+    if not png.exists():
+        subprocess.run(["node", str(HERE / "svg_raster.js"), str(svg), str(png), "2400"], check=True)
+    return png
 
 
 def source_image(src: Source) -> Image.Image:
-    """The theme's picture as RGB: the zip's picture, or its layers laid in
-    order on a black canvas (see through to black where none covers it)."""
-    with _zip(src.url) as zf:
-        if src.layers:
-            canvas = Image.new("RGBA", src.canvas, (0, 0, 0, 255))
-            for layer in src.layers:
-                canvas = _lay(canvas, _read(zf, layer.member), layer)
-            return canvas.convert("RGB")
-        im = _read(zf, src.member)
+    """The theme's picture as RGB, laid on black where it is see-through."""
+    if src.svg:
+        with Image.open(_svg_png(src)) as png:
+            im = png.convert("RGBA")
+    else:
+        with _zip(src.url) as zf:
+            im = _read(zf, src.member)
     flat = Image.new("RGBA", im.size, (0, 0, 0, 255))
     flat.alpha_composite(im)
     return flat.convert("RGB")
