@@ -12,32 +12,44 @@ piped to ffmpeg (H.264, yuv420p, 30 fps, 1920 x 1080, no sound).
                             old one LIFT (0.16 s Quad In) away, and a rarer
                             find's burst (order >= 4: GLOW_IN 0.25 s Quad Out
                             to 1.25 x the bar's width, GLOW_OUT 1.1 s Quad In)
-                 combo      UI.pop(refs.combo, 1.18) when the count goes up
-                 judgement  Hud.updateJudgement's spring (JUDGE_*)
+                 combo      UI.pop(refs.combo, 1.18) when the count goes up,
+                            with Combo Up's three chevrons (drawn here from
+                            Hud.buildChevron / updateComboUp: each a square
+                            turned 45 degrees, two lit arms over a hard
+                            shadow, popping in bottom first, rising and
+                            fading as one); after a snap it reads x1 until
+                            the eased fill drops under 0.02, then hides
+                 judgement  Hud.updateJudgement's spring (JUDGE_*), the word
+                            of that hit: Perfect!, Good! or "Off center n/3"
+                            (a layer each)
+                 SNAPPED!   showPopup: UI.pop 1.45 on the word, both lines
+                            held 0.45 s and faded over UI.Tweens.smooth; no
+                            judgement on the snapping blow
                  STRIKE     wobbleStrike: UI.pop 1.1, the rock and the jolt
-                            (WOBBLE_*, SHAKE_*), and a Perfect's flash (0.6 ->
-                            1 over UI.Tweens.smooth)
+                            (WOBBLE_*, SHAKE_*), and on a Perfect only the
+                            flash (0.6 -> 1 over UI.Tweens.smooth)
                all of them one LATENCY after the strike, when the server's
                answer reaches the client
   menu shot    the Hammer page's Auto Add and Combine, frame by frame from
                the UI harness (MOTION_AT / AHEAD), with the desktop pointer
                that presses the buttons
-  captions     a few words in the game's display lettering (Fredoka One,
-               drawn as the UI renderer draws it: Fredoka.ttf at 600;
-               light fill, dark ink, on the combo's dark smudge), sprung in
-               like the judgement
+  captions     a few words in the game's display lettering (Fredoka One:
+               FredokaOne-Regular.ttf in <fonts dir>; light fill, dark ink,
+               on the combo's dark smudge), sprung in like the judgement
   transitions  a white flash and a zoom settling on the cuts between bench
                shots, a whip pan into and out of the menu
 
 The daily wheel and the end card (the game's icon and name) were cut
 (request: "remove the daily wheel part, and for the ending part with the
-icon and name"): the video ends on the Divine landing.
+icon and name"): the video ends on the snapped Halo Nebula nail's block
+splitting.
 
     python3 edit.py <vid dir> <fonts dir> <out.mp4>
     python3 edit.py <vid dir> <fonts dir> --png <dir> <frame> ...
 
-<vid dir> holds frames/ (shoot.py), ui/ (hud_c<N>, hudA/hudB and judge mattes),
-hud/ (a matte per material, for its banner) and seq/ (the menu frames).
+<vid dir> holds frames/ (shoot.py), ui/ (hud_c<N>, hudA/hudB, the judgement
+words judge, judge_good, judge_off1, judge_off2, and snap), hud/ (a matte
+per material, for its banner) and seq/ (the menu frames).
 """
 from __future__ import annotations
 
@@ -65,8 +77,10 @@ LATENCY = PL.LATENCY
 RARITY = {
     "Common": (1, "#B6A6AA"), "Uncommon": (2, "#86CC5E"), "Rare": (3, "#5AA8FF"),
     "Epic": (4, "#C77DFF"), "Legendary": (5, "#FFB347"), "Mythic": (6, "#FF4D6D"),
-    "Cosmic": (7, "#A66BFF"), "Ethereal": (8, "#7FE8D8"), "Divine": (9, "#FFE27A"),
-    "Transcendent": (10, "#FFB8F4"),
+    "Cosmic": (7, "#A66BFF"), "Astral": (8, "#7C8CFF"), "Ethereal": (9, "#7FE8D8"),
+    "Celestial": (10, "#8FD8FF"), "Divine": (11, "#FFE27A"), "Exalted": (12, "#FF9466"),
+    "Transcendent": (13, "#FFB8F4"), "Eternal": (14, "#F3E9C6"), "Primordial": (15, "#5EE08A"),
+    "Infinite": (16, "#FF6FD8"), "Absolute": (17, "#C6FF4F"), "Omnipotent": (18, "#FFFFFF"),
 }
 
 # RarityBanner: TOP 30, LAYOUT.height 64, OFF, at 1080 / REF_HEIGHT 880
@@ -83,17 +97,46 @@ SHAKE_PIXELS, SHAKE_LIFE, SHAKE_SPEED = 5, 0.25, 45
 POP_TIME, SMOOTH_TIME, COMBO_POP = 0.28, 0.25, 1.18
 FANCY_INK = "#2A1A10"
 
-# Where the harness drew the HUD's pieces (1920 x 1080): boxes to cut them
-# out by, and the points they turn and grow about
+# Hud: the combo's eased fill (shownFill, exp(-dt * 18)) hides it under 0.02
+FILL_EASE, FILL_HIDE = 18.0, 0.02
+# Hud: Combo Up (CHEVRON_*, COMBO_UP_*), its stack and the fill of each arm
+CHEVRON_COLOURS = ("#FFB13E", "#FFE65C", "#F8D376")  # bottom to top
+CHEVRON_CENTRES = (0.9, 0.6, 0.3)  # of the stack's height
+CHEVRON_SQUARE, CHEVRON_ARM, CHEVRON_SHADOW = 0.62, 0.3, 0.08
+CHEVRON_STAGGER, CHEVRON_POP = 0.07, 0.2
+COMBO_UP_LIFE, COMBO_UP_FADE, COMBO_UP_RISE = 0.75, 0.35, 0.18
+COMBO_UP_SIZE, COMBO_UP_ASPECT = 0.55, 0.66  # of the combo's height; width / height
+FANCY_SHADE = "#1C1009"
+# Hud: showPopup on a snap
+POPUP_POP, POPUP_HOLD = 1.45, 0.45
+GUI_H = 1022  # the Hud ScreenGui's height (CoreUISafeInsets), for Scale offsets
+
+# Where the harness drew the HUD's pieces (1920 x 1080, from its layout
+# dump): boxes to cut them out by, and the points they turn and grow about
 BOX_BANNER = (145, 0, 1612, 430)
-BOX_COMBO = (1580, 108, 1920, 345)
+BOX_COMBO = (1580, 100, 1920, 345)
 BOX_STRIKE = (735, 905, 1182, 1062)
-BOX_JUDGE = (700, 175, 1225, 330)
-COMBO_ANCHOR = (1868, 125)  # the combo frame's AnchorPoint (1, 0)
-STRIKE_CENTRE = (960, 984)
-JUDGE_CENTRE = (961, 251)  # the word's middle, at rest
-JUDGE_ANCHOR = (961, 196)  # the judgement frame's AnchorPoint (0.5, 0)
+BOX_JUDGE = (690, 150, 1230, 335)
+BOX_POPUP = (540, 290, 1380, 470)
+COMBO_FRAME = (1625.0, 124.0, 246.8, 183.6)  # x, y, w, h before its Rotation
+COMBO_TILT = -6
+COMBO_CENTRE = (COMBO_FRAME[0] + COMBO_FRAME[2] / 2, COMBO_FRAME[1] + COMBO_FRAME[3] / 2)
+# UIScale grows a turned frame about its AnchorPoint (1, 0) as laid out
+# before the turn
+COMBO_ANCHOR = (COMBO_FRAME[0] + COMBO_FRAME[2], COMBO_FRAME[1])
+STRIKE_CENTRE = (960, 983)
+JUDGE_FRAME = (772.4, 180.6, 375.3, 104.2)  # at rest, before its Rotation
+JUDGE_CENTRE = (JUDGE_FRAME[0] + JUDGE_FRAME[2] / 2, JUDGE_FRAME[1] + JUDGE_FRAME[3] / 2)
+JUDGE_ANCHOR = (JUDGE_CENTRE[0], JUDGE_FRAME[1])  # AnchorPoint (0.5, 0)
+POPUP_CENTRE = (960.0, 364.65)  # the Popup frame's middle, AnchorPoint (0.5, 0.5)
 BANNER_MID_Y = 76  # (TOP + height / 2) * scale
+
+# the judgement word of a hit, a layer each: (quality, off-centre hits so far)
+JUDGE_LAYERS = {("Perfect", 0): "judge", ("Good", 0): "judge_good",
+                ("Off", 1): "judge_off1", ("Off", 2): "judge_off2"}
+# the HUD round the moving pieces (the LUCK pill, AUTO's caption) comes from
+# the equipped hammer: the old one in takes A and C, the forged one in B and D
+HUD_LAYERS = {"A": "hudA", "B": "hudB", "C": "hudA", "D": "hudB"}
 
 # cut i -> i + 1: how the shots meet
 CUTS = ["flash", "flash", "flash", "whip", "whip", "flash"]
@@ -102,7 +145,7 @@ FLASH_IN, FLASH_ZOOM, FLASH_WHITE = 0.3, 0.08, 0.65
 
 # captions: shot -> (words, seconds in, seconds out, centre)
 CAPTIONS = {
-    "open": ("Time every strike", 0.15, 2.3, (520, 600)),
+    "open": ("Time every strike", 0.15, 2.3, (500, 610)),
     "gold": ("Break rarer slabs", 0.08, 1.2, (520, 600)),
     # under the Combine button: at the top it ran into the hammer's name
     "forge": ("Forge stronger hammers", 0.12, 2.25, (810, 990)),
@@ -238,23 +281,37 @@ class Hud:
     def __init__(self, vid: Path):
         self.vid = vid
         pm, a = matte(str(vid / "ui" / "hud_c12"))
+        self.rest_a = a
         self.strike = cut_box(pm, a, BOX_STRIKE)
-        jpm, ja = matte(str(vid / "ui" / "judge"))
-        x0, y0, x1, y1 = BOX_JUDGE
-        da = np.clip(ja[y0:y1, x0:x1] - a[y0:y1, x0:x1], 0, 1)
-        keep = (da > 0.01).astype(np.float32)
-        self.judge = (jpm[y0:y1, x0:x1] * keep[..., None], ja[y0:y1, x0:x1] * keep, (x0, y0))
+        self.judges = {k: self.lift(name, BOX_JUDGE) for k, name in JUDGE_LAYERS.items()}
+        # SNAPPED! (grows) and its line under it (doesn't), split at the gap
+        ppm, pa, (x0, y0) = self.lift("snap", BOX_POPUP)
+        rows = pa.sum(axis=1)
+        k = 385 - y0 + int(np.argmin(rows[385 - y0:420 - y0]))  # the gap above the line
+        top_a, sub_a = pa.copy(), pa.copy()
+        top_a[k:], sub_a[:k] = 0, 0
+        self.popup = (ppm * (top_a > 0)[..., None], top_a, (x0, y0))
+        self.popup_sub = (ppm * (sub_a > 0)[..., None], sub_a, (x0, y0))
         # the flash: STRIKE's own shape, white
         sa = self.strike[1]
         self.flash_a = cv2.GaussianBlur((sa > 0.5).astype(np.float32), (0, 0), 1.0)
 
+    def lift(self, name: str, box):
+        """What layer `name` adds to the HUD at rest inside box."""
+        jpm, ja = matte(str(self.vid / "ui" / name))
+        x0, y0, x1, y1 = box
+        da = np.clip(ja[y0:y1, x0:x1] - self.rest_a[y0:y1, x0:x1], 0, 1)
+        keep = (da > 0.01).astype(np.float32)
+        return (jpm[y0:y1, x0:x1] * keep[..., None], ja[y0:y1, x0:x1] * keep, (x0, y0))
+
     @lru_cache(maxsize=None)
     def base(self, take: str):
         """The HUD but its banner, combo and STRIKE, from the take's own layer
-        (ui/hud<take>): the LUCK pill and AUTO's "up to 1 in N" are worked
-        out by the client code from the equipped hammer, the old one in take
-        A and the forged one in take B."""
-        name = f"hud{take}" if (self.vid / "ui" / f"hud{take}_black.png").exists() else "hud_c12"
+        (HUD_LAYERS): the LUCK pill and AUTO's "up to 1 in N" are worked
+        out by the client code from the equipped hammer."""
+        name = HUD_LAYERS.get(take, "hud_c12")
+        if not (self.vid / "ui" / f"{name}_black.png").exists():
+            name = "hud_c12"
         pm, a = matte(str(self.vid / "ui" / name))
         pm, a = pm.copy(), a.copy()
         for x0, y0, x1, y1 in (BOX_BANNER, BOX_COMBO, BOX_STRIKE):
@@ -275,6 +332,76 @@ class Hud:
         xs = np.where(band.max(axis=0) > 0.5)[0]
         width = (xs.max() - xs.min()) if len(xs) else 400
         return piece, float(width)
+
+    @staticmethod
+    def chevrons(tt: float, w: float, h: float, ss: int = 4):
+        """Combo Up's CanvasGroup (w x h pixels) tt seconds after it popped:
+        Hud.buildChevron's squares turned 45 degrees, their top and left
+        sides as arms lit along the outside (the UIGradient's keys) over the
+        same arms dropped as a hard shadow, each grown by its UIScale's back
+        ease, bottom first; clipped to the group as a CanvasGroup is."""
+        Wc, Hc = math.ceil(w), math.ceil(h)
+        yy, xx = np.mgrid[0:Hc * ss, 0:Wc * ss].astype(np.float32)
+        xx, yy = (xx + 0.5) / ss, (yy + 0.5) / ss
+        pm = np.zeros((Hc * ss, Wc * ss, 3), np.float32)
+        a = np.zeros((Hc * ss, Wc * ss), np.float32)
+        c = math.sqrt(0.5)
+        drop = CHEVRON_SHADOW / math.sqrt(2)
+        shade = hexc(FANCY_SHADE)
+        burnt = hexc("#B8561A")
+        for i, (hex_, cy) in enumerate(zip(CHEVRON_COLOURS, CHEVRON_CENTRES)):
+            p = clamp((tt - i * CHEVRON_STAGGER) / CHEVRON_POP)
+            if p <= 0:
+                continue
+            q = p - 1
+            grown = 1 + 2.70158 * q ** 3 + 1.70158 * q ** 2
+            side = CHEVRON_SQUARE * w * grown
+            if side < 0.05:
+                continue
+            dx, dy = xx - 0.5 * w, yy - cy * h
+            u = (dx * c + dy * c) / side + 0.5  # the square's own axes
+            v = (-dx * c + dy * c) / side + 0.5
+
+            def arms(u, v):
+                top = (u >= 0) & (u <= 1) & (v >= 0) & (v <= CHEVRON_ARM)
+                left = (u >= 0) & (u <= CHEVRON_ARM) & (v >= 0) & (v <= 1)
+                return top, left
+
+            st, sl = arms(u - drop, v - drop)
+            sh = (st | sl).astype(np.float32)
+            pm = pm * (1 - sh[..., None]) + shade * sh[..., None]
+            a = a * (1 - sh) + sh
+            colour = hexc(hex_)
+            light = colour + (1 - colour) * 0.45
+            dark = colour + (burnt - colour) * 0.3
+            for arm, g in zip(arms(u, v), (v / CHEVRON_ARM, u / CHEVRON_ARM)):
+                g = np.clip(g, 0, 1)[..., None]
+                fill = np.where(g < 0.45, light + (colour - light) * (g / 0.45),
+                                colour + (dark - colour) * ((g - 0.45) / 0.55))
+                m = arm.astype(np.float32)
+                pm = pm * (1 - m[..., None]) + fill * m[..., None]
+                a = a * (1 - m) + m
+        inside = ((xx <= w) & (yy <= h)).astype(np.float32)
+        a *= inside
+        pm *= inside[..., None]
+        pm = cv2.resize(pm, (Wc, Hc), interpolation=cv2.INTER_AREA)
+        a = cv2.resize(a, (Wc, Hc), interpolation=cv2.INTER_AREA)
+        return pm, a
+
+    def combo_up(self, img, tt: float, count: int, M):
+        """Hud.updateComboUp: the stack just left of the count's text, rising
+        and fading, turned and grown with the combo frame."""
+        x0, y0, cw, ch = COMBO_FRAME
+        h = COMBO_UP_SIZE * ch
+        w = COMBO_UP_ASPECT * h
+        text_left = 0.5 - min(0.5, len(f"x{count}") * 0.14)
+        rise = 1 - (1 - tt / COMBO_UP_LIFE) ** 2
+        right = x0 + (text_left - 0.03) * cw
+        bottom = y0 + (0.86 - COMBO_UP_RISE * rise) * ch
+        fade = 1 - clamp((tt - (COMBO_UP_LIFE - COMBO_UP_FADE)) / COMBO_UP_FADE)
+        pm, a = self.chevrons(tt, w, h)
+        A = (M if M is not None else np.eye(3)) @ turn(COMBO_TILT, *COMBO_CENTRE) @ move(right - w, bottom - h)
+        return place(img, (pm, a, (0, 0)), A, fade)
 
     def draw(self, img, take, t, key):
         ev = take.events
@@ -304,20 +431,32 @@ class Hud:
 
         img = place(img, self.base(key))
 
-        # the combo, popping when it goes up
-        count = answered[-1][1]["combo"] if answered else take.streak
+        last = answered[-1] if answered else None
+        tt = t - last[1]["t"] - LATENCY if last else 0.0
+
+        # the combo: it pops (and Combo Up's chevrons rise beside it) when the
+        # count goes up; a snap takes it to 0, and it reads x1 until the
+        # eased fill is all but gone
+        count = last[1]["combo"] if last else take.streak
+        before = answered[-2][1]["combo"] if len(answered) > 1 else take.streak
+        went_up = bool(last) and count > before
         M = None
-        if answered and t - (answered[-1][1]["t"] + LATENCY) < POP_TIME:
-            u = (t - answered[-1][1]["t"] - LATENCY) / POP_TIME
-            M = grow(COMBO_POP + (1 - COMBO_POP) * back_out(u), *COMBO_ANCHOR)
-        img = place(img, self.combo(count), M)
+        if went_up and tt < POP_TIME:
+            M = grow(COMBO_POP + (1 - COMBO_POP) * back_out(tt / POP_TIME), *COMBO_ANCHOR)
+        shown_count, visible = count, True
+        if last and count == 0:
+            fill = max(float(last[1].get("power", 1.0)), FILL_HIDE)
+            shown_count, visible = 1, tt < math.log(fill / FILL_HIDE) / FILL_EASE
+        if visible:
+            img = place(img, self.combo(shown_count), M)
+        if went_up and count > 1 and tt < COMBO_UP_LIFE:
+            img = self.combo_up(img, tt, count, M)
 
         # STRIKE: the pop, the rock and the jolt, and a Perfect's flash
         M = None
         flash = 0.0
-        if answered:
-            i, e = answered[-1]
-            tt = t - e["t"] - LATENCY
+        if last:
+            i, e = last
             if tt < POP_TIME:
                 side = -1 if i % 2 == 0 else 1
                 s = WOBBLE_POP + (1 - WOBBLE_POP) * back_out(tt / POP_TIME)
@@ -329,7 +468,7 @@ class Hud:
                     dx = round(2 * reach * noise(tt * SHAKE_SPEED, i))
                     dy = round(2 * reach * noise(tt * SHAKE_SPEED + 17.3, i + 0.5))
                 M = move(dx, dy) @ turn(rot, *STRIKE_CENTRE) @ grow(s, *STRIKE_CENTRE)
-            if tt < SMOOTH_TIME:
+            if tt < SMOOTH_TIME and e.get("quality", "Perfect") == "Perfect" and not e.get("snapped"):
                 flash = 0.4 * (1 - quad_out(tt / SMOOTH_TIME))
         pm, a, at = self.strike
         if flash > 0:
@@ -338,34 +477,41 @@ class Hud:
             a = a * (1 - fa) + fa
         img = place(img, (pm, a, at), M)
 
-        # the judgement springing in
-        if answered:
-            i, e = answered[-1]
-            tt = t - e["t"] - LATENCY
-            if tt < JUDGE_LIFE:
+        if last and last[1].get("snapped"):
+            # SNAPPED!: the word pops, both lines hold, then fade together
+            if tt < POPUP_HOLD + SMOOTH_TIME:
+                s = POPUP_POP + (1 - POPUP_POP) * back_out(tt / POP_TIME)
+                fade = 1 - quad_out((tt - POPUP_HOLD) / SMOOTH_TIME) if tt > POPUP_HOLD else 1.0
+                img = place(img, self.popup, grow(s, *POPUP_CENTRE), fade)
+                img = place(img, self.popup_sub, None, fade)
+        elif last and tt < JUDGE_LIFE:
+            # the judgement springing in: the layer holds the word at rest
+            # (JUDGE_TILT), so only the swing is turned here
+            i, e = last
+            q = e.get("quality", "Perfect")
+            word = self.judges.get((q, min(int(e.get("offs", 0)), 2) if q == "Off" else 0))
+            if word is not None:
                 side = -1 if i % 2 == 0 else 1
                 spring = math.exp(-tt / JUDGE_SETTLE) * math.cos(2 * math.pi * JUDGE_RATE * tt)
                 s = 1 - (1 - JUDGE_START) * spring
-                drop = JUDGE_DROP * spring * H
-                rot = JUDGE_TILT + side * JUDGE_TURN * spring
+                drop = JUDGE_DROP * spring * GUI_H
                 cy = JUDGE_ANCHOR[1] + (JUDGE_CENTRE[1] - JUDGE_ANCHOR[1]) * s - drop
-                M = turn(rot, JUDGE_CENTRE[0], cy) @ move(0, -drop) @ grow(s, *JUDGE_ANCHOR)
-                img = place(img, self.judge, M, fade=1 - clamp((tt - 0.51) / 0.24))
+                M = turn(side * JUDGE_TURN * spring, JUDGE_CENTRE[0], cy) @ move(0, -drop) @ grow(s, *JUDGE_ANCHOR)
+                img = place(img, word, M, fade=1 - clamp((tt - 0.51) / 0.24))
         return img
 
 
 # ------------------------------------------------------------------ lettering
 class Letters:
     def __init__(self, fonts: Path):
-        # Fredoka at 600, as the UI renderer draws the game's Fredoka One
-        self.display = fonts / "Fredoka.ttf"
+        # the game's display face, Fredoka One (Forge.Fonts.display)
+        self.display = fonts / "FredokaOne-Regular.ttf"
 
     @lru_cache(maxsize=None)
     def word(self, text: str, size: int, top: str, bottom: str):
         """The display lettering (Forge.display): a fill shading top to
         bottom, a dark outline and a hard shadow below it, as (pm, a)."""
         font = ImageFont.truetype(str(self.display), size)
-        font.set_variation_by_axes([600, 100])
         stroke, shadow = max(4, size // 13), max(3, size // 20)
         l, t, r, b = font.getbbox(text, stroke_width=stroke)
         w, h = r - l + 2 * stroke, b - t + 2 * stroke + shadow

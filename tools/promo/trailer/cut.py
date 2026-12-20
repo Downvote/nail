@@ -4,9 +4,9 @@ moment of which take (shoot.py's TAKES) each video frame shows.
 
     python3 cut.py <frames dir>   -> <frames dir>/plan.json for shoot.py
 
-A bench shot plays its take in real time, except a `slow` stretch (take
-seconds a..b played at `speed`): the in-between frames are real moments
-of the take, posed and rendered, not blended.
+A bench shot plays its take in real time, except its `slow` stretches
+(take seconds a..b played at `speed`): the in-between frames are real
+moments of the take, posed and rendered, not blended.
 """
 from __future__ import annotations
 
@@ -20,10 +20,13 @@ FPS = 30
 # captions, the menu frames and the transitions over these). The daily wheel
 # and the end card (the icon and name) were cut (request: "remove the daily
 # wheel part, and for the ending part with the icon and name"): the video
-# ends on the Divine landing.
+# ends on the snapped Halo Nebula nail's block splitting.
 SHOTS = [
-    # the hammering first: three Perfects drive the oak nail, the block bursts, gold drops in
-    {"name": "open", "kind": "bench", "take": "A", "t0": 0.0, "t1": 3.5},
+    # the hammering first: a Perfect, a Good and an off-centre blow that
+    # leans the oak nail over, a Perfect drives it home, the block bursts,
+    # gold drops in (request: "Show good and off center hits in the first
+    # part")
+    {"name": "open", "kind": "bench", "take": "C", "t0": 0.0, "t1": 4.5},
     # up the rarities: each last blow, the burst, the next block landing
     {"name": "gold", "kind": "bench", "take": "A", "t0": 4.64, "t1": 5.94},
     {"name": "amethyst", "kind": "bench", "take": "A", "t0": 7.24, "t1": 8.54},
@@ -32,33 +35,42 @@ SHOTS = [
     {"name": "forge", "kind": "ui", "dur": 2.4},
     # the new hammer on diamond; a Mythic drops in
     {"name": "new", "kind": "bench", "take": "B", "t0": 0.15, "t1": 2.6},
-    # the Mythic's last blow in slow motion, the burst, a Divine lands
-    {"name": "divine", "kind": "bench", "take": "B", "t0": 3.55, "t1": 5.9,
-     "slow": (3.80, 4.00, 0.25)},
+    # the Mythic's last blow in slow motion, the burst, Halo Nebula lands; two
+    # off-centre blows bend it over and the third snaps it (slowed too), the
+    # stub stands, the block splits (request: "For the last portion, make
+    # the player snap the final nail")
+    {"name": "divine", "kind": "bench", "take": "D", "t0": 3.55, "t1": 9.05,
+     "slow": [(3.80, 4.00, 0.25), (7.40, 7.62, 0.35)]},
 ]
+
+
+def slows(s: dict) -> list:
+    """A bench shot's slow stretches (a, b, speed), in order."""
+    return [tuple(x) for x in s.get("slow", [])]
 
 
 def shot_length(s: dict) -> float:
     if s["kind"] != "bench":
         return s["dur"]
     n = s["t1"] - s["t0"]
-    if "slow" in s:
-        a, b, speed = s["slow"]
+    for a, b, speed in slows(s):
         n += (b - a) * (1 / speed - 1)
     return n
 
 
 def take_time(s: dict, v: float) -> float:
     """The take's time v seconds into a bench shot."""
-    t = s["t0"] + v
-    if "slow" in s:
-        a, b, speed = s["slow"]
-        if t > a:
-            stretched = (b - a) / speed
-            if v - (a - s["t0"]) < stretched:
-                return a + (v - (a - s["t0"])) * speed
-            return b + (v - (a - s["t0"]) - stretched)
-    return t
+    t, left = s["t0"], v
+    for a, b, speed in slows(s):
+        if t + left <= a:
+            return t + left
+        left -= a - t
+        stretched = (b - a) / speed
+        if left < stretched:
+            return a + left * speed
+        left -= stretched
+        t = b
+    return t + left
 
 
 def timeline():

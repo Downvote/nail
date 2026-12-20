@@ -10106,6 +10106,125 @@ both. Python byte-compiles and `node --check render.cjs` passes.
 Not done: it is not uploaded to the experience. Nothing in the game
 changed.
 
+### Trailer: the game's combo and icons, Good and off-centre hits, a snapped nail
+
+Request: "Improve the video further. I realized some elements dont look the
+same , like the combo meter and the icons. Show good and off center hits in
+the first part. For the last portion, make the player snap the final nail".
+
+**What looked different from the game, and the fixes.** The HUD and menu
+layers come from the offline UI harness (the client code run under Lune,
+drawn by a headless browser). Compared with the game's code:
+
+- Icons: the harness drew the game's backup vector icons, which the game
+  only shows when its icon atlas image fails to load. It now draws the
+  atlas sprites, so the sidebar, coin, luck and menu icons are the ones you
+  see in game.
+- Font: the harness and the captions used a stand-in face because the
+  game's Fredoka One file was missing here. Both now use Fredoka One (SIL
+  Open Font License, from the `@fontsource/fredoka-one` package, turned
+  from WOFF into TrueType).
+- Tilt: Roblox turns a frame's children with it. The harness turned only
+  the frame, so the combo's word and count sat level inside a frame tilted
+  −6°. They now tilt with it, as in game. The judgement word (rest tilt −5°)
+  was also turned twice in the edit; it now sits at −5° and only the
+  spring's swing is added.
+- Combo meter, now following `Hud.luau`:
+  - the Combo Up chevrons: three stacked chevrons that pop in from the
+    bottom one by one, rise and fade beside the count each time the combo
+    goes up past 1 (0.75 s; colours, gradient, shadow and stagger from the
+    game's code);
+  - the count only pops when it goes up;
+  - after a snap the meter drops to x1, then hides once its fill has eased
+    out, as the game's fill does.
+- The STRIKE button's flash now plays only on a Perfect hit, as in game
+  (it played on every hit).
+- The rarity banner's glow takes its colour from the game's current 18
+  rarities; the trailer's table still had the old 10, and Halo Nebula
+  (now Exalted, 1 in 58,900,000) glowed in the old Divine yellow.
+- The judgement word is the game's per hit: "Perfect!", "Good!", or
+  "Off center 1/3" and "2/3". On a snap the word is hidden and the game's
+  SNAPPED! popup plays: it pops from 1.45x to full size, holds, then fades
+  with its line "Next nail coming up" under it.
+
+**Opening shot (good and off-centre hits).** It is now a new take (C):
+the oak slab and the starting hammer (granite head, oak handle, amethyst
+socket), as before. The four hits
+are Perfect, Good, Off center (the nail leans over), then Perfect, which
+drives the leaning nail home. The block splits and gold lands, so it
+still cuts into the gold shot.
+
+- *call*: the take starts at combo 2, so it ends at combo 6, where the
+  gold shot's take picks up.
+- *call*: the open shot is 4.5 s (was 4.45 s), so later shots start on
+  whole frames and reuse the frames already rendered.
+- *call*: the caption for the opening moved left (centre 500, 610) because
+  it covered the hammer head.
+
+**Last shot (the snapped nail).** "Snap" read as the game's snapped nail:
+three off-centre hits on one nail snap it. The last shot is a new take (D)
+with the diamond hammer (diamond head, sapphire handle, diamond socket):
+
+1. The last Perfect blow on the Supernova slab (Mythic), in slow motion,
+   as before.
+2. The block splits and the Halo Nebula slab (Exalted, 1 in 58,900,000)
+   lands with its banner.
+3. Two off-centre hits: "Off center 1/3", "2/3". The nail leans over
+   further with each.
+4. The third off-centre hit snaps it, in slow motion (0.35x for 0.22 s).
+   The head flies off up and right, a stub stays in the slab, and the bent
+   shank drops beside it. SNAPPED! and "Next nail coming up" pop up, the
+   combo drops to x1 and hides, and the banner turns to the next slab
+   (Diamond).
+5. The Halo Nebula block splits without its prize. The video ends there.
+
+- *call*: the player loses the Halo Nebula nail on purpose. It is the
+  rarest slab in the video, so losing it shows what a bad swing costs.
+- The block splits 1.25 s after the snap lands, the game's own timing
+  (the flush time plus three quarters of the snap breather).
+- *call*: the video ends 0.34 s after the split, while the halves fly
+  and the next slab (Diamond) drops in.
+- *call*: the hammer's sway keeps going after a nail ends (in game it
+  restarts with the next nail); this is not visible at the trailer's
+  pace.
+
+The video is now 19.76 s (593 frames; was 15.2 s), still 1920 x 1080,
+30 fps, H.264, no sound. The shots: open (4.5 s), gold, amethyst, emerald
+(1.3 s each), forge (2.4 s), new (2.45 s), divine (6.51 s). The three
+middle bench shots and the start of the new hammer's take reuse their
+frames (270); 252 frames are new.
+
+The take tools (`tools/promo/trailer/`):
+
+- `play.py` uses the game's timing windows and judges each hit Perfect,
+  Good or Off. It drives the nail by the game's amounts, bends it on
+  Off hits and snaps it on the third.
+- `scene.py` builds the leaning nail, the stub, and the flying head and
+  shank.
+- `fx.py` scales the impact effects per quality; a snap gets only a flash.
+- `cut.py` handles slow-motion stretches inside a shot.
+- `edit.py` draws everything above.
+- *call*: the new MP4 is sent to you, not committed, like the others.
+
+**Checks run:**
+
+- Every planned bench frame rendered (522 of 522, none missing).
+- Test frames looked at:
+  - opening: "Off center 1/3" with the wobble, the nail leaning
+    afterwards, x5 with chevrons, no STRIKE flash on the Off hit;
+  - forge: the menu shows the real hammers (Auto Add Preview, Diamond
+    Hammer), Combine, then Equipped; whips in and out;
+  - last shot: Off 1/3 at x19 and 2/3 at x20, then the slow third blow,
+    SNAPPED!, x1 and then hidden, the head flying off and the stub
+    staying, the banner swapping to Diamond (1 in 1,100), the block
+    splitting and the Diamond slab dropping in.
+- The MP4 checked with ffprobe (H.264, 1920x1080, 30 fps, 593 frames,
+  19.77 s, no sound) and twelve frames pulled back out of it and looked
+  at.
+- `py_compile` on every trailer script.
+Not tested in Studio: the video is rendered offline, not captured in
+Roblox.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"

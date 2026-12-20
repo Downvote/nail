@@ -56,15 +56,33 @@ TINT = np.array([1.0, 0.98, 0.94])
 CONTRAST, SATURATION = 0.2, 0.4
 LUMA = np.array([0.2126, 0.7152, 0.0722])
 
-# The takes (play.py): every strike a Perfect, as soon as the block is down
+# The takes (play.py): a number is a Perfect leaving the nail that deep; a
+# dict is a strike off the head (play.py checks its quality and snap against
+# the game's windows for the hammer and material)
 TAKES = {
     # the opening and the montage: the starting hammer up the rarities
     "A": {"hammer": "granite,oak,amethyst", "streak": 3, "fill": 0.42,
           "run": [("oak", [0.34, 0.68, 1.0]), ("gold", [0.5, 1.0]), ("amethyst", [0.5, 1.0]),
                   ("emerald", [0.5, 1.0]), ("sapphire", [0.5, 1.0]), ("diamond", [])]},
-    # after the forge: the new hammer, a Mythic, then a Divine lands
+    # after the forge: the new hammer, a Mythic, then Halo Nebula (Exalted) lands
     "B": {"hammer": "diamond,sapphire,diamond", "streak": 14, "fill": 1.0,
           "run": [("diamond", [0.5, 1.0]), ("supernova", [0.5, 1.0]), ("halonebula", [])]},
+    # the opening: a Perfect, a Good and an Off on the oak (the nail leans),
+    # then a Perfect on the leaning head drives it home; gold drops in. It
+    # starts a strike earlier in the streak so it ends where A's gold starts.
+    "C": {"hammer": "granite,oak,amethyst", "streak": 2, "fill": 0.42,
+          "run": [("oak", [0.30, {"q": "Good", "off": 0.24, "d": 0.50},
+                           {"q": "Off", "off": 0.36, "d": 0.58}, 1.0]),
+                  ("gold", [])]},
+    # the ending: B, then three Off blows on Halo Nebula (its windows are
+    # tiny: Perfect 0.018, Good 0.035), each bending it further; the third
+    # snaps it, and the next block comes
+    "D": {"hammer": "diamond,sapphire,diamond", "streak": 14, "fill": 1.0,
+          "run": [("diamond", [0.5, 1.0]), ("supernova", [0.5, 1.0]),
+                  ("halonebula", [{"q": "Off", "off": 0.0516, "d": 0.03},
+                                  {"q": "Off", "off": 0.0538, "d": 0.05},
+                                  {"q": "Off", "off": 0.05, "snap": True}]),
+                  ("diamond", [])]},
 }
 
 # updateSmear / buildSmear, for the basic hammer (face 1.2 ahead of the

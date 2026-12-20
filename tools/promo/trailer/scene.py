@@ -18,6 +18,9 @@ few hundred frames is one process:
         "depth": 0.0,        # how far the nail is in, 0..1 (StationRenderer.nailLean)
         "nail": True,        # the nail stands in the block
         "pop": None,         # (t, seed): the nail flying out of a split block
+        "bend": 0.0,         # the nail's bend, -1..1 (it leans: StationRenderer.nailLean)
+        "snapped": False,    # a snapped nail: a stub, no head
+        "fling": None,       # (t, direction, depth, bend, seed): a snapped nail's top flying off
         "split": None,       # (material, t, seed): the halves of a burst block
         "hammer": "granite,oak,amethyst",   # head, handle, socket
         "x": 0.0,            # sway, studs from over the nail
@@ -29,9 +32,13 @@ few hundred frames is one process:
     Bench(court_npz).render(spec) -> (linear RGB H x W x 3, depth H x W, studs)
 
 The poses follow Client.Controllers.StationRenderer: hammerFrame and
-headTilt for the hammer, nailLean for the nail, splitBlock's launch for the
-halves (SPLIT_* ranges), popNail's for the nail, the clear offset's
-CLEAR_MARGIN / CLEAR_SINK, and the debris heap's rings (buildDebris).
+headTilt for the hammer, nailLean and poseNail for the nail (its lean, and
+a snapped nail's STUB with the head hidden), splitBlock's launch for the
+halves (SPLIT_* ranges), popNail's for the nail, flingNailTop's for a
+snapped nail's head and length of shank (they fall and bounce: Roblox's
+physics, as a point that skids on the block, the tray and the bench), the
+clear offset's CLEAR_MARGIN / CLEAR_SINK, and the debris heap's rings
+(buildDebris).
 """
 from __future__ import annotations
 
@@ -108,8 +115,68 @@ def nail_top(depth: float) -> float:
     return nail_exposed(depth) + NAIL_TOP0
 
 
-def nail_head_point(depth: float, drop: float = 0.0) -> np.ndarray:
-    return L.NAIL + np.array([0, nail_exposed(depth) + NAIL_TOP0 / 2 + drop, 0])
+NAIL_LOOK, MAX_TILT, STUB = 0.55, np.radians(35), 0.3  # StationRenderer, Config
+HEAD_CENTER = L.NECK + L.HEAD_T / 2
+SHANK_TOP = 0.4
+NAIL_COLOR = "#71757F"
+GRAVITY = 196.2
+
+
+def nail_lean(depth: float, bend: float, snapped: bool = False):
+    """nailLean: (exposed studs, drawn tilt)."""
+    exposed = nail_exposed(depth)
+    if snapped:
+        exposed = min(exposed, STUB)
+    lean = np.sin(np.clip(bend, -1, 1) * MAX_TILT) / NAIL_LOOK
+    return exposed, float(np.arcsin(np.clip(lean, -0.9, 0.9)))
+
+
+def nail_frame(depth: float, bend: float, snapped: bool = False, drop: float = 0.0):
+    """poseNail's frame: (rotation, origin at the shank's top)."""
+    exposed, tilt = nail_lean(depth, bend, snapped)
+    up = np.array([np.sin(tilt), np.cos(tilt), 0.0])
+    return rot_z(-tilt), L.NAIL + np.array([0, drop, 0]) + up * exposed
+
+
+def nail_head_point(depth: float, drop: float = 0.0, bend: float = 0.0) -> np.ndarray:
+    if not bend:
+        return L.NAIL + np.array([0, nail_exposed(depth) + NAIL_TOP0 / 2 + drop, 0])
+    R, o = nail_frame(depth, bend, drop=drop)
+    return o + R @ np.array([0, NAIL_TOP0 / 2, 0])
+
+
+def rotation(w: np.ndarray, t: float) -> np.ndarray:
+    """Turning at angular velocity w (rad/s) for t seconds."""
+    a = float(np.linalg.norm(w)) * t
+    if a < 1e-9:
+        return np.eye(3)
+    k = w / np.linalg.norm(w)
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+
+
+def fly(p0, v0, w, age: float, rest: float, step: float = 1 / 240):
+    """A loose part's centre and spin after `age` s: it falls, lands on the
+    block's top (or the tray beside it), bounces low and skids to a stop."""
+    p, v = np.array(p0, float), np.array(v0, float)
+    turned, spin = 0.0, 1.0
+    R = np.eye(3)
+    t = 0.0
+    while t < age - 1e-9:
+        h = min(step, age - t)
+        v[1] -= GRAVITY * h
+        p += v * h
+        R = rotation(w * spin, h) @ R
+        on_block = abs(p[0] - L.NAIL[0]) < block.SIZE[0] / 2 and abs(p[2] - L.BLOCK_Z) < block.SIZE[2] / 2
+        floor = (L.NAIL[1] if on_block else 2.0) + rest
+        if p[1] < floor and v[1] < 0:
+            p[1] = floor
+            v[1] = -v[1] * 0.3 if v[1] < -6 else 0.0
+            v[0] *= 0.55
+            v[2] *= 0.55
+            spin *= 0.4
+        t += h
+    return p, R
 
 
 def head_centre(x: float, phi: float, grip: float, clear: np.ndarray) -> np.ndarray:
@@ -321,12 +388,20 @@ class Bench:
             p, uv = self.block["Block"]
             objs.append((p + np.array([0, BLOCK_Y + drop, L.BLOCK_Z]), uv, None, self.slab_maps(slab), drop == 0.0))
             if spec.get("nail", True):
-                top = L.NAIL[1] + nail_exposed(depth) + drop
-                for np_, nuv in self.nail:
-                    objs.append((np_ + np.array([L.NAIL[0], top, L.NAIL[2]]), nuv, None,
-                                 {"kind": "maps", "maps": self.nmaps, "dim": 1.0, "tint": [1, 1, 1], "strength": 0}, drop == 0.0))
+                bend, snapped = float(spec.get("bend", 0.0)), bool(spec.get("snapped", False))
+                nail_mat = {"kind": "maps", "maps": self.nmaps, "dim": 1.0, "tint": [1, 1, 1], "strength": 0}
+                if not bend and not snapped:
+                    top = L.NAIL[1] + nail_exposed(depth) + drop
+                    for np_, nuv in self.nail:
+                        objs.append((np_ + np.array([L.NAIL[0], top, L.NAIL[2]]), nuv, None, nail_mat, drop == 0.0))
+                else:
+                    R, origin = nail_frame(depth, bend, snapped, drop)
+                    for k, (np_, nuv) in enumerate(self.nail):
+                        if snapped and k == 0:
+                            continue  # the head flew off: the stub shows only the shank
+                        objs.append((np_ @ R.T + origin, nuv, None, nail_mat, drop == 0.0))
                 if drop == 0.0 and spec.get("debris", True):
-                    exposed = nail_exposed(depth)
+                    exposed = nail_lean(depth, bend, snapped)[0]
                     for tris, cols, under in self.debris(slab):
                         if exposed >= under:
                             objs.append((tris + L.NAIL, None, None, {"kind": "flat", "colors": cols}, False))
@@ -354,6 +429,9 @@ class Bench:
                 for np_, nuv in self.nail:
                     objs.append((np_ @ R.T + at, nuv, None,
                                  {"kind": "maps", "maps": self.nmaps, "dim": 1.0, "tint": [1, 1, 1], "strength": 0}, False))
+        fling = spec.get("fling")
+        if fling:
+            objs += self.fling(*fling)
         hid = spec.get("hammer")
         if hid:
             x = float(spec.get("x", 0.0))
@@ -371,6 +449,28 @@ class Bench:
             for hp, huv, hvn, mat in self.hammer(hid):
                 objs.append((hp @ R.T + head, huv, hvn @ R.T, mat, True))
         return objs
+
+    def fling(self, t: float, direction: float, depth: float, bend: float, seed: int):
+        """flingNailTop: the head and a length of shank off a snapped nail."""
+        R0, origin = nail_frame(depth, bend)
+        rng = np.random.default_rng(seed)
+        w_head = rng.integers(-20, 21, 3).astype(float)  # math.random(-20, 20) a side
+        out = []
+        # the head, about its middle
+        mid = np.array([0, NAIL_TOP0 / 2, 0])
+        c, R = fly(origin + R0 @ mid, (direction * 16, 26, 8), w_head, t, NAIL_TOP0 / 2)
+        np_, nuv = self.nail[0]
+        out.append(((np_ - mid) @ (R @ R0).T + c, nuv, None,
+                    {"kind": "maps", "maps": self.nmaps, "dim": 1.0, "tint": [1, 1, 1], "strength": 0}, False))
+        # the piece: SHANK_TOP * 0.9 square, 0.8 long, corner-on like the nail
+        c45, s45 = np.cos(np.pi / 4), np.sin(np.pi / 4)
+        R45 = R0 @ np.array([[c45, 0, s45], [0, 1, 0], [-s45, 0, c45]])
+        c, R = fly(origin + R0 @ np.array([0, HEAD_CENTER - 0.6, 0]), (direction * 12, 20, 6),
+                   np.array([0, 0, -25 * direction]), t, SHANK_TOP * 0.45)
+        tris = L.box(np.zeros(3), (SHANK_TOP * 0.9, 0.8, SHANK_TOP * 0.9)) @ (R @ R45).T + c
+        col = L.lin(L.hexc(NAIL_COLOR))
+        out.append((tris, None, None, {"kind": "flat", "colors": np.tile(col, (12, 1))}, False))
+        return out
 
     def render(self, spec: dict, size: tuple[int, int] | None = None):
         """The frame in linear light at `size` (the video's by default), and

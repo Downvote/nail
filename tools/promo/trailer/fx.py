@@ -57,6 +57,8 @@ RING_FADE = [(0, 1), (0.4, 0.98), (0.62, 0.86), (0.76, 0.5), (0.85, 0.16), (0.9,
              (0.97, 0.7), (1, 1)]
 SPARK_COLORS = [(0, lin("#FFF1C9")), (1, lin("#FF7A1F"))]
 STAR_RAYS, STAR_BEHIND, STAR_PERFECT, STAR_GROW = 16, 0.6, 4.6, 0.45
+STAR_STUDS = {"Good": 3.4, "Perfect": STAR_PERFECT}  # across, at power 0
+QUALITY_DEPTH = {"Perfect": 1.0, "Good": 0.6, "Off": 0.25}
 STAR_POP, STAR_FROM, STAR_HOLD, STAR_FADE = 0.035, 0.45, 0.03, 0.1
 STAR_TAPER = ((0.4, 0.13), (0.7, 0.075), (1, 0.034))
 SPARKLE_SPOTS = (((1.15, 0.6, 0.5), 0.8, 0), ((-0.55, -0.3, 0.5), 0.45, 0.015), ((0.6, 0.15, 0.55), 0.25, 0.025),
@@ -397,20 +399,30 @@ class Effects:
             mat = MATERIALS[e["material"]] if e.get("material") in MATERIALS else None
             t0 = e["t"]
             if e["kind"] == "impact":
+                # playImpact: what fires depends on the blow (burst, spurt,
+                # popStar, popSparkles, shockRing); a snapping blow drives
+                # nothing and throws no star
                 p, comp = e["power"], e["completed"]
-                head = head_point(e["depth"])
+                q, snapped = e.get("quality", "Perfect"), e.get("snapped", False)
+                clean = q in ("Perfect", "Good") and not snapped
+                head = head_point(e["depth"], 0.0, e.get("bend", 0.0))
                 color, impact = mat[3], mat[4]
                 shiny = impact in ("metal", "crystal")
-                # sparks (Perfect)
+                # burst: sparks off the head
+                n_sparks = int(18 + 26 * p) if q == "Perfect" else (int(10 + 12 * p) if q == "Good" else 6)
                 self.items.append((t0, 0.5, Particles(
-                    rng, int(18 + 26 * p), head, (0, 1, 0), 80, (10, 24), (0.18, 0.45), (0, -60, 0), 2.5,
+                    rng, n_sparks, head, (0, 1, 0), 80, (10, 24), (0.18, 0.45), (0, -60, 0), 2.5,
                     [(0, 0.16), (1, 0)], [(0, 0), (1, 0)], SPARK_COLORS, additive=True, lit=False, squash=1.6)))
-                # dust out of the block round the nail
-                self.items.append((t0, 1.3, Particles(
-                    rng, int(5 * (1 + 1.5 * p)), P, (0, 1, 0), 70, (2.5, 6), (0.6, 1.2), (0, 1.5, 0), 3.5,
-                    [(0, 0.4), (1, 1.6)], [(0, 0.45), (1, 1)], dust_color(color))))
+                # dust out of the block round the nail (not for an Off)
+                if q != "Off":
+                    self.items.append((t0, 1.3, Particles(
+                        rng, int((5 if q == "Perfect" else 3) * (1 + 1.5 * p)), P, (0, 1, 0), 70, (2.5, 6),
+                        (0.6, 1.2), (0, 1.5, 0), 3.5, [(0, 0.4), (1, 1.6)], [(0, 0.45), (1, 1)], dust_color(color))))
+                if snapped:
+                    self.items.append((t0, FLASH_TIME, ("flash", head, p)))
+                    continue
                 # the spurt: grit and dust jets to each side, and splinters
-                amount = 1.0 * (1 + 1.5 * p) * (1.6 if comp else 1)
+                amount = QUALITY_DEPTH[q] * (1 + 1.5 * p) * (1.6 if comp else 1)
                 base = L.lin(L.hexc(color))
                 bright = base + ((1 - base) * 0.55 if shiny else (L.lin(L.hexc("#F2DFC0")) - base) * 0.35)
                 grit_col = [(0, bright), (1, base * 0.6)]
@@ -430,17 +442,20 @@ class Effects:
                 if n_spl:
                     self.items.append((t0, CHIP_LIFE, Chips(rng, n_spl, P, 8 + 6 * p, L.lin(L.hexc(color)),
                                                             floor=P[1])))
-                # the star, the twinkles, the ring, the light
-                across = STAR_PERFECT * (1 + STAR_GROW * p) * (1.25 if comp else 1)
-                self.items.append((t0, 0.2, ("star", head + [0, 0, -STAR_BEHIND], across,
-                                             float(rng.random() * 360 / STAR_RAYS), int(rng.integers(1 << 30)))))
-                scale = 1 + 0.4 * p + (0.2 if comp else 0)
-                spins = [(-1 if rng.random() < 0.5 else 1) * (40 + 50 * rng.random()) for _ in SPARKLE_SPOTS]
-                self.items.append((t0, 0.3, ("twinkles", head, scale, spins)))
-                hot = shiny
-                ring_col = L.lin(L.hexc("#FFE3B0")) if hot else dust_color(color) + (1 - dust_color(color)) * 0.5
-                self.items.append((t0, 0.35, ("ring", np.array([P[0], P[1] + 0.03, P[2]]), 3 + 5 * p, p, ring_col,
-                                              2.4 if hot else 1.4)))
+                # the star (Perfect and Good), the twinkles (Perfect), the ring, the light
+                if clean:
+                    across = STAR_STUDS[q] * (1 + STAR_GROW * p) * (1.25 if comp else 1)
+                    self.items.append((t0, 0.2, ("star", head + [0, 0, -STAR_BEHIND], across,
+                                                 float(rng.random() * 360 / STAR_RAYS), int(rng.integers(1 << 30)))))
+                if q == "Perfect":
+                    scale = 1 + 0.4 * p + (0.2 if comp else 0)
+                    spins = [(-1 if rng.random() < 0.5 else 1) * (40 + 50 * rng.random()) for _ in SPARKLE_SPOTS]
+                    self.items.append((t0, 0.3, ("twinkles", head, scale, spins)))
+                if (clean and p > 0.2) or comp:
+                    hot = shiny
+                    ring_col = L.lin(L.hexc("#FFE3B0")) if hot else dust_color(color) + (1 - dust_color(color)) * 0.5
+                    self.items.append((t0, 0.35, ("ring", np.array([P[0], P[1] + 0.03, P[2]]), 3 + 5 * p, p,
+                                                  ring_col, 2.4 if hot else 1.4)))
                 self.items.append((t0, FLASH_TIME, ("flash", head, p)))
             elif e["kind"] == "split":
                 crack = P - np.array([0, by * 0.3, 0])

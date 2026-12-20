@@ -84,12 +84,12 @@ client's rules and numbers.
 |------|--------------|
 | `stage.py` | The bench camera (RunController's; `EYE` and `LOOK` can be set for another camera) and the place's light under Future |
 | `court.py` | The courtyard behind the bench, drawn by `tools/courtyard/futurelook.cjs`, with and without the sun |
-| `scene.py` | The bench in motion: stone, tray, block, nail and the basic hammer in a build's parts, lit and shadowed |
-| `play.py` | The takes: each strike a Perfect, stepped at 600 Hz by StationRenderer's swing, depth, split and landing rules |
-| `fx.py` | The impact effects as StationRenderer plays them: sparks, dust, spurt, star, twinkles, flash, burst chips, landing dust |
+| `scene.py` | The bench in motion: stone, tray, block, nail (leaning as a bent nail leans, or snapped to a stub with its head and a shank piece flying) and the basic hammer in a build's parts, lit and shadowed |
+| `play.py` | The takes, stepped at 600 Hz by StationRenderer's swing, depth, split and landing rules: each strike judged by the game's windows for its hammer and material (Perfect, Good or Off), bending the nail by Run.strikeNail's rule, and three off-centre hits snapping it |
+| `fx.py` | The impact effects as StationRenderer plays them for each quality: sparks, dust, spurt, star, twinkles, flash, burst chips, landing dust; a snap's flash only |
 | `shoot.py` | The bench frames: a take posed and rendered, with the game's smear copies and Lighting's bloom and colour correction |
-| `cut.py` | The cut: which shot plays when, and which take moment each frame shows (one slow-motion stretch) |
-| `edit.py` | The edit: the HUD over the bench frames, the forge's menu clip, captions, transitions, piped to ffmpeg |
+| `cut.py` | The cut: which shot plays when, and which take moment each frame shows (slow-motion stretches) |
+| `edit.py` | The edit: the HUD over the bench frames (with the judgement word of each hit, Combo Up's chevrons and SNAPPED!), the forge's menu clip, captions, transitions, piped to ffmpeg |
 
 Running it, from the repository root (`FBAKE` is `tools/courtyard/future.py`'s
 work folder, `VID` any scratch folder):
@@ -102,12 +102,17 @@ python3 tools/promo/trailer/edit.py "$VID" "$FONTS" trailer.mp4
 ```
 
 `shoot.py` takes a worker number and a worker count, so three can run side
-by side (`0 3`, `1 3`, `2 3`); each frame takes about 17 s. `FONTS` holds
-`Fredoka.ttf` (the variable font; drawn at weight 600, as the UI renderer
-draws Fredoka One).
+by side (`0 3`, `1 3`, `2 3`); each frame takes about 17 s alone, and
+frames already in the folder are skipped. `FONTS` holds
+`FredokaOne-Regular.ttf`, the game's display face (Fredoka One, SIL Open
+Font License; the `@fontsource/fredoka-one` npm package has it as WOFF,
+which needs turning into a TrueType file first).
 
 The HUD and menu layers `edit.py` reads (`$VID/ui/hud_c<N>_{black,white}.png`,
-`hudA_*` and `hudB_*` (the HUD with each take's hammer equipped), `judge_*`, `$VID/hud/<material>_*` and the menu frames in `$VID/seq/`) come
+`hudA_*` and `hudB_*` (the HUD with each take's hammer equipped), the
+judgement words `judge_*` (Perfect!), `judge_good_*`, `judge_off1_*` and
+`judge_off2_*` ("Off center 1/3" and "2/3"), `snap_*` (SNAPPED! and its
+line), `$VID/hud/<material>_*` and the menu frames in `$VID/seq/`) come
 from the offline UI harness used for the menu previews (the client code run
 under Lune, drawn by a headless-browser renderer, each layer once on black
 and once on white for its alpha). That harness is scratch tooling and is
