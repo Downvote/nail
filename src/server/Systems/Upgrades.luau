@@ -37,6 +37,7 @@ local function notice(player: Player, message: string)
 end
 
 local WHY_NOT: { [string]: string } = {
+	off = "Upgrades aren't in the game right now",
 	owned = "You already have that",
 	locked = "Buy the upgrade it builds on first",
 	coins = "Not enough coins",
@@ -75,7 +76,8 @@ local function onSetOption(player: Player, rawKey: unknown, rawValue: unknown)
 	end
 	local profile = PlayerData.get(player)
 	local key = Guard.id(rawKey, 16)
-	if not profile or not key then
+	-- every option is an upgrade's (none while they're off)
+	if not profile or not key or not UpgradeLogic.enabled then
 		return
 	end
 	local options = profile.options

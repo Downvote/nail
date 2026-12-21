@@ -12994,6 +12994,16 @@ Config.WHEEL = {
 -- The luck shrines (the major ones) each change the whole forge, its
 -- colours or where it stands (THEMES): x1.04 to x1.10, x1.64 all told.
 ---------------------------------------------------------------------------
+-- The upgrades are switched off for now (request: "remove the upgrades for
+-- now. make it such that the auto animation upgrade is the default"): no
+-- Upgrades tab in the Market, nothing to buy, no props or forge themes, no
+-- coins or materials while away, and what a player already bought does
+-- nothing (it stays on their profile). Everyone has the Slab Chute's quick
+-- swap, and a blow drives as deep as it can, as before the Anvil (Logic/
+-- Upgrades.none). Everything else about them is still here; set this to
+-- true to bring them back.
+Config.UPGRADES_ENABLED = false
+
 Config.UPGRADE_STAGES = {
 	{ name = "First swings", hours = 0.25 },
 	{ name = "Apprentice", hours = 0.85 },

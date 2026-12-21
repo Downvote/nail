@@ -988,9 +988,11 @@ return function(T)
 			end
 			-- without it the same nail takes two
 			do
-				local bare = fresh(stats)
+				local half = table.clone(stats)
+				half.oneBlow = false
+				local bare = fresh(half)
 				bare.material = materialOf(1, 11).id
-				expect(Run.strikesLeft(bare, stats, bare.swayStart)).toBe(2)
+				expect(Run.strikesLeft(bare, half, bare.swayStart)).toBe(2)
 			end
 			local D = Config.ONE_HIT_DECADES
 			local rank = stats.rank

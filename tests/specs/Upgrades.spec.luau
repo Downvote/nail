@@ -17,6 +17,13 @@ return function(T)
 
 	local NOW = 1.7e9
 
+	-- The upgrades are switched off in the game (Config.UPGRADES_ENABLED);
+	-- these specs cover them as they'd be switched back on, then check
+	-- what switching them off does (the last describe), and put the
+	-- switch back.
+	local wasEnabled = Upgrades.enabled
+	Upgrades.enabled = true
+
 	local function profile(coins: number?, stash: { [string]: number }?, owned: { string }?): any
 		local upgrades = {}
 		for _, id in owned or {} do
@@ -190,6 +197,8 @@ return function(T)
 			expect(perks.luck).toBe(1)
 			expect(perks.coins).toBe(1)
 			expect(perks.oneBlow).toBe(false)
+			-- the Slab Chute's quick swap is everyone's now
+			expect(perks.quickSwap).toBe(true)
 			expect(perks.potionMinutes).toBe(Config.POTION_MAX_MINUTES)
 			expect(perks.offlineHours).toBe(Config.OFFLINE.hours)
 		end)
@@ -452,5 +461,61 @@ return function(T)
 				expect(Offline.counted(100 * 3600, fast)).toBe(12 * 3600)
 			end
 		)
+	end)
+
+	describe("switched off", function()
+		Upgrades.enabled = false
+		local all = {}
+		for _, def in Config.UPGRADES do
+			table.insert(all, def.id)
+		end
+
+		it("is how the game ships", function()
+			expect(Config.UPGRADES_ENABLED).toBe(false)
+			expect(wasEnabled).toBe(false)
+		end)
+
+		it("gives everyone the quick swap and the one blow, and nothing else", function()
+			for _, p in { profile(), profile(0, {}, all) } do
+				local perks = Upgrades.perks(p)
+				expect(perks.quickSwap).toBe(true)
+				expect(perks.oneBlow).toBe(true)
+				expect(perks.autoSocket).toBe(false)
+				expect(perks.luck).toBe(1)
+				expect(perks.coins).toBe(1)
+				expect(perks.twin).toBe(0)
+				expect(perks.offlineCoins or perks.offlineMaterials).toBe(false)
+				expect(perks.potionMinutes).toBe(Config.POTION_MAX_MINUTES)
+				expect(perks.spins).toBe(0)
+			end
+			expect(Upgrades.perks(nil).quickSwap).toBe(true)
+		end)
+
+		it("keeps what was bought on the profile but none of it is in force", function()
+			local p = profile(0, {}, all)
+			for _, id in all do
+				expect(p.upgrades[id]).toBe(true)
+				expect(Upgrades.owned(p, id)).toBe(false)
+			end
+			expect(Upgrades.theme(p)).toBe(nil)
+			expect(#Upgrades.themes(p)).toBe(0)
+		end)
+
+		it("refuses every purchase", function()
+			local p = profile(1e15, {}, {})
+			for _, def in Config.UPGRADES do
+				expect(Upgrades.blocker(p, def)).toBe("off")
+			end
+		end)
+
+		it("lets a blow drive a nail all the way, as before there were upgrades", function()
+			local template = Config.HAMMER_BY_ID[Config.STARTER_HAMMER]
+			local stats =
+				Stats.withPower(template, template.stats.power, nil, Upgrades.perks(profile()))
+			expect(stats.oneBlow).toBe(true)
+			expect(stats.quickSwap).toBe(true)
+		end)
+
+		Upgrades.enabled = wasEnabled
 	end)
 end

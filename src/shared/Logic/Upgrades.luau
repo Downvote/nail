@@ -23,13 +23,20 @@ type UpgradeOptions = Types.UpgradeOptions
 
 local Upgrades = {}
 
+-- Whether the upgrades are in the game (Config.UPGRADES_ENABLED; the specs
+-- flip it here, since Config is frozen). While they're off, what a player
+-- bought stays on their profile but does nothing: no perks, no props, no
+-- themes, nothing to buy.
+Upgrades.enabled = Config.UPGRADES_ENABLED
+
 function Upgrades.get(id: string): UpgradeDef?
 	return Config.UPGRADE_BY_ID[id]
 end
 
+-- Whether a profile has an upgrade in force (never while they're off).
 function Upgrades.owned(profile: Profile, id: string): boolean
 	local owned = profile.upgrades
-	return owned ~= nil and owned[id] == true
+	return Upgrades.enabled and owned ~= nil and owned[id] == true
 end
 
 -- A fresh options table: nothing chosen, every switch on.
@@ -42,14 +49,17 @@ function Upgrades.switch(options: UpgradeOptions?, key: "quickSwap" | "autoSocke
 	return not (options and (options :: any)[key] == false)
 end
 
--- Nothing bought.
+-- Nothing bought. The Slab Chute's quick swap is everyone's (request:
+-- "make it such that the auto animation upgrade is the default"), and while
+-- the upgrades are off a blow drives as deep as it can, as before there
+-- were upgrades (the Anvil's one blow).
 function Upgrades.none(): Perks
 	return {
 		luck = 1,
 		coins = 1,
 		twin = 0,
-		oneBlow = false,
-		quickSwap = false,
+		oneBlow = not Upgrades.enabled,
+		quickSwap = true,
 		autoSocket = false,
 		offlineCoins = false,
 		offlineMaterials = false,
@@ -66,7 +76,7 @@ end
 -- switched-off Chute or Lens does nothing).
 function Upgrades.perks(profile: Profile?): Perks
 	local perks = Upgrades.none()
-	if not profile or not profile.upgrades then
+	if not Upgrades.enabled or not profile or not profile.upgrades then
 		return perks
 	end
 	for _, def in Config.UPGRADES do
@@ -237,6 +247,9 @@ end
 -- Why an upgrade can't be bought now (nil: it can): "owned", "locked"
 -- (an upgrade it needs isn't bought), "coins" or "materials".
 function Upgrades.blocker(profile: Profile, def: UpgradeDef): string?
+	if not Upgrades.enabled then
+		return "off"
+	end
 	if Upgrades.owned(profile, def.id) then
 		return "owned"
 	end

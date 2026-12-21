@@ -211,6 +211,10 @@ local COMMANDS: { [string]: Handler } = {
 		if not profile then
 			return
 		end
+		if not Config.UPGRADES_ENABLED then
+			notice(player, "Upgrades are switched off (Config.UPGRADES_ENABLED)")
+			return
+		end
 		if id == "all" then
 			for _, def in Config.UPGRADES do
 				profile.upgrades[def.id] = true
@@ -236,6 +240,10 @@ local COMMANDS: { [string]: Handler } = {
 	away = function(player, args)
 		local hours = tonumber(args[1]) or 4
 		if hours ~= hours then
+			return
+		end
+		if not Config.UPGRADES_ENABLED then
+			notice(player, "Upgrades are switched off (Config.UPGRADES_ENABLED)")
 			return
 		end
 		Upgrades.debugAway(player, math.clamp(hours, 0, 1000) * 3600)

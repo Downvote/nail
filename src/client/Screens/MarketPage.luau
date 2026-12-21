@@ -128,7 +128,7 @@ local function viewFrame(id: View): Frame
 end
 
 local function setView(id: View)
-	if view == id then
+	if view == id or not refs.views[id] then
 		return
 	end
 	Motion.unhover(viewFrame(view))
@@ -157,8 +157,11 @@ end
 -- removed, just put a timer next to Robux Shop with a featherbox behind
 -- it"). It shows with the potions, whose stock it counts down (*call*: not
 -- over the Robux Shop). It springs when new stock comes in, as the bell
--- rings. (Moved left beside Robux Shop when the Cauldron's pill went.)
-local CLOCK_AT = { 1043, 113, 1317, 161 }
+-- rings. (Moved left beside Robux Shop when the Cauldron's pill went, and
+-- again while the upgrades are off and their pill with them.)
+local CLOCK_AT = if Config.UPGRADES_ENABLED
+	then { 1043, 113, 1317, 161 }
+	else { 798, 113, 1072, 161 }
 local CLOCK_SHADE = { pad = 0.32, feather = 0.62, strength = 0.6 }
 
 local function picture(parent: GuiObject, name: string, at: Rect, z: number): ImageLabel
@@ -226,11 +229,18 @@ local function viewPill(id: View, text: string, icon: string, x0: number, x1: nu
 		textAt = { x0 + 64, 119, x1 - 12, 155 },
 	}
 end
-local VIEW_PILLS = {
-	viewPill("potions", "Potions", "potion", 317, 527),
-	viewPill("upgrades", "Upgrades", "home", 540, 772),
-	viewPill("robux", "Robux Shop", "star", 785, 1027),
-}
+-- (While the upgrades are off, Config.UPGRADES_ENABLED, there's no
+-- Upgrades pill and Robux Shop moves into its place.)
+local VIEW_PILLS = if Config.UPGRADES_ENABLED
+	then {
+		viewPill("potions", "Potions", "potion", 317, 527),
+		viewPill("upgrades", "Upgrades", "home", 540, 772),
+		viewPill("robux", "Robux Shop", "star", 785, 1027),
+	}
+	else {
+		viewPill("potions", "Potions", "potion", 317, 527),
+		viewPill("robux", "Robux Shop", "star", 540, 782),
+	}
 
 local function buildHeader(sheet: Frame)
 	refs.views = {}
@@ -971,9 +981,12 @@ function MarketPage.build(root: Frame)
 	Motion.group(refs.upgradesView)
 	buildOffers(refs.potionsView)
 	buildRobux(refs.robuxView)
-	-- the upgrades list fills the stage under the pills
-	local listAt = onScreen(COLUMN_MIDDLE - 700, 194, COLUMN_MIDDLE + 700, 905)
-	UpgradesView.build(refs.upgradesView, SHEET, listAt)
+	-- the upgrades list fills the stage under the pills (none while the
+	-- upgrades are off)
+	if Config.UPGRADES_ENABLED then
+		local listAt = onScreen(COLUMN_MIDDLE - 700, 194, COLUMN_MIDDLE + 700, 905)
+		UpgradesView.build(refs.upgradesView, SHEET, listAt)
+	end
 	Motion.group(refs.robuxMain)
 	Kit.moveTo(sheet, PLACE)
 end

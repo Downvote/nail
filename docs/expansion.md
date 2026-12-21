@@ -10875,7 +10875,8 @@ Calls:
 - *call*: the Cauldron, Second Cauldron, Grand Cauldron, Dowsing Rod and
   Still props stay in `WorkshopAsset` (the uploaded props model), unused.
   Nothing places them now. Re-uploading the model without them would only
-  save a little memory.
+  save a little memory. (Superseded: they were taken out of the model
+  when the Anvil was remodelled; see below.)
 - *call*: in the Market, Robux Shop moved left into the Cauldron pill's
   place (x 785 to 1027) and the new-stock clock moved left beside it
   (x 1043 to 1317), the same 16-pixel gap as before.
@@ -11026,6 +11027,166 @@ makes potions last longer) and is unchanged.
 - the Market's three pills and the moved clock in Studio, and on a phone;
 - the v20 migration on a real saved profile;
 - how the Lens feels at 75 minutes in play.
+
+### Upgrades switched off; the quick swap for everyone; a real anvil
+
+Requests:
+
+- "have you made the models look better? the anvil dosent look like an
+  anvil"
+- "remove the upgrades for now. make it such that the auto animation
+  upgrade is the default"
+
+The "auto animation upgrade" is the Slab Chute: with AUTO, a broken slab
+is swept away and the next one drops at once (`effect = { quickSwap =
+true }`).
+
+**What changes for the player**
+
+- There are no upgrades. The Market shows two pills, Potions and Robux
+  Shop. The Upgrades view, the workshop props, the forge themes and the
+  welcome-back popup are all gone while the switch is off.
+- Everyone gets the Chute's quick swap. With AUTO, a broken slab is swept
+  away and the next drops at once, as it did with the Chute bought.
+- A blow drives a nail as deep as it can, as it did before there were
+  upgrades. The "half a nail per blow without the Anvil" rule
+  (`Config.HALF_BLOW`) only applies while upgrades are on.
+- Upgrades someone already bought stay on their profile but do nothing.
+  Nothing is refunded. If the switch goes back on, they come back as they
+  were.
+
+**How it is switched off**
+
+- `Config.UPGRADES_ENABLED = false`. `Logic/Upgrades` copies it into
+  `Upgrades.enabled`, which the specs can flip, since Config is frozen.
+- `Upgrades.none()` is what every player gets: `quickSwap = true`
+  always, and `oneBlow = not Upgrades.enabled`.
+- `Upgrades.perks` returns `none()` while off. `Upgrades.owned` is false
+  for everything, so `Upgrades.theme` is nil and `Upgrades.themes` is
+  empty, and the forge shows its own backdrop. `Upgrades.blocker` returns
+  `"off"` first.
+- Server: buying is refused with "Upgrades aren't in the game right now",
+  and the Chute and Lens switches are ignored. The welcome-back already
+  did nothing without the Strongbox or the Apprentice.
+- `WorkshopMeshes.start` returns before loading the props model. It sets
+  the `WorkshopMeshesError` attribute to "upgrades are off" so it's clear
+  why nothing loaded. The client places no props when the player owns
+  none, so it never waits for the folder.
+- `MarketPage`: the pills are Potions (x 317–527) and Robux Shop (540–
+  782), with the new-stock clock beside them (798–1072). The Upgrades
+  view is not built; its empty frame still exists so the view code needs
+  no other change.
+- The `/upgrade` and `/away` Studio commands say "Upgrades are switched
+  off" instead of doing anything.
+
+**The anvil and the other props**
+
+The props are only seen with upgrades on, so none of this shows in the
+game until the switch goes back on. They are uploaded so the repository
+and the uploaded model agree.
+
+- **Anvil**, modelled again by hand (no Meshy), after a London-pattern
+  anvil. The old one was a box with a dark panel on top, a four-sided
+  pyramid under it and a cone stuck on the front.
+  - Body: an extruded side outline with bevelled edges. It has a flat
+    steel face, a step down at the front and a heel at the back. Its
+    underside curves up into the waist.
+  - Waist and base: rounded-rectangle sections that pinch in and flare
+    out to four feet. The base has arches cut into its long and short
+    sides.
+  - Horn: 14 sections that go from a squared-off root to a round point,
+    curving down a little.
+  - Face details: a steel face plate, a square hardy hole and a round
+    pritchel hole.
+  - It stands on an oak stump with two iron hoops. A hammer rests on the
+    face and tongs lean against the side.
+  - 3,340 triangles (was 1,614).
+- **Socket Lens** remade as a jeweller's bench magnifier. An oak foot and
+  brass collar carry a post up to a knee and elbow. The ring is tilted
+  25° and has a bezel with 8 rivets. A small stand in front holds a gold
+  socket with a red gem.
+- **Moonstone Altar**: its silver crescent showed as a full disc (a
+  "washing-machine door"). The bevel's insets crossed over at the
+  crescent's sharp tips and filled the whole disc. A new `crescent`
+  helper builds the faces strip by strip, so it now reads as a crescent.
+- The Cauldron, Dowsing Rod, Copper Still, Second Cauldron and Grand
+  Cauldron props are gone from `props.py` and from the uploaded model.
+  This replaces the earlier *call* that kept them unused in
+  `WorkshopAsset`.
+- New model: 23 props, 39 meshes, 53,054 triangles (was 51 meshes,
+  60,824). The atlas has 4,734 charts at 65.9 texels per stud.
+  - Props model 131197877750731 (approved).
+  - Atlas 94589006629931. It was still in review when the upload
+    finished.
+- New helpers in `props.py`: `superellipse`, `bezier`, `extrude` (a side
+  outline, smooth within a run and creased between runs) and `crescent`.
+
+**How fast it is now (simulated)**
+
+60 players, playing nonstop, buying potions, no upgrades bought. Median
+play time to the first find at least this rare:
+
+| first find at least | before upgrades (5% share, Anvil only) | upgrades on, bought along the way (3.4%) | **upgrades off, quick swap (3.4%)** | upgrades off, 5% | upgrades off, 2.8% | upgrades off, 2.5% |
+|---|---|---|---|---|---|---|
+| 1 in 1K | 25 min | 23 min | **20 min** | 19 min | 22 min | 22 min |
+| 1 in 10K | 43 min | 36 min | **37 min** | 35 min | 42 min | 39 min |
+| 1 in 100K | 1.2 h | 53 min | **61 min** | 56 min | 63 min | 63 min |
+| 1 in 1M | 1.7 h | 1.4 h | **88 min** | 79 min | 93 min | 93 min |
+| 1 in 10M | 3.2 h (37 of 60 got there) | 2.6 h | **154 min** | 155 min | 168 min | 159 min |
+
+- With upgrades off, the first 1-in-a-million find comes at about
+  88 minutes. Before there were upgrades it was about 1.7 hours (some
+  100 to 105 minutes), so it is now about a quarter of an hour sooner.
+- The difference is the quick swap. More nails per minute means more
+  rolls per minute.
+- Lowering the luck share hardly helps: 2.8% and 2.5% both give
+  93 minutes. The pity system and the potions carry most of the climb
+  that far.
+
+**Calls**
+
+- *call*: "remove the upgrades for now" was taken to mean switch them off
+  and keep the code (as the bosses are, with `Config.BOSSES_ENABLED`),
+  not delete them.
+- *call*: owned upgrades are kept and nothing is refunded. Coins and
+  materials spent on them stay spent.
+- *call*: while upgrades are off, a blow drives as deep as it can. The
+  two-hit rule only existed to give the Anvil something to do.
+- *call*: the quick swap is everyone's even with upgrades on. If they
+  come back, the Slab Chute will need a new effect, because what it does
+  now everyone already has.
+- *call*: the luck share stays at 3.4%. Bringing 1 in a million back to
+  about 100 minutes would mean cutting the share below 2.5%. That would
+  take away most of the "rarer than your socket" finds the user asked
+  for, and would still only win back about 5 minutes.
+- *call*: the props model was uploaded again even though nothing shows
+  it while upgrades are off, so the repository matches what is on Roblox.
+
+**Checks**
+
+- `lune run tests/run`: 5,918 passed, 0 failed.
+  - `Upgrades.spec` switches the upgrades on for its own checks and puts
+    the switch back afterwards.
+  - A new "switched off" part checks four things: the game ships with
+    them off; every profile, owning all or nothing, gets the quick swap
+    and the one blow and nothing else; owned upgrades are not in force
+    and give no theme; and every purchase is refused with "off".
+  - `Run.spec`'s check that a nail takes two half blows now asks for
+    `oneBlow = false` itself.
+- `stylua --check src tests`: clean. `rojo build`: built.
+- Offline render of the Market (the client code against a mock of
+  Roblox, 1920 x 1080): two pills, Potions and Robux Shop, with the clock
+  beside Robux Shop.
+- Prop renders (offline, all four sides) of the old and new Anvil, the
+  Lens and the Altar.
+
+**Not tested in Studio:**
+
+- the Market's two pills and the clock in Studio, and on a phone;
+- the quick swap for a player who never had the Chute (it is the same
+  code path the Chute used);
+- the new Anvil, Lens and Altar as Roblox imported them (scale, fit,
+  textures). Nothing places them while upgrades are off.
 
 ## Not done / limits
 

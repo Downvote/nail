@@ -20,6 +20,7 @@ local AssetService = game:GetService("AssetService")
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local WorkshopAsset = require(ReplicatedStorage.Shared.WorkshopAsset)
 local ImportFit = require(script.Parent.Parent.Util.ImportFit)
 
@@ -116,6 +117,11 @@ local function prepare(root: Instance, folder: Folder): string?
 end
 
 function WorkshopMeshes.start()
+	-- no props while the upgrades are off (Config.UPGRADES_ENABLED)
+	if not Config.UPGRADES_ENABLED then
+		ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, "upgrades are off")
+		return
+	end
 	if WorkshopAsset.assetId == 0 then
 		ReplicatedStorage:SetAttribute(ERROR_ATTRIBUTE, "not uploaded")
 		return
