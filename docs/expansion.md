@@ -11681,6 +11681,38 @@ image ids is in the place file.
 **Not tested in Studio:** the newly uploaded looks in game. Images in
 "Reviewing" can show blank until Roblox approves them.
 
+### How many more materials for about 200 hours (simulated)
+
+> "how many more slabs do i need to make like this for time played
+> requirement of getting all materials to be around 200h?"
+
+The scratch progression sim (nonstop, Market potions every restock,
+upgrades off, 3 runs of 8 players, different seeds) on a copy of the game
+with made-up materials past 1 in 100 billion at the same 1% a step, up to
+1 in 10^20, each copying an existing material's family and specialty.
+*call*: `CONTROL_MAX` raised in the copy so no handle hits it, as was done
+each time the top moved before. Nothing in the game changed.
+
+| First find at least | Median play time (the three runs) |
+|---|---|
+| 1 in 100 billion (today's top) | 26 to 28.5 h |
+| 1 in 1 trillion | 46 to 52 h |
+| 1 in 10 trillion | 85 to 90 h |
+| 1 in 100 trillion | 129 to 162 h |
+| 1 in 1 quadrillion | 208 to 254 h |
+
+- 200 hours lands at about 1 in 500 trillion: about 850 more materials
+  past The Last Nail (231 for each tenfold at 1% a step), about 2,090 in
+  all.
+- Each tenfold takes longer than the one before (about 21, 39, 56 and 80
+  hours), and more nails: the nails get harder faster than the hammers
+  get better.
+- "Getting all materials": a roll never gives a material much commoner
+  than the player's luck, so the ones luck jumps past stop dropping. In
+  the sim a player held about two thirds of the materials at 300 hours.
+  The 200 hours is the time to the last material, not to a full
+  collection.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among
