@@ -711,7 +711,11 @@ def main() -> None:
     jobs = next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("--jobs=")), 3)
     shape = "--shape" in sys.argv
     out = OUT_SHAPE if shape else OUT
-    every = [{**e, "shape": shape} for e in tray_sheets.entries() if e["path"]]
+    # a material in derived.json is a recolour (derive_looks.py) even when a
+    # tray has a Meshy slab for it: pitlesspeachstone's (tray 52, peach pits)
+    # was refused by Roblox's moderation, and is replaced by a plain stone
+    recoloured = set(json.loads((HERE / "derived.json").read_text()))
+    every = [{**e, "shape": shape} for e in tray_sheets.entries() if e["path"] and e["material"] not in recoloured]
     todo = [e for e in every if not args or e["material"] in args]
     missing = sorted(set(args) - {e["material"] for e in todo})
     if missing:

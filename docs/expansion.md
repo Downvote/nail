@@ -11544,13 +11544,102 @@ and in the menus; the plain fallback on the materials whose looks aren't
 uploaded; whether every upload clears review; and the shared leaderboard
 places with real OrderedDataStores.
 
+### A slab image flagged by Roblox, and five more taken down to be safe
+
+Roblox's moderation gave the account a **Warning** for "Sexual Content"
+on asset 113932581721499, `CubePitlesspeachstone_Color`: the cube (menu
+icon) map of Pitless Peachstone, a Meshy slab from tray 52. Its top was
+peach-orange with reddish oval "pits" sitting in slits, repeated on every
+cube face. That warning is also why Open Cloud started answering "User is
+moderated" (see "350 more materials, up to 1 in 100 billion").
+
+**Pitless Peachstone now has a new look.** It is a recolour of
+Terracotta (plain peach clay with a few small flecks), made the usual way
+(`derived.json`, `derive_looks.py`, `meshy_looks.py`, `cubepaint.py`).
+*call*: Slate was tried first and dropped: its hammer-part band mirrors
+into bright almond shapes along the shaft, the same kind of motif.
+The six old maps are out of `tools/slabs/uploaded.json`, so the game no
+longer points at any of them:
+
+| Map | Old asset id |
+|---|---|
+| CubePitlesspeachstone_Color (the flagged one) | 113932581721499 |
+| CubePitlesspeachstone_Normal | 93972332774415 |
+| CubePitlesspeachstone_Roughness | 108764556965397 |
+| SlabPitlesspeachstone_Color | 118112284249898 |
+| SlabPitlesspeachstone_Normal | 128436649089540 |
+| SlabPitlesspeachstone_Roughness | 131696381864661 |
+
+**Every other new top was screened.** I went through all 349 new
+materials (223 Meshy slabs, 126 recolours), sorted by how much of each
+top is skin-toned (a YCbCr skin test). I looked at every top, cube and
+hammer-part band, starting with the most skin-toned. I was looking for
+the flagged image's mix: flesh tones together with slits, ovals, folds
+or hair radiating from a centre. Five more were close enough to be worth
+not risking. *call*: replaced all five:
+
+| Material | Why | Was | Now a recolour of |
+|---|---|---|---|
+| Nameless Coral | pink-red pleats closing on a dark vertical oval, six times on the cube | Meshy slab (tray 52) | Spiritstone |
+| Fable Fur | orange fur radiating to a centre; part band of thin vertical spindles | recolour of Fox Spirit Fur | Soapstone |
+| Secret Shell | pale flesh tone with a tube shape; red almond slits on its part band | recolour of Wyrm Pearl | Eden Loam |
+| Horizon Fire | orange with pale ovals; slit-like part band | recolour of Big Bang Ember | Lavastone |
+| Story Egg | cream folds (never uploaded) | Meshy slab, hammer from Eggshell | Asteroid Iron |
+
+- The new bases are older, plain slabs that no other recolour uses. They
+  were picked by how calm their tops and part bands are (lowest edge
+  energy), then checked by eye. *call*: for Fable Fur, Starriver Silt,
+  Frostbirch and Cold Iron were tried first. Starriver Silt's band still
+  had spindles, Frostbirch's top has oval knots and a dark slit, and Cold
+  Iron's top is an iridescent swirl. Soapstone is plain.
+- `docs/replaced_looks.png` shows the six new looks: slab top, cube and
+  hammer-part band.
+- Every uploaded map of Nameless Coral, Fable Fur, Secret Shell and
+  Horizon Fire (33 images) is also out of `uploaded.json`. Their old
+  colour maps were: Slab/Cube Namelesscoral 120578765195449 /
+  139456343506270; Slab/Part/Cube Fablefur 131192259435204 /
+  90484153172223 / 108915890684013; Slab/Part/Cube Secretshell
+  131959326359616 / 82472330627734 / 83336039707860; Slab/Part/Cube
+  Horizonfire 113378909641604 / 92285631645311 / 125770436274954. The
+  normal and roughness ids are in the git history of `uploaded.json`.
+- Nameless Coral and Story Egg left `hammer_base.json` (they're in
+  `derived.json` now, so their hammers come from the new base like any
+  recolour).
+- `tools/slabs/meshy_fit.py` now skips any material listed in
+  `derived.json`, so a later re-fit can't bring a replaced Meshy slab
+  back.
+- `meshy_new.json` still lists Pitless Peachstone and Nameless Coral: it
+  is the record of which tray each slab came from, and the later trays'
+  slots would shift without them.
+- Until the new maps are uploaded, these six show the game's plain
+  fallback, like the other materials whose looks aren't up yet. No
+  upload was tried: the account is under a moderation action. Upload
+  only after the warning has been acknowledged on roblox.com, and say
+  first.
+- Suggested for the user: delete or archive asset 113932581721499 (and
+  the other withdrawn ids) in the Creator Dashboard. The game no longer
+  uses any of them.
+
+**Checks run:**
+- `lune run tests/run`: 8,016 passed, 3 failed: the same three look specs
+  as before, which want every material's maps uploaded.
+- A grep of `src/` and `assets/{slabs,cubes,parts,hammers}` finds none of
+  the 39 withdrawn asset ids.
+- Bright ends: 0.055 to 0.951, inside the tone spec's band.
+- `stylua --check src tests`: clean. `rojo build`: builds.
+
+**Not tested in Studio:** the plain fallback on these six on the bench
+and in the menus.
+
 ## Not done / limits
 
 - The looks of 224 of the materials past 1 in 3 billion (the Meshy
   slabs) are only partly uploaded: Roblox refused uploads with "User is
   moderated" (see "350 more materials, up to 1 in 100 billion"). Until
   they go up, those materials show the plain fallback, and three look
-  specs fail.
+  specs fail. The refusal follows a moderation Warning on one slab image
+  (see "A slab image flagged by Roblox"). That image and five others
+  were replaced, and no upload has been tried since.
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
   clips are drawn offline from the same meshes and animation curves; they
   are a guide, not captures.

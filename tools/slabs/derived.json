@@ -276,13 +276,13 @@
  "wideskychalk": "marble",
  "allmetal": "neverruststeel",
  "mothercrystal": "illusionstone",
- "secretshell": "wyrmpearl",
+ "secretshell": "edenloam",
  "thousandmilepine": "wispwood",
  "wildfireglass": "worldcoremagma",
  "storystar": "firsttick",
  "soloredwood": "aeonsequoia",
  "outsidesky": "bluemoon",
- "fablefur": "foxspiritfur",
+ "fablefur": "soapstone",
  "emperorbasalt": "basalt",
  "throneice": "blessedice",
  "meltingemerald": "crownemerald",
@@ -323,6 +323,9 @@
  "horizoncopper": "wishingcopper",
  "underworldfloor": "monolithofages",
  "edgewormsilk": "starspidersilk",
- "horizonfire": "bigbangember",
- "maplessrock": "thunderegg"
+ "horizonfire": "lavastone",
+ "maplessrock": "thunderegg",
+ "pitlesspeachstone": "terracotta",
+ "namelesscoral": "spiritstone",
+ "storyegg": "asteroidiron"
 }

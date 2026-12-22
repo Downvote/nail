@@ -1535,11 +1535,6 @@ return {
 			"rbxassetid://140078444361289",
 			"rbxassetid://90304997082234",
 		},
-		fablefur = {
-			"rbxassetid://131192259435204",
-			"rbxassetid://106350383446183",
-			"rbxassetid://105942665340199",
-		},
 		faeglass = {
 			"rbxassetid://72557078344137",
 			"rbxassetid://95993413996554",
@@ -2260,11 +2255,6 @@ return {
 			"rbxassetid://80384936701953",
 			"rbxassetid://97264888493113",
 			"rbxassetid://72558008977591",
-		},
-		horizonfire = {
-			"rbxassetid://113378909641604",
-			"rbxassetid://86144657776465",
-			"rbxassetid://117426871750552",
 		},
 		horizongalaxy = {
 			"rbxassetid://93008417849327",
@@ -3148,11 +3138,6 @@ return {
 			"rbxassetid://95402037251124",
 			"rbxassetid://104839857845377",
 		},
-		namelesscoral = {
-			"rbxassetid://120578765195449",
-			"rbxassetid://119319016451066",
-			"rbxassetid://76303650736075",
-		},
 		namelessmoon = {
 			"rbxassetid://107955792070413",
 			"rbxassetid://105581165196929",
@@ -3624,11 +3609,6 @@ return {
 			"rbxassetid://95155518666271",
 			"rbxassetid://134434948466433",
 			"rbxassetid://73280371387510",
-		},
-		pitlesspeachstone = {
-			"rbxassetid://118112284249898",
-			"rbxassetid://128436649089540",
-			"rbxassetid://131696381864661",
 		},
 		pixieglass = {
 			"rbxassetid://110770823827168",
@@ -4161,11 +4141,6 @@ return {
 			"rbxassetid://101057593678307",
 			"rbxassetid://110879503146119",
 			"rbxassetid://109896464966856",
-		},
-		secretshell = {
-			"rbxassetid://131959326359616",
-			"rbxassetid://137302136356874",
-			"rbxassetid://140543803283596",
 		},
 		seedofseeds = {
 			"rbxassetid://100383027925333",
@@ -12092,11 +12067,6 @@ return {
 			"rbxassetid://92101825384664",
 			"rbxassetid://132596187811167",
 		},
-		fablefur = {
-			"rbxassetid://108915890684013",
-			"rbxassetid://90082834235594",
-			"rbxassetid://115093809503432",
-		},
 		faeglass = {
 			"rbxassetid://93402405120912",
 			"rbxassetid://95714169804383",
@@ -12817,11 +12787,6 @@ return {
 			"rbxassetid://138865063805897",
 			"rbxassetid://134751026743932",
 			"rbxassetid://121928561744053",
-		},
-		horizonfire = {
-			"rbxassetid://125770436274954",
-			"rbxassetid://112849795105209",
-			"rbxassetid://71951334193209",
 		},
 		horizongalaxy = {
 			"rbxassetid://107893705409581",
@@ -13705,11 +13670,6 @@ return {
 			"rbxassetid://95341973084499",
 			"rbxassetid://130404618102001",
 		},
-		namelesscoral = {
-			"rbxassetid://139456343506270",
-			"rbxassetid://80561506056377",
-			"rbxassetid://117248191606034",
-		},
 		namelessmoon = {
 			"rbxassetid://126075154908638",
 			"rbxassetid://93373865629349",
@@ -14182,11 +14142,6 @@ return {
 			"rbxassetid://79770998477200",
 			"rbxassetid://83098976532504",
 		},
-		pitlesspeachstone = {
-			"rbxassetid://113932581721499",
-			"rbxassetid://93972332774415",
-			"rbxassetid://108764556965397",
-		},
 		pixieglass = {
 			"rbxassetid://104310373686678",
 			"rbxassetid://97819858536019",
@@ -14651,11 +14606,6 @@ return {
 			"rbxassetid://88344476233135",
 			"rbxassetid://96200673029299",
 			"rbxassetid://133254031751485",
-		},
-		secretshell = {
-			"rbxassetid://83336039707860",
-			"rbxassetid://80554869007864",
-			"rbxassetid://138886420257284",
 		},
 		seedofseeds = {
 			"rbxassetid://139593250658061",
@@ -17415,11 +17365,6 @@ return {
 			"rbxassetid://88218679115760",
 			"rbxassetid://80969967299984",
 		},
-		fablefur = {
-			"rbxassetid://90484153172223",
-			"rbxassetid://131384193773297",
-			"rbxassetid://93900064489916",
-		},
 		faeglass = {
 			"rbxassetid://84083156706981",
 			"rbxassetid://91364286987713",
@@ -18070,11 +18015,6 @@ return {
 			"rbxassetid://114934479924884",
 			"rbxassetid://86777607146153",
 			"rbxassetid://126626211599958",
-		},
-		horizonfire = {
-			"rbxassetid://92285631645311",
-			"rbxassetid://115424166391118",
-			"rbxassetid://92118254211241",
 		},
 		horizongalaxy = {
 			"rbxassetid://110440230117312",
@@ -19761,11 +19701,6 @@ return {
 			"rbxassetid://112102308322763",
 			"rbxassetid://130891301254440",
 			"rbxassetid://94798849497364",
-		},
-		secretshell = {
-			"rbxassetid://82472330627734",
-			"rbxassetid://101709386480462",
-			"rbxassetid://130670121229354",
 		},
 		seedofseeds = {
 			"rbxassetid://113771337447244",
