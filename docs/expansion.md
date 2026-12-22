@@ -11631,6 +11631,45 @@ not risking. *call*: replaced all five:
 **Not tested in Studio:** the plain fallback on these six on the bench
 and in the menus.
 
+### The six replaced materials removed
+
+> "remove the replaced materials as well"
+
+- *call*: read as taking the six materials out of the game, the way the
+  ten were removed before ("Ten materials removed"), so their new looks
+  never need uploading.
+- **Removed:** Secret Shell (1 in 5.929 billion), Nameless Coral (6.822
+  billion), Horizon Fire (8.504 billion), Pitless Peach Stone (19.53
+  billion), Story Egg (22.47 billion) and Fable Fur (34.23 billion). 1,234
+  materials are left.
+- **Where they went.** Out of `Config.MATERIALS` and `MaterialFx`, and
+  into `tools/removed.py` with their 1-in numbers. As for the ten:
+  - they are never rolled, and no menu lists them;
+  - a saved profile drops them on load (`PlayerData.sanitize`);
+  - every other material keeps its odds. Each removal leaves one gap of
+    two steps (about 2%) in the 1%-a-step ladder.
+  - Rarity counts: Ineffable 48, Boundless 49, Paradox 49, Unwritten 48;
+    the other new rarities keep 50.
+- Their entries are out of `derived.json`. `meshy_fit.py` now skips
+  removed materials as well as recolours. `upload.py`, `meshy_looks.py`
+  and `cubepaint.py` already skipped removed ones. As for the ten,
+  `LookTone` still lists their tones; nothing looks them up.
+- **Leaderboard:** a "Best Material" score names a material by its place
+  in the catalogue. Every material rarer than Secret Shell moved up one to
+  six places, so a stored score for one of them now decodes to the
+  rarity alone (the decoder checks the material's rarity). Only scores
+  past 1 in 5.9 billion can be affected, and those materials came out
+  just before this change.
+- `tools/add_materials4.py` won't run again ("already added"), so it
+  can't bring them back.
+- **Specs:** the catalogue spec expects 1,234 materials, the six gone,
+  six two-step gaps past 1 in 400 million, and the new rarity counts.
+
+**Checks run:** `lune run tests/run`: 7,980 passed, 3 failed (the three
+look specs waiting on uploads). `stylua --check src tests`: clean.
+
+**Not tested in Studio:** loading a saved game that holds one of the six.
+
 ## Not done / limits
 
 - The looks of 224 of the materials past 1 in 3 billion (the Meshy

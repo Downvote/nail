@@ -5405,7 +5405,7 @@ return {
 			"rbxassetid://134815961855252",
 		},
 		whisperopal = {
-			"rbxassetid://78776376470767",
+			"rbxassetid://137185345418734",
 			"rbxassetid://111504003130884",
 			"rbxassetid://108078905105981",
 		},
@@ -15729,6 +15729,11 @@ return {
 			"rbxassetid://121849844788683",
 			"rbxassetid://136372330730076",
 		},
+		whisperopal = {
+			"rbxassetid://100244376342252",
+			"rbxassetid://87858706161776",
+			"rbxassetid://128571870878847",
+		},
 		whispersteel = {
 			"rbxassetid://136856030264933",
 			"rbxassetid://104852804200656",
@@ -20823,6 +20828,11 @@ return {
 			"rbxassetid://120441450010852",
 			"rbxassetid://125257886541847",
 			"rbxassetid://82275902175081",
+		},
+		whisperopal = {
+			"rbxassetid://135015827807610",
+			"rbxassetid://109616466647368",
+			"rbxassetid://88430001409382",
 		},
 		whispersteel = {
 			"rbxassetid://122686624897853",

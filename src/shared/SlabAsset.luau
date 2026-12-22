@@ -1448,7 +1448,7 @@ return {
 		whirlwindshard = "rbxassetid://87263667419059",
 		whispergranite = "rbxassetid://133195420573478",
 		whispernebula = "rbxassetid://96593698597106",
-		whisperopal = "rbxassetid://78776376470767",
+		whisperopal = "rbxassetid://137185345418734",
 		whispersteel = "rbxassetid://114177626295410",
 		whisperwall = "rbxassetid://122728323139329",
 		whisperwind = "rbxassetid://96914887595252",
