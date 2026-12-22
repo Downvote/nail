@@ -7,11 +7,12 @@ return function(T)
 	local Stats = T.requireSrc("shared/Logic/Stats")
 
 	describe("the catalogue", function()
-		it("has 1,240 materials, commonest first, up to 1 in 100,000,000,000", function()
+		it("has 1,940 materials, commonest first, up to 1 in 100,000,000,000,000", function()
 			-- seven hundred, less the ten removed (tools/removed.py), the 200
-			-- past 1 in 400 million (tools/add_materials3.py) and the 350
-			-- past 1 in 3 billion (tools/add_materials4.py)
-			expect(#Config.MATERIALS).toBe(1240)
+			-- past 1 in 400 million (tools/add_materials3.py), the 350 past 1
+			-- in 3 billion (tools/add_materials4.py) and the 700 past 1 in
+			-- 100 billion (tools/add_materials5.py)
+			expect(#Config.MATERIALS).toBe(1940)
 			for _, id in
 				{
 					"mossstone",
@@ -33,11 +34,12 @@ return function(T)
 			end
 			-- the rarest one a roll gives, and the boss-only one past it
 			local playable = Materials.playable()
-			expect(playable[#playable].id).toBe("thelastnail")
-			expect(playable[#playable].chance).toBe(100000000000)
+			expect(playable[#playable].id).toBe("theverylastnail")
+			expect(playable[#playable].chance).toBe(100000000000000)
+			expect(Config.MATERIAL_BY_ID.thelastnail.chance).toBe(100000000000)
 			expect(Config.MATERIAL_BY_ID.omegapoint.chance).toBe(3000000000)
 			expect(Config.MATERIALS[#Config.MATERIALS].id).toBe("titanobsidian")
-			expect(Config.MATERIALS[#Config.MATERIALS].chance).toBe(125000000000)
+			expect(Config.MATERIALS[#Config.MATERIALS].chance).toBe(125000000000000)
 		end)
 
 		-- request: "could you spread out the materials more in terms of
@@ -54,16 +56,17 @@ return function(T)
 					expect(b / a).toBeGreaterThan(1.008)
 					expect(b / a).toBeLessThan(1.025)
 				elseif a >= 400000000 then
-					-- the 550 past 1 in 400 million: each about 1% rarer
-					-- (7.5 times over 200 steps, then 33.3 times over 350;
-					-- three, then four, significant figures)
+					-- the 1,250 past 1 in 400 million: each about 1% rarer
+					-- (7.5 times over 200 steps, 33.3 times over 350, then
+					-- 1,000 times over 700; three, then four, significant
+					-- figures)
 					further += 1
 					expect(b / a).toBeGreaterThan(1.006)
 					expect(b / a).toBeLessThan(1.014)
 				end
 			end
 			expect(past).toBe(365)
-			expect(further).toBe(550)
+			expect(further).toBe(1250)
 			-- 366 of them from 1 in a million to 1 in 400 million: every
 			-- half decade holds about the same number
 			local function count(lo: number, hi: number): number
@@ -79,11 +82,11 @@ return function(T)
 				local n = count(lo, lo * 10 ^ 0.5)
 				expect(n >= 68 and n <= 73).toBe(true)
 			end
-			-- 25 rarities (request: "make more rarities in between the
+			-- 39 rarities (request: "make more rarities in between the
 			-- materials"): each past Mythic split in two, four more over
-			-- the 200 and seven over the 350, every one past Mythic holding
-			-- 40 to 51
-			expect(#Config.RARITIES).toBe(25)
+			-- the 200, seven over the 350 and fourteen over the 700, every
+			-- one past Mythic holding 40 to 51
+			expect(#Config.RARITIES).toBe(39)
 			local per: { [string]: number } = {}
 			for _, m in playable do
 				local id = Materials.rarity(m).id
@@ -108,6 +111,20 @@ return function(T)
 					"Unwritten",
 					"Singular",
 					"Beyond",
+					"Unbound",
+					"Timeless",
+					"Skyborne",
+					"Abyssal",
+					"Colossal",
+					"Radiant",
+					"Mirrored",
+					"Elder",
+					"Genesis",
+					"Worldforged",
+					"Starforged",
+					"Eclipse",
+					"Apex",
+					"Ultimate",
 				}
 			do
 				expect(per[id]).toBe(50)
@@ -178,7 +195,7 @@ return function(T)
 			expect(Materials.roll(10, 1).id).toBe("steel") -- reach 10
 			local enabled = Materials.bosses
 			Materials.bosses = true
-			expect(Materials.roll(1, 1e-12).id).toBe("titanobsidian")
+			expect(Materials.roll(1, 1e-15).id).toBe("titanobsidian")
 			Materials.bosses = enabled
 		end)
 

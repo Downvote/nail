@@ -972,6 +972,14 @@ local TAG_COLOR: { [string]: Color3 } = {
 	Boundless = Color3.fromHex("#C8900A"),
 	Paradox = Color3.fromHex("#7A64D8"),
 	Beyond = Color3.fromHex("#1FA844"),
+	Unbound = Color3.fromHex("#4FA800"),
+	Timeless = Color3.fromHex("#9A7638"),
+	Skyborne = Color3.fromHex("#4F82C0"),
+	Radiant = Color3.fromHex("#B8A800"),
+	Mirrored = Color3.fromHex("#7A8AA0"),
+	Elder = Color3.fromHex("#6E8212"),
+	Genesis = Color3.fromHex("#D8606A"),
+	Apex = Color3.fromHex("#00A88A"),
 }
 
 local function tagColor(rarityId: string): Color3
@@ -2855,6 +2863,20 @@ local RARITY_TEXT: { [string]: string } = {
 	Unwritten = "#6A8EFF",
 	Singular = "#FF6AB4",
 	Beyond = "#5AFF84",
+	Unbound = "#9AFF4A",
+	Timeless = "#E0BE84",
+	Skyborne = "#A8CCF4",
+	Abyssal = "#6A86FF",
+	Colossal = "#FF9A3A",
+	Radiant = "#FFF45A",
+	Mirrored = "#DCE4F0",
+	Elder = "#B8D040",
+	Genesis = "#FFB8B8",
+	Worldforged = "#FF6A3A",
+	Starforged = "#C07AFF",
+	Eclipse = "#F05AE8",
+	Apex = "#4AFFDC",
+	Ultimate = "#FF5A74",
 }
 function Forge.rarityText(rarityId: string): Color3
 	local hex = RARITY_TEXT[rarityId]

@@ -11713,6 +11713,151 @@ each time the top moved before. Nothing in the game changed.
   The 200 hours is the time to the last material, not to a full
   collection.
 
+### 700 more materials, up to 1 in 100 trillion, and 14 rarities
+
+> "make it up to 1 in 100 trillion, make sure not to get any materials
+> that might get me restricted again"
+
+Read as: carry the catalogue on from The Last Nail (1 in 100 billion) to
+1 in 100 trillion, at the same spacing as before, with names, colours and
+looks picked so that nothing is like the image Roblox flagged (see "A
+slab image flagged by Roblox"). No Meshy ("Meshy should only be used when
+i tell you to"), so every look is a recolour of an existing calm slab.
+
+**The materials** (`tools/add_materials5.py`, plan in
+`tools/slabs/new5.json`):
+- 700 materials, each about 1% rarer than the one before (the spacing of
+  the 550 before them): material *i* is 1 in 100 billion × 1000^(*i*/700),
+  four significant figures. The rarest is The Very Last Nail, at exactly
+  1 in 100 trillion. There are now 1,940 materials.
+- The 1,240 already in the game keep their chances and their places in
+  the catalogue (the leaderboards store a material as its place).
+- Titan Obsidian, the boss-only material, moves to 1 in 125 trillion, so
+  it stays rarer than anything that drops, and from place 1,240 in the
+  catalogue to the last. Bosses are off, so no player can hold it.
+- Every new material belongs to one of the seven families (stone, metal,
+  wood, gem, cosmic, elemental, organic). Hit sounds pick themselves from
+  family and Roblox material (Shared.MaterialSound), as before.
+- *call*: the descriptions aren't shown in the game any more, so each
+  rarity has a few short lines its materials take in turn.
+
+**Rarities**: Beyond, the top until now, gets a limit, and the 700 make
+fourteen new rarities of 50 each. Each limit lies halfway (in log)
+between the last material of one rarity and the first of the next, as
+before.
+
+| Rarity | First | Last | Below | Colour |
+|---|---|---|---|---|
+| Unbound | Chainbreak Granite (1 in 101 billion) | Runaway Pebble (1 in 163.8 billion) | 1 in 165 billion | #77FF00 |
+| Timeless | Grandfather Clock Oak (1 in 165.4 billion) | Century Ring Cedar (1 in 268.3 billion) | 1 in 270 billion | #BF9960 |
+| Skyborne | Weathervane Iron (1 in 270.9 billion) | Highwind Gold (1 in 439.4 billion) | 1 in 440 billion | #7FA8D9 |
+| Abyssal | Abyss Sapphire (1 in 443.8 billion) | Undertow Tanzanite (1 in 719.7 billion) | 1 in 720 billion | #1F3BBF |
+| Colossal | Mastodon Wool (1 in 726.8 billion) | Colossal Leaf (1 in 1.179 trillion) | 1 in 1.18 trillion | #BF6600 |
+| Radiant | Living Light (1 in 1.19 trillion) | Radiant Frost (1 in 1.931 trillion) | 1 in 1.94 trillion | #FFF200 |
+| Mirrored | Mirror Moon (1 in 1.95 trillion) | Antimatter Shard (1 in 3.162 trillion) | 1 in 3.18 trillion | #C9D4E3 |
+| Elder | Eldergranite (1 in 3.194 trillion) | Lichen Elder Rock (1 in 5.179 trillion) | 1 in 5.2 trillion | #8FA61C |
+| Genesis | Seed of Forests (1 in 5.231 trillion) | Beginning Birch (1 in 8.483 trillion) | 1 in 8.5 trillion | #FFA6A6 |
+| Worldforged | Worldforged Steel (1 in 8.568 trillion) | Rivet Plate (1 in 13.89 trillion) | 1 in 14 trillion | #FF2A00 |
+| Starforged | Starforged Diamond (1 in 14.03 trillion) | Starheart Garnet (1 in 22.76 trillion) | 1 in 22.9 trillion | #A033FF |
+| Eclipse | Shadow Moth Silk (1 in 22.98 trillion) | Umbral Wool (1 in 37.28 trillion) | 1 in 37.5 trillion | #BF00B3 |
+| Apex | Summit Wind (1 in 37.65 trillion) | Cloudpeak Rain (1 in 61.05 trillion) | 1 in 61.4 trillion | #00FFD0 |
+| Ultimate | Last Star (1 in 61.66 trillion) | The Very Last Nail (1 in 100 trillion) | – | #FF1A40 |
+
+- *call*: each rarity's names share a theme: set free (Unbound), clocks
+  and ages (Timeless), up in the sky (Skyborne), the deep sea (Abyssal),
+  giants (Colossal), light and lanterns (Radiant), reflections and twins
+  (Mirrored), the very old (Elder), beginnings (Genesis), the smithy of
+  worlds (Worldforged), forged in stars (Starforged), shadow and corona
+  (Eclipse), summits (Apex) and endings (Ultimate).
+- UI tables for the fourteen: banner styles (`Client.BannerStyles`), card
+  auras and pulse (`Shared.Logic.RarityAura`), Forge tags and rarity text
+  colours (`Client.Forge`). The Hammer page's star row now holds 39
+  (`STARS_MAX`), drawn smaller so it is no wider than before.
+
+**Keeping clear of another moderation action.** The flagged image was a
+peach-orange top with reddish ovals in slits. *calls*, all aimed at never
+making anything like it:
+- Names: no name may contain a body part, egg, shell, coral, sponge, pod,
+  peach, apricot, fig, plum, flesh, skin, lip, tongue, belly, navel, hip,
+  thigh, bud, blossom, petal, fruit, hide, nude, bare or blush (the plan
+  script's `BANNED` check fails if one does).
+- Material colours: none may fall in the light skin-tone band (warm hue,
+  middling saturation, light; `skin_like`).
+- Looks: every one is a recolour of a slab already in the game, from a
+  pool of bases picked by eye per family (`tools/slabs/pick_bases5.py`,
+  `ALLOW`): plain or softly grained tops with no ovals, slits, folds, or
+  hair-like strands radiating from a centre. Each material takes the base
+  in its pool nearest its colour, at most a few materials a base (176
+  bases are used).
+- Bases taken out after looking at the first paint: Snowglobe,
+  Motherstorm and Emperorstorm (warm folds once recoloured), Whispernebula
+  (a soft shape that reads as a face in profile) and Krakenhide (dark,
+  wrinkled hide drawn to a point).
+- Two soft, blobby bases (Uncharted Planet, Lone Peak Granite) only take
+  cool colours, never pink or magenta (`COOL_ONLY`).
+- `derive_looks.py` measures how much of a recoloured top falls in a skin
+  band, which now also takes in pastel pink and magenta (hue 285° to 45°,
+  saturation 0.10 to 0.70, light). Above 5%, the target colour is moved
+  deeper and stronger until it isn't. Metal and gem are left alone.
+  Widening the band to pink and magenta changed six looks (Free Falcon
+  Feather, Glowing Nebula, Antimatter Shard, Plasma Arc, Supernova Shard,
+  Umbra Nebula), which are now deep violet and magenta.
+- **Screened by eye before upload**: every one of the 700 tops, cubes and
+  hammer-part bands was looked at on contact sheets, sorted by a crude
+  skin-tone score (`tools/slabs/screen5.py`, which also flags plain brown
+  wood and bronze). After the changes above, nothing on the sheets
+  showed flesh tones with slits, ovals, folds or radiating hair, or pink
+  on soft round shapes. 29 materials changed base and 6 changed colour
+  during the screening; all were repainted and looked at again.
+- This lowers the chance, it can't rule it out: Roblox's review is its
+  own. Every upload is watched, and a refusal stops the run.
+
+**Looks and uploads:**
+- `derive_looks.py`, `meshy_looks.py` (slab, top and hammer part maps) and
+  `cubepaint.py`, as for the earlier recolours, then `upload.py` to group
+  129934499, naming the 700.
+- `upload.py` now reuses an uploaded image with the same bytes and
+  creator instead of sending it again ("same image" in its log): recolours
+  share their base's normal and roughness maps, so about 1,250 of the
+  6,300 maps were reuses.
+
+**Leaderboards**: Best Material and Best Hammer store a material as its
+place, in ten bits (1 to 1,023), and places past 1,023 shared a number
+with a far commoner material. That ran out of partners past place 1,239.
+- *call*: the first 1,239 keep the places they always had. Each material
+  after them takes the commonest place still holding one material, if
+  that material is at least 10,000 times commoner (`Leaderboard.SHARE`).
+  A place holds two materials at most, and the score's rarity part still
+  tells them apart.
+- Old scores decode as before. Leaderboard.spec checks every place fits,
+  every shared pair is at least `SHARE` apart, and hammers of the rarest
+  materials go to a score and back unchanged.
+
+**Balance**: formulas unchanged. *call*: control's cap goes from 1.80 to
+2.05 (`Config.CONTROL_MAX`), just past the rarest handle's (about 2.01),
+as each time the top moved. Run.spec's "rarer than every material"
+hammers moved from 1e12 to 1e15.
+
+**How long it takes now** (the scratch progression sim, nonstop play,
+Market potions every restock, upgrades off, 8 players, 220 hours each):
+
+| First find at least | Median play time | Luckiest | Unluckiest |
+|---|---|---|---|
+| 1 in 1 million | 86 min | 68 min | 145 min |
+| 1 in 100 million | 4.2 h | 3.2 h | 5.3 h |
+| 1 in 1 billion | 8.5 h | 6.6 h | 14.5 h |
+| 1 in 10 billion | 17.9 h | 11.2 h | 24.9 h |
+| 1 in 100 billion (the old top) | 27.8 h | 17.3 h | 41.2 h |
+| 1 in 1 trillion | 49.9 h | 37.2 h | 57.8 h |
+| 1 in 10 trillion | 83.5 h | 63.7 h | 108 h |
+| 1 in 100 trillion (The Very Last Nail) | 130 h | 96.4 h | 149 h |
+
+- At 2 hours a day, about two months to the top.
+- Materials found (the sim counts 1,934): half at 21 h, 90% at 100 h,
+  99% at 168 h (6 of 8 players); at 220 h a median of 1,923, and no
+  player had all of them.
+- `Config.LUCK_SHARE_FLOOR` is unchanged (0.005).
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among

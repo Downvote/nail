@@ -19,6 +19,15 @@ meshy_fit.py keeps the fitted slabs (meshy_fit.OUT_SHAPE):
   out right sit from theirs (offcolour.target: Lab L 7 darker, though not
   below 22, chroma times 0.9). The same move on both, so they stay one
   paint. Alpha is kept.
+- *call* (moderation, after a slab image was flagged: "make sure not to
+  get any materials that might get me restricted again"): a stone, wood,
+  organic, elemental or cosmic recolour whose clean top comes out with more
+  than SKIN_MAX of it in the light skin-tone band (warm hue, saturation
+  0.10-0.70, value 0.50 and up), or in pastel pink and magenta (hue
+  285-330, same saturation and value: pink on soft round shapes leans the
+  wrong way too), is moved again, a few Lab L darker and more
+  colourful each step, until it isn't. Metal and gem tops are left alone:
+  their light streaks and facets read as shine.
 - the base's Normal, Roughness and Metalness maps (slab and clean top),
   copied as they are: the shape, bumps, edge wear and shine stay the
   base's.
@@ -68,16 +77,23 @@ def stem(name: str) -> str:
     return "Slab" + name[0].upper() + name[1:]
 
 
-def specs() -> dict[str, tuple[str, str]]:
-    """Each material's (colour, accent) from Config's MATERIAL_SPECS."""
+FAMILIES = ("stone", "wood", "metal", "gem", "organic", "elemental", "cosmic")
+
+
+def specs() -> dict[str, tuple[str, str, str]]:
+    """Each material's (colour, accent, family) from Config's MATERIAL_SPECS."""
     out = {}
     text = CONFIG.read_text()
     for m in re.finditer(r'\tm\(\n\t\t"([^"]+)",\n.*?\n\t\),?\n', text, re.S):
         call = m.group(0)
         color = re.search(r'"(#[0-9A-Fa-f]{6})"', call)
         accent = re.search(r'accent = "(#[0-9A-Fa-f]{6})"', call)
+        # the family is the call's fourth argument (after id, name, chance)
+        lines = call.split("\n")
+        family = lines[4].strip().strip('",') if len(lines) > 4 else ""
+        assert family in FAMILIES, (m.group(1), family)
         if color:
-            out[m.group(1)] = (color.group(1), accent.group(1) if accent else color.group(1))
+            out[m.group(1)] = (color.group(1), accent.group(1) if accent else color.group(1), family)
     return out
 
 
@@ -104,12 +120,40 @@ def base_median(base: str, inner: list[int]) -> np.ndarray:
     return median_lab(cut[::step, ::step])
 
 
-def derive(new: str, base: str, color: str, fits: dict) -> dict:
+SKIN_MAX = 0.05
+HARD = {"metal", "gem"}
+
+
+def skin_share(rgb: np.ndarray, inner: list[int]) -> float:
+    """How much of a top (inside its bands) is in the light skin-tone band
+    or pastel pink."""
+    x0, y0, x1, y1 = inner
+    cut = rgb[y0:y1, x0:x1]
+    step = max(1, max(cut.shape[:2]) // 256)
+    im = Image.fromarray(np.clip(np.round(cut[::step, ::step] * 255), 0, 255).astype(np.uint8), "RGB")
+    hsv = np.asarray(im.convert("HSV"), dtype=np.float64).reshape(-1, 3) / 255.0
+    h, s, v = hsv[:, 0] * 360, hsv[:, 1], hsv[:, 2]
+    return float((((h <= 45) | (h >= 285)) & (s >= 0.10) & (s <= 0.70) & (v >= 0.50)).mean())
+
+
+def safe_target(base: str, fit: dict, frm: np.ndarray, want: np.ndarray, family: str) -> np.ndarray:
+    """want, moved deeper and stronger until the top leaves the skin band."""
+    if family in HARD:
+        return want
+    rgb, _ = read(SHAPE / "clean" / f"{stem(base)}_Color.png")
+    for _ in range(12):
+        if skin_share(move(rgb, frm, want), fit["inner"]) <= SKIN_MAX:
+            break
+        want = np.array([max(18.0, want[0] - 4.0), want[1] * 1.12, want[2] * 1.12])
+    return want
+
+
+def derive(new: str, base: str, color: str, fits: dict, family: str = "") -> dict:
     fit = fits[base]
     if fit.get("mode") != "shape" or "inner" not in fit:
         raise SystemExit(f"{new}: base {base} is not fitted at its own shape")
     frm = base_median(base, fit["inner"])
-    want = target(color)
+    want = safe_target(base, fit, frm, target(color), family)
     for folder in (SHAPE, SHAPE / "clean"):
         rgb, alpha = read(folder / f"{stem(base)}_Color.png")
         write(folder / f"{stem(new)}_Color.png", move(rgb, frm, want), alpha)
@@ -143,8 +187,8 @@ def main() -> None:
     parts = json.loads(PARTS_JSON.read_text())
     for new in names:
         base = derived[new]
-        color, accent = cols[new]
-        fits[new] = derive(new, base, color, fits)
+        color, accent, family = cols[new]
+        fits[new] = derive(new, base, color, fits, family)
         for book in (slabs, parts):
             old = book.get(base, {})
             strength = float(old.get("strength", 0.0))

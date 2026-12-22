@@ -14,7 +14,7 @@
 --
 -- The glows stop growing at level 9 (Celestial): past it, with 25
 -- rarities (request: "make more rarities in between the materials"), they
--- would pass 0.5 and wash out the card; the rarer ones show it in their
+-- would pass 0.5 and wash out the card (39 since 1 in 100 trillion); the rarer ones show it in their
 -- rims and how far those drift instead.
 --
 -- Request: "The glowing outlines on material tabs are good."
@@ -40,6 +40,21 @@ local RIM_COLORS = {
 	Unwritten = { "#3D6BFF", "#F3E9C6", "#1E3AA8", "#FFD27A", "#3D6BFF" },
 	Singular = { "#FF3D9A", "#FFE0F0", "#B0206A", "#FFB8D8", "#FF3D9A" },
 	Beyond = { "#33FF66", "#36E0FF", "#B8A6FF", "#FF3D9A", "#FFC21A", "#33FF66" },
+	-- the fourteen past 1 in 100 billion (tools/add_materials5.py)
+	Unbound = { "#77FF00", "#E8FFC8", "#3FA800", "#C8FF7A", "#77FF00" },
+	Timeless = { "#BF9960", "#F3E2C0", "#7A5A2E", "#E8C890", "#BF9960" },
+	Skyborne = { "#7FA8D9", "#EAF4FF", "#3E6EA8", "#C8E0FF", "#7FA8D9" },
+	Abyssal = { "#1F3BBF", "#9AB0FF", "#0E1E6A", "#36E0C8", "#1F3BBF" },
+	Colossal = { "#BF6600", "#FFD8A8", "#7A3A00", "#FFB04A", "#BF6600" },
+	Radiant = { "#FFF200", "#FFFFFF", "#FFC21A", "#FFFBC8", "#FFF200" },
+	Mirrored = { "#FFFFFF", "#C9D4E3", "#7A8AA0", "#F0F4FA", "#A8B8CC", "#FFFFFF" },
+	Elder = { "#8FA61C", "#E8F0B8", "#56680E", "#C8D86A", "#8FA61C" },
+	Genesis = { "#FFA6A6", "#FFF0F0", "#E85A6A", "#FFD8C8", "#FFA6A6" },
+	Worldforged = { "#FF2A00", "#FFD0A0", "#A81800", "#FFA21A", "#FF2A00" },
+	Starforged = { "#A033FF", "#EAD0FF", "#5A14A8", "#FFE27A", "#A033FF" },
+	Eclipse = { "#FFD27A", "#BF00B3", "#1A0A1E", "#FF7AF0", "#FFD27A" },
+	Apex = { "#00FFD0", "#E0FFF8", "#00A88A", "#9AFFEA", "#00FFD0" },
+	Ultimate = { "#FF1A40", "#FFC21A", "#33FF66", "#36E0FF", "#B8A6FF", "#FF1A40" },
 }
 
 -- How far each rim's hue sways (degrees), from Cosmic up; 12 if not named.
@@ -58,6 +73,20 @@ local DRIFT = {
 	Unwritten = 10,
 	Singular = 26,
 	Beyond = 36,
+	Unbound = 16,
+	Timeless = 8,
+	Skyborne = 14,
+	Abyssal = 20,
+	Colossal = 10,
+	Radiant = 12,
+	Mirrored = 6,
+	Elder = 8,
+	Genesis = 18,
+	Worldforged = 14,
+	Starforged = 24,
+	Eclipse = 20,
+	Apex = 16,
+	Ultimate = 40,
 }
 
 -- The level the glows stop growing at (Celestial's).
@@ -66,7 +95,7 @@ local GLOW_CAP = 9
 local RarityAura = {}
 
 export type Aura = {
-	level: number, -- 0 (Common) .. 24 (Beyond)
+	level: number, -- 0 (Common) .. 38 (Ultimate)
 	color: string, -- the rarity's own colour
 	slabGlow: number?, -- the glow behind the slab: its middle's opacity
 	wash: number?, -- the wash at the card's foot: its opacity there

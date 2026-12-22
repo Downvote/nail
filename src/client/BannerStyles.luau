@@ -186,6 +186,91 @@ local BannerStyles = {
 			name = "#FFFFFF",
 			spark = "#BFFFD0",
 		},
+		-- the fourteen past 1 in 100 billion (tools/add_materials5.py)
+		Unbound = {
+			rim = { "#E8FFC8", "#77FF00", "#3FA800", "#C8FF7A", "#77FF00" },
+			rimAngle = 0,
+			name = "#F8FFF0",
+			spark = "#C8FF7A",
+		},
+		Timeless = {
+			rim = { "#F3E2C0", "#BF9960", "#7A5A2E", "#E8C890", "#BF9960" },
+			rimAngle = 0,
+			name = "#FFF8EC",
+			spark = "#E8C890",
+		},
+		Skyborne = {
+			rim = { "#EAF4FF", "#7FA8D9", "#3E6EA8", "#C8E0FF", "#7FA8D9" },
+			rimAngle = 0,
+			name = "#F4F9FF",
+			spark = "#C8E0FF",
+		},
+		Abyssal = {
+			rim = { "#9AB0FF", "#1F3BBF", "#0E1E6A", "#36E0C8", "#1F3BBF" },
+			rimAngle = 0,
+			name = "#EEF2FF",
+			spark = "#36E0C8",
+		},
+		Colossal = {
+			rim = { "#FFD8A8", "#BF6600", "#7A3A00", "#FFB04A", "#BF6600" },
+			rimAngle = 0,
+			name = "#FFF6EC",
+			spark = "#FFB04A",
+		},
+		Radiant = {
+			rim = { "#FFFFFF", "#FFF200", "#FFC21A", "#FFFBC8", "#FFF200" },
+			rimAngle = 0,
+			name = "#FFFFF2",
+			spark = "#FFFBC8",
+		},
+		Mirrored = {
+			rim = { "#FFFFFF", "#C9D4E3", "#7A8AA0", "#F0F4FA", "#A8B8CC", "#FFFFFF" },
+			rimAngle = 0,
+			name = "#FFFFFF",
+			spark = "#F0F4FA",
+		},
+		Elder = {
+			rim = { "#E8F0B8", "#8FA61C", "#56680E", "#C8D86A", "#8FA61C" },
+			rimAngle = 0,
+			name = "#FAFCEC",
+			spark = "#C8D86A",
+		},
+		Genesis = {
+			rim = { "#FFF0F0", "#FFA6A6", "#E85A6A", "#FFD8C8", "#FFA6A6" },
+			rimAngle = 0,
+			name = "#FFF8F8",
+			spark = "#FFD8C8",
+		},
+		Worldforged = {
+			rim = { "#FFD0A0", "#FF2A00", "#A81800", "#FFA21A", "#FF2A00" },
+			rimAngle = 0,
+			name = "#FFF4EE",
+			spark = "#FFA21A",
+		},
+		Starforged = {
+			rim = { "#EAD0FF", "#A033FF", "#5A14A8", "#FFE27A", "#A033FF" },
+			rimAngle = 0,
+			name = "#FBF6FF",
+			spark = "#FFE27A",
+		},
+		Eclipse = {
+			rim = { "#FFD27A", "#BF00B3", "#1A0A1E", "#FF7AF0", "#FFD27A" },
+			rimAngle = 0,
+			name = "#FFF4FE",
+			spark = "#FFD27A",
+		},
+		Apex = {
+			rim = { "#E0FFF8", "#00FFD0", "#00A88A", "#9AFFEA", "#00FFD0" },
+			rimAngle = 0,
+			name = "#F0FFFC",
+			spark = "#9AFFEA",
+		},
+		Ultimate = {
+			rim = { "#FF1A40", "#FFC21A", "#33FF66", "#36E0FF", "#B8A6FF", "#FF1A40" },
+			rimAngle = 0,
+			name = "#FFFFFF",
+			spark = "#FFD0D8",
+		},
 	} :: { [string]: Style },
 }
 

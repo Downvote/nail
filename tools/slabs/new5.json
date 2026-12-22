@@ -1,0 +1,4902 @@
+[
+ {
+  "id": "chainbreakgranite",
+  "family": "stone",
+  "color": "#857A82",
+  "word": "ash",
+  "theme": "Unbound"
+ },
+ {
+  "id": "keyholeoak",
+  "family": "wood",
+  "color": "#4D3522",
+  "word": "oak",
+  "theme": "Unbound"
+ },
+ {
+  "id": "brokenchainiron",
+  "family": "metal",
+  "color": "#6F8197",
+  "word": "steel",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unlockedsapphire",
+  "family": "gem",
+  "color": "#414DB3",
+  "word": "cobalt",
+  "theme": "Unbound"
+ },
+ {
+  "id": "freefalconfeather",
+  "family": "organic",
+  "color": "#968A93",
+  "word": "ash",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unchainedlightning",
+  "family": "elemental",
+  "color": "#FFF069",
+  "word": "lightning",
+  "theme": "Unbound"
+ },
+ {
+  "id": "untetheredmoon",
+  "family": "cosmic",
+  "color": "#D5D7E5",
+  "word": "pearl",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unlockedslate",
+  "family": "stone",
+  "color": "#444B54",
+  "word": "slate",
+  "theme": "Unbound"
+ },
+ {
+  "id": "untiedwillow",
+  "family": "wood",
+  "color": "#667838",
+  "word": "moss",
+  "theme": "Unbound"
+ },
+ {
+  "id": "skeletonkeybrass",
+  "family": "metal",
+  "color": "#BE912F",
+  "word": "brass",
+  "theme": "Unbound"
+ },
+ {
+  "id": "freedemerald",
+  "family": "gem",
+  "color": "#00995A",
+  "word": "emerald",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unspooledsilk",
+  "family": "organic",
+  "color": "#B18BCD",
+  "word": "lavender",
+  "theme": "Unbound"
+ },
+ {
+  "id": "runawaywildfire",
+  "family": "elemental",
+  "color": "#F07600",
+  "word": "flame",
+  "theme": "Unbound"
+ },
+ {
+  "id": "rogueplanet",
+  "family": "cosmic",
+  "color": "#26254F",
+  "word": "deepspace",
+  "theme": "Unbound"
+ },
+ {
+  "id": "jailbreakbasalt",
+  "family": "stone",
+  "color": "#252B38",
+  "word": "charcoal",
+  "theme": "Unbound"
+ },
+ {
+  "id": "freerangepine",
+  "family": "wood",
+  "color": "#1C3224",
+  "word": "pine",
+  "theme": "Unbound"
+ },
+ {
+  "id": "openpadlocksteel",
+  "family": "metal",
+  "color": "#A1A2A8",
+  "word": "pewter",
+  "theme": "Unbound"
+ },
+ {
+  "id": "cagebreakruby",
+  "family": "gem",
+  "color": "#DA2E4F",
+  "word": "ruby",
+  "theme": "Unbound"
+ },
+ {
+  "id": "kiteflightlinen",
+  "family": "organic",
+  "color": "#61B4E8",
+  "word": "sky",
+  "theme": "Unbound"
+ },
+ {
+  "id": "freewind",
+  "family": "elemental",
+  "color": "#C6CFDF",
+  "word": "frost",
+  "theme": "Unbound"
+ },
+ {
+  "id": "freecomet",
+  "family": "cosmic",
+  "color": "#A8BFFF",
+  "word": "comet",
+  "theme": "Unbound"
+ },
+ {
+  "id": "looseboulder",
+  "family": "stone",
+  "color": "#899DA1",
+  "word": "pewter",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unfencedelm",
+  "family": "wood",
+  "color": "#422921",
+  "word": "walnut",
+  "theme": "Unbound"
+ },
+ {
+  "id": "snappedshackle",
+  "family": "metal",
+  "color": "#2D3B44",
+  "word": "charcoal",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unboundtopaz",
+  "family": "gem",
+  "color": "#E09515",
+  "word": "amber",
+  "theme": "Unbound"
+ },
+ {
+  "id": "wildmanewool",
+  "family": "organic",
+  "color": "#202225",
+  "word": "charcoal",
+  "theme": "Unbound"
+ },
+ {
+  "id": "breakawayglacier",
+  "family": "elemental",
+  "color": "#9FD2F7",
+  "word": "glacier",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unboundnebula",
+  "family": "cosmic",
+  "color": "#48319B",
+  "word": "nebula",
+  "theme": "Unbound"
+ },
+ {
+  "id": "opengatemarble",
+  "family": "stone",
+  "color": "#EDEDFB",
+  "word": "snow",
+  "theme": "Unbound"
+ },
+ {
+  "id": "wanderbranch",
+  "family": "wood",
+  "color": "#6E722C",
+  "word": "olive",
+  "theme": "Unbound"
+ },
+ {
+  "id": "looserivetbronze",
+  "family": "metal",
+  "color": "#77630F",
+  "word": "bronze",
+  "theme": "Unbound"
+ },
+ {
+  "id": "escapedamethyst",
+  "family": "gem",
+  "color": "#9550C5",
+  "word": "amethyst",
+  "theme": "Unbound"
+ },
+ {
+  "id": "untetheredkelp",
+  "family": "organic",
+  "color": "#48602A",
+  "word": "kelp",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unleashedstorm",
+  "family": "elemental",
+  "color": "#687291",
+  "word": "storm",
+  "theme": "Unbound"
+ },
+ {
+  "id": "driftingstar",
+  "family": "cosmic",
+  "color": "#E3DFFC",
+  "word": "starlight",
+  "theme": "Unbound"
+ },
+ {
+  "id": "freedflagstone",
+  "family": "stone",
+  "color": "#666F8A",
+  "word": "storm",
+  "theme": "Unbound"
+ },
+ {
+  "id": "escapehatchplanks",
+  "family": "wood",
+  "color": "#5F311B",
+  "word": "chestnut",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unboltedtin",
+  "family": "metal",
+  "color": "#B0B6B7",
+  "word": "silver",
+  "theme": "Unbound"
+ },
+ {
+  "id": "loosestoneopal",
+  "family": "gem",
+  "color": "#00D4CC",
+  "word": "aqua",
+  "theme": "Unbound"
+ },
+ {
+  "id": "roamingmoss",
+  "family": "organic",
+  "color": "#5F753A",
+  "word": "moss",
+  "theme": "Unbound"
+ },
+ {
+  "id": "escapedember",
+  "family": "elemental",
+  "color": "#E96C31",
+  "word": "ember",
+  "theme": "Unbound"
+ },
+ {
+  "id": "orbitlessrock",
+  "family": "cosmic",
+  "color": "#344560",
+  "word": "thunder",
+  "theme": "Unbound"
+ },
+ {
+  "id": "unshackledshale",
+  "family": "stone",
+  "color": "#546573",
+  "word": "steel",
+  "theme": "Unbound"
+ },
+ {
+  "id": "wildgrownash",
+  "family": "wood",
+  "color": "#71997C",
+  "word": "sage",
+  "theme": "Unbound"
+ },
+ {
+  "id": "libertygold",
+  "family": "metal",
+  "color": "#D8B023",
+  "word": "gold",
+  "theme": "Unbound"
+ },
+ {
+  "id": "wildcutgarnet",
+  "family": "gem",
+  "color": "#531327",
+  "word": "wine",
+  "theme": "Unbound"
+ },
+ {
+  "id": "loosethreadvelvet",
+  "family": "organic",
+  "color": "#41214F",
+  "word": "plum",
+  "theme": "Unbound"
+ },
+ {
+  "id": "looseavalanche",
+  "family": "elemental",
+  "color": "#DBE5F3",
+  "word": "snow",
+  "theme": "Unbound"
+ },
+ {
+  "id": "runawaygalaxy",
+  "family": "cosmic",
+  "color": "#875AE6",
+  "word": "violet",
+  "theme": "Unbound"
+ },
+ {
+  "id": "runawaypebble",
+  "family": "stone",
+  "color": "#839A86",
+  "word": "sage",
+  "theme": "Unbound"
+ },
+ {
+  "id": "grandfatherclockoak",
+  "family": "wood",
+  "color": "#533B23",
+  "word": "walnut",
+  "theme": "Timeless"
+ },
+ {
+  "id": "gearboxbrass",
+  "family": "metal",
+  "color": "#B99932",
+  "word": "brass",
+  "theme": "Timeless"
+ },
+ {
+  "id": "hourglassquartz",
+  "family": "gem",
+  "color": "#E3EDFF",
+  "word": "frost",
+  "theme": "Timeless"
+ },
+ {
+  "id": "timewornleather",
+  "family": "organic",
+  "color": "#4F3E34",
+  "word": "walnut",
+  "theme": "Timeless"
+ },
+ {
+  "id": "frozenmomentice",
+  "family": "elemental",
+  "color": "#C7EEFB",
+  "word": "ice",
+  "theme": "Timeless"
+ },
+ {
+  "id": "pulsarclock",
+  "family": "cosmic",
+  "color": "#4BBCCB",
+  "word": "cyan",
+  "theme": "Timeless"
+ },
+ {
+  "id": "sundialslate",
+  "family": "stone",
+  "color": "#565261",
+  "word": "slate",
+  "theme": "Timeless"
+ },
+ {
+  "id": "pendulumwalnut",
+  "family": "wood",
+  "color": "#493322",
+  "word": "umber",
+  "theme": "Timeless"
+ },
+ {
+  "id": "gearwheelsteel",
+  "family": "metal",
+  "color": "#637F97",
+  "word": "steel",
+  "theme": "Timeless"
+ },
+ {
+  "id": "momentsapphire",
+  "family": "gem",
+  "color": "#3D95DF",
+  "word": "azure",
+  "theme": "Timeless"
+ },
+ {
+  "id": "fossilfern",
+  "family": "organic",
+  "color": "#A2B69D",
+  "word": "sage",
+  "theme": "Timeless"
+ },
+ {
+  "id": "undyingember",
+  "family": "elemental",
+  "color": "#E15C25",
+  "word": "ember",
+  "theme": "Timeless"
+ },
+ {
+  "id": "lightyeardust",
+  "family": "cosmic",
+  "color": "#E8E6F1",
+  "word": "starlight",
+  "theme": "Timeless"
+ },
+ {
+  "id": "hourglasssandstone",
+  "family": "stone",
+  "color": "#997620",
+  "word": "ochre",
+  "theme": "Timeless"
+ },
+ {
+  "id": "agelessyew",
+  "family": "wood",
+  "color": "#2A4C33",
+  "word": "forest",
+  "theme": "Timeless"
+ },
+ {
+  "id": "pocketwatchgold",
+  "family": "metal",
+  "color": "#ECBF45",
+  "word": "gold",
+  "theme": "Timeless"
+ },
+ {
+  "id": "agelessdiamond",
+  "family": "gem",
+  "color": "#BED8F2",
+  "word": "starlight",
+  "theme": "Timeless"
+ },
+ {
+  "id": "mayflywing",
+  "family": "organic",
+  "color": "#B8EBF5",
+  "word": "ice",
+  "theme": "Timeless"
+ },
+ {
+  "id": "slowlightning",
+  "family": "elemental",
+  "color": "#F7EB6F",
+  "word": "lightning",
+  "theme": "Timeless"
+ },
+ {
+  "id": "eonmoon",
+  "family": "cosmic",
+  "color": "#E7E9FD",
+  "word": "pearl",
+  "theme": "Timeless"
+ },
+ {
+  "id": "agelessgranite",
+  "family": "stone",
+  "color": "#8CA2B0",
+  "word": "pewter",
+  "theme": "Timeless"
+ },
+ {
+  "id": "ticktockteak",
+  "family": "wood",
+  "color": "#4F2319",
+  "word": "mahogany",
+  "theme": "Timeless"
+ },
+ {
+  "id": "mainspringiron",
+  "family": "metal",
+  "color": "#282D3B",
+  "word": "charcoal",
+  "theme": "Timeless"
+ },
+ {
+  "id": "timekeeperjade",
+  "family": "gem",
+  "color": "#31AF7A",
+  "word": "jade",
+  "theme": "Timeless"
+ },
+ {
+  "id": "thousandyearmoss",
+  "family": "organic",
+  "color": "#4E6224",
+  "word": "moss",
+  "theme": "Timeless"
+ },
+ {
+  "id": "stoppedrain",
+  "family": "elemental",
+  "color": "#6BE8D0",
+  "word": "aqua",
+  "theme": "Timeless"
+ },
+ {
+  "id": "ancientstarlight",
+  "family": "cosmic",
+  "color": "#E7DB4D",
+  "word": "lemon",
+  "theme": "Timeless"
+ },
+ {
+  "id": "pendulummarble",
+  "family": "stone",
+  "color": "#E8EFF0",
+  "word": "snow",
+  "theme": "Timeless"
+ },
+ {
+  "id": "hourhandmaple",
+  "family": "wood",
+  "color": "#C11B45",
+  "word": "crimson",
+  "theme": "Timeless"
+ },
+ {
+  "id": "chimebronze",
+  "family": "metal",
+  "color": "#7B5C23",
+  "word": "bronze",
+  "theme": "Timeless"
+ },
+ {
+  "id": "eternityamethyst",
+  "family": "gem",
+  "color": "#7F4CE7",
+  "word": "violet",
+  "theme": "Timeless"
+ },
+ {
+  "id": "hourglasssilk",
+  "family": "organic",
+  "color": "#B9ACFF",
+  "word": "lavender",
+  "theme": "Timeless"
+ },
+ {
+  "id": "agelessflame",
+  "family": "elemental",
+  "color": "#FF8825",
+  "word": "flame",
+  "theme": "Timeless"
+ },
+ {
+  "id": "orbithandrock",
+  "family": "cosmic",
+  "color": "#454E5A",
+  "word": "slate",
+  "theme": "Timeless"
+ },
+ {
+  "id": "epochbasalt",
+  "family": "stone",
+  "color": "#373936",
+  "word": "charcoal",
+  "theme": "Timeless"
+ },
+ {
+  "id": "evertimeelm",
+  "family": "wood",
+  "color": "#60682D",
+  "word": "olive",
+  "theme": "Timeless"
+ },
+ {
+  "id": "escapementsilver",
+  "family": "metal",
+  "color": "#B4C0CD",
+  "word": "silver",
+  "theme": "Timeless"
+ },
+ {
+  "id": "clockfaceopal",
+  "family": "gem",
+  "color": "#A2F1C2",
+  "word": "mint",
+  "theme": "Timeless"
+ },
+ {
+  "id": "ammonitespiral",
+  "family": "organic",
+  "color": "#8A8C8C",
+  "word": "ash",
+  "theme": "Timeless"
+ },
+ {
+  "id": "becalmedwind",
+  "family": "elemental",
+  "color": "#E2E9F6",
+  "word": "frost",
+  "theme": "Timeless"
+ },
+ {
+  "id": "calendarcomet",
+  "family": "cosmic",
+  "color": "#8FB7EB",
+  "word": "comet",
+  "theme": "Timeless"
+ },
+ {
+  "id": "millenniumlimestone",
+  "family": "stone",
+  "color": "#CFD5DA",
+  "word": "chalk",
+  "theme": "Timeless"
+ },
+ {
+  "id": "cuckoopine",
+  "family": "wood",
+  "color": "#0D4439",
+  "word": "pine",
+  "theme": "Timeless"
+ },
+ {
+  "id": "secondhandtin",
+  "family": "metal",
+  "color": "#9F9998",
+  "word": "pewter",
+  "theme": "Timeless"
+ },
+ {
+  "id": "witchinghourgarnet",
+  "family": "gem",
+  "color": "#5E1C2F",
+  "word": "wine",
+  "theme": "Timeless"
+ },
+ {
+  "id": "sleepingseed",
+  "family": "organic",
+  "color": "#2E5933",
+  "word": "forest",
+  "theme": "Timeless"
+ },
+ {
+  "id": "pausedtide",
+  "family": "elemental",
+  "color": "#14506C",
+  "word": "sea",
+  "theme": "Timeless"
+ },
+ {
+  "id": "deeptimevoid",
+  "family": "cosmic",
+  "color": "#181621",
+  "word": "void",
+  "theme": "Timeless"
+ },
+ {
+  "id": "momentpebble",
+  "family": "stone",
+  "color": "#808290",
+  "word": "ash",
+  "theme": "Timeless"
+ },
+ {
+  "id": "centuryringcedar",
+  "family": "wood",
+  "color": "#532C17",
+  "word": "chestnut",
+  "theme": "Timeless"
+ },
+ {
+  "id": "weathervaneiron",
+  "family": "metal",
+  "color": "#3B3647",
+  "word": "charcoal",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "skyglasssapphire",
+  "family": "gem",
+  "color": "#90B2DF",
+  "word": "sky",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "stormbirdfeather",
+  "family": "organic",
+  "color": "#606771",
+  "word": "storm",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "livingcloud",
+  "family": "elemental",
+  "color": "#D0D7E6",
+  "word": "frost",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "stratosphereglass",
+  "family": "cosmic",
+  "color": "#0082DB",
+  "word": "azure",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "cloudtopgranite",
+  "family": "stone",
+  "color": "#BDB5BD",
+  "word": "silver",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "cloudpine",
+  "family": "wood",
+  "color": "#084132",
+  "word": "pine",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "skyhooksteel",
+  "family": "metal",
+  "color": "#797E92",
+  "word": "steel",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "cloudopal",
+  "family": "gem",
+  "color": "#DFF1F1",
+  "word": "frost",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "cloudwool",
+  "family": "organic",
+  "color": "#CBD4D4",
+  "word": "snow",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "staticsquall",
+  "family": "elemental",
+  "color": "#E6DC68",
+  "word": "lightning",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "auroracurtain",
+  "family": "cosmic",
+  "color": "#60E3A4",
+  "word": "aurora",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "skyislandslate",
+  "family": "stone",
+  "color": "#57617F",
+  "word": "steel",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "kitestringbamboo",
+  "family": "wood",
+  "color": "#A4DE5C",
+  "word": "lime",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "zeppelinaluminium",
+  "family": "metal",
+  "color": "#B6BFC6",
+  "word": "silver",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "stormtopaz",
+  "family": "gem",
+  "color": "#D28B0D",
+  "word": "amber",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "kitesilk",
+  "family": "organic",
+  "color": "#0075C7",
+  "word": "azure",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "jetstream",
+  "family": "elemental",
+  "color": "#94C6F8",
+  "word": "sky",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "meteorshowerrock",
+  "family": "cosmic",
+  "color": "#232C2A",
+  "word": "charcoal",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "floatingislerock",
+  "family": "stone",
+  "color": "#818C87",
+  "word": "ash",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "skymastoak",
+  "family": "wood",
+  "color": "#52321A",
+  "word": "oak",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "lightningrodbronze",
+  "family": "metal",
+  "color": "#7D632E",
+  "word": "bronze",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "zenithaquamarine",
+  "family": "gem",
+  "color": "#4FC6AD",
+  "word": "aqua",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "albatrossdown",
+  "family": "organic",
+  "color": "#E5DDDE",
+  "word": "chalk",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "skyhail",
+  "family": "elemental",
+  "color": "#A3E0EC",
+  "word": "ice",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "upperskyice",
+  "family": "cosmic",
+  "color": "#93D8FE",
+  "word": "glacier",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "thunderheadbasalt",
+  "family": "stone",
+  "color": "#352F41",
+  "word": "thunder",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "windmillcedar",
+  "family": "wood",
+  "color": "#543918",
+  "word": "chestnut",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "thunderforgedsilver",
+  "family": "metal",
+  "color": "#CFCDDF",
+  "word": "pearl",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "rainbowprismquartz",
+  "family": "gem",
+  "color": "#00C7D6",
+  "word": "cyan",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "skyjelly",
+  "family": "organic",
+  "color": "#B1AEF7",
+  "word": "lavender",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "thunderclap",
+  "family": "elemental",
+  "color": "#313F5F",
+  "word": "thunder",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "highmoonbasalt",
+  "family": "cosmic",
+  "color": "#A4A1AF",
+  "word": "pewter",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "windsweptmarble",
+  "family": "stone",
+  "color": "#E1D3D6",
+  "word": "snow",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "airshipplanks",
+  "family": "wood",
+  "color": "#4C3824",
+  "word": "walnut",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "windchimebrass",
+  "family": "metal",
+  "color": "#A48B13",
+  "word": "brass",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "thundertourmaline",
+  "family": "gem",
+  "color": "#311780",
+  "word": "indigo",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "highflyerleather",
+  "family": "organic",
+  "color": "#52352F",
+  "word": "umber",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "rainbowmist",
+  "family": "elemental",
+  "color": "#41CD8A",
+  "word": "aurora",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "sunwardshard",
+  "family": "cosmic",
+  "color": "#FFDA56",
+  "word": "sun",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "stormcrownstone",
+  "family": "stone",
+  "color": "#505771",
+  "word": "storm",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "treetopspruce",
+  "family": "wood",
+  "color": "#2E4B30",
+  "word": "forest",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "cloudsteel",
+  "family": "metal",
+  "color": "#B3DEF4",
+  "word": "ice",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "dawnwindperidot",
+  "family": "gem",
+  "color": "#98D235",
+  "word": "lime",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "windseedfluff",
+  "family": "organic",
+  "color": "#98E1BA",
+  "word": "mint",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "cycloneeye",
+  "family": "elemental",
+  "color": "#546581",
+  "word": "steel",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "ozonecrystal",
+  "family": "cosmic",
+  "color": "#4DBAC7",
+  "word": "cyan",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "highpeaklimestone",
+  "family": "stone",
+  "color": "#C5CFC0",
+  "word": "chalk",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "breezebarkbirch",
+  "family": "wood",
+  "color": "#C8E9F3",
+  "word": "frost",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "highwindgold",
+  "family": "metal",
+  "color": "#D3A019",
+  "word": "gold",
+  "theme": "Skyborne"
+ },
+ {
+  "id": "abysssapphire",
+  "family": "gem",
+  "color": "#122054",
+  "word": "navy",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "krakenink",
+  "family": "organic",
+  "color": "#322540",
+  "word": "ink",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "blacksmokervent",
+  "family": "elemental",
+  "color": "#7A0C00",
+  "word": "magma",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "oceanmoon",
+  "family": "cosmic",
+  "color": "#004F6D",
+  "word": "sea",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "trenchbasalt",
+  "family": "stone",
+  "color": "#001E2A",
+  "word": "abyss",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "drownedoak",
+  "family": "wood",
+  "color": "#1E1010",
+  "word": "ebony",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "sunkengold",
+  "family": "metal",
+  "color": "#F6C33A",
+  "word": "gold",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "deepwateraquamarine",
+  "family": "gem",
+  "color": "#328687",
+  "word": "teal",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "glowingjelly",
+  "family": "organic",
+  "color": "#54D5D1",
+  "word": "aqua",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "undertow",
+  "family": "elemental",
+  "color": "#165C7F",
+  "word": "sea",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "drownedstar",
+  "family": "cosmic",
+  "color": "#5756C3",
+  "word": "cobalt",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "seafloorslate",
+  "family": "stone",
+  "color": "#211834",
+  "word": "ink",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "shipwrecktimber",
+  "family": "wood",
+  "color": "#4C3A2F",
+  "word": "walnut",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "anchoriron",
+  "family": "metal",
+  "color": "#383130",
+  "word": "charcoal",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "lanternfishopal",
+  "family": "gem",
+  "color": "#68D3DD",
+  "word": "cyan",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "abysskelp",
+  "family": "organic",
+  "color": "#395B2D",
+  "word": "kelp",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "deepfrost",
+  "family": "elemental",
+  "color": "#ACD9F7",
+  "word": "glacier",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "tidalcomet",
+  "family": "cosmic",
+  "color": "#4CDDCC",
+  "word": "aqua",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "pressuregranite",
+  "family": "stone",
+  "color": "#13326A",
+  "word": "navy",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "kelpwood",
+  "family": "wood",
+  "color": "#3E6536",
+  "word": "kelp",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "divingbellbrass",
+  "family": "metal",
+  "color": "#CDA539",
+  "word": "brass",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "trenchemerald",
+  "family": "gem",
+  "color": "#3E684C",
+  "word": "forest",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "whalesongleather",
+  "family": "organic",
+  "color": "#364B60",
+  "word": "slate",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "glowcurrent",
+  "family": "elemental",
+  "color": "#57D6F1",
+  "word": "cyan",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "deepnebula",
+  "family": "cosmic",
+  "color": "#4B389A",
+  "word": "indigo",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "sunkenmarble",
+  "family": "stone",
+  "color": "#005071",
+  "word": "sea",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "mangroveroot",
+  "family": "wood",
+  "color": "#2D1E19",
+  "word": "umber",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "submarinesteel",
+  "family": "metal",
+  "color": "#576475",
+  "word": "steel",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "krakentopaz",
+  "family": "gem",
+  "color": "#DA9915",
+  "word": "amber",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "pressurepearl",
+  "family": "organic",
+  "color": "#CDDCE3",
+  "word": "pearl",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "abyssalbrine",
+  "family": "elemental",
+  "color": "#00273B",
+  "word": "abyss",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "sunlessvoid",
+  "family": "cosmic",
+  "color": "#140B17",
+  "word": "void",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "brinestone",
+  "family": "stone",
+  "color": "#657A94",
+  "word": "steel",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "deepdriftwood",
+  "family": "wood",
+  "color": "#8D828D",
+  "word": "ash",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "treasurechestbronze",
+  "family": "metal",
+  "color": "#8E691B",
+  "word": "bronze",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "deepdarkpearl",
+  "family": "gem",
+  "color": "#150B14",
+  "word": "obsidian",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "squidinksilk",
+  "family": "organic",
+  "color": "#2E2E61",
+  "word": "navy",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "pressuresteam",
+  "family": "elemental",
+  "color": "#7C7C7B",
+  "word": "ash",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "seaofstars",
+  "family": "cosmic",
+  "color": "#213262",
+  "word": "navy",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "abyssalshale",
+  "family": "stone",
+  "color": "#190625",
+  "word": "deepspace",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "barnacleplanks",
+  "family": "wood",
+  "color": "#4E5763",
+  "word": "slate",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "pressuretitanium",
+  "family": "metal",
+  "color": "#A09B9C",
+  "word": "pewter",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "glowtidequartz",
+  "family": "gem",
+  "color": "#00CDBE",
+  "word": "aqua",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "brinemoss",
+  "family": "organic",
+  "color": "#348581",
+  "word": "teal",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "riptide",
+  "family": "elemental",
+  "color": "#5997E4",
+  "word": "azure",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "abyssmeteor",
+  "family": "cosmic",
+  "color": "#27222B",
+  "word": "charcoal",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "shipwreckcobble",
+  "family": "stone",
+  "color": "#707946",
+  "word": "moss",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "seacedar",
+  "family": "wood",
+  "color": "#409292",
+  "word": "teal",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "brinesilver",
+  "family": "metal",
+  "color": "#D3C9D5",
+  "word": "silver",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "undertowtanzanite",
+  "family": "gem",
+  "color": "#3F3DA0",
+  "word": "indigo",
+  "theme": "Abyssal"
+ },
+ {
+  "id": "mastodonwool",
+  "family": "organic",
+  "color": "#443B34",
+  "word": "umber",
+  "theme": "Colossal"
+ },
+ {
+  "id": "megatornado",
+  "family": "elemental",
+  "color": "#535B75",
+  "word": "storm",
+  "theme": "Colossal"
+ },
+ {
+  "id": "gasgiantglass",
+  "family": "cosmic",
+  "color": "#9C7A16",
+  "word": "ochre",
+  "theme": "Colossal"
+ },
+ {
+  "id": "giantstepgranite",
+  "family": "stone",
+  "color": "#8E9C9E",
+  "word": "pewter",
+  "theme": "Colossal"
+ },
+ {
+  "id": "worldtreeoak",
+  "family": "wood",
+  "color": "#563623",
+  "word": "oak",
+  "theme": "Colossal"
+ },
+ {
+  "id": "colossusbronze",
+  "family": "metal",
+  "color": "#98752B",
+  "word": "bronze",
+  "theme": "Colossal"
+ },
+ {
+  "id": "boulderdiamond",
+  "family": "gem",
+  "color": "#D5E8FF",
+  "word": "starlight",
+  "theme": "Colossal"
+ },
+ {
+  "id": "giantbeetlecarapace",
+  "family": "organic",
+  "color": "#3B9E4E",
+  "word": "emerald",
+  "theme": "Colossal"
+ },
+ {
+  "id": "titanquakerock",
+  "family": "elemental",
+  "color": "#372314",
+  "word": "umber",
+  "theme": "Colossal"
+ },
+ {
+  "id": "supermassiverock",
+  "family": "cosmic",
+  "color": "#001A3D",
+  "word": "deepspace",
+  "theme": "Colossal"
+ },
+ {
+  "id": "colossusmarble",
+  "family": "stone",
+  "color": "#C5D5DC",
+  "word": "snow",
+  "theme": "Colossal"
+ },
+ {
+  "id": "colossalsequoia",
+  "family": "wood",
+  "color": "#59291B",
+  "word": "mahogany",
+  "theme": "Colossal"
+ },
+ {
+  "id": "titansteel",
+  "family": "metal",
+  "color": "#697C8A",
+  "word": "steel",
+  "theme": "Colossal"
+ },
+ {
+  "id": "giantemerald",
+  "family": "gem",
+  "color": "#1C9748",
+  "word": "emerald",
+  "theme": "Colossal"
+ },
+ {
+  "id": "titanmothwing",
+  "family": "organic",
+  "color": "#8B8C8E",
+  "word": "ash",
+  "theme": "Colossal"
+ },
+ {
+  "id": "colossalwave",
+  "family": "elemental",
+  "color": "#045475",
+  "word": "sea",
+  "theme": "Colossal"
+ },
+ {
+  "id": "redgiantember",
+  "family": "cosmic",
+  "color": "#D92225",
+  "word": "scarlet",
+  "theme": "Colossal"
+ },
+ {
+  "id": "mountainheartbasalt",
+  "family": "stone",
+  "color": "#39373B",
+  "word": "charcoal",
+  "theme": "Colossal"
+ },
+ {
+  "id": "titanredwood",
+  "family": "wood",
+  "color": "#823315",
+  "word": "rust",
+  "theme": "Colossal"
+ },
+ {
+  "id": "giantanviliron",
+  "family": "metal",
+  "color": "#332425",
+  "word": "charcoal",
+  "theme": "Colossal"
+ },
+ {
+  "id": "titanruby",
+  "family": "gem",
+  "color": "#C3153C",
+  "word": "ruby",
+  "theme": "Colossal"
+ },
+ {
+  "id": "leviathanleather",
+  "family": "organic",
+  "color": "#5E6473",
+  "word": "slate",
+  "theme": "Colossal"
+ },
+ {
+  "id": "megafrost",
+  "family": "elemental",
+  "color": "#9FE0F9",
+  "word": "ice",
+  "theme": "Colossal"
+ },
+ {
+  "id": "titanmoon",
+  "family": "cosmic",
+  "color": "#8DA4AF",
+  "word": "pewter",
+  "theme": "Colossal"
+ },
+ {
+  "id": "titanicboulder",
+  "family": "stone",
+  "color": "#9A979C",
+  "word": "ash",
+  "theme": "Colossal"
+ },
+ {
+  "id": "mammothpine",
+  "family": "wood",
+  "color": "#324A44",
+  "word": "pine",
+  "theme": "Colossal"
+ },
+ {
+  "id": "juggernautplate",
+  "family": "metal",
+  "color": "#989697",
+  "word": "pewter",
+  "theme": "Colossal"
+ },
+ {
+  "id": "colossalsapphire",
+  "family": "gem",
+  "color": "#3E43B2",
+  "word": "cobalt",
+  "theme": "Colossal"
+ },
+ {
+  "id": "giantlilypad",
+  "family": "organic",
+  "color": "#687445",
+  "word": "moss",
+  "theme": "Colossal"
+ },
+ {
+  "id": "supervolcano",
+  "family": "elemental",
+  "color": "#C63411",
+  "word": "lava",
+  "theme": "Colossal"
+ },
+ {
+  "id": "colossalcomet",
+  "family": "cosmic",
+  "color": "#A9BDEF",
+  "word": "comet",
+  "theme": "Colossal"
+ },
+ {
+  "id": "behemothslate",
+  "family": "stone",
+  "color": "#5D627B",
+  "word": "slate",
+  "theme": "Colossal"
+ },
+ {
+  "id": "bigboughelm",
+  "family": "wood",
+  "color": "#687037",
+  "word": "olive",
+  "theme": "Colossal"
+ },
+ {
+  "id": "mammothgold",
+  "family": "metal",
+  "color": "#D2AA27",
+  "word": "gold",
+  "theme": "Colossal"
+ },
+ {
+  "id": "mountainamethyst",
+  "family": "gem",
+  "color": "#854FC1",
+  "word": "amethyst",
+  "theme": "Colossal"
+ },
+ {
+  "id": "rocfeather",
+  "family": "organic",
+  "color": "#303C44",
+  "word": "charcoal",
+  "theme": "Colossal"
+ },
+ {
+  "id": "thundergiant",
+  "family": "elemental",
+  "color": "#302E46",
+  "word": "thunder",
+  "theme": "Colossal"
+ },
+ {
+  "id": "megastar",
+  "family": "cosmic",
+  "color": "#FFDB45",
+  "word": "sun",
+  "theme": "Colossal"
+ },
+ {
+  "id": "megalithstone",
+  "family": "stone",
+  "color": "#69738D",
+  "word": "storm",
+  "theme": "Colossal"
+ },
+ {
+  "id": "toweringteak",
+  "family": "wood",
+  "color": "#553423",
+  "word": "chestnut",
+  "theme": "Colossal"
+ },
+ {
+  "id": "megatonlead",
+  "family": "metal",
+  "color": "#506876",
+  "word": "slate",
+  "theme": "Colossal"
+ },
+ {
+  "id": "megajade",
+  "family": "gem",
+  "color": "#3EA275",
+  "word": "jade",
+  "theme": "Colossal"
+ },
+ {
+  "id": "giantspidersilk",
+  "family": "organic",
+  "color": "#BDBACE",
+  "word": "silver",
+  "theme": "Colossal"
+ },
+ {
+  "id": "greatflood",
+  "family": "elemental",
+  "color": "#529AE1",
+  "word": "azure",
+  "theme": "Colossal"
+ },
+ {
+  "id": "galaxywall",
+  "family": "cosmic",
+  "color": "#2A1C70",
+  "word": "indigo",
+  "theme": "Colossal"
+ },
+ {
+  "id": "hugeshardlimestone",
+  "family": "stone",
+  "color": "#EDE2DF",
+  "word": "chalk",
+  "theme": "Colossal"
+ },
+ {
+  "id": "greatbeamplanks",
+  "family": "wood",
+  "color": "#48281C",
+  "word": "walnut",
+  "theme": "Colossal"
+ },
+ {
+  "id": "hulkingbrass",
+  "family": "metal",
+  "color": "#B79932",
+  "word": "brass",
+  "theme": "Colossal"
+ },
+ {
+  "id": "hugecitrine",
+  "family": "gem",
+  "color": "#F8DD4B",
+  "word": "lemon",
+  "theme": "Colossal"
+ },
+ {
+  "id": "colossalleaf",
+  "family": "organic",
+  "color": "#1F5B43",
+  "word": "forest",
+  "theme": "Colossal"
+ },
+ {
+  "id": "livinglight",
+  "family": "elemental",
+  "color": "#FFEE6E",
+  "word": "lemon",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lighthousestar",
+  "family": "cosmic",
+  "color": "#F0EAFF",
+  "word": "starlight",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lighthousegranite",
+  "family": "stone",
+  "color": "#CED4DD",
+  "word": "silver",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lampwood",
+  "family": "wood",
+  "color": "#EB9820",
+  "word": "amber",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lamplighterbrass",
+  "family": "metal",
+  "color": "#BEA342",
+  "word": "brass",
+  "theme": "Radiant"
+ },
+ {
+  "id": "prismdiamond",
+  "family": "gem",
+  "color": "#F4EAFB",
+  "word": "starlight",
+  "theme": "Radiant"
+ },
+ {
+  "id": "fireflylantern",
+  "family": "organic",
+  "color": "#A4C839",
+  "word": "lime",
+  "theme": "Radiant"
+ },
+ {
+  "id": "solarflame",
+  "family": "elemental",
+  "color": "#F67A23",
+  "word": "flame",
+  "theme": "Radiant"
+ },
+ {
+  "id": "quasarbeam",
+  "family": "cosmic",
+  "color": "#3CDCEF",
+  "word": "cyan",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lanternlimestone",
+  "family": "stone",
+  "color": "#D5D8D1",
+  "word": "chalk",
+  "theme": "Radiant"
+ },
+ {
+  "id": "beaconoak",
+  "family": "wood",
+  "color": "#503E23",
+  "word": "oak",
+  "theme": "Radiant"
+ },
+ {
+  "id": "beacongold",
+  "family": "metal",
+  "color": "#E5B11E",
+  "word": "gold",
+  "theme": "Radiant"
+ },
+ {
+  "id": "radianttopaz",
+  "family": "gem",
+  "color": "#F6A819",
+  "word": "amber",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glowthreadsilk",
+  "family": "organic",
+  "color": "#8BD6A9",
+  "word": "mint",
+  "theme": "Radiant"
+ },
+ {
+  "id": "prismray",
+  "family": "elemental",
+  "color": "#15BED8",
+  "word": "cyan",
+  "theme": "Radiant"
+ },
+ {
+  "id": "brightnova",
+  "family": "cosmic",
+  "color": "#FFDD4B",
+  "word": "sun",
+  "theme": "Radiant"
+ },
+ {
+  "id": "beaconbasalt",
+  "family": "stone",
+  "color": "#1B242F",
+  "word": "charcoal",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glowbarkbirch",
+  "family": "wood",
+  "color": "#BFDADC",
+  "word": "frost",
+  "theme": "Radiant"
+ },
+ {
+  "id": "shiningsilver",
+  "family": "metal",
+  "color": "#C1C3D1",
+  "word": "silver",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glowstonequartz",
+  "family": "gem",
+  "color": "#FFEB57",
+  "word": "lemon",
+  "theme": "Radiant"
+ },
+ {
+  "id": "sunflowersilk",
+  "family": "organic",
+  "color": "#EEE260",
+  "word": "lemon",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glowember",
+  "family": "elemental",
+  "color": "#EE6033",
+  "word": "ember",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glowingnebula",
+  "family": "cosmic",
+  "color": "#C66EC8",
+  "word": "orchid",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glowingmarble",
+  "family": "stone",
+  "color": "#D0DADA",
+  "word": "snow",
+  "theme": "Radiant"
+ },
+ {
+  "id": "candlepine",
+  "family": "wood",
+  "color": "#2E4637",
+  "word": "pine",
+  "theme": "Radiant"
+ },
+ {
+  "id": "gleamsteel",
+  "family": "metal",
+  "color": "#5E7A93",
+  "word": "steel",
+  "theme": "Radiant"
+ },
+ {
+  "id": "beaconruby",
+  "family": "gem",
+  "color": "#CC0347",
+  "word": "ruby",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glowcapmoss",
+  "family": "organic",
+  "color": "#33CCBA",
+  "word": "aqua",
+  "theme": "Radiant"
+ },
+ {
+  "id": "dawnfire",
+  "family": "elemental",
+  "color": "#FE3A3E",
+  "word": "scarlet",
+  "theme": "Radiant"
+ },
+ {
+  "id": "sunrisemoon",
+  "family": "cosmic",
+  "color": "#D3C7CB",
+  "word": "pearl",
+  "theme": "Radiant"
+ },
+ {
+  "id": "shiningslate",
+  "family": "stone",
+  "color": "#4B7A99",
+  "word": "steel",
+  "theme": "Radiant"
+ },
+ {
+  "id": "sunbeammaple",
+  "family": "wood",
+  "color": "#C8531C",
+  "word": "ember",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glintplatinum",
+  "family": "metal",
+  "color": "#8D9D9B",
+  "word": "pewter",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lanterncitrine",
+  "family": "gem",
+  "color": "#E8B52E",
+  "word": "gold",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lightbugwing",
+  "family": "organic",
+  "color": "#44C9E3",
+  "word": "cyan",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lightninglantern",
+  "family": "elemental",
+  "color": "#F4F471",
+  "word": "lightning",
+  "theme": "Radiant"
+ },
+ {
+  "id": "starbeacon",
+  "family": "cosmic",
+  "color": "#A8B9E8",
+  "word": "comet",
+  "theme": "Radiant"
+ },
+ {
+  "id": "sunlitcobble",
+  "family": "stone",
+  "color": "#B1832F",
+  "word": "ochre",
+  "theme": "Radiant"
+ },
+ {
+  "id": "torchwood",
+  "family": "wood",
+  "color": "#571D16",
+  "word": "mahogany",
+  "theme": "Radiant"
+ },
+ {
+  "id": "glowbronze",
+  "family": "metal",
+  "color": "#886625",
+  "word": "bronze",
+  "theme": "Radiant"
+ },
+ {
+  "id": "shinesapphire",
+  "family": "gem",
+  "color": "#1C76C9",
+  "word": "azure",
+  "theme": "Radiant"
+ },
+ {
+  "id": "moonmothsilk",
+  "family": "organic",
+  "color": "#BDB1EE",
+  "word": "lavender",
+  "theme": "Radiant"
+ },
+ {
+  "id": "sunlitdrizzle",
+  "family": "elemental",
+  "color": "#5CDFC6",
+  "word": "aqua",
+  "theme": "Radiant"
+ },
+ {
+  "id": "lumencomet",
+  "family": "cosmic",
+  "color": "#3DF4B2",
+  "word": "aurora",
+  "theme": "Radiant"
+ },
+ {
+  "id": "brightquarryrock",
+  "family": "stone",
+  "color": "#A6A3B4",
+  "word": "pewter",
+  "theme": "Radiant"
+ },
+ {
+  "id": "shimmerelm",
+  "family": "wood",
+  "color": "#9DA888",
+  "word": "sage",
+  "theme": "Radiant"
+ },
+ {
+  "id": "sunplateiron",
+  "family": "metal",
+  "color": "#31363D",
+  "word": "charcoal",
+  "theme": "Radiant"
+ },
+ {
+  "id": "gleamingperidot",
+  "family": "gem",
+  "color": "#98D046",
+  "word": "lime",
+  "theme": "Radiant"
+ },
+ {
+  "id": "sunbathedleather",
+  "family": "organic",
+  "color": "#4F3D24",
+  "word": "walnut",
+  "theme": "Radiant"
+ },
+ {
+  "id": "radiantfrost",
+  "family": "elemental",
+  "color": "#C6D9EC",
+  "word": "frost",
+  "theme": "Radiant"
+ },
+ {
+  "id": "mirrormoon",
+  "family": "cosmic",
+  "color": "#D8D5DF",
+  "word": "pearl",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirrormarble",
+  "family": "stone",
+  "color": "#CBD7E1",
+  "word": "snow",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirrorlakewillow",
+  "family": "wood",
+  "color": "#198F95",
+  "word": "teal",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "quicksilver",
+  "family": "metal",
+  "color": "#CFD7DC",
+  "word": "silver",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "lookingglassdiamond",
+  "family": "gem",
+  "color": "#D4E2EB",
+  "word": "starlight",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirrormothsilk",
+  "family": "organic",
+  "color": "#8E8988",
+  "word": "ash",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirrorice",
+  "family": "elemental",
+  "color": "#93BAD0",
+  "word": "glacier",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "twinsuns",
+  "family": "cosmic",
+  "color": "#FFE44D",
+  "word": "sun",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "twinpeakgranite",
+  "family": "stone",
+  "color": "#8D8485",
+  "word": "pewter",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "twinnedoak",
+  "family": "wood",
+  "color": "#544322",
+  "word": "oak",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirrorsteel",
+  "family": "metal",
+  "color": "#4E6173",
+  "word": "steel",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "twinsapphire",
+  "family": "gem",
+  "color": "#1A57CB",
+  "word": "cobalt",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "twinleaf",
+  "family": "organic",
+  "color": "#315330",
+  "word": "forest",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "twinflame",
+  "family": "elemental",
+  "color": "#FF8537",
+  "word": "flame",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "binarypair",
+  "family": "cosmic",
+  "color": "#E6EDFF",
+  "word": "starlight",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "reflectingslate",
+  "family": "stone",
+  "color": "#2B2741",
+  "word": "ink",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "reflectionbirch",
+  "family": "wood",
+  "color": "#CAE9F3",
+  "word": "frost",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "twingold",
+  "family": "metal",
+  "color": "#D3A430",
+  "word": "gold",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirroremerald",
+  "family": "gem",
+  "color": "#00A25C",
+  "word": "emerald",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirrorpondmoss",
+  "family": "organic",
+  "color": "#577949",
+  "word": "moss",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "reflectedlightning",
+  "family": "elemental",
+  "color": "#EAE768",
+  "word": "lightning",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "reflectedgalaxy",
+  "family": "cosmic",
+  "color": "#8F58F2",
+  "word": "violet",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "lookalikerock",
+  "family": "stone",
+  "color": "#86807A",
+  "word": "ash",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirrorframewalnut",
+  "family": "wood",
+  "color": "#544239",
+  "word": "walnut",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "polishedchrome",
+  "family": "metal",
+  "color": "#989FA4",
+  "word": "pewter",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "reflectionopal",
+  "family": "gem",
+  "color": "#85DDB6",
+  "word": "mint",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "silveredfeather",
+  "family": "organic",
+  "color": "#D7CCD0",
+  "word": "silver",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "stilllakewater",
+  "family": "elemental",
+  "color": "#225277",
+  "word": "sea",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "parallelworldrock",
+  "family": "cosmic",
+  "color": "#4C5565",
+  "word": "slate",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "doubledbasalt",
+  "family": "stone",
+  "color": "#3D3332",
+  "word": "charcoal",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "doubletrunkpine",
+  "family": "wood",
+  "color": "#073D30",
+  "word": "pine",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "doppelbrass",
+  "family": "metal",
+  "color": "#D1A43A",
+  "word": "brass",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "doubleamethyst",
+  "family": "gem",
+  "color": "#9159BB",
+  "word": "amethyst",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "lookalikeleather",
+  "family": "organic",
+  "color": "#4C2E27",
+  "word": "umber",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "echowind",
+  "family": "elemental",
+  "color": "#CBCCD1",
+  "word": "frost",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "echonebula",
+  "family": "cosmic",
+  "color": "#64269D",
+  "word": "nebula",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "echolimestone",
+  "family": "stone",
+  "color": "#C9D3CE",
+  "word": "chalk",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "flipsideelm",
+  "family": "wood",
+  "color": "#798140",
+  "word": "olive",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "inverseiron",
+  "family": "metal",
+  "color": "#252928",
+  "word": "charcoal",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "echogarnet",
+  "family": "gem",
+  "color": "#49111A",
+  "word": "wine",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "echoseed",
+  "family": "organic",
+  "color": "#8AB296",
+  "word": "sage",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirageheat",
+  "family": "elemental",
+  "color": "#FEA920",
+  "word": "amber",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirroruniverse",
+  "family": "cosmic",
+  "color": "#2B287F",
+  "word": "indigo",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "reversecobble",
+  "family": "stone",
+  "color": "#746E81",
+  "word": "storm",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "copycatcedar",
+  "family": "wood",
+  "color": "#472413",
+  "word": "chestnut",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "mirrorplate",
+  "family": "metal",
+  "color": "#C6E2F1",
+  "word": "ice",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "geminitopaz",
+  "family": "gem",
+  "color": "#F5B02B",
+  "word": "amber",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "doubledsilk",
+  "family": "organic",
+  "color": "#C1AFF4",
+  "word": "lavender",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "doublerainbow",
+  "family": "elemental",
+  "color": "#60DEA5",
+  "word": "aurora",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "antimattershard",
+  "family": "cosmic",
+  "color": "#BF2793",
+  "word": "magenta",
+  "theme": "Mirrored"
+ },
+ {
+  "id": "eldergranite",
+  "family": "stone",
+  "color": "#8F95A2",
+  "word": "pewter",
+  "theme": "Elder"
+ },
+ {
+  "id": "elderoak",
+  "family": "wood",
+  "color": "#654223",
+  "word": "oak",
+  "theme": "Elder"
+ },
+ {
+  "id": "elderiron",
+  "family": "metal",
+  "color": "#383747",
+  "word": "charcoal",
+  "theme": "Elder"
+ },
+ {
+  "id": "elderemerald",
+  "family": "gem",
+  "color": "#355942",
+  "word": "forest",
+  "theme": "Elder"
+ },
+ {
+  "id": "eldermoss",
+  "family": "organic",
+  "color": "#57623B",
+  "word": "moss",
+  "theme": "Elder"
+ },
+ {
+  "id": "elderflame",
+  "family": "elemental",
+  "color": "#F47025",
+  "word": "ember",
+  "theme": "Elder"
+ },
+ {
+  "id": "elderstar",
+  "family": "cosmic",
+  "color": "#E0E7FC",
+  "word": "starlight",
+  "theme": "Elder"
+ },
+ {
+  "id": "ancientmonolith",
+  "family": "stone",
+  "color": "#313531",
+  "word": "charcoal",
+  "theme": "Elder"
+ },
+ {
+  "id": "methuselahpine",
+  "family": "wood",
+  "color": "#1C3424",
+  "word": "pine",
+  "theme": "Elder"
+ },
+ {
+  "id": "ancientbronze",
+  "family": "metal",
+  "color": "#886E23",
+  "word": "bronze",
+  "theme": "Elder"
+ },
+ {
+  "id": "ancientsapphire",
+  "family": "gem",
+  "color": "#00366B",
+  "word": "navy",
+  "theme": "Elder"
+ },
+ {
+  "id": "ancientfern",
+  "family": "organic",
+  "color": "#3A684F",
+  "word": "forest",
+  "theme": "Elder"
+ },
+ {
+  "id": "ancientglacier",
+  "family": "elemental",
+  "color": "#86D5E8",
+  "word": "glacier",
+  "theme": "Elder"
+ },
+ {
+  "id": "ancientmoon",
+  "family": "cosmic",
+  "color": "#969FA0",
+  "word": "pewter",
+  "theme": "Elder"
+ },
+ {
+  "id": "wiseoldboulder",
+  "family": "stone",
+  "color": "#797880",
+  "word": "ash",
+  "theme": "Elder"
+ },
+ {
+  "id": "ancientyew",
+  "family": "wood",
+  "color": "#385C47",
+  "word": "forest",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldhoardgold",
+  "family": "metal",
+  "color": "#E0BA38",
+  "word": "gold",
+  "theme": "Elder"
+ },
+ {
+  "id": "heirloomruby",
+  "family": "gem",
+  "color": "#B72246",
+  "word": "crimson",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldowlfeather",
+  "family": "organic",
+  "color": "#2D2114",
+  "word": "umber",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldstorm",
+  "family": "elemental",
+  "color": "#515F73",
+  "word": "storm",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldestcomet",
+  "family": "cosmic",
+  "color": "#9EBAF7",
+  "word": "comet",
+  "theme": "Elder"
+ },
+ {
+  "id": "fossilbedslate",
+  "family": "stone",
+  "color": "#4A4C53",
+  "word": "slate",
+  "theme": "Elder"
+ },
+ {
+  "id": "greybeardwillow",
+  "family": "wood",
+  "color": "#858788",
+  "word": "ash",
+  "theme": "Elder"
+ },
+ {
+  "id": "patinabrass",
+  "family": "metal",
+  "color": "#0A9C71",
+  "word": "jade",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldglowopal",
+  "family": "gem",
+  "color": "#6ACBA9",
+  "word": "mint",
+  "theme": "Elder"
+ },
+ {
+  "id": "heirloomtapestry",
+  "family": "organic",
+  "color": "#461221",
+  "word": "wine",
+  "theme": "Elder"
+ },
+ {
+  "id": "primevalmagma",
+  "family": "elemental",
+  "color": "#90270A",
+  "word": "magma",
+  "theme": "Elder"
+ },
+ {
+  "id": "eldernebula",
+  "family": "cosmic",
+  "color": "#4F1642",
+  "word": "plum",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldworldmarble",
+  "family": "stone",
+  "color": "#D0E3EE",
+  "word": "snow",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldgrowthcedar",
+  "family": "wood",
+  "color": "#69371E",
+  "word": "chestnut",
+  "theme": "Elder"
+ },
+ {
+  "id": "heirloomsilver",
+  "family": "metal",
+  "color": "#CBD5E3",
+  "word": "silver",
+  "theme": "Elder"
+ },
+ {
+  "id": "relicamethyst",
+  "family": "gem",
+  "color": "#4C2B5E",
+  "word": "plum",
+  "theme": "Elder"
+ },
+ {
+  "id": "fossilleaf",
+  "family": "organic",
+  "color": "#8AA082",
+  "word": "sage",
+  "theme": "Elder"
+ },
+ {
+  "id": "agedlightning",
+  "family": "elemental",
+  "color": "#E1D84F",
+  "word": "lemon",
+  "theme": "Elder"
+ },
+ {
+  "id": "fossilstarrock",
+  "family": "cosmic",
+  "color": "#575667",
+  "word": "slate",
+  "theme": "Elder"
+ },
+ {
+  "id": "runeelderstone",
+  "family": "stone",
+  "color": "#576571",
+  "word": "storm",
+  "theme": "Elder"
+ },
+ {
+  "id": "patriarchredwood",
+  "family": "wood",
+  "color": "#792C17",
+  "word": "rust",
+  "theme": "Elder"
+ },
+ {
+  "id": "relicsteel",
+  "family": "metal",
+  "color": "#677081",
+  "word": "steel",
+  "theme": "Elder"
+ },
+ {
+  "id": "sagejade",
+  "family": "gem",
+  "color": "#7E9C86",
+  "word": "sage",
+  "theme": "Elder"
+ },
+ {
+  "id": "venerableleather",
+  "family": "organic",
+  "color": "#4D2D28",
+  "word": "walnut",
+  "theme": "Elder"
+ },
+ {
+  "id": "elderwind",
+  "family": "elemental",
+  "color": "#94B196",
+  "word": "sage",
+  "theme": "Elder"
+ },
+ {
+  "id": "ancientvoid",
+  "family": "cosmic",
+  "color": "#16151B",
+  "word": "void",
+  "theme": "Elder"
+ },
+ {
+  "id": "grandmothercobble",
+  "family": "stone",
+  "color": "#97AC8A",
+  "word": "sage",
+  "theme": "Elder"
+ },
+ {
+  "id": "wiseelm",
+  "family": "wood",
+  "color": "#666930",
+  "word": "olive",
+  "theme": "Elder"
+ },
+ {
+  "id": "grandsiretin",
+  "family": "metal",
+  "color": "#80959A",
+  "word": "pewter",
+  "theme": "Elder"
+ },
+ {
+  "id": "wisdomtopaz",
+  "family": "gem",
+  "color": "#AA8631",
+  "word": "ochre",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldshepherdwool",
+  "family": "organic",
+  "color": "#868982",
+  "word": "ash",
+  "theme": "Elder"
+ },
+ {
+  "id": "oldrain",
+  "family": "elemental",
+  "color": "#777F9B",
+  "word": "steel",
+  "theme": "Elder"
+ },
+ {
+  "id": "greydwarfstar",
+  "family": "cosmic",
+  "color": "#9C9BAA",
+  "word": "ash",
+  "theme": "Elder"
+ },
+ {
+  "id": "lichenelderrock",
+  "family": "stone",
+  "color": "#737E4B",
+  "word": "moss",
+  "theme": "Elder"
+ },
+ {
+  "id": "seedofforests",
+  "family": "wood",
+  "color": "#325832",
+  "word": "forest",
+  "theme": "Genesis"
+ },
+ {
+  "id": "originiron",
+  "family": "metal",
+  "color": "#383542",
+  "word": "charcoal",
+  "theme": "Genesis"
+ },
+ {
+  "id": "origindiamond",
+  "family": "gem",
+  "color": "#DDD7EC",
+  "word": "starlight",
+  "theme": "Genesis"
+ },
+ {
+  "id": "firstsoupjelly",
+  "family": "organic",
+  "color": "#34D2BB",
+  "word": "aqua",
+  "theme": "Genesis"
+ },
+ {
+  "id": "sparkofcreation",
+  "family": "elemental",
+  "color": "#F7EA5B",
+  "word": "lightning",
+  "theme": "Genesis"
+ },
+ {
+  "id": "bigbangdust",
+  "family": "cosmic",
+  "color": "#F2EAFF",
+  "word": "starlight",
+  "theme": "Genesis"
+ },
+ {
+  "id": "origingranite",
+  "family": "stone",
+  "color": "#9590A1",
+  "word": "pewter",
+  "theme": "Genesis"
+ },
+ {
+  "id": "firstroot",
+  "family": "wood",
+  "color": "#4B2C1E",
+  "word": "umber",
+  "theme": "Genesis"
+ },
+ {
+  "id": "dawnbronze",
+  "family": "metal",
+  "color": "#806C1F",
+  "word": "bronze",
+  "theme": "Genesis"
+ },
+ {
+  "id": "dawnruby",
+  "family": "gem",
+  "color": "#D3272D",
+  "word": "scarlet",
+  "theme": "Genesis"
+ },
+ {
+  "id": "dawnfeather",
+  "family": "organic",
+  "color": "#FDEA58",
+  "word": "lemon",
+  "theme": "Genesis"
+ },
+ {
+  "id": "dawnwind",
+  "family": "elemental",
+  "color": "#BCD7E8",
+  "word": "frost",
+  "theme": "Genesis"
+ },
+ {
+  "id": "earliestgalaxy",
+  "family": "cosmic",
+  "color": "#5B43D1",
+  "word": "violet",
+  "theme": "Genesis"
+ },
+ {
+  "id": "dayonebedrock",
+  "family": "stone",
+  "color": "#2D2E33",
+  "word": "charcoal",
+  "theme": "Genesis"
+ },
+ {
+  "id": "originoak",
+  "family": "wood",
+  "color": "#6D4B30",
+  "word": "oak",
+  "theme": "Genesis"
+ },
+ {
+  "id": "creationgold",
+  "family": "metal",
+  "color": "#CE9E0A",
+  "word": "gold",
+  "theme": "Genesis"
+ },
+ {
+  "id": "creationemerald",
+  "family": "gem",
+  "color": "#00B673",
+  "word": "emerald",
+  "theme": "Genesis"
+ },
+ {
+  "id": "firstleaf",
+  "family": "organic",
+  "color": "#AEE84A",
+  "word": "lime",
+  "theme": "Genesis"
+ },
+ {
+  "id": "originice",
+  "family": "elemental",
+  "color": "#B0D3F2",
+  "word": "ice",
+  "theme": "Genesis"
+ },
+ {
+  "id": "cradlenebula",
+  "family": "cosmic",
+  "color": "#5235A0",
+  "word": "nebula",
+  "theme": "Genesis"
+ },
+ {
+  "id": "dawnstoneslate",
+  "family": "stone",
+  "color": "#5A7F93",
+  "word": "steel",
+  "theme": "Genesis"
+ },
+ {
+  "id": "dawnsapling",
+  "family": "wood",
+  "color": "#A9CE38",
+  "word": "lime",
+  "theme": "Genesis"
+ },
+ {
+  "id": "primaloresteel",
+  "family": "metal",
+  "color": "#646C83",
+  "word": "steel",
+  "theme": "Genesis"
+ },
+ {
+  "id": "genesissapphire",
+  "family": "gem",
+  "color": "#5A80CB",
+  "word": "azure",
+  "theme": "Genesis"
+ },
+ {
+  "id": "genesismoss",
+  "family": "organic",
+  "color": "#5C7035",
+  "word": "moss",
+  "theme": "Genesis"
+ },
+ {
+  "id": "primalrain",
+  "family": "elemental",
+  "color": "#5989D5",
+  "word": "azure",
+  "theme": "Genesis"
+ },
+ {
+  "id": "originstar",
+  "family": "cosmic",
+  "color": "#F6CA24",
+  "word": "sun",
+  "theme": "Genesis"
+ },
+ {
+  "id": "cradlemarble",
+  "family": "stone",
+  "color": "#D8E7E4",
+  "word": "snow",
+  "theme": "Genesis"
+ },
+ {
+  "id": "cradlewood",
+  "family": "wood",
+  "color": "#5E3B2E",
+  "word": "walnut",
+  "theme": "Genesis"
+ },
+ {
+  "id": "cradlesilver",
+  "family": "metal",
+  "color": "#C0C7D2",
+  "word": "silver",
+  "theme": "Genesis"
+ },
+ {
+  "id": "firstlightopal",
+  "family": "gem",
+  "color": "#AAEBC8",
+  "word": "mint",
+  "theme": "Genesis"
+ },
+ {
+  "id": "originsilk",
+  "family": "organic",
+  "color": "#B08CCD",
+  "word": "lavender",
+  "theme": "Genesis"
+ },
+ {
+  "id": "creationmagma",
+  "family": "elemental",
+  "color": "#C00F0F",
+  "word": "lava",
+  "theme": "Genesis"
+ },
+ {
+  "id": "newbornmoon",
+  "family": "cosmic",
+  "color": "#ECE6F5",
+  "word": "pearl",
+  "theme": "Genesis"
+ },
+ {
+  "id": "genesiscobble",
+  "family": "stone",
+  "color": "#5D6476",
+  "word": "storm",
+  "theme": "Genesis"
+ },
+ {
+  "id": "sproutingcedar",
+  "family": "wood",
+  "color": "#5B2F21",
+  "word": "chestnut",
+  "theme": "Genesis"
+ },
+ {
+  "id": "genesisbrass",
+  "family": "metal",
+  "color": "#B2850B",
+  "word": "brass",
+  "theme": "Genesis"
+ },
+ {
+  "id": "seedgarnet",
+  "family": "gem",
+  "color": "#511725",
+  "word": "wine",
+  "theme": "Genesis"
+ },
+ {
+  "id": "newgrowthfern",
+  "family": "organic",
+  "color": "#3CB05D",
+  "word": "emerald",
+  "theme": "Genesis"
+ },
+ {
+  "id": "genesisstorm",
+  "family": "elemental",
+  "color": "#515267",
+  "word": "storm",
+  "theme": "Genesis"
+ },
+ {
+  "id": "dawncomet",
+  "family": "cosmic",
+  "color": "#9BBEFE",
+  "word": "comet",
+  "theme": "Genesis"
+ },
+ {
+  "id": "birthplacerock",
+  "family": "stone",
+  "color": "#779F83",
+  "word": "sage",
+  "theme": "Genesis"
+ },
+ {
+  "id": "genesispine",
+  "family": "wood",
+  "color": "#10321D",
+  "word": "pine",
+  "theme": "Genesis"
+ },
+ {
+  "id": "startertin",
+  "family": "metal",
+  "color": "#9DA3AB",
+  "word": "pewter",
+  "theme": "Genesis"
+ },
+ {
+  "id": "cradleamethyst",
+  "family": "gem",
+  "color": "#5A4AD8",
+  "word": "violet",
+  "theme": "Genesis"
+ },
+ {
+  "id": "beginnerwool",
+  "family": "organic",
+  "color": "#969F98",
+  "word": "ash",
+  "theme": "Genesis"
+ },
+ {
+  "id": "newbornember",
+  "family": "elemental",
+  "color": "#EB5D30",
+  "word": "ember",
+  "theme": "Genesis"
+ },
+ {
+  "id": "genesisvoid",
+  "family": "cosmic",
+  "color": "#1E1A1E",
+  "word": "void",
+  "theme": "Genesis"
+ },
+ {
+  "id": "foundationlimestone",
+  "family": "stone",
+  "color": "#E0D9D3",
+  "word": "chalk",
+  "theme": "Genesis"
+ },
+ {
+  "id": "beginningbirch",
+  "family": "wood",
+  "color": "#C5EAFE",
+  "word": "frost",
+  "theme": "Genesis"
+ },
+ {
+  "id": "worldforgedsteel",
+  "family": "metal",
+  "color": "#587395",
+  "word": "steel",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "forgefireruby",
+  "family": "gem",
+  "color": "#DC205A",
+  "word": "ruby",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "apronleather",
+  "family": "organic",
+  "color": "#381F16",
+  "word": "umber",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "forgeflame",
+  "family": "elemental",
+  "color": "#FF7B1C",
+  "word": "flame",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "planetanvil",
+  "family": "cosmic",
+  "color": "#403434",
+  "word": "charcoal",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "anvilstone",
+  "family": "stone",
+  "color": "#2B2F2F",
+  "word": "charcoal",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "bellowsoak",
+  "family": "wood",
+  "color": "#554324",
+  "word": "oak",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "anviliron",
+  "family": "metal",
+  "color": "#2B242E",
+  "word": "charcoal",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "quenchsapphire",
+  "family": "gem",
+  "color": "#243FA1",
+  "word": "cobalt",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "bellowsleather",
+  "family": "organic",
+  "color": "#4E2F2A",
+  "word": "walnut",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "quenchsteam",
+  "family": "elemental",
+  "color": "#C7D7DE",
+  "word": "frost",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "starcrucible",
+  "family": "cosmic",
+  "color": "#FFE54D",
+  "word": "sun",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "whetstone",
+  "family": "stone",
+  "color": "#3E5258",
+  "word": "slate",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "hammerhaftash",
+  "family": "wood",
+  "color": "#9A949B",
+  "word": "ash",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "bellowsbrass",
+  "family": "metal",
+  "color": "#B99828",
+  "word": "brass",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "anvildiamond",
+  "family": "gem",
+  "color": "#DEE7FF",
+  "word": "starlight",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "smithglovecanvas",
+  "family": "organic",
+  "color": "#78868C",
+  "word": "ash",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "whiteheat",
+  "family": "elemental",
+  "color": "#FFEE6D",
+  "word": "lemon",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "worldore",
+  "family": "cosmic",
+  "color": "#395267",
+  "word": "slate",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "grindstone",
+  "family": "stone",
+  "color": "#A1A4B2",
+  "word": "pewter",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "tongshandlehickory",
+  "family": "wood",
+  "color": "#593E28",
+  "word": "walnut",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "quenchbronze",
+  "family": "metal",
+  "color": "#865F13",
+  "word": "bronze",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "smithyemerald",
+  "family": "gem",
+  "color": "#3CB763",
+  "word": "emerald",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "forgesootmoss",
+  "family": "organic",
+  "color": "#1B2425",
+  "word": "charcoal",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "bellowswind",
+  "family": "elemental",
+  "color": "#90BBE9",
+  "word": "sky",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "mooningot",
+  "family": "cosmic",
+  "color": "#9CA5A3",
+  "word": "pewter",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "forgehearthbrick",
+  "family": "stone",
+  "color": "#8D3723",
+  "word": "rust",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "charcoalpine",
+  "family": "wood",
+  "color": "#192933",
+  "word": "charcoal",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "temperedgold",
+  "family": "metal",
+  "color": "#CAA421",
+  "word": "gold",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "hearthgarnet",
+  "family": "gem",
+  "color": "#9E1D34",
+  "word": "crimson",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "quenchoilsilk",
+  "family": "organic",
+  "color": "#121028",
+  "word": "ink",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "moltencore",
+  "family": "elemental",
+  "color": "#C12605",
+  "word": "lava",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "forgeworldrock",
+  "family": "cosmic",
+  "color": "#7A3514",
+  "word": "rust",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "cruciblerock",
+  "family": "stone",
+  "color": "#605E6F",
+  "word": "storm",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "smithyplanks",
+  "family": "wood",
+  "color": "#4C260F",
+  "word": "chestnut",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "hammeredsilver",
+  "family": "metal",
+  "color": "#C7C3D5",
+  "word": "silver",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "temperedtopaz",
+  "family": "gem",
+  "color": "#DB931B",
+  "word": "amber",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "hearthwool",
+  "family": "organic",
+  "color": "#47091F",
+  "word": "wine",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "sparkshower",
+  "family": "elemental",
+  "color": "#E59722",
+  "word": "amber",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "cometslag",
+  "family": "cosmic",
+  "color": "#9BB5E8",
+  "word": "comet",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "quenchpoolmarble",
+  "family": "stone",
+  "color": "#D8E1E6",
+  "word": "snow",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "forgedoorelm",
+  "family": "wood",
+  "color": "#4F362C",
+  "word": "umber",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "cruciblealloy",
+  "family": "metal",
+  "color": "#9C9CA7",
+  "word": "pewter",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "slagonyx",
+  "family": "gem",
+  "color": "#1A1616",
+  "word": "obsidian",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "coalfern",
+  "family": "organic",
+  "color": "#254B29",
+  "word": "forest",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "cinderash",
+  "family": "elemental",
+  "color": "#7F7880",
+  "word": "ash",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "galaxyhearth",
+  "family": "cosmic",
+  "color": "#6640C2",
+  "word": "violet",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "slagcobble",
+  "family": "stone",
+  "color": "#807988",
+  "word": "ash",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "quenchbarrelcedar",
+  "family": "wood",
+  "color": "#6E2E1C",
+  "word": "mahogany",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "rivetplate",
+  "family": "metal",
+  "color": "#586677",
+  "word": "slate",
+  "theme": "Worldforged"
+ },
+ {
+  "id": "starforgeddiamond",
+  "family": "gem",
+  "color": "#D7EAFF",
+  "word": "starlight",
+  "theme": "Starforged"
+ },
+ {
+  "id": "starmothsilk",
+  "family": "organic",
+  "color": "#B8A3F6",
+  "word": "lavender",
+  "theme": "Starforged"
+ },
+ {
+  "id": "solargale",
+  "family": "elemental",
+  "color": "#F4BD19",
+  "word": "sun",
+  "theme": "Starforged"
+ },
+ {
+  "id": "neutronstar",
+  "family": "cosmic",
+  "color": "#AFBEC5",
+  "word": "silver",
+  "theme": "Starforged"
+ },
+ {
+  "id": "neutrongranite",
+  "family": "stone",
+  "color": "#A3A0AF",
+  "word": "pewter",
+  "theme": "Starforged"
+ },
+ {
+  "id": "starbarkoak",
+  "family": "wood",
+  "color": "#744E32",
+  "word": "oak",
+  "theme": "Starforged"
+ },
+ {
+  "id": "starforgedsteel",
+  "family": "metal",
+  "color": "#C5F2FA",
+  "word": "ice",
+  "theme": "Starforged"
+ },
+ {
+  "id": "supernovaruby",
+  "family": "gem",
+  "color": "#F23A2E",
+  "word": "scarlet",
+  "theme": "Starforged"
+ },
+ {
+  "id": "sunbirdfeather",
+  "family": "organic",
+  "color": "#F07737",
+  "word": "ember",
+  "theme": "Starforged"
+ },
+ {
+  "id": "stellarflame",
+  "family": "elemental",
+  "color": "#EE6D00",
+  "word": "flame",
+  "theme": "Starforged"
+ },
+ {
+  "id": "pulsarcore",
+  "family": "cosmic",
+  "color": "#53D0E5",
+  "word": "cyan",
+  "theme": "Starforged"
+ },
+ {
+  "id": "meteoricbasalt",
+  "family": "stone",
+  "color": "#3D3C45",
+  "word": "charcoal",
+  "theme": "Starforged"
+ },
+ {
+  "id": "sunforgedcedar",
+  "family": "wood",
+  "color": "#462C11",
+  "word": "chestnut",
+  "theme": "Starforged"
+ },
+ {
+  "id": "neutroniron",
+  "family": "metal",
+  "color": "#313938",
+  "word": "charcoal",
+  "theme": "Starforged"
+ },
+ {
+  "id": "pulsarsapphire",
+  "family": "gem",
+  "color": "#368AD1",
+  "word": "azure",
+  "theme": "Starforged"
+ },
+ {
+  "id": "cosmicmoss",
+  "family": "organic",
+  "color": "#0C1F80",
+  "word": "indigo",
+  "theme": "Starforged"
+ },
+ {
+  "id": "plasmaarc",
+  "family": "elemental",
+  "color": "#B91FA0",
+  "word": "magenta",
+  "theme": "Starforged"
+ },
+ {
+  "id": "supernovashard",
+  "family": "cosmic",
+  "color": "#D174CF",
+  "word": "orchid",
+  "theme": "Starforged"
+ },
+ {
+  "id": "pulsarslate",
+  "family": "stone",
+  "color": "#5A617A",
+  "word": "steel",
+  "theme": "Starforged"
+ },
+ {
+  "id": "quasarpine",
+  "family": "wood",
+  "color": "#274835",
+  "word": "pine",
+  "theme": "Starforged"
+ },
+ {
+  "id": "supernovagold",
+  "family": "metal",
+  "color": "#D5B02A",
+  "word": "gold",
+  "theme": "Starforged"
+ },
+ {
+  "id": "neutronemerald",
+  "family": "gem",
+  "color": "#009856",
+  "word": "emerald",
+  "theme": "Starforged"
+ },
+ {
+  "id": "starleaf",
+  "family": "organic",
+  "color": "#008086",
+  "word": "teal",
+  "theme": "Starforged"
+ },
+ {
+  "id": "starfrost",
+  "family": "elemental",
+  "color": "#A1CFE2",
+  "word": "ice",
+  "theme": "Starforged"
+ },
+ {
+  "id": "reddwarf",
+  "family": "cosmic",
+  "color": "#BC3142",
+  "word": "crimson",
+  "theme": "Starforged"
+ },
+ {
+  "id": "supernovamarble",
+  "family": "stone",
+  "color": "#F5EBF5",
+  "word": "snow",
+  "theme": "Starforged"
+ },
+ {
+  "id": "moonlitwalnut",
+  "family": "wood",
+  "color": "#4D2C1D",
+  "word": "walnut",
+  "theme": "Starforged"
+ },
+ {
+  "id": "pulsarsilver",
+  "family": "metal",
+  "color": "#B1BABA",
+  "word": "silver",
+  "theme": "Starforged"
+ },
+ {
+  "id": "solartopaz",
+  "family": "gem",
+  "color": "#F29A21",
+  "word": "amber",
+  "theme": "Starforged"
+ },
+ {
+  "id": "solarwool",
+  "family": "organic",
+  "color": "#E5D755",
+  "word": "lemon",
+  "theme": "Starforged"
+ },
+ {
+  "id": "flarefire",
+  "family": "elemental",
+  "color": "#F83340",
+  "word": "scarlet",
+  "theme": "Starforged"
+ },
+ {
+  "id": "whitedwarfshard",
+  "family": "cosmic",
+  "color": "#CCDAEF",
+  "word": "starlight",
+  "theme": "Starforged"
+ },
+ {
+  "id": "solarstone",
+  "family": "stone",
+  "color": "#AA872C",
+  "word": "ochre",
+  "theme": "Starforged"
+ },
+ {
+  "id": "novamaple",
+  "family": "wood",
+  "color": "#A70031",
+  "word": "crimson",
+  "theme": "Starforged"
+ },
+ {
+  "id": "solarbronze",
+  "family": "metal",
+  "color": "#87671C",
+  "word": "bronze",
+  "theme": "Starforged"
+ },
+ {
+  "id": "nebulaamethyst",
+  "family": "gem",
+  "color": "#9454C6",
+  "word": "amethyst",
+  "theme": "Starforged"
+ },
+ {
+  "id": "novafern",
+  "family": "organic",
+  "color": "#B3E359",
+  "word": "lime",
+  "theme": "Starforged"
+ },
+ {
+  "id": "cosmicstorm",
+  "family": "elemental",
+  "color": "#6B667A",
+  "word": "storm",
+  "theme": "Starforged"
+ },
+ {
+  "id": "starforgenebula",
+  "family": "cosmic",
+  "color": "#803BA7",
+  "word": "nebula",
+  "theme": "Starforged"
+ },
+ {
+  "id": "stardustlimestone",
+  "family": "stone",
+  "color": "#F7EBE8",
+  "word": "chalk",
+  "theme": "Starforged"
+ },
+ {
+  "id": "stellarbirch",
+  "family": "wood",
+  "color": "#E6E7ED",
+  "word": "frost",
+  "theme": "Starforged"
+ },
+ {
+  "id": "skyfalliron",
+  "family": "metal",
+  "color": "#55656A",
+  "word": "slate",
+  "theme": "Starforged"
+ },
+ {
+  "id": "quasaropal",
+  "family": "gem",
+  "color": "#21DBD1",
+  "word": "aqua",
+  "theme": "Starforged"
+ },
+ {
+  "id": "comettailsilk",
+  "family": "organic",
+  "color": "#BEDAFF",
+  "word": "comet",
+  "theme": "Starforged"
+ },
+ {
+  "id": "ionrain",
+  "family": "elemental",
+  "color": "#65D2E2",
+  "word": "cyan",
+  "theme": "Starforged"
+ },
+ {
+  "id": "magnetarcore",
+  "family": "cosmic",
+  "color": "#8B51E6",
+  "word": "violet",
+  "theme": "Starforged"
+ },
+ {
+  "id": "cometrockcobble",
+  "family": "stone",
+  "color": "#565460",
+  "word": "storm",
+  "theme": "Starforged"
+ },
+ {
+  "id": "orbitwoodplanks",
+  "family": "wood",
+  "color": "#402518",
+  "word": "umber",
+  "theme": "Starforged"
+ },
+ {
+  "id": "plasmabrass",
+  "family": "metal",
+  "color": "#A08919",
+  "word": "brass",
+  "theme": "Starforged"
+ },
+ {
+  "id": "starheartgarnet",
+  "family": "gem",
+  "color": "#4D0F27",
+  "word": "wine",
+  "theme": "Starforged"
+ },
+ {
+  "id": "shadowmothsilk",
+  "family": "organic",
+  "color": "#373A48",
+  "word": "charcoal",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "coronafire",
+  "family": "elemental",
+  "color": "#EEC424",
+  "word": "sun",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "blacksun",
+  "family": "cosmic",
+  "color": "#16141D",
+  "word": "void",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "umbrabasalt",
+  "family": "stone",
+  "color": "#170A0D",
+  "word": "obsidian",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "shadowbarkoak",
+  "family": "wood",
+  "color": "#2C2122",
+  "word": "ebony",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "coronagold",
+  "family": "metal",
+  "color": "#EEBD37",
+  "word": "gold",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "coronatopaz",
+  "family": "gem",
+  "color": "#ED9E32",
+  "word": "amber",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "ravenfeather",
+  "family": "organic",
+  "color": "#211835",
+  "word": "ink",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "shadowflame",
+  "family": "elemental",
+  "color": "#8343CB",
+  "word": "violet",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "coronaring",
+  "family": "cosmic",
+  "color": "#E4D44D",
+  "word": "lemon",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "penumbraslate",
+  "family": "stone",
+  "color": "#1E1F3B",
+  "word": "ink",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "umbrapine",
+  "family": "wood",
+  "color": "#073426",
+  "word": "pine",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "umbralsteel",
+  "family": "metal",
+  "color": "#3C4C66",
+  "word": "thunder",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "umbraonyx",
+  "family": "gem",
+  "color": "#0B1926",
+  "word": "obsidian",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "nightbloommoss",
+  "family": "organic",
+  "color": "#623268",
+  "word": "plum",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "eclipsewind",
+  "family": "elemental",
+  "color": "#5D5B73",
+  "word": "storm",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "crescentmoon",
+  "family": "cosmic",
+  "color": "#C3C7D8",
+  "word": "pearl",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "totalitygranite",
+  "family": "stone",
+  "color": "#2E3332",
+  "word": "charcoal",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "darkenedebony",
+  "family": "wood",
+  "color": "#181E28",
+  "word": "void",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "eclipsesilver",
+  "family": "metal",
+  "color": "#D4DAED",
+  "word": "silver",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "eclipsesapphire",
+  "family": "gem",
+  "color": "#002149",
+  "word": "navy",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "batwingleather",
+  "family": "organic",
+  "color": "#3D2820",
+  "word": "umber",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "umbralice",
+  "family": "elemental",
+  "color": "#2F2A45",
+  "word": "ink",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "umbranebula",
+  "family": "cosmic",
+  "color": "#55164B",
+  "word": "plum",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "crescentmoonmarble",
+  "family": "stone",
+  "color": "#E1CFD8",
+  "word": "pearl",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "duskwillow",
+  "family": "wood",
+  "color": "#4D348E",
+  "word": "indigo",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "totalityiron",
+  "family": "metal",
+  "color": "#2D2D2E",
+  "word": "charcoal",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "totalitydiamond",
+  "family": "gem",
+  "color": "#C8D9F0",
+  "word": "starlight",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "eclipsevelvet",
+  "family": "organic",
+  "color": "#1A0811",
+  "word": "void",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "shadowlightning",
+  "family": "elemental",
+  "color": "#4B389E",
+  "word": "indigo",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "totalitystar",
+  "family": "cosmic",
+  "color": "#E1F0F7",
+  "word": "starlight",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "shadowfallrock",
+  "family": "stone",
+  "color": "#414354",
+  "word": "thunder",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "crescentelm",
+  "family": "wood",
+  "color": "#595E18",
+  "word": "olive",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "shadowbronze",
+  "family": "metal",
+  "color": "#7F6917",
+  "word": "bronze",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "crescentopal",
+  "family": "gem",
+  "color": "#80CCAA",
+  "word": "mint",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "duskfern",
+  "family": "organic",
+  "color": "#2D6145",
+  "word": "forest",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "duskmist",
+  "family": "elemental",
+  "color": "#BEA6EF",
+  "word": "lavender",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "darkcomet",
+  "family": "cosmic",
+  "color": "#23303D",
+  "word": "charcoal",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "darkenedlimestone",
+  "family": "stone",
+  "color": "#556980",
+  "word": "storm",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "moonshadewalnut",
+  "family": "wood",
+  "color": "#4F3724",
+  "word": "walnut",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "crescentplatinum",
+  "family": "metal",
+  "color": "#939DA6",
+  "word": "pewter",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "shadowamethyst",
+  "family": "gem",
+  "color": "#5F3059",
+  "word": "plum",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "crescentleaf",
+  "family": "organic",
+  "color": "#7E7930",
+  "word": "olive",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "nightrain",
+  "family": "elemental",
+  "color": "#142456",
+  "word": "navy",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "eclipseshard",
+  "family": "cosmic",
+  "color": "#241D3D",
+  "word": "deepspace",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "eclipsecobble",
+  "family": "stone",
+  "color": "#515D69",
+  "word": "slate",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "nightfallplanks",
+  "family": "wood",
+  "color": "#261C3A",
+  "word": "ink",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "darksunbrass",
+  "family": "metal",
+  "color": "#C19421",
+  "word": "brass",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "darkmoongarnet",
+  "family": "gem",
+  "color": "#672934",
+  "word": "wine",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "umbralwool",
+  "family": "organic",
+  "color": "#383657",
+  "word": "thunder",
+  "theme": "Eclipse"
+ },
+ {
+  "id": "summitwind",
+  "family": "elemental",
+  "color": "#DCECF9",
+  "word": "frost",
+  "theme": "Apex"
+ },
+ {
+  "id": "zenithstar",
+  "family": "cosmic",
+  "color": "#DFE4F5",
+  "word": "starlight",
+  "theme": "Apex"
+ },
+ {
+  "id": "summitgranite",
+  "family": "stone",
+  "color": "#CBCFD6",
+  "word": "silver",
+  "theme": "Apex"
+ },
+ {
+  "id": "summitpine",
+  "family": "wood",
+  "color": "#153629",
+  "word": "pine",
+  "theme": "Apex"
+ },
+ {
+  "id": "apexgold",
+  "family": "metal",
+  "color": "#E3B233",
+  "word": "gold",
+  "theme": "Apex"
+ },
+ {
+  "id": "apexdiamond",
+  "family": "gem",
+  "color": "#EAEEF8",
+  "word": "starlight",
+  "theme": "Apex"
+ },
+ {
+  "id": "eaglefeather",
+  "family": "organic",
+  "color": "#381E19",
+  "word": "umber",
+  "theme": "Apex"
+ },
+ {
+  "id": "peaklightning",
+  "family": "elemental",
+  "color": "#F3E06B",
+  "word": "lightning",
+  "theme": "Apex"
+ },
+ {
+  "id": "apexmoon",
+  "family": "cosmic",
+  "color": "#CCCFD0",
+  "word": "pearl",
+  "theme": "Apex"
+ },
+ {
+  "id": "pinnaclemarble",
+  "family": "stone",
+  "color": "#D8E5E6",
+  "word": "snow",
+  "theme": "Apex"
+ },
+ {
+  "id": "treelinefir",
+  "family": "wood",
+  "color": "#114D25",
+  "word": "forest",
+  "theme": "Apex"
+ },
+ {
+  "id": "summitsteel",
+  "family": "metal",
+  "color": "#5E7C90",
+  "word": "steel",
+  "theme": "Apex"
+ },
+ {
+  "id": "zenithsapphire",
+  "family": "gem",
+  "color": "#4790DD",
+  "word": "azure",
+  "theme": "Apex"
+ },
+ {
+  "id": "summitmoss",
+  "family": "organic",
+  "color": "#5A7C4D",
+  "word": "moss",
+  "theme": "Apex"
+ },
+ {
+  "id": "zenithsunfire",
+  "family": "elemental",
+  "color": "#FFE449",
+  "word": "sun",
+  "theme": "Apex"
+ },
+ {
+  "id": "summitnebula",
+  "family": "cosmic",
+  "color": "#7D4EB1",
+  "word": "nebula",
+  "theme": "Apex"
+ },
+ {
+  "id": "zenithslate",
+  "family": "stone",
+  "color": "#577586",
+  "word": "steel",
+  "theme": "Apex"
+ },
+ {
+  "id": "topmostoak",
+  "family": "wood",
+  "color": "#6C5436",
+  "word": "oak",
+  "theme": "Apex"
+ },
+ {
+  "id": "zenithsilver",
+  "family": "metal",
+  "color": "#DCCED5",
+  "word": "silver",
+  "theme": "Apex"
+ },
+ {
+  "id": "summitemerald",
+  "family": "gem",
+  "color": "#009754",
+  "word": "emerald",
+  "theme": "Apex"
+ },
+ {
+  "id": "mountaingoatwool",
+  "family": "organic",
+  "color": "#8B8F91",
+  "word": "ash",
+  "theme": "Apex"
+ },
+ {
+  "id": "highestglacier",
+  "family": "elemental",
+  "color": "#A2D5EB",
+  "word": "glacier",
+  "theme": "Apex"
+ },
+ {
+  "id": "highestcomet",
+  "family": "cosmic",
+  "color": "#A2C4F8",
+  "word": "comet",
+  "theme": "Apex"
+ },
+ {
+  "id": "highestpeakrock",
+  "family": "stone",
+  "color": "#9C969A",
+  "word": "pewter",
+  "theme": "Apex"
+ },
+ {
+  "id": "peakcedar",
+  "family": "wood",
+  "color": "#522717",
+  "word": "chestnut",
+  "theme": "Apex"
+ },
+ {
+  "id": "pinnacleplatinum",
+  "family": "metal",
+  "color": "#8A93A0",
+  "word": "pewter",
+  "theme": "Apex"
+ },
+ {
+  "id": "peakruby",
+  "family": "gem",
+  "color": "#C6293E",
+  "word": "ruby",
+  "theme": "Apex"
+ },
+ {
+  "id": "alpinelichen",
+  "family": "organic",
+  "color": "#A5B497",
+  "word": "sage",
+  "theme": "Apex"
+ },
+ {
+  "id": "alpinestorm",
+  "family": "elemental",
+  "color": "#576D7D",
+  "word": "storm",
+  "theme": "Apex"
+ },
+ {
+  "id": "pinnaclegalaxy",
+  "family": "cosmic",
+  "color": "#843EC8",
+  "word": "violet",
+  "theme": "Apex"
+ },
+ {
+  "id": "ridgecrestbasalt",
+  "family": "stone",
+  "color": "#251F27",
+  "word": "charcoal",
+  "theme": "Apex"
+ },
+ {
+  "id": "highlandwalnut",
+  "family": "wood",
+  "color": "#53362B",
+  "word": "walnut",
+  "theme": "Apex"
+ },
+ {
+  "id": "peakbronze",
+  "family": "metal",
+  "color": "#77622B",
+  "word": "bronze",
+  "theme": "Apex"
+ },
+ {
+  "id": "pinnacletopaz",
+  "family": "gem",
+  "color": "#EDA52D",
+  "word": "amber",
+  "theme": "Apex"
+ },
+ {
+  "id": "yakwool",
+  "family": "organic",
+  "color": "#4B341E",
+  "word": "walnut",
+  "theme": "Apex"
+ },
+ {
+  "id": "topmostember",
+  "family": "elemental",
+  "color": "#D55C26",
+  "word": "ember",
+  "theme": "Apex"
+ },
+ {
+  "id": "peakquasar",
+  "family": "cosmic",
+  "color": "#00CBE0",
+  "word": "cyan",
+  "theme": "Apex"
+ },
+ {
+  "id": "capstone",
+  "family": "stone",
+  "color": "#92979E",
+  "word": "ash",
+  "theme": "Apex"
+ },
+ {
+  "id": "pinnaclebirch",
+  "family": "wood",
+  "color": "#CED1D8",
+  "word": "frost",
+  "theme": "Apex"
+ },
+ {
+  "id": "topflightbrass",
+  "family": "metal",
+  "color": "#BB9021",
+  "word": "brass",
+  "theme": "Apex"
+ },
+ {
+  "id": "highestopal",
+  "family": "gem",
+  "color": "#00CABF",
+  "word": "aqua",
+  "theme": "Apex"
+ },
+ {
+  "id": "peakleather",
+  "family": "organic",
+  "color": "#462713",
+  "word": "chestnut",
+  "theme": "Apex"
+ },
+ {
+  "id": "apexavalanche",
+  "family": "elemental",
+  "color": "#DEEAF2",
+  "word": "snow",
+  "theme": "Apex"
+ },
+ {
+  "id": "topofthesky",
+  "family": "cosmic",
+  "color": "#5A81CF",
+  "word": "azure",
+  "theme": "Apex"
+ },
+ {
+  "id": "apexcobble",
+  "family": "stone",
+  "color": "#4A5669",
+  "word": "storm",
+  "theme": "Apex"
+ },
+ {
+  "id": "lookoutplanks",
+  "family": "wood",
+  "color": "#412C18",
+  "word": "umber",
+  "theme": "Apex"
+ },
+ {
+  "id": "championiron",
+  "family": "metal",
+  "color": "#282938",
+  "word": "charcoal",
+  "theme": "Apex"
+ },
+ {
+  "id": "championamethyst",
+  "family": "gem",
+  "color": "#9640AC",
+  "word": "amethyst",
+  "theme": "Apex"
+ },
+ {
+  "id": "condordown",
+  "family": "organic",
+  "color": "#23212F",
+  "word": "charcoal",
+  "theme": "Apex"
+ },
+ {
+  "id": "cloudpeakrain",
+  "family": "elemental",
+  "color": "#63BBF3",
+  "word": "sky",
+  "theme": "Apex"
+ },
+ {
+  "id": "laststar",
+  "family": "cosmic",
+  "color": "#CBD7ED",
+  "word": "starlight",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalgranite",
+  "family": "stone",
+  "color": "#7D8A8B",
+  "word": "pewter",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finaloak",
+  "family": "wood",
+  "color": "#604631",
+  "word": "oak",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalsteel",
+  "family": "metal",
+  "color": "#506D89",
+  "word": "steel",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimatediamond",
+  "family": "gem",
+  "color": "#D4EBFF",
+  "word": "starlight",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "lastfeather",
+  "family": "organic",
+  "color": "#879492",
+  "word": "ash",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalflame",
+  "family": "elemental",
+  "color": "#FF7E1F",
+  "word": "flame",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalgalaxy",
+  "family": "cosmic",
+  "color": "#7556E6",
+  "word": "violet",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "endgamebasalt",
+  "family": "stone",
+  "color": "#3D3949",
+  "word": "charcoal",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalautumnmaple",
+  "family": "wood",
+  "color": "#C0264A",
+  "word": "crimson",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimategold",
+  "family": "metal",
+  "color": "#D6B136",
+  "word": "gold",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalsapphire",
+  "family": "gem",
+  "color": "#4050C7",
+  "word": "cobalt",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalbloommoss",
+  "family": "organic",
+  "color": "#5A7736",
+  "word": "moss",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "lastlightning",
+  "family": "elemental",
+  "color": "#F2F479",
+  "word": "lightning",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimatenebula",
+  "family": "cosmic",
+  "color": "#7F3AAC",
+  "word": "nebula",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalsayslate",
+  "family": "stone",
+  "color": "#13243E",
+  "word": "ink",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "endwood",
+  "family": "wood",
+  "color": "#342822",
+  "word": "ebony",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "lastbellbronze",
+  "family": "metal",
+  "color": "#966B26",
+  "word": "bronze",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "lastemerald",
+  "family": "gem",
+  "color": "#40B06D",
+  "word": "emerald",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "curtainvelvet",
+  "family": "organic",
+  "color": "#631B35",
+  "word": "wine",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimatefrost",
+  "family": "elemental",
+  "color": "#CFF0FF",
+  "word": "ice",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "heatdeathdust",
+  "family": "cosmic",
+  "color": "#868187",
+  "word": "ash",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "curtaincallmarble",
+  "family": "stone",
+  "color": "#D9D8E6",
+  "word": "snow",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "curtainpine",
+  "family": "wood",
+  "color": "#193D23",
+  "word": "pine",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "endgamesilver",
+  "family": "metal",
+  "color": "#CACDDE",
+  "word": "silver",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "endgameruby",
+  "family": "gem",
+  "color": "#E0415A",
+  "word": "ruby",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimatesilk",
+  "family": "organic",
+  "color": "#B8A6F9",
+  "word": "lavender",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "endstorm",
+  "family": "elemental",
+  "color": "#3C3950",
+  "word": "thunder",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalmoon",
+  "family": "cosmic",
+  "color": "#DCE4EA",
+  "word": "pearl",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimateboulder",
+  "family": "stone",
+  "color": "#8E9DA7",
+  "word": "ash",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimatewalnut",
+  "family": "wood",
+  "color": "#463624",
+  "word": "walnut",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalebrass",
+  "family": "metal",
+  "color": "#B69E3F",
+  "word": "brass",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finaleopal",
+  "family": "gem",
+  "color": "#4FE6DA",
+  "word": "aqua",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "endgameleather",
+  "family": "organic",
+  "color": "#433828",
+  "word": "umber",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "dyingember",
+  "family": "elemental",
+  "color": "#D76127",
+  "word": "ember",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimatevoid",
+  "family": "cosmic",
+  "color": "#151124",
+  "word": "void",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalelimestone",
+  "family": "stone",
+  "color": "#D7E4D4",
+  "word": "chalk",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "finalebirch",
+  "family": "wood",
+  "color": "#C9DEE5",
+  "word": "frost",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "omegairon",
+  "family": "metal",
+  "color": "#303432",
+  "word": "charcoal",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "lastlighttopaz",
+  "family": "gem",
+  "color": "#DC9200",
+  "word": "amber",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "lastleaf",
+  "family": "organic",
+  "color": "#7F7329",
+  "word": "olive",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "closingwind",
+  "family": "elemental",
+  "color": "#CDD2E4",
+  "word": "frost",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "lastcomet",
+  "family": "cosmic",
+  "color": "#96B8F5",
+  "word": "comet",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "closingstone",
+  "family": "stone",
+  "color": "#56657A",
+  "word": "storm",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "laststandcedar",
+  "family": "wood",
+  "color": "#482C17",
+  "word": "chestnut",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "ultimateamethyst",
+  "family": "gem",
+  "color": "#9761CC",
+  "word": "amethyst",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "farewellwool",
+  "family": "organic",
+  "color": "#D2CED6",
+  "word": "silver",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "closingtide",
+  "family": "elemental",
+  "color": "#036B90",
+  "word": "sea",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "omegaquasar",
+  "family": "cosmic",
+  "color": "#36CED7",
+  "word": "cyan",
+  "theme": "Ultimate"
+ },
+ {
+  "id": "theverylastnail",
+  "family": "metal",
+  "color": "#888D93",
+  "word": "nail",
+  "theme": "Ultimate"
+ }
+]

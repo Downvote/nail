@@ -808,7 +808,7 @@ return function(T)
 
 		it("bends further on a glancing hit past its own rarity", function()
 			local above = table.clone(stats)
-			above.rank = 1e12
+			above.rank = 1e15
 			local material = materialOf(hammer.chance * 10, hammer.chance * 100)
 			local nail = Materials.nail(material.id)
 			local function bend(with)
@@ -847,7 +847,7 @@ return function(T)
 
 		it("is tighter still past its handle's rarity, the further past the tighter", function()
 			local above = table.clone(stats)
-			above.handleRank = 1e12 -- rarer than every material
+			above.handleRank = 1e15 -- rarer than every material
 			local function ratio(material)
 				local nail = Materials.nail(material.id)
 				return Run.windowMult(stats, nail) / Run.windowMult(above, nail)
@@ -879,8 +879,8 @@ return function(T)
 
 		it("narrows the windows on nails rarer than its handle, whatever its head", function()
 			local strong = table.clone(stats)
-			strong.rank = 1e12 -- a head rarer than every material
-			strong.handleRank = 1e12
+			strong.rank = 1e15 -- a head rarer than every material
+			strong.handleRank = 1e15
 			local weak = table.clone(strong)
 			weak.handleRank = 1 -- the commonest handle
 			local far = Materials.nail(materialOf(1e4, 1e5).id)
@@ -903,9 +903,9 @@ return function(T)
 			function()
 				local commonHead = table.clone(stats)
 				commonHead.rank = 1
-				commonHead.handleRank = 1e12
+				commonHead.handleRank = 1e15
 				local rareHead = table.clone(commonHead)
-				rareHead.rank = 1e12
+				rareHead.rank = 1e15
 				for _, material in Materials.list() do
 					local nail = Materials.nail(material.id)
 					expect(Run.windowMult(commonHead, nail)).toBe(nail.windowMult)

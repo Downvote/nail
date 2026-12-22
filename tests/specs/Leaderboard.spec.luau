@@ -33,12 +33,29 @@ return function(T)
 		it(
 			"fit every material's place in a score, sharing past 1,023 with a far commoner one",
 			function()
-				-- the layout holds two materials per place at most
-				expect(#Config.MATERIALS).toBeLessThan(2 * 1024 - 1)
-				for i = 1024, #Config.MATERIALS do
-					local partner = Config.MATERIALS[i - 1023]
-					-- at least a hundred thousand times commoner
-					expect(Config.MATERIALS[i].chance / partner.chance).toBeGreaterThan(1e5)
+				-- every material has a place, two at most share one, and
+				-- the first 1,239 keep the places they always had
+				local byPlace: { [number]: { any } } = {}
+				for i, material in Config.MATERIALS do
+					local place = Leaderboard.encodeMaterial(material.id) % 1024
+					expect(place > 0 and place < 1024).toBeTruthy()
+					if i < 1024 then
+						expect(place).toBe(i)
+					elseif i <= 1239 then
+						expect(place).toBe(i - 1023)
+					end
+					local list = byPlace[place] or {}
+					table.insert(list, material)
+					byPlace[place] = list
+				end
+				for _, list in byPlace do
+					expect(#list <= 2).toBeTruthy()
+					if #list == 2 then
+						-- at least ten thousand times apart (the first
+						-- 1,239's pairs: a hundred thousand)
+						local a, b = list[1].chance, list[2].chance
+						expect(math.max(a, b) / math.min(a, b)).toBeGreaterThan(Leaderboard.SHARE)
+					end
 				end
 			end
 		)

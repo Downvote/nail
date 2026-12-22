@@ -20,6 +20,11 @@
 -- the materials past place 1,023 share a place with one of the first
 -- (place 1,024 with place 1, and so on), always a far commoner one, and
 -- the rarity the score starts with tells the two apart.
+-- Past place 1,239 (request: "make it up to 1 in 100 trillion") that rule
+-- ran out of far commoner partners, so *call*: the first 1,239 keep the
+-- places they always had, and each material after them takes the
+-- commonest place still holding only one material, at least SHARE times
+-- commoner than itself. Every place still holds two materials at most.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -63,6 +68,10 @@ Leaderboard.LEVEL = 10000
 
 -- a material's place in a score takes 10 bits (0: none)
 local SLOT = 1024
+-- materials that kept the places they had before 1 in 100 trillion
+local KEPT = 1239
+-- how much commoner a place's first material must be to share it, past KEPT
+Leaderboard.SHARE = 1e4
 local PARTS = SLOT * SLOT * SLOT
 
 -- the place each material is written with, the materials each place
@@ -71,14 +80,48 @@ local PARTS = SLOT * SLOT * SLOT
 local indexOf: { [string]: number } = {}
 local byIndex: { [number]: { string } } = {}
 local placeOf: { [string]: number } = {}
+local function put(id: string, slot: number)
+	indexOf[id] = slot
+	local list = byIndex[slot] or {}
+	table.insert(list, id)
+	byIndex[slot] = list
+end
 for i, material in Config.MATERIALS do
 	placeOf[material.id] = i
-	local slot = if i < SLOT then i elseif i < 2 * SLOT - 1 then i - (SLOT - 1) else nil
-	if slot then
-		indexOf[material.id] = slot
-		local list = byIndex[slot] or {}
-		table.insert(list, material.id)
-		byIndex[slot] = list
+	if i < SLOT then
+		put(material.id, i)
+	elseif i <= KEPT then
+		put(material.id, i - (SLOT - 1))
+	end
+end
+-- the places holding one material, commonest first
+local open: { number } = {}
+for slot = 1, SLOT - 1 do
+	local list = byIndex[slot]
+	if list and #list == 1 then
+		table.insert(open, slot)
+	end
+end
+local function alone(slot: number): number
+	local material = Parts.parse(byIndex[slot][1])
+	return if material then material.chance else math.huge
+end
+table.sort(open, function(a: number, b: number): boolean
+	local ca, cb = alone(a), alone(b)
+	if ca ~= cb then
+		return ca < cb
+	end
+	return a < b
+end)
+local nextOpen = 1
+for i = KEPT + 1, #Config.MATERIALS do
+	local material = Config.MATERIALS[i]
+	-- the commonest open place far enough below it (the materials past
+	-- KEPT come commonest first, so no place is passed over and missed)
+	local slot = open[nextOpen]
+	if slot and material.chance / alone(slot) >= Leaderboard.SHARE then
+		nextOpen += 1
+		put(material.id, slot)
 	end
 end
 

@@ -186,6 +186,22 @@ def wanted_cubes() -> dict[str, dict]:
             if name not in REMOVED}
 
 
+_SAME: dict[tuple[str, str], str] = {}
+
+
+def same_image(ledger: dict, digest: str, creator: dict) -> str | None:
+    """An asset already uploaded under this creator with exactly these bytes.
+
+    *call*: a recolour keeps its base's normal and roughness maps byte for
+    byte, so its entry points at the base's image instead of sending a copy.
+    """
+    if not _SAME:
+        for entry in ledger.values():
+            if isinstance(entry, dict) and entry.get("sha256") and entry.get("assetId"):
+                _SAME.setdefault((entry["sha256"], json.dumps(entry.get("creator"), sort_keys=True)), entry["assetId"])
+    return _SAME.get((digest, json.dumps(creator, sort_keys=True)))
+
+
 def create(ledger: dict, key: str | None, name: str, kind: str, path: Path, ctype: str,
            description: str, creator: dict, dry: bool) -> bool:
     data = path.read_bytes()
@@ -193,6 +209,16 @@ def create(ledger: dict, key: str | None, name: str, kind: str, path: Path, ctyp
     known = ledger.get(name, {})
     if known.get("sha256") == digest and known.get("creator") == creator:
         return False
+    if kind == "Image":
+        with _LOCK:
+            twin = same_image(ledger, digest, creator)
+            if twin:
+                ledger[name] = {"assetId": twin, "sha256": digest, "file": path.name, "creator": creator}
+                if not dry:
+                    LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
+        if twin:
+            print(f"  {name}: {twin} (same image)", flush=True)
+            return False
     if dry:
         print(f"  would upload {name} ({len(data) // 1024} KB)")
         return True
@@ -221,6 +247,8 @@ def create(ledger: dict, key: str | None, name: str, kind: str, path: Path, ctyp
     state = asset.get("moderationResult", {}).get("moderationState", "?")
     with _LOCK:
         ledger[name] = {"assetId": str(asset["assetId"]), "sha256": digest, "file": path.name, "creator": creator}
+        if kind == "Image":
+            _SAME.setdefault((digest, json.dumps(creator, sort_keys=True)), str(asset["assetId"]))
         LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
     print(f"  {name}: {asset['assetId']} ({state})", flush=True)
     return True
