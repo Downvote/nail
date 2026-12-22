@@ -11665,15 +11665,32 @@ and in the menus.
 **Checks run:** `lune run tests/run`: 8,016 passed, 3 failed (the three
 look specs waiting on uploads). `stylua --check src tests`: clean.
 
+### Uploads finished
+
+Uploads were allowed again once the user acknowledged the warning. A test
+upload of Whisperopal's 7 maps went through, then the other 220 materials'
+maps (1,362 images), then the six restored materials' new looks (54
+images). All were accepted ("Reviewing"); none was refused. Every one of
+the 1,240 materials now has slab, cube and hammer-part maps in the game.
+Every upload named its materials (see "Not done / limits").
+
+**Checks run:** `lune run tests/run`: 8,019 passed, 0 failed.
+`stylua --check src tests`: clean. `rojo build`: OK. None of the 39 old
+image ids is in the place file.
+
+**Not tested in Studio:** the newly uploaded looks in game. Images in
+"Reviewing" can show blank until Roblox approves them.
+
 ## Not done / limits
 
-- The looks of 224 of the materials past 1 in 3 billion (the Meshy
-  slabs) are only partly uploaded: Roblox refused uploads with "User is
-  moderated" (see "350 more materials, up to 1 in 100 billion"). Until
-  they go up, those materials show the plain fallback, and three look
-  specs fail. The refusal follows a moderation Warning on one slab image
-  (see "A slab image flagged by Roblox"). That image and five others
-  were replaced, and no upload has been tried since.
+- The 39 old images of the six replaced materials (the flagged one among
+  them) are still on Roblox, owned by group 129934499. Open Cloud can't
+  archive Image assets, so they have to be taken down by hand in the
+  Creator Dashboard, or by Roblox Support (see "The six replaced
+  materials kept; their old images"). Nothing in the game uses them.
+- `upload.py upload` must be given material names. About 7,170 older
+  record entries name the personal account as creator; an unnamed run
+  would re-upload about 6,250 of them under the group.
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
   clips are drawn offline from the same meshes and animation curves; they
   are a guide, not captures.
