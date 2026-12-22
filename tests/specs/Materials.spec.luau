@@ -7,12 +7,11 @@ return function(T)
 	local Stats = T.requireSrc("shared/Logic/Stats")
 
 	describe("the catalogue", function()
-		it("has 1,234 materials, commonest first, up to 1 in 100,000,000,000", function()
+		it("has 1,240 materials, commonest first, up to 1 in 100,000,000,000", function()
 			-- seven hundred, less the ten removed (tools/removed.py), the 200
 			-- past 1 in 400 million (tools/add_materials3.py) and the 350
-			-- past 1 in 3 billion (tools/add_materials4.py), less the six of
-			-- those removed after Roblox flagged one's image
-			expect(#Config.MATERIALS).toBe(1234)
+			-- past 1 in 3 billion (tools/add_materials4.py)
+			expect(#Config.MATERIALS).toBe(1240)
 			for _, id in
 				{
 					"mossstone",
@@ -25,12 +24,6 @@ return function(T)
 					"serpentscale",
 					"labradorite",
 					"balllightning",
-					"secretshell",
-					"namelesscoral",
-					"horizonfire",
-					"pitlesspeachstone",
-					"storyegg",
-					"fablefur",
 				}
 			do
 				expect(Config.MATERIAL_BY_ID[id]).toBe(nil)
@@ -53,7 +46,6 @@ return function(T)
 			local playable = Materials.playable()
 			local past = 0
 			local further = 0
-			local gaps = 0
 			for i = 2, #playable do
 				local a, b = playable[i - 1].chance, playable[i].chance
 				if a >= 1000000 and b <= 400000000 then
@@ -64,19 +56,14 @@ return function(T)
 				elseif a >= 400000000 then
 					-- the 550 past 1 in 400 million: each about 1% rarer
 					-- (7.5 times over 200 steps, then 33.3 times over 350;
-					-- three, then four, significant figures); a removed
-					-- material (tools/removed.py) leaves one gap of two steps
+					-- three, then four, significant figures)
 					further += 1
 					expect(b / a).toBeGreaterThan(1.006)
-					if b / a >= 1.014 then
-						gaps += 1
-						expect(b / a).toBeLessThan(1.014 * 1.014)
-					end
+					expect(b / a).toBeLessThan(1.014)
 				end
 			end
 			expect(past).toBe(365)
-			expect(further).toBe(544)
-			expect(gaps).toBe(6)
+			expect(further).toBe(550)
 			-- 366 of them from 1 in a million to 1 in 400 million: every
 			-- half decade holds about the same number
 			local function count(lo: number, hi: number): number
@@ -115,18 +102,16 @@ return function(T)
 					"Absolute",
 					"Omnipotent",
 					"Sovereign",
+					"Ineffable",
+					"Boundless",
+					"Paradox",
+					"Unwritten",
 					"Singular",
 					"Beyond",
 				}
 			do
 				expect(per[id]).toBe(50)
 			end
-			-- less the six removed (tools/removed.py): two Ineffable, one
-			-- Boundless, one Paradox, two Unwritten
-			expect(per.Ineffable).toBe(48)
-			expect(per.Boundless).toBe(49)
-			expect(per.Paradox).toBe(49)
-			expect(per.Unwritten).toBe(48)
 			-- every one of the 200 is past Eternal, every old one under it
 			for _, m in playable do
 				local order = Materials.rarity(m).order

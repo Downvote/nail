@@ -11631,44 +11631,39 @@ not risking. *call*: replaced all five:
 **Not tested in Studio:** the plain fallback on these six on the bench
 and in the menus.
 
-### The six replaced materials removed
+### The six replaced materials kept; their old images
 
 > "remove the replaced materials as well"
+> "dont remove the 6 materials, i mean remove the textures uploaded from
+> my account"
 
-- *call*: read as taking the six materials out of the game, the way the
-  ten were removed before ("Ten materials removed"), so their new looks
-  never need uploading.
-- **Removed:** Secret Shell (1 in 5.929 billion), Nameless Coral (6.822
-  billion), Horizon Fire (8.504 billion), Pitless Peach Stone (19.53
-  billion), Story Egg (22.47 billion) and Fable Fur (34.23 billion). 1,234
-  materials are left.
-- **Where they went.** Out of `Config.MATERIALS` and `MaterialFx`, and
-  into `tools/removed.py` with their 1-in numbers. As for the ten:
-  - they are never rolled, and no menu lists them;
-  - a saved profile drops them on load (`PlayerData.sanitize`);
-  - every other material keeps its odds. Each removal leaves one gap of
-    two steps (about 2%) in the 1%-a-step ladder.
-  - Rarity counts: Ineffable 48, Boundless 49, Paradox 49, Unwritten 48;
-    the other new rarities keep 50.
-- Their entries are out of `derived.json`. `meshy_fit.py` now skips
-  removed materials as well as recolours. `upload.py`, `meshy_looks.py`
-  and `cubepaint.py` already skipped removed ones. As for the ten,
-  `LookTone` still lists their tones; nothing looks them up.
-- **Leaderboard:** a "Best Material" score names a material by its place
-  in the catalogue. Every material rarer than Secret Shell moved up one to
-  six places, so a stored score for one of them now decodes to the
-  rarity alone (the decoder checks the material's rarity). Only scores
-  past 1 in 5.9 billion can be affected, and those materials came out
-  just before this change.
-- `tools/add_materials4.py` won't run again ("already added"), so it
-  can't bring them back.
-- **Specs:** the catalogue spec expects 1,234 materials, the six gone,
-  six two-step gaps past 1 in 400 million, and the new rarity counts.
+- The first line was first read as taking the six materials out of the
+  game (bee8fbf). The second corrected that: **the six stay**, with
+  their new looks. The removal is undone (`Config`, `MaterialFx`,
+  `tools/removed.py`, `derived.json`, `meshy_fit.py` and the catalogue
+  spec are back as they were in 05101fc). There are 1,240 materials
+  again, each at its old place in the catalogue, so leaderboard scores
+  are unaffected. The undone build was never published, so no saved
+  game lost one of the six.
+- **Which images to remove.** Asked which textures were meant, the user
+  chose "The 39 replaced images": the old images of the six, including
+  the flagged one (listed under "A slab image flagged by Roblox"). They
+  belong to group 129934499, not the personal account, and the game no
+  longer uses any of them (none is in `src`, `assets` or the upload
+  record).
+- **They can't be removed from here.** Open Cloud's archive call
+  answered: "not an archivable asset type. Only Audio, Decal, MeshPart,
+  and Video assets can be archived." The slab maps are uploaded as the
+  Image type, so the 39 have to be taken down by hand in the Creator
+  Dashboard, as the group. `tools/slabs/archive.py` was written for this
+  and then deleted.
+- The six's new looks were never uploaded (the removal kept them out of
+  the upload run). They go up after the running upload, and they were
+  screened for moderation risk with the other replacements
+  (`docs/replaced_looks.png`).
 
-**Checks run:** `lune run tests/run`: 7,980 passed, 3 failed (the three
+**Checks run:** `lune run tests/run`: 8,016 passed, 3 failed (the three
 look specs waiting on uploads). `stylua --check src tests`: clean.
-
-**Not tested in Studio:** loading a saved game that holds one of the six.
 
 ## Not done / limits
 

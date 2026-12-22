@@ -4,10 +4,6 @@ Request, after the Meshy slabs' first contact sheets: "Remove coral
 mosstone ball lightning cold iron black opal wyvernscale cluster serpant
 scale labrodite frostbirch", then "Drop those from the game".
 
-Then, after Roblox flagged Pitless Peach Stone's cube image (see
-docs/expansion.md, "A slab image flagged by Roblox"), the six materials
-whose looks were replaced for it: "remove the replaced materials as well".
-
 They are gone from Shared.Config (so from rolls, the stash, builds and
 every menu) and from the looks upload.py writes. A saved profile that holds
 one drops it on load (PlayerData keeps known materials only; a hammer slot
@@ -27,10 +23,4 @@ REMOVED: dict[str, float] = {
     "serpentscale": 2700,
     "labradorite": 3100,
     "balllightning": 8100,
-    "secretshell": 5_929_000_000,
-    "namelesscoral": 6_822_000_000,
-    "horizonfire": 8_504_000_000,
-    "pitlesspeachstone": 19_530_000_000,
-    "storyegg": 22_470_000_000,
-    "fablefur": 34_230_000_000,
 }
