@@ -12283,17 +12283,20 @@ Config.HAMMER_POWER_EXP = 0.72
 -- nails, d = log10(X) (at least 1), but never more than 1 /
 -- Config.luckShare(X): 8 at 1 in 10, 29 from 1 in 100 to 1 in 500,000
 -- (LUCK_RARER_SHARE, 3.4%), 33 at 1 in a million
--- (LUCK_SHARE_MILLION, 3%), then more, up to 100 from 1 in 4.4 million on
--- (LUCK_SHARE_FLOOR, 1%). So a luck socket turns up something rarer than
--- itself about 3.4% of the time up to 1 in 500,000, about 3% at 1 in a
--- million, and less past that, down to 1% (request: "the 5% luck buff
--- should stop at around 500k. it drops to around 3% at 1m, and then falls
--- more after 1m"; then "what happens if you cap the luck descaling to
--- around 1% at 1 in 4.4m instead?" and "send me the place file with this
--- change too"). Was: it kept falling, to 0.55% (182 nails) at 1 in 10
--- million, 0.1% (990) at 1 in 100 million and 0.022% (4,600) at 1 in 3
--- billion, and the climb from a million to 1 in 3 billion took a
--- nonstop player about 93 hours; with the floor about 6.
+-- (LUCK_SHARE_MILLION, 3%), then more, up to 200 from 1 in 100 million on
+-- (LUCK_SHARE_FLOOR, 0.5%, at LUCK_SHARE_FLOOR_AT). So a luck socket turns
+-- up something rarer than itself about 3.4% of the time up to 1 in
+-- 500,000, about 3% at 1 in a million, and less past that, evenly (in
+-- decades) down to 0.5% at 1 in 100 million, and 0.5% from there to the
+-- top (requests: "the 5% luck buff should stop at around 500k. it drops
+-- to around 3% at 1m, and then falls more after 1m"; then "how about it
+-- scaling to 0.5% at 1 in 100m, and then staying there?").
+-- Was: it fell 5.5 times a decade (0.55%, 182 nails, at 1 in 10 million;
+-- 0.1%, 990, at 1 in 100 million; 0.022%, 4,600, at 1 in 3 billion), and
+-- the climb from a million to 1 in 3 billion took a nonstop player about
+-- 93 hours. Then it stopped at 1% from 1 in 4.4 million (request: "what
+-- happens if you cap the luck descaling to around 1% at 1 in 4.4m
+-- instead?"), and that climb took about 6.
 -- Was 5% (20 nails) up to 1 in 500,000: with the workshop upgrades (the
 -- Slab Chute above all) that took a player from their first find to 1 in
 -- a million in 85 minutes instead of the 104 it took before upgrades, so
@@ -12320,23 +12323,22 @@ Config.HAMMER_LUCK_GROWTH = 1.5
 Config.LUCK_RARER_SHARE = 0.034
 Config.LUCK_SHARE_KNEE = 500000
 Config.LUCK_SHARE_MILLION = 0.03
-Config.LUCK_SHARE_FLOOR = 0.01
--- Past a million the share falls this many decades per decade of rarity
--- (5.5 times less a decade), the rate the old 5% -> 3% slope ran on at
--- (kept when the share below a million changed).
-Config.LUCK_SHARE_FALL = math.log10(0.05 / 0.03) / math.log10(2)
+Config.LUCK_SHARE_FLOOR = 0.005
+Config.LUCK_SHARE_FLOOR_AT = 1e8
 
 -- The least share of nails on which a 1-in-`chance` luck socket finds
 -- something at least as rare as itself: LUCK_RARER_SHARE up to 1 in
 -- LUCK_SHARE_KNEE, then evenly in decades to LUCK_SHARE_MILLION at 1 in a
--- million, and from there down by LUCK_SHARE_FALL to LUCK_SHARE_FLOOR
--- (1%, reached at about 1 in 4.4 million), where it stays.
+-- million, from there evenly in decades to LUCK_SHARE_FLOOR at 1 in
+-- LUCK_SHARE_FLOOR_AT (2.45 times less a decade: 1.2% at 1 in 10 million),
+-- and LUCK_SHARE_FLOOR from there on.
 function Config.luckShare(chance: number): number
 	local top = Config.LUCK_RARER_SHARE
 	local million = Config.LUCK_SHARE_MILLION
 	local d = math.log10(math.max(1, chance))
 	if d >= 6 then
-		return math.max(Config.LUCK_SHARE_FLOOR, million * 10 ^ (-Config.LUCK_SHARE_FALL * (d - 6)))
+		local f = math.min(1, (d - 6) / (math.log10(Config.LUCK_SHARE_FLOOR_AT) - 6))
+		return million * (Config.LUCK_SHARE_FLOOR / million) ^ f
 	end
 	local knee = math.log10(Config.LUCK_SHARE_KNEE)
 	if d <= knee then
@@ -12364,9 +12366,9 @@ end
 -- the starter's socket (Birch, 1 in 9) is owed one after 14 nails, a
 -- 1 in 10,000 socket after about 79, a 1 in 100,000 one after about 89,
 -- a 1 in a million one after about 112 and a 1 in 100M one after about
--- 400 (at their full luck; a luck socket's own wait is 1 /
--- Config.luckShare: 29 nails up to 1 in 500,000, more past it, 100 from
--- 1 in 4.4 million on). A streak
+-- 800 (at their full luck; a luck socket's own wait is 1 /
+-- Config.luckShare: 29 nails up to 1 in 500,000, more past it, 200 from
+-- 1 in 100 million on). A streak
 -- that long comes about e^-stretch of the time (22% early, 2% at the
 -- top), so pity mostly rescues bad luck. The owed nail lands within `reach` times the next
 -- material up from the socket (unless its draw was luckier anyway), so it

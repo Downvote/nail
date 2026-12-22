@@ -11190,6 +11190,9 @@ play time to the first find at least this rare:
 
 ### Luck stops falling at 1%
 
+(Superseded by the next section: the floor is now 0.5%, reached at 1 in
+100 million.)
+
 Requests:
 
 - "if i remove the luck scaling off, how long will the gameplay be?"
@@ -11254,6 +11257,68 @@ players buying Market potions, upgrades off, 12 players, medians)
 **Not tested in Studio:** nothing shows the share in the UI, so there's
 nothing new to look at. The late climb was only checked in the
 simulator, not by playing.
+
+### Luck falls to 0.5% at 1 in 100 million, then stays
+
+Request: "how about it scaling to 0.5% at 1 in 100m, and then staying
+there?"
+
+**What changes**
+
+- Up to 1 in a million nothing changes: 3.4% to 1 in 500,000, 3% at 1 in a
+  million.
+- From 1 in a million the share now falls evenly (in decades) to 0.5% at 1
+  in 100 million, 2.45 times less each decade: 1.7% at 1 in 4.4 million,
+  1.2% at 1 in 10 million, 1% at about 1 in 17 million, 0.8% at 1 in 30
+  million.
+- From 1 in 100 million to the top it stays at 0.5% (once every 200
+  nails).
+- `Config.LUCK_SHARE_FLOOR` is now 0.005 and the new
+  `Config.LUCK_SHARE_FLOOR_AT = 1e8` says where it is reached.
+  `Config.LUCK_SHARE_FALL` (the old steep rate) is gone.
+- Pity follows on its own: a 1-in-100M socket is owed a rarer find after
+  about 800 nails in a row without one (about 400 with the 1% floor,
+  about 4,000 before that).
+
+**Simulation** (same sim and settings as the section above)
+
+| First find at least | Old (kept falling) | 1% floor | 0.5% at 100M (now) |
+|---|---|---|---|
+| 1 in 1M | 86 min | 86 min | 86 min |
+| 1 in 10M | 2.5 h | 2.75 h | 2.3 h |
+| 1 in 100M | 7.6 h | 4.6 h | 4.2 h |
+| 1 in 1B | 59 h | 6.8 h | 8.6 h |
+| 1 in 3B (the top) | 95 h | 7.6 h | 10.2 h |
+
+- Fastest and slowest players to the top: 8.6 to 17.2 h.
+- Between 1 in a million and about 1 in 17 million the share is now
+  higher than with the 1% floor (and than the old curve), because the
+  fall is gentler. That's why 1 in 100 million comes a little sooner.
+  Past that it is lower, so the last stretch, 1 in 100 million to the
+  top, takes about 6 hours instead of 3.
+
+**Calls**
+
+- *call*: "scaling to 0.5% at 1 in 100m" read as a steady fall from 3% at
+  1 in a million to 0.5% at 1 in 100 million (the same factor every
+  decade). The old steep rate would have reached 0.5% already at about 1
+  in 11 million.
+- *call*: the nails formula (the other limit on a socket's luck) never
+  binds past 1 in a million at these shares, so the share is exactly as
+  above.
+
+**Checks**
+
+- `lune run tests/run`: 5,918 passed, 0 failed.
+  - `Parts.spec`: the drop-off check now asks for the same factor each
+    decade from 3% to 0.5% at 1 in 100 million, still above 0.5% at 1 in
+    90 million, exactly 0.5% and 200 nails a find from 1 in 100 million
+    to 1 in 10 billion, and never rising. The check of real luck sockets
+    wants 0.3% to 0.7% from 1 in 100 million on.
+- `stylua --check src tests`: clean. `rojo build`: built.
+
+**Not tested in Studio:** as above, nothing in the UI shows the share;
+only the simulator has played the late game.
 
 ## Not done / limits
 
