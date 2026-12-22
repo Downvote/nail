@@ -131,7 +131,7 @@ local function welcomeBack(player: Player, profile: Profile, away: number)
 	local report = Offline.gains(away, perks, stats.luck, Run.autoReach(stats), coinMult, function()
 		-- (0, 1]: a draw of exactly 0 would mean infinite rarity
 		return 1 - draws:NextNumber()
-	end)
+	end, stats.socket)
 	if not report or report.nails < 1 then
 		return
 	end

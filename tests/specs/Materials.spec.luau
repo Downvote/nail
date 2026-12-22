@@ -225,6 +225,140 @@ return function(T)
 			end
 		end)
 
+		describe("past the socket", function()
+			-- sockets from common to the top, and the luck each finds
+			-- something rarer than itself with (Config.hammerLuck)
+			local sockets = { 50, 3000, 2e5, 1e6, 3e7, 4e8 }
+			local function luckOf(chance: number): number
+				return math.max(1, Config.hammerLuck(chance))
+			end
+			local function rarest(): number
+				return Config.MATERIALS[#Config.MATERIALS].chance
+			end
+
+			it("thins out finds past the socket at a falloff of 2.5", function()
+				expect(Config.LUCK_FALLOFF).toBe(2.5)
+				expect(Materials.falloff).toBe(Config.LUCK_FALLOFF)
+			end)
+
+			it("draws below the socket land just as without one", function()
+				for _, socket in sockets do
+					local luck = luckOf(socket)
+					for step = 1, 400 do
+						local u = Rng.unit(7, Rng.MATERIAL, step)
+						if u >= luck / socket then
+							expect(Materials.roll(luck, u, socket).id).toBe(
+								Materials.roll(luck, u).id
+							)
+						end
+					end
+					-- and so does AUTO's cut (the commonest 80% of finds)
+					local cut = 1 - Config.AUTO_SHARE
+					expect(Materials.roll(luck, cut, socket).id).toBe(Materials.roll(luck, cut).id)
+				end
+			end)
+
+			it("finds something at least as rare as the socket just as often", function()
+				for _, socket in sockets do
+					local luck = luckOf(socket)
+					expect(Materials.reachChance(socket, luck, socket)).toBeNear(
+						luck / socket,
+						1e-12
+					)
+					expect(Materials.reachChance(socket, luck)).toBeNear(luck / socket, 1e-12)
+				end
+			end)
+
+			it("finds k times past the socket k ^ -falloff as often, not 1 / k", function()
+				for _, socket in sockets do
+					local luck = luckOf(socket)
+					local s = luck / socket
+					for _, k in { 1.5, 2, 10, 100 } do
+						local p = Materials.reachChance(socket * k, luck, socket)
+						expect(p / s).toBeNear(k ^ -2.5, 1e-9)
+						expect(Materials.reachChance(socket * k, luck) / s).toBeNear(1 / k, 1e-9)
+					end
+				end
+			end)
+
+			it("slightly better finds come up far more often, big jumps far less", function()
+				for _, socket in sockets do
+					local luck = luckOf(socket)
+					local function share(lo: number, hi: number, pivot: number?): number
+						return Materials.reachChance(socket * lo, luck, pivot)
+							- Materials.reachChance(socket * hi, luck, pivot)
+					end
+					-- 1 to 2 times the socket's rarity: 1.65 times as often
+					expect(share(1, 2, socket) / share(1, 2)).toBeNear(1.646, 0.01)
+					-- 2 times or more: 2.8 times less often; 10 or more: 32 times less
+					expect(share(2, 1e12) / share(2, 1e12, socket)).toBeNear(2.83, 0.01)
+					expect(share(10, 1e12) / share(10, 1e12, socket)).toBeNear(31.6, 0.1)
+				end
+			end)
+
+			it("each draw lands on the rarest material it reaches, and odds add up", function()
+				for _, socket in sockets do
+					local luck = luckOf(socket)
+					local list = Materials.playable()
+					for step = 1, 2000 do
+						-- draws spread over the decades past the socket
+						local u = (luck / socket) * 10 ^ (-6 * Rng.unit(11, Rng.MATERIAL, step))
+						local got = Materials.roll(luck, u, socket)
+						expect(got.chance > socket or got.chance <= luck / u).toBe(true)
+						expect(Materials.reachChance(got.chance, luck, socket) >= u - 1e-15).toBe(
+							true
+						)
+						for _, material in list do
+							if material.chance > got.chance then
+								if material.chance <= rarest() then
+									expect(Materials.reachChance(material.chance, luck, socket) < u).toBe(
+										true
+									)
+								end
+								break
+							end
+						end
+						-- a rarer draw never lands on a commoner material
+						local rarer = Materials.roll(luck, u * 0.5, socket)
+						expect(rarer.chance >= got.chance).toBe(true)
+					end
+					local total = 0
+					for _, material in Config.MATERIALS do
+						total += Materials.odds(material, luck, socket)
+					end
+					expect(total).toBeNear(1, 1e-9)
+				end
+			end)
+
+			it("the roll's own frequencies match", function()
+				local socket = 2e5
+				local luck = luckOf(socket)
+				local s = luck / socket
+				local n = 400000
+				local past, near, far = 0, 0, 0
+				for step = 1, n do
+					local chance =
+						Materials.roll(luck, Rng.unit(5, Rng.MATERIAL, step), socket).chance
+					if chance > socket then
+						past += 1
+						if chance < 2 * socket then
+							near += 1
+						elseif chance >= 10 * socket then
+							far += 1
+						end
+					end
+				end
+				-- materials sit a few percent apart, so the first rarer one is
+				-- a little past the socket itself
+				local above = Materials.nextRarer(socket)
+				assert(above)
+				expect(past / n).toBeNear(Materials.reachChance(above.chance, luck, socket), 0.002)
+				expect(near / past).toBeGreaterThan(0.75)
+				expect(far / past).toBeLessThan(0.01)
+				expect(past / n).toBeLessThan(s + 1e-9)
+			end)
+		end)
+
 		it("with the starter, the median material is a common one on every nail", function()
 			local stats = Stats.forTemplate(Config.HAMMER_BY_ID.rusty)
 			for _, nails in { 1, 10, 200 } do

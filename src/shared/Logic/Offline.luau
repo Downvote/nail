@@ -20,15 +20,16 @@ type MaterialDef = Types.MaterialDef
 local Offline = {}
 
 -- Materials.roll with a binary search (the same answer, quicker for many
--- rolls): the rarest material in play no commoner than luck / u allows.
+-- rolls): the rarest material in play the draw reaches (luck / u, drawn
+-- closer past a 1-in-`pivot` socket: Materials.reach).
 local PLAYABLE: { MaterialDef }? = nil
-function Offline.roll(luck: number, u: number): MaterialDef
+function Offline.roll(luck: number, u: number, pivot: number?): MaterialDef
 	local list = PLAYABLE
 	if not list then
 		list = Materials.playable()
 		PLAYABLE = list
 	end
-	local reach = math.max(luck, 1) / math.clamp(u, 1e-300, 1)
+	local reach = Materials.reach(luck, u, pivot)
 	local lo, hi = 1, #list
 	if list[1].chance > reach then
 		return list[1]
@@ -61,14 +62,16 @@ end
 -- What `away` seconds away earned: nails rolled at `luck` (draws from
 -- `draw`, each in (0, 1]); those no rarer than `reach` (AUTO's) pay
 -- Market.pay(chance, coinMult) with the Strongbox and are kept with the
--- Apprentice. Nil when nothing counts.
+-- Apprentice. Nil when nothing counts. `pivot`: the hammer's socket (1 in
+-- this), past which finds are drawn closer as on the bench.
 function Offline.gains(
 	away: number,
 	perks: Perks,
 	luck: number,
 	reach: number,
 	coinMult: number,
-	draw: () -> number
+	draw: () -> number,
+	pivot: number?
 ): OfflineReport?
 	if not perks.offlineCoins and not perks.offlineMaterials then
 		return nil
@@ -83,7 +86,7 @@ function Offline.gains(
 	local worked = 0
 	local materials: { [string]: number } = {}
 	for _ = 1, rolls do
-		local material = Offline.roll(luck, draw())
+		local material = Offline.roll(luck, draw(), pivot)
 		if material.chance <= reach then
 			worked += 1
 			if perks.offlineCoins then

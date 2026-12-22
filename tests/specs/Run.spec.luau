@@ -534,14 +534,16 @@ return function(T)
 				local auto = 0
 				for _, material in Materials.playable() do
 					if material.chance <= cap.chance then
-						auto += Materials.odds(material, stats.luck)
+						auto += Materials.odds(material, stats.luck, stats.socket)
 					end
 				end
 				expect(auto >= Config.AUTO_SHARE - 1e-9).toBe(true)
 				-- and not much more: the cap is the last material it takes to get there
 				-- (or the one whose odds start exactly at the share: a luck of 1,400
 				-- puts the cut right at a 1 in 14,000 material's edge)
-				expect(auto - Materials.odds(cap, stats.luck) < Config.AUTO_SHARE + 1e-9).toBe(true)
+				expect(
+					auto - Materials.odds(cap, stats.luck, stats.socket) < Config.AUTO_SHARE + 1e-9
+				).toBe(true)
 			end
 			expect(Run.autoCap(statsFor("nebula")).chance).toBeGreaterThan(
 				Run.autoCap(starter).chance

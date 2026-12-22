@@ -286,9 +286,10 @@ Config.BAKED_BENCH = {
 
 ---------------------------------------------------------------------------
 -- Luck. Every nail's material is rolled: material X (1 in X) or anything
--- rarer comes up with chance luck / X. The luck is the equipped hammer's
--- own (its luck stat) on every nail, times the potions working; it doesn't
--- climb as more are broken.
+-- rarer comes up with chance luck / X, up to the hammer's socket; past it,
+-- finds are drawn closer to the socket (LUCK_FALLOFF). The luck is the
+-- equipped hammer's own (its luck stat) on every nail, times the potions
+-- working; it doesn't climb as more are broken.
 ---------------------------------------------------------------------------
 
 ---------------------------------------------------------------------------
@@ -12277,7 +12278,8 @@ Config.HAMMER_POWER = 10
 Config.HAMMER_POWER_EXP = 0.72
 -- A hammer's luck is innate, from how rare it is (there's no climb as you
 -- break more). Since anything as rare as 1 in X comes up with chance
--- luck / X, a 1-in-X hammer (or luck socket) finds a material as rare as
+-- luck / X (LUCK_FALLOFF only changes how far past the socket those finds
+-- land), a 1-in-X hammer (or luck socket) finds a material as rare as
 -- itself about every
 -- HAMMER_LUCK_NAILS * d ^ HAMMER_LUCK_EXP * HAMMER_LUCK_GROWTH ^ (d - 1)
 -- nails, d = log10(X) (at least 1), but never more than 1 /
@@ -12357,6 +12359,19 @@ function Config.hammerLuck(chance: number): number
 		* Config.HAMMER_LUCK_GROWTH ^ (d - 1)
 	return math.max(1, c / math.min(nails, 1 / Config.luckShare(c)))
 end
+
+-- Finds past the socket (Logic/Materials.roll). A hammer whose luck finds
+-- something at least as rare as its 1-in-S socket a share p of the time
+-- (LUCK_RARER_SHARE and the rest, above) still does, but one k times rarer
+-- than the socket comes up p * k ^ -LUCK_FALLOFF of the time, not p / k:
+-- most finds land just past the socket and few far past it. At 2.5, a find
+-- 1 to 2 times the socket's rarity 1.65 times as often as with p / k, 2
+-- times or more 2.8 times less often, 10 times or more 32 times less
+-- often. Nothing commoner than the socket changes (request: "Can you tune
+-- the luck such that it is easier to roll materials that are slightly
+-- better than it much more, and lesser big jumps in luck?"; 2.5 keeps the
+-- climb as long as before: docs/expansion.md).
+Config.LUCK_FALLOFF = 2.5
 
 -- Pity (Logic/Pity): after enough nails in a row with nothing rarer than
 -- the hammer's socket, the next one is. "Enough" is `stretch` times the

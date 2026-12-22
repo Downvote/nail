@@ -234,8 +234,9 @@ end
 
 -- The luck Fortune rolls its materials with: a roll with luck L finds a
 -- material at least as rare as 1 in C with a chance of L / C
--- (Materials.roll), so this finds one rarer than the socket's material a
--- `share` of the time. With nothing rarer in play, the socket's own rarity.
+-- (Materials.roll), so this finds one rarer than the socket's material
+-- about a `share` of the time (a little less: past the socket, finds are
+-- drawn closer to it, Config.LUCK_FALLOFF). With nothing rarer in play, the socket's own rarity.
 function Potions.fortuneLuck(socketChance: number, share: number): number
 	local above = Materials.nextRarer(socketChance)
 	return share * (if above then above.chance else math.max(1, socketChance))
