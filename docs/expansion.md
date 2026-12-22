@@ -11188,6 +11188,73 @@ play time to the first find at least this rare:
 - the new Anvil, Lens and Altar as Roblox imported them (scale, fit,
   textures). Nothing places them while upgrades are off.
 
+### Luck stops falling at 1%
+
+Requests:
+
+- "if i remove the luck scaling off, how long will the gameplay be?"
+- "when does it drop to 1%"
+- "what happens if you cap the luck descaling to around 1% at 1 in 4.4m
+  instead?"
+- "send me the place file with this change too"
+
+**What changes**
+
+- A luck socket's chance of finding something at least as rare as
+  itself still starts at 3.4% and is 3% at 1 in a million. After that it
+  still falls, but now it stops at 1% (once every 100 nails) at about 1 in
+  4.4 million and stays there all the way to 1 in 3 billion.
+- Before, it kept falling: 0.55% at 1 in 10 million, 0.1% at 1 in 100
+  million and 0.022% (once every 4,600 nails) at 1 in 3 billion.
+- New `Config.LUCK_SHARE_FLOOR = 0.01`. `Config.luckShare` never returns
+  less. Nothing up to 1 in 4.4 million changes.
+- Pity follows on its own, because it waits a multiple of the socket's
+  own average. A 1-in-100M socket is now owed a rarer find after about 400
+  nails in a row without one, instead of about 4,000.
+
+**Simulation** (the scratch progression sim, as before: perfect nonstop
+players buying Market potions, upgrades off, 12 players, medians)
+
+| First find at least | Before | With the 1% floor | No fall-off at all (3.4%) |
+|---|---|---|---|
+| 1 in 1M | 86 min | 86 min | 85 min |
+| 1 in 10M | 2.5 h | 2.75 h | 2.2 h |
+| 1 in 100M | 7.6 h | 4.6 h | 3.1 h |
+| 1 in 1B | 59 h | 6.8 h | 4.7 h |
+| 1 in 3B (the top) | 95 h | 7.6 h | 5.2 h |
+
+- Fastest and slowest players to the top: before 62 to 161 h; with the
+  floor 5.4 to 10.7 h.
+- 1 in 10M reads a little later with the floor (2.75 h against 2.5 h).
+  That's noise between runs: nothing changes until 1 in 4.4 million, and
+  past it luck only goes up.
+- Also simulated for the first question: no luck from hammers at all
+  (luck 1, only potions, VIP and the wheel). That reached 1 in 10K in
+  9 h and 1 in 100K in 212 h, and no one reached 1 in a million in 1,000
+  hours. Not changed in the game.
+
+**Calls**
+
+- *call*: the floor is a flat 1%. The other limit on a socket's luck (the
+  nails formula, which grows with rarity) never binds above 1 in 4.4
+  million at that share, so the share is exactly 1% from there to the top.
+- *call*: the user asked to cap the drop-off, so it is a floor, and the
+  climb to a million is untouched.
+
+**Checks**
+
+- `lune run tests/run`: 5,918 passed, 0 failed.
+  - `Parts.spec`: the drop-off check now asks for the same rate down to
+    1%, 1% from about 1 in 4.4 million (at 1 in 10 million, 100 million,
+    400 million, 1 billion, 3 billion and 10 billion), and 100 nails a
+    find there. The check of real luck sockets now wants about 1%
+    (0.6% to 1.4%) from 1 in 10 million on, instead of under 1%.
+- `stylua --check src tests`: clean. `rojo build`: built.
+
+**Not tested in Studio:** nothing shows the share in the UI, so there's
+nothing new to look at. The late climb was only checked in the
+simulator, not by playing.
+
 ## Not done / limits
 
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
