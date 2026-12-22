@@ -13194,20 +13194,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
-		"secretshell",
-		"Secret Shell",
-		5929000000,
-		"organic",
-		"#E8C8B8",
-		"stone",
-		"Pebble",
-		"Put it to your ear. It whispers a password.",
-		{
-			accent = "#F5E6DF",
-			specialty = "control",
-		}
-	),
-	m(
 		"unnamedflame",
 		"Unnamed Flame",
 		5989000000,
@@ -13387,20 +13373,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#BCBBE6",
 			specialty = "power",
-		}
-	),
-	m(
-		"namelesscoral",
-		"Nameless Coral",
-		6822000000,
-		"organic",
-		"#E8907A",
-		"stone",
-		"Pebble",
-		"Grew on a reef nobody has charted.",
-		{
-			accent = "#F5CDC3",
-			specialty = "luck",
 		}
 	),
 	m(
@@ -13694,20 +13666,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"From an eel so long it's still swimming past.",
 		{
 			accent = "#A6B5B5",
-			specialty = "luck",
-		}
-	),
-	m(
-		"horizonfire",
-		"Horizon Fire",
-		8504000000,
-		"elemental",
-		"#F88040",
-		"stone",
-		"CrackedLava",
-		"The sunset, caught before it could leave.",
-		{
-			accent = "#FCC6A9",
 			specialty = "luck",
 		}
 	),
@@ -14860,20 +14818,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
-		"pitlesspeachstone",
-		"Pitless Peach Stone",
-		19530000000,
-		"organic",
-		"#E89A70",
-		"stone",
-		"Pebble",
-		"The stone of a peach that never had a stone.",
-		{
-			accent = "#F5D2BF",
-			specialty = "luck",
-		}
-	),
-	m(
 		"darklightning",
 		"Dark Lightning",
 		19730000000,
@@ -15053,20 +14997,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#99999E",
 			specialty = "control",
-		}
-	),
-	m(
-		"storyegg",
-		"Storyegg",
-		22470000000,
-		"organic",
-		"#E8D8C0",
-		"wood",
-		"SmoothPlastic",
-		"Whatever hatches will be a legend. Wait and see.",
-		{
-			accent = "#F5EDE3",
-			specialty = "power",
 		}
 	),
 	m(
@@ -15641,20 +15571,6 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		{
 			accent = "#FAFAFC",
 			specialty = "control",
-		}
-	),
-	m(
-		"fablefur",
-		"Fable Fur",
-		34230000000,
-		"organic",
-		"#D87A40",
-		"wood",
-		"Fabric",
-		"From the clever fox in every fable.",
-		{
-			accent = "#EDC3A9",
-			specialty = "power",
 		}
 	),
 	m(
