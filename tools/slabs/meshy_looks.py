@@ -65,6 +65,7 @@ sys.path.append(str(HERE.parent))
 
 import basichammer  # noqa: E402
 import block  # noqa: E402
+import ledger  # noqa: E402
 import meshy_fit  # noqa: E402
 import wornhammer  # noqa: E402
 from removed import REMOVED  # noqa: E402
@@ -73,6 +74,13 @@ SHAPE = meshy_fit.OUT_SHAPE
 # the materials removed from the game (tools/removed.py): no maps for them
 DROPPED = frozenset(REMOVED)
 MAPS = ("Color", "Normal", "Roughness", "Metalness")
+# No slab near white: under the yard's light a near-white slab blooms on the
+# bench (tests/specs/Tone.spec.luau keeps every slab's bright end, tools/
+# tone.py's 90th percentile of luminance, at most 0.96). A paler slab's
+# colour, and its top's (so its hammer and cube match it), is darkened
+# evenly, in linear light, until its bright end is BRIGHT_CAP: blankdiamond,
+# lonesnowflake and whisperopal, of the materials past 1 in 3 billion.
+BRIGHT_CAP = 0.94
 FORMS: dict[str, tuple[str, str, str]] = {}  # each material's (head, handle, socket) forms (wornhammer.forms)
 
 
@@ -91,6 +99,27 @@ def read(path: Path) -> np.ndarray:
     im = Image.open(path)
     rgb = im.mode not in ("L", "I", "F")
     return np.asarray(im.convert("RGB" if rgb else "L"), np.float32) / 255
+
+
+def _linear(c: np.ndarray) -> np.ndarray:
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def _srgb(c: np.ndarray) -> np.ndarray:
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0), 1 / 2.4) - 0.055)
+
+
+def dimming(colour: np.ndarray) -> float:
+    """What a slab's colour (float sRGB) is darkened by in linear light so its
+    bright end is at most BRIGHT_CAP (1: it isn't)."""
+    lin = _linear(np.clip(colour[..., :3], 0, 1))
+    lum = lin[..., 0] * 0.2126 + lin[..., 1] * 0.7152 + lin[..., 2] * 0.0722
+    end = float(np.percentile(lum, 90))
+    return min(1.0, BRIGHT_CAP / end) if end > 0 else 1.0
+
+
+def dimmed(colour: np.ndarray, k: float) -> np.ndarray:
+    return np.clip(_srgb(_linear(np.clip(colour, 0, 1)) * k), 0, 1) if k < 1 else colour
 
 
 def top(name: str, inner: list[int]) -> dict[str, np.ndarray]:
@@ -286,11 +315,20 @@ def _one(job: tuple[str, dict, dict, dict, str]) -> tuple[str, dict, dict]:
         if src.exists():
             shutil.copyfile(src, slabs / src.name)
             got.append(m)
+    k_dim = 1.0
+    if "Color" in got:
+        path = slabs / f"{stem(name)}_Color.png"
+        rgba = np.asarray(Image.open(path)).astype(np.float32) / 255
+        k_dim = dimming(rgba)
+        if k_dim < 1:
+            rgba[..., :3] = dimmed(rgba[..., :3], k_dim)
+            Image.fromarray(np.round(rgba * 255).astype(np.uint8)).save(path)
     tint = slab_old.get("tint", [1.0, 1.0, 1.0])
     strength = float(slab_old.get("strength", 0.0))
     slab = {"maps": sorted(got), "tint": tint, "strength": strength, "scale": round(k, 4), "top": True}
     # its top, inside the bands, for the cube
     t = top(name, fit["inner"])
+    t["Color"] = dimmed(t["Color"], k_dim)
     for old in tops.glob(f"{stem(name)}_*.png"):
         old.unlink()
     save(t, tops, stem(name))
@@ -302,7 +340,8 @@ def _one(job: tuple[str, dict, dict, dict, str]) -> tuple[str, dict, dict]:
         old.unlink()
     files = save(maps, parts, stem(name, "Part"))
     part = {"maps": sorted(files), "tint": part_old.get("tint", tint), "strength": float(part_old.get("strength", 0.0))}
-    print(f"{name}: {time.time() - t0:.1f}s  length {7.92 * k:.2f}  top {t['Color'].shape[1]}x{t['Color'].shape[0]}",
+    dim = f"  dimmed x{k_dim:.3f}" if k_dim < 1 else ""
+    print(f"{name}: {time.time() - t0:.1f}s  length {7.92 * k:.2f}  top {t['Color'].shape[1]}x{t['Color'].shape[0]}{dim}",
           flush=True)
     return name, slab, part
 
@@ -331,9 +370,10 @@ def main() -> None:
         for name, slab, part in pool.imap_unordered(_one, todo, chunksize=4):
             slab_ledger[name] = slab
             part_ledger[name] = part
-    for path, ledger in ((slabs / "slabs.json", slab_ledger), (parts / "parts.json", part_ledger)):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(dict(sorted(ledger.items())), indent=1) + "\n")
+    # only this run's materials, into each ledger as it is now (ledger.merge);
+    # a --to folder without one yet starts from a whole copy of the live one
+    for path, book in ((slabs / "slabs.json", slab_ledger), (parts / "parts.json", part_ledger)):
+        ledger.merge(path, {n: book[n] for n in names} if path.exists() else book)
     print(f"{len(todo)} materials: slab, top and hammer maps; {slabs / 'slabs.json'}, {parts / 'parts.json'}")
 
 

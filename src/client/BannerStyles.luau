@@ -143,6 +143,49 @@ local BannerStyles = {
 			name = "#FFFFFF",
 			spark = "#FFFFFF",
 		},
+		-- the seven past 1 in 3 billion (tools/add_materials4.py)
+		Sovereign = {
+			rim = { "#FFE0C8", "#FF5A36", "#C8281A", "#FFD27A", "#FF5A36" },
+			rimAngle = 0,
+			name = "#FFF6F2",
+			spark = "#FFD27A",
+		},
+		Ineffable = {
+			rim = { "#E8FCFF", "#36E0FF", "#1E8FC0", "#9AF0FF", "#36E0FF" },
+			rimAngle = 0,
+			name = "#F4FEFF",
+			spark = "#9AF0FF",
+		},
+		Boundless = {
+			rim = { "#FFF4C8", "#FFC21A", "#FF9A1A", "#9AD8FF", "#FFC21A" },
+			rimAngle = 0,
+			name = "#FFFDF2",
+			spark = "#FFE27A",
+		},
+		Paradox = {
+			rim = { "#A6FFE8", "#B8A6FF", "#6A5ACD", "#FFE0A6", "#B8A6FF" },
+			rimAngle = 0,
+			name = "#FAF8FF",
+			spark = "#FFE0A6",
+		},
+		Unwritten = {
+			rim = { "#F3E9C6", "#3D6BFF", "#1E3AA8", "#FFD27A", "#3D6BFF" },
+			rimAngle = 0,
+			name = "#F4F6FF",
+			spark = "#F3E9C6",
+		},
+		Singular = {
+			rim = { "#FFE0F0", "#FF3D9A", "#B0206A", "#FFB8D8", "#FF3D9A" },
+			rimAngle = 0,
+			name = "#FFF6FA",
+			spark = "#FFB8D8",
+		},
+		Beyond = {
+			rim = { "#33FF66", "#36E0FF", "#B8A6FF", "#FF3D9A", "#FFC21A", "#33FF66" },
+			rimAngle = 0,
+			name = "#FFFFFF",
+			spark = "#BFFFD0",
+		},
 	} :: { [string]: Style },
 }
 

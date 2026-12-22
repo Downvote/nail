@@ -11320,8 +11320,237 @@ there?"
 **Not tested in Studio:** as above, nothing in the UI shows the share;
 only the simulator has played the late game.
 
+### 350 more materials, up to 1 in 100 billion, and 25 rarities
+
+Request: "Make much more materials up to 1 in 100B. You can use meshy for
+more slabs, and modify some for others where possible. How long is the
+gameplay if the luck scaling is changed such that it scaled down to 1% at
+100m and stays there instead?"
+
+Read as: new materials from just past Omega Point (1 in 3 billion, the
+rarest until now) up to 1 in 100 billion, at the same spacing as the 200
+before them; new Meshy slabs for as many as needed; recolours of existing
+Meshy slabs where one is close; and, for the luck question, a simulated
+answer only (the game keeps 0.5% at 1 in 100 million).
+
+**The materials** (`tools/add_materials4.py`, run once; `--check` prints
+the plan without writing):
+- 350 new, 1 in 3,030,000,000 to 1 in 100,000,000,000. Material *i* is
+  1 in 3 billion × (100/3)^(*i*/350): each about 1% rarer than the one
+  before, as the last 200. Four significant figures.
+- The 890 already in the game keep their chances and rarities. 1,240
+  materials now, 1,234 in play.
+- 50 in each of the seven families, taking turns up the list.
+- *call*: each new rarity has a theme its materials are named for:
+  royal (Sovereign: Throne Granite, Coronation Ruby, Ermine Mantle...),
+  things nobody can put into words (Ineffable: Mumblewood, Nameless
+  Beryl...), endless and wide (Boundless: Horizon Copper, Wide Nebula...),
+  impossible (Paradox: Darklight Diamond, Round Square, Feather Lead...),
+  stories and fates not yet written (Unwritten: Storyegg, Fable Fur,
+  Prophecy Stone...), one of a kind (Singular: Firstfire, Single Facet,
+  Solo Redwood...), from outside everything (Beyond: Outer Universe,
+  Farside Steel... and last, The Last Nail at exactly 1 in 100 billion).
+- Each has an accent, a specialty and MaterialFx entries (still off), as
+  before; no colour repeats one already in the game.
+- *call*: Titan Obsidian (boss-only, bosses still off) moved from 1 in
+  3.75 billion to 1 in 125 billion, so it stays past everything in play.
+
+**Rarities**: 25 now. The 18 keep their limits; Omnipotent, the top
+until now, ends at 1 in 3,010,000,000. Seven new ones, 50 materials each:
+
+| Rarity | First | Last | Below | Colour |
+|---|---|---|---|---|
+| Sovereign | Throne Granite (1 in 3,030,000,000) | Nameless Rock (1 in 4,951,000,000) | 1 in 5,000,000,000 | #FF5A36 (vermilion) |
+| Ineffable | Mumblewood (1 in 5,001,000,000) | Horizon Teak (1 in 8,170,000,000) | 1 in 8,200,000,000 | #36E0FF (cyan) |
+| Boundless | Horizon Copper (1 in 8,252,000,000) | Feather Lead (1 in 13,480,000,000) | 1 in 13,500,000,000 | #FFC21A (gold) |
+| Paradox | Darklight Diamond (1 in 13,620,000,000) | Inkdrop Onyx (1 in 22,250,000,000) | 1 in 22,400,000,000 | #B8A6FF (lavender) |
+| Unwritten | Storyegg (1 in 22,470,000,000) | Last Dodo Feather (1 in 36,720,000,000) | 1 in 37,000,000,000 | #3D6BFF (ink blue) |
+| Singular | Firstfire (1 in 37,090,000,000) | Outer Flame (1 in 60,600,000,000) | 1 in 61,000,000,000 | #FF3D9A (pink) |
+| Beyond | Outer Universe (1 in 61,210,000,000) | The Last Nail (1 in 100,000,000,000) | – | #33FF66 (green, rainbow rim) |
+
+What they look like (*calls*, colours picked to differ from the 18):
+- the find banner (Client.BannerStyles): rim gradient, name and sparkle
+  colour for each; Beyond's rim runs through five colours.
+- material cards (Shared.Logic.RarityAura): rim colours for each and how
+  far their hue sways: Unwritten 10°, Sovereign 14, Boundless 18,
+  Ineffable 22, Singular 26, Paradox 34, Beyond 36.
+- text and tags (Client.Forge): a text colour for each; the pale-word ones
+  (Ineffable, Boundless, Paradox, Beyond) get a deeper tag pill.
+- the Hammer page's stars: up to 25 (`STARS_MAX`); they still shrink to
+  fit the same width.
+
+**Looks**: 224 new Meshy slabs, 126 recolours.
+- *call* ("modify some for others where possible"): a new material is a
+  recolour of an existing Meshy slab of its own family (derive_looks.py,
+  as for the 200 before) when one not used as a base yet is within ΔE 8
+  (CIE Lab) of its colour, closest pairs first. 126 found one
+  (`tools/slabs/derived.json`, now 326 entries).
+- The other 224 got new Meshy slabs: 14 trays of 16 (batches 45–58,
+  `tools/slabs/tray_batches.py --ids tools/slabs/meshy_new.json 45`
+  wrote their prompts into `tray_prompts.json`). Each tray was generated
+  once (one image, one 3D model), then split, cleaned and fitted onto the
+  game slab with the same tools as batches 1–44 (tray_split, tray_bleed,
+  meshy_fit `--shape`).
+- All 14 trays came back with 16 slabs each, each slab matching its label
+  when the tray photo is put next to the labelled split (checked by eye,
+  tray by tray).
+- Four trays had the names painted on the slabs (47, 48, 54 and 56). Those
+  batches are now in `LETTERED` in `tray_names.py`, which paints the
+  letters out before fitting:
+  - 47, 48 and 54: found and painted out with the old letter search, except
+    lastdodofeather (54), whose letters were faint ghosts a shade off a
+    smooth wash. *call*: its flat top is blurred inside a feathered inset
+    instead (`FAINT`, `wash()`); primeiron had no letters at all.
+  - 56: every name runs in one line along the bottom of the top, so the
+    usual box reached the rim and smeared the whole top. *call*: for that
+    tray (`BAND`, `band()`) the strip over the name is replaced by the
+    strip just above it, shifted down and feathered in at both ends. A
+    mirrored copy was tried first and turned diagonal brush strokes into
+    chevrons.
+- Tray 52 had two slabs (pitlesspeachstone, fullvacuum) welded into the
+  tray mesh, so the split found 14. `tray_split.py` now cuts welded slabs
+  above the tray floor when only a few are missing (`welded_extra`), and
+  keeps a cut piece only where no loose slab stands. Those two are about
+  two thirds as tall as the rest before fitting; the fit scales every slab
+  to the game block anyway.
+- Tray 51 flags burningice and backwardcomet as far from their cell's
+  centre in its manifest; both still match their labels.
+- All 224 Meshy slabs fitted onto the game slab (none left out, so no
+  material fell back to a recolour), and all 350 have slab, top, hammer
+  part and cube maps painted. A contact sheet of the 350 colour maps
+  showed no names left on any top.
+- Three new slabs came out almost white (tone.py's bright end 0.96 to
+  0.99: blankdiamond, lonesnowflake, whisperopal), and a near-white slab
+  blooms on the bench under the yard's light (the Tone spec caps it at
+  0.96). `meshy_looks.py` now darkens a slab's colour and its top evenly,
+  in linear light, until the bright end is 0.94 (`BRIGHT_CAP`), so its
+  hammer and cube match; those three came down 2.4 to 4.8%.
+- A race lost fit entries earlier in the run: two fits running at once
+  each read `fit.json`, then wrote back their own copy. The four tools
+  that write the shared look files (meshy_fit, derive_looks, meshy_looks,
+  cubepaint) now go through `tools/slabs/ledger.py`, which re-reads the
+  file at write time, merges, and swaps it in atomically. The recolours'
+  fits were redone after the fix.
+- Then meshy_looks.py (slab, top and hammer part maps), cubepaint.py,
+  upload.py (group 129934499), lookmaps.py and tone.py, as before.
+- **Uploads stopped: Roblox answered "User is moderated".** About 620
+  images into the Meshy slabs' maps, Open Cloud refused every upload with
+  that message: the account the API key belongs to has a moderation
+  action on it. Nothing was retried. Where the looks stand:
+  - the 126 recolours: every slab, hammer part and cube map uploaded and
+    in the game;
+  - batches 45–52 (128 Meshy slabs): slab maps uploaded and in the game,
+    and 80 of their cubes; none of their hammer part maps;
+  - batches 53–58 (96 Meshy slabs): nothing uploaded;
+  - whisperopal's slab maps went up before the dimming above, so the game
+    has its brighter version until they're sent again.
+
+  A material with no uploaded look shows the game's plain fallback; the
+  bench doesn't wait for a look that will never come
+  (Shared.Logic.PaintWait.paintIn). The modules were written from what is
+  uploaded (`tools/slabs/upload.py write`, `tools/hammers/upload.py
+  write`).
+- Once the account can upload again: `tools/slabs/upload.py upload
+  --group-id 129934499` with the 224 Meshy ids (`tools/slabs/
+  meshy_new.json`). It sends only what is missing or changed (by hash),
+  then writes the modules. Then `tools/hammers/upload.py write`,
+  `tools/lookmaps.py`, `tools/tone.py` and `stylua src tests`.
+- The painted maps and the Meshy trays are git-ignored, like the rest of
+  `assets/maps` and `tools/slabs/meshy_trays`. Every tray's Meshy task id
+  is now in `tools/slabs/meshy_tasks.json`, so a fresh checkout can
+  download the trays again rather than generate them again, then rerun
+  the steps above.
+- Hammer meshes: the game draws the basic hammer (Config.BASIC_HAMMER).
+  The 126 recolours list their base's Meshy hammer; the 224 list the
+  hammer of the material of their family nearest in colour
+  (`tools/slabs/hammer_base.json`). `tools/hammers/upload.py` and
+  `tools/tone.py` now read that file too.
+- Hit sounds pick themselves from family and Roblox material
+  (Shared.MaterialSound), so the new ones need nothing.
+
+**Leaderboards**: Best Material and Best Hammer store a material as its
+place in the list (1 to 1,023, ten bits a part). 1,240 don't fit.
+- *call*: places past 1,023 share a number with a far commoner material:
+  place 1,024 + *k* reuses *k* + 1. Every such pair is more than 100,000
+  times apart (the commoner at most 1 in 42,000, the rarer at least 1 in
+  3 billion), and the score's level part (its rarity in 0.0001 decades)
+  tells which one it is: the decoder tries each material on that number
+  and keeps the one whose level matches.
+- Old scores decode as before (places under 1,024 didn't change; the
+  stores only ever grow).
+- Leaderboard.spec: every place fits, every shared pair is 1e5 apart, and
+  hammers of the 60 rarest materials go to a score and back unchanged.
+
+**Balance past 1 in 3 billion** (formulas unchanged):
+- a fresh hammer's power at 1 in 100 billion: about 832 million (66.6
+  million at 1 in 3 billion).
+- coins for a break: 251,189 at 1 in 100 billion (61,780 at 3 billion).
+- *call*: control's cap went from 1.70 to 1.80. The rarest control
+  specialist reaches about 1.79.
+- Parts.spec: the luck socket check skips The Last Nail, which has
+  nothing rarer to find.
+
+**How long the game is now, and with luck held at 1% from 1 in 100
+million** (simulated, not changed in the game):
+
+The scratch progression sim, nonstop play, market potions every restock,
+upgrades off, 48 players a run, played to The Last Nail:
+
+| First find at least | Now (0.5% from 1 in 100M) | 1% from 1 in 100M |
+|---|---|---|
+| 1 in 1 million | 89 min | 89 min |
+| 1 in 10 million | 2.4 h | 2.4 h |
+| 1 in 100 million | 4.3 h | 3.9 h |
+| 1 in 1 billion | 8.8 h | 6.7 h |
+| 1 in 3 billion | 11.9 h | 8.4 h |
+| 1 in 10 billion | 16.5 h | 11.1 h |
+| 1 in 30 billion | 21.9 h | 14.1 h |
+| 1 in 100 billion (The Last Nail) | 26 h | 16.6 h |
+
+(Medians of two runs of 48 players each, with different random
+sequences; the two runs agreed within about an hour at every row.)
+
+- With the current curve (falls to 0.5% at 1 in 100 million, then stays)
+  the climb to 1 in 100 billion takes about 26 hours of play (15 to 39 h from the luckiest player to the unluckiest).
+- With the share falling only to 1% at 1 in 100 million and staying
+  there, it takes about 16.6 hours (11.6 to 24.7 h): about 9.5 hours (36%) less.
+- Up to 1 in a million the two are the same (the curves only part from
+  there). The gap is mostly past 1 in 100 million, where the 1% floor
+  finds a rarer material twice as often.
+- 1 in 3 billion now comes at about 12 h; it was about 10 h when Omega
+  Point was the top. Likely because a lucky roll past 3 billion used to
+  land on Omega Point and now lands on a rarer slab, which is harder to
+  nail without snapping (not checked further).
+- *call*: "scaled down to 1% at 100m" read as the same even fall (in
+  decades) from 3% at 1 in a million, just ending at 1% instead of 0.5%:
+  1.73 times less each decade instead of 2.45.
+- At 2 hours a day, about 13 days to the top now, about 8 with the 1%
+  floor.
+- Not changed in the game: `Config.LUCK_SHARE_FLOOR` is still 0.005. Say
+  if the 1% floor should go in.
+
+**Checks run:**
+- `lune run tests/run`: 8,016 passed, 3 failed. The three are the look
+  specs that want every material's maps uploaded (SlabSkin "has a colour
+  map for every material", CubeSkin "has a cube colour map for every
+  material", LookMaps "lists every material's slab maps"). They fail
+  only for the uploads Roblox refused, and pass once those are sent.
+- `stylua --check src tests`: clean. `rojo build`: builds.
+- Not run: selene (it needs the network here).
+
+**Not tested in Studio:** the seven new banners, card rims and Forge
+tags; the 25-star row; the new slabs, cubes and hammer parts on the bench
+and in the menus; the plain fallback on the materials whose looks aren't
+uploaded; whether every upload clears review; and the shared leaderboard
+places with real OrderedDataStores.
+
 ## Not done / limits
 
+- The looks of 224 of the materials past 1 in 3 billion (the Meshy
+  slabs) are only partly uploaded: Roblox refused uploads with "User is
+  moderated" (see "350 more materials, up to 1 in 100 billion"). Until
+  they go up, those materials show the plain fallback, and three look
+  specs fail.
 - Nothing can be run in Roblox Studio from here. Pictures and "gameplay"
   clips are drawn offline from the same meshes and animation curves; they
   are a guide, not captures.

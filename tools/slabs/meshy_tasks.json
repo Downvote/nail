@@ -1,0 +1,1617 @@
+{
+ "tray-batch1": {
+  "folder": "20261216_105658_tray-batch1_01a27e7f",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e7f-74bb-7002-a414-c02e17641aa2",
+    "type": "text-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e7f-74bb-7002-a414-c02e17641aa2",
+    "type": "text-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch1": {
+  "folder": "20261216_110325_tray3d-batch1_01a27e85",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e85-64c5-705e-8887-e58b56feaacc",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e85-64c5-705e-8887-e58b56feaacc",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch10": {
+  "folder": "20261216_111716_tray3d-batch10_01a27e92",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e92-1501-71e6-a2ef-f43d51562fc1",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e92-1501-71e6-a2ef-f43d51562fc1",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch11": {
+  "folder": "20261216_111706_tray3d-batch11_01a27e91",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e91-f12b-7167-a4f9-53d2245544eb",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e91-f12b-7167-a4f9-53d2245544eb",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch12": {
+  "folder": "20261216_111843_tray3d-batch12_01a27e93",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e93-625d-7233-b385-50a554c37cb9",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e93-625d-7233-b385-50a554c37cb9",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch13": {
+  "folder": "20261216_111833_tray3d-batch13_01a27e93",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e93-3a68-7082-95c4-90c12e81a0de",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e93-3a68-7082-95c4-90c12e81a0de",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch14": {
+  "folder": "20261216_112008_tray3d-batch14_01a27e94",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e94-b736-7495-b97f-d5e795b98c0e",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e94-b736-7495-b97f-d5e795b98c0e",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch15": {
+  "folder": "20261216_111959_tray3d-batch15_01a27e94",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e94-91a6-7235-b822-d85e6a43ed48",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e94-91a6-7235-b822-d85e6a43ed48",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch16": {
+  "folder": "20261216_112134_tray3d-batch16_01a27e96",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e96-0796-7475-bdb5-bea22adc4d6a",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e96-0796-7475-bdb5-bea22adc4d6a",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch17": {
+  "folder": "20261216_112124_tray3d-batch17_01a27e95",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e95-de16-750c-841a-71d349801404",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e95-de16-750c-841a-71d349801404",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch18": {
+  "folder": "20261216_112331_tray3d-batch18_01a27e97",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e97-cbc0-7257-b2cd-905890a61b50",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e97-cbc0-7257-b2cd-905890a61b50",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch19": {
+  "folder": "20261216_112250_tray3d-batch19_01a27e97",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e97-2e61-77fa-aa2a-16431288c2ad",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e97-2e61-77fa-aa2a-16431288c2ad",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch2": {
+  "folder": "20261216_111135_tray3d-batch2_01a27e8c",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8c-e269-7204-9aba-157a9d02dc61",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8c-e269-7204-9aba-157a9d02dc61",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch20": {
+  "folder": "20261216_112537_tray3d-batch20_01a27e99",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e99-b6f8-7122-ba76-3ec496b3876a",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e99-b6f8-7122-ba76-3ec496b3876a",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch21": {
+  "folder": "20261216_112418_tray3d-batch21_01a27e98",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e98-8134-7584-b988-130b851d8e49",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e98-8134-7584-b988-130b851d8e49",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch22": {
+  "folder": "20261216_112702_tray3d-batch22_01a27e9b",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9b-058a-7242-a7aa-a3607d4ebe81",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9b-058a-7242-a7aa-a3607d4ebe81",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch23": {
+  "folder": "20261216_112543_tray3d-batch23_01a27e99",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e99-d280-7034-91ad-8deb4d0ebd31",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e99-d280-7034-91ad-8deb4d0ebd31",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch24": {
+  "folder": "20261216_112839_tray3d-batch24_01a27e9c",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9c-7ab5-76e9-a87b-67eee6284805",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9c-7ab5-76e9-a87b-67eee6284805",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch25": {
+  "folder": "20261216_112710_tray3d-batch25_01a27e9b",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9b-22f9-774c-b25b-1e08beb94507",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9b-22f9-774c-b25b-1e08beb94507",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch26": {
+  "folder": "20261216_122650_tray3d-batch26_01a27ed1",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed1-cab2-771c-a9b2-d2afdfc50029",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed1-cab2-771c-a9b2-d2afdfc50029",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch27": {
+  "folder": "20261216_122654_tray3d-batch27_01a27ed1",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed1-d741-7168-9c37-d5db49851c67",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed1-d741-7168-9c37-d5db49851c67",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch28": {
+  "folder": "20261216_122756_tray3d-batch28_01a27ed2",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed2-c5ad-708d-9986-de8985475e0b",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed2-c5ad-708d-9986-de8985475e0b",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch29": {
+  "folder": "20261216_122830_tray3d-batch29_01a27ed3",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed3-4b9a-70db-936b-f5463c529a8c",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed3-4b9a-70db-936b-f5463c529a8c",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch3": {
+  "folder": "20261216_111125_tray3d-batch3_01a27e8c",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8c-baae-7610-843b-7ce94261ea3f",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8c-baae-7610-843b-7ce94261ea3f",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch30": {
+  "folder": "20261216_122931_tray3d-batch30_01a27ed4",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed4-3a92-74bd-8454-6aea6326e05c",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed4-3a92-74bd-8454-6aea6326e05c",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch31": {
+  "folder": "20261216_122954_tray3d-batch31_01a27ed4",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed4-9711-7584-bd9d-80b324f17eb9",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed4-9711-7584-bd9d-80b324f17eb9",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch32": {
+  "folder": "20261216_123058_tray3d-batch32_01a27ed5",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed5-8c3e-729e-8a84-996f4a1fa97a",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed5-8c3e-729e-8a84-996f4a1fa97a",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch33": {
+  "folder": "20261216_123123_tray3d-batch33_01a27ed5",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed5-edb7-77c5-98fe-5971ce3f9b70",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed5-edb7-77c5-98fe-5971ce3f9b70",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch34": {
+  "folder": "20261216_123223_tray3d-batch34_01a27ed6",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed6-d9dc-762f-bbf8-922b108392b0",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed6-d9dc-762f-bbf8-922b108392b0",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch35": {
+  "folder": "20261216_123250_tray3d-batch35_01a27ed7",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed7-40d8-7338-a1ec-ac9e2693956d",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed7-40d8-7338-a1ec-ac9e2693956d",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch36": {
+  "folder": "20261216_123413_tray3d-batch36_01a27ed8",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed8-8055-767e-88f3-059407e210b1",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed8-8055-767e-88f3-059407e210b1",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch37": {
+  "folder": "20261216_123420_tray3d-batch37_01a27ed8",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed8-9cc7-7047-b2f0-c98cac9b3d47",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed8-9cc7-7047-b2f0-c98cac9b3d47",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch38": {
+  "folder": "20261216_123539_tray3d-batch38_01a27ed9",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed9-da9f-71f6-b06b-37e96458dfc8",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed9-da9f-71f6-b06b-37e96458dfc8",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch39": {
+  "folder": "20261216_123607_tray3d-batch39_01a27eda",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27eda-430c-7783-a516-331bab3cb3d8",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27eda-430c-7783-a516-331bab3cb3d8",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch4": {
+  "folder": "20261216_111320_tray3d-batch4_01a27e8e",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8e-7cea-735a-9313-6993cead5f8a",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8e-7cea-735a-9313-6993cead5f8a",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch40": {
+  "folder": "20261216_123645_tray3d-batch40_01a27eda",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27eda-d786-74b4-bf07-6e563f42c16d",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27eda-d786-74b4-bf07-6e563f42c16d",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch41": {
+  "folder": "20261216_123732_tray3d-batch41_01a27edb",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edb-9253-76a5-8def-6de107621a86",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edb-9253-76a5-8def-6de107621a86",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch42": {
+  "folder": "20261216_123811_tray3d-batch42_01a27edc",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edc-2743-717e-918c-d212b30f508d",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edc-2743-717e-918c-d212b30f508d",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch43": {
+  "folder": "20261216_123858_tray3d-batch43_01a27edc",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edc-e043-777e-bb04-921ea1839ac7",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edc-e043-777e-bb04-921ea1839ac7",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch44": {
+  "folder": "20261216_123936_tray3d-batch44_01a27edd",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edd-7690-71be-b23c-81b8ccaf64e2",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edd-7690-71be-b23c-81b8ccaf64e2",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch45": {
+  "folder": "20261222_094937_tray3d-batch45_01a29d27",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d27-f9aa-727b-8313-589e1304d515",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch46": {
+  "folder": "20261222_095133_tray3d-batch46_01a29d29",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d29-bd1f-73a2-82d7-bc5fe19f33df",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch47": {
+  "folder": "20261222_095325_tray3d-batch47_01a29d2b",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d2b-6a3f-753c-90b3-adb53a25bff3",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch48": {
+  "folder": "20261222_095455_tray3d-batch48_01a29d2c",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d2c-d946-7532-a1fe-7e931c6ccf15",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch49": {
+  "folder": "20261222_095654_tray3d-batch49_01a29d2e",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d2e-a99f-70e1-90cc-6926e4ec7581",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch5": {
+  "folder": "20261216_111250_tray3d-batch5_01a27e8e",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8e-04e0-76ec-9662-934760808a59",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8e-04e0-76ec-9662-934760808a59",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch50": {
+  "folder": "20261222_095845_tray3d-batch50_01a29d30",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d30-5992-7635-9dc0-e078d416bb43",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch51": {
+  "folder": "20261222_100039_tray3d-batch51_01a29d32",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d32-1118-702d-975a-4fbbfbc08bfe",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch52": {
+  "folder": "20261222_100210_tray3d-batch52_01a29d33",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d33-78b3-74d0-ac03-754e1ceb1e76",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch53": {
+  "folder": "20261222_100342_tray3d-batch53_01a29d34",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d34-dfb8-7598-ae8d-b911b917b2b6",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch54": {
+  "folder": "20261222_100516_tray3d-batch54_01a29d36",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d36-48a5-70e5-860b-6d71a4780ee9",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch55": {
+  "folder": "20261222_100647_tray3d-batch55_01a29d37",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d37-b2f8-7694-8816-1a14b8f1e9fa",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch56": {
+  "folder": "20261222_100818_tray3d-batch56_01a29d39",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d39-1500-72e3-bee6-554618d88187",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch57": {
+  "folder": "20261222_100947_tray3d-batch57_01a29d3a",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d3a-7441-7574-ab57-8d30e7779cf5",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch58": {
+  "folder": "20261222_101119_tray3d-batch58_01a29d3b",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d3b-d56a-775d-a448-99381e7ecf0a",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch6": {
+  "folder": "20261216_111445_tray3d-batch6_01a27e8f",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8f-c767-7596-b43e-2a467e6aeed8",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8f-c767-7596-b43e-2a467e6aeed8",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch7": {
+  "folder": "20261216_111415_tray3d-batch7_01a27e8f",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8f-52b4-7193-a54d-751599fad7ee",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8f-52b4-7193-a54d-751599fad7ee",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch8": {
+  "folder": "20261216_111550_tray3d-batch8_01a27e90",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e90-c6f3-77af-995f-8dd18813e220",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e90-c6f3-77af-995f-8dd18813e220",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "tray3d-batch9": {
+  "folder": "20261216_111541_tray3d-batch9_01a27e90",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e90-a1f2-740f-9da1-d57d9ea4debd",
+    "type": "image-to-3d"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e90-a1f2-740f-9da1-d57d9ea4debd",
+    "type": "image-to-3d"
+   }
+  ]
+ },
+ "trayimg-batch1": {
+  "folder": "20261216_110109_trayimg-batch1_01a27e83",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e83-5efe-731f-92ff-58d63233ce91",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e83-5efe-731f-92ff-58d63233ce91",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch10": {
+  "folder": "20261216_111655_trayimg-batch10_01a27e91",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e91-ccf1-7310-9e67-6d136fd08ba6",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e91-ccf1-7310-9e67-6d136fd08ba6",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch11": {
+  "folder": "20261216_111646_trayimg-batch11_01a27e91",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e91-ac42-7552-bc8f-568bd411846d",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e91-ac42-7552-bc8f-568bd411846d",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch12": {
+  "folder": "20261216_111821_trayimg-batch12_01a27e93",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e93-1df2-702f-8622-2ab639f7c115",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e93-1df2-702f-8622-2ab639f7c115",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch13": {
+  "folder": "20261216_111810_trayimg-batch13_01a27e92",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e92-f5d9-7495-9dd5-a0b2809cec11",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e92-f5d9-7495-9dd5-a0b2809cec11",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch14": {
+  "folder": "20261216_111947_trayimg-batch14_01a27e94",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e94-6f71-754f-8b40-89a044a8a682",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e94-6f71-754f-8b40-89a044a8a682",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch15": {
+  "folder": "20261216_111938_trayimg-batch15_01a27e94",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e94-4afe-7765-b5ea-4eac75332790",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e94-4afe-7765-b5ea-4eac75332790",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch16": {
+  "folder": "20261216_112114_trayimg-batch16_01a27e95",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e95-c1f6-7643-b0e1-07d893d329f0",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e95-c1f6-7643-b0e1-07d893d329f0",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch17": {
+  "folder": "20261216_112103_trayimg-batch17_01a27e95",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e95-9885-775e-83d1-843b07cf02e8",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e95-9885-775e-83d1-843b07cf02e8",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch18": {
+  "folder": "20261216_112259_trayimg-batch18_01a27e97",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e97-5db5-74eb-8f27-7acba2d97f3e",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e97-5db5-74eb-8f27-7acba2d97f3e",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch19": {
+  "folder": "20261216_112230_trayimg-batch19_01a27e96",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e96-e9dc-7039-a4aa-1d4685c95530",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e96-e9dc-7039-a4aa-1d4685c95530",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch2": {
+  "folder": "20261216_111104_trayimg-batch2_01a27e8c",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8c-7569-73a0-ac83-1638c70f6c0e",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8c-7569-73a0-ac83-1638c70f6c0e",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch20": {
+  "folder": "20261216_112516_trayimg-batch20_01a27e99",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e99-7260-74d4-b2c6-5e567eca2425",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e99-7260-74d4-b2c6-5e567eca2425",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch21": {
+  "folder": "20261216_112356_trayimg-batch21_01a27e98",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e98-35ce-731e-807f-28155feecb1c",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e98-35ce-731e-807f-28155feecb1c",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch22": {
+  "folder": "20261216_112641_trayimg-batch22_01a27e9a",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9a-bfd6-74db-a79f-15519f69e363",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9a-bfd6-74db-a79f-15519f69e363",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch23": {
+  "folder": "20261216_112522_trayimg-batch23_01a27e99",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e99-8c7f-7237-8e7d-4d753ce8594f",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e99-8c7f-7237-8e7d-4d753ce8594f",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch24": {
+  "folder": "20261216_112806_trayimg-batch24_01a27e9c",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9c-0d5c-7603-bf13-4d3cdb52f5c7",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9c-0d5c-7603-bf13-4d3cdb52f5c7",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch25": {
+  "folder": "20261216_112648_trayimg-batch25_01a27e9a",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9a-dcb1-7597-83db-b5df8f643e7e",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e9a-dcb1-7597-83db-b5df8f643e7e",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch26": {
+  "folder": "20261216_122631_trayimg-batch26_01a27ed1",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed1-86be-714a-91f7-d1b5428d9d86",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed1-86be-714a-91f7-d1b5428d9d86",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch27": {
+  "folder": "20261216_122634_trayimg-batch27_01a27ed1",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed1-9280-76a4-8672-bb445fd0650d",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed1-9280-76a4-8672-bb445fd0650d",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch28": {
+  "folder": "20261216_122735_trayimg-batch28_01a27ed2",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed2-7fca-7757-a1f5-ac534a999d25",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed2-7fca-7757-a1f5-ac534a999d25",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch29": {
+  "folder": "20261216_122759_trayimg-batch29_01a27ed2",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed2-de32-76f5-9445-10de15f468df",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed2-de32-76f5-9445-10de15f468df",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch3": {
+  "folder": "20261216_111105_trayimg-batch3_01a27e8c",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8c-75ab-7531-a511-b12dfa0ec5aa",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8c-75ab-7531-a511-b12dfa0ec5aa",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch30": {
+  "folder": "20261216_122900_trayimg-batch30_01a27ed3",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed3-cccc-719f-aec6-f48c2a194ecd",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed3-cccc-719f-aec6-f48c2a194ecd",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch31": {
+  "folder": "20261216_122934_trayimg-batch31_01a27ed4",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed4-5274-7490-8442-854657ec9a33",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed4-5274-7490-8442-854657ec9a33",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch32": {
+  "folder": "20261216_123036_trayimg-batch32_01a27ed5",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed5-43e5-741c-a5ed-a9e5068d73a6",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed5-43e5-741c-a5ed-a9e5068d73a6",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch33": {
+  "folder": "20261216_123059_trayimg-batch33_01a27ed5",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed5-9df3-7270-9104-e4eaaa2febe5",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed5-9df3-7270-9104-e4eaaa2febe5",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch34": {
+  "folder": "20261216_123202_trayimg-batch34_01a27ed6",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed6-9439-7336-aa22-f05e1df15ec2",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed6-9439-7336-aa22-f05e1df15ec2",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch35": {
+  "folder": "20261216_123228_trayimg-batch35_01a27ed6",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed6-fad8-72f9-ae8f-44c92cfd151a",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed6-fad8-72f9-ae8f-44c92cfd151a",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch36": {
+  "folder": "20261216_123348_trayimg-batch36_01a27ed8",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed8-31ec-72f8-8358-65dea9c2f8c2",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed8-31ec-72f8-8358-65dea9c2f8c2",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch37": {
+  "folder": "20261216_123356_trayimg-batch37_01a27ed8",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed8-4f23-73dd-a02c-255b211166a5",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed8-4f23-73dd-a02c-255b211166a5",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch38": {
+  "folder": "20261216_123519_trayimg-batch38_01a27ed9",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed9-950d-75c1-8916-cfc01a1d0d25",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed9-950d-75c1-8916-cfc01a1d0d25",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch39": {
+  "folder": "20261216_123545_trayimg-batch39_01a27ed9",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed9-fd09-7163-b365-e5c840fa704a",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27ed9-fd09-7163-b365-e5c840fa704a",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch4": {
+  "folder": "20261216_111300_trayimg-batch4_01a27e8e",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8e-371e-700b-adae-4103eaf730d4",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8e-371e-700b-adae-4103eaf730d4",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch40": {
+  "folder": "20261216_123624_trayimg-batch40_01a27eda",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27eda-923c-7388-a60a-6aa16af67ec7",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27eda-923c-7388-a60a-6aa16af67ec7",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch41": {
+  "folder": "20261216_123711_trayimg-batch41_01a27edb",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edb-4c90-70ea-9f35-f46e1aa198a6",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edb-4c90-70ea-9f35-f46e1aa198a6",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch42": {
+  "folder": "20261216_123750_trayimg-batch42_01a27edb",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edb-e28d-75cc-bd92-f94014d40bcb",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edb-e28d-75cc-bd92-f94014d40bcb",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch43": {
+  "folder": "20261216_123837_trayimg-batch43_01a27edc",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edc-9912-75a4-9b57-73e06a84d994",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edc-9912-75a4-9b57-73e06a84d994",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch44": {
+  "folder": "20261216_123915_trayimg-batch44_01a27edd",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edd-320e-7746-9fb1-6c64a9308d24",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27edd-320e-7746-9fb1-6c64a9308d24",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch45": {
+  "folder": "20261222_094914_trayimg-batch45_01a29d27",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d27-acb4-77f4-8486-1a8b45ec91f1",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch46": {
+  "folder": "20261222_095110_trayimg-batch46_01a29d29",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d29-7326-756a-89be-5f6650375d85",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch47": {
+  "folder": "20261222_095259_trayimg-batch47_01a29d2b",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d2b-1e1f-71af-baa4-2038ee397414",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch48": {
+  "folder": "20261222_095432_trayimg-batch48_01a29d2c",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d2c-877c-73d1-8896-bb9ad97b7b3d",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch49": {
+  "folder": "20261222_095622_trayimg-batch49_01a29d2e",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d2e-3715-74ad-a8d0-854311643c95",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch5": {
+  "folder": "20261216_111229_trayimg-batch5_01a27e8d",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8d-c0e2-7451-adee-9c928275589b",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8d-c0e2-7451-adee-9c928275589b",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch50": {
+  "folder": "20261222_095822_trayimg-batch50_01a29d30",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d30-0c57-721f-9620-1a8cc102fa1a",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch51": {
+  "folder": "20261222_100014_trayimg-batch51_01a29d31",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d31-bcf5-7019-ac17-6ab03bf63f5d",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch52": {
+  "folder": "20261222_100147_trayimg-batch52_01a29d33",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d33-28a6-7040-bced-342ba6382334",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch53": {
+  "folder": "20261222_100318_trayimg-batch53_01a29d34",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d34-904f-7385-ac03-1c148413978a",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch54": {
+  "folder": "20261222_100450_trayimg-batch54_01a29d35",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d35-f7d9-744e-99a1-9003d71e5e53",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch55": {
+  "folder": "20261222_100624_trayimg-batch55_01a29d37",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d37-633f-7347-9c81-d879c4de7ca5",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch56": {
+  "folder": "20261222_100754_trayimg-batch56_01a29d38",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d38-c579-7592-b0ab-f3af155f820c",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch57": {
+  "folder": "20261222_100925_trayimg-batch57_01a29d3a",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d3a-2883-711d-b942-08a279d41127",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch58": {
+  "folder": "20261222_101054_trayimg-batch58_01a29d3b",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a29d3b-8523-740f-a4da-b292083a91fd",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch6": {
+  "folder": "20261216_111424_trayimg-batch6_01a27e8f",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8f-8361-76a4-8614-c2524a70b88c",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8f-8361-76a4-8614-c2524a70b88c",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch7": {
+  "folder": "20261216_111354_trayimg-batch7_01a27e8f",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8f-0bee-7437-9f19-87cddaf0e24f",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e8f-0bee-7437-9f19-87cddaf0e24f",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch8": {
+  "folder": "20261216_111529_trayimg-batch8_01a27e90",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e90-7fb5-70ac-95ff-2e29bfdd7cf9",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e90-7fb5-70ac-95ff-2e29bfdd7cf9",
+    "type": "text-to-image"
+   }
+  ]
+ },
+ "trayimg-batch9": {
+  "folder": "20261216_111520_trayimg-batch9_01a27e90",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e90-5c1d-71b0-b893-7880da21bdb2",
+    "type": "text-to-image"
+   },
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a27e90-5c1d-71b0-b893-7880da21bdb2",
+    "type": "text-to-image"
+   }
+  ]
+ }
+}

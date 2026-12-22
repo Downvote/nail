@@ -94,6 +94,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "maps"))
 
 import block
+import ledger
 import tray_sheets
 import tray_split as ts
 
@@ -721,10 +722,12 @@ def main() -> None:
     if "--resume" in sys.argv:
         todo = [e for e in todo if e["material"] not in done]
 
+    mine: dict = {}  # this run's fits, merged into fit.json as it is when written
+
     def keep(r, k):
-        done[r["material"]] = r
+        mine[r["material"]] = r
         if k % 20 == 19:
-            index.write_text(json.dumps(done, indent=1, sort_keys=True) + "\n")
+            ledger.merge(index, mine)
 
     if jobs > 1 and len(todo) > 1:
         with Pool(jobs) as pool:
@@ -733,7 +736,7 @@ def main() -> None:
     else:
         for k, e in enumerate(todo):
             keep(fit(e), k)
-    index.write_text(json.dumps(done, indent=1, sort_keys=True) + "\n")
+    done = ledger.merge(index, mine)
     out = sum(1 for r in done.values() if r.get("left_out"))
     print(f"{len(todo)} slabs fitted onto the block; {len(done)} in {index.relative_to(ROOT)}, {out} left out")
 

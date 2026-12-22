@@ -30,9 +30,18 @@ return function(T)
 			expect(Leaderboard.isBoard("coins")).toBeFalsy()
 		end)
 
-		it("fit every material's place in a score", function()
-			expect(#Config.MATERIALS).toBeLessThan(1024)
-		end)
+		it(
+			"fit every material's place in a score, sharing past 1,023 with a far commoner one",
+			function()
+				-- the layout holds two materials per place at most
+				expect(#Config.MATERIALS).toBeLessThan(2 * 1024 - 1)
+				for i = 1024, #Config.MATERIALS do
+					local partner = Config.MATERIALS[i - 1023]
+					-- at least a hundred thousand times commoner
+					expect(Config.MATERIALS[i].chance / partner.chance).toBeGreaterThan(1e5)
+				end
+			end
+		)
 	end)
 
 	describe("slabs broken", function()
@@ -101,6 +110,24 @@ return function(T)
 	end)
 
 	describe("best hammer", function()
+		it("round-trips hammers of the rarest materials through their scores", function()
+			local top = {}
+			for i = #sorted, math.max(1, #sorted - 59), -1 do
+				table.insert(top, sorted[i].id)
+			end
+			for k = 1, #top - 2 do
+				local parts =
+					{ head = top[k], handle = top[k + 1], socket = top[(k * 7) % #top + 1] }
+				local back, chance = Leaderboard.decodeHammer(Leaderboard.encodeHammer(parts))
+				expect(back ~= nil).toBeTruthy()
+				local got = back :: any
+				expect(got.head).toBe(parts.head)
+				expect(got.handle).toBe(parts.handle)
+				expect(got.socket).toBe(parts.socket)
+				expect(chance).toBe(Build.chance(parts))
+			end
+		end)
+
 		it("round-trips a hammer through its score", function()
 			local parts = { head = rare.id, handle = middle.id, socket = common.id }
 			local value = Leaderboard.encodeHammer(parts)

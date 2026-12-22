@@ -87,11 +87,13 @@ def hammers() -> dict[str, float]:
         if path.exists():
             out[entry["id"]] = bright_end(np.asarray(Image.open(path).convert("RGB")).reshape(-1, 3))
     # the materials past 1 in 400 million wear their base's hammer
-    # (tools/slabs/derived.json; tools/hammers/upload.py with_derived)
-    if DERIVED.exists():
-        for new, base in json.loads(DERIVED.read_text()).items():
-            if base in out:
-                out[new] = out[base]
+    # (tools/slabs/derived.json, and hammer_base.json for those past 1 in 3
+    # billion with their own Meshy slab; tools/hammers/upload.py with_derived)
+    for path in (DERIVED, DERIVED.parent / "hammer_base.json"):
+        if path.exists():
+            for new, base in json.loads(path.read_text()).items():
+                if base in out:
+                    out[new] = out[base]
     return out
 
 

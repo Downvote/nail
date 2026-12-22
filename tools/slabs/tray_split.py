@@ -149,6 +149,27 @@ def welded_pieces(mesh: trimesh.Trimesh) -> list[np.ndarray]:
     return [np.asarray(sorted(keep[np.asarray(x)])) for x in comps]
 
 
+def welded_extra(mesh: trimesh.Trimesh, loose: list[np.ndarray]) -> list[np.ndarray]:
+    """Slabs cut off above the tray's floor (welded_pieces) whose middle is
+    not within half a slab of a loose slab's: the few Meshy welded to the
+    tray while the rest came loose."""
+    if not loose:
+        return []
+
+    def middle(idx):
+        return mesh.vertices[mesh.faces[idx].ravel()].mean(0)[[0, 2]]
+
+    have = np.array([middle(i) for i in loose])
+    width = float(np.median([np.ptp(mesh.vertices[mesh.faces[i].ravel()][:, [0, 2]], axis=0).min() for i in loose]))
+    extra = []
+    for idx in slab_pieces(mesh, welded_pieces(mesh)):
+        if np.linalg.norm(have - middle(idx), axis=1).min() > 0.5 * width:
+            extra.append(idx)
+    if extra:
+        print(f"{len(extra)} slabs welded to the tray: cut above its floor, the rest loose")
+    return extra
+
+
 def slab_pieces(mesh: trimesh.Trimesh, groups: list[np.ndarray]) -> list[np.ndarray]:
     """The pieces that are slabs: of about one footprint, not flat scraps,
     not the tray (the piece with the largest footprint)."""
@@ -518,6 +539,10 @@ def main() -> None:
             if len(cut) > len(slabs):
                 print(f"slabs welded to the tray: cut above its floor ({len(slabs)} loose, {len(cut)} cut)")
                 slabs = cut
+        elif len(slabs) < ROWS * COLS:
+            # a few slabs welded to the tray (batch 52: two of sixteen): the
+            # cut above its floor, kept only where no loose slab stands
+            slabs = slabs + welded_extra(mesh, slabs)
         if not slabs:
             continue
         share = top_share(mesh, np.concatenate(slabs))

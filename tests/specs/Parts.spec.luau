@@ -94,8 +94,16 @@ return function(T)
 				local Materials = T.requireSrc("shared/Logic/Materials")
 				local knee, three, past = 0, 0, 0
 				local pastSum, pastLow = 0, 0
-				for _, socket in Materials.playable() do
-					if socket.specialty == "luck" and socket.chance >= 120 and not socket.boss then
+				local playable = Materials.playable()
+				-- the rarest has nothing rarer to turn up
+				local top = playable[#playable].chance
+				for _, socket in playable do
+					if
+						socket.specialty == "luck"
+						and socket.chance >= 120
+						and socket.chance < top
+						and not socket.boss
+					then
 						local luck = Parts.luck(socket.id)
 						local rarer = 0
 						for _, material in Materials.playable() do

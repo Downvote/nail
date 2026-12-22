@@ -12,7 +12,7 @@
 --     drifts (Ethereal's, Celestial's and Eternal's stay put but still
 --     brighten).
 --
--- The glows stop growing at level 9 (Celestial): past it, with 18
+-- The glows stop growing at level 9 (Celestial): past it, with 25
 -- rarities (request: "make more rarities in between the materials"), they
 -- would pass 0.5 and wash out the card; the rarer ones show it in their
 -- rims and how far those drift instead.
@@ -32,6 +32,14 @@ local RIM_COLORS = {
 	Infinite = { "#FF6FD8", "#B070FF", "#6FB8FF", "#FFD0F2", "#FF6FD8" },
 	Absolute = { "#C6FF4F", "#FFE27A", "#7FE85A", "#F0FFD0", "#C6FF4F" },
 	Omnipotent = { "#FFFFFF", "#FFB8F4", "#A8D8FF", "#BFFFD8", "#FFE7A0", "#FFFFFF" },
+	-- the seven past 1 in 3 billion (tools/add_materials4.py)
+	Sovereign = { "#FF5A36", "#FFD27A", "#C8281A", "#FFE0C8", "#FF5A36" },
+	Ineffable = { "#36E0FF", "#E8FCFF", "#1E8FC0", "#9AF0FF", "#36E0FF" },
+	Boundless = { "#FFC21A", "#FFF4C8", "#FF9A1A", "#9AD8FF", "#FFC21A" },
+	Paradox = { "#B8A6FF", "#FFE0A6", "#6A5ACD", "#A6FFE8", "#B8A6FF" },
+	Unwritten = { "#3D6BFF", "#F3E9C6", "#1E3AA8", "#FFD27A", "#3D6BFF" },
+	Singular = { "#FF3D9A", "#FFE0F0", "#B0206A", "#FFB8D8", "#FF3D9A" },
+	Beyond = { "#33FF66", "#36E0FF", "#B8A6FF", "#FF3D9A", "#FFC21A", "#33FF66" },
 }
 
 -- How far each rim's hue sways (degrees), from Cosmic up; 12 if not named.
@@ -43,6 +51,13 @@ local DRIFT = {
 	Absolute = 18,
 	Infinite = 26,
 	Omnipotent = 30,
+	Sovereign = 14,
+	Ineffable = 22,
+	Boundless = 18,
+	Paradox = 34,
+	Unwritten = 10,
+	Singular = 26,
+	Beyond = 36,
 }
 
 -- The level the glows stop growing at (Celestial's).
@@ -51,7 +66,7 @@ local GLOW_CAP = 9
 local RarityAura = {}
 
 export type Aura = {
-	level: number, -- 0 (Common) .. 17 (Omnipotent)
+	level: number, -- 0 (Common) .. 24 (Beyond)
 	color: string, -- the rarity's own colour
 	slabGlow: number?, -- the glow behind the slab: its middle's opacity
 	wash: number?, -- the wash at the card's foot: its opacity there

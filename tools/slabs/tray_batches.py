@@ -11,6 +11,11 @@ Existing batches are left as they are.
     python3 tools/slabs/tray_batches.py FIRST LAST [FILL ...]     e.g. 2 25
 The last batch, if the catalogue runs out before it has 16, takes the FILL
 material ids (say ones an earlier tray left out) in its empty places.
+
+    python3 tools/slabs/tray_batches.py --ids FILE FIRST     e.g. --ids meshy_new.json 45
+Batches FIRST on take the ids listed in FILE (a JSON list, in order), 16 to a
+batch, instead of the catalogue: the materials past 1 in 3 billion that get a
+Meshy slab (tools/add_materials4.py writes meshy_new.json).
 """
 
 from __future__ import annotations
@@ -95,7 +100,30 @@ def texture_prompt(batch: list[dict]) -> str:
     return text[:600]
 
 
+def from_ids(path: str, first: int) -> None:
+    by_id = {m["id"]: m for m in materials()}
+    file = Path(path) if Path(path).is_absolute() else HERE / path
+    ids = json.loads(file.read_text())
+    assert len(ids) % SIZE == 0, f"{len(ids)} ids: not whole trays"
+    data = json.loads(PROMPTS.read_text()) if PROMPTS.exists() else {}
+    for k in range(len(ids) // SIZE):
+        key = f"batch{first + k}"
+        batch = [by_id[x] for x in ids[k * SIZE : (k + 1) * SIZE]]
+        if key in data:
+            assert data[key]["materials"] == [m["id"] for m in batch], f"{key} holds other materials"
+            continue
+        data[key] = {
+            "materials": [m["id"] for m in batch],
+            "image_prompt": image_prompt(batch),
+            "model_texture_prompt": texture_prompt(batch),
+        }
+    PROMPTS.write_text(json.dumps(data, indent=1) + "\n")
+
+
 def main() -> None:
+    if sys.argv[1] == "--ids":
+        from_ids(sys.argv[2], int(sys.argv[3]))
+        return
     first, last = int(sys.argv[1]), int(sys.argv[2])
     mats = materials()
     by_id = {m["id"]: m for m in mats}

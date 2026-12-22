@@ -81,16 +81,17 @@ def with_derived(hammers: list[dict]) -> list[dict]:
     (tools/slabs/derived.json): no Meshy hammer was made for those, so each
     wears its base material's meshes and atlas (the game draws every hammer
     as the basic hammer anyway, Config.BASIC_HAMMER; this keeps them whole
-    if that is turned off)."""
-    derived = HERE.parent / "slabs" / "derived.json"
-    if not derived.exists():
-        return hammers
+    if that is turned off). The materials past 1 in 3 billion that got
+    their own Meshy slab (no base slab) name the material whose hammer
+    they wear in tools/slabs/hammer_base.json (tools/add_materials4.py:
+    the nearest in colour of their family)."""
+    bases: dict[str, str] = {}
+    for name in ("derived.json", "hammer_base.json"):
+        path = HERE.parent / "slabs" / name
+        if path.exists():
+            bases.update(json.loads(path.read_text()))
     by_id = {h["id"]: h for h in hammers}
-    extra = [
-        {**by_id[base], "id": new}
-        for new, base in json.loads(derived.read_text()).items()
-        if new not in by_id and base in by_id
-    ]
+    extra = [{**by_id[base], "id": new} for new, base in bases.items() if new not in by_id and base in by_id]
     return sorted(hammers + extra, key=lambda h: h["id"])
 
 

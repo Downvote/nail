@@ -345,7 +345,14 @@ Config.RARITIES = {
 	{ id = "Primordial", order = 15, color = "#5EE08A", below = 665000000 },
 	{ id = "Infinite", order = 16, color = "#FF6FD8", below = 1100000000 },
 	{ id = "Absolute", order = 17, color = "#C6FF4F", below = 1820000000 },
-	{ id = "Omnipotent", order = 18, color = "#FFFFFF", below = math.huge },
+	{ id = "Omnipotent", order = 18, color = "#FFFFFF", below = 3010000000 },
+	{ id = "Sovereign", order = 19, color = "#FF5A36", below = 5000000000 },
+	{ id = "Ineffable", order = 20, color = "#36E0FF", below = 8200000000 },
+	{ id = "Boundless", order = 21, color = "#FFC21A", below = 13500000000 },
+	{ id = "Paradox", order = 22, color = "#B8A6FF", below = 22400000000 },
+	{ id = "Unwritten", order = 23, color = "#3D6BFF", below = 37000000000 },
+	{ id = "Singular", order = 24, color = "#FF3D9A", below = 61000000000 },
+	{ id = "Beyond", order = 25, color = "#33FF66", below = math.huge },
 } :: { RarityDef }
 
 local function rarityOf(chance: number): string
@@ -12249,9 +12256,4909 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"thronegranite",
+		"Throne Granite",
+		3030000000,
+		"stone",
+		"#8A7E86",
+		"stone",
+		"Granite",
+		"Seven kings sat on it. It was not impressed by any of them.",
+		{
+			accent = "#CAC5C9",
+			specialty = "power",
+		}
+	),
+	m(
+		"throneoak",
+		"Throne Oak",
+		3061000000,
+		"wood",
+		"#7A5232",
+		"wood",
+		"Wood",
+		"Carved into the comfiest throne in all the kingdoms.",
+		{
+			accent = "#C3B1A3",
+			specialty = "control",
+		}
+	),
+	m(
+		"crowngold",
+		"Crown Gold",
+		3092000000,
+		"metal",
+		"#E8B830",
+		"metal",
+		"Metal",
+		"Melted down from every crown that ever slipped off.",
+		{
+			accent = "#F5DFA2",
+			specialty = "power",
+		}
+	),
+	m(
+		"coronationruby",
+		"Coronation Ruby",
+		3123000000,
+		"gem",
+		"#C81E3A",
+		"crystal",
+		"Glass",
+		"The big red one in the middle of the crown.",
+		{
+			accent = "#E69AA6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"erminemantle",
+		"Ermine Mantle",
+		3154000000,
+		"organic",
+		"#F0ECE8",
+		"wood",
+		"Fabric",
+		"The fluffy white trim on every royal cape.",
+		{
+			accent = "#F8F6F5",
+			specialty = "control",
+		}
+	),
+	m(
+		"crownfire",
+		"Crownfire",
+		3186000000,
+		"elemental",
+		"#F09020",
+		"stone",
+		"CrackedLava",
+		"Burns in a perfect circle, like a little crown.",
+		{
+			accent = "#F8CD9B",
+			specialty = "control",
+		}
+	),
+	m(
+		"starthrone",
+		"Star Throne",
+		3218000000,
+		"cosmic",
+		"#2A2050",
+		"stone",
+		"Slate",
+		"Where the king of the stars sits. Mind the spikes.",
+		{
+			accent = "#9F9BB0",
+			specialty = "luck",
+		}
+	),
+	m(
+		"crownstone",
+		"Crownstone",
+		3250000000,
+		"stone",
+		"#A89470",
+		"stone",
+		"Limestone",
+		"Every crown was set on this to see if it fit.",
+		{
+			accent = "#D8CFBF",
+			specialty = "control",
+		}
+	),
+	m(
+		"sceptreash",
+		"Sceptre Ash",
+		3283000000,
+		"wood",
+		"#C8A87A",
+		"wood",
+		"Wood",
+		"Taps the floor and everyone stops talking.",
+		{
+			accent = "#E6D8C3",
+			specialty = "power",
+		}
+	),
+	m(
+		"sceptresilver",
+		"Sceptre Silver",
+		3316000000,
+		"metal",
+		"#C9CDD9",
+		"metal",
+		"Metal",
+		"Points at things importantly.",
+		{
+			accent = "#E7E8EE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"sceptresapphire",
+		"Sceptre Sapphire",
+		3350000000,
+		"gem",
+		"#2850B8",
+		"crystal",
+		"Glass",
+		"Tops a sceptre. Ends a lot of arguments.",
+		{
+			accent = "#9EB0DF",
+			specialty = "control",
+		}
+	),
+	m(
+		"royaljelly",
+		"Royal Jelly",
+		3383000000,
+		"organic",
+		"#F0E0A0",
+		"wood",
+		"SmoothPlastic",
+		"Turns ordinary bees into queens. Use sparingly.",
+		{
+			accent = "#F8F1D4",
+			specialty = "power",
+		}
+	),
+	m(
+		"royalthunder",
+		"Royal Thunder",
+		3417000000,
+		"elemental",
+		"#E0D060",
+		"crystal",
+		"Glass",
+		"Only rumbles when the king clears his throat.",
+		{
+			accent = "#F1EAB7",
+			specialty = "power",
+		}
+	),
+	m(
+		"galaxycrown",
+		"Galaxy Crown",
+		3452000000,
+		"cosmic",
+		"#8A6AD8",
+		"crystal",
+		"Glass",
+		"A whole galaxy, bent into a ring.",
+		{
+			accent = "#CABCED",
+			specialty = "control",
+		}
+	),
+	m(
+		"regentmarble",
+		"Regent Marble",
+		3486000000,
+		"stone",
+		"#E6DCE4",
+		"stone",
+		"Marble",
+		"Rules the quarry while the real marble is away.",
+		{
+			accent = "#F4EFF3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"royalmahogany",
+		"Royal Mahogany",
+		3522000000,
+		"wood",
+		"#6A2E22",
+		"wood",
+		"WoodPlanks",
+		"Only polished by footmen in white gloves.",
+		{
+			accent = "#BCA19C",
+			specialty = "luck",
+		}
+	),
+	m(
+		"thronebronze",
+		"Throne Bronze",
+		3557000000,
+		"metal",
+		"#A8743A",
+		"metal",
+		"Metal",
+		"Cast for a throne so heavy no one could steal it.",
+		{
+			accent = "#D8C0A6",
+			specialty = "control",
+		}
+	),
+	m(
+		"throneemerald",
+		"Throne Emerald",
+		3593000000,
+		"gem",
+		"#1E9A5A",
+		"crystal",
+		"Glass",
+		"Every throne needs one. Most have a fake.",
+		{
+			accent = "#9AD2B5",
+			specialty = "power",
+		}
+	),
+	m(
+		"thronevelvet",
+		"Throne Velvet",
+		3629000000,
+		"organic",
+		"#8A1A3A",
+		"wood",
+		"Fabric",
+		"So soft the throne apologised for being hard.",
+		{
+			accent = "#CA98A6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"throneice",
+		"Throne Ice",
+		3666000000,
+		"elemental",
+		"#C8E8F8",
+		"crystal",
+		"Ice",
+		"A throne carved from a glacier. Chilly, but grand.",
+		{
+			accent = "#E6F5FC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"sovereignsun",
+		"Sovereign Sun",
+		3702000000,
+		"cosmic",
+		"#F9C141",
+		"crystal",
+		"Glass",
+		"The sun every other sun bows to.",
+		{
+			accent = "#FCE3AA",
+			specialty = "power",
+		}
+	),
+	m(
+		"coronationslate",
+		"Coronation Slate",
+		3740000000,
+		"stone",
+		"#3E4458",
+		"stone",
+		"Slate",
+		"The steps every new ruler climbs, worn smooth by nerves.",
+		{
+			accent = "#A8ABB4",
+			specialty = "power",
+		}
+	),
+	m(
+		"crownedcedar",
+		"Crowned Cedar",
+		3777000000,
+		"wood",
+		"#A06A40",
+		"wood",
+		"Wood",
+		"Grows its own little crown of golden needles.",
+		{
+			accent = "#D4BCA9",
+			specialty = "control",
+		}
+	),
+	m(
+		"kingsplatinum",
+		"Kingsplatinum",
+		3815000000,
+		"metal",
+		"#DCDCE6",
+		"metal",
+		"Metal",
+		"Too valuable for coins. Kings use it as coasters.",
+		{
+			accent = "#EFEFF4",
+			specialty = "power",
+		}
+	),
+	m(
+		"royalamethyst",
+		"Royal Amethyst",
+		3854000000,
+		"gem",
+		"#7A3AB0",
+		"crystal",
+		"Glass",
+		"Purple was the king's colour. This is why.",
+		{
+			accent = "#C3A6DB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"crownpearl",
+		"Crown Pearl",
+		3893000000,
+		"organic",
+		"#F0E8E0",
+		"wood",
+		"SmoothPlastic",
+		"Pulled from an oyster with very good manners.",
+		{
+			accent = "#F8F5F1",
+			specialty = "control",
+		}
+	),
+	m(
+		"emperorstorm",
+		"Emperor Storm",
+		3932000000,
+		"elemental",
+		"#4A5A78",
+		"crystal",
+		"Glass",
+		"A storm so grand it brings its own trumpets.",
+		{
+			accent = "#AEB5C2",
+			specialty = "control",
+		}
+	),
+	m(
+		"emperornebula",
+		"Emperor Nebula",
+		3971000000,
+		"cosmic",
+		"#6A2A8A",
+		"crystal",
+		"Glass",
+		"Wears a cloak made of baby stars.",
+		{
+			accent = "#BC9FCA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"palaceflagstone",
+		"Palace Flagstone",
+		4011000000,
+		"stone",
+		"#C9B999",
+		"stone",
+		"Cobblestone",
+		"Polished by a thousand years of very important footsteps.",
+		{
+			accent = "#E7E0D1",
+			specialty = "control",
+		}
+	),
+	m(
+		"palacewalnut",
+		"Palace Walnut",
+		4052000000,
+		"wood",
+		"#5A3E2C",
+		"wood",
+		"WoodPlanks",
+		"Panels every hallway in the grandest palace.",
+		{
+			accent = "#B5A8A0",
+			specialty = "power",
+		}
+	),
+	m(
+		"emperorsteel",
+		"Emperor Steel",
+		4093000000,
+		"metal",
+		"#6A6E80",
+		"metal",
+		"Metal",
+		"Armour for an emperor who never once lost a fight.",
+		{
+			accent = "#BCBEC6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"empresstopaz",
+		"Empress Topaz",
+		4134000000,
+		"gem",
+		"#E8A030",
+		"crystal",
+		"Glass",
+		"Worn only on the day the empress smiles.",
+		{
+			accent = "#F5D4A2",
+			specialty = "control",
+		}
+	),
+	m(
+		"peacockregalia",
+		"Peacock Regalia",
+		4175000000,
+		"organic",
+		"#2A7A8A",
+		"wood",
+		"Fabric",
+		"A cape of a thousand eyes, all of them proud.",
+		{
+			accent = "#9FC3CA",
+			specialty = "power",
+		}
+	),
+	m(
+		"sovereignsea",
+		"Sovereign Sea",
+		4218000000,
+		"elemental",
+		"#1A5A88",
+		"crystal",
+		"Glass",
+		"The tide bows when it comes in.",
+		{
+			accent = "#98B5C9",
+			specialty = "power",
+		}
+	),
+	m(
+		"royalcomet",
+		"Royal Comet",
+		4260000000,
+		"cosmic",
+		"#A8D8F8",
+		"crystal",
+		"Glass",
+		"Visits once a millennium, always fashionably late.",
+		{
+			accent = "#D8EDFC",
+			specialty = "control",
+		}
+	),
+	m(
+		"emperorbasalt",
+		"Emperor Basalt",
+		4303000000,
+		"stone",
+		"#34303A",
+		"stone",
+		"Basalt",
+		"Black as an emperor's mood at breakfast.",
+		{
+			accent = "#A4A2A6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"empresscherry",
+		"Empress Cherry",
+		4346000000,
+		"wood",
+		"#A8443A",
+		"wood",
+		"Wood",
+		"Blossoms only when royalty walks by.",
+		{
+			accent = "#D8ABA6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"regaliabrass",
+		"Regalia Brass",
+		4390000000,
+		"metal",
+		"#C8A04A",
+		"metal",
+		"Metal",
+		"Every royal trinket is polished brass. This is the polish.",
+		{
+			accent = "#E6D4AE",
+			specialty = "control",
+		}
+	),
+	m(
+		"imperialdiamond",
+		"Imperial Diamond",
+		4434000000,
+		"gem",
+		"#E9F1F9",
+		"crystal",
+		"Glass",
+		"Cut a thousand times and still not done.",
+		{
+			accent = "#F5F9FC",
+			specialty = "power",
+		}
+	),
+	m(
+		"lionmanesilk",
+		"Lion Mane Silk",
+		4479000000,
+		"organic",
+		"#D8A050",
+		"wood",
+		"Fabric",
+		"Grown by the king of beasts on his best day.",
+		{
+			accent = "#EDD4B0",
+			specialty = "luck",
+		}
+	),
+	m(
+		"regalember",
+		"Regal Ember",
+		4524000000,
+		"elemental",
+		"#E05A28",
+		"stone",
+		"CrackedLava",
+		"Smoulders with dignity. Never sparks rudely.",
+		{
+			accent = "#F1B59E",
+			specialty = "luck",
+		}
+	),
+	m(
+		"crownconstellation",
+		"Crown Constellation",
+		4569000000,
+		"cosmic",
+		"#1E2A5A",
+		"stone",
+		"Slate",
+		"Seven stars that form a perfect crown.",
+		{
+			accent = "#9A9FB5",
+			specialty = "power",
+		}
+	),
+	m(
+		"heraldrystone",
+		"Heraldry Stone",
+		4615000000,
+		"stone",
+		"#7A5A4A",
+		"stone",
+		"Rock",
+		"Carved with every coat of arms. Twice for the vain ones.",
+		{
+			accent = "#C3B5AE",
+			specialty = "power",
+		}
+	),
+	m(
+		"standardpine",
+		"Standard Pine",
+		4662000000,
+		"wood",
+		"#C09A68",
+		"wood",
+		"Wood",
+		"Flew the flag of a kingdom that never surrendered.",
+		{
+			accent = "#E3D2BB",
+			specialty = "control",
+		}
+	),
+	m(
+		"treasurygilt",
+		"Treasury Gilt",
+		4709000000,
+		"metal",
+		"#D8A840",
+		"metal",
+		"Foil",
+		"Lines the vault of the richest kingdom there is.",
+		{
+			accent = "#EDD8A9",
+			specialty = "power",
+		}
+	),
+	m(
+		"signetgarnet",
+		"Signet Garnet",
+		4756000000,
+		"gem",
+		"#8A1E2A",
+		"crystal",
+		"Glass",
+		"Seals every royal letter with a little red bow.",
+		{
+			accent = "#CA9A9F",
+			specialty = "luck",
+		}
+	),
+	m(
+		"swanqueendown",
+		"Swan Queen Down",
+		4804000000,
+		"organic",
+		"#F8F8F4",
+		"wood",
+		"Fabric",
+		"Plucked gently from a very graceful bird.",
+		{
+			accent = "#FCFCFA",
+			specialty = "control",
+		}
+	),
+	m(
+		"fountainglass",
+		"Fountainglass",
+		4853000000,
+		"elemental",
+		"#8BC9E9",
+		"crystal",
+		"Glass",
+		"Water from the palace fountain, set in place.",
+		{
+			accent = "#CBE7F5",
+			specialty = "control",
+		}
+	),
+	m(
+		"moonthrone",
+		"Moon Throne",
+		4901000000,
+		"cosmic",
+		"#C8C8D0",
+		"stone",
+		"Basalt",
+		"The moon's own favourite chair.",
+		{
+			accent = "#E6E6EA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"namelessrock",
+		"Nameless Rock",
+		4951000000,
+		"stone",
+		"#8E8C86",
+		"stone",
+		"Rock",
+		"Nobody could agree on a name, so it stayed quiet.",
+		{
+			accent = "#CCCBC9",
+			specialty = "control",
+		}
+	),
+	m(
+		"mumblewood",
+		"Mumblewood",
+		5001000000,
+		"wood",
+		"#8A7A6A",
+		"wood",
+		"Wood",
+		"Mutters to itself. Nobody can make out a word.",
+		{
+			accent = "#CAC3BC",
+			specialty = "power",
+		}
+	),
+	m(
+		"hushedpewter",
+		"Hushed Pewter",
+		5051000000,
+		"metal",
+		"#8A8E94",
+		"metal",
+		"Metal",
+		"Clinks so quietly you only think you heard it.",
+		{
+			accent = "#CACCCF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"unseenspinel",
+		"Unseen Spinel",
+		5102000000,
+		"gem",
+		"#D84A7A",
+		"crystal",
+		"Glass",
+		"A colour your eyes are only just learning.",
+		{
+			accent = "#EDAEC3",
+			specialty = "control",
+		}
+	),
+	m(
+		"hushowlplume",
+		"Hush Owl Plume",
+		5153000000,
+		"organic",
+		"#8B7B69",
+		"wood",
+		"Fabric",
+		"Flies without a sound. Hammers with one.",
+		{
+			accent = "#CBC4BC",
+			specialty = "power",
+		}
+	),
+	m(
+		"whisperwind",
+		"Whisperwind",
+		5205000000,
+		"elemental",
+		"#D0E0E0",
+		"crystal",
+		"Glass",
+		"A breeze that carries secrets between towers.",
+		{
+			accent = "#EAF1F1",
+			specialty = "power",
+		}
+	),
+	m(
+		"unseenstar",
+		"Unseen Star",
+		5258000000,
+		"cosmic",
+		"#3A3A50",
+		"crystal",
+		"Glass",
+		"Shines a colour no telescope can see.",
+		{
+			accent = "#A6A6B0",
+			specialty = "control",
+		}
+	),
+	m(
+		"unspokenslate",
+		"Unspoken Slate",
+		5310000000,
+		"stone",
+		"#4A5060",
+		"stone",
+		"Slate",
+		"Something important is written on it, but it won't say.",
+		{
+			accent = "#AEB0B7",
+			specialty = "luck",
+		}
+	),
+	m(
+		"secretgroveelm",
+		"Secret Grove Elm",
+		5364000000,
+		"wood",
+		"#6A6A48",
+		"wood",
+		"Wood",
+		"From a grove that only shows up if you aren't looking.",
+		{
+			accent = "#BCBCAD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"unspeakableiron",
+		"Unspeakable Iron",
+		5418000000,
+		"metal",
+		"#3E3A44",
+		"metal",
+		"Metal",
+		"Too heavy to describe. Words bend around it.",
+		{
+			accent = "#A8A6AB",
+			specialty = "control",
+		}
+	),
+	m(
+		"whisperopal",
+		"Whisper Opal",
+		5473000000,
+		"gem",
+		"#D7CFE7",
+		"crystal",
+		"Glass",
+		"Tells you secrets in shimmers.",
+		{
+			accent = "#EDE9F4",
+			specialty = "power",
+		}
+	),
+	m(
+		"hiddenwing",
+		"Hiddenwing",
+		5528000000,
+		"organic",
+		"#9A9080",
+		"wood",
+		"Fabric",
+		"Patterned like whatever it lands on.",
+		{
+			accent = "#D2CDC6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"silentthunder",
+		"Silent Thunder",
+		5583000000,
+		"elemental",
+		"#6A6A90",
+		"crystal",
+		"Glass",
+		"Lightning with the sound turned off.",
+		{
+			accent = "#BCBCCD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"whispernebula",
+		"Whisper Nebula",
+		5639000000,
+		"cosmic",
+		"#A890C8",
+		"crystal",
+		"Glass",
+		"A nebula murmuring old star stories.",
+		{
+			accent = "#D8CDE6",
+			specialty = "power",
+		}
+	),
+	m(
+		"secretsandstone",
+		"Secret Sandstone",
+		5696000000,
+		"stone",
+		"#D0A880",
+		"stone",
+		"Sandstone",
+		"Keeps a secret in every grain. Not telling.",
+		{
+			accent = "#EAD8C6",
+			specialty = "power",
+		}
+	),
+	m(
+		"unnamedwillow",
+		"Unnamed Willow",
+		5754000000,
+		"wood",
+		"#A0A878",
+		"wood",
+		"Wood",
+		"Too pretty to name. People tried.",
+		{
+			accent = "#D4D8C2",
+			specialty = "control",
+		}
+	),
+	m(
+		"secretalloy",
+		"Secret Alloy",
+		5812000000,
+		"metal",
+		"#7A8A88",
+		"metal",
+		"Metal",
+		"The recipe is a secret. So is the alloy, really.",
+		{
+			accent = "#C3CAC9",
+			specialty = "power",
+		}
+	),
+	m(
+		"namelessberyl",
+		"Nameless Beryl",
+		5870000000,
+		"gem",
+		"#9AD8C8",
+		"crystal",
+		"Glass",
+		"Every gem expert has a different name for it.",
+		{
+			accent = "#D2EDE6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"secretshell",
+		"Secret Shell",
+		5929000000,
+		"organic",
+		"#E8C8B8",
+		"stone",
+		"Pebble",
+		"Put it to your ear. It whispers a password.",
+		{
+			accent = "#F5E6DF",
+			specialty = "control",
+		}
+	),
+	m(
+		"unnamedflame",
+		"Unnamed Flame",
+		5989000000,
+		"elemental",
+		"#F07840",
+		"stone",
+		"CrackedLava",
+		"A fire colour nobody has a word for.",
+		{
+			accent = "#F8C2A9",
+			specialty = "control",
+		}
+	),
+	m(
+		"namelessmoon",
+		"Nameless Moon",
+		6049000000,
+		"cosmic",
+		"#A8A8B0",
+		"stone",
+		"Basalt",
+		"Every planet thinks it's someone else's.",
+		{
+			accent = "#D8D8DB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"sphinxriddlerock",
+		"Sphinx Riddle Rock",
+		6110000000,
+		"stone",
+		"#9A8AA8",
+		"stone",
+		"Rock",
+		"Answer its riddle and it lets you hit it. Fair.",
+		{
+			accent = "#D2CAD8",
+			specialty = "control",
+		}
+	),
+	m(
+		"riddlebark",
+		"Riddle Bark",
+		6172000000,
+		"wood",
+		"#8A6E52",
+		"wood",
+		"Wood",
+		"Its rings spell out a riddle. Count carefully.",
+		{
+			accent = "#CABEB1",
+			specialty = "power",
+		}
+	),
+	m(
+		"murmurtin",
+		"Murmur Tin",
+		6234000000,
+		"metal",
+		"#B8BCC0",
+		"metal",
+		"Metal",
+		"Hum along. It knows all the words.",
+		{
+			accent = "#DFE1E3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"hiddenjasper",
+		"Hidden Jasper",
+		6297000000,
+		"gem",
+		"#A84A3A",
+		"stone",
+		"Marble",
+		"Was hiding in a pebble. Very good at it.",
+		{
+			accent = "#D8AEA6",
+			specialty = "control",
+		}
+	),
+	m(
+		"dreamsilk",
+		"Dream Silk",
+		6360000000,
+		"organic",
+		"#D9C9F1",
+		"wood",
+		"Fabric",
+		"Spun by caterpillars while they sleep.",
+		{
+			accent = "#EEE7F9",
+			specialty = "power",
+		}
+	),
+	m(
+		"dreamrain",
+		"Dream Rain",
+		6424000000,
+		"elemental",
+		"#A0B0E0",
+		"crystal",
+		"Glass",
+		"Falls only in dreams. Leaves real puddles.",
+		{
+			accent = "#D4DBF1",
+			specialty = "power",
+		}
+	),
+	m(
+		"darkmatterslab",
+		"Dark Matter Slab",
+		6489000000,
+		"cosmic",
+		"#201C2A",
+		"stone",
+		"Basalt",
+		"Makes up most of the universe. Very shy about it.",
+		{
+			accent = "#9B999F",
+			specialty = "control",
+		}
+	),
+	m(
+		"dreamquarrystone",
+		"Dreamquarry Stone",
+		6554000000,
+		"stone",
+		"#B8B0D8",
+		"stone",
+		"Limestone",
+		"Mined from inside a dream about a quarry.",
+		{
+			accent = "#DFDBED",
+			specialty = "luck",
+		}
+	),
+	m(
+		"murmurbirch",
+		"Murmur Birch",
+		6620000000,
+		"wood",
+		"#E1D9C9",
+		"wood",
+		"Wood",
+		"Its leaves whisper things about you. Kind things, mostly.",
+		{
+			accent = "#F2EEE7",
+			specialty = "luck",
+		}
+	),
+	m(
+		"dreamforgedsteel",
+		"Dreamforged Steel",
+		6687000000,
+		"metal",
+		"#8890B8",
+		"metal",
+		"Metal",
+		"Hammered out in a dream. Woke up sharp.",
+		{
+			accent = "#C9CDDF",
+			specialty = "control",
+		}
+	),
+	m(
+		"dreamiolite",
+		"Dream Iolite",
+		6754000000,
+		"gem",
+		"#6A68C8",
+		"crystal",
+		"Glass",
+		"Changes colour when you think about it.",
+		{
+			accent = "#BCBBE6",
+			specialty = "power",
+		}
+	),
+	m(
+		"namelesscoral",
+		"Nameless Coral",
+		6822000000,
+		"organic",
+		"#E8907A",
+		"stone",
+		"Pebble",
+		"Grew on a reef nobody has charted.",
+		{
+			accent = "#F5CDC3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"hiddenspring",
+		"Hidden Spring",
+		6891000000,
+		"elemental",
+		"#70C0C0",
+		"crystal",
+		"Glass",
+		"Bubbles up only for people who need it.",
+		{
+			accent = "#BFE3E3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"dreamgalaxy",
+		"Dream Galaxy",
+		6960000000,
+		"cosmic",
+		"#9A6AC8",
+		"crystal",
+		"Glass",
+		"A galaxy you see only with your eyes shut.",
+		{
+			accent = "#D2BCE6",
+			specialty = "power",
+		}
+	),
+	m(
+		"whispergranite",
+		"Whisper Granite",
+		7030000000,
+		"stone",
+		"#A8A0A0",
+		"stone",
+		"Granite",
+		"Put your ear to it. It's gossiping about the mountains.",
+		{
+			accent = "#D8D4D4",
+			specialty = "power",
+		}
+	),
+	m(
+		"dreamtoak",
+		"Dreamt Oak",
+		7101000000,
+		"wood",
+		"#9A8AB0",
+		"wood",
+		"Wood",
+		"Someone dreamt of a tree and woke up holding this.",
+		{
+			accent = "#D2CADB",
+			specialty = "control",
+		}
+	),
+	m(
+		"riddlebronze",
+		"Riddle Bronze",
+		7172000000,
+		"metal",
+		"#9A6A40",
+		"metal",
+		"Metal",
+		"Has two faces. Both are smiling. Suspicious.",
+		{
+			accent = "#D2BCA9",
+			specialty = "power",
+		}
+	),
+	m(
+		"riddleprism",
+		"Riddle Prism",
+		7245000000,
+		"gem",
+		"#C8E0F0",
+		"crystal",
+		"Glass",
+		"Splits light into colours and won't say which.",
+		{
+			accent = "#E6F1F8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"sphinxpelt",
+		"Sphinx Pelt",
+		7318000000,
+		"organic",
+		"#C8A070",
+		"wood",
+		"Leather",
+		"Answer correctly or it keeps talking.",
+		{
+			accent = "#E6D4BF",
+			specialty = "control",
+		}
+	),
+	m(
+		"riddlefog",
+		"Riddle Fog",
+		7391000000,
+		"elemental",
+		"#B0B0C0",
+		"crystal",
+		"Glass",
+		"Ask it a question. It goes all vague.",
+		{
+			accent = "#DBDBE3",
+			specialty = "control",
+		}
+	),
+	m(
+		"secretplanet",
+		"Secret Planet",
+		7466000000,
+		"cosmic",
+		"#6A8A70",
+		"stone",
+		"Rock",
+		"Hides behind the sun. Waves sometimes.",
+		{
+			accent = "#BCCABF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"wordlessobelisk",
+		"Wordless Obelisk",
+		7541000000,
+		"stone",
+		"#5C5A66",
+		"stone",
+		"Basalt",
+		"Stands there meaningfully. Refuses to explain.",
+		{
+			accent = "#B6B5BA",
+			specialty = "control",
+		}
+	),
+	m(
+		"silentsequoia",
+		"Silent Sequoia",
+		7617000000,
+		"wood",
+		"#8A4A34",
+		"wood",
+		"Wood",
+		"Taller than sound can climb.",
+		{
+			accent = "#CAAEA4",
+			specialty = "power",
+		}
+	),
+	m(
+		"unseengold",
+		"Unseen Gold",
+		7693000000,
+		"metal",
+		"#C8A860",
+		"metal",
+		"Metal",
+		"Nobody has seen it. Those who did went quiet.",
+		{
+			accent = "#E6D8B7",
+			specialty = "luck",
+		}
+	),
+	m(
+		"secretcitrine",
+		"Secret Citrine",
+		7771000000,
+		"gem",
+		"#E8C040",
+		"crystal",
+		"Glass",
+		"Kept in a locket nobody ever opened.",
+		{
+			accent = "#F5E3A9",
+			specialty = "control",
+		}
+	),
+	m(
+		"mimichide",
+		"Mimic Hide",
+		7849000000,
+		"organic",
+		"#8A8870",
+		"wood",
+		"Leather",
+		"Looks like a treasure chest. Bites like one too.",
+		{
+			accent = "#CAC9BF",
+			specialty = "power",
+		}
+	),
+	m(
+		"hushfallsnow",
+		"Hushfall Snow",
+		7928000000,
+		"elemental",
+		"#F0F0F8",
+		"stone",
+		"Snow",
+		"Falls so quietly the world forgets to listen.",
+		{
+			accent = "#F8F8FC",
+			specialty = "power",
+		}
+	),
+	m(
+		"hushcomet",
+		"Hush Comet",
+		8008000000,
+		"cosmic",
+		"#C0D0E0",
+		"crystal",
+		"Glass",
+		"Glides past without a sound. Stealthy rock.",
+		{
+			accent = "#E3EAF1",
+			specialty = "control",
+		}
+	),
+	m(
+		"horizonstone",
+		"Horizon Stone",
+		8089000000,
+		"stone",
+		"#C8B8A0",
+		"stone",
+		"Sandstone",
+		"Always a bit further away than it looks.",
+		{
+			accent = "#E6DFD4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"horizonteak",
+		"Horizon Teak",
+		8170000000,
+		"wood",
+		"#B07A48",
+		"wood",
+		"Wood",
+		"Grown on the line where the sky meets the land.",
+		{
+			accent = "#DBC3AD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"horizoncopper",
+		"Horizon Copper",
+		8252000000,
+		"metal",
+		"#D88A58",
+		"metal",
+		"Metal",
+		"Glows orange like a sunrise that never ends.",
+		{
+			accent = "#EDCAB4",
+			specialty = "control",
+		}
+	),
+	m(
+		"horizonaquamarine",
+		"Horizon Aquamarine",
+		8335000000,
+		"gem",
+		"#78C8D8",
+		"crystal",
+		"Glass",
+		"Where the sea and the sky are the same blue.",
+		{
+			accent = "#C2E6ED",
+			specialty = "power",
+		}
+	),
+	m(
+		"endlesseelskin",
+		"Endless Eel Skin",
+		8419000000,
+		"organic",
+		"#3A5A5A",
+		"wood",
+		"Leather",
+		"From an eel so long it's still swimming past.",
+		{
+			accent = "#A6B5B5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"horizonfire",
+		"Horizon Fire",
+		8504000000,
+		"elemental",
+		"#F88040",
+		"stone",
+		"CrackedLava",
+		"The sunset, caught before it could leave.",
+		{
+			accent = "#FCC6A9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"horizongalaxy",
+		"Horizon Galaxy",
+		8590000000,
+		"cosmic",
+		"#6A5AA8",
+		"crystal",
+		"Glass",
+		"A galaxy seen side on, stretching the whole sky.",
+		{
+			accent = "#BCB5D8",
+			specialty = "power",
+		}
+	),
+	m(
+		"endlessshale",
+		"Endless Shale",
+		8676000000,
+		"stone",
+		"#6A6E74",
+		"stone",
+		"Slate",
+		"Layer after layer after layer. Bring a snack.",
+		{
+			accent = "#BCBEC0",
+			specialty = "power",
+		}
+	),
+	m(
+		"everlongbamboo",
+		"Everlong Bamboo",
+		8764000000,
+		"wood",
+		"#A8B860",
+		"wood",
+		"Wood",
+		"Keeps growing while you watch. And while you don't.",
+		{
+			accent = "#D8DFB7",
+			specialty = "control",
+		}
+	),
+	m(
+		"endlesswire",
+		"Endless Wire",
+		8852000000,
+		"metal",
+		"#A9A199",
+		"metal",
+		"Metal",
+		"Pull one end. Keep pulling. Keep pulling.",
+		{
+			accent = "#D8D5D1",
+			specialty = "power",
+		}
+	),
+	m(
+		"countlessfacet",
+		"Countless Facet",
+		8941000000,
+		"gem",
+		"#D8E8F0",
+		"crystal",
+		"Glass",
+		"Count its faces. Then count them again.",
+		{
+			accent = "#EDF5F8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"migrationfeather",
+		"Migration Feather",
+		9031000000,
+		"organic",
+		"#A87A50",
+		"wood",
+		"Fabric",
+		"Flew round the whole world and came back to tell you.",
+		{
+			accent = "#D8C3B0",
+			specialty = "control",
+		}
+	),
+	m(
+		"endlessrain",
+		"Endless Rain",
+		9122000000,
+		"elemental",
+		"#6A8AB0",
+		"crystal",
+		"Glass",
+		"Has been raining since the first cloud. Still going.",
+		{
+			accent = "#BCCADB",
+			specialty = "control",
+		}
+	),
+	m(
+		"endlessorbit",
+		"Endless Orbit",
+		9214000000,
+		"cosmic",
+		"#8A90A8",
+		"stone",
+		"Basalt",
+		"Going round and round since the start.",
+		{
+			accent = "#CACDD8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"farthestcairn",
+		"Farthest Cairn",
+		9307000000,
+		"stone",
+		"#8B8579",
+		"stone",
+		"Cobblestone",
+		"Built by the last traveller at the very end of the road.",
+		{
+			accent = "#CBC8C3",
+			specialty = "control",
+		}
+	),
+	m(
+		"widecanopyfig",
+		"Wide Canopy Fig",
+		9400000000,
+		"wood",
+		"#6A7A40",
+		"wood",
+		"Wood",
+		"Its shade covers three countries.",
+		{
+			accent = "#BCC3A9",
+			specialty = "power",
+		}
+	),
+	m(
+		"farreachiron",
+		"Farreach Iron",
+		9495000000,
+		"metal",
+		"#5A5E68",
+		"metal",
+		"Metal",
+		"Forged at one end of the sky, cooled at the other.",
+		{
+			accent = "#B5B7BB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"wideseasapphire",
+		"Wide Sea Sapphire",
+		9591000000,
+		"gem",
+		"#1A6098",
+		"crystal",
+		"Glass",
+		"A whole ocean, polished to a point.",
+		{
+			accent = "#98B7D1",
+			specialty = "control",
+		}
+	),
+	m(
+		"wideseapearl",
+		"Wide Sea Pearl",
+		9687000000,
+		"organic",
+		"#E0E8E8",
+		"wood",
+		"SmoothPlastic",
+		"Big as a melon, round as the horizon.",
+		{
+			accent = "#F1F5F5",
+			specialty = "power",
+		}
+	),
+	m(
+		"tradewindglass",
+		"Tradewind Glass",
+		9785000000,
+		"elemental",
+		"#A8D0D8",
+		"crystal",
+		"Glass",
+		"Pushes ships across every ocean at once.",
+		{
+			accent = "#D8EAED",
+			specialty = "power",
+		}
+	),
+	m(
+		"widenebula",
+		"Wide Nebula",
+		9883000000,
+		"cosmic",
+		"#C080B0",
+		"crystal",
+		"Glass",
+		"Big enough to hold a thousand solar systems.",
+		{
+			accent = "#E3C6DB",
+			specialty = "control",
+		}
+	),
+	m(
+		"everywherepebble",
+		"Everywhere Pebble",
+		9983000000,
+		"stone",
+		"#A0988C",
+		"stone",
+		"Pebble",
+		"Found on every beach at the same time.",
+		{
+			accent = "#D4D1CB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"wanderroot",
+		"Wanderroot",
+		10080000000,
+		"wood",
+		"#7A5A3E",
+		"wood",
+		"Wood",
+		"Its roots go everywhere. Literally everywhere.",
+		{
+			accent = "#C3B5A8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"seabednickel",
+		"Seabed Nickel",
+		10180000000,
+		"metal",
+		"#707A78",
+		"metal",
+		"Metal",
+		"Covers the whole bottom of the endless sea.",
+		{
+			accent = "#BFC3C2",
+			specialty = "control",
+		}
+	),
+	m(
+		"farlighttopaz",
+		"Farlight Topaz",
+		10290000000,
+		"gem",
+		"#F0C870",
+		"crystal",
+		"Glass",
+		"Catches light from very, very far away.",
+		{
+			accent = "#F8E6BF",
+			specialty = "power",
+		}
+	),
+	m(
+		"thousandmilesilk",
+		"Thousand Mile Silk",
+		10390000000,
+		"organic",
+		"#F0E0C8",
+		"wood",
+		"Fabric",
+		"Spun by a spider that never ran out.",
+		{
+			accent = "#F8F1E6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"oceanofoceans",
+		"Ocean of Oceans",
+		10500000000,
+		"elemental",
+		"#145070",
+		"crystal",
+		"Glass",
+		"Every sea there is, poured into one.",
+		{
+			accent = "#95B0BF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lightyearstone",
+		"Lightyear Stone",
+		10600000000,
+		"cosmic",
+		"#4A4A68",
+		"stone",
+		"Basalt",
+		"Took a whole year of light to get here.",
+		{
+			accent = "#AEAEBB",
+			specialty = "power",
+		}
+	),
+	m(
+		"wideskychalk",
+		"Wide Sky Chalk",
+		10710000000,
+		"stone",
+		"#E8ECF0",
+		"stone",
+		"Limestone",
+		"Draw the sky with it. It goes on and on.",
+		{
+			accent = "#F5F6F8",
+			specialty = "power",
+		}
+	),
+	m(
+		"farshoreplank",
+		"Farshore Plank",
+		10820000000,
+		"wood",
+		"#B8AC98",
+		"wood",
+		"WoodPlanks",
+		"Washed up from a sea with no other side.",
+		{
+			accent = "#DFDAD1",
+			specialty = "control",
+		}
+	),
+	m(
+		"wideworldsteel",
+		"Wideworld Steel",
+		10920000000,
+		"metal",
+		"#8A929C",
+		"metal",
+		"Metal",
+		"Rails across every continent were cast from it.",
+		{
+			accent = "#CACED2",
+			specialty = "power",
+		}
+	),
+	m(
+		"skyspanopal",
+		"Skyspan Opal",
+		11030000000,
+		"gem",
+		"#B9D9F1",
+		"crystal",
+		"Glass",
+		"A rainbow that goes all the way around.",
+		{
+			accent = "#E0EEF9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"horizonshell",
+		"Horizon Shell",
+		11150000000,
+		"organic",
+		"#7A6A40",
+		"stone",
+		"Pebble",
+		"Carried a sea on its back for a thousand years.",
+		{
+			accent = "#C3BCA9",
+			specialty = "control",
+		}
+	),
+	m(
+		"worldwidesnow",
+		"Worldwide Snow",
+		11260000000,
+		"elemental",
+		"#E7EFF7",
+		"stone",
+		"Snow",
+		"Snowing everywhere, all at once. Bring mittens.",
+		{
+			accent = "#F4F8FB",
+			specialty = "control",
+		}
+	),
+	m(
+		"superclustershard",
+		"Supercluster Shard",
+		11370000000,
+		"cosmic",
+		"#5B4B8B",
+		"crystal",
+		"Glass",
+		"A piece of the biggest thing there is.",
+		{
+			accent = "#B5AECB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"continentroot",
+		"Continent Root",
+		11490000000,
+		"stone",
+		"#5A5048",
+		"stone",
+		"Rock",
+		"Every continent is standing on this. Gently.",
+		{
+			accent = "#B5B0AD",
+			specialty = "control",
+		}
+	),
+	m(
+		"thousandmilepine",
+		"Thousand Mile Pine",
+		11600000000,
+		"wood",
+		"#4A6040",
+		"wood",
+		"Wood",
+		"A single pine forest that never ends.",
+		{
+			accent = "#AEB7A9",
+			specialty = "power",
+		}
+	),
+	m(
+		"skyspanalloy",
+		"Skyspan Alloy",
+		11720000000,
+		"metal",
+		"#C8D4E0",
+		"metal",
+		"Metal",
+		"The bridge from one horizon to the other.",
+		{
+			accent = "#E6ECF1",
+			specialty = "luck",
+		}
+	),
+	m(
+		"allcolourtourmaline",
+		"Allcolour Tourmaline",
+		11840000000,
+		"gem",
+		"#A0C870",
+		"crystal",
+		"Glass",
+		"Every colour, in order, nicely.",
+		{
+			accent = "#D4E6BF",
+			specialty = "control",
+		}
+	),
+	m(
+		"albatrossplume",
+		"Albatross Plume",
+		11960000000,
+		"organic",
+		"#F0F0E8",
+		"wood",
+		"Fabric",
+		"Hasn't landed in years. Not going to start now.",
+		{
+			accent = "#F8F8F5",
+			specialty = "power",
+		}
+	),
+	m(
+		"wildfireglass",
+		"Wildfire Glass",
+		12080000000,
+		"elemental",
+		"#E04A20",
+		"crystal",
+		"Glass",
+		"Spread across a continent, then cooled into one pane.",
+		{
+			accent = "#F1AE9B",
+			specialty = "power",
+		}
+	),
+	m(
+		"spiralarmstone",
+		"Spiralarm Stone",
+		12200000000,
+		"cosmic",
+		"#7A6AA0",
+		"stone",
+		"Slate",
+		"Cut from the arm of a spinning galaxy.",
+		{
+			accent = "#C3BCD4",
+			specialty = "control",
+		}
+	),
+	m(
+		"allroadscobble",
+		"Allroads Cobble",
+		12320000000,
+		"stone",
+		"#8C8070",
+		"stone",
+		"Cobblestone",
+		"Every road leads here eventually.",
+		{
+			accent = "#CBC6BF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"allseasonmaple",
+		"Allseason Maple",
+		12440000000,
+		"wood",
+		"#C06030",
+		"wood",
+		"Wood",
+		"Spring, summer, autumn and winter, all on one branch.",
+		{
+			accent = "#E3B7A2",
+			specialty = "luck",
+		}
+	),
+	m(
+		"allmetal",
+		"Allmetal",
+		12570000000,
+		"metal",
+		"#9A9AA4",
+		"metal",
+		"Metal",
+		"A pinch of every metal there is. Even the rude ones.",
+		{
+			accent = "#D2D2D6",
+			specialty = "control",
+		}
+	),
+	m(
+		"wanderergarnet",
+		"Wanderer Garnet",
+		12700000000,
+		"gem",
+		"#9A2A3A",
+		"crystal",
+		"Glass",
+		"Has been in every pocket in the world.",
+		{
+			accent = "#D29FA6",
+			specialty = "power",
+		}
+	),
+	m(
+		"worldmoss",
+		"Worldmoss",
+		12820000000,
+		"organic",
+		"#6A8A40",
+		"wood",
+		"LeafyGrass",
+		"Covers every rock on every world, very slowly.",
+		{
+			accent = "#BCCAA9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"overheadriver",
+		"Overhead River",
+		12950000000,
+		"elemental",
+		"#78A8E0",
+		"crystal",
+		"Glass",
+		"A river that flows across the whole sky.",
+		{
+			accent = "#C2D8F1",
+			specialty = "luck",
+		}
+	),
+	m(
+		"cosmichorizon",
+		"Cosmic Horizon",
+		13080000000,
+		"cosmic",
+		"#2B2B49",
+		"crystal",
+		"Glass",
+		"The farthest anything can be seen. Squint.",
+		{
+			accent = "#A0A0AD",
+			specialty = "power",
+		}
+	),
+	m(
+		"floatinggranite",
+		"Floating Granite",
+		13220000000,
+		"stone",
+		"#B4AEB8",
+		"stone",
+		"Granite",
+		"Heavier than a mountain and floats like a feather.",
+		{
+			accent = "#DDDBDF",
+			specialty = "power",
+		}
+	),
+	m(
+		"fireproofkindling",
+		"Fireproof Kindling",
+		13350000000,
+		"wood",
+		"#C88A4A",
+		"wood",
+		"Wood",
+		"Built for burning. Refuses to.",
+		{
+			accent = "#E6CAAE",
+			specialty = "control",
+		}
+	),
+	m(
+		"featherlead",
+		"Feather Lead",
+		13480000000,
+		"metal",
+		"#6A6A72",
+		"metal",
+		"Metal",
+		"Lead so light it floats off if you sneeze.",
+		{
+			accent = "#BCBCC0",
+			specialty = "power",
+		}
+	),
+	m(
+		"darklightdiamond",
+		"Darklight Diamond",
+		13620000000,
+		"gem",
+		"#3A3A48",
+		"crystal",
+		"Glass",
+		"Shines black. Very fashionable.",
+		{
+			accent = "#A6A6AD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"dryjellyfish",
+		"Dry Jellyfish",
+		13760000000,
+		"organic",
+		"#C9E1F1",
+		"wood",
+		"SmoothPlastic",
+		"A jellyfish that hates water. Very crunchy.",
+		{
+			accent = "#E7F2F9",
+			specialty = "control",
+		}
+	),
+	m(
+		"coldfire",
+		"Cold Fire",
+		13890000000,
+		"elemental",
+		"#80C8F0",
+		"crystal",
+		"Glass",
+		"Burns blue and freezing. Toast comes out frozen.",
+		{
+			accent = "#C6E6F8",
+			specialty = "control",
+		}
+	),
+	m(
+		"whitehole",
+		"White Hole",
+		14030000000,
+		"cosmic",
+		"#F8F8FF",
+		"crystal",
+		"Glass",
+		"Everything comes out, nothing goes in. Very generous.",
+		{
+			accent = "#FCFCFF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"featherweightbasalt",
+		"Featherweight Basalt",
+		14180000000,
+		"stone",
+		"#3A3840",
+		"stone",
+		"Basalt",
+		"Weighs nothing. Breaks everything.",
+		{
+			accent = "#A6A5A9",
+			specialty = "control",
+		}
+	),
+	m(
+		"sinkwood",
+		"Sinkwood",
+		14320000000,
+		"wood",
+		"#4B3B2B",
+		"wood",
+		"Wood",
+		"The only wood that sinks. It likes it down there.",
+		{
+			accent = "#AEA7A0",
+			specialty = "power",
+		}
+	),
+	m(
+		"coldforgeiron",
+		"Cold Forge Iron",
+		14460000000,
+		"metal",
+		"#7A8CA0",
+		"metal",
+		"Metal",
+		"Forged in ice. The anvil caught a cold.",
+		{
+			accent = "#C3CBD4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"softsapphire",
+		"Soft Sapphire",
+		14610000000,
+		"gem",
+		"#7090D0",
+		"crystal",
+		"Glass",
+		"Squishy. Still somehow scratches glass.",
+		{
+			accent = "#BFCDEA",
+			specialty = "control",
+		}
+	),
+	m(
+		"flightlesswing",
+		"Flightless Wing",
+		14760000000,
+		"organic",
+		"#B9A991",
+		"wood",
+		"Fabric",
+		"Big, beautiful, and completely decorative.",
+		{
+			accent = "#E0D8CE",
+			specialty = "power",
+		}
+	),
+	m(
+		"drywater",
+		"Dry Water",
+		14900000000,
+		"elemental",
+		"#A8C8E0",
+		"crystal",
+		"Glass",
+		"Wet to look at, dry to touch. Very confusing for ducks.",
+		{
+			accent = "#D8E6F1",
+			specialty = "power",
+		}
+	),
+	m(
+		"frozenstar",
+		"Frozen Star",
+		15050000000,
+		"cosmic",
+		"#A9D9F1",
+		"crystal",
+		"Ice",
+		"A star that went cold and kept shining anyway.",
+		{
+			accent = "#D8EEF9",
+			specialty = "control",
+		}
+	),
+	m(
+		"liquidmarble",
+		"Liquid Marble",
+		15210000000,
+		"stone",
+		"#D9D1E9",
+		"stone",
+		"Marble",
+		"Pours like syrup, sets like stone, can't decide.",
+		{
+			accent = "#EEEAF5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"skyroot",
+		"Skyroot",
+		15360000000,
+		"wood",
+		"#8A9AB0",
+		"wood",
+		"Wood",
+		"Roots in the clouds, leaves in the ground.",
+		{
+			accent = "#CAD2DB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"pillowsteel",
+		"Pillow Steel",
+		15510000000,
+		"metal",
+		"#B8B8C8",
+		"metal",
+		"Metal",
+		"Hard as steel, soft as a pillow. Comfy armour.",
+		{
+			accent = "#DFDFE6",
+			specialty = "control",
+		}
+	),
+	m(
+		"meltingemerald",
+		"Melting Emerald",
+		15670000000,
+		"gem",
+		"#3AB070",
+		"crystal",
+		"Glass",
+		"Drips forever, never gets smaller.",
+		{
+			accent = "#A6DBBF",
+			specialty = "power",
+		}
+	),
+	m(
+		"steelrosepetal",
+		"Steel Rose Petal",
+		15830000000,
+		"organic",
+		"#C05A6A",
+		"wood",
+		"Leather",
+		"Soft as a rose, tough as a shield.",
+		{
+			accent = "#E3B5BC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"burningice",
+		"Burning Ice",
+		15990000000,
+		"elemental",
+		"#F1B9A1",
+		"crystal",
+		"Ice",
+		"Ice on fire. It's coping.",
+		{
+			accent = "#F9E0D5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"brightdarkness",
+		"Bright Darkness",
+		16150000000,
+		"cosmic",
+		"#181828",
+		"crystal",
+		"Glass",
+		"So dark it glows. Physics is sulking.",
+		{
+			accent = "#97979E",
+			specialty = "power",
+		}
+	),
+	m(
+		"invertedpeak",
+		"Inverted Peak",
+		16310000000,
+		"stone",
+		"#9098A8",
+		"stone",
+		"Rock",
+		"Its summit points down. It's fine with it.",
+		{
+			accent = "#CDD1D8",
+			specialty = "power",
+		}
+	),
+	m(
+		"backwardsbirch",
+		"Backwards Birch",
+		16470000000,
+		"wood",
+		"#2E2A26",
+		"wood",
+		"Wood",
+		"Black bark, white rings. Grows down.",
+		{
+			accent = "#A19F9D",
+			specialty = "control",
+		}
+	),
+	m(
+		"rustlessrust",
+		"Rustless Rust",
+		16640000000,
+		"metal",
+		"#B15B31",
+		"metal",
+		"CorrodedMetal",
+		"Completely rusted. Never gets any worse.",
+		{
+			accent = "#DCB5A2",
+			specialty = "power",
+		}
+	),
+	m(
+		"bottomlessruby",
+		"Bottomless Ruby",
+		16810000000,
+		"gem",
+		"#A01020",
+		"crystal",
+		"Glass",
+		"Look inside. Keep looking. Still going.",
+		{
+			accent = "#D4939B",
+			specialty = "luck",
+		}
+	),
+	m(
+		"frozenfirefly",
+		"Frozen Firefly",
+		16980000000,
+		"organic",
+		"#F0E890",
+		"wood",
+		"SmoothPlastic",
+		"Glows cold. Flies hot.",
+		{
+			accent = "#F8F5CD",
+			specialty = "control",
+		}
+	),
+	m(
+		"stillwind",
+		"Still Wind",
+		17150000000,
+		"elemental",
+		"#C8D8D0",
+		"crystal",
+		"Glass",
+		"A gust of wind standing perfectly still.",
+		{
+			accent = "#E6EDEA",
+			specialty = "control",
+		}
+	),
+	m(
+		"backwardcomet",
+		"Backward Comet",
+		17320000000,
+		"cosmic",
+		"#E0B890",
+		"crystal",
+		"Glass",
+		"Its tail points the way it's going.",
+		{
+			accent = "#F1DFCD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"roaringhush",
+		"Roaring Hush",
+		17490000000,
+		"stone",
+		"#7A7888",
+		"stone",
+		"Slate",
+		"So quiet it's deafening. Earplugs useless.",
+		{
+			accent = "#C3C2C9",
+			specialty = "control",
+		}
+	),
+	m(
+		"ironleafwillow",
+		"Ironleaf Willow",
+		17670000000,
+		"wood",
+		"#6A7478",
+		"wood",
+		"Wood",
+		"Its leaves clang in the wind.",
+		{
+			accent = "#BCC0C2",
+			specialty = "power",
+		}
+	),
+	m(
+		"stillquicksilver",
+		"Still Quicksilver",
+		17850000000,
+		"metal",
+		"#C8CCD4",
+		"metal",
+		"Foil",
+		"Quicksilver that decided to take a break.",
+		{
+			accent = "#E6E8EC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"insideoutgeode",
+		"Inside Out Geode",
+		18030000000,
+		"gem",
+		"#8A6AB0",
+		"crystal",
+		"Glass",
+		"Crystals on the outside, rock in the middle.",
+		{
+			accent = "#CABCDB",
+			specialty = "control",
+		}
+	),
+	m(
+		"bonefeather",
+		"Bone Feather",
+		18210000000,
+		"organic",
+		"#E9E1D1",
+		"wood",
+		"Fabric",
+		"Light as air, hard as a skeleton.",
+		{
+			accent = "#F5F2EA",
+			specialty = "power",
+		}
+	),
+	m(
+		"upwardrain",
+		"Upward Rain",
+		18390000000,
+		"elemental",
+		"#90B8E0",
+		"crystal",
+		"Glass",
+		"Falls up. Umbrellas go on your shoes.",
+		{
+			accent = "#CDDFF1",
+			specialty = "power",
+		}
+	),
+	m(
+		"squareplanet",
+		"Square Planet",
+		18580000000,
+		"cosmic",
+		"#8A9A6A",
+		"stone",
+		"Rock",
+		"Perfectly cubed. The other planets stare.",
+		{
+			accent = "#CAD2BC",
+			specialty = "control",
+		}
+	),
+	m(
+		"yesterdaygravel",
+		"Yesterday Gravel",
+		18770000000,
+		"stone",
+		"#A89C8C",
+		"stone",
+		"Pebble",
+		"Arrived before it was mined.",
+		{
+			accent = "#D8D2CB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"rockbarkoak",
+		"Rockbark Oak",
+		18950000000,
+		"wood",
+		"#898377",
+		"wood",
+		"Wood",
+		"So hard it's basically a rock that grew.",
+		{
+			accent = "#CAC7C2",
+			specialty = "luck",
+		}
+	),
+	m(
+		"shymagnet",
+		"Shy Magnet",
+		19150000000,
+		"metal",
+		"#8A4A4A",
+		"metal",
+		"Metal",
+		"Pushes away whatever it likes most.",
+		{
+			accent = "#CAAEAE",
+			specialty = "control",
+		}
+	),
+	m(
+		"clearjet",
+		"Clear Jet",
+		19340000000,
+		"gem",
+		"#D8DCE0",
+		"crystal",
+		"Glass",
+		"Jet black, completely see-through.",
+		{
+			accent = "#EDEFF1",
+			specialty = "power",
+		}
+	),
+	m(
+		"pitlesspeachstone",
+		"Pitless Peach Stone",
+		19530000000,
+		"organic",
+		"#E89A70",
+		"stone",
+		"Pebble",
+		"The stone of a peach that never had a stone.",
+		{
+			accent = "#F5D2BF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"darklightning",
+		"Dark Lightning",
+		19730000000,
+		"elemental",
+		"#3A2A5A",
+		"crystal",
+		"Glass",
+		"Strikes in black. Sounds like a whisper.",
+		{
+			accent = "#A69FB5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"heavylight",
+		"Heavy Light",
+		19930000000,
+		"cosmic",
+		"#F8E8B0",
+		"crystal",
+		"Glass",
+		"Light so heavy it falls to the floor.",
+		{
+			accent = "#FCF5DB",
+			specialty = "power",
+		}
+	),
+	m(
+		"roundsquare",
+		"Round Square",
+		20130000000,
+		"stone",
+		"#C0B49C",
+		"stone",
+		"Limestone",
+		"Perfectly round. Also perfectly square. Don't ask.",
+		{
+			accent = "#E3DDD2",
+			specialty = "power",
+		}
+	),
+	m(
+		"evergreenautumn",
+		"Evergreen Autumn",
+		20330000000,
+		"wood",
+		"#D08A38",
+		"wood",
+		"Wood",
+		"Always orange, never drops a leaf.",
+		{
+			accent = "#EACAA5",
+			specialty = "control",
+		}
+	),
+	m(
+		"clocklessbrass",
+		"Clockless Brass",
+		20540000000,
+		"metal",
+		"#C09A50",
+		"metal",
+		"Metal",
+		"A watch that tells every time except the time.",
+		{
+			accent = "#E3D2B0",
+			specialty = "power",
+		}
+	),
+	m(
+		"silentchimecrystal",
+		"Silent Chime Crystal",
+		20740000000,
+		"gem",
+		"#B8D0E8",
+		"crystal",
+		"Glass",
+		"Rings when nobody touches it.",
+		{
+			accent = "#DFEAF5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"flyingfishfin",
+		"Flying Fish Fin",
+		20950000000,
+		"organic",
+		"#7AA0B0",
+		"wood",
+		"Leather",
+		"Swims through air, flies through water.",
+		{
+			accent = "#C3D4DB",
+			specialty = "control",
+		}
+	),
+	m(
+		"heavysmoke",
+		"Heavy Smoke",
+		21160000000,
+		"elemental",
+		"#6A6670",
+		"stone",
+		"Rock",
+		"Smoke so heavy you could build a wall with it.",
+		{
+			accent = "#BCBABF",
+			specialty = "control",
+		}
+	),
+	m(
+		"fullvacuum",
+		"Full Vacuum",
+		21380000000,
+		"cosmic",
+		"#303040",
+		"crystal",
+		"Glass",
+		"Completely empty, and somehow packed.",
+		{
+			accent = "#A2A2A9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"unwrittentablet",
+		"Unwritten Tablet",
+		21590000000,
+		"stone",
+		"#E0D8C8",
+		"stone",
+		"Limestone",
+		"Waiting for the first word. No pressure.",
+		{
+			accent = "#F1EDE6",
+			specialty = "control",
+		}
+	),
+	m(
+		"storybookoak",
+		"Storybook Oak",
+		21810000000,
+		"wood",
+		"#8A6440",
+		"wood",
+		"Wood",
+		"Every story starts under this tree.",
+		{
+			accent = "#CAB9A9",
+			specialty = "power",
+		}
+	),
+	m(
+		"inkwelliron",
+		"Inkwell Iron",
+		22030000000,
+		"metal",
+		"#2E3040",
+		"metal",
+		"Metal",
+		"Holds the ink for every story not yet told.",
+		{
+			accent = "#A1A2A9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"inkdroponyx",
+		"Inkdrop Onyx",
+		22250000000,
+		"gem",
+		"#1C1C28",
+		"crystal",
+		"Glass",
+		"A drop of ink that set before it found a page.",
+		{
+			accent = "#99999E",
+			specialty = "control",
+		}
+	),
+	m(
+		"storyegg",
+		"Storyegg",
+		22470000000,
+		"organic",
+		"#E8D8C0",
+		"wood",
+		"SmoothPlastic",
+		"Whatever hatches will be a legend. Wait and see.",
+		{
+			accent = "#F5EDE3",
+			specialty = "power",
+		}
+	),
+	m(
+		"tomorrowstorm",
+		"Tomorrow Storm",
+		22700000000,
+		"elemental",
+		"#5A6A90",
+		"crystal",
+		"Glass",
+		"Forecast for tomorrow. It arrived early.",
+		{
+			accent = "#B5BCCD",
+			specialty = "power",
+		}
+	),
+	m(
+		"unnamedconstellation",
+		"Unnamed Constellation",
+		22930000000,
+		"cosmic",
+		"#283058",
+		"stone",
+		"Slate",
+		"Stars waiting for someone to draw the lines.",
+		{
+			accent = "#9EA2B4",
+			specialty = "control",
+		}
+	),
+	m(
+		"prophecystone",
+		"Prophecy Stone",
+		23160000000,
+		"stone",
+		"#6A5A80",
+		"stone",
+		"Slate",
+		"Predicted this exact hammer blow. Smugly.",
+		{
+			accent = "#BCB5C6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"blankpagebirch",
+		"Blank Page Birch",
+		23390000000,
+		"wood",
+		"#F0ECE4",
+		"wood",
+		"Wood",
+		"Peel the bark and write your own ending.",
+		{
+			accent = "#F8F6F3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"nibgold",
+		"Nibgold",
+		23630000000,
+		"metal",
+		"#E1B151",
+		"metal",
+		"Metal",
+		"Every great story was scratched with a nib of this.",
+		{
+			accent = "#F2DCB1",
+			specialty = "control",
+		}
+	),
+	m(
+		"seerssphere",
+		"Seer's Sphere",
+		23870000000,
+		"gem",
+		"#8AA0D8",
+		"crystal",
+		"Glass",
+		"Shows your future. It's mostly hammering.",
+		{
+			accent = "#CAD4ED",
+			specialty = "power",
+		}
+	),
+	m(
+		"bookwormsilk",
+		"Bookworm Silk",
+		24110000000,
+		"organic",
+		"#D9C9A9",
+		"wood",
+		"Fabric",
+		"Spun by worms who ate only great books.",
+		{
+			accent = "#EEE7D8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"inkrain",
+		"Inkrain",
+		24350000000,
+		"elemental",
+		"#2B2B41",
+		"crystal",
+		"Glass",
+		"Rain that writes on whatever it lands on.",
+		{
+			accent = "#A0A0AA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"starmapshard",
+		"Star Map Shard",
+		24600000000,
+		"cosmic",
+		"#1E2850",
+		"stone",
+		"Slate",
+		"Charts stars nobody has seen yet.",
+		{
+			accent = "#9A9EB0",
+			specialty = "power",
+		}
+	),
+	m(
+		"fateflint",
+		"Fate Flint",
+		24840000000,
+		"stone",
+		"#4E4A48",
+		"stone",
+		"Rock",
+		"Strike it once and your future catches fire.",
+		{
+			accent = "#AFAEAD",
+			specialty = "power",
+		}
+	),
+	m(
+		"fatewood",
+		"Fatewood",
+		25090000000,
+		"wood",
+		"#6A4A3A",
+		"wood",
+		"Wood",
+		"Burns along whichever path you choose.",
+		{
+			accent = "#BCAEA6",
+			specialty = "control",
+		}
+	),
+	m(
+		"fatebellmetal",
+		"Fatebell Metal",
+		25350000000,
+		"metal",
+		"#A8804A",
+		"metal",
+		"Metal",
+		"Rings once for every choice you make.",
+		{
+			accent = "#D8C6AE",
+			specialty = "power",
+		}
+	),
+	m(
+		"fateopal",
+		"Fate Opal",
+		25600000000,
+		"gem",
+		"#E0B8D0",
+		"crystal",
+		"Glass",
+		"Every flash is a choice you haven't made.",
+		{
+			accent = "#F1DFEA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"vellumhide",
+		"Vellum Hide",
+		25860000000,
+		"organic",
+		"#E8DCC0",
+		"wood",
+		"Leather",
+		"Fresh vellum for a story nobody has started.",
+		{
+			accent = "#F5EFE3",
+			specialty = "control",
+		}
+	),
+	m(
+		"fateflame",
+		"Fateflame",
+		26120000000,
+		"elemental",
+		"#E87030",
+		"stone",
+		"CrackedLava",
+		"Flickers toward whatever happens next.",
+		{
+			accent = "#F5BFA2",
+			specialty = "control",
+		}
+	),
+	m(
+		"destinystar",
+		"Destiny Star",
+		26380000000,
+		"cosmic",
+		"#F8D870",
+		"crystal",
+		"Glass",
+		"Wish on it and it writes your future down.",
+		{
+			accent = "#FCEDBF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"sagasandstone",
+		"Saga Sandstone",
+		26650000000,
+		"stone",
+		"#C89A6A",
+		"stone",
+		"Sandstone",
+		"Layers of a story too long for any book.",
+		{
+			accent = "#E6D2BC",
+			specialty = "control",
+		}
+	),
+	m(
+		"quillwood",
+		"Quillwood",
+		26920000000,
+		"wood",
+		"#C8B490",
+		"wood",
+		"Wood",
+		"Every pen that ever wrote a legend came from here.",
+		{
+			accent = "#E6DDCD",
+			specialty = "power",
+		}
+	),
+	m(
+		"destinysteel",
+		"Destiny Steel",
+		27190000000,
+		"metal",
+		"#7088A8",
+		"metal",
+		"Metal",
+		"Cuts along a line someone drew long ago.",
+		{
+			accent = "#BFC9D8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"taletellerjade",
+		"Taleteller Jade",
+		27460000000,
+		"gem",
+		"#4A9A70",
+		"crystal",
+		"Glass",
+		"Clears its throat before every sparkle.",
+		{
+			accent = "#AED2BF",
+			specialty = "control",
+		}
+	),
+	m(
+		"destinycocoon",
+		"Destiny Cocoon",
+		27740000000,
+		"organic",
+		"#C0B0D8",
+		"wood",
+		"Fabric",
+		"What comes out depends on what you do next.",
+		{
+			accent = "#E3DBED",
+			specialty = "power",
+		}
+	),
+	m(
+		"prophecywind",
+		"Prophecy Wind",
+		28020000000,
+		"elemental",
+		"#B0C0D8",
+		"crystal",
+		"Glass",
+		"Blows the pages of books that aren't written yet.",
+		{
+			accent = "#DBE3ED",
+			specialty = "power",
+		}
+	),
+	m(
+		"futuregalaxy",
+		"Future Galaxy",
+		28300000000,
+		"cosmic",
+		"#8A7AE0",
+		"crystal",
+		"Glass",
+		"Hasn't formed yet. It's practising.",
+		{
+			accent = "#CAC3F1",
+			specialty = "control",
+		}
+	),
+	m(
+		"chapterstone",
+		"Chapter Stone",
+		28580000000,
+		"stone",
+		"#988878",
+		"stone",
+		"Cobblestone",
+		"Every chapter starts with someone hitting this.",
+		{
+			accent = "#D1C9C2",
+			specialty = "luck",
+		}
+	),
+	m(
+		"prophecypine",
+		"Prophecy Pine",
+		28870000000,
+		"wood",
+		"#3E5048",
+		"wood",
+		"Wood",
+		"Its pine cones fall exactly where they said they would.",
+		{
+			accent = "#A8B0AD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"futuresilver",
+		"Futuresilver",
+		29160000000,
+		"metal",
+		"#D0D8E8",
+		"metal",
+		"Metal",
+		"Silver from next year. Already tarnish-proof.",
+		{
+			accent = "#EAEDF5",
+			specialty = "control",
+		}
+	),
+	m(
+		"unwrittenemerald",
+		"Unwritten Emerald",
+		29460000000,
+		"gem",
+		"#2AA070",
+		"crystal",
+		"Glass",
+		"Saves its shine for a story yet to come.",
+		{
+			accent = "#9FD4BF",
+			specialty = "power",
+		}
+	),
+	m(
+		"prophetravenfeather",
+		"Prophet Raven Feather",
+		29750000000,
+		"organic",
+		"#1E1E2A",
+		"wood",
+		"Fabric",
+		"The raven knew. The raven always knew.",
+		{
+			accent = "#9A9A9F",
+			specialty = "luck",
+		}
+	),
+	m(
+		"unwrittentide",
+		"Unwritten Tide",
+		30050000000,
+		"elemental",
+		"#3A7AA0",
+		"crystal",
+		"Glass",
+		"Leaves a blank beach every time it goes out.",
+		{
+			accent = "#A6C3D4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"prophecymoon",
+		"Prophecy Moon",
+		30350000000,
+		"cosmic",
+		"#D0C8E0",
+		"stone",
+		"Basalt",
+		"Full every night it means something.",
+		{
+			accent = "#EAE6F1",
+			specialty = "power",
+		}
+	),
+	m(
+		"epiloguegranite",
+		"Epilogue Granite",
+		30660000000,
+		"stone",
+		"#A0A4AC",
+		"stone",
+		"Granite",
+		"Says what happened to everyone afterwards.",
+		{
+			accent = "#D4D6DA",
+			specialty = "power",
+		}
+	),
+	m(
+		"bookshelfwalnut",
+		"Bookshelf Walnut",
+		30970000000,
+		"wood",
+		"#6A4630",
+		"wood",
+		"WoodPlanks",
+		"Holds every book nobody has written yet.",
+		{
+			accent = "#BCACA2",
+			specialty = "control",
+		}
+	),
+	m(
+		"typesetlead",
+		"Typeset Lead",
+		31280000000,
+		"metal",
+		"#545460",
+		"metal",
+		"Metal",
+		"Every letter in every book not yet printed.",
+		{
+			accent = "#B2B2B7",
+			specialty = "power",
+		}
+	),
+	m(
+		"prophecyamethyst",
+		"Prophecy Amethyst",
+		31600000000,
+		"gem",
+		"#8B4BC9",
+		"crystal",
+		"Glass",
+		"Saw you coming. Literally.",
+		{
+			accent = "#CBAEE7",
+			specialty = "luck",
+		}
+	),
+	m(
+		"futureseed",
+		"Futureseed",
+		31910000000,
+		"organic",
+		"#8AA050",
+		"wood",
+		"LeafyGrass",
+		"Plant it today, it flowered yesterday.",
+		{
+			accent = "#CAD4B0",
+			specialty = "control",
+		}
+	),
+	m(
+		"omenfrost",
+		"Omenfrost",
+		32240000000,
+		"elemental",
+		"#C0D8F0",
+		"crystal",
+		"Ice",
+		"Patterns on the window that tell your fortune.",
+		{
+			accent = "#E3EDF8",
+			specialty = "control",
+		}
+	),
+	m(
+		"unchartedplanet",
+		"Uncharted Planet",
+		32560000000,
+		"cosmic",
+		"#5A7A8A",
+		"stone",
+		"Rock",
+		"No map, no name, no idea it's being looked at.",
+		{
+			accent = "#B5C3CA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"maplessrock",
+		"Mapless Rock",
+		32890000000,
+		"stone",
+		"#8A7860",
+		"stone",
+		"Rock",
+		"Comes from a place no map has drawn yet.",
+		{
+			accent = "#CAC2B7",
+			specialty = "control",
+		}
+	),
+	m(
+		"plottwisttimber",
+		"Plot Twist Timber",
+		33220000000,
+		"wood",
+		"#9A5A6A",
+		"wood",
+		"WoodPlanks",
+		"Looks like oak. It wasn't oak all along.",
+		{
+			accent = "#D2B5BC",
+			specialty = "power",
+		}
+	),
+	m(
+		"bookclaspbrass",
+		"Bookclasp Brass",
+		33550000000,
+		"metal",
+		"#B88A40",
+		"metal",
+		"Metal",
+		"Locks a book nobody is allowed to read yet.",
+		{
+			accent = "#DFCAA9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"blankdiamond",
+		"Blank Diamond",
+		33890000000,
+		"gem",
+		"#F4F4F8",
+		"crystal",
+		"Glass",
+		"Perfectly clear. Waiting for something to reflect.",
+		{
+			accent = "#FAFAFC",
+			specialty = "control",
+		}
+	),
+	m(
+		"fablefur",
+		"Fable Fur",
+		34230000000,
+		"organic",
+		"#D87A40",
+		"wood",
+		"Fabric",
+		"From the clever fox in every fable.",
+		{
+			accent = "#EDC3A9",
+			specialty = "power",
+		}
+	),
+	m(
+		"storyember",
+		"Story Ember",
+		34580000000,
+		"elemental",
+		"#D86030",
+		"stone",
+		"CrackedLava",
+		"The campfire every story is told around.",
+		{
+			accent = "#EDB7A2",
+			specialty = "power",
+		}
+	),
+	m(
+		"storystar",
+		"Story Star",
+		34920000000,
+		"cosmic",
+		"#F1E1A1",
+		"crystal",
+		"Glass",
+		"Every bedtime story was first told under this.",
+		{
+			accent = "#F9F2D5",
+			specialty = "control",
+		}
+	),
+	m(
+		"theonlypebble",
+		"The Only Pebble",
+		35280000000,
+		"stone",
+		"#B0A8A0",
+		"stone",
+		"Pebble",
+		"There is exactly one of these. You're holding it.",
+		{
+			accent = "#DBD8D4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lonelybaobab",
+		"Lonely Baobab",
+		35630000000,
+		"wood",
+		"#A08870",
+		"wood",
+		"Wood",
+		"The only tree on its own planet. It waters itself.",
+		{
+			accent = "#D4C9BF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"loneingot",
+		"Lone Ingot",
+		35990000000,
+		"metal",
+		"#C8B070",
+		"metal",
+		"Metal",
+		"The only ingot. Every mint wants it.",
+		{
+			accent = "#E6DBBF",
+			specialty = "control",
+		}
+	),
+	m(
+		"lonestarsapphire",
+		"Lone Star Sapphire",
+		36350000000,
+		"gem",
+		"#3050A0",
+		"crystal",
+		"Glass",
+		"The only star sapphire with a real star in it.",
+		{
+			accent = "#A2B0D4",
+			specialty = "power",
+		}
+	),
+	m(
+		"lastdodofeather",
+		"Last Dodo Feather",
+		36720000000,
+		"organic",
+		"#8B8171",
+		"wood",
+		"Fabric",
+		"The very last one. It would like it back.",
+		{
+			accent = "#CBC6BF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"firstfire",
+		"Firstfire",
+		37090000000,
+		"elemental",
+		"#F06A20",
+		"stone",
+		"CrackedLava",
+		"The first fire ever lit. Still on its first log.",
+		{
+			accent = "#F8BC9B",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lonelystar",
+		"Lonely Star",
+		37460000000,
+		"cosmic",
+		"#F8F0C0",
+		"crystal",
+		"Glass",
+		"The only star in its sky. Talks to itself.",
+		{
+			accent = "#FCF8E3",
+			specialty = "power",
+		}
+	),
+	m(
+		"firststone",
+		"First Stone",
+		37840000000,
+		"stone",
+		"#8C8478",
+		"stone",
+		"Rock",
+		"The first stone ever thrown. Bad aim, great story.",
+		{
+			accent = "#CBC8C2",
+			specialty = "power",
+		}
+	),
+	m(
+		"firstsapling",
+		"First Sapling",
+		38220000000,
+		"wood",
+		"#9AC070",
+		"wood",
+		"Wood",
+		"The very first tree. It's still a bit small.",
+		{
+			accent = "#D2E3BF",
+			specialty = "control",
+		}
+	),
+	m(
+		"primeiron",
+		"Prime Iron",
+		38610000000,
+		"metal",
+		"#4A4A54",
+		"metal",
+		"Metal",
+		"Iron number one. The others are fan copies.",
+		{
+			accent = "#AEAEB2",
+			specialty = "power",
+		}
+	),
+	m(
+		"firstgem",
+		"Firstgem",
+		38990000000,
+		"gem",
+		"#E85A8A",
+		"crystal",
+		"Glass",
+		"The first sparkle in the world. Still showing off.",
+		{
+			accent = "#F5B5CA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"firstbloompetal",
+		"Firstbloom Petal",
+		39390000000,
+		"organic",
+		"#F0A0C0",
+		"wood",
+		"Fabric",
+		"From the first flower that ever opened.",
+		{
+			accent = "#F8D4E3",
+			specialty = "control",
+		}
+	),
+	m(
+		"lonesnowflake",
+		"Lone Snowflake",
+		39780000000,
+		"elemental",
+		"#F8FCFF",
+		"crystal",
+		"Ice",
+		"No two are alike. This one has no other.",
+		{
+			accent = "#FCFEFF",
+			specialty = "control",
+		}
+	),
+	m(
+		"firstgalaxy",
+		"First Galaxy",
+		40180000000,
+		"cosmic",
+		"#7A5AC0",
+		"crystal",
+		"Glass",
+		"The first galaxy ever. Still a bit wobbly.",
+		{
+			accent = "#C3B5E3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"keystoneofworlds",
+		"Keystone of Worlds",
+		40590000000,
+		"stone",
+		"#9C9488",
+		"stone",
+		"Granite",
+		"Pull it out and everything falls down. Please don't.",
+		{
+			accent = "#D2CFC9",
+			specialty = "control",
+		}
+	),
+	m(
+		"motheroak",
+		"Mother Oak",
+		41000000000,
+		"wood",
+		"#7B5B3B",
+		"wood",
+		"Wood",
+		"Every acorn calls it mum.",
+		{
+			accent = "#C4B5A7",
+			specialty = "power",
+		}
+	),
+	m(
+		"unmixedmetal",
+		"Unmixed Metal",
+		41410000000,
+		"metal",
+		"#B0B4BC",
+		"metal",
+		"Metal",
+		"Nothing mixed in. Nothing at all. Not even dust.",
+		{
+			accent = "#DBDDE1",
+			specialty = "luck",
+		}
+	),
+	m(
+		"heartofhearts",
+		"Heart of Hearts",
+		41830000000,
+		"gem",
+		"#D02A4A",
+		"crystal",
+		"Glass",
+		"Every heart-shaped gem is a copy of this.",
+		{
+			accent = "#EA9FAE",
+			specialty = "control",
+		}
+	),
+	m(
+		"narwhalprimetusk",
+		"Narwhal Prime Tusk",
+		42250000000,
+		"organic",
+		"#F0ECE0",
+		"wood",
+		"SmoothPlastic",
+		"The tusk every narwhal dreams of having.",
+		{
+			accent = "#F8F6F1",
+			specialty = "power",
+		}
+	),
+	m(
+		"singleraindrop",
+		"Single Raindrop",
+		42670000000,
+		"elemental",
+		"#90C0F0",
+		"crystal",
+		"Glass",
+		"One drop that made the first sea.",
+		{
+			accent = "#CDE3F8",
+			specialty = "power",
+		}
+	),
+	m(
+		"primeplanet",
+		"Prime Planet",
+		43100000000,
+		"cosmic",
+		"#4A8AA8",
+		"stone",
+		"Rock",
+		"The planet every planet copies.",
+		{
+			accent = "#AECAD8",
+			specialty = "control",
+		}
+	),
+	m(
+		"lonepeakgranite",
+		"Lone Peak Granite",
+		43540000000,
+		"stone",
+		"#A8A8B4",
+		"stone",
+		"Granite",
+		"The only mountain on a very flat planet.",
+		{
+			accent = "#D8D8DD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"unrepeatedelm",
+		"Unrepeated Elm",
+		43980000000,
+		"wood",
+		"#8A7A5A",
+		"wood",
+		"Wood",
+		"No two trees are alike. This one is like nothing at all.",
+		{
+			accent = "#CAC3B5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"firstcoincopper",
+		"Firstcoin Copper",
+		44420000000,
+		"metal",
+		"#C07040",
+		"metal",
+		"Metal",
+		"The first coin ever minted. Still buys a lot.",
+		{
+			accent = "#E3BFA9",
+			specialty = "control",
+		}
+	),
+	m(
+		"onlyopal",
+		"Only Opal",
+		44870000000,
+		"gem",
+		"#C8E0E0",
+		"crystal",
+		"Glass",
+		"There's one opal. The rest are rumours.",
+		{
+			accent = "#E6F1F1",
+			specialty = "power",
+		}
+	),
+	m(
+		"firstpearl",
+		"Firstpearl",
+		45320000000,
+		"organic",
+		"#F0E8F0",
+		"wood",
+		"SmoothPlastic",
+		"The pearl every oyster is trying to copy.",
+		{
+			accent = "#F8F5F8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"motherstorm",
+		"Mother Storm",
+		45770000000,
+		"elemental",
+		"#4B4B6B",
+		"crystal",
+		"Glass",
+		"Every thunderstorm is one of her children.",
+		{
+			accent = "#AEAEBC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"onlymoon",
+		"Only Moon",
+		46230000000,
+		"cosmic",
+		"#D9D9E1",
+		"stone",
+		"Basalt",
+		"There's one moon. The others are reflections.",
+		{
+			accent = "#EEEEF2",
+			specialty = "power",
+		}
+	),
+	m(
+		"originalmarble",
+		"Original Marble",
+		46700000000,
+		"stone",
+		"#F1EBE1",
+		"stone",
+		"Marble",
+		"All other marble is a copy of this. Signed, too.",
+		{
+			accent = "#F9F6F2",
+			specialty = "power",
+		}
+	),
+	m(
+		"heartwoodprime",
+		"Heartwood Prime",
+		47170000000,
+		"wood",
+		"#8A3A2A",
+		"wood",
+		"Wood",
+		"The heart at the centre of all heartwood.",
+		{
+			accent = "#CAA69F",
+			specialty = "control",
+		}
+	),
+	m(
+		"masterkeysteel",
+		"Masterkey Steel",
+		47650000000,
+		"metal",
+		"#8B8F99",
+		"metal",
+		"Metal",
+		"Opens every lock. Will not be lent out.",
+		{
+			accent = "#CBCDD1",
+			specialty = "power",
+		}
+	),
+	m(
+		"singlefacet",
+		"Single Facet",
+		48130000000,
+		"gem",
+		"#A8C8E8",
+		"crystal",
+		"Glass",
+		"One perfect face. No need for more.",
+		{
+			accent = "#D8E6F5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lastflameplume",
+		"Lastflame Plume",
+		48610000000,
+		"organic",
+		"#E86030",
+		"wood",
+		"Fabric",
+		"From a bird that only ever burns once.",
+		{
+			accent = "#F5B7A2",
+			specialty = "control",
+		}
+	),
+	m(
+		"heartspring",
+		"Heart Spring",
+		49100000000,
+		"elemental",
+		"#50B0C0",
+		"crystal",
+		"Glass",
+		"Every river in the world starts as a trickle from here.",
+		{
+			accent = "#B0DBE3",
+			specialty = "control",
+		}
+	),
+	m(
+		"heartstar",
+		"Heart Star",
+		49590000000,
+		"cosmic",
+		"#F05A7A",
+		"crystal",
+		"Glass",
+		"Beats once every billion years.",
+		{
+			accent = "#F8B5C3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"soleobsidian",
+		"Sole Obsidian",
+		50090000000,
+		"stone",
+		"#1C1A24",
+		"stone",
+		"Basalt",
+		"The one obsidian the volcano was proud of.",
+		{
+			accent = "#99989C",
+			specialty = "control",
+		}
+	),
+	m(
+		"soloredwood",
+		"Solo Redwood",
+		50600000000,
+		"wood",
+		"#9A4A30",
+		"wood",
+		"Wood",
+		"Taller than its whole forest, which is just it.",
+		{
+			accent = "#D2AEA2",
+			specialty = "power",
+		}
+	),
+	m(
+		"mainspringsilver",
+		"Mainspring Silver",
+		51110000000,
+		"metal",
+		"#D9DDE5",
+		"metal",
+		"Metal",
+		"The one spring that winds up the world.",
+		{
+			accent = "#EEF0F3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"mothercrystal",
+		"Mother Crystal",
+		51620000000,
+		"gem",
+		"#C0A8E0",
+		"crystal",
+		"Glass",
+		"Every crystal grew from a chip of this.",
+		{
+			accent = "#E3D8F1",
+			specialty = "control",
+		}
+	),
+	m(
+		"oneheartcoral",
+		"One Heart Coral",
+		52140000000,
+		"organic",
+		"#D84060",
+		"stone",
+		"Pebble",
+		"The reef has one heart. This is it.",
+		{
+			accent = "#EDA9B7",
+			specialty = "power",
+		}
+	),
+	m(
+		"firstmagma",
+		"Firstmagma",
+		52670000000,
+		"elemental",
+		"#C93B1B",
+		"stone",
+		"CrackedLava",
+		"The first lava. It invented hot.",
+		{
+			accent = "#E7A798",
+			specialty = "power",
+		}
+	),
+	m(
+		"seedstar",
+		"Seed Star",
+		53200000000,
+		"cosmic",
+		"#F8E890",
+		"crystal",
+		"Glass",
+		"Plant it in the dark and a sky grows.",
+		{
+			accent = "#FCF5CD",
+			specialty = "control",
+		}
+	),
+	m(
+		"lonelygeode",
+		"Lonely Geode",
+		53730000000,
+		"stone",
+		"#7A6898",
+		"stone",
+		"Rock",
+		"Hollow inside, and wishes it had friends.",
+		{
+			accent = "#C3BBD1",
+			specialty = "luck",
+		}
+	),
+	m(
+		"originaltimber",
+		"Original Timber",
+		54270000000,
+		"wood",
+		"#B08A60",
+		"wood",
+		"WoodPlanks",
+		"The plank all other planks were measured against.",
+		{
+			accent = "#DBCAB7",
+			specialty = "luck",
+		}
+	),
+	m(
+		"soleanviliron",
+		"Sole Anvil Iron",
+		54820000000,
+		"metal",
+		"#3A3C44",
+		"metal",
+		"Metal",
+		"The only anvil hard enough to forge this game.",
+		{
+			accent = "#A6A7AB",
+			specialty = "control",
+		}
+	),
+	m(
+		"peerlessdiamond",
+		"Peerless Diamond",
+		55370000000,
+		"gem",
+		"#E0F0FF",
+		"crystal",
+		"Glass",
+		"No peers. No equals. No chill.",
+		{
+			accent = "#F1F8FF",
+			specialty = "power",
+		}
+	),
+	m(
+		"firstbeetleshell",
+		"Firstbeetle Shell",
+		55930000000,
+		"organic",
+		"#2A6A4A",
+		"stone",
+		"Pebble",
+		"Every beetle wears a copy of this.",
+		{
+			accent = "#9FBCAE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"onewind",
+		"One Wind",
+		56490000000,
+		"elemental",
+		"#E0ECF0",
+		"crystal",
+		"Glass",
+		"All the winds were once this one breeze.",
+		{
+			accent = "#F1F6F8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"oneskystone",
+		"One Sky Stone",
+		57060000000,
+		"cosmic",
+		"#3B4B7B",
+		"stone",
+		"Slate",
+		"The whole night sky, folded into one stone.",
+		{
+			accent = "#A7AEC4",
+			specialty = "power",
+		}
+	),
+	m(
+		"outerstone",
+		"Outerstone",
+		57640000000,
+		"stone",
+		"#7C7A90",
+		"stone",
+		"Slate",
+		"Picked up just outside everything.",
+		{
+			accent = "#C4C3CD",
+			specialty = "power",
+		}
+	),
+	m(
+		"outwood",
+		"Outwood",
+		58220000000,
+		"wood",
+		"#5A5A7A",
+		"wood",
+		"Wood",
+		"Grows outside the universe, where it's quieter.",
+		{
+			accent = "#B5B5C3",
+			specialty = "control",
+		}
+	),
+	m(
+		"outergold",
+		"Outer Gold",
+		58800000000,
+		"metal",
+		"#E8C860",
+		"metal",
+		"Metal",
+		"Panned from rivers past the edge of the map.",
+		{
+			accent = "#F5E6B7",
+			specialty = "power",
+		}
+	),
+	m(
+		"outerlightdiamond",
+		"Outerlight Diamond",
+		59390000000,
+		"gem",
+		"#F0F0FF",
+		"crystal",
+		"Glass",
+		"Lit by a sun outside the sky.",
+		{
+			accent = "#F8F8FF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"voidwhalebone",
+		"Voidwhale Bone",
+		59990000000,
+		"organic",
+		"#D8D4E0",
+		"stone",
+		"Pebble",
+		"From a whale that swam past the last star.",
+		{
+			accent = "#EDECF1",
+			specialty = "control",
+		}
+	),
+	m(
+		"outerflame",
+		"Outer Flame",
+		60600000000,
+		"elemental",
+		"#A0A0FF",
+		"crystal",
+		"Glass",
+		"Burns outside space, where there's nothing to burn.",
+		{
+			accent = "#D4D4FF",
+			specialty = "control",
+		}
+	),
+	m(
+		"outeruniverse",
+		"Outer Universe",
+		61210000000,
+		"cosmic",
+		"#4A3A6A",
+		"crystal",
+		"Glass",
+		"The universe next door. Knock first.",
+		{
+			accent = "#AEA6BC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"endsfarrock",
+		"Endsfar Rock",
+		61820000000,
+		"stone",
+		"#5A5870",
+		"stone",
+		"Rock",
+		"Found on the far side of the last page.",
+		{
+			accent = "#B5B4BF",
+			specialty = "control",
+		}
+	),
+	m(
+		"farsidewillow",
+		"Farside Willow",
+		62450000000,
+		"wood",
+		"#8A9AC0",
+		"wood",
+		"Wood",
+		"Weeps stardust on the far side of the sky.",
+		{
+			accent = "#CAD2E3",
+			specialty = "power",
+		}
+	),
+	m(
+		"farsidesteel",
+		"Farside Steel",
+		63070000000,
+		"metal",
+		"#8A90B0",
+		"metal",
+		"Metal",
+		"Cooled on the far side of nowhere.",
+		{
+			accent = "#CACDDB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"farsideemerald",
+		"Farside Emerald",
+		63710000000,
+		"gem",
+		"#2A8A7A",
+		"crystal",
+		"Glass",
+		"Green as a planet nobody has visited yet.",
+		{
+			accent = "#9FCAC3",
+			specialty = "control",
+		}
+	),
+	m(
+		"outermothwing",
+		"Outer Moth Wing",
+		64350000000,
+		"organic",
+		"#6B6B9B",
+		"wood",
+		"Fabric",
+		"Drawn to a light beyond the universe.",
+		{
+			accent = "#BCBCD2",
+			specialty = "power",
+		}
+	),
+	m(
+		"farsidefrost",
+		"Farside Frost",
+		65000000000,
+		"elemental",
+		"#B8C8F8",
+		"crystal",
+		"Ice",
+		"Frost from the cold behind the stars.",
+		{
+			accent = "#DFE6FC",
+			specialty = "power",
+		}
+	),
+	m(
+		"farsidegalaxy",
+		"Farside Galaxy",
+		65650000000,
+		"cosmic",
+		"#6A4AA0",
+		"crystal",
+		"Glass",
+		"Seen only from the back of the sky.",
+		{
+			accent = "#BCAED4",
+			specialty = "control",
+		}
+	),
+	m(
+		"farsidemarble",
+		"Farside Marble",
+		66310000000,
+		"stone",
+		"#DCD4F0",
+		"stone",
+		"Marble",
+		"Polished on the far side of the universe. Still shiny.",
+		{
+			accent = "#EFECF8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"starrootoak",
+		"Starroot Oak",
+		66980000000,
+		"wood",
+		"#3A3A5A",
+		"wood",
+		"Wood",
+		"Its roots reach past the stars to see what's there.",
+		{
+			accent = "#A6A6B5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"starlessiron",
+		"Starless Iron",
+		67660000000,
+		"metal",
+		"#24242C",
+		"metal",
+		"Metal",
+		"From where the stars ran out.",
+		{
+			accent = "#9C9CA0",
+			specialty = "control",
+		}
+	),
+	m(
+		"starlesssapphire",
+		"Starless Sapphire",
+		68340000000,
+		"gem",
+		"#142048",
+		"crystal",
+		"Glass",
+		"From the dark between the last stars.",
+		{
+			accent = "#959BAD",
+			specialty = "power",
+		}
+	),
+	m(
+		"farsidefern",
+		"Farside Fern",
+		69030000000,
+		"organic",
+		"#4A6A7A",
+		"wood",
+		"LeafyGrass",
+		"Uncurls in a sky with no sun at all.",
+		{
+			accent = "#AEBCC3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"beyondstorm",
+		"Beyond Storm",
+		69720000000,
+		"elemental",
+		"#2E3060",
+		"crystal",
+		"Glass",
+		"A storm so far away its thunder hasn't arrived.",
+		{
+			accent = "#A1A2B7",
+			specialty = "luck",
+		}
+	),
+	m(
+		"beyondstar",
+		"Beyond Star",
+		70420000000,
+		"cosmic",
+		"#F8F8E0",
+		"crystal",
+		"Glass",
+		"Shines from past the last star there is.",
+		{
+			accent = "#FCFCF1",
+			specialty = "power",
+		}
+	),
+	m(
+		"mapedgestone",
+		"Mapedge Stone",
+		71130000000,
+		"stone",
+		"#C8B488",
+		"stone",
+		"Sandstone",
+		"Here be dragons. Also, this rock.",
+		{
+			accent = "#E6DDC9",
+			specialty = "power",
+		}
+	),
+	m(
+		"afterforestpine",
+		"Afterforest Pine",
+		71850000000,
+		"wood",
+		"#2E4A4A",
+		"wood",
+		"Wood",
+		"The forest that grows after every forest is gone.",
+		{
+			accent = "#A1AEAE",
+			specialty = "control",
+		}
+	),
+	m(
+		"beyondbrass",
+		"Beyond Brass",
+		72570000000,
+		"metal",
+		"#D0A860",
+		"metal",
+		"Metal",
+		"Shines with light from somewhere else.",
+		{
+			accent = "#EAD8B7",
+			specialty = "power",
+		}
+	),
+	m(
+		"beyondruby",
+		"Beyond Ruby",
+		73300000000,
+		"gem",
+		"#E02040",
+		"crystal",
+		"Glass",
+		"Red past red. Your eyes will catch up.",
+		{
+			accent = "#F19BA9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"driftspore",
+		"Driftspore",
+		74040000000,
+		"organic",
+		"#8A9A70",
+		"wood",
+		"LeafyGrass",
+		"Floated here from the next universe.",
+		{
+			accent = "#CAD2BF",
+			specialty = "control",
+		}
+	),
+	m(
+		"edgetide",
+		"Edge Tide",
+		74790000000,
+		"elemental",
+		"#2A5A8A",
+		"crystal",
+		"Glass",
+		"The wave that laps at the edge of everything.",
+		{
+			accent = "#9FB5CA",
+			specialty = "control",
+		}
+	),
+	m(
+		"edgeofeverything",
+		"Edge of Everything",
+		75540000000,
+		"cosmic",
+		"#1A1828",
+		"stone",
+		"Basalt",
+		"Step carefully. That's the edge.",
+		{
+			accent = "#98979E",
+			specialty = "luck",
+		}
+	),
+	m(
+		"beyondbasalt",
+		"Beyond Basalt",
+		76300000000,
+		"stone",
+		"#262438",
+		"stone",
+		"Basalt",
+		"Cooled from lava that never had a volcano.",
+		{
+			accent = "#9D9CA5",
+			specialty = "control",
+		}
+	),
+	m(
+		"edgewood",
+		"Edgewood",
+		77070000000,
+		"wood",
+		"#6B5B81",
+		"wood",
+		"Wood",
+		"The last tree before the edge of everything.",
+		{
+			accent = "#BCB5C6",
+			specialty = "power",
+		}
+	),
+	m(
+		"afterendalloy",
+		"Afterend Alloy",
+		77840000000,
+		"metal",
+		"#A0A0C8",
+		"metal",
+		"Metal",
+		"Forged after the end, just in case.",
+		{
+			accent = "#D4D4E6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"edgeprism",
+		"Edge Prism",
+		78630000000,
+		"gem",
+		"#D8C8F8",
+		"crystal",
+		"Glass",
+		"Bends light round the edge of the universe.",
+		{
+			accent = "#EDE6FC",
+			specialty = "control",
+		}
+	),
+	m(
+		"afterbloomlily",
+		"Afterbloom Lily",
+		79420000000,
+		"organic",
+		"#F1F1FF",
+		"wood",
+		"Fabric",
+		"Blooms only after everything else has finished.",
+		{
+			accent = "#F9F9FF",
+			specialty = "power",
+		}
+	),
+	m(
+		"afterburnember",
+		"Afterburn Ember",
+		80220000000,
+		"elemental",
+		"#D04A60",
+		"stone",
+		"CrackedLava",
+		"Still glowing long after the end.",
+		{
+			accent = "#EAAEB7",
+			specialty = "power",
+		}
+	),
+	m(
+		"afterverseshard",
+		"Afterverse Shard",
+		81030000000,
+		"cosmic",
+		"#8A70C0",
+		"crystal",
+		"Glass",
+		"From the universe that comes after this one.",
+		{
+			accent = "#CABFE3",
+			specialty = "control",
+		}
+	),
+	m(
+		"unreachablesummit",
+		"Unreachable Summit",
+		81840000000,
+		"stone",
+		"#B8C0D0",
+		"stone",
+		"Granite",
+		"Nobody has climbed it. It climbed itself.",
+		{
+			accent = "#DFE3EA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"abysssequoia",
+		"Abyss Sequoia",
+		82670000000,
+		"wood",
+		"#2A2438",
+		"wood",
+		"Wood",
+		"Its top is in tomorrow, its roots in the void.",
+		{
+			accent = "#9F9CA5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"edgeforgediron",
+		"Edgeforged Iron",
+		83500000000,
+		"metal",
+		"#5A5A78",
+		"metal",
+		"Metal",
+		"Hammered on the very edge of everything.",
+		{
+			accent = "#B5B5C2",
+			specialty = "control",
+		}
+	),
+	m(
+		"elsewheretopaz",
+		"Elsewhere Topaz",
+		84340000000,
+		"gem",
+		"#F9D991",
+		"crystal",
+		"Glass",
+		"Golden light from a different afternoon.",
+		{
+			accent = "#FCEECE",
+			specialty = "power",
+		}
+	),
+	m(
+		"edgewormsilk",
+		"Edgeworm Silk",
+		85190000000,
+		"organic",
+		"#C8C0E0",
+		"wood",
+		"Fabric",
+		"Spun by a worm that tunnels through the edge of space.",
+		{
+			accent = "#E6E3F1",
+			specialty = "luck",
+		}
+	),
+	m(
+		"elsewherewind",
+		"Elsewhere Wind",
+		86050000000,
+		"elemental",
+		"#D0D8F8",
+		"crystal",
+		"Glass",
+		"Blows in from a place with no map.",
+		{
+			accent = "#EAEDFC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"elsewheremoon",
+		"Elsewhere Moon",
+		86910000000,
+		"cosmic",
+		"#B8B8D8",
+		"stone",
+		"Basalt",
+		"Orbits a planet that is somewhere else.",
+		{
+			accent = "#DFDFED",
+			specialty = "power",
+		}
+	),
+	m(
+		"underworldfloor",
+		"Underworld Floor",
+		87790000000,
+		"stone",
+		"#444050",
+		"stone",
+		"Rock",
+		"What the bottom of the world stands on.",
+		{
+			accent = "#ABA9B0",
+			specialty = "power",
+		}
+	),
+	m(
+		"elsewhereelm",
+		"Elsewhere Elm",
+		88670000000,
+		"wood",
+		"#8A7AA8",
+		"wood",
+		"Wood",
+		"It's always somewhere else. Lucky you caught it.",
+		{
+			accent = "#CAC3D8",
+			specialty = "control",
+		}
+	),
+	m(
+		"elsewheresilver",
+		"Elsewhere Silver",
+		89560000000,
+		"metal",
+		"#C9D1F1",
+		"metal",
+		"Foil",
+		"Shows reflections from a different room.",
+		{
+			accent = "#E7EAF9",
+			specialty = "power",
+		}
+	),
+	m(
+		"nowheregarnet",
+		"Nowhere Garnet",
+		90470000000,
+		"gem",
+		"#6A1A3A",
+		"crystal",
+		"Glass",
+		"Mined from nowhere. Nowhere wants it back.",
+		{
+			accent = "#BC98A6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"beyondbloom",
+		"Beyond Bloom",
+		91380000000,
+		"organic",
+		"#B080D0",
+		"wood",
+		"Fabric",
+		"A flower so far out it hasn't been named.",
+		{
+			accent = "#DBC6EA",
+			specialty = "control",
+		}
+	),
+	m(
+		"starlessrain",
+		"Starless Rain",
+		92300000000,
+		"elemental",
+		"#303050",
+		"crystal",
+		"Glass",
+		"Falls where no star has ever shone.",
+		{
+			accent = "#A2A2B0",
+			specialty = "control",
+		}
+	),
+	m(
+		"outsidesky",
+		"Outside Sky",
+		93230000000,
+		"cosmic",
+		"#6A8AD8",
+		"crystal",
+		"Glass",
+		"The sky as seen from outside the sky.",
+		{
+			accent = "#BCCAED",
+			specialty = "luck",
+		}
+	),
+	m(
+		"thelastquarry",
+		"The Last Quarry",
+		94170000000,
+		"stone",
+		"#8E8678",
+		"stone",
+		"Limestone",
+		"Every stone there is came from here. This was the last.",
+		{
+			accent = "#CCC9C2",
+			specialty = "control",
+		}
+	),
+	m(
+		"thenexttree",
+		"The Next Tree",
+		95110000000,
+		"wood",
+		"#A8C890",
+		"wood",
+		"Wood",
+		"Seed of the forest in the next universe over.",
+		{
+			accent = "#D8E6CD",
+			specialty = "power",
+		}
+	),
+	m(
+		"finalfacet",
+		"Final Facet",
+		96070000000,
+		"gem",
+		"#F8F0FF",
+		"crystal",
+		"Glass",
+		"The last cut on the last gem. Perfect.",
+		{
+			accent = "#FCF8FF",
+			specialty = "control",
+		}
+	),
+	m(
+		"nextseed",
+		"Next Seed",
+		97040000000,
+		"organic",
+		"#9AC080",
+		"wood",
+		"LeafyGrass",
+		"Plant it to grow the next universe. Water weekly.",
+		{
+			accent = "#D2E3C6",
+			specialty = "power",
+		}
+	),
+	m(
+		"finalwind",
+		"Final Wind",
+		98020000000,
+		"elemental",
+		"#F1F5FF",
+		"crystal",
+		"Glass",
+		"The last breeze of the last day. Make a wish.",
+		{
+			accent = "#F9FBFF",
+			specialty = "power",
+		}
+	),
+	m(
+		"laststarstanding",
+		"Last Star Standing",
+		99000000000,
+		"cosmic",
+		"#FFFFF0",
+		"crystal",
+		"Glass",
+		"Turns off last. Please leave it on.",
+		{
+			accent = "#FFFFF8",
+			specialty = "control",
+		}
+	),
+	m(
+		"thelastnail",
+		"The Last Nail",
+		100000000000,
+		"metal",
+		"#8B8B95",
+		"metal",
+		"Metal",
+		"Holds the whole universe together. Please aim carefully.",
+		{
+			accent = "#CBCBCF",
+			specialty = "luck",
+		}
+	),
+	m(
 		"titanobsidian",
 		"Titan Obsidian",
-		3750000000,
+		125000000000,
 		"stone",
 		"#1A1020",
 		"crystal",
@@ -12627,12 +17534,13 @@ Config.WINDOW_MAX = 2.2
 -- the nail's own tightening (WINDOW_PER_DECADE), at most CONTROL_MAX:
 --   control = 1 + CONTROL_SCALE * log10(1 + power / 10)
 -- (1 in 100: x1.15, 1 in 10,000: x1.29, 1 in a million: x1.43, 1 in 100
--- million x1.58, 1 in 400 million x1.62, 1 in 3 billion x1.68). The cap
--- sits just past the rarest handle's, so no handle reaches it (1.6 until
--- the rarest went from 1 in 99 million to 1 in 400 million, 1.65 until
--- it went on to 1 in 3 billion).
+-- million x1.58, 1 in 400 million x1.62, 1 in 3 billion x1.68, 1 in 100
+-- billion x1.79). The cap sits just past the rarest handle's, so no handle
+-- reaches it (1.6 until the rarest went from 1 in 99 million to 1 in 400
+-- million, 1.65 until it went on to 1 in 3 billion, 1.7 until 1 in 100
+-- billion).
 Config.CONTROL_SCALE = 0.1
-Config.CONTROL_MAX = 1.7
+Config.CONTROL_MAX = 1.8
 
 ---------------------------------------------------------------------------
 -- Money: every material broken pays coins, rarer ones more:

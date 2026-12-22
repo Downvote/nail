@@ -51,6 +51,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "maps"))
 
+import ledger  # noqa: E402
 from offcolour import target  # noqa: E402
 from paint import hexc  # noqa: E402
 from recolour import median_lab, move  # noqa: E402
@@ -144,17 +145,18 @@ def main() -> None:
         base = derived[new]
         color, accent = cols[new]
         fits[new] = derive(new, base, color, fits)
-        for ledger in (slabs, parts):
-            old = ledger.get(base, {})
+        for book in (slabs, parts):
+            old = book.get(base, {})
             strength = float(old.get("strength", 0.0))
-            seed = dict(ledger.get(new, {}))
+            seed = dict(book.get(new, {}))
             seed["strength"] = strength
             seed["tint"] = accent_tint(accent) if strength > 0 else [1.0, 1.0, 1.0]
-            ledger[new] = seed
+            book[new] = seed
         print(f"{new:22s} from {base:18s} -> {color}", flush=True)
-    (SHAPE / "fit.json").write_text(json.dumps(dict(sorted(fits.items())), indent=1) + "\n")
-    for path, ledger in ((SLABS_JSON, slabs), (PARTS_JSON, parts)):
-        path.write_text(json.dumps(dict(sorted(ledger.items())), indent=1) + "\n")
+    # only these materials' entries, into each ledger as it is now (ledger.merge)
+    ledger.merge(SHAPE / "fit.json", {n: fits[n] for n in names})
+    for path, book in ((SLABS_JSON, slabs), (PARTS_JSON, parts)):
+        ledger.merge(path, {n: book[n] for n in names})
     print(f"{len(names)} looks derived; now meshy_looks.py, cubepaint.py, upload.py, lookmaps.py, tone.py")
 
 

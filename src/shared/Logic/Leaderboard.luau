@@ -14,6 +14,12 @@
 -- material. Decoding checks that the material's own rarity matches the
 -- score's, and shows the rarity alone when it doesn't. Pure: the server
 -- writes and reads the boards with these, the Stats page shows them.
+-- A place takes 10 bits, which held the whole catalogue until it passed
+-- 1,023 materials (request: "Make much more materials up to 1 in 100B").
+-- *Call*: scores already stored keep their meaning, so the layout stays;
+-- the materials past place 1,023 share a place with one of the first
+-- (place 1,024 with place 1, and so on), always a far commoner one, and
+-- the rarity the score starts with tells the two apart.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -55,18 +61,31 @@ Leaderboard.SIZE = 50
 -- its decades: close rarities still rank apart)
 Leaderboard.LEVEL = 10000
 
--- a material's place in a score takes 10 bits (0: none, or a catalogue
--- past 1023)
+-- a material's place in a score takes 10 bits (0: none)
 local SLOT = 1024
 local PARTS = SLOT * SLOT * SLOT
 
+-- the place each material is written with, the materials each place
+-- can stand for (one, or two past place 1,023), and each material's place
+-- in the catalogue (to break ties)
 local indexOf: { [string]: number } = {}
-local byIndex: { [number]: string } = {}
+local byIndex: { [number]: { string } } = {}
+local placeOf: { [string]: number } = {}
 for i, material in Config.MATERIALS do
-	if i < SLOT then
-		indexOf[material.id] = i
-		byIndex[i] = material.id
+	placeOf[material.id] = i
+	local slot = if i < SLOT then i elseif i < 2 * SLOT - 1 then i - (SLOT - 1) else nil
+	if slot then
+		indexOf[material.id] = slot
+		local list = byIndex[slot] or {}
+		table.insert(list, material.id)
+		byIndex[slot] = list
 	end
+end
+
+local NONE: { string } = table.freeze({})
+
+local function candidates(slot: number): { string }
+	return byIndex[slot] or NONE
 end
 
 local function count(value: unknown): number
@@ -97,7 +116,7 @@ function Leaderboard.bestMaterial(profile: Profile): string?
 	for id, n in profile.broken or {} do
 		local material = Parts.parse(id)
 		if material and count(n) > 0 then
-			local index = indexOf[material.id] or SLOT
+			local index = placeOf[material.id] or math.huge
 			if
 				material.chance > bestChance
 				or (material.chance == bestChance and index < bestIndex)
@@ -137,10 +156,11 @@ end
 function Leaderboard.decodeMaterial(value: number): (string?, number)
 	value = count(value)
 	local level = math.floor(value / SLOT) - 1
-	local id = byIndex[value % SLOT]
-	local material = if id then Parts.parse(id) else nil
-	if material and Leaderboard.level(material.chance) == level then
-		return material.id, material.chance
+	for _, id in candidates(value % SLOT) do
+		local material = Parts.parse(id)
+		if material and Leaderboard.level(material.chance) == level then
+			return material.id, material.chance
+		end
 	end
 	return nil, Leaderboard.chanceOf(math.max(level, 0))
 end
@@ -163,14 +183,17 @@ function Leaderboard.decodeHammer(value: number): (BuildParts?, number)
 	value = count(value)
 	local level = math.floor(value / PARTS) - 1
 	local slots = value % PARTS
-	local socket = byIndex[slots % SLOT]
-	local handle = byIndex[math.floor(slots / SLOT) % SLOT]
-	local head = byIndex[math.floor(slots / (SLOT * SLOT)) % SLOT]
-	if head and handle and socket then
-		local parts: BuildParts = { head = head, handle = handle, socket = socket }
-		local chance = Build.chance(parts)
-		if Leaderboard.level(chance) == level then
-			return parts, chance
+	-- every reading of the three places (at most eight) whose rarity is
+	-- the score's
+	for _, head in candidates(math.floor(slots / (SLOT * SLOT)) % SLOT) do
+		for _, handle in candidates(math.floor(slots / SLOT) % SLOT) do
+			for _, socket in candidates(slots % SLOT) do
+				local parts: BuildParts = { head = head, handle = handle, socket = socket }
+				local chance = Build.chance(parts)
+				if Leaderboard.level(chance) == level then
+					return parts, chance
+				end
+			end
 		end
 	end
 	return nil, Leaderboard.chanceOf(math.max(level, 0))

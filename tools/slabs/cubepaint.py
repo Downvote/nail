@@ -47,6 +47,7 @@ sys.path.insert(0, str(HERE))
 sys.path.append(str(HERE.parent))  # tools/removed.py
 import block  # noqa: E402
 import cube  # noqa: E402
+import ledger  # noqa: E402
 from removed import REMOVED  # noqa: E402
 
 ROOT = HERE.parents[1]
@@ -505,15 +506,15 @@ def main() -> None:
     # slabs.json still lists them
     ids = args or sorted(set(json.loads((SLABS / "slabs.json").read_text())) - set(REMOVED))
     jobs = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--jobs=")), 3)
-    ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
+    done: dict = {}
     import multiprocessing as mp
 
     with mp.get_context("fork").Pool(jobs) as pool:
         for mid, entry in pool.imap_unordered(_one, ids):
-            ledger[mid] = entry
+            done[mid] = entry
             print(mid, "ok", flush=True)
-    OUT.mkdir(parents=True, exist_ok=True)
-    LEDGER.write_text(json.dumps(dict(sorted(ledger.items())), indent=1) + "\n")
+    # only this run's cubes, into cubes.json as it is now (ledger.merge)
+    ledger.merge(LEDGER, done)
 
 
 if __name__ == "__main__":
