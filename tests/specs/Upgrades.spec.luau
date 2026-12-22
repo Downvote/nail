@@ -420,13 +420,9 @@ return function(T)
 
 		it("rolls just as Materials.roll does", function()
 			for _, luck in { 1, 7, 300, 5e4, 9e5 } do
-				for _, socket in { nil :: number?, 40, 3e4, 1e6, 2e8 } do
-					for _ = 1, 300 do
-						local u = draw() ^ 3
-						expect(Offline.roll(luck, u, socket).id).toBe(
-							Materials.roll(luck, u, socket).id
-						)
-					end
+				for _ = 1, 300 do
+					local u = draw()
+					expect(Offline.roll(luck, u).id).toBe(Materials.roll(luck, u).id)
 				end
 			end
 		end)

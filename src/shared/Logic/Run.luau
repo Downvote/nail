@@ -86,12 +86,11 @@ local function rollAt(
 	if fortune then
 		luck = math.max(luck, state.fortuneLuck or 0)
 	end
-	-- finds past the socket are drawn closer to it (Config.LUCK_FALLOFF)
 	local socket = stats.socket
 	if socket and dry and Pity.due(dry, stats.pityLimit) then
-		return Pity.owed(u, luck, socket, socket).id
+		return Pity.owed(u, luck, socket).id
 	end
-	return Materials.roll(luck, u, socket).id
+	return Materials.roll(luck, u).id
 end
 
 -- The material the nail at the state's current level is made of.
@@ -594,7 +593,7 @@ end
 -- u = 1 - AUTO_SHARE), so at least that share of the nails it meets can be
 -- auto-hammered, and a luckier hammer auto-hammers rarer ones.
 function Run.autoCap(stats: RunStats): MaterialDef
-	return Materials.roll(math.max(1, stats.luck), 1 - Config.AUTO_SHARE, stats.socket)
+	return Materials.roll(math.max(1, stats.luck), 1 - Config.AUTO_SHARE)
 end
 
 -- The rarest (1 in this) AUTO hammers: its cap (at least the socket's

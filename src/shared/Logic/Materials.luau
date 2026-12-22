@@ -4,12 +4,7 @@
 -- Every nail's material is rolled: one draw u in (0, 1] lands on the rarest
 -- material whose chance is at most luck / u, so material X or anything
 -- rarer comes up with probability luck / X exactly, however many materials
--- there are. With the hammer's socket given (1 in S), finds past it are
--- drawn closer (Config.LUCK_FALLOFF): one at least as rare as the socket
--- still comes up luck / S of the time, but one k times rarer than the
--- socket only (luck / S) * k ^ -falloff of the time, not (luck / S) / k, so
--- most of them land just past the socket and few far past it. Draws that
--- land below the socket are unchanged. How hard the nail is comes from its level in the run (the old
+-- there are. How hard the nail is comes from its level in the run (the old
 -- ladder, endless past it); the material makes it a little harder and pays
 -- much more the rarer it is.
 --
@@ -68,48 +63,9 @@ function Materials.playable(): { MaterialDef }
 	return out
 end
 
--- How steeply finds past the socket thin out (Config.LUCK_FALLOFF; the
--- specs and simulations swap it, since Config is frozen). 1: as luck / u.
-Materials.falloff = Config.LUCK_FALLOFF
-
--- The share of draws that reach a 1-in-`pivot` socket at `luck`, if finds
--- past it are drawn closer (nil: no socket, or luck reaches past it anyway).
-local function nearShare(luck: number, pivot: number?): number?
-	if pivot == nil or pivot <= 1 or luck >= pivot then
-		return nil
-	end
-	return luck / pivot
-end
-
--- How far a draw `u` (0, 1] reaches at `luck` (1 in this, at most), with a
--- socket of 1 in `pivot`: luck / u, but past the socket, pivot * k with
--- (luck / pivot) * k ^ -falloff of the draws instead of (luck / pivot) / k.
-function Materials.reach(luck: number, u: number, pivot: number?): number
-	local l = math.max(luck, 1)
-	local v = math.clamp(u, 1e-300, 1)
-	local s = nearShare(l, pivot)
-	if s and pivot and v < s then
-		return pivot * (s / v) ^ (1 / math.max(1, Materials.falloff))
-	end
-	return l / v
-end
-
--- The chance a draw at `luck` (with a socket of 1 in `pivot`) reaches
--- 1 in `chance` or rarer.
-function Materials.reachChance(chance: number, luck: number, pivot: number?): number
-	local l = math.max(luck, 1)
-	local c = math.max(chance, 1e-300)
-	local s = nearShare(l, pivot)
-	if s and pivot and c > pivot then
-		return s * (pivot / c) ^ math.max(1, Materials.falloff)
-	end
-	return math.min(1, l / c)
-end
-
--- The material a draw `u` (0, 1] gives at `luck`, with the hammer's socket
--- (1 in `pivot`), past which finds are drawn closer (above).
-function Materials.roll(luck: number, u: number, pivot: number?): MaterialDef
-	local reach = Materials.reach(luck, u, pivot)
+-- The material a draw `u` (0, 1] gives at `luck`.
+function Materials.roll(luck: number, u: number): MaterialDef
+	local reach = math.max(luck, 1) / math.clamp(u, 1e-300, 1)
 	local picked = LIST[1]
 	for _, material in LIST do
 		if material.chance > reach then
@@ -128,34 +84,33 @@ for i, material in LIST do
 end
 
 -- The draws (u) that land on the material at `index`: (lo, hi]. The rarest
--- material the draw's reach meets is picked, so it takes the draws that
--- reach it but not the next material (all of them for the commonest).
--- Empty for a material that can't come up.
-local function band(index: number, luck: number, pivot: number?): (number, number)
+-- material whose chance luck / u meets is picked, so it takes u from
+-- luck / (the next material's chance) up to luck / its own (1 for the
+-- commonest). Empty for a material that can't come up.
+local function band(index: number, luck: number): (number, number)
 	local material = LIST[index]
 	if not Materials.inPlay(material) then
 		return 0, 0
 	end
-	local hi = if index == 1 then 1 else Materials.reachChance(material.chance, luck, pivot)
+	local hi = if index == 1 then 1 else math.min(1, luck / material.chance)
 	local lo = 0
 	for j = index + 1, #LIST do
 		local nextOne = LIST[j]
 		if Materials.inPlay(nextOne) then
-			lo = Materials.reachChance(nextOne.chance, luck, pivot)
+			lo = math.min(1, luck / nextOne.chance)
 			break
 		end
 	end
 	return math.min(lo, hi), hi
 end
 
--- Probability that a roll at `luck` (with a socket of 1 in `pivot`) gives
--- this material exactly.
-function Materials.odds(material: MaterialDef, luck: number, pivot: number?): number
+-- Probability that a roll at `luck` gives this material exactly.
+function Materials.odds(material: MaterialDef, luck: number): number
 	local index = INDEX[material.id]
 	if not index or LIST[index] ~= material then
 		return 0
 	end
-	local lo, hi = band(index, luck, pivot)
+	local lo, hi = band(index, luck)
 	return math.max(0, hi - lo)
 end
 

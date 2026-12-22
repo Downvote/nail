@@ -4,9 +4,8 @@
 --
 -- How many is "enough" (the limit) follows how long the hammer's own luck
 -- takes to turn one up: a socket of 1 in S finds something rarer than
--- itself (the next material up, 1 in A) with the chance Materials.reachChance
--- gives (about luck / A: finds past the socket are drawn closer to it,
--- Config.LUCK_FALLOFF), so after one over that many nails on average. The limit is `stretch` times that,
+-- itself (the next material up, 1 in A) with chance luck / A a nail, so
+-- after A / luck nails on average. The limit is `stretch` times that,
 -- rounded up, and the stretch grows with the socket's rarity: a common
 -- socket is owed one after a handful of nails, a rare one only after a
 -- long dry spell. Potions don't move the limit (they only make the dry
@@ -55,8 +54,7 @@ function Pity.wait(chance: number, luck: number): number?
 	if not above then
 		return nil
 	end
-	local p = Materials.reachChance(above.chance, math.max(1, luck), chance)
-	return math.max(1, 1 / math.max(p, 1e-300))
+	return math.max(1, above.chance / math.max(1, luck))
 end
 
 -- The limit: at most this many nails in a row without one rarer than the
@@ -77,9 +75,9 @@ end
 -- `chance`: a find rarer than the socket, as a natural one would come out
 -- (1 in X or rarer with chance A / X, A the next material up's), only kept
 -- within `reach` times A; or what the draw gives at `luck` itself, if that
--- is rarer (drawn closer past 1 in `pivot`, the socket, as Run rolls it).
-function Pity.owed(u: number, luck: number, chance: number, pivot: number?): MaterialDef
-	local natural = Materials.roll(luck, u, pivot)
+-- is rarer.
+function Pity.owed(u: number, luck: number, chance: number): MaterialDef
+	local natural = Materials.roll(luck, u)
 	local above = Materials.nextRarer(chance)
 	if not above or luck >= above.chance then
 		return natural

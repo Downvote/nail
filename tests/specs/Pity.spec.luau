@@ -107,9 +107,7 @@ return function(T)
 		it("is short for the starter's socket", function()
 			local stats = statsFor(starter)
 			expect(stats.socket).toBe(socketChance)
-			-- finds past the socket drawn closer (Config.LUCK_FALLOFF) make the
-			-- next material up a touch less likely: 16 (14 at p / k)
-			expect(stats.pityLimit).toBe(16)
+			expect(stats.pityLimit).toBe(14)
 		end)
 
 		it("stretches from early to late across the decades", function()
