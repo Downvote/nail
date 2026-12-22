@@ -46,18 +46,34 @@ return function(T)
 		end)
 
 		it("give each slab its own roughness, not one shared image", function()
-			local seen, slabs, distinct = {}, 0, 0
+			-- a recolour wears its base's roughness unchanged, and an image
+			-- with the same bytes is uploaded once (tools/slabs/upload.py
+			-- same_image), so a base and its recolours share one; nothing
+			-- else may (tools/slabs/derived.json: recolour -> base)
+			local derived = serde.decode("json", fs.readFile("tools/slabs/derived.json"))
+			local function root(id: string): string
+				local seen = {}
+				while derived[id] and not seen[id] do
+					seen[id] = true
+					id = derived[id]
+				end
+				return id
+			end
+			local owner, slabs = {}, 0
 			for _, look in looks() do
-				if look.file:match("^assets/slabs/") then
+				local id = look.file:match("^assets/slabs/(%w+)%.model%.json$")
+				if id then
 					slabs += 1
-					if not seen[look.props.RoughnessMap] then
-						seen[look.props.RoughnessMap] = true
-						distinct += 1
+					local map = look.props.RoughnessMap
+					local first = owner[map]
+					if first == nil then
+						owner[map] = root(id)
+					else
+						expect(first).toBe(root(id))
 					end
 				end
 			end
 			expect(slabs > 0).toBe(true)
-			expect(distinct).toBe(slabs)
 		end)
 
 		it("glow only with a mask, a tint and a strength together", function()

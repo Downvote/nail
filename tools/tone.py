@@ -89,12 +89,17 @@ def hammers() -> dict[str, float]:
     # the materials past 1 in 400 million wear their base's hammer
     # (tools/slabs/derived.json, and hammer_base.json for those past 1 in 3
     # billion with their own Meshy slab; tools/hammers/upload.py with_derived)
+    bases: dict[str, str] = {}
     for path in (DERIVED, DERIVED.parent / "hammer_base.json"):
         if path.exists():
-            for new, base in json.loads(path.read_text()).items():
-                if base in out:
-                    out[new] = out[base]
-    return out
+            bases.update(json.loads(path.read_text()))
+    # a base can itself be a recolour (the 700 past 1 in 100 billion recolour
+    # those too), so repeat until no more resolve
+    while True:
+        more = {new: out[base] for new, base in bases.items() if new not in out and base in out}
+        if not more:
+            return out
+        out.update(more)
 
 
 def table(name: str, values: dict[str, float]) -> list[str]:

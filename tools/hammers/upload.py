@@ -91,7 +91,25 @@ def with_derived(hammers: list[dict]) -> list[dict]:
         if path.exists():
             bases.update(json.loads(path.read_text()))
     by_id = {h["id"]: h for h in hammers}
-    extra = [{**by_id[base], "id": new} for new, base in bases.items() if new not in by_id and base in by_id]
+
+    # a base can itself be a recolour or a hammer_base material (the 700
+    # past 1 in 100 billion recolour those too): follow the chain back to a
+    # material with a Meshy hammer
+    def root(new: str) -> str | None:
+        seen = {new}
+        base = bases.get(new)
+        while base is not None and base not in by_id:
+            if base in seen:
+                return None
+            seen.add(base)
+            base = bases.get(base)
+        return base
+
+    extra = []
+    for new in bases:
+        base = None if new in by_id else root(new)
+        if base is not None:
+            extra.append({**by_id[base], "id": new})
     return sorted(hammers + extra, key=lambda h: h["id"])
 
 

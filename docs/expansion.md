@@ -11817,9 +11817,25 @@ making anything like it:
   `cubepaint.py`, as for the earlier recolours, then `upload.py` to group
   129934499, naming the 700.
 - `upload.py` now reuses an uploaded image with the same bytes and
-  creator instead of sending it again ("same image" in its log): recolours
-  share their base's normal and roughness maps, so about 1,250 of the
-  6,300 maps were reuses.
+  creator instead of sending it again ("same image" in its log):
+  recolours share their base's normal and roughness maps.
+- **Uploaded, none refused**: 4,826 new images, every one accepted (77
+  already "Approved", the rest "Reviewing"), and 1,495 reuses. The run
+  was watched for any line that wasn't an accepted upload; there were
+  none. Every one of the 1,940 materials now has slab, cube and
+  hammer-part maps in the game.
+- Fix: 379 of the 700 recolour a slab that is itself a recolour (or one
+  of the round-4 Meshy slabs listed in `hammer_base.json`).
+  `tools/hammers/upload.py` (`with_derived`) and `tools/tone.py` only
+  looked one step back for the hammer a material wears, so those 379 had
+  no hammer mesh or tone. Both now follow the chain back to a material
+  with its own hammer. No older material's mesh or tone changed.
+- The Looks spec wanted every slab's roughness to be a different image
+  (it guards against the time every slab wore one shared matte image).
+  With the reuse above, a base and its recolours share one, at most 7
+  slabs an image. *call*: the spec now allows sharing only among slabs
+  that are recolours of the same original slab (`derived.json`), so the
+  old regression would still fail it.
 
 **Leaderboards**: Best Material and Best Hammer store a material as its
 place, in ten bits (1 to 1,023), and places past 1,023 shared a number
@@ -11857,6 +11873,20 @@ Market potions every restock, upgrades off, 8 players, 220 hours each):
   99% at 168 h (6 of 8 players); at 220 h a median of 1,923, and no
   player had all of them.
 - `Config.LUCK_SHARE_FLOOR` is unchanged (0.005).
+
+**Checks run:**
+- `lune run tests/run`: 12,219 passed, 0 failed.
+- `stylua --check src tests`: clean. `rojo build`: builds.
+- None of the 39 withdrawn image ids is in the place file; every new
+  material is in `LookMaps`.
+- Not run: selene (it needs the network here).
+
+**Not tested in Studio:** the fourteen new banners, card auras and Forge
+tags; the 39-star row on the Hammer page; the 700 new slabs, cubes and
+hammer parts on the bench and in the menus (images still in "Reviewing"
+can show blank until Roblox approves them); and the new shared
+leaderboard places with real OrderedDataStores. Whether Roblox's review
+passes every image is up to Roblox.
 
 ## Not done / limits
 
