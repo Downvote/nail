@@ -373,17 +373,18 @@ end
 
 -- The plot a text holds, on a plot `side` across. Things that don't fit it
 -- (a size taken away, two in one cell) are left out and counted in the
--- second result, for the server to give back; ids no longer in the game are
--- dropped.
-function Plot.decode(text: any, side: number): (Plot, { [string]: number })
+-- second result, for the server to give back; so are items this server
+-- doesn't know, which a newer one may (materials no longer in the game are
+-- dropped). The third is false for a text that isn't a plot's at all.
+function Plot.decode(text: any, side: number): (Plot, { [string]: number }, boolean)
 	local plot = Plot.new(side)
 	local spilled: { [string]: number } = {}
 	if type(text) ~= "string" then
-		return plot, spilled
+		return plot, spilled, false
 	end
 	local list, body = string.match(text, "^1|([^|]*)|([%w%-_]*)$")
 	if not list or not body then
-		return plot, spilled
+		return plot, spilled, text == ""
 	end
 	local ids: { string } = if list == "" then {} else string.split(list, ",")
 	for from = 1, #body - 7, 8 do
@@ -396,9 +397,11 @@ function Plot.decode(text: any, side: number): (Plot, { [string]: number })
 			if index >= Plot.CELLS or not Plot.put(plot, index, cell) then
 				spilled[id] = (spilled[id] or 0) + 1
 			end
+		elseif id and Items.sound(id) then
+			spilled[id] = (spilled[id] or 0) + 1
 		end
 	end
-	return plot, spilled
+	return plot, spilled, true
 end
 
 -- Whether an id is a look the painter can give: a dye or a material.

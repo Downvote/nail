@@ -27,7 +27,8 @@ end
 local where = Actions.where
 
 -- Whether the plot is drawn, for the fade to wait on (Controllers.Sandbox).
-Actions.plotReady = nil :: (() -> boolean)?
+-- `slot`: whose, when it isn't simply yours.
+Actions.plotReady = nil :: ((slot: number?) -> boolean)?
 
 -- Fades to black, asks the server to move us, waits until it has (the
 -- Plaza controller turns its "Where" into State.place), and fades back
@@ -44,7 +45,7 @@ local function travel(to: State.Place, slot: number?): boolean
 	local ready = Actions.plotReady
 	if where() == "plot" and ready then
 		deadline = os.clock() + DRAW_WAIT
-		while not ready() and os.clock() < deadline do
+		while not ready(slot) and os.clock() < deadline do
 			task.wait(0.05)
 		end
 	end

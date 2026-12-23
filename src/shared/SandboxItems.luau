@@ -712,6 +712,11 @@ function Items.isItem(id: string): boolean
 	return string.sub(id, 1, 1) == "@"
 end
 
+-- Whether an id could be an item's, of this version or a later one.
+function Items.sound(id: string): boolean
+	return #id <= 32 and string.match(id, "^@%w+$") ~= nil
+end
+
 function Items.get(id: string): Item?
 	return Items.BY_ID[id]
 end

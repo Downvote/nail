@@ -43,6 +43,14 @@ local BOOST_SECONDS = 2.5
 local WIRE_SECONDS = 0.12 -- a signal takes this long for each wire
 local HEARD = 130 -- studs a bell carries
 local ANIMATE = 150 -- studs off things still move
+-- at once, the nearest: things that move, lights, rockets, and sounds
+-- starting in a tenth of a second (*calls*)
+local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+local MOVE_MOST = if touchOnly then 120 else 300
+local LIGHTS = if touchOnly then 14 else 40
+local ROCKETS = if touchOnly then 4 else 8
+local ROCKET_SEEN = 420 -- studs
+local SOUNDS = 6
 local SONG_HEARD = 110
 -- over a plot with a Gravity Core: this share of the pull, and jumps this
 -- many times as high
@@ -102,9 +110,18 @@ local function volumeAt(at: Vector3): number
 	return math.clamp(1 - far / HEARD, 0, 1) ^ 1.5
 end
 
+local soundsAt, soundsNow = 0, 0
 local function playAt(name: string, at: Vector3, pitch: number?, volume: number?, exact: boolean?)
 	local loud = volumeAt(at) * (volume or 1)
-	if loud > 0.02 then
+	if loud <= 0.02 then
+		return
+	end
+	local now = os.clock()
+	if now - soundsAt > 0.1 then
+		soundsAt, soundsNow = now, 0
+	end
+	soundsNow += 1
+	if soundsNow <= SOUNDS then
 		Sounds.play(name, pitch, loud, exact)
 	end
 end
@@ -349,27 +366,56 @@ end
 ---------------------------------------------------------------------------
 -- Things that move
 ---------------------------------------------------------------------------
-type Moving = { drawn: World.Drawn, home: number }
+type Moving = { drawn: World.Drawn, home: number, far: number }
 local moving: { Moving } = {}
 local sincePick = math.huge
 local rung: { [World.Drawn]: number } = {} -- bells swinging, since when
 
+local lights: { Moving } = {}
+
+local function nearer(a: Moving, b: Moving): boolean
+	return a.far < b.far
+end
+
+-- What moves and what lights up: the nearest of each.
 local function pickMoving(from: Vector3)
 	table.clear(moving)
+	table.clear(lights)
 	for _, site in World.sites do
 		if site.folder then
 			for _, homes in site.things do
 				for home in homes do
 					local drawn = site.drawn[home]
-					if
-						drawn
-						and drawn.movers
-						and (drawn.foot.Position - from).Magnitude < ANIMATE
-					then
-						table.insert(moving, { drawn = drawn, home = home })
+					if drawn and (drawn.movers or drawn.light) then
+						local far = (drawn.foot.Position - from).Magnitude
+						local entry = { drawn = drawn, home = home, far = far }
+						if drawn.movers and far < ANIMATE then
+							table.insert(moving, entry)
+						end
+						if drawn.light then
+							table.insert(lights, entry)
+						end
 					end
 				end
 			end
+		end
+	end
+	if #moving > MOVE_MOST then
+		table.sort(moving, nearer)
+		for i = #moving, MOVE_MOST + 1, -1 do
+			moving[i] = nil
+		end
+	end
+	World.litFrom = from
+	World.lit = math.huge
+	if #lights > LIGHTS then
+		table.sort(lights, nearer)
+		World.lit = lights[LIGHTS].far
+	end
+	for i, entry in lights do
+		local light = entry.drawn.light
+		if light and light.Enabled ~= (i <= LIGHTS) then
+			light.Enabled = i <= LIGHTS
 		end
 	end
 end
@@ -447,10 +493,13 @@ end
 -- Beams: a beacon's is seen from every plot, drawn or not
 ---------------------------------------------------------------------------
 local beams: { [string]: BasePart } = {}
+-- plots whose beacons changed, by slot (one lever may switch many)
+local dirtyBeams: { [number]: boolean } = {}
 
-local function beamsOf(site: World.Site)
+local function beamsOf(slot: number)
+	local site = World.sites[slot]
 	local want: { [string]: boolean } = {}
-	if site.owner ~= 0 then
+	if site then
 		for home in World.things(site, "@beacon") do
 			local cell = site.plot.cells[home]
 			if cell and cell.on then
@@ -485,7 +534,7 @@ local function beamsOf(site: World.Site)
 		end
 	end
 	for key, beam in beams do
-		if string.match(key, "^%d+") == tostring(site.slot) and not want[key] then
+		if string.match(key, "^%d+") == tostring(slot) and not want[key] then
 			beams[key] = nil
 			beam:Destroy()
 		end
@@ -514,9 +563,20 @@ local function dot(at: Vector3, size: number, color: Color3): Part
 	return part
 end
 
+local rockets = 0
+
 -- A rocket up from the box, then a ball of sparks falling.
 local function firework(site: World.Site, home: number, cell: Plot.Cell)
 	local from = site.centre + Plot.offset(home) + Vector3.new(0, 2, 0)
+	local camera = Workspace.CurrentCamera
+	if
+		rockets >= ROCKETS
+		or not camera
+		or (camera.CFrame.Position - from).Magnitude > ROCKET_SEEN
+	then
+		return
+	end
+	rockets += 1
 	local random = Random.new()
 	local color = if cell.paint
 		then Color3.fromHex(Models.paintColor(cell.paint))
@@ -555,6 +615,7 @@ local function firework(site: World.Site, home: number, cell: Plot.Cell)
 		for _, spark in sparks do
 			spark.part:Destroy()
 		end
+		rockets -= 1
 	end)
 end
 
@@ -785,6 +846,7 @@ local function leave()
 	gliding, jetting = false, false
 	boostUntil = 0
 	table.clear(moving)
+	table.clear(lights)
 	table.clear(rung)
 	for player in worn do
 		strip(player)
@@ -804,6 +866,10 @@ function Works.step(dt: number)
 		return
 	end
 	local from = camera.CFrame.Position
+	for slot in dirtyBeams do
+		dirtyBeams[slot] = nil
+		beamsOf(slot)
+	end
 	sincePick += dt
 	if sincePick > 0.4 then
 		sincePick = 0
@@ -833,11 +899,11 @@ function Works.init()
 	folder.Name = "SandboxWorks"
 	folder.Parent = Workspace
 	World.Changed:Connect(function(site)
-		beamsOf(site)
+		dirtyBeams[site.slot] = true
 		sincePick = math.huge
 	end)
 	World.Edited:Connect(function(site, home)
-		beamsOf(site)
+		dirtyBeams[site.slot] = true
 		local cell = site.plot.cells[home]
 		if cell == nil or Items.isItem(cell.id) then
 			sincePick = math.huge

@@ -37,6 +37,10 @@ local CELL = Rules.CELL
 local HOLD = 0.32 -- seconds a press lasts before it is a hold
 local REPEAT = 0.17 -- between two blocks while held
 local TAP_MOVE = 14 -- pixels a finger may slide and still be tapping
+-- Requests a second, and saved up: a little under what the server lets
+-- through (Systems/Sandbox), so nothing shown here is turned down for speed.
+local RATE = 11
+local SAVED = 18
 local RAY = 400
 local OK_COLOR = Color3.fromHex("#FFF3DC")
 local NO_COLOR = Color3.fromHex("#E8584A")
@@ -406,9 +410,22 @@ local function say(why: string?)
 	end
 end
 
+local allowance = SAVED
+local allowedAt = 0
+-- Whether we may build again yet; `spend` once it is sent.
+local function rested(): boolean
+	local now = os.clock()
+	allowance = math.min(SAVED, allowance + (now - allowedAt) * RATE)
+	allowedAt = now
+	return allowance >= 1
+end
+local function spend()
+	allowance -= 1
+end
+
 local function doBreak(aimed: Aimed)
 	local site = aimed.site
-	if not aimed.home then
+	if not aimed.home or not rested() then
 		return
 	elseif site ~= World.own() then
 		say("This isn't your plot")
@@ -432,12 +449,16 @@ local function doBreak(aimed: Aimed)
 		end
 	end
 	if #sent > 0 then
+		spend()
 		Net.event("PlotBreak"):FireServer(sent)
 		State.StockChanged:Fire()
 	end
 end
 
 local function doPlace(aimed: Aimed, id: string, first: boolean)
+	if not rested() then
+		return
+	end
 	local cells, rot, _, why = plan(aimed, id)
 	if #cells == 0 then
 		if first then
@@ -454,6 +475,7 @@ local function doPlace(aimed: Aimed, id: string, first: boolean)
 	end
 	if #sent > 0 then
 		soundOf(id, true)
+		spend()
 		Net.event("PlotPlace"):FireServer(id, rot, sent)
 		State.StockChanged:Fire()
 	end
@@ -463,6 +485,8 @@ local function doPaint(aimed: Aimed, first: boolean)
 	local site = aimed.site
 	if site ~= World.own() then
 		say(if first then "This isn't your plot" else nil)
+		return
+	elseif not rested() then
 		return
 	end
 	local look: string? = if Build.look == "" then nil else Build.look
@@ -480,6 +504,7 @@ local function doPaint(aimed: Aimed, first: boolean)
 	end
 	if #sent > 0 then
 		Sounds.play("tick", 0.8, 0.5)
+		spend()
 		Net.event("PlotPaint"):FireServer(Build.look, sent)
 	elseif first and tried then
 		local cell = Plot.get(site.plot, aimed.cell)
@@ -549,6 +574,7 @@ type Press = {
 	began: number,
 	mode: "wait" | "act" | "break" | "off",
 	next: number,
+	walking: boolean, -- a finger where the thumbstick is
 }
 local press: Press? = nil
 
@@ -565,7 +591,14 @@ local function begin()
 	elseif aimed then
 		act(aimed, true)
 	end
-	press = { touch = nil, from = Vector2.zero, began = now, mode = mode, next = now + HOLD }
+	press = {
+		touch = nil,
+		from = Vector2.zero,
+		began = now,
+		mode = mode,
+		next = now + HOLD,
+		walking = false,
+	}
 end
 
 local function finish(used: boolean)
@@ -595,6 +628,15 @@ local function onButton(at: Vector2): boolean
 	return false
 end
 
+-- Whether a finger is where Roblox's thumbstick listens (the left two
+-- fifths of the lower two thirds): a thumb resting there is about to walk,
+-- so only a quick tap builds, and holding doesn't break.
+local function onStick(at: Vector2): boolean
+	local camera = Workspace.CurrentCamera
+	local size = if camera then camera.ViewportSize else Vector2.zero
+	return at.X < size.X * 0.4 and at.Y > size.Y / 3
+end
+
 local function step()
 	local now = press
 	if not now then
@@ -609,7 +651,10 @@ local function step()
 	end
 	if now.mode == "wait" then
 		-- held on
-		now.mode = if now.touch or Build.place == 0 then "break" else "off"
+		now.mode = if now.walking
+			then "off"
+			elseif now.touch or Build.place == 0 then "break"
+			else "off"
 	end
 	now.next = clock + REPEAT
 	local aimed = Build.aim(if now.touch then now.from else nil)
@@ -811,7 +856,14 @@ function Build.init()
 			local at = Vector2.new(input.Position.X, input.Position.Y)
 			if not press and not onButton(at) then
 				local now = os.clock()
-				press = { touch = input, from = at, began = now, mode = "wait", next = now + HOLD }
+				press = {
+					touch = input,
+					from = at,
+					began = now,
+					mode = "wait",
+					next = now + HOLD,
+					walking = onStick(at),
+				}
 			end
 		elseif processed then
 			return

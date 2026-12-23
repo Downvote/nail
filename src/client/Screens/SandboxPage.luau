@@ -908,6 +908,10 @@ function refresh()
 	local keys = keysOf()
 	grid.keys = keys
 	local now = picked[section]
+	if not now and section == "paint" then
+		now = if Build.look == "" then CLEAN else Build.look -- the colour in use
+		picked.paint = now
+	end
 	if not (now and table.find(keys, now)) then
 		picked[section] = keys[1] :: any
 	end

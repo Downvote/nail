@@ -77,6 +77,7 @@ local function stop()
 	Works.stop()
 	Critters.stop()
 	Sky.stop()
+	World.leave()
 end
 
 function Sandbox.init()

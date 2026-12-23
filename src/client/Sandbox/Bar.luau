@@ -7,6 +7,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -30,6 +31,12 @@ local Bar = {
 local PLACES = Rules.BAR + 1
 local DARK = Color3.fromHex("#1A1D28")
 local GOLD = Color3.fromHex("#FFCF45")
+-- What Roblox's jump button takes from the bottom of a touch screen, up to
+-- 500 points across and over it, with a little air.
+local JUMP_SMALL = 98
+local JUMP_BIG = 222
+local TOOL_GAP = 5
+local TOOLS_SHOWN = 5 -- the most at once (turning never goes with painting)
 local HELP_SECONDS = 14 -- how long the first line on how to build stays
 
 type Place = {
@@ -44,6 +51,7 @@ type Tool = { button: TextButton, text: string, wanted: () -> (boolean, string) 
 local gui: ScreenGui
 local row: Frame
 local tools: Frame
+local flow: UIListLayout
 local label: TextLabel
 local dot: Frame
 local places: { Place } = {}
@@ -222,10 +230,35 @@ local function place()
 		one.button.Position = UDim2.fromOffset((i - 1) * (side + gap) - big / 2, -big)
 	end
 	local tall = math.max(math.floor(side * 0.6), if small then Forge.TAP_MIN else 32)
-	tools.Size = UDim2.fromOffset(size.X - 16, tall)
-	tools.Position = UDim2.new(0.5, 0, 1, row.Position.Y.Offset - side * 1.12 - 8)
+	local over = row.Position.Y.Offset - math.floor(side * 1.12) - 8 -- just above the squares
+	flow.FillDirection = if small
+		then Enum.FillDirection.Vertical
+		else Enum.FillDirection.Horizontal
+	flow.HorizontalAlignment = if small
+		then Enum.HorizontalAlignment.Right
+		else Enum.HorizontalAlignment.Center
+	flow.VerticalAlignment = if small
+		then Enum.VerticalAlignment.Bottom
+		else Enum.VerticalAlignment.Center
+	if small then
+		-- a column over the jump button: a row would lie under the thumb
+		-- that walks. On a short phone each is a little lower, so all fit.
+		local camera = Workspace.CurrentCamera
+		local screen = if camera then camera.ViewportSize else size
+		local jump = if math.min(screen.X, screen.Y) <= 500 then JUMP_SMALL else JUMP_BIG
+		local room = size.Y - jump
+		tall = math.min(tall, math.floor((room + TOOL_GAP) / TOOLS_SHOWN) - TOOL_GAP)
+		tools.AnchorPoint = Vector2.one
+		tools.Size = UDim2.fromOffset(math.floor(size.X * 0.5), room)
+		tools.Position = UDim2.new(1, -12, 1, -jump)
+	else
+		tools.AnchorPoint = Vector2.new(0.5, 1)
+		tools.Size = UDim2.fromOffset(size.X - 16, tall)
+		tools.Position = UDim2.new(0.5, 0, 1, over)
+		over -= tall + 4
+	end
 	label.Size = UDim2.fromOffset(math.min(size.X - 16, 760), math.max(18, math.floor(side * 0.4)))
-	label.Position = UDim2.new(0.5, 0, 1, tools.Position.Y.Offset - tall - 4)
+	label.Position = UDim2.new(0.5, 0, 1, over)
 	for _, tool in buttons do
 		local chars = math.max(utf8.len(tool.text) or 0, 4)
 		tool.button.Size = UDim2.fromOffset(math.floor(tall * (0.9 + chars * 0.27)), tall)
@@ -351,15 +384,12 @@ function Bar.init()
 		BackgroundTransparency = 1,
 		ZIndex = 2,
 		Parent = gui,
-	}, {
-		UI.new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 8),
-		}),
 	}) :: Frame
+	flow = UI.new("UIListLayout", {
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, TOOL_GAP),
+		Parent = tools,
+	}) :: UIListLayout
 	buildTools()
 	label = Forge.label({
 		Name = "Held",

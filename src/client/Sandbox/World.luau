@@ -7,8 +7,9 @@
 -- and lies the same way round everywhere, so neighbours' tiles run on into
 -- each other. A block shut in on every side isn't drawn. Everything else is
 -- a small model (Shared.SandboxModels). Plots are drawn a few milliseconds'
--- worth a frame, yours first, then the nearest, up to a number of parts
--- this device can carry.
+-- worth a frame, what the server changes in them too: the one you stand at
+-- first, then yours, then the nearest, up to a number of parts this device
+-- can carry. Nothing is drawn while you are at the bench.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,6 +31,7 @@ export type Drawn = {
 	foot: CFrame, -- the middle of its floor, turned its way
 	count: number, -- parts
 	movers: { Mover }?, -- pieces with a role (Shared.SandboxModels)
+	light: PointLight?, -- on only near you (Works)
 }
 export type Site = {
 	slot: number,
@@ -40,8 +42,11 @@ export type Site = {
 	folder: Folder?, -- nil while it isn't drawn
 	drawn: { [number]: Drawn },
 	queue: { number }, -- cells still to draw
+	stale: { [number]: boolean }, -- of those, the ones to draw again
 	head: number,
 	count: number, -- parts drawn
+	need: number?, -- parts it takes whole, as far as we know
+	best: string?, -- the find its display stands show
 	-- the machines on it, by item id: { [its cell]: true }
 	things: { [string]: { [number]: boolean } },
 }
@@ -50,7 +55,9 @@ local CELL = Rules.CELL
 local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 -- parts drawn at once: a phone's and a computer's (*calls*)
 local LIMIT = if touchOnly then 7000 else 22000
+local MOST = LIMIT * 2 -- parts of one plot, whatever is on it
 local FRAME = 0.003 -- seconds of drawing a frame
+local BESIDE = 40 -- studs off a plot's edge that still count as being at it
 local GUESS = 2 -- seconds a guess of ours is held against the server's older news
 
 local World = {
@@ -59,6 +66,9 @@ local World = {
 	Changed = Signal.new() :: Signal.Signal<Site>,
 	-- one thing in it changed: (site, its cell)
 	Edited = Signal.new() :: Signal.Signal<Site, number>,
+	-- lights further than this from here start off (Works lights the nearest)
+	lit = math.huge,
+	litFrom = Vector3.zero,
 }
 
 local localPlayer = Players.LocalPlayer
@@ -240,6 +250,7 @@ local function model(site: Site, home: number, cell: Plot.Cell, foot: CFrame): D
 	local built = Instance.new("Model")
 	built.Name = cell.id
 	local movers: { Mover } = {}
+	local light: PointLight? = nil
 	local pieces = Models.pieces(cell.id, cell, around(site, home, cell))
 	local count = #pieces
 	for i, piece in pieces do
@@ -265,6 +276,12 @@ local function model(site: Site, home: number, cell: Plot.Cell, foot: CFrame): D
 		if touchOnly then
 			part.CastShadow = false
 		end
+		if piece.light then
+			light = part:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Enabled = (foot.Position - World.litFrom).Magnitude <= World.lit
+			end
+		end
 		if piece.role then
 			table.insert(
 				movers,
@@ -283,6 +300,7 @@ local function model(site: Site, home: number, cell: Plot.Cell, foot: CFrame): D
 		foot = foot,
 		count = count,
 		movers = if #movers > 0 then movers else nil,
+		light = light,
 	}
 end
 
@@ -323,13 +341,24 @@ local function draw(site: Site, home: number)
 	drawn.root.Parent = folder
 end
 
+-- Has a thing drawn again when its turn comes (World.frame): a lever can
+-- change hundreds at once.
+local function later(site: Site, home: number)
+	if not site.stale[home] then
+		site.stale[home] = true
+		table.insert(site.queue, home)
+	end
+end
+
 -- Draws a thing again, and whatever beside it that its change shows, hides
--- or joins up. `cells`: every cell it covers or covered.
-local function refresh(site: Site, home: number, cells: { number })
+-- or joins up: right away (`now`: what we did ourselves) or in turn.
+-- `cells`: every cell it covers or covered.
+local function refresh(site: Site, home: number, cells: { number }, now: boolean?)
 	if not site.folder then
 		return
 	end
-	draw(site, home)
+	local redraw = if now then draw else later
+	redraw(site, home)
 	local seen: { [number]: boolean } = { [home] = true }
 	for _, at in cells do
 		for _, side in Plot.SIDES do
@@ -346,7 +375,7 @@ local function refresh(site: Site, home: number, cells: { number })
 					JOINS[cell.id]
 					or (Plot.opaque(cell.id) and shown == Plot.buried(site.plot, other))
 				then
-					draw(site, other)
+					redraw(site, other)
 				end
 			end
 		end
@@ -433,6 +462,7 @@ local function hide(site: Site)
 	end
 	table.clear(site.drawn)
 	table.clear(site.queue)
+	table.clear(site.stale)
 	site.head, site.count = 1, 0
 	folder:Destroy()
 end
@@ -451,30 +481,94 @@ local function show(site: Site)
 	site.head = 1
 end
 
--- Yours, then the nearest, until the parts they may need fill the budget.
+-- Parts a thing takes, by its id.
+local partsOf: { [string]: number } = {}
+
+-- The parts a plot not drawn yet may take: at most, since what is shut in
+-- isn't drawn.
+local function estimate(site: Site): number
+	local n = 0
+	for _, cell in site.plot.cells do
+		local each = partsOf[cell.id]
+		if not each then
+			local shape = Skin.shape(cell.id)
+			each = if shape and shape ~= "Bar"
+				then 1
+				else math.max(1, #Models.pieces(cell.id, cell))
+			partsOf[cell.id] = each
+		end
+		n += each
+	end
+	return n
+end
+
+local function done(site: Site): boolean
+	return site.folder ~= nil and site.head > #site.queue
+end
+
+-- The plot you stand on or in front of.
+local function here(): Site?
+	local character = localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return nil
+	end
+	local best: Site? = nil
+	local bestAway = BESIDE
+	for _, site in World.sites do
+		local from = root.Position - site.centre
+		local away = math.max(math.abs(from.X), math.abs(from.Z)) - site.plot.side * CELL / 2
+		if away < bestAway then
+			best, bestAway = site, away
+		end
+	end
+	return best
+end
+
+-- What an owner's display stands show changed.
+local function tendStands(site: Site)
+	local owner = Players:GetPlayerByUserId(site.owner)
+	local best = if owner then owner:GetAttribute("BestFind") else nil
+	if type(best) == "string" and best ~= site.best then
+		site.best = best
+		for home in World.things(site, "@stand") do
+			later(site, home)
+		end
+	end
+end
+
+-- The one you are at, yours, then the nearest, as many as fit the budget.
+-- The first is drawn whatever it takes (to MOST).
 local function choose(from: Vector3)
 	local order: { Site } = {}
 	for _, site in World.sites do
 		table.insert(order, site)
 	end
-	local own = World.own()
+	local at, own = here(), World.own()
+	local function rank(site: Site): number
+		return if site == at then 0 elseif site == own then 1 else 2
+	end
 	table.sort(order, function(a, b)
-		if (a == own) ~= (b == own) then
-			return a == own
+		local ra, rb = rank(a), rank(b)
+		if ra ~= rb then
+			return ra < rb
 		end
 		return (a.centre - from).Magnitude < (b.centre - from).Magnitude
 	end)
 	local left = LIMIT
-	for _, site in order do
-		-- a plot half drawn may still grow to its whole count
-		local need = math.max(site.count, site.plot.count)
-		if left - need >= 0 or site == own then
+	for i, site in order do
+		-- what it took when it last stood whole, so one that fits stays
+		local need = if done(site)
+			then site.count
+			else math.max(site.count, site.need or estimate(site))
+		site.need = need
+		if i == 1 or need <= left then
 			left -= need
 			if not site.folder then
 				show(site)
 			end
+			tendStands(site)
 		else
-			left = 0
 			hide(site)
 		end
 	end
@@ -483,42 +577,57 @@ end
 local sinceChoice = math.huge
 
 -- Every frame while you are out on the field: draws what is waiting, for
--- `seconds` at most.
-function World.frame(dt: number, from: Vector3, seconds: number?)
+-- `rush` seconds at most (behind the black, when more time is fine).
+function World.frame(dt: number, from: Vector3, rush: number?)
 	sinceChoice += dt
-	if sinceChoice > 1 then
+	if sinceChoice > (if rush then 0.1 else 1) then
 		sinceChoice = 0
 		choose(from)
 	end
-	local stop = os.clock() + (seconds or FRAME)
-	local own = World.own()
-	local function work(site: Site): boolean
+	local stop = os.clock() + (rush or FRAME)
+	-- false once the time is up
+	local function work(site: Site?): boolean
+		if not site or not site.folder then
+			return true
+		end
 		while site.head <= #site.queue do
 			local home = site.queue[site.head]
 			site.head += 1
-			if not site.drawn[home] then
+			if site.stale[home] or (not site.drawn[home] and site.count < MOST) then
+				site.stale[home] = nil
 				draw(site, home)
-			end
-			if os.clock() > stop then
-				return false
+				if os.clock() > stop then
+					return false
+				end
 			end
 		end
+		table.clear(site.queue)
+		site.head = 1
 		return true
 	end
-	if own and own.folder and not work(own) then
+	if not work(here()) or not work(World.own()) then
 		return
 	end
 	for _, site in World.sites do
-		if site.folder and not work(site) then
+		if not work(site) then
 			return
 		end
 	end
 end
 
--- Whether your own plot stands complete.
-function World.settled(): boolean
-	local own = World.own()
-	return own ~= nil and own.folder ~= nil and own.head > #own.queue
+-- Whether you are there and the plot you came to (`slot`: that one) stands
+-- complete.
+function World.settled(slot: number?): boolean
+	local site = here()
+	return site ~= nil and (slot == nil or site.slot == slot) and done(site)
+end
+
+-- Back at the bench: the plots are kept up to date but not drawn.
+function World.leave()
+	for _, site in World.sites do
+		hide(site)
+	end
+	sinceChoice = math.huge
 end
 
 ---------------------------------------------------------------------------
@@ -538,6 +647,9 @@ local function list(site: Site, home: number)
 			site.things[cell.id] = homes
 		end
 		homes[home] = true
+	end
+	if not site.folder then
+		site.need = nil -- to be reckoned again
 	end
 end
 
@@ -562,7 +674,7 @@ function World.put(site: Site, index: number, cell: Plot.Cell): boolean
 		return false
 	end
 	guessed(index)
-	refresh(site, index, Plot.covers(cell.id, index, cell.rot) or { index })
+	refresh(site, index, Plot.covers(cell.id, index, cell.rot) or { index }, true)
 	changed(site, index)
 	return true
 end
@@ -572,7 +684,7 @@ function World.take(site: Site, index: number): (Plot.Cell?, number?)
 	local cell, home = Plot.take(site.plot, index)
 	if cell and home then
 		guessed(home)
-		refresh(site, home, Plot.covers(cell.id, home, cell.rot) or { home })
+		refresh(site, home, Plot.covers(cell.id, home, cell.rot) or { home }, true)
 		changed(site, home)
 	end
 	return cell, home
@@ -583,7 +695,7 @@ function World.paint(site: Site, home: number, look: string?)
 	if cell then
 		cell.paint = look
 		guessed(home)
-		refresh(site, home, {})
+		refresh(site, home, {}, true)
 		changed(site, home)
 	end
 end
@@ -613,6 +725,7 @@ local function onSync(slot: unknown, owner: unknown, level: unknown, text: unkno
 		folder = nil,
 		drawn = {},
 		queue = {},
+		stale = {},
 		head = 1,
 		count = 0,
 		things = {},
@@ -667,7 +780,9 @@ local function settle(site: Site, home: number, id: string, flags: number, paint
 	changed(site, home)
 end
 
-local function onEdit(slot: unknown, list: unknown)
+-- `sure`: some of our changes to these were turned down together, so this
+-- answers them all.
+local function onEdit(slot: unknown, list: unknown, sure: unknown)
 	local site = if type(slot) == "number" then World.sites[slot] else nil
 	if not site or type(list) ~= "table" then
 		return
@@ -679,7 +794,7 @@ local function onEdit(slot: unknown, list: unknown)
 		local guess = if own then guesses[home] else nil
 		if guess then
 			guess.count -= 1
-			if guess.count <= 0 or os.clock() - guess.at > GUESS then
+			if sure == true or guess.count <= 0 or os.clock() - guess.at > GUESS then
 				guesses[home] = nil
 				guess = nil
 			end

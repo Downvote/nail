@@ -12586,11 +12586,19 @@ the climb simulation a player who never misses has earned (median) 19M coins
 after 1 hour, about 200M after 2 and 1.4B after 4, so spending only on the
 plot buys the 28 within the first hour and the 40 at about four and a half,
 near the first 1 in 1 quadrillion. Growing keeps what is built where it is.
-The limit is there so a phone can draw a full server.
 
 **Other players.** You can walk, ride and use things on anyone's plot, and
 only build on your own. Weather, sky and gravity are those of the plot you
 stand on.
+
+**What a device draws.** The plot you are at first, then yours, then the
+nearest, as many as fit 22,000 parts, or 7,000 on a phone; the rest show only
+their beacons' beams. A few milliseconds of drawing a frame, and nothing at
+the bench. Of what is drawn, the nearest 300 things move (120 on a phone), 40
+lights are lit (14), and 8 rockets fly at once (4). One plot's switches can
+work 160 things a second, with 600 saved up, since everyone near redraws
+each: a lever on hundreds of lamps can be flipped twice at once and then has
+to rest a moment. All *calls*.
 
 **How it is built.**
 
@@ -12610,9 +12618,30 @@ The server owns every plot. A client asks to place, break, paint, use or
 craft; the server checks the rate, the reach, the owner, the stock and the
 grid, then tells whoever is out on the field. A plot is saved in the profile
 as a list of kinds and seven letters or so a block (a full one is well under
-the save limit). Profile v23 adds `sandbox = { size, items, plot, bar }`.
+the save limit). The text is written in the same moment as the rest of the
+profile goes to the store, so a save that has to be tried again can't mix an
+old plot with a new stash. Profile v23 adds `sandbox = { size, items, plot,
+bar }`.
+
+Raise `PROFILE_VERSION` whenever a material is added: an old server still
+running beside the new one would drop it from a plot. (Items it doesn't know
+go into the stash and are kept there, unseen.)
 
 Test commands: `/items 5`, `/plot 8`, and `/resetdata` clears the plot too.
+
+**Checks run.** The specs (`Sandbox.spec` covers the grid, its text,
+recipes, wiring, aiming and prices). Offline, the real server and client code
+against stand-ins for Roblox: every item placed, used and broken; doors,
+lifts, pads, wands, paint, ships, wings; 0.15 s of lag; requests a cheat
+might send; visiting; a v22 save brought up to v23, left and rejoined. An
+independent review then found twelve faults, all fixed; ten were reproduced
+that way on the old code first and are gone in the new. The hotbar and every page were rendered at
+desktop, phone or tablet size.
+
+**Not tested in Studio.** Nothing here has run in Roblox itself. Worth
+looking at first: how the tiles meet on real blocks, walking up stairs and
+ladders, how ships and wings feel, the frame rate of a big plot on a phone,
+and two players on one plot.
 
 ## Not done / limits
 

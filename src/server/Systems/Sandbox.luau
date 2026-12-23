@@ -18,7 +18,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
-local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local SandboxItems = require(Shared.SandboxItems)
 local SandboxModels = require(Shared.SandboxModels)
@@ -27,6 +26,7 @@ local Types = require(Shared.Types)
 local Aim = require(Shared.Logic.Aim)
 local Crafting = require(Shared.Logic.Crafting)
 local Format = require(Shared.Logic.Format)
+local Leaderboard = require(Shared.Logic.Leaderboard)
 local Plot = require(Shared.Logic.Plot)
 local Wiring = require(Shared.Logic.Wiring)
 local Guard = require(script.Parent.Parent.Util.Guard)
@@ -43,6 +43,9 @@ type Site = {
 	profile: Profile,
 	plot: Plot.Plot,
 	changed: boolean, -- since its text was last written
+	-- what its switches may still work (SIGNAL_RATE)
+	charge: number,
+	chargedAt: number,
 }
 type Ship = {
 	model: Model,
@@ -55,6 +58,15 @@ type Ship = {
 
 local PLATE_SECONDS = 3
 local SHIP_WAIT = 20 -- seconds an empty ship stays out before it goes back
+-- Things a plot's switches may work a second, and saved up: every client
+-- drawing the plot draws each of them again. (A lever on 300 lamps can be
+-- flipped twice at once, then about every other second.)
+local SIGNAL_RATE = 160
+local SIGNAL_BURST = 600
+-- Building turned down for speed is answered this many seconds later, for
+-- at most so many cells at once.
+local REFUSED_WAIT = 0.4
+local REFUSED_MAX = 1000
 local WALL = 600 -- studs up the field's unseen edge goes
 
 local Sandbox = {}
@@ -110,14 +122,19 @@ end
 ---------------------------------------------------------------------------
 -- Telling clients
 ---------------------------------------------------------------------------
+-- The plot's text, brought up to date in the profile: before a save, and
+-- before a client is sent it.
+local function write(site: Site): string
+	if site.changed then
+		site.profile.sandbox.plot = Plot.encode(site.plot)
+		site.changed = false
+	end
+	return site.profile.sandbox.plot
+end
+
 local function syncTo(player: Player, site: Site)
-	Net.event("PlotSync"):FireClient(
-		player,
-		site.slot,
-		site.player.UserId,
-		site.profile.sandbox.size,
-		Plot.encode(site.plot)
-	)
+	Net.event("PlotSync")
+		:FireClient(player, site.slot, site.player.UserId, site.profile.sandbox.size, write(site))
 end
 
 local function syncAll(site: Site)
@@ -154,13 +171,6 @@ local function announce(site: Site, cells: { number })
 	end
 end
 
--- Puts a client that guessed wrong right again.
-local function correct(player: Player, site: Site, cells: { number })
-	if #cells > 0 then
-		Net.event("PlotEdit"):FireClient(player, site.slot, describe(site, cells))
-	end
-end
-
 local function poke(site: Site, cells: { number })
 	if #cells > 0 then
 		for player in watching do
@@ -179,6 +189,28 @@ local function sendStock(player: Player, profile: Profile, ids: { [string]: bool
 		end
 	end
 	Net.event("PlotStock"):FireClient(player, materials, items)
+end
+
+-- Puts a client that guessed wrong right again: the cells it named, the
+-- things that stand in them (a door is kept in its lower cell) and how many
+-- of those it has. `sure`: whatever else it still waits to hear about them.
+local function correct(player: Player, site: Site, cells: { number }, sure: boolean?)
+	if #cells == 0 then
+		return
+	end
+	local all = table.clone(cells)
+	local ids: { [string]: boolean } = {}
+	for _, index in cells do
+		local cell, home = Plot.get(site.plot, index)
+		if cell and home then
+			ids[cell.id] = true
+			table.insert(all, home)
+		end
+	end
+	Net.event("PlotEdit"):FireClient(player, site.slot, describe(site, all), sure)
+	if next(ids) then
+		sendStock(player, site.profile, ids)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -446,16 +478,61 @@ end
 ---------------------------------------------------------------------------
 -- Building
 ---------------------------------------------------------------------------
+-- Whether a player may build again so soon. The client keeps under this
+-- (Client.Sandbox.Build), so only a bad connection's bunched-up requests or
+-- a cheat go over it. All that was turned down is answered together, a
+-- moment later, with what is really there.
+type Refused = { cells: { number }, ids: { [string]: boolean } }
+local refused: { [Player]: Refused } = {}
+
+local function mayBuild(player: Player, rawCells: unknown, rawId: unknown?): boolean
+	if RateLimit.allow(player, "PlotBuild", 14, 24) then
+		return true
+	end
+	local list = refused[player]
+	if not list then
+		local new: Refused = { cells = {}, ids = {} }
+		refused[player], list = new, new
+		task.delay(REFUSED_WAIT, function()
+			refused[player] = nil
+			local site = siteOf[player]
+			if site then
+				correct(player, site, new.cells, true)
+				sendStock(player, site.profile, new.ids)
+			end
+		end)
+	end
+	local cells = if #list.cells < REFUSED_MAX then cellList(rawCells) else nil
+	if cells then
+		table.move(cells, 1, #cells, #list.cells + 1, list.cells)
+		local id = Guard.id(rawId, 64)
+		if id then
+			list.ids[id] = true
+		end
+	end
+	return false
+end
+
 local function onPlace(player: Player, rawId: unknown, rawTurn: unknown, rawCells: unknown)
-	if not RateLimit.allow(player, "PlotBuild", 14, 24) then
+	if not mayBuild(player, rawCells, rawId) then
 		return
 	end
 	local id, turn, cells = Guard.id(rawId, 64), Guard.integer(rawTurn, 4), cellList(rawCells)
 	local site = own(player)
-	if not id or not turn or not cells or not site or not Plot.placeable(id) then
+	if not id or not turn or not cells or not site then
 		return
 	end
 	local profile = site.profile
+	-- held first: looking a loop's material up makes a record that stays, so
+	-- only ids a player really has may get that far
+	if held(profile, id) < 1 then
+		correct(player, site, cells)
+		sendStock(player, profile, { [id] = true })
+		notice(player, "You're out of those")
+		return
+	elseif not Plot.placeable(id) then
+		return
+	end
 	local cap = Rules.size(profile.sandbox.size).blocks
 	if #cells > mostCells(profile) then
 		correct(player, site, cells)
@@ -485,7 +562,7 @@ local function onPlace(player: Player, rawId: unknown, rawTurn: unknown, rawCell
 end
 
 local function onBreak(player: Player, rawCells: unknown)
-	if not RateLimit.allow(player, "PlotBuild", 14, 24) then
+	if not mayBuild(player, rawCells) then
 		return
 	end
 	local cells = cellList(rawCells)
@@ -520,7 +597,7 @@ local function onBreak(player: Player, rawCells: unknown)
 end
 
 local function onPaint(player: Player, rawLook: unknown, rawCells: unknown)
-	if not RateLimit.allow(player, "PlotBuild", 14, 24) or type(rawLook) ~= "string" then
+	if not mayBuild(player, rawCells) or type(rawLook) ~= "string" then
 		return
 	end
 	local cells = cellList(rawCells)
@@ -535,7 +612,7 @@ local function onPaint(player: Player, rawLook: unknown, rawCells: unknown)
 		and (
 			look == nil
 			or Rules.DYE_BY_ID[look] ~= nil
-			or (Plot.look(look) and profile.found[look] == true)
+			or (profile.found[look] == true and Plot.look(look))
 		)
 	local done: { number }, wrong: { number } = {}, {}
 	for _, index in cells do
@@ -556,22 +633,40 @@ end
 ---------------------------------------------------------------------------
 -- Using things
 ---------------------------------------------------------------------------
--- Works everything a switch leads to.
-local function signal(site: Site, home: number, on: boolean, changed: { number })
+-- Works everything a switch leads to. False, with nothing done, when the
+-- plot's switches have worked too much of late; `must` works it anyway (a
+-- plate letting go).
+local function signal(
+	site: Site,
+	home: number,
+	on: boolean,
+	changed: { number },
+	must: boolean?
+): boolean
+	local now = os.clock()
+	site.charge = math.min(SIGNAL_BURST, site.charge + (now - site.chargedAt) * SIGNAL_RATE)
+	site.chargedAt = now
+	if site.charge <= 0 and not must then
+		return false
+	end
 	local targets, wires = Wiring.targets(site.plot, home)
+	site.charge -= #targets + 1
 	local pokes: { number } = {}
 	for i, at in targets do
 		local cell = site.plot.cells[at]
 		local item = SandboxItems.get(cell.id)
 		if item and item.use == "toggle" then
-			cell.on = on
-			table.insert(changed, at)
+			if cell.on ~= on then
+				cell.on = on
+				table.insert(changed, at)
+			end
 		elseif item and on then
 			table.insert(pokes, at)
 			table.insert(pokes, wires[i])
 		end
 	end
 	poke(site, pokes)
+	return true
 end
 
 local function onUse(player: Player, rawSlot: unknown, rawIndex: unknown)
@@ -591,25 +686,24 @@ local function onUse(player: Player, rawSlot: unknown, rawIndex: unknown)
 	end
 	local changed = { home }
 	if cell.id == "@plate" then
-		if cell.on then
+		if cell.on or not signal(site, home, true, changed) then
 			return
 		end
 		cell.on = true
-		signal(site, home, true, changed)
 		announce(site, changed)
 		task.delay(PLATE_SECONDS, function()
 			if sites[site.slot] == site and site.plot.cells[home] == cell then
 				cell.on = false
 				local after = { home }
-				signal(site, home, false, after)
+				signal(site, home, false, after, true)
 				announce(site, after)
 			end
 		end)
 	elseif item.use == "toggle" then
-		cell.on = not cell.on
-		if item.switch then
-			signal(site, home, cell.on, changed)
+		if item.switch and not signal(site, home, not cell.on, changed) then
+			return
 		end
+		cell.on = not cell.on
 		announce(site, changed)
 	elseif item.use == "cycle" then
 		if site.player == player then
@@ -709,7 +803,13 @@ local function onBar(player: Player, rawPlace: unknown, rawId: unknown)
 	if not profile or not place or place < 1 or type(rawId) ~= "string" or #rawId > 64 then
 		return
 	end
-	if rawId == "" or SandboxItems.get(rawId) or Config.MATERIAL_BY_ID[rawId] then
+	-- a material the player has or had: any other name is nothing to remember
+	if
+		rawId == ""
+		or SandboxItems.get(rawId)
+		or profile.materials[rawId] ~= nil
+		or profile.found[rawId] == true
+	then
 		profile.sandbox.bar[place] = rawId
 	end
 end
@@ -723,7 +823,50 @@ local function arrival(slot: number, side: number): CFrame
 	return CFrame.lookAt(at, at - Vector3.zAxis)
 end
 
+-- Lets go of a seat, and gives it a moment to, so it doesn't come along.
+local function standUp(player: Player)
+	local humanoid = humanoidOf(player)
+	if humanoid and humanoid.SeatPart then
+		humanoid.Sit = false
+		task.wait()
+	end
+end
+
+-- The first time out: every plot, the ones that matter to begin with now
+-- and the rest a frame apart. What changes meanwhile is in what is sent.
+local function watch(player: Player, first: Site)
+	if watching[player] then
+		return
+	end
+	watching[player] = true
+	local mine = siteOf[player]
+	syncTo(player, first)
+	if mine and mine ~= first then
+		syncTo(player, mine)
+	end
+	task.spawn(function()
+		for slot = 1, Rules.slots() do
+			local other = sites[slot]
+			if other and other ~= first and other ~= mine then
+				task.wait()
+				if not watching[player] then
+					return
+				elseif sites[slot] == other then
+					syncTo(player, other)
+				end
+			end
+		end
+	end)
+end
+
+-- What an unpainted Display Stand on this player's plot shows.
+local function tellBest(player: Player)
+	local profile = PlayerData.get(player)
+	player:SetAttribute("BestFind", if profile then Leaderboard.bestMaterial(profile) else nil)
+end
+
 local function goOut(player: Player, slot: number?)
+	standUp(player)
 	local mine = siteOf[player]
 	local site = if slot then sites[slot] else mine
 	local character = player.Character
@@ -732,13 +875,8 @@ local function goOut(player: Player, slot: number?)
 	if not site or not character or not root or not humanoid then
 		return
 	end
-	if not watching[player] then
-		watching[player] = true
-		for _, other in sites do
-			syncTo(player, other)
-		end
-	end
-	humanoid.Sit = false
+	tellBest(player)
+	watch(player, site)
 	local height = if humanoid.RigType == Enum.HumanoidRigType.R6
 		then 3
 		else humanoid.HipHeight + root.Size.Y / 2
@@ -755,22 +893,10 @@ local function onTravel(player: Player, to: unknown, rawSlot: unknown)
 		end
 	elseif to == "bench" and player:GetAttribute("Where") == "plot" then
 		if RateLimit.allow(player, "TravelPlot", 1, 3) then
-			local humanoid = humanoidOf(player)
-			if humanoid and humanoid.SeatPart then
-				humanoid.Sit = false
-				task.wait() -- let the seat go, so it doesn't come too
-			end
+			standUp(player)
 			player:SetAttribute("Wears", nil)
 			Stations.placeAtBench(player)
 		end
-	end
-end
-
--- The plot's text, brought up to date before a save.
-local function write(site: Site)
-	if site.changed then
-		site.changed = false
-		site.profile.sandbox.plot = Plot.encode(site.plot)
 	end
 end
 
@@ -786,13 +912,21 @@ local function open(player: Player, profile: Profile)
 		warn("[Sandbox] no plot left on the field")
 		return
 	end
-	local plot, spilled = Plot.decode(profile.sandbox.plot, Rules.size(profile.sandbox.size).side)
+	local plot, spilled, readable =
+		Plot.decode(profile.sandbox.plot, Rules.size(profile.sandbox.size).side)
+	if not readable then
+		-- better no plot this time than an empty one saved over it
+		warn(`[Sandbox] {player.UserId}'s plot can't be read; left as it is`)
+		return
+	end
+	local changed = next(spilled) ~= nil
 	for id, count in spilled do
 		add(profile, id, count)
 	end
 	for _, cell in plot.cells do
-		if SandboxModels.SHIPS[cell.id] or cell.id == "@plate" then
+		if cell.on and (SandboxModels.SHIPS[cell.id] or cell.id == "@plate") then
 			cell.on = false -- docked, and let go
+			changed = true
 		end
 	end
 	local site: Site = {
@@ -800,11 +934,14 @@ local function open(player: Player, profile: Profile)
 		player = player,
 		profile = profile,
 		plot = plot,
-		changed = next(spilled) ~= nil,
+		changed = changed,
+		charge = SIGNAL_BURST,
+		chargedAt = os.clock(),
 	}
 	sites[slot] = site
 	siteOf[player] = site
 	player:SetAttribute("Plot", slot)
+	tellBest(player)
 	syncAll(site)
 	if next(spilled) then
 		PlayerData.pushProfile(player)

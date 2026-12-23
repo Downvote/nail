@@ -666,12 +666,12 @@ local function nonNegative(value: any, fallback: number): number
 	return fallback
 end
 
--- id -> whole positive count, for ids in `known` only.
-local function counts(raw: any, known: { [string]: any }): { [string]: number }
+-- id -> whole positive count, for ids in `known` only (nil: any).
+local function counts(raw: any, known: { [string]: any }?): { [string]: number }
 	local out: { [string]: number } = {}
 	if type(raw) == "table" then
 		for id, count in raw do
-			if type(id) == "string" and known[id] ~= nil then
+			if type(id) == "string" and (not known or known[id] ~= nil) then
 				local n = math.floor(nonNegative(count, 0))
 				if n > 0 then
 					out[id] = n
@@ -825,13 +825,19 @@ local function sanitize(raw: any): Profile
 		profile.bestHammer = raw.bestHammer
 	end
 
-	-- the sandbox: a plot size there is, known items, a hotbar of things that
-	-- exist. The plot's text is read when the plot is built, which leaves out
+	-- the sandbox: a plot size there is, items, a hotbar of things that
+	-- exist. Items this server doesn't know are kept (unseen): while a new
+	-- version rolls out, old servers run beside it. The plot's text is read when the plot is built, which leaves out
 	-- what doesn't belong (Logic/Plot.decode).
 	if type(raw.sandbox) == "table" then
 		local s, sandbox = raw.sandbox, profile.sandbox
 		sandbox.size = math.clamp(math.floor(nonNegative(s.size, 1)), 1, #SandboxRules.SIZES)
-		sandbox.items = counts(s.items, SandboxItems.BY_ID)
+		sandbox.items = counts(s.items)
+		for id in sandbox.items do
+			if not SandboxItems.sound(id) then
+				sandbox.items[id] = nil
+			end
+		end
 		if type(s.plot) == "string" then
 			sandbox.plot = s.plot
 		end
@@ -953,11 +959,16 @@ end
 -- "lost": the stored lock isn't ours any more, so nothing was written.
 type WriteResult = "ok" | "lost" | "failed"
 
+-- `ready` runs in the same moment the profile is handed over, so what a
+-- system writes into it then (the sandbox's plot) and the rest of it (the
+-- slabs that plot is made of) can't be from different times: requests can
+-- wait or be tried again for seconds. It must not yield.
 local function write(
 	userId: number,
 	profile: Profile,
 	lockId: string,
-	release: boolean
+	release: boolean,
+	ready: (() -> ())?
 ): WriteResult
 	local dataStore = store
 	if not dataStore then
@@ -976,6 +987,9 @@ local function write(
 					-- Another session took this profile over. Never overwrite it.
 					lost = true
 					return nil
+				end
+				if ready then
+					ready()
 				end
 				return { data = profile, lock = if release then nil else newLock(lockId) }
 			end)
@@ -1013,14 +1027,15 @@ local function saveSession(player: Player, session: Session, release: boolean): 
 	end
 	local saved = false
 	if session.persistent then
-		for _, prepare in beforeSave do
-			local ok, err = pcall(prepare, player, session.profile)
-			if not ok then
-				warn(`[PlayerData] {player.UserId}: preparing the save failed: {err}`)
-			end
-		end
 		session.saving = true
-		local result = write(player.UserId, session.profile, session.lockId, release)
+		local result = write(player.UserId, session.profile, session.lockId, release, function()
+			for _, prepare in beforeSave do
+				local ok, err = pcall(prepare, player, session.profile)
+				if not ok then
+					warn(`[PlayerData] {player.UserId}: preparing the save failed: {err}`)
+				end
+			end
+		end)
 		session.saving = false
 		saved = result == "ok"
 		if result == "lost" then
