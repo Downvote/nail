@@ -1,6 +1,6 @@
 --!strict
--- Potions (Config.POTIONS): drinking one, what the ones working add up to,
--- Fortune's luck and what each says. Pure: the server decides with
+-- Potions (Config.POTIONS): drinking one, what the ones working add up to
+-- and what each says. Pure: the server decides with
 -- these, and the client shows (and predicts the bench with) the same.
 --
 -- A timed potion works for its minutes from when it is drunk, and only
@@ -14,7 +14,6 @@
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
-local Materials = require(script.Parent.Materials)
 
 type PotionDef = Types.PotionDef
 type ActivePotion = Types.ActivePotion
@@ -95,11 +94,6 @@ function Potions.cap(potion: PotionDef, passes: { [string]: boolean }?, minutes:
 	return math.max(cap * 60, 2 * Potions.seconds(potion, passes))
 end
 
--- Fortune works the moment it's drunk.
-function Potions.atOnce(potion: PotionDef): boolean
-	return Config.POTION_AT_ONCE[potion.kind] == true
-end
-
 -- Seconds a timed potion works for (longer with the Long Brews pass).
 function Potions.seconds(potion: PotionDef, passes: { [string]: boolean }?): number
 	local mult = if passes and passes.brew then Config.PASS_BREW else 1
@@ -130,8 +124,8 @@ end
 -- tier is kept. A stronger tier takes over: the weaker one's time left is
 -- kept at what it's worth in the stronger one's coins (so a pile of cheap
 -- potions can't become an hour of a dear one). False and why when it can't be:
--- "atOnce" (not a timed one), "stronger" (a stronger one of its kind is
--- working) or "full" (its time would run past its cap, Potions.cap).
+-- "stronger" (a stronger one of its kind is working) or "full" (its time
+-- would run past its cap, Potions.cap).
 function Potions.drink(
 	active: { [string]: ActivePotion },
 	potion: PotionDef,
@@ -139,9 +133,6 @@ function Potions.drink(
 	passes: { [string]: boolean }?,
 	minutes: number?
 ): (boolean, string?)
-	if Potions.atOnce(potion) then
-		return false, "atOnce"
-	end
 	local current = Potions.working(active, potion.kind, now)
 	local held = if current then Config.POTION_BY_ID[`{potion.kind}{current.tier}`] else nil
 	local tier = potion.tier
@@ -232,15 +223,6 @@ function Potions.boosts(
 	return boosts
 end
 
--- The luck Fortune rolls its materials with: a roll with luck L finds a
--- material at least as rare as 1 in C with a chance of L / C
--- (Materials.roll), so this finds one rarer than the socket's material a
--- `share` of the time. With nothing rarer in play, the socket's own rarity.
-function Potions.fortuneLuck(socketChance: number, share: number): number
-	local above = Materials.nextRarer(socketChance)
-	return share * (if above then above.chance else math.max(1, socketChance))
-end
-
 -- "4:05" for seconds left; "23:59:59" from an hour up.
 function Potions.clock(seconds: number): string
 	local s = math.max(0, math.ceil(seconds))
@@ -272,7 +254,6 @@ end
 
 -- What a timed potion does, without its time: "x1.5 luck", "Hammer moves
 -- x1.25 faster" (an active potion's chip says the time left instead).
--- Fortune, which counts materials, not time: "".
 function Potions.effect(potion: PotionDef): string
 	local s = potion.strength
 	local kind = potion.kind
@@ -304,16 +285,9 @@ end
 -- y min. / Haste: Hammer moves x faster for y min. / Twin finds: x chance
 -- to duplicate materials for y min / ... / Sledge: AUTO breaks materials
 -- in one hit for x min / Legendary Elixir: x1.5 luck and power for y min /
--- Fortune: Massively increased luck for your next material / next 3
--- materials / ... / For blessing: Final luck x for y."). Each ends with a
+-- ... / For blessing: Final luck x for y."). Each ends with a
 -- full stop: the pages add "Working · 1:02" and the like after it.
 function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): string
-	if potion.kind == "fortune" then
-		local n = potion.minutes
-		return if n == 1
-			then "Massively increased luck for your next material."
-			else `Massively increased luck for your next {n} materials.`
-	end
 	local effect = Potions.effect(potion)
 	if effect == "" then
 		return ""
@@ -321,15 +295,10 @@ function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): st
 	return `{effect} for {span(Potions.seconds(potion, passes) / 60)}.`
 end
 
--- What a potion does in a few words, for a list row: "x2 luck · 5 min",
--- "next 3 materials luckier".
+-- What a potion does in a few words, for a list row: "x2 luck · 5 min".
 function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): string
 	local s = potion.strength
 	local kind = potion.kind
-	if kind == "fortune" then
-		local n = potion.minutes
-		return if n == 1 then "next material luckier" else `next {n} materials luckier`
-	end
 	local time = span(Potions.seconds(potion, passes) / 60)
 	local what: string
 	if kind == "luck" or kind == "power" then

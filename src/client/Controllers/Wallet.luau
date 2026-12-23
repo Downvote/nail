@@ -4,8 +4,8 @@
 --     tab, on the references' dark coin pill;
 --   * along the bottom from the bottom-left corner (the luck is in the
 --     bottom-right one: Hud), a bottle for each potion working with its
---     time left under it in big lettering (and a star for a Fortune
---     still to come), bare on the scene as the work reference draws them.
+--     time left under it in big lettering, bare on the scene as the work
+--     reference draws them.
 --     Too many to fit before STRIKE wrap onto a row above. Under the
 --     mouse (or a tap) a chip says which potion it is, what it does and
 --     how long it has left (Client.Tooltip);
@@ -28,7 +28,6 @@ local Format = require(Shared.Logic.Format)
 local Market = require(Shared.Logic.Market)
 local Materials = require(Shared.Logic.Materials)
 local Potions = require(Shared.Logic.Potions)
-local Run = require(Shared.Logic.Run)
 local Tally = require(Shared.Logic.Tally)
 local TextureIds = require(Shared.TextureIds)
 
@@ -216,27 +215,12 @@ local function place()
 end
 
 -- What a chip's tooltip says (request: "Do 1-8", the second): the potion
--- working, in its tier's colour, what it does and how long it has left;
--- for Fortune, how many finds it still has. Nothing once it has run out.
+-- working, in its tier's colour, what it does and how long it has left.
+-- Nothing once it has run out.
 local function chipTip(kind: string): Tooltip.Content?
 	local profile = State.profile
 	if not profile then
 		return nil
-	end
-	if kind == "fortune" then
-		local run = State.run
-		local left = if run then Run.fortuneLeft(run) else 0
-		if left <= 0 then
-			return nil
-		end
-		local def = Config.POTION_KIND_BY_ID.fortune
-		return {
-			title = "Fortune",
-			color = if def then Color3.fromHex(def.color) else nil,
-			line = if left == 1
-				then "Massively increased luck for your next material."
-				else `Massively increased luck for your next {left} materials.`,
-		}
 	end
 	local now = Workspace:GetServerTimeNow()
 	local entry = profile.active[kind]
@@ -285,21 +269,19 @@ local function chipFor(kind: string): PotionChip
 			Transparency = Forge.softFalloff(0.8),
 		}),
 	}) :: Frame
-	local icon = Forge.icon(if kind == "fortune" then "star" else "potion", {
+	local icon = Forge.icon("potion", {
 		Name = "Icon",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.32),
 		-- the bottle model fills about two thirds of its box
 		Size = UDim2.fromScale(1.15, 1.15),
 		SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		Color = if kind == "fortune" then color else GLASS,
+		Color = GLASS,
 		Accent = color,
 		ZIndex = 2,
 		Parent = frame,
 	})
-	if kind ~= "fortune" then
-		ShopModels.potion(icon, kind) -- its kind's 3D bottle once the meshes are in
-	end
+	ShopModels.potion(icon, kind) -- its kind's 3D bottle once the meshes are in
 	local time = Forge.label({
 		Name = "Time",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -539,7 +521,7 @@ local function onFrame(full: boolean)
 		return
 	end
 
-	-- the potions working, soonest to end first; then a Fortune to come
+	-- the potions working, soonest to end first
 	local order = 0
 	local seen: { [string]: boolean } = {}
 	local working = {}
@@ -558,16 +540,6 @@ local function onFrame(full: boolean)
 		chip.frame.Visible = true
 		chip.time.Text = Potions.clock(w.ends - now)
 		seen[w.kind] = true
-	end
-	local run = State.run
-	local fortuneLeft = if run then Run.fortuneLeft(run) else 0
-	if fortuneLeft > 0 then
-		local chip = chipFor("fortune")
-		order += 1
-		arrange(chip.frame, order)
-		chip.frame.Visible = true
-		chip.time.Text = `{fortuneLeft} next`
-		seen.fortune = true
 	end
 	for kind, chip in chips do
 		if not seen[kind] then

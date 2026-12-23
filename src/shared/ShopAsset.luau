@@ -293,11 +293,6 @@ return {
 			min = Vector3.new(-0.58, 0, -0.58),
 			max = Vector3.new(0.58, 1.86, 0.625),
 		},
-		fortune = {
-			parts = { "FortuneBody", "FortuneGlass", "FortuneShine" },
-			min = Vector3.new(-0.5913, 0, -0.5913),
-			max = Vector3.new(0.5913, 1.72, 0.6481),
-		},
 		blessing = {
 			parts = { "BlessingBody", "BlessingGlass", "BlessingShine" },
 			min = Vector3.new(-1.2971, 0, -0.5757),

@@ -46,7 +46,7 @@ return function(T)
 		)
 
 		it(
-			"then about one in 33 at 1 in a million, fewer past it, and one in 200 from 1 in 100 million on",
+			"then about one in 33 at 1 in a million, one in 200 at 1 in 100 million, and one in 1,000 from 1 in a trillion on",
 			function()
 				-- request: "the 5% luck buff should stop at around 500k. it drops
 				-- to around 3% at 1m, and then falls more after 1m"
@@ -64,15 +64,30 @@ return function(T)
 				expect(Config.luckShare(1e7) / Config.luckShare(1e8)).toBeNear(perDecade, 1e-6)
 				expect(Config.luckShare(1e7)).toBeNear(0.03 / perDecade, 1e-9)
 				expect(Config.luckShare(9e7) > 0.005).toBe(true)
-				for _, c in { 1e8, 4e8, 1e9, 3e9, 1e10 } do
-					expect(Config.luckShare(c)).toBeNear(0.005, 1e-12)
-					expect(nails(c)).toBeNear(200, 1e-6)
+				expect(Config.luckShare(1e8)).toBeNear(0.005, 1e-12)
+				expect(nails(1e8)).toBeNear(200, 1e-6)
+				-- request: "Make it be lowered to 0.1% at 1 trillion" (was:
+				-- 0.5% from 1 in 100 million to the top); evenly in decades
+				-- from 0.5% to 0.1%, then 0.1% to the top
+				expect(Config.LUCK_SHARE_TRILLION).toBeNear(0.001, 1e-12)
+				expect(Config.LUCK_SHARE_TRILLION_AT).toBe(1e12)
+				local lateDecade = (0.005 / 0.001) ^ 0.25
+				for d = 8, 11 do
+					expect(Config.luckShare(10 ^ d) / Config.luckShare(10 ^ (d + 1))).toBeNear(
+						lateDecade,
+						1e-6
+					)
+				end
+				expect(Config.luckShare(1e11) > 0.001).toBe(true)
+				for _, c in { 1e12, 4e12, 1e13, 3e13, 1e14, 1e15 } do
+					expect(Config.luckShare(c)).toBeNear(0.001, 1e-12)
+					expect(nails(c)).toBeNear(1000, 1e-6)
 				end
 				local prev = Config.luckShare(500000)
-				for d = math.log10(500000), 10, 0.1 do
+				for d = math.log10(500000), 15, 0.1 do
 					local share = Config.luckShare(10 ^ d)
 					expect(share <= prev + 1e-12).toBe(true)
-					expect(share >= 0.005 - 1e-12).toBe(true)
+					expect(share >= 0.001 - 1e-12).toBe(true)
 					prev = share
 				end
 			end
@@ -89,11 +104,11 @@ return function(T)
 		end)
 
 		it(
-			"makes a luck socket turn up something rarer than itself about 3.4% of the time to 1 in 500,000, about 3% at 1 in a million, then less, about 0.5% from 1 in 100 million on",
+			"makes a luck socket turn up something rarer than itself about 3.4% of the time to 1 in 500,000, about 3% at 1 in a million, then less, about 0.5% at 1 in 100 million and 0.1% from 1 in a trillion on",
 			function()
 				local Materials = T.requireSrc("shared/Logic/Materials")
 				local knee, three, past = 0, 0, 0
-				local pastSum, pastLow = 0, 0
+				local pastSum, pastLow, trillion = 0, 0, 0
 				local playable = Materials.playable()
 				-- the rarest has nothing rarer to turn up
 				local top = playable[#playable].chance
@@ -122,11 +137,18 @@ return function(T)
 							expect(rarer < 0.03).toBe(true)
 							past += 1
 							if c >= 1e8 then
+								-- 0.5% at 1 in 100 million, falling to 0.1% at 1 in a
+								-- trillion and staying there (Config.luckShare)
 								pastSum += 1
-								if rarer > 0.003 and rarer < 0.007 then
+								local share = Config.luckShare(c)
+								if rarer > share * 0.6 and rarer < share * 1.4 then
 									pastLow += 1
 								else
 									print(`    {socket.id} 1 in {c}: {rarer}`)
+								end
+								if c >= 1e12 then
+									trillion += 1
+									expect(rarer > 0.0006 and rarer < 0.0014).toBe(true)
 								end
 							end
 						end
@@ -136,6 +158,7 @@ return function(T)
 				expect(three > 3).toBe(true)
 				expect(past > 20).toBe(true)
 				expect(pastSum > 5 and pastLow == pastSum).toBe(true)
+				expect(trillion > 5).toBe(true)
 			end
 		)
 

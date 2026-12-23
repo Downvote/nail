@@ -102,7 +102,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 20
+Config.PROFILE_VERSION = 21
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -27004,14 +27004,21 @@ Config.HAMMER_POWER_EXP = 0.72
 -- nails, d = log10(X) (at least 1), but never more than 1 /
 -- Config.luckShare(X): 8 at 1 in 10, 29 from 1 in 100 to 1 in 500,000
 -- (LUCK_RARER_SHARE, 3.4%), 33 at 1 in a million
--- (LUCK_SHARE_MILLION, 3%), then more, up to 200 from 1 in 100 million on
--- (LUCK_SHARE_FLOOR, 0.5%, at LUCK_SHARE_FLOOR_AT). So a luck socket turns
--- up something rarer than itself about 3.4% of the time up to 1 in
--- 500,000, about 3% at 1 in a million, and less past that, evenly (in
--- decades) down to 0.5% at 1 in 100 million, and 0.5% from there to the
--- top (requests: "the 5% luck buff should stop at around 500k. it drops
--- to around 3% at 1m, and then falls more after 1m"; then "how about it
--- scaling to 0.5% at 1 in 100m, and then staying there?").
+-- (LUCK_SHARE_MILLION, 3%), then more: 200 at 1 in 100 million
+-- (LUCK_SHARE_FLOOR, 0.5%, at LUCK_SHARE_FLOOR_AT) and 1,000 from 1 in a
+-- trillion on (LUCK_SHARE_TRILLION, 0.1%, at LUCK_SHARE_TRILLION_AT). So a
+-- luck socket turns up something rarer than itself about 3.4% of the time
+-- up to 1 in 500,000, about 3% at 1 in a million, and less past that,
+-- evenly (in decades) down to 0.5% at 1 in 100 million, then evenly again
+-- down to 0.1% at 1 in a trillion, and 0.1% from there to the top
+-- (requests: "the 5% luck buff should stop at around 500k. it drops to
+-- around 3% at 1m, and then falls more after 1m"; then "how about it
+-- scaling to 0.5% at 1 in 100m, and then staying there?"; then "Make it
+-- be lowered to 0.1% at 1 trillion"). *Call*: 0.1% stays from 1 in a
+-- trillion to the top, as 0.5% stayed before.
+-- Was: 0.5% from 1 in 100 million to the top. A player who never lost a
+-- slab then reached 1 in 100 trillion in about 2 hours (6,600 slabs),
+-- against about 130 hours for one who misses by 50 ms on average.
 -- Was: it fell 5.5 times a decade (0.55%, 182 nails, at 1 in 10 million;
 -- 0.1%, 990, at 1 in 100 million; 0.022%, 4,600, at 1 in 3 billion), and
 -- the climb from a million to 1 in 3 billion took a nonstop player about
@@ -27046,17 +27053,28 @@ Config.LUCK_SHARE_KNEE = 500000
 Config.LUCK_SHARE_MILLION = 0.03
 Config.LUCK_SHARE_FLOOR = 0.005
 Config.LUCK_SHARE_FLOOR_AT = 1e8
+Config.LUCK_SHARE_TRILLION = 0.001
+Config.LUCK_SHARE_TRILLION_AT = 1e12
 
 -- The least share of nails on which a 1-in-`chance` luck socket finds
 -- something at least as rare as itself: LUCK_RARER_SHARE up to 1 in
 -- LUCK_SHARE_KNEE, then evenly in decades to LUCK_SHARE_MILLION at 1 in a
 -- million, from there evenly in decades to LUCK_SHARE_FLOOR at 1 in
 -- LUCK_SHARE_FLOOR_AT (2.45 times less a decade: 1.2% at 1 in 10 million),
--- and LUCK_SHARE_FLOOR from there on.
+-- then evenly in decades to LUCK_SHARE_TRILLION at 1 in
+-- LUCK_SHARE_TRILLION_AT (1.5 times less a decade: 0.33% at 1 in a
+-- billion, 0.22% at 10 billion, 0.15% at 100 billion), and
+-- LUCK_SHARE_TRILLION from there on.
 function Config.luckShare(chance: number): number
 	local top = Config.LUCK_RARER_SHARE
 	local million = Config.LUCK_SHARE_MILLION
 	local d = math.log10(math.max(1, chance))
+	local floorAt = math.log10(Config.LUCK_SHARE_FLOOR_AT)
+	if d >= floorAt then
+		local floor = Config.LUCK_SHARE_FLOOR
+		local f = math.min(1, (d - floorAt) / (math.log10(Config.LUCK_SHARE_TRILLION_AT) - floorAt))
+		return floor * (Config.LUCK_SHARE_TRILLION / floor) ^ f
+	end
 	if d >= 6 then
 		local f = math.min(1, (d - 6) / (math.log10(Config.LUCK_SHARE_FLOOR_AT) - 6))
 		return million * (Config.LUCK_SHARE_FLOOR / million) ^ f
@@ -27086,10 +27104,11 @@ end
 -- evenly (in decades) to `late` times at 1 in 10^toDecade and rarer. So
 -- the starter's socket (Birch, 1 in 9) is owed one after 14 nails, a
 -- 1 in 10,000 socket after about 79, a 1 in 100,000 one after about 89,
--- a 1 in a million one after about 112 and a 1 in 100M one after about
--- 800 (at their full luck; a luck socket's own wait is 1 /
--- Config.luckShare: 29 nails up to 1 in 500,000, more past it, 200 from
--- 1 in 100 million on). A streak
+-- a 1 in a million one after about 112, a 1 in 100M one after about
+-- 800 and a 1 in a trillion one after about 4,000 (at their full luck; a
+-- luck socket's own wait is 1 / Config.luckShare: 29 nails up to 1 in
+-- 500,000, more past it, 200 at 1 in 100 million, 1,000 from 1 in a
+-- trillion on). A streak
 -- that long comes about e^-stretch of the time (22% early, 2% at the
 -- top), so pity mostly rescues bad luck. The owed nail lands within `reach` times the next
 -- material up from the socket (unless its draw was luckier anyway), so it
@@ -27382,8 +27401,7 @@ Config.POTION_TIERS = {
 } :: { Types.PotionTierDef }
 
 -- What each kind of potion does, and at each tier it comes in, how strong
--- ({ strength, minutes }; for Fortune { share, materials }). Timed kinds
--- work for their minutes from when drunk; Fortune works at once.
+-- ({ strength, minutes }). Each works for its minutes from when drunk.
 --   luck       luck times strength
 --   power      the head's power times strength
 --   midas      coins from breaks times strength
@@ -27392,8 +27410,6 @@ Config.POTION_TIERS = {
 --   reach      AUTO hammers materials up to strength times as rare, x2 at
 --              every tier: its tier sets only how long it lasts
 --   sledge     every AUTO strike drives its nail home in one
---   fortune    the next `materials` materials are rarer than your
---              socket's, a `share` of the time (Logic/Potions.fortuneLuck)
 -- `market` (1 if left out) is how often a kind is drawn against the
 -- others of its tier in the market.
 --
@@ -27409,6 +27425,8 @@ Config.POTION_TIERS = {
 --
 -- Steady Hand and Instant Drive are gone (request: "Remove steady hand
 -- potions", "Remove instant drive"); profile v15 pays held ones back.
+-- So is Fortune (request: "Remove fortune potions"); profile v21 pays
+-- held ones back.
 Config.POTION_KINDS = {
 	{
 		id = "luck",
@@ -27482,14 +27500,6 @@ Config.POTION_KINDS = {
 		cost = 2,
 		tiers = { nil, nil, nil, nil, { 1, 1 }, { 1, 2 } },
 	},
-	{
-		id = "fortune",
-		name = "Fortune",
-		icon = "clover",
-		color = "#FFE27A",
-		cost = 2,
-		tiers = { nil, nil, nil, nil, { 0.475, 1 }, { 0.485, 3 } },
-	},
 	-- Only from the Daily Wheel (Config.WHEEL), never in the market
 	-- (`wheelOnly`):
 	--   blessing   the final luck (everything else's luck together) times
@@ -27541,8 +27551,6 @@ for _, kind in Config.POTION_KINDS do
 		end
 	end
 end
--- the kinds that work at once rather than for a while
-Config.POTION_AT_ONCE = { fortune = true } :: { [string]: boolean }
 -- a timed potion's time runs up to this many minutes when topped up (or
 -- twice its own, for one longer than half of that: a Blessing)
 Config.POTION_MAX_MINUTES = 60

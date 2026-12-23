@@ -23,7 +23,6 @@ local Run = require(Shared.Logic.Run)
 local Materials = require(Shared.Logic.Materials)
 local Rng = require(Shared.Logic.Rng)
 local Hammers = require(Shared.Logic.Hammers)
-local Parts = require(Shared.Logic.Parts)
 local Stats = require(Shared.Logic.Stats)
 local Potions = require(Shared.Logic.Potions)
 local Market = require(Shared.Logic.Market)
@@ -50,9 +49,6 @@ type Session = {
 	-- the last nail lost, while it can still be retried (Runs.retry)
 	-- the nail lost last (`heldAt`: while a Robux prompt for its retry is open)
 	lost: { material: string, at: number, heldAt: number? }?,
-	-- Fortune nails owed by an earlier session that couldn't start yet (a
-	-- boss on the bench): they start once it's gone
-	owedFortune: { luck: number, nails: number, drawn: { string }? }?,
 }
 
 local Runs = {}
@@ -66,37 +62,10 @@ local function sendUpdate(
 	outcome: StrikeOutcome?,
 	clientSeq: number?
 )
-	-- the Fortune nails still owed go in the profile, with what those already
-	-- rolled came out as, so a session that ends before them hands them on
-	-- to the next as they are (leaving can't roll them again)
 	local profile = PlayerData.get(player)
 	if profile then
-		local owed = session.owedFortune
-		if
-			owed
-			and Run.fortune(
-				session.state,
-				session.stats,
-				Workspace:GetServerTimeNow(),
-				owed.luck,
-				owed.nails,
-				owed.drawn
-			)
-		then
-			session.owedFortune = nil
-			owed = nil
-		end
-		local left = Run.fortuneLeft(session.state)
 		-- pity's count goes on in the next session
 		profile.pity = session.state.pity or 0
-		profile.fortune = if owed
-			then owed
-			elseif left > 0 then {
-				luck = session.state.fortuneLuck or 0,
-				nails = left,
-				drawn = Run.fortuneDrawn(session.state),
-			}
-			else nil
 	end
 	Net.event("RunUpdate"):FireClient(player, {
 		state = session.state,
@@ -178,9 +147,6 @@ local function ensure(player: Player): Session?
 		stats = stats,
 	}
 	sessions[player] = session
-	-- Fortune nails a past session didn't get to come next (sendUpdate
-	-- starts them, now or once a boss on the bench is gone)
-	session.owedFortune = profile.fortune
 	if player:GetAttribute("Where") == "plaza" then
 		Run.pause(session.state, now)
 	end
@@ -301,28 +267,6 @@ function Runs.refresh(player: Player)
 	Run.equip(session.state, session.stats, Workspace:GetServerTimeNow())
 	Stations.setHammer(player, session.hammer)
 	sendUpdate(player, session, nil, nil)
-end
-
--- Fortune (Logic/Potions): the next `count` nails rolled with luck enough
--- to come out rarer than the hammer's socket nearly always. False, and
--- why, when it can't start now.
-function Runs.fortune(player: Player, share: number, count: number): (boolean, string?)
-	local profile = PlayerData.get(player)
-	local session = ensure(player)
-	if not profile or not session then
-		return false, "bench"
-	end
-	if session.owedFortune then
-		return false, "pending"
-	end
-	local socket = Parts.parse(Hammers.equipped(profile).socket)
-	local luck = Potions.fortuneLuck(if socket then socket.chance else 1, share)
-	if not Run.fortune(session.state, session.stats, Workspace:GetServerTimeNow(), luck, count) then
-		return false, if session.state.boss then "boss" else "pending"
-	end
-	Stations.applyRun(player, session.state, nil)
-	sendUpdate(player, session, nil, nil)
-	return true, nil
 end
 
 -- A retry's Robux prompt holds its nail this long at most (it is normally

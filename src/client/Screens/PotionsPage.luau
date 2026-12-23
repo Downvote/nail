@@ -185,12 +185,11 @@ local function fillRow(card: Kit.Card, key: string)
 	card.name.Text = Kit.shortName(potion)
 	card.name.TextColor3 = tone
 	card.count.Text = `×{profile.potions[potion.id] or 0}`
-	-- potions that work at once are always usable (the server says if one
-	-- can't be drunk now); a timed one shows how its kind is going
+	-- shows how its kind is going
 	local text = Potions.describe(potion, profile.passes)
 	local working = Potions.working(profile.active, potion.kind, now)
 	local usable = true
-	if not Potions.atOnce(potion) and working then
+	if working then
 		if working.tier > potion.tier then
 			text ..= ` <font color="{Kit.hex(MUTED)}">A stronger one is working.</font>`
 			usable = false

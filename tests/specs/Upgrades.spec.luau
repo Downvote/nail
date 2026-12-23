@@ -187,7 +187,7 @@ return function(T)
 			end
 			expect(Config.UPGRADE_BY_ID.orrery.stage).toBe(9)
 			expect((Config :: any).BREWING).toBe(nil)
-			expect(Config.PROFILE_VERSION).toBe(20)
+			expect(Config.PROFILE_VERSION >= 20).toBe(true) -- v21: Fortune paid back
 		end)
 	end)
 

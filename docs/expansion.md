@@ -11888,6 +11888,57 @@ can show blank until Roblox approves them); and the new shared
 leaderboard places with real OrderedDataStores. Whether Roblox's review
 passes every image is up to Roblox.
 
+### Luck falls to 0.1% at 1 in a trillion; Fortune potions removed
+
+Request: "Make it be lowered to 0.1% at 1 trillion, and do a simulation
+again", then "Remove fortune potions".
+
+**Luck.** The share of finds rarer than the socket's material
+(`Config.luckShare`) was 0.5% from 1 in 100 million to the top.
+*Call*: it now falls evenly per decade from 0.5% at 1 in 100 million
+(`LUCK_SHARE_FLOOR_AT`) to 0.1% at 1 in a trillion
+(`LUCK_SHARE_TRILLION`, `LUCK_SHARE_TRILLION_AT`), then stays at 0.1%.
+That is about 0.33% at 1 in a billion and 0.15% at 1 in 100 billion.
+Below 1 in 100 million nothing changed. The Parts spec checks the
+shares and that they never rise.
+
+**Fortune.** Gone from the potion kinds, the run logic (its queue of
+lucky nails), the server, the potion chips, the Potions page and the
+QA commands. Profile v21 pays it back in coins, as v15 did for Steady
+Hand: a held Legendary one 240,000 and a Mythic one 900,000 (what the
+market asked). The Fortune nails a drunk one still owed are paid at
+240,000 each, no more than 900,000. *Call*: the shop model keeps the
+Fortune bottle's three meshes, unused, rather than upload the model
+again only to drop them; the ShopAsset spec lists them as retired.
+
+**Simulation** (the real modules, potions bought every restock, the
+daily wheel, no Fortune). A player who never loses a slab, 16 players:
+
+| First find at least | Median | Fastest | Slowest | Median slabs |
+|---|---|---|---|---|
+| 1 in 1 million | 13 min | 6 min | 21 min | 0.4K |
+| 1 in 100 million | 23 min | 16 min | 33 min | 0.8K |
+| 1 in 1 billion | 34 min | 17 min | 1.1 h | 1.5K |
+| 1 in 10 billion | 52 min | 29 min | 1.6 h | 2.7K |
+| 1 in 100 billion | 1.3 h | 52 min | 1.9 h | 4.3K |
+| 1 in 1 trillion | 2.1 h | 59 min | 4.4 h | 7.4K |
+| 1 in 10 trillion | 3.0 h | 1.6 h | 6.5 h | 10.4K |
+| 1 in 100 trillion | 4.1 h | 2.0 h | 7.2 h | 15.2K |
+
+With 0.5% to the top the same player took about 2 hours and 6,600
+slabs to 1 in 100 trillion. With Fortune still in (16 players) it was
+4.4 hours and 16,400 slabs, the same within noise: in those runs none
+of the 204 jumps to a new rarest find came from a Fortune nail.
+
+Two corrections to earlier answers. A first run of 4 never-miss players
+seemed to show the climb hadn't slowed (112 minutes); that was noise,
+and the 16-player run above is the one to go by. And "about 394,000
+slabs" for a 50 ms player to reach 1 in 100 trillion was not a guess:
+the earlier simulation's median was 394K slabs (130 hours) at 0.5%.
+
+The 50 ms player is being simulated again (8 players, 30 days each);
+its table follows when the runs end.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among

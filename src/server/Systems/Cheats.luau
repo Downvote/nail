@@ -153,7 +153,7 @@ local COMMANDS: { [string]: Handler } = {
 		elseif Config.POTION_BY_ID[id] then
 			profile.potions[id] = (profile.potions[id] or 0) + count
 		else
-			notice(player, `No potion "{id}" (try luck1..luck6, sledge5, fortune6, all)`)
+			notice(player, `No potion "{id}" (try luck1..luck6, sledge5, haste6, all)`)
 			return
 		end
 		PlayerData.pushProfile(player)

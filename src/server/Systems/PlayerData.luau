@@ -560,6 +560,45 @@ MIGRATIONS[19] = function(raw)
 	return raw
 end
 
+-- v21: Fortune potions are gone (request: "Remove fortune potions"). Held
+-- ones are paid back in coins at what the market asked for them; the
+-- Fortune nails a drunk one still owed (kept with the profile between
+-- sessions) at a Legendary one's price each, no more than a Mythic one's.
+-- Their prices are kept here: Config no longer has them.
+local FORTUNE_PRICES: { [string]: number } = {
+	fortune5 = 240000,
+	fortune6 = 900000,
+}
+MIGRATIONS[20] = function(raw)
+	local refund = 0
+	if type(raw.potions) == "table" then
+		for id, price in FORTUNE_PRICES do
+			local count = raw.potions[id]
+			if type(count) == "number" and count == count then
+				refund += price * math.clamp(math.floor(count), 0, 10000)
+			end
+			raw.potions[id] = nil
+		end
+	end
+	local owed = raw.fortune
+	if type(owed) == "table" and type(owed.nails) == "number" and owed.nails == owed.nails then
+		local nails = math.clamp(math.floor(owed.nails), 0, 10)
+		refund += math.min(nails * FORTUNE_PRICES.fortune5, FORTUNE_PRICES.fortune6)
+	end
+	raw.fortune = nil
+	if type(raw.active) == "table" then
+		raw.active.fortune = nil
+	end
+	if refund > 0 then
+		if type(raw.coins) == "number" and raw.coins == raw.coins then
+			raw.coins += refund
+		else
+			raw.coins = refund
+		end
+	end
+	return raw
+end
+
 local function migrate(raw: any): any
 	if type(raw) ~= "table" then
 		return raw
@@ -670,28 +709,6 @@ local function sanitize(raw: any): Profile
 	profile.lastSeen = nonNegative(raw.lastSeen, 0)
 	-- pity's count: a whole number of nails (none for a profile from before it)
 	profile.pity = math.min(math.floor(nonNegative(raw.pity, 0)), PITY_MAX)
-	local fortune = raw.fortune
-	if
-		type(fortune) == "table"
-		and nonNegative(fortune.luck, 0) > 0
-		and type(fortune.nails) == "number"
-		and fortune.nails == math.floor(fortune.nails)
-		and fortune.nails >= 1
-		and fortune.nails <= 10
-	then
-		-- what its nails already came out as: known materials, no more than it owes
-		local drawn = {}
-		if type(fortune.drawn) == "table" then
-			for i = 1, fortune.nails do
-				local id = fortune.drawn[i]
-				if type(id) ~= "string" or not Config.MATERIAL_BY_ID[id] then
-					break
-				end
-				table.insert(drawn, id)
-			end
-		end
-		profile.fortune = { luck = fortune.luck, nails = fortune.nails, drawn = drawn }
-	end
 
 	-- potions working: a timed potion that exists, ending at a real time
 	if type(raw.active) == "table" then
@@ -701,7 +718,6 @@ local function sanitize(raw: any): Profile
 				and type(entry) == "table"
 				and type(entry.tier) == "number"
 				and Config.POTION_BY_ID[`{kind}{entry.tier}`]
-				and not Config.POTION_AT_ONCE[kind]
 			then
 				local ends = nonNegative(entry.ends, 0)
 				if ends > 0 then

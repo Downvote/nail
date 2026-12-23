@@ -154,9 +154,6 @@ export type Profile = {
 	potions: { [string]: number }, -- potion id -> held
 	active: { [string]: ActivePotion }, -- potion kind -> working (Logic/Potions)
 	lastSeen: number, -- server time the profile was last live (potions only run while you play)
-	-- the Fortune nails still to come and their luck, kept for the next
-	-- session if this one ends first (Systems/Runs)
-	fortune: { luck: number, nails: number, drawn: { string }? }?,
 	-- pity: nails in a row, none of them rarer than the socket
 	-- (RunState.pity), for the next session
 	pity: number?,
@@ -328,7 +325,7 @@ export type PotionDef = {
 	tier: number,
 	name: string,
 	strength: number,
-	minutes: number, -- timed kinds; Fortune: materials
+	minutes: number, -- how long it works
 	price: number,
 }
 
@@ -410,15 +407,6 @@ export type RunState = {
 	pity: number?,
 	lostMaterial: string?, -- the material of the last nail lost
 	swayMult: number?, -- the sway's speed from potions (Run.equip; nil: 1)
-	-- Fortune: its nails are rolled with at least fortuneLuck. fortuneOwed:
-	-- how many are still to be rolled; fortuneQueue[i]: whether upcoming[i]
-	-- is one; fortuneHere: whether the nail on the bench is one; lostFortune:
-	-- whether the last nail lost was one (Run.retry)
-	fortuneLuck: number?,
-	fortuneOwed: number?,
-	fortuneQueue: { boolean }?,
-	fortuneHere: boolean?,
-	lostFortune: boolean?,
 }
 
 export type StrikeOutcome = {

@@ -58,37 +58,24 @@ function Shop.drink(player: Player, potion: PotionDef): boolean
 	if not profile or (profile.potions[potion.id] or 0) < 1 then
 		return false
 	end
-	if potion.kind == "fortune" then
-		local ok, why = Runs.fortune(player, potion.strength, potion.minutes)
-		if not ok then
-			notice(
-				player,
-				if why == "pending"
-					then "A Fortune potion is still working on the nails ahead"
-					else "Fortune can't be drunk right now"
-			)
-			return false
-		end
-	else
-		-- the Potion Shelf lets a timer fill further
-		local ok, why = Potions.drink(
-			profile.active,
-			potion,
-			Workspace:GetServerTimeNow(),
-			profile.passes,
-			Upgrades.perks(profile).potionMinutes
+	-- the Potion Shelf lets a timer fill further
+	local ok, why = Potions.drink(
+		profile.active,
+		potion,
+		Workspace:GetServerTimeNow(),
+		profile.passes,
+		Upgrades.perks(profile).potionMinutes
+	)
+	if not ok then
+		notice(
+			player,
+			if why == "stronger"
+				then "A stronger potion of that kind is already working"
+				else "That potion's timer is full: drink it once it runs lower"
 		)
-		if not ok then
-			notice(
-				player,
-				if why == "stronger"
-					then "A stronger potion of that kind is already working"
-					else "That potion's timer is full: drink it once it runs lower"
-			)
-			return false
-		end
-		Runs.refresh(player)
+		return false
 	end
+	Runs.refresh(player)
 	take(profile.potions, potion.id)
 	PlayerData.pushProfile(player)
 	return true

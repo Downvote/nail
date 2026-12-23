@@ -70,7 +70,7 @@ local function dryBefore(state: RunState, stats: RunStats, index: number): numbe
 end
 
 -- The material of the nail at `level`, rolled at t with the luck the bench
--- has then (at least a Fortune's, for a Fortune nail). After `dry` nails
+-- has then. After `dry` nails
 -- in a row with nothing rarer than the socket, pity may owe this one: then
 -- its draw lands past the socket (Pity.owed).
 local function rollAt(
@@ -78,14 +78,10 @@ local function rollAt(
 	stats: RunStats,
 	t: number,
 	level: number,
-	fortune: boolean?,
 	dry: number?
 ): string
 	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
 	local luck = Run.luck(state, stats, t)
-	if fortune then
-		luck = math.max(luck, state.fortuneLuck or 0)
-	end
 	local socket = stats.socket
 	if socket and dry and Pity.due(dry, stats.pityLimit) then
 		return Pity.owed(u, luck, socket).id
@@ -95,35 +91,17 @@ end
 
 -- The material the nail at the state's current level is made of.
 function Run.rollMaterial(state: RunState, stats: RunStats, t: number): string
-	return rollAt(state, stats, t, state.level, false, dryBefore(state, stats, 0))
-end
-
--- Which queued nails are a Fortune's (`fortuneQueue[i]` for `upcoming[i]`),
--- made to match the queue if a state lacks it.
-local function fortuneMarks(state: RunState): { boolean }
-	local marks = state.fortuneQueue
-	if not marks then
-		marks = table.create(#state.upcoming, false)
-		state.fortuneQueue = marks
-	end
-	return marks
+	return rollAt(state, stats, t, state.level, dryBefore(state, stats, 0))
 end
 
 -- Keeps Config.MATERIAL_QUEUE materials rolled ahead of the one on the
 -- bench (`upcoming`, next first), so the client has their paint loaded
--- long before they drop in. A Fortune's nails not rolled yet come first.
+-- long before they drop in.
 local function fillQueue(state: RunState, stats: RunStats, t: number)
-	local marks = fortuneMarks(state)
 	while #state.upcoming < Config.MATERIAL_QUEUE do
 		local level = state.level + #state.upcoming + 1
-		local owed = state.fortuneOwed or 0
-		local fortune = owed > 0
-		if fortune then
-			state.fortuneOwed = owed - 1
-		end
 		local dry = dryBefore(state, stats, #state.upcoming + 1)
-		table.insert(state.upcoming, rollAt(state, stats, t, level, fortune, dry))
-		table.insert(marks, fortune)
+		table.insert(state.upcoming, rollAt(state, stats, t, level, dry))
 	end
 end
 
@@ -428,7 +406,6 @@ function Run.new(now: number, stats: RunStats, seed: number, pity: number?): Run
 		boss = nil,
 		seq = 0,
 		upcoming = {},
-		fortuneQueue = {},
 		swayMult = stats.swayMult,
 		pity = math.max(0, math.floor(pity or 0)),
 	}
@@ -444,7 +421,6 @@ end
 function Run.clone(state: RunState): RunState
 	local copy = table.clone(state)
 	copy.upcoming = table.clone(state.upcoming)
-	copy.fortuneQueue = table.clone(fortuneMarks(state))
 	local boss = state.boss
 	if boss then
 		local bossCopy = table.clone(boss)
@@ -460,14 +436,9 @@ end
 
 -- Rolls the queue behind the current nail again, from the same draws, with
 -- the luck (and the socket, for pity) the bench has now (after an equip).
--- A Fortune's nails, once rolled, stay what they came out as.
 local function reroll(state: RunState, stats: RunStats, t: number)
-	local marks = fortuneMarks(state)
 	for i in state.upcoming do
-		if not marks[i] then
-			state.upcoming[i] =
-				rollAt(state, stats, t, state.level + i, false, dryBefore(state, stats, i))
-		end
+		state.upcoming[i] = rollAt(state, stats, t, state.level + i, dryBefore(state, stats, i))
 	end
 	fillQueue(state, stats, t)
 end
@@ -485,69 +456,6 @@ function Run.equip(state: RunState, stats: RunStats, t: number)
 	reroll(state, stats, t)
 end
 
--- Fortune: the next `count` nails after the one on the bench are rolled
--- with at least `luck` (Logic/Potions.fortuneLuck). `drawn`: what the first
--- of them already came out as on an earlier bench (Run.fortuneDrawn), so
--- they come back as they were rather than rolled again. False while an
--- earlier Fortune still has nails to come, or in a boss fight.
-function Run.fortune(
-	state: RunState,
-	stats: RunStats,
-	t: number,
-	luck: number,
-	count: number,
-	drawn: { string }?
-): boolean
-	local marks = fortuneMarks(state)
-	if state.boss or (state.fortuneOwed or 0) > 0 or table.find(marks, true) then
-		return false
-	end
-	state.fortuneLuck = luck
-	local owed = math.max(1, math.floor(count))
-	local i = 1
-	while owed > 0 and (i <= #state.upcoming or (drawn and drawn[i])) do
-		local id = drawn and drawn[i]
-		state.upcoming[i] = if id and Materials.exists(id)
-			then id
-			else rollAt(state, stats, t, state.level + i, true, dryBefore(state, stats, i))
-		marks[i] = true
-		owed -= 1
-		i += 1
-	end
-	state.fortuneOwed = owed
-	fillQueue(state, stats, t)
-	return true
-end
-
--- The Fortune nails not yet driven (the one on the bench too, if it is
--- one): what a Fortune bought still owes if the bench stopped now.
-function Run.fortuneLeft(state: RunState): number
-	local left = (state.fortuneOwed or 0) + (if state.fortuneHere then 1 else 0)
-	for _, mark in fortuneMarks(state) do
-		if mark then
-			left += 1
-		end
-	end
-	return left
-end
-
--- The materials a Fortune's nails have already come out as, the one on the
--- bench first if it is one: kept with the profile so that leaving can't
--- roll them again (Run.fortune's `drawn`).
-function Run.fortuneDrawn(state: RunState): { string }
-	local drawn = {}
-	if state.fortuneHere then
-		table.insert(drawn, state.material)
-	end
-	local marks = fortuneMarks(state)
-	for i, id in state.upcoming do
-		if marks[i] then
-			table.insert(drawn, id)
-		end
-	end
-	return drawn
-end
-
 -- QA (the /boss and /material commands): make the current nail one of
 -- `materialId`, swinging after its entrance. The queue behind it stays.
 function Run.forceMaterial(state: RunState, t: number, materialId: string)
@@ -555,7 +463,6 @@ function Run.forceMaterial(state: RunState, t: number, materialId: string)
 		return
 	end
 	state.material = materialId
-	state.fortuneHere = false
 	local start = t + Run.breather(Materials.get(materialId))
 	setUpNail(state, start)
 	Run.retimeSway(state, start, 0)
@@ -645,7 +552,6 @@ end
 local function advance(state: RunState, stats: RunStats, t: number)
 	state.level += 1
 	state.material = table.remove(state.upcoming, 1) or Run.rollMaterial(state, stats, t)
-	state.fortuneHere = table.remove(fortuneMarks(state), 1) == true
 	fillQueue(state, stats, t)
 	state.boss = nil
 end
@@ -717,7 +623,6 @@ local function loseNail(state: RunState, stats: RunStats, t: number, outcome: St
 	state.comboCount = 0
 	state.lost = state.level
 	state.lostMaterial = state.material
-	state.lostFortune = state.fortuneHere == true
 	state.pity = if pityRarer(stats, state.material) then 0 else (state.pity or 0) + 1
 	advance(state, stats, t)
 	nextNail(state, t, Config.SNAP_BREATHER)
@@ -978,11 +883,7 @@ function Run.retry(state: RunState, t: number, materialId: string): boolean
 		return false
 	end
 	table.insert(state.upcoming, 1, state.material)
-	table.insert(fortuneMarks(state), 1, state.fortuneHere == true)
 	state.material = materialId
-	-- a Fortune nail lost and bought back is still one
-	state.fortuneHere = materialId == state.lostMaterial and state.lostFortune == true
-	state.lostFortune = false
 	local start = math.max(t, state.swayStart) + Run.breather(Materials.get(materialId))
 	setUpNail(state, start)
 	Run.retimeSway(state, start, 0)

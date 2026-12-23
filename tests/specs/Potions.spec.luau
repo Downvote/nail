@@ -1,10 +1,9 @@
--- Potions: the catalogue by tier, drinking and stacking, what they add to
--- the bench and Fortune's luck. (Potion packs are gone.)
+-- Potions: the catalogue by tier, drinking and stacking and what they add
+-- to the bench. (Potion packs and Fortune are gone.)
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
 	local Config = T.requireSrc("shared/Config")
 	local Potions = T.requireSrc("shared/Logic/Potions")
-	local Materials = T.requireSrc("shared/Logic/Materials")
 	local Stats = T.requireSrc("shared/Logic/Stats")
 	local Build = T.requireSrc("shared/Logic/Build")
 
@@ -81,8 +80,6 @@ return function(T)
 			end
 			expect(Config.POTION_BY_ID.twin6.strength).toBe(0.5)
 			expect(Config.POTION_BY_ID.twin6.minutes).toBe(3)
-			expect(Config.POTION_BY_ID.fortune6.strength).toBeNear(0.485, 1e-9)
-			expect(Config.POTION_BY_ID.fortune6.minutes).toBe(3) -- materials, not minutes
 			local prices = { 450, 1800, 7500, 30000, 120000, 450000 }
 			for i, tier in Config.POTION_TIERS do
 				expect(tier.price).toBe(prices[i])
@@ -133,7 +130,6 @@ return function(T)
 				expect(potion.minutes > last).toBe(true)
 				last = potion.minutes
 				expect(Potions.wheelOnly(potion)).toBe(false)
-				expect(Potions.atOnce(potion)).toBe(false)
 			end
 			expect(Config.POTION_BY_ID.reach1.minutes).toBe(4)
 			expect(Config.POTION_BY_ID.reach6.minutes).toBe(40)
@@ -156,10 +152,9 @@ return function(T)
 			for _, potion in Config.POTIONS do
 				first[potion.kind] = math.min(first[potion.kind] or math.huge, potion.tier)
 			end
-			for _, kind in { "sledge", "fortune", "haste", "twin" } do
+			for _, kind in { "sledge", "haste", "twin" } do
 				expect(first[kind] >= 3).toBe(true)
 			end
-			expect(first.fortune).toBe(5)
 		end)
 
 		it("makes rarer tiers rarer in the market, scarcer and dearer", function()
@@ -178,13 +173,9 @@ return function(T)
 		it("says what a timed potion does without its time, as its line starts", function()
 			for _, potion in Config.POTIONS do
 				local effect = Potions.effect(potion)
-				if potion.kind == "fortune" then
-					expect(effect).toBe("")
-				else
-					expect(effect ~= "").toBe(true)
-					local line = Potions.describe(potion)
-					expect(string.sub(line, 1, #effect + 5)).toBe(`{effect} for `)
-				end
+				expect(effect ~= "").toBe(true)
+				local line = Potions.describe(potion)
+				expect(string.sub(line, 1, #effect + 5)).toBe(`{effect} for `)
 			end
 			expect(Potions.effect(Config.POTION_BY_ID.reach6)).toBe("AUTO rarity threshold doubled")
 		end)
@@ -206,8 +197,6 @@ return function(T)
 			expect(Potions.brief(Config.POTION_BY_ID.luck4, { brew = true })).toBe(
 				"x1.25 luck · 4.5 min"
 			)
-			expect(Potions.brief(Config.POTION_BY_ID.fortune5)).toBe("next material luckier")
-			expect(Potions.brief(Config.POTION_BY_ID.fortune6)).toBe("next 3 materials luckier")
 			expect(Potions.brief(Config.POTION_BY_ID.twin4)).toBe("12.5% duplicates · 2 min")
 		end)
 
@@ -215,9 +204,8 @@ return function(T)
 		-- For midas: x coins for y min. / Haste: Hammer moves x faster for y
 		-- min. / Twin finds: x chance to duplicate materials for y min / ...
 		-- / Sledge: AUTO breaks materials in one hit for x min / Legendary
-		-- Elixir: x1.5 luck and power for y min / Fortune: Massively
-		-- increased luck for your next material / next 3 materials / ... /
-		-- For blessing: Final luck x for y."
+		-- Elixir: x1.5 luck and power for y min / ... / For blessing: Final
+		-- luck x for y."
 		it("says what each potion does in the words asked for", function()
 			local function line(id: string): string
 				return Potions.describe(Config.POTION_BY_ID[id])
@@ -231,8 +219,6 @@ return function(T)
 			expect(line("twin6")).toBe("50% chance to duplicate materials for 3 min.")
 			expect(line("sledge5")).toBe("AUTO breaks materials in one hit for 1 min.")
 			expect(line("elixir5")).toBe("x1.5 luck and power for 7.5 min.")
-			expect(line("fortune5")).toBe("Massively increased luck for your next material.")
-			expect(line("fortune6")).toBe("Massively increased luck for your next 3 materials.")
 			expect(line("blessing6")).toBe("Final luck x1.2 for 12 h.")
 			expect(line("blessing5")).toBe("Final luck x1.125 for 1 h.")
 			expect(Potions.describe(Config.POTION_BY_ID.reach1, { brew = true })).toBe(
@@ -334,15 +320,6 @@ return function(T)
 			)
 		end)
 
-		it("drinks Fortune at once, not as a timed potion", function()
-			local ok, why = Potions.drink({}, Config.POTION_BY_ID.fortune5, NOW)
-			expect(ok).toBe(false)
-			expect(why).toBe("atOnce")
-			for kind in Config.POTION_AT_ONCE do
-				expect(kind).toBe("fortune")
-			end
-		end)
-
 		it("works each kind together, with the passes on top", function()
 			local active = {}
 			for _, id in
@@ -406,21 +383,16 @@ return function(T)
 		end)
 	end)
 
-	describe("Fortune", function()
-		it("finds a material rarer than the socket's a share of the time", function()
-			for _, socket in { Config.MATERIAL_BY_ID.birch, Config.MATERIAL_BY_ID.ruby } do
-				local share = Config.POTION_BY_ID.fortune5.strength
-				local luck = Potions.fortuneLuck(socket.chance, share)
-				local above = 0
-				local n = 20000
-				for i = 1, n do
-					local u = (i - 0.5) / n
-					if Materials.roll(luck, u).chance > socket.chance then
-						above += 1
-					end
-				end
-				expect(above / n).toBeNear(share, 0.01)
+	-- request: "Remove fortune potions"
+	describe("no Fortune", function()
+		it("sells none and leaves no way to drink one", function()
+			expect(Config.POTION_KIND_BY_ID.fortune).toBe(nil)
+			for _, potion in Config.POTIONS do
+				expect(potion.kind ~= "fortune").toBe(true)
 			end
+			expect((Config :: any).POTION_AT_ONCE).toBe(nil)
+			expect((Potions :: any).fortuneLuck).toBe(nil)
+			expect((Potions :: any).atOnce).toBe(nil)
 		end)
 	end)
 
