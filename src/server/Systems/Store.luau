@@ -24,6 +24,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Types = require(Shared.Types)
 local Market = require(Shared.Logic.Market)
+local Materials = require(Shared.Logic.Materials)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -72,7 +73,7 @@ end
 function Store.useRetry(player: Player): boolean
 	local profile = PlayerData.get(player)
 	local lostId = Runs.lastLost(player)
-	local lost = lostId and Config.MATERIAL_BY_ID[lostId]
+	local lost = if lostId then Materials.get(lostId) else nil
 	if not profile or not lost then
 		return false
 	end
@@ -234,7 +235,7 @@ local function onBuyRobux(player: Player, rawKind: unknown, rawId: unknown)
 		robuxId = def.productId
 	elseif kind == "retry" then
 		local lostId = Runs.lastLost(player)
-		local lost = lostId and Config.MATERIAL_BY_ID[lostId]
+		local lost = if lostId then Materials.get(lostId) else nil
 		if not lost then
 			notice(player, "That nail can't be retried any more")
 			return

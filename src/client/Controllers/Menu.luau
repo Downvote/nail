@@ -209,6 +209,7 @@ local notice: TextLabel
 local newBadge: Frame
 local wheelBadge: Frame
 local hammerBadge: Frame
+local marketBadge: Frame
 local badgeSecond = -1
 local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
@@ -633,30 +634,12 @@ local function buildNav()
 	-- parts found since the Materials tab last opened; a spin of the Daily
 	-- Wheel to use: a red "!" on the icon's top right corner
 	local function badge(icon: Frame): Frame
-		local frame = UI.new("Frame", {
-			Name = "Badge",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.92, 0.14),
-			Size = UDim2.fromScale(0.5, 0.5),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = Color3.fromHex("#E23B3B"),
-			Visible = false,
-			ZIndex = 8,
-			Parent = icon,
-		}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0), UI.new("UIScale") }) :: Frame
-		Forge.text({
-			Size = UDim2.fromScale(1, 1),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			FontFace = Forge.Fonts.display,
-			Text = "!",
-			ZIndex = 9,
-			Parent = frame,
-		})
-		return frame
+		return Forge.dot(icon, UDim2.fromScale(0.92, 0.14), 0.5)
 	end
 	newBadge = badge(tabs.materials.icon)
 	wheelBadge = badge(tabs.wheel.icon)
 	hammerBadge = badge(tabs.hammer.icon)
+	marketBadge = badge(tabs.market.icon)
 end
 
 -- Sizes the sidebar and its rows to the screen, and the pages' area
@@ -1017,6 +1000,7 @@ local function markWheel()
 	local profile = State.profile
 	wheelBadge.Visible = profile ~= nil and State.tab ~= "wheel" and WheelPage.hasSpin(profile)
 	hammerBadge.Visible = profile ~= nil and State.tab ~= "hammer" and Build.canImprove(profile)
+	marketBadge.Visible = profile ~= nil and State.tab ~= "market" and MarketPage.hasNew(profile)
 end
 
 -- The open tab grows and the yellow slides to it, easing in and out; the
@@ -1191,6 +1175,7 @@ function Menu.init()
 	State.Notice:Connect(onNotice)
 	State.WheelSpun:Connect(WheelPage.spun)
 	State.UpgradeBought:Connect(MarketPage.bought)
+	State.AugmentExchanged:Connect(MarketPage.exchanged)
 	State.BoardsChanged:Connect(function()
 		StatsPage.boardsChanged(pages.stats)
 	end)
@@ -1228,6 +1213,7 @@ function Menu.start()
 		breathe(newBadge, t)
 		breathe(wheelBadge, t)
 		breathe(hammerBadge, t)
+		breathe(marketBadge, t)
 		drawWarm(t)
 		-- a new wheel day brings the "!" back
 		local second = math.floor(t)

@@ -180,6 +180,9 @@ local function build(material: MaterialDef): Shown
 	-- a loop's rarity (Config.LOOP_*) wears its base's style
 	local style: Style = BannerStyles.styles[Materials.rarityLook(rarity).id]
 		or BannerStyles.styles.Common
+	-- an augment token goes by its tier instead
+	local token = if material.token then BannerStyles.tokens[material.token] else nil
+	style = token or style
 	local chanceText = Format.chance(material.chance, material.decades)
 	local nameW = measure(material.name, L.nameSize)
 	local chanceW = measure(chanceText, L.chanceSize)
@@ -218,14 +221,26 @@ local function build(material: MaterialDef): Shown
 
 	-- the slab and the name
 	local x = L.padLeft
-	local slab = Forge.showCube(material, L.slabW / L.slabH, {
-		Position = UDim2.fromOffset(x, (H - L.slabH) / 2),
-		Size = UDim2.fromOffset(L.slabW, L.slabH),
-		ZIndex = 7,
-		Parent = root,
-	})
-	slab.Name = "Slab"
-	LiveLook.scan(slab)
+	if token then
+		-- its own picture: a token has no cube
+		Forge.picture(material.id, {
+			Name = "Token",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(x + L.slabW / 2, H / 2),
+			Size = UDim2.fromOffset(L.tokenSide, L.tokenSide),
+			ZIndex = 7,
+			Parent = root,
+		})
+	else
+		local slab = Forge.showCube(material, L.slabW / L.slabH, {
+			Position = UDim2.fromOffset(x, (H - L.slabH) / 2),
+			Size = UDim2.fromOffset(L.slabW, L.slabH),
+			ZIndex = 7,
+			Parent = root,
+		})
+		slab.Name = "Slab"
+		LiveLook.scan(slab)
+	end
 	x += L.slabW + L.slabGap
 	letters(root, material.name, L.nameSize, hex(style.name), x, nameW)
 	x += nameW + L.nameGap
@@ -263,7 +278,7 @@ local function build(material: MaterialDef): Shown
 		materialId = material.id,
 		-- sounds and bursts: a loop's rarity (Config.LOOP_*) is at least as
 		-- grand as the base track's rarest
-		order = math.min(rarity.order, #Config.RARITIES),
+		order = if token then token.order else math.min(rarity.order, #Config.RARITIES),
 		offset = offset,
 		pop = pop,
 		spark = spark,
@@ -387,7 +402,8 @@ local function show(material: MaterialDef)
 	TweenService:Create(banner.offset, DROP, { Value = 0 }):Play()
 	playSound(banner.order)
 	if banner.order >= 4 then
-		burst(banner, Color3.fromHex(Materials.rarity(material).color))
+		local tier = if material.token then BannerStyles.tokens[material.token] else nil
+		burst(banner, Color3.fromHex(if tier then tier.spark else Materials.rarity(material).color))
 	end
 end
 

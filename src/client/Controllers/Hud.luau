@@ -44,6 +44,9 @@ local QUALITY_TEXT: { [string]: { text: string, color: Color3 } } = {
 	Miss = { text = "Miss", color = Color3.fromHex("#F07A62") },
 }
 
+-- The word of a hit an augment changed ("Pinned!", "Domino!", "Haymaker!").
+local AUGMENT_WORD = Color3.fromHex("#7FE3F0")
+
 -- The judgement sits at the top centre, under the material's banner
 -- (RarityBanner), in the combo's display type, slanted like it. Every strike it bounces in: it springs up from small, past full
 -- size and back a few times, dropping in from above and rocking as it does.
@@ -965,8 +968,17 @@ local function showJudgement(outcome: StrikeOutcome)
 	then
 		text = `{text} {outcome.offs}/{Config.OFF_SNAP}`
 	end
+	-- an augment that changed this hit says so instead (Logic/Run)
+	local color = style.color
+	if outcome.pinned then
+		text, color = "Pinned!", AUGMENT_WORD
+	elseif outcome.domino then
+		text, color = "Domino!", AUGMENT_WORD
+	elseif outcome.haymaker then
+		text, color = "Haymaker!", AUGMENT_WORD
+	end
 	setText(refs.judgementWord, text)
-	Forge.setFancyFill(refs.judgementWord, Forge.fancyFill(style.color))
+	Forge.setFancyFill(refs.judgementWord, Forge.fancyFill(color))
 	refs.judgement.Visible = true
 	judgeStart = os.clock()
 	judgeSide = -judgeSide

@@ -12481,6 +12481,9 @@ feels, and saves moving to version 22 are all untested in a live server.
 
 ### The sandbox
 
+Switched off for now on request; see "Augment tokens and augments" below.
+What follows is how it was, and still is with `Config.SANDBOX_ENABLED` on.
+
 Request, verbatim: "Remove the skill tree. Make a sandbox. Players can put
 down materials they break as blocks like in minecraft, and craft functional
 items. The first is a crafting table, and more functional items with recipes
@@ -12642,6 +12645,124 @@ desktop, phone or tablet size.
 looking at first: how the tiles meet on real blocks, walking up stairs and
 ladders, how ships and wings feel, the frame rate of a big plot on a phone,
 and two players on one plot.
+
+### Augment tokens and augments
+
+Request, verbatim: "Fix  it, and also remove the sandbox for now. Make
+augument tokens. These appear 1 in 100, 1 in 1000, 1 in 10000 and 1 in
+100000, and arent affected by luck or power. Use meshy for these, they
+should be shaped as circles rather than usual slabs. Tokens  can be used to
+be exchanged for equippable auguments, which is seen in a market sub tab.
+Only 1 augument can be equipped at once which provides special effects while
+equipped."
+
+**Afterglow ("Fix it").** The clean-up that takes the wooden tray's colour
+off the Meshy slabs had taken Afterglow's own orange for tray wood, and
+left a pure blue bar across the middle that a later pass turned magenta.
+The clean-up now leaves Afterglow alone. Its slab, hammer-part and cube
+maps were painted again and uploaded.
+
+**The sandbox is off for now** (`Config.SANDBOX_ENABLED = false`): no tab,
+no field, no requests taken. The code stays, and so do players' plots,
+placed blocks and items in their saves. Set it to true to bring it back.
+
+**Tokens.** Four, as round discs on the bench:
+
+| Token | Chance | About how many in 1,000 slabs |
+|---|---|---|
+| Bronze | 1 in 100 | 10 |
+| Silver | 1 in 1,000 | 1 |
+| Gold | 1 in 10,000 | 0.1 |
+| Prismatic | 1 in 100,000 | 0.01 |
+
+- Each slab draws for a token by itself, before its material, from its own
+  stream of random numbers. Luck, potions, the hammer and pity never touch
+  that draw, and a token in place of a slab leaves pity as it was.
+- A token takes three Perfect hits from any hammer (*call*), so power
+  doesn't matter either. Its timing is as tight as its rarity makes it; a
+  good handle still widens it.
+- Breaking one gives one token: no coins and no material. It counts as a
+  slab broken.
+- One that snaps is lost, and the Retry works on it like on any slab.
+- AUTO takes a token when its reach covers that token's chance (*call*).
+
+**Augments.** Market has a new view, Augments, between Potions and the
+Robux Shop. An augment is exchanged for once and kept for good; swapping
+between owned ones is free (*calls*). One can be worn at a time. The names,
+effects and prices are all *calls*; they are in `Config.AUGMENTS`.
+
+| Tier | Augment | Price | While worn |
+|---|---|---|---|
+| Bronze | Cushion | 3 bronze | A miss halves your combo instead of ending it |
+| Bronze | Long Arm | 5 bronze | AUTO takes slabs 3x rarer |
+| Bronze | Tip Jar | 8 bronze | Slabs you break with Perfect hits alone pay 3x coins |
+| Silver | Head Start | 1 silver, 10 bronze | Every nail starts a third of the way in |
+| Silver | Safety Pin | 2 silver, 15 bronze | A nail about to snap straightens instead; ready again after 10 slabs |
+| Silver | Potion Pouch | 3 silver, 20 bronze | Every 100th slab you break has a potion inside |
+| Gold | Domino | 1 gold, 5 silver | A Perfect break has a 1 in 3 chance to break the next slab too, if it's no rarer than your socket |
+| Gold | Haymaker | 1 gold, 10 silver | Every 5th hit in a row drives the nail all the way in |
+| Gold | Lucky Streak | 2 gold, 10 silver | Luck climbs with your combo, up to 1.5x at 50 hits |
+| Prismatic | Destiny | 1 prismatic, 3 gold | The longest wait for a slab rarer than your socket is 4x shorter |
+| Prismatic | Iron Will | 1 prismatic, 5 gold | Your nails never snap |
+| Prismatic | Second Look | 1 prismatic, 8 gold | Every slab is rolled twice, and you get the rarer one |
+
+- The first augment exchanged for goes straight on.
+- One put on starts with the next slab. One taken off stops at once: a
+  slab a thousand times rarer than the hammer takes hundreds of hits, and
+  under Iron Will there would be no way off it.
+- AUTO's hits don't count for Tip Jar or Haymaker; its Perfect breaks can
+  set off Domino. Domino never takes a token or a boss.
+- The Safety Pin's wait carries over when augments are swapped, so
+  swapping can't make it ready sooner.
+- Lucky Streak, Destiny and Second Look speed up the climb to rarer
+  materials. How much hasn't been simulated.
+- Bronze tokens will pile up in the long run: there is no way to trade
+  lower tokens up.
+
+**Where it shows.** The banner over the bench names the token in its tier's
+metal. The augment worn is the first chip beside the working potions, with
+its wait or count under it if it has one. "Pinned!", "Domino!" and
+"Haymaker!" take the hit word's place when one goes off. The Market tab and
+the Augments pill carry the "!" badge when an augment you can now afford is
+new since you last looked.
+
+**The models.** One picture and one 3D run in Meshy made all four tokens in
+a tray (`tools/tokens/prompts.json`). Their tops are Meshy's; the sides had
+the tray's wood painted on them, so `tools/tokens/tokens.py` makes those
+again from the rim, trues the outline to a circle and cuts the two halves a
+token breaks into. If the meshes can't load, a token shows as a plain block
+in its colour.
+
+| Part | Where |
+|---|---|
+| Tokens, augments, prices | `Config.TOKENS`, `Config.AUGMENTS` |
+| Prices, exchanging, wearing | `Shared/Logic/Augments` |
+| What each does at the bench | `Shared/Logic/Run`, `Shared/Logic/Stats` |
+| Requests checked | `Server/Systems/Augments` |
+| Tokens and potions given | `Server/Systems/Runs` |
+| The Market view | `Client/Screens/AugmentsView` |
+| Meshes, maps, menu pictures | `Shared/TokenAsset`, `tools/tokens` |
+
+Profile v24 adds the tokens held, the augments owned, the one worn and the
+Potion Pouch's count.
+
+Test commands: `/token bronze 5` (or `all`), `/augment cushion` (or `all`,
+`none`), and `/material tokengold` to put a token on the bench.
+
+**Checks run.** The specs (`Augments.spec` covers the odds against any
+luck, hits, prices and each augment's effect; `SlabSkin`, `ImportFit` and
+`MaterialSound` cover the discs). Offline, the real server code against
+stand-ins for Roblox, 45 times over: tokens broken, exchanged, refused and
+flooded; every augment played while the client's prediction was compared
+with the server; a token lost and retried; a v23 save brought up to v24,
+left and rejoined. The Augments view was rendered at desktop, phone and
+tablet size, the bench at desktop and phone size, and a token's banner on
+desktop.
+
+**Not tested in Studio.** Nothing here has run in Roblox itself. Worth
+looking at first: a token on the real bench, whole and breaking (`/material
+tokengold`), and Domino's second slab. The 17 token images and Afterglow's
+nine were still in Roblox's review when they were uploaded.
 
 ## Not done / limits
 

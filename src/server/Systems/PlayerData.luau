@@ -36,6 +36,7 @@ local LOAD_ATTEMPTS = 8 -- about 40 s of backoff while another server releases
 -- pity's count can't usefully pass the longest limit there is (a few
 -- tens of thousands of nails); this only keeps a bad value small
 local PITY_MAX = 1e6
+local POUCH_MAX = 1000 -- far past what a potion takes (Config.AUGMENTS)
 
 type Session = {
 	profile: Profile,
@@ -99,6 +100,10 @@ local function defaultProfile(): Profile
 		options = {}, -- the choices they give
 		-- the smallest plot, with nothing on it (Systems/Sandbox)
 		sandbox = { size = 1, items = {}, plot = "", bar = table.create(SandboxRules.BAR, "") },
+		tokens = {}, -- augment tokens held (Logic/Augments)
+		augments = {}, -- the augments they were exchanged for
+		augment = nil, -- the one equipped
+		pouch = 0, -- the Potion Pouch's slabs toward its next potion
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -642,6 +647,15 @@ MIGRATIONS[22] = function(raw)
 	return raw
 end
 
+-- v24: augment tokens and augments (Logic/Augments): nobody has any yet.
+MIGRATIONS[23] = function(raw)
+	raw.tokens = nil
+	raw.augments = nil
+	raw.augment = nil
+	raw.pouch = nil
+	return raw
+end
+
 local function migrate(raw: any): any
 	if type(raw) ~= "table" then
 		return raw
@@ -752,6 +766,15 @@ local function sanitize(raw: any): Profile
 	profile.lastSeen = nonNegative(raw.lastSeen, 0)
 	-- pity's count: a whole number of nails (none for a profile from before it)
 	profile.pity = math.min(math.floor(nonNegative(raw.pity, 0)), PITY_MAX)
+
+	-- augments: known tokens and augments only, and one of the player's
+	-- own equipped
+	profile.tokens = counts(raw.tokens, Config.TOKEN_BY_ID)
+	profile.augments = flags(raw.augments, Config.AUGMENT_BY_ID)
+	if type(raw.augment) == "string" and profile.augments[raw.augment] then
+		profile.augment = raw.augment
+	end
+	profile.pouch = math.min(math.floor(nonNegative(raw.pouch, 0)), POUCH_MAX)
 
 	-- potions working: a timed potion that exists, ending at a real time
 	if type(raw.active) == "table" then

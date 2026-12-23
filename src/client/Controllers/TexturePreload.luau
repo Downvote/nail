@@ -48,6 +48,7 @@ local Config = require(Shared.Config)
 local HammerMesh = require(Shared.HammerMesh)
 local LookMaps = require(Shared.LookMaps)
 local SlabSkin = require(Shared.SlabSkin)
+local TokenAsset = require(Shared.TokenAsset)
 local Parts = require(Shared.Logic.Parts)
 local PaintWait = require(Shared.Logic.PaintWait)
 local Hammers = require(Shared.Logic.Hammers)
@@ -63,6 +64,9 @@ local TexturePreload = {}
 local OPENING = 0.01
 -- ...and only this many of them are kept worn
 local OPENING_WARM = 8
+
+-- the tokens' and augments' pictures (a find's banner, the Market)
+local TOKEN_PICTURES = { TokenAsset.pictures.image }
 
 local HAMMER_LOOKS = "HammerLooks"
 local WARM_FOLDER = "PaintWarm"
@@ -213,7 +217,8 @@ local function slabKey(materialId: string): string
 end
 
 local function wearSlab(materialId: string)
-	wear(slabKey(materialId), SlabSkin.look(materialId))
+	-- on its own mesh: a token's isn't the block
+	wear(slabKey(materialId), SlabSkin.look(materialId), SlabSkin.template("Block", materialId))
 end
 
 -- The basic hammer's own look for a material, if it has one (Client.HammerModel).
@@ -367,6 +372,9 @@ local function material(materialId: string)
 	fetch(slabMaps(materialId))
 	wearSlab(materialId)
 	Sounds.warm(Materials.get(materialId))
+	if Config.TOKEN_BY_ID[materialId] then
+		return -- no hammer is made of a token
+	end
 	local template = Hammers.forMaterial(materialId)
 	if Config.BASIC_HAMMER then
 		queuePart(materialId)
@@ -400,6 +408,7 @@ end
 local function refresh()
 	table.clear(wantedNow)
 	fetch(LookMaps.nail.NailLook) -- on the bench all the time
+	fetch(TOKEN_PICTURES)
 	local state = State.run
 	if state then
 		material(state.material)
@@ -501,7 +510,7 @@ function TexturePreload.ready(materialId: string): boolean
 	end
 	fetch(ids)
 	local look = SlabSkin.look(materialId)
-	local template = SlabSkin.template("Block")
+	local template = SlabSkin.template("Block", materialId)
 	local entry: Warm? = nil
 	if look and template then
 		wearSlab(materialId)
@@ -512,7 +521,7 @@ function TexturePreload.ready(materialId: string): boolean
 		look = look ~= nil,
 		loaded = game:IsLoaded(),
 		meshes = template ~= nil,
-		meshesFailed = ReplicatedStorage:GetAttribute(SlabSkin.MESHES_ERROR) ~= nil,
+		meshesFailed = SlabSkin.failed(materialId),
 		warmed = settled(entry),
 	})
 end

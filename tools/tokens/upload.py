@@ -95,7 +95,8 @@ def write() -> None:
         "-- one's maps are a SurfaceAppearance in ReplicatedStorage.SlabLooks,",
         "-- named by the token's id; `colorMaps` holds its colour map, worn as a",
         "-- plain texture if that is missing. Bounds are studs from the whole",
-        "-- token's centre (Shared.SlabSkin). `pictures`: the sheet of menu",
+        "-- token's centre (Shared.SlabSkin). `dips`: how far below its top each",
+        "-- one's face is at the nail, in studs. `pictures`: the sheet of menu",
         "-- pictures (tools/tokens/pictures.py), `side` cells of `cell` pixels a",
         "-- row, in the order of `order`.",
         "",
@@ -118,7 +119,9 @@ def write() -> None:
     for tier in TIERS:
         if url(f"Token{tier}_Color"):
             lines.append(f"\t\ttoken{tier.lower()} = \"{url(f'Token{tier}_Color')}\",")
-    lines += ["\t} :: { [string]: string },", "\tpictures = {", f"\t\timage = \"{url('TokenPictures')}\",",
+    lines += ["\t} :: { [string]: string },", "\tdips = {"]
+    lines += [f"\t\ttoken{tier.lower()} = {made['dips'][tier]}," for tier in TIERS]
+    lines += ["\t} :: { [string]: number },", "\tpictures = {", f"\t\timage = \"{url('TokenPictures')}\",",
               f"\t\tcell = {sheet['cell']},", f"\t\tside = {sheet['side']},", "\t\torder = {"]
     lines += [f"\t\t\t\"{k}\"," for k in sheet["order"]]
     lines += ["\t\t} :: { string },", "\t},", "}", ""]

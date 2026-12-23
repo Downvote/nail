@@ -14,6 +14,7 @@ local Potions = require(script.Parent.Potions)
 local Parts = require(script.Parent.Parts)
 local Pity = require(script.Parent.Pity)
 local Upgrades = require(script.Parent.Upgrades)
+local Augments = require(script.Parent.Augments)
 
 type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
@@ -63,13 +64,33 @@ function Stats.perks(profile: Profile): Perks
 	return Upgrades.perks(profile)
 end
 
+-- `stats` with an augment equipped (Config.AUGMENTS; nil: as they are).
+-- What it does strike by strike is Logic/Run's; here AUTO reaches further
+-- (Long Arm).
+function Stats.withAugment(stats: RunStats, id: string?): RunStats
+	local def = Augments.get(id)
+	if not def then
+		return stats
+	end
+	local effect = def.effect
+	stats.augment = def.id
+	if effect.reach then
+		stats.autoCapMult = (stats.autoCapMult or 1) * effect.reach
+	end
+	return stats
+end
+
 -- What the bench plays with for a profile at server time `now`: its
--- hammer, with its potions, passes and upgrades.
+-- hammer, with its potions, passes, upgrades and augment.
 function Stats.forProfile(profile: Profile, now: number): RunStats
-	return Stats.forHammer(
-		Hammers.equipped(profile),
-		Potions.boosts(profile.active, now, profile.passes),
-		Stats.perks(profile)
+	local worn = Augments.equipped(profile)
+	return Stats.withAugment(
+		Stats.forHammer(
+			Hammers.equipped(profile),
+			Potions.boosts(profile.active, now, profile.passes),
+			Stats.perks(profile)
+		),
+		if worn then worn.id else nil
 	)
 end
 

@@ -17,6 +17,7 @@ local Materials = require(script.Parent.Materials)
 local Boss = require(script.Parent.Boss)
 local Rng = require(script.Parent.Rng)
 local Pity = require(script.Parent.Pity)
+local Augments = require(script.Parent.Augments)
 
 type RunState = Types.RunState
 type RunStats = Types.RunStats
@@ -33,6 +34,9 @@ local Run = {}
 -- A boss's death plays out before the next nail's breather starts.
 Run.BOSS_OUTRO = 2.6
 
+-- As far as a nail bends with the Iron Will augment (1 would snap it).
+Run.IRON_BEND = 0.9
+
 ---------------------------------------------------------------------------
 -- Clock, luck and materials
 ---------------------------------------------------------------------------
@@ -45,16 +49,33 @@ local function clock(state: RunState, t: number): number
 end
 Run.clock = clock
 
+-- What the Lucky Streak augment makes of the luck at the combo the bench
+-- has: up to `streakLuck` times, all of it at `streakAt` hits in a row (1
+-- without it).
+function Run.streakLuck(state: RunState, stats: RunStats): number
+	local effect = Augments.effect(stats.augment)
+	local most = effect.streakLuck
+	if not most or state.comboFill <= 0 then
+		return 1
+	end
+	return 1 + (most - 1) * math.clamp(state.comboCount / (effect.streakAt or 1), 0, 1)
+end
+
 -- The luck at t: the hammer's own luck, the same on every nail (it doesn't
--- climb as you break more, and nothing adds to it).
-function Run.luck(_state: RunState, stats: RunStats, _t: number): number
-	return math.max(1, stats.luck)
+-- climb as you break more), times what the Lucky Streak augment adds.
+function Run.luck(state: RunState, stats: RunStats, _t: number): number
+	return math.max(1, stats.luck) * Run.streakLuck(state, stats)
 end
 
 -- The same as decades (Config.decades): what it is when the luck is
 -- math.huge, past what a number holds (the loops).
 function Run.luckDecades(state: RunState, stats: RunStats, t: number): number
-	return Config.decadesOr(Run.luck(state, stats, t), stats.luckDecades)
+	local luck = Run.luck(state, stats, t)
+	if luck < math.huge then
+		return Config.decades(luck)
+	end
+	return Config.decadesOr(math.max(1, stats.luck), stats.luckDecades)
+		+ math.log10(Run.streakLuck(state, stats))
 end
 
 -- The hammer's rarities as decades, however rare: its head's power's
@@ -75,6 +96,22 @@ local function pityRarer(stats: RunStats, materialId: string): boolean
 	return Pity.rarer(material.chance, stats.socket, material.decades, stats.socketDecades)
 end
 
+-- Pity's count after a nail of `materialId` (broken or lost) that came
+-- after `dry` dry ones: none after one rarer than the socket, one more
+-- after any other (four with the Destiny augment, which counts here
+-- and not in the limit: a wait saved up without it isn't cut short by
+-- putting it on). An augment token leaves it as it is: it came by a draw of
+-- its own, in a slab's place.
+local function dryAfter(stats: RunStats, materialId: string, dry: number): number
+	if Materials.token(materialId) then
+		return dry
+	end
+	if pityRarer(stats, materialId) then
+		return 0
+	end
+	return dry + (Augments.effect(stats.augment).pity or 1)
+end
+
 -- Pity: how many nails in a row with nothing rarer than the socket the
 -- nail at `index` comes after (0: the one on the bench; i: upcoming[i]).
 -- A rarer one starts the count again whether it is broken or lost, so the
@@ -83,15 +120,31 @@ local function dryBefore(state: RunState, stats: RunStats, index: number): numbe
 	local dry = state.pity or 0
 	for i = 0, index - 1 do
 		local id = if i == 0 then state.material else state.upcoming[i]
-		dry = if id and pityRarer(stats, id) then 0 else dry + 1
+		dry = if id then dryAfter(stats, id, dry) else dry + 1
 	end
 	return dry
+end
+
+-- The augment token that comes in place of the slab at `level`, if one
+-- does (Config.TOKENS): a draw of its own, each token exactly 1 in its
+-- chance, whatever the luck, the hammer or pity.
+function Run.tokenAt(seed: number, level: number): MaterialDef?
+	local u = Rng.unit(seed, Rng.TOKEN, level)
+	for i = #Config.TOKENS, 1, -1 do
+		local token = Config.TOKENS[i]
+		u -= 1 / token.chance
+		if u <= 0 then
+			return token
+		end
+	end
+	return nil
 end
 
 -- The material of the nail at `level`, rolled at t with the luck the bench
 -- has then. After `dry` nails
 -- in a row with nothing rarer than the socket, pity may owe this one: then
--- its draw lands past the socket (Pity.owed).
+-- its draw lands past the socket (Pity.owed). An augment token takes the
+-- place of what would have come (pity's nail then waits for the next).
 local function rollAt(
 	state: RunState,
 	stats: RunStats,
@@ -99,13 +152,22 @@ local function rollAt(
 	level: number,
 	dry: number?
 ): string
+	local token = Run.tokenAt(state.seed, level)
+	if token then
+		return token.id
+	end
 	local u = Rng.unit(state.seed, Rng.MATERIAL, level)
+	-- the Second Look augment: two draws, and the luckier counts
+	if Augments.effect(stats.augment).secondLook then
+		u = math.min(u, Rng.unit(state.seed, Rng.SECOND, level))
+	end
 	local luck = Run.luck(state, stats, t)
+	local luckDecades = if luck == math.huge then Run.luckDecades(state, stats, t) else nil
 	local socket = stats.socket
 	if socket and dry and Pity.due(dry, stats.pityLimit) then
-		return Pity.owed(u, luck, socket, stats.luckDecades, stats.socketDecades).id
+		return Pity.owed(u, luck, socket, luckDecades, stats.socketDecades).id
 	end
-	return Materials.roll(luck, u, stats.luckDecades).id
+	return Materials.roll(luck, u, luckDecades).id
 end
 
 -- The material the nail at the state's current level is made of.
@@ -244,9 +306,10 @@ function Run.swayOffset(state: RunState, t: number): number
 end
 
 -- How many decades a nail's material is rarer than the hammer: 0 for one
--- as common as the hammer or commoner, and for a boss.
+-- as common as the hammer or commoner, for a boss, and for an augment
+-- token (the hammer's rarity is nothing to it).
 function Run.gap(stats: RunStats, nail: NailDef): number
-	if nail.material.boss then
+	if nail.material.boss or nail.material.token then
 		return 0
 	end
 	return decadesPast(nail.material, stats.rank or 1, rankDecades(stats))
@@ -270,9 +333,9 @@ end
 
 -- How many decades a nail's material is rarer than the hammer's handle
 -- (a material's own hammer: than the hammer): 0 for one as common as the
--- handle or commoner, and for a boss.
+-- handle or commoner, for a boss and for an augment token.
 function Run.handleGap(stats: RunStats, nail: NailDef): number
-	if nail.material.boss then
+	if nail.material.boss or nail.material.token then
 		return 0
 	end
 	return decadesPast(nail.material, stats.handleRank or stats.rank or 1, handleDecades(stats))
@@ -372,8 +435,13 @@ end
 
 -- Depth one hit drives, before its quality and bend: less for each decade
 -- the nail is rarer than the hammer (Config.DEPTH_PER_GAP, Run.past), more
--- the commoner it is than the hammer's power (Run.ease).
+-- the commoner it is than the hammer's power (Run.ease). An augment
+-- token's nail goes in by the same share for every hammer and combo
+-- (Config.TOKEN_HITS Perfect hits).
 local function hitDepth(nail: NailDef, stats: RunStats, strength: number): number
+	if nail.material.token then
+		return 1 / Config.TOKEN_HITS + 1e-6
+	end
 	local rank = stats.rank or 1
 	local normal, own
 	if stats.strike < math.huge and nail.hardness < math.huge and rank < math.huge then
@@ -447,13 +515,15 @@ local function bossSeed(state: RunState): number
 	return state.seed + state.level * 7919
 end
 
--- Starts the current level's nail at `at`: a boss's when its material has one.
+-- Starts the current level's nail at `at`: a boss's when its material has
+-- one. The Head Start augment has it part way in already.
 local function setUpNail(state: RunState, at: number)
-	state.depth = 0
 	state.bend = 0
 	state.nailStrikes = 0
 	state.nailOffs = 0
+	state.nailFlaw = nil
 	local material = Materials.get(state.material)
+	state.depth = if material.boss then 0 else Augments.effect(state.augment).headStart or 0
 	state.boss = if material.boss then Boss.new(material.boss, bossSeed(state), at) else nil
 end
 
@@ -483,6 +553,7 @@ function Run.new(now: number, stats: RunStats, seed: number, pity: number?): Run
 		upcoming = {},
 		swayMult = stats.swayMult,
 		pity = math.max(0, math.floor(pity or 0)),
+		augment = stats.augment,
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)
@@ -518,10 +589,15 @@ local function reroll(state: RunState, stats: RunStats, t: number)
 	fillQueue(state, stats, t)
 end
 
--- Another hammer was equipped (or levelled up) mid-bench. The nail on the
+-- Another hammer (or augment) was equipped mid-bench. The nail on the
 -- bench stays as it is; those queued behind it are rolled with the new
--- hammer's luck.
+-- luck. An augment taken off stops working at once (or Iron Will would hold
+-- you to a slab far too tough for your hammer); one put on starts with the
+-- next slab.
 function Run.equip(state: RunState, stats: RunStats, t: number)
+	if state.augment ~= stats.augment then
+		state.augment = nil
+	end
 	-- Haste starting or stopping: the sway carries on from where it is
 	if (stats.swayMult or 1) ~= (state.swayMult or 1) then
 		state.swayMult = stats.swayMult
@@ -532,9 +608,10 @@ function Run.equip(state: RunState, stats: RunStats, t: number)
 end
 
 -- QA (the /boss and /material commands): make the current nail one of
--- `materialId`, swinging after its entrance. The queue behind it stays.
+-- `materialId` (or an augment token), swinging after its entrance. The
+-- queue behind it stays.
 function Run.forceMaterial(state: RunState, t: number, materialId: string)
-	if not Materials.exists(materialId) then
+	if not Materials.known(materialId) then
 		return
 	end
 	state.material = materialId
@@ -654,9 +731,11 @@ local function sign(x: number): number
 end
 
 -- On to the next nail: the level goes up, the next material comes off the
--- queue, and one more is rolled onto its end.
+-- queue, and one more is rolled onto its end. The augment equipped goes
+-- to work.
 local function advance(state: RunState, stats: RunStats, t: number)
 	state.level += 1
+	state.augment = stats.augment
 	state.material = table.remove(state.upcoming, 1) or Run.rollMaterial(state, stats, t)
 	fillQueue(state, stats, t)
 	state.boss = nil
@@ -667,7 +746,7 @@ end
 -- the socket, and goes on on any other.
 local function breakNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	table.insert(outcome.found, state.material)
-	state.pity = if pityRarer(stats, state.material) then 0 else (state.pity or 0) + 1
+	state.pity = dryAfter(stats, state.material, state.pity or 0)
 	outcome.nailCompleted = true
 	outcome.nailsDriven += 1
 	state.nailsDriven += 1
@@ -687,9 +766,22 @@ local function nextNail(state: RunState, t: number, extra: number, quick: boolea
 	Run.retimeSway(state, start, 0)
 end
 
+-- Whether the Domino augment takes the slab that just came up along with
+-- the one before it: by a draw of its own (1 in 3), and only one no rarer
+-- than the socket (never a boss's, never a token), so it can't cost a find
+-- its moment.
+local function dominoFalls(state: RunState, stats: RunStats, chance: number): boolean
+	local material = Materials.get(state.material)
+	if material.boss or material.token or not stats.socket or pityRarer(stats, material.id) then
+		return false
+	end
+	return Rng.unit(state.seed, Rng.DOMINO, state.level) <= chance
+end
+
 -- Combo bookkeeping shared by every strike. Any hit that touches a nail
--- keeps the combo going; only a miss breaks it and empties the bar. An
--- AUTO strike leaves the combo just as it was.
+-- keeps the combo going; only a miss breaks it and empties the bar (the
+-- Cushion augment keeps half of it). An AUTO strike leaves the combo just
+-- as it was.
 local function updateCombo(
 	state: RunState,
 	stats: RunStats,
@@ -703,7 +795,17 @@ local function updateCombo(
 	state.lastStrike = t
 	state.nailStrikes += 1
 	state.seq += 1
+	if auto or quality ~= "Perfect" then
+		state.nailFlaw = true
+	end
 	if auto then
+		Run.retimeSway(state, t, phase)
+		return
+	end
+	local kept = Augments.effect(state.augment).cushion
+	if quality == "Miss" and kept then
+		state.comboFill = fill * kept
+		state.comboCount = math.floor(streak * kept)
 		Run.retimeSway(state, t, phase)
 		return
 	end
@@ -729,7 +831,7 @@ local function loseNail(state: RunState, stats: RunStats, t: number, outcome: St
 	state.comboCount = 0
 	state.lost = state.level
 	state.lostMaterial = state.material
-	state.pity = if pityRarer(stats, state.material) then 0 else (state.pity or 0) + 1
+	state.pity = dryAfter(stats, state.material, state.pity or 0)
 	advance(state, stats, t)
 	nextNail(state, t, Config.SNAP_BREATHER)
 end
@@ -777,13 +879,29 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	-- Too many glancing hits on one nail snap it, however straight it
 	-- stands.
 	local offs = state.nailOffs + (if quality == "Off" then 1 else 0)
+	local augment = Augments.effect(state.augment)
+	if augment.noSnap then
+		-- Iron Will: it only ever bends, and nothing counts against it
+		newBend, offs = math.clamp(newBend, -Run.IRON_BEND, Run.IRON_BEND), 0
+		bendDelta = newBend - state.bend
+		outcome.bendDelta = bendDelta
+	end
 	local snapping = math.abs(newBend) >= 1 or offs >= Config.OFF_SNAP
+	if snapping and augment.pin and state.level >= (state.pinAt or 0) then
+		-- the Safety Pin: it stands straight again, and the hit goes for that
+		snapping = false
+		newBend, offs = 0, 0
+		bendDelta = -state.bend
+		outcome.bendDelta = bendDelta
+		outcome.pinned = true
+		state.pinAt = state.level + augment.pin
+	end
 	state.nailOffs = offs
 	outcome.offs = offs
 
 	-- Depth: a snapping strike drives nothing.
 	local depthGained = 0
-	if not snapping then
+	if not snapping and not outcome.pinned then
 		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
 		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
 		depthGained = hitDepth(nail, stats, strength) * qualityFactor * bentPenalty
@@ -794,6 +912,12 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 		-- Sledge: an AUTO strike drives its nail home
 		if auto and stats.autoOneShot and quality ~= "Miss" then
 			depthGained = 1
+		end
+		-- the Haymaker augment: every so many hits in a row, so does yours
+		local every = augment.haymaker
+		if every and not auto and quality ~= "Miss" and (streak + 1) % every == 0 then
+			depthGained = 1
+			outcome.haymaker = true
 		end
 		depthGained = math.clamp(depthGained, 0, 1 - state.depth)
 	end
@@ -816,7 +940,19 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	if state.depth >= 1 - EPSILON then
 		local quick = auto and stats.quickSwap == true
 		local finished = state.level
+		if augment.tip and not state.nailFlaw then
+			outcome.tip = augment.tip
+		end
 		breakNail(state, stats, t, outcome)
+		if
+			augment.domino
+			and quality == "Perfect"
+			and dominoFalls(state, stats, augment.domino)
+		then
+			outcome.domino = state.material
+			finished = state.level
+			breakNail(state, stats, t, outcome)
+		end
 		if quick then
 			outcome.quick = true
 			state.swept = finished
@@ -983,10 +1119,14 @@ end
 
 -- A lost nail bought back: `materialId` goes on the bench again, fresh,
 -- after its breather, and the nail that came instead waits at the front of
--- the queue. False in a boss fight or for a boss's material.
-function Run.retry(state: RunState, t: number, materialId: string): boolean
-	if state.boss or not Materials.exists(materialId) or Materials.get(materialId).boss then
+-- the queue. The augment equipped by then (`stats`) works on it. False in a
+-- boss fight or for a boss's material.
+function Run.retry(state: RunState, t: number, materialId: string, stats: RunStats?): boolean
+	if state.boss or not Materials.known(materialId) or Materials.get(materialId).boss then
 		return false
+	end
+	if stats then
+		state.augment = stats.augment
 	end
 	table.insert(state.upcoming, 1, state.material)
 	state.material = materialId

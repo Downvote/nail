@@ -135,7 +135,9 @@ In Studio, anyone can use these chat commands. In a live server only the UserIds
 /materials 20            add 20 of every material
 /material ruby           make the current nail ruby
 /hammer ruby oak jade    set your hammer's head, handle and socket
-/items 5                 add 5 of everything the sandbox can craft
+/token bronze 5         add 5 bronze tokens (silver, gold, prismatic or all)
+/augment cushion        own and wear an augment (or all, or none)
+/items 5                 add 5 of everything the sandbox can craft (off with it)
 /plot 8                  your plot at that size (1 to 8)
 /resetdata               reset your profile to a new player's, plot included
 /tutorial                show the first-join tutorial again, from its start
@@ -177,7 +179,8 @@ src/server   -> ServerScriptService.Server
   Systems/CourtyardAsset loads the uploaded 3D courtyard into ReplicatedStorage.CourtyardModel, textured (its light is baked in)
   Util/ImportFit      works out how Roblox's importer turned and scaled the uploaded meshes, so they go back as exported
   Systems/Cheats      the QA commands above
-  Systems/Sandbox     every player's plot: placing, breaking, crafting, using, saving; ships and travel
+  Systems/Augments    exchanging augment tokens for augments, and equipping one
+  Systems/Sandbox     (off, Config.SANDBOX_ENABLED) every player's plot: placing, breaking, crafting, using, saving; ships and travel
 src/client   -> StarterPlayerScripts.Client
   Controllers/StationRenderer  draws every bench's nail and hammer
   Controllers/RunController    input, strike prediction, camera
@@ -191,7 +194,8 @@ src/client   -> StarterPlayerScripts.Client
   Screens/ProfileCard          Profile tab
   Screens/Summary              end-of-run card
   Screens/Reveal               chest opening
-  Controllers/Sandbox          the plots: starts Client/Sandbox (World draws, Build places and breaks, Works moves things, Bar is the hotbar)
+  Screens/AugmentsView         Market's Augments view: tokens held, the twelve augments, exchange and equip
+  Controllers/Sandbox          (off) the plots: starts Client/Sandbox (World draws, Build places and breaks, Works moves things, Bar is the hotbar)
   Screens/SandboxPage          Sandbox tab: blocks, items, crafting, paint, plot size and visits
   Forge.luau                   the shared look: panels, buttons, badges, icons, 3D previews
   Icons.luau, IconData.luau    vector icons: Path2D strokes and frame fills from a 24x24 grid

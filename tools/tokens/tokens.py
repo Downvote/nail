@@ -400,7 +400,7 @@ def main() -> None:
     mr = grab(mat.metallicRoughnessTexture)
     maps = {"color": grab(mat.baseColorTexture), "normal": grab(mat.normalTexture) * 2 - 1,
             "rough": mr[..., 1], "metal": mr[..., 2]}
-    meshes, spec, rows = [], {"across": ACROSS, "thick": THICK, "parts": []}, []
+    meshes, spec, rows = [], {"across": ACROSS, "thick": THICK, "dips": {}, "parts": []}, []
     for name, corner in TOKENS.items():
         m = mended(rounded(look_down(mesh, pick(mesh, *corner), maps)))
         write_maps(name, m)
@@ -415,8 +415,10 @@ def main() -> None:
                                   "min": lo.round(6).tolist(), "max": hi.round(6).tolist()})
             row.append(shaded(rec, name, yaw={0: 0, -1: -50, 1: 50}[side], pitch=38 if side == 0 else 30))
         rows.append(np.vstack(row))
+        dip = THICK / 2 - float(sample(h, np.zeros((1, 2)))[0])  # the face at the nail, below the top
+        spec["dips"][name] = round(dip, 3)
         print(f"{name}: {spec['parts'][-3]['triangles']} tris, metal {np.median(m['metal']):.2f}, "
-              f"rough {np.median(m['rough']):.2f}, surface at the nail {sample(h, np.zeros((1, 2)))[0] - THICK / 2:.3f}")
+              f"rough {np.median(m['rough']):.2f}, face {dip:.3f} below the top at the nail")
     (OUT / "tokens.fbx").write_bytes(fbx.write_fbx(fbx.scene(meshes)))
     (OUT / "tokens.json").write_text(json.dumps(spec, indent=1) + "\n")
     Image.fromarray(np.hstack(rows)).save(OUT / "preview.png")

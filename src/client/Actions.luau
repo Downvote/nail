@@ -164,4 +164,14 @@ function Actions.setOption(key: "quickSwap" | "autoSocket" | "theme", value: boo
 	Net.event("SetOption"):FireServer(key, value)
 end
 
+-- Asks for an augment in exchange for its tokens, and to put one on
+-- ("" takes off the one worn); the server decides (Systems/Augments).
+function Actions.exchangeAugment(id: string)
+	Net.event("ExchangeAugment"):FireServer(id)
+end
+
+function Actions.equipAugment(id: string)
+	Net.event("EquipAugment"):FireServer(id)
+end
+
 return Actions

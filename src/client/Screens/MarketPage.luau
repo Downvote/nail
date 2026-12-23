@@ -1,7 +1,7 @@
 --!strict
 -- The Market page, after its reference: standing straight on the blurred,
 -- darkened scene (no box round it), with no title (the sidebar's tab says
--- where you are). Three views, by the pills along the top:
+-- where you are). Its views, by the pills along the top:
 --   Potions: a stall after the reference (a teal and cream awning, one
 --   long shelf), the clock to new stock beside the view pills, the
 --   market's four offers along the shelf (Logic/Market: the same in
@@ -10,6 +10,8 @@
 --   colour, what it does, how many are left to you and its price in coins.
 --   What you hold is on the Potions page
 --   (Screens/PotionsPage).
+--   Augments: the tokens you hold and what they are exchanged for
+--   (Screens/AugmentsView).
 --   Upgrades: the workshop's permanent upgrades (Screens/UpgradesView).
 --   (There was a Cauldron view for brewing; it went with the Cauldron:
 --   request "Remove cauldron. Instead, put the upgrade that lets you auto
@@ -33,6 +35,7 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
 local Market = require(Shared.Logic.Market)
 local Potions = require(Shared.Logic.Potions)
+local Augments = require(Shared.Logic.Augments)
 local Upgrades = require(Shared.Logic.Upgrades)
 local Float = require(Shared.Logic.Flourish)
 local TextureIds = require(Shared.TextureIds)
@@ -48,6 +51,7 @@ local StallModels = require(Client.StallModels)
 local Flourish = require(Client.Flourish)
 local Tooltip = require(Client.Tooltip)
 local Kit = require(script.Parent.Kit)
+local AugmentsView = require(script.Parent.AugmentsView)
 local UpgradesView = require(script.Parent.UpgradesView)
 
 type Profile = Types.Profile
@@ -85,7 +89,8 @@ for i = 1, Config.MARKET.slots do
 	OFFERS[i] = onScreen(CENTRES[i] - COLUMN_HALF, OFFER_Y0, CENTRES[i] + COLUMN_HALF, OFFER_Y1)
 end
 
-export type View = "potions" | "upgrades" | "robux"
+export type View = "potions" | "augments" | "upgrades" | "robux"
+local VIEWS: { View } = { "potions", "augments", "upgrades", "robux" }
 local view: View = "potions"
 
 local profileNow: Profile? = nil
@@ -120,6 +125,32 @@ local function styleViews()
 	end)
 end
 
+-- The augments that could be exchanged for when this view was last looked
+-- at: only one that can be since then puts the "!" on its pill (and on the
+-- Market's tab: Controllers/Menu), so one you don't want doesn't nag.
+local seenReady: { [string]: boolean } = {}
+
+local function markSeen()
+	local profile = profileNow
+	if profile then
+		seenReady = Augments.ready(profile)
+	end
+	if refs.augmentDot then
+		refs.augmentDot.Visible = false
+	end
+end
+
+-- Whether an augment can be exchanged for that couldn't be when the
+-- Augments view was last looked at.
+function MarketPage.hasNew(profile: Profile): boolean
+	for id in Augments.ready(profile) do
+		if not seenReady[id] then
+			return true
+		end
+	end
+	return false
+end
+
 -- a view switched to deals in a little quicker than a page opening
 local SWITCH: Motion.ShowOptions = { maxDelay = 0.26, duration = 0.34 }
 
@@ -134,7 +165,7 @@ local function setView(id: View)
 	Motion.unhover(viewFrame(view))
 	view = id
 	styleViews()
-	for _, other in { "potions", "upgrades", "robux" } :: { View } do
+	for _, other in VIEWS do
 		viewFrame(other).Visible = other == id
 	end
 	if profileNow then
@@ -142,6 +173,9 @@ local function setView(id: View)
 	end
 	if id == "upgrades" then
 		UpgradesView.opened()
+	elseif id == "augments" then
+		AugmentsView.opened()
+		markSeen()
 	end
 	-- the view it switched to deals its blocks in
 	Motion.cascade(viewFrame(id), SWITCH)
@@ -152,16 +186,54 @@ function MarketPage.showView(id: View)
 	setView(id)
 end
 
+-- The view pills where the Market reference has them, the open one gold
+-- and a little bigger.
+-- (Upgrades between them: request "in market, make an upgrades tab"; the
+-- Cauldron's pill after it went with the Cauldron, and Robux Shop took its
+-- place, *call*)
+type ViewPill = {
+	id: View,
+	text: string,
+	icon: string,
+	at: { number },
+	iconAt: { number },
+	textAt: { number },
+}
+local function viewPill(id: View, text: string, icon: string, x0: number, x1: number): ViewPill
+	return {
+		id = id,
+		text = text,
+		icon = icon,
+		at = { x0, 108, x1, 166 },
+		iconAt = { x0 + 18, 117, x0 + 58, 157 },
+		textAt = { x0 + 64, 119, x1 - 12, 155 },
+	}
+end
+-- (Augments after the potions: request "seen in a market sub tab". While
+-- the upgrades are off, Config.UPGRADES_ENABLED, there's no Upgrades pill
+-- and Robux Shop moves into its place.)
+local PILL_GAP = 13
+local VIEW_PILLS: { ViewPill } = {}
+local PILLS_END = 317 - PILL_GAP
+local function addPill(id: View, text: string, icon: string, width: number)
+	local x0 = PILLS_END + PILL_GAP
+	PILLS_END = x0 + width
+	table.insert(VIEW_PILLS, viewPill(id, text, icon, x0, PILLS_END))
+end
+addPill("potions", "Potions", "potion", 210)
+addPill("augments", "Augments", "bolt", 238)
+if Config.UPGRADES_ENABLED then
+	addPill("upgrades", "Upgrades", "home", 232)
+end
+addPill("robux", "Robux Shop", "star", 242)
+
 -- The time to new stock beside the view pills, on the menus' soft dark
 -- box (Forge.shade), the time in gold (request: "the chalkboard can be
 -- removed, just put a timer next to Robux Shop with a featherbox behind
 -- it"). It shows with the potions, whose stock it counts down (*call*: not
 -- over the Robux Shop). It springs when new stock comes in, as the bell
--- rings. (Moved left beside Robux Shop when the Cauldron's pill went, and
--- again while the upgrades are off and their pill with them.)
-local CLOCK_AT = if Config.UPGRADES_ENABLED
-	then { 1043, 113, 1317, 161 }
-	else { 798, 113, 1072, 161 }
+-- rings. (It sits after the last pill, VIEW_PILLS.)
+local CLOCK_W = 274
 local CLOCK_SHADE = { pad = 0.32, feather = 0.62, strength = 0.6 }
 
 local function picture(parent: GuiObject, name: string, at: Rect, z: number): ImageLabel
@@ -197,7 +269,7 @@ local function model3D(
 end
 
 local function stockClock(parent: Frame): Frame
-	local at = onScreen(CLOCK_AT[1], CLOCK_AT[2], CLOCK_AT[3], CLOCK_AT[4])
+	local at = onScreen(PILLS_END + 16, 113, PILLS_END + 16 + CLOCK_W, 161)
 	local box = Kit.box(parent, SHEET, at.x0, at.y0, at.x1, at.y1, {
 		Name = "StockClock",
 		ZIndex = 3,
@@ -214,34 +286,6 @@ local function stockClock(parent: Frame): Frame
 	return box
 end
 
--- The view pills where the Market reference has them, the open one gold
--- and a little bigger.
--- (Upgrades between them: request "in market, make an upgrades tab"; the
--- Cauldron's pill after it went with the Cauldron, and Robux Shop took its
--- place, *call*)
-local function viewPill(id: View, text: string, icon: string, x0: number, x1: number)
-	return {
-		id = id,
-		text = text,
-		icon = icon,
-		at = { x0, 108, x1, 166 },
-		iconAt = { x0 + 18, 117, x0 + 58, 157 },
-		textAt = { x0 + 64, 119, x1 - 12, 155 },
-	}
-end
--- (While the upgrades are off, Config.UPGRADES_ENABLED, there's no
--- Upgrades pill and Robux Shop moves into its place.)
-local VIEW_PILLS = if Config.UPGRADES_ENABLED
-	then {
-		viewPill("potions", "Potions", "potion", 317, 527),
-		viewPill("upgrades", "Upgrades", "home", 540, 772),
-		viewPill("robux", "Robux Shop", "star", 785, 1027),
-	}
-	else {
-		viewPill("potions", "Potions", "potion", 317, 527),
-		viewPill("robux", "Robux Shop", "star", 540, 782),
-	}
-
 local function buildHeader(sheet: Frame)
 	refs.views = {}
 	local buttons = {}
@@ -255,6 +299,8 @@ local function buildHeader(sheet: Frame)
 		refs.views[spec.id] = { button = button, glyph = glyph }
 		table.insert(buttons, button)
 	end
+	-- the "!" the sidebar's tabs have, on the Augments pill's corner
+	refs.augmentDot = Forge.dot(refs.views.augments.button, UDim2.fromScale(0.95, 0.12), 0.5)
 	refs.viewSlider = Forge.slider(buttons, "chip", "yolk", 40)
 	styleViews()
 end
@@ -966,6 +1012,14 @@ function MarketPage.build(root: Frame)
 		ZIndex = 2,
 		Parent = sheet,
 	})
+	refs.augmentsView = UI.new("Frame", {
+		Name = "AugmentsView",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 2,
+		Parent = sheet,
+	})
 	refs.upgradesView = UI.new("Frame", {
 		Name = "UpgradesView",
 		Size = UDim2.fromScale(1, 1),
@@ -978,9 +1032,11 @@ function MarketPage.build(root: Frame)
 	-- deal in one by one
 	Motion.group(refs.potionsView)
 	Motion.group(refs.robuxView)
+	Motion.group(refs.augmentsView)
 	Motion.group(refs.upgradesView)
 	buildOffers(refs.potionsView)
 	buildRobux(refs.robuxView)
+	AugmentsView.build(refs.augmentsView, SHEET, onScreen)
 	-- the upgrades list fills the stage under the pills (none while the
 	-- upgrades are off)
 	if Config.UPGRADES_ENABLED then
@@ -995,8 +1051,12 @@ function MarketPage.refresh(profile: Profile)
 	profileNow = profile
 	local now = Workspace:GetServerTimeNow()
 	shownRotation = Market.rotation(now)
+	refs.augmentDot.Visible = view ~= "augments" and MarketPage.hasNew(profile)
 	if view == "potions" then
 		fillOffers(profile, now)
+	elseif view == "augments" then
+		AugmentsView.refresh(profile)
+		markSeen()
 	elseif view == "upgrades" then
 		UpgradesView.refresh(profile)
 	else
@@ -1008,6 +1068,13 @@ end
 function MarketPage.bought(id: string)
 	if view == "upgrades" then
 		UpgradesView.bought(id)
+	end
+end
+
+-- Tokens were just exchanged for an augment (Systems/Augments).
+function MarketPage.exchanged(id: string)
+	if view == "augments" then
+		AugmentsView.exchanged(id)
 	end
 end
 

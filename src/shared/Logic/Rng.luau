@@ -12,6 +12,9 @@ Rng.MATERIAL = 1
 Rng.BOSS = 2
 Rng.MARKET = 3
 -- (4 was the Dowsing Rod's, gone with the Cauldron: not reused)
+Rng.TOKEN = 5 -- whether a slab is an augment token (Logic/Run)
+Rng.SECOND = 6 -- the Second Look augment's other roll of a slab
+Rng.DOMINO = 7 -- whether the Domino augment takes the next slab too
 
 local TWO_32 = 4294967296
 

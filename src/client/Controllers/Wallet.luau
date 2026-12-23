@@ -8,7 +8,8 @@
 --     reference draws them.
 --     Too many to fit before STRIKE wrap onto a row above. Under the
 --     mouse (or a tap) a chip says which potion it is, what it does and
---     how long it has left (Client.Tooltip);
+--     how long it has left (Client.Tooltip). Before them the augment you
+--     wear (Logic/Augments), its picture and what it does the same way;
 --   * when a nail is lost (Systems/Runs: "RetryOffer"), a card at the
 --     right asking whether to retry it: with a retry credit that covers
 --     it, or for Robux (the one 9 R$ revive, Config.RETRY_PRODUCTS). It goes
@@ -24,7 +25,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
+local Augments = require(Shared.Logic.Augments)
 local Market = require(Shared.Logic.Market)
 local Materials = require(Shared.Logic.Materials)
 local Potions = require(Shared.Logic.Potions)
@@ -39,6 +42,7 @@ local ShopModels = require(Client.ShopModels)
 local Actions = require(Client.Actions)
 local Motion = require(Client.Motion)
 local Tooltip = require(Client.Tooltip)
+local BannerStyles = require(Client.BannerStyles)
 
 local Wallet = {}
 
@@ -90,6 +94,8 @@ local chipRow: Frame
 local chipX, chipLift, chipW, chipH, chipPitch, chipCols = 0, 0, 1, 1, 1, 1
 type PotionChip = { frame: Frame, icon: Frame, glow: Frame, time: TextLabel }
 local chips: { [string]: PotionChip } = {}
+type AugmentChip = { frame: Frame, picture: ImageLabel, time: TextLabel, id: string }
+local augmentChip: AugmentChip? = nil -- the augment worn, before the potions
 local retry: Frame
 local retryRefs: { [string]: any } = {}
 local groupCard: Frame
@@ -207,10 +213,16 @@ local function place()
 	local strikeLeft = size.X / 2 - strikeW / 2
 	chipCols =
 		math.max(1, math.floor((strikeLeft - 2 * CHIP_GAP - chipX - chipW + chipPitch) / chipPitch))
-	for _, chip in chips do
-		chip.frame.Size = UDim2.fromOffset(chipW, chipH)
+	local function fit(frame: Frame, time: TextLabel)
+		frame.Size = UDim2.fromOffset(chipW, chipH)
 		-- the time under it may be wider than a small chip ("1:59:59")
-		chip.time.Size = UDim2.new(0, math.max(1.3 * chipW, chipPitch), 0.31, 0)
+		time.Size = UDim2.new(0, math.max(1.3 * chipW, chipPitch), 0.31, 0)
+	end
+	for _, chip in chips do
+		fit(chip.frame, chip.time)
+	end
+	if augmentChip then
+		fit(augmentChip.frame, augmentChip.time)
 	end
 end
 
@@ -236,6 +248,22 @@ local function chipTip(kind: string): Tooltip.Content?
 		color = Color3.fromHex(Config.POTION_TIERS[potion.tier].color),
 		line = `{Potions.effect(potion)}, {Potions.clock(entry.ends - now)} left.`,
 	}
+end
+
+-- The big cream lettering under a chip.
+local function chipTime(frame: Frame): TextLabel
+	return Forge.label({
+		Name = "Time",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.fromScale(1.3, 0.31),
+		FontFace = Forge.Fonts.round,
+		TextColor3 = Color3.fromHex("#FBEFD2"),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "",
+		ZIndex = 3,
+		Parent = frame,
+	}, 2.2)
 end
 
 -- A chip for a potion kind: its bottle in a faint glow of its colour, its
@@ -282,18 +310,7 @@ local function chipFor(kind: string): PotionChip
 		Parent = frame,
 	})
 	ShopModels.potion(icon, kind) -- its kind's 3D bottle once the meshes are in
-	local time = Forge.label({
-		Name = "Time",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromScale(1.3, 0.31),
-		FontFace = Forge.Fonts.round,
-		TextColor3 = Color3.fromHex("#FBEFD2"),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "",
-		ZIndex = 3,
-		Parent = frame,
-	}, 2.2)
+	local time = chipTime(frame)
 	Tooltip.attach(frame, function(): Tooltip.Content?
 		return chipTip(kind)
 	end)
@@ -301,6 +318,82 @@ local function chipFor(kind: string): PotionChip
 	chips[kind] = chip
 	place()
 	return chip
+end
+
+-- What was on a lost nail: a material, or an augment token.
+local function lostSlab(id: string): Types.MaterialDef?
+	return Config.MATERIAL_BY_ID[id] or Config.TOKEN_BY_ID[id]
+end
+
+-- What the augment worn has under its picture: how many slabs until the
+-- Safety Pin is ready again, or how full the Potion Pouch is; nothing for
+-- the others.
+local function augmentCount(def: Types.AugmentDef): string
+	local profile, run = State.profile, State.run
+	if def.effect.pouch and profile then
+		return `{profile.pouch}/{def.effect.pouch}`
+	elseif def.effect.pin and run and run.pinAt and run.pinAt > run.level then
+		return tostring(run.pinAt - run.level)
+	end
+	return ""
+end
+
+-- The chip of the augment worn (Logic/Augments), first in the row: its
+-- picture, and a tooltip with what it does.
+local function showAugment(index: number): boolean
+	local profile = State.profile
+	local def = if profile then Augments.equipped(profile) else nil
+	local chip = augmentChip
+	if not def then
+		if chip then
+			chip.frame.Visible = false
+		end
+		return false
+	end
+	if not chip then
+		local frame = UI.new("Frame", {
+			Name = "Augment",
+			AnchorPoint = Vector2.new(0, 1),
+			BackgroundTransparency = 1,
+			Parent = chipRow,
+		}) :: Frame
+		local made: AugmentChip = {
+			frame = frame,
+			picture = Forge.picture(def.id, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.35),
+				Size = UDim2.fromScale(0.9, 0.9),
+				SizeConstraint = Enum.SizeConstraint.RelativeXX,
+				ZIndex = 2,
+				Parent = frame,
+			}),
+			time = chipTime(frame),
+			id = def.id,
+		}
+		Tooltip.attach(frame, function(): Tooltip.Content?
+			local now = State.profile
+			local worn = if now then Augments.equipped(now) else nil
+			if not worn then
+				return nil
+			end
+			return {
+				title = worn.name,
+				color = Color3.fromHex(BannerStyles.tokens[worn.tier].spark),
+				line = worn.blurb,
+			}
+		end)
+		augmentChip = made
+		chip = made
+		place()
+	end
+	if chip.id ~= def.id then
+		chip.id = def.id
+		Forge.showPicture(chip.picture, def.id)
+	end
+	chip.time.Text = augmentCount(def)
+	chip.frame.Visible = true
+	arrange(chip.frame, index)
+	return true
 end
 
 -- A plain dark rounded box with no rim or glow, like the hover tooltips
@@ -390,7 +483,7 @@ local function buildRetry()
 			if not profile or not current then
 				return
 			end
-			local material = Config.MATERIAL_BY_ID[current.material]
+			local material = lostSlab(current.material)
 			if material and Market.retryCredit(profile.retries, material.chance) then
 				Actions.useRetry()
 			else
@@ -456,7 +549,7 @@ end
 -- Updates
 ---------------------------------------------------------------------------
 local function showRetry(materialId: string, untilTime: number)
-	local material = Config.MATERIAL_BY_ID[materialId]
+	local material = lostSlab(materialId)
 	if not material then
 		return
 	end
@@ -468,7 +561,9 @@ local function showRetry(materialId: string, untilTime: number)
 	end
 	offer = { material = materialId, untilTime = untilTime }
 	retryRefs.name.Text = material.name
-	retryRefs.name.TextColor3 = Color3.fromHex(Materials.rarity(material).color)
+	local tier = if material.token then BannerStyles.tokens[material.token] else nil
+	retryRefs.name.TextColor3 =
+		Color3.fromHex(if tier then tier.spark else Materials.rarity(material).color)
 	retryRefs.chance.Text = Format.chance(material.chance, material.decades)
 	groupCard.Visible = false
 	retry.Visible = true
@@ -521,8 +616,8 @@ local function onFrame(full: boolean)
 		return
 	end
 
-	-- the potions working, soonest to end first
-	local order = 0
+	-- the augment worn, then the potions working, soonest to end first
+	local order = if showAugment(1) then 1 else 0
 	local seen: { [string]: boolean } = {}
 	local working = {}
 	for kind, entry in profile.active do
@@ -556,7 +651,7 @@ local function onFrame(full: boolean)
 			retry.Visible = false
 		else
 			retryRefs.time.Text = `{math.ceil(left)}s`
-			local material = Config.MATERIAL_BY_ID[current.material]
+			local material = lostSlab(current.material)
 			local credit = material and Market.retryCredit(profile.retries, material.chance)
 			local label = if credit
 				then `Use Retry ({profile.retries[credit]})`

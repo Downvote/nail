@@ -6,7 +6,8 @@
 -- one's maps are a SurfaceAppearance in ReplicatedStorage.SlabLooks,
 -- named by the token's id; `colorMaps` holds its colour map, worn as a
 -- plain texture if that is missing. Bounds are studs from the whole
--- token's centre (Shared.SlabSkin). `pictures`: the sheet of menu
+-- token's centre (Shared.SlabSkin). `dips`: how far below its top each
+-- one's face is at the nail, in studs. `pictures`: the sheet of menu
 -- pictures (tools/tokens/pictures.py), `side` cells of `cell` pixels a
 -- row, in the order of `order`.
 
@@ -100,6 +101,12 @@ return {
 		tokengold = "rbxassetid://87941985890675",
 		tokenprismatic = "rbxassetid://109270383149394",
 	} :: { [string]: string },
+	dips = {
+		tokenbronze = 0.025,
+		tokensilver = 0.015,
+		tokengold = 0.003,
+		tokenprismatic = 0.085,
+	} :: { [string]: number },
 	pictures = {
 		image = "rbxassetid://73113029040497",
 		cell = 256,

@@ -102,7 +102,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 23
+Config.PROFILE_VERSION = 24
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -31387,6 +31387,151 @@ Config.PLAZA_ENABLED = false
 -- "Travel" and both send players walking: bring back one at a time.)
 Config.SANDBOX_ENABLED = false
 
+---------------------------------------------------------------------------
+-- Augment tokens and augments (request: "Make augument tokens. These appear
+-- 1 in 100, 1 in 1000, 1 in 10000 and 1 in 100000, and arent affected by
+-- luck or power. ... Tokens can be used to be exchanged for equippable
+-- auguments ... Only 1 augument can be equipped at once which provides
+-- special effects while equipped").
+--
+-- A token comes up in a slab's place, by a draw of its own (Logic/Rng.
+-- TOKEN, Logic/Run): exactly 1 in `chance` of all slabs, whatever the luck,
+-- the hammer, the potions or pity. It takes TOKEN_HITS Perfect hits from
+-- any hammer, whatever its power and the combo; its timing narrows by its
+-- own rarity alone. Shaped like a MaterialDef so the bench and the banner
+-- can treat it as a slab, but it isn't a material: it never enters the
+-- stash, the hammer or the Materials page (Config.MATERIAL_BY_ID doesn't
+-- know it; Logic/Materials.get does).
+---------------------------------------------------------------------------
+Config.TOKEN_HITS = 3
+local function token(tier: string, chance: number, color: string): MaterialDef
+	return {
+		id = `token{string.lower(tier)}`,
+		name = `{tier} Token`,
+		description = "Exchange it for augments in the Market.",
+		chance = chance,
+		decades = math.log10(chance),
+		family = "metal",
+		color = color,
+		impact = "metal",
+		robloxMaterial = "Metal",
+		hammer = "",
+		specialty = "all",
+		token = tier,
+	}
+end
+-- Commonest first.
+Config.TOKENS = {
+	token("Bronze", 100, "#8A6A45"),
+	token("Silver", 1000, "#C3C7CC"),
+	token("Gold", 10000, "#E2B24A"),
+	token("Prismatic", 100000, "#3E9FB0"),
+} :: { MaterialDef }
+
+-- Commonest tier first. 1,000 slabs (an hour or so of play) bring about 10
+-- bronze, 1 silver, a tenth of a gold and a hundredth of a prismatic token:
+-- the first augment comes within the first hour, the silver ones over the
+-- first evenings, the gold ones after 10,000 slabs and more, the prismatic
+-- ones are for the long run.
+Config.AUGMENTS = {
+	{
+		id = "cushion",
+		name = "Cushion",
+		blurb = "A miss halves your combo instead of ending it.",
+		tier = "Bronze",
+		cost = { tokenbronze = 3 },
+		effect = { cushion = 0.5 },
+	},
+	{
+		id = "longarm",
+		name = "Long Arm",
+		blurb = "AUTO takes slabs 3x rarer.",
+		tier = "Bronze",
+		cost = { tokenbronze = 5 },
+		effect = { reach = 3 },
+	},
+	{
+		id = "tipjar",
+		name = "Tip Jar",
+		blurb = "Slabs you break with Perfect hits alone pay 3x coins.",
+		tier = "Bronze",
+		cost = { tokenbronze = 8 },
+		effect = { tip = 3 },
+	},
+	{
+		id = "headstart",
+		name = "Head Start",
+		blurb = "Every nail starts a third of the way in.",
+		tier = "Silver",
+		cost = { tokensilver = 1, tokenbronze = 10 },
+		effect = { headStart = 1 / 3 },
+	},
+	{
+		id = "safetypin",
+		name = "Safety Pin",
+		blurb = "A nail about to snap straightens instead. Ready again after 10 slabs.",
+		tier = "Silver",
+		cost = { tokensilver = 2, tokenbronze = 15 },
+		effect = { pin = 10 },
+	},
+	{
+		id = "pouch",
+		name = "Potion Pouch",
+		blurb = "Every 100th slab you break has a potion inside.",
+		tier = "Silver",
+		cost = { tokensilver = 3, tokenbronze = 20 },
+		effect = { pouch = 100 },
+	},
+	{
+		id = "domino",
+		name = "Domino",
+		blurb = "A Perfect break has a 1 in 3 chance to break the next slab too, if it's no rarer than your socket.",
+		tier = "Gold",
+		cost = { tokengold = 1, tokensilver = 5 },
+		effect = { domino = 1 / 3 },
+	},
+	{
+		id = "haymaker",
+		name = "Haymaker",
+		blurb = "Every 5th hit in a row drives the nail all the way in.",
+		tier = "Gold",
+		cost = { tokengold = 1, tokensilver = 10 },
+		effect = { haymaker = 5 },
+	},
+	{
+		id = "streak",
+		name = "Lucky Streak",
+		blurb = "Luck climbs with your combo, up to 1.5x at 50 hits.",
+		tier = "Gold",
+		cost = { tokengold = 2, tokensilver = 10 },
+		effect = { streakLuck = 1.5, streakAt = 50 },
+	},
+	{
+		id = "destiny",
+		name = "Destiny",
+		blurb = "The longest wait for a slab rarer than your socket is 4x shorter.",
+		tier = "Prismatic",
+		cost = { tokenprismatic = 1, tokengold = 3 },
+		effect = { pity = 4 },
+	},
+	{
+		id = "ironwill",
+		name = "Iron Will",
+		blurb = "Your nails never snap.",
+		tier = "Prismatic",
+		cost = { tokenprismatic = 1, tokengold = 5 },
+		effect = { noSnap = true },
+	},
+	{
+		id = "secondlook",
+		name = "Second Look",
+		blurb = "Every slab is rolled twice, and you get the rarer one.",
+		tier = "Prismatic",
+		cost = { tokenprismatic = 1, tokengold = 8 },
+		effect = { secondLook = true },
+	},
+} :: { Types.AugmentDef }
+
 Config.UPGRADE_STAGES = {
 	{ name = "First swings", hours = 0.25 },
 	{ name = "Apprentice", hours = 0.85 },
@@ -31811,6 +31956,8 @@ end
 
 Config.RARITY_BY_ID = index(Config.RARITIES)
 Config.MATERIAL_BY_ID = index(Config.MATERIALS)
+Config.TOKEN_BY_ID = index(Config.TOKENS)
+Config.AUGMENT_BY_ID = index(Config.AUGMENTS)
 Config.HAMMER_BY_ID = index(Config.HAMMERS)
 Config.BOSS_BY_ID = index(Config.BOSSES)
 Config.POTION_TIER_BY_ID = index(Config.POTION_TIERS)

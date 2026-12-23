@@ -15,6 +15,7 @@ local Format = require(Shared.Logic.Format)
 local BlockLooks = require(Shared.BlockLooks)
 local CubeSkin = require(Shared.CubeSkin)
 local TextureIds = require(Shared.TextureIds)
+local TokenAsset = require(Shared.TokenAsset)
 local SkinLook = require(Shared.Logic.SkinLook)
 
 local UI = require(script.Parent.UI)
@@ -1474,6 +1475,64 @@ function Forge.showCube(
 	end
 	viewport.Parent = props.Parent
 	return viewport
+end
+
+-- The red "!" that says something new waits behind a tab or a pill,
+-- `share` of `parent`'s height across, its middle at `at`; hidden until its
+-- owner shows it.
+function Forge.dot(parent: GuiObject, at: UDim2, share: number): Frame
+	local frame = UI.new("Frame", {
+		Name = "Badge",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = at,
+		Size = UDim2.fromScale(share, share),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundColor3 = Color3.fromHex("#E23B3B"),
+		Visible = false,
+		ZIndex = 8,
+		Parent = parent,
+	}, { UI.corner(1), UI.stroke(Color3.new(1, 1, 1), 2, 0), UI.new("UIScale") }) :: Frame
+	Forge.text({
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		FontFace = Forge.Fonts.display,
+		Text = "!",
+		ZIndex = 9,
+		Parent = frame,
+	})
+	return frame
+end
+
+-- The picture of an augment token or an augment (by id: Config.TOKENS,
+-- Config.AUGMENTS), a cell of the sheet drawn for them
+-- (Shared.TokenAsset.pictures), in the box `props` describes. `showPicture`
+-- changes which one it shows.
+function Forge.showPicture(label: ImageLabel, id: string)
+	local sheet = TokenAsset.pictures
+	local n = table.find(sheet.order, id)
+	label.Visible = n ~= nil
+	if n then
+		label.ImageRectOffset = Vector2.new((n - 1) % sheet.side, (n - 1) // sheet.side)
+			* sheet.cell
+	end
+end
+
+function Forge.picture(id: string, props: { [string]: any }): ImageLabel
+	local sheet = TokenAsset.pictures
+	local label = Instance.new("ImageLabel")
+	label.Name = "Picture"
+	label.BackgroundTransparency = 1
+	label.Image = sheet.image
+	label.ImageRectSize = Vector2.one * sheet.cell
+	label.ScaleType = Enum.ScaleType.Fit
+	for key, value in props do
+		if key ~= "Parent" then
+			(label :: any)[key] = value
+		end
+	end
+	Forge.showPicture(label, id)
+	label.Parent = props.Parent
+	return label
 end
 
 -- Each turning cube's own resting place (a turn mid-way must not become

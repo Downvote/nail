@@ -77,6 +77,8 @@ local State = {
 	WheelSpun = Signal.new() :: Signal.Signal<number, string, number>,
 	-- A workshop upgrade was just bought: (upgradeId)
 	UpgradeBought = Signal.new() :: Signal.Signal<string>,
+	-- Tokens were just exchanged for an augment: (augmentId)
+	AugmentExchanged = Signal.new() :: Signal.Signal<string>,
 	-- What the workshop made while the player was away (Logic/Offline)
 	WelcomeBack = Signal.new() :: Signal.Signal<Types.OfflineReport>,
 	-- AUTO was pressed by a player who has to join the group first

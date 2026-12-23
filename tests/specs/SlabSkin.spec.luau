@@ -127,6 +127,55 @@ return function(T)
 		end)
 	end)
 
+	describe("the augment tokens", function()
+		local Config = T.requireSrc("shared/Config")
+		local TokenAsset = T.requireSrc("shared/TokenAsset")
+
+		it("are round, each whole and in two halves", function()
+			for _, token in Config.TOKENS do
+				local whole = SlabSkin.sized(token.id, SlabAsset.size)
+				local cf, size = SlabSkin.place("Block", CFrame.identity, whole, token.id)
+				expect(size.X).toBeNear(size.Z, 0.01)
+				expect(near(cf.Position, Vector3.zero)).toBe(true)
+				local left, leftSize = SlabSkin.place("BlockLeft", CFrame.identity, whole, token.id)
+				local right, rightSize =
+					SlabSkin.place("BlockRight", CFrame.identity, whole, token.id)
+				-- the halves stop just short of the middle, one each side
+				local gapL = left.Position.X + leftSize.X / 2
+				local gapR = right.Position.X - rightSize.X / 2
+				expect(gapL < 0 and gapL > -0.1).toBe(true)
+				expect(gapR > 0 and gapR < 0.1).toBe(true)
+				expect(left.Position.X - leftSize.X / 2).toBeNear(-size.X / 2, 0.01)
+				expect(right.Position.X + rightSize.X / 2).toBeNear(size.X / 2, 0.01)
+			end
+		end)
+
+		it("are as long as they are wide, and hold their nail", function()
+			for _, token in Config.TOKENS do
+				local sized = SlabSkin.sized(token.id, SlabAsset.size)
+				expect(sized.X).toBeNear(TokenAsset.size.X, 0.02)
+				expect(SlabSkin.dip(token.id)).toBeGreaterThan(-1e-6)
+				expect(SlabSkin.dip(token.id)).toBeLessThan(SlabAsset.size.Y / 2)
+			end
+			expect(SlabSkin.dip("oak")).toBe(0)
+		end)
+
+		it("have their paint, a banner style and a picture, as the augments do", function()
+			local BannerStyles = T.requireSrc("client/BannerStyles")
+			local order = TokenAsset.pictures.order
+			for _, token in Config.TOKENS do
+				expect(TokenAsset.colorMaps[token.id] ~= nil).toBe(true)
+				expect(BannerStyles.tokens[token.token] ~= nil).toBe(true)
+				expect(table.find(order, token.id) ~= nil).toBe(true)
+			end
+			for _, augment in Config.AUGMENTS do
+				expect(BannerStyles.tokens[augment.tier] ~= nil).toBe(true)
+				expect(table.find(order, augment.id) ~= nil).toBe(true)
+			end
+			expect(#order).toBe(#Config.TOKENS + #Config.AUGMENTS)
+		end)
+	end)
+
 	describe("without the meshes loaded", function()
 		it("makes nothing, so blocks keep their part-built look", function()
 			local part = SlabSkin.make("Block", "oak", SlabAsset.size)

@@ -29,6 +29,8 @@ export type EventName =
 	| "TutorialGift" -- () the tutorial reached its build step: its three materials, once (Systems/Tutorial)
 	| "BuyUpgrade" -- (upgradeId: string) buy a workshop upgrade (Logic/Upgrades)
 	| "SetOption" -- (key: string, value: boolean | string) an upgrade's switch or choice (Systems/Upgrades)
+	| "ExchangeAugment" -- (augmentId: string) exchange tokens for an augment (Logic/Augments)
+	| "EquipAugment" -- (augmentId: string) wear an augment owned; "" takes it off
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "RunUpdate" -- (RunUpdate)
@@ -37,6 +39,7 @@ export type EventName =
 	| "WheelSpun" -- (segment: number, potionId: string, count: number) where the Daily Wheel stopped; segment 0: no spin (none left)
 	| "Leaderboards" -- (boards: Leaderboard.Boards) every board's rows, best first (Systems/Leaderboards)
 	| "UpgradeBought" -- (upgradeId: string) a workshop upgrade was just bought (its prop and theme appear)
+	| "AugmentExchanged" -- (augmentId: string) tokens were just exchanged for an augment
 	| "WelcomeBack" -- (report: OfflineReport) what the workshop made while the player was away
 	| "PlotSync" -- (slot: number, owner: number, level: number, text: string) a whole sandbox plot (Logic/Plot.encode); owner 0: it is free
 	| "PlotEdit" -- (slot: number, cells: { number | string }) changed cells, four values each: cell, id ("" empty), flags, paint ("" none)
@@ -58,6 +61,8 @@ local NAMES: { EventName } = {
 	"TutorialGift",
 	"BuyUpgrade",
 	"SetOption",
+	"ExchangeAugment",
+	"EquipAugment",
 	"PlotPlace",
 	"PlotBreak",
 	"PlotPaint",
@@ -73,6 +78,7 @@ local NAMES: { EventName } = {
 	"WheelSpun",
 	"Leaderboards",
 	"UpgradeBought",
+	"AugmentExchanged",
 	"WelcomeBack",
 	"PlotSync",
 	"PlotEdit",

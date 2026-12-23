@@ -15,6 +15,8 @@ export type Style = {
 	spark: string,
 }
 
+export type TokenStyle = Style & { order: number }
+
 local BannerStyles = {
 	LAYOUT = {
 		height = 64,
@@ -22,6 +24,7 @@ local BannerStyles = {
 		-- the found material's cube (Client.Forge.showCube), about as wide as high
 		slabW = 44,
 		slabH = 42,
+		tokenSide = 52, -- an augment token's picture, in the cube's place
 		slabGap = 12,
 		nameSize = 27,
 		nameGap = 18,
@@ -303,6 +306,39 @@ local BannerStyles = {
 			spark = "#F4ECFF",
 		},
 	} :: { [string]: Style },
+	-- the augment tokens (Config.TOKENS), by tier: their metal's colours,
+	-- light enough to letter in; `order` is the rarity whose sound and glow
+	-- a token of that tier lands with (Client.Controllers.RarityBanner)
+	tokens = {
+		Bronze = {
+			rim = { "#F3CFA6", "#B9824F" },
+			rimAngle = 90,
+			name = "#FFF6EA",
+			spark = "#E0A873",
+			order = 3,
+		},
+		Silver = {
+			rim = { "#FFFFFF", "#A9B4C2" },
+			rimAngle = 90,
+			name = "#FFF6EA",
+			spark = "#DCE4EC",
+			order = 4,
+		},
+		Gold = {
+			rim = { "#FFF0AE", "#E9A92C" },
+			rimAngle = 90,
+			name = "#FFF6EA",
+			spark = "#FFD24A",
+			order = 5,
+		},
+		Prismatic = {
+			rim = { "#8FE8F0", "#B9A2FF", "#FFB3D6", "#FFE39A" },
+			rimAngle = 0,
+			name = "#FFF6EA",
+			spark = "#8FE8F0",
+			order = 7,
+		},
+	} :: { [string]: TokenStyle },
 }
 
 return BannerStyles

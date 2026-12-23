@@ -48,6 +48,7 @@ local player = Players.LocalPlayer
 type Source = { name: string, failed: string }
 local SOURCES: { Source } = {
 	{ name = SlabSkin.MESHES, failed = SlabSkin.MESHES_ERROR },
+	{ name = SlabSkin.TOKEN_MESHES, failed = SlabSkin.TOKEN_MESHES_ERROR },
 	{ name = "ShopMeshes", failed = "ShopMeshesError" },
 	{ name = "StallMeshes", failed = "StallMeshesError" },
 	{ name = "WheelMeshes", failed = "WheelMeshesError" },

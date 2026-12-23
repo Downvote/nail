@@ -41,12 +41,23 @@ function Materials.list(): { MaterialDef }
 	return LIST
 end
 
+-- (An augment token too, Config.TOKENS: what the bench holds can be one.)
 function Materials.get(id: string): MaterialDef
-	return Config.MATERIAL_BY_ID[id] or LIST[1]
+	return Config.MATERIAL_BY_ID[id] or Config.TOKEN_BY_ID[id] or LIST[1]
 end
 
 function Materials.exists(id: unknown): boolean
 	return type(id) == "string" and Config.MATERIAL_BY_ID[id] ~= nil
+end
+
+-- An augment token's record, nil for anything else.
+function Materials.token(id: unknown): MaterialDef?
+	return if type(id) == "string" then Config.TOKEN_BY_ID[id] else nil
+end
+
+-- Whether a slab can be this on the bench: a material or a token.
+function Materials.known(id: unknown): boolean
+	return Materials.exists(id) or Materials.token(id) ~= nil
 end
 
 -- Loops (Config.LOOP_*): which time round a material is (0 for the base

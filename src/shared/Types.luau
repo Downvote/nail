@@ -62,6 +62,7 @@ export type RunStats = {
 	oneBlow: boolean?, -- the Anvil: a blow may drive more than Config.HALF_BLOW of a nail
 	quickSwap: boolean?, -- the Slab Chute: a slab AUTO breaks is swept off and the next drops at once
 	autoSocket: boolean?, -- the Socket Lens: AUTO reaches as far as the socket's rarity too
+	augment: string?, -- the augment equipped (Config.AUGMENTS); nil: none
 }
 
 export type RarityDef = {
@@ -93,6 +94,36 @@ export type MaterialDef = {
 	specialty: Specialty, -- the slot it is best in (Logic/Parts)
 	base: string?, -- a loop material (Config.LOOP_*): the base material it repeats
 	loop: number?, -- and which time round (1 for Transcendent)
+	token: string?, -- an augment token (Config.TOKENS), not a material: its tier
+}
+
+-- A thing an augment does while it is equipped (Logic/Augments, Logic/Run).
+-- Only one is worn at a time, so nothing here stacks.
+export type AugmentEffect = {
+	cushion: number?, -- a miss leaves this share of the combo
+	tip: number?, -- a slab broken by your own Perfect hits alone pays this many times
+	reach: number?, -- AUTO takes slabs this many times rarer
+	headStart: number?, -- nails start this far in (0..1)
+	pin: number?, -- a nail about to snap straightens; ready again this many slabs on
+	pouch: number?, -- every this many slabs, a potion (the server's)
+	domino: number?, -- the chance (0..1) a Perfect that breaks a slab breaks the next
+	haymaker: number?, -- every this many hits in a row, one drives the nail home
+	streakLuck: number?, -- luck times up to this as the combo climbs...
+	streakAt: number?, -- ...all of it at this many hits
+	secondLook: boolean?, -- every slab is rolled twice and the rarer comes
+	noSnap: boolean?, -- nails never snap
+	pity: number?, -- a slab with no luck counts this many times toward pity
+}
+
+-- An augment (Config.AUGMENTS): tokens are exchanged for it once, and it is
+-- the player's for good.
+export type AugmentDef = {
+	id: string,
+	name: string,
+	blurb: string, -- what it does, in a line
+	tier: string, -- its token's tier ("Bronze"), the metal its medallion is struck in
+	cost: { [string]: number }, -- token id -> how many
+	effect: AugmentEffect,
 }
 
 -- The nail being driven: how hard it is comes from its material alone.
@@ -197,6 +228,13 @@ export type Profile = {
 	upgrades: { [string]: boolean },
 	options: UpgradeOptions,
 	sandbox: SandboxState, -- the plot and what was crafted for it (Systems/Sandbox)
+	-- augment tokens held (Config.TOKENS id -> count), the augments they
+	-- were exchanged for, the one equipped (nil: none), and how many slabs
+	-- the Potion Pouch has counted toward its next potion (Logic/Augments)
+	tokens: { [string]: number },
+	augments: { [string]: boolean },
+	augment: string?,
+	pouch: number,
 }
 
 -- A player's sandbox plot. `plot` is only as new as the last save: the live
@@ -441,6 +479,13 @@ export type RunState = {
 	pity: number?,
 	lostMaterial: string?, -- the material of the last nail lost
 	swayMult: number?, -- the sway's speed from potions (Run.equip; nil: 1)
+	-- augments (Config.AUGMENTS): the one at work on this nail (one equipped
+	-- meanwhile starts with the next), whether a hit on this nail wasn't
+	-- your own Perfect (the Tip Jar), and the level the Safety Pin is ready
+	-- again at (nil: ready)
+	augment: string?,
+	nailFlaw: boolean?,
+	pinAt: number?,
 }
 
 export type StrikeOutcome = {
@@ -463,6 +508,11 @@ export type StrikeOutcome = {
 	offs: number, -- off-centre hits on the struck nail so far, this one included
 	auto: boolean, -- AUTO struck it (the combo stays as it was)
 	quick: boolean?, -- the Slab Chute swept the broken slab off: the next one drops at once
+	-- what the augment at work did on this strike (nil: nothing)
+	tip: number?, -- the Tip Jar: coins times this
+	domino: string?, -- Domino: the material of the next slab, broken along with this one
+	haymaker: boolean?, -- Haymaker: this hit drove the nail home
+	pinned: boolean?, -- the Safety Pin: this hit would have lost the nail
 }
 
 -- Server -> client payloads

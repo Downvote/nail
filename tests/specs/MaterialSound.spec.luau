@@ -54,6 +54,16 @@ return function(T)
 			end
 		end)
 
+		it("rings like metal for the augment tokens", function()
+			local oak = MaterialSound.of(Config.MATERIAL_BY_ID.oak)
+			for _, token in Config.TOKENS do
+				local voice, layer = MaterialSound.of(token)
+				expect(#MaterialSound.VOICES[voice].takes > 0).toBe(true)
+				expect(voice ~= oak).toBe(true)
+				expect(layer).toBe(nil)
+			end
+		end)
+
 		it("leaves no voice or layer unused", function()
 			local used = {}
 			for _, m in Config.MATERIALS do

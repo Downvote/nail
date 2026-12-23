@@ -14,6 +14,11 @@
 --                            handle, socket: material ids; the head's
 --                            material for any left out)
 --   /materials 20            add 20 of every material to the stash
+--   /token gold 5            add augment tokens of a tier (bronze, silver,
+--                            gold, prismatic; "all" for some of each);
+--                            /material tokengold puts one on the bench
+--   /augment domino          own an augment outright and wear it ("all":
+--                            own every one; "none": give them all up)
 --   /coins 50000             add coins
 --   /potion luck3 2          add potions (a potion id: kind and tier,
 --                            luck1..luck6; "all" for one of every potion)
@@ -143,6 +148,59 @@ local COMMANDS: { [string]: Handler } = {
 		if not Runs.debugForceMaterial(player, id) then
 			notice(player, `No material called "{id}"`)
 		end
+	end,
+
+	-- /token gold [n]: n augment tokens of that tier, or of every tier
+	token = function(player, args)
+		local profile = PlayerData.get(player)
+		local tier = string.lower(args[1] or "all")
+		local count = tonumber(args[2]) or 1
+		if not profile or count ~= count then
+			return
+		end
+		count = math.clamp(math.floor(count), 1, 100000)
+		local added = false
+		for _, token in Config.TOKENS do
+			if tier == "all" or token.id == `token{tier}` then
+				profile.tokens[token.id] = (profile.tokens[token.id] or 0) + count
+				added = true
+			end
+		end
+		if not added then
+			notice(player, "Tokens: bronze, silver, gold, prismatic, all")
+			return
+		end
+		PlayerData.pushProfile(player)
+		notice(player, `Added {count} {tier} token{if count == 1 then "" else "s"}`)
+	end,
+
+	-- /augment domino: own it and wear it
+	augment = function(player, args)
+		local profile = PlayerData.get(player)
+		if not profile then
+			return
+		end
+		local id = string.lower(args[1] or "")
+		if id == "none" then
+			profile.augments = {}
+			profile.augment = nil
+		elseif id == "all" then
+			for _, def in Config.AUGMENTS do
+				profile.augments[def.id] = true
+			end
+		elseif Config.AUGMENT_BY_ID[id] then
+			profile.augments[id] = true
+			profile.augment = id
+		else
+			local names = {}
+			for _, def in Config.AUGMENTS do
+				table.insert(names, def.id)
+			end
+			notice(player, `Augments: {table.concat(names, ", ")}, all, none`)
+			return
+		end
+		Runs.refresh(player)
+		PlayerData.pushProfile(player)
 	end,
 
 	coins = function(player, args)

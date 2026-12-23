@@ -95,6 +95,35 @@ return function(T)
 			end)
 		end
 
+		it("keeps round tokens the right way up, however they come in", function()
+			-- a disc's box is the same turned over, and its halves mirror
+			-- each other, so without some slack rounding picks its face
+			local TokenAsset = T.requireSrc("shared/TokenAsset")
+			for _, Q in { I, Y90, Y180 } do
+				for _, A in { { I }, { X90 } } do
+					for _, off in { 1e-6, -1e-6, 3e-5 } do
+						local got = {}
+						for n, p in TokenAsset.parts do
+							local raw = ImportFit.absolute(A[1]:VectorToObjectSpace(p.max - p.min))
+							local centre = (p.min + p.max) / 2
+							local jog = off * (n % 3 - 1)
+							got[p.name] = {
+								cframe = CFrame.new(
+									Q:VectorToWorldSpace(centre) + Vector3.new(jog, -jog, jog)
+								)
+									* Q
+									* A[1],
+								size = raw + Vector3.new(jog, jog, -jog),
+							}
+						end
+						local fit = ImportFit.fit(TokenAsset.parts, got, 1e-3)
+						expect(near(fit.whole.UpVector, Vector3.yAxis, 1e-4)).toBe(true)
+						expect(fit.miss).toBeLessThan(1e-3)
+					end
+				end
+			end
+		end)
+
 		it("tells boxes apart by proportion whichever way they're turned", function()
 			local a = ImportFit.shape(Vector3.new(56.3, 18.1, 44.0))
 			expect(near(a, ImportFit.shape(Vector3.new(18.1 * 2, 44.0 * 2, 56.3 * 2)), 1e-6)).toBe(

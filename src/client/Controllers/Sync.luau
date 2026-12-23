@@ -60,6 +60,12 @@ function Sync.init()
 		end
 	end)
 
+	Net.event("AugmentExchanged").OnClientEvent:Connect(function(id: unknown)
+		if type(id) == "string" then
+			State.AugmentExchanged:Fire(id)
+		end
+	end)
+
 	Net.event("WelcomeBack").OnClientEvent:Connect(function(report: unknown)
 		if type(report) == "table" then
 			State.WelcomeBack:Fire(report :: any)

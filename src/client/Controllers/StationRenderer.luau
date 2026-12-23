@@ -145,6 +145,10 @@ local SPLIT_UP = { 13, 18 } -- and up
 local SPLIT_TOWARD = { -1, 2 } -- and toward the camera (no faster, so they stay behind the drawn-back hammer, CLEAR_MARGIN)
 local SPLIT_SPIN = { 7, 12 } -- rad/s it tips over, broken end up
 local NEXT_BLOCK_DELAY = 0.3 -- after the split
+-- The Domino augment's second slab: how much faster it goes up than the one
+-- it stood on (studs/s), and how long after that one it is heard (seconds).
+local DOMINO_KICK = 5
+local DOMINO_BEAT = 0.09
 -- The Slab Chute's sweep (AUTO with the chute on). The broken halves don't
 -- fly off under physics here, where the next slab is there at once and they
 -- caught on it or piled up on the bench (request: "the old slab parts
@@ -451,6 +455,7 @@ type View = {
 	openingMaterial: string,
 	openingUntil: number,
 	snapShown: boolean,
+	domino: string?, -- the slab a Domino broke along with the finished one (until they split)
 	lostHold: boolean, -- the block standing in is a lost nail's: its stub shows until it splits
 	-- smooth hammer jumps when the sway is re-timed (a new nail, the bench
 	-- held, a server correction): the jump fades out, the motion is never
@@ -1419,6 +1424,11 @@ local function shownMaterial(view: View): MaterialDef
 	return Materials.get(if view.splitAt > 0 then view.splitMaterial else view.lastMaterial)
 end
 
+-- How far below its top that block's face is at the nail.
+local function faceDip(view: View): number
+	return SlabSkin.dip(if view.splitAt > 0 then view.splitMaterial else view.lastMaterial)
+end
+
 -- A blow landing: only the sound of hammering into the block's material
 -- (request: "make it such that hammering in only plays the sound of
 -- hammering into the material"). The anvil tink on the nail head that went
@@ -1812,6 +1822,9 @@ local function shockRing(view: View, position: Vector3, power: number)
 	local size, chamfer = blockShape(block)
 	local reach = 3 + 5 * power
 	local depth = math.max(0.4, size.Z - 2 * chamfer)
+	if material.token then
+		reach = math.min(reach, depth) -- a round slab: inside its rim
+	end
 	local sheet = visualPart({
 		Name = "ShockRing",
 		Size = Vector3.new(reach + 0.4, 0.05, depth),
@@ -2227,7 +2240,7 @@ local function buildHalf(
 	local box = buildSkinned(
 		name,
 		if side < 0 then "BlockLeft" else "BlockRight",
-		view.splitMaterial,
+		material.id,
 		size,
 		CFrame.new(centre, 0, 0),
 		view.folder
@@ -2236,22 +2249,21 @@ local function buildHalf(
 	return box, cf, halfSize
 end
 
--- Swap the finished block for two halves of it and burst them apart: each
--- flies out along the plank and up, tipping over broken end first, and
--- tumbles off the bench under physics. The nail pops out (a lost one's
--- stub goes with them).
-local function splitBlock(view: View, now: number)
-	local block = view.block
-	if not block then
-		return
-	end
-	clearHold(view)
-	local material = Materials.get(view.splitMaterial)
+-- Two halves of a slab of `material`, `lift` studs over the bench's block,
+-- burst apart: each flies out along the plank and up, tipping over broken
+-- end first, and tumbles off the bench under physics.
+local function burstHalves(
+	view: View,
+	block: BasePart,
+	material: MaterialDef,
+	lift: number,
+	now: number
+)
 	local size, chamfer = blockShape(block)
 	-- as long as the material's slab (SlabSkin.sized): its halves, their
 	-- bodies and where they burst from
-	size = SlabSkin.sized(view.splitMaterial, size)
-	local base = block.CFrame
+	size = SlabSkin.sized(material.id, size)
+	local base = block.CFrame + Vector3.new(0, lift, 0)
 	local all = BlockLooks.details(material, size, chamfer)
 	local halves: { SplitHalf } = {}
 	for _, side in { -1, 1 } do
@@ -2280,26 +2292,64 @@ local function splitBlock(view: View, now: number)
 		-- lighter than the world's gravity, so it arcs up and away
 		local hold = Instance.new("Attachment")
 		hold.Parent = body
-		local lift = Instance.new("VectorForce")
-		lift.Attachment0 = hold
-		lift.RelativeTo = Enum.ActuatorRelativeTo.World
-		lift.ApplyAtCenterOfMass = true
-		lift.Force = Vector3.new(0, body:GetMass() * Workspace.Gravity * (1 - SPLIT_GRAVITY), 0)
-		lift.Parent = body
+		local float = Instance.new("VectorForce")
+		float.Attachment0 = hold
+		float.RelativeTo = Enum.ActuatorRelativeTo.World
+		float.ApplyAtCenterOfMass = true
+		float.Force = Vector3.new(0, body:GetMass() * Workspace.Gravity * (1 - SPLIT_GRAVITY), 0)
+		float.Parent = body
 		body.AssemblyLinearVelocity = base.XVector * side * within(SPLIT_OUT)
-			+ Vector3.yAxis * within(SPLIT_UP)
+			-- one that starts higher stays above the pair under it
+			+ Vector3.yAxis * (within(SPLIT_UP) + (if lift > 0 then DOMINO_KICK else 0))
 			+ base.ZVector * within(SPLIT_TOWARD)
 		body.AssemblyAngularVelocity = base.ZVector * -side * within(SPLIT_SPIN)
 			+ Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 4
 		table.insert(halves, { box = box, body = body })
 	end
 	table.insert(view.splits, { start = now, halves = halves })
+end
+
+-- The slab a Domino broke with the one before it (StrikeOutcome.domino):
+-- it stands on the first one's back as that breaks, and goes with it.
+local function takeDomino(view: View): MaterialDef?
+	local id = view.domino
+	view.domino = nil
+	return if id then Materials.get(id) else nil
+end
+
+-- A Domino's second slab cracks a beat after the first.
+local function dominoCrack(view: View, material: MaterialDef, at: Vector3, volume: number)
+	puff(view, at, material, 16)
+	if isMine(view.station) then
+		task.delay(DOMINO_BEAT, function()
+			Sounds.play("snap", 0.95, volume)
+			Sounds.hit(material, 0.85, volume)
+		end)
+	end
+end
+
+-- Swap the finished block for its two halves, bursting apart. The nail
+-- pops out (a lost one's stub goes with them).
+local function splitBlock(view: View, now: number)
+	local block = view.block
+	if not block then
+		return
+	end
+	clearHold(view)
+	local material = Materials.get(view.splitMaterial)
+	local size = blockShape(block)
+	burstHalves(view, block, material, 0, now)
 	setBlockShown(view, false)
 
 	if not view.lostHold then
 		popNail(view) -- (a lost nail's stub just goes with the halves)
 	end
 	local crack = view.nailPoint.Position - Vector3.new(0, size.Y * 0.3, 0)
+	local second = takeDomino(view)
+	if second then
+		burstHalves(view, block, second, size.Y, now)
+		dominoCrack(view, second, crack + Vector3.new(0, size.Y, 0), 0.8)
+	end
 	if material.impact == "metal" then
 		view.fx.WorldPosition = crack
 		view.sparks:Emit(24)
@@ -2351,14 +2401,21 @@ local function sweepBlock(view: View, now: number)
 	end
 	clearHold(view)
 	local material = Materials.get(view.splitMaterial)
-	local size, chamfer = blockShape(block)
-	size = SlabSkin.sized(view.splitMaterial, size)
-	local base = block.CFrame
-	local all = BlockLooks.details(material, size, chamfer)
+	local whole, chamfer = blockShape(block)
 	local pieces: { SweepPiece } = {}
-	for _, side in { -1, 1 } do
-		local box, cf = buildHalf(view, side, material, size, chamfer, all, base)
-		table.insert(pieces, sweepPiece(box, cf, side))
+	local function halve(slab: MaterialDef, lift: number)
+		local size = SlabSkin.sized(slab.id, whole)
+		local base = block.CFrame + Vector3.new(0, lift, 0)
+		local all = BlockLooks.details(slab, size, chamfer)
+		for _, side in { -1, 1 } do
+			local box, cf = buildHalf(view, side, slab, size, chamfer, all, base)
+			table.insert(pieces, sweepPiece(box, cf, side))
+		end
+	end
+	halve(material, 0)
+	local second = takeDomino(view)
+	if second then
+		halve(second, whole.Y)
 	end
 	-- anchored copies of the nail, as it stands now
 	local parts = view.nailParts
@@ -2381,7 +2438,11 @@ local function sweepBlock(view: View, now: number)
 	table.insert(view.sweeps, { start = now, pieces = pieces })
 	setBlockShown(view, false)
 
-	puff(view, view.nailPoint.Position - Vector3.new(0, size.Y * 0.3, 0), material, 18)
+	local crack = view.nailPoint.Position - Vector3.new(0, whole.Y * 0.3, 0)
+	puff(view, crack, material, 18)
+	if second then
+		dominoCrack(view, second, crack + Vector3.new(0, whole.Y, 0), 0.45)
+	end
 	if isMine(view.station) then
 		-- softer than a split: AUTO with the chute sweeps one every second or so
 		Sounds.play("snap", 1.1, 0.45)
@@ -2634,8 +2695,16 @@ end
 -- How much of the nail shows and how far it leans. It's drawn NAIL_LOOK as
 -- long as the logic's nail, so it leans further to put its head the same
 -- distance sideways (Run.headOffset): sin(drawn tilt) = sin(tilt) / NAIL_LOOK.
-local function nailLean(depth: number, bend: number, snapped: boolean): (number, number)
-	local exposed = Config.NAIL_EXPOSED * NAIL_LOOK * (1 - math.clamp(depth, 0, 1))
+-- Driven home it goes on down to `dip` below the slab's top, where a token's
+-- dished face is (SlabSkin.dip).
+local function nailLean(
+	depth: number,
+	bend: number,
+	snapped: boolean,
+	dip: number?
+): (number, number)
+	local driven = math.clamp(depth, 0, 1)
+	local exposed = Config.NAIL_EXPOSED * NAIL_LOOK * (1 - driven) - (dip or 0) * driven
 	if snapped then
 		exposed = math.min(exposed, STUB) -- a jagged stub
 	end
@@ -2652,7 +2721,7 @@ local function poseNail(
 	hidden: boolean
 )
 	local P = view.nailPoint.Position + Vector3.new(0, dropOffset, 0)
-	local exposed, tilt = nailLean(depth, bend, snapped)
+	local exposed, tilt = nailLean(depth, bend, snapped, faceDip(view))
 	local up = Vector3.new(math.sin(tilt), math.cos(tilt), 0)
 	-- nail space (see nailPieces): Y up the nail from the shank's top
 	local frame = CFrame.new(P + up * exposed) * CFrame.Angles(0, 0, -tilt)
@@ -2872,8 +2941,8 @@ local function updateBoss(
 end
 
 -- Height of the nail head's top above the block, as poseNail draws it.
-local function nailTopY(depth: number, bend: number, snapped: boolean): number
-	local exposed, tilt = nailLean(depth, bend, snapped)
+local function nailTopY(depth: number, bend: number, snapped: boolean, dip: number): number
+	local exposed, tilt = nailLean(depth, bend, snapped, dip)
 	if snapped then
 		return exposed * math.cos(tilt)
 	end
@@ -3445,7 +3514,7 @@ local function updateView(view: View, now: number, serverNow: number)
 
 	-- Keep the pivot level with the nail head, so a hit lands with the handle
 	-- flat and the raised hammer hovers the same distance above any depth.
-	local nailTop = nailTopY(depth, bend, snappedNow)
+	local nailTop = nailTopY(depth, bend, snappedNow, faceDip(view))
 	local rig = view.boss
 	if rig then
 		-- the hammer hovers over the tallest of the fight's nails
@@ -3551,6 +3620,9 @@ local function onLocalStrike(outcome: StrikeOutcome)
 		if isMine(station) then
 			if view.boss then
 				view.bossStruck = outcome.nail
+			end
+			if outcome.nailCompleted then
+				view.domino = outcome.domino
 			end
 			startSlam(
 				view,

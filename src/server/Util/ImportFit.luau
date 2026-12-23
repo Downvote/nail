@@ -88,7 +88,17 @@ end
 -- parts' boxes reach and how the parts sit from one another with the
 -- exported bounds, scaled to match, and keeps the turn that fits best.
 -- Needs every exported part in `imported`, by name.
-function ImportFit.fit(exported: { Exported }, imported: { [string]: Imported }): Fit
+--
+-- Parts that look the same turned over (the round tokens: a disc's box says
+-- nothing about which face is up) leave the choice to rounding. `slack`, a
+-- share of the parts' whole size, is how much better a turn must fit to
+-- beat one tried before it: the turns that leave up as up are tried before
+-- the ones that turn the model over, so those win a draw.
+function ImportFit.fit(
+	exported: { Exported },
+	imported: { [string]: Imported },
+	slack: number?
+): Fit
 	local turns: { [string]: CFrame } = {}
 	local square = true
 	local ours, theirs = 0, 0
@@ -101,6 +111,7 @@ function ImportFit.fit(exported: { Exported }, imported: { [string]: Imported })
 		theirs += ImportFit.extents(turn, got.size).Magnitude
 	end
 	local scale = theirs / ours
+	local margin = (slack or 0) * theirs
 	local first = exported[1]
 	local from = (first.min + first.max) / 2
 	local at = imported[first.name].cframe.Position
@@ -114,7 +125,7 @@ function ImportFit.fit(exported: { Exported }, imported: { [string]: Imported })
 			local centre = (part.min + part.max) / 2
 			off += (turn:VectorToWorldSpace((centre - from) * scale) - (got.cframe.Position - at)).Magnitude
 		end
-		if off < miss then
+		if off < miss - margin then
 			whole, miss = turn, off
 		end
 	end

@@ -4,8 +4,8 @@
 -- "I struck at server time t" (and whether AUTO struck); the server bounds t
 -- by the player's latency, recomputes everything with the shared Run logic,
 -- puts each broken material in the player's stash (hammers are built from
--- it, Logic/Build), twice when a Twin potion comes up. Every random draw at
--- the bench comes from its seed (see Logic/Rng), which only the server picks.
+-- it, Logic/Build), twice when a Twin potion comes up, and each augment
+-- token in their tokens (Logic/Augments). Every random draw at the bench comes from its seed (see Logic/Rng), which only the server picks.
 --
 -- A bench is held (Run.pause: the hammer and a boss stand still) while its
 -- player is out in the plaza, and carries on when they're back.
@@ -27,6 +27,7 @@ local Stats = require(Shared.Logic.Stats)
 local Potions = require(Shared.Logic.Potions)
 local Market = require(Shared.Logic.Market)
 local Upgrades = require(Shared.Logic.Upgrades)
+local Augments = require(Shared.Logic.Augments)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -80,7 +81,22 @@ local function equippedStats(profile: Profile): (HammerData, RunStats)
 	return Hammers.equipped(profile), Stats.forProfile(profile, Workspace:GetServerTimeNow())
 end
 
--- Materials and totals for what a strike (or a boss's pull) did.
+-- The Potion Pouch augment's potions: drawn as the market stocks its
+-- shelves (never the wheel's own). Nothing on the client predicts them.
+local pouchDraws = Random.new()
+
+local function fillPouch(player: Player, profile: Profile, slabs: number)
+	for _ = 1, Augments.fillPouch(profile, slabs) do
+		local potion =
+			Potions.pick(Market.tierFor(pouchDraws:NextNumber()), pouchDraws:NextNumber())
+		if potion then
+			profile.potions[potion.id] = (profile.potions[potion.id] or 0) + 1
+			Net.event("Notice"):FireClient(player, `Your Potion Pouch held a {potion.name}`)
+		end
+	end
+end
+
+-- Materials, tokens and totals for what a strike (or a boss's pull) did.
 local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	local profile = PlayerData.get(player)
 	if not profile then
@@ -90,22 +106,29 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	-- potions' and passes' coin multiplier, then the workshop's (Grindstone...)
 	local coinMult = boosts.coins * Upgrades.perks(profile).coins
 	local paid = false
-	for _, materialId in outcome.found do
+	for i, materialId in outcome.found do
+		if Augments.gather(profile, materialId) then
+			continue -- an augment token: no material, and no coins
+		end
+		-- the Tip Jar pays for the slab broken by Perfect hits (not for the
+		-- one Domino took along)
+		local tipped = coinMult * (if i == 1 then outcome.tip or 1 else 1)
 		local material = Config.MATERIAL_BY_ID[materialId]
 		local key = Drops.fromMaterial(player, materialId)
 		if key and material then
-			profile.coins += Market.pay(material.chance, coinMult)
+			profile.coins += Market.pay(material.chance, tipped)
 			paid = true
 		end
 		-- a Twin potion: sometimes the material comes twice
 		if key and Drops.doubles(session.stats.doubleFind) then
 			local again = Drops.again(player, materialId)
 			if again and material then
-				profile.coins += Market.pay(material.chance, coinMult)
+				profile.coins += Market.pay(material.chance, tipped)
 			end
 			PlayerData.pushProfile(player)
 		end
 	end
+	fillPouch(player, profile, #outcome.found)
 	profile.totalDepth += outcome.depthGained * Config.NAIL_LENGTH_MM
 	if outcome.nailsDriven > 0 then
 		profile.totalNails += outcome.nailsDriven
@@ -117,8 +140,8 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	-- A nail lost: it can be retried for a while (Systems/Store)
 	local lostId = session.state.lostMaterial
 	if outcome.snapped and lostId then
-		local lost = Config.MATERIAL_BY_ID[lostId]
-		if lost and not lost.boss and lost.chance >= Config.RETRY_MIN_CHANCE then
+		local lost = Materials.get(lostId) -- a material, or an augment token
+		if not lost.boss and lost.chance >= Config.RETRY_MIN_CHANCE then
 			local now = Workspace:GetServerTimeNow()
 			session.lost = { material = lostId, at = now }
 			Net.event("RetryOffer"):FireClient(player, lostId, now + Config.RETRY_WINDOW)
@@ -256,7 +279,8 @@ end
 -- Public API
 ---------------------------------------------------------------------------
 
--- The equipped hammer changed: the bench swings it from now on (Run.equip).
+-- The equipped hammer (or augment) changed: the bench plays with it from
+-- now on (Run.equip).
 function Runs.refresh(player: Player)
 	local profile = PlayerData.get(player)
 	local session = sessions[player]
@@ -318,7 +342,7 @@ function Runs.retry(player: Player): boolean
 	if not session or not materialId then
 		return false
 	end
-	if not Run.retry(session.state, Workspace:GetServerTimeNow(), materialId) then
+	if not Run.retry(session.state, Workspace:GetServerTimeNow(), materialId, session.stats) then
 		return false
 	end
 	session.lost = nil
@@ -327,11 +351,10 @@ function Runs.retry(player: Player): boolean
 	return true
 end
 
--- QA only (Cheats): make the current nail one of `materialId`. A boss's
--- material brings its fight.
+-- QA only (Cheats): make the current nail one of `materialId` (a material
+-- or an augment token). A boss's material brings its fight.
 function Runs.debugForceMaterial(player: Player, materialId: string): boolean
-	local material = Config.MATERIAL_BY_ID[materialId]
-	if not material or not Materials.inPlay(material) then
+	if not Materials.known(materialId) or not Materials.inPlay(Materials.get(materialId)) then
 		return false -- not a material, or a boss's while bosses are off
 	end
 	local session = ensure(player)
