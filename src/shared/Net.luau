@@ -10,7 +10,15 @@ export type EventName =
 	"Strike" -- (serverTime: number, clientSeq: number, auto: boolean) auto: an AUTO strike (Run.canAuto)
 	| "Combine" -- (head: string, handle: string, socket: string) the hammer's parts become these stash keys, "" leaving a slot empty (Build.set)
 	| "RequestSync" -- ()
-	| "Travel" -- ("plaza" | "bench") walk out into the plaza, or go back to the bench
+	| "Travel" -- ("plaza" | "bench" | "plot", slot: number?) walk out into the plaza or the sandbox (your plot, or that slot's), or go back to the bench
+	| "PlotPlace" -- (id: string, turn: number, cells: { number }) put blocks or an item down on your plot (Systems/Sandbox)
+	| "PlotBreak" -- (cells: { number }) take them up again
+	| "PlotPaint" -- (look: string, cells: { number }) paint them; "" takes the paint off
+	| "PlotUse" -- (slot: number, cell: number) use a thing on someone's plot: a door, a lever, a chair, a ship
+	| "PlotCraft" -- (itemId: string, times: number) make a sandbox item (Logic/Crafting)
+	| "PlotGrow" -- () buy the next plot size
+	| "PlotBar" -- (place: number, id: string) what a hotbar place holds; "" empties it
+	| "PlotWear" -- (itemId: string) put a glider or jetpack on; "" takes it off
 	| "BuyPotion" -- (slot: number) buy one of a market offer (Logic/Market)
 	| "DrinkPotion" -- (potionId: string) drink a potion held (Logic/Potions)
 	| "UseRetry" -- () spend a retry credit on the nail lost last
@@ -21,13 +29,6 @@ export type EventName =
 	| "TutorialGift" -- () the tutorial reached its build step: its three materials, once (Systems/Tutorial)
 	| "BuyUpgrade" -- (upgradeId: string) buy a workshop upgrade (Logic/Upgrades)
 	| "SetOption" -- (key: string, value: boolean | string) an upgrade's switch or choice (Systems/Upgrades)
-	| "RingBuy" -- (node: string) buy a Growth Rings node, "ring.slot" (Logic/Rings)
-	| "RingTake" -- (node: string) give a node back for its point
-	| "RingInlay" -- (node: string, material: string) set a stash material in an inlay ("": take it out)
-	| "RingKnot" -- (knot: string, on: boolean) switch a knot owned on or off
-	| "RingLayout" -- (n: number) change to a saved layout
-	| "RingReset" -- () clear the layout in use
-	| "SwapSlab" -- (level: number, clientSeq: number) Two Slabs: swap this nail's slab for the other one (Run.swap)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "RunUpdate" -- (RunUpdate)
@@ -37,6 +38,10 @@ export type EventName =
 	| "Leaderboards" -- (boards: Leaderboard.Boards) every board's rows, best first (Systems/Leaderboards)
 	| "UpgradeBought" -- (upgradeId: string) a workshop upgrade was just bought (its prop and theme appear)
 	| "WelcomeBack" -- (report: OfflineReport) what the workshop made while the player was away
+	| "PlotSync" -- (slot: number, owner: number, level: number, text: string) a whole sandbox plot (Logic/Plot.encode); owner 0: it is free
+	| "PlotEdit" -- (slot: number, cells: { number | string }) changed cells, four values each: cell, id ("" empty), flags, paint ("" none)
+	| "PlotPoke" -- (slot: number, cells: { number }) things that happened once (a bell, a note), two values each: cell, wires from the switch
+	| "PlotStock" -- (materials: { [string]: number }, items: { [string]: number }) what you hold now of what just changed
 
 local NAMES: { EventName } = {
 	"Strike",
@@ -53,13 +58,14 @@ local NAMES: { EventName } = {
 	"TutorialGift",
 	"BuyUpgrade",
 	"SetOption",
-	"RingBuy",
-	"RingTake",
-	"RingInlay",
-	"RingKnot",
-	"RingLayout",
-	"RingReset",
-	"SwapSlab",
+	"PlotPlace",
+	"PlotBreak",
+	"PlotPaint",
+	"PlotUse",
+	"PlotCraft",
+	"PlotGrow",
+	"PlotBar",
+	"PlotWear",
 	"Profile",
 	"RunUpdate",
 	"Notice",
@@ -68,6 +74,10 @@ local NAMES: { EventName } = {
 	"Leaderboards",
 	"UpgradeBought",
 	"WelcomeBack",
+	"PlotSync",
+	"PlotEdit",
+	"PlotPoke",
+	"PlotStock",
 }
 
 local FOLDER_NAME = "Remotes"

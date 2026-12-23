@@ -21,7 +21,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
-local Materials = require(Shared.Logic.Materials)
 local Run = require(Shared.Logic.Run)
 local Format = require(Shared.Logic.Format)
 
@@ -77,7 +76,6 @@ local AUTO_ON = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.45, Color3.fromHex("#FCC432")),
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#E68E0F")),
 })
-local AUTO_FOLLOW = "Not with Follow-Through"
 local AUTO_WAIT = Color3.fromHex("#A0301A") -- its caption on a nail it leaves to you
 -- The work reference's corners, in its whole-screen pixels (1672 x 941,
 -- scaled by the screen's height): the luck pill this far in from the
@@ -156,7 +154,6 @@ local wobbleStart = 0 -- os.clock() STRIKE last started wobbling (0: still)
 local wobbleSide = 1
 local judgeStart = 0 -- os.clock() the judgement last bounced in (0: still)
 local judgeSide = 1
-local offered: string? = nil -- the material shown on the other slab's button
 local captionRoom = 40 -- characters of 11 pt that fit on AUTO's caption line
 
 local function setText(label: TextLabel, text: string)
@@ -531,68 +528,6 @@ local function build()
 		Actions.setAuto(not State.auto)
 	end)
 
-	-- Two Slabs (Growth Rings), left of STRIKE: the other slab this nail can
-	-- go in, until its first hit. Its cube, name and odds; a tap swaps them.
-	local other = glass({
-		Name = "Other",
-		AnchorPoint = Vector2.new(1, 1),
-		Size = UDim2.fromScale(0.2, 0.126),
-		AutoButtonColor = false,
-		BackgroundTransparency = 0.08,
-		Text = "",
-		Visible = false,
-		ZIndex = 2,
-		Parent = gui,
-	}, UI.corner(0.23), "TextButton") :: TextButton
-	UI.new("UIScale", { Parent = other })
-	aspect(other, 2.7)
-	sizeLimit(356, 132).Parent = other
-	local otherCube = UI.new("Frame", {
-		Name = "Slab",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.05, 0.5),
-		Size = UDim2.fromScale(0.72, 0.72),
-		SizeConstraint = Enum.SizeConstraint.RelativeYY,
-		BackgroundTransparency = 1,
-		ZIndex = 3,
-		Parent = other,
-	})
-	local function otherLine(name: string, y: number, h: number, props: { [string]: any })
-		local line = Forge.text({
-			Name = name,
-			Position = UDim2.fromScale(0.36, y),
-			Size = UDim2.fromScale(0.6, h),
-			TextStrokeTransparency = 1,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			Text = "",
-			ZIndex = 3,
-			Parent = other,
-		})
-		for key, value in props do
-			(line :: any)[key] = value
-		end
-		return line
-	end
-	local otherWord = otherLine("Word", 0.1, 0.27, {
-		FontFace = Forge.Fonts.body,
-		TextColor3 = C.muted,
-		Text = "Swap for",
-	})
-	local otherName = otherLine("Material", 0.37, 0.28, {})
-	local otherChance = otherLine("Chance", 0.65, 0.26, { FontFace = Forge.Fonts.body })
-	local function followOther()
-		other.Position =
-			UDim2.new(STRIKE_X, -strike.AbsoluteSize.X / 2 - AUTO_GAP, BOTTOM - STRIKE_LIFT, 0)
-	end
-	strike:GetPropertyChangedSignal("AbsoluteSize"):Connect(followOther)
-	followOther()
-	dropShadow(other, "OtherShadow")
-	other.Activated:Connect(function()
-		UI.pop(other, 0.93)
-		RunController.swap()
-	end)
-
 	-- Back in from the plaza (where STRIKE sits, while outside): the same
 	-- dark glass, an icon and a word.
 	local function travelButton(
@@ -729,11 +664,6 @@ local function build()
 		auto = auto,
 		autoWord = autoWord,
 		autoCaption = autoCaption,
-		other = other,
-		otherCube = otherCube,
-		otherWord = otherWord,
-		otherName = otherName,
-		otherChance = otherChance,
 		homeButton = homeButton,
 		popup = popup,
 		popupSub = popupSub,
@@ -866,41 +796,6 @@ local function layout()
 	styleAuto()
 end
 
--- Two Slabs: the other slab's button: there while the knot is on, clear
--- until the nail's first hit and faint after it.
-local function updateOther(run: Types.RunState, stats: Types.RunStats)
-	local button: TextButton = refs.other
-	local id = if stats.slabs then run.other else nil
-	button.Visible = id ~= nil
-	if not id then
-		return
-	end
-	if id ~= offered then
-		offered = id
-		local material = Materials.get(id)
-		refs.otherCube:ClearAllChildren()
-		Forge.showCube(material, 1, {
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 3,
-			Parent = refs.otherCube,
-		})
-		setText(refs.otherName, material.name)
-		setText(refs.otherChance, Format.chance(material.chance, material.decades))
-		refs.otherChance.TextColor3 = Color3.fromHex(Materials.rarity(material).color)
-	end
-	local open = Run.canSwap(run)
-	local faint = if open then 0 else 0.6
-	button.BackgroundTransparency = if open then 0.08 else 0.55
-	button.Active = open
-	for _, line: TextLabel in { refs.otherWord, refs.otherName, refs.otherChance } do
-		line.TextTransparency = faint
-	end
-	local cube = refs.otherCube:FindFirstChildOfClass("ViewportFrame")
-	if cube then
-		cube.ImageTransparency = faint
-	end
-end
-
 -- Combo Up: the chevrons pop in bottom first beside the count, rise and fade.
 local function popComboUp()
 	comboUpStart = os.clock()
@@ -1008,11 +903,9 @@ local function onFrame(dt: number)
 	local run, stats = State.run, State.runStats
 	if State.outside or not run or not stats then
 		refs.combo.Visible = false
-		refs.other.Visible = false
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	updateOther(run, stats)
 
 	-- Combo
 	local fill = Run.comboFillAt(run, now)
@@ -1036,14 +929,12 @@ local function onFrame(dt: number)
 	)
 
 	-- AUTO's caption: how rare a nail it takes, or that this one is yours
-	-- (every one is with Follow-Through, a Growth Rings knot)
 	local waiting = State.auto and not Run.canAuto(run, stats)
 	local caption: TextLabel = refs.autoCaption
 	setText(
 		caption,
-		if stats.follow and captionRoom >= #AUTO_FOLLOW
-			then AUTO_FOLLOW
-			elseif waiting or stats.follow then "Your strike!"
+		if waiting
+			then "Your strike!"
 			else Format.reachCaption(
 				Run.autoReach(stats),
 				captionRoom,
@@ -1072,7 +963,7 @@ local function showJudgement(outcome: StrikeOutcome)
 		and outcome.quality == "Off"
 		and (outcome.offs or 0) > 0
 	then
-		text = `{text} {outcome.offs}/{Run.offSnap(State.runStats)}`
+		text = `{text} {outcome.offs}/{Config.OFF_SNAP}`
 	end
 	setText(refs.judgementWord, text)
 	Forge.setFancyFill(refs.judgementWord, Forge.fancyFill(style.color))

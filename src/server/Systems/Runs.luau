@@ -26,6 +26,7 @@ local Hammers = require(Shared.Logic.Hammers)
 local Stats = require(Shared.Logic.Stats)
 local Potions = require(Shared.Logic.Potions)
 local Market = require(Shared.Logic.Market)
+local Upgrades = require(Shared.Logic.Upgrades)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -87,8 +88,7 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	end
 	local boosts = Potions.boosts(profile.active, Workspace:GetServerTimeNow(), profile.passes)
 	-- potions' and passes' coin multiplier, then the workshop's (Grindstone...)
-	-- and the Growth Rings'
-	local coinMult = boosts.coins * Stats.perks(profile).coins
+	local coinMult = boosts.coins * Upgrades.perks(profile).coins
 	local paid = false
 	for _, materialId in outcome.found do
 		local material = Config.MATERIAL_BY_ID[materialId]
@@ -218,27 +218,6 @@ local function onStrike(player: Player, rawTime: unknown, rawSeq: unknown, rawAu
 	reward(player, session, outcome)
 	Stations.applyRun(player, state, outcome)
 	sendUpdate(player, session, outcome, clientSeq)
-end
-
--- Two Slabs: the slab on the bench for the other one offered, for the
--- `level` the player saw it at (a nail may have gone by since).
-local function onSwapSlab(player: Player, rawLevel: unknown, rawSeq: unknown)
-	if not RateLimit.allow(player, "SwapSlab", 6, 6) then
-		return
-	end
-	local level = Guard.integer(rawLevel, 2 ^ 53)
-	local clientSeq = Guard.integer(rawSeq, 2 ^ 31)
-	local session = sessions[player]
-	if not session then
-		return
-	end
-	if
-		level == session.state.level
-		and Run.swap(session.state, session.stats, Workspace:GetServerTimeNow())
-	then
-		Stations.applyRun(player, session.state, nil)
-	end
-	sendUpdate(player, session, nil, clientSeq)
 end
 
 local function onRequestSync(player: Player)
@@ -375,7 +354,6 @@ end
 function Runs.init()
 	Net.event("Strike").OnServerEvent:Connect(onStrike)
 	Net.event("RequestSync").OnServerEvent:Connect(onRequestSync)
-	Net.event("SwapSlab").OnServerEvent:Connect(onSwapSlab)
 	PlayerData.Loaded:Connect(function(player: Player, _profile: Profile)
 		ensure(player)
 	end)

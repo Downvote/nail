@@ -1,12 +1,10 @@
 --!strict
 -- Everything outside the strike itself: the sidebar down the left edge
--- (Work, Hammer, Rings, Materials, Potions, Market, Wheel, Stats), the
--- screens behind
+-- (Work, Hammer, Materials, Potions, Market, Wheel), the screens behind
 -- each tab, and notices. Every tab but Work blurs and darkens the yard and
 -- puts its page straight on it, with no box round the page, as the
 -- references do. A red "!" on the Materials tab marks parts found since you
--- last looked, one on the Wheel tab a Daily Wheel spin still to use, and
--- one on the Rings tab a point to spend.
+-- last looked, and one on the Wheel tab a Daily Wheel spin still to use.
 
 local Lighting = game:GetService("Lighting")
 local ContentProvider = game:GetService("ContentProvider")
@@ -34,7 +32,6 @@ local MarketPage = require(Screens.MarketPage)
 local PotionsPage = require(Screens.PotionsPage)
 local WheelPage = require(Screens.WheelPage)
 local StatsPage = require(Screens.StatsPage)
-local RingsPage = require(Screens.RingsPage)
 local Kit = require(Screens.Kit)
 
 type Tab = State.Tab
@@ -64,7 +61,6 @@ type TabParts = {
 local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "nail" },
 	{ id = "hammer", label = "Hammer", icon = "hammer" },
-	{ id = "rings", label = "Rings", icon = "rings" },
 	{ id = "materials", label = "Materials", icon = "cubes" },
 	{ id = "potions", label = "Potions", icon = "potion" },
 	{ id = "market", label = "Market", icon = "stall" },
@@ -129,11 +125,9 @@ local WARM_EDGES = {
 -- row under the mouse shows its word on a small tag beside the banner.
 -- In reference pixels on a screen 941 high.
 local REF = Forge.SCREEN
--- (rows of 80, a ribbon of 78 and icons of 50 before the Rings tab made
--- eight; the banner is as tall as it was)
-local ROW_HEIGHT = 70
-local TAB_TEXT = 32 -- the lettering's height
-local TAB_ICON = 46 -- the icon's size
+local ROW_HEIGHT = 80
+local TAB_TEXT = 34 -- the lettering's height
+local TAB_ICON = 50 -- the icon's size
 local BANNER_LEFT = 16 -- the banner's left edge, from the screen's
 local BANNER_OPEN = 212 -- its width on the menu pages
 local BANNER_NARROW = 104 -- and on the bench
@@ -149,7 +143,7 @@ local KNOB = 20
 local KNOB_IN = 26 -- a knob's centre from the banner's edge
 local KNOB_DOWN = 19 -- and below the cloth's top
 local ROPE = 9
-local RIBBON_HEIGHT = 69
+local RIBBON_HEIGHT = 78
 local RIBBON_OUT = 8 -- how far the ribbon starts left of the banner
 local RIBBON_PAST = 12 -- how far its flat end runs past the banner's right edge
 local ICON_LEFT = 25 -- from the banner's left edge
@@ -188,7 +182,7 @@ local CONTENT_BOTTOM = Forge.CONTENT_BOTTOM
 -- that used two-thirds of the height. Both numbers are calls.)
 local NAV_PAGE = 1.16
 local TALL_TOP = 0.25
-local CENTRED_PAGES = { "hammer", "rings", "market", "wheel" }
+local CENTRED_PAGES = { "hammer", "market", "wheel" }
 
 local Menu = {}
 
@@ -201,7 +195,6 @@ local notice: TextLabel
 local newBadge: Frame
 local wheelBadge: Frame
 local hammerBadge: Frame
-local ringsBadge: Frame
 local badgeSecond = -1
 local seenKinds: { [string]: boolean }? = nil -- marks() when the Materials tab last opened
 local blur: BlurEffect
@@ -634,7 +627,6 @@ local function buildNav()
 	newBadge = badge(tabs.materials.icon)
 	wheelBadge = badge(tabs.wheel.icon)
 	hammerBadge = badge(tabs.hammer.icon)
-	ringsBadge = badge(tabs.rings.icon)
 end
 
 -- Sizes the sidebar and its rows to the screen, and the pages' area
@@ -818,7 +810,6 @@ local function buildPages()
 	MarketPage.build(pages.market)
 	WheelPage.build(pages.wheel)
 	StatsPage.build(pages.stats)
-	RingsPage.build(pages.rings)
 end
 
 -- The dark wash over the yard behind a page (with the blur), darkest at
@@ -972,11 +963,6 @@ local function opened(tab: string)
 		if State.profile then
 			WheelPage.refresh(State.profile)
 		end
-	elseif tab == "rings" then
-		RingsPage.opened()
-		if State.profile then
-			RingsPage.refresh(State.profile)
-		end
 	elseif tab == "stats" then
 		StatsPage.opened()
 		if State.profile then
@@ -987,12 +973,11 @@ end
 
 -- The Wheel tab's "!": a spin left today, and the page not open. The
 -- Hammer tab's: Auto Add has a part to put in (Build.canImprove), and the
--- page not open. The Rings tab's: a point to spend, and the page not open.
+-- page not open.
 local function markWheel()
 	local profile = State.profile
 	wheelBadge.Visible = profile ~= nil and State.tab ~= "wheel" and WheelPage.hasSpin(profile)
 	hammerBadge.Visible = profile ~= nil and State.tab ~= "hammer" and Build.canImprove(profile)
-	ringsBadge.Visible = profile ~= nil and State.tab ~= "rings" and RingsPage.hasPoints(profile)
 end
 
 -- The open tab grows and the yellow slides to it, easing in and out; the
@@ -1074,9 +1059,6 @@ local function onProfileChanged()
 		end
 		if pages.stats.Visible then
 			StatsPage.refresh(profile)
-		end
-		if pages.rings.Visible then
-			RingsPage.refresh(profile)
 		end
 		-- the wheel's page keeps its profile even shut: a spin may land there
 		WheelPage.refresh(profile)
@@ -1160,8 +1142,6 @@ function Menu.init()
 			local picker = require(Screens.Picker)
 			if State.tab == "hammer" and picker.isOpen() then
 				picker.close()
-			elseif State.tab == "rings" and RingsPage.back() then
-				return
 			else
 				State.setTab("work")
 			end
@@ -1203,11 +1183,9 @@ function Menu.start()
 		MarketPage.frame(pages.market)
 		PotionsPage.frame(pages.potions)
 		WheelPage.frame(pages.wheel)
-		RingsPage.frame(pages.rings, t)
 		breathe(newBadge, t)
 		breathe(wheelBadge, t)
 		breathe(hammerBadge, t)
-		breathe(ringsBadge, t)
 		drawWarm(t)
 		-- a new wheel day brings the "!" back
 		local second = math.floor(t)

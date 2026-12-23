@@ -12,7 +12,6 @@ Rng.MATERIAL = 1
 Rng.BOSS = 2
 Rng.MARKET = 3
 -- (4 was the Dowsing Rod's, gone with the Cauldron: not reused)
-Rng.SECOND = 5 -- the other slab of Two Slabs (Logic/Rings)
 
 local TWO_32 = 4294967296
 

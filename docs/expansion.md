@@ -12344,7 +12344,11 @@ the luck pill and AUTO caption with "e" numbers, the Hammer page with
 loop parts, and leaderboard seats with loop scores are untested. How long
 the loops take to climb hasn't been simulated.
 
-### Growth Rings: an endless skill tree
+### Growth Rings: an endless skill tree (removed)
+
+Removed on request ("Remove the skill tree. Make a sandbox"); see "The sandbox"
+below. Profile v23 puts the materials that were set in the tree's layout in
+use back in the stash. What follows is how it was.
 
 Request, verbatim: "What upgrade system/skill tree that is infinite and
 customizable that can i add alongside the hammer system?", then "Build

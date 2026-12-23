@@ -600,8 +600,6 @@ IconData.NAMES = {
 	"stall",
 	"wheel",
 	"podium",
-	"rings",
-	"through",
 	"crown",
 	"retry",
 	"robux",
@@ -1231,29 +1229,6 @@ DEFS.podium = {
 			F(circ(12, 5.6, 2)),
 			S(poly(starPts(12, 5.4, 5, 4.3, 2, -90)), 1.4)
 		)
-	end,
-}
-
--- the Rings tab: the end of a cut log, its bark and two growth rings, a
--- dark pith and one short crack in from the bark
-DEFS.rings = {
-	accent = "#C88A4A",
-	build = function()
-		return join(
-			F(circ(12, 12, 9.2), "accent"),
-			S(circle(12, 12, 9.4), 2.6),
-			S("O 12 12 5.6 -60 250", 1.8),
-			F(circ(12, 12, 2.1), "line"),
-			S("M 18.4 5.6 L 15.4 8.6", 1.8)
-		)
-	end,
-}
-
--- two arrowheads down, one after the other: a blow going on through
--- (Follow-Through)
-DEFS.through = {
-	build = function()
-		return S("M 5.5 5 L 12 11 L 18.5 5 M 5.5 13 L 12 19 L 18.5 13", 2.75)
 	end,
 }
 

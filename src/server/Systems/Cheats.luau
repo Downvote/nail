@@ -23,8 +23,6 @@
 --   /wheel new               ...and the wheel as never spun (the next spin
 --                            is the rigged first one again)
 --   /retry 2                 add retry credits of every band
---   /rings 9                 Growth Rings points for a 1 in 10^9 break (any
---                            number: 60 is loop 4); /rings 0 clears them
 --   /resetdata               wipe your profile back to a new player's
 --   /tutorial                the first-join tutorial again, from its start
 
@@ -35,8 +33,6 @@ local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
-local Materials = require(ReplicatedStorage.Shared.Logic.Materials)
-local Rings = require(ReplicatedStorage.Shared.Logic.Rings)
 
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
@@ -264,31 +260,6 @@ local COMMANDS: { [string]: Handler } = {
 			return
 		end
 		Upgrades.debugAway(player, math.clamp(hours, 0, 1000) * 3600)
-	end,
-
-	-- /rings n: the commonest material n decades rare counts as broken, so
-	-- the points come as they do in play; 0 clears every layout
-	rings = function(player, args)
-		local profile = PlayerData.get(player)
-		local n = tonumber(args[1]) or 15
-		if not profile or n ~= n then
-			return
-		end
-		if n < 1 then
-			for at = 1, Config.RINGS.layouts do
-				Rings.switch(profile, at)
-				Rings.reset(profile)
-			end
-			profile.rings = nil
-			Runs.refresh(player)
-		else
-			n = math.min(math.floor(n), Config.RINGS.points)
-			local id = Materials.roll(10 ^ n, 1, n).id
-			profile.broken[id] = (profile.broken[id] or 0) + 1
-			profile.found[id] = true
-		end
-		PlayerData.pushProfile(player)
-		notice(player, `Growth Rings: {Rings.left(profile)} points to spend`)
 	end,
 
 	resetdata = function(player)

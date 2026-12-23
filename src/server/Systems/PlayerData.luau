@@ -15,6 +15,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local SandboxItems = require(Shared.SandboxItems)
+local SandboxRules = require(Shared.SandboxRules)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Types = require(Shared.Types)
@@ -22,7 +24,6 @@ local Build = require(Shared.Logic.Build)
 local Market = require(Shared.Logic.Market)
 local Parts = require(Shared.Logic.Parts)
 local Potions = require(Shared.Logic.Potions)
-local Rings = require(Shared.Logic.Rings)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -56,6 +57,9 @@ local PlayerData = {}
 PlayerData.Loaded = Signal.new() :: Signal.Signal<Player, Profile>
 
 local sessions: { [Player]: Session } = {}
+-- What brings the profile up to date just before each save (the sandbox
+-- writes its plot out only then); they must not yield.
+local beforeSave: { (player: Player, profile: Profile) -> () } = {}
 local loading: { [Player]: boolean } = {}
 local store: DataStore? = nil
 local closing = false
@@ -93,6 +97,8 @@ local function defaultProfile(): Profile
 		tutorialGift = false, -- and its three materials once (Systems/Tutorial)
 		upgrades = {}, -- workshop upgrades bought (Logic/Upgrades)
 		options = {}, -- the choices they give
+		-- the smallest plot, with nothing on it (Systems/Sandbox)
+		sandbox = { size = 1, items = {}, plot = "", bar = table.create(SandboxRules.BAR, "") },
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -600,10 +606,39 @@ MIGRATIONS[20] = function(raw)
 	return raw
 end
 
--- v22: Growth Rings (Logic/Rings): nothing bought yet. (A new field, so
--- nothing to change; `sanitize` keeps no rings an older version can't have.)
+-- v22 was Growth Rings, the skill tree (nothing to change going in).
 MIGRATIONS[21] = function(raw)
+	return raw
+end
+
+-- v23: Growth Rings is gone (request: "Remove the skill tree"). The
+-- materials set in the layout in use had left the stash: they go back in
+-- (the other layouts only remembered names, so nothing is owed for them).
+-- The sandbox (Logic/Plot) starts empty.
+local RING_INLAYS_MAX = 200 -- more than any tree could hold: a save made by hand
+MIGRATIONS[22] = function(raw)
+	local rings = raw.rings
+	local layouts = if type(rings) == "table" then rings.layouts else nil
+	local layout = if type(layouts) == "table" and type(rings.at) == "number"
+		then layouts[rings.at]
+		else nil
+	local inlays = if type(layout) == "table" then layout.inlays else nil
+	if type(inlays) == "table" then
+		if type(raw.materials) ~= "table" then
+			raw.materials = {}
+		end
+		local back = 0
+		for _, id in inlays do
+			if back < RING_INLAYS_MAX and type(id) == "string" and Parts.valid(id) then
+				back += 1
+				local held = raw.materials[id]
+				raw.materials[id] = (if type(held) == "number" and held == held then held else 0)
+					+ 1
+			end
+		end
+	end
 	raw.rings = nil
+	raw.sandbox = nil
 	return raw
 end
 
@@ -709,17 +744,6 @@ local function sanitize(raw: any): Profile
 		end
 	end
 
-	-- Growth Rings: only what the points (of the breaks above) cover; an
-	-- inlay whose node is gone goes back into the stash
-	if type(raw.rings) == "table" then
-		local rings, back = Rings.clean(raw.rings, Rings.points(profile))
-		profile.rings = rings
-		for _, key in back do
-			profile.materials[key] = (profile.materials[key] or 0) + 1
-			profile.found[key] = true
-		end
-	end
-
 	profile.coins = math.floor(nonNegative(raw.coins, 0))
 	profile.potions = counts(raw.potions, Config.POTION_BY_ID)
 	profile.retries = counts(raw.retries, Config.RETRY_PRODUCT_BY_ID)
@@ -799,6 +823,29 @@ local function sanitize(raw: any): Profile
 	-- the rarest hammer built (Logic/Leaderboard): a build's key, or none
 	if type(raw.bestHammer) == "string" and Build.fromId(Build.PREFIX .. raw.bestHammer) then
 		profile.bestHammer = raw.bestHammer
+	end
+
+	-- the sandbox: a plot size there is, known items, a hotbar of things that
+	-- exist. The plot's text is read when the plot is built, which leaves out
+	-- what doesn't belong (Logic/Plot.decode).
+	if type(raw.sandbox) == "table" then
+		local s, sandbox = raw.sandbox, profile.sandbox
+		sandbox.size = math.clamp(math.floor(nonNegative(s.size, 1)), 1, #SandboxRules.SIZES)
+		sandbox.items = counts(s.items, SandboxItems.BY_ID)
+		if type(s.plot) == "string" then
+			sandbox.plot = s.plot
+		end
+		if type(s.bar) == "table" then
+			for place = 1, SandboxRules.BAR do
+				local id = s.bar[place]
+				if
+					type(id) == "string"
+					and (SandboxItems.BY_ID[id] ~= nil or Config.MATERIAL_BY_ID[id] ~= nil)
+				then
+					sandbox.bar[place] = id
+				end
+			end
+		end
 	end
 
 	return profile
@@ -966,6 +1013,12 @@ local function saveSession(player: Player, session: Session, release: boolean): 
 	end
 	local saved = false
 	if session.persistent then
+		for _, prepare in beforeSave do
+			local ok, err = pcall(prepare, player, session.profile)
+			if not ok then
+				warn(`[PlayerData] {player.UserId}: preparing the save failed: {err}`)
+			end
+		end
 		session.saving = true
 		local result = write(player.UserId, session.profile, session.lockId, release)
 		session.saving = false
@@ -1003,6 +1056,9 @@ local NO_RECEIPTS: { string } = table.freeze({})
 local function sendProfile(player: Player, profile: Profile)
 	local view = table.clone(profile)
 	view.receipts = NO_RECEIPTS
+	-- the plot goes to whoever is in the sandbox, cell by cell ("PlotSync")
+	view.sandbox = table.clone(profile.sandbox)
+	view.sandbox.plot = ""
 	Net.event("Profile"):FireClient(player, view)
 end
 
@@ -1113,6 +1169,11 @@ function PlayerData.takeAway(player: Player): number
 	local away = session.away
 	session.away = 0
 	return away
+end
+
+-- Has `prepare` run just before every save, the last one included.
+function PlayerData.onSave(prepare: (player: Player, profile: Profile) -> ())
+	table.insert(beforeSave, prepare)
 end
 
 function PlayerData.pushProfile(player: Player)

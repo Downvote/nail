@@ -54,9 +54,6 @@ local UNDER_MIN = 0.3
 -- an older reference's edge, 348.5 of its pixels left of the middle, which
 -- left a phone room for only two chips beside the open sidebar.)
 local HUD_STRIKE = { w = 0.24, h = 0.126, aspect = 3.35, maxW = 450, maxH = 132 }
--- and Two Slabs' button left of it, while that knot is on
-local HUD_OTHER = { w = 0.2, h = 0.126, aspect = 2.7, maxW = 356, gap = 12 }
-local besideOther = false -- whether the chips were last placed short of it
 local GLASS = Color3.fromHex("#F4E9F0")
 -- The coin pill, after the references: in their whole-screen pixels
 -- (1672 x 941, scaled by the screen's height) this wide and tall, this far
@@ -160,11 +157,6 @@ local function arrange(frame: Frame, index: number)
 	frame.Position = UDim2.new(0, chipX + col * chipPitch, 1, -chipLift - row * (chipH + CHIP_GAP))
 end
 
-local function twoSlabs(): boolean
-	local stats = State.runStats
-	return stats ~= nil and stats.slabs ~= nil
-end
-
 -- Sizes and places the coins and the chips from the screen's height, in
 -- the references' whole-screen pixels: the coins in the top-right corner,
 -- the chips along the bottom from the bottom-left corner to just short of
@@ -213,14 +205,6 @@ local function place()
 		HUD_STRIKE.aspect * HUD_STRIKE.maxH
 	)
 	local strikeLeft = size.X / 2 - strikeW / 2
-	besideOther = twoSlabs()
-	if besideOther then
-		strikeLeft -= HUD_OTHER.gap + math.min(
-			HUD_OTHER.w * size.X,
-			HUD_OTHER.aspect * HUD_OTHER.h * tall,
-			HUD_OTHER.maxW
-		)
-	end
 	chipCols =
 		math.max(1, math.floor((strikeLeft - 2 * CHIP_GAP - chipX - chipW + chipPitch) / chipPitch))
 	for _, chip in chips do
@@ -535,10 +519,6 @@ local function onFrame(full: boolean)
 	end
 	if not full then
 		return
-	end
-
-	if twoSlabs() ~= besideOther then
-		place()
 	end
 
 	-- the potions working, soonest to end first

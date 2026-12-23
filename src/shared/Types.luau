@@ -62,14 +62,6 @@ export type RunStats = {
 	oneBlow: boolean?, -- the Anvil: a blow may drive more than Config.HALF_BLOW of a nail
 	quickSwap: boolean?, -- the Slab Chute: a slab AUTO breaks is swept off and the next drops at once
 	autoSocket: boolean?, -- the Socket Lens: AUTO reaches as far as the socket's rarity too
-	-- Growth Rings (Logic/Rings; nil: none of it)
-	comboMult: number?, -- the combo bar fills this many times as fast
-	comboKeep: number?, -- the share (0..1) of the bar a miss leaves
-	bendMult: number?, -- an off-centre hit bends the nail this much of what it would
-	follow: number?, -- Follow-Through: a blow's leftover force hits the next nail this many times over; no AUTO
-	glass: number?, -- Glass Nail: a Perfect drives this many times as deep; one off-centre hit snaps
-	slabs: number?, -- Two Slabs: a second slab each time, rolled with this many times the luck, up to the socket
-	pityStep: number?, -- what one dry nail adds to pity's count (nil: 1; Two Slabs: half)
 }
 
 export type RarityDef = {
@@ -204,7 +196,16 @@ export type Profile = {
 	-- (Logic/Upgrades)
 	upgrades: { [string]: boolean },
 	options: UpgradeOptions,
-	rings: RingsState?, -- Growth Rings (Logic/Rings); nil: none bought yet
+	sandbox: SandboxState, -- the plot and what was crafted for it (Systems/Sandbox)
+}
+
+-- A player's sandbox plot. `plot` is only as new as the last save: the live
+-- one is Systems/Sandbox's, and clients get it by "PlotSync", not here.
+export type SandboxState = {
+	size: number, -- Shared.SandboxRules.SIZES
+	items: { [string]: number }, -- crafted item id -> held
+	plot: string, -- Logic/Plot.encode
+	bar: { string }, -- the hotbar's ids, "" for an empty place
 }
 
 -- The choices workshop upgrades give (Logic/Upgrades). A switch the
@@ -271,30 +272,6 @@ export type Perks = {
 	discount: number,
 	pity: number,
 	spins: number,
-	-- Growth Rings (Logic/Rings.apply): as RunStats has them (nil: none)
-	reach: number?, -- AUTO's reach, times this
-	comboMult: number?,
-	comboKeep: number?,
-	bendMult: number?,
-	follow: number?,
-	glass: number?,
-	slabs: number?,
-}
-
--- One Growth Rings layout (Logic/Rings).
-export type RingLayout = {
-	-- ring -> its nodes owned, a bit each (the first node round is bit 0)
-	nodes: { number },
-	-- inlay node ("ring.slot") -> the material set in it. In the layout in
-	-- use they are out of the stash; in the others only what goes back in
-	inlays: { [string]: string },
-	knots: { [string]: boolean }, -- knots (Config.RINGS.knots) switched on
-}
-
--- A player's Growth Rings: their layouts and the one in use (1..n).
-export type RingsState = {
-	at: number,
-	layouts: { RingLayout },
 }
 
 -- What the bench did while its player was away (Logic/Offline).
@@ -459,13 +436,6 @@ export type RunState = {
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
-	-- Two Slabs (Growth Rings): the other slab on offer for this nail until
-	-- its first hit (nil: none), and the ones to come beside `upcoming`
-	other: string?,
-	others: { string }?,
-	-- Follow-Through (Growth Rings): the blows' worth of force the last one
-	-- left for this nail (nil: none)
-	carry: number?,
 	-- pity (Logic/Pity): nails in a row, broken or lost, none of them rarer
 	-- than the socket (kept with the profile between sessions). Nil: 0
 	pity: number?,
@@ -493,7 +463,6 @@ export type StrikeOutcome = {
 	offs: number, -- off-centre hits on the struck nail so far, this one included
 	auto: boolean, -- AUTO struck it (the combo stays as it was)
 	quick: boolean?, -- the Slab Chute swept the broken slab off: the next one drops at once
-	carried: number?, -- Follow-Through: how deep the next nail starts (0..1)
 }
 
 -- Server -> client payloads

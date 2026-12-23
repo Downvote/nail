@@ -99,20 +99,6 @@ function RunController.strike(auto: boolean?, at: number?)
 	State.RunChanged:Fire(run)
 end
 
--- Two Slabs (Growth Rings): the other slab for this nail, shown at once and
--- checked by the server (Systems/Runs).
-function RunController.swap()
-	local run, stats = State.run, State.runStats
-	if not run or not stats or not State.working() then
-		return
-	end
-	if Run.swap(run, stats, Workspace:GetServerTimeNow()) then
-		State.clientSeq += 1
-		Net.event("SwapSlab"):FireServer(run.level, State.clientSeq)
-		State.RunChanged:Fire(run)
-	end
-end
-
 -- AUTO: strike when the hammer has just passed over the head.
 local function autoStep()
 	if not State.auto or State.outside or State.travelling or not Actions.autoAllowed() then
@@ -238,10 +224,6 @@ function RunController.init()
 		end
 		local inputType = input.UserInputType
 		local key = input.KeyCode
-		if key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonX then
-			RunController.swap()
-			return
-		end
 		if
 			inputType == Enum.UserInputType.MouseButton1
 			or inputType == Enum.UserInputType.Touch

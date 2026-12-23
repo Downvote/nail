@@ -138,7 +138,6 @@ In Studio, anyone can use these chat commands. In a live server only the UserIds
 /power 400               set your trained power
 /resetdata               reset your profile to a new player's
 /tutorial                show the first-join tutorial again, from its start
-/rings 9                 give Growth Rings points as for a 1 in 10^9 break (0 clears them)
 ```
 
 ## Tuning
