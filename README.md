@@ -135,8 +135,8 @@ In Studio, anyone can use these chat commands. In a live server only the UserIds
 /materials 20            add 20 of every material
 /material ruby           make the current nail ruby
 /hammer ruby oak jade    set your hammer's head, handle and socket
-/token bronze 5         add 5 bronze tokens (silver, gold, prismatic or all)
-/augment cushion        own and wear an augment (or all, or none)
+/token bronze 5          add 5 bronze tokens (silver, gold, prismatic or all)
+/augment cushion         own and wear an augment (or all, or none)
 /items 5                 add 5 of everything the sandbox can craft (off with it)
 /plot 8                  your plot at that size (1 to 8)
 /resetdata               reset your profile to a new player's, plot included
