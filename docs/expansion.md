@@ -11936,8 +11936,27 @@ and the 16-player run above is the one to go by. And "about 394,000
 slabs" for a 50 ms player to reach 1 in 100 trillion was not a guess:
 the earlier simulation's median was 394K slabs (130 hours) at 0.5%.
 
-The 50 ms player is being simulated again (8 players, 30 days each);
-its table follows when the runs end.
+A player whose taps land within about 50 ms (8 players, up to 30 days of
+nonstop play each, the same potions and wheel):
+
+| First find at least | Median | Fastest | Slowest | Median slabs | Before (0.5% to the top) |
+|---|---|---|---|---|---|
+| 1 in 1 million | 1.5 h | 1.1 h | 2.4 h | 2.3K | 86 min |
+| 1 in 100 million | 4.3 h | 3.2 h | 5.3 h | 9.7K | 4.2 h |
+| 1 in 1 billion | 9.2 h | 6.0 h | 12.0 h | 25.6K | 8.5 h |
+| 1 in 10 billion | 23.3 h | 15.9 h | 32.8 h | 73.1K | 17.9 h |
+| 1 in 100 billion | 50.6 h | 39.6 h | 64.2 h | 172K | 27.8 h |
+| 1 in 1 trillion | 125 h | 87.2 h | 175 h | 439K | 49.9 h |
+| 1 in 10 trillion | 254 h | 212 h | 364 h | 907K | 83.5 h |
+| 1 in 100 trillion | 464 h | 324 h | 533 h | 1.65M | 130 h |
+
+So the change hits a 50 ms player much harder than a perfect one: about
+3.6 times as long to 1 in 100 trillion (464 hours, about 8 months at 2
+hours a day), against about twice as long for a player who never loses a
+slab. A perfect player keeps a long streak and climbs on hammer luck,
+which the share caps less; a 50 ms player leans on the share. Up to 1 in
+100 million nothing changed (the small gaps there are noise). The old
+column is the earlier 8-player run (before Fortune was removed).
 
 ## Not done / limits
 
