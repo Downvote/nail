@@ -102,7 +102,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 21
+Config.PROFILE_VERSION = 22
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -31783,6 +31783,118 @@ Config.THEMES = {
 -- while away). Every nail is rolled up to `rolls` (enough for the longest
 -- time away at the fastest rate); past that the rest are paid in proportion.
 Config.OFFLINE = { every = 20, hours = 4, least = 120, rolls = 10000 }
+
+---------------------------------------------------------------------------
+-- Growth Rings (Logic/Rings): an endless skill tree beside the hammer
+---------------------------------------------------------------------------
+-- The end of a cut log: the pith in the middle, ring after ring round it,
+-- made by rule from the ring's number, so there is always another. Seven
+-- branches run outward, one for each material family. A point comes with
+-- every decade the rarest material you have broken is rare (15 a time
+-- round the track), and every node costs one.
+--
+-- Nothing in it gives luck: luck sets how fast the climb goes, and the
+-- hammer's socket is where it comes from.
+--
+-- A plain node counts 1 toward its branch's effect. An inlay holds a spare
+-- material, which counts toward its own family's effect, more the rarer it
+-- is but ever more slowly (Rings.worth). What a branch has altogether
+-- levels off too: a `share` effect nears `most` and never passes it
+-- (half of it at `half`), a `times` effect grows with the logarithm.
+Config.RINGS = {
+	layouts = 3, -- saved layouts, each spending the same points
+	active = 3, -- knots on at once
+	points = 1500, -- the most points counted (100 times round the track), to keep saves small
+	wide = 3, -- nodes a branch has across a ring, from ring 3 on (1 and 2 in the first two)
+	knotEvery = 3, -- every third ring has the three knots, each time a version stronger
+	half = 12,
+	branches = {
+		-- clockwise from the top
+		{
+			family = "wood",
+			name = "Rhythm",
+			effect = "combo",
+			does = "Combo builds faster",
+			times = 0.5,
+		},
+		{
+			family = "stone",
+			name = "Backbone",
+			effect = "bend",
+			does = "Off-center hits bend nails less",
+			share = 0.5,
+		},
+		{
+			family = "metal",
+			name = "Reach",
+			effect = "reach",
+			does = "AUTO takes rarer nails",
+			times = 0.35,
+		},
+		{
+			family = "gem",
+			name = "Facets",
+			effect = "twin",
+			does = "Chance to find two",
+			share = 0.25,
+		},
+		{
+			family = "elemental",
+			name = "Embers",
+			effect = "keep",
+			does = "Combo kept after a miss",
+			share = 0.6,
+		},
+		{
+			family = "organic",
+			name = "Patience",
+			effect = "pity",
+			does = "A sure rare find comes sooner",
+			share = 0.35,
+		},
+		{
+			family = "cosmic",
+			name = "Windfall",
+			effect = "coins",
+			does = "More gold",
+			times = 0.3,
+		},
+	},
+	-- Knots change how you play. `value` is version 1's strength; each
+	-- doubling of the version adds `grow`, up to `most`.
+	knots = {
+		{
+			id = "follow",
+			name = "Follow-Through",
+			-- a blow's leftover force hits the next nail this many times
+			-- over (a full combo's blow has two thirds of it left on a slab
+			-- that takes one, so version 1 is about one hit)
+			value = 1.5,
+			grow = 0.75,
+			most = 6,
+		},
+		{
+			id = "glass",
+			name = "Glass Nail",
+			-- a Perfect drives this many times as deep
+			value = 2,
+			grow = 0.5,
+			most = 6,
+		},
+		{
+			id = "slabs",
+			name = "Two Slabs",
+			-- the second slab is rolled with this many times the luck, but
+			-- never rarer than the socket: more than one roll past it would
+			-- be luck, whatever its share
+			value = 2,
+			grow = 0.5,
+			most = 5,
+		},
+	},
+	followMost = 0.9, -- a nail never starts deeper than this: it still takes a hit
+	pity = 2, -- Two Slabs: pity takes this many times as long
+}
 
 ---------------------------------------------------------------------------
 -- Lookups by id

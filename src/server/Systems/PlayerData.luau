@@ -22,6 +22,7 @@ local Build = require(Shared.Logic.Build)
 local Market = require(Shared.Logic.Market)
 local Parts = require(Shared.Logic.Parts)
 local Potions = require(Shared.Logic.Potions)
+local Rings = require(Shared.Logic.Rings)
 
 type Profile = Types.Profile
 type HammerData = Types.HammerData
@@ -599,6 +600,13 @@ MIGRATIONS[20] = function(raw)
 	return raw
 end
 
+-- v22: Growth Rings (Logic/Rings): nothing bought yet. (A new field, so
+-- nothing to change; `sanitize` keeps no rings an older version can't have.)
+MIGRATIONS[21] = function(raw)
+	raw.rings = nil
+	return raw
+end
+
 local function migrate(raw: any): any
 	if type(raw) ~= "table" then
 		return raw
@@ -698,6 +706,17 @@ local function sanitize(raw: any): Profile
 					profile.found[key] = true
 				end
 			end
+		end
+	end
+
+	-- Growth Rings: only what the points (of the breaks above) cover; an
+	-- inlay whose node is gone goes back into the stash
+	if type(raw.rings) == "table" then
+		local rings, back = Rings.clean(raw.rings, Rings.points(profile))
+		profile.rings = rings
+		for _, key in back do
+			profile.materials[key] = (profile.materials[key] or 0) + 1
+			profile.found[key] = true
 		end
 	end
 

@@ -406,6 +406,13 @@ local function refresh()
 		for _, id in state.upcoming or {} do
 			material(id)
 		end
+		-- Two Slabs (Growth Rings): the slab to swap this one for, and theirs
+		if state.other then
+			material(state.other)
+		end
+		for _, id in state.others or {} do
+			material(id)
+		end
 	end
 	local profile = State.profile
 	if profile then

@@ -14,6 +14,7 @@ local Potions = require(script.Parent.Potions)
 local Parts = require(script.Parent.Parts)
 local Pity = require(script.Parent.Pity)
 local Upgrades = require(script.Parent.Upgrades)
+local Rings = require(script.Parent.Rings)
 
 type HammerData = Types.HammerData
 type HammerTemplate = Types.HammerTemplate
@@ -58,9 +59,10 @@ function Stats.forHammer(data: HammerData, boosts: Boosts?, perks: Perks?): RunS
 	return Stats.withPower(template, template.stats.power, boosts, perks)
 end
 
--- A profile's perks (Logic/Upgrades.perks).
+-- A profile's perks: its workshop upgrades' (Logic/Upgrades.perks) and
+-- its Growth Rings' (Logic/Rings).
 function Stats.perks(profile: Profile): Perks
-	return Upgrades.perks(profile)
+	return Rings.apply(Upgrades.perks(profile), profile)
 end
 
 -- What the bench plays with for a profile at server time `now`: its
@@ -112,7 +114,7 @@ function Stats.withPower(
 		strike = 10 ^ (strikeDecades :: number)
 	end
 	local window = if stats.control then math.max(1, stats.control) else Stats.window(base)
-	local reach = b.reach or 1
+	local reach = (b.reach or 1) * (p.reach or 1)
 	-- pity goes by the socket and the luck it gives on its own (potions
 	-- make a dry spell less likely, not shorter)
 	local parts = template.parts
@@ -122,7 +124,7 @@ function Stats.withPower(
 	local pityLimit = if socketChance
 		then Pity.limit(socketChance, math.max(1, stats.luck), socketDecades, stats.luckDecades)
 		else nil
-	-- the Lucky Horseshoe: pity comes after a share of the nails
+	-- the Lucky Horseshoe, Growth Rings: pity comes after a share of the nails
 	if pityLimit and p.pity < 1 then
 		pityLimit = math.max(2, math.ceil(pityLimit * math.max(0.05, p.pity) - 1e-9))
 	end
@@ -164,6 +166,15 @@ function Stats.withPower(
 		oneBlow = if p.oneBlow then true else nil,
 		quickSwap = if p.quickSwap then true else nil,
 		autoSocket = if p.autoSocket then true else nil,
+		comboMult = p.comboMult,
+		comboKeep = p.comboKeep,
+		bendMult = p.bendMult,
+		follow = p.follow,
+		glass = p.glass,
+		slabs = p.slabs,
+		-- (counted slower, not a longer limit: switching the knot off just
+		-- before the limit would dodge that)
+		pityStep = if p.slabs then 1 / Config.RINGS.pity else nil,
 	}
 end
 

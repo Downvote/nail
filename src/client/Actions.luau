@@ -129,6 +129,32 @@ function Actions.buyUpgrade(id: string)
 	Net.event("BuyUpgrade"):FireServer(id)
 end
 
+-- Growth Rings (Systems/Rings decides). `node`: "ring.slot".
+function Actions.buyRing(node: string)
+	Net.event("RingBuy"):FireServer(node)
+end
+
+function Actions.takeRing(node: string)
+	Net.event("RingTake"):FireServer(node)
+end
+
+-- `material` nil: takes the inlay out.
+function Actions.inlayRing(node: string, material: string?)
+	Net.event("RingInlay"):FireServer(node, material or "")
+end
+
+function Actions.setKnot(knot: string, on: boolean)
+	Net.event("RingKnot"):FireServer(knot, on)
+end
+
+function Actions.useRingLayout(n: number)
+	Net.event("RingLayout"):FireServer(n)
+end
+
+function Actions.resetRings()
+	Net.event("RingReset"):FireServer()
+end
+
 function Actions.setOption(key: "quickSwap" | "autoSocket" | "theme", value: boolean | string)
 	Net.event("SetOption"):FireServer(key, value)
 end

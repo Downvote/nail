@@ -12344,6 +12344,137 @@ the luck pill and AUTO caption with "e" numbers, the Hammer page with
 loop parts, and leaderboard seats with loop scores are untested. How long
 the loops take to climb hasn't been simulated.
 
+### Growth Rings: an endless skill tree
+
+Request, verbatim: "What upgrade system/skill tree that is infinite and
+customizable that can i add alongside the hammer system?", then "Build
+it" to the first version pitched: the tree, inlays, three knots, saved
+layouts and free resets, with no luck in it.
+
+**What it is.** A new sidebar tab, Rings, after Hammer: the end of a cut
+log. You start at its centre and grow outward, ring by ring, buying nodes
+that touch one you own. It also gives the spare materials in the stash a
+use. The rules are in `Logic/Rings`, the numbers in `Config.RINGS`.
+
+**Endless.** Rings are made by rule from their number, not listed: 7
+nodes in the first, 14 in the second, 21 in every one after. A profile
+has one point for every tenfold rarer its rarest break is: 15 on the base
+track and 15 more each loop. *Call*: points stop at 1,500 (100 loops) so
+saves stay small. Points are counted from what has been broken, so
+players who are already far along have theirs from the first join.
+
+**Seven branches**, one a material family:
+
+| Branch | Family | What it does | Shape |
+|---|---|---|---|
+| Rhythm | wood | Combo builds faster | grows with the log |
+| Backbone | stone | Off-center hits bend nails less | nears 50% |
+| Reach | metal | AUTO takes rarer nails | grows with the log |
+| Facets | gem | Chance to find two | nears 25% |
+| Embers | elemental | Combo kept after a miss | nears 60% |
+| Patience | organic | A sure rare find comes sooner | nears 35% |
+| Windfall | cosmic | More gold | grows with the log |
+
+No branch raises luck. Patience shortens the wait for the sure rarer
+find, up to 35%.
+
+**Inlays** are sockets in the tree for a spare material. Its family picks
+the branch it adds to, wherever the socket stands, and its rarity the
+strength: log2(2 + decades), so 2 at 1 in 100 and 4 at 1 in 100 trillion
+(`Rings.worth`). *Call*: all seven families work, not the four pitched;
+the other three cost nothing more to build. Taking a material out, or
+changing it, gives it back.
+
+**Knots** change how you play. They stand on every third ring, a stronger
+version each time, and are switched on and off freely:
+
+| Knot | Does | Costs |
+|---|---|---|
+| Follow-Through | A blow's leftover force hits the next nail (x1.5 at first), which drops in at once | AUTO is off |
+| Glass Nail | Perfect hits drive twice as deep at first | One off-center hit snaps the nail |
+| Two Slabs | Before the first hit, swap your slab for a second one | The sure rare find takes twice as long |
+
+*Call*: the second slab is rolled with twice the luck (up to x5 in later
+rings) but is never rarer than the socket's material. A second roll that
+could land past the socket would be a luck upgrade. *Call*: three knots
+can be on at once, which with three in the game is all of them; the limit
+starts to matter when more are added.
+
+**Layouts and resets.** Three saved layouts, each spending the same
+points; changing layout moves its inlays out of and into the stash.
+Resets, giving a node back and changing layout are free.
+
+**The page** (`Screens/RingsPage`): four rings at a time with Inner and
+Outer, the seven totals, a tapped node's details, a chooser for inlays
+sorted rarest first with what each would add, the knots, the layouts and
+Reset (asks "Sure?"). On phones the log is drawn twice as big and dragged.
+*Call*: it is drawn from the game's own shapes and icons, with nothing
+uploaded. The sidebar's rows are a little shorter so eight fit in the
+same banner.
+
+**At the bench.** With Two Slabs on, a button left of STRIKE shows the
+other slab, its name and odds; a tap swaps them until the first hit (E on
+a keyboard, X on a gamepad; *call*). While it is there, the potion
+bottles stop short of it. The swap shows at once and the
+server checks it. AUTO's caption says "Not with Follow-Through" while
+that knot is on.
+
+**Server.** `Systems/Rings` checks every change; seven new remotes, all
+rate limited. Profiles are version 22; a saved tree is cleaned on load
+(`Rings.clean`): nodes that don't join up or cost more than the points
+are dropped and their inlays go back to the stash. Studio cheat:
+`/rings n` gives points as for a 1 in 10^n break, `/rings 0` clears them.
+
+**Simulation**, never-miss only, 48 players each to the top of the base
+track, the real modules, potions every restock and the daily wheel, all
+15 points spent as they come:
+
+| Tree | First 1 in 1 trillion | First 1 in 1 quadrillion | Slabs an hour |
+|---|---|---|---|
+| None | 122 min | 4.2 h | 3,670 |
+| All seven branches | 112 min | 4.1 h | 3,760 |
+| Patience and Rhythm | 117 min | 4.2 h | 3,650 |
+| Glass Nail | 109 min | 3.9 h | 3,990 |
+| Follow-Through | 100 min | 3.5 h | 4,350 |
+| Follow-Through and Glass Nail | 98 min | 3.5 h | 4,400 |
+| All three knots | 101 min | 3.7 h | 4,250 |
+| Two Slabs | 139 min | 5.4 h | 2,930 |
+
+Rows with a knot also grow the branches on the way to it and spend what is
+left there (Rhythm and Reach for Glass Nail, Rhythm and Patience for
+Follow-Through, Rhythm and Embers for Two Slabs).
+
+These are medians and the spread between players is wide (1.8 to 7.6
+hours with no tree), so a gap of 0.1 or 0.2 h is noise. The players in
+Two Slabs always took the rarer slab, which takes more hits; that is why
+it is slower. Slabs needed stay at about 16,000 in every row: the tree
+changes how fast slabs go by, not how lucky they are.
+
+Through the first loop as well (12 players each, to 1 in 10^30, up to 30
+points): 17.7 h with no tree, 15.1 h with Follow-Through, 14.6 h with all
+three knots.
+
+A never-miss player gets little from the branches alone, since most
+slabs take them one blow. Embers, Backbone and part of Rhythm only matter
+to players who miss, and those were not simulated ("No need to simulate
+the 50ms ones").
+
+**Checks run:**
+- Specs (Lune, `tests/run`): 13,747 passed, 0 failed. The new Rings spec (42)
+  covers the ring rules, points, buying, giving back, inlays, knots,
+  layouts, resets, the effects' limits, the words, cleaning saves, and
+  the three knots at the bench.
+- `stylua --check src tests`: clean. `rojo build`: builds. Selene needs
+  the network here; not run.
+- Offline renders of the page (three states at 1920x1080, two at a phone's
+  844x390) and of the bench with the knots on, at both sizes. They led to
+  the layouts moving to the bottom row (a phone's coins covered them) and
+  to the potion bottles stopping short of the swap button.
+
+**Not tested in Studio:** none of it has been played. The remotes, the
+page's animation and dragging, the swap's pop-in, how Follow-Through
+feels, and saves moving to version 22 are all untested in a live server.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among

@@ -3316,6 +3316,23 @@ local function updateView(view: View, now: number, serverNow: number)
 			view.dropGo = false
 			view.dropLanded = false
 			view.openingMaterial = visual.material -- its drop waits as is
+		elseif
+			visual.level == view.lastLevel
+			and isMine(view.station)
+			and State.run
+			and State.run.other == view.lastMaterial
+			and view.splitAt == 0
+			and view.dropStart == 0
+			and view.blockShown
+		then
+			-- Two Slabs (Growth Rings): the second slab pops into this
+			-- one's place, as a swept slab's next does
+			setBlockShown(view, false)
+			view.dropStart = now
+			view.quickDrop = true
+			view.dropGo = false
+			view.dropLanded = false
+			view.openingMaterial = visual.material
 		end
 		view.lastLevel = visual.level
 		view.lastMaterial = visual.material

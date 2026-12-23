@@ -21,6 +21,13 @@ export type EventName =
 	| "TutorialGift" -- () the tutorial reached its build step: its three materials, once (Systems/Tutorial)
 	| "BuyUpgrade" -- (upgradeId: string) buy a workshop upgrade (Logic/Upgrades)
 	| "SetOption" -- (key: string, value: boolean | string) an upgrade's switch or choice (Systems/Upgrades)
+	| "RingBuy" -- (node: string) buy a Growth Rings node, "ring.slot" (Logic/Rings)
+	| "RingTake" -- (node: string) give a node back for its point
+	| "RingInlay" -- (node: string, material: string) set a stash material in an inlay ("": take it out)
+	| "RingKnot" -- (knot: string, on: boolean) switch a knot owned on or off
+	| "RingLayout" -- (n: number) change to a saved layout
+	| "RingReset" -- () clear the layout in use
+	| "SwapSlab" -- (level: number, clientSeq: number) Two Slabs: swap this nail's slab for the other one (Run.swap)
 	-- server -> client
 	| "Profile" -- (Profile)
 	| "RunUpdate" -- (RunUpdate)
@@ -46,6 +53,13 @@ local NAMES: { EventName } = {
 	"TutorialGift",
 	"BuyUpgrade",
 	"SetOption",
+	"RingBuy",
+	"RingTake",
+	"RingInlay",
+	"RingKnot",
+	"RingLayout",
+	"RingReset",
+	"SwapSlab",
 	"Profile",
 	"RunUpdate",
 	"Notice",

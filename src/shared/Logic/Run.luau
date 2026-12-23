@@ -83,7 +83,7 @@ local function dryBefore(state: RunState, stats: RunStats, index: number): numbe
 	local dry = state.pity or 0
 	for i = 0, index - 1 do
 		local id = if i == 0 then state.material else state.upcoming[i]
-		dry = if id and pityRarer(stats, id) then 0 else dry + 1
+		dry = if id and pityRarer(stats, id) then 0 else dry + (stats.pityStep or 1)
 	end
 	return dry
 end
@@ -122,6 +122,44 @@ local function fillQueue(state: RunState, stats: RunStats, t: number)
 		local dry = dryBefore(state, stats, #state.upcoming + 1)
 		table.insert(state.upcoming, rollAt(state, stats, t, level, dry))
 	end
+end
+
+-- Two Slabs (Growth Rings): the other slab offered at `level`, rolled from
+-- its own draws with `stats.slabs` times the luck, but never rarer than the
+-- socket: what is past it still comes only as often as the hammer's luck
+-- says. Nil without a socket.
+local function rollOther(state: RunState, stats: RunStats, t: number, level: number): string?
+	local socket = stats.socket
+	if not socket then
+		return nil
+	end
+	local u = Rng.unit(state.seed, Rng.SECOND, level)
+	local decades = Run.luckDecades(state, stats, t) + math.log10(math.max(stats.slabs or 1, 1))
+	local socketDecades = Config.decadesOr(socket, stats.socketDecades)
+	if decades >= socketDecades then
+		return Materials.roll(socket, 1, socketDecades).id
+	end
+	-- (1 in luck / u is within the socket's from u = luck / socket up)
+	local least = 10 ^ (decades - socketDecades)
+	return Materials.roll(10 ^ decades, least + u * (1 - least), decades).id
+end
+
+-- Keeps the other slabs beside the queue while Two Slabs is on, and none
+-- while it is off. The nail on the bench keeps what it was offered.
+local function fillOthers(state: RunState, stats: RunStats, t: number, again: boolean?)
+	if not stats.slabs or not stats.socket then
+		state.other, state.others = nil, nil
+		return
+	end
+	local others = if again then {} else state.others or {}
+	while #others < #state.upcoming do
+		local id = rollOther(state, stats, t, state.level + #others + 1)
+		if not id then
+			break
+		end
+		table.insert(others, id)
+	end
+	state.others = others
 end
 
 function Run.nail(state: RunState): NailDef
@@ -405,7 +443,7 @@ function Run.strikesLeft(state: RunState, stats: RunStats, t: number): number
 	end
 	local strength = Run.strength(Run.comboFillAt(state, t))
 	local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
-	local each = hitDepth(Run.nail(state), stats, strength) * bentPenalty
+	local each = hitDepth(Run.nail(state), stats, strength) * bentPenalty * (stats.glass or 1)
 	if not stats.oneBlow then
 		each = math.min(each, Config.HALF_BLOW)
 	end
@@ -453,6 +491,7 @@ local function setUpNail(state: RunState, at: number)
 	state.bend = 0
 	state.nailStrikes = 0
 	state.nailOffs = 0
+	state.carry = nil
 	local material = Materials.get(state.material)
 	state.boss = if material.boss then Boss.new(material.boss, bossSeed(state), at) else nil
 end
@@ -486,6 +525,7 @@ function Run.new(now: number, stats: RunStats, seed: number, pity: number?): Run
 	}
 	state.material = Run.rollMaterial(state, stats, now)
 	fillQueue(state, stats, now)
+	fillOthers(state, stats, now)
 	local material = Materials.get(state.material)
 	local start = now + Config.START_DELAY + (if material.boss then Config.BOSS_INTRO else 0)
 	setUpNail(state, start)
@@ -496,6 +536,7 @@ end
 function Run.clone(state: RunState): RunState
 	local copy = table.clone(state)
 	copy.upcoming = table.clone(state.upcoming)
+	copy.others = if state.others then table.clone(state.others) else nil
 	local boss = state.boss
 	if boss then
 		local bossCopy = table.clone(boss)
@@ -516,6 +557,7 @@ local function reroll(state: RunState, stats: RunStats, t: number)
 		state.upcoming[i] = rollAt(state, stats, t, state.level + i, dryBefore(state, stats, i))
 	end
 	fillQueue(state, stats, t)
+	fillOthers(state, stats, t, true)
 end
 
 -- Another hammer was equipped (or levelled up) mid-bench. The nail on the
@@ -612,8 +654,9 @@ function Run.autoTakes(material: MaterialDef, reach: number, reachDecades: numbe
 end
 
 -- AUTO can hammer the nail on the bench (never a boss's).
+-- Follow-Through (Growth Rings) is played by hand.
 function Run.canAuto(state: RunState, stats: RunStats): boolean
-	if state.boss then
+	if state.boss or stats.follow then
 		return false
 	end
 	local material = Materials.get(state.material)
@@ -659,7 +702,16 @@ local function advance(state: RunState, stats: RunStats, t: number)
 	state.level += 1
 	state.material = table.remove(state.upcoming, 1) or Run.rollMaterial(state, stats, t)
 	fillQueue(state, stats, t)
+	state.other = if state.others then table.remove(state.others, 1) else nil
+	fillOthers(state, stats, t)
 	state.boss = nil
+end
+
+-- Pity's count after the nail on the bench is broken or lost.
+local function countDry(state: RunState, stats: RunStats)
+	state.pity = if pityRarer(stats, state.material)
+		then 0
+		else (state.pity or 0) + (stats.pityStep or 1)
 end
 
 -- The current nail is done: its material is found and the next one comes.
@@ -667,7 +719,7 @@ end
 -- the socket, and goes on on any other.
 local function breakNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	table.insert(outcome.found, state.material)
-	state.pity = if pityRarer(stats, state.material) then 0 else (state.pity or 0) + 1
+	countDry(state, stats)
 	outcome.nailCompleted = true
 	outcome.nailsDriven += 1
 	state.nailsDriven += 1
@@ -709,10 +761,15 @@ local function updateCombo(
 	end
 	local gain = (Config.COMBO_GAIN :: any)[quality] :: number
 	if gain > 0 then
-		gain *= 1 + stats.comboGain
+		gain *= (1 + stats.comboGain) * (stats.comboMult or 1)
 	end
 	state.comboFill = math.clamp(fill + gain, 0, 1)
 	state.comboCount = if quality == "Miss" then 0 else streak + 1
+	-- Growth Rings: a miss leaves part of the combo
+	if quality == "Miss" and stats.comboKeep then
+		state.comboFill = fill * stats.comboKeep
+		state.comboCount = math.floor(streak * stats.comboKeep)
+	end
 	Run.retimeSway(state, t, phase)
 end
 
@@ -729,9 +786,26 @@ local function loseNail(state: RunState, stats: RunStats, t: number, outcome: St
 	state.comboCount = 0
 	state.lost = state.level
 	state.lostMaterial = state.material
-	state.pity = if pityRarer(stats, state.material) then 0 else (state.pity or 0) + 1
+	countDry(state, stats)
 	advance(state, stats, t)
 	nextNail(state, t, Config.SNAP_BREATHER)
+end
+
+-- How many off-centre hits snap a nail: Config.OFF_SNAP, or one with
+-- Glass Nail (Growth Rings).
+function Run.offSnap(stats: RunStats?): number
+	return if stats and stats.glass then 1 else Config.OFF_SNAP
+end
+
+-- Follow-Through: starts the nail on the bench as deep as the force left
+-- for it (`carry`, in blows) drives it, never past Config.RINGS.followMost.
+local function carryIn(state: RunState, stats: RunStats)
+	local carry = state.carry
+	if not carry or carry <= 0 or state.boss then
+		return
+	end
+	local depth = hitDepth(Run.nail(state), stats, Run.strength(state.comboFill)) * carry
+	state.depth = math.clamp(depth, 0, Config.RINGS.followMost)
 end
 
 ---------------------------------------------------------------------------
@@ -766,6 +840,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 			* nail.bendFactor
 			* Config.BEND_PER_GAP ^ Run.past(stats, nail)
 			* (0.75 + 0.25 * strength)
+			* (stats.bendMult or 1)
 	end
 	local newBend = state.bend + bendDelta
 
@@ -777,16 +852,21 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	-- Too many glancing hits on one nail snap it, however straight it
 	-- stands.
 	local offs = state.nailOffs + (if quality == "Off" then 1 else 0)
-	local snapping = math.abs(newBend) >= 1 or offs >= Config.OFF_SNAP
+	local snapping = math.abs(newBend) >= 1 or offs >= Run.offSnap(stats)
 	state.nailOffs = offs
 	outcome.offs = offs
 
 	-- Depth: a snapping strike drives nothing.
 	local depthGained = 0
+	local blow = 0 -- how deep it would go in a nail with no end
 	if not snapping then
 		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
 		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
 		depthGained = hitDepth(nail, stats, strength) * qualityFactor * bentPenalty
+		if quality == "Perfect" and stats.glass then
+			depthGained *= stats.glass
+		end
+		blow = depthGained
 		-- without the Anvil no blow drives more than half a nail
 		if not stats.oneBlow then
 			depthGained = math.min(depthGained, Config.HALF_BLOW)
@@ -814,7 +894,9 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	-- Fully driven: next nail, a fresh material, a short breather (a very
 	-- short one when AUTO broke it and the Slab Chute is on).
 	if state.depth >= 1 - EPSILON then
-		local quick = auto and stats.quickSwap == true
+		-- Follow-Through brings the next one as fast, and what the blow had
+		-- left goes into it.
+		local quick = auto and stats.quickSwap == true or stats.follow ~= nil
 		local finished = state.level
 		breakNail(state, stats, t, outcome)
 		if quick then
@@ -822,6 +904,15 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 			state.swept = finished
 		end
 		nextNail(state, t, 0, quick)
+		if stats.follow then
+			local spare = if blow == math.huge
+				then 1
+				elseif blow > 0 then math.clamp(1 - depthGained / blow, 0, 1)
+				else 0
+			state.carry = spare * stats.follow
+			carryIn(state, stats)
+			outcome.carried = state.depth
+		end
 	end
 
 	return outcome
@@ -981,6 +1072,37 @@ function Run.driveNow(state: RunState, t: number, stats: RunStats): StrikeOutcom
 	return outcome
 end
 
+-- Two Slabs (Growth Rings): whether the slab on the bench can still be
+-- swapped for the other one: until its first hit.
+function Run.canSwap(state: RunState): boolean
+	return state.other ~= nil
+		and state.other ~= state.material
+		and state.active
+		and state.boss == nil
+		and state.pausedAt == 0
+		and state.nailStrikes == 0
+end
+
+-- Swaps them. The nail starts fresh (what Follow-Through left goes into it
+-- instead), and the hammer swings again once the slab is in place. The
+-- queue is rolled again, for pity counts by the slab on the bench.
+function Run.swap(state: RunState, stats: RunStats, t: number): boolean
+	local other = state.other
+	if not other or not Run.canSwap(state) then
+		return false
+	end
+	local carry = state.carry
+	state.other = state.material
+	state.material = other
+	local start = math.max(t + Config.QUICK_SWAP, state.swayStart)
+	setUpNail(state, start)
+	state.carry = carry
+	carryIn(state, stats)
+	Run.retimeSway(state, start, 0)
+	reroll(state, stats, t)
+	return true
+end
+
 -- A lost nail bought back: `materialId` goes on the bench again, fresh,
 -- after its breather, and the nail that came instead waits at the front of
 -- the queue. False in a boss fight or for a boss's material.
@@ -989,6 +1111,11 @@ function Run.retry(state: RunState, t: number, materialId: string): boolean
 		return false
 	end
 	table.insert(state.upcoming, 1, state.material)
+	-- (and the slab offered beside it waits with it)
+	if state.others and state.other then
+		table.insert(state.others, 1, state.other)
+	end
+	state.other = nil
 	state.material = materialId
 	local start = math.max(t, state.swayStart) + Run.breather(Materials.get(materialId))
 	setUpNail(state, start)
