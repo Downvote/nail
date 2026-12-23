@@ -18,25 +18,6 @@
    -12.08
   ]
  },
- "afterglow": {
-  "color": "#F08A5A",
-  "from": [
-   44.35,
-   23.88,
-   0.89
-  ],
-  "maps": [
-   "assets/maps/slabs/SlabAfterglow_Color.png",
-   "assets/maps/slabs/tops/SlabAfterglow_Color.png",
-   "assets/maps/cubes/CubeAfterglow_Color.png",
-   "assets/maps/parts/PartAfterglow_Color.png"
-  ],
-  "to": [
-   60.61,
-   31.18,
-   37.97
-  ]
- },
  "ambrosiacomb": {
   "color": "#EEA42E",
   "from": [

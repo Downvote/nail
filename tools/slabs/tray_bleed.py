@@ -51,6 +51,11 @@ NEAR = 40.0  # px: how far round a tray pixel its chart's own colours are taken 
 CHART_OWN = 0.2  # a chart with less of its own colour than this takes the whole slab's
 FLOOR_TOP = 0.25  # a tray piece of the mesh below this share of the slab's height
 FLOOR_TRAY = 0.5  # ...whose map is at least this much tray is the tray's floor
+# slabs as orange as the tray whose edges are another colour, so OWN_LIMIT
+# doesn't catch them: their paint is their own and stays. (Moving afterglow's
+# onto its few edge pixels' colours turned it pink, with a bar of pure blue
+# across the middle that offcolour.py then made magenta.)
+LEAVE = ("afterglow",)
 
 
 def tray_mask(rgb: np.ndarray, sat_min: float = SAT_MIN) -> np.ndarray:
@@ -167,7 +172,7 @@ def main() -> None:
         mat = mesh.visual.material
         rgb = np.asarray(mat.baseColorTexture.convert("RGB"))
         gone = drop_floor(mesh, rgb)
-        fixed, share, what = clean(rgb)
+        fixed, share, what = (rgb, 0.0, "left alone: its own orange") if name in LEAVE else clean(rgb)
         mat = mesh.visual.material
         mat.baseColorTexture = Image.fromarray(fixed)
         mesh.export(out_dir / f"{name}.glb")

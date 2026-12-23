@@ -78,7 +78,7 @@ OFF = [
     "fossil", "seaglass",
     # another hue altogether
     "cursedstone", "oraclestone", "firmamentshard", "orrerybrass", "signalquartz",
-    "afterglow", "fountainberyl", "rosemoon", "ambrosiacomb", "rainbowspan", "blossomwood",
+    "fountainberyl", "rosemoon", "ambrosiacomb", "rainbowspan", "blossomwood",
     "seraphsteel", "holycrystal", "memorywood", "rosequartz", "heraldconch",
     "fateweaversilk", "purpleheart",
     # orange for a gold, tan, cream or peach material

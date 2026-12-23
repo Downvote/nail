@@ -28,7 +28,7 @@ return {
 		afterburnember = 0.192,
 		afterendalloy = 0.272,
 		afterforestpine = 0.112,
-		afterglow = 0.602,
+		afterglow = 0.314,
 		afterglowcopper = 0.100,
 		afterglowember = 0.270,
 		afterglowgarnet = 0.176,

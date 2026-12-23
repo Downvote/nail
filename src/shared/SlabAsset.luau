@@ -395,7 +395,7 @@ return {
 		afterburnember = "rbxassetid://92957770110065",
 		afterendalloy = "rbxassetid://93870457350695",
 		afterforestpine = "rbxassetid://140096020192541",
-		afterglow = "rbxassetid://114213850531574",
+		afterglow = "rbxassetid://136864081248732",
 		afterglowcopper = "rbxassetid://107372068672757",
 		afterglowember = "rbxassetid://110509741252141",
 		afterglowgarnet = "rbxassetid://84664657760897",

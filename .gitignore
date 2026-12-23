@@ -59,3 +59,9 @@ tools/workshop/out/
 # The sandbox's block meshes and previews (tools/sandbox/block.py and tiles.py
 # rebuild them; tools/sandbox/uploaded.json keeps the asset ids)
 tools/sandbox/out/
+
+# The tokens' Meshy workspace (signed URLs inside; never commit) and the
+# meshes, maps and previews tools/tokens/tokens.py makes from it
+# (tools/tokens/uploaded.json keeps the asset ids)
+tools/tokens/meshy/
+tools/tokens/out/

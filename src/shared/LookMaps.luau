@@ -121,9 +121,9 @@ return {
 			"rbxassetid://129882735965239",
 		},
 		afterglow = {
-			"rbxassetid://114213850531574",
-			"rbxassetid://112409306038084",
-			"rbxassetid://117924448220777",
+			"rbxassetid://136864081248732",
+			"rbxassetid://75709148230145",
+			"rbxassetid://89800436902009",
 		},
 		afterglowcopper = {
 			"rbxassetid://107372068672757",
@@ -15890,9 +15890,9 @@ return {
 			"rbxassetid://130446570205396",
 		},
 		afterglow = {
-			"rbxassetid://126684415564886",
-			"rbxassetid://84311767495536",
-			"rbxassetid://100882930044236",
+			"rbxassetid://135517005642687",
+			"rbxassetid://104180600338032",
+			"rbxassetid://81800939327478",
 		},
 		afterglowcopper = {
 			"rbxassetid://82275280055226",
@@ -26850,9 +26850,9 @@ return {
 			"rbxassetid://96093191093315",
 		},
 		afterglow = {
-			"rbxassetid://130678723705457",
-			"rbxassetid://101286216301789",
-			"rbxassetid://72966689268810",
+			"rbxassetid://124208021162012",
+			"rbxassetid://108369402436225",
+			"rbxassetid://83547390208956",
 		},
 		afterglowcopper = {
 			"rbxassetid://122679084139131",
