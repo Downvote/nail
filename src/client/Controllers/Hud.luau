@@ -214,9 +214,9 @@ local function dropShadow(button: GuiObject, name: string): Frame
 	return shadow
 end
 
--- "x3.5" -> "×3.5"
-local function times(x: number): string
-	return (string.gsub(Format.times(x), "^x", "×"))
+-- "x3.5" -> "×3.5" (`decades`: how big when x is math.huge)
+local function times(x: number, decades: number?): string
+	return (string.gsub(Format.times(x, decades), "^x", "×"))
 end
 
 ---------------------------------------------------------------------------
@@ -923,14 +923,23 @@ local function onFrame(dt: number)
 	updateComboUp(os.clock())
 
 	-- The bench's luck: the hammer's own, with Luck potions and VIP
-	setText(refs.luckValue, `LUCK {times(Run.luck(run, stats, now))}`)
+	setText(
+		refs.luckValue,
+		`LUCK {times(Run.luck(run, stats, now), Run.luckDecades(run, stats, now))}`
+	)
 
 	-- AUTO's caption: how rare a nail it takes, or that this one is yours
 	local waiting = State.auto and not Run.canAuto(run, stats)
 	local caption: TextLabel = refs.autoCaption
 	setText(
 		caption,
-		if waiting then "Your strike!" else Format.reachCaption(Run.autoReach(stats), captionRoom)
+		if waiting
+			then "Your strike!"
+			else Format.reachCaption(
+				Run.autoReach(stats),
+				captionRoom,
+				Run.autoReachDecades(stats)
+			)
 	)
 	caption.TextColor3 = if waiting
 		then AUTO_WAIT

@@ -30422,6 +30422,54 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 }
 
 ---------------------------------------------------------------------------
+-- Decades (request: "Make loops endless"). Past the base track the loops
+-- (Config.LOOP_*) make things rarer than the largest number a Roblox
+-- number holds (about 1.8 x 10^308, from the 21st loop on), and the luck,
+-- power and coins that come with them grow as fast. Such a number is
+-- math.huge, and its decades (log10 of it: how many zeros it has) say how
+-- far it is: a material's `decades`, a hammer template's `decades`, a
+-- bench's `luckDecades`, and so on. *Call*: a number that still fits
+-- keeps its own exact maths, so the base track and the first 20 loops
+-- play exactly as they did; the decades take over only where a number
+-- can't hold the value.
+---------------------------------------------------------------------------
+
+-- log10 of a "1 in n" number: 0 for 1 or less (and NaN), math.huge for
+-- math.huge.
+function Config.decades(n: number): number
+	if n ~= n or n <= 1 then
+		return 0
+	end
+	return math.log10(n)
+end
+
+-- A "1 in n" number's decades while it fits, else `decades` (how far past
+-- the largest number it is; math.huge when that isn't given).
+function Config.decadesOr(n: number, decades: number?): number
+	if n == math.huge then
+		return decades or math.huge
+	end
+	return Config.decades(n)
+end
+
+-- log10(1 + 10^x), for an x of any size (x itself once 10^x dwarfs 1).
+function Config.log10OnePlus(x: number): number
+	if x > 30 then
+		return x
+	end
+	return math.log10(1 + 10 ^ x)
+end
+
+-- Whether 1 in `a` (decades `aDecades`) is rarer than 1 in `b`: the
+-- numbers themselves while both fit, else their decades.
+function Config.rarerThan(a: number, aDecades: number?, b: number, bDecades: number?): boolean
+	if a < math.huge and b < math.huge then
+		return a > b
+	end
+	return Config.decadesOr(a, aDecades) > Config.decadesOr(b, bDecades)
+end
+
+---------------------------------------------------------------------------
 -- Hammers: the starter, and one for every material. A material's hammer
 -- takes its stats from how rare the material is (these formulas).
 --   power      = HAMMER_POWER * chance ^ HAMMER_POWER_EXP
@@ -30507,9 +30555,13 @@ Config.LUCK_SHARE_TRILLION_AT = 1e12
 -- billion, 0.22% at 10 billion, 0.15% at 100 billion), and
 -- LUCK_SHARE_TRILLION from there on.
 function Config.luckShare(chance: number): number
+	return Config.luckShareAt(math.log10(math.max(1, chance)))
+end
+
+-- The same for a socket `d` decades rare (Config.decades).
+function Config.luckShareAt(d: number): number
 	local top = Config.LUCK_RARER_SHARE
 	local million = Config.LUCK_SHARE_MILLION
-	local d = math.log10(math.max(1, chance))
 	local floorAt = math.log10(Config.LUCK_SHARE_FLOOR_AT)
 	if d >= floorAt then
 		local floor = Config.LUCK_SHARE_FLOOR
@@ -30536,6 +30588,23 @@ function Config.hammerLuck(chance: number): number
 		* d ^ Config.HAMMER_LUCK_EXP
 		* Config.HAMMER_LUCK_GROWTH ^ (d - 1)
 	return math.max(1, c / math.min(nails, 1 / Config.luckShare(c)))
+end
+
+-- The same as decades (log10 of the luck) for a material `d` decades rare,
+-- past what a number holds as well (Config.decades).
+function Config.hammerLuckDecades(d: number): number
+	local rare = math.max(d, 0)
+	local dd = math.max(rare, 1)
+	local nails = Config.HAMMER_LUCK_NAILS
+		* dd ^ Config.HAMMER_LUCK_EXP
+		* Config.HAMMER_LUCK_GROWTH ^ (dd - 1)
+	return math.max(0, rare - math.log10(math.min(nails, 1 / Config.luckShareAt(rare))))
+end
+
+-- The decades of the power (HAMMER_POWER * chance ^ HAMMER_POWER_EXP) of a
+-- material `d` decades rare.
+function Config.powerDecades(d: number): number
+	return math.log10(Config.HAMMER_POWER) + Config.HAMMER_POWER_EXP * math.max(d, 0)
 end
 
 -- Pity (Logic/Pity): after enough nails in a row with nothing rarer than
@@ -30669,6 +30738,7 @@ for _, spec in MATERIAL_SPECS do
 		name = spec.name,
 		description = spec.description,
 		chance = spec.chance,
+		decades = math.log10(math.max(1, spec.chance)),
 		family = spec.family,
 		color = spec.color,
 		accent = spec.accent,
@@ -30726,13 +30796,22 @@ end
 -- *Call*: LOOP_SPAN is a quadrillion, the base track's own span from 1 in
 -- 1: Transcendent Balsa is twice as rare as The Final Final Nail, as Balsa
 -- is twice 1 in 1.
--- *Call*: LOOP_MAX. A Roblox number stops at about 1.8 x 10^308, and every
--- chance, luck and stat here is one, so the loops stop at the 19th, Sublime
--- (2), whose rarest is 1 in 10^300 (one more would pass 10^308). A player
--- who reaches its last material keeps finding it.
+-- The loops used to stop at the 19th, Sublime (2), whose rarest is 1 in
+-- 10^300, since a Roblox number stops at about 1.8 x 10^308. Now they go on
+-- (request: "Make loops endless"): past that, a material's rarity and the
+-- stats from it are kept as decades (Config.decades), and a loop's
+-- materials are found by their decades, LOOP_DECADES more each time round.
+-- *Call*: LOOP_MAX, ten million loops ("Empyrean (833334) The Final
+-- Final Nail", 1 in 10^150,000,015). At the pace of the last loops (each
+-- takes far longer than the whole base track) no one could reach it in a
+-- lifetime of play, and every score still fits a leaderboard exactly up
+-- to it (Logic/Leaderboard). A player who reaches its last material keeps
+-- finding it.
 ---------------------------------------------------------------------------
 Config.LOOP_SPAN = 1e15
-Config.LOOP_MAX = 19
+-- log10(LOOP_SPAN)
+Config.LOOP_DECADES = 15
+Config.LOOP_MAX = 10000000
 Config.LOOP_WORDS = {
 	"Transcendent",
 	"Omnipotent",
@@ -30764,13 +30843,21 @@ function Config.loopWord(loop: number): string
 	return if round > 1 then `{word} ({round})` else word
 end
 
--- A base chance in loop `loop` (0: the base track itself).
+-- A base chance in loop `loop` (0: the base track itself); math.huge
+-- past what a number holds (then see Config.loopDecades).
 function Config.loopChance(chance: number, loop: number): number
 	return chance * Config.LOOP_SPAN ^ loop
 end
 
--- The rarest a loop material can be (the last loop's last material).
-Config.LOOP_TOP = Config.loopChance(Config.LOOP_TRACK[#Config.LOOP_TRACK].chance, Config.LOOP_MAX)
+-- A base material's decades in loop `loop` (0: the base track itself).
+function Config.loopDecades(decades: number, loop: number): number
+	return decades + Config.LOOP_DECADES * loop
+end
+
+-- The rarest a loop material can be, as decades (the last loop's last
+-- material).
+Config.LOOP_TOP_DECADES =
+	Config.loopDecades(Config.LOOP_TRACK[#Config.LOOP_TRACK].decades, Config.LOOP_MAX)
 
 ---------------------------------------------------------------------------
 -- Bosses. Each guards one material; the fight is three nails in its slab,
@@ -30878,32 +30965,39 @@ Config.WINDOW_MAX = 2.2
 -- A built hammer's control (its handle's, Logic/Parts) widens the windows
 -- by less: a tenth for every tenfold of the power its material would
 -- strike with, so a handle as rare as the nail never quite makes up for
--- the nail's own tightening (WINDOW_PER_DECADE), at most CONTROL_MAX:
+-- the nail's own tightening (WINDOW_PER_DECADE):
 --   control = 1 + CONTROL_SCALE * log10(1 + power / 10)
 -- (1 in 100: x1.15, 1 in 10,000: x1.29, 1 in a million: x1.43, 1 in 100
 -- million x1.58, 1 in 400 million x1.62, 1 in 3 billion x1.68, 1 in 100
--- billion x1.79, 1 in 100 trillion x2.01, 1 in a quadrillion x2.08). The
--- cap sits just past the rarest handle's, so no handle reaches it (1.6
+-- billion x1.79, 1 in 100 trillion x2.01, 1 in a quadrillion x2.08). It
+-- had a cap just past the rarest handle's, so no handle reached it (1.6
 -- until the rarest went from 1 in 99 million to 1 in 400 million, 1.65
 -- until it went on to 1 in 3 billion, 1.7 until 1 in 100 billion, 1.8
--- until 1 in 100 trillion, 2.05 until 1 in a quadrillion).
+-- until 1 in 100 trillion, 2.05 until 1 in a quadrillion; see the loops
+-- below for the rest).
 Config.CONTROL_SCALE = 0.1
 
--- A handle of a 1-in-`chance` material's control at full strength (before
--- the cap below; Logic/Parts.baseControl).
+-- A handle of a 1-in-`chance` material's control at full strength
+-- (Logic/Parts.baseControl).
 function Config.controlAt(chance: number): number
 	local power = Config.HAMMER_POWER * math.max(1, chance) ^ Config.HAMMER_POWER_EXP
 	return 1 + Config.CONTROL_SCALE * math.log10(1 + power / 10)
 end
 
+-- The same for a material `d` decades rare, past what a number holds as
+-- well (Config.decades).
+function Config.controlAtDecades(d: number): number
+	return 1 + Config.CONTROL_SCALE * Config.log10OnePlus(Config.powerDecades(d) - 1)
+end
+
 -- Loops (Config.LOOP_*): control keeps growing through them (x2.08 at the
 -- end of the base track, x3.2 at the end of loop 1, x22.6 at the end of
--- the last), and the cap sits just past the last loop's rarest handle (it
--- was 2.12 while the base track ended at 1 in a quadrillion). A loop
--- nail's windows can narrow further in step (Logic/Run.windowFloor), so a
--- handle as rare as a loop nail times it as the base track's rarest
--- handle does its own.
-Config.CONTROL_MAX = math.ceil((Config.controlAt(Config.LOOP_TOP) + 0.04) * 100) / 100
+-- loop 19, about x1,080 at loop 1,000), with no cap since the loops went on
+-- for good (request: "Make loops endless"; it sat just past the rarest
+-- handle: 2.12 while the base track ended at 1 in a quadrillion, 22.64
+-- while the loops stopped at the 19th). A loop nail's windows narrow
+-- further in step (Logic/Run.windowFloor), so a handle as rare as a loop
+-- nail times it as the base track's rarest handle does its own.
 
 ---------------------------------------------------------------------------
 -- Money: every material broken pays coins, rarer ones more:
@@ -30911,9 +31005,14 @@ Config.CONTROL_MAX = math.ceil((Config.controlAt(Config.LOOP_TOP) + 0.04) * 100)
 -- (1 in 2: 13, 1 in 100: 63, 1 in 10,000: 398, 1 in a million: 2,512, 1 in
 -- 100 million: 15,849, 1 in 400 million: 27,595, 1 in 3 billion: 61,780).
 -- The 2x Money pass and Midas potions multiply it.
+-- *Call*: coins stop growing at 1 in COIN_TOP (10^300, where the loops
+-- used to end: about 10^121 a break), so a wallet, which is saved, never
+-- passes what a number holds now that the loops go on (request: "Make
+-- loops endless"). Nothing costs anywhere near that.
 ---------------------------------------------------------------------------
 Config.COIN_BASE = 10
 Config.COIN_EXP = 0.4
+Config.COIN_TOP = 1e300
 
 ---------------------------------------------------------------------------
 -- Potions (Logic/Potions). Six tiers, commonest first. A tier's `weight` is
@@ -31722,8 +31821,8 @@ local function loopMaterial(id: string): MaterialDef?
 	if #id > 64 then
 		return nil
 	end
-	local baseId, digits = string.match(id, "^([^+]+)%+([1-9]%d?)$")
-	if not baseId or not digits then
+	local baseId, digits = string.match(id, "^([^+]+)%+([1-9]%d*)$")
+	if not baseId or not digits or #digits > #tostring(Config.LOOP_MAX) then
 		return nil
 	end
 	local loop = tonumber(digits) :: number
@@ -31734,7 +31833,9 @@ local function loopMaterial(id: string): MaterialDef?
 	local def = table.clone(base) :: any
 	def.id = id
 	def.name = `{Config.loopWord(loop)} {base.name}`
+	-- math.huge past what a number holds: the decades say how rare
 	def.chance = Config.loopChance(base.chance, loop)
+	def.decades = Config.loopDecades(base.decades, loop)
 	def.base = base.id
 	def.loop = loop
 	table.freeze(def)
@@ -31767,6 +31868,12 @@ function Config.loopRarity(base: RarityDef, loop: number): RarityDef
 	return def
 end
 
+-- A loop rarity's id read back: its word ("Transcendent"), its round when
+-- past the first ("(2)"), and the base rarity's id.
+local WORD_INDEX: { [string]: number } = {}
+for i, word in Config.LOOP_WORDS do
+	WORD_INDEX[word] = i
+end
 local function loopRarityById(id: string): RarityDef?
 	local made = loopRarities[id]
 	if made then
@@ -31775,16 +31882,29 @@ local function loopRarityById(id: string): RarityDef?
 	if #id > 64 then
 		return nil
 	end
-	for loop = 1, Config.LOOP_MAX do
-		local word = Config.loopWord(loop) .. " "
-		if string.sub(id, 1, #word) == word then
-			local base = rawget(Config.RARITY_BY_ID, string.sub(id, #word + 1)) :: RarityDef?
-			if base then
-				return Config.loopRarity(base, loop)
-			end
+	local round = 1
+	local word, digits, rest = string.match(id, "^(%a+) %(([1-9]%d*)%) (.+)$")
+	if word and digits then
+		round = tonumber(digits) :: number
+		if round < 2 then
+			return nil
 		end
+	else
+		word, rest = string.match(id, "^(%a+) (.+)$")
 	end
-	return nil
+	local index = if word then WORD_INDEX[word] else nil
+	if not index or not rest then
+		return nil
+	end
+	local loop = (round - 1) * #Config.LOOP_WORDS + index
+	if loop > Config.LOOP_MAX then
+		return nil
+	end
+	local base = rawget(Config.RARITY_BY_ID, rest) :: RarityDef?
+	if not base or base.loop then
+		return nil
+	end
+	return Config.loopRarity(base, loop)
 end
 
 setmetatable(Config.MATERIAL_BY_ID :: any, {

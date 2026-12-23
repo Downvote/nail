@@ -268,31 +268,38 @@ return function(T)
 			expect(Parts.control("bamboo")).toBeNear(Parts.baseControl(bamboo.chance), 0.006)
 		end)
 
-		it("give a handle a tenth wider windows per tenfold of power, up to CONTROL_MAX", function()
+		it("give a handle a tenth wider windows per tenfold of power, with no cap", function()
 			for _, chance in { 1, 10, 1e3, 1e6, 1e8 } do
 				local power = Parts.basePower(chance)
 				expect(Parts.baseControl(chance)).toBeNear(
-					math.min(
-						Config.CONTROL_MAX,
-						1 + Config.CONTROL_SCALE * math.log10(1 + power / 10)
-					)
+					1 + Config.CONTROL_SCALE * math.log10(1 + power / 10)
 				)
 			end
 			-- far less than power once widened the windows by
 			expect(Config.CONTROL_SCALE).toBeLessThan(Config.WINDOW_SCALE)
-			-- the base track's rarest handle stays under power's cap; the cap on
-			-- control sits past the loops' rarest handle (Config.LOOP_*)
+			-- the base track's rarest handle stays under power's cap
 			local track = Config.LOOP_TRACK
 			expect(Parts.baseControl(track[#track].chance)).toBeLessThan(Config.WINDOW_MAX)
-			expect(Config.CONTROL_MAX >= Config.controlAt(Config.LOOP_TOP)).toBe(true)
-			-- even the rarest control specialist, unmutated, stays under the cap
+			-- no cap (request: "Make loops endless"): it keeps growing through
+			-- the loops, past what a number holds too
+			local function handle(loop: number): number
+				return Parts.control(`{track[#track].id}+{loop}`)
+			end
+			expect(handle(19)).toBeGreaterThan(handle(1))
+			expect(handle(21)).toBeGreaterThan(handle(19))
+			expect(handle(1000)).toBeGreaterThan(handle(21))
+			expect(handle(Config.LOOP_MAX)).toBeGreaterThan(handle(1000))
+			expect(handle(Config.LOOP_MAX) < math.huge).toBe(true)
+			-- past a number, the same curve as by its chance (to the rounding)
+			local at = Config.loopChance(track[1].chance, 20)
+			expect(at < math.huge).toBe(true)
+			expect(Config.controlAtDecades(math.log10(at))).toBeNear(Config.controlAt(at), 1e-6)
 			local best = 1
 			for _, material in Config.MATERIALS do
 				if material.specialty == "control" then
 					best = math.max(best, Parts.control(material.id))
 				end
 			end
-			expect(best).toBeLessThan(Config.CONTROL_MAX)
 			expect(best).toBeGreaterThan(1.4)
 		end)
 
@@ -301,9 +308,7 @@ return function(T)
 			for _, material in Config.MATERIALS do
 				local id = material.id
 				expect(Parts.power(id)).toBeGreaterThan(0)
-				expect(Parts.control(id) >= 1 and Parts.control(id) <= Config.CONTROL_MAX).toBe(
-					true
-				)
+				expect(Parts.control(id) >= 1 and Parts.control(id) < math.huge).toBe(true)
 				expect(Parts.luck(id) >= 1).toBe(true)
 				local s = material.specialty
 				local value = if s == "power"

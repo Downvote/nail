@@ -148,9 +148,10 @@ return function(T)
 				expect(Pity.limit(9, 1)).toBe(nil)
 				expect(statsFor(starter).pityLimit).toBe(nil)
 			end)
-			-- the loops' rarest (Config.LOOP_*); the base track's rarest now
-			-- has the loops above it
-			expect(Pity.limit(Config.LOOP_TOP, 1)).toBe(nil)
+			-- the loops' rarest (Config.LOOP_*, past what a number holds); the
+			-- base track's rarest now has the loops above it
+			expect(Pity.limit(math.huge, 1, Config.LOOP_TOP_DECADES)).toBe(nil)
+			expect(Pity.limit(math.huge, 1, Config.LOOP_TOP_DECADES - 30) ~= nil).toBe(true)
 			local list = Materials.playable()
 			expect(Pity.limit(list[#list].chance, 1) ~= nil).toBe(true)
 		end)

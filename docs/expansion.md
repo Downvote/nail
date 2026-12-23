@@ -12167,7 +12167,8 @@ in 2 quadrillion, just past The Final Final Nail, and every loop starts
 just past where the one before ends. The two bosses past 1 in a
 quadrillion (bosses are off) don't loop.
 
-**Where it stops.** A Roblox number holds up to about 1.8 × 10^308.
+**Where it stops.** (Superseded: the loops are now endless, see
+"Endless loops" below.) A Roblox number holds up to about 1.8 × 10^308.
 The 19th loop, Sublime (2), ends at 1 in 10^300 (`Config.LOOP_TOP`);
 the 20th would end past 10^308 and its chances would turn into
 infinity. *Call*: the loops stop after the 19th (`Config.LOOP_MAX`),
@@ -12206,7 +12207,8 @@ Materials page work the same way through the loops (`Materials.after`,
 **Stats.** Power, luck and control keep rising with the chance:
 - A loop part's luck is about 10^297 at the top.
 - Control climbs to about 3.2 at the end of the first loop and 22.6 at
-  the top. `Config.CONTROL_MAX` is now set from the top (22.64).
+  the top. `Config.CONTROL_MAX` is now set from the top (22.64). (Removed
+  with the endless loops: control has no cap now.)
 - Timing windows on loop nails can get narrower than the base track's
   floor, by as much as a handle of the nail's own material out-controls
   the base track's rarest (`Run.windowFloor`). A handle as rare as the
@@ -12256,6 +12258,92 @@ a quadrillion; each loop spans the same 15 decades.
 in banners; the leaderboards with loop scores; the cheat command. None
 of the loops have been played.
 
+### Endless loops
+
+Request, verbatim: "Make loops endless" (after "how can the game math
+handle bigger numbers?").
+
+**How the numbers go past 10^308.** Every "1 in X" that can outgrow a
+Roblox number also carries its size as *decades*: how many zeros it has,
+its log10 (`Config.decades`). A material has `decades` beside `chance`;
+a hammer's parts, its template and the bench's stats carry
+`powerDecades`, `luckDecades`, `strikeDecades`, `rankDecades`,
+`handleDecades` and `socketDecades` beside the numbers. *Call*: a number
+that still fits keeps its exact old maths, so the base track and the
+first 20 loops play exactly as before; the decades take over only where a
+number has become infinite (`math.huge`), from the 20th loop's rarer
+materials on. Decades stay exact to about seven significant figures even
+at 10^150,000,000, far finer than one material's step.
+
+**How far.** *Call*: ten million loops (`Config.LOOP_MAX` = 10,000,000),
+ending at "Empyrean (833334) The Final Final Nail", 1 in 10^150,000,015
+(`Config.LOOP_TOP_DECADES`). That is endless in practice: each loop is 15
+decades, and the climb through one takes hours. A hard end keeps every
+score, id and save finite. Loop ids stay "<base>+<loop>"; the lookups read
+the loop from the id instead of walking every loop, so nothing in the game
+counts through ten million of anything.
+
+**What uses decades** (all in `src/shared/Logic`):
+- The roll (`Materials.roll(luck, u, luckDecades)`) finds the loop by its
+  decades, then the material in it by a binary search; the odds still sum
+  to one (`Materials.odds`). `Materials.after`, `nextRarer`, `rarityOf`
+  and `loopAtDecades` work the same way.
+- Parts: `Parts.powerDecades`, `luckDecades`, `scoreDecades`, `ratio`;
+  sorting and Auto Add compare by decades once numbers run out.
+- Hammers: `Build.decades` (the parts' decades averaged); the template's
+  rarity, rank and handle rank by decades.
+- The bench (`Stats.withPower`, `Run`): strike against hardness, the
+  one-hit ease, the gaps to the head and handle, the timing windows' floor,
+  AUTO's reach (`Run.autoReachDecades`, `Run.autoTakes`) and pity
+  (`Pity.limit`, `owed`, `rarer` with decades).
+- Offline finds (`Offline.gains` with the luck's and reach's decades).
+- Number formats: past a number, "1 in 4.2e1,234" (`Format.decades`;
+  `Format.chance`, `short`, `number`, `times` and `reachCaption` take the
+  decades). The luck pill, AUTO caption, banners, cards, the Hammer page's
+  power and luck, the leaderboard and the welcome-back list pass them.
+
+**Control has no cap** now (`Config.CONTROL_MAX` removed): it keeps
+growing, x22.6 at the 19th loop, x1,082 at the 1,000th, about x10.8
+million at the last (`Config.controlAtDecades`). The windows' floor
+(`Run.windowFloor`) narrows by the same amount, so a hammer as rare as the
+nail keeps the same windows in every loop (checked at loops 1, 19, 21,
+100, 1,000, 100,000 and 10,000,000: perfect 0.0325, good 0.0618, about
+20 full-combo strikes on its own material).
+
+**Saved numbers stay finite.**
+- Coins: *call*, a break pays no more than a 1-in-10^300 material's
+  (`Config.COIN_TOP`), about 1e121 coins, so wallets can always be saved.
+- `profile.rarest` is kept at most 10^308 (`Drops`).
+- The revive product covers loop materials too (`Market.retryCredit`).
+
+**Leaderboards.** Scores stay whole numbers under 2^53.
+- Best Material: exact for every loop, to the last (about 1.5 × 10^15).
+- Best Hammer: exact steps to 1 in 10^800, so every score saved before
+  keeps its meaning. *Call*: past that its steps widen evenly in log terms
+  (`Leaderboard.hammerLevel`), up to the last loop's rarest hammer. It
+  names the hammer to about 1 in 10^160,000; past that it shows the rarity
+  alone, and the last two loops' hammers share a score.
+
+**Checks run:**
+- Specs (Lune, `tests/run.luau`): full suite 13,704 passed, 1 failed
+  (a new Parts test that picked a loop-20 material already past a number);
+  fixed, and the Parts and Loops specs then passed (41). The Loops spec was
+  rewritten to sample loops (1, 2, 12, 13, 19 to 22, 100, 1,000, 12,345,
+  999,999 and the last two) instead of walking all of them. It checks
+  names and rounds to the last loop, chances and decades, the one spelling,
+  rarities by decades, rolling past 10^308, `after` and `nextRarer`, the
+  odds summing to one at luck 10^5,000 and 10^100,000,000, power, luck and
+  control, the curves by decades against the curves by number, hammers,
+  strikes and windows at the bench, AUTO, pity, coins, offline rolls, the
+  leaderboard round trips and the number formats.
+- `stylua --check src tests`: clean. `rojo build`: builds. Selene needs
+  the network here; not run.
+
+**Not tested in Studio:** none of the loops have been played. Banners,
+the luck pill and AUTO caption with "e" numbers, the Hammer page with
+loop parts, and leaderboard seats with loop scores are untested. How long
+the loops take to climb hasn't been simulated.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among
@@ -12267,11 +12355,10 @@ of the loops have been played.
   and hammer-part colour maps (135714432012094, 102783709303969,
   122511033623322), replaced when its colour changed (see "245 more
   materials, up to 1 in a quadrillion").
-- The loops stop after the 19th, Sublime (2), at 1 in 10^300: Roblox's
-  numbers end at about 10^308. Truly endless loops would need big-number
-  chances, luck and stats throughout (see "The loops: Transcendent,
-  Omnipotent and ten more past 1 in a quadrillion"). A hammer of mixed
-  loop parts reads back on the leaderboard with its loops split evenly.
+- The loops end after ten million (1 in 10^150,000,015; see "Endless
+  loops"). Best Hammer scores name the hammer only to about 1 in
+  10^160,000, and a hammer of mixed loop parts reads back with its loops
+  split evenly. Coins stop growing at a 1-in-10^300 material's pay.
 - `upload.py upload` must be given material names. About 7,170 older
   record entries name the personal account as creator; an unnamed run
   would re-upload about 6,250 of them under the group.

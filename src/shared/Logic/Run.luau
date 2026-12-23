@@ -51,9 +51,28 @@ function Run.luck(_state: RunState, stats: RunStats, _t: number): number
 	return math.max(1, stats.luck)
 end
 
+-- The same as decades (Config.decades): what it is when the luck is
+-- math.huge, past what a number holds (the loops).
+function Run.luckDecades(state: RunState, stats: RunStats, t: number): number
+	return Config.decadesOr(Run.luck(state, stats, t), stats.luckDecades)
+end
+
+-- The hammer's rarities as decades, however rare: its head's power's
+-- (rank) and its handle's.
+local function rankDecades(stats: RunStats): number
+	return Config.decadesOr(stats.rank or 1, stats.rankDecades)
+end
+local function handleDecades(stats: RunStats): number
+	if stats.handleRank then
+		return Config.decadesOr(stats.handleRank, stats.handleDecades)
+	end
+	return rankDecades(stats)
+end
+
 -- Whether a material is rarer than the hammer's socket (Logic/Pity).
 local function pityRarer(stats: RunStats, materialId: string): boolean
-	return Pity.rarer(Materials.get(materialId).chance, stats.socket)
+	local material = Materials.get(materialId)
+	return Pity.rarer(material.chance, stats.socket, material.decades, stats.socketDecades)
 end
 
 -- Pity: how many nails in a row with nothing rarer than the socket the
@@ -84,9 +103,9 @@ local function rollAt(
 	local luck = Run.luck(state, stats, t)
 	local socket = stats.socket
 	if socket and dry and Pity.due(dry, stats.pityLimit) then
-		return Pity.owed(u, luck, socket).id
+		return Pity.owed(u, luck, socket, stats.luckDecades, stats.socketDecades).id
 	end
-	return Materials.roll(luck, u).id
+	return Materials.roll(luck, u, stats.luckDecades).id
 end
 
 -- The material the nail at the state's current level is made of.
@@ -120,11 +139,28 @@ end
 -- terms from those of the power's own rarity to one at
 -- Config.ONE_HIT_DECADES commoner, and never more than its strength alone
 -- would take.
-function Run.ease(normal: number, own: number, rank: number, chance: number): number
-	if chance >= rank then
-		return normal
+-- `rankDecades` and `chanceDecades`: how rare, when rank or chance is
+-- math.huge (past what a number holds).
+function Run.ease(
+	normal: number,
+	own: number,
+	rank: number,
+	chance: number,
+	rankDecades: number?,
+	chanceDecades: number?
+): number
+	local commoner: number
+	if rank < math.huge and chance < math.huge then
+		if chance >= rank then
+			return normal
+		end
+		commoner = math.log10(rank / math.max(chance, 1))
+	else
+		commoner = Config.decadesOr(rank, rankDecades) - Config.decadesOr(chance, chanceDecades)
+		if commoner <= 0 then
+			return normal
+		end
 	end
-	local commoner = math.log10(rank / math.max(chance, 1))
 	if commoner >= Config.ONE_HIT_DECADES then
 		return math.max(normal, 1)
 	end
@@ -152,10 +188,13 @@ function Run.swaySpeed(streak: number): number
 	return math.min(1 + math.max(streak, 0) * Config.COMBO_SWAY_STEP, Config.COMBO_SWAY_MAX)
 end
 
--- How many decades a 1-in-`chance` material is rarer than a hammer of 1 in
--- `rank` (0 if it is not).
-local function decadesPast(chance: number, rank: number): number
-	return math.max(0, math.log10(math.max(chance, 1) / math.max(rank, 1)))
+-- How many decades a material is rarer than a hammer of 1 in `rank`
+-- (`rankDecades` when that is math.huge; 0 if it is not rarer).
+local function decadesPast(material: MaterialDef, rank: number, rankDecades: number): number
+	if material.chance < math.huge and rank < math.huge then
+		return math.max(0, math.log10(math.max(material.chance, 1) / math.max(rank, 1)))
+	end
+	return math.max(0, material.decades - rankDecades)
 end
 
 -- The current nail's sway period before the combo: the same for every
@@ -210,7 +249,7 @@ function Run.gap(stats: RunStats, nail: NailDef): number
 	if nail.material.boss then
 		return 0
 	end
-	return decadesPast(nail.material.chance, stats.rank or 1)
+	return decadesPast(nail.material, stats.rank or 1, rankDecades(stats))
 end
 
 -- A gap as the penalties count it: eased in, so a nail just past the
@@ -236,7 +275,7 @@ function Run.handleGap(stats: RunStats, nail: NailDef): number
 	if nail.material.boss then
 		return 0
 	end
-	return decadesPast(nail.material.chance, stats.handleRank or stats.rank or 1)
+	return decadesPast(nail.material, stats.handleRank or stats.rank or 1, handleDecades(stats))
 end
 
 -- The decades past the handle as the timing windows count them.
@@ -246,7 +285,7 @@ end
 
 -- The narrowest a nail's material lets the timing windows get: Config.
 -- WINDOW_MIN of the base. In the loops (Config.LOOP_*), where a handle's
--- control keeps growing (Config.CONTROL_MAX), it is narrower by as much
+-- control keeps growing with no cap, it is narrower by as much
 -- as a handle of the nail's own material out-controls the base track's
 -- rarest. So a loop nail with a handle as rare as itself has windows as
 -- wide as the narrowest the base track's rarest handle ever gets (WINDOW_MIN
@@ -258,7 +297,10 @@ function Run.windowFloor(material: MaterialDef): number
 	if material.chance <= TRACK_TOP then
 		return Config.WINDOW_MIN
 	end
-	return Config.WINDOW_MIN * CONTROL_TOP / Config.controlAt(material.chance)
+	local control = if material.chance < math.huge
+		then Config.controlAt(material.chance)
+		else Config.controlAtDecades(material.decades)
+	return Config.WINDOW_MIN * CONTROL_TOP / control
 end
 
 -- How much a nail's material narrows the timing windows for this hammer:
@@ -333,10 +375,26 @@ end
 -- the commoner it is than the hammer's power (Run.ease).
 local function hitDepth(nail: NailDef, stats: RunStats, strength: number): number
 	local rank = stats.rank or 1
-	local normal = Config.BASE_DEPTH * stats.strike / nail.hardness
-	local own = Config.BASE_DEPTH * stats.strike / Materials.hardnessAt(rank)
+	local normal, own
+	if stats.strike < math.huge and nail.hardness < math.huge and rank < math.huge then
+		normal = Config.BASE_DEPTH * stats.strike / nail.hardness
+		own = Config.BASE_DEPTH * stats.strike / Materials.hardnessAt(rank)
+	else
+		-- past what a number holds (the loops): strike over hardness by decades
+		local strike = Config.decadesOr(stats.strike, stats.strikeDecades)
+		local hardness = nail.hardnessDecades or Config.decades(nail.hardness)
+		normal = Config.BASE_DEPTH * 10 ^ (strike - hardness)
+		own = Config.BASE_DEPTH * 10 ^ (strike - Materials.hardnessDecades(rankDecades(stats)))
+	end
 	local past = Config.DEPTH_PER_GAP ^ Run.past(stats, nail)
-	return Run.ease(normal, own, rank, nail.material.chance) * past * strength
+	return Run.ease(
+		normal,
+		own,
+		rank,
+		nail.material.chance,
+		rankDecades(stats),
+		nail.material.decades
+	) * past * strength
 end
 
 -- Perfect strikes still needed to finish the current nail, at the combo
@@ -517,11 +575,12 @@ end
 -- u = 1 - AUTO_SHARE), so at least that share of the nails it meets can be
 -- auto-hammered, and a luckier hammer auto-hammers rarer ones.
 function Run.autoCap(stats: RunStats): MaterialDef
-	return Materials.roll(math.max(1, stats.luck), 1 - Config.AUTO_SHARE)
+	return Materials.roll(math.max(1, stats.luck), 1 - Config.AUTO_SHARE, stats.luckDecades)
 end
 
 -- The rarest (1 in this) AUTO hammers: its cap (at least the socket's
--- rarity with the Socket Lens), further with Auto Reach.
+-- rarity with the Socket Lens), further with Auto Reach. math.huge past
+-- what a number holds (then Run.autoReachDecades says how far).
 function Run.autoReach(stats: RunStats): number
 	local reach = Run.autoCap(stats).chance
 	if stats.autoSocket and stats.socket then
@@ -530,13 +589,43 @@ function Run.autoReach(stats: RunStats): number
 	return reach * (stats.autoCapMult or 1)
 end
 
+-- The same as decades (Config.decades), however far.
+function Run.autoReachDecades(stats: RunStats): number
+	local reach = Run.autoReach(stats)
+	if reach < math.huge then
+		return Config.decades(reach)
+	end
+	local decades = Run.autoCap(stats).decades
+	if stats.autoSocket and stats.socket then
+		decades = math.max(decades, Config.decadesOr(stats.socket, stats.socketDecades))
+	end
+	return decades + math.log10(stats.autoCapMult or 1)
+end
+
+-- Whether AUTO with this reach (1 in `reach`, `reachDecades` when that is
+-- math.huge) takes a material.
+function Run.autoTakes(material: MaterialDef, reach: number, reachDecades: number?): boolean
+	if material.chance < math.huge and reach < math.huge then
+		return material.chance <= reach
+	end
+	return material.decades <= Config.decadesOr(reach, reachDecades) + 1e-9
+end
+
 -- AUTO can hammer the nail on the bench (never a boss's).
 function Run.canAuto(state: RunState, stats: RunStats): boolean
 	if state.boss then
 		return false
 	end
 	local material = Materials.get(state.material)
-	return not material.boss and material.chance <= Run.autoReach(stats)
+	if material.boss then
+		return false
+	end
+	local reach = Run.autoReach(stats)
+	return Run.autoTakes(
+		material,
+		reach,
+		if reach == math.huge then Run.autoReachDecades(stats) else nil
+	)
 end
 
 -- The first moment after `from` that the hammer is right over the nail's

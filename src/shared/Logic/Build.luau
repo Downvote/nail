@@ -97,15 +97,29 @@ function Build.describe(parts: BuildParts): string
 	)} socket.`
 end
 
--- How rare the build is: the parts' rarities, averaged on a log scale.
+-- How rare the build is: the parts' rarities, averaged on a log scale
+-- (math.huge past what a number holds: Build.decades).
 function Build.chance(parts: BuildParts): number
 	local decades = math.log10(Parts.chance(parts.head))
 		+ math.log10(Parts.chance(parts.handle))
 		+ math.log10(Parts.chance(parts.socket))
 	-- to 9 significant figures, so three of one material are exactly its chance
 	local c = 10 ^ (decades / 3)
+	if c == math.huge then
+		return math.huge
+	end
 	local scale = 10 ^ (math.floor(math.log10(c)) - 8)
 	return math.max(1, math.floor(c / scale + 0.5) * scale)
+end
+
+-- The same as decades (log10 of it), however rare.
+function Build.decades(parts: BuildParts): number
+	local chance = Build.chance(parts)
+	if chance < math.huge then
+		return Config.decades(chance)
+	end
+	return (Parts.decades(parts.head) + Parts.decades(parts.handle) + Parts.decades(parts.socket))
+		/ 3
 end
 
 local function deepFreeze<T>(t: T): T
@@ -136,28 +150,50 @@ function Build.template(parts: BuildParts): HammerTemplate
 	local head = Parts.parse(parts.head) :: Types.MaterialDef
 	local handle = Parts.parse(parts.handle) :: Types.MaterialDef
 	local chance = Build.chance(parts)
+	local decades = Build.decades(parts)
 	local power = Parts.power(parts.head)
+	local powerDecades = Parts.powerDecades(parts.head)
 	local headLook = Config.HAMMER_BY_ID[head.hammer]
 	local handleLook = Config.HAMMER_BY_ID[handle.hammer]
+	-- the rarity the head's power strikes like: power = HAMMER_POWER *
+	-- rank ^ HAMMER_POWER_EXP
+	local rank = math.max(1, (power / Config.HAMMER_POWER) ^ (1 / Config.HAMMER_POWER_EXP))
+	local rankDecades = if rank < math.huge
+		then Config.decades(rank)
+		else math.max(
+			0,
+			(powerDecades - math.log10(Config.HAMMER_POWER)) / Config.HAMMER_POWER_EXP
+		)
 	local template: HammerTemplate = {
 		id = Build.PREFIX .. key,
 		name = Build.name(parts),
 		description = Build.describe(parts),
 		material = head.id,
 		chance = chance,
-		rarity = Materials.rarityOf(chance).id,
+		rarity = Materials.rarityOf(chance, decades).id,
 		stats = {
 			power = power,
 			control = Parts.control(parts.handle),
 			luck = Parts.luck(parts.socket),
-			comboGain = math.floor(Config.HAMMER_COMBO_GAIN * math.log10(chance) * 100 + 0.5) / 100,
+			comboGain = math.floor(
+				Config.HAMMER_COMBO_GAIN
+						* (if chance < math.huge then math.log10(chance) else decades)
+						* 100
+					+ 0.5
+			) / 100,
+			-- past what a number holds (the loops), how big power and luck are
+			powerDecades = powerDecades,
+			luckDecades = Parts.luckDecades(parts.socket),
 		},
 		headColor = if headLook then headLook.headColor else head.color,
 		handleColor = if handleLook then handleLook.handleColor else handle.color,
 		parts = table.clone(parts),
-		rank = math.max(1, (power / Config.HAMMER_POWER) ^ (1 / Config.HAMMER_POWER_EXP)),
+		rank = rank,
 		-- the handle material's rarity, to time rarer nails against
 		handleRank = math.max(1, handle.chance),
+		decades = decades,
+		rankDecades = rankDecades,
+		handleDecades = handle.decades,
 	}
 	cache[key] = deepFreeze(template)
 	return template
@@ -367,12 +403,11 @@ local ORDERS: { { Slot } } = {
 -- whose picks come nearest each slot's best wins (the first order, head
 -- first, on a tie). A slot is left empty when nothing is left for it.
 function Build.autoAdd(stash: { [string]: number }): Picks
-	local best: { [Slot]: number } = { head = 0, handle = 0, socket = 0 }
+	local best: { [Slot]: string? } = {}
 	local ranked: { [Slot]: { string } } = {}
 	for _, slot in Parts.SLOTS do
 		ranked[slot] = Parts.sorted(stash, slot)
-		local top = ranked[slot][1]
-		best[slot] = if top then Parts.score(top, slot) else 0
+		best[slot] = ranked[slot][1]
 	end
 	local chosen: Picks = {}
 	local chosenScore = -1
@@ -386,8 +421,9 @@ function Build.autoAdd(stash: { [string]: number }): Picks
 				if have > 0 then
 					left[key] = have - 1
 					(picks :: any)[slot] = key
-					if best[slot] > 0 then
-						total += Parts.score(key, slot) / best[slot]
+					local top = best[slot]
+					if top then
+						total += Parts.ratio(key, top, slot)
 					end
 					break
 				end

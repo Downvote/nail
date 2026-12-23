@@ -469,7 +469,7 @@ local function showRetry(materialId: string, untilTime: number)
 	offer = { material = materialId, untilTime = untilTime }
 	retryRefs.name.Text = material.name
 	retryRefs.name.TextColor3 = Color3.fromHex(Materials.rarity(material).color)
-	retryRefs.chance.Text = Format.chance(material.chance)
+	retryRefs.chance.Text = Format.chance(material.chance, material.decades)
 	groupCard.Visible = false
 	retry.Visible = true
 	UI.pop(retry, 0.8)

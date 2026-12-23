@@ -13,6 +13,11 @@ export type HammerStats = {
 	control: number?,
 	luck: number, -- 1 = no bonus; the bench's luck on every nail while this hammer is equipped
 	comboGain: number, -- fraction: each hit fills the bar this much more
+	-- power's and luck's decades (Config.decades): what they are when the
+	-- numbers are math.huge, past what a number holds (the loops). Nil: the
+	-- numbers' own
+	powerDecades: number?,
+	luckDecades: number?,
 }
 
 -- What a material is best at as a hammer part (Logic/Parts): the slot it
@@ -45,6 +50,14 @@ export type RunStats = {
 	-- owed one). Nil: no pity
 	socket: number?,
 	pityLimit: number?,
+	-- the decades (Config.decades) of strike, luck, rank, handleRank and
+	-- socket: what they are when those numbers are math.huge, past what a
+	-- number holds (the loops). Nil: the numbers' own
+	strikeDecades: number?,
+	luckDecades: number?,
+	rankDecades: number?,
+	handleDecades: number?,
+	socketDecades: number?,
 	-- workshop upgrades (Logic/Upgrades; nil: not owned or switched off)
 	oneBlow: boolean?, -- the Anvil: a blow may drive more than Config.HALF_BLOW of a nail
 	quickSwap: boolean?, -- the Slab Chute: a slab AUTO breaks is swept off and the next drops at once
@@ -68,7 +81,8 @@ export type MaterialDef = {
 	id: string,
 	name: string,
 	description: string,
-	chance: number, -- "1 in chance" with no luck
+	chance: number, -- "1 in chance" with no luck (math.huge past what a number holds)
+	decades: number, -- log10(chance), and how rare it is when chance is math.huge
 	family: MaterialFamily,
 	color: string, -- hex: the slab's main colour
 	accent: string?, -- hex: glow, runes or veins, for magical ones
@@ -85,6 +99,7 @@ export type MaterialDef = {
 export type NailDef = {
 	material: MaterialDef,
 	hardness: number, -- divides depth per strike
+	hardnessDecades: number?, -- log10(hardness), and what it is when hardness is math.huge
 	swayPeriod: number, -- seconds for a full left-right-left sway
 	windowMult: number, -- the material's narrowing of the perfect / good windows (lower = harder; Run.windowMult adds the hammer's)
 	bendFactor: number, -- scales bending from misaligned strikes
@@ -118,6 +133,11 @@ export type HammerTemplate = {
 	parts: BuildParts?,
 	rank: number?,
 	handleRank: number?,
+	-- the decades (Config.decades) of chance, rank and handleRank: what they
+	-- are when those are math.huge, past what a number holds (the loops)
+	decades: number?,
+	rankDecades: number?,
+	handleDecades: number?,
 }
 
 -- A built hammer's parts, each a stash key: a material id (Logic/Parts).

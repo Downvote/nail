@@ -16,6 +16,10 @@
 -- LOOP_SPAN times rarer each time round ("Transcendent Balsa"). They aren't
 -- listed; the roll, the odds and the order go on into them as if they were
 -- (after the base track's rarest material in play, loop 1's commonest).
+-- In the loops things are found by their decades (Config.decades), which
+-- go on where a number stops (about 1 in 10^308, from the 21st loop): a
+-- luck or a reach too big for a number comes with its decades
+-- (`luckDecades`). The base track keeps its exact numbers.
 --
 
 local Config = require(script.Parent.Parent.Config)
@@ -91,10 +95,10 @@ local TRACK_INDEX: { [string]: number } = {}
 for i, material in TRACK do
 	TRACK_INDEX[material.id] = i
 end
--- each loop's commonest chance
-local LOOP_START: { number } = {}
-for loop = 1, Config.LOOP_MAX do
-	LOOP_START[loop] = Config.loopChance(TRACK[1].chance, loop)
+-- loop `loop`'s commonest material's decades
+local FIRST_DECADES = TRACK[1].decades
+local function loopStart(loop: number): number
+	return Config.loopDecades(FIRST_DECADES, loop)
 end
 
 -- The playable list, kept while Materials.bosses stays as it was.
@@ -108,26 +112,35 @@ local function inPlayList(): { MaterialDef }
 	return playableList
 end
 
--- The loop a 1-in-`chance` thing falls in: the last whose commonest is no
--- commoner than it (0 below loop 1).
-function Materials.loopAt(chance: number): number
-	local loop = 0
-	for i = 1, Config.LOOP_MAX do
-		if LOOP_START[i] > chance then
-			break
-		end
-		loop = i
+-- The loop a thing `decades` decades rare falls in (Config.decades): the
+-- last whose commonest is no commoner than it (0 below loop 1).
+function Materials.loopAtDecades(decades: number): number
+	if decades ~= decades or decades < loopStart(1) then
+		return 0
+	end
+	local loop =
+		math.clamp(math.floor((decades - FIRST_DECADES) / Config.LOOP_DECADES), 1, Config.LOOP_MAX)
+	-- the guess can be one off where float rounding meets a loop's start
+	while loop < Config.LOOP_MAX and loopStart(loop + 1) <= decades do
+		loop += 1
+	end
+	while loop > 1 and loopStart(loop) > decades do
+		loop -= 1
 	end
 	return loop
 end
 
--- The rarest of loop `loop` no rarer than `reach` (its commonest if none).
-local function rarestInLoop(loop: number, reach: number): MaterialDef
-	local scale = Config.LOOP_SPAN ^ loop
+-- The same for a 1-in-`chance` thing (`decades` when chance is math.huge).
+function Materials.loopAt(chance: number, decades: number?): number
+	return Materials.loopAtDecades(Config.decadesOr(chance, decades))
+end
+
+-- The rarest of loop `loop` no rarer than `decades` (its commonest if none).
+local function rarestInLoop(loop: number, decades: number): MaterialDef
 	local lo, hi = 1, #TRACK
 	while lo < hi do
 		local mid = (lo + hi + 1) // 2
-		if TRACK[mid].chance * scale <= reach then
+		if Config.loopDecades(TRACK[mid].decades, loop) <= decades then
 			lo = mid
 		else
 			hi = mid - 1
@@ -138,14 +151,23 @@ end
 
 -- The material a draw `u` (0, 1] gives at `luck`: the rarest in play no
 -- commoner than luck / u allows, on the base track or in the loops.
-function Materials.roll(luck: number, u: number): MaterialDef
-	local reach = math.max(luck, 1) / math.clamp(u, 1e-300, 1)
+-- `luckDecades`: the luck's decades when luck is math.huge (past what a
+-- number holds; without it, as far as the loops go).
+function Materials.roll(luck: number, u: number, luckDecades: number?): MaterialDef
+	local draw = math.clamp(u, 1e-300, 1)
+	local reach = math.max(luck, 1) / draw
 	if reach ~= reach then
 		reach = 1
 	end
-	local loop = Materials.loopAt(reach)
+	local decades = if reach < math.huge
+		then Config.decades(reach)
+		else Config.decadesOr(luck, luckDecades) - math.log10(draw)
+	if decades ~= decades then
+		decades = 0
+	end
+	local loop = Materials.loopAtDecades(decades)
 	if loop > 0 then
-		return rarestInLoop(loop, reach)
+		return rarestInLoop(loop, decades)
 	end
 	local list = inPlayList()
 	if list[1].chance > reach then
@@ -197,49 +219,76 @@ function Materials.after(material: MaterialDef): MaterialDef?
 	return if Config.LOOP_MAX >= 1 then Config.MATERIAL_BY_ID[`{TRACK[1].id}+1`] else nil
 end
 
+-- luck / a material's chance, at most 1: by the numbers while both fit,
+-- else by their decades.
+local function reaches(luck: number, luckDecades: number, material: MaterialDef): number
+	if luck < math.huge and material.chance < math.huge then
+		return math.min(1, luck / material.chance)
+	end
+	return math.min(1, 10 ^ (luckDecades - material.decades))
+end
+
 -- The draws (u) that land on the material at `index`: (lo, hi]. The rarest
 -- material whose chance luck / u meets is picked, so it takes u from
 -- luck / (the next material's chance) up to luck / its own (1 for the
 -- commonest). Empty for a material that can't come up.
-local function band(material: MaterialDef, luck: number): (number, number)
+local function band(material: MaterialDef, luck: number, luckDecades: number): (number, number)
 	if not Materials.inPlay(material) then
 		return 0, 0
 	end
-	local hi = if material == inPlayList()[1] then 1 else math.min(1, luck / material.chance)
+	local hi = if material == inPlayList()[1] then 1 else reaches(luck, luckDecades, material)
 	local nextOne = Materials.after(material)
-	local lo = if nextOne then math.min(1, luck / nextOne.chance) else 0
+	local lo = if nextOne then reaches(luck, luckDecades, nextOne) else 0
 	return math.min(lo, hi), hi
 end
 
--- Probability that a roll at `luck` gives this material exactly.
-function Materials.odds(material: MaterialDef, luck: number): number
+-- Probability that a roll at `luck` gives this material exactly
+-- (`luckDecades` as Materials.roll takes it).
+function Materials.odds(material: MaterialDef, luck: number, luckDecades: number?): number
 	if Config.MATERIAL_BY_ID[material.id] ~= material then
 		return 0
 	end
-	local lo, hi = band(material, math.max(luck, 1))
+	local at = math.max(luck, 1)
+	local lo, hi = band(material, at, Config.decadesOr(at, luckDecades))
 	return math.max(0, hi - lo)
 end
 
--- The commonest material in play rarer than 1 in `chance`, nil if none is.
-function Materials.nextRarer(chance: number): MaterialDef?
-	for _, material in LIST do
-		if material.chance > chance and Materials.inPlay(material) and not material.boss then
-			return material
+-- The commonest material in play rarer than 1 in `chance`, nil if none is
+-- (`decades`: how rare, when chance is math.huge).
+function Materials.nextRarer(chance: number, decades: number?): MaterialDef?
+	if chance < math.huge then
+		for _, material in LIST do
+			if material.chance > chance and Materials.inPlay(material) and not material.boss then
+				return material
+			end
 		end
 	end
-	for loop = 1, Config.LOOP_MAX do
-		local scale = Config.LOOP_SPAN ^ loop
-		if TRACK[#TRACK].chance * scale > chance then
+	local d = Config.decadesOr(chance, decades)
+	if d ~= d then
+		return nil
+	end
+	local loop = math.max(Materials.loopAtDecades(d), 1)
+	for at = loop, math.min(loop + 1, Config.LOOP_MAX) do
+		local function rarer(i: number): boolean
+			local material = TRACK[i]
+			-- by the numbers while they fit, as on the base track
+			local own = Config.loopChance(material.chance, at)
+			if own < math.huge and chance < math.huge then
+				return own > chance
+			end
+			return Config.loopDecades(material.decades, at) > d
+		end
+		if rarer(#TRACK) then
 			local lo, hi = 1, #TRACK
 			while lo < hi do
 				local mid = (lo + hi) // 2
-				if TRACK[mid].chance * scale > chance then
+				if rarer(mid) then
 					hi = mid
 				else
 					lo = mid + 1
 				end
 			end
-			return Config.MATERIAL_BY_ID[`{TRACK[lo].id}+{loop}`]
+			return Config.MATERIAL_BY_ID[`{TRACK[lo].id}+{at}`]
 		end
 	end
 	return nil
@@ -257,13 +306,18 @@ end
 -- The rarity tier of a 1-in-`chance` thing (a material, or a hammer of 1 in
 -- its rank): in a loop (Config.LOOP_*), the tier its chance would have on
 -- the base track, under the loop's word ("Transcendent Common").
-function Materials.rarityOf(chance: number): Types.RarityDef
-	local loop = Materials.loopAt(chance)
+-- `decades`: how rare, when chance is math.huge (past what a number holds).
+function Materials.rarityOf(chance: number, decades: number?): Types.RarityDef
+	local d = Config.decadesOr(chance, decades)
+	local loop = Materials.loopAtDecades(d)
 	if loop == 0 then
 		return baseRarityOf(chance)
 	end
+	local scale = Config.LOOP_SPAN ^ loop
 	-- a hair over, so a loop chance that is a base one exactly stays its tier
-	local base = baseRarityOf(chance / Config.LOOP_SPAN ^ loop * (1 + 1e-12))
+	local base = if chance < math.huge and scale < math.huge
+		then baseRarityOf(chance / scale * (1 + 1e-12))
+		else baseRarityOf(10 ^ (d - Config.LOOP_DECADES * loop + 1e-9))
 	return Config.loopRarity(base, loop)
 end
 
@@ -303,23 +357,38 @@ function Materials.hardnessAt(chance: number): number
 	return freshStrike(chance) / freshStrike(1)
 end
 
+-- The same as decades, for a material `decades` decades rare (past what a
+-- number holds as well): log10 of the hardness.
+function Materials.hardnessDecades(decades: number): number
+	local function strike(d: number): number
+		-- log10(1 + POWER_MULT_SCALE * sqrt(power))
+		return Config.log10OnePlus(math.log10(Config.POWER_MULT_SCALE) + Config.powerDecades(d) / 2)
+	end
+	return strike(decades) - strike(0)
+end
+
 -- A nail of a material. How hard it is depends on the material alone (see
 -- Config.NAIL): never on how far into the run it is. Its timing window is
 -- tighter the rarer it is (Config.WINDOW_PER_DECADE), before the hammer's
 -- own rarity tightens it further (Run.windows).
 function Materials.nail(materialId: string): NailDef
 	local material = Materials.get(materialId)
+	local huge = material.chance == math.huge
 	return {
 		material = material,
-		hardness = Materials.hardnessAt(material.chance),
+		-- past what a number holds (the loops), from the decades
+		hardness = if huge
+			then 10 ^ Materials.hardnessDecades(material.decades)
+			else Materials.hardnessAt(material.chance),
+		hardnessDecades = if huge then Materials.hardnessDecades(material.decades) else nil,
 		-- the same for every nail, whatever its rarity (Run.swayBase)
 		swayPeriod = Config.NAIL.swayPeriod,
 		-- a boss's fight keeps its own timing
 		windowMult = if material.boss
 			then Config.NAIL.windowMult
-			else Config.NAIL.windowMult * Config.WINDOW_PER_DECADE ^ math.log10(
-				math.max(material.chance, 1)
-			),
+			else Config.NAIL.windowMult * Config.WINDOW_PER_DECADE ^ (if huge
+				then material.decades
+				else math.log10(math.max(material.chance, 1))),
 		bendFactor = Config.NAIL.bendFactor,
 	}
 end

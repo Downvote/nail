@@ -100,6 +100,17 @@ function Stats.withPower(
 	local elixir = math.max(1, b.elixir or 1)
 	local total = clean(power) * math.max(1, b.power) * elixir
 	local base = clean(power)
+	-- past what a number holds (the loops), strike from power's decades
+	local strike = Stats.multiplier(total)
+	local strikeDecades: number? = nil
+	if power == math.huge or total == math.huge then
+		local powerDecades = if power == math.huge
+			then stats.powerDecades or math.huge
+			else Config.decades(base)
+		local totalDecades = powerDecades + math.log10(math.max(1, b.power)) + math.log10(elixir)
+		strikeDecades = Config.log10OnePlus(math.log10(Config.POWER_MULT_SCALE) + totalDecades / 2)
+		strike = 10 ^ (strikeDecades :: number)
+	end
 	local window = if stats.control then math.max(1, stats.control) else Stats.window(base)
 	local reach = b.reach or 1
 	-- pity goes by the socket and the luck it gives on its own (potions
@@ -107,22 +118,42 @@ function Stats.withPower(
 	local parts = template.parts
 	local socket = if parts then Parts.parse(parts.socket) else nil
 	local socketChance = if socket then socket.chance else nil
+	local socketDecades = if socket and socket.chance == math.huge then socket.decades else nil
 	local pityLimit = if socketChance
-		then Pity.limit(socketChance, math.max(1, stats.luck))
+		then Pity.limit(socketChance, math.max(1, stats.luck), socketDecades, stats.luckDecades)
 		else nil
 	-- the Lucky Horseshoe: pity comes after a share of the nails
 	if pityLimit and p.pity < 1 then
 		pityLimit = math.max(2, math.ceil(pityLimit * math.max(0.05, p.pity) - 1e-9))
 	end
+	local luck = math.max(1, stats.luck)
+		* math.max(1, b.luck)
+		* elixir
+		* math.max(1, b.blessing or 1)
+		* math.max(1, p.luck)
+	local rank = math.max(1, template.rank or template.chance)
+	local handleRank = math.max(1, template.handleRank or template.rank or template.chance)
+	local rankDecades = template.rankDecades or template.decades
 	return {
-		strike = Stats.multiplier(total),
+		strike = strike,
 		window = window,
-		luck = math.max(1, stats.luck) * math.max(1, b.luck) * elixir * math.max(
-			1,
-			b.blessing or 1
-		) * math.max(1, p.luck),
-		rank = math.max(1, template.rank or template.chance),
-		handleRank = math.max(1, template.handleRank or template.rank or template.chance),
+		luck = luck,
+		rank = rank,
+		handleRank = handleRank,
+		-- past what a number holds (the loops): how big those are
+		strikeDecades = strikeDecades,
+		luckDecades = if luck == math.huge
+			then Config.decadesOr(math.max(1, stats.luck), stats.luckDecades) + math.log10(
+				math.max(1, b.luck)
+			) + math.log10(elixir) + math.log10(math.max(1, b.blessing or 1)) + math.log10(
+				math.max(1, p.luck)
+			)
+			else nil,
+		rankDecades = if rank == math.huge then rankDecades else nil,
+		handleDecades = if handleRank == math.huge
+			then template.handleDecades or rankDecades
+			else nil,
+		socketDecades = socketDecades,
 		comboGain = math.max(0, stats.comboGain),
 		doubleFind = math.clamp(b.twin + p.twin, 0, 1),
 		swayMult = if b.haste > 1 then b.haste else nil,

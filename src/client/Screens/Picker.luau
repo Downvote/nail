@@ -375,7 +375,7 @@ function Picker.show()
 	refs.name.TextColor3 = Kit.rarityText(key)
 	refs.rarity.Text = if small
 		then Kit.rarity(key)
-		else `{Kit.rarity(key)} · {Format.chance(Parts.chance(key))}`
+		else `{Kit.rarity(key)} · {Format.chance(Parts.chance(key), Parts.decades(key))}`
 	refs.rarity.TextColor3 = tone
 	refs.glow.BackgroundColor3 = tone
 	Kit.slab(refs.slab, key, 1.8, true)

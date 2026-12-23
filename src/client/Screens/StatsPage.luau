@@ -265,8 +265,11 @@ local function fillMaterial(card: StatCard, id: string?)
 	Kit.slab(card.pic, if material then material.id else nil, 250 / 200, true)
 	if material then
 		card.name.Text = material.name
-		card.name.TextColor3 = Forge.rarityText(Materials.rarityOf(material.chance).id)
-		card.line.Text = `<font color="{Kit.hex(GOLD)}">{Format.chance(material.chance)}</font>`
+		card.name.TextColor3 = Forge.rarityText(Materials.rarity(material).id)
+		card.line.Text = `<font color="{Kit.hex(GOLD)}">{Format.chance(
+			material.chance,
+			material.decades
+		)}</font>`
 	else
 		card.name.Text = "None yet"
 		card.name.TextColor3 = MUTED
@@ -282,10 +285,10 @@ local function fillHammer(card: StatCard, parts: BuildParts)
 		ZIndex = 3,
 		Parent = card.pic,
 	})
-	local chance = Build.chance(parts)
+	local chance, decades = Build.chance(parts), Build.decades(parts)
 	card.name.Text = Build.name(parts)
-	card.name.TextColor3 = Forge.rarityText(Materials.rarityOf(chance).id)
-	card.line.Text = `<font color="{Kit.hex(GOLD)}">{Format.chance(chance)}</font>`
+	card.name.TextColor3 = Forge.rarityText(Materials.rarityOf(chance, decades).id)
+	card.line.Text = `<font color="{Kit.hex(GOLD)}">{Format.chance(chance, decades)}</font>`
 end
 
 local function fillStats(profile: Profile)
@@ -444,8 +447,8 @@ local function fillRow(card: Kit.Card, key: string)
 		return
 	end
 	local chance = shown.chance or 1
-	local rarity = Materials.rarityOf(chance)
-	card.value.Text = Format.chance(chance)
+	local rarity = Materials.rarityOf(chance, shown.decades)
+	card.value.Text = Format.chance(chance, shown.decades)
 	card.thing.TextColor3 = Forge.rarityText(rarity.id)
 	-- a score that no longer names its material or hammer (the catalogue
 	-- changed) shows its rarity alone

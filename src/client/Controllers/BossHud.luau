@@ -219,7 +219,9 @@ local function startFight(_run: RunState, boss: Types.BossState)
 	Forge.setFancyFill(title, Forge.fancyFill(Color3.fromHex(def.glow)))
 	subtitle.Text = def.title
 	subtitle.TextColor3 = C.cream
-	odds.Text = if material then `{material.name}  ·  {Format.chance(material.chance)}` else ""
+	odds.Text = if material
+		then `{material.name}  ·  {Format.chance(material.chance, material.decades)}`
+		else ""
 	titleBox.Visible = true
 	UI.pop(titleBox, 1.4)
 	shade.BackgroundTransparency = 1

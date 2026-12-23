@@ -44,7 +44,8 @@ function Drops.fromMaterial(player: Player, materialId: string): string?
 		return nil
 	end
 	profile.broken[materialId] = (profile.broken[materialId] or 0) + 1
-	profile.rarest = math.max(profile.rarest, material.chance)
+	-- kept as a number a save can hold (the loops pass what one does)
+	profile.rarest = math.max(profile.rarest, math.min(material.chance, 1e308))
 	Build.gather(profile, material.id)
 	return material.id
 end

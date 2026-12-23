@@ -359,7 +359,7 @@ local function fillCard(card: Kit.Card, key: string)
 	Kit.slab(card.slab, key, 1.7, true)
 	card.name.Text = Parts.name(key)
 	card.name.TextColor3 = Kit.CREAM
-	card.chance.Text = Format.chance(Parts.chance(key))
+	card.chance.Text = Format.chance(Parts.chance(key), Parts.decades(key))
 	card.chance.TextColor3 = Kit.rarityText(key)
 	local held = if profile then (profile.materials or {})[key] or 0 else 0
 	card.count.Text = `×{Format.number(held)}`
@@ -593,7 +593,7 @@ local function showDetail()
 	refs.name.TextColor3 = CREAM
 	refs.rarity.Text = if small
 		then rarityId
-		else `{rarityId} · {Format.chance(Parts.chance(key))}`
+		else `{rarityId} · {Format.chance(Parts.chance(key), Parts.decades(key))}`
 	refs.rarity.TextColor3 = tone
 
 	local best = Kit.bestSlot(key)

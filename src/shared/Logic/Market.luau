@@ -26,9 +26,10 @@ type RetryProductDef = Types.RetryProductDef
 
 local Market = {}
 
--- Coins a break of a 1-in-`chance` material pays, times `mult`.
+-- Coins a break of a 1-in-`chance` material pays, times `mult`: no more
+-- than a 1-in-COIN_TOP one's (Config.COIN_TOP), however rare.
 function Market.pay(chance: number, mult: number?): number
-	local base = Config.COIN_BASE * math.max(1, chance) ^ Config.COIN_EXP
+	local base = Config.COIN_BASE * math.min(math.max(1, chance), Config.COIN_TOP) ^ Config.COIN_EXP
 	return math.floor(base * (mult or 1) + 0.5)
 end
 
@@ -228,7 +229,9 @@ end
 -- commoner ones too). Nil when none does.
 function Market.retryCredit(retries: { [string]: number }, chance: number): string?
 	for _, product in Config.RETRY_PRODUCTS do
-		if chance < product.below and (retries[product.id] or 0) > 0 then
+		-- a band with no top covers the loops past what a number holds too
+		local covers = chance < product.below or product.below == math.huge
+		if covers and (retries[product.id] or 0) > 0 then
 			return product.id
 		end
 	end

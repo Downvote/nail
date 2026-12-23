@@ -183,9 +183,9 @@ local function rarest(found: { [string]: number }): ({ { id: string, n: number }
 		end
 	end
 	table.sort(list, function(a, b)
-		local ca, cb = Materials.get(a.id).chance, Materials.get(b.id).chance
-		if ca ~= cb then
-			return ca > cb
+		local ma, mb = Materials.get(a.id), Materials.get(b.id)
+		if ma.decades ~= mb.decades then
+			return ma.decades > mb.decades
 		end
 		return a.id < b.id
 	end)
@@ -206,7 +206,7 @@ local function show(report: OfflineReport)
 		local item = list[i]
 		if item then
 			local def = Materials.get(item.id)
-			local rarity = Materials.rarityOf(def.chance)
+			local rarity = Materials.rarityOf(def.chance, def.decades)
 			local color = Kit.hex(Forge.rarityText(rarity.id))
 			label.Text = `<font color="{color}">{def.name}</font> ×{Format.grouped(item.n)}`
 			label.Visible = true

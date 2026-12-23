@@ -21,8 +21,9 @@ local Offline = {}
 
 -- One nail's material while away: Materials.roll (a binary search, on the
 -- base track and in the loops alike).
-function Offline.roll(luck: number, u: number): MaterialDef
-	return Materials.roll(luck, u)
+-- `luckDecades`: the luck's decades when it is math.huge (the loops).
+function Offline.roll(luck: number, u: number, luckDecades: number?): MaterialDef
+	return Materials.roll(luck, u, luckDecades)
 end
 
 -- Seconds between nails while away with these perks.
@@ -42,14 +43,17 @@ end
 -- What `away` seconds away earned: nails rolled at `luck` (draws from
 -- `draw`, each in (0, 1]); those no rarer than `reach` (AUTO's) pay
 -- Market.pay(chance, coinMult) with the Strongbox and are kept with the
--- Apprentice. Nil when nothing counts.
+-- Apprentice. Nil when nothing counts. `luckDecades` and `reachDecades`:
+-- their decades when luck or reach is math.huge (past what a number holds).
 function Offline.gains(
 	away: number,
 	perks: Perks,
 	luck: number,
 	reach: number,
 	coinMult: number,
-	draw: () -> number
+	draw: () -> number,
+	luckDecades: number?,
+	reachDecades: number?
 ): OfflineReport?
 	if not perks.offlineCoins and not perks.offlineMaterials then
 		return nil
@@ -64,8 +68,11 @@ function Offline.gains(
 	local worked = 0
 	local materials: { [string]: number } = {}
 	for _ = 1, rolls do
-		local material = Offline.roll(luck, draw())
-		if material.chance <= reach then
+		local material = Offline.roll(luck, draw(), luckDecades)
+		local taken = if material.chance < math.huge and reach < math.huge
+			then material.chance <= reach
+			else material.decades <= Config.decadesOr(reach, reachDecades) + 1e-9
+		if taken then
 			worked += 1
 			if perks.offlineCoins then
 				coins += Market.pay(material.chance, coinMult)

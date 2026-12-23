@@ -211,7 +211,7 @@ function Upgrades.plan(profile: Profile, def: UpgradeDef): Plan
 			end
 		end
 		table.sort(fits, function(a, b)
-			local ca, cb = Config.MATERIAL_BY_ID[a].chance, Config.MATERIAL_BY_ID[b].chance
+			local ca, cb = Config.MATERIAL_BY_ID[a].decades, Config.MATERIAL_BY_ID[b].decades
 			if ca ~= cb then
 				return ca < cb
 			end

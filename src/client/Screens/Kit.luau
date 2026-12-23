@@ -78,9 +78,10 @@ Kit.SLOT_DOES = table.freeze({
 ---------------------------------------------------------------------------
 -- Words
 ---------------------------------------------------------------------------
--- "x1.4" as the references write it: "×1.4"
-function Kit.times(x: number): string
-	return (string.gsub(Format.times(x), "^x", "×"))
+-- "x1.4" as the references write it: "×1.4" (`decades`: how big when x
+-- is math.huge, past what a number holds)
+function Kit.times(x: number, decades: number?): string
+	return (string.gsub(Format.times(x, decades), "^x", "×"))
 end
 
 -- The slot a part is best in: its specialty's (an all-rounder: the head).
@@ -93,19 +94,19 @@ end
 -- a material card writes it ("+80", "×1.2") and as the hammer does ("80").
 function Kit.stat(key: string, slot: Slot): (string, string, string, string)
 	if slot == "head" then
-		local power = Format.number(Parts.power(key))
+		local power = Format.number(Parts.power(key), Parts.powerDecades(key))
 		return Kit.SLOT_STAT_ICON.head, "Power", "+" .. power, power
 	elseif slot == "handle" then
 		local control = Kit.times(Parts.control(key))
 		return Kit.SLOT_STAT_ICON.handle, "Control", control, control
 	end
-	local luck = Kit.times(Parts.luck(key))
+	local luck = Kit.times(Parts.luck(key), Parts.luckDecades(key))
 	return Kit.SLOT_STAT_ICON.socket, "Luck", luck, luck
 end
 
 -- A part's rarity id.
 function Kit.rarity(key: string): string
-	return Materials.rarityOf(Parts.chance(key)).id
+	return Materials.rarityOf(Parts.chance(key), Parts.decades(key)).id
 end
 
 -- A rarity's colour for lettering.

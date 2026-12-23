@@ -180,7 +180,7 @@ local function build(material: MaterialDef): Shown
 	-- a loop's rarity (Config.LOOP_*) wears its base's style
 	local style: Style = BannerStyles.styles[Materials.rarityLook(rarity).id]
 		or BannerStyles.styles.Common
-	local chanceText = Format.chance(material.chance)
+	local chanceText = Format.chance(material.chance, material.decades)
 	local nameW = measure(material.name, L.nameSize)
 	local chanceW = measure(chanceText, L.chanceSize)
 	local H = L.height
@@ -374,7 +374,7 @@ local function show(material: MaterialDef)
 	-- measuring the lettering can wait on the font: do it before anything
 	-- moves, and give way if something newer came meanwhile
 	measure(material.name, L.nameSize)
-	measure(Format.chance(material.chance), L.chanceSize)
+	measure(Format.chance(material.chance, material.decades), L.chanceSize)
 	if mine ~= token then
 		return
 	end

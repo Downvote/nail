@@ -1164,8 +1164,12 @@ export type Attribute = { icon: string, label: string, value: string }
 -- hammer is equipped.
 function Forge.attributes(stats: Types.HammerStats): { Attribute }
 	return {
-		{ icon = "impact", label = "Power", value = `+{Format.number(stats.power)}` },
-		{ icon = "clover", label = "Luck", value = Format.times(stats.luck) },
+		{
+			icon = "impact",
+			label = "Power",
+			value = `+{Format.number(stats.power, stats.powerDecades)}`,
+		},
+		{ icon = "clover", label = "Luck", value = Format.times(stats.luck, stats.luckDecades) },
 		{
 			icon = "sparkle",
 			label = "Combo Gain",
