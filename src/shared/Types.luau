@@ -474,6 +474,12 @@ export type RunState = {
 	boss: BossState?,
 	seq: number, -- accepted strike counter
 	upcoming: { string }, -- the next nails' materials, next first, rolled ahead (Config.MATERIAL_QUEUE)
+	-- nails bought back (Run.retry): each took a level without a roll of its
+	-- own, so the queue's rolls run this many behind the level. Nil: 0
+	retries: number?,
+	-- how many at the front of `upcoming` have been on the bench already and
+	-- wait behind a nail bought back: they are never rolled again. Nil: 0
+	waiting: number?,
 	-- pity (Logic/Pity): nails in a row, broken or lost, none of them rarer
 	-- than the socket (kept with the profile between sessions). Nil: 0
 	pity: number?,

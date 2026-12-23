@@ -12755,7 +12755,12 @@ luck, hits, prices and each augment's effect; `SlabSkin`, `ImportFit` and
 stand-ins for Roblox, 45 times over: tokens broken, exchanged, refused and
 flooded; every augment played while the client's prediction was compared
 with the server; a token lost and retried; a v23 save brought up to v24,
-left and rejoined. The Augments view was rendered at desktop, phone and
+left and rejoined. An independent review then found two faults, both fixed
+with specs of their own: a slab waiting behind a retried nail was lost when
+the hammer, an augment or a potion changed (older than this change, and a
+token could be the one lost), and a Domino set off by AUTO broke the slabs
+the slow way while the hammer already swung over the next one. The Augments
+view was rendered at desktop, phone and
 tablet size, the bench at desktop and phone size, and a token's banner on
 desktop.
 

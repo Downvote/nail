@@ -170,9 +170,16 @@ local function rollAt(
 	return Materials.roll(luck, u, luckDecades).id
 end
 
+-- Whose roll the nail at `index` has (0: the one on the bench; i:
+-- upcoming[i]): its level's, or as many before it as nails were bought back
+-- (they had theirs already).
+local function rollLevel(state: RunState, index: number): number
+	return state.level + index - (state.retries or 0)
+end
+
 -- The material the nail at the state's current level is made of.
 function Run.rollMaterial(state: RunState, stats: RunStats, t: number): string
-	return rollAt(state, stats, t, state.level, dryBefore(state, stats, 0))
+	return rollAt(state, stats, t, rollLevel(state, 0), dryBefore(state, stats, 0))
 end
 
 -- Keeps Config.MATERIAL_QUEUE materials rolled ahead of the one on the
@@ -180,9 +187,9 @@ end
 -- long before they drop in.
 local function fillQueue(state: RunState, stats: RunStats, t: number)
 	while #state.upcoming < Config.MATERIAL_QUEUE do
-		local level = state.level + #state.upcoming + 1
-		local dry = dryBefore(state, stats, #state.upcoming + 1)
-		table.insert(state.upcoming, rollAt(state, stats, t, level, dry))
+		local index = #state.upcoming + 1
+		local dry = dryBefore(state, stats, index)
+		table.insert(state.upcoming, rollAt(state, stats, t, rollLevel(state, index), dry))
 	end
 end
 
@@ -582,9 +589,10 @@ end
 
 -- Rolls the queue behind the current nail again, from the same draws, with
 -- the luck (and the socket, for pity) the bench has now (after an equip).
+-- One that waits behind a nail bought back has been seen, so it stays.
 local function reroll(state: RunState, stats: RunStats, t: number)
-	for i in state.upcoming do
-		state.upcoming[i] = rollAt(state, stats, t, state.level + i, dryBefore(state, stats, i))
+	for i = (state.waiting or 0) + 1, #state.upcoming do
+		state.upcoming[i] = rollAt(state, stats, t, rollLevel(state, i), dryBefore(state, stats, i))
 	end
 	fillQueue(state, stats, t)
 end
@@ -737,6 +745,7 @@ local function advance(state: RunState, stats: RunStats, t: number)
 	state.level += 1
 	state.augment = stats.augment
 	state.material = table.remove(state.upcoming, 1) or Run.rollMaterial(state, stats, t)
+	state.waiting = math.max(0, (state.waiting or 0) - 1)
 	fillQueue(state, stats, t)
 	state.boss = nil
 end
@@ -939,7 +948,11 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	-- short one when AUTO broke it and the Slab Chute is on).
 	if state.depth >= 1 - EPSILON then
 		local quick = auto and stats.quickSwap == true
-		local finished = state.level
+		if quick then
+			-- the slab struck; Domino's goes with it
+			outcome.quick = true
+			state.swept = state.level
+		end
 		if augment.tip and not state.nailFlaw then
 			outcome.tip = augment.tip
 		end
@@ -950,12 +963,7 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 			and dominoFalls(state, stats, augment.domino)
 		then
 			outcome.domino = state.material
-			finished = state.level
 			breakNail(state, stats, t, outcome)
-		end
-		if quick then
-			outcome.quick = true
-			state.swept = finished
 		end
 		nextNail(state, t, 0, quick)
 	end
@@ -1129,6 +1137,8 @@ function Run.retry(state: RunState, t: number, materialId: string, stats: RunSta
 		state.augment = stats.augment
 	end
 	table.insert(state.upcoming, 1, state.material)
+	state.retries = (state.retries or 0) + 1
+	state.waiting = (state.waiting or 0) + 1
 	state.material = materialId
 	local start = math.max(t, state.swayStart) + Run.breather(Materials.get(materialId))
 	setUpNail(state, start)

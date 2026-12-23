@@ -347,6 +347,24 @@ return function(T)
 			expect(falls / breaks).toBeNear(1 / 3, 0.08)
 		end)
 
+		it("Domino with AUTO: the sweep is of the slab that was struck", function()
+			local id = Config.MATERIALS[#Config.MATERIALS // 2].id
+			local s = stats("domino", { head = id, handle = id, socket = id })
+			s.quickSwap = true
+			local state = bench(s, 99)
+			local falls = 0
+			for _ = 1, 60 do
+				put(state, "tokenbronze")
+				state.depth = 0.99
+				local level = state.level
+				local out = perfect(state, s, true)
+				expect(out.quick).toBe(true)
+				expect(state.swept).toBe(level)
+				falls += if out.domino then 1 else 0
+			end
+			expect(falls).toBeGreaterThan(5)
+		end)
+
 		it("Haymaker: every fifth hit in a row drives the nail home", function()
 			local s = stats("haymaker")
 			local state = bench(s)

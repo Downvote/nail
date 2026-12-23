@@ -112,6 +112,52 @@ return function(T)
 			expect(Run.retry(s, NOW + 1, "nope")).toBe(false)
 		end)
 
+		it(
+			"keeps the waiting slab and the ones after it when the hammer or a potion changes",
+			function()
+				for seed = 1, 40 do
+					local s = fresh(plain, seed)
+					local due = table.clone(s.upcoming) -- what comes after the waiting one
+					local waiting = s.material
+					for round = 1, 2 do
+						expect(Run.retry(s, s.swayStart, "ruby")).toBe(true)
+						Run.equip(s, plain, s.swayStart)
+						expect(s.upcoming[1]).toBe(waiting)
+						for i = 1, Config.MATERIAL_QUEUE - round do
+							expect(s.upcoming[i + 1]).toBe(due[i])
+						end
+						-- better luck rolls the unseen ones again, never the one seen
+						local lucky = table.clone(plain)
+						lucky.luck = plain.luck * 1000
+						Run.equip(s, lucky, s.swayStart)
+						expect(s.upcoming[1]).toBe(waiting)
+						Run.equip(s, plain, s.swayStart)
+						-- the nail bought back, then the one that waited
+						Run.driveNow(s, s.swayStart, plain)
+						expect(s.material).toBe(waiting)
+						Run.equip(s, plain, s.swayStart)
+						expect(s.upcoming[1]).toBe(due[1])
+						Run.driveNow(s, s.swayStart, plain)
+						waiting = s.material
+						expect(waiting).toBe(table.remove(due, 1))
+					end
+				end
+			end
+		)
+
+		it("skips no slab's roll, however long the queue got", function()
+			for seed = 1, 20 do
+				local a, b = fresh(plain, seed), fresh(plain, seed)
+				Run.retry(b, b.swayStart, a.material)
+				Run.driveNow(b, b.swayStart, plain)
+				for _ = 1, 12 do
+					expect(b.material).toBe(a.material)
+					Run.driveNow(a, a.swayStart, plain)
+					Run.driveNow(b, b.swayStart, plain)
+				end
+			end
+		end)
+
 		it("remembers the material of a snapped nail", function()
 			local s = fresh(plain)
 			local material = s.material
