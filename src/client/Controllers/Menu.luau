@@ -1,7 +1,8 @@
 --!strict
 -- Everything outside the strike itself: the sidebar down the left edge
--- (Work, Hammer, Materials, Potions, Market, Wheel), the screens behind
--- each tab, and notices. Every tab but Work blurs and darkens the yard and
+-- (Work, Sandbox, Hammer, Materials, Potions, Market, Wheel, Stats), the
+-- screens behind each tab, and notices. Work and Sandbox take you to the
+-- bench and to your plot; every other tab blurs and darkens the yard and
 -- puts its page straight on it, with no box round the page, as the
 -- references do. A red "!" on the Materials tab marks parts found since you
 -- last looked, and one on the Wheel tab a Daily Wheel spin still to use.
@@ -22,6 +23,7 @@ local Build = require(Shared.Logic.Build)
 
 local Client = script.Parent.Parent
 local State = require(Client.State)
+local Actions = require(Client.Actions)
 local UI = require(Client.UI)
 local Forge = require(Client.Forge)
 local Motion = require(Client.Motion)
@@ -32,6 +34,7 @@ local MarketPage = require(Screens.MarketPage)
 local PotionsPage = require(Screens.PotionsPage)
 local WheelPage = require(Screens.WheelPage)
 local StatsPage = require(Screens.StatsPage)
+local SandboxPage = require(Screens.SandboxPage)
 local Kit = require(Screens.Kit)
 
 type Tab = State.Tab
@@ -60,6 +63,7 @@ type TabParts = {
 -- each tab a pill: its icon, then its word
 local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "work", label = "Work", icon = "nail" },
+	{ id = "sandbox", label = "Sandbox", icon = "blocks" },
 	{ id = "hammer", label = "Hammer", icon = "hammer" },
 	{ id = "materials", label = "Materials", icon = "cubes" },
 	{ id = "potions", label = "Potions", icon = "potion" },
@@ -260,10 +264,20 @@ local function set(object: Instance, info: TweenInfo?, goal: { [string]: any })
 	end
 end
 
+-- A page is open (not just the bench or your plot).
+local function paged(): boolean
+	return State.tab ~= "work" and State.tab ~= "sandbox"
+end
+
+-- The sidebar's row for the open tab: the plot's own page is its tab's.
+local function openRow(): string
+	return if State.tab == "bag" then "sandbox" else State.tab
+end
+
 -- A tab's look: dark ink on the open tab's gold, white under the mouse,
 -- cream otherwise.
 local function lookOf(id: string): Look
-	if State.tab == id then
+	if openRow() == id then
 		return LOOKS.open
 	elseif hovered[id] then
 		return LOOKS.hover
@@ -282,11 +296,13 @@ end
 -- screen it is always wide, on every tab and screen shape (request: "make
 -- the sidebar expanded even when in work screen on mobile/tablet"): there
 -- is no mouse to hover a tab and see its word.
+-- Out on the plots it is narrow on touch screens too: the thumb that walks
+-- rests where the words would be.
 local function wideBanner(): boolean
 	if touchOnly() then
-		return true
+		return State.tab ~= "sandbox"
 	end
-	return State.tab ~= "work" and menuGui.AbsoluteSize.X > menuGui.AbsoluteSize.Y * 1.42
+	return paged() and menuGui.AbsoluteSize.X > menuGui.AbsoluteSize.Y * 1.42
 end
 
 local function bannerWidth(): number
@@ -339,7 +355,7 @@ local function applyTab(id: string, info: TweenInfo?)
 	if tab.peekLabelRim then
 		set(tab.peekLabelRim, info, { Transparency = if peek then 0 else 1 })
 	end
-	if State.tab == id then
+	if openRow() == id then
 		local first = not highlight.Visible
 		highlight.Visible = true
 		set(highlight, if first then nil else info, {
@@ -577,10 +593,14 @@ local function buildNav()
 			end
 		end)
 		hit.Activated:Connect(function()
-			if State.tab ~= tab.id then
+			if tab.id == "work" and State.place == "plot" then
+				Actions.goHome()
+			elseif tab.id == "sandbox" then
+				Actions.goPlot()
+			elseif State.tab ~= tab.id then
 				State.setTab(tab.id)
 			elseif tab.id ~= "work" then
-				State.setTab("work")
+				State.setTab(State.home())
 			end
 		end)
 		tabs[tab.id] = {
@@ -794,22 +814,27 @@ local function buildPages()
 	end
 	stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
 	rescale()
+	local function page(id: string)
+		pages[id] = UI.new("Frame", {
+			Name = id,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Visible = false,
+			Parent = stage,
+		})
+	end
 	for _, tab in TABS do
-		if tab.id ~= "work" then
-			pages[tab.id] = UI.new("Frame", {
-				Name = tab.id,
-				Size = UDim2.fromScale(1, 1),
-				BackgroundTransparency = 1,
-				Visible = false,
-				Parent = stage,
-			})
+		if tab.id ~= "work" and tab.id ~= "sandbox" then
+			page(tab.id)
 		end
 	end
+	page("bag")
 	Inventory.build({ hammer = pages.hammer, materials = pages.materials })
 	PotionsPage.build(pages.potions)
 	MarketPage.build(pages.market)
 	WheelPage.build(pages.wheel)
 	StatsPage.build(pages.stats)
+	SandboxPage.build(pages.bag)
 end
 
 -- The dark wash over the yard behind a page (with the blur), darkest at
@@ -968,6 +993,8 @@ local function opened(tab: string)
 		if State.profile then
 			StatsPage.refresh(State.profile)
 		end
+	elseif tab == "bag" then
+		SandboxPage.opened()
 	end
 end
 
@@ -990,7 +1017,7 @@ local function styleTabs()
 end
 
 local function updateBlur()
-	local want = State.tab ~= "work"
+	local want = paged()
 	if want then
 		placeBackdrop()
 	end
@@ -1135,7 +1162,7 @@ function Menu.init()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or State.tab == "work" or UserInputService:GetFocusedTextBox() then
+		if processed or not paged() or UserInputService:GetFocusedTextBox() then
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.ButtonB or input.KeyCode == Enum.KeyCode.Backspace then
@@ -1143,7 +1170,7 @@ function Menu.init()
 			if State.tab == "hammer" and picker.isOpen() then
 				picker.close()
 			else
-				State.setTab("work")
+				State.setTab(State.home())
 			end
 		end
 	end)
@@ -1183,6 +1210,7 @@ function Menu.start()
 		MarketPage.frame(pages.market)
 		PotionsPage.frame(pages.potions)
 		WheelPage.frame(pages.wheel)
+		SandboxPage.frame(pages.bag)
 		breathe(newBadge, t)
 		breathe(wheelBadge, t)
 		breathe(hammerBadge, t)

@@ -132,11 +132,12 @@ In Studio, anyone can use these chat commands. In a live server only the UserIds
 
 ```text
 /coins 5000              add coins
-/chest Gold 3            add chests (Wooden, Iron, Gold, Diamond, Cosmic)
-/hammer void heavy,giant add a hammer with mutations
-/material 6              jump the current run to material #6
-/power 400               set your trained power
-/resetdata               reset your profile to a new player's
+/materials 20            add 20 of every material
+/material ruby           make the current nail ruby
+/hammer ruby oak jade    set your hammer's head, handle and socket
+/items 5                 add 5 of everything the sandbox can craft
+/plot 8                  your plot at that size (1 to 8)
+/resetdata               reset your profile to a new player's, plot included
 /tutorial                show the first-join tutorial again, from its start
 ```
 
@@ -176,6 +177,7 @@ src/server   -> ServerScriptService.Server
   Systems/CourtyardAsset loads the uploaded 3D courtyard into ReplicatedStorage.CourtyardModel, textured (its light is baked in)
   Util/ImportFit      works out how Roblox's importer turned and scaled the uploaded meshes, so they go back as exported
   Systems/Cheats      the QA commands above
+  Systems/Sandbox     every player's plot: placing, breaking, crafting, using, saving; ships and travel
 src/client   -> StarterPlayerScripts.Client
   Controllers/StationRenderer  draws every bench's nail and hammer
   Controllers/RunController    input, strike prediction, camera
@@ -189,6 +191,8 @@ src/client   -> StarterPlayerScripts.Client
   Screens/ProfileCard          Profile tab
   Screens/Summary              end-of-run card
   Screens/Reveal               chest opening
+  Controllers/Sandbox          the plots: starts Client/Sandbox (World draws, Build places and breaks, Works moves things, Bar is the hotbar)
+  Screens/SandboxPage          Sandbox tab: blocks, items, crafting, paint, plot size and visits
   Forge.luau                   the shared look: panels, buttons, badges, icons, 3D previews
   Icons.luau, IconData.luau    vector icons: Path2D strokes and frame fills from a 24x24 grid
   HammerModel.luau             builds each hammer from parts in the reference sheet's style for benches and menus, and wears its metal

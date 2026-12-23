@@ -21,6 +21,7 @@ local Music = {}
 
 local group: SoundGroup? = nil
 local muted = false
+local ducked = false
 
 local function makeSound(track: Track, into: SoundGroup): Sound
 	local sound = Instance.new("Sound")
@@ -63,6 +64,14 @@ local function play(sound: Sound)
 	task.wait(Playlist.FADE)
 end
 
+local function level()
+	local into = group
+	if into then
+		local volume = if muted or ducked then 0 else Playlist.VOLUME
+		TweenService:Create(into, TweenInfo.new(0.6), { Volume = volume }):Play()
+	end
+end
+
 function Music.init()
 	local made = Instance.new("SoundGroup")
 	made.Name = "Music"
@@ -74,9 +83,17 @@ function Music.init()
 			return
 		end
 		muted = not muted
-		local volume = if muted then 0 else Playlist.VOLUME
-		TweenService:Create(made, TweenInfo.new(0.6), { Volume = volume }):Play()
+		level()
 	end)
+end
+
+-- Fades the music away while something nearer plays (a sandbox jukebox),
+-- and back after.
+function Music.duck(on: boolean)
+	if ducked ~= on then
+		ducked = on
+		level()
+	end
 end
 
 function Music.start()

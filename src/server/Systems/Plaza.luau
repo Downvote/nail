@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local PlazaAsset = require(Shared.PlazaAsset)
 local PlazaLayout = require(Shared.PlazaLayout)
@@ -36,7 +37,7 @@ local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local CREAM = Color3.fromHex("#F6EAD6")
 local INK = Color3.fromHex("#2A1B14")
 
-local layout = PlazaLayout.build()
+local layout: typeof(PlazaLayout.build()) -- worked out in init
 local signs: { [number]: TextLabel } = {}
 
 ---------------------------------------------------------------------------
@@ -456,11 +457,18 @@ end
 -- Lifecycle
 ---------------------------------------------------------------------------
 function Plaza.init()
+	if not Config.PLAZA_ENABLED then
+		return
+	end
+	layout = PlazaLayout.build()
 	build()
 	Net.event("Travel").OnServerEvent:Connect(onTravel)
 end
 
 function Plaza.start()
+	if not Config.PLAZA_ENABLED then
+		return
+	end
 	watchOwners()
 end
 

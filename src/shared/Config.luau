@@ -31373,6 +31373,13 @@ Config.WHEEL = {
 -- true to bring them back.
 Config.UPGRADES_ENABLED = false
 
+-- The plaza is switched off: nothing leads there since its button went,
+-- and the sandbox's field took its place (request: "Make the world a flat
+-- place with just player plots, no need for more decor"). It isn't built
+-- and its meshes aren't loaded. Everything about it is still here; set
+-- this to true to bring it back.
+Config.PLAZA_ENABLED = false
+
 Config.UPGRADE_STAGES = {
 	{ name = "First swings", hours = 0.25 },
 	{ name = "Apprentice", hours = 0.85 },

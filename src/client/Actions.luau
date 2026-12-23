@@ -15,25 +15,39 @@ local Actions = {}
 local FADE_OUT = 0.35
 local FADE_IN = 0.5
 local TRAVEL_WAIT = 4 -- seconds to wait for the server to move us
+local DRAW_WAIT = 4 -- and for your plot to be drawn
 
 local localPlayer = Players.LocalPlayer
 
-local function where(): string
-	return if localPlayer:GetAttribute("Where") == "plaza" then "plaza" else "bench"
+-- Where the server has us.
+function Actions.where(): State.Place
+	local place = localPlayer:GetAttribute("Where")
+	return if place == "plaza" or place == "plot" then place else "bench"
 end
+local where = Actions.where
+
+-- Whether the plot is drawn, for the fade to wait on (Controllers.Sandbox).
+Actions.plotReady = nil :: (() -> boolean)?
 
 -- Fades to black, asks the server to move us, waits until it has (the
--- Plaza controller turns its "Where" into State.outside), and fades back
--- in. Yields; true if we got there.
-local function travel(to: "plaza" | "bench"): boolean
+-- Plaza controller turns its "Where" into State.place), and fades back
+-- in. Yields; true if we got there. `slot`: whose plot, for "plot".
+local function travel(to: State.Place, slot: number?): boolean
 	State.travelling = true
 	Fade.to(1, FADE_OUT)
-	Net.event("Travel"):FireServer(to)
+	Net.event("Travel"):FireServer(to, slot)
 	local deadline = os.clock() + TRAVEL_WAIT
 	while where() ~= to and os.clock() < deadline do
 		task.wait(0.05)
 	end
-	State.setOutside(where() == "plaza")
+	State.setPlace(where())
+	local ready = Actions.plotReady
+	if where() == "plot" and ready then
+		deadline = os.clock() + DRAW_WAIT
+		while not ready() and os.clock() < deadline do
+			task.wait(0.05)
+		end
+	end
 	task.wait(0.15) -- the camera settles behind the black
 	State.travelling = false
 	Fade.to(0, FADE_IN)
@@ -48,7 +62,23 @@ function Actions.goOutside()
 	task.spawn(travel, "plaza")
 end
 
--- Back to the bench from the plaza; `after` runs once we're there.
+-- Out onto the sandbox's plots: your own, or the one at `slot`.
+function Actions.goPlot(slot: number?)
+	if State.travelling or not State.profile then
+		return
+	end
+	if State.place == "plot" and slot == nil then
+		State.setTab("sandbox")
+		return
+	end
+	task.spawn(function()
+		if travel("plot", slot) then
+			State.setTab("sandbox")
+		end
+	end)
+end
+
+-- Back to the bench; `after` runs once we're there.
 function Actions.goHome(after: (() -> ())?)
 	if not State.outside or State.travelling then
 		return

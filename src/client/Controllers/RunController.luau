@@ -101,7 +101,13 @@ end
 
 -- AUTO: strike when the hammer has just passed over the head.
 local function autoStep()
-	if not State.auto or State.outside or State.travelling or not Actions.autoAllowed() then
+	-- it works on while you build on your plot; in the plaza the bench holds
+	if
+		not State.auto
+		or State.place == "plaza"
+		or State.travelling
+		or not Actions.autoAllowed()
+	then
 		return
 	end
 	local run, stats = State.run, State.runStats
@@ -137,7 +143,7 @@ function RunController.impact(quality: string, power: number, snapped: boolean, 
 	end
 end
 
--- In the plaza: Roblox's own follow camera, behind the character.
+-- Away from the bench: Roblox's own follow camera, behind the character.
 local function followCharacter(camera: Camera)
 	local character = localPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")

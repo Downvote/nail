@@ -1,6 +1,6 @@
 --!strict
 -- Out in the plaza (Server.Systems.Plaza): turns the server's "Where"
--- attribute into State.outside; while outside, the air is the bench's: the
+-- attribute into State.place; while in the plaza, the air is the bench's: the
 -- same lilac haze, thick enough that the mountains fade before their tops,
 -- the same soft blur on what's far (pushed out past where you walk), the
 -- same bloom and grade, and motes and haze drifting round you; the camera
@@ -15,9 +15,11 @@ local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Client = script.Parent.Parent
 local State = require(Client.State)
 local Actions = require(Client.Actions)
@@ -76,8 +78,8 @@ local airPart: BasePart? = nil
 local sinceAir = 0
 local flowing: { Texture } = {}
 
-local function whereOf(player: Player): string
-	return if player:GetAttribute("Where") == "plaza" then "plaza" else "bench"
+local function inPlaza(player: Player): boolean
+	return player:GetAttribute("Where") == "plaza"
 end
 
 ---------------------------------------------------------------------------
@@ -182,9 +184,10 @@ local function setAir(on: boolean)
 	end
 end
 
-local function onOutsideChanged(outside: boolean)
+local function onPlaceChanged(place: State.Place)
+	local plaza = place == "plaza"
 	local dof = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
-	if outside then
+	if plaza then
 		set(Lighting:FindFirstChildOfClass("Atmosphere"), AIR)
 		set(dof, BLUR)
 		savedZoom = savedZoom or localPlayer.CameraMaxZoomDistance
@@ -197,13 +200,13 @@ local function onOutsideChanged(outside: boolean)
 		end
 	end
 	if dof then
-		dof.Enabled = true
+		dof.Enabled = place ~= "plot" -- you look far across the plots
 	end
-	setAir(outside)
+	setAir(plaza)
 	sinceAir = AIR_EVERY
-	-- the bench needs no thumbstick or jump button; the plaza does
+	-- the bench needs no thumbstick or jump button; anywhere else does
 	pcall(function()
-		GuiService.TouchControlsEnabled = outside
+		GuiService.TouchControlsEnabled = place ~= "bench"
 	end)
 end
 
@@ -318,7 +321,7 @@ local function drop(player: Player)
 end
 
 local function refresh(player: Player)
-	local template = if whereOf(player) == "plaza" then templateOf(player) else nil
+	local template = if inPlaza(player) then templateOf(player) else nil
 	local c = carried[player]
 	if c and c.template == template then
 		return
@@ -374,7 +377,7 @@ local function poseAll()
 end
 
 local function onHeartbeat(dt: number)
-	if State.outside then
+	if State.place == "plaza" then
 		slideWater()
 		sinceAir += dt
 		local camera = Workspace.CurrentCamera
@@ -401,17 +404,20 @@ function Plaza.init()
 	folder.Name = "CarriedHammers"
 	folder.Parent = Workspace
 	buildAir()
-	State.OutsideChanged:Connect(onOutsideChanged)
+	State.PlaceChanged:Connect(onPlaceChanged)
 	localPlayer:GetAttributeChangedSignal("Where"):Connect(function()
 		-- a respawn always starts at the bench
-		State.setOutside(whereOf(localPlayer) == "plaza")
+		State.setPlace(Actions.where())
 	end)
 	Players.PlayerRemoving:Connect(drop)
 end
 
 function Plaza.start()
-	State.setOutside(whereOf(localPlayer) == "plaza")
-	onOutsideChanged(State.outside)
+	State.setPlace(Actions.where())
+	onPlaceChanged(State.place)
+	if not Config.PLAZA_ENABLED then
+		return
+	end
 	task.spawn(watchPrompts)
 	watchWater()
 	RunService.Heartbeat:Connect(onHeartbeat)

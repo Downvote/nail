@@ -94,15 +94,25 @@ function LowGraphics.onChange(fn: () -> ())
 	table.insert(listeners, fn)
 end
 
+-- The sun's brightness and the outdoor ambient this slider level gets.
+-- `share` of the dimming, 1 when left out: the open field takes less of it
+-- than the roofed courtyard (Client.Sandbox.Sky).
+function LowGraphics.light(share: number?): (number, Color3)
+	local sun, outdoor = LowGraphicsLogic.scales(LowGraphics.level())
+	local part = share or 1
+	sun = 1 + (sun - 1) * part
+	outdoor = 1 + (outdoor - 1) * part
+	return baseBrightness * sun,
+		Color3.new(baseOutdoor.R * outdoor, baseOutdoor.G * outdoor, baseOutdoor.B * outdoor)
+end
+
 local function apply()
-	local sun, outdoor, lamps = LowGraphicsLogic.scales(LowGraphics.level())
+	local _, _, lamps = LowGraphicsLogic.scales(LowGraphics.level())
 	Lighting:SetAttribute(LowGraphics.LAMP_ATTRIBUTE, lamps)
 	if Lighting:GetAttribute(LowGraphics.EVEN_ATTRIBUTE) ~= nil then
 		return -- the courtyard's even light is on and sets its own
 	end
-	Lighting.Brightness = baseBrightness * sun
-	Lighting.OutdoorAmbient =
-		Color3.new(baseOutdoor.R * outdoor, baseOutdoor.G * outdoor, baseOutdoor.B * outdoor)
+	Lighting.Brightness, Lighting.OutdoorAmbient = LowGraphics.light()
 end
 
 function LowGraphics.init()

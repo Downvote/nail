@@ -14,7 +14,6 @@
 -- fan's, "show" for where a display stand's find turns.
 
 local Rules = require(script.Parent.SandboxRules)
-local Items = require(script.Parent.SandboxItems)
 local Config = require(script.Parent.Config)
 
 export type Around = {
@@ -540,7 +539,7 @@ make["@belt"] = function(bag)
 	for i = 0, 3 do
 		box(bag, "dark", V(3.2, 0.08, 0.22), V(0, 0.57, -1.5 + i), nil, { role = "roll" })
 	end
-	arrow(bag, "amber", 0.6, 0.2, 0.7, "roll")
+	arrow(bag, "amber", 0.62, 0.2, 0.7)
 end
 
 make["@elevator"] = function(bag, state)
@@ -640,7 +639,9 @@ make["@jukebox"] = function(bag, state)
 		box(bag, "gold", V(0.12, 1.1, 0.1), V(-1 + i * 0.5, 1.2, -1.86))
 	end
 	box(bag, "hot", V(2.6, 0.5, 0.16), V(0, 2.5, -1.76))
-	tube(bag, "black", 2.6, 0.12, V(0, 3.78, 0), nil, { role = "spin" })
+	-- 0: quiet, then five songs
+	local role = if state.var % 6 > 0 then "spin" else nil
+	tube(bag, "black", 2.6, 0.12, V(0, 3.78, 0), nil, { role = role })
 	tube(
 		bag,
 		({ "crimson", "navy", "amber", "green", "violet", "pink" })[state.var % 6 + 1],
@@ -648,7 +649,7 @@ make["@jukebox"] = function(bag, state)
 		0.14,
 		V(0, 3.79, 0),
 		nil,
-		{ role = "spin" }
+		{ role = role }
 	)
 	box(bag, "steel", V(0.14, 0.1, 1.5), V(1.1, 3.95, -0.5), V(0, 28, 0))
 end
@@ -680,7 +681,7 @@ make["@party"] = function(bag, state)
 	end
 end
 
--- 0: the sky as it is, then sunrise, noon, sunset and night
+-- 0: sunrise, then noon, sunset and night
 make["@dial"] = function(bag, state)
 	tube(bag, "stone", 3.8, 0.5, V(0, 0.25, 0))
 	tube(bag, "brick", 1.4, 2, V(0, 1.4, 0))

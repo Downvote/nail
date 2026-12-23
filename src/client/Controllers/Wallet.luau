@@ -476,7 +476,7 @@ local function showRetry(materialId: string, untilTime: number)
 end
 
 local function layout()
-	gui.Enabled = not State.outside
+	gui.Enabled = State.place ~= "plaza"
 	bench.Visible = State.tab == "work"
 	place()
 end

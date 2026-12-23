@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local PlazaAsset = require(Shared.PlazaAsset)
 local PlazaData = require(Shared.PlazaData)
 local PlazaLayout = require(Shared.PlazaLayout)
@@ -273,6 +274,9 @@ local function bring(
 end
 
 function PlazaAssetSystem.start()
+	if not Config.PLAZA_ENABLED then
+		return
+	end
 	local plaza = Workspace:WaitForChild("Plaza", 30)
 	if not plaza then
 		warn("[PlazaAsset] no Workspace.Plaza to dress")

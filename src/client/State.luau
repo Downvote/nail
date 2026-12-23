@@ -23,8 +23,21 @@ type HammerStats = Types.HammerStats
 type RunStats = Types.RunStats
 type StrikeOutcome = Types.StrikeOutcome
 
--- The sidebar's tabs. "work" is the bench itself.
-export type Tab = "work" | "hammer" | "materials" | "potions" | "market" | "wheel" | "stats"
+-- The sidebar's tabs. "work" is the bench itself and "sandbox" your plot;
+-- "bag" is the plot's own page (blocks, items, crafting), opened from there.
+export type Tab =
+	"work"
+	| "sandbox"
+	| "bag"
+	| "hammer"
+	| "materials"
+	| "potions"
+	| "market"
+	| "wheel"
+	| "stats"
+-- Where your character is: at the bench, in the plaza (Server.Systems.Plaza)
+-- or out on the sandbox's plots (Server.Systems.Sandbox).
+export type Place = "bench" | "plaza" | "plot"
 
 local State = {
 	profile = nil :: Profile?,
@@ -36,14 +49,19 @@ local State = {
 	-- AUTO is on: the hammer strikes by itself on nails up to its cap
 	-- (Run.canAuto), and waits on rarer ones for you.
 	auto = false,
-	-- Walking round the plaza (Server.Systems.Plaza) rather than at the
-	-- bench; the bench holds meanwhile.
+	place = "bench" :: Place,
+	-- Away from the bench, wherever that is. In the plaza the bench holds
+	-- meanwhile; out on the plots AUTO works on.
 	outside = false,
-	travelling = false, -- fading between the bench and the plaza
+	travelling = false, -- fading between two places
 
 	ProfileChanged = Signal.new() :: Signal.Signal<Profile>,
 	TabChanged = Signal.new() :: Signal.Signal<Tab>,
 	OutsideChanged = Signal.new() :: Signal.Signal<boolean>,
+	PlaceChanged = Signal.new() :: Signal.Signal<Place>,
+	-- Counts of materials or sandbox items changed without a whole profile
+	-- ("PlotStock", or a guess ahead of it)
+	StockChanged = Signal.new() :: Signal.Signal<>,
 	AutoChanged = Signal.new() :: Signal.Signal<boolean>,
 	RunChanged = Signal.new() :: Signal.Signal<RunState?>,
 	-- A local strike was predicted: (outcome)
@@ -89,11 +107,35 @@ function State.setNav(right: number, bottom: number)
 	end
 end
 
-function State.setOutside(outside: boolean)
-	if State.outside ~= outside then
-		State.outside = outside
-		State.OutsideChanged:Fire(outside)
+function State.setPlace(place: Place)
+	if State.place == place then
+		return
 	end
+	local was = State.outside
+	State.place = place
+	State.outside = place ~= "bench"
+	State.PlaceChanged:Fire(place)
+	if was ~= State.outside then
+		State.OutsideChanged:Fire(State.outside)
+	end
+	-- the tab that shows no page is the place you are at
+	if place == "plot" then
+		if State.tab == "work" then
+			State.setTab("sandbox")
+		end
+	elseif State.tab == "sandbox" or State.tab == "bag" then
+		State.setTab("work")
+	end
+end
+
+-- The tab with no page open, where you are.
+function State.home(): Tab
+	return if State.place == "plot" then "sandbox" else "work"
+end
+
+-- Out on the plots with no page open: clicks build.
+function State.building(): boolean
+	return State.place == "plot" and State.tab == "sandbox" and not State.travelling
 end
 
 function State.setAuto(on: boolean)

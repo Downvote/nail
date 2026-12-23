@@ -240,14 +240,15 @@ local function pick(name: string, cue: Cue): Take
 end
 
 -- Plays a one-shot copy of cue `name`, so overlapping plays don't cut each
--- other off. `pitch` and `volume` scale the cue's own.
-function Sounds.play(name: string, pitch: number?, volume: number?)
+-- other off. `pitch` and `volume` scale the cue's own. `exact`: always the
+-- first take at just that pitch, for a tune.
+function Sounds.play(name: string, pitch: number?, volume: number?, exact: boolean?)
 	local cue = CUES[name]
 	if not cue then
 		return
 	end
-	local sound = template(pick(name, cue)):Clone()
-	local speed = (pitch or 1) * (0.95 + math.random() * 0.1)
+	local sound = template(if exact then cue.takes[1] else pick(name, cue)):Clone()
+	local speed = (pitch or 1) * (if exact then 1 else 0.95 + math.random() * 0.1)
 	sound.PlaybackSpeed = speed
 	sound.Volume = cue.volume * (volume or 1)
 	sound.Parent = SoundService

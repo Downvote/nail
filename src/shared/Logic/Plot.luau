@@ -422,7 +422,7 @@ function Plot.brush(
 	reach: number,
 	nx: number,
 	ny: number,
-	nz: number,
+	_nz: number,
 	right: boolean
 ): { number }
 	local out: { number } = { index }

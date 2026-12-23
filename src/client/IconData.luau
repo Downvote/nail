@@ -600,6 +600,7 @@ IconData.NAMES = {
 	"stall",
 	"wheel",
 	"podium",
+	"blocks",
 	"crown",
 	"retry",
 	"robux",
@@ -1228,6 +1229,21 @@ DEFS.podium = {
 			F(rect(15.4, 15.8, 6.2, 6, 1.2), "line"),
 			F(circ(12, 5.6, 2)),
 			S(poly(starPts(12, 5.4, 5, 4.3, 2, -90)), 1.4)
+		)
+	end,
+}
+
+-- the Sandbox tab: blocks built up in steps
+DEFS.blocks = {
+	accent = "#8CC63E",
+	build = function()
+		return join(
+			F(rect(2.6, 15, 6, 6, 1), "line"),
+			F(rect(9, 15, 6, 6, 1)),
+			F(rect(15.4, 15, 6, 6, 1), "line"),
+			F(rect(9, 8.6, 6, 6, 1), "line"),
+			F(rect(15.4, 8.6, 6, 6, 1)),
+			F(rect(15.4, 2.2, 6, 6, 1), "accent")
 		)
 	end,
 }

@@ -999,7 +999,7 @@ local function onStruck(outcome: StrikeOutcome)
 
 	-- a finished nail needs no caption: the plank drops away and the next
 	-- one slides in
-	if outcome.nailCompleted then
+	if outcome.nailCompleted and not State.outside then
 		Sounds.play("reward", 0.9)
 	end
 end
@@ -1007,7 +1007,7 @@ end
 -- Materials gathered: no pop-up, just a coin sound as the tally ticks up
 -- (the material on the block shows in RarityBanner's banner).
 local function onServerOutcome(outcome: StrikeOutcome)
-	if #outcome.found > 0 then
+	if #outcome.found > 0 and not State.outside then
 		Sounds.play("coin", 1.1)
 	end
 end

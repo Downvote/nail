@@ -515,6 +515,8 @@ end
 local function build()
 	local screen = UI.screen("Tutorial", 20)
 	gui = screen
+	-- it is about the bench: out on the plots it waits
+	screen.Enabled = State.place == "bench"
 
 	-- the ring and its soft glow: outlines only, letting clicks through
 	local function outline(name: string, z: number): (Frame, UIStroke, UICorner)
@@ -813,6 +815,15 @@ local function begin()
 		end)
 	)
 	table.insert(connections, RunService.Heartbeat:Connect(follow))
+	table.insert(
+		connections,
+		State.PlaceChanged:Connect(function(at: State.Place)
+			local screen = gui
+			if screen then
+				screen.Enabled = at == "bench"
+			end
+		end)
+	)
 	show(1)
 end
 

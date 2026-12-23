@@ -12,6 +12,9 @@ return function(T)
 	local Crafting = T.requireSrc("shared/Logic/Crafting")
 	local Wiring = T.requireSrc("shared/Logic/Wiring")
 	local Critters = T.requireSrc("shared/Logic/Critters")
+	local Aim = T.requireSrc("shared/Logic/Aim")
+	local Skin = T.requireSrc("shared/SandboxSkin")
+	local Models = T.requireSrc("shared/SandboxModels")
 
 	local MID = Rules.MAX // 2
 	local function at(x: number, y: number, z: number): number
@@ -415,6 +418,145 @@ return function(T)
 			expect(a).toBe(b)
 			expect(into).toBe(again)
 			expect(into >= 0 and into < Critters.ROUND).toBe(true)
+		end)
+	end)
+
+	describe("aiming", function()
+		it("turns a thing's front to you, or the way you look", function()
+			-- a chair looks back at whoever puts it down; a cannon points away
+			expect(Items.get("@cannon").away).toBeTruthy()
+			for _, way in { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } do
+				local x, z = way[1], way[2]
+				local toMe = Aim.facing("@chair", x, z, 0, 0, 0)
+				local away = Aim.facing("@cannon", x, z, 0, 0, 0)
+				expect(away).toBe(Aim.turn(x, z))
+				expect((toMe + 2) % 4).toBe(away)
+				expect(Aim.facing("@chair", x, z, 0, 0, 3)).toBe((toMe + 3) % 4)
+			end
+		end)
+
+		it("hangs a torch out from the wall it is put on, whatever you turned", function()
+			expect(Items.get("@torch").hangs).toBeTruthy()
+			expect(Aim.facing("@torch", 0.7, -0.7, 0, 1, 2)).toBe(Aim.turn(0, 1))
+			expect(Aim.facing("@torch", 0.7, -0.7, -1, 0, 1)).toBe(Aim.turn(-1, 0))
+		end)
+
+		it("keeps big things out of the wall or ceiling they go against", function()
+			for _, item in Items.LIST do
+				if item.kind ~= "tool" and item.kind ~= "worn" then
+					for rot = 0, 3 do
+						for _, n in
+							{
+								{ 1, 0, 0 },
+								{ -1, 0, 0 },
+								{ 0, 0, 1 },
+								{ 0, 0, -1 },
+								{ 0, -1, 0 },
+								{ 0, 1, 0 },
+							}
+						do
+							local cell = at(0, 12, 0)
+							local home = Aim.home(item.id, cell, rot, n[1], n[2], n[3])
+							expect(home).toBeTruthy()
+							local cells = Plot.covers(item.id, home :: number, rot)
+							local touches = false
+							local px, py, pz = Plot.xyz(cell)
+							for _, c in cells :: { number } do
+								local x, y, z = Plot.xyz(c)
+								-- never past the face it stands against
+								expect((x - px) * n[1] + (y - py) * n[2] + (z - pz) * n[3] >= 0).toBeTruthy()
+								touches = touches or c == cell
+							end
+							expect(touches).toBeTruthy()
+						end
+					end
+				end
+			end
+		end)
+
+		it("finds the face a ray comes in by", function()
+			local low, high = Vector3.new(0, 0, 0), Vector3.new(4, 4, 4)
+			local function face(from: Vector3, to: Vector3): string
+				return table.concat({ Aim.face(from, to - from, low, high) }, ",")
+			end
+			local mid = Vector3.new(2, 2, 2)
+			expect(face(Vector3.new(2, 10, 2), mid)).toBe("0,1,0")
+			expect(face(Vector3.new(2, -9, 2), mid)).toBe("0,-1,0")
+			expect(face(Vector3.new(12, 3, 2), mid)).toBe("1,0,0")
+			expect(face(Vector3.new(-12, 3, 2), mid)).toBe("-1,0,0")
+			expect(face(Vector3.new(2, 3, 12), mid)).toBe("0,0,1")
+			expect(face(Vector3.new(2, 3, -12), mid)).toBe("0,0,-1")
+			-- from inside it: back the way it came
+			expect(face(mid, Vector3.new(2, 9, 2))).toBe("0,-1,0")
+		end)
+
+		it("lays a wand's cells in an order each can rest in, and leaves the plot alone", function()
+			local plot = Plot.new(12)
+			local column = { at(0, 2, 0), at(0, 1, 0), at(0, 0, 0) }
+			local out = Aim.fits(plot, "oak", column, 0, 600, 25)
+			expect(#out).toBe(3)
+			expect(plot.count).toBe(0)
+			for _, cell in out do
+				expect(lay(plot, "oak", cell)).toBeTruthy()
+			end
+			-- no more than you hold
+			expect(#Aim.fits(Plot.new(12), "oak", { at(0, 0, 0), at(1, 0, 0) }, 0, 600, 1)).toBe(1)
+			-- one in the air: why not
+			local none, why = Aim.fits(Plot.new(12), "oak", { at(0, 5, 0) }, 0, 600, 25)
+			expect(#none).toBe(0)
+			expect(type(why)).toBe("string")
+		end)
+
+		it("reaches as wide as the best wand owned, within one request", function()
+			expect(Aim.reach({})).toBe(1)
+			expect(Aim.reach({ ["@wand"] = 1 })).toBe(3)
+			expect(Aim.reach({ ["@wand"] = 1, ["@grandwand"] = 1 })).toBe(5)
+			expect(Aim.reach({ ["@grandwand"] = 0 })).toBe(1)
+			for _, reach in { 1, 3, 5 } do
+				expect(Aim.batch(reach) <= Rules.BATCH).toBeTruthy()
+			end
+		end)
+	end)
+
+	describe("what players see", function()
+		it("fits every recipe on the page: at most four needs", function()
+			for _, item in Items.LIST do
+				expect(#item.needs >= 1 and #item.needs <= 4).toBeTruthy()
+			end
+		end)
+
+		it("has a seamless tile for every material, pattern and dye", function()
+			local bare = {}
+			local function check(look: string)
+				local image, place = Skin.spot(look)
+				if not image or image == "" or not place then
+					table.insert(bare, look)
+				end
+			end
+			for _, material in Config.MATERIALS do
+				check(Skin.look(material.id))
+			end
+			for _, dye in Rules.DYES do
+				check(Skin.look("oak", dye.id))
+				for _, item in Items.LIST do
+					if Skin.shape(item.id) and item.kind ~= "tool" and item.kind ~= "worn" then
+						check(Skin.look(item.id))
+						check(Skin.look(item.id, dye.id))
+					end
+				end
+			end
+			expect(table.concat(bare, " ")).toBe("")
+			-- an endless level wears its base's tile
+			expect(Skin.look("oak+3")).toBe("oak")
+		end)
+
+		it("has a model for everything that isn't a plain block", function()
+			for _, item in Items.LIST do
+				local shaped = Skin.shape(item.id) ~= nil
+					and item.kind ~= "tool"
+					and item.kind ~= "worn"
+				expect(shaped or Models.has(item.id)).toBeTruthy()
+			end
 		end)
 	end)
 end

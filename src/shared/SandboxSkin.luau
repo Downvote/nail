@@ -129,6 +129,7 @@ function Skin.part(shape: Shape, look: string, clear: boolean?): (BasePart, bool
 	if mesh then
 		local clone = mesh:Clone()
 		clone.TextureID = image :: string
+		clone.Color = Skin.color(look) -- shows only until the sheet is in
 		part = clone
 	else
 		local plain = PLAIN[shape]

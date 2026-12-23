@@ -24,6 +24,7 @@ local SandboxItems = require(Shared.SandboxItems)
 local SandboxModels = require(Shared.SandboxModels)
 local Rules = require(Shared.SandboxRules)
 local Types = require(Shared.Types)
+local Aim = require(Shared.Logic.Aim)
 local Crafting = require(Shared.Logic.Crafting)
 local Format = require(Shared.Logic.Format)
 local Plot = require(Shared.Logic.Plot)
@@ -197,6 +198,12 @@ end
 ---------------------------------------------------------------------------
 -- Checks
 ---------------------------------------------------------------------------
+-- How many cells one request of a player's may touch: more than one takes
+-- a wand.
+local function mostCells(profile: Profile): number
+	return Aim.batch(Aim.reach(profile.sandbox.items))
+end
+
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -340,10 +347,20 @@ local function board(player: Player, site: Site, index: number, cell: Plot.Cell)
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.CFrame = berth * part.CFrame
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = root
-			weld.Part1 = part
-			weld.Parent = part
+			if part:GetAttribute("Role") == "prop" then
+				-- a propeller: clients turn its weld
+				local spin = Instance.new("Weld")
+				spin.Name = "Spin"
+				spin.Part0 = root
+				spin.Part1 = part
+				spin.C0 = root.CFrame:ToObjectSpace(part.CFrame)
+				spin.Parent = part
+			else
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = root
+				weld.Part1 = part
+				weld.Parent = part
+			end
 			part.Massless = true
 			part.Anchored = false
 		end
@@ -370,7 +387,8 @@ local function board(player: Player, site: Site, index: number, cell: Plot.Cell)
 	push.Name = "Push"
 	push.Attachment0 = attachment
 	push.RelativeTo = Enum.ActuatorRelativeTo.World
-	push.MaxForce = math.huge
+	-- enough to hold it up and move it smartly, not to ram through a wall
+	push.MaxForce = root.Mass * 900 + 20000
 	push.VectorVelocity = Vector3.zero
 	push.Parent = root
 	local turn = Instance.new("AlignOrientation")
@@ -439,6 +457,10 @@ local function onPlace(player: Player, rawId: unknown, rawTurn: unknown, rawCell
 	end
 	local profile = site.profile
 	local cap = Rules.size(profile.sandbox.size).blocks
+	if #cells > mostCells(profile) then
+		correct(player, site, cells)
+		return
+	end
 	local done: { number }, wrong: { number } = {}, {}
 	local why: string? = nil
 	for _, index in cells do
@@ -469,6 +491,10 @@ local function onBreak(player: Player, rawCells: unknown)
 	local cells = cellList(rawCells)
 	local site = own(player)
 	if not cells or not site then
+		return
+	end
+	if #cells > mostCells(site.profile) then
+		correct(player, site, cells)
 		return
 	end
 	local done: { number }, wrong: { number } = {}, {}
@@ -505,6 +531,7 @@ local function onPaint(player: Player, rawLook: unknown, rawCells: unknown)
 	local profile = site.profile
 	local look: string? = if rawLook == "" then nil else rawLook
 	local allowed = held(profile, "@painter") > 0
+		and #cells <= mostCells(profile)
 		and (
 			look == nil
 			or Rules.DYE_BY_ID[look] ~= nil

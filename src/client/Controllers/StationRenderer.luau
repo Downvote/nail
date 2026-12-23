@@ -35,7 +35,20 @@ local MaterialAura = require(script.Parent.Parent.MaterialAura)
 local RunController = require(script.Parent.RunController)
 local Ambience = require(script.Parent.Ambience)
 local TexturePreload = require(script.Parent.TexturePreload)
-local Sounds = require(script.Parent.Parent.Sounds)
+local BenchSounds = require(script.Parent.Parent.Sounds)
+
+-- AUTO works on while you are out on your plot: the bench isn't heard there
+local Sounds = {}
+function Sounds.play(name: string, pitch: number?, volume: number?)
+	if not State.outside then
+		BenchSounds.play(name, pitch, volume)
+	end
+end
+function Sounds.hit(material: Types.MaterialDef, pitch: number?, volume: number?)
+	if not State.outside then
+		BenchSounds.hit(material, pitch, volume)
+	end
+end
 
 type StrikeOutcome = Types.StrikeOutcome
 type MaterialDef = Types.MaterialDef

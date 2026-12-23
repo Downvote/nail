@@ -12479,6 +12479,141 @@ the 50ms ones").
 page's animation and dragging, the swap's pop-in, how Follow-Through
 feels, and saves moving to version 22 are all untested in a live server.
 
+### The sandbox
+
+Request, verbatim: "Remove the skill tree. Make a sandbox. Players can put
+down materials they break as blocks like in minecraft, and craft functional
+items. The first is a crafting table, and more functional items with recipes
+containing materials up to 1 in a quadrillion. Examples of these items could
+be torches, doors, elevators, npc spawners, fountains, ships, block painters,
+etc. Look at minecraft and its popular mods for reference. Players can also
+upgrade plot size with money." Then: "Make the world a flat place with just
+player plots, no need for more decor", and "For in world cubes, you can make
+them simple 6 face cubes, and the textures should seamlessly loop with each
+other like in minecraft".
+
+*Calls* below are decisions the request left open.
+
+**Getting there.** The sidebar's Sandbox tab (where Rings was) fades you out
+to your plot; Work brings you back to the bench. *Calls*: AUTO goes on
+striking, silently, while you are out, the coin pill shows there, and the
+first-join tutorial waits until you are back.
+
+**The world** is one flat field of grass with a square plot for each player
+and nothing else. *Call*: the plaza is switched off (`Config.PLAZA_ENABLED
+= false`), code and models kept.
+
+**Blocks.** Every material you hold can be placed, one slab a block, and
+breaking it gives the slab back, always. A block is a plain cube, 4 studs a
+side, all six faces wearing the material's tile. The tiles come from the
+slab textures with their edges matched, so a wall of one material has no
+seams. Sixteen tiles share a sheet, and each shape was made once for each
+place on a sheet, so many blocks draw together. Looped materials wear their
+base's tile. Blocks shut in on all sides aren't drawn. A block needs the
+floor or another block beside it, as in Minecraft, and stays if that goes.
+
+**Building.** A hotbar of nine: the hammer, which breaks, and eight places.
+
+| | Mouse and keys | Touch | Gamepad |
+|---|---|---|---|
+| Place, use | click | tap | R2 |
+| Break | hammer in hand, or hold on a usable thing | press and hold | R2 with the hammer |
+| Choose | 1–9; middle click picks a block | tap the hotbar | L1, R1 |
+| Turn | R | button | X |
+| Backpack | B | button | Y |
+| Wand width | V | button | button |
+| Ride a lift | Space up, C down | buttons | A, d-pad down |
+
+*Calls*: the first visit fills the hotbar with what you have most of. Your
+own edits show at once and are put right if the server says no.
+
+**Crafting.** 57 things from three benches, each made at the one before. A
+need names a family and how rare, never one exact material, and always takes
+your commonest slabs that will do; the page shows which. (*Call*: with 2,185
+materials, a recipe naming one would mean waiting on luck.)
+
+| Made at | Rarest slab needed | Things |
+|---|---|---|
+| Hand | any | Crafting Table |
+| Crafting Table | any | Planks, Stone Bricks, Metal Plating, Cloth, Glass, Half Block, Stairs, Fence, Ladder, Torch, Door, Fence Gate, Chair, Dining Table, Bed |
+| | 1 in 10 | Roof Tiles, Bookshelf, Flower Box, Campfire, Lever |
+| | 1 in 100 | Pressure Plate, Spark Wire, Lamp, Bell, Note Block, Bounce Pad, Block Painter |
+| | 1 in 1K | Display Stand, Critter Nest, Speed Pad, Fountain |
+| | 1 in 10K | Elevator |
+| | 1 in 100K | Machine Bench |
+| Machine Bench | 1 in 100K | Conveyor Belt, Jukebox |
+| | 1 in 1M | Builder's Wand (3 in a row), Updraft Fan, Hover Skiff, Launch Cannon |
+| | 1 in 10M | Villager Spawner, Glider, Firework Launcher, Sky Dial |
+| | 1 in 100M | Waystone, Party Floor, Golem Spawner |
+| | 1 in 1B | Star Table |
+| Star Table | 1 in 10B | Sky Ship |
+| | 1 in 100B | Grand Wand (5 by 5), Beacon |
+| | 1 in 1T | Weather Machine |
+| | 1 in 10T | Jetpack, Gravity Core |
+| | 1 in 100T | Dragon Spawner, Titan Airship |
+| | 1 in 1 quadrillion | Pocket Star |
+
+What they do is in `Shared/SandboxItems`, one line each. Levers, plates and
+wire switch doors, gates, campfires, lamps, bells, note blocks, fountains,
+fans, fireworks, party floors, beacons, gravity cores and pocket stars. The
+painter paints any block in 16 dyes or as any material you
+have found, for nothing.
+
+*Calls*, for the game's balance: nothing in the sandbox breaks slabs, earns
+coins or changes luck, so there are no automatic miners. And there are no
+signs with free text, which would need moderating.
+
+**References.** Minecraft for blocks, the bench, doors, note blocks, beacons
+and wire; its mods for the kinds of machine (elevators, wands, conveyor
+belts, waystones, airships, jetpacks). Only the ideas: names, models and
+textures are this game's own.
+
+**Plot sizes**, bought with coins on the Plot page:
+
+| Side (blocks) | Block limit | Price |
+|---|---|---|
+| 12 | 600 | free |
+| 16 | 1,000 | 10K |
+| 20 | 1,400 | 100K |
+| 24 | 1,900 | 750K |
+| 28 | 2,400 | 5M |
+| 32 | 3,000 | 40M |
+| 36 | 3,600 | 300M |
+| 40 | 4,500 | 2.5B |
+
+All are 40 blocks high. Together they cost 2.85B. *Calls*: every number. In
+the climb simulation a player who never misses has earned (median) 19M coins
+after 1 hour, about 200M after 2 and 1.4B after 4, so spending only on the
+plot buys the 28 within the first hour and the 40 at about four and a half,
+near the first 1 in 1 quadrillion. Growing keeps what is built where it is.
+The limit is there so a phone can draw a full server.
+
+**Other players.** You can walk, ride and use things on anyone's plot, and
+only build on your own. Weather, sky and gravity are those of the plot you
+stand on.
+
+**How it is built.**
+
+| Part | Where |
+|---|---|
+| Rules, sizes, dyes | `Shared/SandboxRules` |
+| Items and recipes | `Shared/SandboxItems` |
+| The grid, its text for saving, what may go where | `Shared/Logic/Plot` |
+| Recipes, switches, where a click puts things, animals' walks | `Shared/Logic/{Crafting,Wiring,Aim,Critters}` |
+| Tiles and shapes, item models | `Shared/SandboxSkin`, `SandboxAsset`, `SandboxModels` |
+| Every request checked, plots kept and saved, ships | `Server/Systems/Sandbox` |
+| Drawing plots, building, working things, sky | `Client/Sandbox/*`, `Client/Controllers/Sandbox` |
+| Backpack, crafting, paint and plot page | `Client/Screens/SandboxPage` |
+| Tile sheets and block shapes | `tools/sandbox` |
+
+The server owns every plot. A client asks to place, break, paint, use or
+craft; the server checks the rate, the reach, the owner, the stock and the
+grid, then tells whoever is out on the field. A plot is saved in the profile
+as a list of kinds and seven letters or so a block (a full one is well under
+the save limit). Profile v23 adds `sandbox = { size, items, plot, bar }`.
+
+Test commands: `/items 5`, `/plot 8`, and `/resetdata` clears the plot too.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among

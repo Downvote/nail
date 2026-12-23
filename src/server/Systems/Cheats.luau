@@ -23,6 +23,8 @@
 --   /wheel new               ...and the wheel as never spun (the next spin
 --                            is the rigged first one again)
 --   /retry 2                 add retry credits of every band
+--   /items 5                 add 5 of everything the sandbox can craft
+--   /plot 8                  your plot at that size (1..8)
 --   /resetdata               wipe your profile back to a new player's
 --   /tutorial                the first-join tutorial again, from its start
 
@@ -33,11 +35,14 @@ local TextChatService = game:GetService("TextChatService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local SandboxItems = require(ReplicatedStorage.Shared.SandboxItems)
+local SandboxRules = require(ReplicatedStorage.Shared.SandboxRules)
 
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
 local Runs = require(script.Parent.Runs)
 local Upgrades = require(script.Parent.Upgrades)
+local Sandbox = require(script.Parent.Sandbox)
 
 -- Add your own UserId here to use the commands in a live server.
 local DEV_USER_IDS: { [number]: true } = {}
@@ -262,9 +267,33 @@ local COMMANDS: { [string]: Handler } = {
 		Upgrades.debugAway(player, math.clamp(hours, 0, 1000) * 3600)
 	end,
 
+	-- /items [n]: n of every crafted thing
+	items = function(player, args)
+		local profile = PlayerData.get(player)
+		local count = tonumber(args[1]) or 5
+		if not profile or count ~= count then
+			return
+		end
+		count = math.clamp(math.floor(count), 1, 1000)
+		for _, item in SandboxItems.LIST do
+			profile.sandbox.items[item.id] = (profile.sandbox.items[item.id] or 0) + count
+		end
+		PlayerData.pushProfile(player)
+		notice(player, `Added {count} of every sandbox item`)
+	end,
+
+	-- /plot 8: that plot size, without paying
+	plot = function(player, args)
+		local level = tonumber(args[1]) or #SandboxRules.SIZES
+		if not Sandbox.debugSize(player, level) then
+			notice(player, `Plot sizes go from 1 to {#SandboxRules.SIZES}`)
+		end
+	end,
+
 	resetdata = function(player)
 		PlayerData.reset(player)
 		Runs.debugReset(player)
+		Sandbox.debugReset(player)
 	end,
 
 	-- the profile forgets it was done, and the client starts it again

@@ -46,6 +46,8 @@ export type Item = {
 	paint: boolean?, -- the painter works on it
 	reach: number?, -- a wand: cells along each side of what it places
 	starts: boolean?, -- on when put down
+	away: boolean?, -- its front looks the way you do, not back at you
+	hangs: boolean?, -- on a wall it was put against, its front away from it
 }
 
 local Items = {}
@@ -91,6 +93,8 @@ local function add(entry: {
 	paint: boolean?,
 	reach: number?,
 	starts: boolean?,
+	away: boolean?,
+	hangs: boolean?,
 })
 	local made = entry :: any
 	made.size = entry.size or ONE
@@ -214,6 +218,7 @@ add({
 	kind = "shape",
 	bench = TABLE,
 	makes = 6,
+	hangs = true,
 	needs = { item("@planks", 2) },
 	clear = true,
 	paint = true,
@@ -225,6 +230,7 @@ add({
 	kind = "gadget",
 	bench = TABLE,
 	makes = 4,
+	hangs = true,
 	needs = { wood(1), organic(1) },
 })
 add({
@@ -316,6 +322,7 @@ add({
 	does = "Switches what touches it, or is wired to it.",
 	kind = "gadget",
 	bench = TABLE,
+	hangs = true,
 	needs = { wood(1, 10), stone(1, 10) },
 	use = "toggle",
 	switch = true,
@@ -414,6 +421,7 @@ add({
 	kind = "gadget",
 	bench = TABLE,
 	makes = 2,
+	away = true,
 	needs = { metal(2, K), elemental(1, K) },
 })
 add({
@@ -458,6 +466,7 @@ add({
 	kind = "gadget",
 	bench = MACHINE,
 	makes = 4,
+	away = true,
 	needs = { metal(1, 100 * K), organic(1, 100 * K) },
 })
 add({
@@ -473,7 +482,7 @@ add({
 add({
 	id = "@wand",
 	name = "Builder's Wand",
-	does = "Places and breaks three blocks in a row.",
+	does = "Place and break three blocks at once, in a row.",
 	kind = "tool",
 	bench = MACHINE,
 	needs = { wood(2, M), gem(1, M) },
@@ -497,6 +506,7 @@ add({
 	kind = "gadget",
 	size = Vector3.new(3, 2, 5),
 	bench = MACHINE,
+	away = true,
 	needs = { wood(6, M), metal(2, M), elemental(1, M) },
 	use = "ship",
 })
@@ -507,6 +517,7 @@ add({
 	kind = "gadget",
 	size = Vector3.new(1, 2, 1),
 	bench = MACHINE,
+	away = true,
 	needs = { metal(5, M), elemental(2, M) },
 	use = "poke",
 })
@@ -523,7 +534,7 @@ add({
 add({
 	id = "@glider",
 	name = "Glider",
-	does = "Put it on, then jump in the air to glide.",
+	does = "Wear it, then jump in the air to glide.",
 	kind = "worn",
 	bench = MACHINE,
 	needs = { organic(3, 10 * M), wood(2, 10 * M) },
@@ -602,13 +613,14 @@ add({
 	kind = "gadget",
 	size = Vector3.new(5, 5, 9),
 	bench = STAR,
+	away = true,
 	needs = { wood(8, 10 * B), organic(4, 10 * B), metal(2, 10 * B) },
 	use = "ship",
 })
 add({
 	id = "@grandwand",
 	name = "Grand Wand",
-	does = "Places and breaks a wall or floor, 5 by 5.",
+	does = "Place and break a whole wall or floor at once, 5 by 5.",
 	kind = "tool",
 	bench = STAR,
 	needs = { wood(3, 100 * B), gem(2, 100 * B) },
@@ -639,7 +651,7 @@ add({
 add({
 	id = "@jetpack",
 	name = "Jetpack",
-	does = "Put it on, then hold jump to fly.",
+	does = "Wear it, then hold jump to fly.",
 	kind = "worn",
 	bench = STAR,
 	needs = { metal(5, 10 * T), elemental(3, 10 * T) },
@@ -672,6 +684,7 @@ add({
 	kind = "gadget",
 	size = Vector3.new(7, 7, 13),
 	bench = STAR,
+	away = true,
 	needs = { metal(8, 100 * T), wood(6, 100 * T), gem(3, 100 * T) },
 	use = "ship",
 })

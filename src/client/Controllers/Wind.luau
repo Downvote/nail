@@ -124,7 +124,7 @@ local function pick(from: Vector3)
 end
 
 local function onHeartbeat(dt: number)
-	if not State.outside then
+	if State.place ~= "plaza" then
 		return
 	end
 	sincePick += dt
