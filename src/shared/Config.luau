@@ -31373,12 +31373,19 @@ Config.WHEEL = {
 -- true to bring them back.
 Config.UPGRADES_ENABLED = false
 
--- The plaza is switched off: nothing leads there since its button went,
--- and the sandbox's field took its place (request: "Make the world a flat
--- place with just player plots, no need for more decor"). It isn't built
--- and its meshes aren't loaded. Everything about it is still here; set
--- this to true to bring it back.
+-- The plaza is switched off: nothing leads there since its button went.
+-- It isn't built and its meshes aren't loaded. Everything about it is
+-- still here; set this to true to bring it back.
 Config.PLAZA_ENABLED = false
+
+-- The sandbox is switched off for now (request: "remove the sandbox for
+-- now"): no Sandbox tab, no field or plots, its meshes aren't loaded and
+-- nothing answers its remotes. What a player built and crafted stays in
+-- their profile, untouched, and is back when it is. Everything about it
+-- is still here (Systems/Sandbox, Client.Sandbox, Logic/Plot); set this
+-- to true to bring it back. (With the plaza on as well, both would answer
+-- "Travel" and both send players walking: bring back one at a time.)
+Config.SANDBOX_ENABLED = false
 
 Config.UPGRADE_STAGES = {
 	{ name = "First swings", hours = 0.25 },

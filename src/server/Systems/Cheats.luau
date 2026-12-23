@@ -274,6 +274,10 @@ local COMMANDS: { [string]: Handler } = {
 		if not profile or count ~= count then
 			return
 		end
+		if not Config.SANDBOX_ENABLED then
+			notice(player, "The sandbox is switched off (Config.SANDBOX_ENABLED)")
+			return
+		end
 		count = math.clamp(math.floor(count), 1, 1000)
 		for _, item in SandboxItems.LIST do
 			profile.sandbox.items[item.id] = (profile.sandbox.items[item.id] or 0) + count
@@ -284,6 +288,10 @@ local COMMANDS: { [string]: Handler } = {
 
 	-- /plot 8: that plot size, without paying
 	plot = function(player, args)
+		if not Config.SANDBOX_ENABLED then
+			notice(player, "The sandbox is switched off (Config.SANDBOX_ENABLED)")
+			return
+		end
 		local level = tonumber(args[1]) or #SandboxRules.SIZES
 		if not Sandbox.debugSize(player, level) then
 			notice(player, `Plot sizes go from 1 to {#SandboxRules.SIZES}`)

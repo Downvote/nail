@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local SandboxItems = require(Shared.SandboxItems)
 local SandboxModels = require(Shared.SandboxModels)
@@ -970,6 +971,9 @@ end
 ---------------------------------------------------------------------------
 -- After the profile was wiped: a fresh plot on the same spot.
 function Sandbox.debugReset(player: Player)
+	if not Config.SANDBOX_ENABLED then
+		return
+	end
 	local profile = PlayerData.get(player)
 	local out = watching[player]
 	close(player)
@@ -1004,6 +1008,9 @@ end
 -- Lifecycle
 ---------------------------------------------------------------------------
 function Sandbox.init()
+	if not Config.SANDBOX_ENABLED then
+		return
+	end
 	buildField()
 	Net.event("PlotPlace").OnServerEvent:Connect(onPlace)
 	Net.event("PlotBreak").OnServerEvent:Connect(onBreak)
@@ -1025,6 +1032,9 @@ function Sandbox.init()
 end
 
 function Sandbox.start()
+	if not Config.SANDBOX_ENABLED then
+		return
+	end
 	for _, player in Players:GetPlayers() do
 		local profile = PlayerData.get(player)
 		if profile then

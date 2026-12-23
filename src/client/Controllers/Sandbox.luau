@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Items = require(Shared.SandboxItems)
 local Client = script.Parent.Parent
@@ -81,6 +82,9 @@ local function stop()
 end
 
 function Sandbox.init()
+	if not Config.SANDBOX_ENABLED then
+		return
+	end
 	World.init()
 	Build.init()
 	Works.init()
@@ -105,6 +109,9 @@ function Sandbox.init()
 end
 
 function Sandbox.start()
+	if not Config.SANDBOX_ENABLED then
+		return
+	end
 	World.start()
 	RunService.RenderStepped:Connect(function(dt: number)
 		if State.place == "plot" then

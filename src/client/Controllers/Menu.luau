@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local TextureIds = require(Shared.TextureIds)
 local MenuBox = require(Shared.Logic.MenuBox)
@@ -71,6 +72,15 @@ local TABS: { { id: Tab, label: string, icon: string } } = {
 	{ id = "wheel", label = "Wheel", icon = "wheel" },
 	{ id = "stats", label = "Stats", icon = "podium" },
 }
+-- (While the sandbox is off, Config.SANDBOX_ENABLED, it has no tab.)
+if not Config.SANDBOX_ENABLED then
+	for i, tab in TABS do
+		if tab.id == "sandbox" then
+			table.remove(TABS, i)
+			break
+		end
+	end
+end
 local BLUR_SIZE = 12
 -- How dark the yard goes behind a page: see-through this much at the left
 -- edge (behind the sidebar), at a quarter across, and at the right.
@@ -828,13 +838,15 @@ local function buildPages()
 			page(tab.id)
 		end
 	end
-	page("bag")
+	if Config.SANDBOX_ENABLED then
+		page("bag")
+		SandboxPage.build(pages.bag)
+	end
 	Inventory.build({ hammer = pages.hammer, materials = pages.materials })
 	PotionsPage.build(pages.potions)
 	MarketPage.build(pages.market)
 	WheelPage.build(pages.wheel)
 	StatsPage.build(pages.stats)
-	SandboxPage.build(pages.bag)
 end
 
 -- The dark wash over the yard behind a page (with the blur), darkest at
@@ -1210,7 +1222,9 @@ function Menu.start()
 		MarketPage.frame(pages.market)
 		PotionsPage.frame(pages.potions)
 		WheelPage.frame(pages.wheel)
-		SandboxPage.frame(pages.bag)
+		if pages.bag then
+			SandboxPage.frame(pages.bag)
+		end
 		breathe(newBadge, t)
 		breathe(wheelBadge, t)
 		breathe(hammerBadge, t)

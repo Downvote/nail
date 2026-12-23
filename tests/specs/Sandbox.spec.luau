@@ -24,6 +24,14 @@ return function(T)
 		return Plot.put(plot, index, Plot.fresh(id, rot or 0))
 	end
 
+	describe("switched off", function()
+		it("is how the game ships, for now", function()
+			expect(Config.SANDBOX_ENABLED).toBe(false)
+			-- both answer "Travel": never both on
+			expect(Config.SANDBOX_ENABLED and Config.PLAZA_ENABLED).toBe(false)
+		end)
+	end)
+
 	describe("plot sizes", function()
 		it("start free and grow, each dearer than the last", function()
 			expect(Rules.SIZES[1].price).toBe(0)
