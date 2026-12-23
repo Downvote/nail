@@ -366,7 +366,12 @@ Config.RARITIES = {
 	{ id = "Starforged", order = 36, color = "#A033FF", below = 22900000000000 },
 	{ id = "Eclipse", order = 37, color = "#BF00B3", below = 37500000000000 },
 	{ id = "Apex", order = 38, color = "#00FFD0", below = 61400000000000 },
-	{ id = "Ultimate", order = 39, color = "#FF1A40", below = math.huge },
+	{ id = "Ultimate", order = 39, color = "#FF1A40", below = 100400000000000 },
+	{ id = "Encore", order = 40, color = "#D4AF37", below = 160000000000000 },
+	{ id = "Afterglow", order = 41, color = "#6A4C93", below = 252000000000000 },
+	{ id = "Epilogue", order = 42, color = "#0077B6", below = 400000000000000 },
+	{ id = "Evermore", order = 43, color = "#1B998B", below = 634000000000000 },
+	{ id = "Omega", order = 44, color = "#CDB4DB", below = math.huge },
 } :: { RarityDef }
 
 local function rarityOf(chance: number): string
@@ -26970,9 +26975,3439 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		}
 	),
 	m(
+		"stagefloorgranite",
+		"Stage Floor Granite",
+		100900000000000,
+		"stone",
+		"#485155",
+		"stone",
+		"Granite",
+		"Came back out for one more bow.",
+		{
+			accent = "#ADB1B3",
+			specialty = "power",
+		}
+	),
+	m(
+		"stageplankoak",
+		"Stage Plank Oak",
+		101900000000000,
+		"wood",
+		"#533813",
+		"wood",
+		"WoodPlanks",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#B2A595",
+			specialty = "control",
+		}
+	),
+	m(
+		"footlightbrass",
+		"Footlight Brass",
+		102900000000000,
+		"metal",
+		"#BB9B37",
+		"metal",
+		"Metal",
+		"Takes a bow after every hit.",
+		{
+			accent = "#E0D2A5",
+			specialty = "power",
+		}
+	),
+	m(
+		"standingovationdiamond",
+		"Standing Ovation Diamond",
+		103800000000000,
+		"gem",
+		"#DFE0F0",
+		"crystal",
+		"Glass",
+		"Best seat in the house.",
+		{
+			accent = "#F1F1F8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"stagecurtainvelvet",
+		"Stage Curtain Velvet",
+		104800000000000,
+		"organic",
+		"#632D36",
+		"wood",
+		"Fabric",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#B9A0A5",
+			specialty = "control",
+		}
+	),
+	m(
+		"limelight",
+		"Limelight",
+		105800000000000,
+		"elemental",
+		"#BBDF53",
+		"crystal",
+		"Neon",
+		"Came back out for one more bow.",
+		{
+			accent = "#E0F1B2",
+			specialty = "control",
+		}
+	),
+	m(
+		"curtaincallmoon",
+		"Curtain Call Moon",
+		106800000000000,
+		"cosmic",
+		"#DBEDFD",
+		"stone",
+		"Basalt",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#EFF7FE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"amphitheatremarble",
+		"Amphitheatre Marble",
+		107800000000000,
+		"stone",
+		"#D2DEEC",
+		"stone",
+		"Marble",
+		"Takes a bow after every hit.",
+		{
+			accent = "#EBF0F6",
+			specialty = "control",
+		}
+	),
+	m(
+		"trapdoorpine",
+		"Trapdoor Pine",
+		108800000000000,
+		"wood",
+		"#334730",
+		"wood",
+		"WoodPlanks",
+		"Best seat in the house.",
+		{
+			accent = "#A3ACA2",
+			specialty = "power",
+		}
+	),
+	m(
+		"spotlightsilver",
+		"Spotlight Silver",
+		109900000000000,
+		"metal",
+		"#C5D2DF",
+		"metal",
+		"Metal",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#E5EBF1",
+			specialty = "luck",
+		}
+	),
+	m(
+		"velvetseatruby",
+		"Velvet Seat Ruby",
+		110900000000000,
+		"gem",
+		"#C70048",
+		"crystal",
+		"Glass",
+		"Came back out for one more bow.",
+		{
+			accent = "#E68CAD",
+			specialty = "control",
+		}
+	),
+	m(
+		"costumesilk",
+		"Costume Silk",
+		111900000000000,
+		"organic",
+		"#BC9DE4",
+		"wood",
+		"Fabric",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#E1D3F3",
+			specialty = "power",
+		}
+	),
+	m(
+		"pyrotechnicflame",
+		"Pyrotechnic Flame",
+		113000000000000,
+		"elemental",
+		"#E96800",
+		"stone",
+		"CrackedLava",
+		"Takes a bow after every hit.",
+		{
+			accent = "#F5BB8C",
+			specialty = "power",
+		}
+	),
+	m(
+		"encorestar",
+		"Encore Star",
+		114100000000000,
+		"cosmic",
+		"#E0D9F6",
+		"crystal",
+		"Glass",
+		"Best seat in the house.",
+		{
+			accent = "#F1EEFB",
+			specialty = "control",
+		}
+	),
+	m(
+		"applauseslate",
+		"Applause Slate",
+		115100000000000,
+		"stone",
+		"#5E667B",
+		"stone",
+		"Slate",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#B7BAC4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"orchestrapitwalnut",
+		"Orchestra Pit Walnut",
+		116200000000000,
+		"wood",
+		"#512F26",
+		"wood",
+		"Wood",
+		"Came back out for one more bow.",
+		{
+			accent = "#B1A19D",
+			specialty = "luck",
+		}
+	),
+	m(
+		"trophygold",
+		"Trophy Gold",
+		117300000000000,
+		"metal",
+		"#D6AC3A",
+		"metal",
+		"Metal",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#EDDAA6",
+			specialty = "control",
+		}
+	),
+	m(
+		"spotlighttopaz",
+		"Spotlight Topaz",
+		118400000000000,
+		"gem",
+		"#E08F1D",
+		"crystal",
+		"Glass",
+		"Takes a bow after every hit.",
+		{
+			accent = "#F1CD99",
+			specialty = "power",
+		}
+	),
+	m(
+		"bouquetfern",
+		"Bouquet Fern",
+		119600000000000,
+		"organic",
+		"#246240",
+		"wood",
+		"LeafyGrass",
+		"Best seat in the house.",
+		{
+			accent = "#9CB8A9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"fogmachinemist",
+		"Fog Machine Mist",
+		120700000000000,
+		"elemental",
+		"#E0E8F3",
+		"crystal",
+		"Glass",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#F1F5FA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"secondactcomet",
+		"Second Act Comet",
+		121800000000000,
+		"cosmic",
+		"#A5C6FF",
+		"crystal",
+		"Ice",
+		"Came back out for one more bow.",
+		{
+			accent = "#D6E5FF",
+			specialty = "power",
+		}
+	),
+	m(
+		"ovationbasalt",
+		"Ovation Basalt",
+		123000000000000,
+		"stone",
+		"#1B252A",
+		"stone",
+		"Basalt",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#989D9F",
+			specialty = "power",
+		}
+	),
+	m(
+		"proproomelm",
+		"Prop Room Elm",
+		124100000000000,
+		"wood",
+		"#7B772B",
+		"wood",
+		"Wood",
+		"Takes a bow after every hit.",
+		{
+			accent = "#C4C2A0",
+			specialty = "control",
+		}
+	),
+	m(
+		"riggingsteel",
+		"Rigging Steel",
+		125300000000000,
+		"metal",
+		"#4F6273",
+		"metal",
+		"Metal",
+		"Best seat in the house.",
+		{
+			accent = "#B0B8C0",
+			specialty = "power",
+		}
+	),
+	m(
+		"encoresapphire",
+		"Encore Sapphire",
+		126500000000000,
+		"gem",
+		"#0040AE",
+		"crystal",
+		"Glass",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#8CA9DB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"bowtiesatin",
+		"Bow Tie Satin",
+		127700000000000,
+		"organic",
+		"#29396E",
+		"wood",
+		"Fabric",
+		"Came back out for one more bow.",
+		{
+			accent = "#9FA6BE",
+			specialty = "control",
+		}
+	),
+	m(
+		"thundersheetstorm",
+		"Thunder Sheet Storm",
+		128900000000000,
+		"elemental",
+		"#2E4161",
+		"stone",
+		"Slate",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#A1AAB8",
+			specialty = "control",
+		}
+	),
+	m(
+		"spotlightnebula",
+		"Spotlight Nebula",
+		130100000000000,
+		"cosmic",
+		"#C666CB",
+		"crystal",
+		"Glass",
+		"Takes a bow after every hit.",
+		{
+			accent = "#E5BAE8",
+			specialty = "luck",
+		}
+	),
+	m(
+		"prosceniumlimestone",
+		"Proscenium Limestone",
+		131300000000000,
+		"stone",
+		"#D2DCD2",
+		"stone",
+		"Limestone",
+		"Best seat in the house.",
+		{
+			accent = "#EBEFEB",
+			specialty = "control",
+		}
+	),
+	m(
+		"balconycedar",
+		"Balcony Cedar",
+		132600000000000,
+		"wood",
+		"#512C1E",
+		"wood",
+		"Wood",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#B1A09A",
+			specialty = "power",
+		}
+	),
+	m(
+		"cymbalbronze",
+		"Cymbal Bronze",
+		133800000000000,
+		"metal",
+		"#755A21",
+		"metal",
+		"Metal",
+		"Came back out for one more bow.",
+		{
+			accent = "#C1B59B",
+			specialty = "luck",
+		}
+	),
+	m(
+		"matineeemerald",
+		"Matinee Emerald",
+		135100000000000,
+		"gem",
+		"#43A95C",
+		"crystal",
+		"Glass",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#AAD8B6",
+			specialty = "control",
+		}
+	),
+	m(
+		"ticketboothmoss",
+		"Ticket Booth Moss",
+		136400000000000,
+		"organic",
+		"#5E6639",
+		"wood",
+		"LeafyGrass",
+		"Takes a bow after every hit.",
+		{
+			accent = "#B7BAA6",
+			specialty = "power",
+		}
+	),
+	m(
+		"footlightember",
+		"Footlight Ember",
+		137600000000000,
+		"elemental",
+		"#F26837",
+		"stone",
+		"CrackedLava",
+		"Best seat in the house.",
+		{
+			accent = "#F9BBA5",
+			specialty = "power",
+		}
+	),
+	m(
+		"grandfinalenova",
+		"Grand Finale Nova",
+		138900000000000,
+		"cosmic",
+		"#FBD34E",
+		"crystal",
+		"Glass",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#FDEBAF",
+			specialty = "control",
+		}
+	),
+	m(
+		"backstagerock",
+		"Backstage Rock",
+		140300000000000,
+		"stone",
+		"#7C7D8A",
+		"stone",
+		"Rock",
+		"Came back out for one more bow.",
+		{
+			accent = "#C4C4CA",
+			specialty = "luck",
+		}
+	),
+	m(
+		"bandstandmaple",
+		"Bandstand Maple",
+		141600000000000,
+		"wood",
+		"#A30027",
+		"wood",
+		"Wood",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#D68C9E",
+			specialty = "luck",
+		}
+	),
+	m(
+		"curtainrailiron",
+		"Curtain Rail Iron",
+		142900000000000,
+		"metal",
+		"#252F3A",
+		"metal",
+		"Metal",
+		"Takes a bow after every hit.",
+		{
+			accent = "#9DA1A6",
+			specialty = "control",
+		}
+	),
+	m(
+		"operaglassamethyst",
+		"Opera Glass Amethyst",
+		144300000000000,
+		"gem",
+		"#A052BD",
+		"crystal",
+		"Glass",
+		"Best seat in the house.",
+		{
+			accent = "#D4B1E1",
+			specialty = "power",
+		}
+	),
+	m(
+		"dressingroomleather",
+		"Dressing Room Leather",
+		145600000000000,
+		"organic",
+		"#312216",
+		"wood",
+		"Leather",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#A29C96",
+			specialty = "luck",
+		}
+	),
+	m(
+		"stagesnow",
+		"Stage Snow",
+		147000000000000,
+		"elemental",
+		"#DEF1F7",
+		"stone",
+		"Snow",
+		"Came back out for one more bow.",
+		{
+			accent = "#F0F9FB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"starstruckrock",
+		"Starstruck Rock",
+		148400000000000,
+		"cosmic",
+		"#425E73",
+		"stone",
+		"Rock",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#AAB7C0",
+			specialty = "power",
+		}
+	),
+	m(
+		"curtaincallcobble",
+		"Curtain Call Cobble",
+		149800000000000,
+		"stone",
+		"#555A65",
+		"stone",
+		"Cobblestone",
+		"Takes a bow after every hit.",
+		{
+			accent = "#B3B5BA",
+			specialty = "power",
+		}
+	),
+	m(
+		"encoreash",
+		"Encore Ash",
+		151200000000000,
+		"wood",
+		"#8E9F7E",
+		"wood",
+		"Wood",
+		"Best seat in the house.",
+		{
+			accent = "#CCD4C5",
+			specialty = "control",
+		}
+	),
+	m(
+		"ticketstubtin",
+		"Ticket Stub Tin",
+		152600000000000,
+		"metal",
+		"#A1A1B6",
+		"metal",
+		"Foil",
+		"Lights up when the curtain rises.",
+		{
+			accent = "#D5D5DE",
+			specialty = "power",
+		}
+	),
+	m(
+		"applauseopal",
+		"Applause Opal",
+		154100000000000,
+		"gem",
+		"#8BE3B4",
+		"crystal",
+		"Glass",
+		"Came back out for one more bow.",
+		{
+			accent = "#CBF2DD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"encorefeather",
+		"Encore Feather",
+		155500000000000,
+		"organic",
+		"#FFED59",
+		"wood",
+		"Fabric",
+		"The crowd asked, so here it is again.",
+		{
+			accent = "#FFF7B4",
+			specialty = "control",
+		}
+	),
+	m(
+		"spotlightbeam",
+		"Spotlight Beam",
+		157000000000000,
+		"elemental",
+		"#F4CA3C",
+		"crystal",
+		"Neon",
+		"Takes a bow after every hit.",
+		{
+			accent = "#FAE7A7",
+			specialty = "control",
+		}
+	),
+	m(
+		"stagelitgalaxy",
+		"Stagelit Galaxy",
+		158500000000000,
+		"cosmic",
+		"#7F50D4",
+		"crystal",
+		"Glass",
+		"Best seat in the house.",
+		{
+			accent = "#C5B0EC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"duskgranite",
+		"Dusk Granite",
+		160000000000000,
+		"stone",
+		"#79838C",
+		"stone",
+		"Granite",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#C3C7CB",
+			specialty = "control",
+		}
+	),
+	m(
+		"sundownoak",
+		"Sundown Oak",
+		161500000000000,
+		"wood",
+		"#704B36",
+		"wood",
+		"Wood",
+		"Glows softly once the day is done.",
+		{
+			accent = "#BFAEA5",
+			specialty = "power",
+		}
+	),
+	m(
+		"sunsetgold",
+		"Sunset Gold",
+		163000000000000,
+		"metal",
+		"#D6A736",
+		"metal",
+		"Metal",
+		"The last light of the evening.",
+		{
+			accent = "#EDD7A5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"sunsettopaz",
+		"Sunset Topaz",
+		164600000000000,
+		"gem",
+		"#DA8800",
+		"crystal",
+		"Glass",
+		"Holds on to the sunset.",
+		{
+			accent = "#EEC98C",
+			specialty = "control",
+		}
+	),
+	m(
+		"fireflysilk",
+		"Firefly Silk",
+		166100000000000,
+		"organic",
+		"#B3ED54",
+		"wood",
+		"Fabric",
+		"Cools slowly, glows long.",
+		{
+			accent = "#DDF7B2",
+			specialty = "power",
+		}
+	),
+	m(
+		"afterglowember",
+		"Afterglow Ember",
+		167700000000000,
+		"elemental",
+		"#E96C1B",
+		"stone",
+		"CrackedLava",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#F5BD98",
+			specialty = "power",
+		}
+	),
+	m(
+		"eveningstar",
+		"Evening Star",
+		169300000000000,
+		"cosmic",
+		"#DBD6EE",
+		"crystal",
+		"Glass",
+		"Glows softly once the day is done.",
+		{
+			accent = "#EFEDF7",
+			specialty = "control",
+		}
+	),
+	m(
+		"sunsetsandstone",
+		"Sunset Sandstone",
+		170900000000000,
+		"stone",
+		"#AE7B19",
+		"stone",
+		"Sandstone",
+		"The last light of the evening.",
+		{
+			accent = "#DBC498",
+			specialty = "luck",
+		}
+	),
+	m(
+		"duskywalnut",
+		"Dusky Walnut",
+		172500000000000,
+		"wood",
+		"#4B2C18",
+		"wood",
+		"Wood",
+		"Holds on to the sunset.",
+		{
+			accent = "#AEA097",
+			specialty = "luck",
+		}
+	),
+	m(
+		"duskbronze",
+		"Dusk Bronze",
+		174100000000000,
+		"metal",
+		"#947B2D",
+		"metal",
+		"Metal",
+		"Cools slowly, glows long.",
+		{
+			accent = "#CFC4A0",
+			specialty = "control",
+		}
+	),
+	m(
+		"twilightamethyst",
+		"Twilight Amethyst",
+		175800000000000,
+		"gem",
+		"#8350E5",
+		"crystal",
+		"Glass",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#C7B0F3",
+			specialty = "power",
+		}
+	),
+	m(
+		"gloamingfern",
+		"Gloaming Fern",
+		177400000000000,
+		"organic",
+		"#3A614B",
+		"wood",
+		"LeafyGrass",
+		"Glows softly once the day is done.",
+		{
+			accent = "#A6B8AE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"sunsetflame",
+		"Sunset Flame",
+		179100000000000,
+		"elemental",
+		"#FF7A31",
+		"stone",
+		"CrackedLava",
+		"The last light of the evening.",
+		{
+			accent = "#FFC3A2",
+			specialty = "luck",
+		}
+	),
+	m(
+		"twilightmoon",
+		"Twilight Moon",
+		180800000000000,
+		"cosmic",
+		"#CBE1F0",
+		"stone",
+		"Basalt",
+		"Holds on to the sunset.",
+		{
+			accent = "#E8F2F8",
+			specialty = "power",
+		}
+	),
+	m(
+		"twilightslate",
+		"Twilight Slate",
+		182500000000000,
+		"stone",
+		"#342781",
+		"stone",
+		"Slate",
+		"Cools slowly, glows long.",
+		{
+			accent = "#A49EC6",
+			specialty = "power",
+		}
+	),
+	m(
+		"emberglowcedar",
+		"Ember Glow Cedar",
+		184200000000000,
+		"wood",
+		"#4A2208",
+		"wood",
+		"Wood",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#AE9C90",
+			specialty = "control",
+		}
+	),
+	m(
+		"warmbrass",
+		"Warm Brass",
+		185900000000000,
+		"metal",
+		"#A9912F",
+		"metal",
+		"Metal",
+		"Glows softly once the day is done.",
+		{
+			accent = "#D8CEA1",
+			specialty = "power",
+		}
+	),
+	m(
+		"dusksapphire",
+		"Dusk Sapphire",
+		187700000000000,
+		"gem",
+		"#172E59",
+		"crystal",
+		"Glass",
+		"The last light of the evening.",
+		{
+			accent = "#97A1B4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"campfirewool",
+		"Campfire Wool",
+		189500000000000,
+		"organic",
+		"#5E2935",
+		"wood",
+		"Fabric",
+		"Holds on to the sunset.",
+		{
+			accent = "#B79FA4",
+			specialty = "control",
+		}
+	),
+	m(
+		"duskbreeze",
+		"Dusk Breeze",
+		191300000000000,
+		"elemental",
+		"#83B9E3",
+		"crystal",
+		"Glass",
+		"Cools slowly, glows long.",
+		{
+			accent = "#C7E0F2",
+			specialty = "control",
+		}
+	),
+	m(
+		"sunsetplanet",
+		"Sunset Planet",
+		193100000000000,
+		"cosmic",
+		"#9E6D04",
+		"stone",
+		"Rock",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#D3BD8E",
+			specialty = "luck",
+		}
+	),
+	m(
+		"eveningbasalt",
+		"Evening Basalt",
+		194900000000000,
+		"stone",
+		"#382E33",
+		"stone",
+		"Basalt",
+		"Glows softly once the day is done.",
+		{
+			accent = "#A5A1A3",
+			specialty = "control",
+		}
+	),
+	m(
+		"twilightpine",
+		"Twilight Pine",
+		196700000000000,
+		"wood",
+		"#1B3E2E",
+		"wood",
+		"Wood",
+		"The last light of the evening.",
+		{
+			accent = "#98A8A1",
+			specialty = "power",
+		}
+	),
+	m(
+		"coolingsteel",
+		"Cooling Steel",
+		198600000000000,
+		"metal",
+		"#74788C",
+		"metal",
+		"Metal",
+		"Holds on to the sunset.",
+		{
+			accent = "#C0C2CB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"afterglowgarnet",
+		"Afterglow Garnet",
+		200500000000000,
+		"gem",
+		"#4A0520",
+		"crystal",
+		"Glass",
+		"Cools slowly, glows long.",
+		{
+			accent = "#AE8E9B",
+			specialty = "control",
+		}
+	),
+	m(
+		"nightmothsilk",
+		"Night Moth Silk",
+		202400000000000,
+		"organic",
+		"#8B7C80",
+		"wood",
+		"Fabric",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#CBC4C6",
+			specialty = "power",
+		}
+	),
+	m(
+		"twilightmist",
+		"Twilight Mist",
+		204300000000000,
+		"elemental",
+		"#ADA3EA",
+		"crystal",
+		"Glass",
+		"Glows softly once the day is done.",
+		{
+			accent = "#DAD6F6",
+			specialty = "power",
+		}
+	),
+	m(
+		"duskcomet",
+		"Dusk Comet",
+		206200000000000,
+		"cosmic",
+		"#AEB9ED",
+		"crystal",
+		"Ice",
+		"The last light of the evening.",
+		{
+			accent = "#DBE0F7",
+			specialty = "control",
+		}
+	),
+	m(
+		"afterglowmarble",
+		"Afterglow Marble",
+		208100000000000,
+		"stone",
+		"#D3D2E1",
+		"stone",
+		"Marble",
+		"Holds on to the sunset.",
+		{
+			accent = "#EBEBF2",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lanternlitelm",
+		"Lantern Lit Elm",
+		210100000000000,
+		"wood",
+		"#60681D",
+		"wood",
+		"Wood",
+		"Cools slowly, glows long.",
+		{
+			accent = "#B7BB99",
+			specialty = "luck",
+		}
+	),
+	m(
+		"glowingingotiron",
+		"Glowing Ingot Iron",
+		212100000000000,
+		"metal",
+		"#33313F",
+		"metal",
+		"Metal",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#A3A2A9",
+			specialty = "control",
+		}
+	),
+	m(
+		"eveningemerald",
+		"Evening Emerald",
+		214100000000000,
+		"gem",
+		"#335F37",
+		"crystal",
+		"Glass",
+		"Glows softly once the day is done.",
+		{
+			accent = "#A3B7A5",
+			specialty = "power",
+		}
+	),
+	m(
+		"sundownlinen",
+		"Sundown Linen",
+		216100000000000,
+		"organic",
+		"#B38220",
+		"wood",
+		"Fabric",
+		"The last light of the evening.",
+		{
+			accent = "#DDC79B",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lastspark",
+		"Last Spark",
+		218200000000000,
+		"elemental",
+		"#E0E66E",
+		"crystal",
+		"Neon",
+		"Holds on to the sunset.",
+		{
+			accent = "#F1F4BE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"afterglownebula",
+		"Afterglow Nebula",
+		220200000000000,
+		"cosmic",
+		"#6E3DA8",
+		"crystal",
+		"Glass",
+		"Cools slowly, glows long.",
+		{
+			accent = "#BEA8D8",
+			specialty = "power",
+		}
+	),
+	m(
+		"gloamingrock",
+		"Gloaming Rock",
+		222300000000000,
+		"stone",
+		"#656989",
+		"stone",
+		"Rock",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#BABCCA",
+			specialty = "power",
+		}
+	),
+	m(
+		"campfirehickory",
+		"Campfire Hickory",
+		224400000000000,
+		"wood",
+		"#482E26",
+		"wood",
+		"Wood",
+		"Glows softly once the day is done.",
+		{
+			accent = "#ADA19D",
+			specialty = "control",
+		}
+	),
+	m(
+		"twilightsilver",
+		"Twilight Silver",
+		226500000000000,
+		"metal",
+		"#B5BFCC",
+		"metal",
+		"Metal",
+		"The last light of the evening.",
+		{
+			accent = "#DEE2E8",
+			specialty = "power",
+		}
+	),
+	m(
+		"gloamingopal",
+		"Gloaming Opal",
+		228700000000000,
+		"gem",
+		"#A6A3F1",
+		"crystal",
+		"Glass",
+		"Holds on to the sunset.",
+		{
+			accent = "#D7D6F9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"twilightmoss",
+		"Twilight Moss",
+		230800000000000,
+		"organic",
+		"#298A8C",
+		"wood",
+		"LeafyGrass",
+		"Cools slowly, glows long.",
+		{
+			accent = "#9FCACB",
+			specialty = "control",
+		}
+	),
+	m(
+		"eveningrain",
+		"Evening Rain",
+		233000000000000,
+		"elemental",
+		"#4B87CF",
+		"crystal",
+		"Glass",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#AEC9E9",
+			specialty = "control",
+		}
+	),
+	m(
+		"redskydwarf",
+		"Red Sky Dwarf",
+		235200000000000,
+		"cosmic",
+		"#EF3D3C",
+		"crystal",
+		"Glass",
+		"Glows softly once the day is done.",
+		{
+			accent = "#F8A8A7",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lingeringlimestone",
+		"Lingering Limestone",
+		237400000000000,
+		"stone",
+		"#E7F0E6",
+		"stone",
+		"Limestone",
+		"The last light of the evening.",
+		{
+			accent = "#F4F8F4",
+			specialty = "control",
+		}
+	),
+	m(
+		"eveningbirch",
+		"Evening Birch",
+		239700000000000,
+		"wood",
+		"#BBD3E2",
+		"wood",
+		"Wood",
+		"Holds on to the sunset.",
+		{
+			accent = "#E0EBF2",
+			specialty = "power",
+		}
+	),
+	m(
+		"afterglowcopper",
+		"Afterglow Copper",
+		241900000000000,
+		"metal",
+		"#6D2B0B",
+		"metal",
+		"Metal",
+		"Cools slowly, glows long.",
+		{
+			accent = "#BDA091",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lastlightcitrine",
+		"Last Light Citrine",
+		244200000000000,
+		"gem",
+		"#FFE660",
+		"crystal",
+		"Glass",
+		"Still warm long after the sun went down.",
+		{
+			accent = "#FFF4B7",
+			specialty = "control",
+		}
+	),
+	m(
+		"hearthsideleather",
+		"Hearthside Leather",
+		246500000000000,
+		"organic",
+		"#563724",
+		"wood",
+		"Leather",
+		"Glows softly once the day is done.",
+		{
+			accent = "#B3A59C",
+			specialty = "power",
+		}
+	),
+	m(
+		"coolingmagma",
+		"Cooling Magma",
+		248800000000000,
+		"elemental",
+		"#82230C",
+		"stone",
+		"CrackedLava",
+		"The last light of the evening.",
+		{
+			accent = "#C79C92",
+			specialty = "power",
+		}
+	),
+	m(
+		"gloaminggalaxy",
+		"Gloaming Galaxy",
+		251200000000000,
+		"cosmic",
+		"#032B8C",
+		"crystal",
+		"Glass",
+		"Holds on to the sunset.",
+		{
+			accent = "#8EA0CB",
+			specialty = "control",
+		}
+	),
+	m(
+		"librarymarble",
+		"Library Marble",
+		253600000000000,
+		"stone",
+		"#D1DEDE",
+		"stone",
+		"Marble",
+		"Written on the very last page.",
+		{
+			accent = "#EAF0F0",
+			specialty = "luck",
+		}
+	),
+	m(
+		"bookshelfoak",
+		"Bookshelf Oak",
+		256000000000000,
+		"wood",
+		"#614F38",
+		"wood",
+		"WoodPlanks",
+		"Read this after the story ends.",
+		{
+			accent = "#B8B0A5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"bookmarkbrass",
+		"Bookmark Brass",
+		258400000000000,
+		"metal",
+		"#BDA034",
+		"metal",
+		"Metal",
+		"The part after The End.",
+		{
+			accent = "#E1D4A4",
+			specialty = "control",
+		}
+	),
+	m(
+		"epiloguesapphire",
+		"Epilogue Sapphire",
+		260800000000000,
+		"gem",
+		"#242C58",
+		"crystal",
+		"Glass",
+		"Every book saves one of these.",
+		{
+			accent = "#9CA0B4",
+			specialty = "power",
+		}
+	),
+	m(
+		"parchmentlinen",
+		"Parchment Linen",
+		263300000000000,
+		"organic",
+		"#E9E9E7",
+		"wood",
+		"Fabric",
+		"Smells faintly of old ink.",
+		{
+			accent = "#F5F5F4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"inkstorm",
+		"Ink Storm",
+		265800000000000,
+		"elemental",
+		"#241932",
+		"stone",
+		"Slate",
+		"Written on the very last page.",
+		{
+			accent = "#9C98A3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"finalchaptermoon",
+		"Final Chapter Moon",
+		268300000000000,
+		"cosmic",
+		"#CEC6D2",
+		"stone",
+		"Basalt",
+		"Read this after the story ends.",
+		{
+			accent = "#E9E5EB",
+			specialty = "power",
+		}
+	),
+	m(
+		"inkstone",
+		"Inkstone",
+		270800000000000,
+		"stone",
+		"#232148",
+		"stone",
+		"Slate",
+		"The part after The End.",
+		{
+			accent = "#9C9BAD",
+			specialty = "power",
+		}
+	),
+	m(
+		"readingdeskwalnut",
+		"Reading Desk Walnut",
+		273400000000000,
+		"wood",
+		"#482C1A",
+		"wood",
+		"Wood",
+		"Every book saves one of these.",
+		{
+			accent = "#ADA098",
+			specialty = "control",
+		}
+	),
+	m(
+		"gildededgegold",
+		"Gilded Edge Gold",
+		275900000000000,
+		"metal",
+		"#D0A000",
+		"metal",
+		"Metal",
+		"Smells faintly of old ink.",
+		{
+			accent = "#EAD48C",
+			specialty = "power",
+		}
+	),
+	m(
+		"lastchapterruby",
+		"Last Chapter Ruby",
+		278500000000000,
+		"gem",
+		"#AC2332",
+		"crystal",
+		"Glass",
+		"Written on the very last page.",
+		{
+			accent = "#DA9CA3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"bookclothvelvet",
+		"Bookcloth Velvet",
+		281200000000000,
+		"organic",
+		"#54212C",
+		"wood",
+		"Fabric",
+		"Read this after the story ends.",
+		{
+			accent = "#B29BA0",
+			specialty = "control",
+		}
+	),
+	m(
+		"candlelight",
+		"Candlelight",
+		283800000000000,
+		"elemental",
+		"#E5A22C",
+		"crystal",
+		"Neon",
+		"The part after The End.",
+		{
+			accent = "#F3D5A0",
+			specialty = "control",
+		}
+	),
+	m(
+		"onceuponastar",
+		"Once Upon A Star",
+		286500000000000,
+		"cosmic",
+		"#D6DDFC",
+		"crystal",
+		"Glass",
+		"Every book saves one of these.",
+		{
+			accent = "#EDF0FE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"bookendgranite",
+		"Bookend Granite",
+		289200000000000,
+		"stone",
+		"#718590",
+		"stone",
+		"Granite",
+		"Smells faintly of old ink.",
+		{
+			accent = "#BFC8CD",
+			specialty = "control",
+		}
+	),
+	m(
+		"lecternmahogany",
+		"Lectern Mahogany",
+		291900000000000,
+		"wood",
+		"#5A2D26",
+		"wood",
+		"Wood",
+		"Written on the very last page.",
+		{
+			accent = "#B5A09D",
+			specialty = "power",
+		}
+	),
+	m(
+		"quillnibsteel",
+		"Quill Nib Steel",
+		294700000000000,
+		"metal",
+		"#707E97",
+		"metal",
+		"Metal",
+		"Read this after the story ends.",
+		{
+			accent = "#BFC5D0",
+			specialty = "luck",
+		}
+	),
+	m(
+		"indexemerald",
+		"Index Emerald",
+		297500000000000,
+		"gem",
+		"#119550",
+		"crystal",
+		"Glass",
+		"The part after The End.",
+		{
+			accent = "#94CFB0",
+			specialty = "control",
+		}
+	),
+	m(
+		"ribbonmarkersilk",
+		"Ribbon Marker Silk",
+		300300000000000,
+		"organic",
+		"#A80029",
+		"wood",
+		"Fabric",
+		"Every book saves one of these.",
+		{
+			accent = "#D88C9F",
+			specialty = "power",
+		}
+	),
+	m(
+		"lampoilflame",
+		"Lamp Oil Flame",
+		303100000000000,
+		"elemental",
+		"#FF8027",
+		"stone",
+		"CrackedLava",
+		"Smells faintly of old ink.",
+		{
+			accent = "#FFC69E",
+			specialty = "power",
+		}
+	),
+	m(
+		"afterwordcomet",
+		"Afterword Comet",
+		306000000000000,
+		"cosmic",
+		"#B1D4FF",
+		"crystal",
+		"Ice",
+		"Written on the very last page.",
+		{
+			accent = "#DCECFF",
+			specialty = "control",
+		}
+	),
+	m(
+		"archivebasalt",
+		"Archive Basalt",
+		308900000000000,
+		"stone",
+		"#3A3E3F",
+		"stone",
+		"Basalt",
+		"Read this after the story ends.",
+		{
+			accent = "#A6A8A9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"pencilcedar",
+		"Pencil Cedar",
+		311800000000000,
+		"wood",
+		"#592D23",
+		"wood",
+		"Wood",
+		"The part after The End.",
+		{
+			accent = "#B4A09C",
+			specialty = "luck",
+		}
+	),
+	m(
+		"bookclaspsilver",
+		"Book Clasp Silver",
+		314700000000000,
+		"metal",
+		"#B9C2CA",
+		"metal",
+		"Metal",
+		"Every book saves one of these.",
+		{
+			accent = "#E0E4E7",
+			specialty = "control",
+		}
+	),
+	m(
+		"footnotetopaz",
+		"Footnote Topaz",
+		317700000000000,
+		"gem",
+		"#A48617",
+		"crystal",
+		"Glass",
+		"Smells faintly of old ink.",
+		{
+			accent = "#D6C997",
+			specialty = "power",
+		}
+	),
+	m(
+		"bindingleather",
+		"Binding Leather",
+		320700000000000,
+		"organic",
+		"#4A2D1C",
+		"wood",
+		"Leather",
+		"Written on the very last page.",
+		{
+			accent = "#AEA099",
+			specialty = "luck",
+		}
+	),
+	m(
+		"readingroomdraught",
+		"Reading Room Draught",
+		323700000000000,
+		"elemental",
+		"#DCECFF",
+		"crystal",
+		"Glass",
+		"Read this after the story ends.",
+		{
+			accent = "#EFF6FF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"inknebula",
+		"Ink Nebula",
+		326800000000000,
+		"cosmic",
+		"#35268C",
+		"crystal",
+		"Glass",
+		"The part after The End.",
+		{
+			accent = "#A49DCB",
+			specialty = "power",
+		}
+	),
+	m(
+		"scriptoriumlimestone",
+		"Scriptorium Limestone",
+		329900000000000,
+		"stone",
+		"#E6EEF3",
+		"stone",
+		"Limestone",
+		"Every book saves one of these.",
+		{
+			accent = "#F4F7FA",
+			specialty = "power",
+		}
+	),
+	m(
+		"paperbirch",
+		"Paper Birch",
+		333000000000000,
+		"wood",
+		"#D9EEEF",
+		"wood",
+		"Wood",
+		"Smells faintly of old ink.",
+		{
+			accent = "#EEF7F8",
+			specialty = "control",
+		}
+	),
+	m(
+		"movabletypelead",
+		"Movable Type Lead",
+		336100000000000,
+		"metal",
+		"#524D56",
+		"metal",
+		"Metal",
+		"Written on the very last page.",
+		{
+			accent = "#B1AFB3",
+			specialty = "power",
+		}
+	),
+	m(
+		"afterwordamethyst",
+		"Afterword Amethyst",
+		339300000000000,
+		"gem",
+		"#6C376D",
+		"crystal",
+		"Glass",
+		"Read this after the story ends.",
+		{
+			accent = "#BDA5BD",
+			specialty = "luck",
+		}
+	),
+	m(
+		"pressedfern",
+		"Pressed Fern",
+		342500000000000,
+		"organic",
+		"#316B51",
+		"wood",
+		"LeafyGrass",
+		"The part after The End.",
+		{
+			accent = "#A2BCB1",
+			specialty = "control",
+		}
+	),
+	m(
+		"spilledinkrain",
+		"Spilled Ink Rain",
+		345800000000000,
+		"elemental",
+		"#263A64",
+		"crystal",
+		"Glass",
+		"Every book saves one of these.",
+		{
+			accent = "#9DA6B9",
+			specialty = "control",
+		}
+	),
+	m(
+		"closinglinevoid",
+		"Closing Line Void",
+		349000000000000,
+		"cosmic",
+		"#080E1A",
+		"stone",
+		"Slate",
+		"Smells faintly of old ink.",
+		{
+			accent = "#909398",
+			specialty = "luck",
+		}
+	),
+	m(
+		"finalpageslate",
+		"Final Page Slate",
+		352300000000000,
+		"stone",
+		"#3F4A60",
+		"stone",
+		"Slate",
+		"Written on the very last page.",
+		{
+			accent = "#A9AEB7",
+			specialty = "control",
+		}
+	),
+	m(
+		"libraryladderpine",
+		"Library Ladder Pine",
+		355600000000000,
+		"wood",
+		"#1E321B",
+		"wood",
+		"Wood",
+		"Read this after the story ends.",
+		{
+			accent = "#9AA398",
+			specialty = "power",
+		}
+	),
+	m(
+		"printingpressiron",
+		"Printing Press Iron",
+		359000000000000,
+		"metal",
+		"#3C393F",
+		"metal",
+		"Metal",
+		"The part after The End.",
+		{
+			accent = "#A7A6A9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"marginopal",
+		"Margin Opal",
+		362400000000000,
+		"gem",
+		"#88C7A8",
+		"crystal",
+		"Glass",
+		"Every book saves one of these.",
+		{
+			accent = "#C9E6D8",
+			specialty = "control",
+		}
+	),
+	m(
+		"librarymoss",
+		"Library Moss",
+		365800000000000,
+		"organic",
+		"#52673B",
+		"wood",
+		"LeafyGrass",
+		"Smells faintly of old ink.",
+		{
+			accent = "#B1BBA7",
+			specialty = "power",
+		}
+	),
+	m(
+		"midnightoilember",
+		"Midnight Oil Ember",
+		369300000000000,
+		"elemental",
+		"#E76828",
+		"stone",
+		"CrackedLava",
+		"Written on the very last page.",
+		{
+			accent = "#F4BB9E",
+			specialty = "power",
+		}
+	),
+	m(
+		"bookmarkplanet",
+		"Bookmark Planet",
+		372800000000000,
+		"cosmic",
+		"#A67A1E",
+		"stone",
+		"Rock",
+		"Read this after the story ends.",
+		{
+			accent = "#D7C39A",
+			specialty = "control",
+		}
+	),
+	m(
+		"claytabletrock",
+		"Clay Tablet Rock",
+		376300000000000,
+		"stone",
+		"#978C88",
+		"stone",
+		"Rock",
+		"The part after The End.",
+		{
+			accent = "#D0CBC9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"bookbinderelm",
+		"Bookbinder Elm",
+		379800000000000,
+		"wood",
+		"#6F6E2B",
+		"wood",
+		"Wood",
+		"Every book saves one of these.",
+		{
+			accent = "#BEBEA0",
+			specialty = "luck",
+		}
+	),
+	m(
+		"inkwellbronze",
+		"Inkwell Bronze",
+		383400000000000,
+		"metal",
+		"#8B7323",
+		"metal",
+		"Metal",
+		"Smells faintly of old ink.",
+		{
+			accent = "#CBC09C",
+			specialty = "control",
+		}
+	),
+	m(
+		"colophondiamond",
+		"Colophon Diamond",
+		387000000000000,
+		"gem",
+		"#F2ECF7",
+		"crystal",
+		"Glass",
+		"Written on the very last page.",
+		{
+			accent = "#F9F6FB",
+			specialty = "power",
+		}
+	),
+	m(
+		"quillfeather",
+		"Quill Feather",
+		390700000000000,
+		"organic",
+		"#75818D",
+		"wood",
+		"Fabric",
+		"Read this after the story ends.",
+		{
+			accent = "#C1C6CC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"papersnow",
+		"Paper Snow",
+		394400000000000,
+		"elemental",
+		"#CDE1EB",
+		"stone",
+		"Snow",
+		"The part after The End.",
+		{
+			accent = "#E8F2F6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"theendgalaxy",
+		"The End Galaxy",
+		398100000000000,
+		"cosmic",
+		"#6E44D5",
+		"crystal",
+		"Glass",
+		"Every book saves one of these.",
+		{
+			accent = "#BEABEC",
+			specialty = "power",
+		}
+	),
+	m(
+		"everstonegranite",
+		"Everstone Granite",
+		401900000000000,
+		"stone",
+		"#888A9C",
+		"stone",
+		"Granite",
+		"Never wears out, never fades.",
+		{
+			accent = "#C9CAD2",
+			specialty = "power",
+		}
+	),
+	m(
+		"evergreenpine",
+		"Evergreen Pine",
+		405700000000000,
+		"wood",
+		"#033A2C",
+		"wood",
+		"Wood",
+		"Was here before and will be here after.",
+		{
+			accent = "#8EA6A0",
+			specialty = "control",
+		}
+	),
+	m(
+		"rustlesssteel",
+		"Rustless Steel",
+		409500000000000,
+		"metal",
+		"#4A6A78",
+		"metal",
+		"Metal",
+		"Lasts longer than anything else.",
+		{
+			accent = "#AEBCC2",
+			specialty = "power",
+		}
+	),
+	m(
+		"everlastingdiamond",
+		"Everlasting Diamond",
+		413400000000000,
+		"gem",
+		"#DDDBFC",
+		"crystal",
+		"Glass",
+		"Does not know the word end.",
+		{
+			accent = "#F0EFFE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"evergreenmoss",
+		"Evergreen Moss",
+		417300000000000,
+		"organic",
+		"#3F5F31",
+		"wood",
+		"LeafyGrass",
+		"Always and always.",
+		{
+			accent = "#A9B7A2",
+			specialty = "control",
+		}
+	),
+	m(
+		"everburningflame",
+		"Everburning Flame",
+		421200000000000,
+		"elemental",
+		"#FF8E32",
+		"stone",
+		"CrackedLava",
+		"Never wears out, never fades.",
+		{
+			accent = "#FFCCA3",
+			specialty = "control",
+		}
+	),
+	m(
+		"everlastingstar",
+		"Everlasting Star",
+		425200000000000,
+		"cosmic",
+		"#EDE5FF",
+		"crystal",
+		"Glass",
+		"Was here before and will be here after.",
+		{
+			accent = "#F7F3FF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"unendingmarble",
+		"Unending Marble",
+		429200000000000,
+		"stone",
+		"#D0E7F1",
+		"stone",
+		"Marble",
+		"Lasts longer than anything else.",
+		{
+			accent = "#EAF4F9",
+			specialty = "control",
+		}
+	),
+	m(
+		"everlastingoak",
+		"Everlasting Oak",
+		433200000000000,
+		"wood",
+		"#5B4723",
+		"wood",
+		"Wood",
+		"Does not know the word end.",
+		{
+			accent = "#B5AC9C",
+			specialty = "power",
+		}
+	),
+	m(
+		"untarnishedsilver",
+		"Untarnished Silver",
+		437300000000000,
+		"metal",
+		"#B8C1D3",
+		"metal",
+		"Metal",
+		"Always and always.",
+		{
+			accent = "#DFE3EB",
+			specialty = "luck",
+		}
+	),
+	m(
+		"undyingemerald",
+		"Undying Emerald",
+		441500000000000,
+		"gem",
+		"#27A662",
+		"crystal",
+		"Glass",
+		"Never wears out, never fades.",
+		{
+			accent = "#9ED7B8",
+			specialty = "control",
+		}
+	),
+	m(
+		"everlastingwool",
+		"Everlasting Wool",
+		445600000000000,
+		"organic",
+		"#8C8789",
+		"wood",
+		"Fabric",
+		"Was here before and will be here after.",
+		{
+			accent = "#CBC9CA",
+			specialty = "power",
+		}
+	),
+	m(
+		"ceaselessrain",
+		"Ceaseless Rain",
+		449800000000000,
+		"elemental",
+		"#4780CC",
+		"crystal",
+		"Glass",
+		"Lasts longer than anything else.",
+		{
+			accent = "#ACC6E8",
+			specialty = "power",
+		}
+	),
+	m(
+		"endlessorbitrock",
+		"Endless Orbit Rock",
+		454100000000000,
+		"cosmic",
+		"#3F4E60",
+		"stone",
+		"Rock",
+		"Does not know the word end.",
+		{
+			accent = "#A9AFB7",
+			specialty = "control",
+		}
+	),
+	m(
+		"perpetualbasalt",
+		"Perpetual Basalt",
+		458400000000000,
+		"stone",
+		"#251E1E",
+		"stone",
+		"Basalt",
+		"Always and always.",
+		{
+			accent = "#9D9A9A",
+			specialty = "luck",
+		}
+	),
+	m(
+		"undyingyew",
+		"Undying Yew",
+		462700000000000,
+		"wood",
+		"#2B4A2D",
+		"wood",
+		"Wood",
+		"Never wears out, never fades.",
+		{
+			accent = "#A0AEA0",
+			specialty = "luck",
+		}
+	),
+	m(
+		"evergold",
+		"Evergold",
+		467100000000000,
+		"metal",
+		"#CEA906",
+		"metal",
+		"Metal",
+		"Was here before and will be here after.",
+		{
+			accent = "#E9D88F",
+			specialty = "control",
+		}
+	),
+	m(
+		"undimmedsapphire",
+		"Undimmed Sapphire",
+		471500000000000,
+		"gem",
+		"#007ED4",
+		"crystal",
+		"Glass",
+		"Lasts longer than anything else.",
+		{
+			accent = "#8CC5EC",
+			specialty = "power",
+		}
+	),
+	m(
+		"perennialfern",
+		"Perennial Fern",
+		475900000000000,
+		"organic",
+		"#00A35F",
+		"wood",
+		"LeafyGrass",
+		"Does not know the word end.",
+		{
+			accent = "#8CD6B7",
+			specialty = "luck",
+		}
+	),
+	m(
+		"perpetualstorm",
+		"Perpetual Storm",
+		480400000000000,
+		"elemental",
+		"#515B6E",
+		"stone",
+		"Slate",
+		"Always and always.",
+		{
+			accent = "#B1B5BE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"perpetualmoon",
+		"Perpetual Moon",
+		485000000000000,
+		"cosmic",
+		"#E9EAEE",
+		"stone",
+		"Basalt",
+		"Never wears out, never fades.",
+		{
+			accent = "#F5F6F7",
+			specialty = "power",
+		}
+	),
+	m(
+		"evermoreslate",
+		"Evermore Slate",
+		489500000000000,
+		"stone",
+		"#59677C",
+		"stone",
+		"Slate",
+		"Was here before and will be here after.",
+		{
+			accent = "#B4BBC4",
+			specialty = "power",
+		}
+	),
+	m(
+		"perennialcedar",
+		"Perennial Cedar",
+		494200000000000,
+		"wood",
+		"#4B2213",
+		"wood",
+		"Wood",
+		"Lasts longer than anything else.",
+		{
+			accent = "#AE9C95",
+			specialty = "control",
+		}
+	),
+	m(
+		"perpetualbronze",
+		"Perpetual Bronze",
+		498800000000000,
+		"metal",
+		"#765C13",
+		"metal",
+		"Metal",
+		"Does not know the word end.",
+		{
+			accent = "#C1B695",
+			specialty = "power",
+		}
+	),
+	m(
+		"foreverruby",
+		"Forever Ruby",
+		503500000000000,
+		"gem",
+		"#DB385C",
+		"crystal",
+		"Glass",
+		"Always and always.",
+		{
+			accent = "#EFA5B6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"undyingivy",
+		"Undying Ivy",
+		508300000000000,
+		"organic",
+		"#2C663E",
+		"wood",
+		"LeafyGrass",
+		"Never wears out, never fades.",
+		{
+			accent = "#A0BAA8",
+			specialty = "control",
+		}
+	),
+	m(
+		"undyingspark",
+		"Undying Spark",
+		513100000000000,
+		"elemental",
+		"#FFEF6E",
+		"crystal",
+		"Neon",
+		"Was here before and will be here after.",
+		{
+			accent = "#FFF8BE",
+			specialty = "control",
+		}
+	),
+	m(
+		"forevercomet",
+		"Forever Comet",
+		517900000000000,
+		"cosmic",
+		"#97B6E6",
+		"crystal",
+		"Ice",
+		"Lasts longer than anything else.",
+		{
+			accent = "#D0DEF4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"everlastingrock",
+		"Everlasting Rock",
+		522800000000000,
+		"stone",
+		"#708188",
+		"stone",
+		"Rock",
+		"Does not know the word end.",
+		{
+			accent = "#BFC6C9",
+			specialty = "control",
+		}
+	),
+	m(
+		"foreverelm",
+		"Forever Elm",
+		527800000000000,
+		"wood",
+		"#696721",
+		"wood",
+		"Wood",
+		"Always and always.",
+		{
+			accent = "#BCBB9B",
+			specialty = "power",
+		}
+	),
+	m(
+		"endlessiron",
+		"Endless Iron",
+		532800000000000,
+		"metal",
+		"#2E3638",
+		"metal",
+		"Metal",
+		"Never wears out, never fades.",
+		{
+			accent = "#A1A5A5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"perennialjade",
+		"Perennial Jade",
+		537800000000000,
+		"gem",
+		"#2D9A6D",
+		"crystal",
+		"Glass",
+		"Was here before and will be here after.",
+		{
+			accent = "#A0D2BD",
+			specialty = "control",
+		}
+	),
+	m(
+		"foreversilk",
+		"Forever Silk",
+		542900000000000,
+		"organic",
+		"#A39DE6",
+		"wood",
+		"Fabric",
+		"Lasts longer than anything else.",
+		{
+			accent = "#D6D3F4",
+			specialty = "power",
+		}
+	),
+	m(
+		"nevermeltingice",
+		"Never Melting Ice",
+		548000000000000,
+		"elemental",
+		"#A3CDE4",
+		"crystal",
+		"Ice",
+		"Does not know the word end.",
+		{
+			accent = "#D6E8F3",
+			specialty = "power",
+		}
+	),
+	m(
+		"unendingnebula",
+		"Unending Nebula",
+		553200000000000,
+		"cosmic",
+		"#5438A9",
+		"crystal",
+		"Glass",
+		"Always and always.",
+		{
+			accent = "#B2A5D8",
+			specialty = "control",
+		}
+	),
+	m(
+		"neverworncobble",
+		"Neverworn Cobble",
+		558400000000000,
+		"stone",
+		"#5E5B6F",
+		"stone",
+		"Cobblestone",
+		"Never wears out, never fades.",
+		{
+			accent = "#B7B5BE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"unfadingwalnut",
+		"Unfading Walnut",
+		563700000000000,
+		"wood",
+		"#502F19",
+		"wood",
+		"Wood",
+		"Was here before and will be here after.",
+		{
+			accent = "#B0A198",
+			specialty = "luck",
+		}
+	),
+	m(
+		"foreverbrass",
+		"Forever Brass",
+		569000000000000,
+		"metal",
+		"#A89012",
+		"metal",
+		"Metal",
+		"Lasts longer than anything else.",
+		{
+			accent = "#D8CD94",
+			specialty = "control",
+		}
+	),
+	m(
+		"unendingamethyst",
+		"Unending Amethyst",
+		574400000000000,
+		"gem",
+		"#9050C2",
+		"crystal",
+		"Glass",
+		"Does not know the word end.",
+		{
+			accent = "#CDB0E4",
+			specialty = "power",
+		}
+	),
+	m(
+		"neverwornleather",
+		"Neverworn Leather",
+		579800000000000,
+		"organic",
+		"#493B27",
+		"wood",
+		"Leather",
+		"Always and always.",
+		{
+			accent = "#ADA79E",
+			specialty = "luck",
+		}
+	),
+	m(
+		"everwind",
+		"Everwind",
+		585300000000000,
+		"elemental",
+		"#B1D8EA",
+		"crystal",
+		"Glass",
+		"Never wears out, never fades.",
+		{
+			accent = "#DCEDF6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"evermoregalaxy",
+		"Evermore Galaxy",
+		590800000000000,
+		"cosmic",
+		"#7036BF",
+		"crystal",
+		"Glass",
+		"Was here before and will be here after.",
+		{
+			accent = "#BFA5E2",
+			specialty = "power",
+		}
+	),
+	m(
+		"foreverlimestone",
+		"Forever Limestone",
+		596400000000000,
+		"stone",
+		"#EAEBEC",
+		"stone",
+		"Limestone",
+		"Lasts longer than anything else.",
+		{
+			accent = "#F6F6F6",
+			specialty = "power",
+		}
+	),
+	m(
+		"evermorespruce",
+		"Evermore Spruce",
+		602000000000000,
+		"wood",
+		"#6E7C47",
+		"wood",
+		"Wood",
+		"Does not know the word end.",
+		{
+			accent = "#BEC4AC",
+			specialty = "control",
+		}
+	),
+	m(
+		"unbreakingtitanium",
+		"Unbreaking Titanium",
+		607700000000000,
+		"metal",
+		"#86828F",
+		"metal",
+		"Metal",
+		"Always and always.",
+		{
+			accent = "#C9C7CD",
+			specialty = "power",
+		}
+	),
+	m(
+		"unfadingopal",
+		"Unfading Opal",
+		613400000000000,
+		"gem",
+		"#55E1D9",
+		"crystal",
+		"Glass",
+		"Never wears out, never fades.",
+		{
+			accent = "#B3F2EE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"endlesslinen",
+		"Endless Linen",
+		619200000000000,
+		"organic",
+		"#7FC2FA",
+		"wood",
+		"Fabric",
+		"Was here before and will be here after.",
+		{
+			accent = "#C5E4FD",
+			specialty = "control",
+		}
+	),
+	m(
+		"ceaselesstide",
+		"Ceaseless Tide",
+		625100000000000,
+		"elemental",
+		"#376983",
+		"crystal",
+		"Glass",
+		"Lasts longer than anything else.",
+		{
+			accent = "#A5BCC7",
+			specialty = "control",
+		}
+	),
+	m(
+		"bottomlessvoid",
+		"Bottomless Void",
+		631000000000000,
+		"cosmic",
+		"#060E20",
+		"stone",
+		"Slate",
+		"Does not know the word end.",
+		{
+			accent = "#8F939B",
+			specialty = "luck",
+		}
+	),
+	m(
+		"omegagranite",
+		"Omega Granite",
+		636900000000000,
+		"stone",
+		"#99A7B0",
+		"stone",
+		"Granite",
+		"The last letter of everything.",
+		{
+			accent = "#D1D7DB",
+			specialty = "control",
+		}
+	),
+	m(
+		"omegaoak",
+		"Omega Oak",
+		642900000000000,
+		"wood",
+		"#5B4529",
+		"wood",
+		"Wood",
+		"Nothing comes after this.",
+		{
+			accent = "#B5AB9F",
+			specialty = "power",
+		}
+	),
+	m(
+		"omegasteel",
+		"Omega Steel",
+		649000000000000,
+		"metal",
+		"#467291",
+		"metal",
+		"Metal",
+		"The end of the line, for real.",
+		{
+			accent = "#ACC0CE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"omegadiamond",
+		"Omega Diamond",
+		655100000000000,
+		"gem",
+		"#E0E5F4",
+		"crystal",
+		"Glass",
+		"Found where every road stops.",
+		{
+			accent = "#F1F3FA",
+			specialty = "control",
+		}
+	),
+	m(
+		"omegafeather",
+		"Omega Feather",
+		661300000000000,
+		"organic",
+		"#36292A",
+		"wood",
+		"Fabric",
+		"A quadrillion to one.",
+		{
+			accent = "#A59F9F",
+			specialty = "power",
+		}
+	),
+	m(
+		"omegaflame",
+		"Omega Flame",
+		667600000000000,
+		"elemental",
+		"#EB7300",
+		"stone",
+		"CrackedLava",
+		"The last letter of everything.",
+		{
+			accent = "#F6C08C",
+			specialty = "power",
+		}
+	),
+	m(
+		"omegastar",
+		"Omega Star",
+		673900000000000,
+		"cosmic",
+		"#F4E8FC",
+		"crystal",
+		"Glass",
+		"Nothing comes after this.",
+		{
+			accent = "#FAF5FE",
+			specialty = "control",
+		}
+	),
+	m(
+		"lastletterslate",
+		"Last Letter Slate",
+		680200000000000,
+		"stone",
+		"#4C4C5D",
+		"stone",
+		"Slate",
+		"The end of the line, for real.",
+		{
+			accent = "#AEAEB6",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lasttreepine",
+		"Last Tree Pine",
+		686600000000000,
+		"wood",
+		"#2F422B",
+		"wood",
+		"Wood",
+		"Found where every road stops.",
+		{
+			accent = "#A1AAA0",
+			specialty = "luck",
+		}
+	),
+	m(
+		"endgamegold",
+		"Endgame Gold",
+		693100000000000,
+		"metal",
+		"#F4C047",
+		"metal",
+		"Metal",
+		"A quadrillion to one.",
+		{
+			accent = "#FAE3AC",
+			specialty = "control",
+		}
+	),
+	m(
+		"finalruby",
+		"Final Ruby",
+		699700000000000,
+		"gem",
+		"#D6074F",
+		"crystal",
+		"Glass",
+		"The last letter of everything.",
+		{
+			accent = "#ED8FB0",
+			specialty = "power",
+		}
+	),
+	m(
+		"omegasilk",
+		"Omega Silk",
+		706300000000000,
+		"organic",
+		"#BBA4E6",
+		"wood",
+		"Fabric",
+		"Nothing comes after this.",
+		{
+			accent = "#E0D6F4",
+			specialty = "luck",
+		}
+	),
+	m(
+		"omegalightning",
+		"Omega Lightning",
+		713000000000000,
+		"elemental",
+		"#F8E774",
+		"crystal",
+		"Neon",
+		"The end of the line, for real.",
+		{
+			accent = "#FCF4C0",
+			specialty = "luck",
+		}
+	),
+	m(
+		"lastmoon",
+		"Last Moon",
+		719700000000000,
+		"cosmic",
+		"#83888E",
+		"stone",
+		"Basalt",
+		"Found where every road stops.",
+		{
+			accent = "#C7C9CC",
+			specialty = "power",
+		}
+	),
+	m(
+		"endpointbasalt",
+		"Endpoint Basalt",
+		726500000000000,
+		"stone",
+		"#2F3039",
+		"stone",
+		"Basalt",
+		"A quadrillion to one.",
+		{
+			accent = "#A1A2A6",
+			specialty = "power",
+		}
+	),
+	m(
+		"endgrainwalnut",
+		"Endgrain Walnut",
+		733300000000000,
+		"wood",
+		"#57412F",
+		"wood",
+		"Wood",
+		"The last letter of everything.",
+		{
+			accent = "#B3AAA1",
+			specialty = "control",
+		}
+	),
+	m(
+		"finalforgeiron",
+		"Final Forge Iron",
+		740300000000000,
+		"metal",
+		"#3E3031",
+		"metal",
+		"Metal",
+		"Nothing comes after this.",
+		{
+			accent = "#A8A2A2",
+			specialty = "power",
+		}
+	),
+	m(
+		"endgameemerald",
+		"Endgame Emerald",
+		747300000000000,
+		"gem",
+		"#3CB76F",
+		"crystal",
+		"Glass",
+		"The end of the line, for real.",
+		{
+			accent = "#A7DFBE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"finalfern",
+		"Final Fern",
+		754300000000000,
+		"organic",
+		"#406940",
+		"wood",
+		"LeafyGrass",
+		"Found where every road stops.",
+		{
+			accent = "#A9BCA9",
+			specialty = "control",
+		}
+	),
+	m(
+		"finalfrost",
+		"Final Frost",
+		761400000000000,
+		"elemental",
+		"#ABD7EB",
+		"crystal",
+		"Glacier",
+		"A quadrillion to one.",
+		{
+			accent = "#D9EDF6",
+			specialty = "control",
+		}
+	),
+	m(
+		"finalcomet",
+		"Final Comet",
+		768600000000000,
+		"cosmic",
+		"#AEC6F9",
+		"crystal",
+		"Ice",
+		"The last letter of everything.",
+		{
+			accent = "#DBE5FC",
+			specialty = "luck",
+		}
+	),
+	m(
+		"finalmarble",
+		"Final Marble",
+		775900000000000,
+		"stone",
+		"#CBDCEA",
+		"stone",
+		"Marble",
+		"Nothing comes after this.",
+		{
+			accent = "#E8EFF6",
+			specialty = "control",
+		}
+	),
+	m(
+		"finalringcedar",
+		"Final Ring Cedar",
+		783200000000000,
+		"wood",
+		"#462117",
+		"wood",
+		"Wood",
+		"The end of the line, for real.",
+		{
+			accent = "#AC9B97",
+			specialty = "power",
+		}
+	),
+	m(
+		"lastcoinsilver",
+		"Last Coin Silver",
+		790600000000000,
+		"metal",
+		"#BBC7C6",
+		"metal",
+		"Metal",
+		"Found where every road stops.",
+		{
+			accent = "#E0E6E5",
+			specialty = "luck",
+		}
+	),
+	m(
+		"omegasapphire",
+		"Omega Sapphire",
+		798100000000000,
+		"gem",
+		"#3952B8",
+		"crystal",
+		"Glass",
+		"A quadrillion to one.",
+		{
+			accent = "#A6B1DF",
+			specialty = "control",
+		}
+	),
+	m(
+		"endgamemoss",
+		"Endgame Moss",
+		805600000000000,
+		"organic",
+		"#60753D",
+		"wood",
+		"LeafyGrass",
+		"The last letter of everything.",
+		{
+			accent = "#B7C1A8",
+			specialty = "power",
+		}
+	),
+	m(
+		"finalstorm",
+		"Final Storm",
+		813200000000000,
+		"elemental",
+		"#333143",
+		"stone",
+		"Slate",
+		"Nothing comes after this.",
+		{
+			accent = "#A3A2AA",
+			specialty = "power",
+		}
+	),
+	m(
+		"omeganebula",
+		"Omega Nebula",
+		820900000000000,
+		"cosmic",
+		"#552D95",
+		"crystal",
+		"Glass",
+		"The end of the line, for real.",
+		{
+			accent = "#B3A0CF",
+			specialty = "control",
+		}
+	),
+	m(
+		"omegamonolith",
+		"Omega Monolith",
+		828600000000000,
+		"stone",
+		"#4A5E71",
+		"stone",
+		"Rock",
+		"Found where every road stops.",
+		{
+			accent = "#AEB7BF",
+			specialty = "luck",
+		}
+	),
+	m(
+		"closingdoorplanks",
+		"Closing Door Planks",
+		836500000000000,
+		"wood",
+		"#391C11",
+		"wood",
+		"WoodPlanks",
+		"A quadrillion to one.",
+		{
+			accent = "#A69994",
+			specialty = "luck",
+		}
+	),
+	m(
+		"terminalbronze",
+		"Terminal Bronze",
+		844400000000000,
+		"metal",
+		"#826A1A",
+		"metal",
+		"Metal",
+		"The last letter of everything.",
+		{
+			accent = "#C7BC98",
+			specialty = "control",
+		}
+	),
+	m(
+		"lastlightamethyst",
+		"Last Light Amethyst",
+		852300000000000,
+		"gem",
+		"#8B5CDE",
+		"crystal",
+		"Glass",
+		"Nothing comes after this.",
+		{
+			accent = "#CBB6F0",
+			specialty = "power",
+		}
+	),
+	m(
+		"lastthreadlinen",
+		"Last Thread Linen",
+		860400000000000,
+		"organic",
+		"#8D9193",
+		"wood",
+		"Fabric",
+		"The end of the line, for real.",
+		{
+			accent = "#CCCECE",
+			specialty = "luck",
+		}
+	),
+	m(
+		"omegatide",
+		"Omega Tide",
+		868500000000000,
+		"elemental",
+		"#1B547A",
+		"crystal",
+		"Glass",
+		"Found where every road stops.",
+		{
+			accent = "#98B2C3",
+			specialty = "luck",
+		}
+	),
+	m(
+		"endofspacevoid",
+		"End Of Space Void",
+		876700000000000,
+		"cosmic",
+		"#181326",
+		"stone",
+		"Slate",
+		"A quadrillion to one.",
+		{
+			accent = "#97959D",
+			specialty = "power",
+		}
+	),
+	m(
+		"worldsendrock",
+		"Worlds End Rock",
+		885000000000000,
+		"stone",
+		"#7E8890",
+		"stone",
+		"Rock",
+		"The last letter of everything.",
+		{
+			accent = "#C5C9CD",
+			specialty = "power",
+		}
+	),
+	m(
+		"lastleafelm",
+		"Last Leaf Elm",
+		893300000000000,
+		"wood",
+		"#70712C",
+		"wood",
+		"Wood",
+		"Nothing comes after this.",
+		{
+			accent = "#BFBFA0",
+			specialty = "control",
+		}
+	),
+	m(
+		"omegabrass",
+		"Omega Brass",
+		901800000000000,
+		"metal",
+		"#BB8D1B",
+		"metal",
+		"Metal",
+		"The end of the line, for real.",
+		{
+			accent = "#E0CC98",
+			specialty = "power",
+		}
+	),
+	m(
+		"terminaltopaz",
+		"Terminal Topaz",
+		910300000000000,
+		"gem",
+		"#D89200",
+		"crystal",
+		"Glass",
+		"Found where every road stops.",
+		{
+			accent = "#EDCE8C",
+			specialty = "luck",
+		}
+	),
+	m(
+		"omegaleather",
+		"Omega Leather",
+		918900000000000,
+		"organic",
+		"#34231C",
+		"wood",
+		"Leather",
+		"A quadrillion to one.",
+		{
+			accent = "#A49C99",
+			specialty = "control",
+		}
+	),
+	m(
+		"finalember",
+		"Final Ember",
+		927600000000000,
+		"elemental",
+		"#E7612F",
+		"stone",
+		"CrackedLava",
+		"The last letter of everything.",
+		{
+			accent = "#F4B8A1",
+			specialty = "control",
+		}
+	),
+	m(
+		"heatdeathrock",
+		"Heat Death Rock",
+		936300000000000,
+		"cosmic",
+		"#413840",
+		"stone",
+		"Rock",
+		"Nothing comes after this.",
+		{
+			accent = "#AAA5A9",
+			specialty = "luck",
+		}
+	),
+	m(
+		"laststandlimestone",
+		"Last Stand Limestone",
+		945200000000000,
+		"stone",
+		"#EEE6E6",
+		"stone",
+		"Limestone",
+		"The end of the line, for real.",
+		{
+			accent = "#F7F4F4",
+			specialty = "control",
+		}
+	),
+	m(
+		"omegayew",
+		"Omega Yew",
+		954100000000000,
+		"wood",
+		"#2F4D2C",
+		"wood",
+		"Wood",
+		"Found where every road stops.",
+		{
+			accent = "#A1AFA0",
+			specialty = "power",
+		}
+	),
+	m(
+		"quadrillionplatinum",
+		"Quadrillion Platinum",
+		963100000000000,
+		"metal",
+		"#888D9C",
+		"metal",
+		"Metal",
+		"A quadrillion to one.",
+		{
+			accent = "#C9CCD2",
+			specialty = "luck",
+		}
+	),
+	m(
+		"quadrillionopal",
+		"Quadrillion Opal",
+		972200000000000,
+		"gem",
+		"#22C9C4",
+		"crystal",
+		"Glass",
+		"The last letter of everything.",
+		{
+			accent = "#9CE7E4",
+			specialty = "control",
+		}
+	),
+	m(
+		"closingcurtainwool",
+		"Closing Curtain Wool",
+		981400000000000,
+		"organic",
+		"#500122",
+		"wood",
+		"Fabric",
+		"Nothing comes after this.",
+		{
+			accent = "#B08D9C",
+			specialty = "power",
+		}
+	),
+	m(
+		"omegawind",
+		"Omega Wind",
+		990600000000000,
+		"elemental",
+		"#CBD5DC",
+		"crystal",
+		"Glass",
+		"The end of the line, for real.",
+		{
+			accent = "#E8ECEF",
+			specialty = "power",
+		}
+	),
+	m(
+		"thefinalfinalnail",
+		"The Final Final Nail",
+		1000000000000000,
+		"cosmic",
+		"#8897AA",
+		"metal",
+		"Metal",
+		"Not the last nail. Not the very last nail. The final final one.",
+		{
+			accent = "#C9D0D9",
+			specialty = "control",
+		}
+	),
+	m(
 		"titanobsidian",
 		"Titan Obsidian",
-		125000000000000,
+		1250000000000000,
 		"stone",
 		"#1A1020",
 		"crystal",
@@ -27368,12 +30803,13 @@ Config.WINDOW_MAX = 2.2
 --   control = 1 + CONTROL_SCALE * log10(1 + power / 10)
 -- (1 in 100: x1.15, 1 in 10,000: x1.29, 1 in a million: x1.43, 1 in 100
 -- million x1.58, 1 in 400 million x1.62, 1 in 3 billion x1.68, 1 in 100
--- billion x1.79, 1 in 100 trillion x2.01). The cap sits just past the
--- rarest handle's, so no handle reaches it (1.6 until the rarest went from
--- 1 in 99 million to 1 in 400 million, 1.65 until it went on to 1 in 3
--- billion, 1.7 until 1 in 100 billion, 1.8 until 1 in 100 trillion).
+-- billion x1.79, 1 in 100 trillion x2.01, 1 in a quadrillion x2.08). The
+-- cap sits just past the rarest handle's, so no handle reaches it (1.6
+-- until the rarest went from 1 in 99 million to 1 in 400 million, 1.65
+-- until it went on to 1 in 3 billion, 1.7 until 1 in 100 billion, 1.8
+-- until 1 in 100 trillion, 2.05 until 1 in a quadrillion).
 Config.CONTROL_SCALE = 0.1
-Config.CONTROL_MAX = 2.05
+Config.CONTROL_MAX = 2.12
 
 ---------------------------------------------------------------------------
 -- Money: every material broken pays coins, rarer ones more:

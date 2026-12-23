@@ -14,7 +14,8 @@
 --
 -- The glows stop growing at level 9 (Celestial): past it, with 25
 -- rarities (request: "make more rarities in between the materials"), they
--- would pass 0.5 and wash out the card (39 since 1 in 100 trillion); the rarer ones show it in their
+-- would pass 0.5 and wash out the card (39 since 1 in 100 trillion, 44 since
+-- 1 in a quadrillion); the rarer ones show it in their
 -- rims and how far those drift instead.
 --
 -- Request: "The glowing outlines on material tabs are good."
@@ -55,6 +56,12 @@ local RIM_COLORS = {
 	Eclipse = { "#FFD27A", "#BF00B3", "#1A0A1E", "#FF7AF0", "#FFD27A" },
 	Apex = { "#00FFD0", "#E0FFF8", "#00A88A", "#9AFFEA", "#00FFD0" },
 	Ultimate = { "#FF1A40", "#FFC21A", "#33FF66", "#36E0FF", "#B8A6FF", "#FF1A40" },
+	-- the five past 1 in 100 trillion (tools/add_materials6.py)
+	Encore = { "#D4AF37", "#FFF0C0", "#7A5E10", "#FFE08A", "#D4AF37" },
+	Afterglow = { "#6A4C93", "#FFB38A", "#2E1A4A", "#FF7A59", "#6A4C93" },
+	Epilogue = { "#0077B6", "#D8F0FF", "#03304E", "#F3E9C6", "#0077B6" },
+	Evermore = { "#1B998B", "#C8FFF4", "#0B4A42", "#7FE85A", "#1B998B" },
+	Omega = { "#FFFFFF", "#CDB4DB", "#FFC21A", "#36E0FF", "#FF3D9A", "#FFFFFF" },
 }
 
 -- How far each rim's hue sways (degrees), from Cosmic up; 12 if not named.
@@ -87,6 +94,11 @@ local DRIFT = {
 	Eclipse = 20,
 	Apex = 16,
 	Ultimate = 40,
+	Encore = 12,
+	Afterglow = 16,
+	Epilogue = 10,
+	Evermore = 14,
+	Omega = 44,
 }
 
 -- The level the glows stop growing at (Celestial's).
@@ -95,7 +107,7 @@ local GLOW_CAP = 9
 local RarityAura = {}
 
 export type Aura = {
-	level: number, -- 0 (Common) .. 38 (Ultimate)
+	level: number, -- 0 (Common) .. 43 (Omega)
 	color: string, -- the rarity's own colour
 	slabGlow: number?, -- the glow behind the slab: its middle's opacity
 	wash: number?, -- the wash at the card's foot: its opacity there

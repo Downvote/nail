@@ -5,7 +5,10 @@ colour map is measured for skin-like colour, and contact sheets of all of
 them, riskiest first, are written to look through by eye before anything is
 uploaded.
 
-    python3 tools/slabs/screen5.py <out dir>
+    python3 tools/slabs/screen5.py <out dir> [--plan=new6.json]
+
+(--plan: another plan file in tools/slabs, e.g. new6.json for the 245
+past 1 in 100 trillion; new5.json by default.)
 
 Request: "make it up to 1 in 100 trillion, make sure not to get any
 materials that might get me restricted again". Roblox flagged one slab image
@@ -56,12 +59,14 @@ def skin(im: Image.Image) -> float:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if len(args) != 1:
         sys.exit(__doc__)
-    out = Path(sys.argv[1])
+    planfile = next((ROOT / "tools" / "slabs" / a.split("=", 1)[1] for a in sys.argv if a.startswith("--plan=")), PLAN)
+    out = Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
     fits = json.loads((SHAPE / "fit.json").read_text())
-    plan = json.loads(PLAN.read_text())
+    plan = json.loads(planfile.read_text())
     derived = json.loads(DERIVED.read_text())
 
     rows = []

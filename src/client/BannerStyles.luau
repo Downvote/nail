@@ -271,6 +271,37 @@ local BannerStyles = {
 			name = "#FFFFFF",
 			spark = "#FFD0D8",
 		},
+		-- the five past 1 in 100 trillion (tools/add_materials6.py)
+		Encore = {
+			rim = { "#FFF0C0", "#D4AF37", "#7A5E10", "#FFE08A", "#D4AF37" },
+			rimAngle = 0,
+			name = "#FFFBEE",
+			spark = "#FFE08A",
+		},
+		Afterglow = {
+			rim = { "#FFB38A", "#6A4C93", "#2E1A4A", "#FF7A59", "#6A4C93" },
+			rimAngle = 0,
+			name = "#F6F0FF",
+			spark = "#FFB38A",
+		},
+		Epilogue = {
+			rim = { "#D8F0FF", "#0077B6", "#03304E", "#F3E9C6", "#0077B6" },
+			rimAngle = 0,
+			name = "#F0F8FF",
+			spark = "#F3E9C6",
+		},
+		Evermore = {
+			rim = { "#C8FFF4", "#1B998B", "#0B4A42", "#7FE85A", "#1B998B" },
+			rimAngle = 0,
+			name = "#F0FFFC",
+			spark = "#9AF0DC",
+		},
+		Omega = {
+			rim = { "#FFFFFF", "#CDB4DB", "#FFC21A", "#36E0FF", "#FF3D9A", "#FFFFFF" },
+			rimAngle = 0,
+			name = "#FFFFFF",
+			spark = "#F4ECFF",
+		},
 	} :: { [string]: Style },
 }
 

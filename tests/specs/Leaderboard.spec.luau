@@ -31,9 +31,9 @@ return function(T)
 		end)
 
 		it(
-			"fit every material's place in a score, sharing past 1,023 with a far commoner one",
+			"fit every material's place in a score, sharing past 1,023 with far commoner ones",
 			function()
-				-- every material has a place, two at most share one, and
+				-- every material has a place, three at most share one, and
 				-- the first 1,239 keep the places they always had
 				local byPlace: { [number]: { any } } = {}
 				for i, material in Config.MATERIALS do
@@ -48,15 +48,24 @@ return function(T)
 					table.insert(list, material)
 					byPlace[place] = list
 				end
+				local threes = 0
 				for _, list in byPlace do
-					expect(#list <= 2).toBeTruthy()
-					if #list == 2 then
-						-- at least ten thousand times apart (the first
-						-- 1,239's pairs: a hundred thousand)
-						local a, b = list[1].chance, list[2].chance
-						expect(math.max(a, b) / math.min(a, b)).toBeGreaterThan(Leaderboard.SHARE)
+					expect(#list <= 3).toBeTruthy()
+					if #list == 3 then
+						threes += 1
+					end
+					-- every pair at least ten thousand times apart (the
+					-- first 1,239's pairs: a hundred thousand)
+					for x = 1, #list do
+						for y = x + 1, #list do
+							local a, b = list[x].chance, list[y].chance
+							expect(math.max(a, b) / math.min(a, b) >= Leaderboard.SHARE).toBeTruthy()
+						end
 					end
 				end
+				-- the materials past 1 in 100 trillion needed third seats
+				-- (request: "Make more materials to 1 in 1 quadrillion")
+				expect(threes > 0).toBeTruthy()
 			end
 		)
 	end)

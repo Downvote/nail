@@ -79,6 +79,9 @@ FBX = HERE / "out" / "block.fbx"
 MODEL = "Nail Slab Block"
 JOBS = 4  # uploads at once (each mostly waits on Roblox processing it)
 _LOCK = threading.Lock()  # one writer of the ledger at a time
+# set on the first failure or rejected asset: the jobs still queued send nothing
+# more ("If any upload is refused for moderation, stop immediately").
+_STOP = threading.Event()
 
 _spec = importlib.util.spec_from_file_location("texture_upload", HERE.parent / "textures" / "upload.py")
 assert _spec and _spec.loader
@@ -251,6 +254,9 @@ def create(ledger: dict, key: str | None, name: str, kind: str, path: Path, ctyp
             _SAME.setdefault((digest, json.dumps(creator, sort_keys=True)), str(asset["assetId"]))
         LEDGER.write_text(json.dumps(ledger, indent=1, sort_keys=True) + "\n")
     print(f"  {name}: {asset['assetId']} ({state})", flush=True)
+    if state.lower() in ("rejected", "moderated", "denied"):
+        _STOP.set()
+        raise SystemExit(f"{name}: moderation result {state}; stopped")
     return True
 
 
@@ -420,6 +426,15 @@ def upload(creator: dict, dry: bool, only: list[str], cubes: bool = True) -> Non
         jobs += [("nail", m, "Nail") for m in wanted_nail()]
 
     def one(job: tuple[str, str, str]) -> bool:
+        if _STOP.is_set():
+            return False
+        try:
+            return one_job(job)
+        except BaseException:
+            _STOP.set()
+            raise
+
+    def one_job(job: tuple[str, str, str]) -> bool:
         name, m, prefix = job
         if prefix == "Nail":
             return create(ledger, key, f"Nail_{m}", "Image", NAIL_MAPS / f"Nail_{m}.png", "image/png",

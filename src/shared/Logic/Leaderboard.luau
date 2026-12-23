@@ -24,7 +24,14 @@
 -- ran out of far commoner partners, so *call*: the first 1,239 keep the
 -- places they always had, and each material after them takes the
 -- commonest place still holding only one material, at least SHARE times
--- commoner than itself. Every place still holds two materials at most.
+-- commoner than itself.
+-- Past 1 in 100 trillion (request: "Make more materials to 1 in 1
+-- quadrillion with recolors") the single places ran out too, so *call*:
+-- the materials left over take a third seat in a place holding two, the
+-- one whose rarer material is commonest, again at least SHARE times
+-- commoner than themselves. Every material placed before keeps its place
+-- (but the boss-only Titan Obsidian, which no one can break while bosses
+-- are off); a place holds three materials at most, each pair SHARE apart.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -75,8 +82,8 @@ Leaderboard.SHARE = 1e4
 local PARTS = SLOT * SLOT * SLOT
 
 -- the place each material is written with, the materials each place
--- can stand for (one, or two past place 1,023), and each material's place
--- in the catalogue (to break ties)
+-- can stand for (one to three), and each material's place in the
+-- catalogue (to break ties)
 local indexOf: { [string]: number } = {}
 local byIndex: { [number]: { string } } = {}
 local placeOf: { [string]: number } = {}
@@ -102,10 +109,16 @@ for slot = 1, SLOT - 1 do
 		table.insert(open, slot)
 	end
 end
-local function alone(slot: number): number
-	local material = Parts.parse(byIndex[slot][1])
-	return if material then material.chance else math.huge
+-- the rarest material's chance in a place
+local function rarest(slot: number): number
+	local most = 0
+	for _, id in byIndex[slot] do
+		local material = Parts.parse(id)
+		most = math.max(most, if material then material.chance else math.huge)
+	end
+	return most
 end
+local alone = rarest
 table.sort(open, function(a: number, b: number): boolean
 	local ca, cb = alone(a), alone(b)
 	if ca ~= cb then
@@ -114,6 +127,7 @@ table.sort(open, function(a: number, b: number): boolean
 	return a < b
 end)
 local nextOpen = 1
+local left: { any } = {}
 for i = KEPT + 1, #Config.MATERIALS do
 	local material = Config.MATERIALS[i]
 	-- the commonest open place far enough below it (the materials past
@@ -121,6 +135,31 @@ for i = KEPT + 1, #Config.MATERIALS do
 	local slot = open[nextOpen]
 	if slot and material.chance / alone(slot) >= Leaderboard.SHARE then
 		nextOpen += 1
+		put(material.id, slot)
+	else
+		table.insert(left, material)
+	end
+end
+-- the places holding two, the one whose rarer material is commonest first
+local pairs2: { number } = {}
+for slot = 1, SLOT - 1 do
+	local list = byIndex[slot]
+	if list and #list == 2 then
+		table.insert(pairs2, slot)
+	end
+end
+table.sort(pairs2, function(a: number, b: number): boolean
+	local ca, cb = rarest(a), rarest(b)
+	if ca ~= cb then
+		return ca < cb
+	end
+	return a < b
+end)
+local nextPair = 1
+for _, material in left do
+	local slot = pairs2[nextPair]
+	if slot and material.chance / rarest(slot) >= Leaderboard.SHARE then
+		nextPair += 1
 		put(material.id, slot)
 	end
 end
@@ -176,7 +215,7 @@ function Leaderboard.level(chance: number): number
 	if type(chance) ~= "number" or chance ~= chance or chance <= 1 then
 		return 0
 	end
-	return math.floor(math.log10(math.min(chance, 1e15)) * Leaderboard.LEVEL + 0.5)
+	return math.floor(math.log10(math.min(chance, 1e16)) * Leaderboard.LEVEL + 0.5)
 end
 
 -- The rarity `level` steps stand for (to the score's rounding).
@@ -226,7 +265,7 @@ function Leaderboard.decodeHammer(value: number): (BuildParts?, number)
 	value = count(value)
 	local level = math.floor(value / PARTS) - 1
 	local slots = value % PARTS
-	-- every reading of the three places (at most eight) whose rarity is
+	-- every reading of the three places (at most 27) whose rarity is
 	-- the score's
 	for _, head in candidates(math.floor(slots / (SLOT * SLOT)) % SLOT) do
 		for _, handle in candidates(math.floor(slots / SLOT) % SLOT) do

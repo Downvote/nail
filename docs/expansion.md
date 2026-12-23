@@ -11953,8 +11953,7 @@ nonstop play each, the same potions and wheel):
 So the change hits a 50 ms player much harder than a perfect one: about
 3.6 times as long to 1 in 100 trillion (464 hours, about 8 months at 2
 hours a day), against about twice as long for a player who never loses a
-slab. A perfect player keeps a long streak and climbs on hammer luck,
-which the share caps less; a 50 ms player leans on the share. Up to 1 in
+slab. (Why the gap differs that much wasn't measured.) Up to 1 in
 100 million nothing changed (the small gaps there are noise). The old
 column is the earlier 8-player run (before Fortune was removed).
 

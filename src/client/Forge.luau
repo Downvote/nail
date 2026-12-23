@@ -980,6 +980,11 @@ local TAG_COLOR: { [string]: Color3 } = {
 	Elder = Color3.fromHex("#6E8212"),
 	Genesis = Color3.fromHex("#D8606A"),
 	Apex = Color3.fromHex("#00A88A"),
+	Encore = Color3.fromHex("#A8861E"),
+	Afterglow = Color3.fromHex("#6A4C93"),
+	Epilogue = Color3.fromHex("#0077B6"),
+	Evermore = Color3.fromHex("#13786C"),
+	Omega = Color3.fromHex("#8A6AA8"),
 }
 
 local function tagColor(rarityId: string): Color3
@@ -2877,6 +2882,11 @@ local RARITY_TEXT: { [string]: string } = {
 	Eclipse = "#F05AE8",
 	Apex = "#4AFFDC",
 	Ultimate = "#FF5A74",
+	Encore = "#E8C860",
+	Afterglow = "#B89AE0",
+	Epilogue = "#5AB4F0",
+	Evermore = "#4ED8C4",
+	Omega = "#EEE0FA",
 }
 function Forge.rarityText(rarityId: string): Color3
 	local hex = RARITY_TEXT[rarityId]
