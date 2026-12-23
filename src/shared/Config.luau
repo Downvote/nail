@@ -29779,7 +29779,7 @@ local MATERIAL_SPECS: { MaterialSpec } = {
 		"Omega Feather",
 		661300000000000,
 		"organic",
-		"#36292A",
+		"#574849",
 		"wood",
 		"Fabric",
 		"A quadrillion to one.",
@@ -30440,17 +30440,23 @@ Config.HAMMER_POWER_EXP = 0.72
 -- Config.luckShare(X): 8 at 1 in 10, 29 from 1 in 100 to 1 in 500,000
 -- (LUCK_RARER_SHARE, 3.4%), 33 at 1 in a million
 -- (LUCK_SHARE_MILLION, 3%), then more: 200 at 1 in 100 million
--- (LUCK_SHARE_FLOOR, 0.5%, at LUCK_SHARE_FLOOR_AT) and 1,000 from 1 in a
--- trillion on (LUCK_SHARE_TRILLION, 0.1%, at LUCK_SHARE_TRILLION_AT). So a
+-- (LUCK_SHARE_FLOOR, 0.5%, at LUCK_SHARE_FLOOR_AT), 1,000 at 1 in a
+-- trillion (LUCK_SHARE_TRILLION, 0.1%, at LUCK_SHARE_TRILLION_AT) and
+-- 10,000 from 1 in a quadrillion on (LUCK_SHARE_QUADRILLION, 0.01%, at
+-- LUCK_SHARE_QUADRILLION_AT). So a
 -- luck socket turns up something rarer than itself about 3.4% of the time
 -- up to 1 in 500,000, about 3% at 1 in a million, and less past that,
 -- evenly (in decades) down to 0.5% at 1 in 100 million, then evenly again
--- down to 0.1% at 1 in a trillion, and 0.1% from there to the top
+-- down to 0.1% at 1 in a trillion, evenly again down to 0.01% at 1 in a
+-- quadrillion, and 0.01% past that (only Titan Obsidian)
 -- (requests: "the 5% luck buff should stop at around 500k. it drops to
 -- around 3% at 1m, and then falls more after 1m"; then "how about it
 -- scaling to 0.5% at 1 in 100m, and then staying there?"; then "Make it
--- be lowered to 0.1% at 1 trillion"). *Call*: 0.1% stays from 1 in a
--- trillion to the top, as 0.5% stayed before.
+-- be lowered to 0.1% at 1 trillion"; then "Let it fall to 0.01% at 1 in
+-- quadrillion").
+-- Was: 0.1% from 1 in a trillion to the top. A player who never lost a
+-- slab then reached 1 in a quadrillion in about 5 hours (18,000 slabs),
+-- against about 714 hours for one who misses by 50 ms on average.
 -- Was: 0.5% from 1 in 100 million to the top. A player who never lost a
 -- slab then reached 1 in 100 trillion in about 2 hours (6,600 slabs),
 -- against about 130 hours for one who misses by 50 ms on average.
@@ -30490,6 +30496,8 @@ Config.LUCK_SHARE_FLOOR = 0.005
 Config.LUCK_SHARE_FLOOR_AT = 1e8
 Config.LUCK_SHARE_TRILLION = 0.001
 Config.LUCK_SHARE_TRILLION_AT = 1e12
+Config.LUCK_SHARE_QUADRILLION = 0.0001
+Config.LUCK_SHARE_QUADRILLION_AT = 1e15
 
 -- The least share of nails on which a 1-in-`chance` luck socket finds
 -- something at least as rare as itself: LUCK_RARER_SHARE up to 1 in
@@ -30498,13 +30506,24 @@ Config.LUCK_SHARE_TRILLION_AT = 1e12
 -- LUCK_SHARE_FLOOR_AT (2.45 times less a decade: 1.2% at 1 in 10 million),
 -- then evenly in decades to LUCK_SHARE_TRILLION at 1 in
 -- LUCK_SHARE_TRILLION_AT (1.5 times less a decade: 0.33% at 1 in a
--- billion, 0.22% at 10 billion, 0.15% at 100 billion), and
--- LUCK_SHARE_TRILLION from there on.
+-- billion, 0.22% at 10 billion, 0.15% at 100 billion), then evenly in
+-- decades to LUCK_SHARE_QUADRILLION at 1 in LUCK_SHARE_QUADRILLION_AT
+-- (2.15 times less a decade: 0.046% at 10 trillion, 0.022% at 100
+-- trillion), and LUCK_SHARE_QUADRILLION from there on.
 function Config.luckShare(chance: number): number
 	local top = Config.LUCK_RARER_SHARE
 	local million = Config.LUCK_SHARE_MILLION
 	local d = math.log10(math.max(1, chance))
 	local floorAt = math.log10(Config.LUCK_SHARE_FLOOR_AT)
+	local trillionAt = math.log10(Config.LUCK_SHARE_TRILLION_AT)
+	if d >= trillionAt then
+		local trillion = Config.LUCK_SHARE_TRILLION
+		local f = math.min(
+			1,
+			(d - trillionAt) / (math.log10(Config.LUCK_SHARE_QUADRILLION_AT) - trillionAt)
+		)
+		return trillion * (Config.LUCK_SHARE_QUADRILLION / trillion) ^ f
+	end
 	if d >= floorAt then
 		local floor = Config.LUCK_SHARE_FLOOR
 		local f = math.min(1, (d - floorAt) / (math.log10(Config.LUCK_SHARE_TRILLION_AT) - floorAt))
@@ -30542,8 +30561,8 @@ end
 -- a 1 in a million one after about 112, a 1 in 100M one after about
 -- 800 and a 1 in a trillion one after about 4,000 (at their full luck; a
 -- luck socket's own wait is 1 / Config.luckShare: 29 nails up to 1 in
--- 500,000, more past it, 200 at 1 in 100 million, 1,000 from 1 in a
--- trillion on). A streak
+-- 500,000, more past it, 200 at 1 in 100 million, 1,000 at 1 in a
+-- trillion, 10,000 from 1 in a quadrillion on). A streak
 -- that long comes about e^-stretch of the time (22% early, 2% at the
 -- top), so pity mostly rescues bad luck. The owed nail lands within `reach` times the next
 -- material up from the socket (unless its draw was luckier anyway), so it

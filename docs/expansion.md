@@ -11957,6 +11957,183 @@ slab. (Why the gap differs that much wasn't measured.) Up to 1 in
 100 million nothing changed (the small gaps there are noise). The old
 column is the earlier 8-player run (before Fortune was removed).
 
+### 245 more materials, up to 1 in a quadrillion, and 5 rarities
+
+> "Make more materials to 1 in 1 quadrillion with recolors"
+
+Read as: carry the catalogue on from The Very Last Nail (1 in 100
+trillion) to 1 in a quadrillion, every look a recolour of a slab already
+in the game (no Meshy), with the same guards against another moderation
+action as the 700 before them.
+
+**The materials** (`tools/add_materials6.py`, plan in
+`tools/slabs/new6.json`):
+- 245 materials: material *i* is 1 in 100 trillion × 10^(*i*/245), four
+  significant figures, each about 0.94% rarer than the one before.
+  *Call*: a little closer than the 1% of the 700 before them, so the five
+  rarities hold 49 each, seven of every family. The rarest is The Final
+  Final Nail, at exactly 1 in a quadrillion. There are now 2,185
+  materials.
+- The 1,940 already in the game keep their chances and places. Titan
+  Obsidian, the boss-only material, moves to 1 in 1.25 quadrillion and
+  stays last. Bosses are off, so no player can hold it.
+- Families, hit sounds and the short rarity lines work as for the 700.
+
+**Rarities**: Ultimate gets a limit, and the 245 make five new rarities
+of 49 each, limits halfway (in log) between neighbours as before.
+
+| Rarity | First | Last | Below | Colour |
+|---|---|---|---|---|
+| Encore | Stage Floor Granite (1 in 100.9 trillion) | Stagelit Galaxy (1 in 158.5 trillion) | 1 in 160 trillion | #D4AF37 |
+| Afterglow | Dusk Granite (1 in 160 trillion) | Gloaming Galaxy (1 in 251.2 trillion) | 1 in 252 trillion | #6A4C93 |
+| Epilogue | Library Marble (1 in 253.6 trillion) | The End Galaxy (1 in 398.1 trillion) | 1 in 400 trillion | #0077B6 |
+| Evermore | Everstone Granite (1 in 401.9 trillion) | Bottomless Void (1 in 631 trillion) | 1 in 634 trillion | #1B998B |
+| Omega | Omega Granite (1 in 636.9 trillion) | The Final Final Nail (1 in 1 quadrillion) | – | #CDB4DB |
+
+- *Call*: each rarity's names share a theme: the stage and the curtain
+  call (Encore), dusk and the light that lingers (Afterglow), books and
+  last pages (Epilogue), things that last for ever (Evermore) and the
+  very end (Omega).
+- UI tables for the five: banner styles (`Client.BannerStyles`), card
+  auras, rims and drift (`Shared.Logic.RarityAura`), Forge tags and
+  rarity text colours (`Client.Forge`). The Hammer page's star row holds
+  44 (`STARS_MAX`).
+
+**Keeping clear of another moderation action.** The same guards as for
+the 700: no name with a `BANNED` word, no colour in the skin-tone band,
+no two materials with one colour, and every look a recolour of a base
+from the screened pool (`pick_bases5.ALLOW`, `COOL_ONLY`), nearest
+colour first, at most a few materials a base
+(`tools/slabs/pick_bases6.py`).
+- **Screened by eye before upload**: all 245 tops, cubes and hammer-part
+  bands on contact sheets (`screen5.py --plan=new6.json`, which now takes
+  the plan file), riskiest first.
+- *Call*: 13 first picks read as soft folds or blobs in wine, crimson,
+  pink, umber or amber, and moved to a plain or hard-edged base in their
+  family, colour unchanged (`pick_bases6.OVERRIDE`, applied with
+  `--override`): Binding Leather and Closing Curtain Wool to Throne
+  Velvet's plain suede; Neverworn Leather and Bookcloth Velvet to
+  Peacock Regalia's fine pebble; Omega Feather to Hush Owl Plume; Ribbon
+  Marker Silk to Gossamer; Campfire Hickory to Songwood; Sunset
+  Sandstone to Hushstone; Spotlight Nebula and Red Sky Dwarf to
+  Supercluster Shard's crystal edges; Final Chapter Moon to Last Star
+  Standing; Candlelight to Onewind; Afterword Amethyst to Amethyst's cut
+  facets. All 13 were repainted and looked at again: none shows folds,
+  blobs, ovals or slits now.
+- Kept after looking: the faceted rubies and garnets (pink and wine, but
+  hard cut-gem edges) and the plain wine velvets.
+- This lowers the chance, it can't rule it out: Roblox's review is its
+  own.
+
+**Looks and uploads:**
+- `derive_looks.py`, `meshy_looks.py` (it fits slabs already made; no
+  call to Meshy) and `cubepaint.py`, then `upload.py` to group 129934499.
+- `upload.py` now stops at the first failure or rejected asset: a stop
+  flag makes every upload still queued send nothing. Before, the other
+  three workers would have carried on through the queue.
+- 2,205 maps for the 245 (slab, cube and hammer part, colour and
+  their other maps): 1,633 uploaded to group 129934499 and 572 reused
+  (the same image was already up, from the base). None refused, none
+  failed. A container restart stopped the run once; it went on from
+  where it stopped, and a dry run afterwards had 0 left to upload.
+- *Call*: Omega Feather's colour went from charcoal #36292A to
+  #574849. Its slab came out darker than any slab in the game (bright
+  end 0.048; the Tone spec wants no slab under 0.05). A recolour sits 7
+  Lab L darker than its material's colour but never under L 22, and
+  #36292A was already under that floor, so lighter charcoals painted
+  the same. #574849 (L 32) paints at L 25: bright end 0.060. It was
+  screened again and its three colour maps uploaded again, none
+  refused. Its first three images (135714432012094, 102783709303969,
+  122511033623322) are unused now, like the 39 (see the limits).
+
+**Leaderboards**: places past 1,023 shared with far commoner materials
+(see the 700) ran out again. *Call*: a material with no single place
+left takes a third seat in a place already holding two, the place whose
+rarer member is commonest first, if it is at least 10,000 times
+commoner than the new one (`Leaderboard.SHARE`). 139 places now hold
+three; the 1,940 before keep their places (only Titan Obsidian moved,
+as it moved in the catalogue). The level part of a score now runs to
+1 in 10 quadrillion. Leaderboard.spec checks at most three a place,
+every pair in a place at least `SHARE` apart, and that some places hold
+three.
+
+**Balance**: formulas unchanged. *Call*: control's cap goes from 2.05
+to 2.12 (`Config.CONTROL_MAX`), just past the rarest handle's, as each
+time the top moved. Run.spec's "rarer than every material" hammers
+moved from 1e15 to 1e16. The luck share stayed at 0.1% past 1 in a
+trillion here; the next part lowers it at the top.
+
+**How long to the top.** A never-miss player (8 players, the real
+modules, potions every restock, the daily wheel) and one whose taps land
+within about 50 ms (8 players, up to 60 days nonstop each), with 0.1%
+from 1 in a trillion to the top:
+
+| First find at least | Never misses | Median slabs | 50 ms player | Median slabs |
+|---|---|---|---|---|
+| 1 in 1 trillion | 2.2 h | 7.8K | 118 h | 412K |
+| 1 in 10 trillion | 3.1 h | 11K | 222 h | 784K |
+| 1 in 100 trillion | 3.9 h | 14K | 468 h | 1.67M |
+| 1 in 1 quadrillion | 4.9 h (1.9 to 7.6) | 18K | 714 h (654 to 941) | 2.54M |
+
+The 50 ms player found half of all materials at about 43 hours and 90%
+at about 565 hours; 99% wasn't reached in 60 days. On the way they lost
+about 2,700 nails rarer than their socket and kept about 220. The
+never-miss player lost none and kept 49.
+
+Why perfect play is that quick: a find rarer than the socket lands
+further up by a factor that halves in chance for each doubling, so half
+the jumps are at least twice as rare, and one in ten is ten times as
+rare. Never losing a slab keeps every one of them.
+
+### Luck falls to 0.01% at 1 in a quadrillion
+
+Request: "Let it fall to 0.01% at 1 in quadrillion, how long will it
+take?", then "No need to simulate the 50ms ones".
+
+**Luck.** The share of finds rarer than the socket's material
+(`Config.luckShare`) stayed at 0.1% from 1 in a trillion to the top.
+*Call*: it now falls evenly per decade from 0.1% at 1 in a trillion to
+0.01% at 1 in a quadrillion (`LUCK_SHARE_QUADRILLION`,
+`LUCK_SHARE_QUADRILLION_AT`), 2.15 times less a decade: about 0.046% at
+1 in 10 trillion and 0.022% at 1 in 100 trillion, then 0.01% to the
+top. Pity follows the share: one guaranteed rarer find in 1,000 at 1
+in a trillion, one in 10,000 from 1 in a quadrillion on. Below 1 in a
+trillion nothing changed. The Parts spec checks the shares, the
+per-decade ratio and that the share never rises or drops under 0.01%.
+
+**Simulation**, never-miss only (24 players, otherwise as above):
+
+| First find at least | Median | Fastest | Slowest | Median slabs | Before (0.1%) |
+|---|---|---|---|---|---|
+| 1 in 1 trillion | 2.0 h | 33 min | 4.6 h | 6.3K | 2.2 h |
+| 1 in 10 trillion | 2.6 h | 1.4 h | 7.1 h | 9.2K | 3.1 h |
+| 1 in 100 trillion | 5.5 h | 1.9 h | 12.3 h | 21K | 3.9 h |
+| 1 in 1 quadrillion | 8.9 h | 3.6 h | 33.1 h | 34K | 4.9 h |
+
+Half the players took 6.8 to 14.5 hours to 1 in a quadrillion. Up to 1
+in a trillion nothing changed; the small gaps there are noise (8
+players before, 24 now). The climb slows less than the share alone
+would say (ten times fewer rarer finds at the top, under twice as
+long); why wasn't measured. The 50 ms player was not simulated with
+this change, at the user's request ("No need to simulate the 50ms
+ones"); with 0.1% at the top they took 714 hours.
+
+**Checks run:**
+- Specs (Lune, `tests/run.luau`): 13,682 passed, 0 failed. A first
+  run failed one: Tone's "keeps every slab between black and white",
+  from Omega Feather (fixed above).
+- `stylua --check src tests`: clean.
+- `rojo build`: builds.
+- Selene needs the network here; not run.
+
+**Not tested in Studio:** the five new banners, card auras and Forge
+tags; the 44-star row on the Hammer page; the 245 new slabs, cubes and
+hammer parts on the bench and in the menus (images still in "Reviewing"
+can show blank until Roblox approves them); and the three-to-a-place
+leaderboard seats with real OrderedDataStores. Whether Roblox's review
+passes every image is up to Roblox. The 0.01% share at the top has only
+been played in the simulation.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among
@@ -11964,6 +12141,10 @@ column is the earlier 8-player run (before Fortune was removed).
   archive Image assets, so they have to be taken down by hand in the
   Creator Dashboard, or by Roblox Support (see "The six replaced
   materials kept; their old images"). Nothing in the game uses them.
+  Three more are unused the same way: Omega Feather's first slab, cube
+  and hammer-part colour maps (135714432012094, 102783709303969,
+  122511033623322), replaced when its colour changed (see "245 more
+  materials, up to 1 in a quadrillion").
 - `upload.py upload` must be given material names. About 7,170 older
   record entries name the personal account as creator; an unnamed run
   would re-upload about 6,250 of them under the group.
