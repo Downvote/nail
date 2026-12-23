@@ -611,9 +611,18 @@ function Forge.flatten(root: Instance)
 	end
 end
 
+-- The rarity a rarity id is worn like: a loop's (Config.LOOP_*,
+-- "Transcendent Common") wears its base's colours and styles ("Common").
+local function lookOf(rarityId: string): string
+	local rarity = Config.RARITY_BY_ID[rarityId]
+	return if rarity and rarity.base then rarity.base else rarityId
+end
+Forge.rarityLook = lookOf
+
 -- A card's fill for a rarity: dark, tinted toward the rarity's colour, or
 -- for Common toward `own` (the material's colour), as the mockups do.
 function Forge.rarityFill(rarityId: string, own: Color3?): ColorSequence
+	rarityId = lookOf(rarityId)
 	local color = if rarityId == "Common" and own then own else Forge.rarityColor(rarityId)
 	return ColorSequence.new(
 		color:Lerp(Color3.fromHex("#2A1F24"), 0.66),
@@ -988,6 +997,7 @@ local TAG_COLOR: { [string]: Color3 } = {
 }
 
 local function tagColor(rarityId: string): Color3
+	rarityId = lookOf(rarityId)
 	return TAG_COLOR[rarityId] or Forge.rarityColor(rarityId)
 end
 
@@ -2837,7 +2847,7 @@ end
 
 -- A rarity's little gem icon.
 function Forge.gem(rarityId: string): string
-	return "gem" .. rarityId
+	return "gem" .. lookOf(rarityId)
 end
 
 -- A rarity's colour for lettering on the dark panels (the references'
@@ -2889,6 +2899,7 @@ local RARITY_TEXT: { [string]: string } = {
 	Omega = "#EEE0FA",
 }
 function Forge.rarityText(rarityId: string): Color3
+	rarityId = lookOf(rarityId)
 	local hex = RARITY_TEXT[rarityId]
 	return if hex then Color3.fromHex(hex) else Forge.rarityColor(rarityId)
 end
@@ -2896,6 +2907,7 @@ end
 -- A card's fill for a rarity, as the references tint them: the rarity's
 -- colour darkened, lighter at the top.
 function Forge.cardFill(rarityId: string, own: Color3?): ColorSequence
+	rarityId = lookOf(rarityId)
 	local color = if rarityId == "Common" and own then own else Forge.rarityColor(rarityId)
 	local black = Color3.new(0, 0, 0)
 	return ColorSequence.new({

@@ -761,7 +761,8 @@ MaterialLive.BY_ID = BY_ID
 
 -- A material's life, or nil for one that stays as painted.
 function MaterialLive.get(materialId: string): Live?
-	return BY_ID[materialId]
+	-- a loop material ("balsa+1", Config.LOOP_*) wears its base's look
+	return BY_ID[string.match(materialId, "^([^+]+)") or materialId]
 end
 
 ---------------------------------------------------------------------------

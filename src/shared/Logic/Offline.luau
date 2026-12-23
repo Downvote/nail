@@ -19,29 +19,10 @@ type MaterialDef = Types.MaterialDef
 
 local Offline = {}
 
--- Materials.roll with a binary search (the same answer, quicker for many
--- rolls): the rarest material in play no commoner than luck / u allows.
-local PLAYABLE: { MaterialDef }? = nil
+-- One nail's material while away: Materials.roll (a binary search, on the
+-- base track and in the loops alike).
 function Offline.roll(luck: number, u: number): MaterialDef
-	local list = PLAYABLE
-	if not list then
-		list = Materials.playable()
-		PLAYABLE = list
-	end
-	local reach = math.max(luck, 1) / math.clamp(u, 1e-300, 1)
-	local lo, hi = 1, #list
-	if list[1].chance > reach then
-		return list[1]
-	end
-	while lo < hi do
-		local mid = (lo + hi + 1) // 2
-		if list[mid].chance <= reach then
-			lo = mid
-		else
-			hi = mid - 1
-		end
-	end
-	return list[lo]
+	return Materials.roll(luck, u)
 end
 
 -- Seconds between nails while away with these perks.

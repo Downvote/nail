@@ -200,7 +200,9 @@ return function(T)
 			expect(Materials.roll(10, 1).id).toBe("steel") -- reach 10
 			local enabled = Materials.bosses
 			Materials.bosses = true
-			expect(Materials.roll(1, 1e-16).id).toBe("titanobsidian")
+			-- reach 1 in 1.3 quadrillion: past The Final Final Nail, short of
+			-- the loops (Transcendent Balsa, 1 in 2 quadrillion)
+			expect(Materials.roll(1, 1 / 1.3e15).id).toBe("titanobsidian")
 			Materials.bosses = enabled
 		end)
 
@@ -213,7 +215,8 @@ return function(T)
 				for _, u in { 1, 0.5, 1e-3, 1e-6, 1e-9, 1e-12 } do
 					expect(Materials.roll(luck, u).boss == nil).toBe(true)
 				end
-				local total = 0
+				-- the rest is the loops' (Config.LOOP_*), from Transcendent Balsa
+				local total = math.min(1, luck / Config.loopChance(Config.LOOP_TRACK[1].chance, 1))
 				for _, material in Config.MATERIALS do
 					local p = Materials.odds(material, luck)
 					if material.boss then
@@ -233,7 +236,7 @@ return function(T)
 					below = material
 				end
 			end
-			expect(Materials.roll(1, 1e-300).id).toBe(below.id)
+			expect(Materials.roll(1, 1 / 1.3e15).id).toBe(below.id)
 			Materials.bosses = enabled
 		end)
 

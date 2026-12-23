@@ -12085,7 +12085,13 @@ further up by a factor that halves in chance for each doubling, so half
 the jumps are at least twice as rare, and one in ten is ten times as
 rare. Never losing a slab keeps every one of them.
 
-### Luck falls to 0.01% at 1 in a quadrillion
+### Luck falls to 0.01% at 1 in a quadrillion (reverted)
+
+Reverted with the loops (next section): "no need for the 0.01% luck
+falling off anymore with this change as well, just keep it at 0.1%".
+The share is 0.1% again from 1 in a trillion on, through every loop;
+`LUCK_SHARE_QUADRILLION` and `LUCK_SHARE_QUADRILLION_AT` are gone. What
+follows is kept as the record of what was tried.
 
 Request: "Let it fall to 0.01% at 1 in quadrillion, how long will it
 take?", then "No need to simulate the 50ms ones".
@@ -12134,6 +12140,122 @@ leaderboard seats with real OrderedDataStores. Whether Roblox's review
 passes every image is up to Roblox. The 0.01% share at the top has only
 been played in the simulation.
 
+### The loops: Transcendent, Omnipotent and ten more past 1 in a quadrillion
+
+Request: "after 1 in 1 quadrillion, make the track of materials start
+over, but with Transcendent x, where x is the material so that it
+infinitely loops, the rarity and stats still going up, starting from 1
+in 1 quadrillion. After transcendent, it is Omnipotent, then 10 more
+words, then goes back to Transcendent (2) x, then repeats", and "no
+need for the 0.01% luck falling off anymore with this change as well,
+just keep it at 0.1%".
+
+**The track again.** Past The Final Final Nail (1 in a quadrillion,
+the rarest non-boss material) the 2,179 non-boss materials come round
+again (`Config.LOOP_TRACK`), Balsa first: Transcendent Balsa ...
+Transcendent The Final Final Nail, then Omnipotent Balsa, and so on.
+*Call*: the ten words after Omnipotent are Ascendant, Empyrean,
+Supreme, Hallowed, Sublime, Paramount, Immortal, Almighty,
+Unfathomable and Zenith (`Config.LOOP_WORDS`). After Zenith the words
+start over with their round: "Transcendent (2) Balsa"
+(`Config.loopWord`).
+
+**Chances.** *Call*: each loop is the base track a quadrillion times
+rarer (`Config.LOOP_SPAN` = 10^15), so a material's chance in loop n is
+its base chance × 10^15n (`Config.loopChance`). Transcendent Balsa is 1
+in 2 quadrillion, just past The Final Final Nail, and every loop starts
+just past where the one before ends. The two bosses past 1 in a
+quadrillion (bosses are off) don't loop.
+
+**Where it stops.** A Roblox number holds up to about 1.8 × 10^308.
+The 19th loop, Sublime (2), ends at 1 in 10^300 (`Config.LOOP_TOP`);
+the 20th would end past 10^308 and its chances would turn into
+infinity. *Call*: the loops stop after the 19th (`Config.LOOP_MAX`),
+at Sublime (2) The Final Final Nail, rather than end partway through a
+loop. Going on for ever would need every chance, luck and stat kept as
+a big number (a mantissa and an exponent) through the roll, the stats,
+the leaderboard and the formats: a rewrite of most of the logic. 41,401
+loop materials are on the way, over 285 more decades of rarity.
+
+**What a loop material is.** It isn't in `Config.MATERIALS`: it is made
+the first time it's asked for (`Config.MATERIAL_BY_ID` and
+`Config.RARITY_BY_ID` look it up), as its base material with the
+loop's name, chance, `base` and `loop`, and kept. Its id is
+`"<base>+<loop>"` (`balsa+1`, `thefinalfinalnail+19`): one spelling
+only, so a stash can't hold the same material twice. Profiles, the
+stash, the hammer's parts and the server's checks (`Parts.valid`,
+`Materials.exists`) take loop ids like any other, so the profile
+version didn't change.
+
+**Looks.** *Call*: a loop material wears its base's slab, cube, hammer
+part, hit sound and live look; no new images were uploaded. Its rarity
+is the base rarity under the loop's word ("Transcendent Common",
+"Sublime (2) Omega"), in the base rarity's colour, banner style, gem,
+card aura and tag (`Materials.rarityLook`, `Forge.rarityLook`). It is
+ordered after every rarity of the loops before it. Things sized or
+picked by a rarity's place, such as the hammer's size, the Hammer
+page's stars and the banner's sound and burst, count a loop rarity as
+the base track's rarest.
+
+**Rolling.** The roll (`Materials.roll`) now runs from Balsa through
+every loop, so luck past 1 in a quadrillion finds loop materials; the
+odds still sum to one. AUTO's reach, pity, the next-rarer hint and the
+Materials page work the same way through the loops (`Materials.after`,
+`Materials.nextRarer`).
+
+**Stats.** Power, luck and control keep rising with the chance:
+- A loop part's luck is about 10^297 at the top.
+- Control climbs to about 3.2 at the end of the first loop and 22.6 at
+  the top. `Config.CONTROL_MAX` is now set from the top (22.64).
+- Timing windows on loop nails can get narrower than the base track's
+  floor, by as much as a handle of the nail's own material out-controls
+  the base track's rarest (`Run.windowFloor`). A handle as rare as the
+  nail keeps the windows as wide as the base track's rarest handle
+  gets; an older handle falls further behind the rarer the loop nail.
+
+**Luck share.** 0.1% from 1 in a trillion, through every loop (the
+0.01% fall is reverted).
+
+**Leaderboards.** The Best Material and Best Hammer boards keep their
+scores in whole numbers under 2^53:
+- A loop material takes its base's place. The score's rarity says
+  which loop it is, since materials sharing a place are far enough
+  apart in rarity.
+- The highest score is about 3.3 × 10^15.
+- A hammer's score keeps its rarity exactly, but not which part is in
+  which loop. *Call*: it reads back with the loops split evenly among
+  the three parts (any extra to the socket, then the head). A hammer
+  of three Transcendent parts reads back as itself; a mixed one may
+  read back with its loops moved between parts.
+
+**Numbers.** Chances from 1 in 10^16 are written short ("1 in 2Qa",
+"1 in 3.5No"). The names run up to Vg (10^63); past it they are written
+as a power of ten ("1 in 4.2e75").
+
+**Elsewhere.** A hammer of three identical loop parts is named
+"Transcendent Balsa Hammer". The Stats page counts loop kinds apart
+("1,234 of 2,185 materials · 12 in loops"). `/materials n loop` (Studio
+cheat) gives n of every material of a loop.
+
+**Checks run:**
+- Specs (Lune, `tests/run.luau`): 13,695 passed, 0 failed. The new Loops
+  spec covers names and rounds, chances, the one spelling, looks and
+  rarities, rolling across the loop boundaries, `after` and
+  `nextRarer`, the odds summing to one, the stats, hammer names, the
+  leaderboard round trips and the number formats. Specs that assumed
+  nothing past 1 in a quadrillion (Materials, Parts, Pity) were updated.
+- `stylua --check src tests`: clean.
+- `rojo build`: builds.
+- Selene needs the network here; not run.
+
+**Not done:** how long the loops take to climb hasn't been simulated.
+At 0.1% the base track took a never-miss player about 4.9 hours to 1 in
+a quadrillion; each loop spans the same 15 decades.
+
+**Not tested in Studio:** loop materials on the bench, in the menus and
+in banners; the leaderboards with loop scores; the cheat command. None
+of the loops have been played.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among
@@ -12145,6 +12267,11 @@ been played in the simulation.
   and hammer-part colour maps (135714432012094, 102783709303969,
   122511033623322), replaced when its colour changed (see "245 more
   materials, up to 1 in a quadrillion").
+- The loops stop after the 19th, Sublime (2), at 1 in 10^300: Roblox's
+  numbers end at about 10^308. Truly endless loops would need big-number
+  chances, luck and stats throughout (see "The loops: Transcendent,
+  Omnipotent and ten more past 1 in a quadrillion"). A hammer of mixed
+  loop parts reads back on the leaderboard with its loops split evenly.
 - `upload.py upload` must be given material names. About 7,170 older
   record entries name the personal account as creator; an unnamed run
   would re-upload about 6,250 of them under the group.

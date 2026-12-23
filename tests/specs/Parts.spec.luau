@@ -46,7 +46,7 @@ return function(T)
 		)
 
 		it(
-			"then about one in 33 at 1 in a million, one in 200 at 1 in 100 million, one in 1,000 at 1 in a trillion and one in 10,000 from 1 in a quadrillion on",
+			"then about one in 33 at 1 in a million, one in 200 at 1 in 100 million, and one in 1,000 from 1 in a trillion on",
 			function()
 				-- request: "the 5% luck buff should stop at around 500k. it drops
 				-- to around 3% at 1m, and then falls more after 1m"
@@ -68,7 +68,7 @@ return function(T)
 				expect(nails(1e8)).toBeNear(200, 1e-6)
 				-- request: "Make it be lowered to 0.1% at 1 trillion" (was:
 				-- 0.5% from 1 in 100 million to the top); evenly in decades
-				-- from 0.5% to 0.1% at 1 in a trillion
+				-- from 0.5% to 0.1%, then 0.1% to the top
 				expect(Config.LUCK_SHARE_TRILLION).toBeNear(0.001, 1e-12)
 				expect(Config.LUCK_SHARE_TRILLION_AT).toBe(1e12)
 				local lateDecade = (0.005 / 0.001) ^ 0.25
@@ -79,29 +79,15 @@ return function(T)
 					)
 				end
 				expect(Config.luckShare(1e11) > 0.001).toBe(true)
-				expect(Config.luckShare(1e12)).toBeNear(0.001, 1e-12)
-				expect(nails(1e12)).toBeNear(1000, 1e-6)
-				-- request: "Let it fall to 0.01% at 1 in quadrillion" (was: 0.1%
-				-- from 1 in a trillion to the top); evenly in decades from 0.1%
-				-- to 0.01%, then 0.01% past it
-				expect(Config.LUCK_SHARE_QUADRILLION).toBeNear(0.0001, 1e-15)
-				expect(Config.LUCK_SHARE_QUADRILLION_AT).toBe(1e15)
-				local topDecade = (0.001 / 0.0001) ^ (1 / 3)
-				for d = 12, 14 do
-					expect(Config.luckShare(10 ^ d) / Config.luckShare(10 ^ (d + 1))).toBeNear(
-						topDecade,
-						1e-6
-					)
-				end
-				expect(Config.luckShare(1e14) > 0.0001).toBe(true)
-				for _, c in { 1e15, 1.25e15, 1e16 } do
-					expect(Config.luckShare(c)).toBeNear(0.0001, 1e-15)
+				for _, c in { 1e12, 4e12, 1e13, 3e13, 1e14, 1e15 } do
+					expect(Config.luckShare(c)).toBeNear(0.001, 1e-12)
+					expect(nails(c)).toBeNear(1000, 1e-6)
 				end
 				local prev = Config.luckShare(500000)
-				for d = math.log10(500000), 16, 0.1 do
+				for d = math.log10(500000), 15, 0.1 do
 					local share = Config.luckShare(10 ^ d)
 					expect(share <= prev + 1e-12).toBe(true)
-					expect(share >= 0.0001 - 1e-15).toBe(true)
+					expect(share >= 0.001 - 1e-12).toBe(true)
 					prev = share
 				end
 			end
@@ -118,7 +104,7 @@ return function(T)
 		end)
 
 		it(
-			"makes a luck socket turn up something rarer than itself about 3.4% of the time to 1 in 500,000, about 3% at 1 in a million, then less, about 0.5% at 1 in 100 million, 0.1% at 1 in a trillion and 0.01% from 1 in a quadrillion on",
+			"makes a luck socket turn up something rarer than itself about 3.4% of the time to 1 in 500,000, about 3% at 1 in a million, then less, about 0.5% at 1 in 100 million and 0.1% from 1 in a trillion on",
 			function()
 				local Materials = T.requireSrc("shared/Logic/Materials")
 				local knee, three, past = 0, 0, 0
@@ -134,7 +120,9 @@ return function(T)
 						and not socket.boss
 					then
 						local luck = Parts.luck(socket.id)
-						local rarer = 0
+						-- and the loops past the base track (Config.LOOP_*)
+						local rarer =
+							math.min(1, luck / Config.loopChance(Config.LOOP_TRACK[1].chance, 1))
 						for _, material in Materials.playable() do
 							if material.chance > socket.chance then
 								rarer += Materials.odds(material, luck)
@@ -152,8 +140,7 @@ return function(T)
 							past += 1
 							if c >= 1e8 then
 								-- 0.5% at 1 in 100 million, falling to 0.1% at 1 in a
-								-- trillion and 0.01% at 1 in a quadrillion
-								-- (Config.luckShare)
+								-- trillion and staying there (Config.luckShare)
 								pastSum += 1
 								local share = Config.luckShare(c)
 								if rarer > share * 0.6 and rarer < share * 1.4 then
@@ -163,7 +150,7 @@ return function(T)
 								end
 								if c >= 1e12 then
 									trillion += 1
-									expect(rarer > share * 0.6 and rarer < share * 1.4).toBe(true)
+									expect(rarer > 0.0006 and rarer < 0.0014).toBe(true)
 								end
 							end
 						end
@@ -293,7 +280,11 @@ return function(T)
 			end
 			-- far less than power once widened the windows by
 			expect(Config.CONTROL_SCALE).toBeLessThan(Config.WINDOW_SCALE)
-			expect(Config.CONTROL_MAX).toBeLessThan(Config.WINDOW_MAX)
+			-- the base track's rarest handle stays under power's cap; the cap on
+			-- control sits past the loops' rarest handle (Config.LOOP_*)
+			local track = Config.LOOP_TRACK
+			expect(Parts.baseControl(track[#track].chance)).toBeLessThan(Config.WINDOW_MAX)
+			expect(Config.CONTROL_MAX >= Config.controlAt(Config.LOOP_TOP)).toBe(true)
 			-- even the rarest control specialist, unmutated, stays under the cap
 			local best = 1
 			for _, material in Config.MATERIALS do

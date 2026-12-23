@@ -3,7 +3,54 @@
 
 local Format = {}
 
-local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi" }
+-- Short names for each thousandfold. Past the base track (the loops,
+-- Config.LOOP_*) chances, luck and coins run far beyond quadrillions; past
+-- the last suffix (Vg, 10^63) a number is written as a power of ten
+-- ("4.2e75"). *Call*: the usual idle-game suffixes to Vg, then e-notation.
+local SUFFIXES = {
+	"",
+	"K",
+	"M",
+	"B",
+	"T",
+	"Qa",
+	"Qi",
+	"Sx",
+	"Sp",
+	"Oc",
+	"No",
+	"Dc",
+	"Ud",
+	"Dd",
+	"Td",
+	"Qad",
+	"Qid",
+	"Sxd",
+	"Spd",
+	"Ocd",
+	"Nod",
+	"Vg",
+}
+-- Numbers from this up are written with a power of ten.
+local SCIENTIFIC = 1000 ^ #SUFFIXES
+
+-- 4.2e75: three significant figures, trailing zeros dropped.
+local function scientific(n: number): string
+	if n ~= n then
+		return "0"
+	end
+	if n == math.huge then
+		return "inf"
+	end
+	local exponent = math.floor(math.log10(n))
+	local mantissa = n / 10 ^ exponent
+	if mantissa >= 9.995 then
+		mantissa /= 10
+		exponent += 1
+	end
+	local text = string.format("%.2f", mantissa):gsub("0+$", ""):gsub("%.$", "")
+	return `{text}e{exponent}`
+end
 
 -- 1234 -> "1,234"; 1234567 -> "1.23M"
 function Format.number(n: number): string
@@ -12,12 +59,14 @@ function Format.number(n: number): string
 	n = math.abs(n)
 	local text: string
 	if n < 100000 then
-		local s = tostring(n)
+		local s = string.format("%.0f", n)
 		local formatted = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 		if formatted:sub(1, 1) == "," then
 			formatted = formatted:sub(2)
 		end
 		text = formatted
+	elseif n >= SCIENTIFIC then
+		text = scientific(n)
 	else
 		local tier = 1
 		local value = n
@@ -32,7 +81,7 @@ end
 
 -- 100000000 -> "100,000,000" (every digit, grouped)
 function Format.grouped(n: number): string
-	local s = tostring(math.floor(math.abs(n)))
+	local s = string.format("%.0f", math.floor(math.abs(n)))
 	local formatted = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	if formatted:sub(1, 1) == "," then
 		formatted = formatted:sub(2)
@@ -40,8 +89,16 @@ function Format.grouped(n: number): string
 	return if n < 0 then "-" .. formatted else formatted
 end
 
--- A material's chance: 2500 -> "1 in 2,500"
+-- Chances this rare are shown short: every one past the base track (the
+-- loops, Config.LOOP_*), whose digits would run past forty.
+local CHANCE_SHORT = 1e16
+
+-- A material's chance: 2500 -> "1 in 2,500"; past the base track
+-- "1 in 2Qa", "1 in 3.5No", "1 in 1e75"
 function Format.chance(chance: number): string
+	if chance >= CHANCE_SHORT then
+		return "1 in " .. Format.short(chance)
+	end
 	return "1 in " .. Format.grouped(chance)
 end
 
@@ -64,6 +121,9 @@ end
 -- Three significant figures and a suffix: 520000 -> "520K",
 -- 4900000 -> "4.9M", 12345678 -> "12.3M"
 function Format.short(n: number): string
+	if math.abs(n) >= SCIENTIFIC * 0.9995 then
+		return (if n < 0 then "-" else "") .. scientific(math.abs(n))
+	end
 	local tier = 1
 	local value = math.abs(n)
 	while value >= 999.5 and tier < #SUFFIXES do

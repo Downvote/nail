@@ -81,9 +81,10 @@ function Build.name(parts: BuildParts): string
 		return "Hammer"
 	end
 	if parts.head == parts.handle and parts.head == parts.socket then
+		-- a loop material's (Config.LOOP_*) is its base's under the loop's word
 		local own = Config.HAMMER_BY_ID[head.hammer]
 		if own then
-			return own.name
+			return if head.loop then `{Config.loopWord(head.loop)} {own.name}` else own.name
 		end
 	end
 	return `{head.name} Hammer`

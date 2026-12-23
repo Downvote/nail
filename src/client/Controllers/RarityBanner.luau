@@ -21,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Materials = require(Shared.Logic.Materials)
 local Format = require(Shared.Logic.Format)
@@ -176,7 +177,9 @@ end
 -- Builds the banner for `material` (its layout is BannerStyles.LAYOUT).
 local function build(material: MaterialDef): Shown
 	local rarity = Materials.rarity(material)
-	local style: Style = BannerStyles.styles[rarity.id] or BannerStyles.styles.Common
+	-- a loop's rarity (Config.LOOP_*) wears its base's style
+	local style: Style = BannerStyles.styles[Materials.rarityLook(rarity).id]
+		or BannerStyles.styles.Common
 	local chanceText = Format.chance(material.chance)
 	local nameW = measure(material.name, L.nameSize)
 	local chanceW = measure(chanceText, L.chanceSize)
@@ -258,7 +261,9 @@ local function build(material: MaterialDef): Shown
 		back = back,
 		scale = scale,
 		materialId = material.id,
-		order = rarity.order,
+		-- sounds and bursts: a loop's rarity (Config.LOOP_*) is at least as
+		-- grand as the base track's rarest
+		order = math.min(rarity.order, #Config.RARITIES),
 		offset = offset,
 		pop = pop,
 		spark = spark,

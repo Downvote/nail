@@ -244,17 +244,34 @@ function Run.handlePast(stats: RunStats, nail: NailDef): number
 	return eased(Run.handleGap(stats, nail))
 end
 
+-- The narrowest a nail's material lets the timing windows get: Config.
+-- WINDOW_MIN of the base. In the loops (Config.LOOP_*), where a handle's
+-- control keeps growing (Config.CONTROL_MAX), it is narrower by as much
+-- as a handle of the nail's own material out-controls the base track's
+-- rarest. So a loop nail with a handle as rare as itself has windows as
+-- wide as the narrowest the base track's rarest handle ever gets (WINDOW_MIN
+-- times its control), while an older handle falls further behind the
+-- rarer the loop nail is.
+local TRACK_TOP = Config.LOOP_TRACK[#Config.LOOP_TRACK].chance
+local CONTROL_TOP = Config.controlAt(TRACK_TOP)
+function Run.windowFloor(material: MaterialDef): number
+	if material.chance <= TRACK_TOP then
+		return Config.WINDOW_MIN
+	end
+	return Config.WINDOW_MIN * CONTROL_TOP / Config.controlAt(material.chance)
+end
+
 -- How much a nail's material narrows the timing windows for this hammer:
 -- the material's own tightening (rarer is tighter), and more for each
 -- decade the material is rarer than the hammer's handle (Config.
 -- WINDOW_PER_GAP, as Run.handlePast counts them), whatever the head,
--- never under Config.WINDOW_MIN.
+-- never under Run.windowFloor.
 function Run.windowMult(stats: RunStats, nail: NailDef): number
 	if nail.material.boss then
 		return nail.windowMult
 	end
 	local mult = nail.windowMult * Config.WINDOW_PER_GAP ^ Run.handlePast(stats, nail)
-	return math.max(mult, Config.WINDOW_MIN)
+	return math.max(mult, Run.windowFloor(nail.material))
 end
 
 -- Half-widths (sway units) of the perfect window, good window, and the zone

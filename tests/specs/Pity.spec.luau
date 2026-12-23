@@ -148,8 +148,11 @@ return function(T)
 				expect(Pity.limit(9, 1)).toBe(nil)
 				expect(statsFor(starter).pityLimit).toBe(nil)
 			end)
+			-- the loops' rarest (Config.LOOP_*); the base track's rarest now
+			-- has the loops above it
+			expect(Pity.limit(Config.LOOP_TOP, 1)).toBe(nil)
 			local list = Materials.playable()
-			expect(Pity.limit(list[#list].chance, 1)).toBe(nil)
+			expect(Pity.limit(list[#list].chance, 1) ~= nil).toBe(true)
 		end)
 
 		it("is the same with potions working (they only make a dry spell less likely)", function()

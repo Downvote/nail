@@ -105,19 +105,32 @@ local COMMANDS: { [string]: Handler } = {
 		end
 	end,
 
+	-- /materials [n] [loop]: n of every material, of the base track or of a
+	-- loop (Config.LOOP_*: /materials 5 1 gives five of every Transcendent one)
 	materials = function(player, args)
 		local profile = PlayerData.get(player)
 		local count = tonumber(args[1]) or 20
-		if not profile or count ~= count then
+		local loop = tonumber(args[2]) or 0
+		if not profile or count ~= count or loop ~= loop then
 			return
 		end
 		count = math.clamp(math.floor(count), 1, 100000)
-		for _, material in Config.MATERIALS do
-			profile.materials[material.id] = (profile.materials[material.id] or 0) + count
-			profile.found[material.id] = true
+		loop = math.clamp(math.floor(loop), 0, Config.LOOP_MAX)
+		local list = if loop > 0 then Config.LOOP_TRACK else Config.MATERIALS
+		for _, base in list do
+			local id = if loop > 0 then `{base.id}+{loop}` else base.id
+			if Config.MATERIAL_BY_ID[id] then
+				profile.materials[id] = (profile.materials[id] or 0) + count
+				profile.found[id] = true
+			end
 		end
 		PlayerData.pushProfile(player)
-		notice(player, `Added {count} of every material`)
+		notice(
+			player,
+			if loop > 0
+				then `Added {count} of every {Config.loopWord(loop)} material`
+				else `Added {count} of every material`
+		)
 	end,
 
 	material = function(player, args)

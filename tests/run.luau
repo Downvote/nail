@@ -218,12 +218,24 @@ local T = {
 }
 
 ---------------------------------------------------------------------------
--- Run every *.spec.luau in tests/specs
+-- Run every *.spec.luau in tests/specs (or only those whose names are
+-- given: lune run tests/run Materials Loops)
 ---------------------------------------------------------------------------
+local only: { [string]: boolean }? = nil
+if #process.args > 0 then
+	only = {}
+	for _, name in process.args do
+		(only :: { [string]: boolean })[name] = true
+	end
+end
 local specFiles = fs.readDir("tests/specs")
 table.sort(specFiles)
 for _, fileName in specFiles do
-	if fileName:match("%.spec%.luau$") then
+	local specName = fileName:gsub("%.spec%.luau$", "")
+	if
+		fileName:match("%.spec%.luau$")
+		and (only == nil or (only :: { [string]: boolean })[specName])
+	then
 		local source = fs.readFile(`tests/specs/{fileName}`)
 		local chunk = luau.load(source, { debugName = fileName })
 		local spec = chunk()

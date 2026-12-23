@@ -290,10 +290,16 @@ end
 
 local function fillStats(profile: Profile)
 	local slabs = cards.slabs
-	local kinds = 0
+	-- kinds of the base track's broken, and kinds of the loops' (Config.LOOP_*)
+	local kinds, looped = 0, 0
 	for id, n in profile.broken or {} do
-		if type(n) == "number" and n > 0 and Parts.parse(id) then
-			kinds += 1
+		local material = Parts.parse(id)
+		if type(n) == "number" and n > 0 and material then
+			if material.loop then
+				looped += 1
+			else
+				kinds += 1
+			end
 		end
 	end
 	if slabs.big then
@@ -301,8 +307,11 @@ local function fillStats(profile: Profile)
 	end
 	slabs.name.Text = "Slabs"
 	slabs.name.TextColor3 = PEACH
-	slabs.line.Text =
-		`<font color="{Kit.hex(GOLD)}">{kinds}</font> of {#Config.MATERIALS} materials`
+	slabs.line.Text = `<font color="{Kit.hex(GOLD)}">{Format.grouped(kinds)}</font> of {Format.grouped(
+		#Config.MATERIALS
+	)} materials` .. (if looped > 0
+		then ` · <font color="{Kit.hex(GOLD)}">{Format.grouped(looped)}</font> in loops`
+		else "")
 	fillMaterial(cards.material, Leaderboard.bestMaterial(profile))
 	fillHammer(cards.hammer, Leaderboard.bestHammer(profile))
 	for _, def in Leaderboard.BOARDS do

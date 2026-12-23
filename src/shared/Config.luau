@@ -30440,23 +30440,23 @@ Config.HAMMER_POWER_EXP = 0.72
 -- Config.luckShare(X): 8 at 1 in 10, 29 from 1 in 100 to 1 in 500,000
 -- (LUCK_RARER_SHARE, 3.4%), 33 at 1 in a million
 -- (LUCK_SHARE_MILLION, 3%), then more: 200 at 1 in 100 million
--- (LUCK_SHARE_FLOOR, 0.5%, at LUCK_SHARE_FLOOR_AT), 1,000 at 1 in a
--- trillion (LUCK_SHARE_TRILLION, 0.1%, at LUCK_SHARE_TRILLION_AT) and
--- 10,000 from 1 in a quadrillion on (LUCK_SHARE_QUADRILLION, 0.01%, at
--- LUCK_SHARE_QUADRILLION_AT). So a
+-- (LUCK_SHARE_FLOOR, 0.5%, at LUCK_SHARE_FLOOR_AT) and 1,000 from 1 in a
+-- trillion on (LUCK_SHARE_TRILLION, 0.1%, at LUCK_SHARE_TRILLION_AT). So a
 -- luck socket turns up something rarer than itself about 3.4% of the time
 -- up to 1 in 500,000, about 3% at 1 in a million, and less past that,
 -- evenly (in decades) down to 0.5% at 1 in 100 million, then evenly again
--- down to 0.1% at 1 in a trillion, evenly again down to 0.01% at 1 in a
--- quadrillion, and 0.01% past that (only Titan Obsidian)
+-- down to 0.1% at 1 in a trillion, and 0.1% from there to the top
 -- (requests: "the 5% luck buff should stop at around 500k. it drops to
 -- around 3% at 1m, and then falls more after 1m"; then "how about it
 -- scaling to 0.5% at 1 in 100m, and then staying there?"; then "Make it
--- be lowered to 0.1% at 1 trillion"; then "Let it fall to 0.01% at 1 in
--- quadrillion").
--- Was: 0.1% from 1 in a trillion to the top. A player who never lost a
--- slab then reached 1 in a quadrillion in about 5 hours (18,000 slabs),
--- against about 714 hours for one who misses by 50 ms on average.
+-- be lowered to 0.1% at 1 trillion"). *Call*: 0.1% stays from 1 in a
+-- trillion to the top, as 0.5% stayed before, and through every loop past
+-- 1 in a quadrillion (Config.LOOP_*), as asked with the loops: "no need for
+-- the 0.01% luck falling off anymore with this change as well, just keep
+-- it at 0.1%".
+-- Was, briefly: evenly down to 0.01% at 1 in a quadrillion ("Let it fall
+-- to 0.01% at 1 in quadrillion"). A player who never lost a slab then took
+-- about 8.9 hours to 1 in a quadrillion, against about 4.9 at 0.1%.
 -- Was: 0.5% from 1 in 100 million to the top. A player who never lost a
 -- slab then reached 1 in 100 trillion in about 2 hours (6,600 slabs),
 -- against about 130 hours for one who misses by 50 ms on average.
@@ -30496,8 +30496,6 @@ Config.LUCK_SHARE_FLOOR = 0.005
 Config.LUCK_SHARE_FLOOR_AT = 1e8
 Config.LUCK_SHARE_TRILLION = 0.001
 Config.LUCK_SHARE_TRILLION_AT = 1e12
-Config.LUCK_SHARE_QUADRILLION = 0.0001
-Config.LUCK_SHARE_QUADRILLION_AT = 1e15
 
 -- The least share of nails on which a 1-in-`chance` luck socket finds
 -- something at least as rare as itself: LUCK_RARER_SHARE up to 1 in
@@ -30506,24 +30504,13 @@ Config.LUCK_SHARE_QUADRILLION_AT = 1e15
 -- LUCK_SHARE_FLOOR_AT (2.45 times less a decade: 1.2% at 1 in 10 million),
 -- then evenly in decades to LUCK_SHARE_TRILLION at 1 in
 -- LUCK_SHARE_TRILLION_AT (1.5 times less a decade: 0.33% at 1 in a
--- billion, 0.22% at 10 billion, 0.15% at 100 billion), then evenly in
--- decades to LUCK_SHARE_QUADRILLION at 1 in LUCK_SHARE_QUADRILLION_AT
--- (2.15 times less a decade: 0.046% at 10 trillion, 0.022% at 100
--- trillion), and LUCK_SHARE_QUADRILLION from there on.
+-- billion, 0.22% at 10 billion, 0.15% at 100 billion), and
+-- LUCK_SHARE_TRILLION from there on.
 function Config.luckShare(chance: number): number
 	local top = Config.LUCK_RARER_SHARE
 	local million = Config.LUCK_SHARE_MILLION
 	local d = math.log10(math.max(1, chance))
 	local floorAt = math.log10(Config.LUCK_SHARE_FLOOR_AT)
-	local trillionAt = math.log10(Config.LUCK_SHARE_TRILLION_AT)
-	if d >= trillionAt then
-		local trillion = Config.LUCK_SHARE_TRILLION
-		local f = math.min(
-			1,
-			(d - trillionAt) / (math.log10(Config.LUCK_SHARE_QUADRILLION_AT) - trillionAt)
-		)
-		return trillion * (Config.LUCK_SHARE_QUADRILLION / trillion) ^ f
-	end
 	if d >= floorAt then
 		local floor = Config.LUCK_SHARE_FLOOR
 		local f = math.min(1, (d - floorAt) / (math.log10(Config.LUCK_SHARE_TRILLION_AT) - floorAt))
@@ -30561,8 +30548,8 @@ end
 -- a 1 in a million one after about 112, a 1 in 100M one after about
 -- 800 and a 1 in a trillion one after about 4,000 (at their full luck; a
 -- luck socket's own wait is 1 / Config.luckShare: 29 nails up to 1 in
--- 500,000, more past it, 200 at 1 in 100 million, 1,000 at 1 in a
--- trillion, 10,000 from 1 in a quadrillion on). A streak
+-- 500,000, more past it, 200 at 1 in 100 million, 1,000 from 1 in a
+-- trillion on). A streak
 -- that long comes about e^-stretch of the time (22% early, 2% at the
 -- top), so pity mostly rescues bad luck. The owed nail lands within `reach` times the next
 -- material up from the socket (unless its draw was luckier anyway), so it
@@ -30713,6 +30700,79 @@ for _, spec in MATERIAL_SPECS do
 end
 
 ---------------------------------------------------------------------------
+-- Loops (request: "after 1 in 1 quadrillion, make the track of materials
+-- start over, but with Transcendent x, where x is the material so that it
+-- infinitely loops, the rarity and stats still going up, starting from 1
+-- in 1 quadrillion. After transcendent, it is Omnipotent, then 10 more
+-- words, then goes back to Transcendent (2) x, then repeats").
+-- Past the rarest material the track (LOOP_TRACK: every material but the
+-- bosses', commonest first) comes round again, LOOP_SPAN times rarer each
+-- time round, under a word of LOOP_WORDS: loop 1 runs from Transcendent
+-- Balsa (1 in 2 quadrillion) to Transcendent The Final Final Nail (1 in
+-- 10^30), loop 2 from Omnipotent Balsa, and so on; when the words run out
+-- they start over with a count, "Transcendent (2) Balsa" (loop 13).
+-- A loop material is its base material (looks, family, slot, sounds) with
+-- its own id ("balsa+1": the loop after a "+", which every look already
+-- strips), name, chance and rarity. Every stat that comes from a chance
+-- (power, luck, control, coins, and how hard a nail is) keeps growing with
+-- it. Its rarity is its base's under the loop's word ("Transcendent
+-- Common"), worn like its base's: the colours start over with the track
+-- (Config.loopRarity).
+-- Loop materials aren't listed (Config.MATERIALS stays the base track):
+-- Config.MATERIAL_BY_ID makes one when asked for its id, and
+-- Logic/Materials rolls and orders them.
+-- *Call*: the ten words after Omnipotent, Ascendant to Zenith, none of
+-- them a rarity's name already.
+-- *Call*: LOOP_SPAN is a quadrillion, the base track's own span from 1 in
+-- 1: Transcendent Balsa is twice as rare as The Final Final Nail, as Balsa
+-- is twice 1 in 1.
+-- *Call*: LOOP_MAX. A Roblox number stops at about 1.8 x 10^308, and every
+-- chance, luck and stat here is one, so the loops stop at the 19th, Sublime
+-- (2), whose rarest is 1 in 10^300 (one more would pass 10^308). A player
+-- who reaches its last material keeps finding it.
+---------------------------------------------------------------------------
+Config.LOOP_SPAN = 1e15
+Config.LOOP_MAX = 19
+Config.LOOP_WORDS = {
+	"Transcendent",
+	"Omnipotent",
+	"Ascendant",
+	"Empyrean",
+	"Supreme",
+	"Hallowed",
+	"Sublime",
+	"Paramount",
+	"Immortal",
+	"Almighty",
+	"Unfathomable",
+	"Zenith",
+}
+
+Config.LOOP_TRACK = {} :: { MaterialDef }
+for _, material in Config.MATERIALS do
+	if not material.boss then
+		table.insert(Config.LOOP_TRACK, material)
+	end
+end
+
+-- The word a loop goes by: "Transcendent" (1), "Omnipotent" (2), ...,
+-- "Zenith" (12), "Transcendent (2)" (13), ...
+function Config.loopWord(loop: number): string
+	local words = Config.LOOP_WORDS
+	local word = words[(loop - 1) % #words + 1]
+	local round = (loop - 1) // #words + 1
+	return if round > 1 then `{word} ({round})` else word
+end
+
+-- A base chance in loop `loop` (0: the base track itself).
+function Config.loopChance(chance: number, loop: number): number
+	return chance * Config.LOOP_SPAN ^ loop
+end
+
+-- The rarest a loop material can be (the last loop's last material).
+Config.LOOP_TOP = Config.loopChance(Config.LOOP_TRACK[#Config.LOOP_TRACK].chance, Config.LOOP_MAX)
+
+---------------------------------------------------------------------------
 -- Bosses. Each guards one material; the fight is three nails in its slab,
 -- won when any is driven home and lost when one snaps or is torn out. A
 -- fight cycles its phases in order (see Logic/Boss).
@@ -30828,7 +30888,22 @@ Config.WINDOW_MAX = 2.2
 -- until it went on to 1 in 3 billion, 1.7 until 1 in 100 billion, 1.8
 -- until 1 in 100 trillion, 2.05 until 1 in a quadrillion).
 Config.CONTROL_SCALE = 0.1
-Config.CONTROL_MAX = 2.12
+
+-- A handle of a 1-in-`chance` material's control at full strength (before
+-- the cap below; Logic/Parts.baseControl).
+function Config.controlAt(chance: number): number
+	local power = Config.HAMMER_POWER * math.max(1, chance) ^ Config.HAMMER_POWER_EXP
+	return 1 + Config.CONTROL_SCALE * math.log10(1 + power / 10)
+end
+
+-- Loops (Config.LOOP_*): control keeps growing through them (x2.08 at the
+-- end of the base track, x3.2 at the end of loop 1, x22.6 at the end of
+-- the last), and the cap sits just past the last loop's rarest handle (it
+-- was 2.12 while the base track ended at 1 in a quadrillion). A loop
+-- nail's windows can narrow further in step (Logic/Run.windowFloor), so a
+-- handle as rare as a loop nail times it as the base track's rarest
+-- handle does its own.
+Config.CONTROL_MAX = math.ceil((Config.controlAt(Config.LOOP_TOP) + 0.04) * 100) / 100
 
 ---------------------------------------------------------------------------
 -- Money: every material broken pays coins, rarer ones more:
@@ -31633,5 +31708,94 @@ Config.STARTER_PACK_BY_ID = index(Config.STARTER_PACKS)
 Config.RETRY_PRODUCT_BY_ID = index(Config.RETRY_PRODUCTS)
 Config.UPGRADE_BY_ID = index(Config.UPGRADES)
 Config.THEME_BY_ID = index(Config.THEMES)
+
+-- Loops (Config.LOOP_*): their materials and rarities aren't listed, so
+-- the lookups make one the first time its id is asked for, and keep it.
+-- A loop material's id is its base's, a "+" and the loop ("balsa+1"),
+-- written only that way (no "balsa+01"), so one material has one id.
+local loopMaterials: { [string]: MaterialDef } = {}
+local function loopMaterial(id: string): MaterialDef?
+	local made = loopMaterials[id]
+	if made then
+		return made
+	end
+	if #id > 64 then
+		return nil
+	end
+	local baseId, digits = string.match(id, "^([^+]+)%+([1-9]%d?)$")
+	if not baseId or not digits then
+		return nil
+	end
+	local loop = tonumber(digits) :: number
+	local base = rawget(Config.MATERIAL_BY_ID, baseId) :: MaterialDef?
+	if not base or base.boss or loop > Config.LOOP_MAX then
+		return nil
+	end
+	local def = table.clone(base) :: any
+	def.id = id
+	def.name = `{Config.loopWord(loop)} {base.name}`
+	def.chance = Config.loopChance(base.chance, loop)
+	def.base = base.id
+	def.loop = loop
+	table.freeze(def)
+	loopMaterials[id] = def
+	return def
+end
+
+-- A base rarity in loop `loop`: "Transcendent Common", worn like Common
+-- (its colour; Logic/Materials.rarityLook for what keys on its id) and
+-- ordered after every rarity of the loops before it.
+local loopRarities: { [string]: RarityDef } = {}
+function Config.loopRarity(base: RarityDef, loop: number): RarityDef
+	if loop < 1 then
+		return base
+	end
+	local id = `{Config.loopWord(loop)} {base.id}`
+	local made = loopRarities[id]
+	if made then
+		return made
+	end
+	local def: RarityDef = table.freeze({
+		id = id,
+		order = base.order + #Config.RARITIES * loop,
+		color = base.color,
+		below = Config.loopChance(base.below, loop),
+		base = base.id,
+		loop = loop,
+	})
+	loopRarities[id] = def
+	return def
+end
+
+local function loopRarityById(id: string): RarityDef?
+	local made = loopRarities[id]
+	if made then
+		return made
+	end
+	if #id > 64 then
+		return nil
+	end
+	for loop = 1, Config.LOOP_MAX do
+		local word = Config.loopWord(loop) .. " "
+		if string.sub(id, 1, #word) == word then
+			local base = rawget(Config.RARITY_BY_ID, string.sub(id, #word + 1)) :: RarityDef?
+			if base then
+				return Config.loopRarity(base, loop)
+			end
+		end
+	end
+	return nil
+end
+
+setmetatable(Config.MATERIAL_BY_ID :: any, {
+	__index = function(_, key: unknown): MaterialDef?
+		return if type(key) == "string" then loopMaterial(key) else nil
+	end,
+})
+setmetatable(Config.RARITY_BY_ID :: any, {
+	__index = function(_, key: unknown): RarityDef?
+		return if type(key) == "string" then loopRarityById(key) else nil
+	end,
+})
 
 return deepFreeze(Config)

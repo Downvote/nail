@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local MaterialSound = require(ReplicatedStorage.Shared.MaterialSound)
 
 type Take = MaterialSound.Take
@@ -281,6 +282,12 @@ type Hit = { voice: string, layer: string?, pitch: number }
 local hits: { [string]: Hit } = {}
 
 local function hitOf(material: MaterialSound.Matter): Hit
+	-- a loop material (Config.LOOP_*) sounds as its base does: its name's
+	-- loop word ("Immortal", "Hallowed"...) says nothing of what it is
+	local base = (material :: any).base
+	if type(base) == "string" then
+		material = Config.MATERIAL_BY_ID[base] or material
+	end
 	local hit = hits[material.name]
 	if not hit then
 		local voice, layer = MaterialSound.of(material)

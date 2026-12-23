@@ -56,6 +56,8 @@ export type RarityDef = {
 	order: number,
 	color: string,
 	below: number, -- materials rarer than 1 in this are the next rarity up
+	base: string?, -- a loop's rarity (Config.LOOP_*): the base rarity it repeats
+	loop: number?, -- and which time round
 }
 
 export type ImpactKind = "wood" | "stone" | "metal" | "crystal"
@@ -75,6 +77,8 @@ export type MaterialDef = {
 	boss: string?, -- BossDef id: this material is fought for
 	hammer: string, -- the HammerTemplate drawn for it (its head and handle are the parts' models)
 	specialty: Specialty, -- the slot it is best in (Logic/Parts)
+	base: string?, -- a loop material (Config.LOOP_*): the base material it repeats
+	loop: number?, -- and which time round (1 for Transcendent)
 }
 
 -- The nail being driven: how hard it is comes from its material alone.

@@ -32,6 +32,19 @@
 -- commoner than themselves. Every material placed before keeps its place
 -- (but the boss-only Titan Obsidian, which no one can break while bosses
 -- are off); a place holds three materials at most, each pair SHARE apart.
+-- The loops (request: "after 1 in 1 quadrillion, make the track of
+-- materials start over, but with Transcendent x"; Config.LOOP_*): a loop
+-- material is written in its base material's place, and the score's rarity
+-- says which loop. Two materials sharing a place are 4 to 14.7 decades
+-- apart, never a whole number of loops (15 decades each), so no reading is
+-- ambiguous. A rarity now reaches 1 in 10^300, still a whole number a store
+-- keeps exactly (about 3.3 x 10^15 at most, under 2^53).
+-- *Call*: a hammer's score has no room to say which loop each of its three
+-- parts was in (it would take 15 more bits; about one is spare), only how
+-- many loops in all (from its rarity). The board shows the hammer's rarity
+-- exactly and its parts' looks (each loop wears its base's), and splits the
+-- loops evenly among the parts for their names, any extra to the socket,
+-- then the head.
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
@@ -198,7 +211,7 @@ function Leaderboard.bestMaterial(profile: Profile): string?
 	for id, n in profile.broken or {} do
 		local material = Parts.parse(id)
 		if material and count(n) > 0 then
-			local index = placeOf[material.id] or math.huge
+			local index = placeOf[material.base or material.id] or math.huge
 			if
 				material.chance > bestChance
 				or (material.chance == bestChance and index < bestIndex)
@@ -210,12 +223,41 @@ function Leaderboard.bestMaterial(profile: Profile): string?
 	return best
 end
 
+-- The rarest a score can say (past the loops' rarest, Config.LOOP_TOP).
+Leaderboard.TOP = 1e308
+
 -- A rarity as a score's steps: 0 for 1 in 1, LEVEL for 1 in 10.
 function Leaderboard.level(chance: number): number
 	if type(chance) ~= "number" or chance ~= chance or chance <= 1 then
 		return 0
 	end
-	return math.floor(math.log10(math.min(chance, 1e16)) * Leaderboard.LEVEL + 0.5)
+	return math.floor(math.log10(math.min(chance, Leaderboard.TOP)) * Leaderboard.LEVEL + 0.5)
+end
+
+-- The place a material is written with: its base's for a loop material.
+local function slotOf(material: Types.MaterialDef): number
+	return indexOf[material.base or material.id] or 0
+end
+
+-- The base material `id` in the loop that puts it `decades` decades rarer
+-- than 1 in 1 (nil when none does).
+local DECADES_PER_LOOP = math.log10(Config.LOOP_SPAN)
+local function loopFor(id: string, decades: number): number?
+	local base = Parts.parse(id)
+	if not base or base.loop then
+		return nil
+	end
+	local loop =
+		math.floor((decades - math.log10(math.max(base.chance, 1))) / DECADES_PER_LOOP + 0.5)
+	if loop < 0 or loop > Config.LOOP_MAX or (loop > 0 and base.boss) then
+		return nil
+	end
+	return loop
+end
+
+-- A base material's id in loop `loop`.
+local function inLoop(id: string, loop: number): string
+	return if loop > 0 then `{id}+{loop}` else id
 end
 
 -- The rarity `level` steps stand for (to the score's rounding).
@@ -230,16 +272,19 @@ function Leaderboard.encodeMaterial(id: string?): number
 		return 0
 	end
 	-- a level of at least 1, so a 1 in 1 material still scores
-	return (Leaderboard.level(material.chance) + 1) * SLOT + (indexOf[material.id] or 0)
+	return (Leaderboard.level(material.chance) + 1) * SLOT + slotOf(material)
 end
 
 -- The material board's score as the material it names (nil when it no
--- longer names one) and its rarity.
+-- longer names one) and its rarity. A place names a base material; the
+-- score's rarity, which loop of it.
 function Leaderboard.decodeMaterial(value: number): (string?, number)
 	value = count(value)
 	local level = math.floor(value / SLOT) - 1
+	local decades = level / Leaderboard.LEVEL
 	for _, id in candidates(value % SLOT) do
-		local material = Parts.parse(id)
+		local loop = loopFor(id, decades)
+		local material = if loop then Parts.parse(inLoop(id, loop)) else nil
 		if material and Leaderboard.level(material.chance) == level then
 			return material.id, material.chance
 		end
@@ -254,9 +299,34 @@ function Leaderboard.encodeHammer(parts: BuildParts): number
 	end
 	local slots = 0
 	for _, key in { parts.head, parts.handle, parts.socket } do
-		slots = slots * SLOT + (indexOf[key] or 0)
+		local material = Parts.parse(key)
+		slots = slots * SLOT + (if material then slotOf(material) else 0)
 	end
 	return (Leaderboard.level(Build.chance(parts)) + 1) * PARTS + slots
+end
+
+-- Three base parts with `loops` loops among them, split evenly (any extra
+-- to the socket, then the head); nil when a part can't take its share.
+local function spread(head: string, handle: string, socket: string, loops: number): BuildParts?
+	if loops < 0 or loops > 3 * Config.LOOP_MAX then
+		return nil
+	end
+	local even = loops // 3
+	local extra = loops - 3 * even
+	local shares = {
+		head = even + (if extra >= 2 then 1 else 0),
+		handle = even,
+		socket = even + (if extra >= 1 then 1 else 0),
+	}
+	local parts: BuildParts = {
+		head = inLoop(head, shares.head),
+		handle = inLoop(handle, shares.handle),
+		socket = inLoop(socket, shares.socket),
+	}
+	if not Build.valid(parts) then
+		return nil
+	end
+	return parts
 end
 
 -- The hammer board's score as the hammer it names (nil when it no longer
@@ -266,13 +336,19 @@ function Leaderboard.decodeHammer(value: number): (BuildParts?, number)
 	local level = math.floor(value / PARTS) - 1
 	local slots = value % PARTS
 	-- every reading of the three places (at most 27) whose rarity is
-	-- the score's
+	-- the score's, with as many loops among the parts as that rarity says
+	local decades = 3 * level / Leaderboard.LEVEL
 	for _, head in candidates(math.floor(slots / (SLOT * SLOT)) % SLOT) do
 		for _, handle in candidates(math.floor(slots / SLOT) % SLOT) do
 			for _, socket in candidates(slots % SLOT) do
-				local parts: BuildParts = { head = head, handle = handle, socket = socket }
-				local chance = Build.chance(parts)
-				if Leaderboard.level(chance) == level then
+				local base = 0
+				for _, id in { head, handle, socket } do
+					base += math.log10(math.max(Parts.chance(id), 1))
+				end
+				local loops = math.floor((decades - base) / DECADES_PER_LOOP + 0.5)
+				local parts = spread(head, handle, socket, loops)
+				local chance = if parts then Build.chance(parts) else 0
+				if parts and Leaderboard.level(chance) == level then
 					return parts, chance
 				end
 			end

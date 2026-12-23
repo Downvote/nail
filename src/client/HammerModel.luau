@@ -1772,7 +1772,7 @@ local function fromBuild(b: Builder, src: BuildSource)
 	local slab = SlabSkin.look(socketMat.id)
 	-- a material that glows though its slab look has no glow mask (a
 	-- 70-sheet top glows only as drawn): its round Glow pieces glow in its tint
-	local glowTint = if slab then SlabAsset.glows[socketMat.id] else nil
+	local glowTint = if slab then SlabAsset.glows[socketMat.base or socketMat.id] else nil
 	local base = Color3.fromHex(socketMat.color)
 	for _, group in { "Fit", "Core", "Glow" } do
 		local piece = socketPart(`Socket_{kind}_{group}`)
@@ -2333,7 +2333,8 @@ function HammerModel.sizeOf(templateId: string): number
 	local parts = Build.fromId(templateId)
 	local template = if parts then Build.template(parts) else Config.HAMMER_BY_ID[templateId]
 	local rarity = template and Config.RARITY_BY_ID[template.rarity]
-	return 1 + 0.05 * ((if rarity then rarity.order else 1) - 1)
+	-- a loop's rarity (Config.LOOP_*) draws as large as the base track's rarest
+	return 1 + 0.05 * (math.min(if rarity then rarity.order else 1, #Config.RARITIES) - 1)
 end
 
 -- An attachment on the core part at a point given in hammer space.

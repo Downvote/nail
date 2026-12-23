@@ -2506,7 +2506,8 @@ local NONE: { Layer } = {}
 
 -- A material's layers (none for most plain ones).
 function MaterialFx.layers(materialId: string): { Layer }
-	return MaterialFx.BY_ID[materialId] or NONE
+	-- a loop material ("balsa+1", Config.LOOP_*) wears its base's look
+	return MaterialFx.BY_ID[string.match(materialId, "^([^+]+)") or materialId] or NONE
 end
 
 -- The size of a slab on the bench, the effects' measure.

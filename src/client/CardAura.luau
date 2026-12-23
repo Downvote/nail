@@ -128,6 +128,11 @@ end
 
 -- Shows `rarityId`'s aura on the card (none for nil).
 function CardAura.set(parts: Parts, rarityId: string?)
+	-- a loop's rarity (Config.LOOP_*) wears its base's aura
+	local look = if rarityId then Config.RARITY_BY_ID[rarityId] else nil
+	if look and look.base then
+		rarityId = look.base
+	end
 	local aura = if rarityId then RarityAura.of(Config.RARITIES, rarityId) else nil
 	parts.aura = aura
 	if not aura then

@@ -85,8 +85,7 @@ end
 -- A handle's control: smaller than the window a material's own hammer's
 -- power gave (Config.CONTROL_SCALE).
 function Parts.baseControl(chance: number): number
-	local power = Parts.basePower(chance)
-	return math.min(Config.CONTROL_MAX, 1 + Config.CONTROL_SCALE * math.log10(1 + power / 10))
+	return math.min(Config.CONTROL_MAX, Config.controlAt(chance))
 end
 
 function Parts.baseLuck(chance: number): number
