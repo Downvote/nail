@@ -1,0 +1,146 @@
+{
+ "Nail TokenBronze_Color": {
+  "assetId": "95176904747034",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenBronze_Color.png",
+  "sha256": "b1c5f0e2aec6dc9c57db740411312336674ee53467d4fa84431dc9879f929d84"
+ },
+ "Nail TokenBronze_Metalness": {
+  "assetId": "113137795972898",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenBronze_Metalness.png",
+  "sha256": "3677a171f8eb38e1ae49ef285b8163beb08b27e93dbb0255d5c7c496fd823614"
+ },
+ "Nail TokenBronze_Normal": {
+  "assetId": "77513290843556",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenBronze_Normal.png",
+  "sha256": "cca884edbcbb3e299df53399187b09311855b17ecfd221b6b1f52e0321b1f6f6"
+ },
+ "Nail TokenBronze_Roughness": {
+  "assetId": "87586341616167",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenBronze_Roughness.png",
+  "sha256": "88fe2257a14fb0751250fdf0389d1064a3c3e39b24eb38f2a53be1f22a0ce5e8"
+ },
+ "Nail TokenGold_Color": {
+  "assetId": "87941985890675",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenGold_Color.png",
+  "sha256": "7a2da6f32f3af0783bac11f7c8d9442c1696e12a6fd42e50ffd7996130543a1c"
+ },
+ "Nail TokenGold_Metalness": {
+  "assetId": "70702475385462",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenGold_Metalness.png",
+  "sha256": "2cd1c10a73cd3ebc97aaa2826b19b20eb4e25d9fee914004aaae91c1e9a01035"
+ },
+ "Nail TokenGold_Normal": {
+  "assetId": "132806103323454",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenGold_Normal.png",
+  "sha256": "8b24965ceeb35d71b38a9981794f40a069658eafd01c591e2fb838d0b2d904cf"
+ },
+ "Nail TokenGold_Roughness": {
+  "assetId": "126125633542620",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenGold_Roughness.png",
+  "sha256": "38b0c07bdd5fd6ded9c06e39856f24a0e6de7789dae19a64eff25158b0b5efbd"
+ },
+ "Nail TokenPictures": {
+  "assetId": "73113029040497",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenPictures.png",
+  "sha256": "4ee6191fa52b82e4198bce9052be79d51aa8fd9440106978c60b53a1688ec7d7"
+ },
+ "Nail TokenPrismatic_Color": {
+  "assetId": "109270383149394",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenPrismatic_Color.png",
+  "sha256": "90d989eecb42205e25b6c64983ad59a717df3cc214becd6434255b7df34951ad"
+ },
+ "Nail TokenPrismatic_Metalness": {
+  "assetId": "136775010158820",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenPrismatic_Metalness.png",
+  "sha256": "bb4489385baa937954a212878ddedbff548c3ad19433767a8774229e07bed221"
+ },
+ "Nail TokenPrismatic_Normal": {
+  "assetId": "120059265619848",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenPrismatic_Normal.png",
+  "sha256": "026d54c689298fa01f7170563a394518078b4dd6df2a3b338a15f92cc7d7406c"
+ },
+ "Nail TokenPrismatic_Roughness": {
+  "assetId": "93083412900863",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenPrismatic_Roughness.png",
+  "sha256": "7981cf27a38ef59748bba34e768e121accc550d54890b7e8f84ad603b6edf4fb"
+ },
+ "Nail TokenSilver_Color": {
+  "assetId": "103622884658157",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenSilver_Color.png",
+  "sha256": "f27467cbfb25b1f0b001caa2ec42694a7e31e24f1ef1d002f7152d102f7d8d73"
+ },
+ "Nail TokenSilver_Metalness": {
+  "assetId": "131838205907790",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenSilver_Metalness.png",
+  "sha256": "30f5dc3bf3e619b1d1a9698fb5f21849f42f2838d5b66216670f81096684880a"
+ },
+ "Nail TokenSilver_Normal": {
+  "assetId": "119860498997415",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenSilver_Normal.png",
+  "sha256": "661ae6b3e4102d756ae294236f5bc20ce33bc9a7b87fae2cc000a2c2a4401c90"
+ },
+ "Nail TokenSilver_Roughness": {
+  "assetId": "82214284809811",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenSilver_Roughness.png",
+  "sha256": "b02473dae83115b49e2f33df1cee629e49a11146c9e0c525d353309c6e3a8530"
+ },
+ "Nail Tokens": {
+  "assetId": "106103332313545",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "tokens.fbx",
+  "sha256": "b9c62c8743e277116d2a3627324f8a13ea0f4ab1d02dbe581a567b8b2e28dba3"
+ }
+}

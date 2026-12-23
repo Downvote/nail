@@ -9763,6 +9763,30 @@ return {
 			"rbxassetid://129341626099672",
 			"rbxassetid://115620900918810",
 		},
+		tokenbronze = {
+			"rbxassetid://95176904747034",
+			"rbxassetid://77513290843556",
+			"rbxassetid://87586341616167",
+			"rbxassetid://113137795972898",
+		},
+		tokengold = {
+			"rbxassetid://87941985890675",
+			"rbxassetid://132806103323454",
+			"rbxassetid://126125633542620",
+			"rbxassetid://70702475385462",
+		},
+		tokenprismatic = {
+			"rbxassetid://109270383149394",
+			"rbxassetid://120059265619848",
+			"rbxassetid://93083412900863",
+			"rbxassetid://136775010158820",
+		},
+		tokensilver = {
+			"rbxassetid://103622884658157",
+			"rbxassetid://119860498997415",
+			"rbxassetid://82214284809811",
+			"rbxassetid://131838205907790",
+		},
 		tomorrowstorm = {
 			"rbxassetid://139709188397031",
 			"rbxassetid://126143151434434",

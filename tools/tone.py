@@ -7,19 +7,23 @@ luminance (0..1), measured here.
 
   python3 tools/tone.py          # writes src/shared/LookTone.luau
 
-Slabs: assets/maps/slabs/Slab<Name>_Color.png, every material in slabs.json.
+Slabs: assets/maps/slabs/Slab<Name>_Color.png, every material in slabs.json,
+and the augment tokens' (assets/maps/tokens/Token<Name>_Color.png), which
+are worn as slabs are.
 The nail: assets/maps/nail/Nail_Color.png (tools/slabs/nail.py).
 Hammers: the ones the game wears, tools/hammers/out/meshy.json, each with
 its own colour map (assets/maps/hammers/MeshyHammer_<id>_Color.png). The
 whole map counts: its unused texels are padded with the colours beside them,
-so they barely move the percentile. (This used to read the part-built
+so they barely move the percentile. The maps are measured JOBS at a time. (This used to read the part-built
 hammers' atlases, out/hammers.json, after the game had stopped wearing them.)
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +31,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 SLABS = ROOT / "assets" / "maps" / "slabs"
+TOKENS = ROOT / "assets" / "maps" / "tokens"
 HAMMERS = ROOT / "assets" / "maps" / "hammers"
+JOBS = min(4, os.cpu_count() or 1)
 HAMMER_MANIFEST = ROOT / "tools" / "hammers" / "out" / "meshy.json"
 DERIVED = ROOT / "tools" / "slabs" / "derived.json"
 OUT = ROOT / "src" / "shared" / "LookTone.luau"
@@ -63,29 +69,38 @@ def bright_end(rgb: np.ndarray) -> float:
     return float(np.percentile(luminance(rgb), PERCENTILE))
 
 
+def measured(path: Path) -> float:
+    return bright_end(np.asarray(Image.open(path).convert("RGB")).reshape(-1, 3))
+
+
+def measure(paths: dict[str, Path]) -> dict[str, float]:
+    """Each map's bright end, by the name it was given."""
+    with ProcessPoolExecutor(JOBS) as pool:
+        return dict(zip(paths, pool.map(measured, paths.values(), chunksize=16)))
+
+
 def stem(name: str) -> str:
     return "Slab" + name[0].upper() + name[1:]
 
 
 def slabs() -> dict[str, float]:
     info = json.loads((SLABS / "slabs.json").read_text())
-    out = {}
-    for name in sorted(info):
-        path = SLABS / f"{stem(name)}_Color.png"
-        if path.exists():
-            out[name] = bright_end(np.asarray(Image.open(path).convert("RGB")))
-    return out
+    paths = {name: SLABS / f"{stem(name)}_Color.png" for name in sorted(info)}
+    for path in sorted(TOKENS.glob("Token*_Color.png")):
+        paths[path.name[: -len("_Color.png")].lower()] = path
+    return measure({name: path for name, path in paths.items() if path.exists()})
 
 
 def hammers() -> dict[str, float]:
     if not HAMMER_MANIFEST.exists():
         return {}
     manifest = json.loads(HAMMER_MANIFEST.read_text())
-    out = {}
+    paths = {}
     for entry in manifest["hammers"]:
         path = HAMMERS / manifest["atlases"][entry["atlas"]]["maps"]["Color"]
         if path.exists():
-            out[entry["id"]] = bright_end(np.asarray(Image.open(path).convert("RGB")).reshape(-1, 3))
+            paths[entry["id"]] = path
+    out = measure(paths)
     # the materials past 1 in 400 million wear their base's hammer
     # (tools/slabs/derived.json, and hammer_base.json for those past 1 in 3
     # billion with their own Meshy slab; tools/hammers/upload.py with_derived)

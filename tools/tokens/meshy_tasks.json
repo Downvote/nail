@@ -1,0 +1,22 @@
+{
+ "tokens-image": {
+  "folder": "20261223_125221_tokens-image_01a2a2f5",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a2a2f5-b399-7263-9877-731e34c0c644",
+    "task_type": "text-to-image"
+   }
+  ]
+ },
+ "tokens-model": {
+  "folder": "20261223_125313_tokens-model_01a2a2f6",
+  "tasks": [
+   {
+    "status": "SUCCEEDED",
+    "task_id": "01a2a2f6-71cd-7673-807c-2e5496c918a6",
+    "task_type": "image-to-3d"
+   }
+  ]
+ }
+}

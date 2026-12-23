@@ -57,7 +57,7 @@ OUT = HERE / "out"
 MAPS = ROOT / "assets" / "maps" / "tokens"
 
 # where each lies on the tray (the side of x and of z)
-TOKENS = {"Bronze": (-1, -1), "Silver": (1, -1), "Gold": (1, 1), "Prismatic": (-1, 1)}
+TOKENS = {"Bronze": (-1, -1), "Silver": (1, -1), "Gold": (-1, 1), "Prismatic": (1, 1)}
 
 ACROSS = 3.28  # studs: as wide as the block is deep (Shared.BlockLooks.SIZE.Z)
 R = ACROSS / 2
