@@ -1097,6 +1097,9 @@ function MarketPage.frame(root: Frame)
 		end
 	end
 	dropBottles()
+	if view == "augments" then
+		AugmentsView.frame()
+	end
 	if clock ~= shownClock then
 		shownClock = clock
 		refs.clock.Text = `New stock in <font color="{Kit.hex(GOLD)}">{clock}</font>`

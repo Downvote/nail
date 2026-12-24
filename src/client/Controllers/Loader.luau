@@ -2,7 +2,8 @@
 -- Drives the loading screen at join (ReplicatedFirst.LoadingScreen). Three
 -- parts load side by side (Shared.Logic.Loading):
 --   world  the 3D models the server loads as you join (the courtyard, the
---          slab meshes, the shop bottles and packs, the stall, the wheel):
+--          slab meshes, the shop bottles and packs, the stall, the wheel, at
+--          Christmas its decorations):
 --          each folder once all its pieces have come (the server counts
 --          them into its "Expected" attribute) or its load failed, then
 --          its meshes and textures fetched
@@ -52,6 +53,8 @@ local SOURCES: { Source } = {
 	{ name = "ShopMeshes", failed = "ShopMeshesError" },
 	{ name = "StallMeshes", failed = "StallMeshesError" },
 	{ name = "WheelMeshes", failed = "WheelMeshesError" },
+	-- the Christmas set; when it isn't Christmas its "failed" says so at once
+	{ name = "ChristmasMeshes", failed = "ChristmasMeshesError" },
 }
 if not Config.BASIC_HAMMER then
 	-- with the basic hammer on, the server loads neither

@@ -12850,6 +12850,84 @@ looking at first: a token on the real bench, whole and breaking (`/material
 tokengold`), and Domino's second slab. The 17 token images and Afterglow's
 nine were still in Roblox's review when they were uploaded.
 
+### Christmas: the workshop dressed up, Snow Tokens and three limited augments
+
+Requests, verbatim: "make the workshop christmas themed. also, make snow
+tokens. these tokens come in 1 in 200, and can be exchanged for a new row of
+limited auguments. balance the row in a way that the first requires a few,
+second a lot, and the last a challenge to get"; then "you should add
+christmas decor and add snow on top of the roof".
+
+**When.** It is on now and ends by itself on 6 January 2027 at 00:00 UTC, so
+the last of the twelve days is still in it (*call*). The end is one number,
+`Config.CHRISTMAS_ENDS` (Unix seconds). Server and clients go by the same
+clock (`Logic/Season`); nobody has to rejoin. When it ends (*calls*):
+
+- the snow and decorations come down, and no more Snow Tokens come up;
+- the three augments can't be exchanged for any more;
+- an augment you have stays yours, stays in the Market and keeps working;
+- leftover Snow Tokens stay in the save but aren't shown.
+
+**Snow Tokens.** 1 slab in 200, by the same draw as the other tokens, so
+luck, power, potions and pity don't touch it, and the other tokens are
+exactly as common as before. Everything else is as with them: a round disc,
+three Perfect hits, one token, no coins. Profile v25 keeps the counts.
+
+**The row** (`Config.SNOW_AUGMENTS`; names, effects and prices are *calls*):
+
+| Augment | Price | While worn | About how long to get |
+|---|---|---|---|
+| Snowball | 5 | Each slab you break pays 2% more coins than the last, up to x2, until you lose one | under an hour |
+| Santa's Sack | 40 | Every 50th slab you break has a present inside: a potion, coins or a token | six hours |
+| Twelve Days | 150 | Every 12th slab comes with x12 luck | over twenty hours; about 18 for all three with the Sack |
+
+- The times are for a hammer past 1 in 1,000, which breaks 1,400 to 1,700
+  slabs an hour hitting on every swing or with AUTO, and 700 to 1,200 in
+  easy play: 5 to 8 Snow Tokens an hour. A starter hammer breaks 260 to 650.
+- The Sack pays its price back in part: in the season one present in five
+  is a token, and that token is a Snow Token. With it on, all three take
+  about 25,700 slabs, which is an hour and a half a day for twelve days.
+- Its coins are worth ten slabs of the socket's rarity.
+- Twelve Days gives 1.92 times the finds, a little under Second Look's 2.
+
+**The workshop.** All of it is modelled and painted by `tools/christmas`; no
+Meshy.
+
+- Snow on both roofs with a thick lip and icicles over the eaves, on the
+  gate, the walls, the stacks of blocks outside, along the sides of the
+  paving and over the field behind the wall. Nothing lies under the roofs.
+- A tree with baubles and presents, a snowman with a forge hammer, Santa's
+  sack, candy canes, three stockings on the forge's ledge, garlands along
+  both girders and the gate, wreaths, and three strings of lights across the
+  yard.
+- The lights are Neon and steady (*call*: no twinkling, after the flicker
+  reports) and add no lamps. Nothing stands on the bench or in front of it.
+- The view over the wall is the snowy village from the forge themes
+  (`BackdropFrost`). Snow falls between the roofs, behind the bench only.
+  The picture is graded slightly cooler.
+- The set comes in two copies, as the courtyard does: one for the live light
+  at the highest graphics, one with that light baked into its corner colours
+  for every lower setting (`Logic/Decorations` picks). Together 160,000
+  triangles in 19 meshes; one copy shows at a time, about half of that.
+- `Server.Systems.ChristmasMeshes` loads it and
+  `Client.Controllers.Christmas` puts it round your own bench. The loading
+  screen waits for it. If a picture doesn't load, its decorations stay out
+  and the snow is plain white.
+
+**The Market.** The Augments view has a fourth row under the columns: the
+Snow Token, how many you hold and how long is left, then the three. The
+other rows moved closer together to make room, and go back when the season
+is over. The Snow Token's tooltip says where they come from.
+
+**Testing it** (Studio, or the allow-listed accounts): `/christmas on`,
+`/christmas off`, `/christmas date` (by the date again), `/token snow` and
+`/augment snowball`, `sack` or `twelvedays`.
+
+**Building it again.** `python3 tools/christmas/christmas.py WORKDIR` makes
+the pictures and the model in `tools/christmas/out`, and
+`tools/christmas/upload.py upload --group-id ...` uploads what changed and
+writes `src/shared/ChristmasAsset.luau`.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among

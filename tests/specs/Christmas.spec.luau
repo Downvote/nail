@@ -206,6 +206,28 @@ return function(T)
 		end)
 	end)
 
+	describe("the row in the Market", function()
+		local function ids(p: any, now: number): string
+			local out = {}
+			for _, def in Augments.limited(p, now) do
+				table.insert(out, def.id)
+			end
+			return table.concat(out, " ")
+		end
+
+		it("lists all three in the season, cheapest first", function()
+			expect(ids(profile(), DURING)).toBe("snowball sack twelvedays")
+		end)
+
+		it("lists only your own once it is over", function()
+			local p = profile({ [SNOW] = 500 })
+			expect(ids(p, AFTER)).toBe("")
+			p.augments.sack = true
+			expect(ids(p, AFTER)).toBe("sack")
+			expect(ids(p, DURING)).toBe("snowball sack twelvedays")
+		end)
+	end)
+
 	describe("Snowball", function()
 		it("pays 2% more for each slab in a row, up to double", function()
 			local s = stats("snowball")

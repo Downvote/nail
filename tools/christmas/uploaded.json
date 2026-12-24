@@ -1,0 +1,380 @@
+{
+ "Nail Christmas Decor": {
+  "assetId": "139665033159976",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "ChristmasDecor.png",
+  "sha256": "e63d069b695c9a16f25bb85d197dbb71ad85b2231455019f006d16a983ba5544"
+ },
+ "Nail Christmas Flake": {
+  "assetId": "100074894908812",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "ChristmasFlake.png",
+  "sha256": "2d077923aaadf7e2a6ac703c126a3a81a41bc64e0e5f1de60d914db3e9f2c4b2"
+ },
+ "Nail Christmas Set": {
+  "assetId": "96651806073299",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "christmas.fbx",
+  "sha256": "fa1b2575ad50c2c835cb660102577bdfd8fef3fbd2a4d22cb17b2e5d56644010",
+  "summary": {
+   "parts": [
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "live",
+     "max": [
+      31.89524,
+      20.41425,
+      15.15
+     ],
+     "min": [
+      -31.92447,
+      9.46184,
+      -31.65
+     ],
+     "name": "SnowRoofs",
+     "sheet": "Snow",
+     "triangles": 10949
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "baked",
+     "max": [
+      31.89524,
+      20.41425,
+      15.15
+     ],
+     "min": [
+      -31.92447,
+      9.46184,
+      -31.65
+     ],
+     "name": "SnowRoofsBaked",
+     "sheet": "Snow",
+     "triangles": 10949
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "live",
+     "max": [
+      31.6,
+      12.90403,
+      17.6
+     ],
+     "min": [
+      -31.6,
+      0.7134,
+      -44.35
+     ],
+     "name": "SnowCaps",
+     "sheet": "Snow",
+     "triangles": 7398
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "baked",
+     "max": [
+      31.6,
+      12.90403,
+      17.6
+     ],
+     "min": [
+      -31.6,
+      0.7134,
+      -44.35
+     ],
+     "name": "SnowCapsBaked",
+     "sheet": "Snow",
+     "triangles": 7398
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "live",
+     "max": [
+      32.0,
+      0.90067,
+      15.05075
+     ],
+     "min": [
+      -32.0,
+      -0.02,
+      -80.0
+     ],
+     "name": "SnowGround",
+     "sheet": "Snow",
+     "triangles": 6639
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "baked",
+     "max": [
+      32.0,
+      0.90067,
+      15.05075
+     ],
+     "min": [
+      -32.0,
+      -0.02,
+      -80.0
+     ],
+     "name": "SnowGroundBaked",
+     "sheet": "Snow",
+     "triangles": 6639
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "live",
+     "max": [
+      7.99941,
+      8.43049,
+      -12.01645
+     ],
+     "min": [
+      1.46567,
+      0.0,
+      -18.57172
+     ],
+     "name": "Tree",
+     "sheet": "Decor",
+     "triangles": 11263
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "baked",
+     "max": [
+      7.99941,
+      8.43049,
+      -12.01645
+     ],
+     "min": [
+      1.46567,
+      0.0,
+      -18.57172
+     ],
+     "name": "TreeBaked",
+     "sheet": "Decor",
+     "triangles": 11263
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "live",
+     "max": [
+      12.12093,
+      5.17126,
+      -7.39093
+     ],
+     "min": [
+      -14.1065,
+      -0.082,
+      -28.423
+     ],
+     "name": "Props",
+     "sheet": "Decor",
+     "triangles": 11897
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "baked",
+     "max": [
+      12.12093,
+      5.17126,
+      -7.39093
+     ],
+     "min": [
+      -14.1065,
+      -0.082,
+      -28.423
+     ],
+     "name": "PropsBaked",
+     "sheet": "Decor",
+     "triangles": 11897
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "live",
+     "max": [
+      11.98619,
+      8.2345,
+      8.61815
+     ],
+     "min": [
+      -8.075,
+      0.41945,
+      -31.862
+     ],
+     "name": "Bows",
+     "sheet": "Decor",
+     "triangles": 11700
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "baked",
+     "max": [
+      11.98619,
+      8.2345,
+      8.61815
+     ],
+     "min": [
+      -8.075,
+      0.41945,
+      -31.862
+     ],
+     "name": "BowsBaked",
+     "sheet": "Decor",
+     "triangles": 11700
+    },
+    {
+     "glow": "#FF5A4A",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      7.08781,
+      9.69519,
+      11.97045
+     ],
+     "min": [
+      -8.25827,
+      1.34748,
+      -32.09987
+     ],
+     "name": "BulbRed",
+     "sheet": "Decor",
+     "triangles": 2142
+    },
+    {
+     "glow": "#FFC457",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      7.28594,
+      9.70998,
+      11.18848
+     ],
+     "min": [
+      -8.43688,
+      1.48385,
+      -32.10049
+     ],
+     "name": "BulbGold",
+     "sheet": "Decor",
+     "triangles": 2142
+    },
+    {
+     "glow": "#5FD46A",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      8.16831,
+      9.41797,
+      11.97007
+     ],
+     "min": [
+      -7.08175,
+      1.62021,
+      -32.09904
+     ],
+     "name": "BulbGreen",
+     "sheet": "Decor",
+     "triangles": 2100
+    },
+    {
+     "glow": "#5AA8FF",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      8.03482,
+      9.71738,
+      11.187
+     ],
+     "min": [
+      -7.19365,
+      1.75658,
+      -32.09931
+     ],
+     "name": "BulbBlue",
+     "sheet": "Decor",
+     "triangles": 2100
+    },
+    {
+     "glow": "#FFD166",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      5.288,
+      9.17671,
+      -15.11452
+     ],
+     "min": [
+      4.112,
+      8.04192,
+      -15.48548
+     ],
+     "name": "Star",
+     "sheet": "Decor",
+     "triangles": 20
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "live",
+     "max": [
+      8.51728,
+      9.98331,
+      12.50312
+     ],
+     "min": [
+      -8.7376,
+      3.89595,
+      -32.7087
+     ],
+     "name": "Garland",
+     "sheet": "Decor",
+     "triangles": 16029
+    },
+    {
+     "glow": null,
+     "kind": "Solid",
+     "look": "baked",
+     "max": [
+      8.51728,
+      9.98331,
+      12.50312
+     ],
+     "min": [
+      -8.7376,
+      3.89595,
+      -32.7087
+     ],
+     "name": "GarlandBaked",
+     "sheet": "Decor",
+     "triangles": 16029
+    }
+   ]
+  }
+ },
+ "Nail Christmas Snow": {
+  "assetId": "138709807818255",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "ChristmasSnow.png",
+  "sha256": "4e757896189159db5eaa0d185b3b0084e82f411162ba8c40ff01e1ad93512496"
+ }
+}

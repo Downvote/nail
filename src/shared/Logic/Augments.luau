@@ -74,6 +74,18 @@ function Augments.ready(profile: Profile, now: number): { [string]: boolean }
 	return ids
 end
 
+-- The Christmas augments the Market lists at server time `now`: all of them
+-- while it lasts, only the player's own once it is over.
+function Augments.limited(profile: Profile, now: number): { AugmentDef }
+	local out: { AugmentDef } = {}
+	for _, def in Config.SNOW_AUGMENTS do
+		if Augments.open(def, now) or Augments.owned(profile, def.id) then
+			table.insert(out, def)
+		end
+	end
+	return out
+end
+
 -- Exchanges tokens for an augment. The first one goes straight on. False
 -- and why when it can't be: "unknown", "owned", "season" (it is over) or
 -- "tokens".

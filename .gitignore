@@ -56,6 +56,10 @@ tools/stall/out/
 # themes.py rebuild them; tools/workshop/uploaded.json keeps the asset ids)
 tools/workshop/out/
 
+# The Christmas set's pictures and FBX (tools/christmas/christmas.py rebuilds
+# them; tools/christmas/uploaded.json keeps the asset ids)
+tools/christmas/out/
+
 # The sandbox's block meshes and previews (tools/sandbox/block.py and tiles.py
 # rebuild them; tools/sandbox/uploaded.json keeps the asset ids)
 tools/sandbox/out/

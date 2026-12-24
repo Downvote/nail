@@ -9,6 +9,12 @@
 -- have toward it, and the button that exchanges the tokens for it, puts it
 -- on or takes it off.
 --
+-- While it is Christmas a row more runs under the columns (request: "a new
+-- row of limited auguments"): the Snow Token, how many you hold and how
+-- long is left, then its three augments (Config.SNOW_AUGMENTS). Once it is
+-- over the row goes, but for the augments of it that are yours; the cards
+-- are laid out anew either way (layOut).
+--
 -- A "?" at the end of the tokens' row, and each token's own spot, tells in
 -- a tooltip where tokens come from (request: "make a tooltip in the
 -- augument market").
@@ -18,12 +24,14 @@
 -- decides (Systems/Augments).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Format = require(Shared.Logic.Format)
 local Augments = require(Shared.Logic.Augments)
+local Season = require(Shared.Logic.Season)
 
 local Client = script.Parent.Parent
 local UI = require(Client.UI)
@@ -40,6 +48,7 @@ type Profile = Types.Profile
 type AugmentDef = Types.AugmentDef
 type MaterialDef = Types.MaterialDef
 type Rect = Forge.Rect
+type OnScreen = (number, number, number, number) -> Rect
 
 local AugmentsView = {}
 
@@ -53,14 +62,21 @@ local DIM = Color3.fromHex("#6E6660") -- a picture that can't be had yet
 -- the columns' left edge, how far apart they are, and what is where in one.
 local LEFT, PITCH = 306, 184
 local TOKEN_Y0, TOKEN_Y1 = 184, 256
-local CARD_TOP, CARD_PITCH = 270, 203
-local CARD_W, CARD_H = 176, 194
-local PICTURE = 128
+local CARD_W = 176
+-- the cards' rows: where the first starts, how far apart they are, how
+-- tall a card and its picture are. Closer together with a fourth row.
+type Rows = { top: number, pitch: number, height: number, picture: number }
+local THREE_ROWS: Rows = { top = 270, pitch = 203, height = 194, picture = 128 }
+local FOUR_ROWS: Rows = { top = 258, pitch = 152, height = 146, picture = 100 }
+local NAME_H = 28 -- a card's name, under its picture
+local SNOW_TOP = 728 -- the Christmas row
 -- the "?" after the last token (a thumb's room round it), and what the
 -- tooltip says (the user's words)
 local HELP = rect(1024, 176, 1112, 264)
 local HELP_MARK = 26 -- how far in from HELP's edge its dark spot starts
 local TOKENS_LINE = "Augment Tokens appear sometimes with chances not affected by luck or power."
+local SNOW_LINE =
+	`About 1 slab in {Format.grouped(Config.SNOW_TOKEN.chance)} is a Snow Token until Christmas is over. Luck and power don't change that.`
 -- the panel of the one picked
 local PANEL = rect(1086, 214, 1612, 846)
 
@@ -74,6 +90,8 @@ local costs: { Cost } = {}
 local refs: { [string]: any } = {}
 local profileNow: Profile? = nil
 local picked = Config.AUGMENTS[1].id
+local place: { view: Frame, sheet: Rect, onScreen: OnScreen }? = nil
+local laidOut: string? = nil -- the Christmas row the cards were laid out for
 
 local function tierText(tier: string): Color3
 	local style = BannerStyles.tokens[tier]
@@ -83,14 +101,23 @@ end
 -- What an augment costs, the rarer token first.
 local function lots(def: AugmentDef): { { token: MaterialDef, count: number } }
 	local out = {}
-	for i = #Config.TOKENS, 1, -1 do
-		local token = Config.TOKENS[i]
+	for i = #Config.EVERY_TOKEN, 1, -1 do
+		local token = Config.EVERY_TOKEN[i]
 		local count = def.cost[token.id]
 		if count then
 			table.insert(out, { token = token, count = count })
 		end
 	end
 	return out
+end
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+-- Whether you could exchange tokens for an augment right now.
+local function payable(profile: Profile, def: AugmentDef): boolean
+	return Augments.affords(profile, def) and Augments.open(def, now())
 end
 
 ---------------------------------------------------------------------------
@@ -104,7 +131,7 @@ local function fillPanel()
 	end
 	local owned = Augments.owned(profile, def.id)
 	local worn = Augments.equipped(profile) == def
-	local can = Augments.affords(profile, def)
+	local can = payable(profile, def)
 	Forge.showPicture(refs.picture, def.id)
 	refs.name.Text = def.name
 	refs.name.TextColor3 = tierText(def.tier)
@@ -146,16 +173,12 @@ local function press()
 	elseif Augments.owned(profile, def.id) then
 		Motion.bounce(refs.picture, 1.12)
 		Actions.equipAugment(def.id)
-	elseif Augments.affords(profile, def) then
+	elseif payable(profile, def) then
 		Actions.exchangeAugment(def.id)
 	end
 end
 
-local function buildPanel(
-	view: Frame,
-	sheet: Rect,
-	onScreen: (number, number, number, number) -> Rect
-)
+local function buildPanel(view: Frame, sheet: Rect, onScreen: OnScreen)
 	local at = onScreen(PANEL.x0, PANEL.y0, PANEL.x1, PANEL.y1)
 	local panel = Kit.box(view, sheet, at.x0, at.y0, at.x1, at.y1, { Name = "Picked", ZIndex = 2 })
 	Motion.still(panel)
@@ -247,7 +270,7 @@ local function fillCards()
 	for id, card in cards do
 		local def = Augments.get(id) :: AugmentDef
 		local owned = Augments.owned(profile, id)
-		local lit = owned or Augments.affords(profile, def)
+		local lit = owned or payable(profile, def)
 		card.picture.ImageColor3 = if lit then FULL else DIM
 		card.glow.Visible = worn == def or id == picked
 		card.glow.BackgroundColor3 = if worn == def then GOLD else CREAM
@@ -267,32 +290,43 @@ end
 local function buildCard(
 	view: Frame,
 	sheet: Rect,
-	onScreen: (number, number, number, number) -> Rect,
+	onScreen: OnScreen,
 	def: AugmentDef,
 	x: number,
-	y: number
+	y: number,
+	rows: Rows
 )
-	local at = onScreen(x, y, x + CARD_W, y + CARD_H)
+	local at = onScreen(x, y, x + CARD_W, y + rows.height)
 	local holder = Kit.box(view, sheet, at.x0, at.y0, at.x1, at.y1, {
 		Name = def.id,
 		ZIndex = 2,
 	})
-	local C = rect(0, 0, CARD_W, CARD_H)
+	local C = rect(0, 0, CARD_W, rows.height)
 	local middle = CARD_W / 2
-	local glow = Kit.glow(holder, C, rect(middle - 112, -42, middle + 112, 182), GOLD, 0.75, 2)
+	local half = rows.picture / 2
+	local heart, reach = 6 + half, rows.picture * 0.875 -- the picture's middle
+	local glow = Kit.glow(
+		holder,
+		C,
+		rect(middle - reach, heart - reach, middle + reach, heart + reach),
+		GOLD,
+		0.75,
+		2
+	)
 	glow.Visible = false
 	local picture = Forge.picture(
 		def.id,
 		Forge.box(
 			C,
-			middle - PICTURE / 2,
+			middle - half,
 			6,
-			middle + PICTURE / 2,
-			6 + PICTURE,
+			middle + half,
+			6 + rows.picture,
 			{ ZIndex = 4, Parent = holder }
 		)
 	)
-	local name = Kit.word(holder, C, 5, 143, CARD_W - 5, 171, {
+	local under = 6 + rows.picture + (if rows == THREE_ROWS then 9 else 5)
+	local name = Kit.word(holder, C, 5, under, CARD_W - 5, under + NAME_H, {
 		Name = "Name",
 		Text = def.name,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -306,25 +340,79 @@ local function buildCard(
 end
 
 -- The tooltip over `gui`: where tokens come from, under `title` if any.
-local function explain(gui: GuiObject, title: string?, color: Color3?)
+local function explain(gui: GuiObject, line: string, title: string?, color: Color3?)
 	Tooltip.attach(gui, function(): Tooltip.Content?
-		return { title = title, color = color, line = TOKENS_LINE }
+		return { title = title, color = color, line = line }
 	end)
 end
 
--- Builds the view in `view` (a frame filling the Market's sheet, `sheet`
--- its pixels); `onScreen` puts a box of the references' whole-screen
--- pixels in the sheet's.
-function AugmentsView.build(
-	view: Frame,
-	sheet: Rect,
-	onScreen: (number, number, number, number) -> Rect
-)
+-- The start of the Christmas row: the Snow Token, how many you hold and how
+-- long is left to exchange them.
+local function buildSnow(view: Frame, sheet: Rect, onScreen: OnScreen)
+	local token = Config.SNOW_TOKEN
+	local color = tierText(token.token :: string)
+	local at = onScreen(LEFT, SNOW_TOP, LEFT + CARD_W, SNOW_TOP + FOUR_ROWS.height)
+	local head = Kit.box(view, sheet, at.x0, at.y0, at.x1, at.y1, { Name = token.id, ZIndex = 2 })
+	local H = rect(0, 0, CARD_W, FOUR_ROWS.height)
+	Forge.picture(token.id, Forge.box(H, 14, 20, 86, 92, { ZIndex = 4, Parent = head }))
+	counts[token.id] = Kit.word(head, H, 94, 34, CARD_W + 6, 78, {
+		Name = "Count",
+		Text = "0",
+		ZIndex = 4,
+	}, 2)
+	refs.left = Kit.word(head, H, 0, 111, CARD_W, 111 + NAME_H, {
+		Name = "Left",
+		Text = "",
+		TextColor3 = color,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+	}, 1.8)
+	explain(head, SNOW_LINE, token.name, color)
+end
+
+local function fillLeft()
+	local label: TextLabel? = refs.left
+	if label then
+		label.Text = `{Season.clock(Season.left(now()))} left`
+	end
+end
+
+-- The tokens and the cards, with the Christmas row there is now. Built once
+-- and again when that row changes: Christmas ends (or a test turns it on).
+local function layOut()
+	local at, profile = place, profileNow
+	if not at or not profile then
+		return
+	end
+	local limited = Augments.limited(profile, now())
+	local on = Season.christmas(now())
+	local key = if on then "on" else ""
+	for _, def in limited do
+		key ..= ` {def.id}`
+	end
+	if key == laidOut then
+		return
+	end
+	laidOut = key
+	local old: Frame? = refs.columns
+	if old then
+		old:Destroy()
+	end
+	table.clear(cards)
+	table.clear(counts)
+	refs.left = nil
+	local view = Kit.box(at.view, at.sheet, at.sheet.x0, at.sheet.y0, at.sheet.x1, at.sheet.y1, {
+		Name = "Columns",
+		ZIndex = 2,
+	})
+	refs.columns = view
+	local sheet, onScreen = at.sheet, at.onScreen
+	local rows = if #limited > 0 then FOUR_ROWS else THREE_ROWS
 	for i, token in Config.TOKENS do
 		local x = LEFT + (i - 1) * PITCH
 		-- the token and how many you hold
-		local at = onScreen(x, TOKEN_Y0, x + CARD_W, TOKEN_Y1)
-		local head = Kit.box(view, sheet, at.x0, at.y0, at.x1, at.y1, {
+		local top = onScreen(x, TOKEN_Y0, x + CARD_W, TOKEN_Y1)
+		local head = Kit.box(view, sheet, top.x0, top.y0, top.x1, top.y1, {
 			Name = token.id,
 			ZIndex = 2,
 		})
@@ -335,15 +423,34 @@ function AugmentsView.build(
 			Text = "0",
 			ZIndex = 4,
 		}, 2)
-		explain(head, token.name, tierText(token.token :: string))
+		explain(head, TOKENS_LINE, token.name, tierText(token.token :: string))
 		local row = 0
 		for _, def in Config.AUGMENTS do
 			if def.tier == token.token then
-				buildCard(view, sheet, onScreen, def, x, CARD_TOP + row * CARD_PITCH)
+				buildCard(view, sheet, onScreen, def, x, rows.top + row * rows.pitch, rows)
 				row += 1
 			end
 		end
 	end
+	if on then
+		buildSnow(view, sheet, onScreen)
+		fillLeft()
+	end
+	-- after the token's place, or from the left once it is over
+	for i, def in limited do
+		local x = LEFT + (if on then i else i - 1) * PITCH
+		buildCard(view, sheet, onScreen, def, x, SNOW_TOP, rows)
+	end
+	if not cards[picked] then
+		picked = Config.AUGMENTS[1].id
+	end
+end
+
+-- Builds the view in `view` (a frame filling the Market's sheet, `sheet`
+-- its pixels); `onScreen` puts a box of the references' whole-screen
+-- pixels in the sheet's.
+function AugmentsView.build(view: Frame, sheet: Rect, onScreen: OnScreen)
+	place = { view = view, sheet = sheet, onScreen = onScreen }
 	local at = onScreen(HELP.x0, HELP.y0, HELP.x1, HELP.y1)
 	local help = Kit.box(view, sheet, at.x0, at.y0, at.x1, at.y1, { Name = "Help", ZIndex = 3 })
 	local spot = Kit.box(
@@ -363,14 +470,20 @@ function AugmentsView.build(
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 	}, 2)
-	explain(help)
+	explain(help, TOKENS_LINE)
 	buildPanel(view, sheet, onScreen)
 end
 
 function AugmentsView.refresh(profile: Profile)
 	profileNow = profile
+	layOut()
 	fillCards()
 	fillPanel()
+end
+
+-- Every frame while the Market shows this view: the time left.
+function AugmentsView.frame()
+	fillLeft()
 end
 
 -- The view opens: on the augment you wear, or the first you can pay for.
@@ -381,8 +494,8 @@ function AugmentsView.opened()
 	end
 	local worn = Augments.equipped(profile)
 	local best = if worn then worn.id else picked
-	for _, def in Config.AUGMENTS do
-		if not Augments.owned(profile, def.id) and Augments.affords(profile, def) then
+	for _, def in Config.EVERY_AUGMENT do
+		if not Augments.owned(profile, def.id) and payable(profile, def) then
 			best = def.id
 			break
 		end
