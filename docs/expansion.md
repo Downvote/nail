@@ -12758,7 +12758,7 @@ effects and prices are all *calls*; they are in `Config.AUGMENTS`.
 |---|---|---|---|
 | Bronze | Cushion | 3 bronze | A miss halves your combo instead of ending it |
 | Bronze | Tip Jar | 5 bronze | Slabs you break with Perfect hits alone pay 3x coins |
-| Bronze | Long Arm | 8 bronze | AUTO takes slabs 1.5x rarer, or 2.5x with an Auto Reach potion |
+| Bronze | Long Arm | 8 bronze | AUTO takes slabs 1.5x rarer (still 2.5x with an Auto Reach potion, but its text no longer says so: the user's "no need for the x2.5 ... line") |
 | Silver | Head Start | 1 silver, 10 bronze | Every nail starts a third of the way in |
 | Silver | Safety Pin | 2 silver, 15 bronze | Nails only snap after 5 off-center strikes, not 3 |
 | Silver | Potion Pouch | 3 silver, 20 bronze | Every 100th slab you break has a potion inside |
@@ -12922,7 +12922,20 @@ Meshy.
 **The Market.** The Augments view has a fourth row under the columns: the
 Snow Token, how many you hold and how long is left, then the three. The
 other rows moved closer together to make room, and go back when the season
-is over. The Snow Token's tooltip says where they come from.
+is over. The Snow Token's tooltip says how often they come, and until
+when, and nothing about luck and power (request: "the snow token dosent
+need the line").
+
+**Tooltip lettering** (request: "increase the font size of this", of the
+"?" tooltip). In `Client.Tooltip`, the smallest a long line's lettering gets
+went from 1.68% of the screen's height (at least 11 pixels) to 2.5% (at
+least 16), about half as big again, and the box gets up to 1.35 times as
+wide where that saves the line a row. Every tooltip shares it, the potion
+chips' and the bundles' too (*call*).
+
+**Snowball's picture** (request: "remove the line below snowball's
+snowballs"): the slope under the three balls is gone (`tools/tokens/
+snow.py`), and they moved a little to the left to sit level in the dish.
 
 **Testing it** (Studio, or the allow-listed accounts): `/christmas on`,
 `/christmas off`, `/christmas date` (by the date again), `/token snow` and

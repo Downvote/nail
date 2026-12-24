@@ -40,16 +40,16 @@ def snowflake(p) -> None:
 
 
 def snowball(p) -> None:
-    """A snowball rolling down a slope, bigger each time you see it."""
+    """A snowball rolling downhill, bigger each time you see it (the line of
+    the slope under it is gone: the user's "remove the line below")."""
     from pictures import arc
 
     slope = np.radians(17)
     for along, r in ((-0.72, 0.135), (-0.29, 0.235), (0.40, 0.42)):
-        x, y = along * np.cos(slope), along * np.sin(slope) + 0.36
+        x, y = along * np.cos(slope) - 0.09, along * np.sin(slope) + 0.36
         x, y = x + np.sin(slope) * (r + 0.075), y - np.cos(slope) * (r + 0.075)
         p.dot(x, y, r)
         p.line(arc(x, y, r * 0.64, 205, 285), 0.05 if r > 0.3 else 0.04, cut=True)
-    p.line([(-0.82, 0.36 - 0.82 * np.tan(slope)), (0.78, 0.36 + 0.78 * np.tan(slope))], 0.080)
 
 
 def sack(p) -> None:

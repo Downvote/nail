@@ -31,10 +31,13 @@ local WIDTH_MIN, HEIGHT_MIN = 230, 44
 -- where its title and its line stand in it, as shares of HEIGHT
 local PAD, TITLE_H, LINE_Y, LINE_H = 0.1, 0.34, 0.48, 0.42
 -- the line's lettering: as small as it gets (a share of the screen's height,
--- and pixels) before the box grows by a row, how tall a row is and how wide
--- a character, in lettering sizes
-local LETTER, LETTER_MIN = 0.0168, 11
+-- and pixels) before the box grows by a row (request: "increase the font
+-- size of this"; it was 0.0168 and 11), how tall a row is and how wide a
+-- character, in lettering sizes
+local LETTER, LETTER_MIN = 0.025, 16
 local ROW, CHAR = 1.25, 0.54
+-- the box may be so many times as wide where that saves the line a row
+local WIDE = 1.35
 -- how often what it says is read again while it shows (seconds)
 local REFRESH = 0.2
 -- how long a tap shows it for on a touch screen (seconds): at least this,
@@ -153,7 +156,12 @@ local function update(): boolean
 	if content.line then
 		-- a line of more rows than fit makes the box taller
 		local letter = math.max(LETTER_MIN, screen.Y * LETTER)
-		local rows = math.ceil(#content.line * CHAR * letter / (w * 0.88))
+		local long = #content.line * CHAR * letter / 0.88
+		local widest = math.min(w * WIDE, math.max(w, screen.X - gap * 2))
+		if math.ceil(long / widest) < math.ceil(long / w) then
+			w = math.max(w, math.min(widest, long * 1.04))
+		end
+		local rows = math.ceil(long / w)
 		local lineH = math.max(base * LINE_H, rows * letter * ROW)
 		local lineY = if content.title then LINE_Y else PAD
 		h = base * (lineY + PAD) + lineH

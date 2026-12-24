@@ -131,7 +131,7 @@ return {
 	pictures = {
 		images = {
 			"rbxassetid://73113029040497",
-			"rbxassetid://75894340650661",
+			"rbxassetid://86804746386980",
 		},
 		cell = 256,
 		side = 4,

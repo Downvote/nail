@@ -76,7 +76,7 @@ local HELP = rect(1024, 176, 1112, 264)
 local HELP_MARK = 26 -- how far in from HELP's edge its dark spot starts
 local TOKENS_LINE = "Augment Tokens appear sometimes with chances not affected by luck or power."
 local SNOW_LINE =
-	`About 1 slab in {Format.grouped(Config.SNOW_TOKEN.chance)} is a Snow Token until Christmas is over. Luck and power don't change that.`
+	`About 1 slab in {Format.grouped(Config.SNOW_TOKEN.chance)} is a Snow Token until Christmas is over.`
 -- the panel of the one picked
 local PANEL = rect(1086, 214, 1612, 846)
 

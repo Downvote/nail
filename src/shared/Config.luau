@@ -31574,7 +31574,7 @@ Config.AUGMENTS = {
 	{
 		id = "longarm",
 		name = "Long Arm",
-		blurb = "AUTO takes slabs 1.5x rarer, or 2.5x with an Auto Reach potion.",
+		blurb = "AUTO takes slabs 1.5x rarer.",
 		tier = "Bronze",
 		cost = { tokenbronze = 8 },
 		effect = { reach = 1.5 },
