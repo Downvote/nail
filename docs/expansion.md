@@ -4655,6 +4655,8 @@ Materials, Market and Potions.
 - Ten new bottles (`tools/shop/potions.py`), their marks modelled rather
   than painted. The retired Fortune bottle left the model.
 - The prize list shows the kind alone ("Comet"), as phones did.
+- The time under a potion's chip reads "2h30" from an hour up: hours,
+  minutes and seconds ran into the next chip's.
 - Code: `Config.POTION_KINDS`, `Config.WHEEL`, `Potions.longer`,
   `Potions.saves`, `Run.slabLuck`, `Run.cometIn`, `Market.discount`,
   `Market.treasure`, `Systems/Runs` (reward). Specs:

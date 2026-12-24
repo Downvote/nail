@@ -274,6 +274,16 @@ function Potions.clock(seconds: number): string
 	return string.format("%d:%02d", s // 60, s % 60)
 end
 
+-- The same under a potion's chip, where "2:30:00" would run into the next
+-- chip's: "4:05", and "2h30" from an hour up.
+function Potions.chipClock(seconds: number): string
+	local s = math.max(0, math.ceil(seconds))
+	if s >= 3600 then
+		return string.format("%dh%02d", s // 3600, (s // 60) % 60)
+	end
+	return Potions.clock(s)
+end
+
 -- A potion's time in words: "5 min", "7.5 min", "3.75 min", "2 h", "12 h".
 local function span(minutes: number): string
 	if minutes >= 60 then

@@ -638,7 +638,7 @@ local function onFrame(full: boolean)
 		order += 1
 		arrange(chip.frame, order)
 		chip.frame.Visible = true
-		chip.time.Text = Potions.clock(w.ends - now)
+		chip.time.Text = Potions.chipClock(w.ends - now)
 		seen[w.kind] = true
 	end
 	for kind, chip in chips do

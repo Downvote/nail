@@ -361,4 +361,16 @@ return function(T)
 			end
 		end)
 	end)
+
+	describe("the time under a potion's chip", function()
+		it("stays as short from an hour up as it is under one", function()
+			expect(Potions.chipClock(59)).toBe("0:59")
+			expect(Potions.chipClock(3599)).toBe("59:59")
+			expect(Potions.chipClock(3600)).toBe("1h00")
+			expect(Potions.chipClock(9000)).toBe("2h30")
+			expect(Potions.chipClock(12 * 3600 - 1)).toBe("11h59")
+			-- the longest a potion can hold: a Long Brews Blessing drunk twice
+			expect(#Potions.chipClock(99 * 3600)).toBe(5)
+		end)
+	end)
 end
