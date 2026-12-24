@@ -31442,21 +31442,24 @@ Config.AUGMENTS = {
 		cost = { tokenbronze = 3 },
 		effect = { cushion = 0.5 },
 	},
-	{
-		id = "longarm",
-		name = "Long Arm",
-		blurb = "AUTO takes slabs 3x rarer.",
-		tier = "Bronze",
-		cost = { tokenbronze = 5 },
-		effect = { reach = 3 },
-	},
+	-- request: "switch long arm and tip jar positions and their costs. also,
+	-- long arm should do x2 instead of x3". It multiplies with an Auto Reach
+	-- potion's x2 (Logic/Stats): 4x with both.
 	{
 		id = "tipjar",
 		name = "Tip Jar",
 		blurb = "Slabs you break with Perfect hits alone pay 3x coins.",
 		tier = "Bronze",
-		cost = { tokenbronze = 8 },
+		cost = { tokenbronze = 5 },
 		effect = { tip = 3 },
+	},
+	{
+		id = "longarm",
+		name = "Long Arm",
+		blurb = "AUTO takes slabs 2x rarer.",
+		tier = "Bronze",
+		cost = { tokenbronze = 8 },
+		effect = { reach = 2 },
 	},
 	{
 		id = "headstart",

@@ -12694,8 +12694,8 @@ effects and prices are all *calls*; they are in `Config.AUGMENTS`.
 | Tier | Augment | Price | While worn |
 |---|---|---|---|
 | Bronze | Cushion | 3 bronze | A miss halves your combo instead of ending it |
-| Bronze | Long Arm | 5 bronze | AUTO takes slabs 3x rarer |
-| Bronze | Tip Jar | 8 bronze | Slabs you break with Perfect hits alone pay 3x coins |
+| Bronze | Tip Jar | 5 bronze | Slabs you break with Perfect hits alone pay 3x coins |
+| Bronze | Long Arm | 8 bronze | AUTO takes slabs 2x rarer |
 | Silver | Head Start | 1 silver, 10 bronze | Every nail starts a third of the way in |
 | Silver | Safety Pin | 2 silver, 15 bronze | A nail about to snap straightens instead; ready again after 10 slabs |
 | Silver | Potion Pouch | 3 silver, 20 bronze | Every 100th slab you break has a potion inside |
@@ -12710,6 +12710,11 @@ effects and prices are all *calls*; they are in `Config.AUGMENTS`.
 - One put on starts with the next slab. One taken off stops at once: a
   slab a thousand times rarer than the hammer takes hundreds of hits, and
   under Iron Will there would be no way off it.
+- Long Arm multiplies with an Auto Reach potion (x2): AUTO takes slabs 4x
+  rarer with both. That is about 80% of the slabs met with neither, 90%
+  with one and 95% with both, at any luck. Request: "switch long arm and tip jar positions and
+  their costs. also, long arm should do x2 instead of x3" (it was 5 bronze
+  for x3, and Tip Jar 8).
 - AUTO's hits don't count for Tip Jar or Haymaker; its Perfect breaks can
   set off Domino. Domino never takes a token or a boss.
 - The Safety Pin's wait carries over when augments are swapped, so

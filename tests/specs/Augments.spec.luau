@@ -219,6 +219,13 @@ return function(T)
 			expect(Augments.equipped(p)).toBe(nil)
 		end)
 
+		it("Tip Jar comes before Long Arm and costs less", function()
+			expect(Config.AUGMENTS[2].id).toBe("tipjar")
+			expect(Config.AUGMENTS[3].id).toBe("longarm")
+			expect(Config.AUGMENT_BY_ID.tipjar.cost.tokenbronze).toBe(5)
+			expect(Config.AUGMENT_BY_ID.longarm.cost.tokenbronze).toBe(8)
+		end)
+
 		it("prices every augment in tokens that exist, its own tier among them", function()
 			local tiers = {}
 			for _, def in Config.AUGMENTS do
@@ -270,8 +277,24 @@ return function(T)
 			expect(out.tip).toBe(nil)
 		end)
 
-		it("Long Arm: AUTO reaches three times rarer", function()
-			expect(Run.autoReach(stats("longarm"))).toBeNear(3 * Run.autoReach(stats()), 1e-6)
+		it("Long Arm: AUTO reaches twice as rare", function()
+			expect(Run.autoReach(stats("longarm"))).toBeNear(2 * Run.autoReach(stats()), 1e-6)
+		end)
+
+		it("Long Arm multiplies with an Auto Reach potion: four times as rare", function()
+			local p = profile()
+			p.hammer, p.active = {}, {}
+			local plain = Run.autoReach(Stats.forProfile(p, 0))
+			for tier = 1, #Config.POTION_TIERS do
+				p.active = { reach = { tier = tier, ends = 100 } }
+				p.augment = nil
+				expect(Run.autoReach(Stats.forProfile(p, 0))).toBeNear(2 * plain, 1e-6)
+				p.augments = { longarm = true }
+				p.augment = "longarm"
+				expect(Run.autoReach(Stats.forProfile(p, 0))).toBeNear(4 * plain, 1e-6)
+				-- the potion runs out: the augment's own is left
+				expect(Run.autoReach(Stats.forProfile(p, 101))).toBeNear(2 * plain, 1e-6)
+			end
 		end)
 
 		it("Head Start: nails start a third of the way in", function()
