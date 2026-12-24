@@ -43,7 +43,8 @@ export type RunStats = {
 	doubleFind: number, -- chance (0..1) that a break's material comes twice (Twin; 0: none)
 	-- nil: none
 	swayMult: number?, -- the hammer sways this many times as fast (Haste)
-	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Auto Reach)
+	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Auto Reach, Long Arm)
+	autoAll: boolean?, -- AUTO hammers every material (Destiny)
 	autoOneShot: boolean?, -- every AUTO strike drives its nail home (Sledge)
 	-- pity (Logic/Pity): the socket's rarity (1 in socket), and how many
 	-- nails in a row may come without one rarer than it (the last of them
@@ -102,9 +103,9 @@ export type MaterialDef = {
 export type AugmentEffect = {
 	cushion: number?, -- a miss leaves this share of the combo
 	tip: number?, -- a slab broken by your own Perfect hits alone pays this many times
-	reach: number?, -- AUTO takes slabs this many times rarer
+	reach: number?, -- AUTO takes slabs this many times rarer (adds to an Auto Reach potion's)
 	headStart: number?, -- nails start this far in (0..1)
-	pin: number?, -- a nail about to snap straightens; ready again this many slabs on
+	offSnap: number?, -- nails snap at this many off-centre hits, and only then
 	pouch: number?, -- every this many slabs, a potion (the server's)
 	domino: number?, -- the chance (0..1) a Perfect that breaks a slab breaks the next
 	haymaker: number?, -- every this many hits in a row, one drives the nail home
@@ -112,7 +113,7 @@ export type AugmentEffect = {
 	streakAt: number?, -- ...all of it at this many hits
 	secondLook: boolean?, -- every slab is rolled twice and the rarer comes
 	noSnap: boolean?, -- nails never snap
-	pity: number?, -- a slab with no luck counts this many times toward pity
+	autoAll: boolean?, -- AUTO takes every slab
 }
 
 -- An augment (Config.AUGMENTS): tokens are exchanged for it once, and it is
@@ -486,12 +487,10 @@ export type RunState = {
 	lostMaterial: string?, -- the material of the last nail lost
 	swayMult: number?, -- the sway's speed from potions (Run.equip; nil: 1)
 	-- augments (Config.AUGMENTS): the one at work on this nail (one equipped
-	-- meanwhile starts with the next), whether a hit on this nail wasn't
-	-- your own Perfect (the Tip Jar), and the level the Safety Pin is ready
-	-- again at (nil: ready)
+	-- meanwhile starts with the next), and whether a hit on this nail wasn't
+	-- your own Perfect (the Tip Jar)
 	augment: string?,
 	nailFlaw: boolean?,
-	pinAt: number?,
 }
 
 export type StrikeOutcome = {
@@ -512,13 +511,13 @@ export type StrikeOutcome = {
 	tornOut: boolean, -- a boss pulled the nail out
 	snapped: boolean, -- the nail was lost on this strike (snapped, or torn out): the next one comes
 	offs: number, -- off-centre hits on the struck nail so far, this one included
+	offMax: number, -- how many of them snap it (Config.OFF_SNAP, or the Safety Pin's)
 	auto: boolean, -- AUTO struck it (the combo stays as it was)
 	quick: boolean?, -- the Slab Chute swept the broken slab off: the next one drops at once
 	-- what the augment at work did on this strike (nil: nothing)
 	tip: number?, -- the Tip Jar: coins times this
 	domino: string?, -- Domino: the material of the next slab, broken along with this one
 	haymaker: boolean?, -- Haymaker: this hit drove the nail home
-	pinned: boolean?, -- the Safety Pin: this hit would have lost the nail
 }
 
 -- Server -> client payloads

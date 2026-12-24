@@ -277,11 +277,11 @@ return function(T)
 			expect(out.tip).toBe(nil)
 		end)
 
-		it("Long Arm: AUTO reaches twice as rare", function()
-			expect(Run.autoReach(stats("longarm"))).toBeNear(2 * Run.autoReach(stats()), 1e-6)
+		it("Long Arm: AUTO reaches one and a half times as rare", function()
+			expect(Run.autoReach(stats("longarm"))).toBeNear(1.5 * Run.autoReach(stats()), 1e-6)
 		end)
 
-		it("Long Arm multiplies with an Auto Reach potion: four times as rare", function()
+		it("Long Arm adds to an Auto Reach potion: two and a half times as rare", function()
 			local p = profile()
 			p.hammer, p.active = {}, {}
 			local plain = Run.autoReach(Stats.forProfile(p, 0))
@@ -291,9 +291,9 @@ return function(T)
 				expect(Run.autoReach(Stats.forProfile(p, 0))).toBeNear(2 * plain, 1e-6)
 				p.augments = { longarm = true }
 				p.augment = "longarm"
-				expect(Run.autoReach(Stats.forProfile(p, 0))).toBeNear(4 * plain, 1e-6)
+				expect(Run.autoReach(Stats.forProfile(p, 0))).toBeNear(2.5 * plain, 1e-6)
 				-- the potion runs out: the augment's own is left
-				expect(Run.autoReach(Stats.forProfile(p, 101))).toBeNear(2 * plain, 1e-6)
+				expect(Run.autoReach(Stats.forProfile(p, 101))).toBeNear(1.5 * plain, 1e-6)
 			end
 		end)
 
@@ -307,24 +307,30 @@ return function(T)
 			expect(state.depth).toBeNear(1 / 3, 1e-9)
 		end)
 
-		it("Safety Pin: saves a nail, then rests ten slabs", function()
+		it("Safety Pin: the fifth off-centre hit snaps a nail, not the third", function()
+			for id, most in { [""] = Config.OFF_SNAP, safetypin = 5 } do
+				local s = stats(if id ~= "" then id else nil)
+				local state = bench(s)
+				put(state, "tokenprismatic")
+				for n = 1, most do
+					state.depth, state.bend = 0, 0
+					local out = glance(state, s)
+					expect(out.snapped).toBe(n == most)
+					expect(out.offs).toBe(n)
+					expect(out.offMax).toBe(most)
+				end
+			end
+		end)
+
+		it("Safety Pin: a nail bent right over doesn't snap on its own", function()
 			local s = stats("safetypin")
 			local state = bench(s)
 			put(state, "tokenprismatic")
-			state.nailOffs = Config.OFF_SNAP - 1
-			local out = glance(state, s)
-			expect(out.snapped).toBe(false)
-			expect(out.pinned).toBe(true)
-			expect(out.depthGained).toBe(0)
-			expect(state.bend).toBe(0)
-			expect(state.nailOffs).toBe(0)
-			expect(state.pinAt).toBe(state.level + 10)
-			state.nailOffs = Config.OFF_SNAP - 1
-			expect(glance(state, s).snapped).toBe(true)
-			state.level = state.pinAt
-			put(state, "tokenprismatic")
-			state.nailOffs = Config.OFF_SNAP - 1
-			expect(glance(state, s).pinned).toBe(true)
+			for side = -1, 1, 2 do
+				state.nailOffs, state.bend = 0, side * 0.999
+				expect(glance(state, s).snapped).toBe(false)
+				expect(math.abs(state.bend) < 1).toBe(true)
+			end
 		end)
 
 		it("Potion Pouch: a potion every hundred slabs", function()
@@ -448,16 +454,49 @@ return function(T)
 			end
 		end)
 
-		it("Destiny: a slab with no luck counts four times toward pity", function()
-			for id, step in { [""] = 1, destiny = 4 } do
-				local s = stats(if id ~= "" then id else nil)
-				local state = bench(s)
-				put(state, Config.MATERIALS[1].id)
-				state.depth = 0.99
-				state.pity = 0
-				expect(perfect(state, s).nailCompleted).toBe(true)
-				expect(state.pity).toBe(step)
+		it("Destiny: AUTO works on every material, and on tokens", function()
+			local plain, s = stats(), stats("destiny")
+			local state = bench(s)
+			-- the rarest that comes up (a boss's doesn't while they are off)
+			local rarest = ""
+			for _, material in Config.MATERIALS do
+				if not material.boss then
+					rarest = material.id
+				end
 			end
+			for _, id in { rarest, "tokenbronze", "tokenprismatic" } do
+				put(state, id)
+				expect(Run.canAuto(state, plain)).toBe(false)
+				expect(Run.canAuto(state, s)).toBe(true)
+			end
+			-- however far into the loops
+			expect(
+				Run.autoTakes(
+					{ chance = math.huge, decades = 1e6 } :: any,
+					Run.autoReach(s),
+					Run.autoReachDecades(s)
+				)
+			).toBe(true)
+		end)
+
+		it("Destiny leaves pity's count as it is without it", function()
+			local s = stats("destiny")
+			local state = bench(s)
+			put(state, Config.MATERIALS[1].id)
+			state.depth, state.pity = 0.99, 0
+			expect(perfect(state, s).nailCompleted).toBe(true)
+			expect(state.pity).toBe(1)
+		end)
+
+		it("Destiny is the last augment, for three of the rarest token", function()
+			local last = Config.AUGMENTS[#Config.AUGMENTS]
+			expect(last.id).toBe("destiny")
+			expect(last.cost.tokenprismatic).toBe(3)
+			local kinds = 0
+			for _ in last.cost do
+				kinds += 1
+			end
+			expect(kinds).toBe(1)
 		end)
 
 		it("one put on starts with the next slab", function()

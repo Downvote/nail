@@ -65,8 +65,9 @@ function Stats.perks(profile: Profile): Perks
 end
 
 -- `stats` with an augment equipped (Config.AUGMENTS; nil: as they are).
--- What it does strike by strike is Logic/Run's; here AUTO reaches further
--- (Long Arm).
+-- What it does strike by strike is Logic/Run's; here AUTO reaches further:
+-- Long Arm's x1.5 adds to an Auto Reach potion's x2 (x2.5 with both), and
+-- with Destiny it takes everything.
 function Stats.withAugment(stats: RunStats, id: string?): RunStats
 	local def = Augments.get(id)
 	if not def then
@@ -75,8 +76,9 @@ function Stats.withAugment(stats: RunStats, id: string?): RunStats
 	local effect = def.effect
 	stats.augment = def.id
 	if effect.reach then
-		stats.autoCapMult = (stats.autoCapMult or 1) * effect.reach
+		stats.autoCapMult = (stats.autoCapMult or 1) + effect.reach - 1
 	end
+	stats.autoAll = effect.autoAll
 	return stats
 end
 

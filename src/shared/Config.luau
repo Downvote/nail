@@ -31442,9 +31442,8 @@ Config.AUGMENTS = {
 		cost = { tokenbronze = 3 },
 		effect = { cushion = 0.5 },
 	},
-	-- request: "switch long arm and tip jar positions and their costs. also,
-	-- long arm should do x2 instead of x3". It multiplies with an Auto Reach
-	-- potion's x2 (Logic/Stats): 4x with both.
+	-- request: "make long arm do x1.5 instead, and become x2.5 with potions":
+	-- what it adds goes on top of an Auto Reach potion's x2 (Logic/Stats)
 	{
 		id = "tipjar",
 		name = "Tip Jar",
@@ -31456,10 +31455,10 @@ Config.AUGMENTS = {
 	{
 		id = "longarm",
 		name = "Long Arm",
-		blurb = "AUTO takes slabs 2x rarer.",
+		blurb = "AUTO takes slabs 1.5x rarer, or 2.5x with an Auto Reach potion.",
 		tier = "Bronze",
 		cost = { tokenbronze = 8 },
-		effect = { reach = 2 },
+		effect = { reach = 1.5 },
 	},
 	{
 		id = "headstart",
@@ -31472,10 +31471,10 @@ Config.AUGMENTS = {
 	{
 		id = "safetypin",
 		name = "Safety Pin",
-		blurb = "A nail about to snap straightens instead. Ready again after 10 slabs.",
+		blurb = "Nails only snap after 5 off-center strikes instead.",
 		tier = "Silver",
 		cost = { tokensilver = 2, tokenbronze = 15 },
-		effect = { pin = 10 },
+		effect = { offSnap = 5 },
 	},
 	{
 		id = "pouch",
@@ -31510,14 +31509,6 @@ Config.AUGMENTS = {
 		effect = { streakLuck = 1.5, streakAt = 50 },
 	},
 	{
-		id = "destiny",
-		name = "Destiny",
-		blurb = "The longest wait for a slab rarer than your socket is 4x shorter.",
-		tier = "Prismatic",
-		cost = { tokenprismatic = 1, tokengold = 3 },
-		effect = { pity = 4 },
-	},
-	{
 		id = "ironwill",
 		name = "Iron Will",
 		blurb = "Your nails never snap.",
@@ -31532,6 +31523,16 @@ Config.AUGMENTS = {
 		tier = "Prismatic",
 		cost = { tokenprismatic = 1, tokengold = 8 },
 		effect = { secondLook = true },
+	},
+	-- request: "Change destiny to the last augument, requiring 3 of the
+	-- rarest tokens"
+	{
+		id = "destiny",
+		name = "Destiny",
+		blurb = "Auto can now work on every material.",
+		tier = "Prismatic",
+		cost = { tokenprismatic = 3 },
+		effect = { autoAll = true },
 	},
 } :: { Types.AugmentDef }
 

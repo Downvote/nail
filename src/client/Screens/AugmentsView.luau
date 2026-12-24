@@ -9,6 +9,10 @@
 -- have toward it, and the button that exchanges the tokens for it, puts it
 -- on or takes it off.
 --
+-- A "?" at the end of the tokens' row, and each token's own spot, tells in
+-- a tooltip where tokens come from (request: "make a tooltip in the
+-- augument market").
+--
 -- An augment that isn't yours is dim until you can pay for it; the one
 -- you wear glows gold. Every button only asks (Actions); the server
 -- decides (Systems/Augments).
@@ -29,6 +33,7 @@ local Motion = require(Client.Motion)
 local Actions = require(Client.Actions)
 local BannerStyles = require(Client.BannerStyles)
 local Flourish = require(Client.Flourish)
+local Tooltip = require(Client.Tooltip)
 local Kit = require(script.Parent.Kit)
 
 type Profile = Types.Profile
@@ -51,6 +56,11 @@ local TOKEN_Y0, TOKEN_Y1 = 184, 256
 local CARD_TOP, CARD_PITCH = 270, 203
 local CARD_W, CARD_H = 176, 194
 local PICTURE = 128
+-- the "?" after the last token (a thumb's room round it), and what the
+-- tooltip says (the user's words)
+local HELP = rect(1024, 176, 1112, 264)
+local HELP_MARK = 26 -- how far in from HELP's edge its dark spot starts
+local TOKENS_LINE = "Augment Tokens appear sometimes with chances not affected by luck or power."
 -- the panel of the one picked
 local PANEL = rect(1086, 214, 1612, 846)
 
@@ -295,6 +305,13 @@ local function buildCard(
 	cards[def.id] = { id = def.id, holder = holder, glow = glow, picture = picture, name = name }
 end
 
+-- The tooltip over `gui`: where tokens come from, under `title` if any.
+local function explain(gui: GuiObject, title: string?, color: Color3?)
+	Tooltip.attach(gui, function(): Tooltip.Content?
+		return { title = title, color = color, line = TOKENS_LINE }
+	end)
+end
+
 -- Builds the view in `view` (a frame filling the Market's sheet, `sheet`
 -- its pixels); `onScreen` puts a box of the references' whole-screen
 -- pixels in the sheet's.
@@ -318,6 +335,7 @@ function AugmentsView.build(
 			Text = "0",
 			ZIndex = 4,
 		}, 2)
+		explain(head, token.name, tierText(token.token :: string))
 		local row = 0
 		for _, def in Config.AUGMENTS do
 			if def.tier == token.token then
@@ -326,6 +344,26 @@ function AugmentsView.build(
 			end
 		end
 	end
+	local at = onScreen(HELP.x0, HELP.y0, HELP.x1, HELP.y1)
+	local help = Kit.box(view, sheet, at.x0, at.y0, at.x1, at.y1, { Name = "Help", ZIndex = 3 })
+	local spot = Kit.box(
+		help,
+		HELP,
+		HELP.x0 + HELP_MARK,
+		HELP.y0 + HELP_MARK,
+		HELP.x1 - HELP_MARK,
+		HELP.y1 - HELP_MARK,
+		{ Name = "Spot", ZIndex = 3 }
+	)
+	Forge.shade(spot, 0.35, 0.5, 0.62)
+	Kit.word(help, HELP, HELP.x0, HELP.y0 + 24, HELP.x1, HELP.y1 - 24, {
+		Name = "Mark",
+		Text = "?",
+		TextColor3 = GOLD,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+	}, 2)
+	explain(help)
 	buildPanel(view, sheet, onScreen)
 end
 

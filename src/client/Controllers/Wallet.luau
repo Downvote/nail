@@ -325,15 +325,12 @@ local function lostSlab(id: string): Types.MaterialDef?
 	return Config.MATERIAL_BY_ID[id] or Config.TOKEN_BY_ID[id]
 end
 
--- What the augment worn has under its picture: how many slabs until the
--- Safety Pin is ready again, or how full the Potion Pouch is; nothing for
--- the others.
+-- What the augment worn has under its picture: how full the Potion Pouch
+-- is; nothing for the others.
 local function augmentCount(def: Types.AugmentDef): string
-	local profile, run = State.profile, State.run
+	local profile = State.profile
 	if def.effect.pouch and profile then
 		return `{profile.pouch}/{def.effect.pouch}`
-	elseif def.effect.pin and run and run.pinAt and run.pinAt > run.level then
-		return tostring(run.pinAt - run.level)
 	end
 	return ""
 end

@@ -12695,41 +12695,54 @@ effects and prices are all *calls*; they are in `Config.AUGMENTS`.
 |---|---|---|---|
 | Bronze | Cushion | 3 bronze | A miss halves your combo instead of ending it |
 | Bronze | Tip Jar | 5 bronze | Slabs you break with Perfect hits alone pay 3x coins |
-| Bronze | Long Arm | 8 bronze | AUTO takes slabs 2x rarer |
+| Bronze | Long Arm | 8 bronze | AUTO takes slabs 1.5x rarer, or 2.5x with an Auto Reach potion |
 | Silver | Head Start | 1 silver, 10 bronze | Every nail starts a third of the way in |
-| Silver | Safety Pin | 2 silver, 15 bronze | A nail about to snap straightens instead; ready again after 10 slabs |
+| Silver | Safety Pin | 2 silver, 15 bronze | Nails only snap after 5 off-center strikes, not 3 |
 | Silver | Potion Pouch | 3 silver, 20 bronze | Every 100th slab you break has a potion inside |
 | Gold | Domino | 1 gold, 5 silver | A Perfect break has a 1 in 3 chance to break the next slab too, if it's no rarer than your socket |
 | Gold | Haymaker | 1 gold, 10 silver | Every 5th hit in a row drives the nail all the way in |
 | Gold | Lucky Streak | 2 gold, 10 silver | Luck climbs with your combo, up to 1.5x at 50 hits |
-| Prismatic | Destiny | 1 prismatic, 3 gold | The longest wait for a slab rarer than your socket is 4x shorter |
 | Prismatic | Iron Will | 1 prismatic, 5 gold | Your nails never snap |
 | Prismatic | Second Look | 1 prismatic, 8 gold | Every slab is rolled twice, and you get the rarer one |
+| Prismatic | Destiny | 3 prismatic | AUTO works on every material |
 
 - The first augment exchanged for goes straight on.
 - One put on starts with the next slab. One taken off stops at once: a
   slab a thousand times rarer than the hammer takes hundreds of hits, and
   under Iron Will there would be no way off it.
-- Long Arm multiplies with an Auto Reach potion (x2): AUTO takes slabs 4x
-  rarer with both. That is about 80% of the slabs met with neither, 90%
-  with one and 95% with both, at any luck. Request: "switch long arm and tip jar positions and
-  their costs. also, long arm should do x2 instead of x3" (it was 5 bronze
-  for x3, and Tip Jar 8).
+- Long Arm adds to an Auto Reach potion's x2 rather than multiplying it.
+  AUTO takes about 80% of the slabs met with neither, 87% with Long Arm,
+  90% with the potion and 92% with both, at any luck. Requests: "make long
+  arm do x1.5 instead, and become x2.5 with potions"; before that "switch
+  long arm and tip jar positions and their costs" (Tip Jar was 8 bronze,
+  Long Arm 5).
 - AUTO's hits don't count for Tip Jar or Haymaker; its Perfect breaks can
   set off Domino. Domino never takes a token or a boss.
-- The Safety Pin's wait carries over when augments are swapped, so
-  swapping can't make it ready sooner.
-- Lucky Streak, Destiny and Second Look speed up the climb to rarer
-  materials. How much hasn't been simulated.
+- Safety Pin (request: "Nails only snap after 5 off-center strikes
+  instead"): only the count snaps a nail. Bent right over it stays in, as
+  under Iron Will. The hit word counts to five ("Off center 2/5").
+- Destiny (request: "Change destiny to the last augument, requiring 3 of
+  the rarest tokens, and make it "Auto can now work on every material."")
+  covers augment tokens as well, and never a boss (*calls*). AUTO's caption
+  then reads "every material", or "everything" where a phone has no room.
+  AUTO lands Perfect hits, so it loses no slabs; one far rarer than the
+  hammer keeps it busy for minutes. Simulated for three hours each at
+  hammers of 1 in 1 to 1 in a trillion, no nail snapped and the longest
+  slab took 8.4 minutes.
+- Three prismatic tokens are 300,000 slabs on average.
+- Lucky Streak and Second Look speed up the climb to rarer materials. How
+  much hasn't been simulated.
 - Bronze tokens will pile up in the long run: there is no way to trade
   lower tokens up.
 
 **Where it shows.** The banner over the bench names the token in its tier's
 metal. The augment worn is the first chip beside the working potions, with
-its wait or count under it if it has one. "Pinned!", "Domino!" and
-"Haymaker!" take the hit word's place when one goes off. The Market tab and
-the Augments pill carry the "!" badge when an augment you can now afford is
-new since you last looked.
+the Potion Pouch's count under it. "Domino!" and "Haymaker!" take the hit
+word's place when one goes off. The Market tab and the Augments pill carry
+the "!" badge when an augment you can now afford is new since you last
+looked. In the Augments view a "?" after the tokens, and each token, has a
+tooltip (hover, or a tap on a touch screen): "Augment Tokens appear
+sometimes with chances not affected by luck or power."
 
 **The models.** One picture and one 3D run in Meshy made all four tokens in
 a tray (`tools/tokens/prompts.json`). Their tops are Meshy's; the sides had

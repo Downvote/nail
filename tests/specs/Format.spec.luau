@@ -21,6 +21,11 @@ return function(T)
 			expect(Format.reachCaption(400000000, 13)).toBe("1 in 400M")
 		end)
 
+		it("says so when AUTO takes everything", function()
+			expect(Format.reachCaption(math.huge, 40, math.huge)).toBe("every material")
+			expect(Format.reachCaption(math.huge, 13, math.huge)).toBe("everything")
+		end)
+
 		it("fits a phone's 13 characters at every reach", function()
 			local reach = 2
 			while reach < 1e9 do

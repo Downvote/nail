@@ -44,7 +44,7 @@ local QUALITY_TEXT: { [string]: { text: string, color: Color3 } } = {
 	Miss = { text = "Miss", color = Color3.fromHex("#F07A62") },
 }
 
--- The word of a hit an augment changed ("Pinned!", "Domino!", "Haymaker!").
+-- The word of a hit an augment changed ("Domino!", "Haymaker!").
 local AUGMENT_WORD = Color3.fromHex("#7FE3F0")
 
 -- The judgement sits at the top centre, under the material's banner
@@ -966,13 +966,11 @@ local function showJudgement(outcome: StrikeOutcome)
 		and outcome.quality == "Off"
 		and (outcome.offs or 0) > 0
 	then
-		text = `{text} {outcome.offs}/{Config.OFF_SNAP}`
+		text = `{text} {outcome.offs}/{outcome.offMax}`
 	end
 	-- an augment that changed this hit says so instead (Logic/Run)
 	local color = style.color
-	if outcome.pinned then
-		text, color = "Pinned!", AUGMENT_WORD
-	elseif outcome.domino then
+	if outcome.domino then
 		text, color = "Domino!", AUGMENT_WORD
 	elseif outcome.haymaker then
 		text, color = "Haymaker!", AUGMENT_WORD

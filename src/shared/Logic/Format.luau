@@ -140,8 +140,12 @@ end
 -- AUTO's caption, how rare a nail it takes ("up to 1 in 2,500"), in at
 -- most `room` characters where it can: without "up to", then with the
 -- number short ("1 in 12M"). A phone's AUTO button has room for about 13
--- characters of 11 pt lettering; a computer's for about 40.
+-- characters of 11 pt lettering; a computer's for about 40. With no end to
+-- it (Destiny: `reach` and `decades` both math.huge), "every material".
 function Format.reachCaption(reach: number, room: number, decades: number?): string
+	if reach == math.huge and decades == math.huge then
+		return if room >= 14 then "every material" else "everything"
+	end
 	local plain = Format.chance(reach, decades)
 	local full = "up to " .. plain
 	if #full <= room then

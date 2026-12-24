@@ -34,7 +34,8 @@ local Run = {}
 -- A boss's death plays out before the next nail's breather starts.
 Run.BOSS_OUTRO = 2.6
 
--- As far as a nail bends with the Iron Will augment (1 would snap it).
+-- As far as a nail bends with the Iron Will or Safety Pin augment (1 would
+-- snap it).
 Run.IRON_BEND = 0.9
 
 ---------------------------------------------------------------------------
@@ -98,10 +99,8 @@ end
 
 -- Pity's count after a nail of `materialId` (broken or lost) that came
 -- after `dry` dry ones: none after one rarer than the socket, one more
--- after any other (four with the Destiny augment, which counts here
--- and not in the limit: a wait saved up without it isn't cut short by
--- putting it on). An augment token leaves it as it is: it came by a draw of
--- its own, in a slab's place.
+-- after any other. An augment token leaves it as it is: it came by a draw
+-- of its own, in a slab's place.
 local function dryAfter(stats: RunStats, materialId: string, dry: number): number
 	if Materials.token(materialId) then
 		return dry
@@ -109,7 +108,7 @@ local function dryAfter(stats: RunStats, materialId: string, dry: number): numbe
 	if pityRarer(stats, materialId) then
 		return 0
 	end
-	return dry + (Augments.effect(stats.augment).pity or 1)
+	return dry + 1
 end
 
 -- Pity: how many nails in a row with nothing rarer than the socket the
@@ -513,6 +512,7 @@ local function blankOutcome(quality: Quality, hammerX: number): StrikeOutcome
 		tornOut = false,
 		snapped = false,
 		offs = 0,
+		offMax = Config.OFF_SNAP,
 		auto = false,
 	}
 end
@@ -664,9 +664,13 @@ function Run.autoCap(stats: RunStats): MaterialDef
 end
 
 -- The rarest (1 in this) AUTO hammers: its cap (at least the socket's
--- rarity with the Socket Lens), further with Auto Reach. math.huge past
--- what a number holds (then Run.autoReachDecades says how far).
+-- rarity with the Socket Lens), further with Auto Reach or Long Arm.
+-- math.huge past what a number holds (then Run.autoReachDecades says how
+-- far), and with Destiny, whose decades are math.huge as well: everything.
 function Run.autoReach(stats: RunStats): number
+	if stats.autoAll then
+		return math.huge
+	end
 	local reach = Run.autoCap(stats).chance
 	if stats.autoSocket and stats.socket then
 		reach = math.max(reach, stats.socket)
@@ -676,6 +680,9 @@ end
 
 -- The same as decades (Config.decades), however far.
 function Run.autoReachDecades(stats: RunStats): number
+	if stats.autoAll then
+		return math.huge
+	end
 	local reach = Run.autoReach(stats)
 	if reach < math.huge then
 		return Config.decades(reach)
@@ -889,28 +896,25 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	-- stands.
 	local offs = state.nailOffs + (if quality == "Off" then 1 else 0)
 	local augment = Augments.effect(state.augment)
-	if augment.noSnap then
-		-- Iron Will: it only ever bends, and nothing counts against it
-		newBend, offs = math.clamp(newBend, -Run.IRON_BEND, Run.IRON_BEND), 0
+	local offMax = augment.offSnap or Config.OFF_SNAP
+	if augment.noSnap or augment.offSnap then
+		-- Iron Will and the Safety Pin: however hard it's knocked it only
+		-- bends so far. With Iron Will nothing counts against it either.
+		newBend = math.clamp(newBend, -Run.IRON_BEND, Run.IRON_BEND)
 		bendDelta = newBend - state.bend
 		outcome.bendDelta = bendDelta
+		if augment.noSnap then
+			offs = 0
+		end
 	end
-	local snapping = math.abs(newBend) >= 1 or offs >= Config.OFF_SNAP
-	if snapping and augment.pin and state.level >= (state.pinAt or 0) then
-		-- the Safety Pin: it stands straight again, and the hit goes for that
-		snapping = false
-		newBend, offs = 0, 0
-		bendDelta = -state.bend
-		outcome.bendDelta = bendDelta
-		outcome.pinned = true
-		state.pinAt = state.level + augment.pin
-	end
+	local snapping = math.abs(newBend) >= 1 or offs >= offMax
 	state.nailOffs = offs
 	outcome.offs = offs
+	outcome.offMax = offMax
 
 	-- Depth: a snapping strike drives nothing.
 	local depthGained = 0
-	if not snapping and not outcome.pinned then
+	if not snapping then
 		local qualityFactor = (Config.QUALITY_DEPTH :: any)[quality] :: number
 		local bentPenalty = 1 - Config.BENT_DEPTH_PENALTY * math.abs(state.bend)
 		depthGained = hitDepth(nail, stats, strength) * qualityFactor * bentPenalty

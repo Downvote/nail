@@ -1,9 +1,9 @@
 --!strict
 -- A small box of words over what the mouse is on (request: "Do 1-8"; the
 -- potion chips at the bench and the bottles in the Robux Shop's bundles):
--- a title in its own colour and a line under it, kept up to date while it
--- shows (a potion's time left ticks). On a touch screen a tap shows it for
--- a few seconds.
+-- a title in its own colour and a line under it (or either alone), kept up
+-- to date while it shows (a potion's time left ticks). On a touch screen a
+-- tap shows it for a few seconds.
 --
 -- It draws on a layer of its own over every menu, placed over what it
 -- tells of (under it when there is no room above), kept on the screen.
@@ -20,17 +20,26 @@ local Forge = require(Client.Forge)
 local Tooltip = {}
 
 export type Content = {
-	title: string,
+	title: string?,
 	color: Color3?,
 	line: string?,
 }
 
--- its size, as shares of the screen's height
+-- its size, as shares of the screen's height, and at least so many pixels
 local WIDTH, HEIGHT, GAP = 0.34, 0.1, 0.012
+local WIDTH_MIN, HEIGHT_MIN = 230, 44
+-- where its title and its line stand in it, as shares of HEIGHT
+local PAD, TITLE_H, LINE_Y, LINE_H = 0.1, 0.34, 0.48, 0.42
+-- the line's lettering: as small as it gets (a share of the screen's height,
+-- and pixels) before the box grows by a row, how tall a row is and how wide
+-- a character, in lettering sizes
+local LETTER, LETTER_MIN = 0.0168, 11
+local ROW, CHAR = 1.25, 0.54
 -- how often what it says is read again while it shows (seconds)
 local REFRESH = 0.2
--- how long a tap shows it for on a touch screen (seconds)
-local TAP_TIME = 3
+-- how long a tap shows it for on a touch screen (seconds): at least this,
+-- longer for a long line, so many seconds a character
+local TAP_TIME, TAP_READ = 3, 0.075
 local FILL = Color3.fromHex("#24140E")
 local CREAM = Color3.fromHex("#FFF1DC")
 
@@ -132,18 +141,31 @@ local function update(): boolean
 		return false
 	end
 	local frame = surface()
-	title.Text = content.title
+	title.Text = content.title or ""
+	title.Visible = content.title ~= nil
 	title.TextColor3 = content.color or CREAM
 	line.Text = content.line or ""
 	line.Visible = content.line ~= nil
-	-- the title alone fills the box's middle
-	title.Position = if content.line
-		then UDim2.fromScale(0.06, 0.1)
-		else UDim2.fromScale(0.06, 0.25)
 	local screen = frame.AbsoluteSize
-	local w, h, gap = screen.Y * WIDTH, screen.Y * HEIGHT, screen.Y * GAP
-	if not content.line then
-		h *= 0.55
+	local w, gap = math.max(WIDTH_MIN, screen.Y * WIDTH), screen.Y * GAP
+	local base = math.max(HEIGHT_MIN, screen.Y * HEIGHT)
+	local h
+	if content.line then
+		-- a line of more rows than fit makes the box taller
+		local letter = math.max(LETTER_MIN, screen.Y * LETTER)
+		local rows = math.ceil(#content.line * CHAR * letter / (w * 0.88))
+		local lineH = math.max(base * LINE_H, rows * letter * ROW)
+		local lineY = if content.title then LINE_Y else PAD
+		h = base * (lineY + PAD) + lineH
+		title.Position = UDim2.fromScale(0.06, base * PAD / h)
+		title.Size = UDim2.fromScale(0.88, base * TITLE_H / h)
+		line.Position = UDim2.fromScale(0.06, base * lineY / h)
+		line.Size = UDim2.fromScale(0.88, lineH / h)
+	else
+		-- the title alone fills the box's middle
+		h = base * 0.55
+		title.Position = UDim2.fromScale(0.06, 0.25)
+		title.Size = UDim2.fromScale(0.88, 0.5)
 	end
 	local at = gui.AbsolutePosition - frame.AbsolutePosition
 	local size = gui.AbsoluteSize
@@ -206,7 +228,9 @@ function Tooltip.attach(gui: GuiObject, read: () -> Content?)
 	end)
 	gui.InputBegan:Connect(function(input: InputObject)
 		if input.UserInputType == Enum.UserInputType.Touch then
-			show(gui, read, TAP_TIME)
+			local content = read()
+			local long = if content and content.line then #content.line * TAP_READ else 0
+			show(gui, read, math.max(TAP_TIME, long))
 		end
 	end)
 end
