@@ -12946,6 +12946,56 @@ the pictures and the model in `tools/christmas/out`, and
 `tools/christmas/upload.py upload --group-id ...` uploads what changed and
 writes `src/shared/ChristmasAsset.luau`.
 
+### Pictures missing in the live game, fine in Studio
+
+> "some textures and models are missing"
+
+> "in the main game, it seems ok in studio"
+
+**What the live screenshots show.** Potion bottles with white corks, trim
+and labels; no garlands, string lights, wreaths or presents
+(`Controllers/Christmas` takes those away when their picture is refused, and
+leaves the snow plain white); no village over the wall. The slab, nail,
+courtyard and banner are right. The sidebar's pale icons are right too
+(`Menu.luau` tints them cream).
+
+**What they have in common.** Every missing picture was uploaded with
+group 129934499 as its creator; every one that shows belongs to the user's
+own account. All of the shared modules' 292 ids are Approved and Active, so
+neither moderation nor a deleted asset explains it, and the village was
+uploaded four days before the screenshot, so nor does a slow review.
+
+**The likely cause: Asset Privacy.** Groups made since May 2026 have it on,
+so what they upload starts out Restricted, and a Restricted picture shows
+only in an experience that has been given permission
+([asset privacy](https://create.roblox.com/docs/projects/assets/privacy)).
+The note further up that images "from accounts created before May 2026 are
+Open Use" is about accounts; it doesn't cover the group, whose pictures
+came after it (from 20 December). Studio shows them because the person
+signed in may use them. *Not proven*: the API key may not read an asset's
+privacy, and the meshes inside the group's models do load live.
+
+**How much.** 11,615 pictures: every material past 1 in 400M (and
+Afterglow), the potion atlas, the tokens, the Christmas pictures and the
+forge backdrops.
+
+**The fix, ready but not run.** `tools/permissions/grant.py` gives the live
+experience (10790527616) "Use" on those pictures, 50 at a time. It sends one
+picture first, and stops if Roblox says that one is already open to
+everyone, since then this isn't the cause. The key needs the
+`asset-permissions:write` scope, which it doesn't have, and Roblox can't
+take a grant back, so it waits for the user's word. Run it again after any
+later group upload: it sends only the new ones.
+
+- *call*: a grant to this one experience, not Open Use, which would let
+  anyone use the pictures and can't be undone either.
+- *call*: not a second upload of 11,615 pictures under the user's account.
+  That takes hours and puts every one through moderation again.
+
+**Checks run:** `python3 tools/permissions/test_grant.py`: 7 passed; a count
+without `--go` lists the same 11,615 pictures as a separate count from the
+upload records. Nothing in `src` or `assets` changed.
+
 ## Not done / limits
 
 - The 39 old images of the six replaced materials (the flagged one among
