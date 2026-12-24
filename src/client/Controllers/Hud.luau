@@ -19,7 +19,6 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
-local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local Run = require(Shared.Logic.Run)
 local Format = require(Shared.Logic.Format)

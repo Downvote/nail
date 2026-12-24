@@ -86,7 +86,7 @@ local function makeRow(scroll: ScrollingFrame, index: number): Kit.Card
 		Parent = scroll,
 	}) :: Frame
 	local glow = Kit.glow(holder, ROW, rect(48, -4, 164, 90), CREAM, 0.35, 3)
-	local icon = Kit.potionIcon(holder, ROW, rect(54, -4, 158, 90))
+	local icon = Kit.potionIcon(holder, ROW, rect(54, 2, 158, 84))
 	-- the name stands where a rarity pill once did, in its tier's colour
 	local name =
 		Kit.word(holder, ROW, 182, 15, 800, 64, { Name = "Name", Text = "", ZIndex = 4 }, 1.8)
@@ -186,7 +186,9 @@ local function fillRow(card: Kit.Card, key: string)
 	card.name.TextColor3 = tone
 	card.count.Text = `×{profile.potions[potion.id] or 0}`
 	-- shows how its kind is going
-	local text = Potions.describe(potion, profile.passes)
+	-- (for twice as long while an Hourglass Potion works)
+	local longer = Potions.longer(profile.active, now, potion.kind)
+	local text = Potions.describe(potion, profile.passes, longer)
 	local working = Potions.working(profile.active, potion.kind, now)
 	local usable = true
 	if working then

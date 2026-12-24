@@ -28,6 +28,7 @@ local Potions = require(Shared.Logic.Potions)
 local Market = require(Shared.Logic.Market)
 local Upgrades = require(Shared.Logic.Upgrades)
 local Augments = require(Shared.Logic.Augments)
+local Format = require(Shared.Logic.Format)
 
 local ServerUtil = script.Parent.Parent.Util
 local Guard = require(ServerUtil.Guard)
@@ -96,6 +97,25 @@ local function fillPouch(player: Player, profile: Profile, slabs: number)
 	end
 end
 
+-- Draws the client doesn't predict: a Treasure Potion's rich slabs and
+-- the nails a Phoenix Potion brings back.
+local potionDraws = Random.new()
+
+-- A nail a Phoenix Potion saves goes back on the bench once it has been
+-- seen to snap, just as a retry would put it there.
+local function rise(player: Player, session: Session)
+	local lost = session.lost
+	task.delay(Config.SNAP_BREATHER, function()
+		if sessions[player] ~= session or session.lost ~= lost or not lost then
+			return -- they left, or it's already back
+		end
+		if Runs.retry(player) then
+			local name = Materials.get(lost.material).name
+			Net.event("Notice"):FireClient(player, `Your Phoenix Potion brought back {name}`)
+		end
+	end)
+end
+
 -- Materials, tokens and totals for what a strike (or a boss's pull) did.
 local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	local profile = PlayerData.get(player)
@@ -107,13 +127,23 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	local coinMult = boosts.coins * Upgrades.perks(profile).coins
 	local paid = false
 	for i, materialId in outcome.found do
-		if Augments.gather(profile, materialId) then
+		if Augments.gather(profile, materialId, boosts.tokens) then
+			if boosts.tokens > 1 then
+				local name = Config.TOKEN_BY_ID[materialId].name
+				Net.event("Notice")
+					:FireClient(player, `Token Potion: that {name} counts as {boosts.tokens}`)
+			end
 			continue -- an augment token: no material, and no coins
 		end
 		-- the Tip Jar pays for the slab broken by Perfect hits (not for the
-		-- one Domino took along)
-		local tipped = coinMult * (if i == 1 then outcome.tip or 1 else 1)
+		-- one Domino took along); a Treasure Potion makes one in so many rich
+		local rich = Market.treasure(boosts, potionDraws:NextNumber())
+		local tipped = coinMult * (if i == 1 then outcome.tip or 1 else 1) * rich
 		local material = Config.MATERIAL_BY_ID[materialId]
+		if rich > 1 and material then
+			local pay = Format.number(Market.pay(material.chance, tipped))
+			Net.event("Notice"):FireClient(player, `Treasure! {material.name} paid {pay} coins`)
+		end
 		local key = Drops.fromMaterial(player, materialId)
 		if key and material then
 			profile.coins += Market.pay(material.chance, tipped)
@@ -141,8 +171,13 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	local lostId = session.state.lostMaterial
 	if outcome.snapped and lostId then
 		local lost = Materials.get(lostId) -- a material, or an augment token
-		if not lost.boss and lost.chance >= Config.RETRY_MIN_CHANCE then
-			local now = Workspace:GetServerTimeNow()
+		local now = Workspace:GetServerTimeNow()
+		if lost.boss then
+			return
+		elseif Potions.saves(boosts, potionDraws:NextNumber()) then
+			session.lost = { material = lostId, at = now }
+			rise(player, session)
+		elseif lost.chance >= Config.RETRY_MIN_CHANCE then
 			session.lost = { material = lostId, at = now }
 			Net.event("RetryOffer"):FireClient(player, lostId, now + Config.RETRY_WINDOW)
 		end

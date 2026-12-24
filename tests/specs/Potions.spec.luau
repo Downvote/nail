@@ -70,7 +70,6 @@ return function(T)
 				power6 = { 6, 10 },
 				midas2 = { 1.5, 4 },
 				haste6 = { 1.5, 6 },
-				elixir5 = { 2, 15 },
 				blessing5 = { 1.25, 120 },
 			}
 			for id, was in old do
@@ -218,7 +217,7 @@ return function(T)
 			expect(line("twin4")).toBe("12.5% chance to duplicate materials for 2 min.")
 			expect(line("twin6")).toBe("50% chance to duplicate materials for 3 min.")
 			expect(line("sledge5")).toBe("AUTO breaks materials in one hit for 1 min.")
-			expect(line("elixir5")).toBe("x1.5 luck and power for 7.5 min.")
+			expect(line("elixir5")).toBe("x1.25 luck and power for 3 h.")
 			expect(line("blessing6")).toBe("Final luck x1.2 for 12 h.")
 			expect(line("blessing5")).toBe("Final luck x1.125 for 1 h.")
 			expect(Potions.describe(Config.POTION_BY_ID.reach1, { brew = true })).toBe(

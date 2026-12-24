@@ -36,7 +36,6 @@ local Format = require(Shared.Logic.Format)
 local Market = require(Shared.Logic.Market)
 local Potions = require(Shared.Logic.Potions)
 local Augments = require(Shared.Logic.Augments)
-local Upgrades = require(Shared.Logic.Upgrades)
 local Float = require(Shared.Logic.Flourish)
 local TextureIds = require(Shared.TextureIds)
 
@@ -591,7 +590,11 @@ local function fillOffers(profile: Profile, now: number)
 			Kit.potionKind(card.icon, potion.kind)
 			card.name.Text = Kit.shortName(potion)
 			card.name.TextColor3 = Kit.tierColor(potion.tier)
-			card.does.Text = Potions.describe(potion, profile.passes)
+			card.does.Text = Potions.describe(
+				potion,
+				profile.passes,
+				Potions.longer(profile.active, now, potion.kind)
+			)
 			local left = Market.left(profile, rotation, offer)
 			-- fewer left than a moment ago, the same stock: you bought one
 			local seen = seenLeft[slot]
@@ -608,8 +611,8 @@ local function fillOffers(profile: Profile, now: number)
 			seenLeft[slot] = { rotation = rotation, left = left }
 			card.left.Text = if left > 0 then `{left} left` else "Sold out"
 			card.left.TextColor3 = if left > 0 then PEACH else MUTED
-			-- the Haggler's Scales take a share off (Market.price)
-			local price = Market.price(offer, Upgrades.perks(profile).discount)
+			-- a Merchant Potion takes half off (Market.discount)
+			local price = Market.price(offer, Market.discount(profile, now))
 			local afford = profile.coins >= price
 			local can = left > 0 and afford
 			card.short.Text = if left > 0 and not afford

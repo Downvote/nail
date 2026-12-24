@@ -102,12 +102,13 @@ function Augments.equip(profile: Profile, id: string): boolean
 	return true
 end
 
--- A token broken off the bench. False for anything that isn't one.
-function Augments.gather(profile: Profile, tokenId: string): boolean
+-- A token broken off the bench, counting for `count` (1 if not given; more
+-- with a Token Potion). False for anything that isn't one.
+function Augments.gather(profile: Profile, tokenId: string, count: number?): boolean
 	if not Config.TOKEN_BY_ID[tokenId] then
 		return false
 	end
-	profile.tokens[tokenId] = (profile.tokens[tokenId] or 0) + 1
+	profile.tokens[tokenId] = (profile.tokens[tokenId] or 0) + (count or 1)
 	return true
 end
 

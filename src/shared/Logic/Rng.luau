@@ -15,6 +15,7 @@ Rng.MARKET = 3
 Rng.TOKEN = 5 -- whether a slab is an augment token (Logic/Run)
 Rng.SECOND = 6 -- the Second Look augment's other roll of a slab
 Rng.DOMINO = 7 -- whether the Domino augment takes the next slab too
+Rng.TIDE = 8 -- whether a slab comes in at high tide or low (the Tide Potion)
 
 local TWO_32 = 4294967296
 

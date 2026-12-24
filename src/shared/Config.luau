@@ -31130,12 +31130,36 @@ Config.POTION_KINDS = {
 		tiers = { nil, nil, nil, nil, { 1, 1 }, { 1, 2 } },
 	},
 	-- Only from the Daily Wheel (Config.WHEEL), never in the market
-	-- (`wheelOnly`):
-	--   blessing   the final luck (everything else's luck together) times
-	--              strength. Its time runs on while you're away too
-	--              (`realTime`): a Mythic one is half a day's luck.
-	--   elixir     luck and power both times strength, over the potions of
-	--              those kinds (it stacks with them)
+	-- (`wheelOnly`). Request: "make potions in the daily wheel all unique
+	-- potions, some even having special effects. make their durations long,
+	-- around 3h minimum". Twelve kinds, one a slice; the names, effects,
+	-- odds and times are calls.
+	--   blessing     the final luck (everything else's luck together) times
+	--                strength. Its time runs on while you're away too
+	--                (`realTime`): a Mythic one is half a day's luck.
+	--   elixir       luck and power both times strength, over the potions
+	--                of those kinds (it stacks with them)
+	--   clockwork    AUTO hammers materials up to strength times as rare,
+	--                and adds its x2 more to an Auto Reach potion or Long
+	--                Arm (x2 becomes x4) instead of taking its place
+	--                (request: "make the 3h one triple the auto reach, or
+	--                an additional x2 when stacked with other auto reach
+	--                effects")
+	--   treasure     1 slab in strength pays strength times its coins
+	--   merchant     the market's prices less this share
+	--   mirror       every break's material comes twice
+	--   hourglass    potions drunk while it works last strength times as
+	--                long (not another Hourglass)
+	--   phoenix      this share of the nails you snap come back by
+	--                themselves
+	--   quicksilver  your own hits sweep the slab they break off as AUTO's
+	--                do, so the next is there at once
+	--   token        each augment token counts for strength of them (how
+	--                often they come stays as it is)
+	--   tide         each slab is rolled at strength times the luck or at
+	--                1/strength of it, an even draw
+	--   comet        every COMET_EVERY-th slab is rolled at strength times
+	--                the luck
 	{
 		id = "blessing",
 		name = "Blessing",
@@ -31145,8 +31169,8 @@ Config.POTION_KINDS = {
 		wheelOnly = true,
 		realTime = true,
 		-- the Mythic one x1.2 (request: "Make the wheel blessing only
-		-- x1.2"; it was x1.5), the Legendary one halved over x1 (x1.25 was);
-		-- both half as long (12 h and 1 h; a day and 2 h were)
+		-- x1.2"; it was x1.5) for 12 h. The Legendary one is no longer on
+		-- the wheel: it's here for the ones won before
 		tiers = { nil, nil, nil, nil, { 1.125, 60 }, { 1.2, 720 } },
 	},
 	{
@@ -31156,9 +31180,102 @@ Config.POTION_KINDS = {
 		color = "#FF8FD8",
 		cost = 3,
 		wheelOnly = true,
-		tiers = { nil, nil, nil, nil, { 1.5, 7.5 } },
+		-- x1.5 for 7.5 minutes until the wheel's potions went to hours
+		tiers = { nil, nil, nil, nil, { 1.25, 180 } },
+	},
+	{
+		id = "clockwork",
+		name = "Clockwork",
+		icon = "spark4",
+		color = "#4F86FF",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, { 3, 180 } },
+	},
+	{
+		id = "treasure",
+		name = "Treasure",
+		icon = "coin",
+		color = "#E0485A",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, { 50, 240 } },
+	},
+	{
+		id = "merchant",
+		name = "Merchant",
+		icon = "coin",
+		color = "#A6D04A",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, { 0.5, 360 } },
+	},
+	{
+		id = "mirror",
+		name = "Mirror",
+		icon = "cubes",
+		color = "#B9A5FF",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, { 1, 180 } },
+	},
+	{
+		id = "hourglass",
+		name = "Hourglass",
+		icon = "star",
+		color = "#EBCB8B",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, { 2, 360 } },
+	},
+	{
+		id = "phoenix",
+		name = "Phoenix",
+		icon = "star",
+		color = "#FF6A2E",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, { 0.5, 240 } },
+	},
+	{
+		id = "quicksilver",
+		name = "Quicksilver",
+		icon = "hammer",
+		color = "#C2CCDA",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, nil, { 1, 180 } },
+	},
+	{
+		id = "token",
+		name = "Token",
+		icon = "coin",
+		color = "#E39A5C",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, nil, { 2, 180 } },
+	},
+	{
+		id = "tide",
+		name = "Tide",
+		icon = "clover",
+		color = "#2CC5C0",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, nil, { 2, 240 } },
+	},
+	{
+		id = "comet",
+		name = "Comet",
+		icon = "star",
+		color = "#7C6CFF",
+		cost = 3,
+		wheelOnly = true,
+		tiers = { nil, nil, nil, nil, nil, { 10, 360 } },
 	},
 } :: { Types.PotionKindDef }
+-- a Comet Potion lifts the luck of every this many slabs
+Config.COMET_EVERY = 50
 
 -- Every potion, one per kind and tier it comes in: "luck3" is a Rare Luck
 -- Potion.
@@ -31298,8 +31415,11 @@ Config.RETRY_MIN_CHANCE = 10
 Config.RECEIPTS_KEPT = 200
 
 ---------------------------------------------------------------------------
--- The Daily Wheel (Logic/Wheel): spun for potions, mostly strong ones and
--- some found nowhere else. `spins` a day for everyone, `vipSpins` with the
+-- The Daily Wheel (Logic/Wheel): spun for potions found nowhere else, a
+-- different one on every slice, each working for hours (request: "make
+-- potions in the daily wheel all unique potions, some even having special
+-- effects. make their durations long, around 3h minimum"). `spins` a day
+-- for everyone, `vipSpins` with the
 -- VIP pass; the day turns at 00:00 UTC and spins left over don't carry on.
 -- Every segment is drawn as big as the others; its `weight` (out of their
 -- total, 100 here) is its real chance, written on it. A player's first spin
@@ -31312,20 +31432,19 @@ Config.WHEEL = {
 	vipSpins = 2,
 	first = "blessing6",
 	segments = {
-		{ potion = "luck4", count = 1, weight = 13 },
-		{ potion = "power3", count = 2, weight = 11 },
+		-- the tiers and chances are where they were
+		{ potion = "treasure4", count = 1, weight = 13 },
+		{ potion = "merchant3", count = 1, weight = 11 },
 		{ potion = "elixir5", count = 1, weight = 10 },
-		{ potion = "twin4", count = 1, weight = 9 },
-		{ potion = "luck3", count = 2, weight = 13 },
+		{ potion = "mirror4", count = 1, weight = 9 },
+		{ potion = "hourglass3", count = 1, weight = 13 },
 		{ potion = "blessing6", count = 1, weight = 1 },
-		-- Auto Reach where Overdrive was: Epic too, so the face keeps its colours
-		{ potion = "reach4", count = 1, weight = 8 },
-		{ potion = "luck5", count = 1, weight = 8 },
-		{ potion = "power4", count = 1, weight = 10 },
-		{ potion = "blessing5", count = 1, weight = 6 },
-		-- Haste where Control was: Legendary too, so the face keeps its colours
-		{ potion = "haste5", count = 1, weight = 7 },
-		{ potion = "luck6", count = 1, weight = 4 },
+		{ potion = "clockwork4", count = 1, weight = 8 },
+		{ potion = "tide5", count = 1, weight = 8 },
+		{ potion = "phoenix4", count = 1, weight = 10 },
+		{ potion = "quicksilver5", count = 1, weight = 6 },
+		{ potion = "token5", count = 1, weight = 7 },
+		{ potion = "comet6", count = 1, weight = 4 },
 	} :: { Types.WheelSegment },
 }
 

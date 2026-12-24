@@ -43,9 +43,14 @@ export type RunStats = {
 	doubleFind: number, -- chance (0..1) that a break's material comes twice (Twin; 0: none)
 	-- nil: none
 	swayMult: number?, -- the hammer sways this many times as fast (Haste)
-	autoCapMult: number?, -- AUTO hammers materials up to this many times as rare (Auto Reach, Long Arm)
+	-- AUTO hammers materials up to this many times as rare (Auto Reach,
+	-- Clockwork, Long Arm)
+	autoCapMult: number?,
 	autoAll: boolean?, -- AUTO hammers every material (Destiny)
 	autoOneShot: boolean?, -- every AUTO strike drives its nail home (Sledge)
+	quickHits: boolean?, -- your own hits sweep the slab they break too (Quicksilver)
+	tide: number?, -- each slab is rolled at the luck times or over this (Tide)
+	comet: number?, -- every Config.COMET_EVERY-th slab at the luck times this (Comet)
 	-- pity (Logic/Pity): the socket's rarity (1 in socket), and how many
 	-- nails in a row may come without one rarer than it (the last of them
 	-- owed one). Nil: no pity
@@ -369,6 +374,16 @@ export type Boosts = {
 	sledge: number,
 	blessing: number, -- the final luck times this (a Blessing from the Daily Wheel)
 	elixir: number, -- luck and power times this, over the rest (a Wheel Elixir)
+	-- the wheel's other potions (Config.POTION_KINDS says what each does)
+	clockwork: number, -- AUTO reach this many times, added to an Auto Reach potion's
+	mirror: number, -- over 0: every material comes twice
+	treasure: number, -- 1 slab in this many pays this many times its coins (0: none)
+	discount: number, -- the share (0..1) off the market's prices (Merchant)
+	phoenix: number, -- the chance (0..1) that a nail snapped comes back
+	quicksilver: number, -- over 0: your own hits bring the next slab at once
+	tokens: number, -- how many each augment token counts for
+	tide: number, -- each slab's luck is this many times higher or lower
+	comet: number, -- luck times this on every Config.COMET_EVERY-th slab
 }
 
 export type PotionTierDef = {

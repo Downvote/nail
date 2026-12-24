@@ -135,7 +135,10 @@ function Stats.withPower(
 		strike = 10 ^ (strikeDecades :: number)
 	end
 	local window = if stats.control then math.max(1, stats.control) else Stats.window(base)
-	local reach = b.reach or 1
+	-- a Clockwork Potion adds to an Auto Reach potion's: x3 alone, x2 and
+	-- it x4 (Stats.withAugment adds Long Arm's the same way)
+	local reach = math.max(1, b.reach or 1) + math.max(1, b.clockwork or 1) - 1
+	local tide, comet = b.tide or 1, b.comet or 1
 	-- pity goes by the socket and the luck it gives on its own (potions
 	-- make a dry spell less likely, not shorter)
 	local parts = template.parts
@@ -178,10 +181,14 @@ function Stats.withPower(
 			else nil,
 		socketDecades = socketDecades,
 		comboGain = math.max(0, stats.comboGain),
-		doubleFind = math.clamp(b.twin + p.twin, 0, 1),
+		-- a Mirror Potion: every one of them
+		doubleFind = if (b.mirror or 0) > 0 then 1 else math.clamp(b.twin + p.twin, 0, 1),
 		swayMult = if b.haste > 1 then b.haste else nil,
 		autoCapMult = if reach > 1 then reach else nil,
 		autoOneShot = if b.sledge > 0 then true else nil,
+		quickHits = if (b.quicksilver or 0) > 0 then true else nil,
+		tide = if tide > 1 then tide else nil,
+		comet = if comet > 1 then comet else nil,
 		socket = socketChance,
 		pityLimit = pityLimit,
 		oneBlow = if p.oneBlow then true else nil,

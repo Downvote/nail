@@ -19,9 +19,11 @@ local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
 local Rng = require(script.Parent.Rng)
 local Potions = require(script.Parent.Potions)
+local Upgrades = require(script.Parent.Upgrades)
 
 type MarketOffer = Types.MarketOffer
 type Profile = Types.Profile
+type Boosts = Types.Boosts
 type RetryProductDef = Types.RetryProductDef
 
 local Market = {}
@@ -119,7 +121,21 @@ function Market.stock(offer: MarketOffer, passes: { [string]: boolean }?): numbe
 	return offer.stock * (if passes and passes.stock then Config.PASS_STOCK else 1)
 end
 
--- What an offer costs with `discount` (0..1) off (Haggler's Scales), in
+-- How many times its coins a slab pays, for a draw u in [0, 1]: with a
+-- Treasure Potion one in so many pays that many times.
+function Market.treasure(boosts: Boosts, u: number): number
+	local rich = boosts.treasure
+	return if rich > 1 and u < 1 / rich then rich else 1
+end
+
+-- The share (0..1) off the market's prices for this player at `now`: a
+-- Merchant Potion's, or the Haggler's Scales' if that's more.
+function Market.discount(profile: Profile, now: number): number
+	local potion = Potions.boosts(profile.active, now, nil).discount
+	return math.max(potion, Upgrades.perks(profile).discount)
+end
+
+-- What an offer costs with `discount` (0..1) off (Market.discount), in
 -- whole coins.
 function Market.price(offer: MarketOffer, discount: number?): number
 	local off = math.clamp(discount or 0, 0, 0.9)

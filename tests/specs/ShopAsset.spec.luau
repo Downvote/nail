@@ -18,10 +18,6 @@ local ATLAS_NAME = "Nail Potion Atlas"
 local PIECES = { "Body", "Glass", "Shine" }
 -- the order the Robux shop shows Config.STARTER_PACKS in (MarketPage)
 local PACKS = { "StarterPack", "ForgerBundle" }
--- kinds removed from Config after the model was uploaded (request: "Remove
--- fortune potions"): their bottles stay in the model, unused, rather than
--- upload it again for that alone
-local RETIRED = { "fortune" }
 
 return function(T)
 	local describe, it, expect = T.describe, T.it, T.expect
@@ -79,12 +75,6 @@ return function(T)
 				local names = {}
 				for _, def in Config.POTION_KINDS do
 					for _, name in partsOf(def.id) do
-						table.insert(names, name)
-					end
-				end
-				for _, id in RETIRED do
-					expect(Config.POTION_KIND_BY_ID[id]).toBe(nil)
-					for _, name in partsOf(id) do
 						table.insert(names, name)
 					end
 				end

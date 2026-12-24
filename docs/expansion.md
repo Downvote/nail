@@ -4602,6 +4602,67 @@ Materials, Market and Potions.
   day's turn, the draw's distribution, and that the wheel stops on the
   right slice. Last, it checks the Blessing and Elixir on the bench.
 
+### The Daily Wheel's own twelve potions
+
+> "make potions in the daily wheel all unique potions, some even having
+> special effects. make their durations long, around 3h minimum"
+
+> "make the 3h one triple the auto reach, or an additional x2 when stacked
+> with other auto reach effects"
+
+- Every slice is a potion found nowhere else, a different one on each
+  (this replaces the prizes and the Blessing and Elixir values in "A daily
+  wheel" above). The names, effects, times and odds are *calls*; the tiers
+  and chances stay slice by slice as they were, so the face's colours do.
+
+  | Potion | Chance | What it does | Time |
+  |---|---|---|---|
+  | Mythic Blessing (the first spin's) | 1% | Final luck x1.2 | 12 h |
+  | Mythic Comet | 4% | Every 50th slab is rolled at x10 luck | 6 h |
+  | Legendary Quicksilver | 6% | Your own hits bring the next slab at once, as AUTO's do | 3 h |
+  | Legendary Token | 7% | Augment Tokens count twice | 3 h |
+  | Epic Clockwork | 8% | AUTO rarity threshold tripled | 3 h |
+  | Legendary Tide | 8% | Each slab is rolled at half your luck or double | 4 h |
+  | Epic Mirror | 9% | Every material comes twice | 3 h |
+  | Legendary Elixir | 10% | x1.25 luck and power (was x1.5 for 7.5 min) | 3 h |
+  | Epic Phoenix | 10% | Half of the nails you snap come back | 4 h |
+  | Rare Merchant | 11% | Market potions cost half | 6 h |
+  | Epic Treasure | 13% | 1 in 50 slabs pays x50 coins | 4 h |
+  | Rare Hourglass | 13% | Potions you drink last twice as long | 6 h |
+
+- **Clockwork** is what "the 3h one" was read as (*call*). It adds to the
+  other reach effects: x3 alone, x4 with an Auto Reach potion, x3.5 with
+  Long Arm, x4.5 with both.
+- *calls* on how they work:
+  - Their time runs only while the player is in the game, like every other
+    potion's, except the Blessing's.
+  - **Hourglass** counts for potions drunk while it works, not for another
+    Hourglass; it stacks with Long Brews. The pages show the longer time.
+  - **Phoenix** puts a snapped nail back on the bench by itself, with a
+    notice; the other half are offered for Robux as before. Never a boss's.
+  - **Token** leaves how often tokens come as it is (not affected by luck).
+  - **Comet** counts slabs of the session; its chip says how many are left
+    ("Next in 12."). **Tide** is a draw of its own for each slab. Neither
+    changes the luck shown, AUTO's reach or the hammer.
+  - **Merchant** halves the Market's coin prices only, not Robux ones.
+- What was won before still works: a kept Elixir is now the x1.25, 3 h one,
+  and a Legendary Blessing (off the wheel) still gives x1.125 for 1 h.
+- How much the luck ones speed the climb: finds rarer than the socket come
+  about x1.25 as often with the Elixir or Tide, x1.2 with the Blessing or
+  Comet, and about x2.2 with all four at once (x3.3 with a Mythic Luck
+  potion too); 60,000 slabs each at hammers from 1 in 1,000 to 1 in a
+  trillion.
+- Ten new bottles (`tools/shop/potions.py`), their marks modelled rather
+  than painted. The retired Fortune bottle left the model.
+- The prize list shows the kind alone ("Comet"), as phones did.
+- Code: `Config.POTION_KINDS`, `Config.WHEEL`, `Potions.longer`,
+  `Potions.saves`, `Run.slabLuck`, `Run.cometIn`, `Market.discount`,
+  `Market.treasure`, `Systems/Runs` (reward). Specs:
+  `tests/specs/WheelPotions.spec.luau`.
+- Untested in Studio: checked with the specs, the server's own modules on
+  a mock of Roblox (every strike the same as the client's guess) and
+  offline renders of the pages.
+
 ### Abilities removed
 
 > "Remove abilities from the game"

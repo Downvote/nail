@@ -126,14 +126,9 @@ local function onBuyPotion(player: Player, rawSlot: unknown, rawPotion: unknown)
 	if not slot or slot < 1 or not potion or not profile then
 		return
 	end
-	-- the Haggler's Scales take a share off every price
-	local ok, why = Market.buy(
-		profile,
-		Workspace:GetServerTimeNow(),
-		slot,
-		potion.id,
-		Upgrades.perks(profile).discount
-	)
+	-- a Merchant Potion (or the Haggler's Scales) takes a share off
+	local now = Workspace:GetServerTimeNow()
+	local ok, why = Market.buy(profile, now, slot, potion.id, Market.discount(profile, now))
 	if ok then
 		PlayerData.pushProfile(player)
 	elseif why == "coins" then

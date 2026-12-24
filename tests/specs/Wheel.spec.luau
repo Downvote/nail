@@ -30,7 +30,7 @@ return function(T)
 			expect(sum).toBeNear(1)
 		end)
 
-		it("gives mostly strong potions (Epic and up), some only the wheel has", function()
+		it("gives mostly strong potions (Epic and up), all of them its own", function()
 			local strong, only = 0, 0
 			for i, segment in Config.WHEEL.segments do
 				local potion = Config.POTION_BY_ID[segment.potion]
@@ -43,8 +43,7 @@ return function(T)
 				end
 			end
 			expect(strong).toBeGreaterThan(0.6)
-			expect(only).toBeGreaterThan(0.1)
-			expect(only).toBeLessThan(0.5)
+			expect(only).toBeNear(1)
 		end)
 
 		it("keeps the wheel's own potions out of the market", function()
@@ -60,19 +59,23 @@ return function(T)
 
 		-- request: "Make the wheel blessing only x1.2" (it was x1.5), then
 		-- "Halve their durations as well" (it was a day)
-		it("has the 1% Blessing: final luck x1.2 for 12 hours, stronger than the 6% one", function()
-			local first = Config.WHEEL.segments[Wheel.FIRST]
-			expect(first.potion).toBe(Config.WHEEL.first)
-			expect(first.potion).toBe("blessing6")
-			expect(Wheel.chance(Wheel.FIRST)).toBeNear(0.01)
-			local blessing = Config.POTION_BY_ID.blessing6
-			expect(blessing.strength).toBe(1.2)
-			expect(Config.POTION_BY_ID.blessing5.strength).toBe(1.125)
-			expect(Config.POTION_BY_ID.blessing5.strength).toBeLessThan(blessing.strength)
-			expect(blessing.minutes).toBe(12 * 60)
-			expect(Potions.realTime(blessing.kind)).toBe(true)
-			expect(Potions.realTime("luck")).toBe(false)
-		end)
+		it(
+			"has the 1% Blessing: final luck x1.2 for 12 hours, stronger than the Legendary one",
+			function()
+				local first = Config.WHEEL.segments[Wheel.FIRST]
+				expect(first.potion).toBe(Config.WHEEL.first)
+				expect(first.potion).toBe("blessing6")
+				expect(Wheel.chance(Wheel.FIRST)).toBeNear(0.01)
+				local blessing = Config.POTION_BY_ID.blessing6
+				expect(blessing.strength).toBe(1.2)
+				-- (which is no longer on the wheel; those won before still work)
+				expect(Config.POTION_BY_ID.blessing5.strength).toBe(1.125)
+				expect(Config.POTION_BY_ID.blessing5.strength).toBeLessThan(blessing.strength)
+				expect(blessing.minutes).toBe(12 * 60)
+				expect(Potions.realTime(blessing.kind)).toBe(true)
+				expect(Potions.realTime("luck")).toBe(false)
+			end
+		)
 	end)
 
 	describe("spins a day", function()
@@ -134,11 +137,11 @@ return function(T)
 		end)
 
 		it("puts a segment's potions in the inventory", function()
-			local held = { luck3 = 1 }
+			local held = { comet6 = 1 }
 			for i, segment in Config.WHEEL.segments do
-				if segment.potion == "luck3" then
+				if segment.potion == "comet6" then
 					Wheel.give(held, i)
-					expect(held.luck3).toBe(1 + segment.count)
+					expect(held.comet6).toBe(1 + segment.count)
 				end
 			end
 			Wheel.give(held, Wheel.FIRST)

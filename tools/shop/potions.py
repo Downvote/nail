@@ -15,9 +15,26 @@ painted atlas (tools/shop/potion_atlas.py).
     twin       two small flasks grown together, tied at the necks
     sledge     a square-shouldered bottle in a leather belt, a sledgehammer
                head for a stopper
-    fortune    a bottle cut like a gem, a gold crown with an emerald
     blessing   a round flask on a gold foot with white wings and a halo
     elixir     a tall decanter with gold collars and a gold star stopper
+
+and the Daily Wheel's others (request: "make potions in the daily wheel all
+unique potions"), whose marks are modelled, not painted, so the atlas stays
+as it is:
+
+    clockwork    a drum with two brass cogs on its front and a winding key
+    treasure     a pot-bellied flask, a stack of gold coins for a stopper and
+                 more round its foot
+    merchant     a square bottle with a pair of gold scales on its cork
+    mirror       a round flask in a gold hoop, a hand mirror's face on it
+    hourglass    two bulbs of sand between wooden discs on four gold posts
+    phoenix      a flame-shaped bottle before a fan of feathers, a flame for a
+                 stopper
+    quicksilver  a drop of silver on an iron foot, a gold bolt for a stopper
+    token        a wide jar with a bronze, a silver and a gold token on it
+    tide         a net-bound bottle with a pale scallop shell for a stopper
+    comet        a night-blue globe in a tilted gold ring, a star and its
+                 tail riding on it
 
 Each kind is three meshes, standing on their foot (the middle of their
 base) at the origin, the front (the label) toward +Z:
@@ -57,8 +74,16 @@ WHITE = np.ones(3)
 NATURAL = np.full(3, 0.96)  # corner colour on cells painted in their own colours
 
 
+# Config.POTION_KINDS' colours of the kinds with no label in the atlas
+UNLABELLED = {
+    "clockwork": "#4F86FF", "treasure": "#E0485A", "merchant": "#A6D04A", "mirror": "#B9A5FF",
+    "hourglass": "#EBCB8B", "phoenix": "#FF6A2E", "quicksilver": "#C2CCDA", "token": "#E39A5C",
+    "tide": "#2CC5C0", "comet": "#7C6CFF",
+}
+
+
 def kind_colour(kind: str) -> np.ndarray:
-    return PA.hexrgb(PA.KINDS[kind][0])
+    return PA.hexrgb(UNLABELLED[kind] if kind in UNLABELLED else PA.KINDS[kind][0])
 
 
 # ------------------------------------------------------------------ a mesh with UVs
@@ -801,33 +826,6 @@ def sledge() -> Potion:
     return pt
 
 
-def fortune() -> Potion:
-    pt = Potion("fortune").tinted_glass(0.2)
-    octa = ("ngon", 8, 67.5)
-    outer = [(0.3, 0.0), (0.4, 0.06), (0.62, 0.42), (0.64, 0.5), (0.6, 0.62), (0.48, 0.92), (0.28, 1.12),
-             (0.17, 1.17), (0.16, 1.22), (0.16, 1.38)]
-    surf = vessel(pt, outer, 0.84, shape=octa, crease=True)
-    shine(pt.shine, surf, 150, 0.76, 7, 0.1, tilt=0)
-    c, n = surf.at(np.radians(90), 0.5, 0.0)
-    medal(pt, c, n, 0.2, "fortune", thick=0.05)
-    # a gold crown with four prongs holding an emerald
-    crown = [(0.15, 1.3), (0.21, 1.31), (0.22, 1.36), (0.22, 1.43), (0.2, 1.46), (0.0, 1.47)]
-    revolve(pt.body, crown, "gold", [NATURAL, lighten(NATURAL, 0.4), NATURAL, lighten(NATURAL, 0.3),
-                                     lighten(NATURAL, 0.4), NATURAL], shape=octa)
-
-    def prongs(part):
-        for k in range(4):
-            a = 45 + 90 * k
-            kit.block(part, Ry(-a) @ T(0.17, 1.52, 0) @ Rz(12), (0.05, 0.16, 0.06), NATURAL, c=0.015)
-
-    flat(pt.body, "gold", prongs)
-    emerald = np.array([0.42, 0.82, 0.5])
-    gem = [(0.0, 1.45), (0.16, 1.58), (0.13, 1.66), (0.0, 1.72)]
-    revolve(pt.body, gem, "gem", [shade(emerald, 0.8), emerald, lighten(emerald, 0.3), lighten(emerald, 0.4)],
-            shape=("ngon", 6, 0.0), crease=True)
-    return pt
-
-
 def blessing() -> Potion:
     pt = Potion("blessing").tinted_glass(0.12)
     foot = [(0.0, 0.0), (0.38, 0.0), (0.4, 0.03), (0.38, 0.07), (0.27, 0.1), (0.2, 0.13)]
@@ -905,10 +903,427 @@ def elixir() -> Potion:
     return pt
 
 
+# ------------------------------------------------------------------ the Daily Wheel's own
+
+
+def disc_points(r: float, k: int = 20) -> list[tuple[float, float]]:
+    return [(r * np.cos(t), r * np.sin(t)) for t in np.linspace(0, 2 * np.pi, k + 1)[:-1]]
+
+
+def cog(part, m, r_body: float, r_tip: float, teeth: int, thick: float, col=NATURAL, turn_by: float = 0.0) -> None:
+    """A cog wheel facing m's Z, its hub standing out."""
+    kit.prism(part, m, disc_points(r_body), thick, col, c=0.016)
+    w = r_tip * 0.17
+    for k in range(teeth):
+        tooth = [(r_body - 0.02, -w), (r_tip, -w * 0.68), (r_tip, w * 0.68), (r_body - 0.02, w)]
+        kit.prism(part, m @ Rz(turn_by + 360.0 * k / teeth), tooth, thick * 0.88, shade(col, 0.94), c=0.012)
+    kit.prism(part, m, disc_points(r_body * 0.36, 12), thick * 1.5, lighten(col, 0.25), c=0.015)
+
+
+def tube(mesh: Mesh, pts, radii, cols, cell: str, around: int = 7) -> None:
+    """A smooth round cord through `pts`, `radii` thick and `cols` coloured
+    at each of them."""
+    pts, radii = np.asarray(pts, float), np.broadcast_to(np.asarray(radii, float), (len(pts),))
+    cols = np.broadcast_to(np.asarray(cols, float), (len(pts), 3))
+    along = np.array([pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)] for i in range(len(pts))])
+    along /= np.maximum(np.linalg.norm(along, axis=1, keepdims=True), 1e-12)
+    side = np.cross(along, [0.0, 1.0, 0.0])
+    side = np.where(np.linalg.norm(side, axis=1, keepdims=True) < 1e-6, [1.0, 0.0, 0.0], side)
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    up = np.cross(side, along)
+    a = np.linspace(0, 2 * np.pi, around + 1)
+    n = side[:, None] * np.cos(a)[None, :, None] + up[:, None] * np.sin(a)[None, :, None]
+    p = pts[:, None] + n * radii[:, None, None]
+    run = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    v = 0.05 + 0.9 * np.minimum(run / max(run[-1], 1.0), 1.0)
+    for i in range(len(pts) - 1):
+        for j in range(around):
+            k = ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))
+            mesh.quad([p[b] for b in k], [n[b] for b in k], [cols[b[0]] for b in k],
+                      [PA.uv(cell, 0.3 + 0.3 * b[1] / around, v[b[0]]) for b in k])
+    for end in (0, -1):
+        for j in range(around):
+            out = along[end] * (1 if end else -1)
+            mesh.tri([pts[end], p[end, j], p[end, j + 1]], [out] * 3, [cols[end]] * 3, [PA.uv(cell, 0.4, 0.4)] * 3)
+
+
+def coin(pt: Potion, m, r: float = 0.2, thick: float = 0.06, col=NATURAL) -> None:
+    """A gold coin lying on m's ground, its rim raised."""
+    prof = [(0.0, 0.0), (r - 0.012, 0.0), (r, 0.012), (r, thick - 0.012), (r - 0.012, thick), (r * 0.8, thick),
+            (r * 0.76, thick - 0.014), (0.0, thick - 0.014)]
+    revolve(pt.body, prof, "gold", [shade(col, 0.85), shade(col, 0.9), col, col, lighten(col, 0.5), lighten(col, 0.3),
+                                    shade(col, 0.88), col], seg=20, m=m)
+
+
+def clockwork() -> Potion:
+    """AUTO's reach: a drum with clockwork on its front, wound by a key."""
+    pt = Potion("clockwork").tinted_glass(0.1)
+    outer = [(0.56, 0.0), (0.63, 0.03), (0.66, 0.1), (0.66, 0.94), (0.62, 1.05), (0.5, 1.13), (0.3, 1.18),
+             (0.22, 1.22), (0.21, 1.4)]
+    surf = vessel(pt, outer, 0.98)
+    shine(pt.shine, surf, 138, 0.74, 9, 0.16, tilt=0)
+    for y0, y1 in ((0.03, 0.13), (0.95, 1.05)):
+        r = 0.67
+        band = [(r - 0.02, y0), (r + 0.02, y0 + 0.015), (r + 0.02, y1 - 0.015), (r - 0.05, y1)]
+        revolve(pt.body, band, "gold", [NATURAL, lighten(NATURAL, 0.4), lighten(NATURAL, 0.4), NATURAL], seg=28)
+
+    def works(part):
+        # the big cog and the small one it turns, meshed
+        cog(part, T(-0.12, 0.62, 0.7), 0.24, 0.32, 12, 0.08)
+        cog(part, T(0.3, 0.36, 0.7), 0.13, 0.2, 8, 0.08, shade(NATURAL, 0.9), turn_by=10)
+        # the winding key: a stem and two rings for the fingers
+        kit.prism(part, T(0, 1.62, 0), [(-0.045, -0.24), (0.045, -0.24), (0.045, 0.2), (-0.045, 0.2)], 0.09, NATURAL,
+                  c=0.016)
+
+    flat(pt.body, "gold", works)
+    lip(pt, 0.21, 1.36, cell="gold", col=NATURAL)
+    for side in (-1, 1):
+        ring(pt.body, 0.0, 0.17, 0.05, "gold", lighten(NATURAL, 0.15), seg=20, around=8,
+             m=T(side * 0.2, 1.9, 0) @ Rx(90))
+    return pt
+
+
+def treasure() -> Potion:
+    pt = Potion("treasure")
+    pt.liquid = np.array([0.78, 0.15, 0.22])
+    R, neck_r, top = 0.62, 0.26, 1.34
+    surf, cy, _ = round_flask(pt, R, neck_r, top, 0.2, foot_a=-60)
+    shine(pt.shine, surf, 128, cy + 0.26, 13, 0.1)
+    # a gold collar, and a stack of coins for a stopper
+    collar = [(neck_r, top - 0.18), (neck_r + 0.05, top - 0.17), (neck_r + 0.06, top - 0.1), (neck_r + 0.05, top - 0.03),
+              (neck_r, top - 0.02)]
+    revolve(pt.body, collar, "gold", [NATURAL, lighten(NATURAL, 0.4), NATURAL, lighten(NATURAL, 0.3), NATURAL], seg=22)
+    for i, (x, z) in enumerate(((0.0, 0.0), (0.035, 0.02), (-0.03, -0.01), (0.02, 0.03), (-0.01, 0.0))):
+        coin(pt, T(x, top - 0.02 + 0.085 * i, z) @ Ry(37 * i), 0.29, 0.085, shade(NATURAL, 0.94 + 0.02 * (i % 3)))
+    # one leaning on its front, more at its foot
+    c, n = surf.at(np.radians(90), cy - 0.12, 0.03)
+    coin(pt, T(*c) @ _y_to(n + np.array([0, 0.12, 0])), 0.25, 0.07)
+    for x, z, y, tilt in ((-0.52, 0.42, 0.0, 0), (-0.44, 0.46, 0.075, 6), (0.52, 0.44, 0.0, 0), (0.16, 0.66, 0.0, 0)):
+        coin(pt, T(x, y, z) @ Rz(tilt), 0.2, 0.07)
+    return pt
+
+
+def merchant() -> Potion:
+    pt = Potion("merchant")
+    sq = ("round", 5.0)
+    outer = [(0.44, 0.0), (0.5, 0.03), (0.52, 0.1), (0.52, 0.8), (0.48, 0.91), (0.34, 1.0), (0.22, 1.05), (0.2, 1.1),
+             (0.2, 1.24)]
+    surf = vessel(pt, outer, 0.82, shape=sq, seg=32)
+    shine(pt.shine, surf, 118, 0.62, 9, 0.12, tilt=0)
+    lip(pt, 0.2, 1.22)
+    cork(pt, 0.17, 1.12, 1.42)
+    # a price tag on the front, tied to the neck
+
+    def tag(part):
+        m = T(0.0, 0.46, 0.57) @ Rz(-7)
+        kit.prism(part, m, [(-0.23, -0.27), (0.23, -0.27), (0.23, 0.17), (0.11, 0.3), (-0.11, 0.3), (-0.23, 0.17)],
+                  0.05, NATURAL, c=0.014)
+
+    flat(pt.body, "parchment", tag)
+    c = np.array([0.0, 0.4, 0.6])
+    coin(pt, T(*c) @ Rx(90) @ T(0, -0.015, 0), 0.15, 0.045)
+
+    def string(part):
+        kit.beam(part, np.array([0.03, 0.72, 0.6]), np.array([0.06, 1.1, 0.24]), 0.035, 0.035, NATURAL, c=0.01)
+
+    flat(pt.body, "twine", string)
+    ring(pt.body, 1.12, 0.22, 0.03, "twine", NATURAL, seg=18, around=6)
+    # the scales: a post on the cork, a beam a little off level, two pans
+    tilt = 7.0
+
+    def scales(part):
+        kit.prism(part, T(0, 1.72, 0), [(-0.045, -0.32), (0.045, -0.32), (0.032, 0.3), (-0.032, 0.3)], 0.08, NATURAL,
+                  c=0.015)
+        kit.prism(part, T(0, 1.98, 0) @ Rz(tilt), [(-0.56, -0.025), (0.0, -0.045), (0.56, -0.025), (0.56, 0.025),
+                                                    (0.0, 0.055), (-0.56, 0.025)], 0.08, lighten(NATURAL, 0.15), c=0.014)
+        for side in (-1, 1):
+            end = apply(T(0, 1.98, 0) @ Rz(tilt), [[side * 0.53, 0.0, 0.0]])[0]
+            pan = end - np.array([0.0, 0.34, 0.0])
+            for dx, dz in ((-0.17, 0.0), (0.17, 0.0), (0.0, 0.17)):
+                kit.beam(part, end, pan + np.array([dx, 0.0, dz]), 0.026, 0.026, shade(NATURAL, 0.92), c=0.007)
+
+    flat(pt.body, "gold", scales)
+    for side in (-1, 1):
+        end = apply(T(0, 1.98, 0) @ Rz(tilt), [[side * 0.53, 0.0, 0.0]])[0]
+        pan = [(0.0, -0.07), (0.1, -0.055), (0.17, -0.015), (0.2, 0.03), (0.18, 0.03), (0.1, -0.02), (0.0, -0.035)]
+        revolve(pt.body, pan, "gold", [shade(NATURAL, 0.85), shade(NATURAL, 0.9), NATURAL, lighten(NATURAL, 0.4),
+                                       lighten(NATURAL, 0.4), NATURAL, NATURAL], seg=18,
+                m=T(end[0], end[1] - 0.35, end[2]))
+    ball = np.linspace(-np.pi / 2, np.pi / 2, 7)
+    revolve(pt.body, [(0.07 * np.cos(a) if 0 < i < 6 else 0.0, 2.07 + 0.07 * np.sin(a)) for i, a in enumerate(ball)],
+            "gold", lighten(NATURAL, 0.2), seg=12)
+    return pt
+
+
+def mirror() -> Potion:
+    pt = Potion("mirror").tinted_glass(0.15)
+    foot = [(0.0, 0.0), (0.4, 0.0), (0.42, 0.03), (0.4, 0.07), (0.25, 0.13), (0.17, 0.26)]
+    revolve(pt.body, foot, "gold", [NATURAL, NATURAL, lighten(NATURAL, 0.5), NATURAL, lighten(NATURAL, 0.3), NATURAL],
+            seg=24)
+    R, neck_r, top = 0.58, 0.17, 1.53
+    surf, cy, _ = round_flask(pt, R, neck_r, top, 0.2, foot_a=-68, base_y=0.19)
+    shine(pt.shine, surf, 142, cy + 0.34, 9, 0.08, tilt=-35)
+    # the hand mirror's face: silvered, in a gold frame on the flask's front
+    c, _n = surf.at(np.radians(90), cy, 0.0)
+    frame = T(c[0], cy, c[2] - 0.06) @ Rx(90)
+    face = [(0.0, 0.07), (0.33, 0.07)]
+    revolve(pt.body, face, "pale", [np.array([0.93, 0.97, 1.0]), np.array([0.72, 0.8, 0.95])], seg=26, m=frame)
+    rim = [(0.32, 0.0), (0.42, 0.0), (0.43, 0.05), (0.4, 0.1), (0.35, 0.11), (0.32, 0.07)]
+    revolve(pt.body, rim, "gold", [shade(NATURAL, 0.85), NATURAL, NATURAL, lighten(NATURAL, 0.5), lighten(NATURAL, 0.3),
+                                   shade(NATURAL, 0.8)], seg=26, m=frame)
+    # the light on it: two soft slanting bars
+    white = np.array([1.0, 1.0, 1.0])
+
+    def glints(part):
+        for x, w, h in ((-0.1, 0.07, 0.19), (0.02, 0.035, 0.22)):
+            kit.prism(part, T(x, cy + 0.02, c[2] + 0.012) @ Rz(-32), [(-w / 2, -h), (w / 2, -h), (w / 2, h), (-w / 2, h)],
+                      0.012, white, c=0.004)
+
+    flat(pt.body, "pale", glints)
+    # a gold hoop round the flask, edge on, and a pearl stopper
+    ring(pt.body, 0.0, R + 0.09, 0.042, "gold", NATURAL, seg=34, around=8, m=T(0, cy, -0.02) @ Rx(90))
+    lip(pt, neck_r, top, cell="gold", col=NATURAL)
+    t = np.linspace(-np.pi / 2, np.pi / 2, 9)
+    pearl = [(0.19 * np.cos(a) if 0 < i < 8 else 0.0, top + 0.24 + 0.19 * np.sin(a)) for i, a in enumerate(t)]
+    revolve(pt.body, pearl, "pale", [shade(pt.colour, 0.8 + 0.05 * i) * 0.4 + 0.6 for i in range(9)], seg=18)
+    return pt
+
+
+def hourglass() -> Potion:
+    pt = Potion("hourglass")
+    sand = pt.colour
+    pt.liquid = np.clip(sand * np.array([1.0, 0.88, 0.62]), 0, 1)
+    outer = [(0.2, 0.17), (0.36, 0.2), (0.46, 0.3), (0.49, 0.45), (0.45, 0.62), (0.33, 0.8), (0.16, 0.95), (0.075, 1.04),
+             (0.16, 1.13), (0.33, 1.28), (0.45, 1.46), (0.49, 1.63), (0.46, 1.78), (0.36, 1.88), (0.2, 1.91)]
+    surf = vessel(pt, outer, 0.5, seg=24)
+    shine(pt.shine, surf, 128, 1.62, 13, 0.1, tilt=-10)
+    rich = np.clip(pt.liquid.mean() + (pt.liquid - pt.liquid.mean()) * 1.3, 0, 1)
+    # the heap in the lower bulb, the thread falling, and what's left above
+    revolve(pt.body, [(0.4, 0.49), (0.2, 0.62), (0.06, 0.72), (0.0, 0.73)], "liquid",
+            [rich, lighten(rich, 0.2), lighten(rich, 0.3), lighten(rich, 0.3)], seg=20)
+    revolve(pt.body, [(0.022, 0.7), (0.022, 1.08)], "liquid", lighten(rich, 0.2), seg=8)
+    upper = [(0.03, 1.05), (0.1, 1.12), (0.27, 1.27), (0.38, 1.44), (0.41, 1.52), (0.2, 1.47), (0.0, 1.43)]
+    revolve(pt.body, upper, "liquid", [shade(rich, 0.8), shade(rich, 0.86), shade(rich, 0.92), rich, lighten(rich, 0.2),
+                                       lighten(rich, 0.1), rich], seg=20)
+    # wooden ends and the four posts between them
+    for y in (0.0, 1.92):
+        end = [(0.0, y), (0.6, y), (0.64, y + 0.03), (0.64, y + 0.12), (0.6, y + 0.15), (0.0, y + 0.15)]
+        revolve(pt.body, end, "wood", [NATURAL, NATURAL, lighten(NATURAL, 0.4), NATURAL, lighten(NATURAL, 0.4), NATURAL],
+                seg=26)
+    for k in range(4):
+        a = np.radians(45 + 90 * k)
+        at = T(0.535 * np.cos(a), 0, 0.535 * np.sin(a))
+        post = [(0.05, 0.14), (0.05, 0.2), (0.032, 0.26), (0.032, 0.94), (0.055, 1.0), (0.055, 1.07), (0.032, 1.13),
+                (0.032, 1.81), (0.05, 1.87), (0.05, 1.93)]
+        revolve(pt.body, post, "gold", NATURAL, seg=10, m=at)
+    knob = [(0.0, 2.07), (0.12, 2.07), (0.13, 2.1), (0.07, 2.14), (0.09, 2.2), (0.06, 2.26), (0.0, 2.28)]
+    revolve(pt.body, knob, "gold", lighten(NATURAL, 0.15), seg=14)
+    return pt
+
+
+def phoenix() -> Potion:
+    pt = Potion("phoenix")
+    pt.liquid = np.array([0.96, 0.36, 0.1])
+    foot = [(0.0, 0.0), (0.34, 0.0), (0.36, 0.03), (0.34, 0.07), (0.22, 0.11), (0.18, 0.16)]
+    revolve(pt.body, foot, "gold", [NATURAL, NATURAL, lighten(NATURAL, 0.5), NATURAL, lighten(NATURAL, 0.3), NATURAL],
+            seg=22)
+    outer = [(0.2, 0.13), (0.38, 0.2), (0.5, 0.33), (0.54, 0.5), (0.5, 0.7), (0.39, 0.92), (0.26, 1.12), (0.17, 1.27),
+             (0.14, 1.36), (0.14, 1.46)]
+    surf = vessel(pt, outer, 0.9)
+    shine(pt.shine, surf, 128, 0.72, 12, 0.13, tilt=-15)
+    lip(pt, 0.14, 1.44, cell="gold", col=NATURAL)
+    red, orange, yellow = (np.array(v) for v in ((0.86, 0.24, 0.16), (1.0, 0.52, 0.18), (1.0, 0.83, 0.34)))
+
+    def leaf(length: float, w: float) -> list[tuple[float, float]]:
+        side = [(np.sin(np.pi * u ** 0.8) * w / 2, u * length) for u in np.linspace(0.06, 0.94, 7)]
+        return [(0.0, 0.0)] + side + [(0.0, length)] + [(-x, y) for x, y in reversed(side)]
+
+    def feathers(part):
+        # a fan behind the bottle, the middle ones tallest, each with a
+        # lighter eye near its tip
+        for i, a in enumerate((-66, -44, -22, 0, 22, 44, 66)):
+            length = 1.62 - 0.0062 * abs(a) ** 1.1
+            back = -0.36 - 0.03 * (3 - abs(i - 3))
+            m = T(0, 0.34, back) @ Rz(-a) @ Rx(-5)
+            col = red * (1 - 0.35 * (i % 2)) + orange * 0.35 * (i % 2)
+            kit.prism(part, m, leaf(length, 0.38), 0.045, col, c=0.014)
+            kit.prism(part, m @ T(0, length * 0.62, 0.03), leaf(length * 0.33, 0.2), 0.03, orange, c=0.009)
+            kit.prism(part, m @ T(0, length * 0.7, 0.05), leaf(length * 0.2, 0.1), 0.025, yellow, c=0.007)
+
+    flat(pt.body, "pale", feathers)
+
+    def flame(part):
+        # three tongues, the middle one tallest, lighter toward the front
+        def tongue(h, w, lean):
+            return [(-w * 0.34, 0.0), (w * 0.34, 0.0), (w * 0.5, h * 0.28), (w * 0.34 + lean * 0.4, h * 0.6), (lean, h),
+                    (-w * 0.2 + lean * 0.4, h * 0.58), (-w * 0.5, h * 0.28)]
+        m = T(0, 1.5, 0)
+        kit.prism(part, m @ T(-0.1, 0, -0.03) @ Rz(16), tongue(0.42, 0.24, -0.04), 0.13, red, c=0.03)
+        kit.prism(part, m @ T(0.1, 0, -0.03) @ Rz(-16), tongue(0.42, 0.24, 0.04), 0.13, red, c=0.03)
+        kit.prism(part, m, tongue(0.66, 0.34, 0.04), 0.17, orange, c=0.035)
+        kit.prism(part, m @ T(0, 0.02, 0.07), tongue(0.38, 0.2, 0.02), 0.09, yellow, c=0.025)
+
+    flat(pt.body, "pale", flame)
+    return pt
+
+
+def quicksilver() -> Potion:
+    pt = Potion("quicksilver").tinted_glass(0.1)
+    pt.liquid = np.array([0.74, 0.79, 0.87])
+    # an iron foot, its cup holding a drop of silver
+    foot = [(0.0, 0.0), (0.44, 0.0), (0.47, 0.03), (0.45, 0.08), (0.3, 0.13), (0.2, 0.2), (0.18, 0.28)]
+    revolve(pt.body, foot, "iron", [NATURAL, NATURAL, lighten(NATURAL, 0.5), NATURAL, NATURAL, lighten(NATURAL, 0.3),
+                                    NATURAL], seg=24)
+    outer = [(0.14, 0.24), (0.34, 0.29), (0.5, 0.42), (0.575, 0.6), (0.57, 0.78), (0.49, 0.97), (0.36, 1.15), (0.24, 1.31),
+             (0.16, 1.45), (0.13, 1.55), (0.13, 1.66)]
+    surf = vessel(pt, outer, 1.06)
+    shine(pt.shine, surf, 128, 0.88, 13, 0.14, tilt=-18)
+
+    cup = [(0.2, 0.2), (0.37, 0.25), (0.53, 0.38), (0.585, 0.48), (0.6, 0.5), (0.61, 0.53), (0.6, 0.56), (0.575, 0.57)]
+    revolve(pt.body, cup, "iron", [shade(NATURAL, 0.85), NATURAL, NATURAL, NATURAL, lighten(NATURAL, 0.3),
+                                   lighten(NATURAL, 0.5), lighten(NATURAL, 0.3), NATURAL], seg=26)
+    for y in (1.46, 1.58):
+        ring(pt.body, y, 0.155, 0.032, "gold", NATURAL, seg=18)
+    stem = [(0.1, 1.6), (0.11, 1.74), (0.06, 1.77), (0.0, 1.78)]
+    revolve(pt.body, stem, "gold", [shade(NATURAL, 0.8), NATURAL, lighten(NATURAL, 0.3), NATURAL], seg=14)
+
+    def bolt(part):
+        # its upper stroke and its lower one, each a convex piece
+        m = T(0.02, 2.14, 0)
+        kit.prism(part, m, [(-0.05, 0.4), (0.19, 0.4), (0.08, 0.04), (0.02, -0.06), (-0.22, -0.06)], 0.14, NATURAL, c=0.025)
+        kit.prism(part, m, [(-0.06, 0.07), (0.23, 0.07), (-0.1, -0.44)], 0.125, NATURAL, c=0.022)
+
+    flat(pt.body, "gold", bolt)
+    return pt
+
+
+def token() -> Potion:
+    pt = Potion("token")
+    outer = [(0.6, 0.0), (0.7, 0.035), (0.74, 0.12), (0.74, 0.62), (0.7, 0.78), (0.6, 0.9), (0.46, 0.97), (0.43, 1.02),
+             (0.43, 1.12)]
+    surf = vessel(pt, outer, 0.76, seg=28)
+    shine(pt.shine, surf, 146, 0.62, 8, 0.1, tilt=0)
+    # a wooden lid with a knob
+    lid = [(0.4, 1.04), (0.41, 1.12), (0.5, 1.13), (0.52, 1.17), (0.5, 1.23), (0.3, 1.27), (0.0, 1.28)]
+    revolve(pt.body, lid, "wood", [shade(NATURAL, 0.8), NATURAL, NATURAL, lighten(NATURAL, 0.4), NATURAL,
+                                   lighten(NATURAL, 0.2), NATURAL], seg=26)
+    knob = [(0.0, 1.26), (0.09, 1.27), (0.08, 1.31), (0.13, 1.37), (0.12, 1.44), (0.06, 1.48), (0.0, 1.485)]
+    revolve(pt.body, knob, "gold", lighten(NATURAL, 0.1), seg=16)
+    ring(pt.body, 0.99, 0.47, 0.035, "twine", NATURAL, seg=26, around=6)
+    # three tokens round its front, bronze, gold and silver, each a rim, a
+    # face and a raised eight-sided boss
+    metals = ((128, "gold", np.array([0.76, 0.58, 0.6]), 0.2), (90, "gold", NATURAL * 1.02, 0.25),
+              (52, "pale", np.array([0.8, 0.85, 0.92]), 0.2))
+    for a, cell, col, r in metals:
+        c, n = surf.at(np.radians(a), 0.42 if r < 0.22 else 0.45, 0.0)
+        m = T(*(c - n * 0.02)) @ _y_to(n)
+        prof = [(r, 0.0), (r + 0.01, 0.05), (r - 0.02, 0.085), (r * 0.82, 0.085), (r * 0.78, 0.06), (0.0, 0.06)]
+        revolve(pt.body, prof, cell, [shade(col, 0.8), col, lighten(col, 0.45), lighten(col, 0.3), shade(col, 0.82),
+                                      shade(col, 0.95)], seg=22, m=m)
+        boss = [(r * 0.5, 0.055), (r * 0.42, 0.1), (0.0, 0.11)]
+        revolve(pt.body, boss, cell, [col, lighten(col, 0.35), lighten(col, 0.2)], shape=("ngon", 8, 22.5), m=m,
+                crease=True)
+    return pt
+
+
+def tide() -> Potion:
+    pt = Potion("tide")
+    outer = [(0.4, 0.0), (0.52, 0.04), (0.61, 0.15), (0.64, 0.32), (0.61, 0.52), (0.5, 0.74), (0.36, 0.92), (0.24, 1.05),
+             (0.19, 1.14), (0.18, 1.36)]
+    surf = vessel(pt, outer, 0.66)
+    shine(pt.shine, surf, 126, 0.6, 12, 0.12, tilt=-22)
+    lip(pt, 0.18, 1.34)
+    cork(pt, 0.15, 1.24, 1.5)
+
+    # a net of cord round its lower half: two ways of slanting cords
+    for way in (-1, 1):
+        for k in range(8):
+            steps = [(2 * np.pi * k / 8 + way * np.radians(45) * t, 0.05 + 0.5 * t) for t in np.linspace(0, 1, 6)]
+            tube(pt.body, [surf.at(a, y, 0.012)[0] for a, y in steps], 0.02, NATURAL, "twine", around=5)
+    ring(pt.body, 0.57, 0.615, 0.034, "twine", NATURAL, seg=26, around=6)
+    ring(pt.body, 1.13, 0.215, 0.034, "twine", NATURAL, seg=18, around=6)
+    # a scallop shell standing on the cork: ribs fanning from its hinge
+    light, dark = np.array([1.0, 0.93, 0.86]), np.array([0.98, 0.72, 0.62])
+
+    def shell(part):
+        m = T(0, 1.5, 0.0)
+        ribs = 7
+        for i in range(ribs):
+            a = -57 + 114 * i / (ribs - 1)
+            length = 0.68 - 0.11 * (abs(a) / 57) ** 2
+            col = light * (1 - 0.32 * (i % 2)) + dark * 0.32 * (i % 2)
+            w = 0.112
+            rib = [(-0.035, 0.0), (0.035, 0.0), (w, length * 0.84), (w * 0.64, length * 0.96), (0.0, length),
+                   (-w * 0.64, length * 0.96), (-w, length * 0.84)]
+            kit.prism(part, m @ Rz(-a) @ T(0, 0.02, 0.03 * (i % 2) + 0.03 * np.cos(np.radians(a))), rib, 0.12, col,
+                      c=0.022)
+        for side in (-1, 1):
+            kit.prism(part, m, [(side * 0.02, 0.0), (side * 0.2, 0.0), (side * 0.17, 0.13), (side * 0.04, 0.16)],
+                      0.09, light, c=0.02)
+
+    flat(pt.body, "pale", shell)
+    # and a pearl at its hinge
+    t = np.linspace(-np.pi / 2, np.pi / 2, 8)
+    revolve(pt.body, [(0.085 * np.cos(a) if 0 < i < 7 else 0.0, 0.085 * np.sin(a)) for i, a in enumerate(t)], "pale",
+            WHITE, seg=14, m=T(0, 1.58, 0.13))
+    return pt
+
+
+def comet() -> Potion:
+    pt = Potion("comet").tinted_glass(0.15)
+    pt.liquid = np.array([0.36, 0.3, 0.86])
+    foot = [(0.0, 0.0), (0.38, 0.0), (0.4, 0.03), (0.38, 0.07), (0.24, 0.11), (0.17, 0.17)]
+    revolve(pt.body, foot, "gold", [NATURAL, NATURAL, lighten(NATURAL, 0.5), NATURAL, lighten(NATURAL, 0.3), NATURAL],
+            seg=22)
+    R, neck_r, top = 0.56, 0.15, 1.42
+    surf, cy, _ = round_flask(pt, R, neck_r, top, 0.24, foot_a=-70, base_y=0.12)
+    shine(pt.shine, surf, 132, cy + 0.3, 11, 0.09, tilt=-30)
+    lip(pt, neck_r, top, cell="gold", col=NATURAL)
+    # a tilted ring round the globe, the comet riding on it
+    tilt = T(0, cy, 0) @ Rz(22) @ Rx(16)
+    orbit = R + 0.24
+    ring(pt.body, 0.0, orbit, 0.026, "gold", NATURAL, seg=44, around=6, m=tilt)
+    pale, gold = np.array([1.0, 0.95, 0.78]), np.array([1.0, 0.8, 0.36])
+
+    def star_shape(part, m, r0, r1, thick, col, points=5):
+        ins = [(r1 * np.cos(np.radians(90 + 180 / points + 360 / points * k)),
+                r1 * np.sin(np.radians(90 + 180 / points + 360 / points * k))) for k in range(points)]
+        kit.prism(part, m, ins, thick, col, c=thick * 0.2)
+        for k in range(points):
+            tip = (r0 * np.cos(np.radians(90 + 360 / points * k)), r0 * np.sin(np.radians(90 + 360 / points * k)))
+            kit.prism(part, m, [(0.0, 0.0), ins[k - 1], tip, ins[k]], thick * 0.85, col, c=thick * 0.2)
+
+    head = np.radians(66)  # where on the ring the star rides (90 is the front)
+
+    def rider(part):
+        at = apply(tilt, [[orbit * np.cos(head), 0.0, orbit * np.sin(head)]])[0]
+        star_shape(part, T(*at) @ T(0, 0, 0.03) @ Rz(-12), 0.27, 0.12, 0.13, gold)
+
+    flat(pt.body, "pale", rider)
+    # its tail: three strands thinning out along the ring behind it
+    for lift, reach_, w in ((0.0, 104.0, 0.085), (0.095, 74.0, 0.055), (-0.095, 66.0, 0.055)):
+        u = np.linspace(0, 1, 12)
+        a = head + np.radians(3 + reach_ * u)
+        pts = apply(tilt, np.column_stack([orbit * np.cos(a), lift * (1 - 0.75 * u), orbit * np.sin(a)]))
+        fade = (u ** 0.8)[:, None]
+        tube(pt.body, pts, np.maximum(w * (1 - u) ** 0.7, 0.012), pale * (1 - fade) + (pt.colour * 0.6 + 0.4) * fade, "pale")
+
+    def finial(part):
+        star_shape(part, T(0, top + 0.36, 0), 0.24, 0.085, 0.12, gold, points=4)
+
+    stem = [(0.12, top - 0.02), (0.125, top + 0.12), (0.06, top + 0.16), (0.05, top + 0.24)]
+    revolve(pt.body, stem, "gold", [shade(NATURAL, 0.8), NATURAL, lighten(NATURAL, 0.3), NATURAL], seg=14)
+    flat(pt.body, "pale", finial)
+    return pt
+
+
+# Config.POTION_KINDS' order
 DESIGNS = {
     "luck": luck, "power": power, "reach": reach, "midas": midas, "haste": haste, "twin": twin,
-    "sledge": sledge, "fortune": fortune,
+    "sledge": sledge,
     "blessing": blessing, "elixir": elixir,
+    "clockwork": clockwork, "treasure": treasure, "merchant": merchant, "mirror": mirror, "hourglass": hourglass,
+    "phoenix": phoenix, "quicksilver": quicksilver, "token": token, "tide": tide, "comet": comet,
 }
 
 
@@ -917,7 +1332,6 @@ def part_name(kind: str, piece: str) -> str:
 
 
 def build() -> dict[str, dict[str, np.ndarray]]:
-    assert list(DESIGNS) == list(PA.KINDS), "a design for every kind, in Config's order"
     return {kind: DESIGNS[kind]().meshes() for kind in DESIGNS}
 
 

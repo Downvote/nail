@@ -31,6 +31,7 @@ local Augments = require(Shared.Logic.Augments)
 local Market = require(Shared.Logic.Market)
 local Materials = require(Shared.Logic.Materials)
 local Potions = require(Shared.Logic.Potions)
+local Run = require(Shared.Logic.Run)
 local Tally = require(Shared.Logic.Tally)
 local TextureIds = require(Shared.TextureIds)
 
@@ -243,10 +244,17 @@ local function chipTip(kind: string): Tooltip.Content?
 	if not potion then
 		return nil
 	end
+	local line = `{Potions.effect(potion)}, {Potions.clock(entry.ends - now)} left.`
+	-- a Comet Potion says when its next slab comes
+	local run = State.run
+	if kind == "comet" and run then
+		local to = Run.cometIn(run)
+		line ..= if to == 0 then " This slab is one." else ` Next in {to}.`
+	end
 	return {
 		title = potion.name,
 		color = Color3.fromHex(Config.POTION_TIERS[potion.tier].color),
-		line = `{Potions.effect(potion)}, {Potions.clock(entry.ends - now)} left.`,
+		line = line,
 	}
 end
 

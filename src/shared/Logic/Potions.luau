@@ -88,16 +88,32 @@ end
 -- The most seconds a potion's time may run to when topped up: the cap
 -- (`minutes`, more with the Potion Shelf; Config.POTION_MAX_MINUTES if not
 -- given), or twice its own time if that's longer (a Blessing lasts 12
--- hours).
-function Potions.cap(potion: PotionDef, passes: { [string]: boolean }?, minutes: number?): number
+-- hours). `longer`: Potions.longer.
+function Potions.cap(
+	potion: PotionDef,
+	passes: { [string]: boolean }?,
+	minutes: number?,
+	longer: number?
+): number
 	local cap = math.max(Config.POTION_MAX_MINUTES, minutes or 0)
-	return math.max(cap * 60, 2 * Potions.seconds(potion, passes))
+	return math.max(cap * 60, 2 * Potions.seconds(potion, passes, longer))
 end
 
--- Seconds a timed potion works for (longer with the Long Brews pass).
-function Potions.seconds(potion: PotionDef, passes: { [string]: boolean }?): number
+-- Seconds a timed potion works for (longer with the Long Brews pass, and
+-- `longer` times that while an Hourglass works: Potions.longer).
+function Potions.seconds(potion: PotionDef, passes: { [string]: boolean }?, longer: number?): number
 	local mult = if passes and passes.brew then Config.PASS_BREW else 1
-	return potion.minutes * 60 * mult
+	return potion.minutes * 60 * mult * (longer or 1)
+end
+
+-- How many times as long a potion of `kind` drunk now would last: more
+-- while an Hourglass Potion works, except for another Hourglass.
+function Potions.longer(active: { [string]: ActivePotion }?, now: number, kind: string): number
+	local glass = if active and kind ~= "hourglass"
+		then Potions.working(active, "hourglass", now)
+		else nil
+	local potion = if glass then Config.POTION_BY_ID[`hourglass{glass.tier}`] else nil
+	return if potion then potion.strength else 1
 end
 
 -- The potion of this kind working at `now`, if one is.
@@ -133,6 +149,7 @@ function Potions.drink(
 	passes: { [string]: boolean }?,
 	minutes: number?
 ): (boolean, string?)
+	local longer = Potions.longer(active, now, potion.kind)
 	local current = Potions.working(active, potion.kind, now)
 	local held = if current then Config.POTION_BY_ID[`{potion.kind}{current.tier}`] else nil
 	local tier = potion.tier
@@ -146,8 +163,8 @@ function Potions.drink(
 		local kept = if held then (current.ends - now) * worth(held) / worth(potion) else 0
 		from = now + kept
 	end
-	local ends = from + Potions.seconds(potion, passes)
-	if ends - now > Potions.cap(potion, passes, minutes) + 1e-6 then
+	local ends = from + Potions.seconds(potion, passes, longer)
+	if ends - now > Potions.cap(potion, passes, minutes, longer) + 1e-6 then
 		return false, "full"
 	end
 	active[potion.kind] = { tier = tier, ends = ends }
@@ -177,6 +194,16 @@ local FIELD: { [string]: string } = {
 	sledge = "sledge",
 	blessing = "blessing",
 	elixir = "elixir",
+	clockwork = "clockwork",
+	mirror = "mirror",
+	treasure = "treasure",
+	merchant = "discount",
+	phoenix = "phoenix",
+	quicksilver = "quicksilver",
+	token = "tokens",
+	tide = "tide",
+	comet = "comet",
+	-- hourglass: Potions.longer, when one is drunk
 }
 
 -- Nothing working and no passes.
@@ -191,6 +218,15 @@ function Potions.none(): Boosts
 		sledge = 0,
 		blessing = 1,
 		elixir = 1,
+		clockwork = 1,
+		mirror = 0,
+		treasure = 0,
+		discount = 0,
+		phoenix = 0,
+		quicksilver = 0,
+		tokens = 1,
+		tide = 1,
+		comet = 1,
 	}
 end
 
@@ -221,6 +257,12 @@ function Potions.boosts(
 		end
 	end
 	return boosts
+end
+
+-- Whether a nail just snapped comes back, for a draw u in [0, 1] (the
+-- Phoenix Potion).
+function Potions.saves(boosts: Boosts, u: number): boolean
+	return u < boosts.phoenix
 end
 
 -- "4:05" for seconds left; "23:59:59" from an hour up.
@@ -276,6 +318,28 @@ function Potions.effect(potion: PotionDef): string
 		return `Final luck x{s}`
 	elseif kind == "elixir" then
 		return `x{s} luck and power`
+	elseif kind == "clockwork" then
+		return `AUTO rarity threshold {if s == 3 then "tripled" else `x{s}`}`
+	elseif kind == "treasure" then
+		return `1 in {s} slabs pays x{s} coins`
+	elseif kind == "merchant" then
+		return `Market potions cost {if s == 0.5 then "half" else `{percent(s)} less`}`
+	elseif kind == "mirror" then
+		return "Every material comes twice"
+	elseif kind == "hourglass" then
+		return `Potions you drink last {if s == 2 then "twice" else `x{s}`} as long`
+	elseif kind == "phoenix" then
+		return `{if s == 0.5 then "Half" else percent(s)} of the nails you snap come back`
+	elseif kind == "quicksilver" then
+		return "Your hits bring the next slab at once"
+	elseif kind == "token" then
+		return `Augment Tokens count {if s == 2 then "twice" else `x{s}`}`
+	elseif kind == "tide" then
+		return if s == 2
+			then "Each slab is rolled at half your luck or double"
+			else `Each slab is rolled at 1/{s} of your luck or x{s}`
+	elseif kind == "comet" then
+		return `Every {Config.COMET_EVERY}th slab is rolled at x{s} luck`
 	end
 	return ""
 end
@@ -287,12 +351,17 @@ end
 -- in one hit for x min / Legendary Elixir: x1.5 luck and power for y min /
 -- ... / For blessing: Final luck x for y."). Each ends with a
 -- full stop: the pages add "Working · 1:02" and the like after it.
-function Potions.describe(potion: PotionDef, passes: { [string]: boolean }?): string
+-- `longer`: Potions.longer.
+function Potions.describe(
+	potion: PotionDef,
+	passes: { [string]: boolean }?,
+	longer: number?
+): string
 	local effect = Potions.effect(potion)
 	if effect == "" then
 		return ""
 	end
-	return `{effect} for {span(Potions.seconds(potion, passes) / 60)}.`
+	return `{effect} for {span(Potions.seconds(potion, passes, longer) / 60)}.`
 end
 
 -- What a potion does in a few words, for a list row: "x2 luck · 5 min".
@@ -309,7 +378,7 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 		what = `x{s} faster`
 	elseif kind == "twin" then
 		what = `{percent(s)} duplicates`
-	elseif kind == "reach" then
+	elseif kind == "reach" or kind == "clockwork" then
 		what = `x{s} AUTO threshold`
 	elseif kind == "sledge" then
 		what = "AUTO one-shots"
@@ -317,6 +386,24 @@ function Potions.brief(potion: PotionDef, passes: { [string]: boolean }?): strin
 		what = `x{s} final luck`
 	elseif kind == "elixir" then
 		what = `x{s} luck+power`
+	elseif kind == "treasure" then
+		what = `1 in {s} pays x{s}`
+	elseif kind == "merchant" then
+		what = `Market {percent(s)} off`
+	elseif kind == "mirror" then
+		what = "Materials x2"
+	elseif kind == "hourglass" then
+		what = `Potions last x{s}`
+	elseif kind == "phoenix" then
+		what = `Saves {percent(s)} of nails`
+	elseif kind == "quicksilver" then
+		what = "No wait for slabs"
+	elseif kind == "token" then
+		what = `Augment Tokens x{s}`
+	elseif kind == "tide" then
+		what = `Luck x{1 / s} or x{s}`
+	elseif kind == "comet" then
+		what = `1 in {Config.COMET_EVERY} at x{s} luck`
 	else
 		what = kind
 	end

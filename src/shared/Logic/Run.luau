@@ -139,6 +139,22 @@ function Run.tokenAt(seed: number, level: number): MaterialDef?
 	return nil
 end
 
+-- What the wheel's potions make of the luck the slab at `level` is rolled
+-- with: a Tide Potion's high or low tide (a draw of its own), and a Comet
+-- Potion's lift on every Config.COMET_EVERY-th slab. 1 without them. The
+-- hammer's luck and AUTO's reach stay as they are.
+function Run.slabLuck(stats: RunStats, seed: number, level: number): number
+	local mult = 1
+	local tide = stats.tide
+	if tide then
+		mult = if Rng.unit(seed, Rng.TIDE, level) < 0.5 then 1 / tide else tide
+	end
+	if stats.comet and level % Config.COMET_EVERY == 0 then
+		mult *= stats.comet
+	end
+	return mult
+end
+
 -- The material of the nail at `level`, rolled at t with the luck the bench
 -- has then. After `dry` nails
 -- in a row with nothing rarer than the socket, pity may owe this one: then
@@ -160,8 +176,11 @@ local function rollAt(
 	if Augments.effect(stats.augment).secondLook then
 		u = math.min(u, Rng.unit(state.seed, Rng.SECOND, level))
 	end
-	local luck = Run.luck(state, stats, t)
-	local luckDecades = if luck == math.huge then Run.luckDecades(state, stats, t) else nil
+	local lift = Run.slabLuck(stats, state.seed, level)
+	local luck = math.max(1, Run.luck(state, stats, t) * lift)
+	local luckDecades = if luck == math.huge
+		then Run.luckDecades(state, stats, t) + math.log10(lift)
+		else nil
 	local socket = stats.socket
 	if socket and dry and Pity.due(dry, stats.pityLimit) then
 		return Pity.owed(u, luck, socket, luckDecades, stats.socketDecades).id
@@ -174,6 +193,12 @@ end
 -- (they had theirs already).
 local function rollLevel(state: RunState, index: number): number
 	return state.level + index - (state.retries or 0)
+end
+
+-- How many slabs come before the next one a Comet Potion lifts: 0 when
+-- it's the one on the bench.
+function Run.cometIn(state: RunState): number
+	return -rollLevel(state, 0) % Config.COMET_EVERY
 end
 
 -- The material the nail at the state's current level is made of.
@@ -949,9 +974,10 @@ local function strikeNail(state: RunState, t: number, stats: RunStats, auto: boo
 	state.depth = math.min(1, state.depth + depthGained)
 
 	-- Fully driven: next nail, a fresh material, a short breather (a very
-	-- short one when AUTO broke it and the Slab Chute is on).
+	-- short one when AUTO broke it and the Slab Chute is on, or your own
+	-- hit with a Quicksilver Potion working).
 	if state.depth >= 1 - EPSILON then
-		local quick = auto and stats.quickSwap == true
+		local quick = if auto then stats.quickSwap == true else stats.quickHits == true
 		if quick then
 			-- the slab struck; Domino's goes with it
 			outcome.quick = true
