@@ -12946,7 +12946,15 @@ the pictures and the model in `tools/christmas/out`, and
 `tools/christmas/upload.py upload --group-id ...` uploads what changed and
 writes `src/shared/ChristmasAsset.luau`.
 
-### Pictures missing in the live game, fine in Studio
+### Pictures missing in the live game, fine in Studio (came right by itself)
+
+> "never mind, it works now"
+
+**How it ended.** The pictures came back before anything here was run:
+`tools/permissions/grant.py` has never granted anything, and nothing in the
+game changed for it. So the cause below was a guess that was never
+confirmed, and the 11,615 pictures were not each checked live. The tool
+stays in case group pictures go blank again; ask before running it.
 
 > "some textures and models are missing"
 
