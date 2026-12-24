@@ -16,7 +16,7 @@ import math
 import numpy as np
 
 import stalllook as looks
-from kit import Rx, Ry, Rz, T
+from kit import Rx, Ry, T
 from stallgeo import Builder, Mesh
 
 FIR = {"light": "#4FA45E", "dark": "#1F5C3C"}
@@ -25,18 +25,10 @@ RED_CLOTH = {"color": "#DE3438"}
 GREEN_CLOTH = {"color": "#3F9A58"}
 FUR = {"color": "#F3F1EE"}
 GOLD = {"color": "#E6A72E", "light": "#FFE7A1", "dark": "#93560F"}
-SILVER = {"color": "#B8BCC8", "light": "#F4F6FF", "dark": "#5C6070"}
-BLUE = {"color": "#2F6FC4", "light": "#B5D9FF", "dark": "#173766"}
-PURPLE = {"color": "#8347B8", "light": "#E2BEFF", "dark": "#3E1C62"}
-BARK = {"light": "#8A5A38", "dark": "#4A2A18", "raw": "#B98A60", "rings": 4.0}
-OAK = {"light": "#D08544", "dark": "#7C3F1C", "raw": "#E9B57A", "rings": 2.6}
-IRON = {"color": "#55504E", "rust": "#6B4A38", "bare": "#A8A29A"}
-COAL = {"color": "#2E2A30"}
 
 # the bulbs: a mesh of its own per colour, shown as Neon in it
 BULBS = {"BulbRed": "#FF5A4A", "BulbGold": "#FFC457", "BulbGreen": "#5FD46A", "BulbBlue": "#5AA8FF"}
-STAR = "#FFD166"
-GLOW = {**BULBS, "Star": STAR}
+GLOW = BULBS
 
 # ---------------------------------------------------------------- looks
 
@@ -51,25 +43,13 @@ def paint(look, P, L, N, uv, prm):
         light, dark = looks.col(prm.get("light", FIR["light"])), looks.col(prm.get("dark", FIR["dark"]))
         strokes = looks.fbm(np.stack([uv[:, 0] * 7.0, uv[:, 1] * 1.6, np.zeros(n)], 1) + seed, 3, seed)
         broad = looks.fbm(P * 0.9 + seed, 3, seed + 5)
-        tip = np.zeros(n)
-        if "low" in prm:  # a tier of the tree: its outer rim lighter
-            tip = looks.smooth(prm["high"], prm["low"], P[:, 1])
-        t = np.clip(0.75 * looks.smooth(0.34, 0.66, strokes) + 0.35 * (broad - 0.5) + 0.35 * tip, 0, 1)
+        t = np.clip(0.75 * looks.smooth(0.34, 0.66, strokes) + 0.35 * (broad - 0.5), 0, 1)
         return np.clip(looks.mix(dark, light, t), 0, 1)
     if look == "snow":
         low, high = looks.hexrgb("#D3E0F3"), looks.hexrgb("#FBFDFF")
         v = looks.fbm(P * 1.4 + seed, 3, seed)
         c = looks.mix(low, high, looks.smooth(0.25, 0.62, v) * 0.7 + 0.3 * looks.smooth(-0.6, 0.6, N[:, 1]))
         return np.clip(c + 0.03 * (looks.noise(P * 40.0, seed + 2) - 0.5)[:, None], 0, 1)
-    if look == "candy":
-        # stripes winding round the cane: uv is (round it, along it)
-        turn = uv[:, 0] / prm["round"] + uv[:, 1] / prm["pitch"]
-        s = np.abs(np.mod(turn, 1.0) - 0.5) * 2
-        red = looks.smooth(0.44, 0.52, s)
-        thin = looks.smooth(0.05, 0.1, s) * (1 - looks.smooth(0.16, 0.21, s))
-        c = looks.mix(looks.hexrgb("#FBF6F1"), looks.hexrgb("#D2242B"), np.clip(red + 0.75 * thin, 0, 1))
-        catch = looks.smooth(0.75, 0.98, N @ looks.LIGHT)
-        return np.clip(looks.mix(c, np.ones(3), 0.35 * catch), 0, 1)
     if look == "wrap":
         base, mark = looks.col(prm["color"]), looks.col(prm["mark_color"])
         c = base * (0.93 + 0.12 * looks.fbm(P * 2.0 + seed, 3, seed))[:, None]
@@ -347,114 +327,6 @@ def wreath(s: Set, m: np.ndarray, r: float, rng, bow_size: float = 0.9) -> None:
     bow(b, m @ T(0, -r * 1.02, 0.12 + 0.24 * r / 0.8), bow_size, RED_CLOTH, f"wreathbow{m[0, 3]:.1f}{m[1, 3]:.1f}{m[2, 3]:.1f}")
 
 
-def sphere(b: Builder, m: np.ndarray, r: float, seg: int = 10, rings: int = 6, squash: float = 1.0) -> None:
-    prof = [(r * math.sin(math.pi * k / rings), -r * squash * math.cos(math.pi * k / rings)) for k in range(rings + 1)]
-    prof[0] = (0.0, prof[0][1])
-    prof[-1] = (0.0, prof[-1][1])
-    b.lathe(m, prof, seg=seg, cap_bottom=False, cap_top=False)
-
-
-def tree(s: Set, x: float, z: float, tall: float, seed: int) -> None:
-    """A fir on the paving: tiers of branches, each a skirt ending in points
-    and roofed with snow, round baubles, a string of lights winding up it and a
-    star on top."""
-    rng = np.random.default_rng(seed)
-    k = tall / 8.5
-    b = Builder(s.mesh("Tree"), "wood", BARK, "trunk", 0.6)
-    at = T(x, 0, z)
-    b.lathe(at, [(0.42 * k, 0), (0.36 * k, 0.9 * k), (0.3 * k, 1.6 * k)], seg=9, cap_bottom=False)
-    tiers = [(1.05, 2.95, 3.0), (2.35, 2.5, 2.7), (3.65, 2.05, 2.4), (4.85, 1.58, 2.05), (5.95, 1.1, 1.75),
-             (6.9, 0.66, 1.35)]
-    for i, (y0, R, h) in enumerate(tiers):
-        y0, R, h = y0 * k, R * k, h * k
-        lobes = 11 - i
-        spin = rng.uniform(0, 6)
-
-        def edge(a, lobes=lobes, spin=spin):
-            # points of branches: sharp out, round between
-            w = 0.5 + 0.5 * math.cos(lobes * a + spin)
-            return w ** 1.6
-
-        def skirt(u, v, R=R, h=h, y0=y0, grow=0.0, low=0.0):
-            """v 0 at the rim, 1 at the top."""
-            a = 2 * math.pi * u
-            e = edge(a)
-            rim = 1 - v
-            r = R * (rim ** 0.82) * (0.8 + 0.26 * e * rim ** 1.2) + 0.03 + grow
-            y = y0 + h * v ** 0.92 - 0.34 * k * e * rim ** 2.2 + 0.1 * k * (1 - e) * rim ** 3 + low
-            return (r * math.sin(a), y, r * math.cos(a))
-
-        prm = dict(FIR, seed=seed + i, low=y0 - 0.2 * k, high=y0 + 0.75 * h, ao=0.7)
-        t = b.using("needles", prm, f"tier{i}", 0.0)
-        t.grid(at, lambda u, v: skirt(u, v), lobes * 5, 7, closed_u=True)
-        # its underside, back to the trunk, dark
-
-        def under(u, v, R=R, y0=y0):
-            p = skirt(u, 0.0)
-            f = 1 - v
-            return (p[0] * f + 0.02 * v, p[1] + 0.55 * k * (1 - f ** 2), p[2] * f + 0.02 * v)
-
-        t.using(params=dict(prm, light="#235A3A", dark="#0F3324")).grid(at, under, lobes * 5, 3, closed_u=True, flip=True)
-        # snow over its upper part, reaching out along the branches
-        w = b.using("snow", {"seed": seed + 20 + i, "ao": 0.35}, f"treesnow{i}", 0.0)
-
-        def snow(u, v):
-            a = 2 * math.pi * u
-            e = edge(a)
-            reach = 0.4 - 0.36 * e + 0.12 * math.sin(3 * a + i * 1.7)  # how far up from the rim it starts
-            reach = min(max(reach, 0.05), 0.7)
-            q = skirt(u, reach + (0.97 - reach) * v)
-            fat = 0.1 * k * math.sqrt(max(0.0, 1 - (1 - min(v * 3, 1)) ** 2))
-            rr = math.hypot(q[0], q[2])
-            f = (rr + fat * 0.6) / max(rr, 1e-6)
-            return (q[0] * f, q[1] + fat + (0.015 if v == 0 else 0.02), q[2] * f)
-
-        w.grid(at, snow, lobes * 5, 6, closed_u=True)
-        # baubles at the branches' points
-        if i < 5:
-            for j in range(lobes):
-                a = (2 * math.pi * j - spin) / lobes
-                if rng.uniform() < 0.3:
-                    continue
-                q = skirt(a / (2 * math.pi), 0.0)
-                paint_ = (RED, GOLD, BLUE, SILVER, RED, GOLD)[int(rng.integers(6))]
-                rr = rng.uniform(0.17, 0.23) * k
-                o = b.using("metal", dict(paint_, seed=j), f"ball{i}_{j}", 0.0)
-                sphere(o, at @ T(q[0] * 0.98, q[1] - rr * 0.9, q[2] * 0.98), rr, 9, 6)
-    # lights winding up it
-    turns, count = 5.2, 46
-    for j in range(count):
-        f = (j + 0.5) / count
-        y = (1.35 + 6.2 * f) * k
-        a = 2 * math.pi * turns * f + 0.7
-        # the widest skirt at that height
-        r = 0.0
-        for y0, R, h in tiers:
-            v = (y / k - y0) / h
-            if 0 <= v <= 1:
-                r = max(r, R * (1 - v ** (1 / 0.92)) ** 0.82 * 0.93)
-        s.bulb((x + (r * k + 0.09) * math.sin(a), y + 0.05, z + (r * k + 0.09) * math.cos(a)), 0.1 * k, hang=False)
-    star(s, T(x, 8.45 * k, z) @ Ry(math.degrees(math.atan2(-x, 12.1 - z))), 0.62 * k)
-
-
-def star(s: Set, m: np.ndarray, r: float) -> None:
-    """A five-pointed star raised to a ridge in the middle, both sides."""
-    loose = s.bits("Star")
-    pts = []
-    for k in range(10):
-        a = math.pi * k / 5
-        rr = r if k % 2 == 0 else r * 0.45
-        pts.append((rr * math.sin(a), rr * math.cos(a), 0.0))
-    for side in (1, -1):
-        c = (0.0, 0.0, side * r * 0.3)
-        for k in range(10):
-            tri = [c, pts[(k + 1) % 10], pts[k]] if side > 0 else [c, pts[k], pts[(k + 1) % 10]]
-            p = np.array([(m @ np.array([*q, 1.0]))[:3] for q in tri])
-            n = np.cross(p[1] - p[0], p[2] - p[0])
-            n /= np.linalg.norm(n)
-            loose.add("white", p, [n] * 3, [[0.5, 0.5]] * 3, [1.0, 0.92, 0.92])
-
-
 def present(s: Set, x: float, y: float, z: float, size, yaw: float, wrap: dict, ribbon: dict, seed: int) -> None:
     w, h, d = size
     m = T(x, y, z) @ Ry(yaw)
@@ -471,77 +343,6 @@ def present(s: Set, x: float, y: float, z: float, size, yaw: float, wrap: dict, 
     for a in (0, 90):
         bow(Builder(s.mesh("Bows")), m @ T(0, h + 0.02, 0) @ Ry(a + 35) @ Rx(-62), k * (1 if a == 0 else 0.85), ribbon,
             f"giftbow{seed}{a}")
-
-
-def candy_cane(s: Set, x: float, z: float, tall: float, yaw: float, seed: int, lean: float = 4.0) -> None:
-    r = 0.17
-    m = T(x, 0, z) @ Ry(yaw) @ Rz(lean)
-    R = 0.55
-    path = [(0, y, 0) for y in np.linspace(-0.05, tall - R, 9)]
-    path += [(R - R * math.cos(a), tall - R + R * math.sin(a), 0) for a in np.linspace(0, math.pi * 1.08, 11)[1:]]
-    b = Builder(s.mesh("Props"), "candy", {"round": 2 * math.pi * r, "pitch": 0.72, "ao": 0.3}, f"cane{seed}", 0.0)
-    b.tube(m, path[:-1], r, seg=10, cap=False)
-    end = path[-2]
-    sphere(b.using("paint", {"color": "#FBF6F1"}), m @ T(*end), r * 1.0, 10, 4)
-    bow(b, m @ T(0, tall * 0.42, r * 0.7), 0.95, GREEN_CLOTH, f"canebow{seed}")
-
-
-def snowman(s: Set, x: float, z: float, k: float, yaw: float) -> None:
-    """Three balls of snow, a scarf, a top hat, a carrot nose, and a forge
-    hammer in his twig hand."""
-    m = T(x, 0, z) @ Ry(yaw)
-    b = Builder(s.mesh("Props"), "snow", {"seed": 61, "ao": 0.32}, "snowman", 0.0)
-    for y, r, q in ((0.95, 1.2, 0.86), (2.45, 0.88, 0.9), (3.62, 0.64, 0.95)):
-        sphere(b.using(group=f"snowball{y}"), m @ T(0, y * k, 0), r * k, 20, 12, q)
-    coal = b.using("paint", COAL, "coal", 0.0)
-    # face: eyes, a smile, the nose
-    for sx in (-1, 1):
-        sphere(coal, m @ T(sx * 0.21 * k, 3.78 * k, 0.58 * k), 0.085 * k, 8, 5)
-    for j in range(5):
-        a = math.radians(-46 + 23 * j)
-        sphere(coal, m @ T(0.3 * math.sin(a) * k, (3.63 - 0.27 * math.cos(a)) * k, (0.6 - 0.08 * abs(math.sin(a))) * k),
-               0.052 * k, 7, 4)
-    nose = b.using("paint", {"color": "#EE7F2B", "seed": 4}, "nose", 0.0)
-    nose.lathe(m @ T(0, 3.63 * k, 0.56 * k) @ Rx(96), [(0.12 * k, 0), (0.1 * k, 0.16 * k), (0.06 * k, 0.4 * k), (0.0, 0.66 * k)],
-               seg=9, cap_bottom=False, cap_top=False)
-    for y in (2.85, 2.5, 2.12):
-        sphere(coal, m @ T(0, y * k, (0.88 * math.sqrt(max(0, 1 - ((y - 2.45) / 0.8) ** 2)) - 0.0) * k), 0.09 * k, 8, 5)
-    # scarf: a round, and its two ends down the front
-    knit = {"color": "#C32B2B", "other": "#F2EBDD", "along": 0, "every": 0.55}
-    sc = b.using("knit", knit, "scarf", 0.2)
-
-    def wrap(u, v):
-        a = 2 * math.pi * u
-        t = 2 * math.pi * v
-        rr = (0.57 + 0.15 * math.cos(t)) * k
-        return (rr * math.sin(a), 3.08 * k + 0.14 * k * math.sin(t), rr * math.cos(a))
-
-    sc.grid(m, wrap, 22, 7, closed_u=True)
-    tail = b.using("knit", dict(knit, along=1, every=0.4), "scarfend", 0.2)
-    tail.box(m @ T(0.24 * k, 2.68 * k, 0.86 * k) @ Rz(8) @ Rx(-6), (0.32 * k, 0.95 * k, 0.1 * k), bevel=0.03)
-    tail.box(m @ T(0.0 * k, 2.8 * k, 0.86 * k) @ Rz(-12) @ Rx(-8), (0.3 * k, 0.65 * k, 0.1 * k), bevel=0.03)
-    # hat
-    hat = m @ T(0.02 * k, 4.12 * k, -0.04 * k) @ Rz(-7) @ Rx(-5)
-    h = b.using("cloth", {"color": "#3A3540"}, "hat", 0.5)
-    h.lathe(hat, [(0.0, 0.0), (0.78 * k, 0.0), (0.8 * k, 0.05 * k), (0.78 * k, 0.1 * k), (0.46 * k, 0.1 * k)], seg=20,
-            sharp=(1, 3), cap_bottom=False, cap_top=False)
-    h.lathe(hat, [(0.46 * k, 0.1 * k), (0.44 * k, 0.45 * k), (0.5 * k, 0.86 * k), (0.47 * k, 0.9 * k)], seg=20, cap_bottom=False)
-    b.using("cloth", RED_CLOTH, "hatband", 0.2).lathe(hat, [(0.485 * k, 0.12 * k), (0.475 * k, 0.32 * k)], seg=20,
-                                                      cap_bottom=False, cap_top=False)
-    b.using("snow", {"seed": 8, "ao": 0.2}, "hatsnow", 0.0).lathe(
-        hat, [(0.44 * k, 0.88 * k), (0.4 * k, 0.97 * k), (0.22 * k, 1.03 * k), (0.0, 1.05 * k)], seg=14, cap_bottom=False, cap_top=False)
-    # twig arms; the left one holds a hammer up
-    twig = b.using("wood", BARK, "arms", 0.0)
-    hand = (1.72 * k, 3.35 * k, 0.45 * k)
-    twig.tube(m, [(0.7 * k, 2.6 * k, 0.1 * k), (1.2 * k, 2.85 * k, 0.3 * k), hand], [0.075 * k, 0.065 * k, 0.05 * k], seg=6)
-    twig.tube(m, [(-0.7 * k, 2.6 * k, 0.1 * k), (-1.25 * k, 2.75 * k, 0.25 * k), (-1.7 * k, 2.55 * k, 0.4 * k)],
-              [0.075 * k, 0.06 * k, 0.04 * k], seg=6)
-    for d in ((-1.62, 2.9), (-1.5, 2.45)):
-        twig.tube(m, [(-1.35 * k, 2.7 * k, 0.3 * k), (d[0] * k, d[1] * k, 0.42 * k)], [0.04 * k, 0.028 * k], seg=5)
-    ham = m @ T(*hand) @ Rz(-14) @ Rx(8)
-    b.using("wood", OAK, "hamhandle", 0.8).tube(ham, [(0, -0.5 * k, 0), (0, 1.1 * k, 0)], [0.065 * k, 0.06 * k], seg=8)
-    iron = b.using("iron", IRON, "hamhead", 1.0)
-    iron.box(ham @ T(0, 1.16 * k, 0), (0.82 * k, 0.36 * k, 0.36 * k), bevel=0.05 * k)
 
 
 def stocking(s: Set, m: np.ndarray, k: float, cloth: dict, trim: dict, seed: int) -> None:
@@ -599,33 +400,24 @@ def gift(s: Set, x, y, z, size, yaw, wrap: str, seed: int) -> None:
 
 
 # where things stand on the paving, for the drifts round them (snow.ground)
-FOOT = [(4.7, -15.3, 3.4, 3.4), (-4.55, -13.6, 2.2, 2.2), (-5.3, -8.6, 0.6, 0.6), (5.6, -7.6, 0.6, 0.6),
-        (9.5, -10.2, 2.2, 2.2), (-3.2, -28.0, 0.6, 0.6), (4.6, -28.0, 0.6, 0.6)]
+FOOT = [(4.7, -13.4, 3.4, 2.4), (9.5, -10.2, 2.2, 2.2)]
 
 
 def make() -> Set:
     s = Set()
     rng = np.random.default_rng(7)
-    tree(s, 4.7, -15.3, 8.6, 12)
-    snowman(s, -4.55, -13.6, 1.0, 16)
-    # presents under the tree, on a crate and by the forge
-    gift(s, 3.0, 0.05, -13.2, (1.25, 0.95, 1.1), 18, "red", 1)
-    gift(s, 4.7, 0.05, -12.75, (1.05, 1.3, 1.0), -12, "green", 2)
-    gift(s, 6.1, 0.05, -13.4, (1.3, 0.75, 1.0), 30, "blue", 3)
-    gift(s, 1.95, 0.05, -14.5, (0.85, 0.7, 0.85), -28, "white", 4)
-    gift(s, 3.75, 0.05, -12.15, (0.7, 0.55, 0.7), 40, "purple", 5)
+    # presents together beside the right-hand pier, on a crate and by the forge
+    gift(s, 4.35, 0.05, -14.1, (1.25, 0.95, 1.1), 14, "red", 1)
+    gift(s, 5.75, 0.05, -14.2, (1.05, 1.3, 1.0), -10, "green", 2)
+    gift(s, 5.3, 0.05, -12.85, (1.2, 0.75, 1.0), 24, "blue", 3)
+    gift(s, 3.3, 0.05, -13.1, (0.85, 0.7, 0.85), -28, "white", 4)
+    gift(s, 4.2, 0.05, -12.45, (0.7, 0.55, 0.7), 38, "purple", 5)
     gift(s, -3.45, 1.8, -19.9, (1.0, 0.8, 0.9), 14, "white", 6)
     gift(s, 10.0, 2.1, -15.7, (1.2, 0.95, 1.0), -14, "red", 7)
     gift(s, 11.5, 2.1, -15.9, (0.9, 0.7, 0.8), 22, "green", 8)
-    candy_cane(s, -5.3, -8.6, 3.5, 12, 1)
-    candy_cane(s, 5.6, -7.6, 3.5, 168, 2)
-    candy_cane(s, -3.2, -28.0, 3.6, 0, 3)
-    candy_cane(s, 4.6, -28.0, 3.6, 180, 4)
     sack(s, 9.5, -10.2, 1.05, -10)
     gift(s, 9.2, 1.95, -10.15, (0.62, 0.62, 0.62), 24, "blue", 9)
     gift(s, 9.95, 1.8, -10.45, (0.6, 0.72, 0.55), -20, "white", 10)
-    candy_cane_small = T(9.75, 1.7, -9.85) @ Rz(-16)
-    small_cane(s, candy_cane_small, 1.15)
     # stockings along the working ledge beside the forge
     for i, (x, cloth, trim) in enumerate(((-13.75, RED_CLOTH, GREEN_CLOTH), (-12.75, GREEN_CLOTH, RED_CLOTH),
                                           (-11.75, RED_CLOTH, {"color": "#E9B64A"}))):
@@ -655,11 +447,3 @@ def make() -> Set:
     wreath(s, T(7.4, 5.05, -12.02), 0.8, rng, 0.95)
     wreath(s, T(-7.6, 5.0, -18.24), 0.8, rng, 0.95)
     return s
-
-
-def small_cane(s: Set, m: np.ndarray, tall: float) -> None:
-    r, R = 0.075, 0.2
-    path = [(0, y, 0) for y in np.linspace(0, tall - R, 4)]
-    path += [(R - R * math.cos(a), tall - R + R * math.sin(a), 0) for a in np.linspace(0, math.pi, 7)[1:]]
-    b = Builder(s.mesh("Props"), "candy", {"round": 2 * math.pi * r, "pitch": 0.36, "ao": 0.3}, "smallcane", 0.0)
-    b.tube(m, path, r, seg=8)

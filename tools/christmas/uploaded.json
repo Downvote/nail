@@ -1,11 +1,11 @@
 {
  "Nail Christmas Decor": {
-  "assetId": "139665033159976",
+  "assetId": "79432241947156",
   "creator": {
    "groupId": "129934499"
   },
   "file": "ChristmasDecor.png",
-  "sha256": "e63d069b695c9a16f25bb85d197dbb71ad85b2231455019f006d16a983ba5544"
+  "sha256": "f07efadcf2a70d5b1a23de560ef392f21f8b02ace9b4283e74a25a885e0ec65b"
  },
  "Nail Christmas Flake": {
   "assetId": "100074894908812",
@@ -16,12 +16,12 @@
   "sha256": "2d077923aaadf7e2a6ac703c126a3a81a41bc64e0e5f1de60d914db3e9f2c4b2"
  },
  "Nail Christmas Set": {
-  "assetId": "96651806073299",
+  "assetId": "124487887602131",
   "creator": {
    "groupId": "129934499"
   },
   "file": "christmas.fbx",
-  "sha256": "fa1b2575ad50c2c835cb660102577bdfd8fef3fbd2a4d22cb17b2e5d56644010",
+  "sha256": "51fb801cdc98d4cc51779165aa6d2c1bb27e16192eb1e43333b7fadaebb066bb",
   "summary": {
    "parts": [
     {
@@ -112,7 +112,7 @@
      ],
      "name": "SnowGround",
      "sheet": "Snow",
-     "triangles": 6639
+     "triangles": 6619
     },
     {
      "glow": null,
@@ -130,43 +130,7 @@
      ],
      "name": "SnowGroundBaked",
      "sheet": "Snow",
-     "triangles": 6639
-    },
-    {
-     "glow": null,
-     "kind": "Solid",
-     "look": "live",
-     "max": [
-      7.99941,
-      8.43049,
-      -12.01645
-     ],
-     "min": [
-      1.46567,
-      0.0,
-      -18.57172
-     ],
-     "name": "Tree",
-     "sheet": "Decor",
-     "triangles": 11263
-    },
-    {
-     "glow": null,
-     "kind": "Solid",
-     "look": "baked",
-     "max": [
-      7.99941,
-      8.43049,
-      -12.01645
-     ],
-     "min": [
-      1.46567,
-      0.0,
-      -18.57172
-     ],
-     "name": "TreeBaked",
-     "sheet": "Decor",
-     "triangles": 11263
+     "triangles": 6619
     },
     {
      "glow": null,
@@ -174,17 +138,17 @@
      "look": "live",
      "max": [
       12.12093,
-      5.17126,
-      -7.39093
+      3.074,
+      -8.99109
      ],
      "min": [
       -14.1065,
-      -0.082,
-      -28.423
+      0.0,
+      -20.51095
      ],
      "name": "Props",
      "sheet": "Decor",
-     "triangles": 11897
+     "triangles": 4426
     },
     {
      "glow": null,
@@ -192,17 +156,17 @@
      "look": "baked",
      "max": [
       12.12093,
-      5.17126,
-      -7.39093
+      3.074,
+      -8.99109
      ],
      "min": [
       -14.1065,
-      -0.082,
-      -28.423
+      0.0,
+      -20.51095
      ],
      "name": "PropsBaked",
      "sheet": "Decor",
-     "triangles": 11897
+     "triangles": 4426
     },
     {
      "glow": null,
@@ -241,96 +205,6 @@
      "triangles": 11700
     },
     {
-     "glow": "#FF5A4A",
-     "kind": "Glow",
-     "look": "both",
-     "max": [
-      7.08781,
-      9.69519,
-      11.97045
-     ],
-     "min": [
-      -8.25827,
-      1.34748,
-      -32.09987
-     ],
-     "name": "BulbRed",
-     "sheet": "Decor",
-     "triangles": 2142
-    },
-    {
-     "glow": "#FFC457",
-     "kind": "Glow",
-     "look": "both",
-     "max": [
-      7.28594,
-      9.70998,
-      11.18848
-     ],
-     "min": [
-      -8.43688,
-      1.48385,
-      -32.10049
-     ],
-     "name": "BulbGold",
-     "sheet": "Decor",
-     "triangles": 2142
-    },
-    {
-     "glow": "#5FD46A",
-     "kind": "Glow",
-     "look": "both",
-     "max": [
-      8.16831,
-      9.41797,
-      11.97007
-     ],
-     "min": [
-      -7.08175,
-      1.62021,
-      -32.09904
-     ],
-     "name": "BulbGreen",
-     "sheet": "Decor",
-     "triangles": 2100
-    },
-    {
-     "glow": "#5AA8FF",
-     "kind": "Glow",
-     "look": "both",
-     "max": [
-      8.03482,
-      9.71738,
-      11.187
-     ],
-     "min": [
-      -7.19365,
-      1.75658,
-      -32.09931
-     ],
-     "name": "BulbBlue",
-     "sheet": "Decor",
-     "triangles": 2100
-    },
-    {
-     "glow": "#FFD166",
-     "kind": "Glow",
-     "look": "both",
-     "max": [
-      5.288,
-      9.17671,
-      -15.11452
-     ],
-     "min": [
-      4.112,
-      8.04192,
-      -15.48548
-     ],
-     "name": "Star",
-     "sheet": "Decor",
-     "triangles": 20
-    },
-    {
      "glow": null,
      "kind": "Solid",
      "look": "live",
@@ -365,6 +239,78 @@
      "name": "GarlandBaked",
      "sheet": "Decor",
      "triangles": 16029
+    },
+    {
+     "glow": "#FF5A4A",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      8.16831,
+      9.41797,
+      11.97007
+     ],
+     "min": [
+      -7.08175,
+      5.26874,
+      -32.09904
+     ],
+     "name": "BulbRed",
+     "sheet": "Decor",
+     "triangles": 1638
+    },
+    {
+     "glow": "#FFC457",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      8.03482,
+      9.71738,
+      11.187
+     ],
+     "min": [
+      -7.19365,
+      4.29409,
+      -32.09931
+     ],
+     "name": "BulbGold",
+     "sheet": "Decor",
+     "triangles": 1638
+    },
+    {
+     "glow": "#5FD46A",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      7.04791,
+      9.69519,
+      11.97045
+     ],
+     "min": [
+      -8.25827,
+      4.30957,
+      -32.09987
+     ],
+     "name": "BulbGreen",
+     "sheet": "Decor",
+     "triangles": 1638
+    },
+    {
+     "glow": "#5AA8FF",
+     "kind": "Glow",
+     "look": "both",
+     "max": [
+      6.88492,
+      9.70998,
+      11.18848
+     ],
+     "min": [
+      -8.43688,
+      5.26028,
+      -32.10049
+     ],
+     "name": "BulbBlue",
+     "sheet": "Decor",
+     "triangles": 1638
     }
    ]
   }

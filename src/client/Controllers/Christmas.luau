@@ -1,10 +1,9 @@
 --!strict
 -- Christmas round your own bench (request: "make the workshop christmas
 -- themed", "add christmas decor and add snow on top of the roof"): snow on
--- the roofs, the walls and the paving, a tree, garlands, strings of
--- lights and the rest (Shared.ChristmasAsset, tools/christmas), a snowy
--- village over the wall, snow falling between the roofs and a cooler
--- light. It is up while Logic/Season says it is Christmas and comes down by
+-- the roofs, the walls and the paving, garlands, strings of lights and
+-- the rest (Shared.ChristmasAsset, tools/christmas), a snowy village over
+-- the wall, a little snow falling between the roofs and a cooler light. It is up while Logic/Season says it is Christmas and comes down by
 -- itself the moment that ends, for everyone at once; the menus are told
 -- then too, so the Market's row closes.
 --
@@ -55,33 +54,36 @@ local PLAIN = {
 
 -- where snow falls: between the roofs' eaves, from the bench's far side
 -- back (nothing falls in front of the slab), and out past the gate.
--- `at` from the courtyard's origin under the nail.
+-- `at` from the courtyard's origin under the nail. Few, small and faint
+-- (request: "make the snow [particles] more subtle"): about 160 flakes in
+-- the air, where there were 360.
 type Fall = { name: string, at: Vector3, size: Vector3, rate: number, flake: number }
 local FALLS: { Fall } = {
 	{
 		name = "Near",
 		at = Vector3.new(0, 13, -10),
 		size = Vector3.new(12, 1, 12),
-		rate = 9,
-		flake = 0.13,
+		rate = 3,
+		flake = 0.1,
 	},
 	{
 		name = "Far",
 		at = Vector3.new(0, 14, -25),
 		size = Vector3.new(13, 1, 16),
-		rate = 14,
-		flake = 0.17,
+		rate = 5,
+		flake = 0.13,
 	},
 	{
 		name = "Field",
 		at = Vector3.new(0, 15, -40),
 		size = Vector3.new(34, 1, 12),
-		rate = 16,
-		flake = 0.22,
+		rate = 6,
+		flake = 0.17,
 	},
 }
-local FALL_SPEED = 1.6 -- studs a second
-local FALL_TIME = 8.5 -- long enough to reach the ground from up there
+local FALL_SPEED = 1.3 -- studs a second
+local FALL_TIME = 10.5 -- long enough to reach the ground from up there
+local FAINT = 0.45 -- how see-through a flake is
 
 local token = 0
 local shown: Model? = nil
@@ -145,18 +147,18 @@ local function buildFall(fall: Fall, origin: CFrame, parent: Instance)
 	emitter.EmissionDirection = Enum.NormalId.Bottom
 	emitter.SpreadAngle = Vector2.new(14, 14)
 	emitter.Color = ColorSequence.new(Color3.fromHex("#F4F8FF"))
-	emitter.LightEmission = 0.15
+	emitter.LightEmission = 0
 	emitter.LightInfluence = 0
 	emitter.Rate = fall.rate
 	emitter.Lifetime = NumberRange.new(FALL_TIME, FALL_TIME * 1.15)
 	emitter.Speed = NumberRange.new(FALL_SPEED * 0.8, FALL_SPEED * 1.15)
 	emitter.Rotation = NumberRange.new(0, 360)
-	emitter.RotSpeed = NumberRange.new(-20, 20)
+	emitter.RotSpeed = NumberRange.new(-12, 12)
 	emitter.Size = NumberSequence.new(fall.flake, fall.flake * 0.35)
 	emitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.08, 0.2, 0.1),
-		NumberSequenceKeypoint.new(0.88, 0.25, 0.1),
+		NumberSequenceKeypoint.new(0.15, FAINT, 0.12),
+		NumberSequenceKeypoint.new(0.8, FAINT, 0.12),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	emitter.Parent = box

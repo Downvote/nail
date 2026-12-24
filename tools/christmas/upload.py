@@ -62,7 +62,7 @@ def write_module(ledger: dict) -> None:
         "-- The courtyard's Christmas set (tools/christmas/christmas.py): snow and",
         "-- decorations, uploaded as one Model of MeshParts named as below, in the",
         "-- courtyard's own frame (Shared.CourtyardAsset). A part's `kind`: Solid,",
-        "-- wearing its `sheet` of `pictures`, or Glow (bulbs and the star: Neon in",
+        "-- wearing its `sheet` of `pictures`, or Glow (the bulbs: Neon in",
         "-- `glow`, no picture). `look`: which copy it belongs to, `live` (for the",
         "-- place's own light), `baked` (the highest graphics' light in its corner",
         "-- colours, for CourtyardMesh's even light) or `both`. Bounds are studs as",

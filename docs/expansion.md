@@ -12896,19 +12896,24 @@ Meshy.
 - Snow on both roofs with a thick lip and icicles over the eaves, on the
   gate, the walls, the stacks of blocks outside, along the sides of the
   paving and over the field behind the wall. Nothing lies under the roofs.
-- A tree with baubles and presents, a snowman with a forge hammer, Santa's
-  sack, candy canes, three stockings on the forge's ledge, garlands along
-  both girders and the gate, wreaths, and three strings of lights across the
-  yard.
+- Presents, Santa's sack, three stockings on the forge's ledge, garlands
+  along both girders and the gate, wreaths, and three strings of lights
+  across the yard. The tree, the snowman and the candy canes were taken out
+  again (request: "remove the candycanes, snowman, christmas tree"); the
+  presents that lay under the tree stand together by the right-hand pier
+  (*call*).
 - The lights are Neon and steady (*call*: no twinkling, after the flicker
   reports) and add no lamps. Nothing stands on the bench or in front of it.
 - The view over the wall is the snowy village from the forge themes
-  (`BackdropFrost`). Snow falls between the roofs, behind the bench only.
-  The picture is graded slightly cooler.
+  (`BackdropFrost`). A little snow falls between the roofs, behind the
+  bench only: about 160 small, faint, slow flakes in the air (request:
+  "make the snow [particles] more subtle"; there were 360, larger and
+  nearly solid). `FALLS` and `FAINT` in `Client.Controllers.Christmas` set
+  it. The picture is graded slightly cooler.
 - The set comes in two copies, as the courtyard does: one for the live light
   at the highest graphics, one with that light baked into its corner colours
-  for every lower setting (`Logic/Decorations` picks). Together 160,000
-  triangles in 19 meshes; one copy shows at a time, about half of that.
+  for every lower setting (`Logic/Decorations` picks). Together 121,000
+  triangles in 16 meshes; one copy shows at a time, about half of that.
 - `Server.Systems.ChristmasMeshes` loads it and
   `Client.Controllers.Christmas` puts it round your own bench. The loading
   screen waits for it. If a picture doesn't load, its decorations stay out

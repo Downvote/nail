@@ -1,13 +1,13 @@
 --!strict
 -- Loads the courtyard's Christmas set (Shared.ChristmasAsset,
--- tools/christmas): snow on the roofs, walls and paving, the tree, the
--- garlands and lights, the snowman and the rest, uploaded as one Model of
+-- tools/christmas): snow on the roofs, walls and paving, the garlands and
+-- lights, the presents and the rest, uploaded as one Model of
 -- MeshParts in the courtyard's own frame. Whatever turn and scale the
 -- importer gave the model is worked out and undone (Server.Util.ImportFit),
 -- and the parts go into ReplicatedStorage.ChristmasMeshes as two Models,
 -- `live` and `baked`: the same set for the place's own light and for the
--- even light CourtyardMesh shows the baked courtyard in. The bulbs and the
--- star are in both. Client.Controllers.Christmas puts up the one that goes
+-- even light CourtyardMesh shows the baked courtyard in. The bulbs are in
+-- both. Client.Controllers.Christmas puts up the one that goes
 -- with your courtyard.
 --
 -- It loads only once it is Christmas (Logic/Season): at the start, or when

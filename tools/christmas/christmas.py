@@ -10,7 +10,7 @@ only shade the hollows, and one ending in "Baked" with the look of that
 light at the highest graphics in its corner colours, for lower graphics,
 where the client shows the courtyard in an even light (tools/courtyard/
 future.py works the light out; the courtyard itself shades the set, and
-the set shades itself). The glowing meshes (bulbs, the star) are Neon in
+the set shades itself). The glowing meshes (the bulbs) are Neon in
 their colour and need no second copy.
 
     python3 tools/christmas/christmas.py --quick WORKDIR OUTDIR    no light worked out; pictures only
@@ -251,8 +251,7 @@ def corner_colours(q: Piece) -> tuple[np.ndarray, np.ndarray]:
 
 VIEWS = {
     "roofs": dict(eye=[0.0, 26.0, 26.0], look=[0.0, 7.0, -12.0], fovy=55.0, w=1600, h=900),
-    "tree": dict(eye=[1.0, 5.2, -2.0], look=[4.4, 4.0, -15.3], fovy=42.0, w=1200, h=1000),
-    "snowman": dict(eye=[-3.0, 3.6, -5.0], look=[-4.9, 2.4, -13.6], fovy=36.0, w=1000, h=1000),
+    "presents": dict(eye=[1.0, 5.2, -2.0], look=[4.4, 1.6, -13.4], fovy=42.0, w=1200, h=1000),
     "forge": dict(eye=[-7.5, 4.6, -4.0], look=[-12.6, 2.6, -13.0], fovy=45.0, w=1200, h=900),
     "sack": dict(eye=[5.5, 4.4, -1.5], look=[9.6, 2.2, -11.5], fovy=42.0, w=1200, h=900),
     "gate": dict(eye=[0.9, 5.0, -16.0], look=[0.9, 4.6, -33.0], fovy=48.0, w=1400, h=900),
@@ -444,7 +443,7 @@ def export(found: list[Piece]) -> None:
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     views = next((a.split("=")[1].split(",") for a in sys.argv[1:] if a.startswith("--views=")),
-                 ["game", "menu", "roofs", "tree", "snowman", "forge", "sack", "gate"])
+                 ["game", "menu", "roofs", "presents", "forge", "sack", "gate"])
     if not args:
         raise SystemExit(__doc__)
     OUT.mkdir(parents=True, exist_ok=True)

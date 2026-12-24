@@ -34,14 +34,22 @@ return function(T)
 			)
 		end)
 
-		it("has snow on the roofs, a tree and the decorations", function()
-			for _, name in { "SnowRoofs", "SnowCaps", "SnowGround", "Tree", "Props", "Garland" } do
+		it("has snow on the roofs and the decorations", function()
+			for _, name in { "SnowRoofs", "SnowCaps", "SnowGround", "Props", "Bows", "Garland" } do
 				assert(named(name), `no {name}`)
 			end
 			-- the roofs' snow lies on the roofs, over both halls
 			local roofs = named("SnowRoofs")
 			expect(roofs.max.Y > 15).toBe(true)
 			expect(roofs.min.X < -12 and roofs.max.X > 12).toBe(true)
+		end)
+
+		-- request: "remove the candycanes, snowman, christmas tree"
+		it("has no tree with its star, and nothing as tall as the snowman was", function()
+			for _, name in { "Tree", "TreeBaked", "Star" } do
+				expect(named(name)).toBe(nil)
+			end
+			expect(named("Props").max.Y < 4.5).toBe(true)
 		end)
 
 		it("has a copy for the live light and one for the even light", function()
