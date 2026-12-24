@@ -306,7 +306,7 @@ local BannerStyles = {
 			spark = "#F4ECFF",
 		},
 	} :: { [string]: Style },
-	-- the augment tokens (Config.TOKENS), by tier: their metal's colours,
+	-- the augment tokens (Config.EVERY_TOKEN), by tier: their metal's colours,
 	-- light enough to letter in; `order` is the rarity whose sound and glow
 	-- a token of that tier lands with (Client.Controllers.RarityBanner)
 	tokens = {
@@ -337,6 +337,13 @@ local BannerStyles = {
 			name = "#FFF6EA",
 			spark = "#8FE8F0",
 			order = 7,
+		},
+		Snow = {
+			rim = { "#FFFFFF", "#7DBDE8" },
+			rimAngle = 90,
+			name = "#FFF6EA",
+			spark = "#BFE4FA",
+			order = 4,
 		},
 	} :: { [string]: TokenStyle },
 }

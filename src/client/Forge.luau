@@ -1503,8 +1503,8 @@ function Forge.dot(parent: GuiObject, at: UDim2, share: number): Frame
 	return frame
 end
 
--- The picture of an augment token or an augment (by id: Config.TOKENS,
--- Config.AUGMENTS), a cell of the sheet drawn for them
+-- The picture of an augment token or an augment (by id: Config.EVERY_TOKEN,
+-- Config.EVERY_AUGMENT), a cell of the sheets drawn for them
 -- (Shared.TokenAsset.pictures), in the box `props` describes. `showPicture`
 -- changes which one it shows.
 function Forge.showPicture(label: ImageLabel, id: string)
@@ -1512,8 +1512,10 @@ function Forge.showPicture(label: ImageLabel, id: string)
 	local n = table.find(sheet.order, id)
 	label.Visible = n ~= nil
 	if n then
-		label.ImageRectOffset = Vector2.new((n - 1) % sheet.side, (n - 1) // sheet.side)
-			* sheet.cell
+		local cells = sheet.side * sheet.side
+		local at = (n - 1) % cells
+		label.Image = sheet.images[(n - 1) // cells + 1]
+		label.ImageRectOffset = Vector2.new(at % sheet.side, at // sheet.side) * sheet.cell
 	end
 end
 
@@ -1522,7 +1524,6 @@ function Forge.picture(id: string, props: { [string]: any }): ImageLabel
 	local label = Instance.new("ImageLabel")
 	label.Name = "Picture"
 	label.BackgroundTransparency = 1
-	label.Image = sheet.image
 	label.ImageRectSize = Vector2.one * sheet.cell
 	label.ScaleType = Enum.ScaleType.Fit
 	for key, value in props do

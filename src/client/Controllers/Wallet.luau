@@ -334,13 +334,30 @@ local function lostSlab(id: string): Types.MaterialDef?
 end
 
 -- What the augment worn has under its picture: how full the Potion Pouch
--- is; nothing for the others.
+-- is, how far Santa's Sack is to its next present, what the Snowball
+-- multiplies coins by now; nothing for the others.
 local function augmentCount(def: Types.AugmentDef): string
 	local profile = State.profile
+	local run = State.run
 	if def.effect.pouch and profile then
 		return `{profile.pouch}/{def.effect.pouch}`
+	elseif def.effect.sack and profile then
+		return `{profile.sack}/{def.effect.sack}`
+	elseif def.effect.snowball and run then
+		return `x{string.format("%.2f", Run.snowball(run))}`
 	end
 	return ""
+end
+
+-- What its tooltip says: what it does, and with Twelve Days when its next
+-- slab comes, as a Comet Potion's does.
+local function augmentLine(def: Types.AugmentDef): string
+	local run = State.run
+	local to = if def.effect.giftEvery and run then Run.giftIn(run) else nil
+	if not to then
+		return def.blurb
+	end
+	return def.blurb .. if to == 0 then " This slab is one." else ` Next in {to}.`
 end
 
 -- The chip of the augment worn (Logic/Augments), first in the row: its
@@ -384,7 +401,7 @@ local function showAugment(index: number): boolean
 			return {
 				title = worn.name,
 				color = Color3.fromHex(BannerStyles.tokens[worn.tier].spark),
-				line = worn.blurb,
+				line = augmentLine(worn),
 			}
 		end)
 		augmentChip = made

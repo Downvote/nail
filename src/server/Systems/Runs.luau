@@ -86,13 +86,42 @@ end
 -- shelves (never the wheel's own). Nothing on the client predicts them.
 local pouchDraws = Random.new()
 
+local function drawnPotion(player: Player, profile: Profile, held: string)
+	local potion = Potions.pick(Market.tierFor(pouchDraws:NextNumber()), pouchDraws:NextNumber())
+	if potion then
+		profile.potions[potion.id] = (profile.potions[potion.id] or 0) + 1
+		Net.event("Notice"):FireClient(player, `{held} a {potion.name}`)
+	end
+end
+
 local function fillPouch(player: Player, profile: Profile, slabs: number)
 	for _ = 1, Augments.fillPouch(profile, slabs) do
-		local potion =
-			Potions.pick(Market.tierFor(pouchDraws:NextNumber()), pouchDraws:NextNumber())
-		if potion then
-			profile.potions[potion.id] = (profile.potions[potion.id] or 0) + 1
-			Net.event("Notice"):FireClient(player, `Your Potion Pouch held a {potion.name}`)
+		drawnPotion(player, profile, "Your Potion Pouch held")
+	end
+end
+
+-- Santa's Sack's presents (Config.SACK): a token, a potion like the
+-- pouch's, or coins as `coinMult` pays them.
+local function fillSack(
+	player: Player,
+	profile: Profile,
+	slabs: number,
+	stats: RunStats,
+	coinMult: number
+)
+	for _ = 1, Augments.fillSack(profile, slabs) do
+		local present = Augments.present(pouchDraws:NextNumber())
+		if present == "potion" then
+			drawnPotion(player, profile, "Santa's Sack held")
+		elseif present == "token" then
+			local id = Augments.presentToken(Workspace:GetServerTimeNow())
+			Augments.gather(profile, id)
+			Net.event("Notice")
+				:FireClient(player, `Santa's Sack held a {Config.TOKEN_BY_ID[id].name}`)
+		else
+			local coins = Market.pay(stats.socket or 1, Config.SACK.coins * coinMult)
+			profile.coins += coins
+			Net.event("Notice"):FireClient(player, `Santa's Sack held {Format.number(coins)} coins`)
 		end
 	end
 end
@@ -124,7 +153,8 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 	end
 	local boosts = Potions.boosts(profile.active, Workspace:GetServerTimeNow(), profile.passes)
 	-- potions' and passes' coin multiplier, then the workshop's (Grindstone...)
-	local coinMult = boosts.coins * Upgrades.perks(profile).coins
+	-- and the Snowball's
+	local coinMult = boosts.coins * Upgrades.perks(profile).coins * (outcome.snowball or 1)
 	local paid = false
 	for i, materialId in outcome.found do
 		if Augments.gather(profile, materialId, boosts.tokens) then
@@ -159,6 +189,7 @@ local function reward(player: Player, session: Session, outcome: StrikeOutcome)
 		end
 	end
 	fillPouch(player, profile, #outcome.found)
+	fillSack(player, profile, #outcome.found, session.stats, coinMult)
 	profile.totalDepth += outcome.depthGained * Config.NAIL_LENGTH_MM
 	if outcome.nailsDriven > 0 then
 		profile.totalNails += outcome.nailsDriven

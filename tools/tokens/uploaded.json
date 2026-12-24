@@ -71,6 +71,14 @@
   "file": "TokenPictures.png",
   "sha256": "4ee6191fa52b82e4198bce9052be79d51aa8fd9440106978c60b53a1688ec7d7"
  },
+ "Nail TokenPicturesSnow": {
+  "assetId": "75894340650661",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenPicturesSnow.png",
+  "sha256": "d9fe6647bbd58be2b680fc5816a94ee86eb0e08e1173f7a331f1d824f8932ae8"
+ },
  "Nail TokenPrismatic_Color": {
   "assetId": "109270383149394",
   "creator": {
@@ -135,12 +143,44 @@
   "file": "TokenSilver_Roughness.png",
   "sha256": "b02473dae83115b49e2f33df1cee629e49a11146c9e0c525d353309c6e3a8530"
  },
+ "Nail TokenSnow_Color": {
+  "assetId": "136830311884416",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenSnow_Color.png",
+  "sha256": "86b440dfbdf613c7345de77fd35e4fd367afed73415cddd98e89cabf51e65780"
+ },
+ "Nail TokenSnow_Metalness": {
+  "assetId": "87194577282983",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenSnow_Metalness.png",
+  "sha256": "c8b6bb3e837f846489438b47ae42f3960b820a17095ea66df3c5fa00fcd60665"
+ },
+ "Nail TokenSnow_Normal": {
+  "assetId": "129921493984645",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenSnow_Normal.png",
+  "sha256": "01754abd545d0e46e8fd0320844e5f8f2cc03c8b889a3eeb4b4fb448d8b57e99"
+ },
+ "Nail TokenSnow_Roughness": {
+  "assetId": "122407102028510",
+  "creator": {
+   "groupId": "129934499"
+  },
+  "file": "TokenSnow_Roughness.png",
+  "sha256": "346b21f70a509f9955523378d2d5afe10e7278825dafb048e72b6fa58372f3fc"
+ },
  "Nail Tokens": {
-  "assetId": "106103332313545",
+  "assetId": "125873137279951",
   "creator": {
    "groupId": "129934499"
   },
   "file": "tokens.fbx",
-  "sha256": "b9c62c8743e277116d2a3627324f8a13ea0f4ab1d02dbe581a567b8b2e28dba3"
+  "sha256": "63215d5c5c83ca0a0e9ac1a28a2bdd03c4f3e578a66fe4cb79c2fd432b9b4b0b"
  }
 }

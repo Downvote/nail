@@ -9787,6 +9787,12 @@ return {
 			"rbxassetid://82214284809811",
 			"rbxassetid://131838205907790",
 		},
+		tokensnow = {
+			"rbxassetid://136830311884416",
+			"rbxassetid://129921493984645",
+			"rbxassetid://122407102028510",
+			"rbxassetid://87194577282983",
+		},
 		tomorrowstorm = {
 			"rbxassetid://139709188397031",
 			"rbxassetid://126143151434434",

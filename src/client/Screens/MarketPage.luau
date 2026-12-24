@@ -132,7 +132,7 @@ local seenReady: { [string]: boolean } = {}
 local function markSeen()
 	local profile = profileNow
 	if profile then
-		seenReady = Augments.ready(profile)
+		seenReady = Augments.ready(profile, Workspace:GetServerTimeNow())
 	end
 	if refs.augmentDot then
 		refs.augmentDot.Visible = false
@@ -142,7 +142,7 @@ end
 -- Whether an augment can be exchanged for that couldn't be when the
 -- Augments view was last looked at.
 function MarketPage.hasNew(profile: Profile): boolean
-	for id in Augments.ready(profile) do
+	for id in Augments.ready(profile, Workspace:GetServerTimeNow()) do
 		if not seenReady[id] then
 			return true
 		end

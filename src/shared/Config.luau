@@ -102,7 +102,7 @@ Config.STRIKE_FUTURE_TOLERANCE = 0.05
 ---------------------------------------------------------------------------
 -- Economy / persistence
 ---------------------------------------------------------------------------
-Config.PROFILE_VERSION = 24
+Config.PROFILE_VERSION = 25
 Config.AUTOSAVE_INTERVAL = 60
 
 ---------------------------------------------------------------------------
@@ -31655,6 +31655,73 @@ Config.AUGMENTS = {
 	},
 } :: { Types.AugmentDef }
 
+---------------------------------------------------------------------------
+-- Christmas (request: "make the workshop christmas themed. also, make snow
+-- tokens. these tokens come in 1 in 200, and can be exchanged for a new row
+-- of limited auguments. balance the row in a way that the first requires a
+-- few, second a lot, and the last a challenge to get").
+--
+-- It lasts until CHRISTMAS_ENDS (Logic/Season): 6 January 2027, 00:00 UTC,
+-- so the last of the twelve days is still in it. To end it at another
+-- moment, change this one number (Unix seconds). Then the decorations come
+-- down, no more Snow Tokens come up and their augments can't be exchanged
+-- for; the ones a player has stay theirs and keep working.
+---------------------------------------------------------------------------
+Config.CHRISTMAS_ENDS = 1799193600
+
+-- 1 in 200 of all slabs, by the same draw as the other tokens (a slab never
+-- is two of them), and just like them otherwise.
+Config.SNOW_TOKEN = token("Snow", 200, "#BCD9EA")
+
+-- A strong hammer breaks 1,400 to 1,700 slabs an hour striking on every
+-- swing, or with AUTO; 900 to 1,200 in easy play: 5 to 8 Snow Tokens. The
+-- first is under an hour; the second about six; the third over twenty, an
+-- hour and a half to two each day the season has left, less with the Sack's
+-- own tokens on the way.
+Config.SNOW_AUGMENTS = {
+	{
+		id = "snowball",
+		name = "Snowball",
+		blurb = "Each slab you break pays 2% more coins than the last, up to x2, until you lose one.",
+		tier = "Snow",
+		cost = { tokensnow = 5 },
+		effect = { snowball = 0.02, snowballTop = 2 },
+	},
+	{
+		id = "sack",
+		name = "Santa's Sack",
+		blurb = "Every 50th slab you break has a present inside: a potion, coins or a token.",
+		tier = "Snow",
+		cost = { tokensnow = 40 },
+		effect = { sack = 50 },
+	},
+	{
+		id = "twelvedays",
+		name = "Twelve Days",
+		blurb = "Every 12th slab comes with x12 luck.",
+		tier = "Snow",
+		cost = { tokensnow = 150 },
+		effect = { giftEvery = 12, giftLuck = 12 },
+	},
+} :: { Types.AugmentDef }
+
+-- What a present in Santa's Sack is: a token this often (a Snow Token at
+-- Christmas, a bronze one after it), a potion as the market stocks them
+-- this often, and coins the rest of the time: what this many slabs as rare
+-- as the hammer's socket pay.
+Config.SACK = { token = 0.2, potion = 0.4, coins = 10 }
+
+-- Every token and every augment, the season's last.
+local function also<T>(list: { T }, ...: T): { T }
+	local out = table.clone(list)
+	for _, item in { ... } do
+		table.insert(out, item)
+	end
+	return out
+end
+Config.EVERY_TOKEN = also(Config.TOKENS, Config.SNOW_TOKEN)
+Config.EVERY_AUGMENT = also(Config.AUGMENTS, table.unpack(Config.SNOW_AUGMENTS))
+
 Config.UPGRADE_STAGES = {
 	{ name = "First swings", hours = 0.25 },
 	{ name = "Apprentice", hours = 0.85 },
@@ -32079,8 +32146,8 @@ end
 
 Config.RARITY_BY_ID = index(Config.RARITIES)
 Config.MATERIAL_BY_ID = index(Config.MATERIALS)
-Config.TOKEN_BY_ID = index(Config.TOKENS)
-Config.AUGMENT_BY_ID = index(Config.AUGMENTS)
+Config.TOKEN_BY_ID = index(Config.EVERY_TOKEN)
+Config.AUGMENT_BY_ID = index(Config.EVERY_AUGMENT)
 Config.HAMMER_BY_ID = index(Config.HAMMERS)
 Config.BOSS_BY_ID = index(Config.BOSSES)
 Config.POTION_TIER_BY_ID = index(Config.POTION_TIERS)

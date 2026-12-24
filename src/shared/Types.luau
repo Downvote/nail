@@ -51,6 +51,7 @@ export type RunStats = {
 	quickHits: boolean?, -- your own hits sweep the slab they break too (Quicksilver)
 	tide: number?, -- each slab is rolled at the luck times or over this (Tide)
 	comet: number?, -- every Config.COMET_EVERY-th slab at the luck times this (Comet)
+	snow: boolean?, -- it is Christmas: Snow Tokens come up (Logic/Season)
 	-- pity (Logic/Pity): the socket's rarity (1 in socket), and how many
 	-- nails in a row may come without one rarer than it (the last of them
 	-- owed one). Nil: no pity
@@ -119,6 +120,12 @@ export type AugmentEffect = {
 	secondLook: boolean?, -- every slab is rolled twice and the rarer comes
 	noSnap: boolean?, -- nails never snap
 	autoAll: boolean?, -- AUTO takes every slab
+	-- the Christmas ones (Config.SNOW_AUGMENTS)
+	snowball: number?, -- coins go up by this share with each slab in a row...
+	snowballTop: number?, -- ...to this many times as much
+	sack: number?, -- every this many slabs, a present (the server's; Config.SACK)
+	giftEvery: number?, -- every this many-th slab...
+	giftLuck: number?, -- ...is rolled at this many times the luck
 }
 
 -- An augment (Config.AUGMENTS): tokens are exchanged for it once, and it is
@@ -236,11 +243,13 @@ export type Profile = {
 	sandbox: SandboxState, -- the plot and what was crafted for it (Systems/Sandbox)
 	-- augment tokens held (Config.TOKENS id -> count), the augments they
 	-- were exchanged for, the one equipped (nil: none), and how many slabs
-	-- the Potion Pouch has counted toward its next potion (Logic/Augments)
+	-- the Potion Pouch and Santa's Sack have counted toward what they hold
+	-- next (Logic/Augments)
 	tokens: { [string]: number },
 	augments: { [string]: boolean },
 	augment: string?,
 	pouch: number,
+	sack: number,
 }
 
 -- A player's sandbox plot. `plot` is only as new as the last save: the live
@@ -506,6 +515,7 @@ export type RunState = {
 	-- your own Perfect (the Tip Jar)
 	augment: string?,
 	nailFlaw: boolean?,
+	snowball: number?, -- slabs broken in a row, none lost, with Snowball on (nil: 0)
 }
 
 export type StrikeOutcome = {
@@ -533,6 +543,7 @@ export type StrikeOutcome = {
 	tip: number?, -- the Tip Jar: coins times this
 	domino: string?, -- Domino: the material of the next slab, broken along with this one
 	haymaker: boolean?, -- Haymaker: this hit drove the nail home
+	snowball: number?, -- Snowball: coins times this
 }
 
 -- Server -> client payloads

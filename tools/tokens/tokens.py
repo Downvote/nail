@@ -24,6 +24,9 @@ token this:
    so one square map does for all of it. Whole, and as the two halves
    it splits into down the middle (TokenGold, TokenGoldLeft, ...).
 
+The Snow Token (Christmas) is made here too, from the gold one's top
+(tools/tokens/snow.py): no Meshy run of its own.
+
 The top's normals all point straight up and the normal map holds the whole
 surface, so no facet of the mesh shows.
 
@@ -265,9 +268,12 @@ def uv_at(xz: np.ndarray) -> np.ndarray:
     return np.stack([(xz[..., 0] + SPAN / 2) / SPAN, 1 - (xz[..., 1] + SPAN / 2) / SPAN], -1)
 
 
-def solid(pts: np.ndarray, tri: np.ndarray, h: np.ndarray, side: int) -> np.ndarray:
+def solid(pts: np.ndarray, tri: np.ndarray, h: np.ndarray, side: int,
+          plain: tuple[float, float, float] = (0.8, 3.0, 3.0)) -> np.ndarray:
     """The whole token (side 0) or its left (-1) or right (1) half as
-    triangles for the FBX, a normal at each corner."""
+    triangles for the FBX, a normal at each corner. `plain`: how far out in
+    the dish the cut's paint starts, and how many times over it is drawn
+    out down the cut and along it."""
     if side:
         x = pts[tri][..., 0]
         crosses = (x.min(1) < side * GAP - 1e-9) & (x.max(1) > side * GAP + 1e-9)
@@ -296,7 +302,7 @@ def solid(pts: np.ndarray, tri: np.ndarray, h: np.ndarray, side: int) -> np.ndar
             down = THICK / 2 - q[:, 1:2]
             xz = q[:, [0, 2]]
             if cut:  # plain metal (or stone) from the dish beside the emblem
-                return uv_at(np.c_[side * (0.8 + down[:, 0] / 3), xz[:, 1] / 3])
+                return uv_at(np.c_[side * (plain[0] + down[:, 0] / plain[1]), xz[:, 1] / plain[2]])
             r = np.linalg.norm(xz, axis=1, keepdims=True)
             return uv_at(xz / r * (R - down))
 
@@ -401,14 +407,17 @@ def main() -> None:
     maps = {"color": grab(mat.baseColorTexture), "normal": grab(mat.normalTexture) * 2 - 1,
             "rough": mr[..., 1], "metal": mr[..., 2]}
     meshes, spec, rows = [], {"across": ACROSS, "thick": THICK, "dips": {}, "parts": []}, []
-    for name, corner in TOKENS.items():
-        m = mended(rounded(look_down(mesh, pick(mesh, *corner), maps)))
+    import snow
+
+    tops = {name: mended(rounded(look_down(mesh, pick(mesh, *corner), maps))) for name, corner in TOKENS.items()}
+    tops["Snow"] = snow.top(tops["Gold"])
+    for name, m in tops.items():
         write_maps(name, m)
         h = shape(m)
         pts, tri = surface(h)
         row = []
         for tail, side in (("", 0), ("Left", -1), ("Right", 1)):
-            rec = solid(pts, tri, h, side)
+            rec = solid(pts, tri, h, side, *([snow.PLAIN] if name == "Snow" else []))
             meshes.append((f"Token{name}{tail}", rec))
             lo, hi = rec["p"].reshape(-1, 3).min(0), rec["p"].reshape(-1, 3).max(0)
             spec["parts"].append({"name": f"Token{name}{tail}", "triangles": int(len(rec)),

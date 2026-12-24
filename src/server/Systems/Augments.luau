@@ -5,6 +5,7 @@
 -- off the bench (Systems/Runs).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -23,6 +24,7 @@ local Augments = {}
 local WHY_NOT: { [string]: string } = {
 	owned = "You already have that augment",
 	tokens = "Not enough tokens",
+	season = "Christmas is over: that augment can't be had any more",
 }
 
 local function onExchange(player: Player, rawId: unknown)
@@ -34,7 +36,7 @@ local function onExchange(player: Player, rawId: unknown)
 	if not id or not profile or not AugmentLogic.get(id) then
 		return
 	end
-	local ok, why = AugmentLogic.exchange(profile, id)
+	local ok, why = AugmentLogic.exchange(profile, id, Workspace:GetServerTimeNow())
 	if not ok then
 		Net.event("Notice")
 			:FireClient(player, WHY_NOT[why or ""] or "That can't be exchanged right now")
@@ -70,7 +72,7 @@ function Augments.init()
 end
 
 -- Every augment's id fits the remote's id guard.
-for _, def in Config.AUGMENTS do
+for _, def in Config.EVERY_AUGMENT do
 	assert(#def.id <= 24, `augment id too long: {def.id}`)
 end
 

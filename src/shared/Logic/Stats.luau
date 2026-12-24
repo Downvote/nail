@@ -13,6 +13,7 @@ local Hammers = require(script.Parent.Hammers)
 local Potions = require(script.Parent.Potions)
 local Parts = require(script.Parent.Parts)
 local Pity = require(script.Parent.Pity)
+local Season = require(script.Parent.Season)
 local Upgrades = require(script.Parent.Upgrades)
 local Augments = require(script.Parent.Augments)
 
@@ -83,10 +84,11 @@ function Stats.withAugment(stats: RunStats, id: string?): RunStats
 end
 
 -- What the bench plays with for a profile at server time `now`: its
--- hammer, with its potions, passes, upgrades and augment.
+-- hammer, with its potions, passes, upgrades and augment, and Snow Tokens
+-- among the slabs while it is Christmas.
 function Stats.forProfile(profile: Profile, now: number): RunStats
 	local worn = Augments.equipped(profile)
-	return Stats.withAugment(
+	local stats = Stats.withAugment(
 		Stats.forHammer(
 			Hammers.equipped(profile),
 			Potions.boosts(profile.active, now, profile.passes),
@@ -94,6 +96,8 @@ function Stats.forProfile(profile: Profile, now: number): RunStats
 		),
 		if worn then worn.id else nil
 	)
+	stats.snow = if Season.christmas(now) then true else nil
+	return stats
 end
 
 -- The same with no potions working (only the passes and upgrades): what

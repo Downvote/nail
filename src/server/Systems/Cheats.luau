@@ -15,10 +15,13 @@
 --                            material for any left out)
 --   /materials 20            add 20 of every material to the stash
 --   /token gold 5            add augment tokens of a tier (bronze, silver,
---                            gold, prismatic; "all" for some of each);
+--                            gold, prismatic, snow; "all" for some of each);
 --                            /material tokengold puts one on the bench
 --   /augment domino          own an augment outright and wear it ("all":
 --                            own every one; "none": give them all up)
+--   /christmas off           Christmas off, on, or by its date again (date)
+--                            for the whole server, to see the workshop and
+--                            the Market with and without it
 --   /coins 50000             add coins
 --   /potion luck3 2          add potions (a potion id: kind and tier,
 --                            luck1..luck6; "all" for one of every potion)
@@ -46,6 +49,7 @@ local SandboxRules = require(ReplicatedStorage.Shared.SandboxRules)
 local PlayerData = require(script.Parent.PlayerData)
 local Inventory = require(script.Parent.Inventory)
 local Runs = require(script.Parent.Runs)
+local Season = require(script.Parent.Season)
 local Upgrades = require(script.Parent.Upgrades)
 local Sandbox = require(script.Parent.Sandbox)
 
@@ -160,18 +164,30 @@ local COMMANDS: { [string]: Handler } = {
 		end
 		count = math.clamp(math.floor(count), 1, 100000)
 		local added = false
-		for _, token in Config.TOKENS do
+		for _, token in Config.EVERY_TOKEN do
 			if tier == "all" or token.id == `token{tier}` then
 				profile.tokens[token.id] = (profile.tokens[token.id] or 0) + count
 				added = true
 			end
 		end
 		if not added then
-			notice(player, "Tokens: bronze, silver, gold, prismatic, all")
+			notice(player, "Tokens: bronze, silver, gold, prismatic, snow, all")
 			return
 		end
 		PlayerData.pushProfile(player)
 		notice(player, `Added {count} {tier} token{if count == 1 then "" else "s"}`)
+	end,
+
+	-- /christmas off: the season on or off whatever the date, for every
+	-- player of the server ("date": by the date again)
+	christmas = function(player, args)
+		local want = string.lower(args[1] or "")
+		if want ~= "on" and want ~= "off" and want ~= "date" then
+			notice(player, "/christmas on, off or date")
+			return
+		end
+		Season.force(if want == "date" then nil else want == "on")
+		notice(player, `Christmas: {want}`)
 	end,
 
 	-- /augment domino: own it and wear it
@@ -185,7 +201,7 @@ local COMMANDS: { [string]: Handler } = {
 			profile.augments = {}
 			profile.augment = nil
 		elseif id == "all" then
-			for _, def in Config.AUGMENTS do
+			for _, def in Config.EVERY_AUGMENT do
 				profile.augments[def.id] = true
 			end
 		elseif Config.AUGMENT_BY_ID[id] then
@@ -193,7 +209,7 @@ local COMMANDS: { [string]: Handler } = {
 			profile.augment = id
 		else
 			local names = {}
-			for _, def in Config.AUGMENTS do
+			for _, def in Config.EVERY_AUGMENT do
 				table.insert(names, def.id)
 			end
 			notice(player, `Augments: {table.concat(names, ", ")}, all, none`)

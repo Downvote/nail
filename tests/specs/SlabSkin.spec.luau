@@ -132,7 +132,7 @@ return function(T)
 		local TokenAsset = T.requireSrc("shared/TokenAsset")
 
 		it("are round, each whole and in two halves", function()
-			for _, token in Config.TOKENS do
+			for _, token in Config.EVERY_TOKEN do
 				local whole = SlabSkin.sized(token.id, SlabAsset.size)
 				local cf, size = SlabSkin.place("Block", CFrame.identity, whole, token.id)
 				expect(size.X).toBeNear(size.Z, 0.01)
@@ -151,7 +151,7 @@ return function(T)
 		end)
 
 		it("are as long as they are wide, and hold their nail", function()
-			for _, token in Config.TOKENS do
+			for _, token in Config.EVERY_TOKEN do
 				local sized = SlabSkin.sized(token.id, SlabAsset.size)
 				expect(sized.X).toBeNear(TokenAsset.size.X, 0.02)
 				expect(SlabSkin.dip(token.id)).toBeGreaterThan(-1e-6)
@@ -163,16 +163,16 @@ return function(T)
 		it("have their paint, a banner style and a picture, as the augments do", function()
 			local BannerStyles = T.requireSrc("client/BannerStyles")
 			local order = TokenAsset.pictures.order
-			for _, token in Config.TOKENS do
+			for _, token in Config.EVERY_TOKEN do
 				expect(TokenAsset.colorMaps[token.id] ~= nil).toBe(true)
 				expect(BannerStyles.tokens[token.token] ~= nil).toBe(true)
 				expect(table.find(order, token.id) ~= nil).toBe(true)
 			end
-			for _, augment in Config.AUGMENTS do
+			for _, augment in Config.EVERY_AUGMENT do
 				expect(BannerStyles.tokens[augment.tier] ~= nil).toBe(true)
 				expect(table.find(order, augment.id) ~= nil).toBe(true)
 			end
-			expect(#order).toBe(#Config.TOKENS + #Config.AUGMENTS)
+			expect(#order).toBe(#Config.EVERY_TOKEN + #Config.EVERY_AUGMENT)
 		end)
 	end)
 

@@ -1965,6 +1965,7 @@ return {
 		tokengold = 0.526,
 		tokenprismatic = 0.733,
 		tokensilver = 0.620,
+		tokensnow = 0.891,
 		tomorrowstorm = 0.331,
 		tomorrowtopaz = 0.696,
 		tongshandlehickory = 0.089,

@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""The menu pictures of the four tokens and the twelve augments, on one sheet.
+"""The menu pictures of the tokens and the augments, on two sheets: the four
+tokens and the twelve augments, and Christmas's one and three.
 
 A token's picture is the token itself, lit from the upper left. An
 augment's is a medallion struck in its tier's own metal: that token with
 its emblem levelled out of the dish and the augment's symbol stood there
-instead. The symbols are drawn here (SYMBOLS), as outlines given a
-bevelled height; nothing is generated.
+instead. The symbols are drawn here (SYMBOLS; Christmas's in snow.py), as
+outlines given a bevelled height; nothing is generated.
 
     python3 tools/tokens/tokens.py            # first: the tokens
-    python3 tools/tokens/pictures.py          # the sheet and a preview
+    python3 tools/tokens/pictures.py          # the sheets and a preview
 
 Writes assets/maps/tokens/TokenPictures.png (SIDE by SIDE cells of CELL
-pixels, in the order of ORDER) and tools/tokens/out/pictures.png.
+pixels, in the order of ORDER), TokenPicturesSnow.png (one row, going on
+from there) and tools/tokens/out/pictures.png.
 """
 
 from __future__ import annotations
@@ -361,6 +363,7 @@ def coin(color: np.ndarray, n: np.ndarray, m: dict) -> Image.Image:
 
 
 def main() -> None:
+    import snow
     import trimesh
 
     mesh = trimesh.load(GLB, force="mesh", process=False)
@@ -378,14 +381,24 @@ def main() -> None:
         paint, flat, _ = levelled(m, h)
         for a in augments:
             cells[a] = coin(*struck(m, paint, flat, SYMBOLS[a]), m)
-    sheet = Image.new("RGBA", (CELL * SIDE, CELL * SIDE), (0, 0, 0, 0))
-    for i, key in enumerate(ORDER):
-        sheet.paste(cells[key], (i % SIDE * CELL, i // SIDE * CELL))
-    sheet.save(MAPS / "TokenPictures.png")
-    look = Image.new("RGBA", sheet.size, (38, 27, 22, 255))
-    look.alpha_composite(sheet)
+        if tier == "Gold":  # Christmas's, on the gold token's top turned to ice
+            ice = snow.bare(m)
+            flat = np.stack([ice["normal"][..., 0], -ice["normal"][..., 2], ice["normal"][..., 1]], -1)
+            for a, symbol in snow.SYMBOLS.items():
+                cells[a] = coin(*struck(ice, ice["color"], flat, symbol), ice)
+            m = snow.top(m)
+            n = np.stack([m["normal"][..., 0], -m["normal"][..., 2], m["normal"][..., 1]], -1)
+            cells["tokensnow"] = coin(m["color"], n, m)
+    order = ORDER + ["tokensnow", *snow.SYMBOLS]
+    whole = Image.new("RGBA", (CELL * SIDE, CELL * (SIDE + 1)), (0, 0, 0, 0))
+    for i, key in enumerate(order):
+        whole.paste(cells[key], (i % SIDE * CELL, i // SIDE * CELL))
+    whole.crop((0, 0, CELL * SIDE, CELL * SIDE)).save(MAPS / "TokenPictures.png")
+    whole.crop((0, CELL * SIDE, CELL * SIDE, CELL * (SIDE + 1))).save(MAPS / "TokenPicturesSnow.png")
+    look = Image.new("RGBA", whole.size, (38, 27, 22, 255))
+    look.alpha_composite(whole)
     look.convert("RGB").save(OUT / "pictures.png")
-    (OUT / "pictures.json").write_text(json.dumps({"cell": CELL, "side": SIDE, "order": ORDER}, indent=1) + "\n")
+    (OUT / "pictures.json").write_text(json.dumps({"cell": CELL, "side": SIDE, "order": order}, indent=1) + "\n")
     print(f"{len(cells)} pictures")
 
 

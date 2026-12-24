@@ -104,6 +104,7 @@ local function defaultProfile(): Profile
 		augments = {}, -- the augments they were exchanged for
 		augment = nil, -- the one equipped
 		pouch = 0, -- the Potion Pouch's slabs toward its next potion
+		sack = 0, -- Santa's Sack's slabs toward its next present
 	}
 end
 PlayerData.defaultProfile = defaultProfile
@@ -656,6 +657,12 @@ MIGRATIONS[23] = function(raw)
 	return raw
 end
 
+-- v25: the count of the Christmas augment Santa's Sack: nobody has it yet.
+MIGRATIONS[24] = function(raw)
+	raw.sack = nil
+	return raw
+end
+
 local function migrate(raw: any): any
 	if type(raw) ~= "table" then
 		return raw
@@ -775,6 +782,7 @@ local function sanitize(raw: any): Profile
 		profile.augment = raw.augment
 	end
 	profile.pouch = math.min(math.floor(nonNegative(raw.pouch, 0)), POUCH_MAX)
+	profile.sack = math.min(math.floor(nonNegative(raw.sack, 0)), POUCH_MAX)
 
 	-- potions working: a timed potion that exists, ending at a real time
 	if type(raw.active) == "table" then

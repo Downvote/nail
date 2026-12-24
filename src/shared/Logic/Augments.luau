@@ -7,10 +7,13 @@
 -- Tokens come from the bench (Config.TOKENS). An augment is exchanged for
 -- once and kept for good; one is worn at a time and can be changed freely,
 -- but it starts working with the next slab (RunState.augment), so nobody
--- has to swap one in for the slab on the bench.
+-- has to swap one in for the slab on the bench. The Christmas ones
+-- (Config.SNOW_AUGMENTS) can only be exchanged for while it lasts
+-- (Logic/Season).
 
 local Config = require(script.Parent.Parent.Config)
 local Types = require(script.Parent.Parent.Types)
+local Season = require(script.Parent.Season)
 
 type Profile = Types.Profile
 type AugmentDef = Types.AugmentDef
@@ -50,11 +53,21 @@ function Augments.affords(profile: Profile, def: AugmentDef): boolean
 	return true
 end
 
+-- Whether an augment can be exchanged for at server time `now`: always,
+-- but the season's own only while it lasts.
+function Augments.open(def: AugmentDef, now: number): boolean
+	return def.tier ~= Config.SNOW_TOKEN.token or Season.christmas(now)
+end
+
 -- The augments not owned yet that can be exchanged for now, by id.
-function Augments.ready(profile: Profile): { [string]: boolean }
+function Augments.ready(profile: Profile, now: number): { [string]: boolean }
 	local ids: { [string]: boolean } = {}
-	for _, def in Config.AUGMENTS do
-		if not Augments.owned(profile, def.id) and Augments.affords(profile, def) then
+	for _, def in Config.EVERY_AUGMENT do
+		if
+			not Augments.owned(profile, def.id)
+			and Augments.affords(profile, def)
+			and Augments.open(def, now)
+		then
 			ids[def.id] = true
 		end
 	end
@@ -62,14 +75,18 @@ function Augments.ready(profile: Profile): { [string]: boolean }
 end
 
 -- Exchanges tokens for an augment. The first one goes straight on. False
--- and why when it can't be: "unknown", "owned" or "tokens".
-function Augments.exchange(profile: Profile, id: string): (boolean, string?)
+-- and why when it can't be: "unknown", "owned", "season" (it is over) or
+-- "tokens".
+function Augments.exchange(profile: Profile, id: string, now: number): (boolean, string?)
 	local def = Augments.get(id)
 	if not def then
 		return false, "unknown"
 	end
 	if Augments.owned(profile, def.id) then
 		return false, "owned"
+	end
+	if not Augments.open(def, now) then
+		return false, "season"
 	end
 	if not Augments.affords(profile, def) then
 		return false, "tokens"
@@ -124,6 +141,35 @@ function Augments.fillPouch(profile: Profile, slabs: number): number
 	local potions = count // every
 	profile.pouch = count - potions * every
 	return potions
+end
+
+-- The same for Santa's Sack: how many presents `slabs` more bring.
+function Augments.fillSack(profile: Profile, slabs: number): number
+	local def = Augments.equipped(profile)
+	local every = if def then def.effect.sack else nil
+	if not every then
+		return 0
+	end
+	local count = profile.sack + slabs
+	local presents = count // every
+	profile.sack = count - presents * every
+	return presents
+end
+
+export type Present = "token" | "potion" | "coins"
+
+-- What is in a present of the Sack's, by a draw `u` in 0..1 (Config.SACK).
+function Augments.present(u: number): Present
+	local sack = Config.SACK
+	if u < sack.token then
+		return "token"
+	end
+	return if u < sack.token + sack.potion then "potion" else "coins"
+end
+
+-- The token a present holds at server time `now`.
+function Augments.presentToken(now: number): string
+	return if Season.christmas(now) then Config.SNOW_TOKEN.id else Config.TOKENS[1].id
 end
 
 return Augments

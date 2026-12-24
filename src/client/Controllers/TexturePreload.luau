@@ -66,7 +66,7 @@ local OPENING = 0.01
 local OPENING_WARM = 8
 
 -- the tokens' and augments' pictures (a find's banner, the Market)
-local TOKEN_PICTURES = { TokenAsset.pictures.image }
+local TOKEN_PICTURES = TokenAsset.pictures.images
 
 local HAMMER_LOOKS = "HammerLooks"
 local WARM_FOLDER = "PaintWarm"

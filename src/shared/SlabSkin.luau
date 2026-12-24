@@ -53,7 +53,7 @@ do
 	for _, part in TokenAsset.parts do
 		byName[part.name] = part
 	end
-	for _, token in Config.TOKENS do
+	for _, token in Config.EVERY_TOKEN do
 		local own: { [Kind]: TokenAsset.Part } = {}
 		for kind, tail in TAILS do
 			own[kind] = byName[`Token{token.token}{tail}`]

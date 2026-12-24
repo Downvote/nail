@@ -126,8 +126,10 @@ end
 
 -- The augment token that comes in place of the slab at `level`, if one
 -- does (Config.TOKENS): a draw of its own, each token exactly 1 in its
--- chance, whatever the luck, the hammer or pity.
-function Run.tokenAt(seed: number, level: number): MaterialDef?
+-- chance, whatever the luck, the hammer or pity. With `snow` (Christmas,
+-- RunStats.snow) the Snow Token is one of them; it takes the end of the
+-- draw, so the others come up on the same slabs with and without it.
+function Run.tokenAt(seed: number, level: number, snow: boolean?): MaterialDef?
 	local u = Rng.unit(seed, Rng.TOKEN, level)
 	for i = #Config.TOKENS, 1, -1 do
 		local token = Config.TOKENS[i]
@@ -136,13 +138,15 @@ function Run.tokenAt(seed: number, level: number): MaterialDef?
 			return token
 		end
 	end
-	return nil
+	local token = Config.SNOW_TOKEN
+	return if snow and u <= 1 / token.chance then token else nil
 end
 
 -- What the wheel's potions make of the luck the slab at `level` is rolled
 -- with: a Tide Potion's high or low tide (a draw of its own), and a Comet
--- Potion's lift on every Config.COMET_EVERY-th slab. 1 without them. The
--- hammer's luck and AUTO's reach stay as they are.
+-- Potion's lift on every Config.COMET_EVERY-th slab; and the Twelve Days
+-- augment's on every 12th. 1 without them. The hammer's luck and AUTO's
+-- reach stay as they are.
 function Run.slabLuck(stats: RunStats, seed: number, level: number): number
 	local mult = 1
 	local tide = stats.tide
@@ -151,6 +155,10 @@ function Run.slabLuck(stats: RunStats, seed: number, level: number): number
 	end
 	if stats.comet and level % Config.COMET_EVERY == 0 then
 		mult *= stats.comet
+	end
+	local effect = Augments.effect(stats.augment)
+	if effect.giftEvery and level % effect.giftEvery == 0 then
+		mult *= effect.giftLuck or 1
 	end
 	return mult
 end
@@ -167,7 +175,7 @@ local function rollAt(
 	level: number,
 	dry: number?
 ): string
-	local token = Run.tokenAt(state.seed, level)
+	local token = Run.tokenAt(state.seed, level, stats.snow)
 	if token then
 		return token.id
 	end
@@ -199,6 +207,24 @@ end
 -- it's the one on the bench.
 function Run.cometIn(state: RunState): number
 	return -rollLevel(state, 0) % Config.COMET_EVERY
+end
+
+-- The same for the next slab the Twelve Days augment lifts (nil without
+-- it).
+function Run.giftIn(state: RunState): number?
+	local every = Augments.effect(state.augment).giftEvery
+	return if every then -rollLevel(state, 0) % every else nil
+end
+
+-- What the Snowball augment multiplies coins by after the slabs broken in a
+-- row so far (1 with none).
+function Run.snowball(state: RunState): number
+	local effect = Augments.effect(state.augment)
+	local each = effect.snowball
+	if not each then
+		return 1
+	end
+	return math.min(effect.snowballTop or math.huge, 1 + each * (state.snowball or 0))
 end
 
 -- The material the nail at the state's current level is made of.
@@ -630,6 +656,7 @@ end
 function Run.equip(state: RunState, stats: RunStats, t: number)
 	if state.augment ~= stats.augment then
 		state.augment = nil
+		state.snowball = nil
 	end
 	-- Haste starting or stopping: the sway carries on from where it is
 	if (stats.swayMult or 1) ~= (state.swayMult or 1) then
@@ -788,6 +815,11 @@ end
 local function breakNail(state: RunState, stats: RunStats, t: number, outcome: StrikeOutcome)
 	table.insert(outcome.found, state.material)
 	state.pity = dryAfter(stats, state.material, state.pity or 0)
+	-- the Snowball augment: this slab counts, and pays with it
+	if Augments.effect(state.augment).snowball then
+		state.snowball = (state.snowball or 0) + 1
+		outcome.snowball = Run.snowball(state)
+	end
 	outcome.nailCompleted = true
 	outcome.nailsDriven += 1
 	state.nailsDriven += 1
@@ -872,6 +904,7 @@ local function loseNail(state: RunState, stats: RunStats, t: number, outcome: St
 	state.comboCount = 0
 	state.lost = state.level
 	state.lostMaterial = state.material
+	state.snowball = nil
 	state.pity = dryAfter(stats, state.material, state.pity or 0)
 	advance(state, stats, t)
 	nextNail(state, t, Config.SNAP_BREATHER)
